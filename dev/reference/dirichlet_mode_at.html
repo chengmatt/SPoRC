@@ -67,7 +67,7 @@ at or below its number of cells has no interior mode and is returned as given.</
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dirichlet_mode_at</span><span class="op">(</span><span class="va">alpha</span>, <span class="va">frac</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dirichlet_mode_at</span><span class="op">(</span><span class="va">alpha</span>, <span class="va">frac</span>, prior_jacobian <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -80,6 +80,12 @@ at or below its number of cells has no interior mode and is returned as given.</
 
 <dt id="arg-frac">frac<a class="anchor" aria-label="anchor" href="#arg-frac"></a></dt>
 <dd><p>Fractions summing to one, the same length.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> when the fit adds the multinomial logit's
+Jacobian to the prior, which puts its peak on the logit scale at the mean, so
+the mean is put at <code>frac</code>. <code>0</code> (default) puts the mode there.</p></dd>
 
 </dl></div>
     <div class="section level2">

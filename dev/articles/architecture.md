@@ -238,7 +238,7 @@ that moves fish through a season goes through that one file.
 | `sim_closed_loop.R` | `catch_to_F_om`, `condition_closed_loop_simulations`, `get_closed_loop_reference_points`, `om_season_catch`, `solve_om_season_F` | `model_transition.R`, `projection.R`, `refpts_main.R`, `setup_biologicals.R`, `setup_dimensions.R`, `setup_recruitment.R`, `setup_sim_containers.R`, `setup_sim_fleets.R`, `setup_tagging.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_dsem.R`, `sim_fleet_devs.R`, `sim_naa_state.R`, `sim_population.R`, `sim_self_test.R`, `utils_math.R`, `utils_postfit.R`, `utils_setup.R` |  |
 | `sim_dsem.R` | `draw_dsem_conditional`, `draw_dsem_cov_obs`, `draw_dsem_recursive`, `draw_dsem_sim`, `draw_tweedie`, `get_dsem_conditional`, `scratch_dsem_fit`, `Setup_Sim_DSEM` | `model_precision.R`, `setup_catchability.R`, `setup_dsem.R`, `sim_biologicals.R`, `sim_catchability.R`, `utils_setup.R` | `sim_closed_loop.R`, `sim_self_test.R`, `sim_setup.R` |
 | `sim_fleet_devs.R` | `draw_F_dev_series`, `draw_sel_dev_surface`, `draw_sel_devs_past_fit`, `draw_sim_fleet_devs`, `extend_devs_past_fit`, `pe_pars_at_weight`, `Setup_Sim_Fleet_Devs`, `sim_fleet_dev_pars`, `sim_sel_at_length`, `sim_selex_args` | `sim_biologicals.R`, `utils_math.R` | `sim_closed_loop.R`, `sim_self_test.R`, `sim_setup.R` |
-| `sim_naa_state.R` | `color_naa_dim`, `draw_naa_innovations`, `naa_process_from_fit`, `Setup_Sim_NAA_state` | `model_precision.R`, `utils_math.R` | `sim_biologicals.R`, `sim_closed_loop.R`, `sim_population.R`, `sim_self_test.R` |
+| `sim_naa_state.R` | `color_naa_dim`, `draw_naa_innovations`, `naa_eta_from_fit`, `naa_process_from_fit`, `Setup_Sim_NAA_state` | `model_precision.R`, `utils_math.R` | `sim_biologicals.R`, `sim_closed_loop.R`, `sim_population.R`, `sim_self_test.R` |
 | `sim_observations.R` | `at_age_cell_std_resid`, `at_age_quantity`, `build_idx_factor`, `collapse_seas_discards`, `collapse_seas_obs`, `cov_to_factor`, `draw_at_age_sources`, `draw_index_obs`, `draw_sim_at_age_corr`, `draw_sim_idx_mvn`, `generate_fishery_catch_comp_idx`, `generate_fishery_conv_tags_recap`, `generate_survey_comp_idx`, `marginalize_conv_fish_tags`, `predict_sim_fish_iss_fmort`, `redraw_year_total_comps`, `release_conv_tags`, `resolve_idx_factor`, `seas_agg_season`, `sim_at_age_cell`, `simulate_caal`, `simulate_comps`, `simulate_conv_tag_fish_recaptures`, `store_at_age_cell`, `year_discard_total` | `model_distributions.R`, `model_lik_at_age.R`, `model_obs_tagging.R`, `model_transition.R`, `sim_random_variates.R`, `utils_math.R`, `utils_setup.R` | `setup_sim_fleets.R`, `sim_population.R`, `sim_setup.R` |
 | `sim_population.R` | `apply_pop_dy`, `compute_biom_y_sim`, `draw_sim_rec_devs`, `generate_initial_age_structure`, `generate_recruitment`, `init_devs_past_fit`, `rec_devs_past_fit`, `run_annual_cycle`, `sim_det_recruitment`, `Simulate_Pop_Static` | `model_biomass.R`, `model_init_naa.R`, `model_priors_penalties.R`, `model_recruitment.R`, `model_transition.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_naa_state.R`, `sim_observations.R`, `sim_setup.R`, `utils_math.R` | `sim_closed_loop.R`, `sim_self_test.R` |
 | `sim_random_variates.R` | `comp_corr_natural`, `rdirM`, `rinvgauss_rec`, `rlogistnormal` | `utils_math.R` | `projection.R`, `sim_observations.R` |
@@ -485,14 +485,14 @@ use.
 | `test-setup_*` | 24 | Input building: the `map` factor builders and the `Setup_Mod_*` validation |
 | `test-model_*` | 47 | One objective function module each: selectivity, movement, transition, observation models, likelihoods, distributions |
 | `test-utils_*` | 8 | Shared numerical helpers |
-| `test-sim_*` | 22 | Operating model, including simulate then refit self tests |
-| `test-refpts_*` | 15 | SPR and MSY solvers, one file per spatial structure |
-| `test-projection_*` | 15 | Forward projection off a fitted model |
+| `test-sim_*` | 29 | Operating model, including simulate then refit self tests |
+| `test-refpts_*` | 16 | SPR and MSY solvers, one file per spatial structure |
+| `test-projection_*` | 17 | Forward projection off a fitted model |
 | `test-diag_*` | 23 | Post fit diagnostics: retrospectives and OSA residuals |
 | `test-integration_*` | 4 | Cross cutting agreement between the objective, the reference points and the operating model |
 | `test-regression_*` | 22 | End to end fits pinning `obj$rep` and `nll` for known configurations |
 
-That is 301 test files in total.
+That is 338 test files in total.
 
 Two groups are worth calling out. The `test-regression_*` files pin
 `obj$rep` and `nll` values for known configurations against bundled

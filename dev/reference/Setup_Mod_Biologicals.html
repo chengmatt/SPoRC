@@ -172,9 +172,12 @@ n_seas × n_ages × n_sexes]</code>, also the fallback for <code>WAA_fish</code>
 
 
 <dt id="arg-mataa">MatAA<a class="anchor" aria-label="anchor" href="#arg-mataa"></a></dt>
-<dd><p>Maturity-at-age array in \([0,1]\), dimensioned like <code>WAA</code>.
-Maturity at the first age must be exactly <code>0</code> under <code>rec_lag = 0</code>, so
-<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> must have been called first.</p></dd>
+<dd><p>Maturity-at-age array, dimensioned like <code>WAA</code>. Only the product
+<code>WAA * MatAA</code> is used for SSB, so fecundity-at-age can be supplied as
+<code>MatAA = fecundity / WAA</code>, in which case SSB is in units of fecundity. Note
+that this is not exact under <code>waa_model = "wt_len"</code>, where <code>WAA</code> changes
+with growth. Maturity at the first age must be exactly <code>0</code> under
+<code>rec_lag = 0</code>, so <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> must have been called first.</p></dd>
 
 
 <dt id="arg-addtocomp">addtocomp<a class="anchor" aria-label="anchor" href="#arg-addtocomp"></a></dt>

@@ -67,7 +67,11 @@ SPoRC_rtmb.R. Supports both a symmetric-beta parameterization
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_tagrep_prior</span><span class="op">(</span><span class="va">conv_tag_fishrep_prior</span>, <span class="va">conv_tag_fish_reporting_pars</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_tagrep_prior</span><span class="op">(</span></span>
+<span>  <span class="va">conv_tag_fishrep_prior</span>,</span>
+<span>  <span class="va">conv_tag_fish_reporting_pars</span>,</span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,6 +87,12 @@ beta), <code>mu</code>, <code>sd</code>, one row per penalized parameter.</p></d
 <dt id="arg-conv-tag-fish-reporting-pars">conv_tag_fish_reporting_pars<a class="anchor" aria-label="anchor" href="#arg-conv-tag-fish-reporting-pars"></a></dt>
 <dd><p>Array <code>[region, block, fish_fleet]</code>
 of tag reporting rate parameters on the logit scale.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> adds the log-Jacobian of the logit
+to each row of either type, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. <code>0</code>
+(default) adds nothing.</p></dd>
 
 </dl></div>
     <div class="section level2">

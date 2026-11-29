@@ -61,7 +61,12 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_movement_dirichlet_prior</span><span class="op">(</span><span class="va">Movement_prior</span>, <span class="va">Movement</span>, Mrate <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_movement_dirichlet_prior</span><span class="op">(</span></span>
+<span>  <span class="va">Movement_prior</span>,</span>
+<span>  <span class="va">Movement</span>,</span>
+<span>  Mrate <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -86,6 +91,13 @@ sex]</code> of movement rates.</p></dd>
 dimensioned like <code>Movement</code> and stored unscaled by season duration.
 <code>NULL</code> for unstructured movement, in which case <code>Movement</code> is used
 as-is.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> adds the log-Jacobian of the
+multinomial logit to each row of unstructured movement, taking every
+fraction in the row as estimated, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. CTMC
+movement has no closed form and gets none. <code>0</code> (default) adds nothing.</p></dd>
 
 </dl></div>
     <div class="section level2">

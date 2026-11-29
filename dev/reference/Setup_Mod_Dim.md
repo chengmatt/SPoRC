@@ -28,6 +28,7 @@ Setup_Mod_Dim(
   do_internal_conv_tag_osa = FALSE,
   bias_correct_pe = "rec",
   bias_correct_oe = 0,
+  prior_jacobian = 0,
   verbose = FALSE,
   store_config = FALSE
 )
@@ -133,6 +134,21 @@ Setup_Mod_Dim(
   than its median, by subtracting sigma^2/2 from the log prediction. `0`
   (default) predicts the median, every model's behavior before this
   existed.
+
+- prior_jacobian:
+
+  Whether a prior stated on the natural scale of a parameter estimated
+  on a log or logit scale adds the log-Jacobian of that transformation.
+  `0` (default) adds nothing, every model's behavior before this
+  existed, and is what a penalized likelihood fit should use. `1` adds
+  it, which sampling the posterior (MCMC) needs for the prior to be the
+  one stated: the `"par_normal"` selectivity prior, the beta priors on
+  steepness, stray rate and tag reporting rate, and the Dirichlet priors
+  on recruitment apportionment and unstructured movement. The lognormal
+  priors (catchability, natural mortality, R0, `"par"` selectivity rows)
+  need none. A `"value"` selectivity row and the Dirichlet prior on
+  continuous-time movement have no closed form and get none. Each prior
+  row adds one term, so give one row per estimated parameter.
 
 - verbose:
 

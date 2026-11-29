@@ -16,7 +16,9 @@ gradient there
 ([`dirichlet_mode_at`](https://chengmatt.github.io/SPoRC/dev/reference/dirichlet_mode_at.md),
 [`beta_mode_at`](https://chengmatt.github.io/SPoRC/dev/reference/beta_mode_at.md));
 one with no interior mode is left as given, as is the symmetric beta on
-the tag reporting rate, which sits at one half by construction.
+the tag reporting rate, which sits at one half by construction. Under
+`prior_jacobian = 1` each of these is moved so the prior together with
+its Jacobian has no gradient at that value.
 
 ## Usage
 

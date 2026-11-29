@@ -5,7 +5,12 @@ Called once from the "Movement Rates (Prior)" section of `SPoRC_rtmb.R`.
 ## Usage
 
 ``` r
-get_movement_dirichlet_prior(Movement_prior, Movement, Mrate = NULL)
+get_movement_dirichlet_prior(
+  Movement_prior,
+  Movement,
+  Mrate = NULL,
+  prior_jacobian = 0
+)
 ```
 
 ## Arguments
@@ -28,6 +33,15 @@ get_movement_dirichlet_prior(Movement_prior, Movement, Mrate = NULL)
   dimensioned like `Movement` and stored unscaled by season duration.
   `NULL` for unstructured movement, in which case `Movement` is used
   as-is.
+
+- prior_jacobian:
+
+  Integer. `1` adds the log-Jacobian of the multinomial logit to each
+  row of unstructured movement, taking every fraction in the row as
+  estimated, see
+  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+  CTMC movement has no closed form and gets none. `0` (default) adds
+  nothing.
 
 ## Value
 

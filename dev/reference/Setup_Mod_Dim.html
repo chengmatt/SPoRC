@@ -96,6 +96,7 @@ model configuration options.</p>
 <span>  do_internal_conv_tag_osa <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  bias_correct_pe <span class="op">=</span> <span class="st">"rec"</span>,</span>
 <span>  bias_correct_oe <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  store_config <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -197,6 +198,19 @@ recruitment and initial age deviations, which is every model's behavior before t
 <dd><p>Whether a lognormally fit observation is predicted at its mean
 rather than its median, by subtracting sigma^2/2 from the log prediction. <code>0</code> (default)
 predicts the median, every model's behavior before this existed.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Whether a prior stated on the natural scale of a parameter estimated on a
+log or logit scale adds the log-Jacobian of that transformation. <code>0</code> (default) adds
+nothing, every model's behavior before this existed, and is what a penalized likelihood fit
+should use. <code>1</code> adds it, which sampling the posterior (MCMC) needs for the prior to be the
+one stated: the <code>"par_normal"</code> selectivity prior, the beta priors on steepness, stray rate
+and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured
+movement. The lognormal priors (catchability, natural mortality, R0, <code>"par"</code> selectivity
+rows) need none. A <code>"value"</code> selectivity row and the Dirichlet prior on continuous-time
+movement have no closed form and get none. Each prior row adds one term, so give one row per
+estimated parameter.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>

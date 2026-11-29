@@ -70,7 +70,7 @@ or below two has no interior mode and is returned as given.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">beta_mode_at</span><span class="op">(</span><span class="va">mu</span>, <span class="va">sd</span>, <span class="va">x</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">beta_mode_at</span><span class="op">(</span><span class="va">mu</span>, <span class="va">sd</span>, <span class="va">x</span>, prior_jacobian <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -83,6 +83,12 @@ or below two has no interior mode and is returned as given.</p>
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>Value in (0, 1) the mode is put at.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> when the fit adds the logit's Jacobian to
+the prior, which puts its peak on the logit scale at the mean, so the mean is
+put at <code>x</code>. <code>0</code> (default) puts the mode there.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -76,7 +76,8 @@ one prior, and its optional <code>type</code> column says what the row constrain
 <span>  <span class="va">sel</span>,</span>
 <span>  <span class="va">sel_l</span>,</span>
 <span>  <span class="va">selex_type</span>,</span>
-<span>  <span class="va">sel_blocks</span></span>
+<span>  <span class="va">sel_blocks</span>,</span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -132,6 +133,13 @@ when the data source is length-based.</p></dd>
 <dd><p>Integer array <code>[region, year, fleet]</code> mapping model
 years to selectivity blocks, resolving a <code>"value"</code> row's <code>block</code> to
 its first year.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> adds the log-Jacobian of <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>
+to each <code>"par_normal"</code> row, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. <code>0</code>
+(default) adds nothing. A <code>"par"</code> row needs none and a <code>"value"</code>
+row has none.</p></dd>
 
 </dl></div>
     <div class="section level2">

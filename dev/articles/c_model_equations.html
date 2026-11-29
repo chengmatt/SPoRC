@@ -573,6 +573,27 @@ evaluated after that season’s movement has been applied, which is the
 familiar form.</p>
 <p>For single-sex models, SSB is multiplied by 0.5 to obtain female-only
 spawning biomass.</p>
+<p>Note that <code>SPoRC</code> does not have a separate input for
+fecundity-at-age. However, because spawning weight-at-age and
+maturity-at-age only enter the spawning stock biomass as a product,
+fecundity can be user-specified through maturity-at-age as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">Mat</mtext><mi>a</mi></msub><mo>=</mo><msub><mtext mathvariant="normal">Fec</mtext><mi>a</mi></msub><mi>/</mi><msubsup><mi>W</mi><mi>a</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">\text{Mat}_{a} = \text{Fec}_{a} / W_{a}^{spawn}</annotation></semantics></math>
+(omitting the remaining subscripts), where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">Fec</mtext><mi>a</mi></msub><annotation encoding="application/x-tex">\text{Fec}_{a}</annotation></semantics></math>
+is the fecundity-at-age of a female (e.g., eggs per female, with
+maturity already included), such that the product returns
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">Fec</mtext><mi>a</mi></msub><annotation encoding="application/x-tex">\text{Fec}_{a}</annotation></semantics></math>.
+In this case, SSB,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">SSB0</mtext><annotation encoding="application/x-tex">\text{SSB0}</annotation></semantics></math>,
+and any reference points expressed in spawning biomass are in units of
+fecundity (e.g., eggs) rather than biomass, although ratios (e.g.,
+depletion) are interpreted in the same manner. Note that this is only
+exact when weight-at-age is supplied as data. If weight-at-age is
+instead derived from estimated growth,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>W</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">W^{spawn}</annotation></semantics></math>
+changes with the growth parameters while the supplied ratio does not,
+and the product will then generally differ from the fecundity that was
+intended.</p>
 <p>Note that
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>L</mi><mi>a</mi><mi>g</mi></mrow><annotation encoding="application/x-tex">RecLag</annotation></semantics></math>
 denotes the delay (in seasons) between spawning and when recruits enter
@@ -4309,6 +4330,103 @@ optimization, which is why
 is squished away from the boundaries via the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
 transformation.</p>
+</div>
+<div class="section level5">
+<h5 id="prior-jacobians">Prior Jacobians<a class="anchor" aria-label="anchor" href="#prior-jacobians"></a>
+</h5>
+<p>The priors above on steepness, stray rates, tag reporting rates,
+movement rates, recruitment proportions and the
+<code>"par_normal"</code> selectivity rows are stated on the natural
+scale of a parameter that the model estimates on a log or logit scale.
+The density of such a prior in the estimated parameter is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>P</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">|</mo><mfrac><mrow><mi>d</mi><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>d</mi><mi>θ</mi></mrow></mfrac><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">P\left( \theta \right) = P_{\phi}\left( g\left( \theta \right) \right)\left| \frac{dg\left( \theta \right)}{d\theta} \right|</annotation></semantics></math></p>
+<p>where:</p>
+<ul>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is the estimated parameter, on the log or logit scale,</li>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+is the transformation the model applies to it,</li>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\phi = g\left( \theta \right)</annotation></semantics></math>
+is the natural-scale value the prior is stated on (a selectivity
+parameter, a steepness, a rate, or a vector of proportions),</li>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>ϕ</mi></msub><annotation encoding="application/x-tex">P_{\phi}</annotation></semantics></math>
+is the prior density given in the sections above, and</li>
+<li>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><mi>d</mi><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mi>d</mi><mi>θ</mi><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">\left| dg\left( \theta \right)/d\theta \right|</annotation></semantics></math>
+is the Jacobian of the transformation, the determinant of the matrix of
+derivatives when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+is a vector of proportions.</li>
+</ul>
+<p>By default the Jacobian is left out and the prior enters as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>ϕ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{\phi}\left( g\left( \theta \right) \right)</annotation></semantics></math>
+alone, which is what a penalized likelihood fit uses: its estimate is
+then the same whether
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is estimated. Sampling the posterior moves
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>,
+so it needs the full density, and <code>prior_jacobian = 1</code> adds
+the log of the Jacobian to the log prior:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Transformation</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>d</mi><mi>g</mi><mi>/</mi><mi>d</mi><mi>θ</mi><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">\log\left| dg/d\theta \right|</annotation></semantics></math></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Log,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>=</mo><msup><mi>e</mi><mi>θ</mi></msup></mrow><annotation encoding="application/x-tex">\phi = e^{\theta}</annotation></semantics></math>
+(<code>"par_normal"</code> selectivity rows)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>Steepness,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mn>0.2</mn><mo>+</mo><mn>0.8</mn><mo>⋅</mo><mtext mathvariant="normal">logistic</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">h = 0.2 + 0.8 \cdot \text{logistic}\left( \theta \right)</annotation></semantics></math>
+</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>h</mi><mo>−</mo><mn>0.2</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.8</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\log\left( h - 0.2 \right) + \log\left( 1 - h \right) - \log\left( 0.8 \right)</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>Logit,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mtext mathvariant="normal">logistic</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p = \text{logistic}\left( \theta \right)</annotation></semantics></math>
+(tag reporting rate)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\log\left( p \right) + \log\left( 1 - p \right)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>Stray rate,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>ϵ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">\epsilon + \left( 1 - 2\epsilon \right) \cdot p</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mtext mathvariant="normal">logistic</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p = \text{logistic}\left( \theta \right)</annotation></semantics></math>
+</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>ϵ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\log\left( 1 - 2\epsilon \right) + \log\left( p \right) + \log\left( 1 - p \right)</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>Multinomial logit over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+proportions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>k</mi></msub><annotation encoding="application/x-tex">p_{k}</annotation></semantics></math>,
+the first with its logit at zero (recruitment proportions, unstructured
+movement)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></msubsup><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mrow><annotation encoding="application/x-tex">\sum_{k = 1}^{K}{\log\left( p_{k} \right)}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>The lognormal priors on natural mortality, catchability,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
+and the default selectivity rows are normal densities in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+already and take no term. A prior on a realized selectivity value and
+the Dirichlet prior on continuous-time movement have no closed form
+Jacobian and so no adjustment is done.</p>
 </div>
 </div>
 <div class="section level4">

@@ -15,7 +15,8 @@ get_selex_prior(
   sel,
   sel_l,
   selex_type,
-  sel_blocks
+  sel_blocks,
+  prior_jacobian = 0
 )
 ```
 
@@ -70,6 +71,15 @@ get_selex_prior(
   Integer array `[region, year, fleet]` mapping model years to
   selectivity blocks, resolving a `"value"` row's `block` to its first
   year.
+
+- prior_jacobian:
+
+  Integer. `1` adds the log-Jacobian of
+  [`exp()`](https://rdrr.io/r/base/Log.html) to each `"par_normal"` row,
+  see
+  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+  `0` (default) adds nothing. A `"par"` row needs none and a `"value"`
+  row has none.
 
 ## Value
 

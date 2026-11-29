@@ -57,9 +57,11 @@ Setup_Sim_Biologicals(
 
 - MatAA_input:
 
-  Maturity-at-age array dimensioned like `WAA_input`, in \\\[0, 1\]\\.
-  Maturity at the first age must be exactly `0` under `rec_lag = 0`, set
-  through
+  Maturity-at-age array dimensioned like `WAA_input`. Only the product
+  `WAA_input * MatAA_input` is used for SSB, so fecundity-at-age can be
+  supplied as `MatAA_input = fecundity / WAA_input`, in which case SSB
+  is in units of fecundity. Maturity at the first age must be exactly
+  `0` under `rec_lag = 0`, set through
   [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md).
 
 - AgeingError_input:

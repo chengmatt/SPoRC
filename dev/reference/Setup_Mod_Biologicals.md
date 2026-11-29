@@ -112,8 +112,12 @@ Setup_Mod_Biologicals(
 
 - MatAA:
 
-  Maturity-at-age array in \\\[0,1\]\\, dimensioned like `WAA`. Maturity
-  at the first age must be exactly `0` under `rec_lag = 0`, so
+  Maturity-at-age array, dimensioned like `WAA`. Only the product
+  `WAA * MatAA` is used for SSB, so fecundity-at-age can be supplied as
+  `MatAA = fecundity / WAA`, in which case SSB is in units of fecundity.
+  Note that this is not exact under `waa_model = "wt_len"`, where `WAA`
+  changes with growth. Maturity at the first age must be exactly `0`
+  under `rec_lag = 0`, so
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
   must have been called first.
 

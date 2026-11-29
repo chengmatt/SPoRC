@@ -116,9 +116,11 @@ n_seas × n_ages × n_sexes × n_sims]</code>.</p></dd>
 
 
 <dt id="arg-mataa-input">MatAA_input<a class="anchor" aria-label="anchor" href="#arg-mataa-input"></a></dt>
-<dd><p>Maturity-at-age array dimensioned like <code>WAA_input</code>, in
-\([0, 1]\). Maturity at the first age must be exactly <code>0</code> under
-<code>rec_lag = 0</code>, set through <code><a href="Setup_Sim_Rec.html">Setup_Sim_Rec</a></code>.</p></dd>
+<dd><p>Maturity-at-age array dimensioned like <code>WAA_input</code>. Only
+the product <code>WAA_input * MatAA_input</code> is used for SSB, so fecundity-at-age
+can be supplied as <code>MatAA_input = fecundity / WAA_input</code>, in which case SSB
+is in units of fecundity. Maturity at the first age must be exactly <code>0</code>
+under <code>rec_lag = 0</code>, set through <code><a href="Setup_Sim_Rec.html">Setup_Sim_Rec</a></code>.</p></dd>
 
 
 <dt id="arg-ageingerror-input">AgeingError_input<a class="anchor" aria-label="anchor" href="#arg-ageingerror-input"></a></dt>

@@ -21,7 +21,8 @@ get_recruitment_proportion_priors(
   n_seas,
   use_stray_rate_prior,
   stray_rate_prior,
-  stray_rate_pars
+  stray_rate_pars,
+  prior_jacobian = 0
 )
 ```
 
@@ -72,6 +73,13 @@ get_recruitment_proportion_priors(
 - stray_rate_pars:
 
   Array `[pop, block]` of stray rate parameters on the logit scale.
+
+- prior_jacobian:
+
+  Integer. `1` adds the log-Jacobian of the multinomial logit to each
+  Dirichlet row and of the scaled logit to each stray rate row, see
+  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+  `0` (default) adds nothing.
 
 ## Value
 

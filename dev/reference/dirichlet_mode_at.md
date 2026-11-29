@@ -8,7 +8,7 @@ as given.
 ## Usage
 
 ``` r
-dirichlet_mode_at(alpha, frac)
+dirichlet_mode_at(alpha, frac, prior_jacobian = 0)
 ```
 
 ## Arguments
@@ -20,6 +20,12 @@ dirichlet_mode_at(alpha, frac)
 - frac:
 
   Fractions summing to one, the same length.
+
+- prior_jacobian:
+
+  Integer. `1` when the fit adds the multinomial logit's Jacobian to the
+  prior, which puts its peak on the logit scale at the mean, so the mean
+  is put at `frac`. `0` (default) puts the mode there.
 
 ## Value
 

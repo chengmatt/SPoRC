@@ -1020,6 +1020,42 @@ corresponding row in <code>stray_rate_prior</code>, one per population ×
 block combination.</p>
 </div>
 </div>
+<div class="section level2">
+<h2 id="priors-when-sampling-the-posterior">Priors when sampling the posterior<a class="anchor" aria-label="anchor" href="#priors-when-sampling-the-posterior"></a>
+</h2>
+<p>Several of the priors above are specified on the natural scale of a
+parameter that is estimated on a log or logit scale: the
+<code>"par_normal"</code> selectivity prior, the beta priors on
+steepness, stray rates and tag reporting rates, and the Dirichlet priors
+on movement and recruitment proportions. For a penalized likelihood fit
+nothing more is needed. When the posterior is sampled with MCMC, the
+sampler moves the log or logit parameter, and the prior needs the
+log-Jacobian of that transformation to be the one specified. This is
+switched on with <code>prior_jacobian = 1</code> in
+<code>Setup_Mod_Dim</code>, and is off by default:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span>years <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">years</span><span class="op">)</span>,</span>
+<span>                            ages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">ages</span><span class="op">)</span>,</span>
+<span>                            lens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">41</span>, <span class="fl">99</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>                            n_regions <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                            n_sexes <span class="op">=</span> <span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">n_sexes</span>,</span>
+<span>                            n_fish_fleets <span class="op">=</span> <span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">n_fish_fleets</span>,</span>
+<span>                            n_srv_fleets <span class="op">=</span> <span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">n_srv_fleets</span>,</span>
+<span>                            n_seas <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                            n_pop <span class="op">=</span> <span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">n_pop</span>,</span>
+<span>                            prior_jacobian <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>The lognormal priors (natural mortality, catchability, R0 and the
+default selectivity prior) need no adjustment. They are specified as a
+normal density on the log of the parameter, and the log of the parameter
+is what is estimated, so there is no transformation between the
+estimated parameter and the value the prior is evaluated on. The priors
+that need the adjustment are the ones evaluated on a transformed value,
+such as a normal prior on <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code> of a log parameter or a
+beta prior on the inverse logit of a logit parameter.</p>
+<p>The switch should be left off for a penalized likelihood fit, where
+it would move the estimates. The model options vignette lists what is
+added to each prior.</p>
+</div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
 </div>

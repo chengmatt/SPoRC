@@ -89,9 +89,9 @@ look for what a given setting is, whereas <a href="t_model_options.html">Overvie
 it exists and which ones to specify.</p>
 <div class="optref">
 <div class="optref-controls">
-<p><input type="search" id="optref-q" placeholder="Search 595 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
+<p><input type="search" id="optref-q" placeholder="Search 596 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
 <option value="Dim">Dim
-(17)</option>
+(18)</option>
 <option value="Rec">Rec (65)</option>
 <option value="Biologicals">Biologicals (73)</option>
 <option value="Movement">Movement (32)</option>
@@ -109,7 +109,7 @@ it exists and which ones to specify.</p>
 Setup_Mod_Dim
 </h3>
 <p class="optref-n">
-17 arguments
+18 arguments
 </p>
 <table class="table optref-table">
 <thead><tr>
@@ -317,6 +317,11 @@ than its median, by subtracting sigma^2/2 from the log prediction. 0
 (default) predicts the median, every model’s behavior before this
 existed.
 </td>
+</tr>
+<tr data-k="prior_jacobian 0 whether a prior stated on the natural scale of a parameter estimated on a log or logit scale adds the log-jacobian of that transformation. 0 (default) adds nothing, every model's behavior before this existed, and is what a penalized likelihood fit should use. 1 adds it, which sampling the posterior (mcmc) needs for the prior to be the one stated: the " par_normal" selectivity prior, the beta priors on steepness, stray rate and tag reporting rate, dirichlet recruitment apportionment unstructured movement. lognormal (catchability, natural mortality, r0, "par" rows) need none. a "value" row prior continuous-time movement have no closed form get each adds one term, so give per estimated parameter.">
+<td><code class="optref-arg">prior_jacobian</code></td>
+<td><code>0</code></td>
+<td>Whether a prior stated on the natural scale of a parameter estimated on a log or logit scale adds the log-Jacobian of that transformation. 0 (default) adds nothing, every model's behavior before this existed, and is what a penalized likelihood fit should use. 1 adds it, which sampling the posterior (MCMC) needs for the prior to be the one stated: the "par_normal" selectivity prior, the beta priors on steepness, stray rate and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured movement. The lognormal priors (catchability, natural mortality, R0, "par" selectivity rows) need none. A "value" selectivity row and the Dirichlet prior on continuous-time movement have no closed form and get none. Each prior row adds one term, so give one row per estimated parameter.</td>
 </tr>
 <tr data-k="store_config false logical. if true, stores configuration of the model. default is false">
 <td>
@@ -980,18 +985,10 @@ Survey weight-at-age array, WAA with a trailing n_srv_fleets dim. NULL
 (default) reads WAA for every fleet.
 </td>
 </tr>
-<tr data-k="mataa required maturity-at-age array in [0,1], dimensioned like waa. maturity at the first age must be exactly 0 under rec_lag = 0, so setup_mod_rec must have been called first.">
-<td>
-<code class="optref-arg">MatAA</code>
-</td>
-<td>
-<em class="optref-req">required</em>
-</td>
-<td>
-Maturity-at-age array in [0,1], dimensioned like WAA. Maturity at the
-first age must be exactly 0 under rec_lag = 0, so Setup_Mod_Rec must
-have been called first.
-</td>
+<tr data-k="mataa required maturity-at-age array, dimensioned like waa. only the product waa * mataa is used for ssb, so fecundity-at-age can be supplied as mataa = fecundity / waa, in which case ssb is in units of fecundity. note that this is not exact under waa_model = " wt_len", where waa changes with growth. maturity at the first age must be exactly 0 under rec_lag="0," so setup_mod_rec have been called first.">
+<td><code class="optref-arg">MatAA</code></td>
+<td><em class="optref-req">required</em></td>
+<td>Maturity-at-age array, dimensioned like WAA. Only the product WAA * MatAA is used for SSB, so fecundity-at-age can be supplied as MatAA = fecundity / WAA, in which case SSB is in units of fecundity. Note that this is not exact under waa_model = "wt_len", where WAA changes with growth. Maturity at the first age must be exactly 0 under rec_lag = 0, so Setup_Mod_Rec must have been called first.</td>
 </tr>
 <tr data-k="addtocomp null deprecated here, pass it to setup_mod_weighting. still forwarded with a message. the constant added to composition proportions to avoid log(0), ignored by the logistic normal.">
 <td>

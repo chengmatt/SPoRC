@@ -7,7 +7,11 @@ Called once from the "Tag Reporting Rate (Prior)" section of
 ## Usage
 
 ``` r
-get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars)
+get_tagrep_prior(
+  conv_tag_fishrep_prior,
+  conv_tag_fish_reporting_pars,
+  prior_jacobian = 0
+)
 ```
 
 ## Arguments
@@ -22,6 +26,13 @@ get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars)
 
   Array `[region, block, fish_fleet]` of tag reporting rate parameters
   on the logit scale.
+
+- prior_jacobian:
+
+  Integer. `1` adds the log-Jacobian of the logit to each row of either
+  type, see
+  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+  `0` (default) adds nothing.
 
 ## Value
 

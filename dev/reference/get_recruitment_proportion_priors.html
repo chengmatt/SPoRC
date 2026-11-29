@@ -83,7 +83,8 @@ apportionment prior, and stray rate prior, since all three feed the single
 <span>  <span class="va">n_seas</span>,</span>
 <span>  <span class="va">use_stray_rate_prior</span>,</span>
 <span>  <span class="va">stray_rate_prior</span>,</span>
-<span>  <span class="va">stray_rate_pars</span></span>
+<span>  <span class="va">stray_rate_pars</span>,</span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -140,6 +141,13 @@ excluded from the seasonal Dirichlet prior.</p></dd>
 <dt id="arg-stray-rate-pars">stray_rate_pars<a class="anchor" aria-label="anchor" href="#arg-stray-rate-pars"></a></dt>
 <dd><p>Array <code>[pop, block]</code> of stray rate parameters on
 the logit scale.</p></dd>
+
+
+<dt id="arg-prior-jacobian">prior_jacobian<a class="anchor" aria-label="anchor" href="#arg-prior-jacobian"></a></dt>
+<dd><p>Integer. <code>1</code> adds the log-Jacobian of the
+multinomial logit to each Dirichlet row and of the scaled logit to each
+stray rate row, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. <code>0</code> (default) adds
+nothing.</p></dd>
 
 </dl></div>
     <div class="section level2">

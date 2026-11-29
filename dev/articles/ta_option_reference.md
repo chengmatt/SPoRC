@@ -6,14 +6,14 @@ what a given setting is, whereas [Overview of Model
 Options](https://chengmatt.github.io/SPoRC/dev/articles/t_model_options.md)
 explains why it exists and which ones to specify.
 
-All stages Dim (17) Rec (65) Biologicals (73) Movement (32) Tagging (19)
+All stages Dim (18) Rec (65) Biologicals (73) Movement (32) Tagging (19)
 Catch_and_F (72) FishIdx_and_Comps (76) SrvIdx_and_Comps (74)
 Fishsel_and_Q (56) Srvsel_and_Q (39) DSEM (11) Weighting (35) Projection
 (26)
 
 ### Setup_Mod_Dim
 
-17 arguments
+18 arguments
 
 | Argument | Default | Description |
 |----|----|----|
@@ -33,6 +33,7 @@ Fishsel_and_Q (56) Srvsel_and_Q (39) DSEM (11) Weighting (35) Projection
 | `do_internal_conv_tag_osa` | `FALSE` | Logical. If TRUE, allows OSA residuals for tagging datasets. Default FALSE. |
 | `bias_correct_pe` | `"rec"` | Which log scale process deviations are centered on minus half their marginal variance, so the process they act on keeps its mean. "rec" (default) the recruitment and initial age deviations, which is every model's behavior before this existed; "all" those plus the numbers at age state; "none" nothing. The bias ramp (do_rec_bias_ramp, bias_year) still scales the recruitment part. |
 | `bias_correct_oe` | `0` | Whether a lognormally fit observation is predicted at its mean rather than its median, by subtracting sigma^2/2 from the log prediction. 0 (default) predicts the median, every model’s behavior before this existed. |
+| `prior_jacobian` | `0` | Whether a prior stated on the natural scale of a parameter estimated on a log or logit scale adds the log-Jacobian of that transformation. 0 (default) adds nothing, every model's behavior before this existed, and is what a penalized likelihood fit should use. 1 adds it, which sampling the posterior (MCMC) needs for the prior to be the one stated: the "par_normal" selectivity prior, the beta priors on steepness, stray rate and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured movement. The lognormal priors (catchability, natural mortality, R0, "par" selectivity rows) need none. A "value" selectivity row and the Dirichlet prior on continuous-time movement have no closed form and get none. Each prior row adds one term, so give one row per estimated parameter. |
 | `store_config` | `FALSE` | Logical. If TRUE, stores configuration of the model. Default is FALSE |
 
 ### Setup_Mod_Rec
@@ -116,7 +117,7 @@ Fishsel_and_Q (56) Srvsel_and_Q (39) DSEM (11) Weighting (35) Projection
 | `WAA` | *required* | Spawning weight-at-age array \[n_pop × n_regions × n_years × n_seas × n_ages × n_sexes\], also the fallback for WAA_fish and WAA_srv. |
 | `WAA_fish` | `NULL` | Fishery weight-at-age array, WAA with a trailing n_fish_fleets dim. NULL (default) reads WAA for every fleet. |
 | `WAA_srv` | `NULL` | Survey weight-at-age array, WAA with a trailing n_srv_fleets dim. NULL (default) reads WAA for every fleet. |
-| `MatAA` | *required* | Maturity-at-age array in \[0,1\], dimensioned like WAA. Maturity at the first age must be exactly 0 under rec_lag = 0, so Setup_Mod_Rec must have been called first. |
+| `MatAA` | *required* | Maturity-at-age array, dimensioned like WAA. Only the product WAA \* MatAA is used for SSB, so fecundity-at-age can be supplied as MatAA = fecundity / WAA, in which case SSB is in units of fecundity. Note that this is not exact under waa_model = "wt_len", where WAA changes with growth. Maturity at the first age must be exactly 0 under rec_lag = 0, so Setup_Mod_Rec must have been called first. |
 | `addtocomp` | `NULL` | Deprecated here, pass it to Setup_Mod_Weighting. Still forwarded with a message. The constant added to composition proportions to avoid log(0), ignored by the logistic normal. |
 | `comp_const_obs` | `NULL` | Deprecated here, pass it to Setup_Mod_Weighting. Still forwarded with a message. Integer switch for where addtocomp enters the multinomial: 1 adds it to the observed proportions that weight the likelihood as well as inside the logarithms, so the likelihood is stationary at pred = obs, 0 weights by the raw observed proportions. |
 | `addtofishidx` | `NULL` | Deprecated here, pass them to Setup_Mod_Weighting. Still forwarded with a message. Constants added to the fishery indices, survey indices and tag recoveries. |

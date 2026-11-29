@@ -9,7 +9,7 @@ interior mode and is returned as given.
 ## Usage
 
 ``` r
-beta_mode_at(mu, sd, x)
+beta_mode_at(mu, sd, x, prior_jacobian = 0)
 ```
 
 ## Arguments
@@ -21,6 +21,12 @@ beta_mode_at(mu, sd, x)
 - x:
 
   Value in (0, 1) the mode is put at.
+
+- prior_jacobian:
+
+  Integer. `1` when the fit adds the logit's Jacobian to the prior,
+  which puts its peak on the logit scale at the mean, so the mean is put
+  at `x`. `0` (default) puts the mode there.
 
 ## Value
 

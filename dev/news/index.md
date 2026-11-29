@@ -228,6 +228,10 @@
   predicts a lognormally fit observation at its mean rather than its
   median, covering indices, catch, discards and the age-disaggregated
   sources.
+- Added `prior_jacobian` to `Setup_Mod_Dim`. `1` adds the log-Jacobian
+  to priors stated on the natural scale of a log or logit parameter, for
+  sampling the posterior; `0` (the default) leaves every prior as it
+  was.
 - Recruitment deviations under `RecDevs_model = "ar1"` are now mean
   unbiased, centered on minus half the stationary variance rather than
   on zero. A random walk takes no correction, since it has no stationary

@@ -10,7 +10,9 @@ movement and on the recruitment apportionment) or a mean and sd beta (on the str
 tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
 its concentration kept, so it has no gradient there (dirichlet_mode_at,
 beta_mode_at); one with no interior mode is left as given, as is the symmetric
-beta on the tag reporting rate, which sits at one half by construction."><meta property="og:description" content="A prior's mean is data the refit reads, but a self test does not redraw it with the
+beta on the tag reporting rate, which sits at one half by construction. Under
+prior_jacobian = 1 each of these is moved so the prior together with its Jacobian has no
+gradient at that value."><meta property="og:description" content="A prior's mean is data the refit reads, but a self test does not redraw it with the
 observations, so where the data pulled the fit away from a prior every replicate is pulled
 back toward it, a bias of the design rather than of the estimator. &quot;assessment&quot; keeps
 the priors as the assessment gives them; &quot;truth&quot; moves the mean of every catchability,
@@ -21,7 +23,9 @@ movement and on the recruitment apportionment) or a mean and sd beta (on the str
 tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
 its concentration kept, so it has no gradient there (dirichlet_mode_at,
 beta_mode_at); one with no interior mode is left as given, as is the symmetric
-beta on the tag reporting rate, which sits at one half by construction."><meta name="robots" content="noindex"></head><body>
+beta on the tag reporting rate, which sits at one half by construction. Under
+prior_jacobian = 1 each of these is moved so the prior together with its Jacobian has no
+gradient at that value."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -89,7 +93,9 @@ movement and on the recruitment apportionment) or a mean and sd beta (on the str
 tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
 its concentration kept, so it has no gradient there (<code><a href="dirichlet_mode_at.html">dirichlet_mode_at</a></code>,
 <code><a href="beta_mode_at.html">beta_mode_at</a></code>); one with no interior mode is left as given, as is the symmetric
-beta on the tag reporting rate, which sits at one half by construction.</p>
+beta on the tag reporting rate, which sits at one half by construction. Under
+<code>prior_jacobian = 1</code> each of these is moved so the prior together with its Jacobian has no
+gradient at that value.</p>
     </div>
 
     <div class="section level2">

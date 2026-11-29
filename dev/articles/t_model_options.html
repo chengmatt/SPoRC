@@ -4188,7 +4188,12 @@ the penalty.</p>
 <tr class="even">
 <td><code>MatAA</code></td>
 <td><code>[p × r × y × τ × a × s]</code></td>
-<td>Maturity-at-age (proportions in [0, 1])</td>
+<td>Maturity-at-age. Note that only the product of <code>WAA</code> and
+<code>MatAA</code> is used for SSB, so fecundity-at-age can be supplied
+as <code>MatAA = fecundity / WAA</code>, in which case SSB is in units
+of fecundity. This is only exact under
+<code>waa_model = "data"</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>SizeAgeTrans</code></td>
@@ -6752,6 +6757,102 @@ mean rather than its median.</p>
 <p>Neither switch touches catchability, movement, selectivity or growth
 process errors. Those levels are free or normalized, so a constant shift
 in them is absorbed rather than estimated.</p>
+</div>
+<div class="section level4">
+<h4 id="prior-jacobians-prior_jacobian">Prior Jacobians (<code>prior_jacobian</code>)<a class="anchor" aria-label="anchor" href="#prior-jacobians-prior_jacobian"></a>
+</h4>
+<p>Set on <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>. Several priors are stated on the
+natural scale of a parameter that the model estimates on a log or logit
+scale. A penalized likelihood fit needs nothing more, since its estimate
+is the same whether the parameter or its log is estimated. Sampling the
+posterior (MCMC) does: the sampler moves the log or logit parameter, and
+without the log-Jacobian of the transformation the prior it samples is
+not the one stated.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Argument</th>
+<th>Default</th>
+<th>Description</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td><code>prior_jacobian</code></td>
+<td><code>0</code></td>
+<td>
+<code>1</code> adds the log-Jacobian of the transformation to each
+prior stated on the natural scale</td>
+</tr></tbody>
+</table>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Prior</th>
+<th>Estimated on</th>
+<th>Added to the log prior under <code>prior_jacobian = 1</code>
+</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Catchability, natural mortality, R0, <code>"par"</code> selectivity
+rows</td>
+<td>log</td>
+<td>Nothing needed, the prior is a normal on the log parameter</td>
+</tr>
+<tr class="even">
+<td>
+<code>"par_normal"</code> selectivity rows</td>
+<td>log</td>
+<td>The log parameter</td>
+</tr>
+<tr class="odd">
+<td>Steepness (beta)</td>
+<td>scaled logit</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>h</mi><mo>−</mo><mn>0.2</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0.8</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(h - 0.2) + \log(1 - h) - \log(0.8)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>Stray rate, tag reporting rate (beta)</td>
+<td>logit</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(p) + \log(1 - p)</annotation></semantics></math></td>
+</tr>
+<tr class="odd">
+<td>Recruitment apportionment, unstructured movement (Dirichlet)</td>
+<td>multinomial logit</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_k \log(p_k)</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td>
+<code>"value"</code> selectivity rows, CTMC movement
+(Dirichlet)</td>
+<td></td>
+<td>Nothing, there is no closed form</td>
+</tr>
+</tbody>
+</table>
+<p>Leave it at <code>0</code> for a penalized likelihood fit. Turned on
+there it moves the estimates: under a beta or Dirichlet prior the term
+is the same as adding one to every shape parameter, so a flat prior is
+no longer flat, and under a <code>"par_normal"</code> row it moves the
+parameter above the prior mean.</p>
+<p>Turn it on before sampling with <code>tmbstan</code> or
+<code>SparseNUTS</code>, neither of which adds a Jacobian for a
+transformation written inside the model. Left off, a normal prior on a
+positive parameter is sampled as the stated prior divided by the
+parameter, which lowers the prior mean by about its CV squared, and a
+beta or Dirichlet prior is sampled with one taken off every shape
+parameter.</p>
+<p>Each prior row adds one term, so give one row per estimated
+parameter. The Dirichlet term takes every proportion in the row as
+estimated, which is what every mapping option in the setup functions
+gives. A self test that centers its priors on the truth
+(<code>prior_means = "truth"</code>) centers them to match.</p>
 <hr>
 </div>
 </div>

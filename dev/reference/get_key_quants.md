@@ -35,13 +35,14 @@ get_key_quants(
   Named list passed to
   [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
   holding `SPR_x` (the target spawning potential ratio, which may be
-  `NULL` under `type = "bh_msy"`), `t_spawn` (the fraction of the year
-  elapsed before spawning), `sex_ratio_f` `(n_pop, n_regions)`,
+  `NULL` under `type = "bh_msy"`), `sex_ratio_f` `(n_pop, n_regions)`,
   `calc_rec_st_yr` (the first model year averaged over for recruitment),
   `rec_age`, `type` (e.g. `"multi_region"`) and `what` (e.g.
   `"global_SPR"`), and optionally `calc_rec_yrs`, the model years
   recruitment is averaged and projected from, which overrides
-  `calc_rec_st_yr` and `rec_age`.
+  `calc_rec_st_yr` and `rec_age`, and `t_spawn`, the fraction of the
+  year elapsed before spawning, which otherwise reads `data$t_spawn` as
+  the projection does.
 
 - proj_model_opt:
 
@@ -161,7 +162,6 @@ Other Reference Points and Projections:
 if (FALSE) { # \dontrun{
   reference_points_opt <- list(
     SPR_x          = 0.4,
-    t_spawn        = 0,
     sex_ratio_f    = array(0.5, dim = c(n_pop, n_regions)),
     calc_rec_st_yr = 20,
     rec_age        = 2,

@@ -406,6 +406,21 @@
 - Fixed `rec_region_prop_spec = "no_dispersal"` with one population
   stopping with “Comparison is generally unsafe for AD types” in the
   recruitment penalties.
+- Fixed `get_closed_loop_reference_points(use_true_values = TRUE)`
+  stopping on an operating model built without a fit.
+  [`Setup_sim_env()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
+  now defaults `sgl_seas_spawning_movement` to complete natal homing, as
+  [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  does.
+- [`get_key_quants()`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md)
+  no longer requires `t_spawn` in `reference_points_opt`. Left out, it
+  reads `data$t_spawn`, as
+  [`Get_Reference_Points()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+  and the projection do.
+- Fixed
+  [`get_logistN_Sigma()`](https://chengmatt.github.io/SPoRC/dev/reference/get_logistN_Sigma.md)
+  with one bin returning an empty matrix, or an identity sized by the
+  variance, instead of the variance.
 
 ## version 1.1.0
 

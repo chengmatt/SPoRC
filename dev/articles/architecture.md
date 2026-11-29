@@ -485,14 +485,14 @@ use.
 | `test-setup_*` | 24 | Input building: the `map` factor builders and the `Setup_Mod_*` validation |
 | `test-model_*` | 47 | One objective function module each: selectivity, movement, transition, observation models, likelihoods, distributions |
 | `test-utils_*` | 8 | Shared numerical helpers |
-| `test-sim_*` | 29 | Operating model, including simulate then refit self tests |
+| `test-sim_*` | 30 | Operating model, including simulate then refit self tests |
 | `test-refpts_*` | 16 | SPR and MSY solvers, one file per spatial structure |
 | `test-projection_*` | 17 | Forward projection off a fitted model |
 | `test-diag_*` | 23 | Post fit diagnostics: retrospectives and OSA residuals |
 | `test-integration_*` | 4 | Cross cutting agreement between the objective, the reference points and the operating model |
 | `test-regression_*` | 22 | End to end fits pinning `obj$rep` and `nll` for known configurations |
 
-That is 338 test files in total.
+That is 340 test files in total.
 
 Two groups are worth calling out. The `test-regression_*` files pin
 `obj$rep` and `nll` values for known configurations against bundled

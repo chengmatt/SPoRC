@@ -196,6 +196,10 @@
 <li>Fixed <code><a href="../reference/get_comp_prop.html">get_comp_prop()</a></code> mixing regions and bins in aggregated compositions (<code>_Type = 0</code>) with more than one region. The likelihood was not affected.</li>
 <li>Fixed <code>fit_model(model = )</code> stopping on a model that is not SPoRC’s, where there is a data list w/o <code>n_regions</code>.</li>
 <li>Fixed <code>rec_region_prop_spec = "no_dispersal"</code> with one population stopping with “Comparison is generally unsafe for AD types” in the recruitment penalties.</li>
+<li>Fixed <code>get_closed_loop_reference_points(use_true_values = TRUE)</code> stopping on an operating model built without a fit. <code><a href="../reference/Setup_sim_env.html">Setup_sim_env()</a></code> now defaults <code>sgl_seas_spawning_movement</code> to complete natal homing, as <code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> does.</li>
+<li>
+<code><a href="../reference/get_key_quants.html">get_key_quants()</a></code> no longer requires <code>t_spawn</code> in <code>reference_points_opt</code>. Left out, it reads <code>data$t_spawn</code>, as <code><a href="../reference/Get_Reference_Points.html">Get_Reference_Points()</a></code> and the projection do.</li>
+<li>Fixed <code><a href="../reference/get_logistN_Sigma.html">get_logistN_Sigma()</a></code> with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.</li>
 </ul></div>
 </div>
     <div class="section level2">

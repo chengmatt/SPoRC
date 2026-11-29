@@ -96,12 +96,13 @@ fishing mortality and numbers at age.</p></dd>
 <dd><p>Named list passed to
 <code><a href="Get_Reference_Points.html">Get_Reference_Points</a></code>, holding <code>SPR_x</code> (the target spawning
 potential ratio, which may be <code>NULL</code> under <code>type = "bh_msy"</code>),
-<code>t_spawn</code> (the fraction of the year elapsed before spawning),
 <code>sex_ratio_f</code> <code>(n_pop, n_regions)</code>, <code>calc_rec_st_yr</code> (the first
 model year averaged over for recruitment), <code>rec_age</code>, <code>type</code> (e.g.
 <code>"multi_region"</code>) and <code>what</code> (e.g. <code>"global_SPR"</code>), and
 optionally <code>calc_rec_yrs</code>, the model years recruitment is averaged and
-projected from, which overrides <code>calc_rec_st_yr</code> and <code>rec_age</code>.</p></dd>
+projected from, which overrides <code>calc_rec_st_yr</code> and <code>rec_age</code>, and
+<code>t_spawn</code>, the fraction of the year elapsed before spawning, which
+otherwise reads <code>data$t_spawn</code> as the projection does.</p></dd>
 
 
 <dt id="arg-proj-model-opt">proj_model_opt<a class="anchor" aria-label="anchor" href="#arg-proj-model-opt"></a></dt>
@@ -212,7 +213,6 @@ recruitment belongs in a full MSE loop.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span>  <span class="va">reference_points_opt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    SPR_x          <span class="op">=</span> <span class="fl">0.4</span>,</span></span>
-<span class="r-in"><span>    t_spawn        <span class="op">=</span> <span class="fl">0</span>,</span></span>
 <span class="r-in"><span>    sex_ratio_f    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0.5</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">n_pop</span>, <span class="va">n_regions</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>    calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span></span>
 <span class="r-in"><span>    rec_age        <span class="op">=</span> <span class="fl">2</span>,</span></span>

@@ -124,6 +124,9 @@
 - Fixed `get_comp_prop()` mixing regions and bins in aggregated compositions (`_Type = 0`) with more than one region. The likelihood was not affected.
 - Fixed `fit_model(model = )` stopping on a model that is not SPoRC's, where there is a data list w/o `n_regions`. 
 - Fixed `rec_region_prop_spec = "no_dispersal"` with one population stopping with "Comparison is generally unsafe for AD types" in the recruitment penalties.
+- Fixed `get_closed_loop_reference_points(use_true_values = TRUE)` stopping on an operating model built without a fit. `Setup_sim_env()` now defaults `sgl_seas_spawning_movement` to complete natal homing, as `Setup_Mod_Rec()` does.
+- `get_key_quants()` no longer requires `t_spawn` in `reference_points_opt`. Left out, it reads `data$t_spawn`, as `Get_Reference_Points()` and the projection do.
+- Fixed `get_logistN_Sigma()` with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.
 
 # version 1.1.0
 Release Date: 2026-3-31

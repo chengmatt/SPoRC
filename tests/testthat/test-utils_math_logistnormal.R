@@ -61,6 +61,11 @@ test_that("AR(1) and logistic-normal covariance utilities produce correct output
     expect_equal(sum(Sigma[lower.tri(Sigma)]), 0)  # no off-diagonal
   })
 
+  test_that("get_logistN_Sigma iid with one bin is the variance, not a matrix of that size", {
+    expect_equal(get_logistN_Sigma(comp_like = 2, n_bins = 1, n_sexes = NULL, theta = 0.5), matrix(0.25)) # not an empty matrix
+    expect_equal(get_logistN_Sigma(comp_like = 2, n_bins = 1, n_sexes = NULL, theta = 2.3), matrix(2.3^2)) # not an identity sized by the variance
+  })
+
   test_that("get_logistN_Sigma comp_like = 3 (AR1 bins) scales correctly", {
     Sigma <- get_logistN_Sigma(
       comp_like = 3,

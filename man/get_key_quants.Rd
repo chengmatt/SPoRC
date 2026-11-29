@@ -24,12 +24,13 @@ fishing mortality and numbers at age.}
 \item{reference_points_opt}{Named list passed to
 \code{\link{Get_Reference_Points}}, holding \code{SPR_x} (the target spawning
 potential ratio, which may be \code{NULL} under \code{type = "bh_msy"}),
-\code{t_spawn} (the fraction of the year elapsed before spawning),
 \code{sex_ratio_f} \code{(n_pop, n_regions)}, \code{calc_rec_st_yr} (the first
 model year averaged over for recruitment), \code{rec_age}, \code{type} (e.g.
 \code{"multi_region"}) and \code{what} (e.g. \code{"global_SPR"}), and
 optionally \code{calc_rec_yrs}, the model years recruitment is averaged and
-projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}.}
+projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}, and
+\code{t_spawn}, the fraction of the year elapsed before spawning, which
+otherwise reads \code{data$t_spawn} as the projection does.}
 
 \item{proj_model_opt}{Named list passed to
 \code{\link{Do_Population_Projection}}, holding \code{n_proj_yrs},
@@ -110,7 +111,6 @@ These quantities are approximate and are not catch advice. This is a
 \dontrun{
   reference_points_opt <- list(
     SPR_x          = 0.4,
-    t_spawn        = 0,
     sex_ratio_f    = array(0.5, dim = c(n_pop, n_regions)),
     calc_rec_st_yr = 20,
     rec_age        = 2,

@@ -112,6 +112,13 @@ Setup_sim_env <- function(sim_list) {
   if(is.null(sim_list$RecDevs_model)) sim_list$RecDevs_model <- 1
   if(is.null(sim_list$RecDevs_rho)) sim_list$RecDevs_rho <- array(0, dim = c(sim_list$n_pop, sim_list$n_regions))
 
+  # an operating model built without a fit has no natal homing movement, so fish spawn in their natal region as in Setup_Mod_Rec
+  if(is.null(sim_list$sgl_seas_spawning_movement) && !is.null(sim_list$natal_region)) {
+    spawn_move <- array(data = 0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_regions, sim_list$n_yrs, sim_list$n_ages, sim_list$n_sexes, sim_list$n_sims)) # [pop, from, to, year, age, sex, sim]
+    for(p in seq_len(sim_list$n_pop)) spawn_move[p, , sim_list$natal_region[p], , , , ] <- 1 # all fish of population p spawn in its natal region
+    sim_list$sgl_seas_spawning_movement <- spawn_move
+  }
+
   # output into simulation environment
   list2env(sim_list, envir = sim_env)
 

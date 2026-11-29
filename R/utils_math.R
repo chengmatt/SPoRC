@@ -300,7 +300,7 @@ get_logistN_Sigma <- function(comp_like,
                               ) {
 
   # iid
-  if(comp_like == 2) Sigma <- diag(rep(theta^2, n_bins))
+  if(comp_like == 2) Sigma <- diag(theta^2, nrow = n_bins) # nrow keeps a single bin from being read as a size
 
   # 1dar1 across
   if(comp_like == 3) {

@@ -77,7 +77,7 @@ test_that("the sample size scales the variance and the jacobian is on the positi
   pos <- which(cell$obs > 1e-15)
   obs_pos <- cell$obs[pos] / sum(cell$obs[pos])
   pred_pos <- cell$pred[pos] / sum(cell$pred[pos])
-  Sigma <- diag(rep(exp(2 * -0.3) / 50, length(pos) - 1))
+  Sigma <- diag(exp(2 * -0.3) / 50, nrow = length(pos) - 1)
   no_jac <- -SPoRC:::dlogistnormal(obs_pos, pred_pos, Sigma, TRUE)
   with_jac <- SPoRC:::get_logistnormal_miss0_nLL(cell$obs, cell$pred, ln_sigma = -0.3, ISS = 50)
   expect_equal(with_jac - no_jac, sum(log(obs_pos)), tolerance = 1e-10)
@@ -546,7 +546,7 @@ test_that("the aggregated iid logistic normal reads the same standard deviation 
 
   # the variance is the square of the parameter, not its reciprocal
   expect_equal(got[1, 1],
-               -SPoRC:::dlogistnormal(obs, pred, diag(rep(exp(ln_theta)^2, n_bins - 1)), TRUE),
+               -SPoRC:::dlogistnormal(obs, pred, diag(exp(ln_theta)^2, nrow = n_bins - 1), TRUE),
                tolerance = 1e-10)
 
   # and the split by region and sex route says the same thing for one region and one sex

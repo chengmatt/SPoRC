@@ -218,7 +218,7 @@ Get_Comp_Likelihoods = function(Exp,
       zeros = which(tmp_Obs == 0)
 
       # Construct Sigma
-      Sigma = diag(rep(exp(ln_theta_agg)^2, length(tmp_Obs)))
+      Sigma = diag(exp(ln_theta_agg)^2, nrow = length(tmp_Obs))
 
       if(length(zeros) > 0) {
         # Remove zeros and renormalize
@@ -307,7 +307,7 @@ Get_Comp_Likelihoods = function(Exp,
           zeros = which(tmp_Obs == 0)
 
           # Construct Sigma
-          Sigma = diag(rep(exp(ln_theta[r,s])^2, length(tmp_Obs)))
+          Sigma = diag(exp(ln_theta[r,s])^2, nrow = length(tmp_Obs))
 
           if(length(zeros) > 0) {
             # Remove zeros and renormalize
@@ -400,7 +400,7 @@ Get_Comp_Likelihoods = function(Exp,
         zeros = which(tmp_Obs == 0)
 
         # Construct Sigma
-        Sigma = diag(rep(exp(ln_theta[r,1])^2, length(tmp_Obs)))
+        Sigma = diag(exp(ln_theta[r,1])^2, nrow = length(tmp_Obs))
 
         if(length(zeros) > 0) {
           # Remove zeros and renormalize
@@ -616,7 +616,7 @@ Get_Comp_Likelihoods_OSA = function(Exp,
     }
     if(Likelihood_Type %in% c(2,3)) { # Logistic-normal (Obs already ALR)
       if(Likelihood_Type == 2) {
-        Sigma = diag(rep(exp(ln_theta_agg)^2, n_fit_bins))
+        Sigma = diag(exp(ln_theta_agg)^2, nrow = n_fit_bins)
       } else {
         LN_corr_b = rho_trans(LN_corr_pars_agg)
         Sigma = get_AR1_CorrMat(n_obs_bins, LN_corr_b) * (exp(ln_theta_agg)^2 / (1 - LN_corr_b^2))
@@ -657,7 +657,7 @@ Get_Comp_Likelihoods_OSA = function(Exp,
         }
         if(Likelihood_Type %in% c(2,3)) { # Logistic-normal (Obs already ALR)
           if(Likelihood_Type == 2) {
-            Sigma = diag(rep(exp(ln_theta[r,s])^2, n_fit_bins))
+            Sigma = diag(exp(ln_theta[r,s])^2, nrow = n_fit_bins)
           } else {
             LN_corr_b = rho_trans(LN_corr_pars[r,s,1])
             Sigma = get_AR1_CorrMat(n_obs_bins, LN_corr_b) * (exp(ln_theta[r,s])^2 / (1 - LN_corr_b^2))
@@ -694,7 +694,7 @@ Get_Comp_Likelihoods_OSA = function(Exp,
         idx  = seq(from = r, by = n_ru, length.out = Lred)
 
         if(Likelihood_Type == 2) { # iid
-          Sigma = diag(rep(exp(ln_theta[r,1])^2, n_fit_bins * n_sexes))
+          Sigma = diag(exp(ln_theta[r,1])^2, nrow = n_fit_bins * n_sexes)
         }
         if(Likelihood_Type == 3) { # 1D AR1
           LN_corr_b = rho_trans(LN_corr_pars[r,1,1])

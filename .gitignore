@@ -9,6 +9,7 @@ inst/doc
 /doc/
 /Meta/
 docs
+tests/testthat/Rplots.pdf
 
 # Development scratch and generated output, none of which the package needs.
 # dev/dev_output is otherwise tracked, so only the regenerable bridge fits are

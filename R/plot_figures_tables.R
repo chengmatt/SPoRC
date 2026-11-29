@@ -1436,12 +1436,13 @@ plot_all_basic <- function(data,
 #' @param reference_points_opt Named list passed to
 #'   \code{\link{Get_Reference_Points}}, holding \code{SPR_x} (the target spawning
 #'   potential ratio, which may be \code{NULL} under \code{type = "bh_msy"}),
-#'   \code{t_spawn} (the fraction of the year elapsed before spawning),
 #'   \code{sex_ratio_f} \code{(n_pop, n_regions)}, \code{calc_rec_st_yr} (the first
 #'   model year averaged over for recruitment), \code{rec_age}, \code{type} (e.g.
 #'   \code{"multi_region"}) and \code{what} (e.g. \code{"global_SPR"}), and
 #'   optionally \code{calc_rec_yrs}, the model years recruitment is averaged and
-#'   projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}.
+#'   projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}, and
+#'   \code{t_spawn}, the fraction of the year elapsed before spawning, which
+#'   otherwise reads \code{data$t_spawn} as the projection does.
 #' @param proj_model_opt Named list passed to
 #'   \code{\link{Do_Population_Projection}}, holding \code{n_proj_yrs},
 #'   \code{n_avg_yrs} (terminal years the demographic inputs are averaged over
@@ -1513,7 +1514,6 @@ plot_all_basic <- function(data,
 #' \dontrun{
 #'   reference_points_opt <- list(
 #'     SPR_x          = 0.4,
-#'     t_spawn        = 0,
 #'     sex_ratio_f    = array(0.5, dim = c(n_pop, n_regions)),
 #'     calc_rec_st_yr = 20,
 #'     rec_age        = 2,
@@ -1557,7 +1557,7 @@ get_key_quants <- function(data,
   for(i in seq_along(rep)) rep[[i]]$natmort <- expand_natmort_seasons(rep[[i]]$natmort, data[[i]]$n_seas)
 
   # required elements for reference points opt
-  required <- c("SPR_x", "t_spawn", "sex_ratio_f", "calc_rec_st_yr", "rec_age", "type", "what")
+  required <- c("SPR_x", "sex_ratio_f", "calc_rec_st_yr", "rec_age", "type", "what") # t_spawn left out reads data$t_spawn
   missing <- setdiff(required, names(reference_points_opt))
 
   # check to see if reference points opt has all of the required elements

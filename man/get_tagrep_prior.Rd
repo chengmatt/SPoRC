@@ -4,7 +4,11 @@
 \alias{get_tagrep_prior}
 \title{Beta prior on tag reporting rate}
 \usage{
-get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars)
+get_tagrep_prior(
+  conv_tag_fishrep_prior,
+  conv_tag_fish_reporting_pars,
+  prior_jacobian = 0
+)
 }
 \arguments{
 \item{conv_tag_fishrep_prior}{Data frame with columns \code{region},
@@ -13,6 +17,10 @@ beta), \code{mu}, \code{sd}, one row per penalized parameter.}
 
 \item{conv_tag_fish_reporting_pars}{Array \code{[region, block, fish_fleet]}
 of tag reporting rate parameters on the logit scale.}
+
+\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the logit
+to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
+(default) adds nothing.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

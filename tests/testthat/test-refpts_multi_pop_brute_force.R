@@ -1,6 +1,7 @@
 # Reference points for two populations that home and stray: global SPR against year classes followed for 800 years
-# (1e-6), and global SPR and local MSY against where a 300 year projection settles (1e-5). Two regions, spawning part
-# way through the year, and mortality, movement and homing that differ by population, region and age.
+# (1e-6), global SPR and local MSY against where a 300 year projection settles (1e-5), and the reference points
+# solved inside the model against Get_Reference_Points (1e-5). Two regions, spawning part way through the year,
+# and mortality, movement and homing that differ by population, region and age.
 
 # Setup ----------------------------------------------------------------------
 
@@ -212,6 +213,20 @@ test_that("a long projection at the local Fmsy settles on Bmsy, and takes more c
   expect_equal(at_fmsy$proj_SSB[,,300], ref$b_ref_pt, tolerance = 1e-5)
   expect_equal(at_fmsy$proj_SSB[,,300], at_fmsy$proj_SSB[,,299], tolerance = 1e-10) # settled
 
+  # each population's effective spawning biomass in its natal region, and nothing recorded outside it
+  for(p in 1:model$data$n_pop) {
+    home <- model$data$natal_region[p]
+    expect_equal(at_fmsy$proj_eff_SSB[p,300], ref$pop_b_ref_pt[p,home], tolerance = 1e-5)
+    expect_equal(ref$pop_b_ref_pt[p,3 - home], 0)
+  } # end p loop
+
+  # with no fishing the projection settles on the unfished reference points
+  unfished <- refpt_pop_project(ref, c(0, 0), recruitment_opt = "bh_rec")
+  expect_equal(unfished$proj_SSB[,,300], ref$virgin_b_ref_pt, tolerance = 1e-5)
+  for(p in 1:model$data$n_pop) {
+    expect_equal(unfished$proj_eff_SSB[p,300], ref$virgin_pop_b_ref_pt[p,model$data$natal_region[p]], tolerance = 1e-5)
+  } # end p loop
+
   # long-run catch summed over populations, regions and fleets
   catch_at_fmsy <- sum(at_fmsy$proj_Catch[,,300,,])
   lighter <- refpt_pop_project(ref, 0.9 * ref$f_ref_pt, recruitment_opt = "bh_rec")
@@ -337,5 +352,42 @@ test_that("independent MSY maximizes each closed region's equilibrium yield over
     expect_lt(max(rep$rec_region_prop[,r]), 0.9)
 
   } # end r loop
+
+})
+
+test_that("the reference points solved inside the model are Get_Reference_Points' with two straying populations", {
+
+  model <- refpt_pop_model()
+  data <- model$data
+  rep <- model$rep
+  n_yrs <- length(data$years)
+  what_codes <- c(independent_SPR = 3, independent_MSY = 4, global_SPR = 5, local_MSY = 7)
+
+  # the strays count toward the other population, so a stray share left out or misread would show
+  expect_gt(min(rep$stray_rate[,n_yrs]), 0.05)
+
+  for(what in names(what_codes)) {
+
+    post_hoc <- suppressWarnings(Get_Reference_Points(data = data, rep = rep, SPR_x = 0.4, type = "multi_region", what = what))
+    internal <- SPoRC:::get_refpts_tape(
+      refpt_type = 2, refpt_what = what_codes[[what]], SPR_x = 0.4, sex_ratio_f = array(0.5, dim = c(data$n_pop, data$n_regions)),
+      is_discard_fleet = array(0, dim = data$n_fish_fleets), local_bh_msy_newton_steps = 6, newton_steps = 2, log_F_start = log(0.1),
+      avg_yrs = n_yrs, rec_yrs = 1:(n_yrs - 1),
+      n_yrs = n_yrs, n_pop = data$n_pop, n_regions = data$n_regions, n_ages = length(data$ages), n_seas = data$n_seas, n_fish_fleets = data$n_fish_fleets,
+      seasdur = data$seasdur, spawn_seas = data$spawn_seas, t_spawn = data$t_spawn, natal_region = data$natal_region,
+      do_recruits_move = data$do_recruits_move, move_timing = data$move_timing, expm_nsub = 0, rec_model = data$rec_model,
+      Fmort = rep$Fmort, dmr = rep$dmr, fish_sel = rep$fish_sel, ret_sel = rep$ret_sel, natmort = rep$natmort, WAA = data$WAA, MatAA = data$MatAA,
+      Movement = rep$Movement, Mrate = NULL, sgl_seas_spawning_movement = rep$sgl_seas_spawning_movement, stray_rate = rep$stray_rate,
+      rec_seas_prop = rep$rec_seas_prop, rec_region_prop = rep$rec_region_prop, Rec = rep$Rec, R0 = rep$R0, h_trans = rep$h_trans
+    )
+
+    # a region left unfished under local MSY sits at a corner, so F is compared where there is fishing
+    fished <- as.numeric(post_hoc$f_ref_pt) > 1e-3
+    expect_equal(as.numeric(internal$f_ref_pt)[fished], as.numeric(post_hoc$f_ref_pt)[fished], tolerance = 1e-5, label = paste("f_ref_pt,", what))
+    for(quantity in c("b_ref_pt", "virgin_b_ref_pt", "pop_b_ref_pt", "virgin_pop_b_ref_pt")) {
+      expect_equal(as.numeric(internal[[quantity]]), as.numeric(post_hoc[[quantity]]), tolerance = 1e-5, label = paste0(quantity, ", ", what))
+    } # end quantity loop
+
+  } # end what loop
 
 })

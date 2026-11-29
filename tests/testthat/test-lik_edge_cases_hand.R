@@ -1,5 +1,6 @@
 # Likelihood pieces at their edges, against values worked out by hand (1e-10): the logistic normal with empty bins
-# dropped when one, two or three bins are left, and the total index standard deviation under each form.
+# dropped when one, two or three bins are left, the total index standard deviation under each form, and the
+# symmetric beta prior.
 
 library(SPoRC)
 library(testthat)
@@ -55,5 +56,28 @@ test_that("the total index standard deviation combines the reported and estimate
 
   # a data source with no standard errors stays empty under every form
   for(form in 0:3) expect_null(SPoRC:::build_idx_sd(se = NULL, ln_sigma = ln_sigma, form = form))
+
+})
+
+test_that("the symmetric beta prior matches its formula, peaks at the middle of the bounds and is the same either side", {
+
+  p_lb <- 0.2 # lower bound
+  p_ub <- 1.0 # upper bound
+  p_prsd <- 3 # how strongly the prior pulls toward the middle
+  midpoint <- (p_ub + p_lb) / 2
+
+  for(p_val in c(0.3, 0.6, 0.9)) {
+    by_hand <- p_prsd * log(midpoint - p_lb) - p_prsd * log(0.5) +
+      p_prsd * log(p_val - p_lb + 1e-4) +
+      p_prsd * log(1 - (p_val - p_lb - 1e-4) / (p_ub - p_lb))
+    expect_equal(SPoRC:::dbeta_symmetric(p_val = p_val, p_ub = p_ub, p_lb = p_lb, p_prsd = p_prsd), by_hand, tolerance = 1e-10)
+  } # end p_val loop
+
+  # the same distance either side of the middle gives the same value, and the middle is the highest
+  expect_equal(SPoRC:::dbeta_symmetric(0.35, p_ub, p_lb, p_prsd), SPoRC:::dbeta_symmetric(0.85, p_ub, p_lb, p_prsd), tolerance = 1e-10)
+  expect_gt(SPoRC:::dbeta_symmetric(midpoint, p_ub, p_lb, p_prsd), SPoRC:::dbeta_symmetric(0.35, p_ub, p_lb, p_prsd))
+
+  # off the log scale
+  expect_equal(SPoRC:::dbeta_symmetric(0.6, p_ub, p_lb, p_prsd, log = FALSE), exp(SPoRC:::dbeta_symmetric(0.6, p_ub, p_lb, p_prsd)), tolerance = 1e-12)
 
 })

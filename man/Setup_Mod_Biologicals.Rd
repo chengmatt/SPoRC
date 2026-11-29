@@ -96,9 +96,12 @@ n_seas × n_ages × n_sexes]}, also the fallback for \code{WAA_fish} and
 \item{WAA_srv}{Survey weight-at-age array, \code{WAA} with a trailing
 \code{n_srv_fleets} dim. \code{NULL} (default) reads \code{WAA} for every fleet.}
 
-\item{MatAA}{Maturity-at-age array in \eqn{[0,1]}, dimensioned like \code{WAA}.
-Maturity at the first age must be exactly \code{0} under \code{rec_lag = 0}, so
-\code{\link{Setup_Mod_Rec}} must have been called first.}
+\item{MatAA}{Maturity-at-age array, dimensioned like \code{WAA}. Only the product
+\code{WAA * MatAA} is used for SSB, so fecundity-at-age can be supplied as
+\code{MatAA = fecundity / WAA}, in which case SSB is in units of fecundity. Note
+that this is not exact under \code{waa_model = "wt_len"}, where \code{WAA} changes
+with growth. Maturity at the first age must be exactly \code{0} under
+\code{rec_lag = 0}, so \code{\link{Setup_Mod_Rec}} must have been called first.}
 
 \item{addtocomp}{Deprecated here, pass it to \code{\link{Setup_Mod_Weighting}}.
 Still forwarded with a message. The constant added to composition proportions

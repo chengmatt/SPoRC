@@ -983,11 +983,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   # derive NAA PE to use in conditioning period
   if(state_on && state_estimates_known && !("naa_eta_input" %in% names(args)) && !is.null(rep$NAA_pred)) {
     n_cond <- dim(rep$NAA_pred)[3] # the fitted years
-    ln_NAA <- optim_parameters_list$ln_NAA[,,seq_len(n_cond),,,,drop = FALSE]
-    pred <- rep$NAA_pred[,,seq_len(n_cond),,,,drop = FALSE]
-    fit_eta <- array(0, dim = dim(ln_NAA))
-    fit_eta[pred > 0] <- ln_NAA[pred > 0] - log(pred[pred > 0])
-    eta <- array(0, dim = c(dim(ln_NAA), sim_list$n_sims))
+    fit_eta <- naa_eta_from_fit(optim_parameters_list$ln_NAA, rep$NAA_pred, data, n_cond)
+    eta <- array(0, dim = c(dim(fit_eta), sim_list$n_sims))
     for(i in seq_len(sim_list$n_sims)) eta[,,,,,,i] <- fit_eta
     sim_list$naa_eta_input <- eta
   } else if("naa_eta_input" %in% names(args)) sim_list$naa_eta_input <- args$naa_eta_input

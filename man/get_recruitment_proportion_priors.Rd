@@ -17,7 +17,8 @@ get_recruitment_proportion_priors(
   n_seas,
   use_stray_rate_prior,
   stray_rate_prior,
-  stray_rate_pars
+  stray_rate_pars,
+  prior_jacobian = 0
 )
 }
 \arguments{
@@ -51,6 +52,11 @@ excluded from the seasonal Dirichlet prior.}
 
 \item{stray_rate_pars}{Array \code{[pop, block]} of stray rate parameters on
 the logit scale.}
+
+\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the
+multinomial logit to each Dirichlet row and of the scaled logit to each
+stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
+nothing.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

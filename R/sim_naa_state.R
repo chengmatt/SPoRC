@@ -179,6 +179,39 @@ naa_process_from_fit <- function(data, pars) {
 
 } # end naa_process_from_fit
 
+#' Read a fit's numbers-at-age innovations for the operating model
+#'
+#' The innovation of a state cell is the fitted state over its prediction on the
+#' log scale, \eqn{\ln N - \ln \hat{N}}. Only the years, seasons and ages the fit
+#' applies the state to are read. Every other cell is zero, since \code{ln_NAA}
+#' holds its starting value there and the estimation model leaves those numbers
+#' on their prediction.
+#'
+#' @param ln_NAA Fitted \code{ln_NAA}, \code{[pop, region, year, season, age, sex]}.
+#' @param NAA_pred Reported prediction of the numbers at age, same shape.
+#' @param data Data list of the fit, read for \code{naa_re_yrs},
+#'   \code{naa_re_seas} and \code{naa_re_ages}.
+#' @param n_yrs Number of leading years to read.
+#'
+#' @return Array \code{[pop, region, n_yrs, season, age, sex]} of innovations.
+#'
+#' @keywords internal
+naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
+
+  state <- ln_NAA[,,seq_len(n_yrs),,,,drop = FALSE]
+  pred <- NAA_pred[,,seq_len(n_yrs),,,,drop = FALSE]
+
+  # the cells the fit applies the state to
+  in_state <- array(FALSE, dim = dim(state))
+  in_state[,,data$naa_re_yrs[data$naa_re_yrs <= n_yrs],data$naa_re_seas,data$naa_re_ages,] <- TRUE
+  read <- in_state & pred > 0
+
+  eta <- array(0, dim = dim(state))
+  eta[read] <- state[read] - log(pred[read])
+  return(eta)
+
+} # end naa_eta_from_fit
+
 # Innovation Draws ----------------------------------------------------------
 
 #' Apply a correlation factor along one dim of an array

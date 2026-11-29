@@ -4,7 +4,7 @@
 \alias{get_steepness_prior}
 \title{Scaled beta prior on steepness}
 \usage{
-get_steepness_prior(h_prior, h_trans)
+get_steepness_prior(h_prior, h_trans, prior_jacobian = 0)
 }
 \arguments{
 \item{h_prior}{Data frame with optional columns \code{lb} and \code{ub}
@@ -15,6 +15,10 @@ with one row per penalized parameter.}
 
 \item{h_trans}{Array \code{[pop, region]} of steepness on its transformed
 (0.2, 1) scale.}
+
+\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the scaled
+logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
+\code{0} (default) adds nothing.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

@@ -370,6 +370,21 @@ familiar form.
 For single-sex models, SSB is multiplied by 0.5 to obtain female-only
 spawning biomass.
 
+Note that `SPoRC` does not have a separate input for fecundity-at-age.
+However, because spawning weight-at-age and maturity-at-age only enter the
+spawning stock biomass as a product, fecundity can be user-specified through
+maturity-at-age as $\text{Mat}_{a} = \text{Fec}_{a} / W_{a}^{spawn}$ (omitting
+the remaining subscripts), where $\text{Fec}_{a}$ is the fecundity-at-age of a
+female (e.g., eggs per female, with maturity already included), such that the
+product returns $\text{Fec}_{a}$. In this case, SSB, $\text{SSB0}$, and any
+reference points expressed in spawning biomass are in units of fecundity
+(e.g., eggs) rather than biomass, although ratios (e.g., depletion) are
+interpreted in the same manner. Note that this is only exact when
+weight-at-age is supplied as data. If weight-at-age is instead derived from
+estimated growth, $W^{spawn}$ changes with the growth parameters while the
+supplied ratio does not, and the product will then generally differ from the
+fecundity that was intended.
+
 Note that $RecLag$ denotes the delay (in seasons) between spawning and
 when recruits enter the population, and is user-specified as $RecLag \geq 1$
 (the classic case above) or $RecLag = 0$ (age-0 recruitment, described
@@ -3092,6 +3107,42 @@ to ensure $\kappa_{r,f}^{(\beta)} > 0$. Note that when $\sigma_{r,y,f}^{(\beta)}
 $a$ and $b$ approach zero and the Beta density becomes U-shaped, placing mass near 0 and 1.
 In this case, numerical instability can occur during optimization, which is why
 $\tilde{\beta}_{r,y,f}$ is squished away from the boundaries via the $\epsilon$ transformation.
+
+#### Prior Jacobians
+
+The priors above on steepness, stray rates, tag reporting rates, movement rates, recruitment
+proportions and the `"par_normal"` selectivity rows are stated on the natural scale of a parameter
+that the model estimates on a log or logit scale. The density of such a prior in the estimated
+parameter is
+
+$$P\left( \theta \right) = P_{\phi}\left( g\left( \theta \right) \right)\left| \frac{dg\left( \theta \right)}{d\theta} \right|$$
+
+where:
+
+- $\theta$ is the estimated parameter, on the log or logit scale,
+- $g$ is the transformation the model applies to it,
+- $\phi = g\left( \theta \right)$ is the natural-scale value the prior is stated on (a selectivity
+  parameter, a steepness, a rate, or a vector of proportions),
+- $P_{\phi}$ is the prior density given in the sections above, and
+- $\left| dg\left( \theta \right)/d\theta \right|$ is the Jacobian of the transformation, the
+  determinant of the matrix of derivatives when $\phi$ is a vector of proportions.
+
+By default the Jacobian is left out and the prior enters as $P_{\phi}\left( g\left( \theta \right) \right)$
+alone, which is what a penalized likelihood fit uses: its estimate is then the same whether $\phi$
+or $\theta$ is estimated. Sampling the posterior moves $\theta$, so it needs the full density, and
+`prior_jacobian = 1` adds the log of the Jacobian to the log prior:
+
+| Transformation | $\log\left| dg/d\theta \right|$ |
+|---|---|
+| Log, $\phi = e^{\theta}$ (`"par_normal"` selectivity rows) | $\theta$ |
+| Steepness, $h = 0.2 + 0.8 \cdot \text{logistic}\left( \theta \right)$ | $\log\left( h - 0.2 \right) + \log\left( 1 - h \right) - \log\left( 0.8 \right)$ |
+| Logit, $p = \text{logistic}\left( \theta \right)$ (tag reporting rate) | $\log\left( p \right) + \log\left( 1 - p \right)$ |
+| Stray rate, $\epsilon + \left( 1 - 2\epsilon \right) \cdot p$ with $p = \text{logistic}\left( \theta \right)$ | $\log\left( 1 - 2\epsilon \right) + \log\left( p \right) + \log\left( 1 - p \right)$ |
+| Multinomial logit over $K$ proportions $p_{k}$, the first with its logit at zero (recruitment proportions, unstructured movement) | $\sum_{k = 1}^{K}{\log\left( p_{k} \right)}$ |
+
+The lognormal priors on natural mortality, catchability, $R_0$ and the default selectivity rows
+are normal densities in $\theta$ already and take no term. A prior on a realized selectivity value
+and the Dirichlet prior on continuous-time movement have no closed form Jacobian and so no adjustment is done.
 
 
 ### Process Error Penalties

@@ -1223,7 +1223,7 @@ Supplied via `Setup_Mod_Biologicals()` (EM) or `Setup_Sim_Biologicals()` (OM).
 | `WAA` | `[p × r × y × τ × a × s]` | Spawning weight-at-age (used for SSB) |
 | `WAA_fish` | `[p × r × y × τ × a × s × f]` | Fishery-specific weight-at-age. Defaults to `WAA` if `NULL` |
 | `WAA_srv` | `[p × r × y × τ × a × s × f]` | Survey-specific weight-at-age. Defaults to `WAA` if `NULL` |
-| `MatAA` | `[p × r × y × τ × a × s]` | Maturity-at-age (proportions in [0, 1]) |
+| `MatAA` | `[p × r × y × τ × a × s]` | Maturity-at-age. Note that only the product of `WAA` and `MatAA` is used for SSB, so fecundity-at-age can be supplied as `MatAA = fecundity / WAA`, in which case SSB is in units of fecundity. This is only exact under `waa_model = "data"` |
 | `SizeAgeTrans` | `[p × r × y × τ × l × a × s]` | Size-age transition matrix, shared by every fleet unless `SizeAgeTrans_fish`/`SizeAgeTrans_srv` overrides it. Required when `fit_lengths = 1` |
 | `SizeAgeTrans_fish`, `SizeAgeTrans_srv` | `NULL` or `[p × r × y × τ × l × a × s × f]` | Optional per-fleet size-age keys, `SizeAgeTrans` with a trailing fleet dimension appended. `NULL` (default) reads every fleet from the shared `SizeAgeTrans`. Only valid under `growth_model = "none"`; a growth model already derives one key per fleet at that fleet's own timing and rejects these to avoid two sources for the same quantity. The fixed-data counterpart of `WAA_fish`/`WAA_srv` overriding the shared `WAA`, and of `Setup_Sim_Biologicals`'s `SizeAgeTrans_fish_input`/`SizeAgeTrans_srv_input` on the operating-model side |
 | `fit_lengths` | 0/1 | Toggle for fitting length compositions |
@@ -2103,6 +2103,41 @@ value as its mean rather than its median.
 
 Neither switch touches catchability, movement, selectivity or growth process errors. Those levels are
 free or normalized, so a constant shift in them is absorbed rather than estimated.
+
+### Prior Jacobians (`prior_jacobian`)
+
+Set on `Setup_Mod_Dim()`. Several priors are stated on the natural scale of a parameter that the
+model estimates on a log or logit scale. A penalized likelihood fit needs nothing more, since its
+estimate is the same whether the parameter or its log is estimated. Sampling the posterior (MCMC)
+does: the sampler moves the log or logit parameter, and without the log-Jacobian of the
+transformation the prior it samples is not the one stated.
+
+| Argument | Default | Description |
+|---|---|---|
+| `prior_jacobian` | `0` | `1` adds the log-Jacobian of the transformation to each prior stated on the natural scale |
+
+| Prior | Estimated on | Added to the log prior under `prior_jacobian = 1` |
+|---|---|---|
+| Catchability, natural mortality, R0, `"par"` selectivity rows | log | Nothing needed, the prior is a normal on the log parameter |
+| `"par_normal"` selectivity rows | log | The log parameter |
+| Steepness (beta) | scaled logit | $\log(h - 0.2) + \log(1 - h) - \log(0.8)$ |
+| Stray rate, tag reporting rate (beta) | logit | $\log(p) + \log(1 - p)$ |
+| Recruitment apportionment, unstructured movement (Dirichlet) | multinomial logit | $\sum_k \log(p_k)$ |
+| `"value"` selectivity rows, CTMC movement (Dirichlet) | | Nothing, there is no closed form |
+
+Leave it at `0` for a penalized likelihood fit. Turned on there it moves the estimates: under a beta
+or Dirichlet prior the term is the same as adding one to every shape parameter, so a flat prior is
+no longer flat, and under a `"par_normal"` row it moves the parameter above the prior mean.
+
+Turn it on before sampling with `tmbstan` or `SparseNUTS`, neither of which adds a Jacobian for a
+transformation written inside the model. Left off, a normal prior on a positive parameter is
+sampled as the stated prior divided by the parameter, which lowers the prior mean by about its CV
+squared, and a beta or Dirichlet prior is sampled with one taken off every shape parameter.
+
+Each prior row adds one term, so give one row per estimated parameter. The Dirichlet term takes
+every proportion in the row as estimated, which is what every mapping option in the setup functions
+gives. A self test that centers its priors on the truth (`prior_means = "truth"`) centers them to
+match.
 
 ---
 

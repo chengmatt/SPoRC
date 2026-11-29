@@ -639,6 +639,7 @@ Setup_Mod_Movement <- function(input_list,
   # Check for movement priors
   if(!Use_Movement_Prior %in% c(0,1)) stop('Options for movement priors not correctly specified. The options are Use_Movement_Prior == 0 (dont use), or == 1 (use)')
   else collect_message("Movement priors are: ", ifelse(Use_Movement_Prior == 0, "Not Used", "Used"))
+  if(Use_Movement_Prior == 1 && isTRUE(input_list$data$prior_jacobian == 1) && move_type == 1) collect_message("prior_jacobian = 1 adds nothing to the movement prior under CTMC movement, which has no closed form Jacobian.")
 
   # Check for recruits moving
   if(!do_recruits_move %in% c(0,1)) stop('Movement for recruits is not correctly specified. The options are do_recruits_move == 0 (they dont move), or == 1 (they move)')

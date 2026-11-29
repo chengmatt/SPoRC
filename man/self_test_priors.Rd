@@ -28,6 +28,8 @@ movement and on the recruitment apportionment) or a mean and sd beta (on the str
 tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
 its concentration kept, so it has no gradient there (\code{\link{dirichlet_mode_at}},
 \code{\link{beta_mode_at}}); one with no interior mode is left as given, as is the symmetric
-beta on the tag reporting rate, which sits at one half by construction.
+beta on the tag reporting rate, which sits at one half by construction. Under
+\code{prior_jacobian = 1} each of these is moved so the prior together with its Jacobian has no
+gradient at that value.
 }
 \keyword{internal}

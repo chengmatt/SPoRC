@@ -220,6 +220,16 @@ Setup_Sim_Dim <- function(n_sims,
 #' @param bias_correct_oe Whether a lognormally fit observation is predicted at its mean
 #' rather than its median, by subtracting sigma^2/2 from the log prediction. \code{0} (default)
 #' predicts the median, every model's behavior before this existed.
+#' @param prior_jacobian Whether a prior stated on the natural scale of a parameter estimated on a
+#' log or logit scale adds the log-Jacobian of that transformation. \code{0} (default) adds
+#' nothing, every model's behavior before this existed, and is what a penalized likelihood fit
+#' should use. \code{1} adds it, which sampling the posterior (MCMC) needs for the prior to be the
+#' one stated: the \code{"par_normal"} selectivity prior, the beta priors on steepness, stray rate
+#' and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured
+#' movement. The lognormal priors (catchability, natural mortality, R0, \code{"par"} selectivity
+#' rows) need none. A \code{"value"} selectivity row and the Dirichlet prior on continuous-time
+#' movement have no closed form and get none. Each prior row adds one term, so give one row per
+#' estimated parameter.
 #'
 #' @return A named list (\code{input_list}) with three sublists:
 #'   \describe{
@@ -255,6 +265,7 @@ Setup_Mod_Dim <- function(years,
                           do_internal_conv_tag_osa = FALSE,
                           bias_correct_pe = "rec",
                           bias_correct_oe = 0,
+                          prior_jacobian = 0,
                           verbose = FALSE,
                           store_config = FALSE
                           ) {
@@ -275,6 +286,11 @@ Setup_Mod_Dim <- function(years,
                     "the recruitment and initial age deviations are centered on minus half their marginal variance; the numbers at age state is not.",
                     "the recruitment, initial age and numbers at age deviations are all centered on minus half their marginal variance.")[bias_correct_pe + 1],
                   " The bias ramp still scales the recruitment part.")
+
+  # setup prior jacobians
+  if(!prior_jacobian %in% c(0, 1)) stop("prior_jacobian must be 0 or 1")
+  input_list$data$prior_jacobian <- prior_jacobian
+  if(prior_jacobian == 1) collect_message("prior_jacobian = 1: priors stated on the natural scale of a log or logit parameter add the log-Jacobian of that transformation, for sampling the posterior. A penalized likelihood fit should leave this at 0.")
 
   if(store_config) {
     input_list$config <- list()

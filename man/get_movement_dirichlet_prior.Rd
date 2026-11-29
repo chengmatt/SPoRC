@@ -4,7 +4,12 @@
 \alias{get_movement_dirichlet_prior}
 \title{Dirichlet prior on movement rates}
 \usage{
-get_movement_dirichlet_prior(Movement_prior, Movement, Mrate = NULL)
+get_movement_dirichlet_prior(
+  Movement_prior,
+  Movement,
+  Mrate = NULL,
+  prior_jacobian = 0
+)
 }
 \arguments{
 \item{Movement_prior}{Data frame with columns \code{pop}, \code{region_from},
@@ -20,6 +25,11 @@ sex]} of movement rates.}
 dimensioned like \code{Movement} and stored unscaled by season duration.
 \code{NULL} for unstructured movement, in which case \code{Movement} is used
 as-is.}
+
+\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the
+multinomial logit to each row of unstructured movement, taking every
+fraction in the row as estimated, see \code{\link{Setup_Mod_Dim}}. CTMC
+movement has no closed form and gets none. \code{0} (default) adds nothing.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

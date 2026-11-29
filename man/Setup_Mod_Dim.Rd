@@ -21,6 +21,7 @@ Setup_Mod_Dim(
   do_internal_conv_tag_osa = FALSE,
   bias_correct_pe = "rec",
   bias_correct_oe = 0,
+  prior_jacobian = 0,
   verbose = FALSE,
   store_config = FALSE
 )
@@ -90,6 +91,17 @@ recruitment and initial age deviations, which is every model's behavior before t
 \item{bias_correct_oe}{Whether a lognormally fit observation is predicted at its mean
 rather than its median, by subtracting sigma^2/2 from the log prediction. \code{0} (default)
 predicts the median, every model's behavior before this existed.}
+
+\item{prior_jacobian}{Whether a prior stated on the natural scale of a parameter estimated on a
+log or logit scale adds the log-Jacobian of that transformation. \code{0} (default) adds
+nothing, every model's behavior before this existed, and is what a penalized likelihood fit
+should use. \code{1} adds it, which sampling the posterior (MCMC) needs for the prior to be the
+one stated: the \code{"par_normal"} selectivity prior, the beta priors on steepness, stray rate
+and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured
+movement. The lognormal priors (catchability, natural mortality, R0, \code{"par"} selectivity
+rows) need none. A \code{"value"} selectivity row and the Dirichlet prior on continuous-time
+movement have no closed form and get none. Each prior row adds one term, so give one row per
+estimated parameter.}
 
 \item{verbose}{Logical. If \code{TRUE}, prints a summary of all dimension
 settings to the console via \code{message()} after setup. Default

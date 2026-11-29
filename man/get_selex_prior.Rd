@@ -10,7 +10,8 @@ get_selex_prior(
   sel,
   sel_l,
   selex_type,
-  sel_blocks
+  sel_blocks,
+  prior_jacobian = 0
 )
 }
 \arguments{
@@ -51,6 +52,11 @@ when the data source is length-based.}
 \item{sel_blocks}{Integer array \code{[region, year, fleet]} mapping model
 years to selectivity blocks, resolving a \code{"value"} row's \code{block} to
 its first year.}
+
+\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of \code{exp()}
+to each \code{"par_normal"} row, see \code{\link{Setup_Mod_Dim}}. \code{0}
+(default) adds nothing. A \code{"par"} row needs none and a \code{"value"}
+row has none.}
 }
 \value{
 Numeric scalar negative log-likelihood, summed over the rows of

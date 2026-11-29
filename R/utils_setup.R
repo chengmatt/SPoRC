@@ -1821,6 +1821,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   if(!has("bias_correct_pe")) set("bias_correct_pe", 1) # 'rec', which is what every model did before this existed
   if(!has("bias_correct_oe")) set("bias_correct_oe", 0)
 
+  # prior jacobians. zero adds none, which is what every model did before the switch existed
+  if(!has("prior_jacobian")) set("prior_jacobian", 0)
+
   # Tag shedding map mirror; without it every tag cohort keeps its own seasonal operator under move_timing 2
   if(!has("map_ln_conv_tag_shed")) set("map_ln_conv_tag_shed", NULL)
 

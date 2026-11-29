@@ -4,12 +4,16 @@
 \alias{dirichlet_mode_at}
 \title{A Dirichlet moved so its mode sits at given fractions}
 \usage{
-dirichlet_mode_at(alpha, frac)
+dirichlet_mode_at(alpha, frac, prior_jacobian = 0)
 }
 \arguments{
 \item{alpha}{Concentration vector.}
 
 \item{frac}{Fractions summing to one, the same length.}
+
+\item{prior_jacobian}{Integer. \code{1} when the fit adds the multinomial logit's
+Jacobian to the prior, which puts its peak on the logit scale at the mean, so
+the mean is put at \code{frac}. \code{0} (default) puts the mode there.}
 }
 \value{
 The moved \code{alpha}.

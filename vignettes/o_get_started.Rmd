@@ -708,6 +708,33 @@ pak::pak("noaa-afsc/SparseNUTS")
 library(SparseNUTS)
 ```
 
+## Priors and MCMC
+
+Several priors in `SPoRC` are specified on the natural scale of a parameter that is estimated on a log or logit scale: the `"par_normal"` selectivity prior, the beta priors on steepness, stray rates and tag reporting rates, and the Dirichlet priors on movement and recruitment proportions. A sampler moves the log or logit parameter, so these priors need the log-Jacobian of that transformation to be sampled as specified, and neither `SparseNUTS` nor `tmbstan` adds it for a transformation written inside the model. This is switched on with `prior_jacobian = 1`. It is off by default, because a penalized likelihood fit should not use it (it would move the estimates). The lognormal priors (natural mortality, catchability, R0 and the default selectivity prior) need no adjustment, because they are specified as a normal density on the log of the parameter, which is the parameter being estimated, so the model in this vignette, whose only prior is on survey catchability, can be sampled as it is.
+
+For a model that does use one of those priors, the switch is part of the data, so the fitted model cannot be given to the sampler directly. Instead, the model is rebuilt at its fitted values with the switch on, and the rebuilt model is the one that is sampled:
+
+```{r eval = FALSE, purl = FALSE}
+# turn on prior jacobians in a copy of the data
+mcmc_data <- francis_data
+mcmc_data$prior_jacobian <- 1
+
+# rebuild the model at the fitted values, without optimizing
+mcmc_pars <- francis_model$env$parList(par = francis_model$env$last.par.best)
+mcmc_model <- fit_model(mcmc_data,
+                        mcmc_pars,
+                        mapping,
+                        random = NULL,
+                        do_optim = FALSE)
+
+# sample from the rebuilt model
+mcmc <- sample_snuts(mcmc_model, num_samples = 1e4, control = list(adapt_delta = 0.99))
+```
+
+Point estimates are then reported from the fit with the switch off, and posterior summaries from the rebuilt model. Note that parameters without a prior are sampled with a flat prior on the scale they are estimated on (e.g., flat on log natural mortality), which the switch does not change. Setting `prior_jacobian = 1` in `Setup_Mod_Dim` when the model is first set up does the same as the data line above.
+
+## Running MCMC
+
 The `sample_snuts` function in `adnuts` runs a Bayesian MCMC analysis using the RTMB model. In this example, four chains are run for 10,000 iterations each, along with 4 Markov chains. Additionally, the `adapt_delta` is set a 0.99 to ensure that the model takes smaller steps, which helps improve MCMC model convergence. Default settings are used throughout this example `sample_snuts` and users can refer to https://cole-monnahan-noaa.github.io/adnuts/ for further details. After running MCMC diagnostics, users can then inspect summary statistics from the model object, which includes posterior means, standard deviations, effective sample sizes (`n_eff`), and convergence diagnostics (`R_hat`).
 
 ```{r eval = FALSE, purl = FALSE}

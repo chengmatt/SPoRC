@@ -38,9 +38,11 @@ n_seas × n_ages × n_sexes × n_sims]}.}
 \item{WAA_srv_input}{Survey weight-at-age array, \code{WAA_input} with an
 \code{n_srv_fleets} dim before the simulations.}
 
-\item{MatAA_input}{Maturity-at-age array dimensioned like \code{WAA_input}, in
-\eqn{[0, 1]}. Maturity at the first age must be exactly \code{0} under
-\code{rec_lag = 0}, set through \code{\link{Setup_Sim_Rec}}.}
+\item{MatAA_input}{Maturity-at-age array dimensioned like \code{WAA_input}. Only
+the product \code{WAA_input * MatAA_input} is used for SSB, so fecundity-at-age
+can be supplied as \code{MatAA_input = fecundity / WAA_input}, in which case SSB
+is in units of fecundity. Maturity at the first age must be exactly \code{0}
+under \code{rec_lag = 0}, set through \code{\link{Setup_Sim_Rec}}.}
 
 \item{AgeingError_input}{Ageing error array \code{[n_yrs × n_model_ages ×
 n_obs_ages × n_sims]}, each slice row-stochastic. \code{NULL} (default) builds

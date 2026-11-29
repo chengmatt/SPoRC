@@ -158,7 +158,9 @@ fill_failed_replicates <- function(x) {
 #' tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
 #' its concentration kept, so it has no gradient there (\code{\link{dirichlet_mode_at}},
 #' \code{\link{beta_mode_at}}); one with no interior mode is left as given, as is the symmetric
-#' beta on the tag reporting rate, which sits at one half by construction.
+#' beta on the tag reporting rate, which sits at one half by construction. Under
+#' \code{prior_jacobian = 1} each of these is moved so the prior together with its Jacobian has no
+#' gradient at that value.
 #'
 #' @param data Data list of the fit.
 #' @param prior_means \code{"assessment"}, \code{"truth"} or \code{"off"}.
@@ -178,6 +180,9 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     for(flag in intersect(prior_flags, names(data))) data[[flag]][] <- 0
     return(data)
   }
+
+  # with prior_jacobian on, a natural-scale prior peaks elsewhere on the estimated scale, so each is centered to match
+  prior_jacobian <- as.numeric(isTRUE(data$prior_jacobian == 1))
 
   # catchability, normal on log q with its mean on the natural scale
   for(prefix in c("fish", "srv")) {
@@ -222,7 +227,11 @@ self_test_priors <- function(data, prior_means, pars, rep) {
       if(row_type[i] == "value") {
         y <- min(which(data[[paste0(prefix, "_sel_blocks")]][r,,f] == b))
         selex_prior$mu[i] <- if(data[[paste0(prefix, "_selex_type")]] == 0) rep[[paste0(prefix, "_sel")]][1,r,y,1,p,s,f] else rep[[paste0(prefix, "_sel_l")]][r,y,p,s,f]
-      } else selex_prior$mu[i] <- exp(pars[[paste0(prefix, "_fixed_sel_pars")]][r,p,b,s,f])
+      } else {
+        selex_prior$mu[i] <- exp(pars[[paste0(prefix, "_fixed_sel_pars")]][r,p,b,s,f])
+        # with its jacobian a par_normal row peaks above mu on the log scale, so mu sits sd^2 / value below the value
+        if(prior_jacobian == 1 && row_type[i] == "par_normal") selex_prior$mu[i] <- selex_prior$mu[i] - selex_prior$sd[i]^2 / selex_prior$mu[i]
+      }
     } # end i loop
     data[[paste0(prefix, "_selex_prior")]] <- selex_prior
   } # end prefix loop
@@ -238,7 +247,8 @@ self_test_priors <- function(data, prior_means, pars, rep) {
       a <- move_prior$age[i]
       s <- move_prior$sex[i]
       frac <- if(is.null(rep$Mrate)) rep$Movement[p,r_from,,y,seas,a,s] else as.matrix(Matrix::expm(methods::as(rep$Mrate[p,,,y,seas,a,s], "sparseMatrix")))[r_from,]
-      move_prior$alpha[[i]] <- dirichlet_mode_at(move_prior$alpha[[i]], frac)
+      move_jacobian <- if(is.null(rep$Mrate)) prior_jacobian else 0 # CTMC gets no jacobian
+      move_prior$alpha[[i]] <- dirichlet_mode_at(move_prior$alpha[[i]], frac, prior_jacobian = move_jacobian)
     } # end i loop
     data$Movement_prior <- move_prior
   }
@@ -247,14 +257,14 @@ self_test_priors <- function(data, prior_means, pars, rep) {
   if(isTRUE(data$use_rec_region_prop_prior == 1) && !is.null(data$rec_region_prop_prior)) {
     for(i in seq_len(nrow(data$rec_region_prop_prior))) {
       p <- data$rec_region_prop_prior$pop[i]
-      data$rec_region_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_region_prop_prior$alpha[[i]], rep$rec_region_prop[p,])
+      data$rec_region_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_region_prop_prior$alpha[[i]], rep$rec_region_prop[p,], prior_jacobian = prior_jacobian)
     } # end i loop
   }
   if(isTRUE(data$use_rec_seas_prop_prior == 1) && isTRUE(data$use_fixed_rec_seas_prop == 0) && !is.null(data$rec_seas_prop_prior)) {
     seas_read <- if(isTRUE(data$rec_lag == 0) && isTRUE(data$spawn_seas > 1)) data$spawn_seas:data$n_seas else seq_len(data$n_seas)
     for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
       p <- data$rec_seas_prop_prior$pop[i]
-      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_seas_prop_prior$alpha[[i]], rep$rec_seas_prop[p,seas_read])
+      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_seas_prop_prior$alpha[[i]], rep$rec_seas_prop[p,seas_read], prior_jacobian = prior_jacobian)
     } # end i loop
   }
 
@@ -262,7 +272,7 @@ self_test_priors <- function(data, prior_means, pars, rep) {
   if(isTRUE(data$use_stray_rate_prior == 1) && !is.null(data$stray_rate_prior)) {
     for(i in seq_len(nrow(data$stray_rate_prior))) {
       stray <- 1e-4 + (1 - 2 * 1e-4) * stats::plogis(pars$stray_rate_pars[data$stray_rate_prior$pop[i], data$stray_rate_prior$block[i]])
-      moved <- beta_mode_at(data$stray_rate_prior$mu[i], data$stray_rate_prior$sd[i], stray)
+      moved <- beta_mode_at(data$stray_rate_prior$mu[i], data$stray_rate_prior$sd[i], stray, prior_jacobian = prior_jacobian)
       data$stray_rate_prior$mu[i] <- moved[1]
       data$stray_rate_prior$sd[i] <- moved[2]
     } # end i loop
@@ -271,7 +281,7 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     tag_prior <- data$conv_tag_fishrep_prior
     for(i in which(tag_prior$type == 1)) {
       reporting <- stats::plogis(pars$conv_tag_fish_reporting_pars[tag_prior$region[i], tag_prior$block[i], tag_prior$fleet[i]])
-      moved <- beta_mode_at(tag_prior$mu[i], tag_prior$sd[i], reporting)
+      moved <- beta_mode_at(tag_prior$mu[i], tag_prior$sd[i], reporting, prior_jacobian = prior_jacobian)
       tag_prior$mu[i] <- moved[1]
       tag_prior$sd[i] <- moved[2]
     } # end i loop
@@ -290,11 +300,15 @@ self_test_priors <- function(data, prior_means, pars, rep) {
 #'
 #' @param alpha Concentration vector.
 #' @param frac Fractions summing to one, the same length.
+#' @param prior_jacobian Integer. \code{1} when the fit adds the multinomial logit's
+#'   Jacobian to the prior, which puts its peak on the logit scale at the mean, so
+#'   the mean is put at \code{frac}. \code{0} (default) puts the mode there.
 #'
 #' @return The moved \code{alpha}.
 #'
 #' @keywords internal
-dirichlet_mode_at <- function(alpha, frac) {
+dirichlet_mode_at <- function(alpha, frac, prior_jacobian = 0) {
+  if(prior_jacobian == 1) return(sum(alpha) * frac) # mean at frac, concentration kept
   if(sum(alpha) <= length(alpha)) return(alpha)
   1 + (sum(alpha) - length(alpha)) * frac
 }
@@ -308,12 +322,16 @@ dirichlet_mode_at <- function(alpha, frac) {
 #'
 #' @param mu,sd The prior's mean and sd on the natural scale.
 #' @param x Value in (0, 1) the mode is put at.
+#' @param prior_jacobian Integer. \code{1} when the fit adds the logit's Jacobian to
+#'   the prior, which puts its peak on the logit scale at the mean, so the mean is
+#'   put at \code{x}. \code{0} (default) puts the mode there.
 #'
 #' @return The moved \code{c(mu, sd)}.
 #'
 #' @keywords internal
-beta_mode_at <- function(mu, sd, x) {
+beta_mode_at <- function(mu, sd, x, prior_jacobian = 0) {
   conc <- mu * (1 - mu) / sd^2 - 1
+  if(prior_jacobian == 1) return(c(x, sqrt(x * (1 - x) / (conc + 1)))) # mean at x, concentration kept
   if(conc <= 2) return(c(mu, sd))
   mu_new <- (1 + (conc - 2) * x) / conc
   c(mu_new, sqrt(mu_new * (1 - mu_new) / (conc + 1)))
@@ -1187,14 +1205,7 @@ simulation_self_test <- function(
     # figure out eta from NAA PE
     naa_codes <- c("none", "iid", "1dar1_a", "1dar1_y", "2dar1", "3dcond", "3dmarg")
     ny_state <- length(data$years)
-    draw_eta <- function(rp, pr) {
-      pred <- rp$NAA_pred[,,seq_len(ny_state),,,,drop = FALSE]
-      state <- pr$ln_NAA[,,seq_len(ny_state),,,,drop = FALSE]
-      out <- array(0, dim = dim(state))
-      out[pred > 0] <- state[pred > 0] - log(pred[pred > 0])
-      out
-    }
-    eta <- bind_sims(lapply(seq_len(n_sims), function(i) draw_eta(views$reps[[i]], views$pars[[i]])))
+    eta <- bind_sims(lapply(seq_len(n_sims), function(i) naa_eta_from_fit(views$pars[[i]]$ln_NAA, views$reps[[i]]$NAA_pred, data, ny_state)))
 
     sim_list <- Setup_Sim_NAA_state(
       sim_list = sim_list,

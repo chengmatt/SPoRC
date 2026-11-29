@@ -470,3 +470,24 @@ input_list <- Setup_Mod_Rec(
 
 Each unique block index in `stray_rate_blocks` requires a corresponding row in `stray_rate_prior`, one per population × block combination.
 
+
+# Priors when sampling the posterior
+
+Several of the priors above are specified on the natural scale of a parameter that is estimated on a log or logit scale: the `"par_normal"` selectivity prior, the beta priors on steepness, stray rates and tag reporting rates, and the Dirichlet priors on movement and recruitment proportions. For a penalized likelihood fit nothing more is needed. When the posterior is sampled with MCMC, the sampler moves the log or logit parameter, and the prior needs the log-Jacobian of that transformation to be the one specified. This is switched on with `prior_jacobian = 1` in `Setup_Mod_Dim`, and is off by default:
+
+```{r, eval = FALSE}
+input_list <- Setup_Mod_Dim(years = seq_along(sgl_rg_sable_data$years),
+                            ages = seq_along(sgl_rg_sable_data$ages),
+                            lens = seq(41, 99, 2),
+                            n_regions = 1,
+                            n_sexes = sgl_rg_sable_data$n_sexes,
+                            n_fish_fleets = sgl_rg_sable_data$n_fish_fleets,
+                            n_srv_fleets = sgl_rg_sable_data$n_srv_fleets,
+                            n_seas = 1,
+                            n_pop = sgl_rg_sable_data$n_pop,
+                            prior_jacobian = 1)
+```
+
+The lognormal priors (natural mortality, catchability, R0 and the default selectivity prior) need no adjustment. They are specified as a normal density on the log of the parameter, and the log of the parameter is what is estimated, so there is no transformation between the estimated parameter and the value the prior is evaluated on. The priors that need the adjustment are the ones evaluated on a transformed value, such as a normal prior on `exp()` of a log parameter or a beta prior on the inverse logit of a logit parameter.
+
+The switch should be left off for a penalized likelihood fit, where it would move the estimates. The model options vignette lists what is added to each prior.

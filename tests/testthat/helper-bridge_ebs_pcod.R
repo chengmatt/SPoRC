@@ -294,7 +294,8 @@ seed_ebs_pcod_mle <- function(input_list, dat) {
   # SPoRC's deviation is log recruitment over the level with the bias correction
   # inside, so the assessment's realized ratio goes in directly
   rr <- dat$mle$rec_ratio[as.character(yrs)]
-  input_list$par$ln_RecDevs[] <- log(rr)
+  input_list$par$ln_RecDevs[] <- 0 # projected years, where the build has them, stay at zero
+  input_list$par$ln_RecDevs[1, 1, seq_len(n_yrs)] <- log(rr)
   main_yrs <- as.integer(names(dat$mle$main_recdev))
   map_rec <- array(NA_real_, dim = dim(input_list$par$ln_RecDevs))
   map_rec[1, 1, match(main_yrs, yrs)] <- seq_along(main_yrs)

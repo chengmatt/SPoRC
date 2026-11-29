@@ -4,12 +4,16 @@
 \alias{beta_mode_at}
 \title{A mean and sd beta moved so its mode sits at a given value}
 \usage{
-beta_mode_at(mu, sd, x)
+beta_mode_at(mu, sd, x, prior_jacobian = 0)
 }
 \arguments{
 \item{mu, sd}{The prior's mean and sd on the natural scale.}
 
 \item{x}{Value in (0, 1) the mode is put at.}
+
+\item{prior_jacobian}{Integer. \code{1} when the fit adds the logit's Jacobian to
+the prior, which puts its peak on the logit scale at the mean, so the mean is
+put at \code{x}. \code{0} (default) puts the mode there.}
 }
 \value{
 The moved \code{c(mu, sd)}.

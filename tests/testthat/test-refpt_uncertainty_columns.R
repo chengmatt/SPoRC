@@ -30,6 +30,12 @@ test_that("the delta method bounds and CV follow from the log standard error", {
   # the fishing mortality reference point has a standard error, so its bounds and CV differ from the estimate
   expect_gt(max(log_se), 1e-6)
 
+  # every estimate is the reference point Get_Reference_Points gives at its defaults, the biomass ones included
+  base <- Get_Reference_Points(data = dusky_rtmb_model$data, rep = dusky_rtmb_model$rep, SPR_x = 0.4, type = "single_region", what = "SPR")
+  for(quantity in c("f_ref_pt", "b_ref_pt", "virgin_b_ref_pt")) {
+    expect_equal(rp$refpts$est[rp$refpts$quantity == quantity], as.numeric(base[[quantity]]), tolerance = 1e-8, label = paste("estimate of", quantity))
+  } # end quantity loop
+
 })
 
 test_that("the drawn bounds are the quantiles of the draws", {

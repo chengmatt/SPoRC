@@ -20,9 +20,11 @@
 #'   \code{n_fish_fleets} dim before the simulations.
 #' @param WAA_srv_input Survey weight-at-age array, \code{WAA_input} with an
 #'   \code{n_srv_fleets} dim before the simulations.
-#' @param MatAA_input Maturity-at-age array dimensioned like \code{WAA_input}, in
-#'   \eqn{[0, 1]}. Maturity at the first age must be exactly \code{0} under
-#'   \code{rec_lag = 0}, set through \code{\link{Setup_Sim_Rec}}.
+#' @param MatAA_input Maturity-at-age array dimensioned like \code{WAA_input}. Only
+#'   the product \code{WAA_input * MatAA_input} is used for SSB, so fecundity-at-age
+#'   can be supplied as \code{MatAA_input = fecundity / WAA_input}, in which case SSB
+#'   is in units of fecundity. Maturity at the first age must be exactly \code{0}
+#'   under \code{rec_lag = 0}, set through \code{\link{Setup_Sim_Rec}}.
 #' @param AgeingError_fish_input Optional per-fleet ageing error for the fishery
 #'   fleets, \code{[n_yrs × n_ages × n_obs_ages × n_fish_fleets × n_sims]}, or
 #'   \code{NULL} (default) to read \code{AgeingError_input}.
@@ -484,9 +486,12 @@ do_growth_mapping <- function(input_list,
 #'   \code{n_fish_fleets} dim. \code{NULL} (default) reads \code{WAA} for every fleet.
 #' @param WAA_srv Survey weight-at-age array, \code{WAA} with a trailing
 #'   \code{n_srv_fleets} dim. \code{NULL} (default) reads \code{WAA} for every fleet.
-#' @param MatAA Maturity-at-age array in \eqn{[0,1]}, dimensioned like \code{WAA}.
-#'   Maturity at the first age must be exactly \code{0} under \code{rec_lag = 0}, so
-#'   \code{\link{Setup_Mod_Rec}} must have been called first.
+#' @param MatAA Maturity-at-age array, dimensioned like \code{WAA}. Only the product
+#'   \code{WAA * MatAA} is used for SSB, so fecundity-at-age can be supplied as
+#'   \code{MatAA = fecundity / WAA}, in which case SSB is in units of fecundity. Note
+#'   that this is not exact under \code{waa_model = "wt_len"}, where \code{WAA} changes
+#'   with growth. Maturity at the first age must be exactly \code{0} under
+#'   \code{rec_lag = 0}, so \code{\link{Setup_Mod_Rec}} must have been called first.
 #' @param addtocomp Deprecated here, pass it to \code{\link{Setup_Mod_Weighting}}.
 #'   Still forwarded with a message. The constant added to composition proportions
 #'   to avoid \code{log(0)}, ignored by the logistic normal.

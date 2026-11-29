@@ -746,13 +746,17 @@ get_dmr_penalty <- function(logit_dmr_devs, ln_sigma_dmr, map_logit_dmr_devs,
 #' @param sel_blocks Integer array \code{[region, year, fleet]} mapping model
 #'   years to selectivity blocks, resolving a \code{"value"} row's \code{block} to
 #'   its first year.
+#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of \code{exp()}
+#'   to each \code{"par_normal"} row, see \code{\link{Setup_Mod_Dim}}. \code{0}
+#'   (default) adds nothing. A \code{"par"} row needs none and a \code{"value"}
+#'   row has none.
 #'
 #' @return Numeric scalar negative log-likelihood, summed over the rows of
 #'   \code{selex_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type, sel_blocks) {
+get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type, sel_blocks, prior_jacobian = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -773,6 +777,7 @@ get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type,
       nLL <- nLL - RTMB::dnorm(sel_val, selex_prior$mu[i], selex_prior$sd[i], TRUE)
     } else if(row_type[i] == "par_normal") {
       nLL <- nLL - RTMB::dnorm(exp(fixed_sel_pars[r,p,b,s,f]), selex_prior$mu[i], selex_prior$sd[i], TRUE) # normal on the natural scale, e.g. an age at 50% selection
+      if(prior_jacobian == 1) nLL <- nLL - fixed_sel_pars[r,p,b,s,f] # log jacobian of exp(), the parameter is estimated on the log scale
     } else {
       nLL <- nLL - RTMB::dnorm(fixed_sel_pars[r,p,b,s,f], log(selex_prior$mu[i]), selex_prior$sd[i], TRUE)
     }
@@ -1535,13 +1540,16 @@ get_natmort_prior <- function(M_prior, ln_M, M_blocks) {
 #'   with one row per penalized parameter.
 #' @param h_trans Array \code{[pop, region]} of steepness on its transformed
 #'   (0.2, 1) scale.
+#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the scaled
+#'   logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
+#'   \code{0} (default) adds nothing.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{h_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_steepness_prior <- function(h_prior, h_trans) {
+get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1556,6 +1564,8 @@ get_steepness_prior <- function(h_prior, h_trans) {
     beta_pars <- get_beta_scaled_pars(low = lb, high = ub, mu = h_prior$mu[i], sigma = h_prior$sd[i]) # get alpha and beta parameters
     h_trans_i <- (h_trans[p,r] - lb) / (ub - lb) # transform random variable
     nLL <- nLL - RTMB::dbeta(x = h_trans_i, shape1 = beta_pars[1], shape2 = beta_pars[2], log = TRUE) # penalize
+    # log jacobian of h = 0.2 + 0.8 * plogis(steepness_h), which is (h - 0.2) * (1 - h) / 0.8
+    if(prior_jacobian == 1) nLL <- nLL - (log(h_trans[p,r] - 0.2) + log(1 - h_trans[p,r]) - log(1 - 0.2))
   } # end i loop
 
   return(nLL)
@@ -1593,13 +1603,17 @@ get_steepness_prior <- function(h_prior, h_trans) {
 #'   dimensioned like \code{Movement} and stored unscaled by season duration.
 #'   \code{NULL} for unstructured movement, in which case \code{Movement} is used
 #'   as-is.
+#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the
+#'   multinomial logit to each row of unstructured movement, taking every
+#'   fraction in the row as estimated, see \code{\link{Setup_Mod_Dim}}. CTMC
+#'   movement has no closed form and gets none. \code{0} (default) adds nothing.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{Movement_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL) {
+get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL, prior_jacobian = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1624,6 +1638,7 @@ get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL)
     }
 
     nLL <- nLL - ddirichlet(x = frac, alpha = alpha, log = TRUE) # dirichlet prior
+    if(prior_jacobian == 1 && is.null(Mrate)) nLL <- nLL - sum(log(frac)) # log jacobian of the multinomial logit, none for CTMC
   } # end i loop
 
   return(nLL)
@@ -1690,6 +1705,10 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
 #'   \code{mu} (prior mean, natural scale), \code{sd} (prior SD, natural scale).
 #' @param stray_rate_pars Array \code{[pop, block]} of stray rate parameters on
 #'   the logit scale.
+#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the
+#'   multinomial logit to each Dirichlet row and of the scaled logit to each
+#'   stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
+#'   nothing.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all three prior sources.
@@ -1699,7 +1718,8 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
 get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_region_prop_prior, rec_region_prop,
                                                use_rec_seas_prop_prior, use_fixed_rec_seas_prop, rec_seas_prop_prior,
                                                rec_seas_prop, rec_lag, spawn_seas, n_seas,
-                                               use_stray_rate_prior, stray_rate_prior, stray_rate_pars) {
+                                               use_stray_rate_prior, stray_rate_prior, stray_rate_pars,
+                                               prior_jacobian = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1711,6 +1731,7 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
       p <- rec_region_prop_prior$pop[i] # population
       alpha <- rec_region_prop_prior$alpha[[i]] # get concentration values
       nLL <- nLL - ddirichlet(x = rec_region_prop[p,], alpha = alpha, log = TRUE) # dirichlet prior
+      if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_region_prop[p,])) # log jacobian of the multinomial logit
     }
   }
 
@@ -1722,8 +1743,10 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
         # seasons before spawn_seas are structurally zero (age-0 recruits
         # can't predate the spawning event that produced them); not evaluating then ...
         nLL <- nLL - ddirichlet(x = rec_seas_prop[p, spawn_seas:n_seas], alpha = alpha, log = TRUE) # dirichlet prior
+        if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_seas_prop[p, spawn_seas:n_seas])) # log jacobian of the multinomial logit
       } else {
         nLL <- nLL - ddirichlet(x = rec_seas_prop[p,], alpha = alpha, log = TRUE) # dirichlet prior
+        if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_seas_prop[p,])) # log jacobian of the multinomial logit
       }
     }
   }
@@ -1743,6 +1766,10 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
       # extract values
       stray_rate_val <- 1e-4 + (1 - 2 * 1e-4) * RTMB::plogis(stray_rate_pars[p,b])
       nLL <- nLL - RTMB::dbeta(x = stray_rate_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
+      if(prior_jacobian == 1) {
+        stray_rate_unscaled <- RTMB::plogis(stray_rate_pars[p,b]) # the rate before it is scaled into (1e-4, 1 - 1e-4)
+        nLL <- nLL - (log(1 - 2 * 1e-4) + log(stray_rate_unscaled) + log(1 - stray_rate_unscaled)) # log jacobian of the scaled logit
+      }
     }
   }
 
@@ -1760,13 +1787,16 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
 #'   beta), \code{mu}, \code{sd}, one row per penalized parameter.
 #' @param conv_tag_fish_reporting_pars Array \code{[region, block, fish_fleet]}
 #'   of tag reporting rate parameters on the logit scale.
+#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the logit
+#'   to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
+#'   (default) adds nothing.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{conv_tag_fishrep_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars) {
+get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1800,6 +1830,8 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
       beta <- (1 - mu) * concentration
       nLL <- nLL - RTMB::dbeta(x = conv_tag_fishrep_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
     } # end if for full beta
+
+    if(prior_jacobian == 1) nLL <- nLL - (log(conv_tag_fishrep_val) + log(1 - conv_tag_fishrep_val)) # log jacobian of plogis()
 
   } # end i loop
 

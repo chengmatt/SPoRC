@@ -24,11 +24,18 @@ test_that("extend_years joins years the way abind did", {
           expect_identical(unname(SPoRC:::extend_years(arr, n_years, yr_dim, fill)), unname(expected))
         } # end fill loop
 
+        # names on the dims themselves, as some report arrays have, are kept
+        named_dim_arr <- arr
+        dim(named_dim_arr) <- setNames(dims, paste0("d", seq_along(dims)))
+        extended <- SPoRC:::extend_years(named_dim_arr, n_years, yr_dim, "zeros")
+        expect_identical(names(dim(extended)), paste0("d", seq_along(dims)))
+        expect_equal(unname(dim(extended)), replace(dims, yr_dim, dims[yr_dim] + n_years))
+
         # labeled arrays keep their labels, with blank labels on the added years
         dimnames(arr) <- setNames(lapply(dims, function(n) paste0("l", seq_len(n))), paste0("D", seq_along(dims)))
         extended <- SPoRC:::extend_years(arr, n_years, yr_dim, "zeros")
         expected <- abind::abind(arr, array(0, dim = fill_dims), along = yr_dim)
-        expect_identical(unname(dimnames(extended)), dimnames(expected)) # abind drops the dim names
+        expect_identical(unname(dimnames(extended)), unname(dimnames(expected)))
         expect_identical(names(dimnames(extended)), paste0("D", seq_along(dims)))
 
       } # end n_years loop

@@ -35,6 +35,15 @@ SPoRC simulation functions: `generate_initial_age_structure`,
 `rho_trans`, `simulate_comps`, `simulate_conv_tag_fish_recaptures`,
 `draw_index_obs`, `resolve_idx_factor`, `draw_at_age_sources`,
 `collapse_seas_discards`, `redraw_year_total_comps`, `seas_agg_season`.
+It also holds the standard normals the process error of every replicate
+is scaled from, drawn here unless `sim_list` gives them: `rec_devs_z`
+`[n_pop, n_regions, n_yrs, n_sims]`, `init_devs_z`
+`[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]` without an
+`ln_InitDevs_input`, `naa_z`
+`[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_sims]` under a
+state-space numbers at age, and `fish_q_z` and `srv_q_z`, the size of
+`fish_q` and `srv_q`, when a fleet draws iid, random walk or ar1
+catchability deviations.
 
 ## See also
 

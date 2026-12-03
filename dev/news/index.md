@@ -353,6 +353,20 @@
 - The zeros dropped logistic normal (types 5 and 6) is written bin by
   bin, a sum of normals or a chain of conditional normals, without
   forming its covariance.
+- The operating model draws the standard normals behind every
+  recruitment, initial age, numbers at age and catchability deviation in
+  [`Setup_sim_env()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
+  before the first year, so management procedures run at one seed see
+  the same process error. Simulations at an existing seed give different
+  draws than before.
+- abind, data.table, here, randtests, cowplot, gridExtra and igraph are
+  no longer needed to install SPoRC; the last three are suggested, for
+  the nLL and key quantities tables and
+  [`plot_dsem_dag()`](https://chengmatt.github.io/SPoRC/dev/reference/plot_dsem_dag.md).
+  [`get_model_rep_from_mcmc()`](https://chengmatt.github.io/SPoRC/dev/reference/get_model_rep_from_mcmc.md)
+  now returns data frames, and
+  [`plot_all_basic()`](https://chengmatt.github.io/SPoRC/dev/reference/plot_all_basic.md)
+  reads a relative `out_path` from the working directory.
 
 ### Bug Fixes
 

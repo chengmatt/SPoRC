@@ -64,7 +64,7 @@ A list of two objects:
 
   A `ggdraw` table (via `gridExtra` and `cowplot`) showing weighted nLL
   values in wide format, with one column per non-zero component and one
-  row per model.
+  row per model. `NULL` when either package is not installed.
 
 ## See also
 

@@ -70,7 +70,7 @@ up front and applied as the year loop reaches each boundary.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">draw_naa_innovations</span><span class="op">(</span><span class="va">sim_env</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">draw_naa_innovations</span><span class="op">(</span><span class="va">sim_env</span>, sim <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -80,6 +80,12 @@ up front and applied as the year loop reaches each boundary.</p>
 <dl><dt id="arg-sim-env">sim_env<a class="anchor" aria-label="anchor" href="#arg-sim-env"></a></dt>
 <dd><p>Simulation environment with the settings from
 <code><a href="Setup_Sim_NAA_state.html">Setup_Sim_NAA_state</a></code> and the dimensions.</p></dd>
+
+
+<dt id="arg-sim">sim<a class="anchor" aria-label="anchor" href="#arg-sim"></a></dt>
+<dd><p>Replicate whose standard normals, <code>naa_z[,,,,,,sim]</code> from
+<code><a href="Setup_sim_env.html">Setup_sim_env</a></code>, are colored and scaled. <code>NULL</code>, or an
+environment without <code>naa_z</code>, draws new ones.</p></dd>
 
 </dl></div>
     <div class="section level2">

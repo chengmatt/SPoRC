@@ -40,7 +40,7 @@ plot_all_basic(data, rep, sd_rep, model_names, out_path)
 - out_path:
 
   Path to the output directory. The PDF is written to
-  `here::here(out_path, "plot_results.pdf")` at 25 × 13 inches per page.
+  `file.path(out_path, "plot_results.pdf")` at 25 × 13 inches per page.
 
 ## Value
 

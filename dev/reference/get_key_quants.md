@@ -118,7 +118,8 @@ A list of two. The first is a data frame of key quantities by model and
 region with columns `Model`, `Region`, `Terminal_SSB`, `Terminal_SSB0`,
 `Terminal_F`, `Catch_Advice`, `B_Ref_Pt`, `F_Ref_Pt`, `B_over_B_Ref`,
 `B_over_DynB_Ref` and `F_over_F_Ref`. The second is a `cowplot` `ggdraw`
-object rendering the same quantities as a table.
+object rendering the same quantities as a table, or `NULL` when
+`gridExtra` or `cowplot` is not installed.
 
 ## Details
 

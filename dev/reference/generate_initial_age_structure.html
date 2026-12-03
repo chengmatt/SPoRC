@@ -105,7 +105,9 @@ modified in place: <code>$ln_InitDevs</code>, <code>$NAA[,,1,1,,,sim]</code> and
 <code>"est_all"</code> drawing each its own. An <code>ln_InitDevs_input</code> in the
 environment is used directly rather than drawn. Populations with <code>R0 = 0</code>
 get zero deviations, and the equilibrium solver runs <code>n_ages × 5</code>
-iterations.</p>
+iterations. A drawn curve scales the standard normals
+<code>init_devs_z[p, r, , , sim]</code> that <code><a href="Setup_sim_env.html">Setup_sim_env</a></code> drew, or
+ones drawn here on an environment it did not build.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

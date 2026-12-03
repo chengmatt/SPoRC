@@ -124,9 +124,9 @@ year slices:</p><dl><dt><code>"zeros"</code></dt>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Array with the same dimensions as <code>arr</code> except that
-  <code>dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years</code>, formed by
-  binding <code>arr</code> and the fill array along <code>yr_dim</code> via
-  <code><a href="https://rdrr.io/pkg/abind/man/abind.html" class="external-link">abind::abind</a></code>.</p>
+  <code>dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years</code>, with the fill
+  years after the years of <code>arr</code>. Dim labels on <code>arr</code> are kept,
+  and the added years get blank labels.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

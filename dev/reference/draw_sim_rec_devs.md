@@ -11,7 +11,12 @@ is centered on: zero for independent deviations, the previous year's for
 a random walk, and `RecDevs_rho` times it for an AR1. Only the
 independent draws are bias corrected, a walk's deviation not being mean
 zero. A year covered by `Rec_input` draws nothing, and one covered by
-`ln_RecDevs_input` reads its deviations from there.
+`ln_RecDevs_input` reads its deviations from there. Each deviation
+scales the standard normal `rec_devs_z[p, r, y, sim]` that
+[`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
+drew before the first year, so it does not depend on what the
+observations drew before it. An environment it did not build draws one
+here.
 
 ## Usage
 

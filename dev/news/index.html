@@ -178,6 +178,8 @@
 <li>The tag likelihood adds <code>addtotag</code> once per pooled cell after summing the predicted recaptures, the same values with a shorter tape.</li>
 <li>Logistic normal compositions no longer normalize the expected values, which their log ratios cancel; the same likelihoods, a BSB gradient 44% faster.</li>
 <li>The zeros dropped logistic normal (types 5 and 6) is written bin by bin, a sum of normals or a chain of conditional normals, without forming its covariance.</li>
+<li>The operating model draws the standard normals behind every recruitment, initial age, numbers at age and catchability deviation in <code><a href="../reference/Setup_sim_env.html">Setup_sim_env()</a></code>, before the first year, so management procedures run at one seed see the same process error. Simulations at an existing seed give different draws than before.</li>
+<li>abind, data.table, here, randtests, cowplot, gridExtra and igraph are no longer needed to install SPoRC; the last three are suggested, for the nLL and key quantities tables and <code><a href="../reference/plot_dsem_dag.html">plot_dsem_dag()</a></code>. <code><a href="../reference/get_model_rep_from_mcmc.html">get_model_rep_from_mcmc()</a></code> now returns data frames, and <code><a href="../reference/plot_all_basic.html">plot_all_basic()</a></code> reads a relative <code>out_path</code> from the working directory.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-1-2-0-9000">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-2-0-9000"></a></h3>

@@ -99,7 +99,15 @@ new environment via <code>list2env</code>.</p></dd>
   <code>simulate_comps</code>, <code>simulate_conv_tag_fish_recaptures</code>,
   <code>draw_index_obs</code>, <code>resolve_idx_factor</code>, <code>draw_at_age_sources</code>,
   <code>collapse_seas_discards</code>, <code>redraw_year_total_comps</code>,
-  <code>seas_agg_season</code>.</p>
+  <code>seas_agg_season</code>. It also holds the standard normals the process
+  error of every replicate is scaled from, drawn here unless <code>sim_list</code>
+  gives them: <code>rec_devs_z</code> <code>[n_pop, n_regions, n_yrs, n_sims]</code>,
+  <code>init_devs_z</code> <code>[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]</code>
+  without an <code>ln_InitDevs_input</code>,
+  <code>naa_z</code> <code>[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes,
+  n_sims]</code> under a state-space numbers at age, and <code>fish_q_z</code> and
+  <code>srv_q_z</code>, the size of <code>fish_q</code> and <code>srv_q</code>, when a fleet
+  draws iid, random walk or ar1 catchability deviations.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

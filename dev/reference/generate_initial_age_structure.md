@@ -42,4 +42,7 @@ Across sexes it follows `InitDevs_sex_spec`, with `"est_shared_s"`
 (default) drawing one curve for every sex and `"est_all"` drawing each
 its own. An `ln_InitDevs_input` in the environment is used directly
 rather than drawn. Populations with `R0 = 0` get zero deviations, and
-the equilibrium solver runs `n_ages × 5` iterations.
+the equilibrium solver runs `n_ages × 5` iterations. A drawn curve
+scales the standard normals `init_devs_z[p, r, , , sim]` that
+[`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
+drew, or ones drawn here on an environment it did not build.

@@ -61,6 +61,6 @@ extend_years(arr, n_years, yr_dim, fill = "zeros")
 ## Value
 
 Array with the same dimensions as `arr` except that
-`dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years`, formed by binding
-`arr` and the fill array along `yr_dim` via
-[`abind::abind`](https://rdrr.io/pkg/abind/man/abind.html).
+`dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years`, with the fill years
+after the years of `arr`. Dim labels on `arr` are kept, and the added
+years get blank labels.

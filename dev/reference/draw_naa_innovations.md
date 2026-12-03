@@ -9,7 +9,7 @@ boundary.
 ## Usage
 
 ``` r
-draw_naa_innovations(sim_env)
+draw_naa_innovations(sim_env, sim = NULL)
 ```
 
 ## Arguments
@@ -19,6 +19,13 @@ draw_naa_innovations(sim_env)
   Simulation environment with the settings from
   [`Setup_Sim_NAA_state`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_NAA_state.md)
   and the dimensions.
+
+- sim:
+
+  Replicate whose standard normals, `naa_z[,,,,,,sim]` from
+  [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
+  are colored and scaled. `NULL`, or an environment without `naa_z`,
+  draws new ones.
 
 ## Value
 

@@ -243,7 +243,7 @@ that moves fish through a season goes through that one file.
 | `sim_population.R` | `apply_pop_dy`, `compute_biom_y_sim`, `draw_sim_rec_devs`, `generate_initial_age_structure`, `generate_recruitment`, `init_devs_past_fit`, `rec_devs_past_fit`, `run_annual_cycle`, `sim_det_recruitment`, `Simulate_Pop_Static` | `model_biomass.R`, `model_init_naa.R`, `model_priors_penalties.R`, `model_recruitment.R`, `model_transition.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_naa_state.R`, `sim_observations.R`, `sim_setup.R`, `utils_math.R` | `sim_closed_loop.R`, `sim_self_test.R` |
 | `sim_random_variates.R` | `comp_corr_natural`, `rdirM`, `rinvgauss_rec`, `rlogistnormal` | `utils_math.R` | `projection.R`, `sim_observations.R` |
 | `sim_self_test.R` | `beta_mode_at`, `bind_sims`, `dirichlet_mode_at`, `fill_failed_replicates`, `make_data_perfect`, `om_truth`, `seas_agg_slot_list`, `self_test_priors`, `sim_draw_views`, `simulation_data_to_SPoRC`, `simulation_self_test`, `warn_R0_ref_block_om` | `model_fit.R`, `setup_biologicals.R`, `setup_dimensions.R`, `setup_recruitment.R`, `setup_sim_containers.R`, `setup_sim_fleets.R`, `setup_tagging.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_dsem.R`, `sim_fleet_devs.R`, `sim_naa_state.R`, `sim_population.R`, `utils_math.R`, `utils_postfit.R`, `utils_setup.R` | `sim_closed_loop.R` |
-| `sim_setup.R` | `Setup_sim_env` | `setup_catchability.R`, `setup_dsem.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_dsem.R`, `sim_fleet_devs.R`, `sim_observations.R` | `sim_population.R` |
+| `sim_setup.R` | `draw_sim_normals`, `Setup_sim_env` | `setup_catchability.R`, `setup_dsem.R`, `sim_biologicals.R`, `sim_catchability.R`, `sim_dsem.R`, `sim_fleet_devs.R`, `sim_observations.R` | `sim_population.R` |
 
 #### Diagnostics
 
@@ -485,14 +485,14 @@ use.
 | `test-setup_*` | 24 | Input building: the `map` factor builders and the `Setup_Mod_*` validation |
 | `test-model_*` | 47 | One objective function module each: selectivity, movement, transition, observation models, likelihoods, distributions |
 | `test-utils_*` | 8 | Shared numerical helpers |
-| `test-sim_*` | 30 | Operating model, including simulate then refit self tests |
+| `test-sim_*` | 31 | Operating model, including simulate then refit self tests |
 | `test-refpts_*` | 16 | SPR and MSY solvers, one file per spatial structure |
 | `test-projection_*` | 17 | Forward projection off a fitted model |
 | `test-diag_*` | 23 | Post fit diagnostics: retrospectives and OSA residuals |
 | `test-integration_*` | 4 | Cross cutting agreement between the objective, the reference points and the operating model |
 | `test-regression_*` | 22 | End to end fits pinning `obj$rep` and `nll` for known configurations |
 
-That is 340 test files in total.
+That is 342 test files in total.
 
 Two groups are worth calling out. The `test-regression_*` files pin
 `obj$rep` and `nll` values for known configurations against bundled

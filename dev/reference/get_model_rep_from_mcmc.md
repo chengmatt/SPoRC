@@ -2,8 +2,8 @@
 
 Discards warmup iterations, collapses all chains into a single matrix of
 posterior draws, evaluates the RTMB report function at each draw in
-parallel, and returns the requested report components as tidy
-`data.table`s with a `posterior_sample` index column.
+parallel, and returns the requested report components as tidy data
+frames with a `posterior_sample` index column.
 
 ## Usage
 
@@ -40,8 +40,8 @@ get_model_rep_from_mcmc(rtmb_obj, mcmc_obj, what, n_cores)
 
 ## Value
 
-Named list of `data.table`s, one per element of `what`. Each table is
-the row-bound result of
+Named list of data frames, one per element of `what`. Each table is the
+row-bound result of
 [`reshape2::melt`](https://rdrr.io/pkg/reshape2/man/melt.html) applied
 to the report component across all post-warmup draws, with an additional
 integer column `posterior_sample` identifying the draw index (1 to

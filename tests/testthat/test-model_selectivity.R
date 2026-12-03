@@ -142,28 +142,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
     expect_equal(res0, res3, tolerance = 1e-8)
   })
 
-  # Double Normal Dome (form 4) ----------------------------------------------
-
-  test_that("the double normal stays between zero and one", {
-    pars4 <- c(10, 0, log(5), log(5), 0, 0)
-    res <- selex(4, pars4)
-    expect_true(is_in_01(res))
-  })
-
-  test_that("the double normal peaks away from both end bins", {
-    pars4 <- c(10, 0, log(5), log(5), -5, -5)  # peak at bin 10, low first/last bin selex
-    res <- selex(4, pars4)
-    peak <- which.max(res)
-    expect_gt(peak, 1)
-    expect_lt(peak, length(ages))
-  })
-
-  test_that("the double normal's last two parameters are selectivity at the end bins", {
-    # p5 = plogis(pars[5]) sets selex[1]; p6 controls last bin via des.scaled
-    low_first  <- selex(4, c(10, 0, log(5), log(5), -5,  0))
-    high_first <- selex(4, c(10, 0, log(5), log(5),  5,  0))
-    expect_lt(low_first[1], high_first[1])
-  })
+  # the double normal (form 4) is checked against its equations in test-selex_double_normal_hand.R
 
   # Non-parametric on the Logit Scale (form 5) -------------------------------
 
@@ -191,51 +170,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
     expect_true(all(res < 0.01))
   })
 
-  # Logistic with an Asymptote (form 6) --------------------------------------
-
-  test_that("the logistic with an asymptote tops out at alpha", {
-    alpha_logit <- 0   # plogis(0) = 0.5
-    res <- selex(6, c(alpha_logit, log(10), log(0.5)))
-    expect_true(all(res >= -1e-10))
-    expect_true(all(res <= 0.5 + 1e-6))
-  })
-
-  test_that("the logistic with an asymptote rises across bins", {
-    res <- selex(6, c(0, log(10), log(0.5)))
-    expect_true(is_monotone_increasing(res))
-  })
-
-  test_that("alpha scales how much of the stock the curve can reach", {
-    res_half <- selex(6, c(qlogis(0.5), log(10), log(0.5)))  # alpha = 0.5
-    res_full <- selex(6, c(qlogis(0.9), log(10), log(0.5)))  # alpha = 0.9
-    expect_lt(max(res_half), max(res_full))
-  })
-
-  test_that("at an asymptote of one it is the plain b50 and slope logistic", {
-    # With alpha ~= 1, Model 6 should approach Model 0
-    res0 <- selex(0, log(c(10, 0.5)))
-    res6 <- selex(6, c(qlogis(0.9999), log(10), log(0.5)))
-    expect_equal(res0, res6, tolerance = 1e-3)
-  })
-
-  # b95 Logistic with an Asymptote (form 7) ----------------------------------
-
-  test_that("the b95 logistic with an asymptote tops out at alpha", {
-    res <- selex(7, c(0, log(10), log(5)))   # alpha = plogis(0) = 0.5
-    expect_true(all(res >= -1e-10))
-    expect_true(all(res <= 0.5 + 1e-6))
-  })
-
-  test_that("the b95 logistic with an asymptote rises across bins", {
-    res <- selex(7, c(0, log(10), log(5)))
-    expect_true(is_monotone_increasing(res))
-  })
-
-  test_that("at an asymptote of one it is the plain b50 and b95 logistic", {
-    res3 <- selex(3, log(c(10, 5)))
-    res7 <- selex(7, c(qlogis(0.9999), log(10), log(5)))
-    expect_equal(res3, res7, tolerance = 1e-3)
-  })
+  # the logistics with an asymptote (forms 6 and 7) are checked under One Form against Another below
 
   # Bicubic Spline over Age and Year Nodes (form 8) --------------------------
 

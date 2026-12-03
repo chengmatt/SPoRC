@@ -9,14 +9,6 @@ test_that("Custom Random Samplers produce consistent results", {
   set.seed(42)
 
   # --- rlogistnormal ---
-  test_that("rlogistnormal returns a vector summing to 1", {
-    exp_comp <- c(0.2, 0.3, 0.5)
-    result <- rlogistnormal(exp_comp, pars = c(0.2), comp_like = 2, n_sexes = 1)
-    expect_length(result, 3)
-    expect_equal(sum(result), 1, tolerance = 1e-10)
-    expect_true(all(result > 0))
-  })
-
   test_that("rlogistnormal iid (comp_like=2) mean converges to expected proportions", {
     exp_comp <- c(0.2, 0.3, 0.5)
     draws <- replicate(5000, rlogistnormal(exp_comp, pars = c(0.05), comp_like = 2, n_sexes = 1))

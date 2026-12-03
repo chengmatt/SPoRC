@@ -1,0 +1,449 @@
+---
+title: "Testing"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Testing}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+The purpose of this vignette is to describe the tests in `SPoRC`: what each one checks,
+what kind of check it is, and what needs to be updated when a part of the package changes.
+It is written for anyone changing the package. Where the code lives is covered in
+[Architecture](architecture.html), and branching and CI in [Contributing](contributing.html).
+
+The tests live in `tests/testthat/`, in two kinds of files. The `test-*.R` files hold the
+tests. The `helper-*.R` files hold test setups that several tests share, such as a small
+model with every data source turned on, or a case study rebuilt from another platform.
+testthat sources every helper before it runs a test file, so a function defined in a
+helper can be called from any test.
+
+## Running the tests
+
+The tests call internal functions (`SPoRC:::Get_Selex`, for example), so they should be run
+against the source rather than the installed package, which can be several versions
+behind. Let us first load the source from the package folder:
+
+```{r, eval = FALSE}
+pkgload::load_all(".")
+```
+
+Then, the whole suite, one file, or every file whose name matches a pattern:
+
+```{r, eval = FALSE}
+testthat::test_dir("tests/testthat")
+testthat::test_file("tests/testthat/test-model_selectivity.R")
+testthat::test_dir("tests/testthat", filter = "refpts_")
+```
+
+`devtools::test()` does the first two steps in one call. Note that `filter` is a regular
+expression matched against the file name with `test-` and `.R` removed, so
+`filter = "selftest"` runs every self test and `filter = "_hand$"` every hand calculation.
+
+Most files finish in a few seconds. The slow ones fit a model many times or project a stock
+for hundreds of years: the self tests, the refits of the case studies, the closed loop runs
+and the reference point checks that project to equilibrium. Several self tests call
+`skip_on_cran()`, and tests that need a suggested package (`dsem`, `compResidual`,
+`mvtnorm`, `igraph`, `pkgdown`) skip when it is not installed. A test that needs a package
+must have it under `Suggests` in `DESCRIPTION` and check for it with
+`skip_if_not_installed()`; otherwise it passes locally and fails on CI.
+
+A failing `testthat::test_file()` run writes the failing code to
+`tests/testthat/_problems/`. Delete that folder once the failure is understood.
+
+## Kinds of tests
+
+Every test compares what the package gives with an expected answer. When a test fails, the
+first question is where that expected answer came from, since that says how much to trust
+it. In this section, we group the tests by that rather than by what part of the model they
+cover. The full list of files, grouped by part of the model, is at the end.
+
+### Calculations written out separately
+
+The expected answer is worked out apart from the package code: by hand from the equations in
+`vignette("c_model_equations")`, as a closed form, or by brute force, for example by
+following a cohort for several hundred years rather than using the plus group formula. The
+two calculations share no code, so these are the strongest checks in the suite. A failure
+means the model computes something other than what its equations say, or that the equations
+are wrong. Most of these files end in `_hand` or `_brute_force`.
+
+- `test-equation_handwrite.R`, with `helper-equation_handwrite.R`: the projection and plus
+  group, the Baranov catch equation, spawning and total biomass, selectivity, and the
+  multinomial and lognormal likelihoods, each written from the equations vignette.
+- `test-projection_hand.R`, `test-spawning_biomass_hand.R`, `test-tag_season_steps_hand.R`,
+  `test-selex_double_normal_hand.R` and the other `_hand` files: one quantity each, worked
+  out by hand on a model whose dims all differ in length, so a swapped index cannot hide.
+- `test-refpts_brute_force.R`, `test-sbpr_brute_force.R`, `test-init_naa_brute_force.R`:
+  reference points, spawning biomass per recruit and the initial age structure against long
+  runs of the population.
+- `test-model_population_dynamics.R` and `test-model_distributions.R`: one year of the
+  dynamics written as arithmetic, and each density against its closed form.
+
+### Two routes that must agree
+
+The package is asked the same question two ways and the answers must match, usually to 1e-8
+or closer. A failure says that the two routes no longer agree, but not which one is wrong.
+
+- The same population described differently: `test-collapse_equivalence.R` (a model split
+  across identical regions, sexes, seasons or fleets is the model with one of each),
+  `test-fleet_order_same_model.R`, `test-region_sex_order_same_model.R`,
+  `test-scale_R0_population.R`, `test-blocks_equal_values_constant.R` and
+  `test-retention_discard_reductions.R`.
+- The objective against itself: `test-gradient_consistency.R` (the gradient against finite
+  differences), `test-lik_missing_year_own_component.R`, and
+  `test-model_objective_jnll_decomposition.R` with `expect_jnLL_decomposes()` (the joint
+  negative log likelihood is the weighted sum of the components the model reports).
+- The operating model against the estimation model: `test-sim_om_em_lockstep.R` and
+  `test-integration_move_timing_om_em_parity.R`. At the fitted parameters, with no error
+  drawn, every true state and observation in the operating model must be the estimation
+  model's prediction.
+- Projections and reference points: the `test-projection_internal*.R` files (the projection
+  inside the model against `Do_Population_Projection()`),
+  `test-projection_reproduces_next_model_year.R`, `test-refpts_invariants.R`, and the
+  `test-refpts_mlt_rg_*.R` files, where a long projection under the control rule has to
+  settle on the reference points.
+- One-step-ahead residuals: `test-diag_osa_internal_consistency.R` checks that the
+  one-step-ahead path evaluates the ordinary composition likelihood up to a constant.
+
+### Another implementation
+
+The expected answer comes from another model or package.
+
+- The bridges, `test-regression_*_bridge.R`. Each rebuilds a case study in `SPoRC`,
+  evaluates it at the original assessment's own estimate without optimizing, and compares
+  with the quantities that assessment reported (ADMB, Stock Synthesis, TMB, Rceattle or
+  smsR). The expected values are kept in the packaged data, for example
+  `sgl_rg_goa_nork_data$admb`.
+- `test-model_growth_wham_parity.R` against the growth in WHAM (values stored in
+  `wham_growth_reference.rds`), `test-dsem_package_parity.R` and
+  `test-dsem_package_parity_variance.R` against the `dsem` package,
+  `test-utils_math_spline_weights.R` against `stats::splinefun()`, and
+  `test-replaced_dependencies.R` against the `abind` and `randtests` functions the package
+  used to call (values stored in `runs_test_reference.rds`).
+
+A failure means `SPoRC` no longer reproduces a model it used to reproduce. The other model is
+not always right, but it is independent, so the difference has to be explained.
+
+### Recovery over replicates
+
+Data are simulated from known values and the model is refit, or draws are summarized over
+many replicates. These pass or fail on sampling error, so their tolerances are wider and a
+rare failure can be chance: run them over a few seeds before chasing one.
+
+- `test-selftest_*.R` and `test-sim_selftest_*.R`: the refit recovers the values the data
+  were simulated from.
+- `test-score_mean_zero.R`: on data the model generated, the gradient of the negative log
+  likelihood at the true values averages zero, which holds only for a correct density.
+- `test-sim_draw_distributions.R`, `test-sim_growth_draw_distributions.R` and
+  `test-sim_random_variates.R`: the operating model's draws have the moments they should.
+- `test-diag_osa_external_comps.R` and `test-diag_osa_dsem_calibration.R`: residuals are
+  standard normal under the model that generated the data.
+
+A failure that repeats over seeds means the simulator and the estimation model disagree
+about a process, or that the estimates are biased.
+
+### Values stored from an earlier run
+
+A few tests refit a model with the optimizer and compare spawning biomass, recruitment or the
+objective with numbers stored from an earlier `SPoRC` run.
+
+```{r stored-values, echo = FALSE, results = "asis"}
+stored <- data.frame(
+  file = c("test-regression_dusky.R", "test-regression_sabie_sgl.R",
+           "test-regression_sabie_three_rg.R", "test-regression_ebs_pollock_sgl.R",
+           "test-regression_bsai_nork_sgl.R", "test-regression_bsai_pop_sgl.R",
+           "test-regression_goa_nork_sgl.R", "test-regression_rebs_sgl.R",
+           "test-regression_ebs_pollock_m26_sgl.R", "test-regression_nsei_sablefish_sgl.R",
+           "test-refpts_sgl_rg_spr.R"),
+  stored = c("SSB and recruitment", "SSB and recruitment", "SSB and recruitment",
+             "SSB and recruitment", "SSB and recruitment", "SSB and recruitment",
+             "SSB and recruitment", "SSB and recruitment",
+             "objective, and SSB and recruitment against Rceattle",
+             "objective, and SSB and recruitment against the TMB fit",
+             "F40% and B40%"),
+  bridge = c("", "", "", "", "test-regression_bsai_nork_bridge.R",
+             "test-regression_bsai_pop_bridge.R", "test-regression_goa_nork_bridge.R",
+             "test-regression_rebs_bridge.R", "test-regression_ebs_pollock_m26_bridge.R",
+             "test-regression_nsei_sablefish_bridge.R", "")
+)
+cat("| File | What is stored | Bridge of the same model |\n|---|---|---|\n")
+for (i in seq_len(nrow(stored))) {
+  cat(sprintf("| `%s` | %s | %s |\n", stored$file[i], stored$stored[i],
+              if (nzchar(stored$bridge[i])) paste0("`", stored$bridge[i], "`") else ""))
+}
+```
+
+The stored numbers have no authority of their own. They came from a fit that was checked and
+trusted at the time, and these tests only say that a fitted result has moved. Where a refit
+has a bridge of the same stock beside it, read the two together: if the bridge still passes
+and the refit fails, the change is in the optimizer or the setup path rather than in the
+model equations. When one of these fails:
+
+1. Assume first that a bug was introduced. Something in the likelihood, the population
+   dynamics or the setup has changed the fit without anyone intending it.
+2. If the change was intended, regenerate the stored numbers deliberately, check that the
+   new fit is one you would defend, and say why in `NEWS.md`.
+3. Do not regenerate because the difference looks small. A change of a few percent in
+   spawning biomass is what a real bug tends to look like.
+
+A failure on one platform only, in the last digit or two, is usually the optimizer or the
+linear algebra library rather than the code, and the tolerance should allow for it.
+
+### Setup checks
+
+`test-setup_*.R`, `test-setup_checks_*.R`, `test-setup_error_messages.R`,
+`test-sweep_spec_maps.R` and `test-sweep_option_wiring.R` check what the setup functions
+build and what they refuse. The expected answer is the rule itself: which parameters a
+sharing setting estimates, which inputs are refused, and that the error message names the
+argument at fault. The two sweep tests read the legal values of every `*_spec` argument and
+every option that picks a likelihood or a form from the package itself, so an option added
+later is covered without the test being edited.
+
+### Runs without error
+
+`test-diag_postfit_dusky.R` runs every diagnostic on the packaged dusky rockfish fit, and
+`test-diag_osa_plot_multifleet.R` and `test-diag_osa_plot_pop_multisex.R` draw the residual
+plots on models with several fleets, regions and sexes. These catch an error or a broken
+plot, but not a wrong number.
+
+### Package upkeep
+
+These check the package rather than the model:
+
+- `test-pkgdown_index.R`: every exported function and every vignette is listed in
+  `_pkgdown.yml`, or the website build fails.
+- `test-option_reference.R`: every argument of every `Setup_Mod_*` function has help text,
+  read from `man/`, since `vignette("ta_option_reference")` is built from it.
+- `test-vignette_internal_calls.R`: an evaluated vignette chunk calls internal functions
+  with `SPoRC:::`, since vignettes are knitted against the installed package.
+- `test-label_dims.R`: every reported array, parameter and data array has its dims named in
+  `dim_roles` (in `R/utils_dim_labels.R`), which `label_dims()` reads.
+
+## Shared test setups
+
+Each helper below builds something that several test files use. A change to a helper reaches
+every file in its row, so run those after editing one.
+
+```{r helpers, echo = FALSE, results = "asis"}
+test_dir <- "../tests/testthat"
+
+# first paragraph of a file's leading comment block, as one line
+read_header <- function(path) {
+  lines <- readLines(path, warn = FALSE)
+  lines <- lines[cumsum(nzchar(trimws(lines))) > 0]
+  n_header <- match(FALSE, grepl("^#", lines) & !grepl("^#'", lines) & !grepl("----", lines)) - 1
+  if (is.na(n_header)) n_header <- length(lines)
+  text <- trimws(sub("^#+ ?", "", lines[seq_len(n_header)]))
+  paragraphs <- split(text[nzchar(text)], cumsum(!nzchar(text))[nzchar(text)])
+  out <- paragraphs[[1]]
+  if (sum(nchar(out)) < 80 && length(paragraphs) > 1) out <- c(out, paragraphs[[2]])
+  out <- paste(out, collapse = " ")
+  out <- sub("^Purpose: *", "", sub(" *Creator:.*$", "", out))
+  out <- gsub("[|]", "/", gsub("[[:space:]]+", " ", out))
+
+  # outside code spans, $ would open an equation and * italics, so both are escaped
+  parts <- strsplit(paste0(out, " "), "`", fixed = TRUE)[[1]]
+  outside <- seq(1, length(parts), by = 2)
+  parts[outside] <- gsub("([$*])", "\\\\\\1", parts[outside])
+  sub(" $", "", paste(parts, collapse = "`"))
+}
+
+# test files that call any of these functions
+calls_any <- function(fn_names, text) {
+  pattern <- paste0("(^|[^A-Za-z0-9_.])(", paste(gsub(".", "[.]", fn_names, fixed = TRUE), collapse = "|"), ")[(]")
+  grepl(pattern, text, perl = TRUE)
+}
+
+list_files <- function(x, n_max) {
+  x <- sub("[.]R$", "", x)
+  if (length(x) <= n_max) return(paste0("`", x, "`", collapse = ", "))
+  paste0(length(x), " files, including ", paste0("`", x[seq_len(n_max)], "`", collapse = ", "))
+}
+
+if (!dir.exists(test_dir)) {
+  cat("_The test folder is not available when this vignette is built._\n")
+} else {
+  helper_files <- sort(list.files(test_dir, pattern = "^helper-.*[.]R$"))
+  test_files <- sort(list.files(test_dir, pattern = "^test-.*[.]R$"))
+  test_text <- vapply(test_files, function(f) paste(readLines(file.path(test_dir, f), warn = FALSE), collapse = "\n"), "")
+  def_re <- "^([A-Za-z_.][A-Za-z0-9_.]*)[[:space:]]*(<-|=)[[:space:]]*(function|local)[[:space:]]*[({].*$"
+
+  cat("| Helper | What it sets up | Used by |\n|---|---|---|\n")
+  for (h in helper_files) {
+    h_lines <- readLines(file.path(test_dir, h), warn = FALSE)
+    fn_names <- unique(sub(def_re, "\\1", grep(def_re, h_lines, value = TRUE)))
+    used_by <- if (length(fn_names)) test_files[calls_any(fn_names, test_text)] else character(0)
+    cat(sprintf("| `%s` | %s | %s |\n", sub("[.]R$", "", h), read_header(file.path(test_dir, h)),
+                if (length(used_by)) list_files(used_by, 8) else ""))
+  }
+}
+```
+
+## What to update when you change something
+
+Some tests keep a list of what the package contains, such as the likelihood components or the
+dims of every reported array, and fail when something new is missing from it. Others store
+values that a deliberate change has to regenerate. The table below says what to update for
+the common changes, and which test will say so if it is missed.
+
+| When you | Also update | The test that fails if you do not |
+|---|---|---|
+| add a likelihood component (a reported `*_nLL`) | its entry in `jnLL_terms` in `helper-jnll_decomposition.R`, with its weight and how the weight applies; the components `diag_likelihood_profile.R` lists; its dims in `dim_roles` | `test-model_objective_jnll_decomposition.R` and every test that calls `expect_jnLL_decomposes()`, the bridges included; `test-label_dims.R` |
+| report a new array, or add a parameter or a data array | its dims in `dim_roles` in `R/utils_dim_labels.R`; a scalar goes in `scalars` and an index vector in `index_vectors` in `test-label_dims.R` | `test-label_dims.R` |
+| add a `*_spec` argument | nothing if the sweep setup can turn it on; if it cannot, add it to `sweep_unconfigured` with the reason | `test-sweep_spec_maps.R` |
+| add an option that picks a likelihood or a form (`*_LikeType`, `*_Type`, `*_type`, `*_form`) | nothing if the sweep setup reaches it; if it cannot, add it to `wiring_unconfigured` | `test-sweep_option_wiring.R` |
+| add or rename a `Setup_Mod_*` argument | its `@param`, then regenerate `man/`; its section of `vignette("t_model_options")` | `test-option_reference.R` |
+| add a data array or parameter with a year dim | `truncate_yr()`, and `year_axis_fields` in `test-diag_retrospective.R`; a new use flag also goes in `set_data_indicator_unused()` | `test-diag_retrospective.R`, `test-utils_setup_data_indicator.R` |
+| add an input the estimation model reads | its shape check in `check_data_dimensions()`, and in `check_sim_dimensions()` if the operating model reads it | `test-setup_checks_data_dims.R`, `test-setup_checks_sim_dims.R` |
+| add a process or observation the operating model should draw | the draw in `sim_observations.R` or `sim_population.R`, the arguments in `setup_sim_fleets.R`, the containers in `setup_sim_containers.R`, both reset blocks in `sim_self_test.R`, and `sim_closed_loop.R`; a configuration that turns it on in `test-sim_om_em_lockstep.R` | `test-sim_om_em_lockstep.R`, and a self test for the new process |
+| change a default | `maintain_backwards_compatibility()`, so an input list built before the change gives the same model | the tests that rebuild an older input list, for example `test-fleet_ageing_error.R`, `test-setup_rec_recdevs.R` and `test-seasonal_natmort.R` |
+| change the order of mortality and movement within a season (`model_transition.R`) | nothing, but run the tests in the next column | `test-integration_move_timing_*.R`, `test-model_transition.R`, `test-tag_season_steps_hand.R`, `test-spawning_biomass_hand.R`, `test-sbpr_brute_force.R` and the `test-refpts_*.R` files |
+| change an equation | `vignette("c_model_equations")` and `helper-equation_handwrite.R` | `test-equation_handwrite.R` and the `_hand` tests |
+| change a case study | its `helper-bridge_*.R` | its `test-regression_*_bridge.R`, and the refit of the same stock |
+| change the fitted values on purpose | the stored numbers in the files listed under "Values stored from an earlier run", with a line in `NEWS.md` saying why; the bridges should not move | those files |
+| add an exported function or a vignette | `_pkgdown.yml` | `test-pkgdown_index.R` |
+| call an internal function in an evaluated vignette chunk | write it as `SPoRC:::name()` | `test-vignette_internal_calls.R` |
+| change `do_runs_test()` or `extend_years()` | `runs_test_reference.rds`, only if the change is intended | `test-replaced_dependencies.R` |
+| change the growth module | `wham_growth_reference.rds`, only if WHAM's growth changed, by its script in `dev/wham_growth_bridge/` | `test-model_growth_wham_parity.R` |
+
+Note that the self tests and the lockstep test reach the operating model only through what the
+setup and the self test pass along. A new process that is drawn but never passed in leaves the
+operating model reading parameters nothing ever supplied, and the lockstep test is the one that
+shows it.
+
+## Which tests to run when you change a file in `R/`
+
+The whole suite takes a long time to run. The table below lists, for each file in `R/`, how many
+test files run any of its lines, and up to six to run first: the test files that reach the most
+of that file's lines that few other tests reach. The names are written as `filter` takes them,
+with `test-` and `.R` dropped, so
+
+```{r, eval = FALSE}
+testthat::test_dir("tests/testthat", filter = "init_naa_brute_force|model_init_naa")
+```
+
+runs the first two for `model_init_naa.R`. The table was made on 3 December 2026 from one run of
+every test file with line coverage, so a file or test added since is not in it. A file that
+most tests run, such as `model_population_dynamics.R`, still needs the whole suite before a
+merge.
+
+| File in `R/` | Test files that run it | Start with |
+|---|---|---|
+| `diag_fits.R` | 9 | `diag_francis_caal`, `diag_postfit_dusky`, `diag_osa_internal_pop_comps_tags`, `diag_idx_fit_sd`, `diag_osa_bin_defaults`, `dsem_diagnostics` |
+| `diag_francis.R` | 4 | `diag_francis_caal`, `diag_osa_internal_pop_comps_tags`, `diag_postfit_dusky`, `dsem_diagnostics` |
+| `diag_jitter.R` | 4 | `diag_postfit_dusky`, `dsem_diagnostics`, `model_fit_newton_loops_zero`, `diag_jitter_start_values` |
+| `diag_likelihood_profile.R` | 5 | `diag_postfit_dusky`, `dsem_diagnostics`, `diag_profile_random_effects`, `diag_profile_map_structure`, `diag_profile_analytic_q` |
+| `diag_osa_residuals.R` | 13 | `diag_osa_bin_defaults`, `diag_osa_plot_multifleet`, `diag_osa_plot_pop_multisex`, `diag_osa_external_comps`, `diag_osa_internal_consistency`, `diag_osa_dsem_cov` |
+| `diag_retrospective.R` | 10 | `diag_retrospective`, `diag_plot_methods`, `diag_postfit_dusky`, `naa_state_projection`, `naa_state`, `block_numbering` |
+| `diag_runs_test.R` | 3 | `diag_runs_test`, `replaced_dependencies`, `diag_postfit_dusky` |
+| `model_biomass.R` | 233 | `unfished_equilibrium_natal_homing`, `spawning_biomass_hand`, `integration_move_timing_diffusion`, `integration_move_timing_om_em_parity`, `integration_move_timing_selftest`, `refpts_msy_seas_yield` |
+| `model_distributions.R` | 222 | `model_distributions`, `sim_om_em_lockstep`, `sweep_option_wiring`, `at_age_dimensions`, `lik_edge_cases_hand`, `logistnormal_miss0` |
+| `model_fit.R` | 211 | `model_fit_tape_config`, `model_fit_newton_hessian_diff`, `model_fit_sdrep_checks`, `projection_internal`, `diag_retrospective_projection`, `projection_internal_naa_state` |
+| `model_growth.R` | 26 | `selftest_growth_re`, `dsem_iid_equivalence`, `diag_osa_internal_consistency`, `sim_om_em_lockstep`, `dsem_sim_derived`, `selftest_index_ages` |
+| `model_init_naa.R` | 216 | `init_naa_brute_force`, `model_init_naa`, `catch_to_F_om`, `model_unfished_equilibrium_movement`, `integration_move_timing_om_em_parity`, `integration_move_timing_diffusion` |
+| `model_lik_at_age.R` | 213 | `at_age_ageing_error`, `at_age_dimensions`, `lik_correlation_bias_correction_hand`, `at_age_type_year_varying`, `at_age_observations`, `sim_at_age_pop_seas` |
+| `model_lik_caal.R` | 12 | `diag_osa_internal_consistency`, `diag_osa_bin_defaults`, `selftest_caal`, `caal_osa_packing_hand`, `selftest_caal_len_bin_map`, `diag_francis_caal` |
+| `model_lik_comps.R` | 202 | `comp_bin_restriction`, `diag_osa_internal_consistency`, `model_lik_comps_osa`, `diag_osa_plot_multifleet`, `diag_osa_bin_defaults`, `diag_osa_internal_pop_comps_tags` |
+| `model_lik_tags.R` | 11 | `model_lik_tags`, `diag_osa_internal_pop_comps_tags`, `model_lik_tags_reporting_fleets`, `regression_sabie_three_rg`, `tag_helpers_hand`, `integration_move_timing_diffusion` |
+| `model_movement.R` | 216 | `model_movement`, `selftest_move_re`, `setup_movement_adjacency`, `integration_move_timing_om_em_parity`, `integration_move_timing_selftest`, `sim_om_em_lockstep` |
+| `model_objective.R` | 195 | `diag_osa_internal_pop_comps_tags`, `sim_om_em_lockstep`, `diag_osa_internal_consistency`, `selftest_caal`, `model_selectivity_bicubic`, `dsem_iid_equivalence` |
+| `model_obs_fishery_survey.R` | 201 | `sweep_option_wiring`, `seas_aggregated_obs`, `model_obs_catch_at_age_whole_array`, `model_obs_index_options`, `regression_ebs_pollock_bridge`, `regression_ebs_pollock_m26_bridge` |
+| `model_obs_tagging.R` | 14 | `model_obs_tagging_release_attr`, `sim_om_em_tags_lockstep`, `tag_season_steps_hand`, `integration_move_timing_diffusion`, `selftest_implicit_expm_om_em`, `regression_sabie_three_rg` |
+| `model_osa.R` | 19 | `model_osa_conditional`, `diag_osa_internal_consistency`, `comp_bin_restriction`, `model_lik_comps_osa`, `model_lik_tags`, `diag_osa_internal_discard_comps` |
+| `model_population_dynamics.R` | 198 | `model_unfished_equilibrium_movement`, `sim_om_em_tags_lockstep`, `integration_move_timing_diffusion`, `projection_reproduces_next_model_year`, `regression_ebs_pcod_bridge`, `unfished_equilibrium_natal_homing` |
+| `model_precision.R` | 38 | `dsem_package_parity_variance`, `dsem_variance_marginal`, `dsem_reduced_rank`, `dsem_moderated`, `dsem_families`, `diag_osa_dsem_cov` |
+| `model_priors_penalties.R` | 210 | `prior_jacobian_hand`, `regression_ebs_pollock_bridge`, `dsem_iid_equivalence`, `regression_sabie_three_rg`, `sim_om_em_lockstep`, `regression_ebs_pollock_m26_bridge` |
+| `model_projection.R` | 12 | `projection_internal_refpts`, `refpts_multi_pop_brute_force`, `projection_internal`, `projection_internal_sex_ratio`, `key_quants_projection_options`, `diag_retrospective_projection` |
+| `model_recruitment.R` | 222 | `integration_move_timing_selftest`, `refpts_mlt_rg_pop_seas_local_bh_msy`, `diag_osa_internal_pop_comps_tags`, `diag_osa_plot_pop_multisex`, `refpts_mlt_rg_pop_seas_global_spr`, `refpts_multi_pop_brute_force` |
+| `model_selectivity.R` | 203 | `model_selectivity_timevary`, `model_selectivity`, `selex_devs_additive`, `selex_desc_dbl_logistic`, `selex_zero_bins`, `equation_handwrite` |
+| `model_transition.R` | 76 | `model_transition`, `model_transition_implicit_expm`, `integration_move_timing_selftest`, `refpts_local_msy_plus_group`, `integration_move_timing_diffusion`, `sim_om_em_tags_lockstep` |
+| `plot_dsem.R` | 1 | `dsem_diagnostics` |
+| `plot_figures_tables.R` | 12 | `model_fit_methods`, `diag_postfit_dusky`, `key_quants_projection_options`, `key_quants_mlt_rg`, `key_quants_t_spawn_default`, `refpts_rec_window` |
+| `projection_constraints.R` | 46 | `projection_constraints`, `projection_constraints_regions_seasons`, `key_quants_projection_options`, `projection_internal`, `projection_internal_catch`, `projection_internal_refpts` |
+| `projection.R` | 37 | `projection_catch_target`, `projection_internal_catch`, `projection_reproduces_next_model_year`, `projection_age0_rec_bh_msy`, `projection_seas_age0_rec`, `projection_constraints` |
+| `refpts_main.R` | 31 | `refpts_multi_pop_brute_force`, `projection_internal_refpts`, `refpts_rec_window`, `refpts_mean_rec_msy_guard`, `refpts_mlt_rg_pop_seas_local_bh_msy`, `refpts_mlt_rg_local_bh_msy` |
+| `refpts_msy.R` | 14 | `integration_move_timing_selftest`, `projection_internal_refpts`, `refpts_multi_pop_brute_force`, `refpts_mlt_rg_pop_seas_local_bh_msy`, `refpts_local_msy_plus_group`, `refpts_mlt_rg_local_bh_msy` |
+| `refpts_spr.R` | 24 | `refpts_mlt_rg_pop_seas_global_spr`, `refpts_multi_pop_brute_force`, `projection_internal_refpts`, `refpts_rec_window`, `integration_move_timing_selftest`, `refpts_spr_spawn_seas` |
+| `refpts_uncertainty.R` | 3 | `refpt_uncertainty`, `refpt_uncertainty_columns`, `projection_internal` |
+| `setup_biologicals.R` | 217 | `naa_state`, `naa_state_seasons`, `dsem_declaration`, `dsem_iid_equivalence`, `selftest_growth_re`, `setup_sizeagetrans_fish_srv` |
+| `setup_caal.R` | 194 | `sweep_option_wiring`, `selftest_caal`, `diag_francis_caal`, `diag_osa_bin_defaults`, `diag_osa_internal_consistency`, `diag_retrospective_growth` |
+| `setup_catchability.R` | 214 | `catchability_devs`, `catchability_conditioning`, `dsem_iid_equivalence`, `selftest_q_devs`, `blocks_equal_values_constant`, `sweep_spec_maps` |
+| `setup_checks.R` | 225 | `setup_checks_sim_dims`, `setup_checks_data_dims`, `logistnormal_miss0`, `setup_movement_row_sums`, `sim_om_em_lockstep`, `setup_sizeagetrans_fish_srv` |
+| `setup_dimensions.R` | 227 | `setup_dimensions_natal_region`, `prior_jacobian_hand`, `sim_om_em_lockstep`, `selftest_move_re`, `diag_osa_plot_multifleet`, `integration_move_timing_diffusion` |
+| `setup_dsem.R` | 223 | `dsem_declaration`, `dsem_variance_diagonal`, `dsem_multi`, `catchability_devs`, `sim_selftest_dsem`, `dsem_series` |
+| `setup_fishery_catch.R` | 201 | `sim_om_em_lockstep`, `seas_aggregated_obs`, `sim_seas_year_totals`, `setup_fishery_catch_dmr_dev_mapping`, `model_objective_discard_pop`, `at_age_dimensions` |
+| `setup_fishery_comps.R` | 195 | `sweep_option_wiring`, `sim_om_em_lockstep`, `pop_data_sources`, `pop_sources_likelihood_hand`, `seas_aggregated_obs`, `sim_seas_year_totals` |
+| `setup_fishery_selectivity.R` | 193 | `model_selectivity_bicubic`, `model_objective_fixed_selex_length`, `regression_bsai_pop_bridge`, `regression_bsai_pop_sgl`, `selex_zero_bins`, `sweep_option_wiring` |
+| `setup_mapping.R` | 235 | `sweep_spec_maps`, `at_age_dimensions`, `setup_mapping_sel_devs_shared_bins`, `at_age_ageing_error`, `regression_ebs_pollock_sgl`, `setup_sel_devs_first_year` |
+| `setup_movement.R` | 201 | `dsem_declaration`, `setup_movement_mapping`, `setup_movement_adjacency`, `selftest_move_re`, `dsem_iid_equivalence`, `model_unfished_equilibrium_movement` |
+| `setup_projection.R` | 9 | `projection_internal_catch`, `projection_internal`, `projection_internal_sex_ratio`, `key_quants_projection_options`, `projection_internal_growth`, `projection_internal_devs_hand` |
+| `setup_recruitment.R` | 231 | `diag_osa_internal_pop_comps_tags`, `diag_osa_plot_pop_multisex`, `setup_rec_recdevs`, `sweep_spec_maps`, `sim_om_em_lockstep`, `model_R0_blocks` |
+| `setup_sim_containers.R` | 102 | `at_age_ageing_error`, `at_age_dimensions`, `catch_to_F_om`, `closed_loop_conditioning`, `comp_bins_setup_integration`, `diag_osa_index_sources` |
+| `setup_sim_fleets.R` | 101 | `sim_index_error_structures`, `sim_om_em_lockstep`, `selftest_len_sel`, `selftest_index_mvn`, `selftest_index_ages`, `fleet_ageing_error` |
+| `setup_survey_comps.R` | 194 | `sweep_option_wiring`, `sim_om_em_lockstep`, `diag_osa_internal_pop_comps_tags`, `diag_osa_plot_pop_multisex`, `pop_data_sources`, `pop_sources_likelihood_hand` |
+| `setup_survey_selectivity.R` | 192 | `model_selectivity_bicubic`, `model_objective_fixed_selex_length`, `blocks_equal_values_constant`, `regression_nsei_sablefish_bridge`, `regression_nsei_sablefish_sgl`, `sweep_option_wiring` |
+| `setup_tagging.R` | 215 | `regression_sabie_three_rg`, `diag_osa_internal_pop_comps_tags`, `sim_om_em_lockstep`, `selftest_move_re`, `selftest_tag_platform`, `sim_om_em_tags_lockstep` |
+| `setup_weighting.R` | 190 | `regression_ebs_pollock_bridge`, `model_penalty_options`, `sigma_index`, `sweep_option_wiring`, `diag_osa_dsem_cov`, `diag_profile_random_effects` |
+| `sim_biologicals.R` | 50 | `selftest_move_re`, `selftest_growth_re`, `sim_move_devs_shared_block`, `selftest_len_bin_map`, `selftest_index_ages`, `selftest_len_sel` |
+| `sim_catchability.R` | 104 | `catchability_conditioning`, `selftest_q_devs`, `catchability_devs`, `sim_paired_rec_devs`, `dsem_scratch_q`, `catch_to_F_om_two_pop` |
+| `sim_closed_loop.R` | 28 | `catch_to_F_om`, `catch_to_F_om_two_pop`, `selftest_naa_closed_loop`, `closed_loop_discard_iss`, `closed_loop_iss_f_pattern`, `dsem_sim_derived` |
+| `sim_dsem.R` | 12 | `sim_selftest_dsem`, `dsem_scratch_q`, `dsem_sim_derived`, `dsem_scratch_setup_defaults`, `dsem_families`, `catchability_conditioning` |
+| `sim_fleet_devs.R` | 53 | `selftest_fleet_devs`, `closed_loop_len_sel_devs_past_fit`, `dsem_sim_derived`, `selftest_growth_re`, `selftest_index_ages`, `selftest_len_sel` |
+| `sim_naa_state.R` | 17 | `selftest_naa_state`, `selftest_naa_seasons`, `selftest_conditioning`, `closed_loop_conditioning`, `selftest_naa_closed_loop`, `sim_naa_state_cells_only` |
+| `sim_observations.R` | 102 | `sim_om_em_lockstep`, `sim_seas_year_totals`, `closed_loop_discard_iss`, `closed_loop_iss_f_pattern`, `diag_osa_internal_pop_comps_tags`, `refpts_mlt_rg_pop_seas_global_spr` |
+| `sim_population.R` | 96 | `sim_om_em_lockstep`, `selftest_growth_re`, `selftest_joint_routing`, `selftest_joint_precision`, `selftest_q_devs`, `selftest_unbiased` |
+| `sim_random_variates.R` | 7 | `sim_random_variates`, `logistnormal_one_log_ratio`, `diag_osa_external_comps`, `logistnormal_miss0`, `sim_draw_distributions`, `selftest_caal` |
+| `sim_self_test.R` | 87 | `sim_om_em_lockstep`, `selftest_unbiased`, `selftest_q_devs`, `sim_seas_year_totals`, `sim_at_age_pop_seas`, `selftest_growth_re` |
+| `sim_setup.R` | 97 | `catchability_conditioning`, `integration_move_timing_om_em_parity`, `sim_paired_rec_devs`, `selftest_move_re`, `catchability_devs`, `selftest_q_devs` |
+| `utils_dim_labels.R` | 3 | `label_dims`, `model_fit_methods`, `report_derived_standard_errors` |
+| `utils_math.R` | 96 | `utils_math_logistnormal`, `utils_math_spline_weights`, `model_selectivity_bicubic`, `model_selectivity`, `regression_bsai_pop_bridge`, `regression_bsai_pop_sgl` |
+| `utils_option_reference.R` | 1 | `option_reference` |
+| `utils_postfit.R` | 55 | `utils_postfit_mcmc_report`, `diag_postfit_dusky`, `utils_postfit_par_est_info`, `utils_postfit_sanity_checks`, `model_fit_sdrep_checks`, `model_fit_methods` |
+| `utils_s3_methods.R` | 3 | `model_fit_methods`, `diag_plot_methods`, `report_derived_standard_errors` |
+| `utils_setup.R` | 273 | `utils_setup_data_indicator`, `fleet_ageing_error`, `comp_bin_restriction`, `sweep_option_wiring`, `setup_comp_like_type_message`, `regression_ebs_pollock_m26_bridge` |
+| `utils_year_fleet_spec.R` | 218 | `utils_year_fleet_spec`, `seas_aggregated_obs`, `sim_at_age_pop_seas`, `at_age_type_year_varying`, `sim_om_em_lockstep`, `sim_seas_year_totals` |
+
+## Every test file
+
+The table below lists every test file by the part of the model it covers, with the first lines
+of its header as what it checks.
+
+```{r all-tests, echo = FALSE, results = "asis"}
+areas <- c(
+  "Bridges and refits"                    = "^regression_",
+  "Self tests"                            = "^(selftest_|sim_selftest_)",
+  "Operating model"                       = "^(sim_|om_em_|catch_to_F_om)",
+  "Closed loop"                           = "^closed_loop_",
+  "Reference points"                      = "^(refpts?_|sbpr_|unfished_|key_quants_)",
+  "Projections"                           = "^projection_",
+  "Diagnostics"                           = "^(diag_|fit_marginal)",
+  "Fitting"                               = "^model_fit_",
+  "dsem"                                  = "^dsem_",
+  "State-space numbers at age"            = "^naa_state",
+  "Setup, mapping and utilities"          = "^(setup_|sweep_|utils_)",
+  "Package upkeep"                        = "^(pkgdown_index|option_reference|vignette_internal_calls|label_dims|replaced_dependencies)$",
+  "Model components and whole-model checks" = "."
+)
+
+if (!dir.exists(test_dir)) {
+  cat("_The test folder is not available when this vignette is built._\n")
+} else {
+  short <- sub("^test-(.*)[.]R$", "\\1", test_files)
+  area <- rep(NA, length(short))
+  for (a in names(areas)) area[is.na(area) & grepl(areas[[a]], short)] <- a
+  for (a in names(areas)) {
+    in_area <- which(area == a)
+    if (!length(in_area)) next
+    cat(sprintf("\n### %s\n\n| File | What it checks |\n|---|---|\n", a))
+    for (i in in_area) cat(sprintf("| `%s` | %s |\n", short[i], read_header(file.path(test_dir, test_files[i]))))
+  }
+  cat(sprintf("\nThat is %d test files and %d helpers.\n", length(test_files), length(helper_files)))
+}
+```

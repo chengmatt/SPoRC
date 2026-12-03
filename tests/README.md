@@ -11,6 +11,9 @@ earlier run, and a failure there indicates only that the fit has moved, without 
 whether that movement was intended. In the following, we describe each kind in turn, and
 then give the steps to follow when a stored comparison fails.
 
+The testing vignette (`vignettes/testing.Rmd`) lists every test file, what each one checks,
+and which tests to run first when a file in `R/` changes.
+
 ## Tests that check a relationship
 
 These tests assert a property that any correct implementation must satisfy, rather than a
@@ -40,6 +43,14 @@ The following tests instead compare against stored numeric vectors:
 - `test-regression_ebs_pollock_sgl.R`
 - `test-regression_sabie_sgl.R`
 - `test-regression_sabie_three_rg.R`
+- `test-regression_bsai_nork_sgl.R`
+- `test-regression_bsai_pop_sgl.R`
+- `test-regression_goa_nork_sgl.R`
+- `test-regression_rebs_sgl.R`
+- `test-regression_ebs_pollock_m26_sgl.R` (the objective only; spawning biomass and
+  recruitment are compared with the Rceattle fit)
+- `test-regression_nsei_sablefish_sgl.R` (the objective only; spawning biomass and
+  recruitment are compared with the TMB fit)
 - `test-refpts_sgl_rg_spr.R`
 
 These stored values are output from earlier SPoRC fits of these assessments, taken from runs
@@ -62,10 +73,18 @@ generally optimizer or BLAS sensitivity rather than a change in the code. Such c
 should be given enough tolerance to absorb that variation, and no stored comparison should be
 tightened to `tolerance = 0`.
 
+The `test-regression_*_bridge.R` files are not in the list above. Each evaluates a case study
+at the original assessment's own estimate, without optimizing, and compares with the values
+that assessment reported, so a failure there indicates that SPoRC no longer reproduces the
+other model rather than that a fit has moved. Where a refit above has a bridge of the same
+stock, a refit failure that the bridge does not share points to the optimizer or the setup
+path rather than to the model equations.
+
 ## Adding a new model or assessment
 
 We recommend a self-test, or a comparison against another route through the package that must
 agree, in preference to a new stored vector, because both of those remain informative when
 they fail. A fit should be stored only when the point of the test is that this particular
 configuration continues to produce this particular answer. If you do store one, add a header
-comment giving the run the values came from, and add the file to the list above.
+comment giving the run the values came from, and add the file to the list above and to the
+table of stored values in `vignettes/testing.Rmd`.

@@ -505,9 +505,12 @@ The code is structured as follows and interacts in a hopefully intuitive fashion
 
 ## Tests
 
-Test files in `tests/testthat/` hold the same prefixes as `R/`, so the tests for a given
-source file sort next to each other and the name says what is under test rather than which
-stock the test setup happens to use.
+About half the test files in `tests/testthat/` hold the same prefixes as `R/`, so the tests
+for a given source file sort next to each other. The rest are named for the kind of check
+(`selftest_`, `regression_`) or the feature (`dsem_`, `naa_state_`). Either way the name says
+what is under test rather than which stock the test setup happens to use. The table groups the
+files by the part of the model they cover, and [Testing](testing.html) lists every file, what
+it checks, and which ones to run when you change a file in `R/`.
 
 ```{r test-map, results = "asis"}
 tdir <- if (dir.exists("../tests/testthat")) "../tests/testthat" else NA_character_
@@ -515,29 +518,54 @@ if (is.na(tdir)) {
   cat("_Test directory not available at build time._\n")
 } else {
   tf <- sort(list.files(tdir, pattern = "^test-.*[.]R$"))
-  grp <- sub("^test-([a-z]+)_.*$", "\\1", tf)
+  short <- sub("^test-(.*)[.]R$", "\\1", tf)
+
+  # the same areas, in the same order, as the list of every test file in testing.Rmd;
+  # a file goes to the first area whose pattern it matches, and the last area takes the rest
+  pattern <- c(
+    "Bridges and refits"                      = "^regression_",
+    "Self tests"                              = "^(selftest_|sim_selftest_)",
+    "Operating model"                         = "^(sim_|om_em_|catch_to_F_om)",
+    "Closed loop"                             = "^closed_loop_",
+    "Reference points"                        = "^(refpts?_|sbpr_|unfished_|key_quants_)",
+    "Projections"                             = "^projection_",
+    "Diagnostics"                             = "^(diag_|fit_marginal)",
+    "Fitting"                                 = "^model_fit_",
+    "dsem"                                    = "^dsem_",
+    "State-space numbers at age"              = "^naa_state",
+    "Setup, mapping and utilities"            = "^(setup_|sweep_|utils_)",
+    "Package upkeep"                          = "^(pkgdown_index|option_reference|vignette_internal_calls|label_dims|replaced_dependencies)$",
+    "Model components and whole-model checks" = ".")
   desc <- c(
-    setup       = "Input building: the `map` factor builders and the `Setup_Mod_*` validation",
-    model       = "One objective function module each: selectivity, movement, transition, observation models, likelihoods, distributions",
-    utils       = "Shared numerical helpers",
-    sim         = "Operating model, including simulate then refit self tests",
-    refpts      = "SPR and MSY solvers, one file per spatial structure",
-    projection  = "Forward projection off a fitted model",
-    diag        = "Post fit diagnostics: retrospectives and OSA residuals",
-    integration = "Cross cutting agreement between the objective, the reference points and the operating model",
-    regression  = "End to end fits pinning `obj$rep` and `nll` for known configurations")
-  cat("| Prefix | Files | What it covers |\n|---|---|---|\n")
-  for (g in names(desc)) {
-    n <- sum(grp == g)
-    if (n) cat(sprintf("| `test-%s_*` | %d | %s |\n", g, n, desc[[g]]))
+    "Bridges and refits"                      = "Bridges that evaluate a case study at the original assessment's estimate, and refits compared with an earlier fit",
+    "Self tests"                              = "Simulate then refit: the estimates recover the values the data were simulated from",
+    "Operating model"                         = "The operating model's draws and inputs, and its agreement with the estimation model",
+    "Closed loop"                             = "Conditioning closed loop simulations on a fitted model and running them",
+    "Reference points"                        = "SPR and MSY solvers, one file per spatial structure",
+    "Projections"                             = "Forward projection off a fitted model",
+    "Diagnostics"                             = "Post fit diagnostics: retrospectives, OSA residuals, profiles, jitter and runs tests",
+    "Fitting"                                 = "`fit_model()`: the Newton steps, the `sdreport` checks, the tape settings and the `sporc_fit` methods",
+    "dsem"                                    = "Dynamic structural equation models for the process deviations",
+    "State-space numbers at age"              = "Numbers at age as random effects",
+    "Setup, mapping and utilities"            = "Input building: the `map` factor builders, the `Setup_Mod_*` validation, and shared numerical helpers",
+    "Package upkeep"                          = "The reference index, the option reference, vignette calls and replaced dependencies stay in step with the code",
+    "Model components and whole-model checks" = "One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective")
+
+  area <- rep(NA, length(short))
+  for (a in names(pattern)) area[is.na(area) & grepl(pattern[[a]], short)] <- a
+  cat("| Area | Files | What it covers |\n|---|---|---|\n")
+  for (a in names(pattern)) {
+    n <- sum(area == a)
+    if (n) cat(sprintf("| %s | %d | %s |\n", a, n, desc[[a]]))
   }
   cat(sprintf("\nThat is %d test files in total.\n", length(tf)))
 }
 ```
 
-Two groups are worth calling out. The `test-regression_*` files pin `obj$rep` and `nll`
-values for known configurations against bundled example fits, so they are the ones most
-likely to catch an accidental change in the objective function's numerics. The
+Two groups are worth calling out. The `test-regression_*` files compare whole models with
+known answers: the bridges with the original assessment at its own estimate, and the refits
+with an earlier `SPoRC` fit. They are the ones most likely to catch an accidental change in
+the objective function's numerics. The
 `test-integration_move_timing_*` files are the tightest constraint on `model_transition.R`
 and everything built on it: they check that the reference points, the forward projection
 and the operating model all agree under each movement timing, to a tolerance that leaves no

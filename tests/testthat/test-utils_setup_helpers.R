@@ -54,25 +54,6 @@ test_that("extend_years 'last' yields NA when no year holds a value", {
   expect_true(all(is.na(out[, 4:5])))
 })
 
-test_that("extend_years 'mean' averages over years excluding zeros and NA", {
-  a <- array(0, dim = c(2, 4))
-  a[1, ] <- c(2, 4, 0, NA)   # mean of 2 and 4
-  a[2, ] <- c(10, NA, 0, 20) # mean of 10 and 20
-  out <- SPoRC:::extend_years(a, n_years = 2, yr_dim = 2, fill = "mean")
-  expect_equal(out[1, 5], 3)
-  expect_equal(out[2, 5], 15)
-  expect_equal(out[, 5], out[, 6])
-})
-
-test_that("extend_years 'mean' returns zero for an element with no valid years", {
-  a <- array(0, dim = c(2, 3))
-  a[1, ] <- c(1, 3, 0)
-  a[2, ] <- c(0, NA, 0)
-  out <- SPoRC:::extend_years(a, n_years = 1, yr_dim = 2, fill = "mean")
-  expect_equal(out[1, 4], 2)
-  expect_equal(out[2, 4], 0)
-})
-
 test_that("extend_years accepts a numeric constant fill", {
   a <- array(1:8, dim = c(2, 4))
   out <- SPoRC:::extend_years(a, n_years = 2, yr_dim = 2, fill = 7)

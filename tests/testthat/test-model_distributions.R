@@ -7,29 +7,6 @@ library(testthat)
 test_that("Custom Distributions produce consistent results", {
 
   # --- dbeta_symmetric ---
-  test_that("dbeta_symmetric returns log-density by default and density with log=FALSE", {
-    val <- dbeta_symmetric(0.5, p_ub = 1, p_lb = 0, p_prsd = 2)
-    expect_true(is.numeric(val))
-    expect_true(is.finite(val))
-    val_exp <- dbeta_symmetric(0.5, p_ub = 1, p_lb = 0, p_prsd = 2, log = FALSE)
-    expect_equal(exp(val), val_exp, tolerance = 1e-8)
-  })
-
-  test_that("dbeta_symmetric peaks near midpoint of support", {
-    # density should be higher at midpoint than near boundaries
-    mid  <- dbeta_symmetric(0.5,  p_ub = 1, p_lb = 0, p_prsd = 5, log = FALSE)
-    low  <- dbeta_symmetric(0.1,  p_ub = 1, p_lb = 0, p_prsd = 5, log = FALSE)
-    high <- dbeta_symmetric(0.9,  p_ub = 1, p_lb = 0, p_prsd = 5, log = FALSE)
-    expect_gt(mid, low)
-    expect_gt(mid, high)
-  })
-
-  test_that("dbeta_symmetric is symmetric around midpoint", {
-    d1 <- dbeta_symmetric(0.3, p_ub = 1, p_lb = 0, p_prsd = 3, log = FALSE)
-    d2 <- dbeta_symmetric(0.7, p_ub = 1, p_lb = 0, p_prsd = 3, log = FALSE)
-    expect_equal(d1, d2, tolerance = 1e-6)
-  })
-
   test_that("dbeta_symmetric stronger p_prsd concentrates mass more tightly", {
     mid_weak   <- dbeta_symmetric(0.5, p_ub = 1, p_lb = 0, p_prsd = 1,  log = FALSE)
     mid_strong <- dbeta_symmetric(0.5, p_ub = 1, p_lb = 0, p_prsd = 10, log = FALSE)

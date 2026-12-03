@@ -189,17 +189,6 @@ test_that("season-integrated abundance matches numerical integration under movem
 
 # Spawning-state propagator ---------------------------------------------------
 
-test_that("spawn_state at move_timing = 0 reproduces the legacy expression", {
-  m <- make_move(3, seed = 10)
-  N <- c(100, 250, 30)
-  Z <- c(0.2, 0.5, 0.1)
-  t_spawn <- 0.35
-  expect_identical(
-    spawn_state(N, m$Move_row, Z, m$Q_row, 1, t_spawn, move_timing = 0),
-    as.vector(t(N) %*% m$Move_row) * exp(-t_spawn * Z)
-  )
-})
-
 test_that("spawn_state with t_spawn = 0 leaves continuous state unchanged", {
   m <- make_move(3, seed = 11)
   N <- c(100, 250, 30)

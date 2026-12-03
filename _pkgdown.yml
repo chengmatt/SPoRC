@@ -112,6 +112,7 @@ articles:
       - aj_development_roadmap
       - architecture
       - contributing
+      - testing
 
 reference:
   - title: "Model Setup"

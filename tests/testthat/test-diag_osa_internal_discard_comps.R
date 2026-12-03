@@ -455,8 +455,6 @@ test_that("Internal composition OSAs are producing consistent results with an in
   expect_true(abs(sd(osa_retcomp_correct$residual) - 1) < abs(sd(osa_retcomp_incorrect$residual) - 1))
   expect_true(abs(sd(osa_disccomp_correct$residual) - 1) < abs(sd(osa_disccomp_incorrect$residual) - 1))
   expect_true(abs(sd(osa_srvcomp_correct$residual) - 1) < abs(sd(osa_srvcomp_incorrect$residual) - 1))
-  expect_true(abs(sd(osa_srvcomp_correct$residual) - 1) < abs(sd(osa_srvcomp_incorrect$residual) - 1))
-  expect_true(abs(sd(osa_idx_correct$residual) - 1) < abs(sd(osa_idx_incorrect$residual) - 1))
   expect_true(abs(sd(osa_idx_correct$residual) - 1) < abs(sd(osa_idx_incorrect$residual) - 1))
 
 })

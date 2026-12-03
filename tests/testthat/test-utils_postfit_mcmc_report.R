@@ -89,10 +89,10 @@ test_that("an array-valued report component keeps its index columns", {
   expect_equal(as.vector(table(out$SSB$posterior_sample)), rep(6, 6))
 })
 
-test_that("the result is a data.table per component", {
+test_that("the result is a data frame per component", {
   out <- with_restored_plan(
     SPoRC::get_model_rep_from_mcmc(echo_obj, make_mcmc(), what = "p1", n_cores = 1))
-  expect_s3_class(out$p1, "data.table")
+  expect_s3_class(out$p1, "data.frame")
 })
 
 test_that("a single-chain posterior currently fails", {

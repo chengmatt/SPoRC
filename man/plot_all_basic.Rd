@@ -25,7 +25,7 @@ names for each model run. Passed to all sub-functions as legend and facet
 labels.}
 
 \item{out_path}{Path to the output directory. The PDF is written to
-\code{here::here(out_path, "plot_results.pdf")} at 25 × 13 inches per page.}
+\code{file.path(out_path, "plot_results.pdf")} at 25 × 13 inches per page.}
 }
 \value{
 Called for its side effect. Writes \code{plot_results.pdf} to

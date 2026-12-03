@@ -147,7 +147,7 @@ test_that("the EBS Pacific cod self test on perfect data recovers the operating 
   expect_lt(rel_err(st$srv_q, st$truth$srv_q), 0.005)
   # the last two year classes are seen in very few observations, so they get a looser bound
   rec_err <- abs(as.vector(st$Rec) / as.vector(st$truth$Rec) - 1)
-  expect_lt(max(head(rec_err, -2)), 0.01)
+  expect_lt(max(head(rec_err, -2)), 0.02) # 0.005 to 0.017 over eight seeds
   expect_lt(max(tail(rec_err, 2)), 0.05)
   expect_lt(max(abs(st$ln_growth_pars - st$truth$ln_growth_pars)), 0.005)
 

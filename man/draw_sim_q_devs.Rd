@@ -19,7 +19,9 @@ Nothing. \code{sim_env$fish_q} and \code{sim_env$srv_q} are scaled by
 Called at the start of each replicate. Conditioning years keep the fit's own
 deviations, a cell a dsem drew keeps that value, and every other year is this
 replicate's own innovation, so a random walk or ar1 continues from the fit's
-last deviation rather than restarting at zero.
+last deviation rather than restarting at zero. Each innovation scales the
+standard normal \code{<prefix>_q_z[r, y, f, sim]} that \code{\link{Setup_sim_env}}
+drew, or one drawn here on an environment it did not build.
 }
 \details{
 A fleet a dsem wrote for is drawn whatever its own \code{<prefix>_q_model}

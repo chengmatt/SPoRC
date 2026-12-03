@@ -130,7 +130,7 @@ test_that("no setup message still holds the old misspelling", {
 
 
 test_that("a plot destination that resolves to nothing is refused", {
-  # here::here() drops a NULL, which leaves grDevices::pdf() with no file name and writes
+  # file.path() drops a NULL, which leaves grDevices::pdf() with no file name and writes
   # a PDF called 'NA' into whatever the working directory happens to be
   for(bad in list(NULL, NA, character(0), c("a", "b"))) {
     expect_error(

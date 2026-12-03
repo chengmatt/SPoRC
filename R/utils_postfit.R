@@ -250,8 +250,8 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
 #'
 #' Discards warmup iterations, collapses all chains into a single matrix of
 #' posterior draws, evaluates the RTMB report function at each draw in
-#' parallel, and returns the requested report components as tidy
-#' \code{data.table}s with a \code{posterior_sample} index column.
+#' parallel, and returns the requested report components as tidy data
+#' frames with a \code{posterior_sample} index column.
 #'
 #' @param rtmb_obj An RTMB \code{ADFun} object with a \code{$report()}
 #'   method, as returned by \code{RTMB::MakeADFun}.
@@ -264,7 +264,7 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
 #' @param n_cores Integer. Number of parallel workers to use via
 #'   \code{future::multisession}.
 #'
-#' @return Named list of \code{data.table}s, one per element of \code{what}.
+#' @return Named list of data frames, one per element of \code{what}.
 #'   Each table is the row-bound result of \code{reshape2::melt} applied to
 #'   the report component across all post-warmup draws, with an additional
 #'   integer column \code{posterior_sample} identifying the draw index
@@ -315,7 +315,7 @@ get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
   })
 
   # combine results
-  what_list <- lapply(what, function(w) data.table::rbindlist(lapply(all_results, `[[`, w)))
+  what_list <- lapply(what, function(w) dplyr::bind_rows(lapply(all_results, `[[`, w)))
   names(what_list) <- what # rename
 
   return(what_list)

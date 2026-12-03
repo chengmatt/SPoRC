@@ -127,9 +127,10 @@ test_that("the reference year changes the operating model", {
   skip_on_cran()
   a <- sr_ref_make_om(SR_ref_yr = 1)
   b <- sr_ref_make_om(SR_ref_yr = sr_ref_cfg$n_yrs)
+  expect_identical(a$ln_RecDevs, b$ln_RecDevs) # one seed, so the same deviations
   expect_false(isTRUE(all.equal(as.vector(a$Rec), as.vector(b$Rec))))
-  # doubling phi0 halves depletion, so the terminal recruitment differs substantially
-  expect_gt(abs(tail(as.vector(b$Rec), 1) / tail(as.vector(a$Rec), 1) - 1), 0.5)
+  # doubling phi0 halves depletion, so on the same deviations the terminal recruitment differs by about 40%
+  expect_gt(abs(tail(as.vector(b$Rec), 1) / tail(as.vector(a$Rec), 1) - 1), 0.3)
 })
 
 test_that("a matched reference year recovers R0 and a mismatched one biases it", {

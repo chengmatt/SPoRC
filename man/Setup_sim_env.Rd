@@ -23,7 +23,15 @@ A new environment (parent = calling frame) containing every element
   \code{simulate_comps}, \code{simulate_conv_tag_fish_recaptures},
   \code{draw_index_obs}, \code{resolve_idx_factor}, \code{draw_at_age_sources},
   \code{collapse_seas_discards}, \code{redraw_year_total_comps},
-  \code{seas_agg_season}.
+  \code{seas_agg_season}. It also holds the standard normals the process
+  error of every replicate is scaled from, drawn here unless \code{sim_list}
+  gives them: \code{rec_devs_z} \code{[n_pop, n_regions, n_yrs, n_sims]},
+  \code{init_devs_z} \code{[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]}
+  without an \code{ln_InitDevs_input},
+  \code{naa_z} \code{[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes,
+  n_sims]} under a state-space numbers at age, and \code{fish_q_z} and
+  \code{srv_q_z}, the size of \code{fish_q} and \code{srv_q}, when a fleet
+  draws iid, random walk or ar1 catchability deviations.
 }
 \description{
 Creates a new R environment populated with all objects from \code{sim_list}

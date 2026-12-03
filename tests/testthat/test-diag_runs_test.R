@@ -83,14 +83,14 @@ test_that("the p-value is rounded to three decimals", {
 })
 
 test_that("a two-element series falls back to the 0.001 floor", {
-  # randtests::runs.test returns NaN here (no variance from two points), which
+  # the runs test returns NaN here (no variance from two points), which
   # do_runs_test reports as 0.001, the same floor as a one-sign series
   out <- SPoRC::do_runs_test(c(1, -1))
   expect_equal(out$p.runs, 0.001)
 })
 
 test_that("zeros with every other residual one sign fall back to the floor too", {
-  # zeros make sign() two-level, so randtests runs, drops the zeros, and returns NaN
+  # zeros make sign() two-level, so the runs test runs, drops the zeros, and returns NaN
   out <- SPoRC::do_runs_test(c(0, 0, 1, 2, 3, 1))
   expect_equal(out$p.runs, 0.001)
 })

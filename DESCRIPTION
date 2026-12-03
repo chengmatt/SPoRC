@@ -20,25 +20,18 @@ BugReports: https://github.com/chengmatt/SPoRC/issues
 Depends:
     R (>= 3.5),
     RTMB
-Imports: 
-    abind,
-    cowplot,
-    data.table,
+Imports:
     dplyr,
     future,
     future.apply,
     ggplot2,
     grDevices,
     grid,
-    gridExtra,
-    here,
-    igraph,
     MASS,
     Matrix,
     methods,
     parallel,
     progressr,
-    randtests,
     reshape2,
     stats,
     stringr,
@@ -46,10 +39,15 @@ Imports:
     TMB,
     tools,
     utils
-Suggests: 
+Suggests:
+    abind,
+    cowplot,
     devtools,
     dsem,
     ggthemes,
+    gridExtra,
+    here,
+    igraph,
     knitr,
     mvtnorm,
     numDeriv,

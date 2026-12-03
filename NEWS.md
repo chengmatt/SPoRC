@@ -108,6 +108,8 @@
 - The tag likelihood adds `addtotag` once per pooled cell after summing the predicted recaptures, the same values with a shorter tape.
 - Logistic normal compositions no longer normalize the expected values, which their log ratios cancel; the same likelihoods, a BSB gradient 44% faster.
 - The zeros dropped logistic normal (types 5 and 6) is written bin by bin, a sum of normals or a chain of conditional normals, without forming its covariance. 
+- The operating model draws the standard normals behind every recruitment, initial age, numbers at age and catchability deviation in `Setup_sim_env()`, before the first year, so management procedures run at one seed see the same process error. Simulations at an existing seed give different draws than before.
+- abind, data.table, here, randtests, cowplot, gridExtra and igraph are no longer needed to install SPoRC; the last three are suggested, for the nLL and key quantities tables and `plot_dsem_dag()`. `get_model_rep_from_mcmc()` now returns data frames, and `plot_all_basic()` reads a relative `out_path` from the working directory.
 
 ## Bug Fixes
 - Fixed `virgin_pop_b_ref_pt` under `what = "independent_MSY"` with several populations scaling a population's own unfished spawning biomass by its total R0, where every other term uses its R0 in that region.

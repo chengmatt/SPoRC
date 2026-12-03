@@ -177,7 +177,9 @@ check_q_dsem_drawable <- function(sim_list) {
 #' Called at the start of each replicate. Conditioning years keep the fit's own
 #' deviations, a cell a dsem drew keeps that value, and every other year is this
 #' replicate's own innovation, so a random walk or ar1 continues from the fit's
-#' last deviation rather than restarting at zero.
+#' last deviation rather than restarting at zero. Each innovation scales the
+#' standard normal \code{<prefix>_q_z[r, y, f, sim]} that \code{\link{Setup_sim_env}}
+#' drew, or one drawn here on an environment it did not build.
 #'
 #' A fleet a dsem wrote for is drawn whatever its own \code{<prefix>_q_model}
 #' says, so the series reaches catchability rather than an array nothing reads.
@@ -208,6 +210,7 @@ draw_sim_q_devs <- function(sim, sim_env) {
 
     q_name <- paste0(prefix, "_q")
     base_name <- paste0(prefix, "_q_base")
+    q_z <- sim_env[[paste0(prefix, "_q_z")]] # standard normals from Setup_sim_env, [region, year, fleet, sim]
 
     # the mean catchability before any deviation, kept so a replicate does not scale the last one
     if(is.null(sim_env[[base_name]])) sim_env[[base_name]] <- sim_env[[q_name]]
@@ -243,7 +246,8 @@ draw_sim_q_devs <- function(sim, sim_env) {
           if(q_model[f] == 3 && y == first_est && diffuse_start) next # a diffuse first year keeps the replicate's own value
           dev_mu <- if(q_model[f] == 2 || y == first_est) 0 else if(q_model[f] == 3) devs[y - 1] else rho[r,f] * devs[y - 1]
           dev_sd <- if(q_model[f] == 4 && y == first_est) sigma[r,f] / sqrt(1 - rho[r,f]^2) else sigma[r,f] # an ar1 starts at its stationary spread
-          devs[y] <- stats::rnorm(1, dev_mu, dev_sd)
+          z <- if(is.null(q_z)) stats::rnorm(1) else q_z[r,y,f,sim] # drawn here on an environment Setup_sim_env did not build
+          devs[y] <- dev_mu + dev_sd * z
         } # end y loop
 
         sim_env[[devs_name]][r,,f,sim] <- devs

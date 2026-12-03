@@ -19,7 +19,9 @@
 #' \code{"est_all"} drawing each its own. An \code{ln_InitDevs_input} in the
 #' environment is used directly rather than drawn. Populations with \code{R0 = 0}
 #' get zero deviations, and the equilibrium solver runs \code{n_ages × 5}
-#' iterations.
+#' iterations. A drawn curve scales the standard normals
+#' \code{init_devs_z[p, r, , , sim]} that \code{\link{Setup_sim_env}} drew, or
+#' ones drawn here on an environment it did not build.
 #'
 #' @param y Integer. Year index, which must be \code{1}.
 #' @param sim Integer. Simulation replicate index.
@@ -73,7 +75,8 @@ generate_initial_age_structure <- function(y,
             # do some bias correction here
             init_bc_pe <- if(exists("bias_correct_pe")) bias_correct_pe else 1
             init_center <- if(init_bc_pe == 0 || RecDevs_model == 2) 0 else -init_sigma^2 / 2 # a walk's initial ages take none, as its recruitment does
-            init_draws <- stats::rnorm(n_dev_draws * (n_ages - 1), init_center, init_sigma)
+            init_z <- if(is.null(sim_env$init_devs_z)) stats::rnorm(n_dev_draws * (n_ages - 1)) else as.vector(sim_env$init_devs_z[p,r,,seq_len(n_dev_draws),sim]) # standard normals from Setup_sim_env
+            init_draws <- init_center + init_sigma * init_z
             tmp_ln_init_devs <- array(init_draws, dim = c(n_ages - 1, n_sexes)) # recycled across sexes when one curve was drawn
           }
         }
@@ -164,7 +167,10 @@ generate_initial_age_structure <- function(y,
 #' \code{RecDevs_rho} times it for an AR1. Only the independent draws are bias
 #' corrected, a walk's deviation not being mean zero. A year covered by
 #' \code{Rec_input} draws nothing, and one covered by \code{ln_RecDevs_input}
-#' reads its deviations from there.
+#' reads its deviations from there. Each deviation scales the standard normal
+#' \code{rec_devs_z[p, r, y, sim]} that \code{\link{Setup_sim_env}} drew before the
+#' first year, so it does not depend on what the observations drew before it. An
+#' environment it did not build draws one here.
 #'
 #' Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s
 #' deviations at the end of year \code{y - 1}, so catch advice for year \code{y}
@@ -234,9 +240,11 @@ draw_sim_rec_devs <- function(y,
           # get staionary marginal for ar1
           if(RecDevs_model == 3 && y == 1) dev_sd <- dev_sd / sqrt(1 - RecDevs_rho[p,r]^2)
 
-          # if using a dsem, rec devs already drawn, otherwise, draw here
+          # if using a dsem, rec devs already drawn, otherwise, scale the innovation Setup_sim_env drew for this cell
           dsem_cell <- dsem_drawn$ln_RecDevs[p,r,y]
-          tmp_ln_rec_devs <- if(dsem_cell) sim_env$ln_RecDevs[p,r,y,sim] else stats::rnorm(1, dev_mu, dev_sd)
+          tmp_ln_rec_devs <- if(dsem_cell) sim_env$ln_RecDevs[p,r,y,sim]
+                             else if(is.null(sim_env$rec_devs_z)) stats::rnorm(1, dev_mu, dev_sd) # an environment Setup_sim_env did not build
+                             else dev_mu + dev_sd * sim_env$rec_devs_z[p,r,y,sim]
 
           # input devs here
           if(R0[p,r,y,sim] != 0) {
@@ -956,7 +964,7 @@ run_annual_cycle <- function(y,
       # a joint self test gives each replicate its own sd and correlations
       naa_process <- sim_env$naa_process_by_sim[[sim]]
       for(setting in names(naa_process)) sim_env[[setting]] <- naa_process[[setting]]
-      sim_env$naa_eta <- draw_naa_innovations(sim_env) # get naa PE
+      sim_env$naa_eta <- draw_naa_innovations(sim_env, sim) # get naa PE
       if(!is.null(sim_env$naa_eta_input)) { # if provided input eta
         n_cond <- dim(sim_env$naa_eta_input)[3]
         d <- dim(sim_env$naa_eta)

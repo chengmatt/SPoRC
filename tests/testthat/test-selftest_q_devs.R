@@ -18,8 +18,8 @@ test_that("conditional keeps the fit's catchability walk and joint draws a fresh
   expect_true(all(sl$srv_q_devs_est))
   expect_false(isTRUE(all.equal(sl$sigma_srv_q[1,1,1], sl$sigma_srv_q[1,1,2])))
 
+  set.seed(1) # before the setup, which draws the normals
   env <- Setup_sim_env(sl)
-  set.seed(1)
   for(sim in 1:2) draw_sim_q_devs(sim, env)
   devs <- env$ln_srv_q_devs[1,,1,]
   for(sim in 1:2) {
@@ -58,6 +58,7 @@ test_that("a walk the fit starts diffusely keeps its first estimated year and st
                            srv_q_rw_init_sigma = init_sigma)
     sl$srv_q_devs_est <- array(c(rep(FALSE, 15), rep(TRUE, 15)), dim = c(1, n_yrs, 1))
     env <- Setup_sim_env(sl)
+    env$srv_q_z <- NULL # without the setup's normals each call draws its own
     replicate(3000, { draw_sim_q_devs(1, env); env$ln_srv_q_devs[1,,1,1] })
   }
 

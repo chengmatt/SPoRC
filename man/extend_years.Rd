@@ -36,9 +36,9 @@ year slices:
 }
 \value{
 Array with the same dimensions as \code{arr} except that
-  \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, formed by
-  binding \code{arr} and the fill array along \code{yr_dim} via
-  \code{abind::abind}.
+  \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, with the fill
+  years after the years of \code{arr}. Dim labels on \code{arr} are kept,
+  and the added years get blank labels.
 }
 \description{
 Appends additional year slices to an array along a specified dimension,

@@ -308,7 +308,6 @@
 #'
 #' @export Do_Population_Projection
 #' @family Reference Points and Projections
-#' @import abind
 Do_Population_Projection <- function(
   n_proj_yrs = 2,
   n_pop,

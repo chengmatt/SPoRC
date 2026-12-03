@@ -237,9 +237,9 @@ use_starting_value <- function(default, starting_values, par_name) {
 #'   }
 #'
 #' @return Array with the same dimensions as \code{arr} except that
-#'   \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, formed by
-#'   binding \code{arr} and the fill array along \code{yr_dim} via
-#'   \code{abind::abind}.
+#'   \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, with the fill
+#'   years after the years of \code{arr}. Dim labels on \code{arr} are kept,
+#'   and the added years get blank labels.
 #'
 #' @keywords internal
 extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
@@ -297,7 +297,24 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
   } else if (is.numeric(fill)) {
     fill_array <- array(fill, dim = new_dims)
   }
-  return(abind::abind(arr, fill_array, along = yr_dim))
+
+  # join along the year dim: put years last, stack the two arrays, then put years back
+  dim_order <- c(setdiff(seq_along(dim(arr)), yr_dim), yr_dim)
+  arr_yr_last <- aperm(arr, dim_order)
+  fill_yr_last <- aperm(fill_array, dim_order)
+  extended_dims <- dim(arr)
+  extended_dims[yr_dim] <- dim(arr)[yr_dim] + n_years # fitted years plus added years
+  extended_arr <- array(data = c(arr_yr_last, fill_yr_last), dim = extended_dims[dim_order])
+  extended_arr <- aperm(extended_arr, order(dim_order))
+
+  # keep any dim labels, with blank labels on the added years
+  if(!is.null(dimnames(arr))) {
+    extended_dimnames <- dimnames(arr)
+    if(!is.null(extended_dimnames[[yr_dim]])) extended_dimnames[[yr_dim]] <- c(extended_dimnames[[yr_dim]], rep("", n_years))
+    dimnames(extended_arr) <- extended_dimnames
+  }
+
+  return(extended_arr)
 }
 
 #' Set data indicators to unused for specified years

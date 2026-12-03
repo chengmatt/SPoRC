@@ -252,12 +252,15 @@ color_naa_dim <- function(x, L, dim_idx) {
 #'
 #' @param sim_env Simulation environment with the settings from
 #'   \code{\link{Setup_Sim_NAA_state}} and the dimensions.
+#' @param sim Replicate whose standard normals, \code{naa_z[,,,,,,sim]} from
+#'   \code{\link{Setup_sim_env}}, are colored and scaled. \code{NULL}, or an
+#'   environment without \code{naa_z}, draws new ones.
 #'
 #' @return Array \code{[pop, region, year, season, age, sex]} of innovations, zero
 #'   outside the active ages, years and seasons.
 #'
 #' @keywords internal
-draw_naa_innovations <- function(sim_env) {
+draw_naa_innovations <- function(sim_env, sim = NULL) {
 
   np <- sim_env$n_pop
   nr <- sim_env$n_regions
@@ -268,7 +271,8 @@ draw_naa_innovations <- function(sim_env) {
   code <- sim_env$NAA_re
   rho <- sim_env$naa_rho
 
-  eta <- array(stats::rnorm(np * nr * ny * nk * na * ns), dim = c(np, nr, ny, nk, na, ns))
+  z <- if(is.null(sim) || is.null(sim_env$naa_z)) stats::rnorm(np * nr * ny * nk * na * ns) else sim_env$naa_z[,,,,,,sim] # standard normals
+  eta <- array(z, dim = c(np, nr, ny, nk, na, ns))
 
   ar1_chol <- function(n, r) if(n == 1 || r == 0) diag(n) else t(chol(r^abs(outer(1:n, 1:n, "-"))))
 

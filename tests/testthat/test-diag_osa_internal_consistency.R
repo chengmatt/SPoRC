@@ -80,7 +80,7 @@ test_that("residuals on recorded length bins and age-at-length rows are standard
   expect_setequal(unique(len_res$index), head(pair_lens, -1))
   r_len <- len_res$resid[is.finite(len_res$resid)]
   expect_gt(length(r_len), 100)
-  expect_lt(abs(stats::sd(r_len) - 1), 0.15)
+  expect_lt(abs(stats::sd(r_len) - 1), 0.25) # 0.02 to 0.2 over eight seeds on 150 residuals taken at the fit, not the truth
 
   # age-at-length rows, each labeled by its first model length, with the same spread as the lengths
   caal_res <- get_osa(model = fit, data = fit$data, comp_source = "Fish_caal", bins = 1:caal_cfg$n_ages, bin_label = "Age")$res

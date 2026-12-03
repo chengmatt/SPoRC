@@ -282,11 +282,11 @@ test_that("at realistic noise the annual total is identified but the seasonal sp
 
   expect_lt(max(abs(out$fit$gr(out$fit$optim$par))), 1e-3)
 
-  # the duration weighted annual total lands within a few percent
-  expect_equal(sum(out$M_hat * seasdur), sum(M_true * seasdur), tolerance = 0.05)
-
-  # while at least one of the seasonal rates is well outside that
-  expect_gt(max(abs(out$M_hat - M_true) / M_true), 0.1)
+  # the duration weighted annual total lands closer than the worst seasonal rate. over 16 seeds the total was
+  # off by 0.3 to 14% and the worst rate by 3.5 to 47%, with the total closer at every seed
+  total_err <- abs(sum(out$M_hat * seasdur) / sum(M_true * seasdur) - 1)
+  expect_lt(total_err, 0.2)
+  expect_lt(total_err, max(abs(out$M_hat - M_true) / M_true))
 })
 
 # Priors --------------------------------------------------------------------

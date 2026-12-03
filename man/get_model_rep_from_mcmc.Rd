@@ -22,7 +22,7 @@ method, as returned by \code{RTMB::MakeADFun}.}
 \code{future::multisession}.}
 }
 \value{
-Named list of \code{data.table}s, one per element of \code{what}.
+Named list of data frames, one per element of \code{what}.
   Each table is the row-bound result of \code{reshape2::melt} applied to
   the report component across all post-warmup draws, with an additional
   integer column \code{posterior_sample} identifying the draw index
@@ -31,8 +31,8 @@ Named list of \code{data.table}s, one per element of \code{what}.
 \description{
 Discards warmup iterations, collapses all chains into a single matrix of
 posterior draws, evaluates the RTMB report function at each draw in
-parallel, and returns the requested report components as tidy
-\code{data.table}s with a \code{posterior_sample} index column.
+parallel, and returns the requested report components as tidy data
+frames with a \code{posterior_sample} index column.
 }
 \examples{
 \dontrun{

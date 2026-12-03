@@ -30,7 +30,10 @@ independent deviations, the previous year's for a random walk, and
 \code{RecDevs_rho} times it for an AR1. Only the independent draws are bias
 corrected, a walk's deviation not being mean zero. A year covered by
 \code{Rec_input} draws nothing, and one covered by \code{ln_RecDevs_input}
-reads its deviations from there.
+reads its deviations from there. Each deviation scales the standard normal
+\code{rec_devs_z[p, r, y, sim]} that \code{\link{Setup_sim_env}} drew before the
+first year, so it does not depend on what the observations drew before it. An
+environment it did not build draws one here.
 }
 \details{
 Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s

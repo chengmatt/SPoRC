@@ -33,6 +33,8 @@ Sharing follows the estimation model: one draw per population when
 \code{"est_all"} drawing each its own. An \code{ln_InitDevs_input} in the
 environment is used directly rather than drawn. Populations with \code{R0 = 0}
 get zero deviations, and the equilibrium solver runs \code{n_ages × 5}
-iterations.
+iterations. A drawn curve scales the standard normals
+\code{init_devs_z[p, r, , , sim]} that \code{\link{Setup_sim_env}} drew, or
+ones drawn here on an environment it did not build.
 }
 \keyword{internal}

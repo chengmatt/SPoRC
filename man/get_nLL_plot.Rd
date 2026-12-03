@@ -44,7 +44,8 @@ A list of two objects:
     with value 0 are excluded.}
   \item{[[2]] table_plot}{A \code{ggdraw} table (via \code{gridExtra} and
     \code{cowplot}) showing weighted nLL values in wide format, with one
-    column per non-zero component and one row per model.}
+    column per non-zero component and one row per model. \code{NULL} when
+    either package is not installed.}
 }
 }
 \description{

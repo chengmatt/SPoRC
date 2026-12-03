@@ -26,7 +26,15 @@
 #'   \code{simulate_comps}, \code{simulate_conv_tag_fish_recaptures},
 #'   \code{draw_index_obs}, \code{resolve_idx_factor}, \code{draw_at_age_sources},
 #'   \code{collapse_seas_discards}, \code{redraw_year_total_comps},
-#'   \code{seas_agg_season}.
+#'   \code{seas_agg_season}. It also holds the standard normals the process
+#'   error of every replicate is scaled from, drawn here unless \code{sim_list}
+#'   gives them: \code{rec_devs_z} \code{[n_pop, n_regions, n_yrs, n_sims]},
+#'   \code{init_devs_z} \code{[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]}
+#'   without an \code{ln_InitDevs_input},
+#'   \code{naa_z} \code{[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes,
+#'   n_sims]} under a state-space numbers at age, and \code{fish_q_z} and
+#'   \code{srv_q_z}, the size of \code{fish_q} and \code{srv_q}, when a fleet
+#'   draws iid, random walk or ar1 catchability deviations.
 #'
 #'
 #' @export Setup_sim_env
@@ -60,6 +68,7 @@ Setup_sim_env <- function(sim_list) {
   sim_env$simulate_comps <- simulate_comps
   sim_env$simulate_caal <- simulate_caal
   sim_env$simulate_conv_tag_fish_recaptures <- simulate_conv_tag_fish_recaptures
+
   # bound here like the helpers above, because the annual cycle's with() blocks cannot find these
   # functions on their own
   sim_env$draw_index_obs <- draw_index_obs
@@ -71,6 +80,7 @@ Setup_sim_env <- function(sim_list) {
   sim_env$collapse_seas_discards <- collapse_seas_discards
   sim_env$redraw_year_total_comps <- redraw_year_total_comps
   sim_env$seas_agg_season <- seas_agg_season
+
   # index sd, season aggregation and season operators, reached from the same with() blocks
   sim_env$combine_idx_sd <- combine_idx_sd
   sim_env$build_idx_sd <- build_idx_sd
@@ -83,6 +93,7 @@ Setup_sim_env <- function(sim_list) {
   sim_env$Get_SBPR_Table <- Get_SBPR_Table
   sim_env$get_tag_mort <- get_tag_mort
   sim_env$marginalize_conv_fish_tags <- marginalize_conv_fish_tags
+
   # the tag season steps the estimation model shares (model_obs_tagging.R)
   sim_env$get_tag_cohorts_at_liberty <- get_tag_cohorts_at_liberty
   sim_env$get_tag_shed_group <- get_tag_shed_group
@@ -198,9 +209,39 @@ Setup_sim_env <- function(sim_list) {
   growth_dsem <- !is.null(sim_env$dsem_growth_args) || isTRUE(any(sim_env$dsem_link_par %in% c("ln_growth_devs", "ln_growth_semipar_devs")))
   if(!is.null(sim_env$growth_args) && !growth_dsem) draw_sim_growth_devs(sim_env)
 
+  # standard normals for every replicate's recruitment, initial age, numbers at age and catchability deviations, drawn before the loop so procedures run at one seed see the same process error
+  draw_sim_normals(sim_env, "rec_devs_z", c(sim_env$n_pop, sim_env$n_regions, sim_env$n_yrs, sim_env$n_sims)) # [pop, region, year, sim]
+  if(is.null(sim_env$ln_InitDevs_input)) draw_sim_normals(sim_env, "init_devs_z", c(sim_env$n_pop, sim_env$n_regions, sim_env$n_ages - 1, sim_env$n_sexes, sim_env$n_sims)) # [pop, region, age, sex, sim]
+  if(sim_env$NAA_re > 0) draw_sim_normals(sim_env, "naa_z", c(sim_env$n_pop, sim_env$n_regions, sim_env$n_yrs, sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_sims)) # [pop, region, year, season, age, sex, sim]
+  for(prefix in c("fish", "srv")) {
+    q_array <- sim_env[[paste0(prefix, "_q")]]
+    q_drawn <- any(sim_env[[paste0(prefix, "_q_model")]] %in% 2:4) # iid, rw and ar1 draw; none and dsem do not since q draws are done via dsem
+    if(q_drawn && !is.null(q_array)) draw_sim_normals(sim_env, paste0(prefix, "_q_z"), dim(q_array)) # [region, year, fleet, sim]
+  } # end prefix loop
+
   # movement stuff
   if(is.null(sim_env$Mrate)) sim_env$Mrate <- NULL
   if(sim_env$move_timing == 2 && is.null(sim_env$Mrate)) stop("move_timing == 2 (continuous movement) requires Mrate, the instantaneous rate matrix, in the simulation list.")
 
   return(sim_env)
 }
+
+#' Standard normals for one process, drawn once for every replicate
+#'
+#' Draws \code{sim_env[[name]]} as independent standard normals of size
+#' \code{dims} unless the simulation list already gave it, and stops on one given
+#' at another size. The draw functions scale these by the process's mean and sd,
+#' so the deviations do not depend on what the observations drew before them.
+#'
+#' @param sim_env Simulation environment, modified in place.
+#' @param name Name the normals are stored under.
+#' @param dims Dimensions, replicate last.
+#'
+#' @return \code{invisible(NULL)}.
+#'
+#' @keywords internal
+draw_sim_normals <- function(sim_env, name, dims) {
+  if(is.null(sim_env[[name]])) sim_env[[name]] <- array(data = stats::rnorm(n = prod(dims)), dim = dims)
+  if(!identical(as.numeric(dim(sim_env[[name]])), as.numeric(dims))) stop("sim_list$", name, " must have dimensions [", paste(dims, collapse = ", "), "].")
+  return(invisible(NULL))
+} # end function

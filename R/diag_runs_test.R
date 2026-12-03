@@ -38,7 +38,6 @@
 #'
 #' @export do_runs_test
 #' @family Model Diagnostics
-#' @import randtests
 do_runs_test <- function(x,
                          type = NULL,
                          mixing = "two.sided"
@@ -62,10 +61,19 @@ do_runs_test <- function(x,
   lcl <- mu - 3 * stdev
   ucl <- mu + 3 * stdev
   if(nlevels(factor(sign(x))) > 1) {
-    # Make the runs test non-parametric
-    runstest = randtests::runs.test(x,threshold = 0,alternative = alternative)
-    if(is.na(runstest$p.value)) runstest$p.value = 0.001 # NaN with too few runs for a variance; same floor as the one-sign case
-    pvalue = round(runstest$p.value,3)} else {
+    # Wald-Wolfowitz runs test on the residual signs around zero, normal approximation
+    x_runs <- x[!is.na(x) & x != 0] # residuals of zero have no sign
+    n_pos <- sum(x_runs > 0) # residuals above zero
+    n_neg <- sum(x_runs < 0) # residuals below zero
+    n_tot <- n_pos + n_neg
+    n_runs <- length(rle(sign(x_runs))$lengths) # runs of one sign
+    runs_mu <- 1 + 2 * n_pos * n_neg / (n_pos + n_neg) # expected number of runs
+    runs_var <- 2 * n_pos * n_neg * (2 * n_pos * n_neg - n_pos - n_neg) / (n_tot^2 * (n_tot - 1)) # variance of the number of runs
+    p_lower <- stats::pnorm((n_runs - runs_mu) / sqrt(runs_var)) # chance of this few runs or fewer
+    if(alternative == "two.sided") runs_pvalue <- 2 * min(p_lower, 1 - p_lower)
+    if(alternative == "left.sided") runs_pvalue <- p_lower
+    if(is.na(runs_pvalue)) runs_pvalue <- 0.001 # NaN with too few runs for a variance; same floor as the one-sign case
+    pvalue = round(runs_pvalue,3)} else {
       pvalue = 0.001
     }
   return(list(sig3lim = c(lcl,ucl),p.runs = pvalue))

@@ -4,11 +4,15 @@
 \alias{draw_naa_innovations}
 \title{Draw state-space numbers-at-age innovations}
 \usage{
-draw_naa_innovations(sim_env)
+draw_naa_innovations(sim_env, sim = NULL)
 }
 \arguments{
 \item{sim_env}{Simulation environment with the settings from
 \code{\link{Setup_Sim_NAA_state}} and the dimensions.}
+
+\item{sim}{Replicate whose standard normals, \code{naa_z[,,,,,,sim]} from
+\code{\link{Setup_sim_env}}, are colored and scaled. \code{NULL}, or an
+environment without \code{naa_z}, draws new ones.}
 }
 \value{
 Array \code{[pop, region, year, season, age, sex]} of innovations, zero

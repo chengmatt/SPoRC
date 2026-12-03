@@ -717,7 +717,8 @@ get_data_fitted_plot <- function(data,
 #'     with value 0 are excluded.}
 #'   \item{[[2]] table_plot}{A \code{ggdraw} table (via \code{gridExtra} and
 #'     \code{cowplot}) showing weighted nLL values in wide format, with one
-#'     column per non-zero component and one row per model.}
+#'     column per non-zero component and one row per model. \code{NULL} when
+#'     either package is not installed.}
 #' }
 #'
 #' @export get_nLL_plot
@@ -826,8 +827,15 @@ get_nLL_plot <- function(data,
     dplyr::select(-type) %>%
     dplyr::filter(value != 0) %>%  # remove zeros
     tidyr::pivot_wider(names_from = name, values_from = value)
-  table_plot <- grid::grid.grabExpr(gridExtra::grid.table(nLL_table))
-  table_plot1 <- cowplot::ggdraw() + cowplot::draw_grob(table_plot)
+
+  # draw the table only when the suggested table packages are installed
+  table_plot1 <- NULL
+  if(requireNamespace("gridExtra", quietly = TRUE) && requireNamespace("cowplot", quietly = TRUE)) {
+    table_plot <- grid::grid.grabExpr(gridExtra::grid.table(nLL_table))
+    table_plot1 <- cowplot::ggdraw() + cowplot::draw_grob(table_plot)
+  } else {
+    message("Install gridExtra and cowplot to draw the nLL table.")
+  }
 
   return(list(nLL_plot, table_plot1))
 }
@@ -1377,7 +1385,7 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
 #'   names for each model run. Passed to all sub-functions as legend and facet
 #'   labels.
 #' @param out_path Path to the output directory. The PDF is written to
-#'   \code{here::here(out_path, "plot_results.pdf")} at 25 × 13 inches per page.
+#'   \code{file.path(out_path, "plot_results.pdf")} at 25 × 13 inches per page.
 #'
 #' @return Called for its side effect. Writes \code{plot_results.pdf} to
 #'   \code{out_path} and returns \code{NULL} invisibly.
@@ -1401,13 +1409,13 @@ plot_all_basic <- function(data,
                            model_names,
                            out_path) {
 
-  # here::here() drops a NULL, so an absent out_path leaves pdf() with a zero-length file name
+  # file.path() drops a NULL, so an absent out_path leaves pdf() with a zero-length file name
   # and it writes a file called NA into the working directory
   if(length(out_path) != 1 || is.na(out_path))
     stop("out_path must be a single directory for plot_results.pdf to be written into, but was ",
          if(length(out_path) == 0) "empty" else paste(out_path, collapse = ", "), ".")
 
-  grDevices::pdf(here::here(out_path, "plot_results.pdf"), width = 25, height = 13)
+  grDevices::pdf(file.path(out_path, "plot_results.pdf"), width = 25, height = 13)
   print(get_biological_plot(data = data, rep = rep, model_names = model_names))
   print(get_data_fitted_plot(data = data, model_names = model_names))
   print(get_ts_plot(rep = rep, sd_rep = sd_rep, model_names = model_names))
@@ -1490,7 +1498,8 @@ plot_all_basic <- function(data,
 #'   \code{Terminal_SSB0}, \code{Terminal_F}, \code{Catch_Advice},
 #'   \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref},
 #'   \code{B_over_DynB_Ref} and \code{F_over_F_Ref}. The second is a
-#'   \code{cowplot} \code{ggdraw} object rendering the same quantities as a table.
+#'   \code{cowplot} \code{ggdraw} object rendering the same quantities as a table,
+#'   or \code{NULL} when \code{gridExtra} or \code{cowplot} is not installed.
 #'
 #' @details
 #' Each model has its reference points computed, its demographic inputs averaged
@@ -1852,9 +1861,14 @@ get_key_quants <- function(data,
 
   } # end i
 
-  # output table
-  table_plot <- grid::grid.grabExpr(gridExtra::grid.table(key_quants_df))
-  table_plot1 <- cowplot::ggdraw() + cowplot::draw_grob(table_plot)
+  # output table, drawn only when the suggested table packages are installed
+  table_plot1 <- NULL
+  if(requireNamespace("gridExtra", quietly = TRUE) && requireNamespace("cowplot", quietly = TRUE)) {
+    table_plot <- grid::grid.grabExpr(gridExtra::grid.table(key_quants_df))
+    table_plot1 <- cowplot::ggdraw() + cowplot::draw_grob(table_plot)
+  } else {
+    message("Install gridExtra and cowplot to draw the key quantities table.")
+  }
 
   return(list(key_quants_df, table_plot1))
 

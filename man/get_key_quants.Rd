@@ -82,7 +82,8 @@ A list of two. The first is a data frame of key quantities by model and
   \code{Terminal_SSB0}, \code{Terminal_F}, \code{Catch_Advice},
   \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref},
   \code{B_over_DynB_Ref} and \code{F_over_F_Ref}. The second is a
-  \code{cowplot} \code{ggdraw} object rendering the same quantities as a table.
+  \code{cowplot} \code{ggdraw} object rendering the same quantities as a table,
+  or \code{NULL} when \code{gridExtra} or \code{cowplot} is not installed.
 }
 \description{
 Computes reference points and runs a short deterministic projection to give

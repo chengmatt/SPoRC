@@ -23,10 +23,10 @@ two_pop_sim_env <- function() {
     rep = start$rep,
     random = NULL
   )))
+  set.seed(31) # before the setup, which draws the normals
   sim_env <- suppressWarnings(suppressMessages(Setup_sim_env(closed_loop)))
 
   n_fit_yrs <- length(model$il$data$years)
-  set.seed(31)
   for(y in 1:n_fit_yrs) run_annual_cycle(y, 1, sim_env)
 
   list(sim_env = sim_env, n_fit_yrs = n_fit_yrs)

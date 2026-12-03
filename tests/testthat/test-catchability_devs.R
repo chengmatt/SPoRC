@@ -167,10 +167,10 @@ test_that("the operating model draws a series per replicate and scales catchabil
   base_q <- sl$srv_q
 
   sl_rw <- Setup_Sim_q_devs(sl, srv_q_model = "rw", sigma_srv_q = 0.25)
+  set.seed(9) # before the setup, which draws the normals
   env <- Setup_sim_env(sl_rw)
   expect_equal(dim(env$ln_srv_q_devs), dim(base_q))
 
-  set.seed(9)
   draw_sim_q_devs(1, env)
   devs <- env$ln_srv_q_devs[1,,1,1]
 
@@ -188,9 +188,9 @@ test_that("an ar1 in the operating model starts at its stationary spread", {
   n_yrs <- 400
   sl <- list(n_regions = 1, n_yrs = n_yrs, n_srv_fleets = 1, n_fish_fleets = 1,
              srv_q = array(0.05, dim = c(1, n_yrs, 1, 1)), fish_q = array(0.01, dim = c(1, n_yrs, 1, 1)))
+  set.seed(12) # before the setup, which draws the normals
   env <- Setup_sim_env(Setup_Sim_q_devs(sl, srv_q_model = "ar1", sigma_srv_q = 0.3, srv_q_rho = 0.7))
 
-  set.seed(12)
   draw_sim_q_devs(1, env)
   devs <- env$ln_srv_q_devs[1,,1,1]
 
@@ -488,8 +488,8 @@ test_that("catchability deviations leave a conditioning period alone", {
   # the catchability supplied for a conditioning period already holds the fit's deviations, so
   # drawing over those years again would square them
   sl$n_cond_yrs <- n_cond
+  set.seed(4) # before the setup, which draws the normals
   env <- Setup_sim_env(sl)
-  set.seed(4)
   draw_sim_q_devs(1, env)
   draw_sim_q_devs(2, env)
 
@@ -504,8 +504,8 @@ test_that("catchability deviations leave a conditioning period alone", {
 
   # with no conditioning period every year is drawn, as before
   sl$n_cond_yrs <- NULL
-  env_free <- Setup_sim_env(sl)
   set.seed(4)
+  env_free <- Setup_sim_env(sl)
   draw_sim_q_devs(1, env_free)
   expect_gt(max(abs(env_free$ln_srv_q_devs[1, seq_len(n_cond), 1, 1])), 0.05)
 })

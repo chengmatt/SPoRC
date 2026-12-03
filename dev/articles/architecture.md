@@ -475,34 +475,43 @@ fashion. Reading it as layers, lowest first:
 
 ## Tests
 
-Test files in `tests/testthat/` hold the same prefixes as `R/`, so the
-tests for a given source file sort next to each other and the name says
-what is under test rather than which stock the test setup happens to
-use.
+About half the test files in `tests/testthat/` hold the same prefixes as
+`R/`, so the tests for a given source file sort next to each other. The
+rest are named for the kind of check (`selftest_`, `regression_`) or the
+feature (`dsem_`, `naa_state_`). Either way the name says what is under
+test rather than which stock the test setup happens to use. The table
+groups the files by the part of the model they cover, and
+[Testing](https://chengmatt.github.io/SPoRC/dev/articles/testing.md)
+lists every file, what it checks, and which ones to run when you change
+a file in `R/`.
 
-| Prefix | Files | What it covers |
+| Area | Files | What it covers |
 |----|----|----|
-| `test-setup_*` | 24 | Input building: the `map` factor builders and the `Setup_Mod_*` validation |
-| `test-model_*` | 47 | One objective function module each: selectivity, movement, transition, observation models, likelihoods, distributions |
-| `test-utils_*` | 8 | Shared numerical helpers |
-| `test-sim_*` | 31 | Operating model, including simulate then refit self tests |
-| `test-refpts_*` | 16 | SPR and MSY solvers, one file per spatial structure |
-| `test-projection_*` | 17 | Forward projection off a fitted model |
-| `test-diag_*` | 23 | Post fit diagnostics: retrospectives and OSA residuals |
-| `test-integration_*` | 4 | Cross cutting agreement between the objective, the reference points and the operating model |
-| `test-regression_*` | 22 | End to end fits pinning `obj$rep` and `nll` for known configurations |
+| Bridges and refits | 22 | Bridges that evaluate a case study at the original assessment’s estimate, and refits compared with an earlier fit |
+| Self tests | 32 | Simulate then refit: the estimates recover the values the data were simulated from |
+| Operating model | 30 | The operating model’s draws and inputs, and its agreement with the estimation model |
+| Closed loop | 9 | Conditioning closed loop simulations on a fitted model and running them |
+| Reference points | 24 | SPR and MSY solvers, one file per spatial structure |
+| Projections | 17 | Forward projection off a fitted model |
+| Diagnostics | 24 | Post fit diagnostics: retrospectives, OSA residuals, profiles, jitter and runs tests |
+| Fitting | 9 | [`fit_model()`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md): the Newton steps, the `sdreport` checks, the tape settings and the `sporc_fit` methods |
+| dsem | 25 | Dynamic structural equation models for the process deviations |
+| State-space numbers at age | 7 | Numbers at age as random effects |
+| Setup, mapping and utilities | 34 | Input building: the `map` factor builders, the `Setup_Mod_*` validation, and shared numerical helpers |
+| Package upkeep | 5 | The reference index, the option reference, vignette calls and replaced dependencies stay in step with the code |
+| Model components and whole-model checks | 104 | One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective |
 
 That is 342 test files in total.
 
-Two groups are worth calling out. The `test-regression_*` files pin
-`obj$rep` and `nll` values for known configurations against bundled
-example fits, so they are the ones most likely to catch an accidental
-change in the objective function’s numerics. The
-`test-integration_move_timing_*` files are the tightest constraint on
-`model_transition.R` and everything built on it: they check that the
-reference points, the forward projection and the operating model all
-agree under each movement timing, to a tolerance that leaves no room for
-a sequencing mistake.
+Two groups are worth calling out. The `test-regression_*` files compare
+whole models with known answers: the bridges with the original
+assessment at its own estimate, and the refits with an earlier `SPoRC`
+fit. They are the ones most likely to catch an accidental change in the
+objective function’s numerics. The `test-integration_move_timing_*`
+files are the tightest constraint on `model_transition.R` and everything
+built on it: they check that the reference points, the forward
+projection and the operating model all agree under each movement timing,
+to a tolerance that leaves no room for a sequencing mistake.
 
 ## Extending the model
 

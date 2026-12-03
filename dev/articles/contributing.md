@@ -47,6 +47,11 @@ tests → vignette). Two conventions worth internalizing before you start:
 
 ## Testing
 
+[Testing](https://chengmatt.github.io/SPoRC/dev/articles/testing.md)
+lists every test file, what kind of check it makes, what to update when
+you change a part of the package, and which tests to run first when you
+change a file in `R/`.
+
 Tests live in `tests/testthat/` (`Config/testthat/edition: 3`). Run the
 full suite with:
 

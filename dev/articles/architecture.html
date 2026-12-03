@@ -1952,10 +1952,15 @@ diagnostics, plotting, operating model.</li>
 <div class="section level2">
 <h2 id="tests">Tests<a class="anchor" aria-label="anchor" href="#tests"></a>
 </h2>
-<p>Test files in <code>tests/testthat/</code> hold the same prefixes as
-<code>R/</code>, so the tests for a given source file sort next to each
-other and the name says what is under test rather than which stock the
-test setup happens to use.</p>
+<p>About half the test files in <code>tests/testthat/</code> hold the
+same prefixes as <code>R/</code>, so the tests for a given source file
+sort next to each other. The rest are named for the kind of check
+(<code>selftest_</code>, <code>regression_</code>) or the feature
+(<code>dsem_</code>, <code>naa_state_</code>). Either way the name says
+what is under test rather than which stock the test setup happens to
+use. The table groups the files by the part of the model they cover, and
+<a href="testing.html">Testing</a> lists every file, what it checks, and
+which ones to run when you change a file in <code>R/</code>.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -1963,72 +1968,101 @@ test setup happens to use.</p>
 <col width="33%">
 </colgroup>
 <thead><tr class="header">
-<th>Prefix</th>
+<th>Area</th>
 <th>Files</th>
 <th>What it covers</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>test-setup_*</code></td>
+<td>Bridges and refits</td>
+<td>22</td>
+<td>Bridges that evaluate a case study at the original assessment’s
+estimate, and refits compared with an earlier fit</td>
+</tr>
+<tr class="even">
+<td>Self tests</td>
+<td>32</td>
+<td>Simulate then refit: the estimates recover the values the data were
+simulated from</td>
+</tr>
+<tr class="odd">
+<td>Operating model</td>
+<td>30</td>
+<td>The operating model’s draws and inputs, and its agreement with the
+estimation model</td>
+</tr>
+<tr class="even">
+<td>Closed loop</td>
+<td>9</td>
+<td>Conditioning closed loop simulations on a fitted model and running
+them</td>
+</tr>
+<tr class="odd">
+<td>Reference points</td>
 <td>24</td>
-<td>Input building: the <code>map</code> factor builders and the
-<code>Setup_Mod_*</code> validation</td>
-</tr>
-<tr class="even">
-<td><code>test-model_*</code></td>
-<td>47</td>
-<td>One objective function module each: selectivity, movement,
-transition, observation models, likelihoods, distributions</td>
-</tr>
-<tr class="odd">
-<td><code>test-utils_*</code></td>
-<td>8</td>
-<td>Shared numerical helpers</td>
-</tr>
-<tr class="even">
-<td><code>test-sim_*</code></td>
-<td>31</td>
-<td>Operating model, including simulate then refit self tests</td>
-</tr>
-<tr class="odd">
-<td><code>test-refpts_*</code></td>
-<td>16</td>
 <td>SPR and MSY solvers, one file per spatial structure</td>
 </tr>
 <tr class="even">
-<td><code>test-projection_*</code></td>
+<td>Projections</td>
 <td>17</td>
 <td>Forward projection off a fitted model</td>
 </tr>
 <tr class="odd">
-<td><code>test-diag_*</code></td>
-<td>23</td>
-<td>Post fit diagnostics: retrospectives and OSA residuals</td>
+<td>Diagnostics</td>
+<td>24</td>
+<td>Post fit diagnostics: retrospectives, OSA residuals, profiles,
+jitter and runs tests</td>
 </tr>
 <tr class="even">
-<td><code>test-integration_*</code></td>
-<td>4</td>
-<td>Cross cutting agreement between the objective, the reference points
-and the operating model</td>
+<td>Fitting</td>
+<td>9</td>
+<td>
+<code><a href="../reference/fit_model.html">fit_model()</a></code>: the Newton steps, the
+<code>sdreport</code> checks, the tape settings and the
+<code>sporc_fit</code> methods</td>
 </tr>
 <tr class="odd">
-<td><code>test-regression_*</code></td>
-<td>22</td>
-<td>End to end fits pinning <code>obj$rep</code> and <code>nll</code>
-for known configurations</td>
+<td>dsem</td>
+<td>25</td>
+<td>Dynamic structural equation models for the process deviations</td>
+</tr>
+<tr class="even">
+<td>State-space numbers at age</td>
+<td>7</td>
+<td>Numbers at age as random effects</td>
+</tr>
+<tr class="odd">
+<td>Setup, mapping and utilities</td>
+<td>34</td>
+<td>Input building: the <code>map</code> factor builders, the
+<code>Setup_Mod_*</code> validation, and shared numerical helpers</td>
+</tr>
+<tr class="even">
+<td>Package upkeep</td>
+<td>5</td>
+<td>The reference index, the option reference, vignette calls and
+replaced dependencies stay in step with the code</td>
+</tr>
+<tr class="odd">
+<td>Model components and whole-model checks</td>
+<td>104</td>
+<td>One objective function module each (selectivity, movement,
+transition, observation models, likelihoods, distributions), and checks
+across the whole objective</td>
 </tr>
 </tbody>
 </table>
 <p>That is 342 test files in total.</p>
 <p>Two groups are worth calling out. The <code>test-regression_*</code>
-files pin <code>obj$rep</code> and <code>nll</code> values for known
-configurations against bundled example fits, so they are the ones most
-likely to catch an accidental change in the objective function’s
-numerics. The <code>test-integration_move_timing_*</code> files are the
-tightest constraint on <code>model_transition.R</code> and everything
-built on it: they check that the reference points, the forward
-projection and the operating model all agree under each movement timing,
-to a tolerance that leaves no room for a sequencing mistake.</p>
+files compare whole models with known answers: the bridges with the
+original assessment at its own estimate, and the refits with an earlier
+<code>SPoRC</code> fit. They are the ones most likely to catch an
+accidental change in the objective function’s numerics. The
+<code>test-integration_move_timing_*</code> files are the tightest
+constraint on <code>model_transition.R</code> and everything built on
+it: they check that the reference points, the forward projection and the
+operating model all agree under each movement timing, to a tolerance
+that leaves no room for a sequencing mistake.</p>
 </div>
 <div class="section level2">
 <h2 id="extending-the-model">Extending the model<a class="anchor" aria-label="anchor" href="#extending-the-model"></a>

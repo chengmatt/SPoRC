@@ -39,13 +39,14 @@ articles:
   s_discard_retention: s_discard_retention.html
   t_model_options: t_model_options.html
   ta_option_reference: ta_option_reference.html
+  testing: testing.html
   u_osa_residuals: u_osa_residuals.html
   v_structuring_your_data: v_structuring_your_data.html
   w_goa_northern_rockfish_case_study: w_goa_northern_rockfish_case_study.html
   x_goa_dusky_rockfish_case_study: x_goa_dusky_rockfish_case_study.html
   y_bsai_northern_rockfish_case_study: y_bsai_northern_rockfish_case_study.html
   z_bsai_rougheye_rockfish_case_study: z_bsai_rougheye_rockfish_case_study.html
-last_built: 2026-12-03T09:14Z
+last_built: 2026-12-03T21:07Z
 urls:
   reference: https://chengmatt.github.io/SPoRC/reference
   article: https://chengmatt.github.io/SPoRC/articles

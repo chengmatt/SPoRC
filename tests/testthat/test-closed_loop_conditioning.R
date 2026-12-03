@@ -53,8 +53,8 @@ test_that("conditioning extends the time series by the closed-loop years", {
   for(quant_name in c("WAA", "MatAA", "natmort", "R0", "h", "sexratio")) {
     expect_equal(dim(cl[[quant_name]])[3], want, label = sprintf("year extent of %s", quant_name))
   }
-  # movement has a second region dim, so its year sits one place later
-  expect_equal(dim(cl$Movement)[4], want)
+  # movement has a second region dim, so its year sits one place later (its dims are named, pop, from, to, years, ...)
+  expect_equal(unname(dim(cl$Movement)[4]), want)
   # and the simulation count on its last
   for(quant_name in c("WAA", "MatAA", "natmort")) {
     expect_equal(dim(cl[[quant_name]])[length(dim(cl[[quant_name]]))], closed_loop_cfg$n_sims,

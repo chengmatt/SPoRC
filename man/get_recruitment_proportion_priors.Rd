@@ -18,7 +18,10 @@ get_recruitment_proportion_priors(
   use_stray_rate_prior,
   stray_rate_prior,
   stray_rate_pars,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  rec_region_jacobian_props = NULL,
+  rec_seas_jacobian_props = NULL,
+  stray_jacobian_rows = NULL
 )
 }
 \arguments{
@@ -57,6 +60,18 @@ the logit scale.}
 multinomial logit to each Dirichlet row and of the scaled logit to each
 stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
 nothing.}
+
+\item{rec_region_jacobian_props}{For each regional apportionment row, a
+\code{0} or \code{1} for each region, \code{1} where its logit is
+estimated, from \code{\link{get_prior_jacobian_rows}}. \code{NULL}
+(default) takes every proportion as estimated.}
+
+\item{rec_seas_jacobian_props}{The same for each seasonal apportionment
+row, over the seasons the prior reads.}
+
+\item{stray_jacobian_rows}{A \code{0} or \code{1} for each stray rate row,
+so the Jacobian is added once for each estimated parameter. \code{NULL}
+(default) adds it on every row.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

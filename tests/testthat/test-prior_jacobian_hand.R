@@ -169,6 +169,7 @@ test_that("a model adds the terms to the components its priors report, and an in
   ))
   il$par$fish_fixed_sel_pars[1,1,1,1,1] <- log(4)
   il$par$steepness_h[] <- c(0.4, -0.2, 1.1)
+  il$map$steepness_h <- factor(1:3) # mean recruitment leaves steepness fixed, and a fixed parameter adds no term
   il$par$rec_region_prop_pars[] <- c(0.3, -0.5)
   il$par$move_pars[] <- seq(-0.6, 0.6, length.out = length(il$par$move_pars))
 
@@ -224,4 +225,64 @@ test_that("a self test that centers its priors on the truth leaves no gradient t
 
   # with the switch off the helpers put the mode where they did before
   expect_identical(SPoRC:::dirichlet_mode_at(c(2, 3, 4), region_prop(logits)), 1 + (9 - 3) * region_prop(logits))
+})
+
+test_that("with a destination fixed out, the Dirichlet row integrates to the stated prior on the proportions left", {
+  # three regions, the third fixed out at a logit of -50, so Dirichlet(3, 3, 1) is a beta(3, 3) on the second region's proportion
+  move_rows <- data.frame(pop = 1, region_from = 1, year = 1, seas = 1, age = 1, sex = 1, alpha = I(list(c(3, 3, 1))))
+  move_nll <- function(logit_2, jacobian_props) {
+    Movement <- array(0, dim = c(1, 3, 3, 1, 1, 1, 1))
+    logits <- c(0, logit_2, -50)
+    Movement[1,1,,1,1,1,1] <- exp(logits) / sum(exp(logits))
+    SPoRC:::get_movement_dirichlet_prior(Movement_prior = move_rows, Movement = Movement, Mrate = NULL, prior_jacobian = 1, jacobian_props = jacobian_props)
+  }
+  free_logit <- list(c(0, 1, 0))
+  total <- stats::integrate(density_over(function(x) move_nll(x, free_logit)), lower = -40, upper = 40, rel.tol = 1e-10)$value
+  for(upper in c(0.3, 0.5, 0.8)) {
+    below <- stats::integrate(density_over(function(x) move_nll(x, free_logit)), lower = -40, upper = stats::qlogis(upper), rel.tol = 1e-10)$value
+    expect_equal(below / total, stats::pbeta(upper, 3, 3), tolerance = 1e-6)
+  } # end upper loop
+
+  # taking the fixed region's proportion into the jacobian adds one to the first region's alpha. that proportion's log
+  # puts the density near 1e-22, so the integral needs no absolute tolerance
+  total_whole <- stats::integrate(density_over(function(x) move_nll(x, NULL)), lower = -40, upper = 40, rel.tol = 1e-10, abs.tol = 0)$value
+  below_whole <- stats::integrate(density_over(function(x) move_nll(x, NULL)), lower = -40, upper = 0, rel.tol = 1e-10, abs.tol = 0)$value
+  expect_equal(below_whole / total_whole, stats::pbeta(0.5, 3, 4), tolerance = 1e-6)
+})
+
+test_that("a model reads the map: a shared parameter adds its term once and a fixed destination adds none", {
+  il <- suppressMessages(sweep_input(
+    dims = list(n_regions = 3, n_sexes = 1, n_fish_fleets = 1, n_srv_fleets = 1),
+    rec = list(Use_h_prior = 1, h_prior = data.frame(pop = 1, region = 1:3, mu = 0.7, sd = 0.1)),
+    move = list(use_fixed_movement = 0, Use_Movement_Prior = 1,
+                Movement_prior = expand.grid(pop = 1, region_from = 1:3, year = 1, seas = 1, age = 2, sex = 1, alpha = I(list(c(2, 2, 2)))))
+  ))
+
+  # one steepness shared over the three regions
+  il$par$steepness_h[] <- 0.4
+  il$map$steepness_h <- factor(c(1, 1, 1))
+
+  # destination three fixed out of region one, in every year, season, age and sex
+  il$par$move_pars[] <- seq(-0.6, 0.6, length.out = length(il$par$move_pars))
+  move_map <- array(as.numeric(il$map$move_pars), dim = dim(il$par$move_pars))
+  move_map[1,1,2,,,,] <- NA
+  il$map$move_pars <- factor(move_map)
+  il$par$move_pars[1,1,2,,,,] <- -50
+
+  # two movement rows on the same logits, the second adds none
+  expect_identical(SPoRC:::get_first_row_on_par(list(c(NA, 1, NA), c(NA, 1, NA), c(NA, NA, NA))), c(1, 0, 0))
+
+  report <- function(data) suppressWarnings(fit_model(data, il$par, il$map, do_optim = FALSE, silent = TRUE))$rep
+  off <- report(il$data)
+  data_on <- il$data
+  data_on$prior_jacobian <- 1
+  on <- report(data_on)
+
+  h_term <- log(off$h_trans[1,1] - 0.2) + log(1 - off$h_trans[1,1]) - log(0.8) # once, not three times
+  move_frac <- as.numeric(off$Movement[1,1,,1,1,2,1])
+  move_term <- log(move_frac[2]) + log(move_frac[1] + move_frac[3]) # region one's row, its third logit fixed
+  for(r in 2:3) move_term <- move_term + sum(log(off$Movement[1,r,,1,1,2,1]))
+
+  expect_equal(sum(on$h_nLL) - sum(off$h_nLL), -h_term, tolerance = 1e-10)
+  expect_equal(sum(on$Movement_nLL) - sum(off$Movement_nLL), -move_term, tolerance = 1e-10)
 })

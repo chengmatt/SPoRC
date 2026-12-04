@@ -7,7 +7,8 @@
 get_tagrep_prior(
   conv_tag_fishrep_prior,
   conv_tag_fish_reporting_pars,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_rows = NULL
 )
 }
 \arguments{
@@ -21,6 +22,10 @@ of tag reporting rate parameters on the logit scale.}
 \item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the logit
 to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
 (default) adds nothing.}
+
+\item{jacobian_rows}{A \code{0} or \code{1} for each row, from
+\code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+each estimated parameter. \code{NULL} (default) adds it on every row.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

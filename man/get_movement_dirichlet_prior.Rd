@@ -8,7 +8,8 @@ get_movement_dirichlet_prior(
   Movement_prior,
   Movement,
   Mrate = NULL,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_props = NULL
 )
 }
 \arguments{
@@ -27,9 +28,14 @@ dimensioned like \code{Movement} and stored unscaled by season duration.
 as-is.}
 
 \item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the
-multinomial logit to each row of unstructured movement, taking every
-fraction in the row as estimated, see \code{\link{Setup_Mod_Dim}}. CTMC
-movement has no closed form and gets none. \code{0} (default) adds nothing.}
+multinomial logit to each row of unstructured movement, see
+\code{\link{Setup_Mod_Dim}}. CTMC movement has no closed form and gets
+none. \code{0} (default) adds nothing.}
+
+\item{jacobian_props}{For each row, a \code{0} or \code{1} for each
+destination, \code{1} where its logit is estimated, from
+\code{\link{get_prior_jacobian_rows}}. \code{NULL} (default) takes every
+fraction in every row as estimated.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

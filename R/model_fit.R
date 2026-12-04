@@ -223,6 +223,9 @@ fit_model <- function(
     # refresh data mapping stuff if mapping declared after setup
     data <- sync_dev_map_data(data, mapping)
 
+    # which prior rows add a jacobian under prior_jacobian = 1, once for each parameter the map leaves estimated
+    data$prior_jacobian_rows <- get_prior_jacobian_rows(data, parameters, mapping)
+
   } # end if sporc_data
 
   # the projection adds nothing to the likelihood, so the model is fitted without it

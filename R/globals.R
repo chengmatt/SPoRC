@@ -128,7 +128,7 @@ utils::globalVariables(c(
   "ObsFishIdx_pop_SE", "ObsFishIdx_SE", "ObsFishLenComps", "ObsFishLenComps_discard",
   "ObsFishLenComps_discard_pop", "ObsFishLenComps_pop", "ObsSrvAgeComps", "ObsSrvAgeComps_pop",
   "ObsSrvIdx_pop_SE", "ObsSrvIdx_SE", "ObsSrvLenComps", "ObsSrvLenComps_pop", "Par", "Par_Num",
-  "peel", "pop", "Pop", "pop_pool", "preference_formula", "prior_jacobian", "prof_val", "q_block", "R0", "r0_prior",
+  "peel", "pop", "Pop", "pop_pool", "preference_formula", "prior_jacobian", "prior_jacobian_rows", "prof_val", "q_block", "R0", "r0_prior",
   "rd", "rec_dd", "rec_lag", "sr_penalty", "sr_R0_spec", "sr_pen_yrs", "ln_sigma_sr_pen", "ln_sr_R0", "SR_pred", "rec_level_pen_center", "rec_level_pen_yrs", "rec_model",
   "rec_region_prop", "rec_region_prop_pars", "rec_region_prop_prior", "rec_region_prop_spec",
   "rec_seas_prop", "rec_seas_prop_pars", "rec_seas_prop_prior", "RecDevs_pen_center", "RecDevs_model", "RecDevs_rho", "RecDevs_rw_init_sigma", "region",

@@ -4,7 +4,7 @@
 \alias{get_steepness_prior}
 \title{Scaled beta prior on steepness}
 \usage{
-get_steepness_prior(h_prior, h_trans, prior_jacobian = 0)
+get_steepness_prior(h_prior, h_trans, prior_jacobian = 0, jacobian_rows = NULL)
 }
 \arguments{
 \item{h_prior}{Data frame with optional columns \code{lb} and \code{ub}
@@ -19,6 +19,10 @@ with one row per penalized parameter.}
 \item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the scaled
 logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
 \code{0} (default) adds nothing.}
+
+\item{jacobian_rows}{A \code{0} or \code{1} for each row, from
+\code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+each estimated parameter. \code{NULL} (default) adds it on every row.}
 }
 \value{
 Numeric scalar negative log-likelihood contribution, summed across

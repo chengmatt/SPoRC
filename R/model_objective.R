@@ -2991,13 +2991,14 @@ SPoRC_rtmb = function(pars, data) {
 
   ### Selectivity (Prior) ----------------------------------------------------
   # Total Fishery selectivity
-  if(Use_fish_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(fish_selex_prior, fish_fixed_sel_pars, fish_sel, fish_sel_l, fish_selex_type, fish_sel_blocks, prior_jacobian = prior_jacobian)
+  # prior_jacobian_rows says which rows add a jacobian, once for each estimated parameter (NULL adds it on every row)
+  if(Use_fish_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(fish_selex_prior, fish_fixed_sel_pars, fish_sel, fish_sel_l, fish_selex_type, fish_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$fish_selex)
 
   # Retained Fishery selectivity
-  if(Use_ret_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(ret_selex_prior, ret_fixed_sel_pars, ret_sel, ret_sel_l, ret_selex_type, ret_sel_blocks, prior_jacobian = prior_jacobian)
+  if(Use_ret_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(ret_selex_prior, ret_fixed_sel_pars, ret_sel, ret_sel_l, ret_selex_type, ret_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$ret_selex)
 
   # Survey selectivity
-  if(Use_srv_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(srv_selex_prior, srv_fixed_sel_pars, srv_sel, srv_sel_l, srv_selex_type, srv_sel_blocks, prior_jacobian = prior_jacobian)
+  if(Use_srv_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(srv_selex_prior, srv_fixed_sel_pars, srv_sel, srv_sel_l, srv_selex_type, srv_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$srv_selex)
 
 
   ### Selectivity Parameter Centering (Penalty) ------------------------------
@@ -3119,7 +3120,7 @@ SPoRC_rtmb = function(pars, data) {
   if(Use_M_prior == 1) M_nLL = M_nLL + get_natmort_prior(M_prior, ln_M, M_blocks)
 
   ### Steepness (Prior) ------------------------------------------------------
-  if(Use_h_prior == 1) h_nLL = h_nLL + get_steepness_prior(h_prior, h_trans, prior_jacobian = prior_jacobian)
+  if(Use_h_prior == 1) h_nLL = h_nLL + get_steepness_prior(h_prior, h_trans, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$h)
 
   ## Movement ----------------------------------------------------------------
   ### Movement Rates (Penalty) -----------------------------------------------
@@ -3149,7 +3150,7 @@ SPoRC_rtmb = function(pars, data) {
   ### Movement Rates (Prior) -------------------------------------------------
   # For CTMC movement the prior is placed on the annual fractions exp(Q), so that alpha
   # means the same thing regardless of how the year is divided into seasons.
-  if(Use_Movement_Prior == 1) Movement_nLL = Movement_nLL + get_movement_dirichlet_prior(Movement_prior, Movement, Mrate, prior_jacobian = prior_jacobian)
+  if(Use_Movement_Prior == 1) Movement_nLL = Movement_nLL + get_movement_dirichlet_prior(Movement_prior, Movement, Mrate, prior_jacobian = prior_jacobian, jacobian_props = prior_jacobian_rows$movement)
 
   ## Recruitment Apportionment and Tagging -----------------------------------
   ### Recruitment R0 and Proportions (Prior) ---------------------------------
@@ -3168,13 +3169,16 @@ SPoRC_rtmb = function(pars, data) {
     use_stray_rate_prior = use_stray_rate_prior,
     stray_rate_prior = stray_rate_prior,
     stray_rate_pars = stray_rate_pars,
-    prior_jacobian = prior_jacobian
+    prior_jacobian = prior_jacobian,
+    rec_region_jacobian_props = prior_jacobian_rows$rec_region_prop,
+    rec_seas_jacobian_props = prior_jacobian_rows$rec_seas_prop,
+    stray_jacobian_rows = prior_jacobian_rows$stray_rate
   )
 
   if(use_r0_prior == 1) R0_nLL = get_r0_prior(r0_prior, ln_R0_mat[, R0_ref_block]) # recruitment R0 (global scalar prior, unweighted by Wt_Rec)
 
   ### Tag Reporting Rate (Prior) ---------------------------------------------
-  if(use_conv_tag_fishrep_prior == 1) TagRep_nLL = TagRep_nLL + get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = prior_jacobian)
+  if(use_conv_tag_fishrep_prior == 1) TagRep_nLL = TagRep_nLL + get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$tagrep)
 
 
   # Joint Negative Log Likelihood -------------------------------------------

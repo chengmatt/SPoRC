@@ -2122,7 +2122,7 @@ transformation the prior it samples is not the one stated.
 | `"par_normal"` selectivity rows | log | The log parameter |
 | Steepness (beta) | scaled logit | $\log(h - 0.2) + \log(1 - h) - \log(0.8)$ |
 | Stray rate, tag reporting rate (beta) | logit | $\log(p) + \log(1 - p)$ |
-| Recruitment apportionment, unstructured movement (Dirichlet) | multinomial logit | $\sum_k \log(p_k)$ |
+| Recruitment apportionment, unstructured movement (Dirichlet) | multinomial logit | $\sum_{k \in E} \log(p_k) + \log\left(\sum_{k \notin E} p_k\right)$, with $E$ the proportions whose logits are estimated; $\sum_k \log(p_k)$ when every logit but the first is |
 | `"value"` selectivity rows, CTMC movement (Dirichlet) | | Nothing, there is no closed form |
 
 Leave it at `0` for a penalized likelihood fit. Turned on there it moves the estimates: under a beta
@@ -2134,10 +2134,12 @@ transformation written inside the model. Left off, a normal prior on a positive 
 sampled as the stated prior divided by the parameter, which lowers the prior mean by about its CV
 squared, and a beta or Dirichlet prior is sampled with one taken off every shape parameter.
 
-Each prior row adds one term, so give one row per estimated parameter. The Dirichlet term takes
-every proportion in the row as estimated, which is what every mapping option in the setup functions
-gives. A self test that centers its priors on the truth (`prior_means = "truth"`) centers them to
-match.
+The term is added once for each estimated parameter, read from the map when the model is built. A
+row on a parameter the map fixes adds none, and so does a row on a parameter an earlier row of the
+same prior reads, such as one steepness row per region when steepness is shared over regions. A
+Dirichlet row leaves out the proportions whose logits the map fixes, such as a movement row with some
+destinations fixed at zero. A self test that centers its priors on the truth (`prior_means =
+"truth"`) centers every row as though it adds its own term.
 
 ---
 

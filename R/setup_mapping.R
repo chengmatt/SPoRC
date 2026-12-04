@@ -2249,3 +2249,174 @@ sync_dev_map_data <- function(data, mapping) {
 
   return(data)
 }
+
+# Prior Jacobian Rows -------------------------------------------------------
+
+#' Which prior rows add a Jacobian, read from the map
+#'
+#' Under \code{prior_jacobian = 1} only the first row on each estimated
+#' parameter adds the log-Jacobian, and a Dirichlet row leaves out the
+#' proportions whose logits the map fixes.
+#'
+#' @param data Named list of model data.
+#' @param parameters Named list of parameters, read for their dims.
+#' @param mapping Named list of factor maps.
+#'
+#' @return \code{NULL} unless \code{data$prior_jacobian} is \code{1}. Otherwise
+#'   a list with a \code{0} or \code{1} for each row of \code{fish_selex},
+#'   \code{ret_selex}, \code{srv_selex}, \code{h}, \code{stray_rate} and
+#'   \code{tagrep}, and for each row of \code{movement},
+#'   \code{rec_region_prop} and \code{rec_seas_prop} a \code{0} or \code{1}
+#'   for each proportion, \code{1} where its logit adds to the Jacobian.
+#'
+#' @keywords internal
+get_prior_jacobian_rows <- function(data, parameters, mapping) {
+
+  if(!isTRUE(data$prior_jacobian == 1)) return(NULL)
+
+  jacobian_rows <- list()
+
+  # selectivity, only "par_normal" rows have a jacobian
+  for(prefix in c("fish", "ret", "srv")) {
+
+    selex_prior <- data[[paste0(prefix, "_selex_prior")]]
+    if(!isTRUE(data[[paste0("Use_", prefix, "_selex_prior")]] == 1) || is.null(selex_prior)) next
+    sel_par_num <- get_par_map_numbers(parameters[[paste0(prefix, "_fixed_sel_pars")]], mapping[[paste0(prefix, "_fixed_sel_pars")]]) # region, par, block, sex, fleet
+    row_type <- if(is.null(selex_prior$type)) rep("par", nrow(selex_prior)) else selex_prior$type
+    row_par_num <- rep(NA, nrow(selex_prior)) # parameter each par_normal row reads
+
+    for(i in seq_len(nrow(selex_prior))) {
+      if(row_type[i] != "par_normal") next # a normal on the log parameter or on a selectivity value, no jacobian
+      row_par_num[i] <- sel_par_num[selex_prior$region[i], selex_prior$par[i], selex_prior$block[i], selex_prior$sex[i], selex_prior$fleet[i]]
+    } # end i loop
+
+    jacobian_rows[[paste0(prefix, "_selex")]] <- get_first_row_on_par(row_par_num)
+
+  } # end prefix loop
+
+  # steepness, by population and region
+  if(isTRUE(data$Use_h_prior == 1) && !is.null(data$h_prior)) {
+    h_par_num <- get_par_map_numbers(parameters$steepness_h, mapping$steepness_h)
+    row_par_num <- rep(NA, nrow(data$h_prior))
+    for(i in seq_len(nrow(data$h_prior))) row_par_num[i] <- h_par_num[data$h_prior$pop[i], data$h_prior$region[i]]
+    jacobian_rows$h <- get_first_row_on_par(row_par_num)
+  }
+
+  # stray rate, by population and block
+  if(isTRUE(data$use_stray_rate_prior == 1) && !is.null(data$stray_rate_prior)) {
+    stray_par_num <- get_par_map_numbers(parameters$stray_rate_pars, mapping$stray_rate_pars)
+    row_par_num <- rep(NA, nrow(data$stray_rate_prior))
+    for(i in seq_len(nrow(data$stray_rate_prior))) row_par_num[i] <- stray_par_num[data$stray_rate_prior$pop[i], data$stray_rate_prior$block[i]]
+    jacobian_rows$stray_rate <- get_first_row_on_par(row_par_num)
+  }
+
+  # tag reporting rate, by region, block and fleet
+  if(isTRUE(data$use_conv_tag_fishrep_prior == 1) && !is.null(data$conv_tag_fishrep_prior)) {
+    tag_prior <- data$conv_tag_fishrep_prior
+    tagrep_par_num <- get_par_map_numbers(parameters$conv_tag_fish_reporting_pars, mapping$conv_tag_fish_reporting_pars)
+    row_par_num <- rep(NA, nrow(tag_prior))
+    for(i in seq_len(nrow(tag_prior))) row_par_num[i] <- tagrep_par_num[tag_prior$region[i], tag_prior$block[i], tag_prior$fleet[i]]
+    jacobian_rows$tagrep <- get_first_row_on_par(row_par_num)
+  }
+
+  # movement out of one region, the first region's logit at zero. continuous-time movement has no jacobian
+  if(isTRUE(data$Use_Movement_Prior == 1) && !is.null(data$Movement_prior)) {
+
+    move_prior <- data$Movement_prior
+    n_yrs <- length(data$years)
+    move_par_num <- get_par_map_numbers(parameters$move_pars, mapping$move_pars) # pop, from, to (less the first), year, season, age, sex
+    prop_par_num <- vector("list", nrow(move_prior)) # parameter each proportion's logit reads
+
+    for(i in seq_len(nrow(move_prior))) {
+      prop_par_num[[i]] <- rep(NA, data$n_regions) # the first region has no parameter
+      if(!isTRUE(data$move_type == 0) || is.null(move_par_num)) next
+      y <- min(move_prior$year[i], n_yrs) # projection years read the terminal year's parameters
+      prop_par_num[[i]][-1] <- move_par_num[move_prior$pop[i], move_prior$region_from[i], , y, move_prior$seas[i], move_prior$age[i], move_prior$sex[i]]
+    } # end i loop
+
+    first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
+    jacobian_rows$movement <- vector("list", nrow(move_prior))
+    for(i in seq_len(nrow(move_prior))) jacobian_rows$movement[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+
+  }
+
+  # recruitment apportionment over regions, the first region's logit at zero
+  if(isTRUE(data$use_rec_region_prop_prior == 1) && !is.null(data$rec_region_prop_prior)) {
+
+    rec_region_par_num <- get_par_map_numbers(parameters$rec_region_prop_pars, mapping$rec_region_prop_pars) # pop, region (less the first)
+    no_dispersal <- data$n_pop > 1 && isTRUE(data$rec_region_prop_spec == 1) # recruits stay in their natal region, no parameters
+    prop_par_num <- vector("list", nrow(data$rec_region_prop_prior))
+
+    for(i in seq_len(nrow(data$rec_region_prop_prior))) {
+      prop_par_num[[i]] <- rep(NA, data$n_regions) # the first region has no parameter
+      if(is.null(rec_region_par_num) || no_dispersal) next
+      prop_par_num[[i]][-1] <- rec_region_par_num[data$rec_region_prop_prior$pop[i], ]
+    } # end i loop
+
+    first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
+    jacobian_rows$rec_region_prop <- vector("list", nrow(data$rec_region_prop_prior))
+    for(i in seq_len(nrow(data$rec_region_prop_prior))) jacobian_rows$rec_region_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+
+  }
+
+  # recruitment apportionment over seasons, the first season the prior reads at zero
+  if(isTRUE(data$use_rec_seas_prop_prior == 1) && isTRUE(data$use_fixed_rec_seas_prop == 0) && !is.null(data$rec_seas_prop_prior)) {
+
+    rec_seas_par_num <- get_par_map_numbers(parameters$rec_seas_prop_pars, mapping$rec_seas_prop_pars) # pop, season (less the first)
+    age0_after_spawning <- isTRUE(data$rec_lag == 0) && isTRUE(data$spawn_seas > 1) # seasons before spawning hold no age-0 recruits and are not read
+    n_props <- if(age0_after_spawning) data$n_seas - data$spawn_seas + 1 else data$n_seas
+    prop_par_num <- vector("list", nrow(data$rec_seas_prop_prior))
+
+    for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
+      prop_par_num[[i]] <- rep(NA, n_props) # the first season read has no parameter
+      if(is.null(rec_seas_par_num) || n_props < 2) next
+      prop_par_num[[i]][-1] <- rec_seas_par_num[data$rec_seas_prop_prior$pop[i], seq_len(n_props - 1)]
+    } # end i loop
+
+    first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
+    jacobian_rows$rec_seas_prop <- vector("list", nrow(data$rec_seas_prop_prior))
+    for(i in seq_len(nrow(data$rec_seas_prop_prior))) jacobian_rows$rec_seas_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+
+  }
+
+  return(jacobian_rows)
+} # end function
+
+#' Parameter number of every value of a parameter array, read from its map
+#'
+#' @param par_array Parameter array.
+#' @param par_map Its factor map, \code{NULL} when every value is its own
+#'   parameter.
+#'
+#' @return An array the shape of \code{par_array}, \code{NA} where the map
+#'   fixes a value. \code{NULL} when \code{par_array} is.
+#'
+#' @keywords internal
+get_par_map_numbers <- function(par_array, par_map) {
+  if(is.null(par_array)) return(NULL)
+  par_dims <- dim(par_array)
+  if(is.null(par_dims)) par_dims <- length(par_array)
+  if(is.null(par_map)) return(array(as.numeric(seq_along(par_array)), dim = par_dims)) # every value its own parameter
+  array(as.numeric(par_map), dim = par_dims)
+}
+
+#' First prior row on each estimated parameter
+#'
+#' @param row_par_num Parameter number each row reads, \code{NA} where the map
+#'   fixes it. For Dirichlet rows, a list with the logits' parameter numbers
+#'   for each row.
+#'
+#' @return \code{1} for the first row on each estimated parameter, or set of
+#'   parameters, and \code{0} for every other row.
+#'
+#' @keywords internal
+get_first_row_on_par <- function(row_par_num) {
+  first_row <- rep(0, length(row_par_num))
+  for(i in seq_along(row_par_num)) {
+    if(all(is.na(row_par_num[[i]]))) next # fixed by the map
+    on_earlier_row <- FALSE
+    for(j in seq_len(i - 1)) if(identical(row_par_num[[j]], row_par_num[[i]])) on_earlier_row <- TRUE # an earlier row already adds this jacobian
+    if(!on_earlier_row) first_row[i] <- 1
+  } # end i loop
+  first_row
+}

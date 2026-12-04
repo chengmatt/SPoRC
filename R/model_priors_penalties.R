@@ -750,13 +750,17 @@ get_dmr_penalty <- function(logit_dmr_devs, ln_sigma_dmr, map_logit_dmr_devs,
 #'   to each \code{"par_normal"} row, see \code{\link{Setup_Mod_Dim}}. \code{0}
 #'   (default) adds nothing. A \code{"par"} row needs none and a \code{"value"}
 #'   row has none.
+#' @param jacobian_rows A \code{0} or \code{1} for each row, from
+#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+#'   each estimated parameter. \code{NULL} (default) adds it on every
+#'   \code{"par_normal"} row.
 #'
 #' @return Numeric scalar negative log-likelihood, summed over the rows of
 #'   \code{selex_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type, sel_blocks, prior_jacobian = 0) {
+get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type, sel_blocks, prior_jacobian = 0, jacobian_rows = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -777,7 +781,8 @@ get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type,
       nLL <- nLL - RTMB::dnorm(sel_val, selex_prior$mu[i], selex_prior$sd[i], TRUE)
     } else if(row_type[i] == "par_normal") {
       nLL <- nLL - RTMB::dnorm(exp(fixed_sel_pars[r,p,b,s,f]), selex_prior$mu[i], selex_prior$sd[i], TRUE) # normal on the natural scale, e.g. an age at 50% selection
-      if(prior_jacobian == 1) nLL <- nLL - fixed_sel_pars[r,p,b,s,f] # log jacobian of exp(), the parameter is estimated on the log scale
+      add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
+      if(add_jacobian) nLL <- nLL - fixed_sel_pars[r,p,b,s,f] # log jacobian of exp(), the parameter is estimated on the log scale
     } else {
       nLL <- nLL - RTMB::dnorm(fixed_sel_pars[r,p,b,s,f], log(selex_prior$mu[i]), selex_prior$sd[i], TRUE)
     }
@@ -1543,13 +1548,16 @@ get_natmort_prior <- function(M_prior, ln_M, M_blocks) {
 #' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the scaled
 #'   logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
 #'   \code{0} (default) adds nothing.
+#' @param jacobian_rows A \code{0} or \code{1} for each row, from
+#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+#'   each estimated parameter. \code{NULL} (default) adds it on every row.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{h_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0) {
+get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0, jacobian_rows = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1565,7 +1573,8 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0) {
     h_trans_i <- (h_trans[p,r] - lb) / (ub - lb) # transform random variable
     nLL <- nLL - RTMB::dbeta(x = h_trans_i, shape1 = beta_pars[1], shape2 = beta_pars[2], log = TRUE) # penalize
     # log jacobian of h = 0.2 + 0.8 * plogis(steepness_h), which is (h - 0.2) * (1 - h) / 0.8
-    if(prior_jacobian == 1) nLL <- nLL - (log(h_trans[p,r] - 0.2) + log(1 - h_trans[p,r]) - log(1 - 0.2))
+    add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
+    if(add_jacobian) nLL <- nLL - (log(h_trans[p,r] - 0.2) + log(1 - h_trans[p,r]) - log(1 - 0.2))
   } # end i loop
 
   return(nLL)
@@ -1604,16 +1613,20 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0) {
 #'   \code{NULL} for unstructured movement, in which case \code{Movement} is used
 #'   as-is.
 #' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the
-#'   multinomial logit to each row of unstructured movement, taking every
-#'   fraction in the row as estimated, see \code{\link{Setup_Mod_Dim}}. CTMC
-#'   movement has no closed form and gets none. \code{0} (default) adds nothing.
+#'   multinomial logit to each row of unstructured movement, see
+#'   \code{\link{Setup_Mod_Dim}}. CTMC movement has no closed form and gets
+#'   none. \code{0} (default) adds nothing.
+#' @param jacobian_props For each row, a \code{0} or \code{1} for each
+#'   destination, \code{1} where its logit is estimated, from
+#'   \code{\link{get_prior_jacobian_rows}}. \code{NULL} (default) takes every
+#'   fraction in every row as estimated.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{Movement_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL, prior_jacobian = 0) {
+get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL, prior_jacobian = 0, jacobian_props = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1638,7 +1651,14 @@ get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL,
     }
 
     nLL <- nLL - ddirichlet(x = frac, alpha = alpha, log = TRUE) # dirichlet prior
-    if(prior_jacobian == 1 && is.null(Mrate)) nLL <- nLL - sum(log(frac)) # log jacobian of the multinomial logit, none for CTMC
+
+    # log jacobian of the multinomial logit, none for CTMC. the first proportion and any fixed ones enter through their sum
+    if(prior_jacobian == 1 && is.null(Mrate)) {
+      free_prop <- c(0, rep(1, length(frac) - 1)) # every logit but the first region's estimated
+      if(!is.null(jacobian_props)) free_prop <- jacobian_props[[i]] # the logits the map leaves estimated
+      if(sum(free_prop) > 0) nLL <- nLL - (sum(log(frac[free_prop == 1])) + log(sum(frac[free_prop == 0])))
+    }
+
   } # end i loop
 
   return(nLL)
@@ -1709,6 +1729,15 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
 #'   multinomial logit to each Dirichlet row and of the scaled logit to each
 #'   stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
 #'   nothing.
+#' @param rec_region_jacobian_props For each regional apportionment row, a
+#'   \code{0} or \code{1} for each region, \code{1} where its logit is
+#'   estimated, from \code{\link{get_prior_jacobian_rows}}. \code{NULL}
+#'   (default) takes every proportion as estimated.
+#' @param rec_seas_jacobian_props The same for each seasonal apportionment
+#'   row, over the seasons the prior reads.
+#' @param stray_jacobian_rows A \code{0} or \code{1} for each stray rate row,
+#'   so the Jacobian is added once for each estimated parameter. \code{NULL}
+#'   (default) adds it on every row.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all three prior sources.
@@ -1719,7 +1748,10 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
                                                use_rec_seas_prop_prior, use_fixed_rec_seas_prop, rec_seas_prop_prior,
                                                rec_seas_prop, rec_lag, spawn_seas, n_seas,
                                                use_stray_rate_prior, stray_rate_prior, stray_rate_pars,
-                                               prior_jacobian = 0) {
+                                               prior_jacobian = 0,
+                                               rec_region_jacobian_props = NULL,
+                                               rec_seas_jacobian_props = NULL,
+                                               stray_jacobian_rows = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1731,7 +1763,12 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
       p <- rec_region_prop_prior$pop[i] # population
       alpha <- rec_region_prop_prior$alpha[[i]] # get concentration values
       nLL <- nLL - ddirichlet(x = rec_region_prop[p,], alpha = alpha, log = TRUE) # dirichlet prior
-      if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_region_prop[p,])) # log jacobian of the multinomial logit
+      if(prior_jacobian == 1) {
+        free_prop <- c(0, rep(1, length(rec_region_prop[p,]) - 1)) # every logit but the first region's estimated
+        if(!is.null(rec_region_jacobian_props)) free_prop <- rec_region_jacobian_props[[i]] # the logits the map leaves estimated
+        prop <- rec_region_prop[p,]
+        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0]))) # log jacobian of the multinomial logit
+      }
     }
   }
 
@@ -1739,14 +1776,15 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
     for(i in seq_len(nrow(rec_seas_prop_prior))) { # recruitment seasonal apportionment
       p <- rec_seas_prop_prior$pop[i] # population
       alpha <- rec_seas_prop_prior$alpha[[i]] # get concentration values
-      if(rec_lag == 0 && spawn_seas > 1) {
-        # seasons before spawn_seas are structurally zero (age-0 recruits
-        # can't predate the spawning event that produced them); not evaluating then ...
-        nLL <- nLL - ddirichlet(x = rec_seas_prop[p, spawn_seas:n_seas], alpha = alpha, log = TRUE) # dirichlet prior
-        if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_seas_prop[p, spawn_seas:n_seas])) # log jacobian of the multinomial logit
-      } else {
-        nLL <- nLL - ddirichlet(x = rec_seas_prop[p,], alpha = alpha, log = TRUE) # dirichlet prior
-        if(prior_jacobian == 1) nLL <- nLL - sum(log(rec_seas_prop[p,])) # log jacobian of the multinomial logit
+      # seasons before spawn_seas are structurally zero (age-0 recruits
+      # can't predate the spawning event that produced them); not evaluating then ...
+      seas_read <- if(rec_lag == 0 && spawn_seas > 1) spawn_seas:n_seas else 1:n_seas
+      nLL <- nLL - ddirichlet(x = rec_seas_prop[p, seas_read], alpha = alpha, log = TRUE) # dirichlet prior
+      if(prior_jacobian == 1) {
+        free_prop <- c(0, rep(1, length(seas_read) - 1)) # every logit but the first season's estimated
+        if(!is.null(rec_seas_jacobian_props)) free_prop <- rec_seas_jacobian_props[[i]] # the logits the map leaves estimated
+        prop <- rec_seas_prop[p, seas_read]
+        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0]))) # log jacobian of the multinomial logit
       }
     }
   }
@@ -1766,7 +1804,8 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
       # extract values
       stray_rate_val <- 1e-4 + (1 - 2 * 1e-4) * RTMB::plogis(stray_rate_pars[p,b])
       nLL <- nLL - RTMB::dbeta(x = stray_rate_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
-      if(prior_jacobian == 1) {
+      add_jacobian <- prior_jacobian == 1 && (is.null(stray_jacobian_rows) || stray_jacobian_rows[i] == 1) # once for each estimated parameter
+      if(add_jacobian) {
         stray_rate_unscaled <- RTMB::plogis(stray_rate_pars[p,b]) # the rate before it is scaled into (1e-4, 1 - 1e-4)
         nLL <- nLL - (log(1 - 2 * 1e-4) + log(stray_rate_unscaled) + log(1 - stray_rate_unscaled)) # log jacobian of the scaled logit
       }
@@ -1790,13 +1829,16 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
 #' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the logit
 #'   to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
 #'   (default) adds nothing.
+#' @param jacobian_rows A \code{0} or \code{1} for each row, from
+#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+#'   each estimated parameter. \code{NULL} (default) adds it on every row.
 #'
 #' @return Numeric scalar negative log-likelihood contribution, summed across
 #'   all rows of \code{conv_tag_fishrep_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = 0) {
+get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = 0, jacobian_rows = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1831,7 +1873,8 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
       nLL <- nLL - RTMB::dbeta(x = conv_tag_fishrep_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
     } # end if for full beta
 
-    if(prior_jacobian == 1) nLL <- nLL - (log(conv_tag_fishrep_val) + log(1 - conv_tag_fishrep_val)) # log jacobian of plogis()
+    add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
+    if(add_jacobian) nLL <- nLL - (log(conv_tag_fishrep_val) + log(1 - conv_tag_fishrep_val)) # log jacobian of plogis()
 
   } # end i loop
 

@@ -1840,6 +1840,7 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
 
   # prior jacobians. zero adds none, which is what every model did before the switch existed
   if(!has("prior_jacobian")) set("prior_jacobian", 0)
+  if(!has("prior_jacobian_rows")) set("prior_jacobian_rows", NULL) # built by fit_model from the map, NULL adds the jacobian on every row
 
   # Tag shedding map mirror; without it every tag cohort keeps its own seasonal operator under move_timing 2
   if(!has("map_ln_conv_tag_shed")) set("map_ln_conv_tag_shed", NULL)

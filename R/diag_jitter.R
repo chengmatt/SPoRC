@@ -150,6 +150,9 @@ do_jitter <- function(data,
 
   jitter_all <- data.frame()
 
+  # which prior rows add a jacobian under prior_jacobian = 1, as fit_model reads them from the map
+  data$prior_jacobian_rows <- get_prior_jacobian_rows(data, parameters, mapping)
+
   obj <- RTMB::MakeADFun(
     cmb(SPoRC_rtmb, data),
     parameters = parameters,

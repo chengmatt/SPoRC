@@ -11,7 +11,8 @@ get_selex_prior(
   sel_l,
   selex_type,
   sel_blocks,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_rows = NULL
 )
 }
 \arguments{
@@ -57,6 +58,11 @@ its first year.}
 to each \code{"par_normal"} row, see \code{\link{Setup_Mod_Dim}}. \code{0}
 (default) adds nothing. A \code{"par"} row needs none and a \code{"value"}
 row has none.}
+
+\item{jacobian_rows}{A \code{0} or \code{1} for each row, from
+\code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
+each estimated parameter. \code{NULL} (default) adds it on every
+\code{"par_normal"} row.}
 }
 \value{
 Numeric scalar negative log-likelihood, summed over the rows of

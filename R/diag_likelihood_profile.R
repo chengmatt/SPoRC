@@ -338,6 +338,9 @@ do_likelihood_profile <- function(data,
         mapping[[what]] <- factor(NA)
       }
 
+      # which prior rows add a jacobian under prior_jacobian = 1, read from this point's map
+      data$prior_jacobian_rows <- get_prior_jacobian_rows(data, parameters, mapping)
+
       # make adfun
       SPoRC_rtmb_model <- RTMB::MakeADFun(
         cmb(SPoRC_rtmb, data),
@@ -489,6 +492,9 @@ do_likelihood_profile <- function(data,
           local_parameters[[what]] <- vals[j]
           local_mapping[[what]] <- factor(NA)
         }
+
+        # which prior rows add a jacobian under prior_jacobian = 1, read from this point's map
+        local_data$prior_jacobian_rows <- get_prior_jacobian_rows(local_data, local_parameters, local_mapping)
 
         # make adfun. both branches return the result rather than writing it outside
         result <- tryCatch({

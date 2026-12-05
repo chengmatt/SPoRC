@@ -328,6 +328,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_obs_nLL.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_precision.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_solve_mat.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_first_row_on_par.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_fish_idx_seas_wt.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_fishery_observation_model.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_francis_weights.html</loc></url>
@@ -351,7 +352,9 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_optim_param_list.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_osa.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_par_est_info.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_par_map_numbers.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_population_projection.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_q_prior.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_r0_prior.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_rec_bias_ramp.html</loc></url>

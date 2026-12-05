@@ -16,7 +16,8 @@ get_selex_prior(
   sel_l,
   selex_type,
   sel_blocks,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_rows = NULL
 )
 ```
 
@@ -80,6 +81,13 @@ get_selex_prior(
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
   `0` (default) adds nothing. A `"par"` row needs none and a `"value"`
   row has none.
+
+- jacobian_rows:
+
+  A `0` or `1` for each row, from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md),
+  so the Jacobian is added once for each estimated parameter. `NULL`
+  (default) adds it on every `"par_normal"` row.
 
 ## Value
 

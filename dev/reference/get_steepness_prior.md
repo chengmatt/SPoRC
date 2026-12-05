@@ -5,7 +5,7 @@ Called once from the "Steepness (Prior)" section of `SPoRC_rtmb.R`.
 ## Usage
 
 ``` r
-get_steepness_prior(h_prior, h_trans, prior_jacobian = 0)
+get_steepness_prior(h_prior, h_trans, prior_jacobian = 0, jacobian_rows = NULL)
 ```
 
 ## Arguments
@@ -27,6 +27,13 @@ get_steepness_prior(h_prior, h_trans, prior_jacobian = 0)
   estimated through, see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
   `0` (default) adds nothing.
+
+- jacobian_rows:
+
+  A `0` or `1` for each row, from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md),
+  so the Jacobian is added once for each estimated parameter. `NULL`
+  (default) adds it on every row.
 
 ## Value
 

@@ -70,7 +70,8 @@ SPoRC_rtmb.R. Supports both a symmetric-beta parameterization
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_tagrep_prior</span><span class="op">(</span></span>
 <span>  <span class="va">conv_tag_fishrep_prior</span>,</span>
 <span>  <span class="va">conv_tag_fish_reporting_pars</span>,</span>
-<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  jacobian_rows <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -93,6 +94,12 @@ of tag reporting rate parameters on the logit scale.</p></dd>
 <dd><p>Integer. <code>1</code> adds the log-Jacobian of the logit
 to each row of either type, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. <code>0</code>
 (default) adds nothing.</p></dd>
+
+
+<dt id="arg-jacobian-rows">jacobian_rows<a class="anchor" aria-label="anchor" href="#arg-jacobian-rows"></a></dt>
+<dd><p>A <code>0</code> or <code>1</code> for each row, from
+<code><a href="get_prior_jacobian_rows.html">get_prior_jacobian_rows</a></code>, so the Jacobian is added once for
+each estimated parameter. <code>NULL</code> (default) adds it on every row.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -147,8 +147,10 @@ Setup_Mod_Dim(
   on recruitment apportionment and unstructured movement. The lognormal
   priors (catchability, natural mortality, R0, `"par"` selectivity rows)
   need none. A `"value"` selectivity row and the Dirichlet prior on
-  continuous-time movement have no closed form and get none. Each prior
-  row adds one term, so give one row per estimated parameter.
+  continuous-time movement have no closed form and get none. The term is
+  added once for each parameter the map leaves estimated: a row on a
+  fixed parameter, or on one an earlier row reads, adds none, and a
+  Dirichlet row leaves out the proportions whose logits the map fixes.
 
 - verbose:
 

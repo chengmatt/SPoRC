@@ -10,7 +10,8 @@ Called once from the "Tag Reporting Rate (Prior)" section of
 get_tagrep_prior(
   conv_tag_fishrep_prior,
   conv_tag_fish_reporting_pars,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_rows = NULL
 )
 ```
 
@@ -33,6 +34,13 @@ get_tagrep_prior(
   type, see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
   `0` (default) adds nothing.
+
+- jacobian_rows:
+
+  A `0` or `1` for each row, from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md),
+  so the Jacobian is added once for each estimated parameter. `NULL`
+  (default) adds it on every row.
 
 ## Value
 

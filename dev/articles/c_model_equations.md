@@ -3820,7 +3820,14 @@ the log of the Jacobian to the log prior:
 | Steepness, $`h = 0.2 + 0.8 \cdot \text{logistic}\left( \theta \right)`$ | $`\log\left( h - 0.2 \right) + \log\left( 1 - h \right) - \log\left( 0.8 \right)`$ |
 | Logit, $`p = \text{logistic}\left( \theta \right)`$ (tag reporting rate) | $`\log\left( p \right) + \log\left( 1 - p \right)`$ |
 | Stray rate, $`\epsilon + \left( 1 - 2\epsilon \right) \cdot p`$ with $`p = \text{logistic}\left( \theta \right)`$ | $`\log\left( 1 - 2\epsilon \right) + \log\left( p \right) + \log\left( 1 - p \right)`$ |
-| Multinomial logit over $`K`$ proportions $`p_{k}`$, the first with its logit at zero (recruitment proportions, unstructured movement) | $`\sum_{k = 1}^{K}{\log\left( p_{k} \right)}`$ |
+| Multinomial logit over $`K`$ proportions $`p_{k}`$, the first with its logit at zero (recruitment proportions, unstructured movement) | $`\sum_{k \in E}{\log\left( p_{k} \right)} + \log\left( \sum_{k \notin E}{p_{k}} \right)`$ |
+
+where $`E`$ is the set of proportions whose logits are estimated, so the
+first proportion and any whose logit the map fixes are outside it. When
+every logit but the first is estimated the last row is
+$`\sum_{k = 1}^{K}{\log\left( p_{k} \right)}`$. The term is added once
+for each estimated parameter: a prior row on a parameter the map fixes,
+or on a parameter an earlier row of the same prior reads, adds none.
 
 The lognormal priors on natural mortality, catchability, $`R_0`$ and the
 default selectivity rows are normal densities in $`\theta`$ already and

@@ -9,7 +9,8 @@ get_movement_dirichlet_prior(
   Movement_prior,
   Movement,
   Mrate = NULL,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  jacobian_props = NULL
 )
 ```
 
@@ -37,11 +38,17 @@ get_movement_dirichlet_prior(
 - prior_jacobian:
 
   Integer. `1` adds the log-Jacobian of the multinomial logit to each
-  row of unstructured movement, taking every fraction in the row as
-  estimated, see
+  row of unstructured movement, see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
   CTMC movement has no closed form and gets none. `0` (default) adds
   nothing.
+
+- jacobian_props:
+
+  For each row, a `0` or `1` for each destination, `1` where its logit
+  is estimated, from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md).
+  `NULL` (default) takes every fraction in every row as estimated.
 
 ## Value
 

@@ -77,7 +77,8 @@ one prior, and its optional <code>type</code> column says what the row constrain
 <span>  <span class="va">sel_l</span>,</span>
 <span>  <span class="va">selex_type</span>,</span>
 <span>  <span class="va">sel_blocks</span>,</span>
-<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span></span>
+<span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  jacobian_rows <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -140,6 +141,13 @@ its first year.</p></dd>
 to each <code>"par_normal"</code> row, see <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. <code>0</code>
 (default) adds nothing. A <code>"par"</code> row needs none and a <code>"value"</code>
 row has none.</p></dd>
+
+
+<dt id="arg-jacobian-rows">jacobian_rows<a class="anchor" aria-label="anchor" href="#arg-jacobian-rows"></a></dt>
+<dd><p>A <code>0</code> or <code>1</code> for each row, from
+<code><a href="get_prior_jacobian_rows.html">get_prior_jacobian_rows</a></code>, so the Jacobian is added once for
+each estimated parameter. <code>NULL</code> (default) adds it on every
+<code>"par_normal"</code> row.</p></dd>
 
 </dl></div>
     <div class="section level2">

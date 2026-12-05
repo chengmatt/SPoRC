@@ -22,7 +22,10 @@ get_recruitment_proportion_priors(
   use_stray_rate_prior,
   stray_rate_prior,
   stray_rate_pars,
-  prior_jacobian = 0
+  prior_jacobian = 0,
+  rec_region_jacobian_props = NULL,
+  rec_seas_jacobian_props = NULL,
+  stray_jacobian_rows = NULL
 )
 ```
 
@@ -80,6 +83,23 @@ get_recruitment_proportion_priors(
   Dirichlet row and of the scaled logit to each stray rate row, see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
   `0` (default) adds nothing.
+
+- rec_region_jacobian_props:
+
+  For each regional apportionment row, a `0` or `1` for each region, `1`
+  where its logit is estimated, from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md).
+  `NULL` (default) takes every proportion as estimated.
+
+- rec_seas_jacobian_props:
+
+  The same for each seasonal apportionment row, over the seasons the
+  prior reads.
+
+- stray_jacobian_rows:
+
+  A `0` or `1` for each stray rate row, so the Jacobian is added once
+  for each estimated parameter. `NULL` (default) adds it on every row.
 
 ## Value
 

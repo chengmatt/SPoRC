@@ -6825,7 +6825,13 @@ rows</td>
 <tr class="odd">
 <td>Recruitment apportionment, unstructured movement (Dirichlet)</td>
 <td>multinomial logit</td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_k \log(p_k)</annotation></semantics></math></td>
+<td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>k</mi><mo>∈</mo><mi>E</mi></mrow></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mo>∑</mo><mrow><mi>k</mi><mo>∉</mo><mi>E</mi></mrow></msub><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_{k \in E} \log(p_k) + \log\left(\sum_{k \notin E} p_k\right)</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math>
+the proportions whose logits are estimated;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>k</mi></msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>p</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_k \log(p_k)</annotation></semantics></math>
+when every logit but the first is</td>
 </tr>
 <tr class="even">
 <td>
@@ -6848,11 +6854,15 @@ positive parameter is sampled as the stated prior divided by the
 parameter, which lowers the prior mean by about its CV squared, and a
 beta or Dirichlet prior is sampled with one taken off every shape
 parameter.</p>
-<p>Each prior row adds one term, so give one row per estimated
-parameter. The Dirichlet term takes every proportion in the row as
-estimated, which is what every mapping option in the setup functions
-gives. A self test that centers its priors on the truth
-(<code>prior_means = "truth"</code>) centers them to match.</p>
+<p>The term is added once for each estimated parameter, read from the
+map when the model is built. A row on a parameter the map fixes adds
+none, and so does a row on a parameter an earlier row of the same prior
+reads, such as one steepness row per region when steepness is shared
+over regions. A Dirichlet row leaves out the proportions whose logits
+the map fixes, such as a movement row with some destinations fixed at
+zero. A self test that centers its priors on the truth
+(<code>prior_means = "truth"</code>) centers every row as though it adds
+its own term.</p>
 <hr>
 </div>
 </div>

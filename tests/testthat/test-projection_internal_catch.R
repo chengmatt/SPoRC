@@ -157,7 +157,7 @@ test_that("years left NA are fished under f_opt, and constraints apply only in t
   catch_first[1, 2:3] <- catch_amt
   cap <- 0.9 * catch_amt # below the given catch, so it would bind there if it applied
 
-  ip <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt,
+  ip <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, hcr_function = hcr_threshold,
                              catch_input = catch_first, F_constraint = catch_cap(cap))
   fit <- fit_model(ip$data, input_base$par, ip$map, newton_loops = 2, silent = TRUE)
   catch <- annual_catch(fit$rep)

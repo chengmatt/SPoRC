@@ -23,10 +23,10 @@ test_that("a catch cap gives the in-model catch advice on dusky", {
   rp <- Get_Reference_Points(data = fit0$data, rep = fit0$rep, SPR_x = 0.4, t_spawn = 0, sex_ratio_f = refpt_opt$sex_ratio_f, type = "single_region", what = "SPR")
 
   # the same projection inside the model, at the estimates
-  free <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, rec_opt = "propagate")
+  free <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, hcr_function = rule, rec_opt = "propagate")
   fit_free <- fit_model(free$data, fit0$env$parList(), free$map, do_optim = FALSE, silent = TRUE)
   cap <- 0.85 * sum(fit_free$rep$proj_Catch[,,2,,])
-  capped <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, rec_opt = "propagate", F_constraint = catch_cap(cap))
+  capped <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, hcr_function = rule, rec_opt = "propagate", F_constraint = catch_cap(cap))
   fit_cap <- fit_model(capped$data, fit0$env$parList(), capped$map, do_optim = FALSE, silent = TRUE)
 
   proj_opt <- list(n_proj_yrs = n_proj_yrs, n_avg_yrs = 1, HCR_function = rule, recruitment_opt = "mean_rec", fmort_opt = "HCR", rec_opt = "propagate")
@@ -100,7 +100,7 @@ test_that("nonzero projected state innovations and recruitment deviations give t
   pert <- il$par
   pert$ln_NAA[1,1,n_yrs + 1:(n_proj_yrs - 1),1,il$data$naa_re_ages,1] <- 0.2
   pert$ln_RecDevs[1,1,n_yrs + 1:(n_proj_yrs - 1)] <- c(0.6, -0.4, 0.3)
-  ip <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, rec_opt = "propagate", naa_opt = "propagate")
+  ip <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, hcr_function = rule, rec_opt = "propagate", naa_opt = "propagate")
   obj <- fit_model(ip$data, pert, ip$map, do_optim = FALSE, silent = TRUE)
 
   proj_opt <- list(n_proj_yrs = n_proj_yrs, n_avg_yrs = 1, HCR_function = rule, recruitment_opt = "mean_rec", fmort_opt = "HCR", rec_opt = "propagate", naa_opt = "propagate")

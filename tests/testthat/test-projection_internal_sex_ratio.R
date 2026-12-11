@@ -68,11 +68,21 @@ test_that("an estimated sex ratio moves B40 with the derivative central differen
 
 })
 
-test_that("the threshold rule is the default rule and its cutoff is set inside it", {
+test_that("no rule is the default, so every year is fished at the F reference point, and a rule's cutoff is set inside it", {
 
   ip <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4, rec_opt = "mean")
-  expect_identical(ip$data$proj_hcr_function, hcr_threshold)
+  expect_true("proj_hcr_function" %in% names(ip$data))
+  expect_null(ip$data$proj_hcr_function)
   expect_false("proj_hcr_alpha" %in% names(ip$data))
+
+  # a B40 far above the stock: with no rule F is F40 regardless, with the threshold rule it is cut
+  hi_b <- 100 * sum(il$data$WAA) + 1e6
+  ip_none <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = 0.1, b_ref_pt = hi_b, rec_opt = "mean")
+  ip_thr <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = 0.1, b_ref_pt = hi_b, rec_opt = "mean", hcr_function = hcr_threshold)
+  obj_none <- fit_model(ip_none$data, il$par, ip_none$map, do_optim = FALSE, silent = TRUE)
+  obj_thr <- fit_model(ip_thr$data, il$par, ip_thr$map, do_optim = FALSE, silent = TRUE)
+  expect_equal(as.numeric(obj_none$rep$proj_F[1, 2:n_proj_yrs]), rep(0.1, n_proj_yrs - 1))
+  expect_true(all(obj_thr$rep$proj_F[1, 2:n_proj_yrs] < 0.1))
   expect_error(Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, hcr_alpha = 0.1), "unused argument")
 
   # a cutoff of one half is a different rule, which shows in the stored function

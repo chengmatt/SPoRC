@@ -127,7 +127,7 @@ test_that("the threshold rule on given reference points with a cap reproduces th
   free <- post_hoc_projection(fit_plain, fmort_opt = "HCR", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, HCR_function = hcr_threshold)
   cap <- 0.85 * annual_catch(free)[2] # binds in the first projected year
 
-  in_hcr <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt,
+  in_hcr <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = rp$f_ref_pt, b_ref_pt = rp$b_ref_pt, hcr_function = hcr_threshold,
                                  F_constraint = catch_cap(cap))
   fit <- fit_model(in_hcr$data, in_hcr$par, in_hcr$map, newton_loops = 2, silent = TRUE, do_sdrep = TRUE)
   sdr <- fit$sd_rep
@@ -157,7 +157,7 @@ test_that("the threshold rule on given reference points with a cap reproduces th
 
 test_that("the threshold rule on F40 and B40 solved on the tape reproduces the post hoc projection and its uncertainty", {
 
-  in_ref <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4)
+  in_ref <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4, hcr_function = hcr_threshold)
   fit <- fit_model(in_ref$data, in_ref$par, in_ref$map, newton_loops = 2, silent = TRUE, do_sdrep = TRUE)
   sdr <- fit$sd_rep
   rp <- Get_Reference_Points(data = fit$data, rep = fit$rep, SPR_x = 0.4, type = "single_region", what = "SPR")

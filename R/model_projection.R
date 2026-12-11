@@ -235,9 +235,11 @@ get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f
       b_proj[,,y] <- refpts$b_ref_pt
     } # end y loop
   }
-  rule_opt <- if(proj_f_opt %in% c(3, 4)) (if(proj_hcr_scope == 2) "HCR_global" else "HCR") else "Input"
+  # with no rule, every year is fished at the F reference point, which is the input F path
+  has_rule <- proj_f_opt %in% c(3, 4) && !is.null(proj_hcr_function)
+  rule_opt <- if(has_rule) (if(proj_hcr_scope == 2) "HCR_global" else "HCR") else "Input"
   fmort_opt <- if(is.null(proj_catch_input)) rule_opt else "Catch" # years with catch given are solved for F, the rest fished under rule_opt
-  rule <- if(is.null(proj_hcr_function)) hcr_threshold else proj_hcr_function # input lists stored before the default was the rule itself
+  rule <- proj_hcr_function
 
   # recruitment in the projection years is mean recruitment times the fit's projected deviations, alone, or
   # times the terminal year's deviation kept; year one gets no new recruits

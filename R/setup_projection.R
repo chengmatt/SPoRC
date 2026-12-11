@@ -22,10 +22,11 @@
 #'   and the model as it was.
 #' @param f_opt How fishing mortality is set in the projection years. \code{"terminal"}
 #'   (default) fishes every year at the terminal year's F. \code{"input"} fishes at the F
-#'   given in \code{f_input}. \code{"hcr"} runs a harvest control rule on reference points
-#'   given in \code{f_ref_pt} and \code{b_ref_pt}, treated as known numbers. \code{"refpt"}
-#'   runs the rule on reference points the model solves for itself from its own estimates,
-#'   so the uncertainty in F40, B40 or MSY is part of the projection's standard errors.
+#'   given in \code{f_input}. \code{"hcr"} fishes at the reference points given in
+#'   \code{f_ref_pt} and \code{b_ref_pt}, treated as known numbers. \code{"refpt"} fishes at
+#'   reference points the model solves for itself from its own estimates, so the uncertainty
+#'   in F40, B40 or MSY is part of the projection's standard errors. Under either, F is the
+#'   F reference point in every year unless \code{hcr_function} gives a rule.
 #' @param f_input Array \code{[n_regions, n_proj_yrs]} of the F to fish at in each region
 #'   and projection year, read under \code{f_opt = "input"}. Year 1 replays the terminal
 #'   year, so column 1 is not read.
@@ -34,23 +35,25 @@
 #'   by season, in the units of \code{proj_Catch}. The model finds the F that takes it, so
 #'   the catch has no uncertainty and the uncertainty moves into that F and the projected
 #'   biomass. A year left \code{NA} in every region is fished under \code{f_opt}, so known
-#'   catch in the first years can be followed by the rule; a year is given in every region
+#'   catch in the first years can be followed by the reference point or a rule; a year is given in every region
 #'   or in none. Year 1 replays the terminal year, so column 1 is not read.
 #'   \code{F_constraint} applies only in the years left to \code{f_opt}. Default
 #'   \code{NULL}, no catch given.
-#' @param f_ref_pt The F reference point the rule reads under \code{f_opt = "hcr"}: the
-#'   target F, one value per region, or \code{[n_regions, n_proj_yrs]} to vary it by year.
+#' @param f_ref_pt The F reference point under \code{f_opt = "hcr"}, fished as given or read by
+#'   \code{hcr_function}: the target F, one value per region, or \code{[n_regions, n_proj_yrs]} to vary it by year.
 #'   A fixed number here, so its own uncertainty is not in the standard errors;
 #'   \code{f_opt = "refpt"} is the way to include it.
-#' @param b_ref_pt The biomass reference point the rule reads under \code{f_opt = "hcr"}:
-#'   one value per population and region, or \code{[n_pop, n_regions, n_proj_yrs]} to vary
+#' @param b_ref_pt The biomass reference point under \code{f_opt = "hcr"}, read by
+#'   \code{hcr_function} and used for the reported stock status: one value per population and region, or \code{[n_pop, n_regions, n_proj_yrs]} to vary
 #'   it by year. A fixed number here, as \code{f_ref_pt} is.
 #' @param hcr_function The harvest control rule: a function of \code{x}, the spawning biomass
 #'   the rule reads, \code{frp}, the F reference point, and \code{brp}, the biomass reference
 #'   point, returning the F to apply, as \code{\link{Do_Population_Projection}} takes it.
-#'   Default \code{\link{hcr_threshold}}: the target F above \code{brp}, no fishing below
-#'   0.05 times \code{brp}, and a straight line between. For another cutoff, pass
-#'   \code{function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)}. A rule of your
+#'   Read under \code{f_opt = "hcr"} or \code{"refpt"}. Default \code{NULL}, no rule: every
+#'   projection year is fished at the F reference point, whatever the stock status.
+#'   \code{\link{hcr_threshold}} is the threshold rule: the target F above \code{brp}, no
+#'   fishing below 0.05 times \code{brp}, and a straight line between. For another cutoff,
+#'   pass \code{function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)}. A rule of your
 #'   own runs inside the model, where the spawning biomass it
 #'   is given is a quantity the model is differentiating, and such a quantity cannot be
 #'   compared with \code{>} or \code{<}. Compare \code{ad_value(x)}, the plain number, to
@@ -144,13 +147,13 @@
 #' # six years under the threshold rule on post hoc F40 and B40, capped at 25 kt
 #' input_list <- Setup_Mod_Projection(input_list, n_proj_yrs = 6, f_opt = "hcr",
 #'                                    f_ref_pt = refpts$f_ref_pt, b_ref_pt = refpts$b_ref_pt,
-#'                                    F_constraint = catch_cap(25))
+#'                                    hcr_function = hcr_threshold, F_constraint = catch_cap(25))
 #' # 20 kt taken in each of the next two years, then the same rule
 #' catch <- array(NA, dim = c(1, 6))
 #' catch[1, 2:3] <- 20
 #' input_list <- Setup_Mod_Projection(input_list, n_proj_yrs = 6, f_opt = "hcr",
 #'                                    f_ref_pt = refpts$f_ref_pt, b_ref_pt = refpts$b_ref_pt,
-#'                                    catch_input = catch)
+#'                                    hcr_function = hcr_threshold, catch_input = catch)
 #' fit <- fit_model(input_list$data, input_list$par, input_list$map, do_sdrep = TRUE)
 #' fit$sd_rep # log_proj_SSB, log_proj_Catch, log_proj_F, log_proj_Total_Biom
 #' }
@@ -161,7 +164,7 @@ Setup_Mod_Projection <- function(input_list,
                                  catch_input = NULL,
                                  f_ref_pt = NULL,
                                  b_ref_pt = NULL,
-                                 hcr_function = hcr_threshold,
+                                 hcr_function = NULL,
                                  hcr_scope = "region",
                                  F_constraint = NULL,
                                  refpt_type = "single_region",
@@ -335,7 +338,10 @@ Setup_Mod_Projection <- function(input_list,
   if(n_proj_yrs == 0) collect_message("Projection inside the model is off")
   else {
     collect_message("Projection inside the model: ", n_proj_yrs, " years, fishing mortality from ", f_opt)
-    if(f_code %in% c(3, 4)) collect_message("Rule: ", if(is.null(hcr_function) || identical(hcr_function, hcr_threshold)) "the threshold rule, hcr_threshold" else "given", ", reading ", hcr_scope, " spawning biomass")
+    if(f_code %in% c(3, 4)) {
+      if(is.null(hcr_function)) collect_message("Rule: none, every year fished at the F reference point")
+      else collect_message("Rule: ", if(identical(hcr_function, hcr_threshold)) "the threshold rule, hcr_threshold" else "given", ", reading ", hcr_scope, " spawning biomass")
+    }
     if(f_code == 4) collect_message("Reference point ", refpt_what, " (", refpt_type, ") solved inside the model, refined with ", refpt_newton_steps, " Newton steps; female share of recruits ",
                                     if(is.null(sex_ratio_f)) "from the model" else "given")
     if(!is.null(catch_input)) {

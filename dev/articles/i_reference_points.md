@@ -2410,6 +2410,269 @@ combined_cat %>%
 
 ![](figures/i_sgl_stoch_proj_catch.png)
 
+### Projecting Inside the Model
+
+The projections above run after the model is fitted, with the estimates
+passed in as fixed numbers, so the projected spawning biomass and catch
+come back as single values with no standard errors.
+`Setup_Mod_Projection` instead adds the projection to the model itself.
+The model is fitted without it, since the projection adds nothing to the
+likelihood, and is then rebuilt at the estimates with the projection
+included. The estimates are therefore the same as those from a fit
+without the projection, but `sdreport` now also gives standard errors
+for the projected spawning biomass, catch, fishing mortality and total
+biomass, and for the reference points when they are solved inside the
+model.
+
+#### Setting Up the Projection
+
+`Setup_Mod_Projection` is called last, after the other `Setup_Mod_*`
+functions. Recruitment in the projection years is mean recruitment times
+a deviation. Under the default `rec_opt = "propagate"`, these deviations
+are parameters of the model with no data to inform them, so they stay at
+zero and the projection runs at mean recruitment. However, each has the
+recruitment process error as its standard error, so the projected
+intervals widen over time as a forecast’s should. These deviations need
+to be declared when the model is dimensioned, one for each projection
+year after the first, since the first projection year replays the
+terminal year. Using the single region sablefish model built in
+[`vignette("e_single_region_sablefish_case_study")`](https://chengmatt.github.io/SPoRC/dev/articles/e_single_region_sablefish_case_study.md),
+a 15 year projection needs 14 deviations:
+
+``` r
+
+input_list <- Setup_Mod_Dim(
+  years = seq_along(dat$years),
+  ages = seq_along(dat$ages),
+  lens = seq(41, 99, 2),
+  n_regions = 1,
+  n_sexes = dat$n_sexes,
+  n_fish_fleets = dat$n_fish_fleets,
+  n_srv_fleets = dat$n_srv_fleets,
+  n_pop = dat$n_pop,
+  verbose = FALSE,
+  n_proj_yrs_devs = 14 # recruitment deviations for projection years 2 to 15
+)
+```
+
+The rest of the model is set up as in that vignette. Alternatively,
+`rec_opt = "mean"` projects at mean recruitment with no deviations and
+does not need `n_proj_yrs_devs`, although the projected uncertainty then
+only reflects uncertainty in the mean itself, which is small.
+
+`f_opt` determines how fishing mortality is set in the projection years.
+`"terminal"` fishes at the terminal year’s fishing mortality, and
+`"input"` fishes at the values given in `f_input`. `"hcr"` fishes at
+reference points the user supplies through `f_ref_pt` and `b_ref_pt`
+(e.g., from `Get_Reference_Points`), which are treated as known numbers.
+Lastly, `"refpt"` fishes at reference points the model solves from its
+own estimates, so the uncertainty in $`F_{40}`$ and $`B_{40}`$ is
+propagated into the projection’s standard errors. Under `"refpt"`, the
+reference points are defined with `refpt_type`, `refpt_what` and
+`SPR_x`, named as in `Get_Reference_Points`. Under either option, there
+is no harvest control rule unless one is given through `hcr_function`,
+so every projection year is fished at the F reference point (e.g.,
+$`F_{40}`$) regardless of stock status.
+
+#### Reference Points Solved Inside the Model
+
+Here, we project 15 years under a harvest control rule on $`F_{40}`$ and
+$`B_{40}`$ solved inside the model. The rule is given by `hcr_function`,
+here `hcr_threshold`, which is the same threshold rule as `HCR_function`
+defined above. In each projection year, the rule reads that year’s
+spawning biomass and sets the next year’s fishing mortality: $`F_{40}`$
+at or above $`B_{40}`$, decreasing linearly to zero at 5% of $`B_{40}`$.
+Note that the window mean recruitment is averaged over defaults to the
+first model year through the second-to-last year. In the example below,
+we set it to match the projections above, which average recruitment from
+the 20th model year and leave off the two most recent year classes:
+
+``` r
+
+input_proj <- Setup_Mod_Projection(input_list = input_list,
+                                   n_proj_yrs = 15,
+                                   f_opt = "refpt", # the rule runs on reference points the model solves
+                                   hcr_function = hcr_threshold, # the harvest control rule; leaving it out fishes F40 every year
+                                   refpt_type = "single_region",
+                                   refpt_what = "SPR",
+                                   SPR_x = 0.4, # F40 and B40
+                                   calc_rec_st_yr = 20, # mean recruitment from 1979
+                                   rec_age = 2) # leaving off the two most recent year classes
+
+proj_model <- fit_model(input_proj$data,
+                        input_proj$par,
+                        input_proj$map,
+                        random = NULL,
+                        newton_loops = 3,
+                        silent = TRUE,
+                        do_sdrep = TRUE)
+```
+
+The reference points and the projection are then reported like any other
+derived quantity. The reference points equal those from
+`Get_Reference_Points` with the same recruitment window, and as with the
+projections above, catch advice is read from the second projection year:
+
+``` r
+
+proj_model$rep$proj_f_ref_pt # F40
+proj_model$rep$proj_b_ref_pt # B40
+sum(proj_model$rep$proj_Catch[,1,2,,]) # catch advice in terminal year + 1
+
+# standard errors are reported on the log scale, so intervals stay positive
+sd_tab <- summary(proj_model$sd_rep, "report")
+sd_tab[rownames(sd_tab) %in% c("log_proj_f_ref_pt", "log_proj_b_ref_pt"), ]
+ssb_rows <- sd_tab[rownames(sd_tab) == "log_proj_SSB", ]
+
+proj_ssb_df <- tibble(Year = 2024 + 0:14, # projection year 1 is the terminal year
+                      SSB = exp(ssb_rows[, "Estimate"]),
+                      lwr = exp(ssb_rows[, "Estimate"] - 1.96 * ssb_rows[, "Std. Error"]),
+                      upr = exp(ssb_rows[, "Estimate"] + 1.96 * ssb_rows[, "Std. Error"]))
+hist_df <- tibble(Year = 1960:2024, SSB = as.vector(proj_model$rep$SSB))
+
+ggplot() +
+  geom_ribbon(data = proj_ssb_df, aes(x = Year, ymin = lwr, ymax = upr), fill = "steelblue", alpha = 0.3) +
+  geom_line(data = hist_df, aes(x = Year, y = SSB), linewidth = 1) +
+  geom_line(data = proj_ssb_df, aes(x = Year, y = SSB), linewidth = 1, color = "steelblue") +
+  geom_hline(yintercept = proj_model$rep$proj_b_ref_pt[1, 1], linetype = "dashed") +
+  labs(x = "Year", y = "SSB (kt)") +
+  theme_bw(base_size = 13)
+```
+
+![Estimated and projected spawning biomass for the single region
+sablefish model, with 95% intervals from sdreport over the projection
+years. The dashed line is B\_{40} solved inside the
+model.](figures/i_internal_proj_ssb.png)
+
+Estimated and projected spawning biomass for the single region sablefish
+model, with 95% intervals from `sdreport` over the projection years. The
+dashed line is $`B_{40}`$ solved inside the model.
+
+Note that the threshold rule is applied in every projection year, but
+sablefish spawning biomass stays above $`B_{40}`$ throughout (see
+`proj_model$rep$proj_status`), so the rule returns $`F_{40}`$ in each
+year and `proj_F` is $`F_{40}`$ from the second projection year on. The
+ramp below $`B_{40}`$ would only lower fishing mortality for a stock
+projected under its target. The projected intervals include uncertainty
+in terminal numbers at age, in the reference points, and in future
+recruitment. Other projected quantities are reported as `log_proj_Catch`
+(by region and year), `log_proj_F`, `log_proj_Total_Biom` and
+`log_proj_status` (spawning biomass relative to $`B_{40}`$).
+
+#### Writing a Control Rule for the Model
+
+`hcr_threshold` is one rule that can be given to `hcr_function`. A rule
+of your own can be passed instead, but it runs inside the model, where
+the spawning biomass `x` and, under `f_opt = "refpt"`, the reference
+points `frp` and `brp` are quantities the model is differentiating. Such
+quantities cannot be compared with `>` or `<`. As such, passing
+`HCR_function` from above stops with the error
+`Comparison is generally unsafe for AD types`. Instead, the comparison
+should be made on
+[`ad_value()`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md)
+of each quantity, which returns the plain number, while the arithmetic
+that follows is kept on `x` itself so that the rule still has a
+derivative:
+
+``` r
+
+HCR_function <- function(x, frp, brp, alpha = 0.05) {
+  stock_status <- ad_value(x) / ad_value(brp) # plain numbers, only for picking the branch
+  if(stock_status >= 1) return(frp) # above B40, the target F
+  if(stock_status <= alpha) return(0 * frp) # below the cutoff, no fishing
+  return(frp * (x / brp - alpha) / (1 - alpha)) # the ramp between, on x so it has a derivative
+}
+
+input_proj <- Setup_Mod_Projection(input_list = input_list,
+                                   n_proj_yrs = 15,
+                                   f_opt = "refpt",
+                                   hcr_function = HCR_function,
+                                   SPR_x = 0.4,
+                                   calc_rec_st_yr = 20,
+                                   rec_age = 2)
+```
+
+[`ad_value()`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md)
+returns a plain number unchanged, so this version also works in
+`Do_Population_Projection`. Note that the branch of the rule is picked
+at the estimates, so the standard errors describe the part of the rule
+the stock is estimated to be in. They do not reflect how the advice
+would change if the stock were on the other side of $`B_{40}`$.
+
+#### Capping and Stabilizing the Catch
+
+`F_constraint` takes the same `catch_cap` and `catch_stability`
+constraints as `Do_Population_Projection`, and applies them inside the
+model. They apply with or without a harvest control rule. Here, no rule
+is given, so each year starts from $`F_{40}`$, and the catch is kept
+within 15% of the previous year’s and capped at 40 kt, with the cap
+applied last so that nothing exceeds it:
+
+``` r
+
+input_con <- Setup_Mod_Projection(input_list = input_list,
+                                  n_proj_yrs = 15,
+                                  f_opt = "refpt",
+                                  SPR_x = 0.4,
+                                  calc_rec_st_yr = 20,
+                                  rec_age = 2,
+                                  F_constraint = list(catch_stability(down = 0.15, up = 0.15), # within 15% of last year's catch
+                                                      catch_cap(40))) # and never above 40 kt
+
+con_model <- fit_model(input_con$data,
+                       input_con$par,
+                       input_con$map,
+                       random = NULL,
+                       newton_loops = 3,
+                       silent = TRUE,
+                       do_sdrep = TRUE)
+
+# the rule's F and the F fished; a year where they differ is one a constraint bound
+cbind(rule = con_model$rep$proj_F_rule[1,], fished = con_model$rep$proj_F[1,])
+
+# catch by projection year
+apply(con_model$rep$proj_Catch, 3, sum)
+```
+
+For sablefish, $`F_{40}`$ would take a much larger catch than the
+terminal year’s. The stability constraint therefore raises the catch by
+15% a year until it reaches the cap, the cap then binds for a few years,
+and $`F_{40}`$ is fished once the catch it takes falls below the cap.
+With no rule given, `proj_F_rule` is $`F_{40}`$ from the second
+projection year on, so the differences between `proj_F_rule` and
+`proj_F` come from the constraints alone. In years where the cap binds,
+the catch is fixed at the cap and its standard error is zero, so the
+uncertainty instead moves into the fishing mortality and spawning
+biomass.
+
+#### Projecting on a Specified Catch
+
+`catch_input` gives the catch directly, as described for
+`Do_Population_Projection` above, and the model solves for the fishing
+mortality that removes it. Years left `NA` are fished under `f_opt`,
+with any `F_constraint` applied, so known catch in the first years can
+be followed by $`F_{40}`$ (or by a rule, if `hcr_function` is given):
+
+``` r
+
+catch_input <- array(NA, dim = c(1, 15)) # [n_regions, n_proj_yrs]
+catch_input[1, 2:3] <- 30 # 30 kt taken in terminal year + 1 and + 2
+
+input_cat <- Setup_Mod_Projection(input_list = input_list,
+                                  n_proj_yrs = 15,
+                                  f_opt = "refpt", # fishes the NA years from year 4 on
+                                  SPR_x = 0.4,
+                                  calc_rec_st_yr = 20,
+                                  rec_age = 2,
+                                  catch_input = catch_input)
+```
+
+As with a binding cap, the specified catch has no standard error, and
+its uncertainty moves into the fishing mortality that takes it and the
+projected spawning biomass. Note that when every year is filled in, the
+projection becomes a constant catch scenario, and the reference points
+(and any rule) are not used.
+
 ## References
 
 Kapur, M.S., Siple, M.C., Olmos, M., Privitera-Johnson, K.M., Adams, G.,

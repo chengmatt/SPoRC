@@ -22,7 +22,7 @@ Setup_Mod_Projection(
   catch_input = NULL,
   f_ref_pt = NULL,
   b_ref_pt = NULL,
-  hcr_function = hcr_threshold,
+  hcr_function = NULL,
   hcr_scope = "region",
   F_constraint = NULL,
   refpt_type = "single_region",
@@ -61,11 +61,12 @@ Setup_Mod_Projection(
 
   How fishing mortality is set in the projection years. `"terminal"`
   (default) fishes every year at the terminal year's F. `"input"` fishes
-  at the F given in `f_input`. `"hcr"` runs a harvest control rule on
-  reference points given in `f_ref_pt` and `b_ref_pt`, treated as known
-  numbers. `"refpt"` runs the rule on reference points the model solves
-  for itself from its own estimates, so the uncertainty in F40, B40 or
-  MSY is part of the projection's standard errors.
+  at the F given in `f_input`. `"hcr"` fishes at the reference points
+  given in `f_ref_pt` and `b_ref_pt`, treated as known numbers.
+  `"refpt"` fishes at reference points the model solves for itself from
+  its own estimates, so the uncertainty in F40, B40 or MSY is part of
+  the projection's standard errors. Under either, F is the F reference
+  point in every year unless `hcr_function` gives a rule.
 
 - f_input:
 
@@ -81,23 +82,25 @@ Setup_Mod_Projection(
   that takes it, so the catch has no uncertainty and the uncertainty
   moves into that F and the projected biomass. A year left `NA` in every
   region is fished under `f_opt`, so known catch in the first years can
-  be followed by the rule; a year is given in every region or in none.
-  Year 1 replays the terminal year, so column 1 is not read.
-  `F_constraint` applies only in the years left to `f_opt`. Default
-  `NULL`, no catch given.
+  be followed by the reference point or a rule; a year is given in every
+  region or in none. Year 1 replays the terminal year, so column 1 is
+  not read. `F_constraint` applies only in the years left to `f_opt`.
+  Default `NULL`, no catch given.
 
 - f_ref_pt:
 
-  The F reference point the rule reads under `f_opt = "hcr"`: the target
-  F, one value per region, or `[n_regions, n_proj_yrs]` to vary it by
-  year. A fixed number here, so its own uncertainty is not in the
-  standard errors; `f_opt = "refpt"` is the way to include it.
+  The F reference point under `f_opt = "hcr"`, fished as given or read
+  by `hcr_function`: the target F, one value per region, or
+  `[n_regions, n_proj_yrs]` to vary it by year. A fixed number here, so
+  its own uncertainty is not in the standard errors; `f_opt = "refpt"`
+  is the way to include it.
 
 - b_ref_pt:
 
-  The biomass reference point the rule reads under `f_opt = "hcr"`: one
-  value per population and region, or `[n_pop, n_regions, n_proj_yrs]`
-  to vary it by year. A fixed number here, as `f_ref_pt` is.
+  The biomass reference point under `f_opt = "hcr"`, read by
+  `hcr_function` and used for the reported stock status: one value per
+  population and region, or `[n_pop, n_regions, n_proj_yrs]` to vary it
+  by year. A fixed number here, as `f_ref_pt` is.
 
 - hcr_function:
 
@@ -105,10 +108,12 @@ Setup_Mod_Projection(
   rule reads, `frp`, the F reference point, and `brp`, the biomass
   reference point, returning the F to apply, as
   [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
-  takes it. Default
-  [`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md):
-  the target F above `brp`, no fishing below 0.05 times `brp`, and a
-  straight line between. For another cutoff, pass
+  takes it. Read under `f_opt = "hcr"` or `"refpt"`. Default `NULL`, no
+  rule: every projection year is fished at the F reference point,
+  whatever the stock status.
+  [`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)
+  is the threshold rule: the target F above `brp`, no fishing below 0.05
+  times `brp`, and a straight line between. For another cutoff, pass
   `function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)`. A
   rule of your own runs inside the model, where the spawning biomass it
   is given is a quantity the model is differentiating, and such a
@@ -302,13 +307,13 @@ if (FALSE) { # \dontrun{
 # six years under the threshold rule on post hoc F40 and B40, capped at 25 kt
 input_list <- Setup_Mod_Projection(input_list, n_proj_yrs = 6, f_opt = "hcr",
                                    f_ref_pt = refpts$f_ref_pt, b_ref_pt = refpts$b_ref_pt,
-                                   F_constraint = catch_cap(25))
+                                   hcr_function = hcr_threshold, F_constraint = catch_cap(25))
 # 20 kt taken in each of the next two years, then the same rule
 catch <- array(NA, dim = c(1, 6))
 catch[1, 2:3] <- 20
 input_list <- Setup_Mod_Projection(input_list, n_proj_yrs = 6, f_opt = "hcr",
                                    f_ref_pt = refpts$f_ref_pt, b_ref_pt = refpts$b_ref_pt,
-                                   catch_input = catch)
+                                   hcr_function = hcr_threshold, catch_input = catch)
 fit <- fit_model(input_list$data, input_list$par, input_list$map, do_sdrep = TRUE)
 fit$sd_rep # log_proj_SSB, log_proj_Catch, log_proj_F, log_proj_Total_Biom
 } # }

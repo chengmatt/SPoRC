@@ -90,7 +90,7 @@ assessment and the year catch advice is read from.</p>
 <span>  catch_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  f_ref_pt <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  b_ref_pt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  hcr_function <span class="op">=</span> <span class="va">hcr_threshold</span>,</span>
+<span>  hcr_function <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  hcr_scope <span class="op">=</span> <span class="st">"region"</span>,</span>
 <span>  F_constraint <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  refpt_type <span class="op">=</span> <span class="st">"single_region"</span>,</span>
@@ -131,10 +131,11 @@ and the model as it was.</p></dd>
 <dt id="arg-f-opt">f_opt<a class="anchor" aria-label="anchor" href="#arg-f-opt"></a></dt>
 <dd><p>How fishing mortality is set in the projection years. <code>"terminal"</code>
 (default) fishes every year at the terminal year's F. <code>"input"</code> fishes at the F
-given in <code>f_input</code>. <code>"hcr"</code> runs a harvest control rule on reference points
-given in <code>f_ref_pt</code> and <code>b_ref_pt</code>, treated as known numbers. <code>"refpt"</code>
-runs the rule on reference points the model solves for itself from its own estimates,
-so the uncertainty in F40, B40 or MSY is part of the projection's standard errors.</p></dd>
+given in <code>f_input</code>. <code>"hcr"</code> fishes at the reference points given in
+<code>f_ref_pt</code> and <code>b_ref_pt</code>, treated as known numbers. <code>"refpt"</code> fishes at
+reference points the model solves for itself from its own estimates, so the uncertainty
+in F40, B40 or MSY is part of the projection's standard errors. Under either, F is the
+F reference point in every year unless <code>hcr_function</code> gives a rule.</p></dd>
 
 
 <dt id="arg-f-input">f_input<a class="anchor" aria-label="anchor" href="#arg-f-input"></a></dt>
@@ -149,22 +150,22 @@ year, so column 1 is not read.</p></dd>
 by season, in the units of <code>proj_Catch</code>. The model finds the F that takes it, so
 the catch has no uncertainty and the uncertainty moves into that F and the projected
 biomass. A year left <code>NA</code> in every region is fished under <code>f_opt</code>, so known
-catch in the first years can be followed by the rule; a year is given in every region
+catch in the first years can be followed by the reference point or a rule; a year is given in every region
 or in none. Year 1 replays the terminal year, so column 1 is not read.
 <code>F_constraint</code> applies only in the years left to <code>f_opt</code>. Default
 <code>NULL</code>, no catch given.</p></dd>
 
 
 <dt id="arg-f-ref-pt">f_ref_pt<a class="anchor" aria-label="anchor" href="#arg-f-ref-pt"></a></dt>
-<dd><p>The F reference point the rule reads under <code>f_opt = "hcr"</code>: the
-target F, one value per region, or <code>[n_regions, n_proj_yrs]</code> to vary it by year.
+<dd><p>The F reference point under <code>f_opt = "hcr"</code>, fished as given or read by
+<code>hcr_function</code>: the target F, one value per region, or <code>[n_regions, n_proj_yrs]</code> to vary it by year.
 A fixed number here, so its own uncertainty is not in the standard errors;
 <code>f_opt = "refpt"</code> is the way to include it.</p></dd>
 
 
 <dt id="arg-b-ref-pt">b_ref_pt<a class="anchor" aria-label="anchor" href="#arg-b-ref-pt"></a></dt>
-<dd><p>The biomass reference point the rule reads under <code>f_opt = "hcr"</code>:
-one value per population and region, or <code>[n_pop, n_regions, n_proj_yrs]</code> to vary
+<dd><p>The biomass reference point under <code>f_opt = "hcr"</code>, read by
+<code>hcr_function</code> and used for the reported stock status: one value per population and region, or <code>[n_pop, n_regions, n_proj_yrs]</code> to vary
 it by year. A fixed number here, as <code>f_ref_pt</code> is.</p></dd>
 
 
@@ -172,9 +173,11 @@ it by year. A fixed number here, as <code>f_ref_pt</code> is.</p></dd>
 <dd><p>The harvest control rule: a function of <code>x</code>, the spawning biomass
 the rule reads, <code>frp</code>, the F reference point, and <code>brp</code>, the biomass reference
 point, returning the F to apply, as <code><a href="Do_Population_Projection.html">Do_Population_Projection</a></code> takes it.
-Default <code><a href="hcr_threshold.html">hcr_threshold</a></code>: the target F above <code>brp</code>, no fishing below
-0.05 times <code>brp</code>, and a straight line between. For another cutoff, pass
-<code>function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)</code>. A rule of your
+Read under <code>f_opt = "hcr"</code> or <code>"refpt"</code>. Default <code>NULL</code>, no rule: every
+projection year is fished at the F reference point, whatever the stock status.
+<code><a href="hcr_threshold.html">hcr_threshold</a></code> is the threshold rule: the target F above <code>brp</code>, no
+fishing below 0.05 times <code>brp</code>, and a straight line between. For another cutoff,
+pass <code>function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)</code>. A rule of your
 own runs inside the model, where the spawning biomass it
 is given is a quantity the model is differentiating, and such a quantity cannot be
 compared with <code>&gt;</code> or <code>&lt;</code>. Compare <code>ad_value(x)</code>, the plain number, to
@@ -346,13 +349,13 @@ projection on.</p>
 <span class="r-in"><span><span class="co"># six years under the threshold rule on post hoc F40 and B40, capped at 25 kt</span></span></span>
 <span class="r-in"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu">Setup_Mod_Projection</span><span class="op">(</span><span class="va">input_list</span>, n_proj_yrs <span class="op">=</span> <span class="fl">6</span>, f_opt <span class="op">=</span> <span class="st">"hcr"</span>,</span></span>
 <span class="r-in"><span>                                   f_ref_pt <span class="op">=</span> <span class="va">refpts</span><span class="op">$</span><span class="va">f_ref_pt</span>, b_ref_pt <span class="op">=</span> <span class="va">refpts</span><span class="op">$</span><span class="va">b_ref_pt</span>,</span></span>
-<span class="r-in"><span>                                   F_constraint <span class="op">=</span> <span class="fu"><a href="catch_cap.html">catch_cap</a></span><span class="op">(</span><span class="fl">25</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>                                   hcr_function <span class="op">=</span> <span class="va">hcr_threshold</span>, F_constraint <span class="op">=</span> <span class="fu"><a href="catch_cap.html">catch_cap</a></span><span class="op">(</span><span class="fl">25</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># 20 kt taken in each of the next two years, then the same rule</span></span></span>
 <span class="r-in"><span><span class="va">catch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="cn">NA</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">catch</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">20</span></span></span>
 <span class="r-in"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu">Setup_Mod_Projection</span><span class="op">(</span><span class="va">input_list</span>, n_proj_yrs <span class="op">=</span> <span class="fl">6</span>, f_opt <span class="op">=</span> <span class="st">"hcr"</span>,</span></span>
 <span class="r-in"><span>                                   f_ref_pt <span class="op">=</span> <span class="va">refpts</span><span class="op">$</span><span class="va">f_ref_pt</span>, b_ref_pt <span class="op">=</span> <span class="va">refpts</span><span class="op">$</span><span class="va">b_ref_pt</span>,</span></span>
-<span class="r-in"><span>                                   catch_input <span class="op">=</span> <span class="va">catch</span><span class="op">)</span></span></span>
+<span class="r-in"><span>                                   hcr_function <span class="op">=</span> <span class="va">hcr_threshold</span>, catch_input <span class="op">=</span> <span class="va">catch</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>, do_sdrep <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">sd_rep</span> <span class="co"># log_proj_SSB, log_proj_Catch, log_proj_F, log_proj_Total_Biom</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

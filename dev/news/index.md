@@ -63,15 +63,15 @@
   [`Setup_Mod_Projection()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md),
   a projection inside the objective. With `n_proj_yrs > 0` the
   population is projected forward inside the model from the terminal
-  year under the terminal F, an input F, or the threshold rule
-  ([`hcr_threshold()`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md),
-  or a rule of your own) on reference points given as data or solved
-  inside the model (`f_opt = "refpt"`, every option of
+  year under the terminal F, an input F, or reference points given as
+  data or solved inside the model (`f_opt = "refpt"`, every option of
   [`Get_Reference_Points()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
-  whose uncertainty then reaches the projected quantities), with any
-  `F_constraint`, demographics averaged over the terminal years or read
-  from the years the fit extended, and mean recruitment times the fit’s
-  projected deviations from `n_proj_yrs_devs`.
+  whose uncertainty then reaches the projected quantities), fished at
+  the F reference point unless `hcr_function` gives a rule (e.g.,
+  [`hcr_threshold()`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)),
+  with any `F_constraint`, demographics averaged over the terminal years
+  or read from the years the fit extended, and mean recruitment times
+  the fit’s projected deviations from `n_proj_yrs_devs`.
 
 #### Data and observation processes
 

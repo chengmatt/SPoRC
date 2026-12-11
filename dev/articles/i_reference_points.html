@@ -2677,6 +2677,285 @@ results:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">'none'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/i_sgl_stoch_proj_catch.png"></p>
 </div>
+<div class="section level3">
+<h3 id="projecting-inside-the-model">Projecting Inside the Model<a class="anchor" aria-label="anchor" href="#projecting-inside-the-model"></a>
+</h3>
+<p>The projections above run after the model is fitted, with the
+estimates passed in as fixed numbers, so the projected spawning biomass
+and catch come back as single values with no standard errors.
+<code>Setup_Mod_Projection</code> instead adds the projection to the
+model itself. The model is fitted without it, since the projection adds
+nothing to the likelihood, and is then rebuilt at the estimates with the
+projection included. The estimates are therefore the same as those from
+a fit without the projection, but <code>sdreport</code> now also gives
+standard errors for the projected spawning biomass, catch, fishing
+mortality and total biomass, and for the reference points when they are
+solved inside the model.</p>
+<div class="section level4">
+<h4 id="setting-up-the-projection">Setting Up the Projection<a class="anchor" aria-label="anchor" href="#setting-up-the-projection"></a>
+</h4>
+<p><code>Setup_Mod_Projection</code> is called last, after the other
+<code>Setup_Mod_*</code> functions. Recruitment in the projection years
+is mean recruitment times a deviation. Under the default
+<code>rec_opt = "propagate"</code>, these deviations are parameters of
+the model with no data to inform them, so they stay at zero and the
+projection runs at mean recruitment. However, each has the recruitment
+process error as its standard error, so the projected intervals widen
+over time as a forecast’s should. These deviations need to be declared
+when the model is dimensioned, one for each projection year after the
+first, since the first projection year replays the terminal year. Using
+the single region sablefish model built in
+<code><a href="../articles/e_single_region_sablefish_case_study.html">vignette("e_single_region_sablefish_case_study")</a></code>, a 15 year
+projection needs 14 deviations:</p>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
+<span>  years <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">years</span><span class="op">)</span>,</span>
+<span>  ages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">ages</span><span class="op">)</span>,</span>
+<span>  lens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">41</span>, <span class="fl">99</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  n_regions <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  n_sexes <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_sexes</span>,</span>
+<span>  n_fish_fleets <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_fish_fleets</span>,</span>
+<span>  n_srv_fleets <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_srv_fleets</span>,</span>
+<span>  n_pop <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_pop</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  n_proj_yrs_devs <span class="op">=</span> <span class="fl">14</span> <span class="co"># recruitment deviations for projection years 2 to 15</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The rest of the model is set up as in that vignette. Alternatively,
+<code>rec_opt = "mean"</code> projects at mean recruitment with no
+deviations and does not need <code>n_proj_yrs_devs</code>, although the
+projected uncertainty then only reflects uncertainty in the mean itself,
+which is small.</p>
+<p><code>f_opt</code> determines how fishing mortality is set in the
+projection years. <code>"terminal"</code> fishes at the terminal year’s
+fishing mortality, and <code>"input"</code> fishes at the values given
+in <code>f_input</code>. <code>"hcr"</code> fishes at reference points
+the user supplies through <code>f_ref_pt</code> and
+<code>b_ref_pt</code> (e.g., from <code>Get_Reference_Points</code>),
+which are treated as known numbers. Lastly, <code>"refpt"</code> fishes
+at reference points the model solves from its own estimates, so the
+uncertainty in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
+is propagated into the projection’s standard errors. Under
+<code>"refpt"</code>, the reference points are defined with
+<code>refpt_type</code>, <code>refpt_what</code> and <code>SPR_x</code>,
+named as in <code>Get_Reference_Points</code>. Under either option,
+there is no harvest control rule unless one is given through
+<code>hcr_function</code>, so every projection year is fished at the F
+reference point (e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>)
+regardless of stock status.</p>
+</div>
+<div class="section level4">
+<h4 id="reference-points-solved-inside-the-model">Reference Points Solved Inside the Model<a class="anchor" aria-label="anchor" href="#reference-points-solved-inside-the-model"></a>
+</h4>
+<p>Here, we project 15 years under a harvest control rule on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
+solved inside the model. The rule is given by <code>hcr_function</code>,
+here <code>hcr_threshold</code>, which is the same threshold rule as
+<code>HCR_function</code> defined above. In each projection year, the
+rule reads that year’s spawning biomass and sets the next year’s fishing
+mortality:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+at or above
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>,
+decreasing linearly to zero at 5% of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>.
+Note that the window mean recruitment is averaged over defaults to the
+first model year through the second-to-last year. In the example below,
+we set it to match the projections above, which average recruitment from
+the 20th model year and leave off the two most recent year classes:</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">input_proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
+<span>                                   n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
+<span>                                   f_opt <span class="op">=</span> <span class="st">"refpt"</span>, <span class="co"># the rule runs on reference points the model solves</span></span>
+<span>                                   hcr_function <span class="op">=</span> <span class="va">hcr_threshold</span>, <span class="co"># the harvest control rule; leaving it out fishes F40 every year</span></span>
+<span>                                   refpt_type <span class="op">=</span> <span class="st">"single_region"</span>,</span>
+<span>                                   refpt_what <span class="op">=</span> <span class="st">"SPR"</span>,</span>
+<span>                                   SPR_x <span class="op">=</span> <span class="fl">0.4</span>, <span class="co"># F40 and B40</span></span>
+<span>                                   calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>, <span class="co"># mean recruitment from 1979</span></span>
+<span>                                   rec_age <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="co"># leaving off the two most recent year classes</span></span>
+<span></span>
+<span><span class="va">proj_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_proj</span><span class="op">$</span><span class="va">data</span>,</span>
+<span>                        <span class="va">input_proj</span><span class="op">$</span><span class="va">par</span>,</span>
+<span>                        <span class="va">input_proj</span><span class="op">$</span><span class="va">map</span>,</span>
+<span>                        random <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                        newton_loops <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                        silent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                        do_sdrep <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>The reference points and the projection are then reported like any
+other derived quantity. The reference points equal those from
+<code>Get_Reference_Points</code> with the same recruitment window, and
+as with the projections above, catch advice is read from the second
+projection year:</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_f_ref_pt</span> <span class="co"># F40</span></span>
+<span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_b_ref_pt</span> <span class="co"># B40</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_Catch</span><span class="op">[</span>,<span class="fl">1</span>,<span class="fl">2</span>,,<span class="op">]</span><span class="op">)</span> <span class="co"># catch advice in terminal year + 1</span></span>
+<span></span>
+<span><span class="co"># standard errors are reported on the log scale, so intervals stay positive</span></span>
+<span><span class="va">sd_tab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">proj_model</span><span class="op">$</span><span class="va">sd_rep</span>, <span class="st">"report"</span><span class="op">)</span></span>
+<span><span class="va">sd_tab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">sd_tab</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_proj_f_ref_pt"</span>, <span class="st">"log_proj_b_ref_pt"</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">ssb_rows</span> <span class="op">&lt;-</span> <span class="va">sd_tab</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">sd_tab</span><span class="op">)</span> <span class="op">==</span> <span class="st">"log_proj_SSB"</span>, <span class="op">]</span></span>
+<span></span>
+<span><span class="va">proj_ssb_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>Year <span class="op">=</span> <span class="fl">2024</span> <span class="op">+</span> <span class="fl">0</span><span class="op">:</span><span class="fl">14</span>, <span class="co"># projection year 1 is the terminal year</span></span>
+<span>                      SSB <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">ssb_rows</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>                      lwr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">ssb_rows</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span> <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> <span class="va">ssb_rows</span><span class="op">[</span>, <span class="st">"Std. Error"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>                      upr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">ssb_rows</span><span class="op">[</span>, <span class="st">"Estimate"</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> <span class="va">ssb_rows</span><span class="op">[</span>, <span class="st">"Std. Error"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hist_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>Year <span class="op">=</span> <span class="fl">1960</span><span class="op">:</span><span class="fl">2024</span>, SSB <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">SSB</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">proj_ssb_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Year</span>, ymin <span class="op">=</span> <span class="va">lwr</span>, ymax <span class="op">=</span> <span class="va">upr</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"steelblue"</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">hist_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Year</span>, y <span class="op">=</span> <span class="va">SSB</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">proj_ssb_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Year</span>, y <span class="op">=</span> <span class="va">SSB</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">1</span>, color <span class="op">=</span> <span class="st">"steelblue"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_b_ref_pt</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Year"</span>, y <span class="op">=</span> <span class="st">"SSB (kt)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span></span></code></pre></div>
+<div class="float">
+<img src="figures/i_internal_proj_ssb.png" alt="Estimated and projected spawning biomass for the single region sablefish model, with 95% intervals from sdreport over the projection years. The dashed line is B_{40} solved inside the model."><div class="figcaption">Estimated and projected spawning biomass for the
+single region sablefish model, with 95% intervals from
+<code>sdreport</code> over the projection years. The dashed line is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
+solved inside the model.</div>
+</div>
+<p>Note that the threshold rule is applied in every projection year, but
+sablefish spawning biomass stays above
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
+throughout (see <code>proj_model$rep$proj_status</code>), so the rule
+returns
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+in each year and <code>proj_F</code> is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+from the second projection year on. The ramp below
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
+would only lower fishing mortality for a stock projected under its
+target. The projected intervals include uncertainty in terminal numbers
+at age, in the reference points, and in future recruitment. Other
+projected quantities are reported as <code>log_proj_Catch</code> (by
+region and year), <code>log_proj_F</code>,
+<code>log_proj_Total_Biom</code> and <code>log_proj_status</code>
+(spawning biomass relative to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>).</p>
+</div>
+<div class="section level4">
+<h4 id="writing-a-control-rule-for-the-model">Writing a Control Rule for the Model<a class="anchor" aria-label="anchor" href="#writing-a-control-rule-for-the-model"></a>
+</h4>
+<p><code>hcr_threshold</code> is one rule that can be given to
+<code>hcr_function</code>. A rule of your own can be passed instead, but
+it runs inside the model, where the spawning biomass <code>x</code> and,
+under <code>f_opt = "refpt"</code>, the reference points
+<code>frp</code> and <code>brp</code> are quantities the model is
+differentiating. Such quantities cannot be compared with
+<code>&gt;</code> or <code>&lt;</code>. As such, passing
+<code>HCR_function</code> from above stops with the error
+<code>Comparison is generally unsafe for AD types</code>. Instead, the
+comparison should be made on <code><a href="../reference/ad_value.html">ad_value()</a></code> of each quantity,
+which returns the plain number, while the arithmetic that follows is
+kept on <code>x</code> itself so that the rule still has a
+derivative:</p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">HCR_function</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">frp</span>, <span class="va">brp</span>, <span class="va">alpha</span> <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">stock_status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ad_value.html">ad_value</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="../reference/ad_value.html">ad_value</a></span><span class="op">(</span><span class="va">brp</span><span class="op">)</span> <span class="co"># plain numbers, only for picking the branch</span></span>
+<span>  <span class="kw">if</span><span class="op">(</span><span class="va">stock_status</span> <span class="op">&gt;=</span> <span class="fl">1</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">frp</span><span class="op">)</span> <span class="co"># above B40, the target F</span></span>
+<span>  <span class="kw">if</span><span class="op">(</span><span class="va">stock_status</span> <span class="op">&lt;=</span> <span class="va">alpha</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fl">0</span> <span class="op">*</span> <span class="va">frp</span><span class="op">)</span> <span class="co"># below the cutoff, no fishing</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">frp</span> <span class="op">*</span> <span class="op">(</span><span class="va">x</span> <span class="op">/</span> <span class="va">brp</span> <span class="op">-</span> <span class="va">alpha</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">alpha</span><span class="op">)</span><span class="op">)</span> <span class="co"># the ramp between, on x so it has a derivative</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">input_proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
+<span>                                   n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
+<span>                                   f_opt <span class="op">=</span> <span class="st">"refpt"</span>,</span>
+<span>                                   hcr_function <span class="op">=</span> <span class="va">HCR_function</span>,</span>
+<span>                                   SPR_x <span class="op">=</span> <span class="fl">0.4</span>,</span>
+<span>                                   calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>                                   rec_age <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/ad_value.html">ad_value()</a></code> returns a plain number unchanged, so this
+version also works in <code>Do_Population_Projection</code>. Note that
+the branch of the rule is picked at the estimates, so the standard
+errors describe the part of the rule the stock is estimated to be in.
+They do not reflect how the advice would change if the stock were on the
+other side of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>.</p>
+</div>
+<div class="section level4">
+<h4 id="capping-and-stabilizing-the-catch">Capping and Stabilizing the Catch<a class="anchor" aria-label="anchor" href="#capping-and-stabilizing-the-catch"></a>
+</h4>
+<p><code>F_constraint</code> takes the same <code>catch_cap</code> and
+<code>catch_stability</code> constraints as
+<code>Do_Population_Projection</code>, and applies them inside the
+model. They apply with or without a harvest control rule. Here, no rule
+is given, so each year starts from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>,
+and the catch is kept within 15% of the previous year’s and capped at 40
+kt, with the cap applied last so that nothing exceeds it:</p>
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">input_con</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
+<span>                                  n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
+<span>                                  f_opt <span class="op">=</span> <span class="st">"refpt"</span>,</span>
+<span>                                  SPR_x <span class="op">=</span> <span class="fl">0.4</span>,</span>
+<span>                                  calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>                                  rec_age <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>                                  F_constraint <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="../reference/catch_stability.html">catch_stability</a></span><span class="op">(</span>down <span class="op">=</span> <span class="fl">0.15</span>, up <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span>, <span class="co"># within 15% of last year's catch</span></span>
+<span>                                                      <span class="fu"><a href="../reference/catch_cap.html">catch_cap</a></span><span class="op">(</span><span class="fl">40</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="co"># and never above 40 kt</span></span>
+<span></span>
+<span><span class="va">con_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_con</span><span class="op">$</span><span class="va">data</span>,</span>
+<span>                       <span class="va">input_con</span><span class="op">$</span><span class="va">par</span>,</span>
+<span>                       <span class="va">input_con</span><span class="op">$</span><span class="va">map</span>,</span>
+<span>                       random <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                       newton_loops <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>                       silent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                       do_sdrep <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># the rule's F and the F fished; a year where they differ is one a constraint bound</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>rule <span class="op">=</span> <span class="va">con_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_F_rule</span><span class="op">[</span><span class="fl">1</span>,<span class="op">]</span>, fished <span class="op">=</span> <span class="va">con_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_F</span><span class="op">[</span><span class="fl">1</span>,<span class="op">]</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># catch by projection year</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">con_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_Catch</span>, <span class="fl">3</span>, <span class="va">sum</span><span class="op">)</span></span></code></pre></div>
+<p>For sablefish,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+would take a much larger catch than the terminal year’s. The stability
+constraint therefore raises the catch by 15% a year until it reaches the
+cap, the cap then binds for a few years, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+is fished once the catch it takes falls below the cap. With no rule
+given, <code>proj_F_rule</code> is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+from the second projection year on, so the differences between
+<code>proj_F_rule</code> and <code>proj_F</code> come from the
+constraints alone. In years where the cap binds, the catch is fixed at
+the cap and its standard error is zero, so the uncertainty instead moves
+into the fishing mortality and spawning biomass.</p>
+</div>
+<div class="section level4">
+<h4 id="projecting-on-a-specified-catch-1">Projecting on a Specified Catch<a class="anchor" aria-label="anchor" href="#projecting-on-a-specified-catch-1"></a>
+</h4>
+<p><code>catch_input</code> gives the catch directly, as described for
+<code>Do_Population_Projection</code> above, and the model solves for
+the fishing mortality that removes it. Years left <code>NA</code> are
+fished under <code>f_opt</code>, with any <code>F_constraint</code>
+applied, so known catch in the first years can be followed by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
+(or by a rule, if <code>hcr_function</code> is given):</p>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">catch_input</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="cn">NA</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span> <span class="co"># [n_regions, n_proj_yrs]</span></span>
+<span><span class="va">catch_input</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">30</span> <span class="co"># 30 kt taken in terminal year + 1 and + 2</span></span>
+<span></span>
+<span><span class="va">input_cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
+<span>                                  n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
+<span>                                  f_opt <span class="op">=</span> <span class="st">"refpt"</span>, <span class="co"># fishes the NA years from year 4 on</span></span>
+<span>                                  SPR_x <span class="op">=</span> <span class="fl">0.4</span>,</span>
+<span>                                  calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span>
+<span>                                  rec_age <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>                                  catch_input <span class="op">=</span> <span class="va">catch_input</span><span class="op">)</span></span></code></pre></div>
+<p>As with a binding cap, the specified catch has no standard error, and
+its uncertainty moves into the fishing mortality that takes it and the
+projected spawning biomass. Note that when every year is filled in, the
+projection becomes a constant catch scenario, and the reference points
+(and any rule) are not used.</p>
+</div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

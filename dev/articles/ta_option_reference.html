@@ -5819,17 +5819,17 @@ year, which is run again as projection year 1. 0 (default) leaves the
 projection off and the model as it was.
 </td>
 </tr>
-<tr data-k="f_opt " terminal" how fishing mortality is set in the projection years. "terminal" (default) fishes every year at terminal year's f. "input" f given f_input. "hcr" runs a harvest control rule on reference points f_ref_pt and b_ref_pt, treated as known numbers. "refpt" model solves for itself from its own estimates, so uncertainty f40, b40 or msy part of projection's standard errors.">
+<tr data-k="f_opt " terminal" how fishing mortality is set in the projection years. "terminal" (default) fishes every year at terminal year's f. "input" f given f_input. "hcr" reference points f_ref_pt and b_ref_pt, treated as known numbers. "refpt" model solves for itself from its own estimates, so uncertainty f40, b40 or msy part of projection's standard errors. under either, point unless hcr_function gives a rule.">
 <td><code class="optref-arg">f_opt</code></td>
 <td><code>"terminal"</code></td>
-<td>How fishing mortality is set in the projection years. "terminal" (default) fishes every year at the terminal year's F. "input" fishes at the F given in f_input. "hcr" runs a harvest control rule on reference points given in f_ref_pt and b_ref_pt, treated as known numbers. "refpt" runs the rule on reference points the model solves for itself from its own estimates, so the uncertainty in F40, B40 or MSY is part of the projection's standard errors.</td>
+<td>How fishing mortality is set in the projection years. "terminal" (default) fishes every year at the terminal year's F. "input" fishes at the F given in f_input. "hcr" fishes at the reference points given in f_ref_pt and b_ref_pt, treated as known numbers. "refpt" fishes at reference points the model solves for itself from its own estimates, so the uncertainty in F40, B40 or MSY is part of the projection's standard errors. Under either, F is the F reference point in every year unless hcr_function gives a rule.</td>
 </tr>
 <tr data-k="f_input null array [n_regions, n_proj_yrs] of the f to fish at in each region and projection year, read under f_opt = " input". year 1 replays the terminal year, so column is not read.">
 <td><code class="optref-arg">f_input</code></td>
 <td><code>NULL</code></td>
 <td>Array [n_regions, n_proj_yrs] of the F to fish at in each region and projection year, read under f_opt = "input". Year 1 replays the terminal year, so column 1 is not read.</td>
 </tr>
-<tr data-k="catch_input null retained catch to take in each region and projection year, an array [n_regions, n_proj_yrs], or [n_regions, n_proj_yrs, n_seas] for catch by season, in the units of proj_catch. the model finds the f that takes it, so the catch has no uncertainty and the uncertainty moves into that f and the projected biomass. a year left na in every region is fished under f_opt, so known catch in the first years can be followed by the rule; a year is given in every region or in none. year 1 replays the terminal year, so column 1 is not read. f_constraint applies only in the years left to f_opt. default null, no catch given.">
+<tr data-k="catch_input null retained catch to take in each region and projection year, an array [n_regions, n_proj_yrs], or [n_regions, n_proj_yrs, n_seas] for catch by season, in the units of proj_catch. the model finds the f that takes it, so the catch has no uncertainty and the uncertainty moves into that f and the projected biomass. a year left na in every region is fished under f_opt, so known catch in the first years can be followed by the reference point or a rule; a year is given in every region or in none. year 1 replays the terminal year, so column 1 is not read. f_constraint applies only in the years left to f_opt. default null, no catch given.">
 <td>
 <code class="optref-arg">catch_input</code>
 </td>
@@ -5843,41 +5843,25 @@ season, in the units of proj_Catch. The model finds the F that takes it,
 so the catch has no uncertainty and the uncertainty moves into that F
 and the projected biomass. A year left NA in every region is fished
 under f_opt, so known catch in the first years can be followed by the
-rule; a year is given in every region or in none. Year 1 replays the
-terminal year, so column 1 is not read. F_constraint applies only in the
-years left to f_opt. Default NULL, no catch given.
+reference point or a rule; a year is given in every region or in none.
+Year 1 replays the terminal year, so column 1 is not read. F_constraint
+applies only in the years left to f_opt. Default NULL, no catch given.
 </td>
 </tr>
-<tr data-k="f_ref_pt null the f reference point the rule reads under f_opt = " hcr": the target f, one value per region, or [n_regions, n_proj_yrs] to vary it by year. a fixed number here, so its own uncertainty is not in standard errors; f_opt="refpt" way include it.">
+<tr data-k="f_ref_pt null the f reference point under f_opt = " hcr", fished as given or read by hcr_function: the target f, one value per region, [n_regions, n_proj_yrs] to vary it year. a fixed number here, so its own uncertainty is not in standard errors; f_opt="refpt" way include it.">
 <td><code class="optref-arg">f_ref_pt</code></td>
 <td><code>NULL</code></td>
-<td>The F reference point the rule reads under f_opt = "hcr": the target F, one value per region, or [n_regions, n_proj_yrs] to vary it by year. A fixed number here, so its own uncertainty is not in the standard errors; f_opt = "refpt" is the way to include it.</td>
+<td>The F reference point under f_opt = "hcr", fished as given or read by hcr_function: the target F, one value per region, or [n_regions, n_proj_yrs] to vary it by year. A fixed number here, so its own uncertainty is not in the standard errors; f_opt = "refpt" is the way to include it.</td>
 </tr>
-<tr data-k="b_ref_pt null the biomass reference point the rule reads under f_opt = " hcr": one value per population and region, or [n_pop, n_regions, n_proj_yrs] to vary it by year. a fixed number here, as f_ref_pt is.">
+<tr data-k="b_ref_pt null the biomass reference point under f_opt = " hcr", read by hcr_function and used for the reported stock status: one value per population region, or [n_pop, n_regions, n_proj_yrs] to vary it year. a fixed number here, as f_ref_pt is.">
 <td><code class="optref-arg">b_ref_pt</code></td>
 <td><code>NULL</code></td>
-<td>The biomass reference point the rule reads under f_opt = "hcr": one value per population and region, or [n_pop, n_regions, n_proj_yrs] to vary it by year. A fixed number here, as f_ref_pt is.</td>
+<td>The biomass reference point under f_opt = "hcr", read by hcr_function and used for the reported stock status: one value per population and region, or [n_pop, n_regions, n_proj_yrs] to vary it by year. A fixed number here, as f_ref_pt is.</td>
 </tr>
-<tr data-k="hcr_function hcr_threshold the harvest control rule: a function of x, the spawning biomass the rule reads, frp, the f reference point, and brp, the biomass reference point, returning the f to apply, as do_population_projection takes it. default hcr_threshold: the target f above brp, no fishing below 0.05 times brp, and a straight line between. for another cutoff, pass function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1). a rule of your own runs inside the model, where the spawning biomass it is given is a quantity the model is differentiating, and such a quantity cannot be compared with &gt; or &lt;. compare ad_value(x), the plain number, to decide which part of the rule applies, and use x itself in the arithmetic that follows, as hcr_threshold does.">
-<td>
-<code class="optref-arg">hcr_function</code>
-</td>
-<td>
-<code>hcr_threshold</code>
-</td>
-<td>
-The harvest control rule: a function of x, the spawning biomass the rule
-reads, frp, the F reference point, and brp, the biomass reference point,
-returning the F to apply, as Do_Population_Projection takes it. Default
-hcr_threshold: the target F above brp, no fishing below 0.05 times brp,
-and a straight line between. For another cutoff, pass function(x, frp,
-brp) hcr_threshold(x, frp, brp, alpha = 0.1). A rule of your own runs
-inside the model, where the spawning biomass it is given is a quantity
-the model is differentiating, and such a quantity cannot be compared
-with &gt; or &lt;. Compare ad_value(x), the plain number, to decide
-which part of the rule applies, and use x itself in the arithmetic that
-follows, as hcr_threshold does.
-</td>
+<tr data-k="hcr_function null the harvest control rule: a function of x, the spawning biomass the rule reads, frp, the f reference point, and brp, the biomass reference point, returning the f to apply, as do_population_projection takes it. read under f_opt = " hcr" or "refpt". default null, no rule: every projection year is fished at the f reference point, whatever stock status. hcr_threshold threshold target above brp, fishing below 0.05 times and a straight line between. for another cutoff, pass function(x, frp, brp) hcr_threshold(x, alpha="0.1)." rule of your own runs inside model, where spawning biomass it given quantity model differentiating, such cannot be compared with &gt; &lt;. compare ad_value(x), plain number, to decide which part applies, use x itself in arithmetic that follows, as does.">
+<td><code class="optref-arg">hcr_function</code></td>
+<td><code>NULL</code></td>
+<td>The harvest control rule: a function of x, the spawning biomass the rule reads, frp, the F reference point, and brp, the biomass reference point, returning the F to apply, as Do_Population_Projection takes it. Read under f_opt = "hcr" or "refpt". Default NULL, no rule: every projection year is fished at the F reference point, whatever the stock status. hcr_threshold is the threshold rule: the target F above brp, no fishing below 0.05 times brp, and a straight line between. For another cutoff, pass function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1). A rule of your own runs inside the model, where the spawning biomass it is given is a quantity the model is differentiating, and such a quantity cannot be compared with &gt; or &lt;. Compare ad_value(x), the plain number, to decide which part of the rule applies, and use x itself in the arithmetic that follows, as hcr_threshold does.</td>
 </tr>
 <tr data-k="hcr_scope " region" which spawning biomass a region's rule reads. "region" (default), its own, against own reference point. "global", the total over regions points summed regions, so every region shares one stock status.">
 <td><code class="optref-arg">hcr_scope</code></td>

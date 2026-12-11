@@ -76,7 +76,7 @@ test_that("no rule is the default, so every year is fished at the F reference po
   expect_false("proj_hcr_alpha" %in% names(ip$data))
 
   # a B40 far above the stock: with no rule F is F40 regardless, with the threshold rule it is cut
-  hi_b <- 100 * sum(il$data$WAA) + 1e6
+  hi_b <- 1e12 # the toy's spawning biomass is about 5e6, so the stock is far below the cutoff
   ip_none <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = 0.1, b_ref_pt = hi_b, rec_opt = "mean")
   ip_thr <- Setup_Mod_Projection(il, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = 0.1, b_ref_pt = hi_b, rec_opt = "mean", hcr_function = hcr_threshold)
   obj_none <- fit_model(ip_none$data, il$par, ip_none$map, do_optim = FALSE, silent = TRUE)

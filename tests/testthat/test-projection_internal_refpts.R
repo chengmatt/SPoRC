@@ -128,7 +128,7 @@ test_that("the internal projection on five regions matches the post hoc one unde
   internal <- SPoRC:::get_internal_projection(
     proj_n_yrs = n_proj_yrs, proj_f_opt = 4, proj_f_input = array(0, dim = c(n_regions, n_proj_yrs)),
     proj_f_ref_pt = array(0, dim = c(n_regions, n_proj_yrs)), proj_b_ref_pt = array(1, dim = c(n_pop, n_regions, n_proj_yrs)),
-    proj_hcr_function = NULL, proj_hcr_scope = 1, proj_F_constraint = NULL, proj_catch_input = NULL,
+    proj_hcr_function = hcr_threshold, proj_hcr_scope = 1, proj_F_constraint = NULL, proj_catch_input = NULL,
     proj_refpt_type = 2, proj_refpt_what = 3, proj_spr_x = 0.4, proj_sex_ratio_f = array(0.5, dim = c(n_pop, n_regions)),
     proj_is_discard_fleet = array(0, dim = n_fish_fleets), proj_local_bh_msy_newton_steps = 6, proj_refpt_newton_steps = 2,
     proj_refpt_log_f_start = log(0.1), proj_n_avg_yrs = 1, proj_sel_opt = 1, proj_move_opt = 1, proj_calc_rec_yrs = 1:(n_yrs - 1),

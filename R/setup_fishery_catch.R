@@ -701,6 +701,8 @@ do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
 #'   out. See \code{\link{Get_Fdev_PE_loglik}}. Warns under \code{Use_F_pen = 0}
 #'   (the penalty is never evaluated), \code{sigmaF_spec = "fix"}, or, for
 #'   \code{"ar1"}, \code{Fdev_rho_spec = "fix"}.
+#'   Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+#'   \code{3} = \code{"ar1"}.
 #' @param Fdev_rho_spec Sharing structure for \code{Fdev_rho}, following
 #'   \code{sigmaF_spec}. Only read under \code{Fdev_model = "ar1"} and mapped
 #'   entirely to \code{NA} otherwise.
@@ -921,6 +923,9 @@ Setup_Mod_Catch_and_F <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Catch_and_F <- mget(names(formals()))[-1]
+
+  # Fdev_model can be a name or an integer code
+  Fdev_model <- convert_to_name(Fdev_model, c(iid = 1, rw = 2, ar1 = 3), "Fdev_model")
 
   # Input Validation --------------------------------------------------------
 

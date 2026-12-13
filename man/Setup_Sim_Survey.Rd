@@ -275,7 +275,8 @@ counterparts \code{[n_pop × n_srv_fleets]}. Default 0.01.}
 \item{SrvLenComps_sel}{Character vector \code{[n_srv_fleets]}, \code{"age"}
 (default) or \code{"length"}, as in \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
 \code{"length"} spreads the numbers present at each age over length and selects
-them length by length, so the length compositions read \code{srv_sel_l_input}.}
+them length by length, so the length compositions read \code{srv_sel_l_input}.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{srv_sel_l_input}{Survey selectivity at length \code{[n_regions × n_yrs ×
 n_lens × n_sexes × n_srv_fleets × n_sims]}, read under

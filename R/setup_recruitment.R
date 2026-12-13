@@ -34,6 +34,8 @@
 #'   zero at rate \code{RecDevs_rho}. Year one is drawn at \code{ln_sigmaR} under the
 #'   first two and from \code{ln_sigmaR / sqrt(1 - RecDevs_rho^2)} under \code{"ar1"}.
 #'   Matches \code{\link{Setup_Mod_Rec}}.
+#'   Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+#'   \code{3} = \code{"ar1"}.
 #' @param RecDevs_rho Matrix \code{[n_pop x n_regions]} of AR1 correlations in
 #'   \eqn{(-1, 1)}. Only read under \code{RecDevs_model = "ar1"}. Default zero.
 #' @param ln_sigmaR Log-scale sd of the recruitment deviations, array \code{[2 x n_pop
@@ -254,6 +256,7 @@ Setup_Sim_Rec <- function(
   if(!is.numeric(sigmaR_switch) || length(sigmaR_switch) != 1 || sigmaR_switch < 1) stop("sigmaR_switch must be a single year index of 1 or more")
   sim_list$sigmaR_switch <- as.integer(sigmaR_switch)
   if(sigmaR_switch > 1) collect_message("Recruitment deviations switch from the early to the late ln_sigmaR at year: ", sigmaR_switch)
+  RecDevs_model <- convert_to_name(RecDevs_model, list(iid = 1, rw = 2, ar1 = 3), "RecDevs_model") # name or code
   if(!RecDevs_model %in% c("iid", "rw", "ar1")) stop("RecDevs_model incorrectly specified. Must be one of 'iid', 'rw', or 'ar1'")
   sim_list$RecDevs_model <- match(RecDevs_model, c("iid", "rw", "ar1")) # 1 = iid, 2 = rw, 3 = ar1
   if(RecDevs_model == "ar1" && any(abs(RecDevs_rho) >= 1)) stop("RecDevs_rho must be inside (-1, 1). An ar1 at 1 or beyond has no stationary variance, so year one of the series has nothing to be drawn from.")
@@ -1219,10 +1222,13 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #' @param rec_model Character, required. \code{"mean_rec"} (steepness fixed and not
 #'   estimated), \code{"bh_rec"}, or \code{"ricker_rec"}. Steepness is not
 #'   interchangeable between the last two, see \code{\link{Get_Det_Recruitment}}.
+#'   Integer codes also work: \code{0} = \code{"mean_rec"}, \code{1} =
+#'   \code{"bh_rec"}, \code{2} = \code{"ricker_rec"}.
 #' @param rec_dd Density dependence. \code{"local"} is one stock-recruit relationship
 #'   per population, required when \code{n_pop > 1}. \code{"global"} (default) pools
 #'   across regions and restricts \code{h_spec}, \code{RecDevs_spec} and
 #'   \code{InitDevs_spec} to shared or fixed options when \code{n_regions > 1}.
+#'   Integer codes also work: \code{0} = \code{"local"}, \code{1} = \code{"global"}.
 #' @param SR_ref_yr Integer year index supplying every input to unfished spawning
 #'   biomass per recruit, and so to \code{S0} and the curve's scale: weight-at-age,
 #'   maturity, natural mortality, movement, stray rate, sex ratio, and what enters
@@ -1279,6 +1285,8 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   \code{do_rec_bias_ramp = 1} or \code{RecDevs_pen_center = "own_mean"};
 #'   \code{"dsem"} reads \code{sigmaR} off the arrows, so \code{sigmaR_spec} other
 #'   than \code{"fix"}, \code{dont_est_recdev_last > 0} and a nonzero ramp are refused.
+#'   Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+#'   \code{3} = \code{"ar1"}.
 #' @param RecDevs_rho_spec Sharing structure for \code{RecDevs_rho} \code{[n_pop x
 #'   n_regions]}: \code{"est_all"}, \code{"est_shared_pop"}, \code{"est_shared_r"},
 #'   \code{"est_shared_pop_r"} or \code{"fix"} (default). Only read under
@@ -1544,6 +1552,14 @@ Setup_Mod_Rec <- function(input_list,
   init_age_strc <- convert_to_numeric(init_age_strc, list(iterative = 0, scalar_no_move = 1, matrix = 2, scalar_plus_only = 3, free = 4))
   equil_init_age_strc <- convert_to_numeric(equil_init_age_strc, list(equil = 0, stoch_no_plus = 1, stoch_all = 2, stoch_shared_ages = 3, stoch_all_no_pen = 4))
 
+  # options can be names or integer codes, so codes become names here
+  rec_model_codes <- list(mean_rec = 0, bh_rec = 1, ricker_rec = 2)
+  rec_dd_codes <- list(local = 0, global = 1)
+  RecDevs_model_codes <- list(iid = 1, rw = 2, ar1 = 3, dsem = 1) # dsem uses iid's code
+  rec_model <- convert_to_name(rec_model, rec_model_codes, "rec_model")
+  rec_dd <- convert_to_name(rec_dd, rec_dd_codes, "rec_dd")
+  RecDevs_model <- convert_to_name(RecDevs_model, RecDevs_model_codes, "RecDevs_model")
+
   # Setting up the initial fishing mortality ----------------------------------------
   if(!(length(init_F_form) == 1 && init_F_form %in% c("prop", "abs"))) stop("init_F_form must be 'prop' (a proportion of the mean F) or 'abs' (an absolute F), but was: ", paste(init_F_form, collapse = ", "))
   if(!(length(init_F_spec) == 1 && init_F_spec %in% c("fix", "est"))) stop("init_F_spec must be 'fix' or 'est', but was: ", paste(init_F_spec, collapse = ", "))
@@ -1584,16 +1600,14 @@ Setup_Mod_Rec <- function(input_list,
   # Recruitment Model Type and Options --------------------------------------
 
   # Recruitment model
-  rec_model_map <- list(mean_rec = 0, bh_rec = 1, ricker_rec = 2)
-  if(!rec_model %in% names(rec_model_map)) stop("Invalid recruitment model. Use 'mean_rec', 'bh_rec', or 'ricker_rec'")
-  rec_model_val <- rec_model_map[[rec_model]]
+  if(!rec_model %in% names(rec_model_codes)) stop("Invalid recruitment model. Use 'mean_rec', 'bh_rec', or 'ricker_rec'")
+  rec_model_val <- rec_model_codes[[rec_model]]
   collect_message("Recruitment is specified as: ", rec_model)
 
   # Recruitment density dependence
   if(!is.null(rec_dd)) {
-    rec_dd_map <- list(local = 0, global = 1)
-    if(!rec_dd %in% names(rec_dd_map)) stop("Invalid rec_dd. Use 'local' or 'global'")
-    rec_dd_val <- rec_dd_map[[rec_dd]]
+    if(!rec_dd %in% names(rec_dd_codes)) stop("Invalid rec_dd. Use 'local' or 'global'")
+    rec_dd_val <- rec_dd_codes[[rec_dd]]
     collect_message("Recruitment Density Dependence is specified as: ", rec_dd)
   } else {
     rec_dd_val <- ifelse(rec_model == "mean_rec", 999, 1)

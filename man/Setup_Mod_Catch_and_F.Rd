@@ -239,7 +239,9 @@ the transition across a gap of \eqn{d} closed years is taken over the elapsed
 gap, the same marginal as estimating the closed years and integrating them
 out. See \code{\link{Get_Fdev_PE_loglik}}. Warns under \code{Use_F_pen = 0}
 (the penalty is never evaluated), \code{sigmaF_spec = "fix"}, or, for
-\code{"ar1"}, \code{Fdev_rho_spec = "fix"}.}
+\code{"ar1"}, \code{Fdev_rho_spec = "fix"}.
+Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+\code{3} = \code{"ar1"}.}
 
 \item{Fdev_pen_center}{Where the fishing mortality deviation penalty is
 centered. \code{"fixed"} (default) centers on zero, constraining the level

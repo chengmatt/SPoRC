@@ -175,7 +175,9 @@ estimable von Bertalanffy parameters in Schnute's form: length \code{L1} at
 \code{growth_A1}, \code{L2} at \code{growth_A2}, rate \code{K}, and CVs
 \code{CV1} and \code{CV2} at the two reference ages. \code{"richards"} adds the
 coefficient \code{rho}, with \code{rho = 1} recovering von Bertalanffy. Both
-require \code{fit_lengths = 1} and ignore \code{SizeAgeTrans}.}
+require \code{fit_lengths = 1} and ignore \code{SizeAgeTrans}.
+Integer codes also work: \code{0} = \code{"none"}, \code{1} =
+\code{"vb_schnute"}, \code{2} = \code{"richards"}.}
 
 \item{growth_spec}{How the growth parameters are estimated: \code{"est_all"}
 (default, one set per population, region and sex), \code{"est_shared_r"},
@@ -191,7 +193,9 @@ length \code{n_growth_pars} in parameter order, or named by parameter, each
 \code{"none"}, \code{"iid"}, \code{"rw"}, or \code{"dsem"}. A varying parameter
 gets a deviation series \code{ln_growth_devs} and a log sigma in the
 time-varying half of \code{growth_pe_pars}; under \code{"dsem"} the density
-comes from \code{\link{Setup_Mod_DSEM}} and that sigma stays at its start.}
+comes from \code{\link{Setup_Mod_DSEM}} and that sigma stays at its start.
+Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+\code{2} = \code{"rw"}.}
 
 \item{growth_tv_years}{Calendar years the deviations are active in. \code{NULL}
 (default) for every model year, a vector for every varying parameter, or a list
@@ -200,7 +204,8 @@ named by parameter. Deviations outside the range are kept at zero.}
 \item{growth_tv_link}{The scale a deviation enters on. \code{"log"} (default)
 multiplies the parameter by \eqn{e^{\delta}}; \code{"logit"} keeps it inside
 \code{growth_par_bounds}, so the parameter approaches a bound instead of
-crossing it.}
+crossing it.
+Integer codes also work: \code{0} = \code{"log"}, \code{1} = \code{"logit"}.}
 
 \item{growth_par_bounds}{Matrix \code{[n_growth_pars x 2]} of lower and upper bounds on
 the natural scale, required under the logit link.}
@@ -221,7 +226,8 @@ it reached, ages still in the linear phase keep their birth year's length at
 \code{growth_A1}, the first age past \code{growth_A1} is placed on the current
 year's curve, and the plus group blends the entering cohort with the fish
 already there by numbers at age. The CV at age stays at the first year's sizes,
-and propagation starts in the first year any deviation is active.}
+and propagation starts in the first year any deviation is active.
+Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"cohort"}.}
 
 \item{growth_rw_init_sigma}{Standard deviation given to the first year of a
 random walk on a growth parameter, as \code{srvsel_rw_init_sigma} for
@@ -235,7 +241,10 @@ Gaussian Markov random field over age, year and cohort on the marginal or
 conditional variance), \code{"2dar1"} (separable over ages and years), or
 \code{"dsem"} (density from \code{\link{Setup_Mod_DSEM}}, one series per age,
 which refuses \code{growth_semipar_spec = "est"}). The spread at age follows
-the deviated mean, leaving the CV at age to the parametric part.}
+the deviated mean, leaving the CV at age to the parametric part.
+Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+\code{2} = \code{"rw"}, \code{3} = \code{"3dmarg"}, \code{4} = \code{"3dcond"},
+\code{5} = \code{"2dar1"}.}
 
 \item{growth_semipar_spec}{Whether the semi-parametric half of
 \code{growth_pe_pars} is estimated (\code{"est"}) or kept at its starting
@@ -275,17 +284,22 @@ age-at-length arrays are then dimensioned by \code{n_caal_lens}. \code{NULL}
 \code{growth_len_lower[1]}.}
 
 \item{growth_cv_type}{\code{"len"} (default) interpolates the CV on mean length
-between \code{L1} and \code{L2}, \code{"age"} on age.}
+between \code{L1} and \code{L2}, \code{"age"} on age.
+Integer codes also work: \code{0} = \code{"len"}, \code{1} = \code{"age"}.}
 
 \item{growth_sd_type}{\code{"cv"} (default) scales the mean by the CV parameters,
-\code{"sd"} reads them as standard deviations.}
+\code{"sd"} reads them as standard deviations.
+Integer codes also work: \code{0} = \code{"cv"}, \code{1} = \code{"sd"}.}
 
-\item{growth_dist}{\code{"normal"} (default) or \code{"lognormal"} length at age.}
+\item{growth_dist}{\code{"normal"} (default) or \code{"lognormal"} length at age.
+Integer codes also work: \code{0} = \code{"normal"}, \code{1} =
+\code{"lognormal"}.}
 
 \item{growth_plus_group}{\code{"mixture"} (default) takes the plus group's mean
 length as the survivorship-weighted mixture of the ages it holds, their numbers
 declining at an assumed 0.2 per year; \code{"curve"} reads the curve at the
-accumulator age.}
+accumulator age.
+Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"mixture"}.}
 
 \item{waa_model}{Where weight at age comes from. \code{"data"} (default) reads
 \code{WAA}, \code{WAA_fish} and \code{WAA_srv}. \code{"wt_len"} builds them
@@ -294,7 +308,8 @@ age holds the spread of length at age; the spawning weight uses the key at
 spawning time, each fishery fleet's weight the key at mid season, and each
 survey's weight the key at \code{t_srv}. Under \code{"wt_len"} \code{WAA} may be \code{NULL}, and
 reference point and projection code still read \code{data$WAA}, so copy the
-reported arrays into the data list before calling them.}
+reported arrays into the data list before calling them.
+Integer codes also work: \code{0} = \code{"data"}, \code{1} = \code{"wt_len"}.}
 
 \item{wt_len_pars}{Weight-length parameters \eqn{a, b}, a vector of two or an
 array \code{[n_pop x n_regions x n_sexes x 2]}. Required under
@@ -355,7 +370,10 @@ there, and are penalized under the same process with no data behind them:
 so their estimates are the forecast of the process error given the fitted years.
 \code{\link{Do_Population_Projection}} applies them through \code{naa_devs}.
 Under \code{"dsem"} \code{ln_NAA} keeps the fitted years and the dsem grid
-forecasts the state instead.}
+forecasts the state instead.
+Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+\code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
+\code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.}
 
 \item{NAA_re_ages}{Ages the state is estimated over, matched against
 \code{input_list$data$ages} by value. A model on ages \code{0:4} takes
@@ -379,7 +397,8 @@ season, through \code{NAA_sigma_seasblk_spec}.}
 \item{NAA_re_season}{Correlation across seasons within a year. \code{"iid"}
 (default) leaves the seasonal innovations independent; \code{"us"} estimates an
 unstructured correlation, \eqn{n_k(n_k-1)/2} parameters over the \eqn{n_k}
-active seasons. Needs more than one active season.}
+active seasons. Needs more than one active season.
+Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
 
 \item{NAA_re_season_spec}{How the season correlations are shared, taking the same
 values as \code{NAA_re_region_spec}.}
@@ -406,7 +425,8 @@ states themselves are always estimated.}
 
 \item{NAA_re_region}{Correlation across regions, composed with the age and year
 grid. \code{"iid"} (default) leaves regions independent, \code{"us"} estimates
-an unstructured correlation of \eqn{n_r(n_r-1)/2} parameters.}
+an unstructured correlation of \eqn{n_r(n_r-1)/2} parameters.
+Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
 
 \item{NAA_re_region_spec}{How the region correlations are shared.
 \code{"est_all"} (default) gives a free matrix per population and sex,
@@ -417,7 +437,8 @@ an unstructured correlation of \eqn{n_r(n_r-1)/2} parameters.}
 composed with the region, age and year structures. \code{"iid"} (default)
 leaves them independent, \code{"us"} estimates an unstructured correlation.
 Both are global, so a two-sex model spends one parameter on
-\code{NAA_re_sex = "us"}.}
+\code{NAA_re_sex = "us"}.
+Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
 
 \item{NAA_sigma_popblk_spec, NAA_sigma_regionblk_spec, NAA_sigma_yearblk_spec, NAA_sigma_seasblk_spec, NAA_sigma_ageblk_spec, NAA_sigma_sexblk_spec}{Blocking for the process error standard deviation, each \code{"constant"}
 (default) or a list of integer vectors, exactly as the \code{M_*blk_spec}

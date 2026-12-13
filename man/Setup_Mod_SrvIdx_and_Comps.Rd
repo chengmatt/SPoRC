@@ -179,7 +179,8 @@ dims.}
 all zeros.}
 
 \item{srv_idx_type}{Character vector \code{[n_srv_fleets]}: \code{"biom"},
-\code{"abd"} or \code{"none"}, stored as \code{1}, \code{0} and \code{999}.}
+\code{"abd"} or \code{"none"}. Integer codes also work: \code{0} = \code{"abd"},
+\code{1} = \code{"biom"}, \code{999} = \code{"none"}.}
 
 \item{ObsSrvAgeComps}{Observed survey age compositions \code{[n_regions × n_years
 × n_seas × n_ages × n_sexes × n_srv_fleets]}, counts or proportions on a
@@ -203,8 +204,13 @@ n_sexes × n_srv_fleets]}. \code{NULL} sums \code{ObsSrvAgeComps} over ages.}
 
 \item{SrvAgeComps_LikeType}{Character vector \code{[n_srv_fleets]}:
   \code{"none"}, \code{"Multinomial"}, \code{"Dirichlet-Multinomial"}, the three
-  logistic-normal forms or their three \code{-miss0} counterparts, stored as
-  \code{999} and \code{0}-\code{7}.
+  logistic-normal forms or their three \code{-miss0} counterparts.
+  Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+  \code{"Dirichlet-Multinomial"}, \code{2} = \code{"iid-Logistic-Normal"},
+  \code{3} = \code{"1d-Logistic-Normal"}, \code{4} = \code{"2d-Logistic-Normal"},
+  \code{5} = \code{"iid-Logistic-Normal-miss0"}, \code{6} =
+  \code{"1d-Logistic-Normal-miss0"}, \code{7} = \code{"2d-Logistic-Normal-miss0"},
+  \code{999} = \code{"none"}.
 
   The \code{miss0} forms drop the empty bins and renormalize the expected
   proportions over the bins that remain, rather than adding \code{addtocomp} to
@@ -311,7 +317,8 @@ length-based selectivity applies before or after the fish are spread over
 lengths. \code{"age"} (default) selects the index at age and spreads it
 afterwards; \code{"length"} spreads first and selects length by length, so the
 survey sees the long fish of an age more often. The key is the survey's own at
-\code{t_srv}, and length-based survey selectivity is required.}
+\code{t_srv}, and length-based survey selectivity is required.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{srv_waa_selected}{Integer vector \code{[n_srv_fleets]} (0/1). With weight
 at age derived from growth and length-based selectivity, \code{1} makes a
@@ -340,7 +347,9 @@ n_lens x n_sexes x n_srv_fleets]}. Summed from \code{ObsSrv_caal} when
 \item{Srv_caal_LikeType}{Character vector \code{[n_srv_fleets]}: \code{"none"},
 \code{"Multinomial"} or \code{"Dirichlet-Multinomial"}. The logistic-normal
 families are not available for CAAL, since a length bin's age sample is small
-and mostly zeros.}
+and mostly zeros.
+Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+\code{"Dirichlet-Multinomial"}, \code{999} = \code{"none"}.}
 
 \item{Srv_caal_Type}{Composition type, in the same
 \code{"CompType_Year_x-y_Fleet_z"} vocabulary as the marginal compositions.}

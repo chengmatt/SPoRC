@@ -80,6 +80,7 @@
 #'   afterwards; \code{"length"} spreads first and selects length by length, so the
 #'   survey sees the long fish of an age more often. The key is the survey's own at
 #'   \code{t_srv}, and length-based survey selectivity is required.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param srv_waa_selected Integer vector \code{[n_srv_fleets]} (0/1). With weight
 #'   at age derived from growth and length-based selectivity, \code{1} makes a
 #'   biomass index use the mean weight of the fish the survey sees at each age,
@@ -114,7 +115,8 @@
 #'   one row per observation the fleet fits, ordered as they appear when scanning
 #'   that fleet's \code{UseSrvIdx} slice in array order.
 #' @param srv_idx_type Character vector \code{[n_srv_fleets]}: \code{"biom"},
-#'   \code{"abd"} or \code{"none"}, stored as \code{1}, \code{0} and \code{999}.
+#'   \code{"abd"} or \code{"none"}. Integer codes also work: \code{0} = \code{"abd"},
+#'   \code{1} = \code{"biom"}, \code{999} = \code{"none"}.
 #' @param ObsSrvIdx_pop Observed population-specific index array \code{[n_pop ×
 #'   n_regions × n_years × n_seas × n_srv_fleets]}.
 #' @param ObsSrvIdx_pop_SE Lognormal standard errors for \code{ObsSrvIdx_pop}, same
@@ -137,8 +139,13 @@
 #'   \code{NULL} sums \code{ObsSrvLenComps}.
 #' @param SrvAgeComps_LikeType Character vector \code{[n_srv_fleets]}:
 #'   \code{"none"}, \code{"Multinomial"}, \code{"Dirichlet-Multinomial"}, the three
-#'   logistic-normal forms or their three \code{-miss0} counterparts, stored as
-#'   \code{999} and \code{0}-\code{7}.
+#'   logistic-normal forms or their three \code{-miss0} counterparts.
+#'   Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+#'   \code{"Dirichlet-Multinomial"}, \code{2} = \code{"iid-Logistic-Normal"},
+#'   \code{3} = \code{"1d-Logistic-Normal"}, \code{4} = \code{"2d-Logistic-Normal"},
+#'   \code{5} = \code{"iid-Logistic-Normal-miss0"}, \code{6} =
+#'   \code{"1d-Logistic-Normal-miss0"}, \code{7} = \code{"2d-Logistic-Normal-miss0"},
+#'   \code{999} = \code{"none"}.
 #'
 #'   The \code{miss0} forms drop the empty bins and renormalize the expected
 #'   proportions over the bins that remain, rather than adding \code{addtocomp} to
@@ -172,6 +179,8 @@
 #'   \code{"Multinomial"} or \code{"Dirichlet-Multinomial"}. The logistic-normal
 #'   families are not available for CAAL, since a length bin's age sample is small
 #'   and mostly zeros.
+#'   Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+#'   \code{"Dirichlet-Multinomial"}, \code{999} = \code{"none"}.
 #' @param Srv_caal_Type Composition type, in the same
 #'   \code{"CompType_Year_x-y_Fleet_z"} vocabulary as the marginal compositions.
 #' @param SrvAgeComps_bins Which age bins each fleet's age composition is fitted
@@ -308,6 +317,15 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_SrvIdx_and_Comps <- mget(names(formals()))[-1]
+
+  # options can be names or integer codes, so codes become names here
+  srv_idx_type <- convert_to_name(srv_idx_type, c(abd = 0, biom = 1, none = 999), "srv_idx_type")
+  SrvAgeComps_LikeType <- convert_to_name(SrvAgeComps_LikeType, comp_like_type_codes, "SrvAgeComps_LikeType")
+  SrvLenComps_LikeType <- convert_to_name(SrvLenComps_LikeType, comp_like_type_codes, "SrvLenComps_LikeType")
+  SrvAgeComps_pop_LikeType <- convert_to_name(SrvAgeComps_pop_LikeType, comp_like_type_codes, "SrvAgeComps_pop_LikeType")
+  SrvLenComps_pop_LikeType <- convert_to_name(SrvLenComps_pop_LikeType, comp_like_type_codes, "SrvLenComps_pop_LikeType")
+  Srv_caal_LikeType <- convert_to_name(Srv_caal_LikeType, comp_like_type_codes, "Srv_caal_LikeType")
+  SrvLenComps_sel <- convert_to_name(SrvLenComps_sel, c(age = 0, length = 1), "SrvLenComps_sel")
 
   # Input Validation --------------------------------------------------------
 

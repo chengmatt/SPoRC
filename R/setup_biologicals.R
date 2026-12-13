@@ -553,6 +553,8 @@ do_growth_mapping <- function(input_list,
 #'   \code{CV1} and \code{CV2} at the two reference ages. \code{"richards"} adds the
 #'   coefficient \code{rho}, with \code{rho = 1} recovering von Bertalanffy. Both
 #'   require \code{fit_lengths = 1} and ignore \code{SizeAgeTrans}.
+#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} =
+#'   \code{"vb_schnute"}, \code{2} = \code{"richards"}.
 #' @param growth_spec How the growth parameters are estimated: \code{"est_all"}
 #'   (default, one set per population, region and sex), \code{"est_shared_r"},
 #'   \code{"est_shared_s"}, \code{"est_shared_r_s"}, or \code{"fix"}.
@@ -566,6 +568,8 @@ do_growth_mapping <- function(input_list,
 #'   gets a deviation series \code{ln_growth_devs} and a log sigma in the
 #'   time-varying half of \code{growth_pe_pars}; under \code{"dsem"} the density
 #'   comes from \code{\link{Setup_Mod_DSEM}} and that sigma stays at its start.
+#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+#'   \code{2} = \code{"rw"}.
 #' @param growth_tv_years Calendar years the deviations are active in. \code{NULL}
 #'   (default) for every model year, a vector for every varying parameter, or a list
 #'   named by parameter. Deviations outside the range are kept at zero.
@@ -573,6 +577,7 @@ do_growth_mapping <- function(input_list,
 #'   multiplies the parameter by \eqn{e^{\delta}}; \code{"logit"} keeps it inside
 #'   \code{growth_par_bounds}, so the parameter approaches a bound instead of
 #'   crossing it.
+#'   Integer codes also work: \code{0} = \code{"log"}, \code{1} = \code{"logit"}.
 #' @param growth_par_bounds Matrix \code{[n_growth_pars x 2]} of lower and upper bounds on
 #'   the natural scale, required under the logit link.
 #' @param growth_tv_sigma_spec \code{"fix"} (default) holds the process error
@@ -590,6 +595,7 @@ do_growth_mapping <- function(input_list,
 #'   year's curve, and the plus group blends the entering cohort with the fish
 #'   already there by numbers at age. The CV at age stays at the first year's sizes,
 #'   and propagation starts in the first year any deviation is active.
+#'   Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"cohort"}.
 #' @param growth_rw_init_sigma Standard deviation given to the first year of a
 #'   random walk on a growth parameter, as \code{srvsel_rw_init_sigma} for
 #'   selectivity. Default \code{5}.
@@ -602,6 +608,9 @@ do_growth_mapping <- function(input_list,
 #'   \code{"dsem"} (density from \code{\link{Setup_Mod_DSEM}}, one series per age,
 #'   which refuses \code{growth_semipar_spec = "est"}). The spread at age follows
 #'   the deviated mean, leaving the CV at age to the parametric part.
+#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+#'   \code{2} = \code{"rw"}, \code{3} = \code{"3dmarg"}, \code{4} = \code{"3dcond"},
+#'   \code{5} = \code{"2dar1"}.
 #' @param growth_semipar_spec Whether the semi-parametric half of
 #'   \code{growth_pe_pars} is estimated (\code{"est"}) or kept at its starting
 #'   values (\code{"fix"}, default). The deviations themselves are always estimated.
@@ -633,13 +642,18 @@ do_growth_mapping <- function(input_list,
 #'   \code{growth_len_lower[1]}.
 #' @param growth_cv_type \code{"len"} (default) interpolates the CV on mean length
 #'   between \code{L1} and \code{L2}, \code{"age"} on age.
+#'   Integer codes also work: \code{0} = \code{"len"}, \code{1} = \code{"age"}.
 #' @param growth_sd_type \code{"cv"} (default) scales the mean by the CV parameters,
 #'   \code{"sd"} reads them as standard deviations.
+#'   Integer codes also work: \code{0} = \code{"cv"}, \code{1} = \code{"sd"}.
 #' @param growth_dist \code{"normal"} (default) or \code{"lognormal"} length at age.
+#'   Integer codes also work: \code{0} = \code{"normal"}, \code{1} =
+#'   \code{"lognormal"}.
 #' @param growth_plus_group \code{"mixture"} (default) takes the plus group's mean
 #'   length as the survivorship-weighted mixture of the ages it holds, their numbers
 #'   declining at an assumed 0.2 per year; \code{"curve"} reads the curve at the
 #'   accumulator age.
+#'   Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"mixture"}.
 #' @param waa_model Where weight at age comes from. \code{"data"} (default) reads
 #'   \code{WAA}, \code{WAA_fish} and \code{WAA_srv}. \code{"wt_len"} builds them
 #'   from the size-age key and \eqn{W = a L^b} at the bin midpoints, so weight at
@@ -648,6 +662,7 @@ do_growth_mapping <- function(input_list,
 #'   survey's weight the key at \code{t_srv}. Under \code{"wt_len"} \code{WAA} may be \code{NULL}, and
 #'   reference point and projection code still read \code{data$WAA}, so copy the
 #'   reported arrays into the data list before calling them.
+#'   Integer codes also work: \code{0} = \code{"data"}, \code{1} = \code{"wt_len"}.
 #' @param wt_len_pars Weight-length parameters \eqn{a, b}, a vector of two or an
 #'   array \code{[n_pop x n_regions x n_sexes x 2]}. Required under
 #'   \code{waa_model = "wt_len"}.
@@ -676,6 +691,9 @@ do_growth_mapping <- function(input_list,
 #'   \code{\link{Do_Population_Projection}} applies them through \code{naa_devs}.
 #'   Under \code{"dsem"} \code{ln_NAA} keeps the fitted years and the dsem grid
 #'   forecasts the state instead.
+#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+#'   \code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
+#'   \code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.
 #' @param NAA_re_ages Ages the state is estimated over, matched against
 #'   \code{input_list$data$ages} by value. A model on ages \code{0:4} takes
 #'   \code{c(1, 2, 3, 4)} for the full state. \code{NULL} (default) uses
@@ -701,6 +719,7 @@ do_growth_mapping <- function(input_list,
 #'   (default) leaves the seasonal innovations independent; \code{"us"} estimates an
 #'   unstructured correlation, \eqn{n_k(n_k-1)/2} parameters over the \eqn{n_k}
 #'   active seasons. Needs more than one active season.
+#'   Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.
 #' @param NAA_re_season_spec How the season correlations are shared, taking the same
 #'   values as \code{NAA_re_region_spec}.
 #' @param NAA_pe_spec How the age, year and cohort correlations in
@@ -715,6 +734,7 @@ do_growth_mapping <- function(input_list,
 #' @param NAA_re_region Correlation across regions, composed with the age and year
 #'   grid. \code{"iid"} (default) leaves regions independent, \code{"us"} estimates
 #'   an unstructured correlation of \eqn{n_r(n_r-1)/2} parameters.
+#'   Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.
 #' @param NAA_re_region_spec How the region correlations are shared.
 #'   \code{"est_all"} (default) gives a free matrix per population and sex,
 #'   \code{"est_shared_p"} and \code{"est_shared_s"} share one dim,
@@ -724,6 +744,7 @@ do_growth_mapping <- function(input_list,
 #'   leaves them independent, \code{"us"} estimates an unstructured correlation.
 #'   Both are global, so a two-sex model spends one parameter on
 #'   \code{NAA_re_sex = "us"}.
+#'   Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.
 #' @param NAA_sigma_spec Whether the process error standard deviations are estimated
 #'   (\code{"est"}, default) or kept at their starting values (\code{"fix"}). The
 #'   states themselves are always estimated.
@@ -865,6 +886,30 @@ Setup_Mod_Biologicals <- function(input_list,
   if(input_list$store_config) input_list$config$Setup_Mod_Biologicals <- mget(names(formals()))[-1]
 
   # Growth Options ---------------------------------------------------------
+
+  # options can be names or integer codes, so codes become names here
+  growth_model_codes <- c(none = 0, vb_schnute = 1, richards = 2)
+  growth_tv_model_codes <- c(none = 0, iid = 1, rw = 2, dsem = 1) # dsem uses iid's code
+  growth_tv_link_codes <- c(log = 0, logit = 1)
+  growth_tv_type_codes <- c(curve = 0, cohort = 1)
+  growth_semipar_codes <- c(none = 0, iid = 1, rw = 2, `3dmarg` = 3, `3dcond` = 4, `2dar1` = 5, dsem = 1) # dsem uses iid's code
+  growth_cv_type_codes <- c(len = 0, age = 1)
+  growth_sd_type_codes <- c(cv = 0, sd = 1)
+  growth_dist_codes <- c(normal = 0, lognormal = 1)
+  growth_plus_group_codes <- c(mixture = 1, curve = 0)
+  waa_model_codes <- c(data = 0, wt_len = 1)
+
+  growth_model <- convert_to_name(growth_model, growth_model_codes, "growth_model")
+  growth_tv_model <- convert_to_name(growth_tv_model, growth_tv_model_codes, "growth_tv_model")
+  growth_tv_link <- convert_to_name(growth_tv_link, growth_tv_link_codes, "growth_tv_link")
+  growth_tv_type <- convert_to_name(growth_tv_type, growth_tv_type_codes, "growth_tv_type")
+  growth_semipar <- convert_to_name(growth_semipar, growth_semipar_codes, "growth_semipar")
+  growth_cv_type <- convert_to_name(growth_cv_type, growth_cv_type_codes, "growth_cv_type")
+  growth_sd_type <- convert_to_name(growth_sd_type, growth_sd_type_codes, "growth_sd_type")
+  growth_dist <- convert_to_name(growth_dist, growth_dist_codes, "growth_dist")
+  growth_plus_group <- convert_to_name(growth_plus_group, growth_plus_group_codes, "growth_plus_group")
+  waa_model <- convert_to_name(waa_model, waa_model_codes, "waa_model")
+
   n_pop <- input_list$data$n_pop
   n_regions <- input_list$data$n_regions
   n_sexes <- input_list$data$n_sexes
@@ -874,7 +919,7 @@ Setup_Mod_Biologicals <- function(input_list,
   n_seas <- input_list$data$n_seas
 
   if(!growth_model %in% c("none", "vb_schnute", "richards")) stop("growth_model must be one of: none, vb_schnute, richards")
-  growth_model_val <- c(none = 0, vb_schnute = 1, richards = 2)[[growth_model]]
+  growth_model_val <- growth_model_codes[[growth_model]]
   growth_par_names <- c("L1", "L2", "K", "CV1", "CV2", "rho")
   n_growth_pars <- if(growth_model_val == 2) 6 else 5 # richards vs vonB
 
@@ -926,22 +971,19 @@ Setup_Mod_Biologicals <- function(input_list,
     tv_vals <- rep(0, n_growth_pars)
     names(tv_vals) <- growth_par_names[1:n_growth_pars]
     if(!is.null(growth_tv_model)) {
-      # dsem takes a nonzero code so the deviations still reach the growth parameters, and the dsem
-      # gives them their density in place of the penalty
-      tv_codes <- c(none = 0, iid = 1, rw = 2, dsem = 1)
-      if(!all(growth_tv_model %in% names(tv_codes))) stop("growth_tv_model entries must be one of: none, iid, rw, dsem")
+      if(!all(growth_tv_model %in% names(growth_tv_model_codes))) stop("growth_tv_model entries must be one of: none, iid, rw, dsem")
       if(!is.null(names(growth_tv_model)) && all(names(growth_tv_model) != "")) {
         bad <- setdiff(names(growth_tv_model), growth_par_names[1:n_growth_pars])
         if(length(bad) > 0) stop("growth_tv_model names not growth parameters: ", paste(bad, collapse = ", "), ". Use ", paste(growth_par_names[1:n_growth_pars], collapse = ", "))
-        for(name in names(growth_tv_model)) tv_vals[name] <- tv_codes[[growth_tv_model[[name]]]]
+        for(name in names(growth_tv_model)) tv_vals[name] <- growth_tv_model_codes[[growth_tv_model[[name]]]]
       } else {
         if(length(growth_tv_model) != n_growth_pars) stop("an unnamed growth_tv_model must have one entry per growth parameter (", n_growth_pars, "), or be named by parameter")
-        for(k in 1:n_growth_pars) tv_vals[k] <- tv_codes[[growth_tv_model[k]]]
+        for(k in 1:n_growth_pars) tv_vals[k] <- growth_tv_model_codes[[growth_tv_model[k]]]
       }
     }
 
     if(!growth_tv_link %in% c("log", "logit")) stop("growth_tv_link must be log or logit")
-    growth_tv_link_val <- c(log = 0, logit = 1)[[growth_tv_link]]
+    growth_tv_link_val <- growth_tv_link_codes[[growth_tv_link]]
     if(growth_tv_link_val == 1) {
       if(is.null(growth_par_bounds)) stop("growth_par_bounds ([n_growth_pars x 2], natural scale) is required under the logit link")
       growth_par_bounds <- matrix(growth_par_bounds, ncol = 2)
@@ -949,7 +991,7 @@ Setup_Mod_Biologicals <- function(input_list,
       for(k in which(tv_vals > 0)) if(any(growth_par_arr[,,,k] <= growth_par_bounds[k, 1] | growth_par_arr[,,,k] >= growth_par_bounds[k, 2])) stop("growth_pars for ", growth_par_names[k], " must lie strictly inside growth_par_bounds under the logit link")
     } else growth_par_bounds <- matrix(0, n_growth_pars, 2)
     if(!growth_tv_type %in% c("curve", "cohort")) stop("growth_tv_type must be curve or cohort")
-    growth_tv_type_val <- c(curve = 0, cohort = 1)[[growth_tv_type]]
+    growth_tv_type_val <- growth_tv_type_codes[[growth_tv_type]]
     if(!growth_tv_spec %in% c("est_all", "est_shared_r", "est_shared_s", "est_shared_r_s")) stop("growth_tv_spec must be one of: est_all, est_shared_r, est_shared_s, est_shared_r_s")
 
     # a parameter whose deviations go to the dsem, so its own process error sd is never used
@@ -1001,11 +1043,8 @@ Setup_Mod_Biologicals <- function(input_list,
     }
 
     # Semi-parametric growth: a deviation surface over years and ages ---------
-    # dsem takes a nonzero code so the deviations still reach mean length at age, and the dsem gives
-    # them their density in place of the penalty
-    semipar_codes <- c(none = 0, iid = 1, rw = 2, `3dmarg` = 3, `3dcond` = 4, `2dar1` = 5, dsem = 1)
-    if(length(growth_semipar) != 1 || !growth_semipar %in% names(semipar_codes)) stop("growth_semipar must be one of: ", paste(names(semipar_codes), collapse = ", "))
-    semipar_val <- semipar_codes[[growth_semipar]]
+    if(length(growth_semipar) != 1 || !growth_semipar %in% names(growth_semipar_codes)) stop("growth_semipar must be one of: ", paste(names(growth_semipar_codes), collapse = ", "))
+    semipar_val <- growth_semipar_codes[[growth_semipar]]
     if(!growth_semipar_spec %in% c("fix", "est")) stop("growth_semipar_spec must be fix or est")
     if(growth_semipar == "dsem") {
       if(semipar_spec_given && growth_semipar_spec != "fix") stop("growth_semipar = 'dsem' takes the surface's density from the dsem arrows, so its process error parameters are read by nothing and cannot be estimated. Leave growth_semipar_spec out (it is set to 'fix') or set it to 'fix'.")
@@ -1294,11 +1333,11 @@ Setup_Mod_Biologicals <- function(input_list,
     input_list$data$growth_L2_asymptote <- growth_L2_asymptote
     input_list$data$growth_L0 <- growth_L0
     input_list$data$growth_len_lower <- growth_len_lower
-    input_list$data$growth_cv_type <- c(len = 0, age = 1)[[growth_cv_type]]
-    input_list$data$growth_sd_type <- c(cv = 0, sd = 1)[[growth_sd_type]]
-    input_list$data$growth_dist <- c(normal = 0, lognormal = 1)[[growth_dist]]
-    input_list$data$growth_plus_group <- c(mixture = 1, curve = 0)[[growth_plus_group]]
-    input_list$data$derive_waa <- c(data = 0, wt_len = 1)[[waa_model]]
+    input_list$data$growth_cv_type <- growth_cv_type_codes[[growth_cv_type]]
+    input_list$data$growth_sd_type <- growth_sd_type_codes[[growth_sd_type]]
+    input_list$data$growth_dist <- growth_dist_codes[[growth_dist]]
+    input_list$data$growth_plus_group <- growth_plus_group_codes[[growth_plus_group]]
+    input_list$data$derive_waa <- waa_model_codes[[waa_model]]
     input_list$data$wt_len_pars <- if(waa_model == "wt_len") wt_len_pars else array(0, dim = c(n_pop, n_regions, n_sexes, 2))
     # time variation of the growth parameters
     input_list$data$growth_tv_model <- as.numeric(tv_vals)
@@ -1551,6 +1590,14 @@ do_NAAstate_mapping <- function(input_list,
   # dsem takes a nonzero code so the state still replaces the deterministic numbers at age, and the
   # dsem gives it its density in place of the penalty
   naa_codes <- c(none = 0, iid = 1, `1dar1_a` = 2, `1dar1_y` = 3, `2dar1` = 4, `3dcond` = 5, `3dmarg` = 6, dsem = 1)
+  region_codes <- c(iid = 0, us = 1) # also used for season, population and sex
+
+  # options can be names or integer codes, so codes become names here
+  NAA_re <- convert_to_name(NAA_re, naa_codes, "NAA_re")
+  NAA_re_region <- convert_to_name(NAA_re_region, region_codes, "NAA_re_region")
+  NAA_re_season <- convert_to_name(NAA_re_season, region_codes, "NAA_re_season")
+  NAA_re_pop <- convert_to_name(NAA_re_pop, region_codes, "NAA_re_pop")
+  NAA_re_sex <- convert_to_name(NAA_re_sex, region_codes, "NAA_re_sex")
 
   # every other form has a closed form marginal variance except for 3dcond's cohort so error out here
   if(NAA_re == "3dcond" && isTRUE(input_list$data$bias_correct_pe == 2)) {
@@ -1853,7 +1900,6 @@ do_NAAstate_mapping <- function(input_list,
   input_list$map$NAA_pe_pars <- factor(map_pe)
 
   # Correlation across regions
-  region_codes <- c(iid = 0, us = 1)
   if(length(NAA_re_region) != 1 || !NAA_re_region %in% names(region_codes))
     stop("NAA_re_region is '", NAA_re_region, "'. Valid options: ", paste(names(region_codes), collapse = ", "))
   region_val <- region_codes[[NAA_re_region]]

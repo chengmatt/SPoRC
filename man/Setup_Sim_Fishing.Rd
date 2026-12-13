@@ -399,7 +399,8 @@ n_regions x n_sexes x n_fish_fleets x 2`. Default 0.01.}
 \item{FishLenComps_sel}{Character vector `[n_fish_fleets]`, `"age"` (default) or
 `"length"`, as in [Setup_Mod_FishIdx_and_Comps()]. `"length"` spreads the fish
 available at each age over length and selects them length by length, so the
-length compositions read `fish_sel_l_input`.}
+length compositions read `fish_sel_l_input`.
+Integer codes also work: `0` = `"age"`, `1` = `"length"`.}
 
 \item{fish_sel_l_input, ret_sel_l_input}{Fishery and retention selectivity at
 length, `n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims`, read

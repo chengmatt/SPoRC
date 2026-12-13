@@ -466,6 +466,41 @@ convert_to_numeric <- function(x, lookup) {
   stop("Input must be numeric or character")
 }
 
+#' Convert integer codes to option names
+#'
+#' Lets an option that is checked by name also take its integer code. Anything
+#' that is not a number is returned as given. A code shared by two names, such as
+#' \code{1} for \code{"iid"} and \code{"dsem"}, returns the first name.
+#'
+#' @param x Option value: names, integer codes, or \code{NULL}.
+#' @param lookup Named vector or list of codes, e.g.
+#'   \code{c(none = 0, vb_schnute = 1, richards = 2)}.
+#' @param option_name Character. Option name used in the error message.
+#'
+#' @return \code{x} as option names, keeping its names and dims.
+#'
+#' @keywords internal
+convert_to_name <- function(x, lookup, option_name) {
+
+  # names are left for the option's own checks
+  if(!is.numeric(x)) return(x)
+
+  option_names <- names(lookup) # get names
+  option_codes <- unlist(lookup, use.names = FALSE) # get integeters
+
+  # stop on a code that is not an option
+  name_position <- match(x, option_codes) # first name with each code
+  bad_codes <- unique(x[is.na(name_position) & !is.na(x)]) # NA stays NA
+  if(length(bad_codes) > 0) stop(option_name, " was given code ", paste(bad_codes, collapse = ", "), ". Options are: ", paste0(option_names, " = ", option_codes, collapse = ", "))
+
+  # swap each code for its name, keeping parameter names and array dims
+  x_names <- option_names[name_position]
+  names(x_names) <- names(x)
+  if(is.array(x)) x_names <- array(x_names, dim = dim(x), dimnames = dimnames(x))
+
+  return(x_names)
+} # end function
+
 #' Build a per-fleet bin-selection array
 #'
 #' Turns a per-fleet specification of which bins are used into the
@@ -1349,6 +1384,11 @@ obs_len_labels <- function(data) {
   for(k in seq_along(labels)) labels[k] <- data$lens[which(data$LenBinMap[,k] != 0)[1]]
   labels
 }
+
+# composition likelihood codes read by the objective
+comp_like_type_codes <- c(none = 999, Multinomial = 0, `Dirichlet-Multinomial` = 1,
+                          `iid-Logistic-Normal` = 2, `1d-Logistic-Normal` = 3, `2d-Logistic-Normal` = 4,
+                          `iid-Logistic-Normal-miss0` = 5, `1d-Logistic-Normal-miss0` = 6, `2d-Logistic-Normal-miss0` = 7)
 
 #' Check a composition likelihood setting
 #'

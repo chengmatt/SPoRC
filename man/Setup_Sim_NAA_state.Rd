@@ -31,7 +31,10 @@ Setup_Sim_NAA_state(
 \item{NAA_re}{Character. \code{"none"} (default) leaves the numbers at age
 deterministic past recruitment and the initial age structure. Otherwise one
 of \code{"iid"}, \code{"1dar1_a"}, \code{"1dar1_y"}, \code{"2dar1"},
-\code{"3dcond"} or \code{"3dmarg"}.}
+\code{"3dcond"} or \code{"3dmarg"}.
+Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+\code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
+\code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.}
 
 \item{sigmaNAA}{Numeric. Conditional standard deviation of the innovations,
 the same quantity \code{ln_sigmaNAA} holds in the estimation model. Under an
@@ -44,7 +47,8 @@ used.}
 
 \item{NAA_re_pop, NAA_re_region, NAA_re_sex, NAA_re_season}{Character,
 \code{"iid"} (default) or \code{"us"}, an unstructured correlation across
-that dim.}
+that dim.
+Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
 
 \item{pop_corr, region_corr, sex_corr, season_corr}{Numeric vectors of length
 \eqn{n(n-1)/2} giving the correlations for those dims, ordered as the

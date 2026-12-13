@@ -99,128 +99,142 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_FishIdx_and_Comps <- c(input_list$config$Setup_Mod_FishIdx_and_Comps, mget(names(formals()))[-1])
 
+  # model dimensions
+  n_pop <- input_list$data$n_pop
+  n_regions <- input_list$data$n_regions
+  n_yrs <- length(input_list$data$years)
+  n_seas <- input_list$data$n_seas
+  n_sexes <- input_list$data$n_sexes
+  n_fish_fleets <- input_list$data$n_fish_fleets
+
+  # likelihoods can be names or integer codes, so codes become names here
+  FishAgeComps_discard_LikeType <- convert_to_name(FishAgeComps_discard_LikeType, comp_like_type_codes, "FishAgeComps_discard_LikeType")
+  FishLenComps_discard_LikeType <- convert_to_name(FishLenComps_discard_LikeType, comp_like_type_codes, "FishLenComps_discard_LikeType")
+  FishAgeComps_discard_pop_LikeType <- convert_to_name(FishAgeComps_discard_pop_LikeType, comp_like_type_codes, "FishAgeComps_discard_pop_LikeType")
+  FishLenComps_discard_pop_LikeType <- convert_to_name(FishLenComps_discard_pop_LikeType, comp_like_type_codes, "FishLenComps_discard_pop_LikeType")
+
   # Input Validation ---------------------------------------------------------
   # Discard Fishery compositions
   check_data_dimensions(
     ObsFishAgeComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishAgeComps_discard'
   )
   check_data_dimensions(
     UseFishAgeComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishAgeComps_discard'
   )
   check_data_dimensions(
     UseFishLenComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishLenComps_discard'
   )
   if(input_list$data$fit_lengths == 1) check_data_dimensions(
     ObsFishLenComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
     n_lens = obs_len_bins(input_list),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishLenComps_discard'
   )
   if(!is.null(ISS_FishAgeComps_discard)) check_data_dimensions(
     ISS_FishAgeComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishAgeComps_discard'
   )
   if(!is.null(ISS_FishLenComps_discard)) check_data_dimensions(
     ISS_FishLenComps_discard,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishLenComps_discard'
   )
-  check_data_dimensions(FishAgeComps_discard_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishAgeComps_discard_LikeType')
-  check_data_dimensions(FishLenComps_discard_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishLenComps_discard_LikeType')
+  check_data_dimensions(FishAgeComps_discard_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishAgeComps_discard_LikeType')
+  check_data_dimensions(FishLenComps_discard_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishLenComps_discard_LikeType')
   check_comp_like_type(FishAgeComps_discard_LikeType, "FishAgeComps_discard_LikeType")
   check_comp_like_type(FishLenComps_discard_LikeType, "FishLenComps_discard_LikeType")
 
   # Discard Fishery compositions (population-specific)
   if(any(UseFishAgeComps_discard_pop == 1)) check_data_dimensions(
     ObsFishAgeComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishAgeComps_discard_pop'
   )
   check_data_dimensions(
     UseFishAgeComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishAgeComps_discard_pop'
   )
   check_data_dimensions(
     UseFishLenComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishLenComps_discard_pop'
   )
   if(input_list$data$fit_lengths == 1 && any(UseFishLenComps_discard_pop == 1)) check_data_dimensions(
     ObsFishLenComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
     n_lens = obs_len_bins(input_list),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishLenComps_discard_pop'
   )
   if(!is.null(ISS_FishAgeComps_discard_pop)) check_data_dimensions(
     ISS_FishAgeComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishAgeComps_discard_pop'
   )
   if(!is.null(ISS_FishLenComps_discard_pop)) check_data_dimensions(
     ISS_FishLenComps_discard_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishLenComps_discard_pop'
   )
-  check_data_dimensions(FishAgeComps_discard_pop_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishAgeComps_discard_pop_LikeType')
-  check_data_dimensions(FishLenComps_discard_pop_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishLenComps_discard_pop_LikeType')
+  check_data_dimensions(FishAgeComps_discard_pop_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishAgeComps_discard_pop_LikeType')
+  check_data_dimensions(FishLenComps_discard_pop_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishLenComps_discard_pop_LikeType')
   check_comp_like_type(FishAgeComps_discard_pop_LikeType, "FishAgeComps_discard_pop_LikeType")
   check_comp_like_type(FishLenComps_discard_pop_LikeType, "FishLenComps_discard_pop_LikeType")
 
@@ -240,17 +254,9 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Discard Fishery Age Composition Options -----------------------------------------
 
   # Specifying composition likelihood
-  comp_fishage_discard_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishAgeComps_discard_LikeType[f] == 'none') comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 999)
-    if(FishAgeComps_discard_LikeType[f] == "Multinomial") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 0)
-    if(FishAgeComps_discard_LikeType[f] == "Dirichlet-Multinomial") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 1)
-    if(FishAgeComps_discard_LikeType[f] == "iid-Logistic-Normal") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 2)
-    if(FishAgeComps_discard_LikeType[f] == "1d-Logistic-Normal") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 3)
-    if(FishAgeComps_discard_LikeType[f] == "2d-Logistic-Normal") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 4)
-    if(FishAgeComps_discard_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 5)
-    if(FishAgeComps_discard_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 6)
-    if(FishAgeComps_discard_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishage_discard_like_vals <- c(comp_fishage_discard_like_vals, 7)
+  comp_fishage_discard_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishage_discard_like_vals[f] <- comp_like_type_codes[[FishAgeComps_discard_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Discard Fishery Age Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishAgeComps_discard_LikeType[f]))
   } # end f loop
 
@@ -258,7 +264,7 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 
   # Specifying composition type
   FishAgeComps_discard_Type_Mat <- parse_year_fleet_spec(
-    FishAgeComps_discard_Type, "FishAgeComps_discard_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishAgeComps_discard_Type, "FishAgeComps_discard_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_like_vals[fleet] %in% c(4, 7))
@@ -268,17 +274,9 @@ Setup_Mod_Discard_Comps     <- function(input_list,
     })
 
   # Specifying composition likelihood for population-specific data
-  comp_fishage_discard_pop_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishAgeComps_discard_pop_LikeType[f] == 'none') comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 999)
-    if(FishAgeComps_discard_pop_LikeType[f] == "Multinomial") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 0)
-    if(FishAgeComps_discard_pop_LikeType[f] == "Dirichlet-Multinomial") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 1)
-    if(FishAgeComps_discard_pop_LikeType[f] == "iid-Logistic-Normal") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 2)
-    if(FishAgeComps_discard_pop_LikeType[f] == "1d-Logistic-Normal") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 3)
-    if(FishAgeComps_discard_pop_LikeType[f] == "2d-Logistic-Normal") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 4)
-    if(FishAgeComps_discard_pop_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 5)
-    if(FishAgeComps_discard_pop_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 6)
-    if(FishAgeComps_discard_pop_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishage_discard_pop_like_vals <- c(comp_fishage_discard_pop_like_vals, 7)
+  comp_fishage_discard_pop_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishage_discard_pop_like_vals[f] <- comp_like_type_codes[[FishAgeComps_discard_pop_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Discard Population Fishery Age Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishAgeComps_discard_pop_LikeType[f]))
   } # end f loop
 
@@ -286,7 +284,7 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 
   # Specifying composition type
   FishAgeComps_discard_pop_Type_Mat <- parse_year_fleet_spec(
-    FishAgeComps_discard_pop_Type, "FishAgeComps_discard_pop_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishAgeComps_discard_pop_Type, "FishAgeComps_discard_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_pop_like_vals[fleet] %in% c(4, 7))
@@ -298,17 +296,9 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Fishery Length Composition Options -----------------------------------------
 
   # Specifying composition likelihood
-  comp_fishlen_discard_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishLenComps_discard_LikeType[f] == 'none') comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 999)
-    if(FishLenComps_discard_LikeType[f] == "Multinomial") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 0)
-    if(FishLenComps_discard_LikeType[f] == "Dirichlet-Multinomial") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 1)
-    if(FishLenComps_discard_LikeType[f] == "iid-Logistic-Normal") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 2)
-    if(FishLenComps_discard_LikeType[f] == "1d-Logistic-Normal") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 3)
-    if(FishLenComps_discard_LikeType[f] == "2d-Logistic-Normal") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 4)
-    if(FishLenComps_discard_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 5)
-    if(FishLenComps_discard_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 6)
-    if(FishLenComps_discard_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishlen_discard_like_vals <- c(comp_fishlen_discard_like_vals, 7)
+  comp_fishlen_discard_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishlen_discard_like_vals[f] <- comp_like_type_codes[[FishLenComps_discard_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Discard Fishery Length Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishLenComps_discard_LikeType[f]))
   } # end f loop
 
@@ -316,7 +306,7 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 
   # Specifying composition type
   FishLenComps_discard_Type_Mat <- parse_year_fleet_spec(
-    FishLenComps_discard_Type, "FishLenComps_discard_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishLenComps_discard_Type, "FishLenComps_discard_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_like_vals[fleet] %in% c(4, 7))
@@ -327,17 +317,9 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 
 
   # Specifying composition likelihood for population-specific data
-  comp_fishlen_discard_pop_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishLenComps_discard_pop_LikeType[f] == 'none') comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 999)
-    if(FishLenComps_discard_pop_LikeType[f] == "Multinomial") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 0)
-    if(FishLenComps_discard_pop_LikeType[f] == "Dirichlet-Multinomial") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 1)
-    if(FishLenComps_discard_pop_LikeType[f] == "iid-Logistic-Normal") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 2)
-    if(FishLenComps_discard_pop_LikeType[f] == "1d-Logistic-Normal") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 3)
-    if(FishLenComps_discard_pop_LikeType[f] == "2d-Logistic-Normal") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 4)
-    if(FishLenComps_discard_pop_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 5)
-    if(FishLenComps_discard_pop_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 6)
-    if(FishLenComps_discard_pop_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishlen_discard_pop_like_vals <- c(comp_fishlen_discard_pop_like_vals, 7)
+  comp_fishlen_discard_pop_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishlen_discard_pop_like_vals[f] <- comp_like_type_codes[[FishLenComps_discard_pop_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Discard Population Fishery Length Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishLenComps_discard_pop_LikeType[f]))
   } # end f loop
 
@@ -345,7 +327,7 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 
   # Specifying composition type
   FishLenComps_discard_pop_Type_Mat <- parse_year_fleet_spec(
-    FishLenComps_discard_pop_Type, "FishLenComps_discard_pop_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishLenComps_discard_pop_Type, "FishLenComps_discard_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_pop_like_vals[fleet] %in% c(4, 7))
@@ -359,10 +341,10 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Discard Fishery Ages
   if(is.null(ISS_FishAgeComps_discard)) {
     collect_message("No ISS is specified for FishAgeComps_discard. ISS weighting is calculated by summing up values from ObsFishAgeComps_discard each year")
-    ISS_FishAgeComps_discard <- array(0, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+    ISS_FishAgeComps_discard <- array(0, dim = c(n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
     for(y in seq_along(input_list$data$years)) {
-      for(f in 1:input_list$data$n_fish_fleets) {
-        for(seas in 1:input_list$data$n_seas) {
+      for(f in 1:n_fish_fleets) {
+        for(seas in 1:n_seas) {
           # if aggregated across sexes and regions (0) or joint across sexes
           if(FishAgeComps_discard_Type_Mat[y,f] == 0) ISS_FishAgeComps_discard[1,y,seas,1,f] <- sum(ObsFishAgeComps_discard[,y,seas,,,f])
           # if split by region and sex
@@ -377,10 +359,10 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Fishery Lengths
   if(is.null(ISS_FishLenComps_discard)) {
     collect_message("No ISS is specified for FishLenComps_discard. ISS weighting is calculated by summing up values from ObsFishLenComps_discard each year")
-    ISS_FishLenComps_discard <- array(0, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+    ISS_FishLenComps_discard <- array(0, dim = c(n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
     for(y in seq_along(input_list$data$years)) {
-      for(f in 1:input_list$data$n_fish_fleets) {
-        for(seas in 1:input_list$data$n_seas) {
+      for(f in 1:n_fish_fleets) {
+        for(seas in 1:n_seas) {
           # if aggregated across sexes and regions (0)
           if(FishLenComps_discard_Type_Mat[y,f] == 0) ISS_FishLenComps_discard[1,y,seas,1,f] <- sum(ObsFishLenComps_discard[,y,seas,,,f])
           # if split by region and sex
@@ -395,11 +377,11 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Fishery Ages
   if(is.null(ISS_FishAgeComps_discard_pop)) {
     collect_message("No ISS is specified for pop_FishAgeComps_discard. ISS weighting is calculated by summing up values from ObsFishAgeComps_discard_pop each year")
-    ISS_FishAgeComps_discard_pop <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
-    for(p in 1:input_list$data$n_pop) {
+    ISS_FishAgeComps_discard_pop <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
+    for(p in 1:n_pop) {
       for(y in seq_along(input_list$data$years)) {
-        for(f in 1:input_list$data$n_fish_fleets) {
-          for(seas in 1:input_list$data$n_seas) {
+        for(f in 1:n_fish_fleets) {
+          for(seas in 1:n_seas) {
             # if aggregated across sexes and regions (0) or joint across sexes
             if(FishAgeComps_discard_pop_Type_Mat[y,f] == 0) ISS_FishAgeComps_discard_pop[p,1,y,seas,1,f] <- sum(ObsFishAgeComps_discard_pop[p,,y,seas,,,f])
             # if split by region and sex
@@ -415,11 +397,11 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Fishery Lengths
   if(is.null(ISS_FishLenComps_discard_pop)) {
     collect_message("No ISS is specified for pop_FishLenComps_discard. ISS weighting is calculated by summing up values from ObsFishLenComps_discard_pop each year")
-    ISS_FishLenComps_discard_pop <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
-    for(p in 1:input_list$data$n_pop) {
+    ISS_FishLenComps_discard_pop <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
+    for(p in 1:n_pop) {
       for(y in seq_along(input_list$data$years)) {
-        for(f in 1:input_list$data$n_fish_fleets) {
-          for(seas in 1:input_list$data$n_seas) {
+        for(f in 1:n_fish_fleets) {
+          for(seas in 1:n_seas) {
             # if aggregated across sexes and regions (0)
             if(FishLenComps_discard_pop_Type_Mat[y,f] == 0) ISS_FishLenComps_discard_pop[p,1,y,seas,1,f] <- sum(ObsFishLenComps_discard_pop[p,,y,seas,,,f])
             # if split by region and sex
@@ -439,24 +421,62 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   input_list$data$ISS_FishAgeComps_discard_pop <- ISS_FishAgeComps_discard_pop
   input_list$data$ISS_FishLenComps_discard_pop <- ISS_FishLenComps_discard_pop
   ## Composition Bin Restrictions -------------------------------------------
-  # Same format and meaning as the retained data sources, indexed on observed bins
+  # fitted bins by fleet, as for the retained compositions
   n_obs_age_bins <- obs_bin_count(input_list, ObsFishAgeComps_discard, 4, "age")
   n_obs_len_bins <- obs_bin_count(input_list, ObsFishLenComps_discard, 4, "len")
   n_obs_age_pop_bins <- obs_bin_count(input_list, ObsFishAgeComps_discard_pop, 5, "age")
   n_obs_len_pop_bins <- obs_bin_count(input_list, ObsFishLenComps_discard_pop, 5, "len")
-  n_fish <- input_list$data$n_fish_fleets
-  input_list$data$FishAgeComps_discard_bins <- check_comp_bins_min(parse_comp_bins(FishAgeComps_discard_bins, n_obs_age_bins, n_fish, "FishAgeComps_discard_bins"), comp_fishage_discard_like_vals, "FishAgeComps_discard_bins")
-  input_list$data$FishLenComps_discard_bins <- check_comp_bins_min(parse_comp_bins(FishLenComps_discard_bins, n_obs_len_bins, n_fish, "FishLenComps_discard_bins"), comp_fishlen_discard_like_vals, "FishLenComps_discard_bins")
-  input_list$data$FishAgeComps_discard_pop_bins <- check_comp_bins_min(parse_comp_bins(FishAgeComps_discard_pop_bins, n_obs_age_pop_bins, n_fish, "FishAgeComps_discard_pop_bins"), comp_fishage_discard_pop_like_vals, "FishAgeComps_discard_pop_bins")
-  input_list$data$FishLenComps_discard_pop_bins <- check_comp_bins_min(parse_comp_bins(FishLenComps_discard_pop_bins, n_obs_len_pop_bins, n_fish, "FishLenComps_discard_pop_bins"), comp_fishlen_discard_pop_like_vals, "FishLenComps_discard_pop_bins")
+  input_list$data$FishAgeComps_discard_bins <- check_comp_bins_min(
+    parse_comp_bins(FishAgeComps_discard_bins, n_obs_age_bins, n_fish_fleets, "FishAgeComps_discard_bins"),
+    comp_fishage_discard_like_vals,
+    "FishAgeComps_discard_bins"
+  )
+  input_list$data$FishLenComps_discard_bins <- check_comp_bins_min(
+    parse_comp_bins(FishLenComps_discard_bins, n_obs_len_bins, n_fish_fleets, "FishLenComps_discard_bins"),
+    comp_fishlen_discard_like_vals,
+    "FishLenComps_discard_bins"
+  )
+  input_list$data$FishAgeComps_discard_pop_bins <- check_comp_bins_min(
+    parse_comp_bins(FishAgeComps_discard_pop_bins, n_obs_age_pop_bins, n_fish_fleets, "FishAgeComps_discard_pop_bins"),
+    comp_fishage_discard_pop_like_vals,
+    "FishAgeComps_discard_pop_bins"
+  )
+  input_list$data$FishLenComps_discard_pop_bins <- check_comp_bins_min(
+    parse_comp_bins(FishLenComps_discard_pop_bins, n_obs_len_pop_bins, n_fish_fleets, "FishLenComps_discard_pop_bins"),
+    comp_fishlen_discard_pop_like_vals,
+    "FishLenComps_discard_pop_bins"
+  )
 
-  # reconcile the use flags with the restriction so the fitting likelihood and the residual routines
-  # agree on which blocks have data. must sit after the bins above, since it reads them
+  # turn off use flags for blocks with no data in the fitted bins (reads the bins above)
   input_list$data$ObsFishAgeComps_discard <- ObsFishAgeComps_discard
-  UseFishAgeComps_discard <- drop_empty_fitted_blocks(ObsFishAgeComps_discard, UseFishAgeComps_discard, input_list$data$FishAgeComps_discard_bins, 4, "FishAgeComps_discard")
-  UseFishLenComps_discard <- drop_empty_fitted_blocks(ObsFishLenComps_discard, UseFishLenComps_discard, input_list$data$FishLenComps_discard_bins, 4, "FishLenComps_discard")
-  UseFishAgeComps_discard_pop <- drop_empty_fitted_blocks(ObsFishAgeComps_discard_pop, UseFishAgeComps_discard_pop, input_list$data$FishAgeComps_discard_pop_bins, 5, "FishAgeComps_discard_pop")
-  UseFishLenComps_discard_pop <- drop_empty_fitted_blocks(ObsFishLenComps_discard_pop, UseFishLenComps_discard_pop, input_list$data$FishLenComps_discard_pop_bins, 5, "FishLenComps_discard_pop")
+  UseFishAgeComps_discard <- drop_empty_fitted_blocks(
+    obs = ObsFishAgeComps_discard,
+    use = UseFishAgeComps_discard,
+    bins_arr = input_list$data$FishAgeComps_discard_bins,
+    bin_dim = 4, # bin dim of the observations
+    what = "FishAgeComps_discard"
+  )
+  UseFishLenComps_discard <- drop_empty_fitted_blocks(
+    obs = ObsFishLenComps_discard,
+    use = UseFishLenComps_discard,
+    bins_arr = input_list$data$FishLenComps_discard_bins,
+    bin_dim = 4, # bin dim of the observations
+    what = "FishLenComps_discard"
+  )
+  UseFishAgeComps_discard_pop <- drop_empty_fitted_blocks(
+    obs = ObsFishAgeComps_discard_pop,
+    use = UseFishAgeComps_discard_pop,
+    bins_arr = input_list$data$FishAgeComps_discard_pop_bins,
+    bin_dim = 5, # bin dim of the observations
+    what = "FishAgeComps_discard_pop"
+  )
+  UseFishLenComps_discard_pop <- drop_empty_fitted_blocks(
+    obs = ObsFishLenComps_discard_pop,
+    use = UseFishLenComps_discard_pop,
+    bins_arr = input_list$data$FishLenComps_discard_pop_bins,
+    bin_dim = 5, # bin dim of the observations
+    what = "FishLenComps_discard_pop"
+  )
   input_list$data$UseFishAgeComps_discard <- UseFishAgeComps_discard
   input_list$data$ObsFishLenComps_discard <- ObsFishLenComps_discard
   input_list$data$UseFishLenComps_discard <- UseFishLenComps_discard
@@ -482,65 +502,65 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   # Populate Parameter List -------------------------------------------------
 
   # Dispersion parameters for the fishery age comps
-  input_list$par$ln_FishAge_discard_theta <- array(0, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_discard_theta <- array(0, dim = c(n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishAge_discard_theta <- use_starting_value(input_list$par$ln_FishAge_discard_theta, starting_values, "ln_FishAge_discard_theta")
 
   # logistic normal correlation parameters for fishery age comps
-  input_list$par$FishAge_discard_corr_pars <- array(0.01, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishAge_discard_corr_pars <- array(0.01, dim = c(n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishAge_discard_corr_pars <- use_starting_value(input_list$par$FishAge_discard_corr_pars, starting_values, "FishAge_discard_corr_pars")
 
   # aggregated
-  input_list$par$ln_FishAge_discard_theta_agg <- array(0, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_discard_theta_agg <- array(0, dim = c(n_fish_fleets))
   input_list$par$ln_FishAge_discard_theta_agg <- use_starting_value(input_list$par$ln_FishAge_discard_theta_agg, starting_values, "ln_FishAge_discard_theta_agg")
 
   # aggregated correlation parameters
-  input_list$par$FishAge_discard_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$FishAge_discard_corr_pars_agg <- array(0.01, dim = c(n_fish_fleets))
   input_list$par$FishAge_discard_corr_pars_agg <- use_starting_value(input_list$par$FishAge_discard_corr_pars_agg, starting_values, "FishAge_discard_corr_pars_agg")
 
   # Dispersion parameters for fishery length comps
-  input_list$par$ln_FishLen_discard_theta <- array(0, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_discard_theta <- array(0, dim = c(n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishLen_discard_theta <- use_starting_value(input_list$par$ln_FishLen_discard_theta, starting_values, "ln_FishLen_discard_theta")
 
   # logistic normal correlation parameters for fishery length comps
-  input_list$par$FishLen_discard_corr_pars <- array(0.01, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishLen_discard_corr_pars <- array(0.01, dim = c(n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishLen_discard_corr_pars <- use_starting_value(input_list$par$FishLen_discard_corr_pars, starting_values, "FishLen_discard_corr_pars")
 
   # aggregated
-  input_list$par$ln_FishLen_discard_theta_agg <- array(0, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_discard_theta_agg <- array(0, dim = c(n_fish_fleets))
   input_list$par$ln_FishLen_discard_theta_agg <- use_starting_value(input_list$par$ln_FishLen_discard_theta_agg, starting_values, "ln_FishLen_discard_theta_agg")
 
-  input_list$par$FishLen_discard_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$FishLen_discard_corr_pars_agg <- array(0.01, dim = c(n_fish_fleets))
   input_list$par$FishLen_discard_corr_pars_agg <- use_starting_value(input_list$par$FishLen_discard_corr_pars_agg, starting_values, "FishLen_discard_corr_pars_agg")
 
   # Dispersion parameters for the population fishery age comps
-  input_list$par$ln_FishAge_discard_pop_theta <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_discard_pop_theta <- array(0, dim = c(n_pop, n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishAge_discard_pop_theta <- use_starting_value(input_list$par$ln_FishAge_discard_pop_theta, starting_values, "ln_FishAge_discard_pop_theta")
 
   # logistic normal correlation parameters for population fishery age comps
-  input_list$par$FishAge_discard_pop_corr_pars <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishAge_discard_pop_corr_pars <- array(0.01, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishAge_discard_pop_corr_pars <- use_starting_value(input_list$par$FishAge_discard_pop_corr_pars, starting_values, "FishAge_discard_pop_corr_pars")
 
   # aggregated population pars
-  input_list$par$ln_FishAge_discard_pop_theta_agg <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_discard_pop_theta_agg <- array(0, dim = c(n_pop,n_fish_fleets))
   input_list$par$ln_FishAge_discard_pop_theta_agg <- use_starting_value(input_list$par$ln_FishAge_discard_pop_theta_agg, starting_values, "ln_FishAge_discard_pop_theta_agg")
 
   # aggregated population correlation parameters
-  input_list$par$FishAge_discard_pop_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$FishAge_discard_pop_corr_pars_agg <- array(0.01, dim = c(n_pop,n_fish_fleets))
   input_list$par$FishAge_discard_pop_corr_pars_agg <- use_starting_value(input_list$par$FishAge_discard_pop_corr_pars_agg, starting_values, "FishAge_discard_pop_corr_pars_agg")
 
   # Dispersion parameters for population fishery length comps
-  input_list$par$ln_FishLen_discard_pop_theta <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_discard_pop_theta <- array(0, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishLen_discard_pop_theta <- use_starting_value(input_list$par$ln_FishLen_discard_pop_theta, starting_values, "ln_FishLen_discard_pop_theta")
 
   # logistic normal correlation parameters for population fishery length comps
-  input_list$par$FishLen_discard_pop_corr_pars <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishLen_discard_pop_corr_pars <- array(0.01, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishLen_discard_pop_corr_pars <- use_starting_value(input_list$par$FishLen_discard_pop_corr_pars, starting_values, "FishLen_discard_pop_corr_pars")
 
   # aggregated population pars
-  input_list$par$ln_FishLen_discard_pop_theta_agg <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_discard_pop_theta_agg <- array(0, dim = c(n_pop,n_fish_fleets))
   input_list$par$ln_FishLen_discard_pop_theta_agg <- use_starting_value(input_list$par$ln_FishLen_discard_pop_theta_agg, starting_values, "ln_FishLen_discard_pop_theta_agg")
 
-  input_list$par$FishLen_discard_pop_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_pop, input_list$data$n_fish_fleets))
+  input_list$par$FishLen_discard_pop_corr_pars_agg <- array(0.01, dim = c(n_pop, n_fish_fleets))
   input_list$par$FishLen_discard_pop_corr_pars_agg <- use_starting_value(input_list$par$FishLen_discard_pop_corr_pars_agg, starting_values, "FishLen_discard_pop_corr_pars_agg")
 
   # Mapping Options ---------------------------------------------------------
@@ -607,6 +627,8 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 #'   available over the season, \eqn{N (1 - e^{-Z}) / Z}, the numbers the catch
 #'   equation applies fishing mortality to, times the fleet's selectivity and
 #'   retention. There is no within-season timing to set.
+#'   Integer codes also work: \code{0} = \code{"abd"}, \code{1} = \code{"biom"},
+#'   \code{999} = \code{"none"}.
 #' @param FishLenComps_sel Character vector \code{[n_fish_fleets]}, whether
 #'   length-based selectivity applies before or after the fish are spread over
 #'   lengths. \code{"age"} (default) selects at age and spreads afterwards, so the
@@ -614,6 +636,7 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 #'   and selects length by length, so the long fish of an age are taken more often.
 #'   The key is the fleet's own at mid season, and length-based fishery
 #'   selectivity is required. The two give different expected compositions.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param fish_waa_selected Integer vector \code{[n_fish_fleets]} (0/1). With weight
 #'   at age derived from growth and length-based selectivity, \code{1} makes the
 #'   fleet's catch biomass use the mean weight of the fish it takes at each age,
@@ -647,6 +670,12 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 #'   \code{"2d-Logistic-Normal"}, the three \code{-miss0} forms, which drop the
 #'   empty bins and scale the standard deviation by the input sample size, or
 #'   \code{"none"}.
+#'   Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+#'   \code{"Dirichlet-Multinomial"}, \code{2} = \code{"iid-Logistic-Normal"},
+#'   \code{3} = \code{"1d-Logistic-Normal"}, \code{4} = \code{"2d-Logistic-Normal"},
+#'   \code{5} = \code{"iid-Logistic-Normal-miss0"}, \code{6} =
+#'   \code{"1d-Logistic-Normal-miss0"}, \code{7} = \code{"2d-Logistic-Normal-miss0"},
+#'   \code{999} = \code{"none"}.
 #' @param FishLenComps_LikeType As \code{FishAgeComps_LikeType}, for length
 #'   compositions.
 #' @param FishAgeComps_Type Character vector of the composition structure per fleet
@@ -671,6 +700,8 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 #'   \code{"none"}, \code{"Multinomial"} or \code{"Dirichlet-Multinomial"}. The
 #'   logistic-normal families are not available for CAAL, since a length bin's age
 #'   sample is small and mostly zeros.
+#'   Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+#'   \code{"Dirichlet-Multinomial"}, \code{999} = \code{"none"}.
 #' @param Fish_caal_Type Composition type, in the same
 #'   \code{"CompType_Year_x-y_Fleet_z"} vocabulary as the marginal compositions.
 #' @param FishAgeComps_bins Which age bins each fleet's age composition is fitted
@@ -873,60 +904,77 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_FishIdx_and_Comps <- mget(names(formals()))[-1]
 
+  # model dimensions
+  n_pop <- input_list$data$n_pop
+  n_regions <- input_list$data$n_regions
+  n_yrs <- length(input_list$data$years)
+  n_seas <- input_list$data$n_seas
+  n_sexes <- input_list$data$n_sexes
+  n_fish_fleets <- input_list$data$n_fish_fleets
+
+  # options can be names or integer codes, so codes become names here
+  fish_idx_type <- convert_to_name(fish_idx_type, c(abd = 0, biom = 1, none = 999), "fish_idx_type")
+  FishAgeComps_LikeType <- convert_to_name(FishAgeComps_LikeType, comp_like_type_codes, "FishAgeComps_LikeType")
+  FishLenComps_LikeType <- convert_to_name(FishLenComps_LikeType, comp_like_type_codes, "FishLenComps_LikeType")
+  FishAgeComps_pop_LikeType <- convert_to_name(FishAgeComps_pop_LikeType, comp_like_type_codes, "FishAgeComps_pop_LikeType")
+  FishLenComps_pop_LikeType <- convert_to_name(FishLenComps_pop_LikeType, comp_like_type_codes, "FishLenComps_pop_LikeType")
+  Fish_caal_LikeType <- convert_to_name(Fish_caal_LikeType, comp_like_type_codes, "Fish_caal_LikeType")
+  FishLenComps_sel <- convert_to_name(FishLenComps_sel, c(age = 0, length = 1), "FishLenComps_sel")
+
   # Input Validation ---------------------------------------------------------
 
   # Fishery indices
   check_data_dimensions(
     ObsFishIdx,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishIdx'
   )
   check_data_dimensions(
     ObsFishIdx_SE,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishIdx_SE'
   )
   check_data_dimensions(
     UseFishIdx,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishIdx'
   )
 
   if(any(UseFishIdx_pop == 1)) {
     check_data_dimensions(
       ObsFishIdx_pop,
-      n_pop = input_list$data$n_pop,
-      n_regions = input_list$data$n_regions,
-      n_years = length(input_list$data$years),
-      n_seas = input_list$data$n_seas,
-      n_fish_fleets = input_list$data$n_fish_fleets,
+      n_pop = n_pop,
+      n_regions = n_regions,
+      n_years = n_yrs,
+      n_seas = n_seas,
+      n_fish_fleets = n_fish_fleets,
       what = 'ObsFishIdx_pop'
     )
     check_data_dimensions(
       ObsFishIdx_pop_SE,
-      n_pop = input_list$data$n_pop,
-      n_regions = input_list$data$n_regions,
-      n_years = length(input_list$data$years),
-      n_seas = input_list$data$n_seas,
-      n_fish_fleets = input_list$data$n_fish_fleets,
+      n_pop = n_pop,
+      n_regions = n_regions,
+      n_years = n_yrs,
+      n_seas = n_seas,
+      n_fish_fleets = n_fish_fleets,
       what = 'ObsFishIdx_pop_SE'
     )
     check_data_dimensions(
       UseFishIdx_pop,
-      n_pop = input_list$data$n_pop,
-      n_regions = input_list$data$n_regions,
-      n_years = length(input_list$data$years),
-      n_seas = input_list$data$n_seas,
-      n_fish_fleets = input_list$data$n_fish_fleets,
+      n_pop = n_pop,
+      n_regions = n_regions,
+      n_years = n_yrs,
+      n_seas = n_seas,
+      n_fish_fleets = n_fish_fleets,
       what = 'UseFishIdx_pop'
     )
   }
@@ -936,124 +984,124 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery compositions
   check_data_dimensions(
     ObsFishAgeComps,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishAgeComps'
   )
   check_data_dimensions(
     UseFishAgeComps,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishAgeComps'
   )
   check_data_dimensions(
     UseFishLenComps,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishLenComps'
   )
   if(input_list$data$fit_lengths == 1) check_data_dimensions(
     ObsFishLenComps,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
     n_lens = obs_len_bins(input_list),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishLenComps'
   )
   if(!is.null(ISS_FishAgeComps)) check_data_dimensions(
     ISS_FishAgeComps,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishAgeComps'
   )
   if(!is.null(ISS_FishLenComps)) check_data_dimensions(
     ISS_FishLenComps,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishLenComps'
   )
-  check_data_dimensions(FishAgeComps_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishAgeComps_LikeType')
-  check_data_dimensions(FishLenComps_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishLenComps_LikeType')
+  check_data_dimensions(FishAgeComps_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishAgeComps_LikeType')
+  check_data_dimensions(FishLenComps_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishLenComps_LikeType')
   check_comp_like_type(FishAgeComps_LikeType, "FishAgeComps_LikeType")
   check_comp_like_type(FishLenComps_LikeType, "FishLenComps_LikeType")
 
    # Fishery compositions (population-specific)
   if(any(UseFishAgeComps_pop == 1)) check_data_dimensions(
     ObsFishAgeComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishAgeComps_pop'
   )
   check_data_dimensions(
     UseFishAgeComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishAgeComps_pop'
   )
   check_data_dimensions(
     UseFishLenComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_years = length(input_list$data$years),
-    n_seas = input_list$data$n_seas,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_years = n_yrs,
+    n_seas = n_seas,
+    n_fish_fleets = n_fish_fleets,
     what = 'UseFishLenComps_pop'
   )
   if(input_list$data$fit_lengths == 1 && any(UseFishLenComps_pop == 1)) check_data_dimensions(
     ObsFishLenComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
     n_lens = obs_len_bins(input_list),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ObsFishLenComps_pop'
   )
   if(!is.null(ISS_FishAgeComps_pop)) check_data_dimensions(
     ISS_FishAgeComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishAgeComps_pop'
   )
   if(!is.null(ISS_FishLenComps_pop)) check_data_dimensions(
     ISS_FishLenComps_pop,
-    n_pop = input_list$data$n_pop,
-    n_regions = input_list$data$n_regions,
-    n_seas = input_list$data$n_seas,
-    n_years = length(input_list$data$years),
-    n_sexes = input_list$data$n_sexes,
-    n_fish_fleets = input_list$data$n_fish_fleets,
+    n_pop = n_pop,
+    n_regions = n_regions,
+    n_seas = n_seas,
+    n_years = n_yrs,
+    n_sexes = n_sexes,
+    n_fish_fleets = n_fish_fleets,
     what = 'ISS_FishLenComps_pop'
   )
-  check_data_dimensions(FishAgeComps_pop_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishAgeComps_pop_LikeType')
-  check_data_dimensions(FishLenComps_pop_LikeType, n_fish_fleets = input_list$data$n_fish_fleets, what = 'FishLenComps_pop_LikeType')
+  check_data_dimensions(FishAgeComps_pop_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishAgeComps_pop_LikeType')
+  check_data_dimensions(FishLenComps_pop_LikeType, n_fish_fleets = n_fish_fleets, what = 'FishLenComps_pop_LikeType')
   check_comp_like_type(FishAgeComps_pop_LikeType, "FishAgeComps_pop_LikeType")
   check_comp_like_type(FishLenComps_pop_LikeType, "FishLenComps_pop_LikeType")
 
@@ -1073,11 +1121,9 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # Fishery Index Options ---------------------------------------------------
 
-  fish_idx_type_vals <- array(NA, dim = c(input_list$data$n_fish_fleets))
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(fish_idx_type[f] == 'biom') fish_idx_type_vals[f] <- 1 # biomass
-    if(fish_idx_type[f] == 'abd') fish_idx_type_vals[f] <- 0 # abundance
-    if(fish_idx_type[f] == 'none') fish_idx_type_vals[f] <- 999 # none
+  fish_idx_type_vals <- array(NA, dim = c(n_fish_fleets))
+  for(f in 1:n_fish_fleets) {
+    fish_idx_type_vals[f] <- c(abd = 0, biom = 1, none = 999)[[fish_idx_type[f]]] # index code read by the objective
     collect_message(paste("Fishery Index", "for fishery fleet", f, "specified as:" , fish_idx_type[f]))
   } # end f loop
 
@@ -1085,17 +1131,9 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Age Composition Options -----------------------------------------
 
   # Specifying composition likelihood
-  comp_fishage_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishAgeComps_LikeType[f] == 'none') comp_fishage_like_vals <- c(comp_fishage_like_vals, 999)
-    if(FishAgeComps_LikeType[f] == "Multinomial") comp_fishage_like_vals <- c(comp_fishage_like_vals, 0)
-    if(FishAgeComps_LikeType[f] == "Dirichlet-Multinomial") comp_fishage_like_vals <- c(comp_fishage_like_vals, 1)
-    if(FishAgeComps_LikeType[f] == "iid-Logistic-Normal") comp_fishage_like_vals <- c(comp_fishage_like_vals, 2)
-    if(FishAgeComps_LikeType[f] == "1d-Logistic-Normal") comp_fishage_like_vals <- c(comp_fishage_like_vals, 3)
-    if(FishAgeComps_LikeType[f] == "2d-Logistic-Normal") comp_fishage_like_vals <- c(comp_fishage_like_vals, 4)
-    if(FishAgeComps_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishage_like_vals <- c(comp_fishage_like_vals, 5)
-    if(FishAgeComps_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishage_like_vals <- c(comp_fishage_like_vals, 6)
-    if(FishAgeComps_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishage_like_vals <- c(comp_fishage_like_vals, 7)
+  comp_fishage_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishage_like_vals[f] <- comp_like_type_codes[[FishAgeComps_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Fishery Age Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishAgeComps_LikeType[f]))
   } # end f loop
 
@@ -1103,7 +1141,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # Specifying composition type
   FishAgeComps_Type_Mat <- parse_year_fleet_spec(
-    FishAgeComps_Type, "FishAgeComps_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishAgeComps_Type, "FishAgeComps_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishage_like_vals[fleet] %in% c(4, 7))
@@ -1113,17 +1151,9 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
     })
 
   # Specifying composition likelihood for population-specific data
-  comp_fishage_pop_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishAgeComps_pop_LikeType[f] == 'none') comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 999)
-    if(FishAgeComps_pop_LikeType[f] == "Multinomial") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 0)
-    if(FishAgeComps_pop_LikeType[f] == "Dirichlet-Multinomial") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 1)
-    if(FishAgeComps_pop_LikeType[f] == "iid-Logistic-Normal") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 2)
-    if(FishAgeComps_pop_LikeType[f] == "1d-Logistic-Normal") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 3)
-    if(FishAgeComps_pop_LikeType[f] == "2d-Logistic-Normal") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 4)
-    if(FishAgeComps_pop_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 5)
-    if(FishAgeComps_pop_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 6)
-    if(FishAgeComps_pop_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishage_pop_like_vals <- c(comp_fishage_pop_like_vals, 7)
+  comp_fishage_pop_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishage_pop_like_vals[f] <- comp_like_type_codes[[FishAgeComps_pop_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Population Fishery Age Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishAgeComps_pop_LikeType[f]))
   } # end f loop
 
@@ -1131,7 +1161,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # Specifying composition type
   FishAgeComps_pop_Type_Mat <- parse_year_fleet_spec(
-    FishAgeComps_pop_Type, "FishAgeComps_pop_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishAgeComps_pop_Type, "FishAgeComps_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishage_pop_like_vals[fleet] %in% c(4, 7))
@@ -1143,17 +1173,9 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Length Composition Options -----------------------------------------
 
   # Specifying composition likelihood
-  comp_fishlen_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishLenComps_LikeType[f] == 'none') comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 999)
-    if(FishLenComps_LikeType[f] == "Multinomial") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 0)
-    if(FishLenComps_LikeType[f] == "Dirichlet-Multinomial") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 1)
-    if(FishLenComps_LikeType[f] == "iid-Logistic-Normal") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 2)
-    if(FishLenComps_LikeType[f] == "1d-Logistic-Normal") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 3)
-    if(FishLenComps_LikeType[f] == "2d-Logistic-Normal") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 4)
-    if(FishLenComps_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 5)
-    if(FishLenComps_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 6)
-    if(FishLenComps_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishlen_like_vals <- c(comp_fishlen_like_vals, 7)
+  comp_fishlen_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishlen_like_vals[f] <- comp_like_type_codes[[FishLenComps_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Fishery Length Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishLenComps_LikeType[f]))
   } # end f loop
 
@@ -1161,7 +1183,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # Specifying composition type
   FishLenComps_Type_Mat <- parse_year_fleet_spec(
-    FishLenComps_Type, "FishLenComps_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishLenComps_Type, "FishLenComps_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishlen_like_vals[fleet] %in% c(4, 7))
@@ -1172,17 +1194,9 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
 
   # Specifying composition likelihood for population-specific data
-  comp_fishlen_pop_like_vals <- vector()
-  for(f in 1:input_list$data$n_fish_fleets) {
-    if(FishLenComps_pop_LikeType[f] == 'none') comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 999)
-    if(FishLenComps_pop_LikeType[f] == "Multinomial") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 0)
-    if(FishLenComps_pop_LikeType[f] == "Dirichlet-Multinomial") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 1)
-    if(FishLenComps_pop_LikeType[f] == "iid-Logistic-Normal") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 2)
-    if(FishLenComps_pop_LikeType[f] == "1d-Logistic-Normal") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 3)
-    if(FishLenComps_pop_LikeType[f] == "2d-Logistic-Normal") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 4)
-    if(FishLenComps_pop_LikeType[f] == "iid-Logistic-Normal-miss0") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 5)
-    if(FishLenComps_pop_LikeType[f] == "1d-Logistic-Normal-miss0") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 6)
-    if(FishLenComps_pop_LikeType[f] == "2d-Logistic-Normal-miss0") comp_fishlen_pop_like_vals <- c(comp_fishlen_pop_like_vals, 7)
+  comp_fishlen_pop_like_vals <- rep(NA, n_fish_fleets)
+  for(f in 1:n_fish_fleets) {
+    comp_fishlen_pop_like_vals[f] <- comp_like_type_codes[[FishLenComps_pop_LikeType[f]]] # likelihood code read by the objective
     collect_message(paste("Population Fishery Length Composition Likelihoods", "for fishery fleet", f, "specified as:" , FishLenComps_pop_LikeType[f]))
   } # end f loop
 
@@ -1190,7 +1204,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # Specifying composition type
   FishLenComps_pop_Type_Mat <- parse_year_fleet_spec(
-    FishLenComps_pop_Type, "FishLenComps_pop_Type", input_list$data$n_fish_fleets, length(input_list$data$years),
+    FishLenComps_pop_Type, "FishLenComps_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
       if(value %in% c("agg", "spltRspltS") && comp_fishlen_pop_like_vals[fleet] %in% c(4, 7))
@@ -1201,13 +1215,13 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   # whether length selectivity is applied at length or through the size-age transition. the
   # selectivity setup checks this against what it was given
-  if(length(FishLenComps_sel) != input_list$data$n_fish_fleets || !all(FishLenComps_sel %in% c("age", "length"))) stop("FishLenComps_sel must be one of age or length for each fishery fleet")
+  if(length(FishLenComps_sel) != n_fish_fleets || !all(FishLenComps_sel %in% c("age", "length"))) stop("FishLenComps_sel must be one of age or length for each fishery fleet")
   fish_len_comp_sel_vals <- as.numeric(FishLenComps_sel == "length")
-  for(f in 1:input_list$data$n_fish_fleets) if(FishLenComps_sel[f] == "length") collect_message("Fishery length compositions for fleet ", f, " apply selectivity at length")
+  for(f in 1:n_fish_fleets) if(FishLenComps_sel[f] == "length") collect_message("Fishery length compositions for fleet ", f, " apply selectivity at length")
 
   # Fishery Weight at Age Options ---------------------------------------------
 
-  if(length(fish_waa_selected) != input_list$data$n_fish_fleets || !all(fish_waa_selected %in% c(0, 1))) stop("fish_waa_selected must be 0 or 1 for each fishery fleet")
+  if(length(fish_waa_selected) != n_fish_fleets || !all(fish_waa_selected %in% c(0, 1))) stop("fish_waa_selected must be 0 or 1 for each fishery fleet")
   if(any(fish_waa_selected == 1) && (is.null(input_list$data$derive_waa) || input_list$data$derive_waa != 1)) stop("fish_waa_selected = 1 needs waa_model = 'wt_len' in Setup_Mod_Biologicals")
   for(f in which(fish_waa_selected == 1)) collect_message("Fishery fleet ", f, " takes its catch biomass on the selection-weighted weight at age")
 
@@ -1216,10 +1230,10 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Ages
   if(is.null(ISS_FishAgeComps)) {
     collect_message("No ISS is specified for FishAgeComps. ISS weighting is calculated by summing up values from ObsFishAgeComps each year")
-    ISS_FishAgeComps <- array(0, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+    ISS_FishAgeComps <- array(0, dim = c(n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
     for(y in seq_along(input_list$data$years)) {
-      for(f in 1:input_list$data$n_fish_fleets) {
-        for(seas in 1:input_list$data$n_seas) {
+      for(f in 1:n_fish_fleets) {
+        for(seas in 1:n_seas) {
           # if aggregated across sexes and regions (0) or joint across sexes
           if(FishAgeComps_Type_Mat[y,f] == 0) ISS_FishAgeComps[1,y,seas,1,f] <- sum(ObsFishAgeComps[,y,seas,,,f])
           # if split by region and sex
@@ -1234,10 +1248,10 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Lengths
   if(is.null(ISS_FishLenComps)) {
     collect_message("No ISS is specified for FishLenComps. ISS weighting is calculated by summing up values from ObsFishLenComps each year")
-    ISS_FishLenComps <- array(0, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+    ISS_FishLenComps <- array(0, dim = c(n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
     for(y in seq_along(input_list$data$years)) {
-      for(f in 1:input_list$data$n_fish_fleets) {
-        for(seas in 1:input_list$data$n_seas) {
+      for(f in 1:n_fish_fleets) {
+        for(seas in 1:n_seas) {
           # if aggregated across sexes and regions (0)
           if(FishLenComps_Type_Mat[y,f] == 0) ISS_FishLenComps[1,y,seas,1,f] <- sum(ObsFishLenComps[,y,seas,,,f])
           # if split by region and sex
@@ -1252,11 +1266,11 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Ages
   if(is.null(ISS_FishAgeComps_pop)) {
     collect_message("No ISS is specified for pop_FishAgeComps. ISS weighting is calculated by summing up values from ObsFishAgeComps_pop each year")
-    ISS_FishAgeComps_pop <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
-    for(p in 1:input_list$data$n_pop) {
+    ISS_FishAgeComps_pop <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
+    for(p in 1:n_pop) {
       for(y in seq_along(input_list$data$years)) {
-        for(f in 1:input_list$data$n_fish_fleets) {
-          for(seas in 1:input_list$data$n_seas) {
+        for(f in 1:n_fish_fleets) {
+          for(seas in 1:n_seas) {
             # if aggregated across sexes and regions (0) or joint across sexes
             if(FishAgeComps_pop_Type_Mat[y,f] == 0) ISS_FishAgeComps_pop[p,1,y,seas,1,f] <- sum(ObsFishAgeComps_pop[p,,y,seas,,,f])
             # if split by region and sex
@@ -1272,11 +1286,11 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Fishery Lengths
   if(is.null(ISS_FishLenComps_pop)) {
     collect_message("No ISS is specified for pop_FishLenComps. ISS weighting is calculated by summing up values from ObsFishLenComps_pop each year")
-    ISS_FishLenComps_pop <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, input_list$data$n_sexes, input_list$data$n_fish_fleets))
-    for(p in 1:input_list$data$n_pop) {
+    ISS_FishLenComps_pop <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets))
+    for(p in 1:n_pop) {
       for(y in seq_along(input_list$data$years)) {
-        for(f in 1:input_list$data$n_fish_fleets) {
-          for(seas in 1:input_list$data$n_seas) {
+        for(f in 1:n_fish_fleets) {
+          for(seas in 1:n_seas) {
             # if aggregated across sexes and regions (0)
             if(FishLenComps_pop_Type_Mat[y,f] == 0) ISS_FishLenComps_pop[p,1,y,seas,1,f] <- sum(ObsFishLenComps_pop[p,,y,seas,,,f])
             # if split by region and sex
@@ -1304,17 +1318,16 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   input_list$data$fish_idx_type <- fish_idx_type_vals
 
   # whether each data source is fit once a season or once a year as a season total
-  n_fish <- input_list$data$n_fish_fleets
-  input_list$data$FishIdx_seas_Type <- parse_seas_agg_spec(FishIdx_seas_Type, "FishIdx_seas_Type", n_fish)
-  input_list$data$FishIdx_pop_seas_Type <- parse_seas_agg_spec(FishIdx_pop_seas_Type, "FishIdx_pop_seas_Type", n_fish)
-  input_list$data$FishAgeComps_seas_Type <- parse_seas_agg_spec(FishAgeComps_seas_Type, "FishAgeComps_seas_Type", n_fish)
-  input_list$data$FishAgeComps_pop_seas_Type <- parse_seas_agg_spec(FishAgeComps_pop_seas_Type, "FishAgeComps_pop_seas_Type", n_fish)
-  input_list$data$FishLenComps_seas_Type <- parse_seas_agg_spec(FishLenComps_seas_Type, "FishLenComps_seas_Type", n_fish)
-  input_list$data$FishLenComps_pop_seas_Type <- parse_seas_agg_spec(FishLenComps_pop_seas_Type, "FishLenComps_pop_seas_Type", n_fish)
-  input_list$data$FishAgeComps_discard_seas_Type <- parse_seas_agg_spec(FishAgeComps_discard_seas_Type, "FishAgeComps_discard_seas_Type", n_fish)
-  input_list$data$FishAgeComps_discard_pop_seas_Type <- parse_seas_agg_spec(FishAgeComps_discard_pop_seas_Type, "FishAgeComps_discard_pop_seas_Type", n_fish)
-  input_list$data$FishLenComps_discard_seas_Type <- parse_seas_agg_spec(FishLenComps_discard_seas_Type, "FishLenComps_discard_seas_Type", n_fish)
-  input_list$data$FishLenComps_discard_pop_seas_Type <- parse_seas_agg_spec(FishLenComps_discard_pop_seas_Type, "FishLenComps_discard_pop_seas_Type", n_fish)
+  input_list$data$FishIdx_seas_Type <- parse_seas_agg_spec(FishIdx_seas_Type, "FishIdx_seas_Type", n_fish_fleets)
+  input_list$data$FishIdx_pop_seas_Type <- parse_seas_agg_spec(FishIdx_pop_seas_Type, "FishIdx_pop_seas_Type", n_fish_fleets)
+  input_list$data$FishAgeComps_seas_Type <- parse_seas_agg_spec(FishAgeComps_seas_Type, "FishAgeComps_seas_Type", n_fish_fleets)
+  input_list$data$FishAgeComps_pop_seas_Type <- parse_seas_agg_spec(FishAgeComps_pop_seas_Type, "FishAgeComps_pop_seas_Type", n_fish_fleets)
+  input_list$data$FishLenComps_seas_Type <- parse_seas_agg_spec(FishLenComps_seas_Type, "FishLenComps_seas_Type", n_fish_fleets)
+  input_list$data$FishLenComps_pop_seas_Type <- parse_seas_agg_spec(FishLenComps_pop_seas_Type, "FishLenComps_pop_seas_Type", n_fish_fleets)
+  input_list$data$FishAgeComps_discard_seas_Type <- parse_seas_agg_spec(FishAgeComps_discard_seas_Type, "FishAgeComps_discard_seas_Type", n_fish_fleets)
+  input_list$data$FishAgeComps_discard_pop_seas_Type <- parse_seas_agg_spec(FishAgeComps_discard_pop_seas_Type, "FishAgeComps_discard_pop_seas_Type", n_fish_fleets)
+  input_list$data$FishLenComps_discard_seas_Type <- parse_seas_agg_spec(FishLenComps_discard_seas_Type, "FishLenComps_discard_seas_Type", n_fish_fleets)
+  input_list$data$FishLenComps_discard_pop_seas_Type <- parse_seas_agg_spec(FishLenComps_discard_pop_seas_Type, "FishLenComps_discard_pop_seas_Type", n_fish_fleets)
 
   # an aggregated observation is compared against the whole year, so only one season may be fit
   check_seas_agg_use(UseFishIdx, input_list$data$FishIdx_seas_Type, "UseFishIdx")
@@ -1334,7 +1347,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   check_agg_comp_regions(UseFishLenComps, FishLenComps_Type_Mat, "UseFishLenComps")
   check_agg_comp_regions(UseFishLenComps_pop, FishLenComps_pop_Type_Mat, "UseFishLenComps_pop")
 
-  for(f in 1:n_fish) {
+  for(f in 1:n_fish_fleets) {
     if(input_list$data$FishIdx_seas_Type[f] == 1) collect_message("Fishery index for fishery fleet ", f, " is fit as a season total")
     if(input_list$data$FishAgeComps_seas_Type[f] == 1) collect_message("Fishery age compositions for fishery fleet ", f, " are fit as a season total")
     if(input_list$data$FishLenComps_seas_Type[f] == 1) collect_message("Fishery length compositions for fishery fleet ", f, " are fit as a season total")
@@ -1342,13 +1355,13 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   ## Index age selection and error structure --------------------------------
   if(!all(FishIdx_LikeType %in% c("lognormal", "normal", "mvn"))) stop("Invalid specification for FishIdx_LikeType. Should be lognormal, normal, or mvn")
-  check_fleet_spec_length(FishIdx_LikeType, input_list$data$n_fish_fleets, "FishIdx_LikeType")
+  check_fleet_spec_length(FishIdx_LikeType, n_fish_fleets, "FishIdx_LikeType")
 
   fish_idx_like_vals <- convert_to_numeric(FishIdx_LikeType, list(lognormal = 0, normal = 1, mvn = 2))
-  fish_idx_ages_arr <- parse_bin_subset(fish_idx_ages, length(input_list$data$ages), input_list$data$n_fish_fleets, "fish_idx_ages")
-  fish_idx_cov_parsed <- parse_idx_cov(FishIdx_Cov, fish_idx_like_vals, UseFishIdx, input_list$data$n_fish_fleets, "FishIdx_Cov")
+  fish_idx_ages_arr <- parse_bin_subset(fish_idx_ages, length(input_list$data$ages), n_fish_fleets, "fish_idx_ages")
+  fish_idx_cov_parsed <- parse_idx_cov(FishIdx_Cov, fish_idx_like_vals, UseFishIdx, n_fish_fleets, "FishIdx_Cov")
 
-  for(f in 1:input_list$data$n_fish_fleets) {
+  for(f in 1:n_fish_fleets) {
     collect_message(paste("Fishery Index likelihood for fishery fleet", f, "specified as:", FishIdx_LikeType[f]))
     if(sum(fish_idx_ages_arr[,f]) != length(input_list$data$ages)) {
       collect_message(paste("Fishery Index for fishery fleet", f, "is restricted to ages:", paste(which(fish_idx_ages_arr[,f] == 1), collapse = ", ")))
@@ -1364,23 +1377,64 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # conditional age-at-length has its own observed age dimension, which need
   # not match the marginal age compositions, so it is measured off its own array
   n_obs_caal_bins <- obs_bin_count(input_list, ObsFish_caal, 5, "age")
-  # population-specific data sources likewise have their own arrays, with the
-  # population dimension pushing the bins one place along
+  # population compositions have bins one dim further along
   n_obs_age_pop_bins <- obs_bin_count(input_list, ObsFishAgeComps_pop, 5, "age")
   n_obs_len_pop_bins <- obs_bin_count(input_list, ObsFishLenComps_pop, 5, "len")
-  n_fish <- input_list$data$n_fish_fleets
-  input_list$data$FishAgeComps_bins <- check_comp_bins_min(parse_comp_bins(FishAgeComps_bins, n_obs_age_bins, n_fish, "FishAgeComps_bins"), comp_fishage_like_vals, "FishAgeComps_bins")
-  input_list$data$FishLenComps_bins <- check_comp_bins_min(parse_comp_bins(FishLenComps_bins, n_obs_len_bins, n_fish, "FishLenComps_bins"), comp_fishlen_like_vals, "FishLenComps_bins")
-  input_list$data$Fish_caal_bins <- check_comp_bins_min(parse_comp_bins(Fish_caal_bins, n_obs_caal_bins, n_fish, "Fish_caal_bins"), ifelse(Fish_caal_LikeType == "none", 999, 0), "Fish_caal_bins")
-  input_list$data$FishAgeComps_pop_bins <- check_comp_bins_min(parse_comp_bins(FishAgeComps_pop_bins, n_obs_age_pop_bins, n_fish, "FishAgeComps_pop_bins"), comp_fishage_pop_like_vals, "FishAgeComps_pop_bins")
-  input_list$data$FishLenComps_pop_bins <- check_comp_bins_min(parse_comp_bins(FishLenComps_pop_bins, n_obs_len_pop_bins, n_fish, "FishLenComps_pop_bins"), comp_fishlen_pop_like_vals, "FishLenComps_pop_bins")
+  input_list$data$FishAgeComps_bins <- check_comp_bins_min(
+    parse_comp_bins(FishAgeComps_bins, n_obs_age_bins, n_fish_fleets, "FishAgeComps_bins"),
+    comp_fishage_like_vals,
+    "FishAgeComps_bins"
+  )
+  input_list$data$FishLenComps_bins <- check_comp_bins_min(
+    parse_comp_bins(FishLenComps_bins, n_obs_len_bins, n_fish_fleets, "FishLenComps_bins"),
+    comp_fishlen_like_vals,
+    "FishLenComps_bins"
+  )
+  input_list$data$Fish_caal_bins <- check_comp_bins_min(
+    parse_comp_bins(Fish_caal_bins, n_obs_caal_bins, n_fish_fleets, "Fish_caal_bins"),
+    ifelse(Fish_caal_LikeType == "none", 999, 0),
+    "Fish_caal_bins"
+  )
+  input_list$data$FishAgeComps_pop_bins <- check_comp_bins_min(
+    parse_comp_bins(FishAgeComps_pop_bins, n_obs_age_pop_bins, n_fish_fleets, "FishAgeComps_pop_bins"),
+    comp_fishage_pop_like_vals,
+    "FishAgeComps_pop_bins"
+  )
+  input_list$data$FishLenComps_pop_bins <- check_comp_bins_min(
+    parse_comp_bins(FishLenComps_pop_bins, n_obs_len_pop_bins, n_fish_fleets, "FishLenComps_pop_bins"),
+    comp_fishlen_pop_like_vals,
+    "FishLenComps_pop_bins"
+  )
 
-  # Reconcile the use flags with the restriction, so the fitting likelihood and
-  # the residual routines agree on which blocks have data
-  UseFishAgeComps <- drop_empty_fitted_blocks(ObsFishAgeComps, UseFishAgeComps, input_list$data$FishAgeComps_bins, 4, "FishAgeComps")
-  UseFishLenComps <- drop_empty_fitted_blocks(ObsFishLenComps, UseFishLenComps, input_list$data$FishLenComps_bins, 4, "FishLenComps")
-  UseFishAgeComps_pop <- drop_empty_fitted_blocks(ObsFishAgeComps_pop, UseFishAgeComps_pop, input_list$data$FishAgeComps_pop_bins, 5, "FishAgeComps_pop")
-  UseFishLenComps_pop <- drop_empty_fitted_blocks(ObsFishLenComps_pop, UseFishLenComps_pop, input_list$data$FishLenComps_pop_bins, 5, "FishLenComps_pop")
+  # turn off use flags for blocks with no data in the fitted bins
+  UseFishAgeComps <- drop_empty_fitted_blocks(
+    obs = ObsFishAgeComps,
+    use = UseFishAgeComps,
+    bins_arr = input_list$data$FishAgeComps_bins,
+    bin_dim = 4, # bin dim of the observations
+    what = "FishAgeComps"
+  )
+  UseFishLenComps <- drop_empty_fitted_blocks(
+    obs = ObsFishLenComps,
+    use = UseFishLenComps,
+    bins_arr = input_list$data$FishLenComps_bins,
+    bin_dim = 4, # bin dim of the observations
+    what = "FishLenComps"
+  )
+  UseFishAgeComps_pop <- drop_empty_fitted_blocks(
+    obs = ObsFishAgeComps_pop,
+    use = UseFishAgeComps_pop,
+    bins_arr = input_list$data$FishAgeComps_pop_bins,
+    bin_dim = 5, # bin dim of the observations
+    what = "FishAgeComps_pop"
+  )
+  UseFishLenComps_pop <- drop_empty_fitted_blocks(
+    obs = ObsFishLenComps_pop,
+    use = UseFishLenComps_pop,
+    bins_arr = input_list$data$FishLenComps_pop_bins,
+    bin_dim = 5, # bin dim of the observations
+    what = "FishLenComps_pop"
+  )
 
   input_list$data$FishIdx_Cov <- fish_idx_cov_parsed
   input_list$data$fish_len_comp_sel <- fish_len_comp_sel_vals
@@ -1405,72 +1459,72 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   # Populate Parameter List -------------------------------------------------
 
   # Dispersion parameters for the fishery age comps
-  input_list$par$ln_FishAge_theta <- array(0, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_theta <- array(0, dim = c(n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishAge_theta <- use_starting_value(input_list$par$ln_FishAge_theta, starting_values, "ln_FishAge_theta")
 
   # logistic normal correlation parameters for fishery age comps
-  input_list$par$FishAge_corr_pars <- array(0.01, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishAge_corr_pars <- array(0.01, dim = c(n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishAge_corr_pars <- use_starting_value(input_list$par$FishAge_corr_pars, starting_values, "FishAge_corr_pars")
 
   # aggregated
-  input_list$par$ln_FishAge_theta_agg <- array(0, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_theta_agg <- array(0, dim = c(n_fish_fleets))
   input_list$par$ln_FishAge_theta_agg <- use_starting_value(input_list$par$ln_FishAge_theta_agg, starting_values, "ln_FishAge_theta_agg")
 
   # aggregated correlation parameters
-  input_list$par$FishAge_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$FishAge_corr_pars_agg <- array(0.01, dim = c(n_fish_fleets))
   input_list$par$FishAge_corr_pars_agg <- use_starting_value(input_list$par$FishAge_corr_pars_agg, starting_values, "FishAge_corr_pars_agg")
 
   # Dispersion parameters for fishery length comps
-  input_list$par$ln_FishLen_theta <- array(0, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_theta <- array(0, dim = c(n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishLen_theta <- use_starting_value(input_list$par$ln_FishLen_theta, starting_values, "ln_FishLen_theta")
 
   # logistic normal correlation parameters for fishery length comps
-  input_list$par$FishLen_corr_pars <- array(0.01, dim = c(input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishLen_corr_pars <- array(0.01, dim = c(n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishLen_corr_pars <- use_starting_value(input_list$par$FishLen_corr_pars, starting_values, "FishLen_corr_pars")
 
   # aggregated
-  input_list$par$ln_FishLen_theta_agg <- array(0, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_theta_agg <- array(0, dim = c(n_fish_fleets))
   input_list$par$ln_FishLen_theta_agg <- use_starting_value(input_list$par$ln_FishLen_theta_agg, starting_values, "ln_FishLen_theta_agg")
 
-  input_list$par$FishLen_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_fish_fleets))
+  input_list$par$FishLen_corr_pars_agg <- array(0.01, dim = c(n_fish_fleets))
   input_list$par$FishLen_corr_pars_agg <- use_starting_value(input_list$par$FishLen_corr_pars_agg, starting_values, "FishLen_corr_pars_agg")
 
   # Dispersion parameters for the population fishery age comps
-  input_list$par$ln_FishAge_pop_theta <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_pop_theta <- array(0, dim = c(n_pop, n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishAge_pop_theta <- use_starting_value(input_list$par$ln_FishAge_pop_theta, starting_values, "ln_FishAge_pop_theta")
 
   # logistic normal correlation parameters for population fishery age comps
-  input_list$par$FishAge_pop_corr_pars <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishAge_pop_corr_pars <- array(0.01, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishAge_pop_corr_pars <- use_starting_value(input_list$par$FishAge_pop_corr_pars, starting_values, "FishAge_pop_corr_pars")
 
   # aggregated population pars
-  input_list$par$ln_FishAge_pop_theta_agg <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$ln_FishAge_pop_theta_agg <- array(0, dim = c(n_pop,n_fish_fleets))
   input_list$par$ln_FishAge_pop_theta_agg <- use_starting_value(input_list$par$ln_FishAge_pop_theta_agg, starting_values, "ln_FishAge_pop_theta_agg")
 
   # aggregated population correlation parameters
-  input_list$par$FishAge_pop_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$FishAge_pop_corr_pars_agg <- array(0.01, dim = c(n_pop,n_fish_fleets))
   input_list$par$FishAge_pop_corr_pars_agg <- use_starting_value(input_list$par$FishAge_pop_corr_pars_agg, starting_values, "FishAge_pop_corr_pars_agg")
 
   # Dispersion parameters for population fishery length comps
-  input_list$par$ln_FishLen_pop_theta <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_pop_theta <- array(0, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets))
   input_list$par$ln_FishLen_pop_theta <- use_starting_value(input_list$par$ln_FishLen_pop_theta, starting_values, "ln_FishLen_pop_theta")
 
   # logistic normal correlation parameters for population fishery length comps
-  input_list$par$FishLen_pop_corr_pars <- array(0.01, dim = c(input_list$data$n_pop,input_list$data$n_regions, input_list$data$n_sexes, input_list$data$n_fish_fleets, 2))
+  input_list$par$FishLen_pop_corr_pars <- array(0.01, dim = c(n_pop,n_regions, n_sexes, n_fish_fleets, 2))
   input_list$par$FishLen_pop_corr_pars <- use_starting_value(input_list$par$FishLen_pop_corr_pars, starting_values, "FishLen_pop_corr_pars")
 
   # aggregated population pars
-  input_list$par$ln_FishLen_pop_theta_agg <- array(0, dim = c(input_list$data$n_pop,input_list$data$n_fish_fleets))
+  input_list$par$ln_FishLen_pop_theta_agg <- array(0, dim = c(n_pop,n_fish_fleets))
   input_list$par$ln_FishLen_pop_theta_agg <- use_starting_value(input_list$par$ln_FishLen_pop_theta_agg, starting_values, "ln_FishLen_pop_theta_agg")
 
-  input_list$par$FishLen_pop_corr_pars_agg <- array(0.01, dim = c(input_list$data$n_pop, input_list$data$n_fish_fleets))
+  input_list$par$FishLen_pop_corr_pars_agg <- array(0.01, dim = c(n_pop, n_fish_fleets))
   input_list$par$FishLen_pop_corr_pars_agg <- use_starting_value(input_list$par$FishLen_pop_corr_pars_agg, starting_values, "FishLen_pop_corr_pars_agg")
 
   # Fishery index observation errors
-  input_list$par$ln_sigmaFishIdx <- rep(log(0.01), input_list$data$n_fish_fleets)
+  input_list$par$ln_sigmaFishIdx <- rep(log(0.01), n_fish_fleets)
   input_list$par$ln_sigmaFishIdx <- use_starting_value(input_list$par$ln_sigmaFishIdx, starting_values, "ln_sigmaFishIdx")
 
-  input_list$par$ln_sigmaFishIdx_pop <- rep(log(0.01), input_list$data$n_fish_fleets)
+  input_list$par$ln_sigmaFishIdx_pop <- rep(log(0.01), n_fish_fleets)
   input_list$par$ln_sigmaFishIdx_pop <- use_starting_value(input_list$par$ln_sigmaFishIdx_pop, starting_values, "ln_sigmaFishIdx_pop")
 
   sigmaIdx_specs <- c("fix", "est_additive", "est_quadrature", "est_replace")

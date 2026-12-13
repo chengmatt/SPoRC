@@ -45,7 +45,8 @@ Setup_Mod_Movement(
 \item{input_list}{Named list with \code{$data}, \code{$par}, \code{$map} and
 \code{$verbose}.}
 
-\item{move_type}{Integer. \code{0} (default) unstructured Markov, \code{1} CTMC.}
+\item{move_type}{\code{0}/\code{"unstructured"} (default) unstructured Markov,
+\code{1}/\code{"ctmc"} continuous-time Markov chain.}
 
 \item{do_recruits_move}{Integer flag. \code{0} (default) fixes the movement
 deviations and CTMC rows at the minimum age to zero, \code{1} moves recruits.}
@@ -166,7 +167,8 @@ taxis exactly cancels diffusion has \code{eps * log(2)}, so this is a floor on
 exchange as well as a smoothing constant.}
 
 \item{move_timing}{How movement and mortality are sequenced within a season.
-\code{0} (default) moves then kills, \code{1} kills then moves, and \code{2}
+\code{0}/\code{"movement_first"} (default) moves then kills,
+\code{1}/\code{"mortality_first"} kills then moves, and \code{2}/\code{"simultaneous"}
 runs the two together through the matrix exponential of
 \eqn{Q\Delta - \mathrm{diag}(Z)}. \code{2} needs an estimated CTMC generator,
 so \code{move_type = 1} and \code{use_fixed_movement = 0}.}

@@ -98,6 +98,7 @@
 
 ## Improvements
 - Numeric and character codes are both accepted for simulator dynamics, matching the estimation model.
+- Every categorical setup option takes its name or its integer code; `move_type` and `move_timing` take names (`"unstructured"`, `"ctmc"`; `"movement_first"`, `"mortality_first"`, `"simultaneous"`).
 - Added a shared process-error sharing-spec helper (`build_pe_map`/`build_shared_spec_map`); migrated `sigmaF_spec`, `sigmaC_spec`, `sigmaR_spec`, `Fdev_rho_spec`, and `do_Fmort_mapping` onto it (for developers).
 - Refactored movement's continuous process-error map and log-likelihood onto the same shared code (for developers).
 - Newton refinement in `fit_model` now takes its Hessian from the AD tape (`obj$he`) instead of finite-differencing, and stops early on a non-finite Hessian.

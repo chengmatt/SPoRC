@@ -18,6 +18,9 @@
 #'   deterministic past recruitment and the initial age structure. Otherwise one
 #'   of \code{"iid"}, \code{"1dar1_a"}, \code{"1dar1_y"}, \code{"2dar1"},
 #'   \code{"3dcond"} or \code{"3dmarg"}.
+#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
+#'   \code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
+#'   \code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.
 #' @param sigmaNAA Numeric. Conditional standard deviation of the innovations,
 #'   the same quantity \code{ln_sigmaNAA} holds in the estimation model. Under an
 #'   autoregressive form the marginal standard deviation is larger by
@@ -28,6 +31,7 @@
 #' @param NAA_re_pop,NAA_re_region,NAA_re_sex,NAA_re_season Character,
 #'   \code{"iid"} (default) or \code{"us"}, an unstructured correlation across
 #'   that dim.
+#'   Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.
 #' @param pop_corr,region_corr,sex_corr,season_corr Numeric vectors of length
 #'   \eqn{n(n-1)/2} giving the correlations for those dims, ordered as the
 #'   strict lower triangle is filled by column. A single value is recycled.
@@ -71,10 +75,18 @@ Setup_Sim_NAA_state <- function(sim_list,
                                 naa_eta_input = NULL) {
 
   codes <- c(none = 0, iid = 1, `1dar1_a` = 2, `1dar1_y` = 3, `2dar1` = 4, `3dcond` = 5, `3dmarg` = 6)
+  margin_codes <- c(iid = 0, us = 1)
+
+  # options can be names or integer codes, so codes become names here
+  NAA_re <- convert_to_name(NAA_re, codes, "NAA_re")
+  NAA_re_pop <- convert_to_name(NAA_re_pop, margin_codes, "NAA_re_pop")
+  NAA_re_region <- convert_to_name(NAA_re_region, margin_codes, "NAA_re_region")
+  NAA_re_sex <- convert_to_name(NAA_re_sex, margin_codes, "NAA_re_sex")
+  NAA_re_season <- convert_to_name(NAA_re_season, margin_codes, "NAA_re_season")
+
   if(length(NAA_re) != 1 || !NAA_re %in% names(codes))
     stop("NAA_re is '", NAA_re, "'. Valid options: ", paste(unique(names(codes)), collapse = ", "))
 
-  margin_codes <- c(iid = 0, us = 1)
   for(name in c("NAA_re_pop", "NAA_re_region", "NAA_re_sex", "NAA_re_season")) {
     v <- get(name)
     if(length(v) != 1 || !v %in% names(margin_codes))

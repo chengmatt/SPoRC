@@ -137,7 +137,9 @@ predicted index, and \code{"geo"} does the same on the log scale as
 \code{exp(mean(log(obs) - log(pred)))}. Both analytic forms use the years with
 observations only and fix that fleet's \code{ln_fish_q} whatever
 \code{fish_q_spec} says. The solve runs within each \code{fish_q_blocks}
-block, so a blocked catchability gets one solved value per block.}
+block, so a blocked catchability gets one solved value per block.
+Integer codes also work: \code{0} = \code{"est"}, \code{1} = \code{"arith"},
+\code{2} = \code{"geo"}.}
 
 \item{fish_q_model}{Character vector \code{[n_fish_fleets]} of the process
 error on annual catchability deviations: \code{"none"} (default),
@@ -294,7 +296,8 @@ element with one string per parameter mixes the two within a fleet:
 at 50\% selection in years of age and the slope in proportion.}
 
 \item{fish_selex_type}{Character scalar, \code{"age"} or \code{"length"}, the
-bin dim every fishery selectivity function is defined over.}
+bin dim every fishery selectivity function is defined over.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{use_fixed_fish_sel}{Integer vector \code{[n_fish_fleets]}, \code{1} to fix
 fishery selectivity and \code{0} to estimate it.}
@@ -378,7 +381,8 @@ Default \code{5}.}
 in year two, as \code{fishsel_dont_est_dev_first}. Default \code{0}.}
 
 \item{ret_selex_type}{Character scalar, \code{"age"} or \code{"length"}, the bin
-dim every retention selectivity function is defined over.}
+dim every retention selectivity function is defined over.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{use_fixed_ret_sel}{Integer vector \code{[n_fish_fleets]}, \code{1} to fix
 retention selectivity and \code{0} to estimate it.}

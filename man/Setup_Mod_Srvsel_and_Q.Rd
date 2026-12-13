@@ -233,7 +233,8 @@ fleet does not select, or \code{NULL} for none, as \code{fish_sel_zero_bins}
 in \code{\link{Setup_Mod_Fishsel_and_Q}}. Default \code{NULL}.}
 
 \item{srv_selex_type}{Character scalar, \code{"age"} (default) or
-\code{"length"}.}
+\code{"length"}.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{use_fixed_srv_sel}{Integer vector \code{[n_srv_fleets]}, \code{1} to fix
 survey selectivity and \code{0} to estimate it.}

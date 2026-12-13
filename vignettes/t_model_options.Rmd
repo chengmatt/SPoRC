@@ -918,8 +918,8 @@ SPoRC implements two movement parameterizations, plus a fixed-matrix escape hatc
 
 | Value | Description |
 |---|---|
-| 0 | Unstructured Markov. Transition probabilities estimated via multinomial logit (softmax), with region 1 as the implicit reference category. Supports blocking along population, age, year, season, and sex dimensions |
-| 1 | CTMC. A continuous-time Markov chain builds an instantaneous rate matrix $Q = D + Z$ from diffusion ($D$, isotropic dispersal scaled by region area) and taxis ($Z$, directional preference). Transition probabilities are obtained by matrix exponentiation: $\mathbf{P} = \exp(Q)$ |
+| `0` / `"unstructured"` | Unstructured Markov. Transition probabilities estimated via multinomial logit (softmax), with region 1 as the implicit reference category. Supports blocking along population, age, year, season, and sex dimensions |
+| `1` / `"ctmc"` | CTMC. A continuous-time Markov chain builds an instantaneous rate matrix $Q = D + Z$ from diffusion ($D$, isotropic dispersal scaled by region area) and taxis ($Z$, directional preference). Transition probabilities are obtained by matrix exponentiation: $\mathbf{P} = \exp(Q)$ |
 
 ### Fixed movement (`use_fixed_movement = 1`)
 
@@ -961,9 +961,9 @@ unaffected by the setting.
 
 | Value | Sequencing |
 |---|---|
-| `0` (default) | Movement then mortality. Historical `SPoRC` behavior |
-| `1` | Mortality then movement |
-| `2` | Continuous: movement and mortality act simultaneously, via `expm(Q * seasdur - diag(Z))` |
+| `0` / `"movement_first"` (default) | Movement then mortality. Historical `SPoRC` behavior |
+| `1` / `"mortality_first"` | Mortality then movement |
+| `2` / `"simultaneous"` | Continuous: movement and mortality act simultaneously, via `expm(Q * seasdur - diag(Z))` |
 
 `move_timing = 2` requires an estimated CTMC generator (`move_type = 1` with
 `use_fixed_movement = 0`); a discrete movement matrix has no guaranteed real

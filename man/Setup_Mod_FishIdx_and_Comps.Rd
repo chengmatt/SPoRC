@@ -149,7 +149,9 @@ Default all zeros.}
 \code{"abd"}, or \code{"none"}. The index is formed from the mean numbers
 available over the season, \eqn{N (1 - e^{-Z}) / Z}, the numbers the catch
 equation applies fishing mortality to, times the fleet's selectivity and
-retention. There is no within-season timing to set.}
+retention. There is no within-season timing to set.
+Integer codes also work: \code{0} = \code{"abd"}, \code{1} = \code{"biom"},
+\code{999} = \code{"none"}.}
 
 \item{FishLenComps_sel}{Character vector \code{[n_fish_fleets]}, whether
 length-based selectivity applies before or after the fish are spread over
@@ -157,7 +159,8 @@ lengths. \code{"age"} (default) selects at age and spreads afterwards, so the
 length composition within an age is the key's. \code{"length"} spreads first
 and selects length by length, so the long fish of an age are taken more often.
 The key is the fleet's own at mid season, and length-based fishery
-selectivity is required. The two give different expected compositions.}
+selectivity is required. The two give different expected compositions.
+Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
 
 \item{fish_waa_selected}{Integer vector \code{[n_fish_fleets]} (0/1). With weight
 at age derived from growth and length-based selectivity, \code{1} makes the
@@ -195,7 +198,13 @@ n_seas × n_sexes × n_fish_fleets]}. \code{NULL} (default) sums
 \code{"iid-Logistic-Normal"}, \code{"1d-Logistic-Normal"},
 \code{"2d-Logistic-Normal"}, the three \code{-miss0} forms, which drop the
 empty bins and scale the standard deviation by the input sample size, or
-\code{"none"}.}
+\code{"none"}.
+Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+\code{"Dirichlet-Multinomial"}, \code{2} = \code{"iid-Logistic-Normal"},
+\code{3} = \code{"1d-Logistic-Normal"}, \code{4} = \code{"2d-Logistic-Normal"},
+\code{5} = \code{"iid-Logistic-Normal-miss0"}, \code{6} =
+\code{"1d-Logistic-Normal-miss0"}, \code{7} = \code{"2d-Logistic-Normal-miss0"},
+\code{999} = \code{"none"}.}
 
 \item{FishLenComps_LikeType}{As \code{FishAgeComps_LikeType}, for length
 compositions.}
@@ -306,7 +315,9 @@ rather than the number measured. Summed from \code{ObsFish_caal} when
 \item{Fish_caal_LikeType}{Character vector \code{[n_fish_fleets]}:
 \code{"none"}, \code{"Multinomial"} or \code{"Dirichlet-Multinomial"}. The
 logistic-normal families are not available for CAAL, since a length bin's age
-sample is small and mostly zeros.}
+sample is small and mostly zeros.
+Integer codes also work: \code{0} = \code{"Multinomial"}, \code{1} =
+\code{"Dirichlet-Multinomial"}, \code{999} = \code{"none"}.}
 
 \item{Fish_caal_Type}{Composition type, in the same
 \code{"CompType_Year_x-y_Fleet_z"} vocabulary as the marginal compositions.}

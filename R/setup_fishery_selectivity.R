@@ -105,6 +105,9 @@ Setup_Mod_Retsel <- function(
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Fishsel_and_Q <- c(input_list$config$Setup_Mod_Fishsel_and_Q, mget(names(formals()))[-1])
 
+  # ret_selex_type can be a name or an integer code
+  ret_selex_type <- convert_to_name(ret_selex_type, c(age = 0, length = 1), "ret_selex_type")
+
 
   # Input Validation --------------------------------------------------------
   # Continuous Selectivity Deviations
@@ -627,6 +630,8 @@ Setup_Mod_Retsel <- function(
 #'   observations only and fix that fleet's \code{ln_fish_q} whatever
 #'   \code{fish_q_spec} says. The solve runs within each \code{fish_q_blocks}
 #'   block, so a blocked catchability gets one solved value per block.
+#'   Integer codes also work: \code{0} = \code{"est"}, \code{1} = \code{"arith"},
+#'   \code{2} = \code{"geo"}.
 #' @param fish_q_model Character vector \code{[n_fish_fleets]} of the process
 #' error on annual catchability deviations: \code{"none"} (default),
 #' \code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}, which passes the
@@ -756,6 +761,7 @@ Setup_Mod_Retsel <- function(
 #'   a scale offset only makes sense where the scaled curve stays at or below one.
 #' @param fish_selex_type Character scalar, \code{"age"} or \code{"length"}, the
 #'   bin dim every fishery selectivity function is defined over.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param use_fixed_fish_sel Integer vector \code{[n_fish_fleets]}, \code{1} to fix
 #'   fishery selectivity and \code{0} to estimate it.
 #' @param fish_sel_input Array of fixed fishery selectivity values \code{[n_pop ×
@@ -790,6 +796,7 @@ Setup_Mod_Retsel <- function(
 #'   \code{"par_apical"} and \code{"par_scale"} combine a par offset with each.
 #' @param ret_selex_type Character scalar, \code{"age"} or \code{"length"}, the bin
 #'   dim every retention selectivity function is defined over.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param ... Optional starting values for the selectivity parameters.
 #'
 #' @return \code{input_list} with \code{$data}, \code{$par} and \code{$map}
@@ -867,6 +874,10 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Fishsel_and_Q <- mget(names(formals()))[-1]
+
+  # options can be names or integer codes, so codes become names here
+  fish_q_type <- convert_to_name(fish_q_type, c(est = 0, arith = 1, geo = 2), "fish_q_type")
+  fish_selex_type <- convert_to_name(fish_selex_type, c(age = 0, length = 1), "fish_selex_type")
 
   # Input Validation --------------------------------------------------------
 

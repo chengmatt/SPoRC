@@ -162,6 +162,7 @@
 #'   set of independent parameter priors can express. Default \code{NULL}.
 #' @param srv_selex_type Character scalar, \code{"age"} (default) or
 #'   \code{"length"}.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param use_fixed_srv_sel Integer vector \code{[n_srv_fleets]}, \code{1} to fix
 #'   survey selectivity and \code{0} to estimate it.
 #' @param srv_sel_input Array of fixed survey selectivity values \code{[n_pop ×
@@ -253,6 +254,9 @@ Setup_Mod_Srvsel_and_Q <- function(
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Srvsel_and_Q <- mget(names(formals()))[-1]
+
+  # srv_selex_type can be a name or an integer code
+  srv_selex_type <- convert_to_name(srv_selex_type, c(age = 0, length = 1), "srv_selex_type")
 
   # Input Validation --------------------------------------------------------
 

@@ -109,6 +109,7 @@
 #'   `"length"`, as in [Setup_Mod_FishIdx_and_Comps()]. `"length"` spreads the fish
 #'   available at each age over length and selects them length by length, so the
 #'   length compositions read `fish_sel_l_input`.
+#'   Integer codes also work: `0` = `"age"`, `1` = `"length"`.
 #' @param fish_sel_l_input,ret_sel_l_input Fishery and retention selectivity at
 #'   length, `n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims`, read
 #'   under `FishLenComps_sel = "length"`. `ret_sel_l_input = NULL` (default) keeps
@@ -393,6 +394,7 @@ Setup_Sim_Fishing <- function(sim_list,
   FishAgeComps_discard_pop_Type <- convert_to_numeric(FishAgeComps_discard_pop_Type, list(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999))
   FishLenComps_discard_pop_Type <- convert_to_numeric(FishLenComps_discard_pop_Type, list(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999))
   discard_units <- convert_to_numeric(discard_units, list(abd = 0, biom = 1, abd_frac = 2, biom_frac = 3))
+  FishLenComps_sel <- convert_to_name(FishLenComps_sel, c(age = 0, length = 1), "FishLenComps_sel") # name or code
 
   # Input Validation --------------------------------------------------------
   # a 2d logistic normal correlates bins across sexes, so it needs the composition joint by sex
@@ -1074,6 +1076,7 @@ Setup_Sim_Fishing <- function(sim_list,
 #'   (default) or \code{"length"}, as in \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
 #'   \code{"length"} spreads the numbers present at each age over length and selects
 #'   them length by length, so the length compositions read \code{srv_sel_l_input}.
+#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
 #' @param srv_sel_l_input Survey selectivity at length \code{[n_regions × n_yrs ×
 #'   n_lens × n_sexes × n_srv_fleets × n_sims]}, read under
 #'   \code{SrvLenComps_sel = "length"}.
@@ -1314,6 +1317,7 @@ Setup_Sim_Survey <- function(sim_list,
   SrvLenComps_pop_Type <- convert_to_numeric(SrvLenComps_pop_Type,  list(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999))
   comp_srvage_pop_like <- convert_to_numeric(comp_srvage_pop_like, comp_like_codes)
   comp_srvlen_pop_like <- convert_to_numeric(comp_srvlen_pop_like, comp_like_codes)
+  SrvLenComps_sel <- convert_to_name(SrvLenComps_sel, c(age = 0, length = 1), "SrvLenComps_sel") # name or code
 
   # Input Validation --------------------------------------------------------
   # a 2d logistic normal correlates bins across sexes, so it needs the composition joint by sex

@@ -93,12 +93,15 @@ Setup_Mod_Rec(
 
 \item{rec_model}{Character, required. \code{"mean_rec"} (steepness fixed and not
 estimated), \code{"bh_rec"}, or \code{"ricker_rec"}. Steepness is not
-interchangeable between the last two, see \code{\link{Get_Det_Recruitment}}.}
+interchangeable between the last two, see \code{\link{Get_Det_Recruitment}}.
+Integer codes also work: \code{0} = \code{"mean_rec"}, \code{1} =
+\code{"bh_rec"}, \code{2} = \code{"ricker_rec"}.}
 
 \item{rec_dd}{Density dependence. \code{"local"} is one stock-recruit relationship
 per population, required when \code{n_pop > 1}. \code{"global"} (default) pools
 across regions and restricts \code{h_spec}, \code{RecDevs_spec} and
-\code{InitDevs_spec} to shared or fixed options when \code{n_regions > 1}.}
+\code{InitDevs_spec} to shared or fixed options when \code{n_regions > 1}.
+Integer codes also work: \code{0} = \code{"local"}, \code{1} = \code{"global"}.}
 
 \item{rec_lag}{Integer lag in seasons between spawning biomass and recruitment.
 \code{1} (default) uses SSB from that many seasons prior. \code{0} is age-0
@@ -233,7 +236,9 @@ density from the arrows in \code{\link{Setup_Mod_DSEM}}. Steps span estimated
 years, not calendar years. \code{"rw"} and \code{"ar1"} are refused alongside
 \code{do_rec_bias_ramp = 1} or \code{RecDevs_pen_center = "own_mean"};
 \code{"dsem"} reads \code{sigmaR} off the arrows, so \code{sigmaR_spec} other
-than \code{"fix"}, \code{dont_est_recdev_last > 0} and a nonzero ramp are refused.}
+than \code{"fix"}, \code{dont_est_recdev_last > 0} and a nonzero ramp are refused.
+Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+\code{3} = \code{"ar1"}.}
 
 \item{RecDevs_rho_spec}{Sharing structure for \code{RecDevs_rho} \code{[n_pop x
 n_regions]}: \code{"est_all"}, \code{"est_shared_pop"}, \code{"est_shared_r"},

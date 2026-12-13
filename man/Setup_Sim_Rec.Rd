@@ -145,7 +145,9 @@ its own. Names match \code{\link{Setup_Mod_Rec}}.}
 (default) is independent, \code{"rw"} a random walk, \code{"ar1"} reverts toward
 zero at rate \code{RecDevs_rho}. Year one is drawn at \code{ln_sigmaR} under the
 first two and from \code{ln_sigmaR / sqrt(1 - RecDevs_rho^2)} under \code{"ar1"}.
-Matches \code{\link{Setup_Mod_Rec}}.}
+Matches \code{\link{Setup_Mod_Rec}}.
+Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
+\code{3} = \code{"ar1"}.}
 
 \item{RecDevs_rho}{Matrix \code{[n_pop x n_regions]} of AR1 correlations in
 \eqn{(-1, 1)}. Only read under \code{RecDevs_model = "ar1"}. Default zero.}

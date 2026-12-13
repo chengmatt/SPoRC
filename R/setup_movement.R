@@ -422,7 +422,8 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 #'
 #' @param input_list Named list with \code{$data}, \code{$par}, \code{$map} and
 #'   \code{$verbose}.
-#' @param move_type Integer. \code{0} (default) unstructured Markov, \code{1} CTMC.
+#' @param move_type \code{0}/\code{"unstructured"} (default) unstructured Markov,
+#'   \code{1}/\code{"ctmc"} continuous-time Markov chain.
 #' @param do_recruits_move Integer flag. \code{0} (default) fixes the movement
 #'   deviations and CTMC rows at the minimum age to zero, \code{1} moves recruits.
 #' @param use_fixed_movement Integer flag. \code{0} (default) estimates movement,
@@ -526,7 +527,8 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 #'   taxis exactly cancels diffusion has \code{eps * log(2)}, so this is a floor on
 #'   exchange as well as a smoothing constant.
 #' @param move_timing How movement and mortality are sequenced within a season.
-#'   \code{0} (default) moves then kills, \code{1} kills then moves, and \code{2}
+#'   \code{0}/\code{"movement_first"} (default) moves then kills,
+#'   \code{1}/\code{"mortality_first"} kills then moves, and \code{2}/\code{"simultaneous"}
 #'   runs the two together through the matrix exponential of
 #'   \eqn{Q\Delta - \mathrm{diag}(Z)}. \code{2} needs an estimated CTMC generator,
 #'   so \code{move_type = 1} and \code{use_fixed_movement = 0}.
@@ -604,6 +606,10 @@ Setup_Mod_Movement <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...) # get starting values if there are any
   if(input_list$store_config) input_list$config$Setup_Mod_Movement <- mget(names(formals()))[-1]
+
+  # options can be names or integer codes, so names become codes here
+  move_type <- convert_to_numeric(move_type, list(unstructured = 0, ctmc = 1))
+  move_timing <- convert_to_numeric(move_timing, list(movement_first = 0, mortality_first = 1, simultaneous = 2))
 
   # Input Validation --------------------------------------------------------
 

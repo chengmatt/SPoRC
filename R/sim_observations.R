@@ -1207,17 +1207,17 @@ marginalize_conv_fish_tags <- function(vals,
   attr_parts <- strsplit(tag_recaptures_attr, "_")[[1]]
   tmp <- array(vals, dim = full_dims)  # temporary array
 
-  if (!("p" %in% attr_parts) && n_pop > 1) {
+  if(!("p" %in% attr_parts) && n_pop > 1) {
     summed        <- apply(tmp, c(2, 3), sum) # collapse pop
     tmp[]         <- 0 # zero out stuff
     tmp[1, , ]  <- summed # input into 1st pop
   }
-  if (!("a" %in% attr_parts) && n_ages > 1) {
+  if(!("a" %in% attr_parts) && n_ages > 1) {
     summed        <- apply(tmp, c(1, 3), sum) # collapse ages
     tmp[]         <- 0 # zero out
     tmp[, 1, ]  <- summed # input into 1st age
   }
-  if (!("s" %in% attr_parts) && n_sexes > 1) {
+  if(!("s" %in% attr_parts) && n_sexes > 1) {
     summed        <- apply(tmp, c(1, 2), sum)  # collapse sexes
     tmp[]         <- 0 # zero out
     tmp[, , 1]  <- summed # input into 1st sex

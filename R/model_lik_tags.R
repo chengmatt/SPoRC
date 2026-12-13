@@ -177,7 +177,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
 
                     # Pool observed and expected if any pooling. the constant goes on once per pooled cell, after the sum
                     n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
-                    for (r in 1:n_regions) {
+                    for(r in 1:n_regions) {
                       ci = ci + 1
                       tmp_pred_cells[[ci]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag
                       tmp_obs_c_all[ci]    = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
@@ -230,7 +230,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
                     sex_pool_idx = conv_tag_sex_pool[[s]]
                     n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
 
-                    for (r in 1:n_regions) {
+                    for(r in 1:n_regions) {
                       ci = ci + 1
                       tmp_pred_cells[[ci]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag # constant once per pooled cell
                       tmp_obs_all[ci]      = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)

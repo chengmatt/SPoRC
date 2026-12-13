@@ -58,6 +58,7 @@ sdreport.
 }
 \seealso{
 Other Plotting:
+\code{\link[=get_at_age_fits_plot]{get_at_age_fits_plot()}},
 \code{\link[=get_biological_plot]{get_biological_plot()}},
 \code{\link[=get_data_fitted_plot]{get_data_fitted_plot()}},
 \code{\link[=get_selex_plot]{get_selex_plot()}},

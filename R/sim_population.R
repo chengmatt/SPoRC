@@ -1062,8 +1062,8 @@ Simulate_Pop_Static <- function(sim_list,
   sim_env <- Setup_sim_env(sim_list)
 
   # Start Simulation
-  for (sim in 1:sim_env$n_sims) {
-    for (y in 1:sim_env$n_yrs) {
+  for(sim in 1:sim_env$n_sims) {
+    for(y in 1:sim_env$n_yrs) {
       # Run annual cycle here
       run_annual_cycle(y = y, sim = sim, sim_env = sim_env)
     } # end y loop

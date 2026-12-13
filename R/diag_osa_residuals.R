@@ -41,7 +41,7 @@ run_external_comp_osa <- function(obs,
                     index_label,
                     comp_like) {
 
-  if (!requireNamespace("compResidual", quietly = TRUE)) {
+  if(!requireNamespace("compResidual", quietly = TRUE)) {
     stop("Package 'compResidual' is required for get_osa(). Please install it with remotes::install_github('fishfollower/compResidual/compResidual').")
   } else{
     set.seed(722533474)
@@ -1068,7 +1068,7 @@ get_osa <- function(obs_mat = NULL,
     }
   }
 
-  if (!requireNamespace("compResidual", quietly = TRUE)) {
+  if(!requireNamespace("compResidual", quietly = TRUE)) {
     stop("Package 'compResidual' is required for get_osa(). Please follow installation instructions from https://github.com/fishfollower/compResidual/compResidual")
   } else{
 
@@ -1329,8 +1329,8 @@ plot_resids <- function(osa_results) {
 
   qq_base <- function(res, sdnr) {
     ggplot() +
-      geom_abline(slope = 1, intercept = 0, lty = 2, lwd = 1.3) +
-      stat_qq(data = res, aes(sample = resid), col = "blue", size = 2, alpha = 0.5) +
+      geom_abline(slope = 1, intercept = 0, linetype = 2, linewidth = 1.3) +
+      stat_qq(data = res, aes(sample = resid), color = "blue", size = 2, alpha = 0.5) +
       theme_bw(base_size = 20) +
       labs(x = "Theoretical quantiles", y = "Sample quantiles") +
       geom_text(data = sdnr, aes(x = -Inf, y = Inf, label = sdnr), hjust = -0.5, vjust = 2.5, size = 4)
@@ -1378,7 +1378,7 @@ plot_resids <- function(osa_results) {
 
     resid_plot <- ggplot(data = res, aes(x = year, y = resid, color = sign)) +
       geom_point(size = 2.5) +
-      geom_hline(yintercept = 0, lty = 2) +
+      geom_hline(yintercept = 0, linetype = 2) +
       scale_color_manual(values = c("blue", "red")) +
       labs(x = "Year", y = "OSA Residual", color = "Sign") +
       theme_bw(base_size = 20) +

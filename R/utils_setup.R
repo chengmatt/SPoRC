@@ -109,7 +109,7 @@ collect_message <- function(...) {
 #'
 #' @keywords internal
 safe_extract <- function(obj, name) {
-  if (name %in% names(obj) && !is.null(obj[[name]])) {
+  if(name %in% names(obj) && !is.null(obj[[name]])) {
     return(obj[[name]])
   } else {
     return(0)
@@ -283,7 +283,7 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
         fill_array <- do.call(`[<-`, c(list(fill_array), fill_indices, list(last_year_slice)))
       }
     }
-  } else if (fill == "mean") {
+  } else if(fill == "mean") {
     # get mean along the year dimension, excluding zeros and NaNs
     dims <- setdiff(seq_along(dim(arr)), yr_dim)
     # get mean excluding zeros and NaNs
@@ -294,7 +294,7 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
     # extend mean_slice along year dimension, built with year last so every year gets the whole slice
     fill_array <- array(mean_slice, dim = c(dim(arr)[dims], n_years))
     fill_array <- aperm(fill_array, order(c(dims, yr_dim))) # move year back to position yr_dim
-  } else if (is.numeric(fill)) {
+  } else if(is.numeric(fill)) {
     fill_array <- array(fill, dim = new_dims)
   }
 

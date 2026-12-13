@@ -1817,19 +1817,19 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
               if(opt == 5 && corr_opt_semipar[f] %in% c("corr_zero_c","corr_zero_y_c","corr_zero_b_c","corr_zero_y_b_c"))
                 stop("Invalid corr_opt_semipar for 2dar1 (opt=5): cohort correlations are not allowed.")
 
-              if (opt %in% c(3,4,5)) {
+              if(opt %in% c(3,4,5)) {
                 # 2d and 3d options
-                if (corr_opt_semipar[f] == "corr_zero_y")    map_pe_pars[,2,,f]     <- NA
-                if (corr_opt_semipar[f] == "corr_zero_b")    map_pe_pars[,1,,f]     <- NA
-                if (corr_opt_semipar[f] == "corr_zero_y_b")  map_pe_pars[,1:2,,f]   <- NA
+                if(corr_opt_semipar[f] == "corr_zero_y")    map_pe_pars[,2,,f]     <- NA
+                if(corr_opt_semipar[f] == "corr_zero_b")    map_pe_pars[,1,,f]     <- NA
+                if(corr_opt_semipar[f] == "corr_zero_y_b")  map_pe_pars[,1:2,,f]   <- NA
               }
 
               if(opt %in% c(3,4)) {
                 # 3d gmrf options only (adds the cohort dimension)
-                if (corr_opt_semipar[f] == "corr_zero_c")      map_pe_pars[,3,,f]   <- NA
-                if (corr_opt_semipar[f] == "corr_zero_y_c")    map_pe_pars[,2:3,,f] <- NA
-                if (corr_opt_semipar[f] == "corr_zero_b_c")    map_pe_pars[,c(1,3),,f] <- NA
-                if (corr_opt_semipar[f] == "corr_zero_y_b_c")  map_pe_pars[,1:3,,f] <- NA
+                if(corr_opt_semipar[f] == "corr_zero_c")      map_pe_pars[,3,,f]   <- NA
+                if(corr_opt_semipar[f] == "corr_zero_y_c")    map_pe_pars[,2:3,,f] <- NA
+                if(corr_opt_semipar[f] == "corr_zero_b_c")    map_pe_pars[,c(1,3),,f] <- NA
+                if(corr_opt_semipar[f] == "corr_zero_y_b_c")  map_pe_pars[,1:3,,f] <- NA
               }
 
               # Reset numbering for mapping off correlation parameters for clarity

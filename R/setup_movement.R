@@ -792,11 +792,11 @@ Setup_Mod_Movement <- function(input_list,
   if(move_type == 1) {
 
     # Make sure blocks are not specified
-    if ((Movement_popblk_spec != "constant") ||
-        (Movement_ageblk_spec != "constant") ||
-        (Movement_yearblk_spec != "constant") ||
-        (Movement_sexblk_spec != "constant") ||
-        (Movement_seasblk_spec != "constant")) {
+    if((Movement_popblk_spec != "constant") ||
+       (Movement_ageblk_spec != "constant") ||
+       (Movement_yearblk_spec != "constant") ||
+       (Movement_sexblk_spec != "constant") ||
+       (Movement_seasblk_spec != "constant")) {
       stop("Movement blocks (pop, age, year, seas, or sex) must be NULL or 'constant' when CTMC movement is used.")
     }
 

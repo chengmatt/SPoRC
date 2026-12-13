@@ -312,7 +312,7 @@ do_sigmaR_mapping <- function(input_list, sigmaR_spec) {
   valid_options <- c("est_all", "est_shared_r", "est_shared_all", "fix_early_est_late", "fix")
 
   # Checking to see if valid options
-  if (!sigmaR_spec %in% valid_options) stop("Invalid sigmaR_spec. Must be one of: ", paste(valid_options, collapse = ", "))
+  if(!sigmaR_spec %in% valid_options) stop("Invalid sigmaR_spec. Must be one of: ", paste(valid_options, collapse = ", "))
 
   dims <- c(period = 2, pop = input_list$data$n_pop, region = input_list$data$n_regions)
 
@@ -1072,51 +1072,51 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
   stray_counter  <- 1
 
   valid_specs <- c("fix", "est_all", "est_shared_pop")
-  if (!stray_rate_spec %in% valid_specs)
+  if(!stray_rate_spec %in% valid_specs)
     stop("Invalid stray_rate_spec. Must be one of: ", paste(valid_specs, collapse = ", "))
 
   # Not applicable for single population
-  if (input_list$data$n_pop == 1) {
+  if(input_list$data$n_pop == 1) {
     input_list$map$stray_rate_pars <- factor(map_stray)
     collect_message("Stray rates fixed (n_pop == 1, straying not applicable).")
     return(input_list)
   }
 
   # Externally fixed, pars not used by objective function
-  if (input_list$data$use_fixed_stray_rate == 1) {
+  if(input_list$data$use_fixed_stray_rate == 1) {
     input_list$map$stray_rate_pars <- factor(map_stray)
     collect_message("Stray rates are externally fixed (use_fixed_stray_rate == 1).")
     return(input_list)
   }
 
-  if (stray_rate_spec == "fix") {
+  if(stray_rate_spec == "fix") {
     input_list$map$stray_rate_pars <- factor(map_stray)
     collect_message("Stray rates fixed at starting values.")
     return(input_list)
   }
 
   # Validate block consistency for shared estimation
-  if (stray_rate_spec == "est_shared_pop") {
+  if(stray_rate_spec == "est_shared_pop") {
     ref_blks <- sort(unique(as.vector(input_list$data$stray_rate_blocks[1, ])))
-    for (p in seq_len(input_list$data$n_pop)) {
-      if (!identical(sort(unique(as.vector(input_list$data$stray_rate_blocks[p, ]))), ref_blks))
+    for(p in seq_len(input_list$data$n_pop)) {
+      if(!identical(sort(unique(as.vector(input_list$data$stray_rate_blocks[p, ]))), ref_blks))
         stop("est_shared_pop requires identical stray rate block structure across all populations.")
     }
   }
 
-  for (p in seq_len(input_list$data$n_pop)) {
+  for(p in seq_len(input_list$data$n_pop)) {
 
     blks <- unique(as.vector(input_list$data$stray_rate_blocks[p, ]))
 
-    for (b in blks) {
+    for(b in blks) {
 
-      if (stray_rate_spec == "est_all") {
+      if(stray_rate_spec == "est_all") {
         map_stray[p, b] <- stray_counter
         stray_counter    <- stray_counter + 1
       }
 
-      if (stray_rate_spec == "est_shared_pop" && p == 1) {
-        for (pp in seq_len(input_list$data$n_pop)) map_stray[pp, b] <- stray_counter
+      if(stray_rate_spec == "est_shared_pop" && p == 1) {
+        for(pp in seq_len(input_list$data$n_pop)) map_stray[pp, b] <- stray_counter
         stray_counter <- stray_counter + 1
       }
     }
@@ -1585,14 +1585,14 @@ Setup_Mod_Rec <- function(input_list,
 
   # Recruitment model
   rec_model_map <- list(mean_rec = 0, bh_rec = 1, ricker_rec = 2)
-  if (!rec_model %in% names(rec_model_map)) stop("Invalid recruitment model. Use 'mean_rec', 'bh_rec', or 'ricker_rec'")
+  if(!rec_model %in% names(rec_model_map)) stop("Invalid recruitment model. Use 'mean_rec', 'bh_rec', or 'ricker_rec'")
   rec_model_val <- rec_model_map[[rec_model]]
   collect_message("Recruitment is specified as: ", rec_model)
 
   # Recruitment density dependence
-  if (!is.null(rec_dd)) {
+  if(!is.null(rec_dd)) {
     rec_dd_map <- list(local = 0, global = 1)
-    if (!rec_dd %in% names(rec_dd_map)) stop("Invalid rec_dd. Use 'local' or 'global'")
+    if(!rec_dd %in% names(rec_dd_map)) stop("Invalid rec_dd. Use 'local' or 'global'")
     rec_dd_val <- rec_dd_map[[rec_dd]]
     collect_message("Recruitment Density Dependence is specified as: ", rec_dd)
   } else {
@@ -1623,7 +1623,7 @@ Setup_Mod_Rec <- function(input_list,
   if(use_rec_region_prop_prior == 1) {
     required_cols <- c("pop", "alpha")
     missing_cols <- setdiff(required_cols, names(rec_region_prop_prior))
-    if (length(missing_cols) > 0) stop("rec_region_prop_prior is missing columns: ", paste(missing_cols, collapse = ", "))
+    if(length(missing_cols) > 0) stop("rec_region_prop_prior is missing columns: ", paste(missing_cols, collapse = ", "))
   }
   collect_message("Recruitment regional proportion priors are: ", ifelse(use_rec_region_prop_prior == 1, "Used", "Not Used"))
 
@@ -1633,7 +1633,7 @@ Setup_Mod_Rec <- function(input_list,
   if(use_rec_seas_prop_prior == 1) {
     required_cols <- c("pop", "alpha")
     missing_cols <- setdiff(required_cols, names(rec_seas_prop_prior))
-    if (length(missing_cols) > 0) stop("rec_seas_prop_prior is missing columns: ", paste(missing_cols, collapse = ", "))
+    if(length(missing_cols) > 0) stop("rec_seas_prop_prior is missing columns: ", paste(missing_cols, collapse = ", "))
   }
   collect_message("Recruitment seasonal proportion priors are: ", ifelse(use_rec_seas_prop_prior == 1, "Used", "Not Used"))
   collect_message("Recruitment seasonal proportions is: ", ifelse(is.null(rec_seas_prop_spec), "estimated for all dimensions", rec_seas_prop_spec))
@@ -1676,27 +1676,27 @@ Setup_Mod_Rec <- function(input_list,
   stray_rate_blocks_mat <- array(NA, dim = c(input_list$data$n_pop,
                                              length(input_list$data$years)))
 
-  for (i in seq_along(stray_rate_blocks)) {
+  for(i in seq_along(stray_rate_blocks)) {
 
     # parse
     tmp     <- stray_rate_blocks[i]
     tmp_vec <- unlist(strsplit(tmp, "_"))
 
-    if (!tmp_vec[1] %in% c("none", "Block"))
+    if(!tmp_vec[1] %in% c("none", "Block"))
       stop("stray_rate_blocks not correctly specified. ",
            "Use 'none_Pop_x' or 'Block_k_Year_a-b_Pop_x'.")
 
     # if none
-    if (tmp_vec[1] == "none") {
+    if(tmp_vec[1] == "none") {
       pop <- as.numeric(tmp_vec[3])
       stray_rate_blocks_mat[pop, ] <- 1
     }
 
     # if blocks
-    if (tmp_vec[1] == "Block") {
+    if(tmp_vec[1] == "Block") {
       block_val <- as.numeric(tmp_vec[2])
       pop        <- as.numeric(tmp_vec[6])
-      if (!str_detect(tmp, "terminal")) {
+      if(!str_detect(tmp, "terminal")) {
         year_range <- as.numeric(unlist(strsplit(tmp_vec[4], "-")))
         yrs        <- year_range[1]:year_range[2]
       } else {
@@ -1706,32 +1706,32 @@ Setup_Mod_Rec <- function(input_list,
     }
   }
 
-  for (p in seq_len(input_list$data$n_pop))
+  for(p in seq_len(input_list$data$n_pop))
     collect_message("Stray rates for population ", p, " specified with ", length(unique(stray_rate_blocks_mat[p, ])), " block(s).")
 
   # validate priors
-  if (!use_stray_rate_prior %in% c(0, 1)) stop("use_stray_rate_prior must be 0 or 1")
-  if (use_stray_rate_prior == 1 && input_list$data$n_pop == 1)
+  if(!use_stray_rate_prior %in% c(0, 1)) stop("use_stray_rate_prior must be 0 or 1")
+  if(use_stray_rate_prior == 1 && input_list$data$n_pop == 1)
     stop("Stray rate priors are not applicable when n_pop == 1.")
-  if (use_stray_rate_prior == 1 && use_fixed_stray_rate == 1)
+  if(use_stray_rate_prior == 1 && use_fixed_stray_rate == 1)
     stop("use_stray_rate_prior == 1 but use_fixed_stray_rate == 1 - stray_rate_pars are not estimated so a prior has no effect.")
-  if (use_stray_rate_prior == 1) {
+  if(use_stray_rate_prior == 1) {
     required_cols <- c("pop", "block", "mu", "sd")
     missing_cols  <- setdiff(required_cols, names(stray_rate_prior))
-    if (length(missing_cols) > 0)
+    if(length(missing_cols) > 0)
       stop("stray_rate_prior is missing columns: ", paste(missing_cols, collapse = ", "))
-    if (any(stray_rate_prior$mu <= 0 | stray_rate_prior$mu >= 1))
+    if(any(stray_rate_prior$mu <= 0 | stray_rate_prior$mu >= 1))
       stop("stray_rate_prior$mu must be in (0, 1).")
   }
   collect_message("Stray rate prior is: ", ifelse(use_stray_rate_prior == 1, "Used", "Not Used"))
 
   # Steepness Settings ------------------------------------------------------
-  if (rec_model %in% c("bh_rec", "ricker_rec")) {
-    if (!Use_h_prior %in% c(0, 1)) stop("Use_h_prior must be 0 or 1")
-    if (Use_h_prior == 1) {
+  if(rec_model %in% c("bh_rec", "ricker_rec")) {
+    if(!Use_h_prior %in% c(0, 1)) stop("Use_h_prior must be 0 or 1")
+    if(Use_h_prior == 1) {
       required_cols <- c("pop", "region", "mu", "sd")
       missing_cols <- setdiff(required_cols, names(h_prior))
-      if (length(missing_cols) > 0) stop("h_prior is missing columns: ", paste(missing_cols, collapse = ", "))
+      if(length(missing_cols) > 0) stop("h_prior is missing columns: ", paste(missing_cols, collapse = ", "))
     }
     collect_message("Steepness priors are: ", ifelse(Use_h_prior == 1, "Used", "Not Used"))
   }
@@ -1782,7 +1782,7 @@ Setup_Mod_Rec <- function(input_list,
 
   # Helper function
   check_in <- function(x, valid, name) {
-    if (!x %in% valid) stop(name, " must be one of: ", paste(valid, collapse = ", "))
+    if(!x %in% valid) stop(name, " must be one of: ", paste(valid, collapse = ", "))
   }
 
   # Validation
@@ -2001,7 +2001,7 @@ Setup_Mod_Rec <- function(input_list,
   # Global Initial R0
   input_list$par$ln_rinit <- array(log(15), dim = c(input_list$data$n_pop))
   input_list$par$ln_rinit <- use_starting_value(input_list$par$ln_rinit, starting_values, "ln_rinit")
-  if (use_rinit == 0) input_list$map$ln_rinit <- factor(rep(NA, input_list$data$n_pop))
+  if(use_rinit == 0) input_list$map$ln_rinit <- factor(rep(NA, input_list$data$n_pop))
 
   # R0 regional proportion (not availiable when n_regions == 1; altered in do_rec_region_prop_mapping)
   input_list$par$rec_region_prop_pars <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions - 1))
@@ -2037,14 +2037,14 @@ Setup_Mod_Rec <- function(input_list,
   input_list$par$sexratio_pars <- use_starting_value(input_list$par$sexratio_pars, starting_values, "sexratio_pars")
 
   # Stray rate parameters (logit scale)
-  max_stray_blks <- if (input_list$data$n_pop > 1) max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x))))
+  max_stray_blks <- if(input_list$data$n_pop > 1) max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x))))
   else 1
 
   # ar1 correlation for recruitment deviations (only read when RecDevs_model = 'ar1')
   input_list$par$RecDevs_rho <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions))
   input_list$par$RecDevs_rho <- use_starting_value(input_list$par$RecDevs_rho, starting_values, "RecDevs_rho")
 
-  max_stray_blks <- if (input_list$data$n_pop > 1)  max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x)))) else 1
+  max_stray_blks <- if(input_list$data$n_pop > 1)  max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x)))) else 1
   input_list$par$stray_rate_pars <- array(0,  dim = c(input_list$data$n_pop, max_stray_blks))
   input_list$par$stray_rate_pars <- use_starting_value(input_list$par$stray_rate_pars, starting_values, "stray_rate_pars")
 

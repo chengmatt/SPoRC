@@ -1793,7 +1793,7 @@ simulation_self_test <- function(
 #'   \code{\link{Simulate_Pop_Static}}, \code{\link{Setup_sim_env}}
 #'
 #' @export simulation_data_to_SPoRC
-#' @family Simulation Utilities
+#' @family Simulation Setup
 simulation_data_to_SPoRC <- function(sim_env,
                                      y,
                                      sim) {

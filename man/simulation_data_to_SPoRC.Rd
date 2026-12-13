@@ -69,5 +69,20 @@ transition matrix, and the tagging outputs are \code{NULL} under
   \code{\link{Setup_Mod_Catch_and_F}},
   \code{\link{Setup_Mod_SrvIdx_and_Comps}}, \code{\link{Setup_Mod_Tagging}},
   \code{\link{Simulate_Pop_Static}}, \code{\link{Setup_sim_env}}
+
+Other Simulation Setup:
+\code{\link[=Setup_Sim_Biologicals]{Setup_Sim_Biologicals()}},
+\code{\link[=Setup_Sim_Containers]{Setup_Sim_Containers()}},
+\code{\link[=Setup_Sim_Dim]{Setup_Sim_Dim()}},
+\code{\link[=Setup_Sim_Fishing]{Setup_Sim_Fishing()}},
+\code{\link[=Setup_Sim_Fleet_Devs]{Setup_Sim_Fleet_Devs()}},
+\code{\link[=Setup_Sim_NAA_state]{Setup_Sim_NAA_state()}},
+\code{\link[=Setup_Sim_Rec]{Setup_Sim_Rec()}},
+\code{\link[=Setup_Sim_Survey]{Setup_Sim_Survey()}},
+\code{\link[=Setup_Sim_Tagging]{Setup_Sim_Tagging()}},
+\code{\link[=Setup_sim_env]{Setup_sim_env()}},
+\code{\link[=Simulate_Pop_Static]{Simulate_Pop_Static()}},
+\code{\link[=run_annual_cycle]{run_annual_cycle()}},
+\code{\link[=simulation_self_test]{simulation_self_test()}}
 }
-\concept{Simulation Utilities}
+\concept{Simulation Setup}

@@ -25,8 +25,8 @@
 #' }
 get_AR1_CorrMat <- function(n, rho) {
   corrMatrix <- matrix(0, nrow = n, ncol = n)
-  for (i in 1:n) {
-    for (j in 1:n) {
+  for(i in 1:n) {
+    for(j in 1:n) {
       # Calculate the correlation based on the lag distance
       corrMatrix[i, j] <- rho^(abs(i - j))
     } # end i
@@ -58,8 +58,8 @@ get_AR1_CorrMat <- function(n, rho) {
 #' }
 get_Constant_CorrMat <- function(n, rho) {
   corrMatrix <- matrix(0, nrow = n, ncol = n)
-  for (i in 1:n) {
-    for (j in 1:n) {
+  for(i in 1:n) {
+    for(j in 1:n) {
       if(i != j) corrMatrix[i, j] <- rho
       else corrMatrix[i, j] <- 1
     } # end i

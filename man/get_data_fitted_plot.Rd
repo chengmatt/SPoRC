@@ -50,6 +50,7 @@ across model configurations.
 }
 \seealso{
 Other Plotting:
+\code{\link[=get_at_age_fits_plot]{get_at_age_fits_plot()}},
 \code{\link[=get_biological_plot]{get_biological_plot()}},
 \code{\link[=get_selex_plot]{get_selex_plot()}},
 \code{\link[=get_ts_plot]{get_ts_plot()}},

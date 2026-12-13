@@ -225,18 +225,18 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
 
   est_param_names <- names(c(sd_rep$par.fixed, sd_rep$par.random)) # get estimated parameter names
 
-  for (param_name in names(parameters)) {
+  for(param_name in names(parameters)) {
     map_name <- param_name
-    if (map_name %in% names(mapping) && param_name %in% est_param_names) {
+    if(map_name %in% names(mapping) && param_name %in% est_param_names) {
 
       est_values <- if(param_name %in% random) sd_rep$par.random[names(sd_rep$par.random) == param_name] else sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name] # Get estimated values for this parameter
       param_map_int <- as.integer(mapping[[map_name]])  # codes: 1=level1, 2=level2, etc.
-      if (!is.vector(parameters[[param_name]])) param_map_int <- array(param_map_int, dim = dim(parameters[[param_name]]))
+      if(!is.vector(parameters[[param_name]])) param_map_int <- array(param_map_int, dim = dim(parameters[[param_name]]))
       non_na <- !is.na(param_map_int)
       parameters[[param_name]][non_na] <- est_values[param_map_int[non_na]]
 
       # No mapping - estimated by default
-    } else if (param_name %in% est_param_names) {
+    } else if(param_name %in% est_param_names) {
       if(!is.vector(parameters[[param_name]])) parameters[[param_name]] <- array(sd_rep$par.fixed[est_param_names == param_name], dim = dim(parameters[[param_name]])) # not a vector
          else parameters[[param_name]] <- sd_rep$par.fixed[est_param_names == param_name] # vector
          }
@@ -304,7 +304,7 @@ get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
       tmp_rep <- rtmb_obj$report(par = samples_collapsed[idx, ])
       what_results <- vector("list", length(what)) # empty list
       names(what_results) <- what
-      for (w in seq_along(what)) {
+      for(w in seq_along(what)) {
         tmp_what <- reshape2::melt(tmp_rep[[what[w]]]) # reshape2 in df
         tmp_what$posterior_sample <- idx # get posterior idx
         what_results[[w]] <- tmp_what # in[ut]

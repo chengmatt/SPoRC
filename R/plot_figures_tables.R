@@ -128,7 +128,7 @@ get_ts_plot <- function(rep,
   # Plot combined time series
   comb_ts_plot <- ggplot2::ggplot(biom_rec_df,
                              ggplot2::aes(x = Year, y = value, ymin = lwr, ymax = upr, color = factor(Model), fill = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Value', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
@@ -137,52 +137,52 @@ get_ts_plot <- function(rep,
   # fishing mortality
   f_ts_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'Fleet')),
                                ggplot2::aes(x = Year, y = value, color = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Value', color = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
     theme_sablefish()
 
   # recruitment
-  rec_ts_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(str_detect(Type, 'Recruitment')),
+  rec_ts_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'Recruitment')),
                                  ggplot2::aes(x = Year, y = value, ymin = lwr, ymax = upr, color = factor(Model), fill = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Recruitment', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
     theme_sablefish()
 
   # ssb
-  ssb_ts_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(str_detect(Type, 'SSB'), !str_detect(Type, 'Dynamic')),
+  ssb_ts_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'SSB'), !stringr::str_detect(Type, 'Dynamic')),
                                ggplot2::aes(x = Year, y = value, ymin = lwr, ymax = upr, color = factor(Model), fill = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Spawning Stock Biomass', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
     theme_sablefish()
 
   # total biomass
-  total_biom_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(str_detect(Type, 'Total')),
+  total_biom_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'Total')),
                       ggplot2::aes(x = Year, y = value, ymin = lwr, ymax = upr, color = factor(Model), fill = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Total Biomass', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
     theme_sablefish()
 
   # dynamic b0
-  ssb0_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(str_detect(Type, 'Dynamic')),
+  ssb0_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'Dynamic')),
                                ggplot2::aes(x = Year, y = value, ymin = lwr, ymax = upr, color = factor(Model), fill = factor(Model))) +
-    ggplot2::geom_line(lwd = 0.9) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_grid(Type ~ Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Unfished Spawning Stock Biomass', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
     theme_sablefish()
 
   # dynamic b0 and SSB
-  ssb_ssb0_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(str_detect(Type, 'SSB')),
-                               ggplot2::aes(x = Year, y = value, color = factor(Model), lty = Type)) +
-    ggplot2::geom_line(lwd = 0.9) +
+  ssb_ssb0_plot <- ggplot2::ggplot(biom_rec_df %>% dplyr::filter(stringr::str_detect(Type, 'SSB')),
+                               ggplot2::aes(x = Year, y = value, color = factor(Model), linetype = Type)) +
+    ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_wrap(~Region, scales = 'free') +
     ggplot2::labs(x = 'Year', y = 'Spawning Stock Biomass', color = 'Model', fill = 'Model') +
     ggplot2::coord_cartesian(ylim = c(0,NA)) +
@@ -252,7 +252,7 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
   fishsel_plot_df <- data.frame()
   srvsel_plot_df <- data.frame()
 
-  for (i in seq_along(rep)) {
+  for(i in seq_along(rep)) {
     # Get appropriate selectivity components based on type
     fish_sel <- switch(Selex_Type,
                        age = rep[[i]]$fish_sel,
@@ -304,13 +304,13 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
       dplyr::filter(Year %in% c(year_indx)),
     ggplot2::aes(x = Bin, y = value, group = interaction(Year, Model), color = Year)
   ) +
-    ggplot2::geom_line(aes(linetype = factor(Model)), linewidth = 1.3, alpha = 0.8) +
+    ggplot2::geom_line(ggplot2::aes(linetype = factor(Model)), linewidth = 1.3, alpha = 0.8) +
     facet +
     ggplot2::scale_color_viridis_c() +
     ggplot2::labs(x = 'Bin', y = 'Fishery selectivity', linetype = 'Model', color = 'Year') +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
     theme_sablefish() +
-    ggplot2::theme(legend.key.width = unit(2, "lines"))
+    ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   # survey selectivity plot
   srv_sel_plot <- ggplot2::ggplot(
@@ -318,13 +318,13 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
       dplyr::filter(Year %in% c(year_indx)),
     ggplot2::aes(x = Bin, y = value, group = interaction(Year, Model), color = Year)
   ) +
-    ggplot2::geom_line(aes(linetype = factor(Model)), linewidth = 1.3, alpha = 0.8) +
+    ggplot2::geom_line(ggplot2::aes(linetype = factor(Model)), linewidth = 1.3, alpha = 0.8) +
     facet +
     ggplot2::scale_color_viridis_c() +
     ggplot2::labs(x = 'Bin', y = 'Survey selectivity', linetype = 'Model', color = 'Year') +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
     theme_sablefish() +
-    ggplot2::theme(legend.key.width = unit(2, "lines"))
+    ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   return(list(fish_sel_plot, srv_sel_plot))
 }
@@ -401,7 +401,7 @@ get_biological_plot <- function(data,
     # Movement
     move_plot_tmp_df <- reshape2::melt(rep[[i]]$Movement) %>%
       dplyr::rename(Pop = pop, Region_From = from, Region_To = to, Seas = seas, Year = years, Age = ages, Sex = sexes) %>%
-      {if (data[[i]]$do_recruits_move == 0) filter(., Age != min(data[[i]]$ages)) else .} %>%
+      {if(data[[i]]$do_recruits_move == 0) dplyr::filter(., Age != min(data[[i]]$ages)) else .} %>%
       dplyr::mutate(Region_From = paste("From Region", Region_From),
                     Region_To = paste("To Region", Region_To),
                     Sex = paste("Sex", Sex),
@@ -450,55 +450,55 @@ get_biological_plot <- function(data,
   # Movement plot
   move_plot <- list()
   for(i in 1:data[[1]]$n_pop) {
-    move_plot[[i]] <- ggplot(move_plot_df %>% dplyr::filter(Year == max(move_plot_df$Year),
-                                                            Pop == paste("Population", i)),
-                             ggplot2::aes(x = Age, y = value, color = factor(Model), lty = Sex)) +
-      ggplot2::geom_line(lwd = 1) +
+    move_plot[[i]] <- ggplot2::ggplot(move_plot_df %>% dplyr::filter(Year == max(move_plot_df$Year),
+                                                                     Pop == paste("Population", i)),
+                                      ggplot2::aes(x = Age, y = value, color = factor(Model), linetype = Sex)) +
+      ggplot2::geom_line(linewidth = 1) +
       ggplot2::facet_grid(Region_To ~ Region_From + Seas) +
       ggplot2::labs(
         x = 'Age',
         y = 'Movement Probabilities',
         color = 'Model',
-        lty = 'Sex',
+        linetype = 'Sex',
         title = paste("Population", i)
       ) +
       ggplot2::coord_cartesian(ylim = c(0, 1)) +
       theme_sablefish() +
-      ggplot2::theme(legend.key.width = unit(2, "lines"))
+      ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
   }
 
   # Natural mortality plot
   natmort_plot <- ggplot2::ggplot(natmort_plot_df %>%
                                     dplyr::filter(Year == max(natmort_plot_df$Year)),
-                                  ggplot2::aes(x = Age, y = value, color = factor(Model), lty = factor(Pop))) +
-    ggplot2::geom_line(lwd = 2) +
+                                  ggplot2::aes(x = Age, y = value, color = factor(Model), linetype = factor(Pop))) +
+    ggplot2::geom_line(linewidth = 2) +
     ggplot2::facet_grid(Region ~ Sex + Seas) +
-    ggplot2::labs(x = 'Age', y = 'Natural Mortality', color = 'Model', lty =  'Population') +
+    ggplot2::labs(x = 'Age', y = 'Natural Mortality', color = 'Model', linetype =  'Population') +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
     theme_sablefish() +
-    ggplot2::theme(legend.key.width = unit(2, "lines"))
+    ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   # Weight at age plot
   waa_plot <- ggplot2::ggplot(waa_plot_df %>%
                                 dplyr::filter(Year == max(waa_plot_df$Year)),
-                              ggplot2::aes(x = Age, y = value, color = factor(Model), lty = Pop)) +
-    ggplot2::geom_line(lwd = 2) +
+                              ggplot2::aes(x = Age, y = value, color = factor(Model), linetype = Pop)) +
+    ggplot2::geom_line(linewidth = 2) +
     ggplot2::facet_grid(Region ~ Sex + Seas) +
-    ggplot2::labs(x = 'Age', y = 'Spawning Weight at Age', color = 'Model', lty = 'Population') +
+    ggplot2::labs(x = 'Age', y = 'Spawning Weight at Age', color = 'Model', linetype = 'Population') +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
     theme_sablefish() +
-    ggplot2::theme(legend.key.width = unit(2, "lines"))
+    ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   # Maturity plot
   mataa_plot <- ggplot2::ggplot(mataa_plot_df %>%
                                   dplyr::filter(Year == max(mataa_plot_df$Year)),
-                                ggplot2::aes(x = Age, y = value, color = factor(Model), lty = Pop)) +
-    ggplot2::geom_line(lwd = 2) +
+                                ggplot2::aes(x = Age, y = value, color = factor(Model), linetype = Pop)) +
+    ggplot2::geom_line(linewidth = 2) +
     ggplot2::facet_grid(Region ~ Sex + Seas) +
-    ggplot2::labs(x = 'Age', y = 'Maturity at Age', color = 'Model', lty = 'Population') +
+    ggplot2::labs(x = 'Age', y = 'Maturity at Age', color = 'Model', linetype = 'Population') +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
     theme_sablefish() +
-    ggplot2::theme(legend.key.width = unit(2, "lines"))
+    ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   return(list(move_plot, natmort_plot, waa_plot, mataa_plot))
 
@@ -596,7 +596,7 @@ get_data_fitted_plot <- function(data,
       )
 
     # Add tagging if used
-    if (any(data[[i]]$use_conv_fish_tagging == 1)) {
+    if(any(data[[i]]$use_conv_fish_tagging == 1)) {
       tag_df <- reshape2::melt(use_tag_indicator) %>%
         dplyr::rename(Region = Var1, Year = Var2, Seas = Var3) %>%
         dplyr::mutate(Type = paste('Tagging', "Seas", Seas), Fleet = NA)
@@ -659,7 +659,7 @@ get_data_fitted_plot <- function(data,
 
   data_plot <- ggplot2::ggplot(data_plot_all_df,
                                ggplot2::aes(x = Year, y = Type, fill = Type)) +
-    ggplot2::geom_point(size = 3, pch = 21, color = 'black', alpha = 0.8) +
+    ggplot2::geom_point(size = 3, shape = 21, color = 'black', alpha = 0.8) +
     ggplot2::facet_grid(Model ~ Region) +
     theme_sablefish() +
     ggplot2::theme(legend.position = 'none') +
@@ -890,7 +890,7 @@ get_idx_fits_plot <- function(data,
   # Plot index fits
   idx_fit_plot <- ggplot2::ggplot() +
     ggplot2::geom_line(idx_fits_all %>% dplyr::filter(obs != 0),
-                       mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), lwd = 1.3) +
+                       mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), linewidth = 1.3) +
     ggplot2::geom_pointrange(idx_fits_all %>% dplyr::filter(obs != 0),
                              mapping = ggplot2::aes(x = Year, y = obs, ymin = lci, ymax = uci), color = 'black') +
     ggplot2::labs(x = "Year", y = 'Index', color = 'Model') +
@@ -919,7 +919,7 @@ get_idx_fits_plot <- function(data,
 #' @return A \code{ggplot}, or \code{NULL} when no model fits that data source.
 #'
 #' @export
-#' @family Plotting Functions
+#' @family Plotting
 get_at_age_fits_plot <- function(data, rep, model_names, data_source = "CatchAA") {
 
   valid <- c("CatchAA", "DiscardAA", "SrvIdxAA")
@@ -991,14 +991,14 @@ get_at_age_fits_plot <- function(data, rep, model_names, data_source = "CatchAA"
   df$lwr <- ifelse(df$lognormal, df$Obs * exp(-1.96 * df$sigma), df$Obs - 1.96 * df$sigma)
   df$upr <- ifelse(df$lognormal, df$Obs * exp(1.96 * df$sigma), df$Obs + 1.96 * df$sigma)
 
-  ggplot(df, aes(x = Year)) +
-    geom_pointrange(aes(y = Obs, ymin = lwr, ymax = upr), size = 0.2, color = "gray40") +
-    geom_line(aes(y = Pred, color = Model), linewidth = 0.7) +
-    facet_grid(Age ~ Fleet + Region + Sex, scales = "free_y",
-               labeller = labeller(Age = function(x) paste("Age", x),
-                                   Fleet = function(x) paste("Fleet", x))) +
-    labs(x = "Year", y = data_source, color = NULL) +
-    theme_bw(base_size = 11) + theme(panel.grid.minor = element_blank())
+  ggplot2::ggplot(df, ggplot2::aes(x = Year)) +
+    ggplot2::geom_pointrange(ggplot2::aes(y = Obs, ymin = lwr, ymax = upr), size = 0.2, color = "gray40") +
+    ggplot2::geom_line(ggplot2::aes(y = Pred, color = Model), linewidth = 0.7) +
+    ggplot2::facet_grid(Age ~ Fleet + Region + Sex, scales = "free_y",
+                        labeller = ggplot2::labeller(Age = function(x) paste("Age", x),
+                                                     Fleet = function(x) paste("Fleet", x))) +
+    ggplot2::labs(x = "Year", y = data_source, color = NULL) +
+    ggplot2::theme_bw(base_size = 11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
 }
 
 #' Get Catch and Discard Fits Plot
@@ -1073,7 +1073,7 @@ get_catch_fits_plot <- function(data,
 
      ggplot2::ggplot() +
       ggplot2::geom_line(catch_fits_rg_all %>% dplyr::filter(obs != 0),
-                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), lwd = 1.3) +
+                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), linewidth = 1.3) +
       ggplot2::geom_pointrange(catch_fits_rg_all %>% dplyr::filter(obs != 0),
                                mapping = ggplot2::aes(x = Year, y = obs, ymin = exp(log(obs) - 1.96 * se),
                                                       ymax = exp(log(obs) + 1.96 * se)), color = 'black') +
@@ -1117,7 +1117,7 @@ get_catch_fits_plot <- function(data,
 
     ggplot2::ggplot() +
       ggplot2::geom_line(discard_fits_rg_all %>% dplyr::filter(obs != 0),
-                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), lwd = 1.3) +
+                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), linewidth = 1.3) +
       ggplot2::geom_pointrange(discard_fits_rg_all %>% dplyr::filter(obs != 0),
                                mapping = ggplot2::aes(x = Year, y = obs, ymin = exp(log(obs) - 1.96 * se),
                                                       ymax = exp(log(obs) + 1.96 * se)), color = 'black') +
@@ -1157,7 +1157,7 @@ get_catch_fits_plot <- function(data,
 
     ggplot2::ggplot() +
       ggplot2::geom_line(catch_fits_pop_all %>% dplyr::filter(obs != 0),
-                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), lwd = 1.3) +
+                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), linewidth = 1.3) +
       ggplot2::geom_pointrange(catch_fits_pop_all %>% dplyr::filter(obs != 0),
                                mapping = ggplot2::aes(x = Year, y = obs, ymin = exp(log(obs) - 1.96 * se),
                                                       ymax = exp(log(obs) + 1.96 * se)), color = 'black') +
@@ -1197,7 +1197,7 @@ get_catch_fits_plot <- function(data,
 
     ggplot2::ggplot() +
       ggplot2::geom_line(discard_fits_pop_all %>% dplyr::filter(obs != 0),
-                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), lwd = 1.3) +
+                         mapping = ggplot2::aes(x = Year, y = value, color = factor(Model)), linewidth = 1.3) +
       ggplot2::geom_pointrange(discard_fits_pop_all %>% dplyr::filter(obs != 0),
                                mapping = ggplot2::aes(x = Year, y = obs, ymin = exp(log(obs) - 1.96 * se),
                                                       ymax = exp(log(obs) + 1.96 * se)), color = 'black') +
@@ -1294,18 +1294,18 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
 
   # get retrospective plot
   retro_plot <- ggplot2::ggplot() +
-    ggplot2::geom_hline(yintercept = 0, lty = 2, lwd = 1.3) +
+    ggplot2::geom_hline(yintercept = 0, linetype = 2, linewidth = 1.3) +
     ggplot2::geom_line(ret_df,
-                       mapping = ggplot2::aes(x = Year, y = rd, group = as.numeric(peel), color = as.numeric(peel)), lwd = 1.3) +
+                       mapping = ggplot2::aes(x = Year, y = rd, group = as.numeric(peel), color = as.numeric(peel)), linewidth = 1.3) +
     ggplot2::geom_point(
       ret_df %>% dplyr::filter(peel == max(Year) - Year),
       mapping = ggplot2::aes(x = Year, y = rd, group = as.numeric(peel), fill = as.numeric(peel)),
-      pch = 21,
+      shape = 21,
       size = 6
     ) +
     ggplot2::geom_text(
       mohns_rho,
-      mapping = aes(x = -Inf, y = Inf, label = paste("Mohns Rho:", round(rho, 4))),
+      mapping = ggplot2::aes(x = -Inf, y = Inf, label = paste("Mohns Rho:", round(rho, 4))),
       hjust = -0.3,
       vjust = 3,
       size = 5
@@ -1325,12 +1325,12 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
 
   # get absolute retro plot
   abs_retro_plot <- ggplot2::ggplot() +
-    ggplot2::geom_line(retro_output %>% filter(peel != 0), mapping = ggplot2::aes(x = Year, y = value, group = peel, color = peel), lwd = 1) +
+    ggplot2::geom_line(retro_output %>% dplyr::filter(peel != 0), mapping = ggplot2::aes(x = Year, y = value, group = peel, color = peel), linewidth = 1) +
     ggplot2::geom_line(
-      retro_output %>% filter(peel == 0),
+      retro_output %>% dplyr::filter(peel == 0),
       mapping = ggplot2::aes(x = Year, y = value),
-      lty = 2,
-      lwd = 1
+      linetype = 2,
+      linewidth = 1
     ) +
     ggplot2::scale_color_viridis_c() +
     ggplot2::coord_cartesian(ylim = c(0, NA)) +
@@ -1348,7 +1348,7 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
     ) %>%
     dplyr::filter(Type == 'Recruitment', cohort %in% seq(max(retro_output$Year) - 10, max(retro_output$Year), 1), terminal != Year) %>%
     ggplot2::ggplot(ggplot2::aes(x = years_est - 1, y = value, group = Year, color = factor(cohort))) +
-    ggplot2::geom_line(lwd = 1.3) +
+    ggplot2::geom_line(linewidth = 1.3) +
     ggplot2::geom_point(size = 4) +
     ggplot2::facet_grid(Pop ~ Region, scales = 'free') +
     ggplot2::theme_bw(base_size = 15) +
@@ -1570,7 +1570,7 @@ get_key_quants <- function(data,
   missing <- setdiff(required, names(reference_points_opt))
 
   # check to see if reference points opt has all of the required elements
-  if (length(missing) > 0) {
+  if(length(missing) > 0) {
     stop("`reference_points_opt` is missing the following required elements: ",
          paste(missing, collapse = ", "),
          ". It should include all of the following: ",
@@ -1582,7 +1582,7 @@ get_key_quants <- function(data,
   missing <- setdiff(required, names(proj_model_opt))
 
   # check to see if reference points opt has all of the required elements
-  if (length(missing) > 0) {
+  if(length(missing) > 0) {
     stop("`proj_model_opt` is missing the following required elements: ",
          paste(missing, collapse = ", "),
          ". It should include all of the following: ",
@@ -1884,12 +1884,12 @@ get_key_quants <- function(data,
 #' @export theme_sablefish
 #' @family Plotting
 theme_sablefish <- function() {
-   theme_bw() +
-    theme(legend.position = "top",
-          strip.text = element_text(size = 17),
-          title = element_text(size = 21, color = 'black'),
-          axis.text = element_text(size = 15, color = "black"),
-          axis.title = element_text(size = 17, color = 'black'),
-          legend.text = element_text(size = 15, color = "black"),
-          legend.title = element_text(size = 17, color = 'black'))
+   ggplot2::theme_bw() +
+    ggplot2::theme(legend.position = "top",
+                   strip.text = ggplot2::element_text(size = 17),
+                   title = ggplot2::element_text(size = 21, color = 'black'),
+                   axis.text = ggplot2::element_text(size = 15, color = "black"),
+                   axis.title = ggplot2::element_text(size = 17, color = 'black'),
+                   legend.text = ggplot2::element_text(size = 15, color = "black"),
+                   legend.title = ggplot2::element_text(size = 17, color = 'black'))
 }

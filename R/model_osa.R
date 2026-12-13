@@ -39,9 +39,9 @@ osa_squeeze <- function(u) {
 #' @return A plain numeric vector of observed counts.
 #' @keywords internal
 osa_extract_values <- function(xobs) {
-  x <- if (methods::is(xobs, "osa")) xobs@x else xobs
+  x <- if(methods::is(xobs, "osa")) xobs@x else xobs
   v <- try(RTMB:::getValues(x), silent = TRUE)
-  if (inherits(v, "try-error")) v <- as.numeric(x)
+  if(inherits(v, "try-error")) v <- as.numeric(x)
   as.numeric(v)
 }
 
@@ -51,9 +51,9 @@ osa_extract_values <- function(xobs) {
 #' @return Numeric/AD keep vector.
 #' @keywords internal
 osa_extract_keep <- function(xobs, n) {
-  if (methods::is(xobs, "osa")) {
+  if(methods::is(xobs, "osa")) {
     K <- xobs@keep
-    if (is.matrix(K)) K[, 1] else K
+    if(is.matrix(K)) K[, 1] else K
   } else rep(1, n)
 }
 
@@ -71,9 +71,9 @@ osa_extract_keep <- function(xobs, n) {
 #' @return A list with numeric/AD vectors \code{lower} and \code{upper}.
 #' @keywords internal
 osa_extract_cdf <- function(xobs, n) {
-  if (methods::is(xobs, "osa")) {
+  if(methods::is(xobs, "osa")) {
     K <- xobs@keep
-    if (is.matrix(K) && ncol(K) >= 3) {
+    if(is.matrix(K) && ncol(K) >= 3) {
       return(list(lower = K[, 2], upper = K[, 3]))
     }
   }
@@ -85,7 +85,7 @@ osa_extract_cdf <- function(xobs, n) {
 #' @return AD (or numeric) values.
 #' @keywords internal
 osa_extract_x <- function(xobs) {
-  if (methods::is(xobs, "osa")) xobs@x else xobs
+  if(methods::is(xobs, "osa")) xobs@x else xobs
 }
 
 #' Put an OSA observation slice into the order it is peeled in
@@ -104,9 +104,9 @@ osa_extract_x <- function(xobs) {
 #' @return Integer permutation, the identity when there is nothing to reorder.
 #' @keywords internal
 osa_order <- function(xobs, n) {
-  if (!methods::is(xobs, "osa")) return(seq_len(n))
+  if(!methods::is(xobs, "osa")) return(seq_len(n))
   ord <- attr(xobs@keep, "ord")
-  if (is.null(ord)) return(seq_len(n))
+  if(is.null(ord)) return(seq_len(n))
   order(ord)
 }
 
@@ -177,8 +177,8 @@ dmultinom_osa <- function(xobs, p, log = TRUE) {
 
   logres <- 0
   pUsed  <- 0
-  for (i in 1:A) {
-    if (i != A) {
+  for(i in 1:A) {
+    if(i != A) {
       q  <- osa_squeeze(p_x[i]) / osa_squeeze(1 - pUsed)
       q  <- osa_squeeze(q)
       # trials left after the earlier bins: data, so the candidate value cannot move it
@@ -194,7 +194,7 @@ dmultinom_osa <- function(xobs, p, log = TRUE) {
       logres <- logres + l[i] * log(cdf) + h[i] * log(1 - cdf)
     }
   }
-  if (log) logres else exp(logres)
+  if(log) logres else exp(logres)
 }
 
 #' Two-category Dirichlet-multinomial (beta-binomial) log-density
@@ -235,7 +235,7 @@ osa_dbetabinom <- function(x, size, shape1, shape2) {
 osa_pbetabinom <- function(x, N, alpha, beta) {
   x_int <- as.integer(round(osa_extract_values(x)))   # summation limit is data
   Fx <- 0
-  for (i in 0:x_int) {
+  for(i in 0:x_int) {
     Fx <- Fx + exp(osa_dbetabinom(i, N, alpha, beta))
   }
   # clamp to 1 without an AD comparison
@@ -285,8 +285,8 @@ ddirmult_osa <- function(xobs, alpha, log = TRUE) {
   alp_rem <- sum(alpha)
 
   loglik <- 0
-  for (a in 1:A) {
-    if (a != A) {
+  for(a in 1:A) {
+    if(a != A) {
       # trials left after the earlier bins: data, so the candidate value cannot move it
       n_a     <- Ntot - sum(oval[seq_len(a - 1)])
       alp_rem <- alp_rem - alpha[a]
@@ -300,5 +300,5 @@ ddirmult_osa <- function(xobs, alpha, log = TRUE) {
       loglik <- loglik + l[a] * log(cdf) + h[a] * log(1 - cdf)
     }
   }
-  if (log) loglik else exp(loglik)
+  if(log) loglik else exp(loglik)
 }

@@ -136,7 +136,7 @@ build_plus_group_T <- function(
   # composes column-convention operators (applied as T %*% N), hence the transpose.
   seas_op <- function(Move, Z, Q, dur) t(build_seas_operator(Move, Z, Q, dur, move_timing, expm_nsub = expm_nsub))
 
-  for (seas in seq_len(n_seas)) {
+  for(seas in seq_len(n_seas)) {
     Zu_p <- M_penult[,seas] * seasdur[seas]                      # unfished total mortality
     Zu_l <- M_plus[,seas]   * seasdur[seas]
     Zf_p <- M_penult[,seas] * seasdur[seas] + F_penult[,seas]    # fished total mortality

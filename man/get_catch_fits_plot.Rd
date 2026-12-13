@@ -46,6 +46,7 @@ Other Model Diagnostics:
 \code{\link[=do_likelihood_profile]{do_likelihood_profile()}},
 \code{\link[=do_retrospective]{do_retrospective()}},
 \code{\link[=do_runs_test]{do_runs_test()}},
+\code{\link[=get_caal_fits]{get_caal_fits()}},
 \code{\link[=get_comp_prop]{get_comp_prop()}},
 \code{\link[=get_idx_fits]{get_idx_fits()}},
 \code{\link[=get_idx_fits_plot]{get_idx_fits_plot()}},

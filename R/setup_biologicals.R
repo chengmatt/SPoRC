@@ -277,19 +277,19 @@ do_natmort_mapping <- function(input_list,
   for(popblk in seq_along(M_popblk_spec_vals)) {
     map_p <- M_popblk_spec_vals[[popblk]]
 
-    for (regionblk in seq_along(M_regionblk_spec_vals)) {
+    for(regionblk in seq_along(M_regionblk_spec_vals)) {
       map_r <- M_regionblk_spec_vals[[regionblk]]
 
-      for (yearblk in seq_along(M_yearblk_spec_vals)) {
+      for(yearblk in seq_along(M_yearblk_spec_vals)) {
         map_y <- M_yearblk_spec_vals[[yearblk]]
 
-        for (seasblk in seq_along(M_seasblk_spec_vals)) {
+        for(seasblk in seq_along(M_seasblk_spec_vals)) {
           map_seas <- M_seasblk_spec_vals[[seasblk]]
 
-          for (ageblk in seq_along(M_ageblk_spec_vals)) {
+          for(ageblk in seq_along(M_ageblk_spec_vals)) {
             map_a <- M_ageblk_spec_vals[[ageblk]]
 
-            for (sexblk in seq_along(M_sexblk_spec_vals)) {
+            for(sexblk in seq_along(M_sexblk_spec_vals)) {
               map_s <- M_sexblk_spec_vals[[sexblk]]
 
               M_blocks[map_p, map_r, map_y, map_seas, map_a, map_s] <- blk_pos[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]

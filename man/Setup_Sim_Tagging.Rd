@@ -134,6 +134,7 @@ Other Simulation Setup:
 \code{\link[=Setup_sim_env]{Setup_sim_env()}},
 \code{\link[=Simulate_Pop_Static]{Simulate_Pop_Static()}},
 \code{\link[=run_annual_cycle]{run_annual_cycle()}},
+\code{\link[=simulation_data_to_SPoRC]{simulation_data_to_SPoRC()}},
 \code{\link[=simulation_self_test]{simulation_self_test()}}
 }
 \concept{Simulation Setup}

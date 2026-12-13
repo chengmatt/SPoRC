@@ -332,7 +332,7 @@ fit_model <- function(
   }
 
   # make sure to rename if naming got stripped by nlminb
-  if (is.null(names(obj$env$last.par.best)) && !is.null(names(obj$par)) && length(obj$env$last.par.best) == length(obj$par)) {
+  if(is.null(names(obj$env$last.par.best)) && !is.null(names(obj$par)) && length(obj$env$last.par.best) == length(obj$par)) {
     names(obj$env$last.par.best) <- names(obj$par)
   }
 

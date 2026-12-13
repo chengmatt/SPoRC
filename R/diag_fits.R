@@ -1175,7 +1175,7 @@ get_caal_prop <- function(data, rep) {
 #'   age-at-length data.
 #'
 #' @export get_caal_fits
-#' @family Diagnostics
+#' @family Model Diagnostics
 get_caal_fits <- function(data, rep) {
 
   props <- get_caal_prop(data, rep)

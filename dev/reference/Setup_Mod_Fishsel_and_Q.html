@@ -223,7 +223,9 @@ predicted index, and <code>"geo"</code> does the same on the log scale as
 <code>exp(mean(log(obs) - log(pred)))</code>. Both analytic forms use the years with
 observations only and fix that fleet's <code>ln_fish_q</code> whatever
 <code>fish_q_spec</code> says. The solve runs within each <code>fish_q_blocks</code>
-block, so a blocked catchability gets one solved value per block.</p></dd>
+block, so a blocked catchability gets one solved value per block.
+Integer codes also work: <code>0</code> = <code>"est"</code>, <code>1</code> = <code>"arith"</code>,
+<code>2</code> = <code>"geo"</code>.</p></dd>
 
 
 <dt id="arg-fish-q-model">fish_q_model<a class="anchor" aria-label="anchor" href="#arg-fish-q-model"></a></dt>
@@ -430,7 +432,8 @@ at 50% selection in years of age and the slope in proportion.</p></dd>
 
 <dt id="arg-fish-selex-type">fish_selex_type<a class="anchor" aria-label="anchor" href="#arg-fish-selex-type"></a></dt>
 <dd><p>Character scalar, <code>"age"</code> or <code>"length"</code>, the
-bin dim every fishery selectivity function is defined over.</p></dd>
+bin dim every fishery selectivity function is defined over.
+Integer codes also work: <code>0</code> = <code>"age"</code>, <code>1</code> = <code>"length"</code>.</p></dd>
 
 
 <dt id="arg-use-fixed-fish-sel">use_fixed_fish_sel<a class="anchor" aria-label="anchor" href="#arg-use-fixed-fish-sel"></a></dt>
@@ -554,7 +557,8 @@ in year two, as <code>fishsel_dont_est_dev_first</code>. Default <code>0</code>.
 
 <dt id="arg-ret-selex-type">ret_selex_type<a class="anchor" aria-label="anchor" href="#arg-ret-selex-type"></a></dt>
 <dd><p>Character scalar, <code>"age"</code> or <code>"length"</code>, the bin
-dim every retention selectivity function is defined over.</p></dd>
+dim every retention selectivity function is defined over.
+Integer codes also work: <code>0</code> = <code>"age"</code>, <code>1</code> = <code>"length"</code>.</p></dd>
 
 
 <dt id="arg-use-fixed-ret-sel">use_fixed_ret_sel<a class="anchor" aria-label="anchor" href="#arg-use-fixed-ret-sel"></a></dt>

@@ -160,7 +160,8 @@ Setup_Mod_Fishsel_and_Q(
   Both analytic forms use the years with observations only and fix that
   fleet's `ln_fish_q` whatever `fish_q_spec` says. The solve runs within
   each `fish_q_blocks` block, so a blocked catchability gets one solved
-  value per block.
+  value per block. Integer codes also work: `0` = `"est"`, `1` =
+  `"arith"`, `2` = `"geo"`.
 
 - fish_q_model:
 
@@ -368,7 +369,8 @@ Setup_Mod_Fishsel_and_Q(
 - fish_selex_type:
 
   Character scalar, `"age"` or `"length"`, the bin dim every fishery
-  selectivity function is defined over.
+  selectivity function is defined over. Integer codes also work: `0` =
+  `"age"`, `1` = `"length"`.
 
 - use_fixed_fish_sel:
 
@@ -492,7 +494,8 @@ Setup_Mod_Fishsel_and_Q(
 - ret_selex_type:
 
   Character scalar, `"age"` or `"length"`, the bin dim every retention
-  selectivity function is defined over.
+  selectivity function is defined over. Integer codes also work: `0` =
+  `"age"`, `1` = `"length"`.
 
 - use_fixed_ret_sel:
 

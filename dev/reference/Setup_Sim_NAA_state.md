@@ -43,7 +43,9 @@ Setup_Sim_NAA_state(
   Character. `"none"` (default) leaves the numbers at age deterministic
   past recruitment and the initial age structure. Otherwise one of
   `"iid"`, `"1dar1_a"`, `"1dar1_y"`, `"2dar1"`, `"3dcond"` or
-  `"3dmarg"`.
+  `"3dmarg"`. Integer codes also work: `0` = `"none"`, `1` = `"iid"`,
+  `2` = `"1dar1_a"`, `3` = `"1dar1_y"`, `4` = `"2dar1"`, `5` =
+  `"3dcond"`, `6` = `"3dmarg"`.
 
 - sigmaNAA:
 
@@ -60,7 +62,7 @@ Setup_Sim_NAA_state(
 - NAA_re_pop, NAA_re_region, NAA_re_sex, NAA_re_season:
 
   Character, `"iid"` (default) or `"us"`, an unstructured correlation
-  across that dim.
+  across that dim. Integer codes also work: `0` = `"iid"`, `1` = `"us"`.
 
 - pop_corr, region_corr, sex_corr, season_corr:
 

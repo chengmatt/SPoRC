@@ -224,8 +224,9 @@ Setup_Mod_SrvIdx_and_Comps(
 
 - srv_idx_type:
 
-  Character vector `[n_srv_fleets]`: `"biom"`, `"abd"` or `"none"`,
-  stored as `1`, `0` and `999`.
+  Character vector `[n_srv_fleets]`: `"biom"`, `"abd"` or `"none"`.
+  Integer codes also work: `0` = `"abd"`, `1` = `"biom"`, `999` =
+  `"none"`.
 
 - ObsSrvAgeComps:
 
@@ -264,7 +265,12 @@ Setup_Mod_SrvIdx_and_Comps(
 
   Character vector `[n_srv_fleets]`: `"none"`, `"Multinomial"`,
   `"Dirichlet-Multinomial"`, the three logistic-normal forms or their
-  three `-miss0` counterparts, stored as `999` and `0`-`7`.
+  three `-miss0` counterparts. Integer codes also work: `0` =
+  `"Multinomial"`, `1` = `"Dirichlet-Multinomial"`, `2` =
+  `"iid-Logistic-Normal"`, `3` = `"1d-Logistic-Normal"`, `4` =
+  `"2d-Logistic-Normal"`, `5` = `"iid-Logistic-Normal-miss0"`, `6` =
+  `"1d-Logistic-Normal-miss0"`, `7` = `"2d-Logistic-Normal-miss0"`,
+  `999` = `"none"`.
 
   The `miss0` forms drop the empty bins and renormalize the expected
   proportions over the bins that remain, rather than adding `addtocomp`
@@ -412,7 +418,8 @@ Setup_Mod_SrvIdx_and_Comps(
   (default) selects the index at age and spreads it afterwards;
   `"length"` spreads first and selects length by length, so the survey
   sees the long fish of an age more often. The key is the survey's own
-  at `t_srv`, and length-based survey selectivity is required.
+  at `t_srv`, and length-based survey selectivity is required. Integer
+  codes also work: `0` = `"age"`, `1` = `"length"`.
 
 - srv_waa_selected:
 
@@ -454,7 +461,8 @@ Setup_Mod_SrvIdx_and_Comps(
   Character vector `[n_srv_fleets]`: `"none"`, `"Multinomial"` or
   `"Dirichlet-Multinomial"`. The logistic-normal families are not
   available for CAAL, since a length bin's age sample is small and
-  mostly zeros.
+  mostly zeros. Integer codes also work: `0` = `"Multinomial"`, `1` =
+  `"Dirichlet-Multinomial"`, `999` = `"none"`.
 
 - Srv_caal_Type:
 

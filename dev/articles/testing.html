@@ -862,7 +862,7 @@ Flat biology gives the same phi0.</td>
 <td>Test setup for the option sweeps: one model with every data source
 turned on, so that an option doing nothing cannot be blamed on missing
 data.</td>
-<td>72 files, including <code>test-at_age_type_year_varying</code>,
+<td>73 files, including <code>test-at_age_type_year_varying</code>,
 <code>test-biomass_maturity_one_female_share</code>,
 <code>test-block_numbering</code>,
 <code>test-blocks_equal_values_constant</code>,
@@ -4182,6 +4182,12 @@ stopped with “Comparison is generally unsafe for AD types”, since the
 recruitment penalties tested its regional share against zero.</td>
 </tr>
 <tr class="even">
+<td><code>option_codes</code></td>
+<td>Checks that a categorical option given as its integer code builds
+the same model as its name, and that an unknown code stops with the
+option’s name.</td>
+</tr>
+<tr class="odd">
 <td><code>osa_observation_helpers_hand</code></td>
 <td>The helpers that read an observation handed over by
 RTMB::oneStepPredict (exact): the values, the keep indicator in the
@@ -4189,34 +4195,34 @@ first column, and the lower and upper CDF indicators in the second and
 third. A plain vector, as in ordinary fitting, reads as all kept with no
 CDF terms.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pop_data_sources</code></td>
 <td>The population-specific data sources against the objective. Before
 this, nothing in the suite fit population-specific catch, indices or
 compositions, so those blocks could break without a failure.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pop_sources_likelihood_hand</code></td>
 <td>The population-specific catch and fishery index likelihoods, cell by
 cell against a lognormal written out by hand (1e-8), with the lognormal
 bias correction off and on, and with an observed index of zero, where
 the small constant inside the log is all that is left.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>prior_jacobian_hand</code></td>
 <td>prior_jacobian = 1 adds the log-Jacobian of each transformation to
 its natural-scale prior. Each term is checked against the stated prior’s
 own distribution, by integrating the prior over the estimated
 parameter.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_bias_ramp_initial_ages_hand</code></td>
 <td>The recruitment bias ramp over the initial ages and the model years,
 against the ramp worked out by hand (1e-12), with the four ramp years
 placed so that initial ages sit on each part of it and on its break
 points: rising, full, falling and off.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>recdev_first_year_penalty</code></td>
 <td>The first year’s recruitment is that year’s age one abundance, which
 under an equilibrium start belongs to the initial condition.
@@ -4224,14 +4230,14 @@ dont_pen_recdev_first leaves those years estimated while taking their
 penalty away, which mapping them off would not do, since that fixes them
 instead.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>recruitment_devs_each_year</code></td>
 <td>Every recruitment deviation multiplies its own year’s recruitment by
 exp(deviation) and leaves earlier years alone (1e-10), the first and the
 last year included, under recruitment a year after spawning and in the
 same year.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>recruitment_lag_steepness</code></td>
 <td>Steepness and the recruitment lag, read off the fitted model’s own
 recruitment (1e-10). A spawning biomass at 0.2 of unfished gives h times
@@ -4239,13 +4245,13 @@ R0, one at unfished gives R0, and a change to spawning biomass in a year
 first reaches recruitment rec_lag years on. Unfished spawning biomass is
 a hand sum under age-varying mortality.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>region_anchored_sharing</code></td>
 <td>The sharing specs anchored on region one and copied fleet maps
 region blind, which silently mapped selectivity off for any fleet whose
 data sit in a later region.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>region_sex_order_same_model</code></td>
 <td>The order regions are entered in does not change the model: each
 region keeps its numbers, catch, indices and likelihoods wherever it
@@ -4253,7 +4259,7 @@ sits, and the objective is the same (1e-10). The same for the sexes,
 apart from spawning biomass, which is of whichever sex is entered
 first.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>report_derived_standard_errors</code></td>
 <td>The derived quantities reported with uncertainty (log spawning
 biomass, recruitment, total biomass and the unfished series) each have a
@@ -4261,7 +4267,7 @@ standard error, are the log of the reported array in the report’s order
 (1e-8), and end in the last data year. Fitted on dusky, with the order
 checked on a three-region model.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>retention_discard_reductions</code></td>
 <td>Retention and discard mortality at their limits give models that are
 already known (1e-10): everything retained is the model with no
@@ -4269,7 +4275,7 @@ discards, every discard dying is that model’s population with its catch
 split into retained and discarded, and no discard dying is the model
 fished at the retained share of F.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>scale_R0_population</code></td>
 <td>Multiplying unfished recruitment by k multiplies numbers, biomass,
 catch and indices by k and leaves every ratio alone (1e-10): depletion,
@@ -4277,14 +4283,14 @@ selectivity, fishing mortality and the composition likelihoods. Fishing
 mortality is a parameter here, so a larger stock is fished at the same
 rate.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>score_mean_zero</code></td>
 <td>The likelihood against itself, through the data it generates. If the
 data really were drawn from the model at some parameter value, the
 gradient of the negative log likelihood there is a mean-zero random
 vector, maximum or not, so it can be checked without fitting.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>seas_aggregated_obs</code></td>
 <td>Data set to “aggSeas” are fit once a year against the season total
 rather than once a season. Checks the parser, the one observation a year
@@ -4292,79 +4298,79 @@ rule, that a fleet reporting annually still fishes every season, that
 the likelihood reads the year total, and that a fishery index weighs
 seasons by F.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>seasonal_natmort</code></td>
 <td>Natural mortality has a season dimension and holds a rate per year,
 so mortality in a season is that rate times the season’s duration. One
 season block has to be numerically what the package did before, and more
 than one has to put the rate in the season it was asked for.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sel_devs_fleet_share</code></td>
 <td>A selectivity deviation series shared over fleets (est_shared_f_x)
 or regions is one series with one variance: penalized once, and its
 sigmas shared the same way, so no sigma is left that no penalty
 reads.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sel_pe_region_share</code></td>
 <td>The selectivity process error penalty is evaluated one region at a
 time, so a deviation series shared across regions must be split over the
 regions holding it rather than penalized once in each.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_bin_scale_seeding</code></td>
 <td>Starting values stated on a bin scale have to be read on the bin
 scale the model is using.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_desc_dbl_logistic</code></td>
 <td>The descending and double logistic forms: the curves against their
 formulas, the parameter and deviation slots setup gives them, and
 *_sel_devs_pars keeping deviations to the parameters named.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_devs_additive</code></td>
 <td>Selectivity deviations added on the natural scale: under “additive”
 a parameter takes par + dev where the default is par * exp(dev), in the
 curve, in the penalty and in the operating model’s selectivity
 alike.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_double_normal_hand</code></td>
 <td>Double normal selectivity against the documented equations written
 out by hand (1e-10): both limbs anchored at the end bins, either limb
 left as its own curve, a plateau height below one, and a start bin above
 the first.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_mean_standardized_two_pop</code></td>
 <td>Semi-parametric fishery selectivity with two populations and two
 seasons: averaged over years and ages it is 1 in each region (1e-10),
 and every population and season holds the same values, since the
 deviations are by region.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_prior_par_normal</code></td>
 <td>A “par_normal” selectivity prior row is a normal on the parameter’s
 natural scale, exp(par), where a “par” row is a normal on the log
 parameter.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_sex_apical_offset</code></td>
 <td>The apical sex offset against the scale sex offset. A scale
 multiplies the finished curve so the first and last bins move with it;
 an apical offset is the height the limbs build to, so those bins stay
 put.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_sex_offset_init_sex_devs</code></td>
 <td>Male selectivity written as an offset on the female curve, on the
 parameters or on the whole curve, and initial age deviations estimated
 per sex with a Gaussian tie between them. Checked at the function level
 against values worked out by hand.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_smoothness_penalty_hand</code></td>
 <td>Each term of the selectivity smoothness penalty against the sum
 written out by hand (1e-10): curvature and first differences across bins
@@ -4372,19 +4378,19 @@ and across years, the dome penalty, mean centering, a bin range, a
 reference for the first year, weights by year, and the smallest number
 of bins or years each term can be taken over.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_zero_bins</code></td>
 <td>Bins a fleet does not select: their selectivity is exactly zero in
 every year, the rest of the curve keeps its shape, and the operating
 model builds the same curve.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sigma_index</code></td>
 <td>Estimated index observation error. An index has a standard error
 from its own survey design, and an assessment may additionally estimate
 a component covering everything that design does not.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>spawning_biomass_hand</code></td>
 <td>Spawning biomass at spawning time with three populations that home
 and stray, against a hand calculation from the documented equations
@@ -4392,7 +4398,7 @@ and stray, against a hand calculation from the documented equations
 timing. Two regions, two sexes, and inputs that differ by population,
 region, age and sex.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sr_penalty_and_sel_norm_bins</code></td>
 <td>Two settings together: a stock-recruit curve fit as a penalty on the
 recruitment residual rather than generating recruitment, and the bins
@@ -4400,13 +4406,13 @@ the log-scale non-parametric selectivity averages over. Both default to
 the earlier behavior, so the defaults are checked alongside the new
 paths.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>tag_helpers_hand</code></td>
 <td>Small pieces of the tag model against what they should return,
 listed by hand: which recapture events are fit, which cohorts are at
 liberty in a season, and which cohorts share a shedding rate.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>tag_season_steps_hand</code></td>
 <td>Tagged fish through two regions and two years, against a hand
 calculation written from the equations (1e-8), under each movement
@@ -4416,7 +4422,7 @@ do not move.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 342 test files and 37 helpers.</p>
+<p>That is 343 test files and 37 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

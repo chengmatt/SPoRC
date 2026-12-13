@@ -167,6 +167,7 @@
 <div class="section level3">
 <h3 id="improvements-1-2-0-9000">Improvements<a class="anchor" aria-label="anchor" href="#improvements-1-2-0-9000"></a></h3>
 <ul><li>Numeric and character codes are both accepted for simulator dynamics, matching the estimation model.</li>
+<li>Every categorical setup option takes its name or its integer code; <code>move_type</code> and <code>move_timing</code> take names (<code>"unstructured"</code>, <code>"ctmc"</code>; <code>"movement_first"</code>, <code>"mortality_first"</code>, <code>"simultaneous"</code>).</li>
 <li>Added a shared process-error sharing-spec helper (<code>build_pe_map</code>/<code>build_shared_spec_map</code>); migrated <code>sigmaF_spec</code>, <code>sigmaC_spec</code>, <code>sigmaR_spec</code>, <code>Fdev_rho_spec</code>, and <code>do_Fmort_mapping</code> onto it (for developers).</li>
 <li>Refactored movement’s continuous process-error map and log-likelihood onto the same shared code (for developers).</li>
 <li>Newton refinement in <code>fit_model</code> now takes its Hessian from the AD tape (<code>obj$he</code>) instead of finite-differencing, and stops early on a non-finite Hessian.</li>

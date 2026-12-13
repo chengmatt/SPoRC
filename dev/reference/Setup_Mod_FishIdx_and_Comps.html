@@ -242,7 +242,9 @@ Default all zeros.</p></dd>
 <code>"abd"</code>, or <code>"none"</code>. The index is formed from the mean numbers
 available over the season, \(N (1 - e^{-Z}) / Z\), the numbers the catch
 equation applies fishing mortality to, times the fleet's selectivity and
-retention. There is no within-season timing to set.</p></dd>
+retention. There is no within-season timing to set.
+Integer codes also work: <code>0</code> = <code>"abd"</code>, <code>1</code> = <code>"biom"</code>,
+<code>999</code> = <code>"none"</code>.</p></dd>
 
 
 <dt id="arg-fishlencomps-sel">FishLenComps_sel<a class="anchor" aria-label="anchor" href="#arg-fishlencomps-sel"></a></dt>
@@ -252,7 +254,8 @@ lengths. <code>"age"</code> (default) selects at age and spreads afterwards, so 
 length composition within an age is the key's. <code>"length"</code> spreads first
 and selects length by length, so the long fish of an age are taken more often.
 The key is the fleet's own at mid season, and length-based fishery
-selectivity is required. The two give different expected compositions.</p></dd>
+selectivity is required. The two give different expected compositions.
+Integer codes also work: <code>0</code> = <code>"age"</code>, <code>1</code> = <code>"length"</code>.</p></dd>
 
 
 <dt id="arg-fish-waa-selected">fish_waa_selected<a class="anchor" aria-label="anchor" href="#arg-fish-waa-selected"></a></dt>
@@ -308,7 +311,13 @@ n_seas × n_sexes × n_fish_fleets]</code>. <code>NULL</code> (default) sums
 <code>"iid-Logistic-Normal"</code>, <code>"1d-Logistic-Normal"</code>,
 <code>"2d-Logistic-Normal"</code>, the three <code>-miss0</code> forms, which drop the
 empty bins and scale the standard deviation by the input sample size, or
-<code>"none"</code>.</p></dd>
+<code>"none"</code>.
+Integer codes also work: <code>0</code> = <code>"Multinomial"</code>, <code>1</code> =
+<code>"Dirichlet-Multinomial"</code>, <code>2</code> = <code>"iid-Logistic-Normal"</code>,
+<code>3</code> = <code>"1d-Logistic-Normal"</code>, <code>4</code> = <code>"2d-Logistic-Normal"</code>,
+<code>5</code> = <code>"iid-Logistic-Normal-miss0"</code>, <code>6</code> =
+<code>"1d-Logistic-Normal-miss0"</code>, <code>7</code> = <code>"2d-Logistic-Normal-miss0"</code>,
+<code>999</code> = <code>"none"</code>.</p></dd>
 
 
 <dt id="arg-fishlencomps-liketype">FishLenComps_LikeType<a class="anchor" aria-label="anchor" href="#arg-fishlencomps-liketype"></a></dt>
@@ -465,7 +474,9 @@ rather than the number measured. Summed from <code>ObsFish_caal</code> when
 <dd><p>Character vector <code>[n_fish_fleets]</code>:
 <code>"none"</code>, <code>"Multinomial"</code> or <code>"Dirichlet-Multinomial"</code>. The
 logistic-normal families are not available for CAAL, since a length bin's age
-sample is small and mostly zeros.</p></dd>
+sample is small and mostly zeros.
+Integer codes also work: <code>0</code> = <code>"Multinomial"</code>, <code>1</code> =
+<code>"Dirichlet-Multinomial"</code>, <code>999</code> = <code>"none"</code>.</p></dd>
 
 
 <dt id="arg-fish-caal-type">Fish_caal_Type<a class="anchor" aria-label="anchor" href="#arg-fish-caal-type"></a></dt>

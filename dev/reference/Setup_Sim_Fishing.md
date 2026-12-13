@@ -546,7 +546,8 @@ Setup_Sim_Fishing(
   \`"length"\`, as in \[Setup_Mod_FishIdx_and_Comps()\]. \`"length"\`
   spreads the fish available at each age over length and selects them
   length by length, so the length compositions read
-  \`fish_sel_l_input\`.
+  \`fish_sel_l_input\`. Integer codes also work: \`0\` = \`"age"\`,
+  \`1\` = \`"length"\`.
 
 - fish_sel_l_input, ret_sel_l_input:
 

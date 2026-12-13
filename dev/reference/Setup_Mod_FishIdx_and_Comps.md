@@ -172,7 +172,8 @@ Setup_Mod_FishIdx_and_Comps(
   The index is formed from the mean numbers available over the season,
   \\N (1 - e^{-Z}) / Z\\, the numbers the catch equation applies fishing
   mortality to, times the fleet's selectivity and retention. There is no
-  within-season timing to set.
+  within-season timing to set. Integer codes also work: `0` = `"abd"`,
+  `1` = `"biom"`, `999` = `"none"`.
 
 - FishLenComps_sel:
 
@@ -183,7 +184,8 @@ Setup_Mod_FishIdx_and_Comps(
   selects length by length, so the long fish of an age are taken more
   often. The key is the fleet's own at mid season, and length-based
   fishery selectivity is required. The two give different expected
-  compositions.
+  compositions. Integer codes also work: `0` = `"age"`, `1` =
+  `"length"`.
 
 - fish_waa_selected:
 
@@ -239,7 +241,12 @@ Setup_Mod_FishIdx_and_Comps(
   `"Dirichlet-Multinomial"`, `"iid-Logistic-Normal"`,
   `"1d-Logistic-Normal"`, `"2d-Logistic-Normal"`, the three `-miss0`
   forms, which drop the empty bins and scale the standard deviation by
-  the input sample size, or `"none"`.
+  the input sample size, or `"none"`. Integer codes also work: `0` =
+  `"Multinomial"`, `1` = `"Dirichlet-Multinomial"`, `2` =
+  `"iid-Logistic-Normal"`, `3` = `"1d-Logistic-Normal"`, `4` =
+  `"2d-Logistic-Normal"`, `5` = `"iid-Logistic-Normal-miss0"`, `6` =
+  `"1d-Logistic-Normal-miss0"`, `7` = `"2d-Logistic-Normal-miss0"`,
+  `999` = `"none"`.
 
 - FishLenComps_LikeType:
 
@@ -399,7 +406,8 @@ Setup_Mod_FishIdx_and_Comps(
   Character vector `[n_fish_fleets]`: `"none"`, `"Multinomial"` or
   `"Dirichlet-Multinomial"`. The logistic-normal families are not
   available for CAAL, since a length bin's age sample is small and
-  mostly zeros.
+  mostly zeros. Integer codes also work: `0` = `"Multinomial"`, `1` =
+  `"Dirichlet-Multinomial"`, `999` = `"none"`.
 
 - Fish_caal_Type:
 

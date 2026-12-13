@@ -221,7 +221,8 @@ Setup_Mod_Biologicals(
   `L2` at `growth_A2`, rate `K`, and CVs `CV1` and `CV2` at the two
   reference ages. `"richards"` adds the coefficient `rho`, with
   `rho = 1` recovering von Bertalanffy. Both require `fit_lengths = 1`
-  and ignore `SizeAgeTrans`.
+  and ignore `SizeAgeTrans`. Integer codes also work: `0` = `"none"`,
+  `1` = `"vb_schnute"`, `2` = `"richards"`.
 
 - growth_spec:
 
@@ -244,7 +245,8 @@ Setup_Mod_Biologicals(
   deviation series `ln_growth_devs` and a log sigma in the time-varying
   half of `growth_pe_pars`; under `"dsem"` the density comes from
   [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
-  and that sigma stays at its start.
+  and that sigma stays at its start. Integer codes also work: `0` =
+  `"none"`, `1` = `"iid"`, `2` = `"rw"`.
 
 - growth_tv_years:
 
@@ -257,7 +259,7 @@ Setup_Mod_Biologicals(
   The scale a deviation enters on. `"log"` (default) multiplies the
   parameter by \\e^{\delta}\\; `"logit"` keeps it inside
   `growth_par_bounds`, so the parameter approaches a bound instead of
-  crossing it.
+  crossing it. Integer codes also work: `0` = `"log"`, `1` = `"logit"`.
 
 - growth_par_bounds:
 
@@ -286,7 +288,8 @@ Setup_Mod_Biologicals(
   on the current year's curve, and the plus group blends the entering
   cohort with the fish already there by numbers at age. The CV at age
   stays at the first year's sizes, and propagation starts in the first
-  year any deviation is active.
+  year any deviation is active. Integer codes also work: `0` =
+  `"curve"`, `1` = `"cohort"`.
 
 - growth_rw_init_sigma:
 
@@ -306,7 +309,9 @@ Setup_Mod_Biologicals(
   [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md),
   one series per age, which refuses `growth_semipar_spec = "est"`). The
   spread at age follows the deviated mean, leaving the CV at age to the
-  parametric part.
+  parametric part. Integer codes also work: `0` = `"none"`, `1` =
+  `"iid"`, `2` = `"rw"`, `3` = `"3dmarg"`, `4` = `"3dcond"`, `5` =
+  `"2dar1"`.
 
 - growth_semipar_spec:
 
@@ -363,23 +368,27 @@ Setup_Mod_Biologicals(
 - growth_cv_type:
 
   `"len"` (default) interpolates the CV on mean length between `L1` and
-  `L2`, `"age"` on age.
+  `L2`, `"age"` on age. Integer codes also work: `0` = `"len"`, `1` =
+  `"age"`.
 
 - growth_sd_type:
 
   `"cv"` (default) scales the mean by the CV parameters, `"sd"` reads
-  them as standard deviations.
+  them as standard deviations. Integer codes also work: `0` = `"cv"`,
+  `1` = `"sd"`.
 
 - growth_dist:
 
-  `"normal"` (default) or `"lognormal"` length at age.
+  `"normal"` (default) or `"lognormal"` length at age. Integer codes
+  also work: `0` = `"normal"`, `1` = `"lognormal"`.
 
 - growth_plus_group:
 
   `"mixture"` (default) takes the plus group's mean length as the
   survivorship-weighted mixture of the ages it holds, their numbers
   declining at an assumed 0.2 per year; `"curve"` reads the curve at the
-  accumulator age.
+  accumulator age. Integer codes also work: `0` = `"curve"`, `1` =
+  `"mixture"`.
 
 - waa_model:
 
@@ -391,6 +400,7 @@ Setup_Mod_Biologicals(
   survey's weight the key at `t_srv`. Under `"wt_len"` `WAA` may be
   `NULL`, and reference point and projection code still read `data$WAA`,
   so copy the reported arrays into the data list before calling them.
+  Integer codes also work: `0` = `"data"`, `1` = `"wt_len"`.
 
 - wt_len_pars:
 
@@ -474,7 +484,9 @@ Setup_Mod_Biologicals(
   forecast of the process error given the fitted years.
   [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
   applies them through `naa_devs`. Under `"dsem"` `ln_NAA` keeps the
-  fitted years and the dsem grid forecasts the state instead.
+  fitted years and the dsem grid forecasts the state instead. Integer
+  codes also work: `0` = `"none"`, `1` = `"iid"`, `2` = `"1dar1_a"`, `3`
+  = `"1dar1_y"`, `4` = `"2dar1"`, `5` = `"3dcond"`, `6` = `"3dmarg"`.
 
 - NAA_re_ages:
 
@@ -506,7 +518,8 @@ Setup_Mod_Biologicals(
   Correlation across seasons within a year. `"iid"` (default) leaves the
   seasonal innovations independent; `"us"` estimates an unstructured
   correlation, \\n_k(n_k-1)/2\\ parameters over the \\n_k\\ active
-  seasons. Needs more than one active season.
+  seasons. Needs more than one active season. Integer codes also work:
+  `0` = `"iid"`, `1` = `"us"`.
 
 - NAA_re_season_spec:
 
@@ -542,7 +555,8 @@ Setup_Mod_Biologicals(
 
   Correlation across regions, composed with the age and year grid.
   `"iid"` (default) leaves regions independent, `"us"` estimates an
-  unstructured correlation of \\n_r(n_r-1)/2\\ parameters.
+  unstructured correlation of \\n_r(n_r-1)/2\\ parameters. Integer codes
+  also work: `0` = `"iid"`, `1` = `"us"`.
 
 - NAA_re_region_spec:
 
@@ -557,7 +571,8 @@ Setup_Mod_Biologicals(
   region, age and year structures. `"iid"` (default) leaves them
   independent, `"us"` estimates an unstructured correlation. Both are
   global, so a two-sex model spends one parameter on
-  `NAA_re_sex = "us"`.
+  `NAA_re_sex = "us"`. Integer codes also work: `0` = `"iid"`, `1` =
+  `"us"`.
 
 - NAA_sigma_popblk_spec, NAA_sigma_regionblk_spec,
   NAA_sigma_yearblk_spec, NAA_sigma_seasblk_spec, NAA_sigma_ageblk_spec,

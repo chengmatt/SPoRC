@@ -354,15 +354,15 @@ Description
 </th>
 </tr></thead>
 <tbody>
-<tr data-k="rec_model required character, required. " mean_rec" (steepness fixed and not estimated), "bh_rec", or "ricker_rec". steepness is interchangeable between the last two, see get_det_recruitment.">
+<tr data-k="rec_model required character, required. " mean_rec" (steepness fixed and not estimated), "bh_rec", or "ricker_rec". steepness is interchangeable between the last two, see get_det_recruitment. integer codes also work: 0="mean_rec" , 1="bh_rec" 2="ricker_rec" .">
 <td><code class="optref-arg">rec_model</code></td>
 <td><em class="optref-req">required</em></td>
-<td>Character, required. "mean_rec" (steepness fixed and not estimated), "bh_rec", or "ricker_rec". Steepness is not interchangeable between the last two, see Get_Det_Recruitment.</td>
+<td>Character, required. "mean_rec" (steepness fixed and not estimated), "bh_rec", or "ricker_rec". Steepness is not interchangeable between the last two, see Get_Det_Recruitment. Integer codes also work: 0 = "mean_rec", 1 = "bh_rec", 2 = "ricker_rec".</td>
 </tr>
-<tr data-k="rec_dd " global" density dependence. "local" is one stock-recruit relationship per population, required when n_pop &gt; 1. "global" (default) pools across regions and restricts h_spec, recdevs_spec initdevs_spec to shared or fixed options n_regions 1.">
+<tr data-k="rec_dd " global" density dependence. "local" is one stock-recruit relationship per population, required when n_pop &gt; 1. "global" (default) pools across regions and restricts h_spec, recdevs_spec initdevs_spec to shared or fixed options n_regions integer codes also work: 0="local" , 1="global" .">
 <td><code class="optref-arg">rec_dd</code></td>
 <td><code>"global"</code></td>
-<td>Density dependence. "local" is one stock-recruit relationship per population, required when n_pop &gt; 1. "global" (default) pools across regions and restricts h_spec, RecDevs_spec and InitDevs_spec to shared or fixed options when n_regions &gt; 1.</td>
+<td>Density dependence. "local" is one stock-recruit relationship per population, required when n_pop &gt; 1. "global" (default) pools across regions and restricts h_spec, RecDevs_spec and InitDevs_spec to shared or fixed options when n_regions &gt; 1. Integer codes also work: 0 = "local", 1 = "global".</td>
 </tr>
 <tr data-k="rec_lag 1 integer lag in seasons between spawning biomass and recruitment. 1 (default) uses ssb from that many seasons prior. 0 is age-0 recruitment on the same year's ssb, so recruits may only enter in spawn_seas or later.">
 <td>
@@ -627,10 +627,10 @@ Character or NULL. Sharing structure for ln_RecDevs [n_pop x n_regions x
 n_years]. Default NULL (all independent), see do_RecDevs_mapping.
 </td>
 </tr>
-<tr data-k="recdevs_model " iid" process error on ln_recdevs. "iid" (default) is independent about the prior mean, "rw" centers each deviation previous one with a diffuse first year, "ar1" reverts toward zero at rate recdevs_rho stationary and "dsem" takes density from arrows in setup_mod_dsem. steps span estimated years, not calendar years. are refused alongside do_rec_bias_ramp="1" or recdevs_pen_center="own_mean" ; reads sigmar off arrows, so sigmar_spec other than "fix", dont_est_recdev_last &gt; 0 nonzero ramp refused.">
+<tr data-k="recdevs_model " iid" process error on ln_recdevs. "iid" (default) is independent about the prior mean, "rw" centers each deviation previous one with a diffuse first year, "ar1" reverts toward zero at rate recdevs_rho stationary and "dsem" takes density from arrows in setup_mod_dsem. steps span estimated years, not calendar years. are refused alongside do_rec_bias_ramp="1" or recdevs_pen_center="own_mean" ; reads sigmar off arrows, so sigmar_spec other than "fix", dont_est_recdev_last &gt; 0 nonzero ramp refused. integer codes also work: 1="iid" , 2="rw" 3="ar1" .">
 <td><code class="optref-arg">RecDevs_model</code></td>
 <td><code>"iid"</code></td>
-<td>Process error on ln_RecDevs. "iid" (default) is independent about the prior mean, "rw" centers each deviation on the previous one with a diffuse first year, "ar1" reverts toward zero at rate RecDevs_rho with a stationary first year, and "dsem" takes the density from the arrows in Setup_Mod_DSEM. Steps span estimated years, not calendar years. "rw" and "ar1" are refused alongside do_rec_bias_ramp = 1 or RecDevs_pen_center = "own_mean"; "dsem" reads sigmaR off the arrows, so sigmaR_spec other than "fix", dont_est_recdev_last &gt; 0 and a nonzero ramp are refused.</td>
+<td>Process error on ln_RecDevs. "iid" (default) is independent about the prior mean, "rw" centers each deviation on the previous one with a diffuse first year, "ar1" reverts toward zero at rate RecDevs_rho with a stationary first year, and "dsem" takes the density from the arrows in Setup_Mod_DSEM. Steps span estimated years, not calendar years. "rw" and "ar1" are refused alongside do_rec_bias_ramp = 1 or RecDevs_pen_center = "own_mean"; "dsem" reads sigmaR off the arrows, so sigmaR_spec other than "fix", dont_est_recdev_last &gt; 0 and a nonzero ramp are refused. Integer codes also work: 1 = "iid", 2 = "rw", 3 = "ar1".</td>
 </tr>
 <tr data-k="recdevs_rho_spec " fix" sharing structure for recdevs_rho [n_pop x n_regions]: "est_all", "est_shared_pop", "est_shared_r", "est_shared_pop_r" or "fix" (default). only read under recdevs_model="ar1" , see do_recdevs_rho_mapping.">
 <td><code class="optref-arg">RecDevs_rho_spec</code></td>
@@ -1182,10 +1182,10 @@ Integer flag for building the joint arrays at length and age, 0
 Fish_caal_discard and Srv_caal to the report.
 </td>
 </tr>
-<tr data-k="growth_model " none" "none" (default) keeps sizeagetrans and the weight-at-age arrays as data. "vb_schnute" builds size-age key from estimable von bertalanffy parameters in schnute's form: length l1 at growth_a1, l2 growth_a2, rate k, cvs cv1 cv2 two reference ages. "richards" adds coefficient rho, with rho="1" recovering bertalanffy. both require fit_lengths="1" ignore sizeagetrans.">
+<tr data-k="growth_model " none" "none" (default) keeps sizeagetrans and the weight-at-age arrays as data. "vb_schnute" builds size-age key from estimable von bertalanffy parameters in schnute's form: length l1 at growth_a1, l2 growth_a2, rate k, cvs cv1 cv2 two reference ages. "richards" adds coefficient rho, with rho="1" recovering bertalanffy. both require fit_lengths="1" ignore sizeagetrans. integer codes also work: 0="none" , 1="vb_schnute" 2="richards" .">
 <td><code class="optref-arg">growth_model</code></td>
 <td><code>"none"</code></td>
-<td>"none" (default) keeps SizeAgeTrans and the weight-at-age arrays as data. "vb_schnute" builds the size-age key from estimable von Bertalanffy parameters in Schnute's form: length L1 at growth_A1, L2 at growth_A2, rate K, and CVs CV1 and CV2 at the two reference ages. "richards" adds the coefficient rho, with rho = 1 recovering von Bertalanffy. Both require fit_lengths = 1 and ignore SizeAgeTrans.</td>
+<td>"none" (default) keeps SizeAgeTrans and the weight-at-age arrays as data. "vb_schnute" builds the size-age key from estimable von Bertalanffy parameters in Schnute's form: length L1 at growth_A1, L2 at growth_A2, rate K, and CVs CV1 and CV2 at the two reference ages. "richards" adds the coefficient rho, with rho = 1 recovering von Bertalanffy. Both require fit_lengths = 1 and ignore SizeAgeTrans. Integer codes also work: 0 = "none", 1 = "vb_schnute", 2 = "richards".</td>
 </tr>
 <tr data-k="growth_spec " est_all" how the growth parameters are estimated: "est_all" (default, one set per population, region and sex), "est_shared_r", "est_shared_s", "est_shared_r_s", or "fix".">
 <td><code class="optref-arg">growth_spec</code></td>
@@ -1205,10 +1205,10 @@ K, CV1, CV2 and rho stay at their starting values whatever growth_spec
 says.
 </td>
 </tr>
-<tr data-k="growth_tv_model null time variation of the growth parameters. null (default) holds every parameter constant. otherwise a character vector of length n_growth_pars in parameter order, or named by parameter, each " none", "iid", "rw", or "dsem". a varying parameter gets deviation series ln_growth_devs and log sigma in the time-varying half of growth_pe_pars; under "dsem" density comes from setup_mod_dsem that stays at its start.">
+<tr data-k="growth_tv_model null time variation of the growth parameters. null (default) holds every parameter constant. otherwise a character vector of length n_growth_pars in parameter order, or named by parameter, each " none", "iid", "rw", or "dsem". a varying parameter gets deviation series ln_growth_devs and log sigma in the time-varying half of growth_pe_pars; under "dsem" density comes from setup_mod_dsem that stays at its start. integer codes also work: 0="none" , 1="iid" 2="rw" .">
 <td><code class="optref-arg">growth_tv_model</code></td>
 <td><code>NULL</code></td>
-<td>Time variation of the growth parameters. NULL (default) holds every parameter constant. Otherwise a character vector of length n_growth_pars in parameter order, or named by parameter, each "none", "iid", "rw", or "dsem". A varying parameter gets a deviation series ln_growth_devs and a log sigma in the time-varying half of growth_pe_pars; under "dsem" the density comes from Setup_Mod_DSEM and that sigma stays at its start.</td>
+<td>Time variation of the growth parameters. NULL (default) holds every parameter constant. Otherwise a character vector of length n_growth_pars in parameter order, or named by parameter, each "none", "iid", "rw", or "dsem". A varying parameter gets a deviation series ln_growth_devs and a log sigma in the time-varying half of growth_pe_pars; under "dsem" the density comes from Setup_Mod_DSEM and that sigma stays at its start. Integer codes also work: 0 = "none", 1 = "iid", 2 = "rw".</td>
 </tr>
 <tr data-k="growth_tv_years null calendar years the deviations are active in. null (default) for every model year, a vector for every varying parameter, or a list named by parameter. deviations outside the range are kept at zero.">
 <td>
@@ -1223,10 +1223,10 @@ model year, a vector for every varying parameter, or a list named by
 parameter. Deviations outside the range are kept at zero.
 </td>
 </tr>
-<tr data-k="growth_tv_link " log" the scale a deviation enters on. "log" (default) multiplies parameter by e^{\delta}; "logit" keeps it inside growth_par_bounds, so approaches bound instead of crossing it.">
+<tr data-k="growth_tv_link " log" the scale a deviation enters on. "log" (default) multiplies parameter by e^{\delta}; "logit" keeps it inside growth_par_bounds, so approaches bound instead of crossing it. integer codes also work: 0="log" , 1="logit" .">
 <td><code class="optref-arg">growth_tv_link</code></td>
 <td><code>"log"</code></td>
-<td>The scale a deviation enters on. "log" (default) multiplies the parameter by e^{\delta}; "logit" keeps it inside growth_par_bounds, so the parameter approaches a bound instead of crossing it.</td>
+<td>The scale a deviation enters on. "log" (default) multiplies the parameter by e^{\delta}; "logit" keeps it inside growth_par_bounds, so the parameter approaches a bound instead of crossing it. Integer codes also work: 0 = "log", 1 = "logit".</td>
 </tr>
 <tr data-k="growth_par_bounds null matrix [n_growth_pars x 2] of lower and upper bounds on the natural scale, required under the logit link.">
 <td>
@@ -1250,10 +1250,10 @@ scale, required under the logit link.
 <td><code>"est_all"</code></td>
 <td>How the deviations are shared across strata, in the growth_spec vocabulary: "est_all" (default), "est_shared_r", "est_shared_s" or "est_shared_r_s".</td>
 </tr>
-<tr data-k="growth_tv_type " curve" "curve" (default) reads every year's size at age off that curve. "cohort" advances cohort by cohort: each grows the increment current parameters imply from it reached, ages still in linear phase keep their birth length growth_a1, first past growth_a1 is placed on curve, and plus group blends entering with fish already there numbers age. cv stays sizes, propagation starts year any deviation active.">
+<tr data-k="growth_tv_type " curve" "curve" (default) reads every year's size at age off that curve. "cohort" advances cohort by cohort: each grows the increment current parameters imply from it reached, ages still in linear phase keep their birth length growth_a1, first past growth_a1 is placed on curve, and plus group blends entering with fish already there numbers age. cv stays sizes, propagation starts year any deviation active. integer codes also work: 0="curve" , 1="cohort" .">
 <td><code class="optref-arg">growth_tv_type</code></td>
 <td><code>"curve"</code></td>
-<td>"curve" (default) reads every year's size at age off that year's curve. "cohort" advances size at age cohort by cohort: each cohort grows by the increment the current year's parameters imply from the size it reached, ages still in the linear phase keep their birth year's length at growth_A1, the first age past growth_A1 is placed on the current year's curve, and the plus group blends the entering cohort with the fish already there by numbers at age. The CV at age stays at the first year's sizes, and propagation starts in the first year any deviation is active.</td>
+<td>"curve" (default) reads every year's size at age off that year's curve. "cohort" advances size at age cohort by cohort: each cohort grows by the increment the current year's parameters imply from the size it reached, ages still in the linear phase keep their birth year's length at growth_A1, the first age past growth_A1 is placed on the current year's curve, and the plus group blends the entering cohort with the fish already there by numbers at age. The CV at age stays at the first year's sizes, and propagation starts in the first year any deviation is active. Integer codes also work: 0 = "curve", 1 = "cohort".</td>
 </tr>
 <tr data-k="growth_rw_init_sigma 5 standard deviation given to the first year of a random walk on a growth parameter, as srvsel_rw_init_sigma for selectivity. default 5.">
 <td>
@@ -1267,10 +1267,10 @@ Standard deviation given to the first year of a random walk on a growth
 parameter, as srvsel_rw_init_sigma for selectivity. Default 5.
 </td>
 </tr>
-<tr data-k="growth_semipar " none" semi-parametric growth: a year by age surface of deviations multiplying the parametric curve, so move mean length around it. "none" (default) keeps growth parametric; otherwise "iid", "rw" over years within an age, "3dmarg" or "3dcond" (a gaussian markov random field and cohort on marginal conditional variance), "2dar1" (separable ages years), "dsem" (density from setup_mod_dsem, one series per which refuses growth_semipar_spec="est" ). spread at follows deviated mean, leaving cv to part.">
+<tr data-k="growth_semipar " none" semi-parametric growth: a year by age surface of deviations multiplying the parametric curve, so move mean length around it. "none" (default) keeps growth parametric; otherwise "iid", "rw" over years within an age, "3dmarg" or "3dcond" (a gaussian markov random field and cohort on marginal conditional variance), "2dar1" (separable ages years), "dsem" (density from setup_mod_dsem, one series per which refuses growth_semipar_spec="est" ). spread at follows deviated mean, leaving cv to part. integer codes also work: 0="none" , 1="iid" 2="rw" 3="3dmarg" 4="3dcond" 5="2dar1" .">
 <td><code class="optref-arg">growth_semipar</code></td>
 <td><code>"none"</code></td>
-<td>Semi-parametric growth: a year by age surface of deviations multiplying the parametric curve, so the deviations move mean length around it. "none" (default) keeps growth parametric; otherwise "iid", "rw" over years within an age, "3dmarg" or "3dcond" (a Gaussian Markov random field over age, year and cohort on the marginal or conditional variance), "2dar1" (separable over ages and years), or "dsem" (density from Setup_Mod_DSEM, one series per age, which refuses growth_semipar_spec = "est"). The spread at age follows the deviated mean, leaving the CV at age to the parametric part.</td>
+<td>Semi-parametric growth: a year by age surface of deviations multiplying the parametric curve, so the deviations move mean length around it. "none" (default) keeps growth parametric; otherwise "iid", "rw" over years within an age, "3dmarg" or "3dcond" (a Gaussian Markov random field over age, year and cohort on the marginal or conditional variance), "2dar1" (separable over ages and years), or "dsem" (density from Setup_Mod_DSEM, one series per age, which refuses growth_semipar_spec = "est"). The spread at age follows the deviated mean, leaving the CV at age to the parametric part. Integer codes also work: 0 = "none", 1 = "iid", 2 = "rw", 3 = "3dmarg", 4 = "3dcond", 5 = "2dar1".</td>
 </tr>
 <tr data-k="growth_semipar_spec " fix" whether the semi-parametric half of growth_pe_pars is estimated ("est") or kept at its starting values ("fix", default). deviations themselves are always estimated.">
 <td><code class="optref-arg">growth_semipar_spec</code></td>
@@ -1370,30 +1370,30 @@ Length at age zero anchoring the linear phase. Defaults to
 growth_len_lower[1].
 </td>
 </tr>
-<tr data-k="growth_cv_type " len" "len" (default) interpolates the cv on mean length between l1 and l2, "age" age.">
+<tr data-k="growth_cv_type " len" "len" (default) interpolates the cv on mean length between l1 and l2, "age" age. integer codes also work: 0="len" , 1="age" .">
 <td><code class="optref-arg">growth_cv_type</code></td>
 <td><code>"len"</code></td>
-<td>"len" (default) interpolates the CV on mean length between L1 and L2, "age" on age.</td>
+<td>"len" (default) interpolates the CV on mean length between L1 and L2, "age" on age. Integer codes also work: 0 = "len", 1 = "age".</td>
 </tr>
-<tr data-k="growth_sd_type " cv" "cv" (default) scales the mean by cv parameters, "sd" reads them as standard deviations.">
+<tr data-k="growth_sd_type " cv" "cv" (default) scales the mean by cv parameters, "sd" reads them as standard deviations. integer codes also work: 0="cv" , 1="sd" .">
 <td><code class="optref-arg">growth_sd_type</code></td>
 <td><code>"cv"</code></td>
-<td>"cv" (default) scales the mean by the CV parameters, "sd" reads them as standard deviations.</td>
+<td>"cv" (default) scales the mean by the CV parameters, "sd" reads them as standard deviations. Integer codes also work: 0 = "cv", 1 = "sd".</td>
 </tr>
-<tr data-k="growth_dist " normal" "normal" (default) or "lognormal" length at age.">
+<tr data-k="growth_dist " normal" "normal" (default) or "lognormal" length at age. integer codes also work: 0="normal" , 1="lognormal" .">
 <td><code class="optref-arg">growth_dist</code></td>
 <td><code>"normal"</code></td>
-<td>"normal" (default) or "lognormal" length at age.</td>
+<td>"normal" (default) or "lognormal" length at age. Integer codes also work: 0 = "normal", 1 = "lognormal".</td>
 </tr>
-<tr data-k="growth_plus_group " mixture" "mixture" (default) takes the plus group's mean length as survivorship-weighted mixture of ages it holds, their numbers declining at an assumed 0.2 per year; "curve" reads curve accumulator age.">
+<tr data-k="growth_plus_group " mixture" "mixture" (default) takes the plus group's mean length as survivorship-weighted mixture of ages it holds, their numbers declining at an assumed 0.2 per year; "curve" reads curve accumulator age. integer codes also work: 0="curve" , 1="mixture" .">
 <td><code class="optref-arg">growth_plus_group</code></td>
 <td><code>"mixture"</code></td>
-<td>"mixture" (default) takes the plus group's mean length as the survivorship-weighted mixture of the ages it holds, their numbers declining at an assumed 0.2 per year; "curve" reads the curve at the accumulator age.</td>
+<td>"mixture" (default) takes the plus group's mean length as the survivorship-weighted mixture of the ages it holds, their numbers declining at an assumed 0.2 per year; "curve" reads the curve at the accumulator age. Integer codes also work: 0 = "curve", 1 = "mixture".</td>
 </tr>
-<tr data-k="waa_model " data" where weight at age comes from. "data" (default) reads waa, waa_fish and waa_srv. "wt_len" builds them from the size-age key w="a" l^b bin midpoints, so holds spread of length age; spawning uses time, each fishery fleet's mid season, survey's t_srv. under waa may be null, reference point projection code still read data$waa, copy reported arrays into data list before calling them.">
+<tr data-k="waa_model " data" where weight at age comes from. "data" (default) reads waa, waa_fish and waa_srv. "wt_len" builds them from the size-age key w="a" l^b bin midpoints, so holds spread of length age; spawning uses time, each fishery fleet's mid season, survey's t_srv. under waa may be null, reference point projection code still read data$waa, copy reported arrays into data list before calling them. integer codes also work: 0="data" , 1="wt_len" .">
 <td><code class="optref-arg">waa_model</code></td>
 <td><code>"data"</code></td>
-<td>Where weight at age comes from. "data" (default) reads WAA, WAA_fish and WAA_srv. "wt_len" builds them from the size-age key and W = a L^b at the bin midpoints, so weight at age holds the spread of length at age; the spawning weight uses the key at spawning time, each fishery fleet's weight the key at mid season, and each survey's weight the key at t_srv. Under "wt_len" WAA may be NULL, and reference point and projection code still read data$WAA, so copy the reported arrays into the data list before calling them.</td>
+<td>Where weight at age comes from. "data" (default) reads WAA, WAA_fish and WAA_srv. "wt_len" builds them from the size-age key and W = a L^b at the bin midpoints, so weight at age holds the spread of length at age; the spawning weight uses the key at spawning time, each fishery fleet's weight the key at mid season, and each survey's weight the key at t_srv. Under "wt_len" WAA may be NULL, and reference point and projection code still read data$WAA, so copy the reported arrays into the data list before calling them. Integer codes also work: 0 = "data", 1 = "wt_len".</td>
 </tr>
 <tr data-k="wt_len_pars null weight-length parameters a, b, a vector of two or an array [n_pop x n_regions x n_sexes x 2]. required under waa_model = " wt_len".">
 <td><code class="optref-arg">wt_len_pars</code></td>
@@ -1440,10 +1440,10 @@ growth_len_lower[1].
 <td><code>NULL</code></td>
 <td>Fixed natural mortality array, either [n_pop × n_regions × n_years × n_ages × n_sexes] or the same with n_seas between years and ages; the 5d form is expanded across seasons. Values are rates per year either way, so mortality in a season is the rate times seasdur. Required when M_spec = "fix".</td>
 </tr>
-<tr data-k="naa_re " none" state-space numbers at age: the log become parameters for ages two and older including plus group, deterministic mortality ageing step becomes prediction they are penalized against. "none" (default) keeps deterministic; otherwise "iid", "1dar1_a" over ages, "1dar1_y" years, "2dar1" separable both, "3dcond" or "3dmarg" age, year cohort, "dsem", which takes density from setup_mod_dsem one series per state leaves ln_sigmanaa its start refuses naa_sigma_spec="est" . each is with as mean. age belongs to ln_recdevs ln_initdevs, so three partition age. cells estimated set by map$ln_naa data$n_est_naa_re, never dim(ln_naa). n_proj_yrs_devs in setup_mod_dim, a that reaches terminal runs on projection ln_naa has n_years + years. those hold innovation itself rather than numbers, since estimation model makes no there, under same process data behind them: their estimates forecast of error given fitted do_population_projection applies them through naa_devs. "dsem" years dsem grid forecasts instead.">
+<tr data-k="naa_re " none" state-space numbers at age: the log become parameters for ages two and older including plus group, deterministic mortality ageing step becomes prediction they are penalized against. "none" (default) keeps deterministic; otherwise "iid", "1dar1_a" over ages, "1dar1_y" years, "2dar1" separable both, "3dcond" or "3dmarg" age, year cohort, "dsem", which takes density from setup_mod_dsem one series per state leaves ln_sigmanaa its start refuses naa_sigma_spec="est" . each is with as mean. age belongs to ln_recdevs ln_initdevs, so three partition age. cells estimated set by map$ln_naa data$n_est_naa_re, never dim(ln_naa). n_proj_yrs_devs in setup_mod_dim, a that reaches terminal runs on projection ln_naa has n_years + years. those hold innovation itself rather than numbers, since estimation model makes no there, under same process data behind them: their estimates forecast of error given fitted do_population_projection applies them through naa_devs. "dsem" years dsem grid forecasts instead. integer codes also work: 0="none" , 1="iid" 2="1dar1_a" 3="1dar1_y" 4="2dar1" 5="3dcond" 6="3dmarg" .">
 <td><code class="optref-arg">NAA_re</code></td>
 <td><code>"none"</code></td>
-<td>State-space numbers at age: the log numbers become parameters for ages two and older including the plus group, and the deterministic mortality and ageing step becomes the prediction they are penalized against. "none" (default) keeps numbers deterministic; otherwise "iid", "1dar1_a" over ages, "1dar1_y" over years, "2dar1" separable over both, "3dcond" or "3dmarg" over age, year and cohort, or "dsem", which takes the density from Setup_Mod_DSEM one series per state age, leaves ln_sigmaNAA at its start and refuses NAA_sigma_spec = "est". Each series is the log state with the log deterministic prediction as its mean. Age one belongs to ln_RecDevs and year one at ages two and older to ln_InitDevs, so the three partition the numbers at age. Which cells are estimated is set by map$ln_NAA and data$n_est_naa_re, never by dim(ln_NAA). With n_proj_yrs_devs in Setup_Mod_Dim, a state that reaches the terminal year runs on over the projection years, so ln_NAA has n_years + n_proj_yrs_devs years. Those cells hold the innovation itself rather than log numbers, since the estimation model makes no prediction there, and are penalized under the same process with no data behind them: so their estimates are the forecast of the process error given the fitted years. Do_Population_Projection applies them through naa_devs. Under "dsem" ln_NAA keeps the fitted years and the dsem grid forecasts the state instead.</td>
+<td>State-space numbers at age: the log numbers become parameters for ages two and older including the plus group, and the deterministic mortality and ageing step becomes the prediction they are penalized against. "none" (default) keeps numbers deterministic; otherwise "iid", "1dar1_a" over ages, "1dar1_y" over years, "2dar1" separable over both, "3dcond" or "3dmarg" over age, year and cohort, or "dsem", which takes the density from Setup_Mod_DSEM one series per state age, leaves ln_sigmaNAA at its start and refuses NAA_sigma_spec = "est". Each series is the log state with the log deterministic prediction as its mean. Age one belongs to ln_RecDevs and year one at ages two and older to ln_InitDevs, so the three partition the numbers at age. Which cells are estimated is set by map$ln_NAA and data$n_est_naa_re, never by dim(ln_NAA). With n_proj_yrs_devs in Setup_Mod_Dim, a state that reaches the terminal year runs on over the projection years, so ln_NAA has n_years + n_proj_yrs_devs years. Those cells hold the innovation itself rather than log numbers, since the estimation model makes no prediction there, and are penalized under the same process with no data behind them: so their estimates are the forecast of the process error given the fitted years. Do_Population_Projection applies them through naa_devs. Under "dsem" ln_NAA keeps the fitted years and the dsem grid forecasts the state instead. Integer codes also work: 0 = "none", 1 = "iid", 2 = "1dar1_a", 3 = "1dar1_y", 4 = "2dar1", 5 = "3dcond", 6 = "3dmarg".</td>
 </tr>
 <tr data-k="naa_re_ages null ages the state is estimated over, matched against input_list$data$ages by value. a model on ages 0:4 takes c(1, 2, 3, 4) for the full state. null (default) uses ages[-1]. must be a contiguous run.">
 <td>
@@ -1477,10 +1477,10 @@ by value. NULL (default) uses years[-1]. Must be a contiguous run.
 <td><code>"annual"</code></td>
 <td>Seasons the state is estimated over. "annual" (default) puts a state at season one only, leaving the numbers within a year deterministic. "all" puts one at the start of every season, and an integer vector selects specific seasons, which need not be contiguous. Use it when only some seasons have observations, since a season with no data returns its prior as its posterior. The age, year and cohort correlations in NAA_pe_pars have no season dim, so every active season shares them within a population, region and sex; only the standard deviation varies by season, through NAA_sigma_seasblk_spec.</td>
 </tr>
-<tr data-k="naa_re_season " iid" correlation across seasons within a year. "iid" (default) leaves the seasonal innovations independent; "us" estimates an unstructured correlation, n_k(n_k-1) 2 parameters over n_k active seasons. needs more than one season.">
+<tr data-k="naa_re_season " iid" correlation across seasons within a year. "iid" (default) leaves the seasonal innovations independent; "us" estimates an unstructured correlation, n_k(n_k-1) 2 parameters over n_k active seasons. needs more than one season. integer codes also work: 0="iid" , 1="us" .">
 <td><code class="optref-arg">NAA_re_season</code></td>
 <td><code>"iid"</code></td>
-<td>Correlation across seasons within a year. "iid" (default) leaves the seasonal innovations independent; "us" estimates an unstructured correlation, n_k(n_k-1)/2 parameters over the n_k active seasons. Needs more than one active season.</td>
+<td>Correlation across seasons within a year. "iid" (default) leaves the seasonal innovations independent; "us" estimates an unstructured correlation, n_k(n_k-1)/2 parameters over the n_k active seasons. Needs more than one active season. Integer codes also work: 0 = "iid", 1 = "us".</td>
 </tr>
 <tr data-k="naa_re_season_spec " est_all" how the season correlations are shared, taking same values as naa_re_region_spec.">
 <td><code class="optref-arg">NAA_re_season_spec</code></td>
@@ -1512,25 +1512,25 @@ population correlations off.
 <td><code>"est"</code></td>
 <td>Whether the process error standard deviations are estimated ("est", default) or kept at their starting values ("fix"). The states themselves are always estimated.</td>
 </tr>
-<tr data-k="naa_re_region " iid" correlation across regions, composed with the age and year grid. "iid" (default) leaves regions independent, "us" estimates an unstructured of n_r(n_r-1) 2 parameters.">
+<tr data-k="naa_re_region " iid" correlation across regions, composed with the age and year grid. "iid" (default) leaves regions independent, "us" estimates an unstructured of n_r(n_r-1) 2 parameters. integer codes also work: 0="iid" , 1="us" .">
 <td><code class="optref-arg">NAA_re_region</code></td>
 <td><code>"iid"</code></td>
-<td>Correlation across regions, composed with the age and year grid. "iid" (default) leaves regions independent, "us" estimates an unstructured correlation of n_r(n_r-1)/2 parameters.</td>
+<td>Correlation across regions, composed with the age and year grid. "iid" (default) leaves regions independent, "us" estimates an unstructured correlation of n_r(n_r-1)/2 parameters. Integer codes also work: 0 = "iid", 1 = "us".</td>
 </tr>
 <tr data-k="naa_re_region_spec " est_all" how the region correlations are shared. "est_all" (default) gives a free matrix per population and sex, "est_shared_p" "est_shared_s" share one dim, "est_shared_p_s" single matrix, "fix" holds them.">
 <td><code class="optref-arg">NAA_re_region_spec</code></td>
 <td><code>"est_all"</code></td>
 <td>How the region correlations are shared. "est_all" (default) gives a free matrix per population and sex, "est_shared_p" and "est_shared_s" share one dim, "est_shared_p_s" gives a single matrix, and "fix" holds them.</td>
 </tr>
-<tr data-k="naa_re_pop " iid" correlation across populations and sexes, composed with the region, age year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. both are global, so a two-sex model spends one parameter on naa_re_sex="us" .">
+<tr data-k="naa_re_pop " iid" correlation across populations and sexes, composed with the region, age year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. both are global, so a two-sex model spends one parameter on naa_re_sex="us" . integer codes also work: 0="iid" , 1="us" .">
 <td><code class="optref-arg">NAA_re_pop</code></td>
 <td><code>"iid"</code></td>
-<td>Correlation across populations and across sexes, composed with the region, age and year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. Both are global, so a two-sex model spends one parameter on NAA_re_sex = "us".</td>
+<td>Correlation across populations and across sexes, composed with the region, age and year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. Both are global, so a two-sex model spends one parameter on NAA_re_sex = "us". Integer codes also work: 0 = "iid", 1 = "us".</td>
 </tr>
-<tr data-k="naa_re_sex " iid" correlation across populations and sexes, composed with the region, age year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. both are global, so a two-sex model spends one parameter on naa_re_sex="us" .">
+<tr data-k="naa_re_sex " iid" correlation across populations and sexes, composed with the region, age year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. both are global, so a two-sex model spends one parameter on naa_re_sex="us" . integer codes also work: 0="iid" , 1="us" .">
 <td><code class="optref-arg">NAA_re_sex</code></td>
 <td><code>"iid"</code></td>
-<td>Correlation across populations and across sexes, composed with the region, age and year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. Both are global, so a two-sex model spends one parameter on NAA_re_sex = "us".</td>
+<td>Correlation across populations and across sexes, composed with the region, age and year structures. "iid" (default) leaves them independent, "us" estimates an unstructured correlation. Both are global, so a two-sex model spends one parameter on NAA_re_sex = "us". Integer codes also work: 0 = "iid", 1 = "us".</td>
 </tr>
 <tr data-k="naa_sigma_popblk_spec " constant" blocking for the process error standard deviation, each "constant" (default) or a list of integer vectors, exactly as m_*blk_spec arguments. vectors hold positions in dim and must name one once, first age year included, block with no state cell it is kept at its starting value. shares deviation never removes from state. only naa_re="iid" admits varying over years ages; every other form separable markov dim. season exception, being whitened outside density, ruled out by naa_re_season="us" .">
 <td><code class="optref-arg">NAA_sigma_popblk_spec</code></td>
@@ -1582,16 +1582,10 @@ Description
 </th>
 </tr></thead>
 <tbody>
-<tr data-k="move_type 0 integer. 0 (default) unstructured markov, 1 ctmc.">
-<td>
-<code class="optref-arg">move_type</code>
-</td>
-<td>
-<code>0</code>
-</td>
-<td>
-Integer. 0 (default) unstructured Markov, 1 CTMC.
-</td>
+<tr data-k="move_type 0 0/" unstructured" (default) unstructured markov, 1 "ctmc" continuous-time markov chain.">
+<td><code class="optref-arg">move_type</code></td>
+<td><code>0</code></td>
+<td>0/"unstructured" (default) unstructured Markov, 1/"ctmc" continuous-time Markov chain.</td>
 </tr>
 <tr data-k="do_recruits_move 0 integer flag. 0 (default) fixes the movement deviations and ctmc rows at the minimum age to zero, 1 moves recruits.">
 <td>
@@ -1862,19 +1856,10 @@ terms. Required under move_type = 1.
 <td><code>0.1</code></td>
 <td>Positive width of the softplus under ctmc_diffusion_bounds = "softplus". Default 0.1. An edge where taxis exactly cancels diffusion has eps * log(2), so this is a floor on exchange as well as a smoothing constant.</td>
 </tr>
-<tr data-k="move_timing 0 how movement and mortality are sequenced within a season. 0 (default) moves then kills, 1 kills then moves, and 2 runs the two together through the matrix exponential of q\delta - \mathrm{diag}(z). 2 needs an estimated ctmc generator, so move_type = 1 and use_fixed_movement = 0.">
-<td>
-<code class="optref-arg">move_timing</code>
-</td>
-<td>
-<code>0</code>
-</td>
-<td>
-How movement and mortality are sequenced within a season. 0 (default)
-moves then kills, 1 kills then moves, and 2 runs the two together
-through the matrix exponential of Q- (Z). 2 needs an estimated CTMC
-generator, so move_type = 1 and use_fixed_movement = 0.
-</td>
+<tr data-k="move_timing 0 how movement and mortality are sequenced within a season. 0/" movement_first" (default) moves then kills, 1 "mortality_first" kills moves, and 2 "simultaneous" runs the two together through matrix exponential of q\delta - \mathrm{diag}(z). needs an estimated ctmc generator, so move_type="1" use_fixed_movement="0.&quot;">
+<td><code class="optref-arg">move_timing</code></td>
+<td><code>0</code></td>
+<td>How movement and mortality are sequenced within a season. 0/"movement_first" (default) moves then kills, 1/"mortality_first" kills then moves, and 2/"simultaneous" runs the two together through the matrix exponential of Q\Delta - \mathrm{diag}(Z). 2 needs an estimated CTMC generator, so move_type = 1 and use_fixed_movement = 0.</td>
 </tr>
 <tr data-k="ctmc_scale_by_seasdur 1 integer flag for the time units of the ctmc generator. 1 (default) treats q as an annual rate and exponentiates q \cdot \mathrm{seasdur}[s] each season, so movement and mortality share time units; 0 exponentiates q once per season whatever its duration. only matters under move_type = 1 with n_seas &gt; 1, and is forced to 1 under move_timing = 2.">
 <td>
@@ -2616,10 +2601,10 @@ applies it.
 <td><code>"fix"</code></td>
 <td>Sharing structure for ln_sigmaF, the fishing mortality process error sd, following sigmaC_spec. "fix" (default) holds it at log(1) unless supplied through ..., and warns.</td>
 </tr>
-<tr data-k="fdev_model " iid" process error on ln_f_devs: "iid" (default), "rw" (the first catch-active year per region, season and fleet takes a diffuse n(0,5)), or "ar1" (that is drawn from the stationary marginal, with fdev_rho_spec setting correlation). years need not be contiguous under "ar1": transition across gap of d closed taken over elapsed gap, same marginal as estimating integrating them out. see get_fdev_pe_loglik. warns use_f_pen="0" penalty never evaluated), sigmaf_spec="fix" , or, for "ar1", .">
+<tr data-k="fdev_model " iid" process error on ln_f_devs: "iid" (default), "rw" (the first catch-active year per region, season and fleet takes a diffuse n(0,5)), or "ar1" (that is drawn from the stationary marginal, with fdev_rho_spec setting correlation). years need not be contiguous under "ar1": transition across gap of d closed taken over elapsed gap, same marginal as estimating integrating them out. see get_fdev_pe_loglik. warns use_f_pen="0" penalty never evaluated), sigmaf_spec="fix" , or, for "ar1", . integer codes also work: 1="iid" 2="rw" 3="ar1" .">
 <td><code class="optref-arg">Fdev_model</code></td>
 <td><code>"iid"</code></td>
-<td>Process error on ln_F_devs: "iid" (default), "rw" (the first catch-active year per region, season and fleet takes a diffuse N(0,5)), or "ar1" (that year is drawn from the stationary marginal, with Fdev_rho_spec setting the correlation). Catch-active years need not be contiguous under "rw" or "ar1": the transition across a gap of d closed years is taken over the elapsed gap, the same marginal as estimating the closed years and integrating them out. See Get_Fdev_PE_loglik. Warns under Use_F_pen = 0 (the penalty is never evaluated), sigmaF_spec = "fix", or, for "ar1", Fdev_rho_spec = "fix".</td>
+<td>Process error on ln_F_devs: "iid" (default), "rw" (the first catch-active year per region, season and fleet takes a diffuse N(0,5)), or "ar1" (that year is drawn from the stationary marginal, with Fdev_rho_spec setting the correlation). Catch-active years need not be contiguous under "rw" or "ar1": the transition across a gap of d closed years is taken over the elapsed gap, the same marginal as estimating the closed years and integrating them out. See Get_Fdev_PE_loglik. Warns under Use_F_pen = 0 (the penalty is never evaluated), sigmaF_spec = "fix", or, for "ar1", Fdev_rho_spec = "fix". Integer codes also work: 1 = "iid", 2 = "rw", 3 = "ar1".</td>
 </tr>
 <tr data-k="fdev_pen_center " fixed" where the fishing mortality deviation penalty is centered. "fixed" (default) centers on zero, constraining level and spread. "own_mean" deviations' own mean, penalizing only their spread; then already set by ln_f_mean, so it not penalized twice, but two are mutually unidentified unless one fixed, which ln_f_mean_spec="fix" does.">
 <td><code class="optref-arg">Fdev_pen_center</code></td>
@@ -2847,15 +2832,15 @@ input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><sem
 Binary array dimensioned like ObsFishIdx_pop. Default all zeros.
 </td>
 </tr>
-<tr data-k="fish_idx_type required character vector [n_fish_fleets]: " biom", "abd", or "none". the index is formed from mean numbers available over season, n (1 - e^{-z}) z, catch equation applies fishing mortality to, times fleet's selectivity and retention. there no within-season timing to set.">
+<tr data-k="fish_idx_type required character vector [n_fish_fleets]: " biom", "abd", or "none". the index is formed from mean numbers available over season, n (1 - e^{-z}) z, catch equation applies fishing mortality to, times fleet's selectivity and retention. there no within-season timing to set. integer codes also work: 0="abd" , 1="biom" 999="none" .">
 <td><code class="optref-arg">fish_idx_type</code></td>
 <td><em class="optref-req">required</em></td>
-<td>Character vector [n_fish_fleets]: "biom", "abd", or "none". The index is formed from the mean numbers available over the season, N (1 - e^{-Z}) / Z, the numbers the catch equation applies fishing mortality to, times the fleet's selectivity and retention. There is no within-season timing to set.</td>
+<td>Character vector [n_fish_fleets]: "biom", "abd", or "none". The index is formed from the mean numbers available over the season, N (1 - e^{-Z}) / Z, the numbers the catch equation applies fishing mortality to, times the fleet's selectivity and retention. There is no within-season timing to set. Integer codes also work: 0 = "abd", 1 = "biom", 999 = "none".</td>
 </tr>
-<tr data-k="fishlencomps_sel rep(" age", input_list$data$n_fish_fleets) character vector [n_fish_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects at age and spreads afterwards, so length composition within an is key's. "length" first by length, long of taken more often. key fleet's own mid season, fishery required. two give different expected compositions.">
+<tr data-k="fishlencomps_sel rep(" age", input_list$data$n_fish_fleets) character vector [n_fish_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects at age and spreads afterwards, so length composition within an is key's. "length" first by length, long of taken more often. key fleet's own mid season, fishery required. two give different expected compositions. integer codes also work: 0="age" , 1="length" .">
 <td><code class="optref-arg">FishLenComps_sel</code></td>
 <td><code>rep("age", input_list$data$n_fish_fleets)</code></td>
-<td>Character vector [n_fish_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects at age and spreads afterwards, so the length composition within an age is the key's. "length" spreads first and selects length by length, so the long fish of an age are taken more often. The key is the fleet's own at mid season, and length-based fishery selectivity is required. The two give different expected compositions.</td>
+<td>Character vector [n_fish_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects at age and spreads afterwards, so the length composition within an age is the key's. "length" spreads first and selects length by length, so the long fish of an age are taken more often. The key is the fleet's own at mid season, and length-based fishery selectivity is required. The two give different expected compositions. Integer codes also work: 0 = "age", 1 = "length".</td>
 </tr>
 <tr data-k="fish_waa_selected rep(0, input_list$data$n_fish_fleets) integer vector [n_fish_fleets] (0/1). with weight at age derived from growth and length-based selectivity, 1 makes the fleet's catch biomass use the mean weight of the fish it takes at each age, \sum_l p(l \mid a) s(l) w(l) / \sum_l p(l \mid a) s(l), rather than the population mean weight. with flat or age-based selectivity the two agree.">
 <td>
@@ -2960,10 +2945,10 @@ Input sample size array [n_regions × n_years × n_seas × n_sexes ×
 n_fish_fleets]. NULL (default) sums ObsFishLenComps.
 </td>
 </tr>
-<tr data-k="fishagecomps_liketype required character vector [n_fish_fleets]: " multinomial", "dirichlet-multinomial", "iid-logistic-normal", "1d-logistic-normal", "2d-logistic-normal", the three -miss0 forms, which drop empty bins and scale standard deviation by input sample size, or "none".">
+<tr data-k="fishagecomps_liketype required character vector [n_fish_fleets]: " multinomial", "dirichlet-multinomial", "iid-logistic-normal", "1d-logistic-normal", "2d-logistic-normal", the three -miss0 forms, which drop empty bins and scale standard deviation by input sample size, or "none". integer codes also work: 0="multinomial" , 1="dirichlet-multinomial" 2="iid-logistic-normal" 3="1d-logistic-normal" 4="2d-logistic-normal" 5="iid-logistic-normal-miss0" 6="1d-logistic-normal-miss0" 7="2d-logistic-normal-miss0" 999="none" .">
 <td><code class="optref-arg">FishAgeComps_LikeType</code></td>
 <td><em class="optref-req">required</em></td>
-<td>Character vector [n_fish_fleets]: "Multinomial", "Dirichlet-Multinomial", "iid-Logistic-Normal", "1d-Logistic-Normal", "2d-Logistic-Normal", the three -miss0 forms, which drop the empty bins and scale the standard deviation by the input sample size, or "none".</td>
+<td>Character vector [n_fish_fleets]: "Multinomial", "Dirichlet-Multinomial", "iid-Logistic-Normal", "1d-Logistic-Normal", "2d-Logistic-Normal", the three -miss0 forms, which drop the empty bins and scale the standard deviation by the input sample size, or "none". Integer codes also work: 0 = "Multinomial", 1 = "Dirichlet-Multinomial", 2 = "iid-Logistic-Normal", 3 = "1d-Logistic-Normal", 4 = "2d-Logistic-Normal", 5 = "iid-Logistic-Normal-miss0", 6 = "1d-Logistic-Normal-miss0", 7 = "2d-Logistic-Normal-miss0", 999 = "none".</td>
 </tr>
 <tr data-k="fishlencomps_liketype required as fishagecomps_liketype, for length compositions.">
 <td>
@@ -3277,10 +3262,10 @@ n_fish_fleets], the number aged within each length bin rather than the
 number measured. Summed from ObsFish_caal when NULL.
 </td>
 </tr>
-<tr data-k="fish_caal_liketype rep(" none", input_list$data$n_fish_fleets) character vector [n_fish_fleets]: "none", "multinomial" or "dirichlet-multinomial". the logistic-normal families are not available for caal, since a length bin's age sample is small and mostly zeros.">
+<tr data-k="fish_caal_liketype rep(" none", input_list$data$n_fish_fleets) character vector [n_fish_fleets]: "none", "multinomial" or "dirichlet-multinomial". the logistic-normal families are not available for caal, since a length bin's age sample is small and mostly zeros. integer codes also work: 0="multinomial" , 1="dirichlet-multinomial" 999="none" .">
 <td><code class="optref-arg">Fish_caal_LikeType</code></td>
 <td><code>rep("none", input_list$data$n_fish_fleets)</code></td>
-<td>Character vector [n_fish_fleets]: "none", "Multinomial" or "Dirichlet-Multinomial". The logistic-normal families are not available for CAAL, since a length bin's age sample is small and mostly zeros.</td>
+<td>Character vector [n_fish_fleets]: "none", "Multinomial" or "Dirichlet-Multinomial". The logistic-normal families are not available for CAAL, since a length bin's age sample is small and mostly zeros. Integer codes also work: 0 = "Multinomial", 1 = "Dirichlet-Multinomial", 999 = "none".</td>
 </tr>
 <tr data-k="fish_caal_type paste(" none_year_1-terminal_fleet_", 1:input_list$data$n_fish_fleets, sep="" ) composition type, in the same "comptype_year_x-y_fleet_z" vocabulary as marginal compositions.">
 <td><code class="optref-arg">Fish_caal_Type</code></td>
@@ -3788,10 +3773,10 @@ input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><sem
 Binary array dimensioned like ObsSrvIdx_pop. Default all zeros.
 </td>
 </tr>
-<tr data-k="srv_idx_type required character vector [n_srv_fleets]: " biom", "abd" or "none", stored as 1, 0 and 999.">
+<tr data-k="srv_idx_type required character vector [n_srv_fleets]: " biom", "abd" or "none". integer codes also work: 0="abd" , 1="biom" 999="none" .">
 <td><code class="optref-arg">srv_idx_type</code></td>
 <td><em class="optref-req">required</em></td>
-<td>Character vector [n_srv_fleets]: "biom", "abd" or "none", stored as 1, 0 and 999.</td>
+<td>Character vector [n_srv_fleets]: "biom", "abd" or "none". Integer codes also work: 0 = "abd", 1 = "biom", 999 = "none".</td>
 </tr>
 <tr data-k="obssrvagecomps required observed survey age compositions [n_regions × n_years × n_seas × n_ages × n_sexes × n_srv_fleets], counts or proportions on a comparable scale.">
 <td>
@@ -3865,10 +3850,10 @@ Input sample sizes, structured as ISS_SrvAgeComps. NULL sums
 ObsSrvLenComps.
 </td>
 </tr>
-<tr data-k="srvagecomps_liketype required character vector [n_srv_fleets]: " none", "multinomial", "dirichlet-multinomial", the three logistic-normal forms or their -miss0 counterparts, stored as 999 and 0-7. miss0 drop empty bins renormalize expected proportions over that remain, rather than adding addtocomp to zeros. standard deviation is divided by square root of input sample size, so parameter a per fish quantity year sampled harder fit more tightly, change variables from log ratio taken off result density on composition itself. correlations run through logistic function are therefore positive, matching autoregression they mirror. 2d form needs joint across sexes. one-step-ahead residuals not available for any three.">
+<tr data-k="srvagecomps_liketype required character vector [n_srv_fleets]: " none", "multinomial", "dirichlet-multinomial", the three logistic-normal forms or their -miss0 counterparts. integer codes also work: 0="multinomial" , 1="dirichlet-multinomial" 2="iid-logistic-normal" 3="1d-logistic-normal" 4="2d-logistic-normal" 5="iid-logistic-normal-miss0" 6="1d-logistic-normal-miss0" 7="2d-logistic-normal-miss0" 999="none" . miss0 drop empty bins and renormalize expected proportions over that remain, rather than adding addtocomp to zeros. standard deviation is divided by square root of input sample size, so parameter a per fish quantity year sampled harder fit more tightly, change variables from log ratio taken off result density on composition itself. correlations run through logistic function are therefore positive, matching autoregression they mirror. 2d form needs joint across sexes. one-step-ahead residuals not available for any three.">
 <td><code class="optref-arg">SrvAgeComps_LikeType</code></td>
 <td><em class="optref-req">required</em></td>
-<td>Character vector [n_srv_fleets]: "none", "Multinomial", "Dirichlet-Multinomial", the three logistic-normal forms or their three -miss0 counterparts, stored as 999 and 0-7. The miss0 forms drop the empty bins and renormalize the expected proportions over the bins that remain, rather than adding addtocomp to the zeros. Their standard deviation is divided by the square root of the input sample size, so the parameter is a per fish quantity and a year sampled harder is fit more tightly, and the change of variables from the log ratio is taken off so the result is a density on the composition itself. Their correlations run through the logistic function and are therefore positive, matching the autoregression they mirror. The 2d form needs a composition joint across sexes. One-step-ahead residuals are not available for any of the three.</td>
+<td>Character vector [n_srv_fleets]: "none", "Multinomial", "Dirichlet-Multinomial", the three logistic-normal forms or their three -miss0 counterparts. Integer codes also work: 0 = "Multinomial", 1 = "Dirichlet-Multinomial", 2 = "iid-Logistic-Normal", 3 = "1d-Logistic-Normal", 4 = "2d-Logistic-Normal", 5 = "iid-Logistic-Normal-miss0", 6 = "1d-Logistic-Normal-miss0", 7 = "2d-Logistic-Normal-miss0", 999 = "none". The miss0 forms drop the empty bins and renormalize the expected proportions over the bins that remain, rather than adding addtocomp to the zeros. Their standard deviation is divided by the square root of the input sample size, so the parameter is a per fish quantity and a year sampled harder is fit more tightly, and the change of variables from the log ratio is taken off so the result is a density on the composition itself. Their correlations run through the logistic function and are therefore positive, matching the autoregression they mirror. The 2d form needs a composition joint across sexes. One-step-ahead residuals are not available for any of the three.</td>
 </tr>
 <tr data-k="srvlencomps_liketype required as srvagecomps_liketype, for length compositions.">
 <td>
@@ -4129,10 +4114,10 @@ are fitted over, as SrvAgeComps_bins.
 <td><code>NULL</code></td>
 <td>Whether a seasonal model reports this data source once a season or once a year, one value for every fleet or one per fleet. "spltSeas" (default) fits the observation against the prediction for the season it sits in; "aggSeas" sums the prediction over the year's seasons and fits one observation. Under "aggSeas" the observation stays in the season it was placed in, exactly one season per region and year may be on in the matching Use array, and the likelihood lands in that season. A survey measured at a point in time belongs in its own season with its own timing.</td>
 </tr>
-<tr data-k="srvlencomps_sel rep(" age", input_list$data$n_srv_fleets) character vector [n_srv_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects index at age and spreads it afterwards; "length" first length by length, so survey sees long of an more often. key is survey's own t_srv, required.">
+<tr data-k="srvlencomps_sel rep(" age", input_list$data$n_srv_fleets) character vector [n_srv_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects index at age and spreads it afterwards; "length" first length by length, so survey sees long of an more often. key is survey's own t_srv, required. integer codes also work: 0="age" , 1="length" .">
 <td><code class="optref-arg">SrvLenComps_sel</code></td>
 <td><code>rep("age", input_list$data$n_srv_fleets)</code></td>
-<td>Character vector [n_srv_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects the index at age and spreads it afterwards; "length" spreads first and selects length by length, so the survey sees the long fish of an age more often. The key is the survey's own at t_srv, and length-based survey selectivity is required.</td>
+<td>Character vector [n_srv_fleets], whether length-based selectivity applies before or after the fish are spread over lengths. "age" (default) selects the index at age and spreads it afterwards; "length" spreads first and selects length by length, so the survey sees the long fish of an age more often. The key is the survey's own at t_srv, and length-based survey selectivity is required. Integer codes also work: 0 = "age", 1 = "length".</td>
 </tr>
 <tr data-k="srv_waa_selected rep(0, input_list$data$n_srv_fleets) integer vector [n_srv_fleets] (0/1). with weight at age derived from growth and length-based selectivity, 1 makes a biomass index use the mean weight of the fish the survey sees at each age, \sum_l p(l \mid a) s(l) w(l) / \sum_l p(l \mid a) s(l), rather than the population mean weight. the survey twin of fish_waa_selected, and only read for an index in weight.">
 <td>
@@ -4193,10 +4178,10 @@ Input sample sizes [n_regions x n_years x n_seas x n_lens x n_sexes x
 n_srv_fleets]. Summed from ObsSrv_caal when NULL.
 </td>
 </tr>
-<tr data-k="srv_caal_liketype rep(" none", input_list$data$n_srv_fleets) character vector [n_srv_fleets]: "none", "multinomial" or "dirichlet-multinomial". the logistic-normal families are not available for caal, since a length bin's age sample is small and mostly zeros.">
+<tr data-k="srv_caal_liketype rep(" none", input_list$data$n_srv_fleets) character vector [n_srv_fleets]: "none", "multinomial" or "dirichlet-multinomial". the logistic-normal families are not available for caal, since a length bin's age sample is small and mostly zeros. integer codes also work: 0="multinomial" , 1="dirichlet-multinomial" 999="none" .">
 <td><code class="optref-arg">Srv_caal_LikeType</code></td>
 <td><code>rep("none", input_list$data$n_srv_fleets)</code></td>
-<td>Character vector [n_srv_fleets]: "none", "Multinomial" or "Dirichlet-Multinomial". The logistic-normal families are not available for CAAL, since a length bin's age sample is small and mostly zeros.</td>
+<td>Character vector [n_srv_fleets]: "none", "Multinomial" or "Dirichlet-Multinomial". The logistic-normal families are not available for CAAL, since a length bin's age sample is small and mostly zeros. Integer codes also work: 0 = "Multinomial", 1 = "Dirichlet-Multinomial", 999 = "none".</td>
 </tr>
 <tr data-k="srv_caal_type paste(" none_year_1-terminal_fleet_", 1:input_list$data$n_srv_fleets, sep="" ) composition type, in the same "comptype_year_x-y_fleet_z" vocabulary as marginal compositions.">
 <td><code class="optref-arg">Srv_caal_Type</code></td>
@@ -4267,10 +4252,10 @@ Use_fish_q_prior = 1.
 <td><code>paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = "")</code></td>
 <td>Catchability time blocks per fleet, in the same format as fish_sel_blocks. Default one constant block.</td>
 </tr>
-<tr data-k="fish_q_type rep(" est", input_list$data$n_fish_fleets) character vector [n_fish_fleets] of how catchability is obtained. "est" (default) estimates ln_fish_q, "arith" concentrates it out as the ratio mean observed to predicted index, and "geo" does same on log scale exp(mean(log(obs) - log(pred))). both analytic forms use years with observations only fix that fleet's ln_fish_q whatever fish_q_spec says. solve runs within each fish_q_blocks block, so a blocked gets one solved value per block.">
+<tr data-k="fish_q_type rep(" est", input_list$data$n_fish_fleets) character vector [n_fish_fleets] of how catchability is obtained. "est" (default) estimates ln_fish_q, "arith" concentrates it out as the ratio mean observed to predicted index, and "geo" does same on log scale exp(mean(log(obs) - log(pred))). both analytic forms use years with observations only fix that fleet's ln_fish_q whatever fish_q_spec says. solve runs within each fish_q_blocks block, so a blocked gets one solved value per block. integer codes also work: 0="est" , 1="arith" 2="geo" .">
 <td><code class="optref-arg">fish_q_type</code></td>
 <td><code>rep("est", input_list$data$n_fish_fleets)</code></td>
-<td>Character vector [n_fish_fleets] of how catchability is obtained. "est" (default) estimates ln_fish_q, "arith" concentrates it out as the ratio of mean observed to mean predicted index, and "geo" does the same on the log scale as exp(mean(log(obs) - log(pred))). Both analytic forms use the years with observations only and fix that fleet's ln_fish_q whatever fish_q_spec says. The solve runs within each fish_q_blocks block, so a blocked catchability gets one solved value per block.</td>
+<td>Character vector [n_fish_fleets] of how catchability is obtained. "est" (default) estimates ln_fish_q, "arith" concentrates it out as the ratio of mean observed to mean predicted index, and "geo" does the same on the log scale as exp(mean(log(obs) - log(pred))). Both analytic forms use the years with observations only and fix that fleet's ln_fish_q whatever fish_q_spec says. The solve runs within each fish_q_blocks block, so a blocked catchability gets one solved value per block. Integer codes also work: 0 = "est", 1 = "arith", 2 = "geo".</td>
 </tr>
 <tr data-k="fish_q_model null character vector [n_fish_fleets] of the process error on annual catchability deviations: " none" (default), "iid", "rw", "ar1" or "dsem", which passes the series to setup_mod_dsem. catchability is then \exp(\ln q_{r,b,f} + \epsilon_{r,y,f}). a fleet with deviations cannot also have fish_q_blocks an analytically solved fish_q_type.">
 <td><code class="optref-arg">fish_q_model</code></td>
@@ -4491,10 +4476,10 @@ parameter sets on the log scale. Default NULL.
 <td><code>rep("multiplicative", input_list$data$n_fish_fleets)</code></td>
 <td>Character vector [n_fish_fleets] of how "iid" or "rw" deviations enter the selectivity parameters. "multiplicative" (default) is \theta_y = \theta \exp(\epsilon_y) and "additive" is \theta_y = \theta + \epsilon_y, where the process error standard deviation is on the parameter's own scale. A list element with one string per parameter mixes the two within a fleet: list(c("additive", "multiplicative")) on a logistic fleet walks the age at 50% selection in years of age and the slope in proportion.</td>
 </tr>
-<tr data-k="fish_selex_type " age" character scalar, "age" or "length", the bin dim every fishery selectivity function is defined over.">
+<tr data-k="fish_selex_type " age" character scalar, "age" or "length", the bin dim every fishery selectivity function is defined over. integer codes also work: 0="age" , 1="length" .">
 <td><code class="optref-arg">fish_selex_type</code></td>
 <td><code>"age"</code></td>
-<td>Character scalar, "age" or "length", the bin dim every fishery selectivity function is defined over.</td>
+<td>Character scalar, "age" or "length", the bin dim every fishery selectivity function is defined over. Integer codes also work: 0 = "age", 1 = "length".</td>
 </tr>
 <tr data-k="use_fixed_fish_sel rep(0, input_list$data$n_fish_fleets) integer vector [n_fish_fleets], 1 to fix fishery selectivity and 0 to estimate it.">
 <td>
@@ -4692,10 +4677,10 @@ Whether each fleet’s retention deviations start in year two, as
 fishsel_dont_est_dev_first. Default 0.
 </td>
 </tr>
-<tr data-k="ret_selex_type " age" character scalar, "age" or "length", the bin dim every retention selectivity function is defined over.">
+<tr data-k="ret_selex_type " age" character scalar, "age" or "length", the bin dim every retention selectivity function is defined over. integer codes also work: 0="age" , 1="length" .">
 <td><code class="optref-arg">ret_selex_type</code></td>
 <td><code>"age"</code></td>
-<td>Character scalar, "age" or "length", the bin dim every retention selectivity function is defined over.</td>
+<td>Character scalar, "age" or "length", the bin dim every retention selectivity function is defined over. Integer codes also work: 0 = "age", 1 = "length".</td>
 </tr>
 <tr data-k="use_fixed_ret_sel rep(1, input_list$data$n_fish_fleets) integer vector [n_fish_fleets], 1 to fix retention selectivity and 0 to estimate it.">
 <td>
@@ -5052,10 +5037,10 @@ select, or NULL for none, as fish_sel_zero_bins in
 Setup_Mod_Fishsel_and_Q. Default NULL.
 </td>
 </tr>
-<tr data-k="srv_selex_type " age" character scalar, "age" (default) or "length".">
+<tr data-k="srv_selex_type " age" character scalar, "age" (default) or "length". integer codes also work: 0="age" , 1="length" .">
 <td><code class="optref-arg">srv_selex_type</code></td>
 <td><code>"age"</code></td>
-<td>Character scalar, "age" (default) or "length".</td>
+<td>Character scalar, "age" (default) or "length". Integer codes also work: 0 = "age", 1 = "length".</td>
 </tr>
 <tr data-k="use_fixed_srv_sel rep(0, input_list$data$n_srv_fleets) integer vector [n_srv_fleets], 1 to fix survey selectivity and 0 to estimate it.">
 <td>

@@ -204,6 +204,7 @@ rec_seas_prop[, 1, ] <- 1
   `RecDevs_rho`. Year one is drawn at `ln_sigmaR` under the first two
   and from `ln_sigmaR / sqrt(1 - RecDevs_rho^2)` under `"ar1"`. Matches
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
+  Integer codes also work: `1` = `"iid"`, `2` = `"rw"`, `3` = `"ar1"`.
 
 - RecDevs_rho:
 

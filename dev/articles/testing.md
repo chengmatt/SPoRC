@@ -297,7 +297,7 @@ one.
 | `helper-sim_year_totals` | Seasonal and population-specific models the self test, year total and lockstep tests share: totals reported once a year in the season the fit holds them in, and at-age data by population and as year totals. | `test-seas_aggregated_obs`, `test-sim_at_age_pop_seas`, `test-sim_om_em_lockstep`, `test-sim_seas_year_totals` |
 | `helper-spatial_ctmc_om` | A three region CTMC operating model with everything the estimation model needs known exactly, and the matching estimation model, shared by the implicit exponential and movement deviation self tests. | `test-integration_move_timing_diffusion`, `test-selftest_implicit_expm_om_em`, `test-selftest_move_re`, `test-selftest_tag_platform`, `test-sim_om_em_lockstep`, `test-sim_om_em_tags_lockstep` |
 | `helper-sr_ref_yr` | Operating and estimation model pair with time-varying weight at age, so that the year the per-recruit calculation is taken at changes S0. Flat biology gives the same phi0. | `test-selftest_sr_ref_yr` |
-| `helper-sweep_setup` | Test setup for the option sweeps: one model with every data source turned on, so that an option doing nothing cannot be blamed on missing data. | 72 files, including `test-at_age_type_year_varying`, `test-biomass_maturity_one_female_share`, `test-block_numbering`, `test-blocks_equal_values_constant`, `test-closed_loop_iss_f_pattern`, `test-closed_loop_naa_state_conditioning`, `test-diag_osa_dsem_calibration`, `test-diag_osa_dsem_cov` |
+| `helper-sweep_setup` | Test setup for the option sweeps: one model with every data source turned on, so that an option doing nothing cannot be blamed on missing data. | 73 files, including `test-at_age_type_year_varying`, `test-biomass_maturity_one_female_share`, `test-block_numbering`, `test-blocks_equal_values_constant`, `test-closed_loop_iss_f_pattern`, `test-closed_loop_naa_state_conditioning`, `test-diag_osa_dsem_calibration`, `test-diag_osa_dsem_cov` |
 
 ## What to update when you change something
 
@@ -806,6 +806,7 @@ covers, with the first lines of its header as what it checks.
 | `move_pe_map_mirror` | Checks map_move_devs takes cells out of the movement penalty: one at a time under the iid forms (1e-12), the way a dsem takes a series over, and a whole block at a time under ar1. |
 | `multi_population` | Multi-population models, which nothing else in the suite evaluates. Every packaged dataset is single-population, the tests that build n_pop \> 1 only exercise truncate_yr, and the one worked example (r_natal-homing-pop-lrgr-rg.Rmd) has eval = FALSE on the chunk that fits. |
 | `no_dispersal_single_pop` | A single population under rec_region_prop_spec = “no_dispersal” stopped with “Comparison is generally unsafe for AD types”, since the recruitment penalties tested its regional share against zero. |
+| `option_codes` | Checks that a categorical option given as its integer code builds the same model as its name, and that an unknown code stops with the option’s name. |
 | `osa_observation_helpers_hand` | The helpers that read an observation handed over by RTMB::oneStepPredict (exact): the values, the keep indicator in the first column, and the lower and upper CDF indicators in the second and third. A plain vector, as in ordinary fitting, reads as all kept with no CDF terms. |
 | `pop_data_sources` | The population-specific data sources against the objective. Before this, nothing in the suite fit population-specific catch, indices or compositions, so those blocks could break without a failure. |
 | `pop_sources_likelihood_hand` | The population-specific catch and fishery index likelihoods, cell by cell against a lognormal written out by hand (1e-8), with the lognormal bias correction off and on, and with an observed index of zero, where the small constant inside the log is all that is left. |
@@ -840,4 +841,4 @@ covers, with the first lines of its header as what it checks.
 | `tag_helpers_hand` | Small pieces of the tag model against what they should return, listed by hand: which recapture events are fit, which cohorts are at liberty in a season, and which cohorts share a shedding rate. |
 | `tag_season_steps_hand` | Tagged fish through two regions and two years, against a hand calculation written from the equations (1e-8), under each movement timing, with and without the state-space numbers at age factor. Mortality, movement and reporting differ by region and age, and recruits do not move. |
 
-That is 342 test files and 37 helpers.
+That is 343 test files and 37 helpers.

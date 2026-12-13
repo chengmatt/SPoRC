@@ -378,7 +378,8 @@ Setup_Sim_Survey(
   [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md).
   `"length"` spreads the numbers present at each age over length and
   selects them length by length, so the length compositions read
-  `srv_sel_l_input`.
+  `srv_sel_l_input`. Integer codes also work: `0` = `"age"`, `1` =
+  `"length"`.
 
 - srv_sel_l_input:
 

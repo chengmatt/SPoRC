@@ -169,14 +169,17 @@ initialization and the bias ramp. Call after <code><a href="Setup_Mod_Dim.html">
 <dt id="arg-rec-model">rec_model<a class="anchor" aria-label="anchor" href="#arg-rec-model"></a></dt>
 <dd><p>Character, required. <code>"mean_rec"</code> (steepness fixed and not
 estimated), <code>"bh_rec"</code>, or <code>"ricker_rec"</code>. Steepness is not
-interchangeable between the last two, see <code><a href="Get_Det_Recruitment.html">Get_Det_Recruitment</a></code>.</p></dd>
+interchangeable between the last two, see <code><a href="Get_Det_Recruitment.html">Get_Det_Recruitment</a></code>.
+Integer codes also work: <code>0</code> = <code>"mean_rec"</code>, <code>1</code> =
+<code>"bh_rec"</code>, <code>2</code> = <code>"ricker_rec"</code>.</p></dd>
 
 
 <dt id="arg-rec-dd">rec_dd<a class="anchor" aria-label="anchor" href="#arg-rec-dd"></a></dt>
 <dd><p>Density dependence. <code>"local"</code> is one stock-recruit relationship
 per population, required when <code>n_pop &gt; 1</code>. <code>"global"</code> (default) pools
 across regions and restricts <code>h_spec</code>, <code>RecDevs_spec</code> and
-<code>InitDevs_spec</code> to shared or fixed options when <code>n_regions &gt; 1</code>.</p></dd>
+<code>InitDevs_spec</code> to shared or fixed options when <code>n_regions &gt; 1</code>.
+Integer codes also work: <code>0</code> = <code>"local"</code>, <code>1</code> = <code>"global"</code>.</p></dd>
 
 
 <dt id="arg-rec-lag">rec_lag<a class="anchor" aria-label="anchor" href="#arg-rec-lag"></a></dt>
@@ -367,7 +370,9 @@ density from the arrows in <code><a href="Setup_Mod_DSEM.html">Setup_Mod_DSEM</a
 years, not calendar years. <code>"rw"</code> and <code>"ar1"</code> are refused alongside
 <code>do_rec_bias_ramp = 1</code> or <code>RecDevs_pen_center = "own_mean"</code>;
 <code>"dsem"</code> reads <code>sigmaR</code> off the arrows, so <code>sigmaR_spec</code> other
-than <code>"fix"</code>, <code>dont_est_recdev_last &gt; 0</code> and a nonzero ramp are refused.</p></dd>
+than <code>"fix"</code>, <code>dont_est_recdev_last &gt; 0</code> and a nonzero ramp are refused.
+Integer codes also work: <code>1</code> = <code>"iid"</code>, <code>2</code> = <code>"rw"</code>,
+<code>3</code> = <code>"ar1"</code>.</p></dd>
 
 
 <dt id="arg-recdevs-rho-spec">RecDevs_rho_spec<a class="anchor" aria-label="anchor" href="#arg-recdevs-rho-spec"></a></dt>

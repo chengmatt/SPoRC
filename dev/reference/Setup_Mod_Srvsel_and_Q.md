@@ -304,7 +304,8 @@ Setup_Mod_Srvsel_and_Q(
 
 - srv_selex_type:
 
-  Character scalar, `"age"` (default) or `"length"`.
+  Character scalar, `"age"` (default) or `"length"`. Integer codes also
+  work: `0` = `"age"`, `1` = `"length"`.
 
 - use_fixed_srv_sel:
 

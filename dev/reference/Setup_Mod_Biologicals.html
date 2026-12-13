@@ -277,7 +277,9 @@ estimable von Bertalanffy parameters in Schnute's form: length <code>L1</code> a
 <code>growth_A1</code>, <code>L2</code> at <code>growth_A2</code>, rate <code>K</code>, and CVs
 <code>CV1</code> and <code>CV2</code> at the two reference ages. <code>"richards"</code> adds the
 coefficient <code>rho</code>, with <code>rho = 1</code> recovering von Bertalanffy. Both
-require <code>fit_lengths = 1</code> and ignore <code>SizeAgeTrans</code>.</p></dd>
+require <code>fit_lengths = 1</code> and ignore <code>SizeAgeTrans</code>.
+Integer codes also work: <code>0</code> = <code>"none"</code>, <code>1</code> =
+<code>"vb_schnute"</code>, <code>2</code> = <code>"richards"</code>.</p></dd>
 
 
 <dt id="arg-growth-spec">growth_spec<a class="anchor" aria-label="anchor" href="#arg-growth-spec"></a></dt>
@@ -299,7 +301,9 @@ length <code>n_growth_pars</code> in parameter order, or named by parameter, eac
 <code>"none"</code>, <code>"iid"</code>, <code>"rw"</code>, or <code>"dsem"</code>. A varying parameter
 gets a deviation series <code>ln_growth_devs</code> and a log sigma in the
 time-varying half of <code>growth_pe_pars</code>; under <code>"dsem"</code> the density
-comes from <code><a href="Setup_Mod_DSEM.html">Setup_Mod_DSEM</a></code> and that sigma stays at its start.</p></dd>
+comes from <code><a href="Setup_Mod_DSEM.html">Setup_Mod_DSEM</a></code> and that sigma stays at its start.
+Integer codes also work: <code>0</code> = <code>"none"</code>, <code>1</code> = <code>"iid"</code>,
+<code>2</code> = <code>"rw"</code>.</p></dd>
 
 
 <dt id="arg-growth-tv-years">growth_tv_years<a class="anchor" aria-label="anchor" href="#arg-growth-tv-years"></a></dt>
@@ -312,7 +316,8 @@ named by parameter. Deviations outside the range are kept at zero.</p></dd>
 <dd><p>The scale a deviation enters on. <code>"log"</code> (default)
 multiplies the parameter by \(e^{\delta}\); <code>"logit"</code> keeps it inside
 <code>growth_par_bounds</code>, so the parameter approaches a bound instead of
-crossing it.</p></dd>
+crossing it.
+Integer codes also work: <code>0</code> = <code>"log"</code>, <code>1</code> = <code>"logit"</code>.</p></dd>
 
 
 <dt id="arg-growth-par-bounds">growth_par_bounds<a class="anchor" aria-label="anchor" href="#arg-growth-par-bounds"></a></dt>
@@ -341,7 +346,8 @@ it reached, ages still in the linear phase keep their birth year's length at
 <code>growth_A1</code>, the first age past <code>growth_A1</code> is placed on the current
 year's curve, and the plus group blends the entering cohort with the fish
 already there by numbers at age. The CV at age stays at the first year's sizes,
-and propagation starts in the first year any deviation is active.</p></dd>
+and propagation starts in the first year any deviation is active.
+Integer codes also work: <code>0</code> = <code>"curve"</code>, <code>1</code> = <code>"cohort"</code>.</p></dd>
 
 
 <dt id="arg-growth-rw-init-sigma">growth_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-growth-rw-init-sigma"></a></dt>
@@ -359,7 +365,10 @@ Gaussian Markov random field over age, year and cohort on the marginal or
 conditional variance), <code>"2dar1"</code> (separable over ages and years), or
 <code>"dsem"</code> (density from <code><a href="Setup_Mod_DSEM.html">Setup_Mod_DSEM</a></code>, one series per age,
 which refuses <code>growth_semipar_spec = "est"</code>). The spread at age follows
-the deviated mean, leaving the CV at age to the parametric part.</p></dd>
+the deviated mean, leaving the CV at age to the parametric part.
+Integer codes also work: <code>0</code> = <code>"none"</code>, <code>1</code> = <code>"iid"</code>,
+<code>2</code> = <code>"rw"</code>, <code>3</code> = <code>"3dmarg"</code>, <code>4</code> = <code>"3dcond"</code>,
+<code>5</code> = <code>"2dar1"</code>.</p></dd>
 
 
 <dt id="arg-growth-semipar-spec">growth_semipar_spec<a class="anchor" aria-label="anchor" href="#arg-growth-semipar-spec"></a></dt>
@@ -417,23 +426,28 @@ age-at-length arrays are then dimensioned by <code>n_caal_lens</code>. <code>NUL
 
 <dt id="arg-growth-cv-type">growth_cv_type<a class="anchor" aria-label="anchor" href="#arg-growth-cv-type"></a></dt>
 <dd><p><code>"len"</code> (default) interpolates the CV on mean length
-between <code>L1</code> and <code>L2</code>, <code>"age"</code> on age.</p></dd>
+between <code>L1</code> and <code>L2</code>, <code>"age"</code> on age.
+Integer codes also work: <code>0</code> = <code>"len"</code>, <code>1</code> = <code>"age"</code>.</p></dd>
 
 
 <dt id="arg-growth-sd-type">growth_sd_type<a class="anchor" aria-label="anchor" href="#arg-growth-sd-type"></a></dt>
 <dd><p><code>"cv"</code> (default) scales the mean by the CV parameters,
-<code>"sd"</code> reads them as standard deviations.</p></dd>
+<code>"sd"</code> reads them as standard deviations.
+Integer codes also work: <code>0</code> = <code>"cv"</code>, <code>1</code> = <code>"sd"</code>.</p></dd>
 
 
 <dt id="arg-growth-dist">growth_dist<a class="anchor" aria-label="anchor" href="#arg-growth-dist"></a></dt>
-<dd><p><code>"normal"</code> (default) or <code>"lognormal"</code> length at age.</p></dd>
+<dd><p><code>"normal"</code> (default) or <code>"lognormal"</code> length at age.
+Integer codes also work: <code>0</code> = <code>"normal"</code>, <code>1</code> =
+<code>"lognormal"</code>.</p></dd>
 
 
 <dt id="arg-growth-plus-group">growth_plus_group<a class="anchor" aria-label="anchor" href="#arg-growth-plus-group"></a></dt>
 <dd><p><code>"mixture"</code> (default) takes the plus group's mean
 length as the survivorship-weighted mixture of the ages it holds, their numbers
 declining at an assumed 0.2 per year; <code>"curve"</code> reads the curve at the
-accumulator age.</p></dd>
+accumulator age.
+Integer codes also work: <code>0</code> = <code>"curve"</code>, <code>1</code> = <code>"mixture"</code>.</p></dd>
 
 
 <dt id="arg-waa-model">waa_model<a class="anchor" aria-label="anchor" href="#arg-waa-model"></a></dt>
@@ -444,7 +458,8 @@ age holds the spread of length at age; the spawning weight uses the key at
 spawning time, each fishery fleet's weight the key at mid season, and each
 survey's weight the key at <code>t_srv</code>. Under <code>"wt_len"</code> <code>WAA</code> may be <code>NULL</code>, and
 reference point and projection code still read <code>data$WAA</code>, so copy the
-reported arrays into the data list before calling them.</p></dd>
+reported arrays into the data list before calling them.
+Integer codes also work: <code>0</code> = <code>"data"</code>, <code>1</code> = <code>"wt_len"</code>.</p></dd>
 
 
 <dt id="arg-wt-len-pars">wt_len_pars<a class="anchor" aria-label="anchor" href="#arg-wt-len-pars"></a></dt>
@@ -525,7 +540,10 @@ there, and are penalized under the same process with no data behind them:
 so their estimates are the forecast of the process error given the fitted years.
 <code><a href="Do_Population_Projection.html">Do_Population_Projection</a></code> applies them through <code>naa_devs</code>.
 Under <code>"dsem"</code> <code>ln_NAA</code> keeps the fitted years and the dsem grid
-forecasts the state instead.</p></dd>
+forecasts the state instead.
+Integer codes also work: <code>0</code> = <code>"none"</code>, <code>1</code> = <code>"iid"</code>,
+<code>2</code> = <code>"1dar1_a"</code>, <code>3</code> = <code>"1dar1_y"</code>, <code>4</code> =
+<code>"2dar1"</code>, <code>5</code> = <code>"3dcond"</code>, <code>6</code> = <code>"3dmarg"</code>.</p></dd>
 
 
 <dt id="arg-naa-re-ages">NAA_re_ages<a class="anchor" aria-label="anchor" href="#arg-naa-re-ages"></a></dt>
@@ -557,7 +575,8 @@ season, through <code>NAA_sigma_seasblk_spec</code>.</p></dd>
 <dd><p>Correlation across seasons within a year. <code>"iid"</code>
 (default) leaves the seasonal innovations independent; <code>"us"</code> estimates an
 unstructured correlation, \(n_k(n_k-1)/2\) parameters over the \(n_k\)
-active seasons. Needs more than one active season.</p></dd>
+active seasons. Needs more than one active season.
+Integer codes also work: <code>0</code> = <code>"iid"</code>, <code>1</code> = <code>"us"</code>.</p></dd>
 
 
 <dt id="arg-naa-re-season-spec">NAA_re_season_spec<a class="anchor" aria-label="anchor" href="#arg-naa-re-season-spec"></a></dt>
@@ -594,7 +613,8 @@ states themselves are always estimated.</p></dd>
 <dt id="arg-naa-re-region">NAA_re_region<a class="anchor" aria-label="anchor" href="#arg-naa-re-region"></a></dt>
 <dd><p>Correlation across regions, composed with the age and year
 grid. <code>"iid"</code> (default) leaves regions independent, <code>"us"</code> estimates
-an unstructured correlation of \(n_r(n_r-1)/2\) parameters.</p></dd>
+an unstructured correlation of \(n_r(n_r-1)/2\) parameters.
+Integer codes also work: <code>0</code> = <code>"iid"</code>, <code>1</code> = <code>"us"</code>.</p></dd>
 
 
 <dt id="arg-naa-re-region-spec">NAA_re_region_spec<a class="anchor" aria-label="anchor" href="#arg-naa-re-region-spec"></a></dt>
@@ -609,7 +629,8 @@ an unstructured correlation of \(n_r(n_r-1)/2\) parameters.</p></dd>
 composed with the region, age and year structures. <code>"iid"</code> (default)
 leaves them independent, <code>"us"</code> estimates an unstructured correlation.
 Both are global, so a two-sex model spends one parameter on
-<code>NAA_re_sex = "us"</code>.</p></dd>
+<code>NAA_re_sex = "us"</code>.
+Integer codes also work: <code>0</code> = <code>"iid"</code>, <code>1</code> = <code>"us"</code>.</p></dd>
 
 
 <dt id="arg-naa-sigma-popblk-spec-naa-sigma-regionblk-spec-naa-sigma-yearblk-spec-naa-sigma-seasblk-spec-naa-sigma-ageblk-spec-naa-sigma-sexblk-spec">NAA_sigma_popblk_spec, NAA_sigma_regionblk_spec, NAA_sigma_yearblk_spec, NAA_sigma_seasblk_spec, NAA_sigma_ageblk_spec, NAA_sigma_sexblk_spec<a class="anchor" aria-label="anchor" href="#arg-naa-sigma-popblk-spec-naa-sigma-regionblk-spec-naa-sigma-yearblk-spec-naa-sigma-seasblk-spec-naa-sigma-ageblk-spec-naa-sigma-sexblk-spec"></a></dt>

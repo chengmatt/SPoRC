@@ -309,6 +309,9 @@
 
 - Numeric and character codes are both accepted for simulator dynamics,
   matching the estimation model.
+- Every categorical setup option takes its name or its integer code;
+  `move_type` and `move_timing` take names (`"unstructured"`, `"ctmc"`;
+  `"movement_first"`, `"mortality_first"`, `"simultaneous"`).
 - Added a shared process-error sharing-spec helper
   (`build_pe_map`/`build_shared_spec_map`); migrated `sigmaF_spec`,
   `sigmaC_spec`, `sigmaR_spec`, `Fdev_rho_spec`, and `do_Fmort_mapping`

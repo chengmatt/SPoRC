@@ -1212,7 +1212,8 @@ one file.</p>
 <code>Setup_Sim_NAA_state</code>
 </td>
 <td>
-<code>model_precision.R</code>, <code>utils_math.R</code>
+<code>model_precision.R</code>, <code>utils_math.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td>
 <code>sim_biologicals.R</code>, <code>sim_closed_loop.R</code>,
@@ -1561,8 +1562,8 @@ one file.</p>
 <code>check_caal_len_bin_map</code>, <code>check_comp_bins_min</code>,
 <code>check_comp_like_type</code>, <code>check_par_map_lengths</code>,
 <code>check_sim_2d_comp</code>, <code>collapse_natmort_annual</code>,
-<code>collect_message</code>, <code>convert_to_numeric</code>,
-<code>drop_empty_fitted_blocks</code>,
+<code>collect_message</code>, <code>convert_to_name</code>,
+<code>convert_to_numeric</code>, <code>drop_empty_fitted_blocks</code>,
 <code>expand_fleet_ageing_error</code>,
 <code>expand_natmort_seasons</code>, <code>extend_years</code>,
 <code>fill_optional_modules</code>, <code>fleet_ageing_error</code>,
@@ -1604,7 +1605,8 @@ one file.</p>
 <code>setup_survey_selectivity.R</code>, <code>setup_tagging.R</code>,
 <code>setup_weighting.R</code>, <code>sim_biologicals.R</code>,
 <code>sim_closed_loop.R</code>, <code>sim_dsem.R</code>,
-<code>sim_observations.R</code>, <code>sim_self_test.R</code>
+<code>sim_naa_state.R</code>, <code>sim_observations.R</code>,
+<code>sim_self_test.R</code>
 </td>
 </tr>
 <tr class="odd">
@@ -2051,14 +2053,14 @@ replaced dependencies stay in step with the code</td>
 </tr>
 <tr class="odd">
 <td>Model components and whole-model checks</td>
-<td>104</td>
+<td>105</td>
 <td>One objective function module each (selectivity, movement,
 transition, observation models, likelihoods, distributions), and checks
 across the whole objective</td>
 </tr>
 </tbody>
 </table>
-<p>That is 342 test files in total.</p>
+<p>That is 343 test files in total.</p>
 <p>Two groups are worth calling out. The <code>test-regression_*</code>
 files compare whole models with known answers: the bridges with the
 original assessment at its own estimate, and the refits with an earlier

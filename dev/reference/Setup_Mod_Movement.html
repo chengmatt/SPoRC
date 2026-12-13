@@ -118,7 +118,8 @@ maps. Call after <code><a href="Setup_Mod_Biologicals.html">Setup_Mod_Biological
 
 
 <dt id="arg-move-type">move_type<a class="anchor" aria-label="anchor" href="#arg-move-type"></a></dt>
-<dd><p>Integer. <code>0</code> (default) unstructured Markov, <code>1</code> CTMC.</p></dd>
+<dd><p><code>0</code>/<code>"unstructured"</code> (default) unstructured Markov,
+<code>1</code>/<code>"ctmc"</code> continuous-time Markov chain.</p></dd>
 
 
 <dt id="arg-do-recruits-move">do_recruits_move<a class="anchor" aria-label="anchor" href="#arg-do-recruits-move"></a></dt>
@@ -277,7 +278,8 @@ exchange as well as a smoothing constant.</p></dd>
 
 <dt id="arg-move-timing">move_timing<a class="anchor" aria-label="anchor" href="#arg-move-timing"></a></dt>
 <dd><p>How movement and mortality are sequenced within a season.
-<code>0</code> (default) moves then kills, <code>1</code> kills then moves, and <code>2</code>
+<code>0</code>/<code>"movement_first"</code> (default) moves then kills,
+<code>1</code>/<code>"mortality_first"</code> kills then moves, and <code>2</code>/<code>"simultaneous"</code>
 runs the two together through the matrix exponential of
 \(Q\Delta - \mathrm{diag}(Z)\). <code>2</code> needs an estimated CTMC generator,
 so <code>move_type = 1</code> and <code>use_fixed_movement = 0</code>.</p></dd>

@@ -55,7 +55,8 @@ Setup_Mod_Movement(
 
 - move_type:
 
-  Integer. `0` (default) unstructured Markov, `1` CTMC.
+  `0`/`"unstructured"` (default) unstructured Markov, `1`/`"ctmc"`
+  continuous-time Markov chain.
 
 - do_recruits_move:
 
@@ -213,9 +214,10 @@ Setup_Mod_Movement(
 
 - move_timing:
 
-  How movement and mortality are sequenced within a season. `0`
-  (default) moves then kills, `1` kills then moves, and `2` runs the two
-  together through the matrix exponential of \\Q\Delta -
+  How movement and mortality are sequenced within a season.
+  `0`/`"movement_first"` (default) moves then kills,
+  `1`/`"mortality_first"` kills then moves, and `2`/`"simultaneous"`
+  runs the two together through the matrix exponential of \\Q\Delta -
   \mathrm{diag}(Z)\\. `2` needs an estimated CTMC generator, so
   `move_type = 1` and `use_fixed_movement = 0`.
 

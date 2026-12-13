@@ -309,6 +309,7 @@ Setup_Mod_Catch_and_F(
   [`Get_Fdev_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Fdev_PE_loglik.md).
   Warns under `Use_F_pen = 0` (the penalty is never evaluated),
   `sigmaF_spec = "fix"`, or, for `"ar1"`, `Fdev_rho_spec = "fix"`.
+  Integer codes also work: `1` = `"iid"`, `2` = `"rw"`, `3` = `"ar1"`.
 
 - Fdev_pen_center:
 

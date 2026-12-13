@@ -108,6 +108,8 @@ rec_seas_prop[, 1] <- 1
   `"bh_rec"`, or `"ricker_rec"`. Steepness is not interchangeable
   between the last two, see
   [`Get_Det_Recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Det_Recruitment.md).
+  Integer codes also work: `0` = `"mean_rec"`, `1` = `"bh_rec"`, `2` =
+  `"ricker_rec"`.
 
 - rec_dd:
 
@@ -115,6 +117,7 @@ rec_seas_prop[, 1] <- 1
   population, required when `n_pop > 1`. `"global"` (default) pools
   across regions and restricts `h_spec`, `RecDevs_spec` and
   `InitDevs_spec` to shared or fixed options when `n_regions > 1`.
+  Integer codes also work: `0` = `"local"`, `1` = `"global"`.
 
 - rec_lag:
 
@@ -304,7 +307,8 @@ rec_seas_prop[, 1] <- 1
   refused alongside `do_rec_bias_ramp = 1` or
   `RecDevs_pen_center = "own_mean"`; `"dsem"` reads `sigmaR` off the
   arrows, so `sigmaR_spec` other than `"fix"`,
-  `dont_est_recdev_last > 0` and a nonzero ramp are refused.
+  `dont_est_recdev_last > 0` and a nonzero ramp are refused. Integer
+  codes also work: `1` = `"iid"`, `2` = `"rw"`, `3` = `"ar1"`.
 
 - RecDevs_rho_spec:
 

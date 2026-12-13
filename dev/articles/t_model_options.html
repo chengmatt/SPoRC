@@ -3357,14 +3357,18 @@ escape hatch.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>0</td>
+<td>
+<code>0</code> / <code>"unstructured"</code>
+</td>
 <td>Unstructured Markov. Transition probabilities estimated via
 multinomial logit (softmax), with region 1 as the implicit reference
 category. Supports blocking along population, age, year, season, and sex
 dimensions</td>
 </tr>
 <tr class="even">
-<td>1</td>
+<td>
+<code>1</code> / <code>"ctmc"</code>
+</td>
 <td>CTMC. A continuous-time Markov chain builds an instantaneous rate
 matrix
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>D</mi><mo>+</mo><mi>Z</mi></mrow><annotation encoding="application/x-tex">Q = D + Z</annotation></semantics></math>
@@ -3537,15 +3541,19 @@ single-region models are unaffected by the setting.</p>
 <tbody>
 <tr class="odd">
 <td>
-<code>0</code> (default)</td>
+<code>0</code> / <code>"movement_first"</code> (default)</td>
 <td>Movement then mortality. Historical <code>SPoRC</code> behavior</td>
 </tr>
 <tr class="even">
-<td><code>1</code></td>
+<td>
+<code>1</code> / <code>"mortality_first"</code>
+</td>
 <td>Mortality then movement</td>
 </tr>
 <tr class="odd">
-<td><code>2</code></td>
+<td>
+<code>2</code> / <code>"simultaneous"</code>
+</td>
 <td>Continuous: movement and mortality act simultaneously, via
 <code>expm(Q * seasdur - diag(Z))</code>
 </td>

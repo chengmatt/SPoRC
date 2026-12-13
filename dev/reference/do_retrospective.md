@@ -135,6 +135,7 @@ Other Model Diagnostics:
 [`do_jitter()`](https://chengmatt.github.io/SPoRC/dev/reference/do_jitter.md),
 [`do_likelihood_profile()`](https://chengmatt.github.io/SPoRC/dev/reference/do_likelihood_profile.md),
 [`do_runs_test()`](https://chengmatt.github.io/SPoRC/dev/reference/do_runs_test.md),
+[`get_caal_fits()`](https://chengmatt.github.io/SPoRC/dev/reference/get_caal_fits.md),
 [`get_catch_fits_plot()`](https://chengmatt.github.io/SPoRC/dev/reference/get_catch_fits_plot.md),
 [`get_comp_prop()`](https://chengmatt.github.io/SPoRC/dev/reference/get_comp_prop.md),
 [`get_idx_fits()`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits.md),

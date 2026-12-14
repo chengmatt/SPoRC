@@ -1,6 +1,8 @@
 # Simulate from a precision matrix
 
-Simulate from a precision matrix
+Draws from a multivariate normal given its mean and precision. The
+precision can be a base matrix or a Matrix object, dense or sparse, and
+is factored as a sparse matrix either way.
 
 ## Usage
 
@@ -16,7 +18,7 @@ rmvnorm_prec(mu, prec, n_sims)
 
 - prec:
 
-  Precision matrix
+  Precision matrix, dense or sparse
 
 - n_sims:
 

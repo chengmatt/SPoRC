@@ -604,15 +604,14 @@ deviation process or a covariate path is asked for.</td>
 <td>Test setups for the collapse tests: the same population described at
 two resolutions, so the finer description must reproduce the coarser
 one.</td>
-<td>
-<code>test-catch_to_F_om_two_pop</code>,
+<td>9 files, including <code>test-catch_to_F_om_two_pop</code>,
 <code>test-closed_loop_conditioning</code>,
 <code>test-closed_loop_recruitment_by_region</code>,
 <code>test-collapse_equivalence</code>,
 <code>test-equation_handwrite</code>,
 <code>test-key_quants_mlt_rg</code>,
-<code>test-refpts_rec_window</code>,
-<code>test-unfished_single_region</code>
+<code>test-plot_tag_release_cells</code>,
+<code>test-refpts_rec_window</code>
 </td>
 </tr>
 <tr class="odd">
@@ -711,6 +710,7 @@ archived builder kept as a test helper so the internal projection can be
 checked against Do_Population_Projection on any packaged model. Not
 package code.</td>
 <td>
+<code>test-key_quants_two_pop_srr</code>,
 <code>test-projection_internal_devs_hand</code>,
 <code>test-projection_internal_growth</code>,
 <code>test-projection_internal_naa_state</code>,
@@ -846,6 +846,7 @@ the implicit exponential and movement deviation self tests.</td>
 <code>test-selftest_implicit_expm_om_em</code>,
 <code>test-selftest_move_re</code>,
 <code>test-selftest_tag_platform</code>,
+<code>test-sim_data_tag_cohorts</code>,
 <code>test-sim_om_em_lockstep</code>,
 <code>test-sim_om_em_tags_lockstep</code>
 </td>
@@ -862,7 +863,7 @@ Flat biology gives the same phi0.</td>
 <td>Test setup for the option sweeps: one model with every data source
 turned on, so that an option doing nothing cannot be blamed on missing
 data.</td>
-<td>73 files, including <code>test-at_age_type_year_varying</code>,
+<td>76 files, including <code>test-at_age_type_year_varying</code>,
 <code>test-biomass_maturity_one_female_share</code>,
 <code>test-block_numbering</code>,
 <code>test-blocks_equal_values_constant</code>,
@@ -2185,55 +2186,61 @@ analytic equilibrium and the year loop share no code, so agreement is
 evidence about both.</td>
 </tr>
 <tr class="even">
+<td><code>selftest_sdreport_failure</code></td>
+<td>simulation_self_test(do_sdrep = TRUE) keeps one sdreport slot per
+replicate: a failed sdreport and a failed refit are NA there, and the
+replicates around them keep theirs.</td>
+</tr>
+<tr class="odd">
 <td><code>selftest_seasonal_natmort</code></td>
 <td>Replicate self test of seasonal M recovery. The OM runs 0.45 and
 0.20 over seasons of 0.4 and 0.6, and each replicate refits both rates
 free from one shared start, so a recovered split is not the start.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selftest_sex_offsets_init_devs</code></td>
 <td>Self-test of the sex-linked selectivity options and sex-specific
 initial age deviations, end to end.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selftest_sr_ref_yr</code></td>
 <td>Every input to unfished spawning biomass per recruit is taken at
 SR_ref_yr, in both the operating and the estimating model. R0 is the
 exception: it scales phi0 into S0 and also sits in the curve’s
 numerator, so it is the year’s own value.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selftest_tag_platform</code></td>
 <td>A tagging model set up without a release platform keeps the default
 the operating model reads, in the estimation model’s data and in a self
 test built from a data list that predates the default.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selftest_unbiased</code></td>
 <td>A joint self test, every process drawn fresh, returns the population
 without bias: over replicates, the mean log error of spawning biomass,
 recruitment, R0 and catchability sits within sampling error of
 zero.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_selftest_age0_rec_year1_init</code></td>
 <td>Get_Init_NAA already seeds the recruit age class in year one, so
 recruiting at age 0 must not add recruits on top of it. The
 contamination only shows years later as that cohort matures.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_selftest_age0_rec</code></td>
 <td>Recruiting at age 0 with spawning in the second of two seasons,
 simulated and refit, so the operating and estimating models have to
 place the recruits the same way.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_selftest_dsem</code></td>
 <td>A self test of the dsem end to end: the operating model sets its own
 arrows and values, recruitment follows an AR1 covariate, and the
 estimating model declares a dsem.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_selftest_sgl_rg</code></td>
 <td>The baseline simulation self test: a single-region model simulated
 and refit many times, with median relative error in spawning biomass
@@ -2296,12 +2303,18 @@ predicts, so at the fit the operating model’s truth is the
 prediction.</td>
 </tr>
 <tr class="odd">
+<td><code>sim_data_tag_cohorts</code></td>
+<td>simulation_data_to_SPoRC with y before the last release keeps only
+the cohorts released by y, and their tag arrays are the operating
+model’s own slices of those cohorts, cell for cell.</td>
+</tr>
+<tr class="even">
 <td><code>sim_data_to_sporc_tag_flags</code></td>
 <td>simulation_data_to_SPoRC with one tagging flag per fishery fleet, as
 Setup_Mod_Tagging stores them. a closed loop conditioned on such a fit
 reads the whole vector back from the operating model.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_draw_distributions</code></td>
 <td>Operating model draws, measured over many replicates: AR1
 catchability deviations start at the stationary sd and step at sigma (5
@@ -2311,7 +2324,7 @@ pct), fishing mortality deviations keep the fitted years and step on
 from the last one (5 pct), and a bias-corrected lognormal index is
 centered on the truth (0.5 pct).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_dsem_recursive_draw_hand</code></td>
 <td>The dsem series drawn year by year in the operating model, against
 the same recursion written out by hand for two series (1e-12): each
@@ -2319,14 +2332,14 @@ series is its mean, plus every path’s coefficient times the source’s
 deviation from its own mean in the year the path reads, plus an
 innovation. The hand version takes the same random numbers.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_env_natal_homing_default</code></td>
 <td>An operating model built without a fit gets complete natal homing in
 Setup_sim_env, as Setup_Mod_Rec assumes, so true reference points in the
 closed loop no longer stop on the missing spawning movement. Checked
 exactly.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_fleet_devs_draw_hand</code></td>
 <td>F and discard mortality deviations drawn in the operating model,
 against the same draws written out by hand from the same random numbers
@@ -2334,14 +2347,14 @@ against the same draws written out by hand from the same random numbers
 after them are drawn, at the sd over the root of the penalty weight, and
 a fleet’s years with no deviation are left alone.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_fleet_devs_switches</code></td>
 <td>Which fleet deviations the operating model draws (exact): F and
 discard mortality only when the fit integrates them out or F_devs_draw =
 “all” asks for them, never when their penalty is off or centered, and
 nothing at all when no deviation is estimated.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_growth_draw_distributions</code></td>
 <td>Correlated growth deviation surfaces drawn by the operating model,
 measured over 4000 replicates (10 pct of the variance): the 3D GMRF
@@ -2351,7 +2364,7 @@ draws have the marginal sd and the two correlations asked for. Years
 drawn after fitted years are centered on what the fitted years imply,
 under a random walk and both forms.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_index_error_structures</code></td>
 <td>The simulator draws each index under the fleet’s own error
 structure. Three layers are checked apart: the factor decomposition that
@@ -2359,20 +2372,20 @@ turns a fixed covariance into per-cell draw parameters, the validation
 and storage in setup, and the population-specific blocks that read the
 fleet’s form.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_index_full_cov</code></td>
 <td>A multivariate normal index is drawn over its whole covariance for
 the cells it covers, so the draws have the correlation the estimation
 model’s dmvnorm reads, not the one-factor approximation of it.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_init_devs_guards</code></td>
 <td>Checks the operating model says when it draws initial age
 deviations, centers them and recruitment on bias_correct_pe (the switch
 the estimation model reads too), and that the estimation setup notes
 rinit against a deviation on every initial age.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_iss_from_fmort_hand</code></td>
 <td>The input sample size the operating model gives a new year from that
 year’s fishing mortality, against the rule written out by hand (1e-12):
@@ -2380,14 +2393,14 @@ scaled between the smallest and largest past sample size by F over the
 largest past F, capped at the largest, the smallest at F of zero, the
 past mean when no past year was fished, and zero with no past.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_move_devs_shared_block</code></td>
 <td>Movement deviations in the operating model when both movement pairs
 share one process error: each pair still takes its own draw at the
 shared sd (within 10 pct over 400 replicates), and movement is rebuilt
 from the draw of both pairs (1e-12).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_naa_state_cells_only</code></td>
 <td>The operating model given a fit’s numbers-at-age state reproduces
 the fit (1e-10) when the state covers only some ages or every season:
@@ -2395,14 +2408,14 @@ numbers at age, their prediction, spawning biomass and catch. Cells
 outside the state hold the starting value of ln_NAA, which is not their
 prediction, so reading an innovation there would show.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_om_bias_correction_switches</code></td>
 <td>The operating model takes the fit’s bias_correct_pe, bias_correct_oe
 and sigmaR_switch under both the self test and the closed loop, and
 draws discards and lognormal at-age data at their mean under
 bias_correct_oe = 1.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_om_em_lockstep</code></td>
 <td>The operating model a self test builds reproduces the estimation
 model at the fit, across option configurations and case-study models:
@@ -2411,7 +2424,7 @@ compositions are drawn from the expectation the model builds, and
 perfect data from a jittered start return a model whose design
 identifies it.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_om_em_tags_lockstep</code></td>
 <td>The operating model and the estimation model follow tagged fish
 through the same season steps (get_tag_cohorts_at_liberty,
@@ -2420,14 +2433,14 @@ their predicted recaptures agree under every move timing, for releases
 part way through a season, and with state-space numbers at age, which
 tagged fish take as the rest of the population does.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_om_input_checks</code></td>
 <td>Operating model inputs checked and drawn the way the estimation
 model reads them: the population composition likelihoods are length
 checked, and an index whose sd is partly estimated is drawn at the fit’s
 sd.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_om_recruitment_from_devs</code></td>
 <td>The operating model working out recruitment itself from the
 estimation model’s deviations, where a self test hands it the fitted
@@ -2435,7 +2448,7 @@ recruitment: recruitment, numbers at age and spawning biomass are the
 estimation model’s (1e-10), under Beverton-Holt and mean recruitment,
 with one or two regions, seasons and sexes.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_paired_rec_devs</code></td>
 <td>Recruitment, initial age, numbers at age and catchability deviations
 scale standard normals Setup_sim_env draws before the first year, so
@@ -2443,26 +2456,26 @@ operating models run at one seed share them however they are fished.
 Recruitment is checked exactly against the iid, random walk and ar1
 recursions by hand.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_random_variates</code></td>
 <td>The samplers the operating model draws with: the logistic normal,
 the Dirichlet-multinomial and the inverse Gaussian recruitment, each
 against the moments it should have.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_rec_devs_drawn_ahead</code></td>
 <td>Under rec_lag 0 the operating model draws next year’s recruitment
 deviations at the end of each year: the drawn deviation is the one used,
 random numbers used in between leave it alone, and spawning biomass from
 trial numbers matches the stored one. Exact equality throughout.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_recdev_process</code></td>
 <td>Checks the recruitment deviations the operating model draws under
 each process error, against the density get_dev_pe_nLL penalizes them
 at. Year one of an ar1 is the case that differed.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_seas_year_totals</code></td>
 <td>Data sources reported once a year in a seasonal model. The operating
 model draws each year total from the year’s numbers into the season the
@@ -2470,7 +2483,7 @@ fit holds it in, and a discard fraction is the year’s discards over the
 year’s catch on both sides, never a sum of seasonal or population
 fractions.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_tag_pools</code></td>
 <td>Tag recapture draws against the likelihood the estimation model fits
 them with: a negative binomial over a pooled group of ages is one draw,
@@ -2597,18 +2610,26 @@ Checked exactly against passing the same value, and against spawning at
 the start of the year.</td>
 </tr>
 <tr class="even">
+<td><code>key_quants_two_pop_srr</code></td>
+<td>get_key_quants projects a model with two populations, and under a
+stock-recruit curve. The two populations give the in-model projection’s
+catch advice and spawning biomass (1e-6); the Beverton-Holt and Ricker
+cases give what Do_Population_Projection gives on the same inputs, and
+differ from mean recruitment.</td>
+</tr>
+<tr class="odd">
 <td><code>refpt_uncertainty_columns</code></td>
 <td>The interval and CV columns of Get_Reference_Point_Uncertainty
 against their definitions (1e-10): lognormal bounds and CV from the log
 standard error, and the drawn bounds as quantiles of the draws.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpt_uncertainty</code></td>
 <td>Standard errors on a reference point by the delta method: the
 sensitivities, the parameters that cannot reach one, and agreement with
 re-solving at drawn parameters.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_brute_force</code></td>
 <td>SPR and MSY reference points for one region against a year class
 followed for 1500 years and a yield curve maximized numerically (1e-6).
@@ -2616,19 +2637,19 @@ Spawning is part way through the year and natural mortality differs at
 every age, so spawn timing and the oldest ages both enter the answer.
 The fishery discards, with retention rising by age.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_derived_waa</code></td>
 <td>Reference points read weight at age from the data, which is a zero
 placeholder when the growth module derives it. A model with waa_model =
 “wt_len” would get an unfished biomass of zero silently.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_invariants</code></td>
 <td>Reference points against what they are defined to be, rather than
 against a stored baseline that came from the same code and so cannot
 catch one that was wrong when it was taken.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_local_msy_plus_group</code></td>
 <td>Local MSY quantities for two populations with a plus group: the same
 stock written with 6 ages and with 9 ages, where ages 7 to 9 are copies
@@ -2638,49 +2659,49 @@ movement timing, and movement, mortality, weight and selectivity that
 differ between the last two distinct ages, so the age before the plus
 group has to be read as itself.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_mean_rec_msy_guard</code></td>
 <td>MSY is the maximum of equilibrium yield over a stock-recruit curve,
 and a fit under mean recruitment never estimated one, so every route
 into the MSY solvers has to refuse it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_mlt_rg_global_bh_msy</code></td>
 <td>Global Beverton-Holt MSY across regions. Projecting the packaged
 multi-region sablefish stock 500 years under the control rule has to
 settle exactly at Fmsy and Bmsy.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_mlt_rg_global_spr</code></td>
 <td>Global F40% across regions. Projecting the packaged multi-region
 sablefish stock 500 years under the control rule has to settle exactly
 at F40% and B40%.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_mlt_rg_local_bh_msy</code></td>
 <td>Beverton-Holt MSY solved region by region rather than over the whole
 stock, checked the same way: a 500 year projection under the control
 rule settles exactly at Fmsy and Bmsy.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_mlt_rg_pop_seas_global_spr</code></td>
 <td>Global F40% in a model with two regions, two populations and four
 seasons, simulated here rather than taken from the packaged objects,
 then projected to equilibrium.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_mlt_rg_pop_seas_local_bh_msy</code></td>
 <td>Beverton-Holt MSY solved region by region in a model with two
 regions, two populations and four seasons, simulated here rather than
 taken from the packaged objects.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_msy_seas_yield</code></td>
 <td>Equilibrium yield at MSY against the catch a long projection settles
 at. The other reference point tests read spawning biomass, which never
 touches catch at age, and the catch side can fail in two ways:</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_multi_pop_brute_force</code></td>
 <td>Reference points for two populations that home and stray: global SPR
 against year classes followed for 800 years (1e-6), global SPR and local
@@ -2689,33 +2710,33 @@ reference points solved inside the model against Get_Reference_Points
 (1e-5). Two regions, spawning part way through the year, and mortality,
 movement and homing that differ by population, region and age.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_rec_window</code></td>
 <td>The years mean recruitment is averaged over for SPR biomass
 reference points: calc_rec_yrs against the calc_rec_st_yr / rec_age
 window, the mean_rec it reports, and refusal of years outside the
 model.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_sgl_rg_bh_msy</code></td>
 <td>Beverton-Holt MSY for a single region, checked by projecting the
 packaged sablefish stock 500 years under the control rule and reading F
 and spawning biomass at the end.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>refpts_sgl_rg_spr</code></td>
 <td>Regression test. Expected F and biomass reference points come from a
 previously validated SPoRC run, not from hand-derived values, so a
 mismatch means something moved a reference point. See
 tests/README.md.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>refpts_spr_spawn_seas</code></td>
 <td>Spawning-per-recruit when spawning happens in season 1 of a
 multi-season year, the configuration the North Sea sandeel case study
 uses and the other seasonal reference point tests leave uncovered.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sbpr_brute_force</code></td>
 <td>Spawning biomass per recruit against a cohort followed for 800
 years, with no plus group formula (1e-10). Two regions, every movement
@@ -2723,7 +2744,7 @@ timing, recruits moving or not, local and global density dependence.
 Mortality, movement, selectivity and retention differ at every age, so
 the oldest true age and the plus group cannot be swapped.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>unfished_equilibrium_natal_homing</code></td>
 <td>An unfished model with two populations that home to their natal
 region to spawn stays at equilibrium in every year: spawning biomass
@@ -2731,7 +2752,7 @@ does not change and recruitment equals R0 (1e-8). Checked with spawning
 at the start of the year and part way through, natural mortality the
 same or different by region, and each movement timing.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>unfished_single_region</code></td>
 <td>Unfished numbers at age and dynamic B0 in a one-region model,
 against a hand calculation from the reported natural mortality (1e-10).
@@ -3594,31 +3615,37 @@ a constant correlation, and the covariance each composition likelihood
 builds from them.</td>
 </tr>
 <tr class="even">
+<td><code>utils_math_rmvnorm_prec</code></td>
+<td>rmvnorm_prec takes a precision as a base matrix or a Matrix object,
+dense or sparse. A dense one once gave wrong draws without an error,
+because the solves inside need a sparse factor.</td>
+</tr>
+<tr class="odd">
 <td><code>utils_math_spline_weights</code></td>
 <td>Natural cubic spline weights against stats::splinefun, with the
 degenerate node counts and the clamping outside the node range.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_postfit_mcmc_report</code></td>
 <td>get_model_rep_from_mcmc() replays the report at every posterior
 draw. A real ADFun is not needed: the function only calls the report, so
 a stand-in echoing its input fixes the warmup handling, the chain
 collapse and the draw ordering exactly.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_postfit_par_est_info</code></td>
 <td>Checks the standard errors get_par_est_info reports against RTMB’s
 own summary of the sdreport, for fixed effects and for random effects,
 whose variances the sdreport stores.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_postfit_sanity_checks</code></td>
 <td>post_optim_sanity_checks() decides whether a fit is reported as
 converged, and its criteria only fire on a bad fit, so they are driven
 here with hand-built sdreport stand-ins. Also marg_AIC and
 get_optim_param_list.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_setup_data_indicator</code></td>
 <td>set_data_indicator_unused() is how a closed loop and a retrospective
 peel withhold data from the estimating model. Failing to zero an
@@ -3626,13 +3653,13 @@ indicator leaks future data into the fit without saying so, so every
 data type is checked, including the tag cohorts released in a withheld
 year.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_setup_helpers</code></td>
 <td>extend_years() and convert_to_numeric() need no model to run, so
 each fill rule, each label lookup and each refusal is driven
 directly.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_year_fleet_spec</code></td>
 <td>The year-by-fleet specification grammar, which twelve composition
 data sources each parsed with their own copy of the same forty lines,
@@ -4196,31 +4223,42 @@ third. A plain vector, as in ordinary fitting, reads as all kept with no
 CDF terms.</td>
 </tr>
 <tr class="even">
+<td><code>plot_tag_release_cells</code></td>
+<td>get_data_fitted_plot marks each tag release in its own region, year
+and season, and nowhere else.</td>
+</tr>
+<tr class="odd">
 <td><code>pop_data_sources</code></td>
 <td>The population-specific data sources against the objective. Before
 this, nothing in the suite fit population-specific catch, indices or
 compositions, so those blocks could break without a failure.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pop_sources_likelihood_hand</code></td>
 <td>The population-specific catch and fishery index likelihoods, cell by
 cell against a lognormal written out by hand (1e-8), with the lognormal
 bias correction off and on, and with an observed index of zero, where
 the small constant inside the log is all that is left.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>prior_jacobian_hand</code></td>
 <td>prior_jacobian = 1 adds the log-Jacobian of each transformation to
 its natural-scale prior. Each term is checked against the stated prior’s
 own distribution, by integrating the prior over the estimated
 parameter.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rec_bias_ramp_initial_ages_hand</code></td>
 <td>The recruitment bias ramp over the initial ages and the model years,
 against the ramp worked out by hand (1e-12), with the four ramp years
 placed so that initial ages sit on each part of it and on its break
 points: rising, full, falling and off.</td>
+</tr>
+<tr class="odd">
+<td><code>rec_init_age_devs_shared_length</code></td>
+<td>Setup_Mod_Rec under equil_init_age_strc = “stoch_shared_ages” stops
+with its own message, naming the length init_age_devs_shared needs, when
+the vector is the wrong length.</td>
 </tr>
 <tr class="even">
 <td><code>recdev_first_year_penalty</code></td>
@@ -4422,7 +4460,7 @@ do not move.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 343 test files and 37 helpers.</p>
+<p>That is 349 test files and 37 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

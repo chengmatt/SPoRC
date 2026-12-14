@@ -1291,7 +1291,8 @@ one file.</p>
 <code>dirichlet_mode_at</code>, <code>fill_failed_replicates</code>,
 <code>make_data_perfect</code>, <code>om_truth</code>,
 <code>seas_agg_slot_list</code>, <code>self_test_priors</code>,
-<code>sim_draw_views</code>, <code>simulation_data_to_SPoRC</code>,
+<code>self_test_refit_inputs</code>, <code>sim_draw_views</code>,
+<code>simulation_data_to_SPoRC</code>,
 <code>simulation_self_test</code>,
 <code>warn_R0_ref_block_om</code>
 </td>
@@ -1989,13 +1990,13 @@ estimate, and refits compared with an earlier fit</td>
 </tr>
 <tr class="even">
 <td>Self tests</td>
-<td>32</td>
+<td>33</td>
 <td>Simulate then refit: the estimates recover the values the data were
 simulated from</td>
 </tr>
 <tr class="odd">
 <td>Operating model</td>
-<td>30</td>
+<td>31</td>
 <td>The operating model’s draws and inputs, and its agreement with the
 estimation model</td>
 </tr>
@@ -2007,7 +2008,7 @@ them</td>
 </tr>
 <tr class="odd">
 <td>Reference points</td>
-<td>24</td>
+<td>25</td>
 <td>SPR and MSY solvers, one file per spatial structure</td>
 </tr>
 <tr class="even">
@@ -2041,7 +2042,7 @@ jitter and runs tests</td>
 </tr>
 <tr class="odd">
 <td>Setup, mapping and utilities</td>
-<td>34</td>
+<td>35</td>
 <td>Input building: the <code>map</code> factor builders, the
 <code>Setup_Mod_*</code> validation, and shared numerical helpers</td>
 </tr>
@@ -2053,14 +2054,14 @@ replaced dependencies stay in step with the code</td>
 </tr>
 <tr class="odd">
 <td>Model components and whole-model checks</td>
-<td>105</td>
+<td>107</td>
 <td>One objective function module each (selectivity, movement,
 transition, observation models, likelihoods, distributions), and checks
 across the whole objective</td>
 </tr>
 </tbody>
 </table>
-<p>That is 343 test files in total.</p>
+<p>That is 349 test files in total.</p>
 <p>Two groups are worth calling out. The <code>test-regression_*</code>
 files compare whole models with known answers: the bridges with the
 original assessment at its own estimate, and the refits with an earlier

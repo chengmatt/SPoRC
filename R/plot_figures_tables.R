@@ -554,8 +554,10 @@ get_data_fitted_plot <- function(data,
 
     # Get tag release indicator
     if(any(data[[i]]$use_conv_fish_tagging == 1)) {
-      use_tag_indicator <- array(0, dim = c(max(data[[i]]$conv_tag_release_indicator[,1]), max(data[[i]]$conv_tag_release_indicator[,2]), max(data[[i]]$conv_tag_release_indicator[,3])))
-      use_tag_indicator[data[[i]]$conv_tag_release_indicator[,1], data[[i]]$conv_tag_release_indicator[,2], data[[i]]$conv_tag_release_indicator[,3]] <- 1
+      release_indicator <- data[[i]]$conv_tag_release_indicator # region, year and season of each release
+      use_tag_indicator <- array(0, dim = c(max(release_indicator[,1]), max(release_indicator[,2]), max(release_indicator[,3])))
+      # each release marks its own region, year and season, not every combination of them
+      use_tag_indicator[cbind(release_indicator[,1], release_indicator[,2], release_indicator[,3])] <- 1
     }
 
     # Bind all data indicators together
@@ -1325,7 +1327,11 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
 
   # get absolute retro plot
   abs_retro_plot <- ggplot2::ggplot() +
-    ggplot2::geom_line(retro_output %>% dplyr::filter(peel != 0), mapping = ggplot2::aes(x = Year, y = value, group = peel, color = peel), linewidth = 1) +
+    ggplot2::geom_line(
+      retro_output %>% dplyr::filter(peel != 0),
+      mapping = ggplot2::aes(x = Year, y = value, group = peel, color = peel),
+      linewidth = 1
+    ) +
     ggplot2::geom_line(
       retro_output %>% dplyr::filter(peel == 0),
       mapping = ggplot2::aes(x = Year, y = value),
@@ -1606,11 +1612,17 @@ get_key_quants <- function(data,
   if(!move_opt %in% c("average", "propagate")) stop("proj_model_opt$move_opt should be 'average' or 'propagate'")
   if(!growth_opt %in% c("average", "propagate")) stop("proj_model_opt$growth_opt should be 'average' or 'propagate'")
   if(!naa_opt %in% c("terminal", "propagate")) stop("proj_model_opt$naa_opt should be 'terminal' or 'propagate'")
-  if((rec_opt != "mean" || naa_opt == "propagate") && (is.null(pars) || length(pars) != length(rep))) stop("rec_opt = 'propagate' or 'terminal' and naa_opt = 'propagate' read the fit's deviations: give pars, a list with one parameter list per model, as fit$env$parList() returns.")
+  if((rec_opt != "mean" || naa_opt == "propagate") && (is.null(pars) || length(pars) != length(rep))) {
+    stop("rec_opt = 'propagate' or 'terminal' and naa_opt = 'propagate' read the fit's deviations: give pars, a list with one parameter list per model, as fit$env$parList() returns.")
+  }
 
   # the terminal year then the years the fit projected itself, for a process set to propagate
   past_years <- function(arr, yr_dim, n_yrs, n_proj_yrs, opt_name) {
-    if(is.null(arr) || dim(arr)[yr_dim] < n_yrs + n_proj_yrs - 1) stop(opt_name, " = 'propagate', but the fit holds ", if(is.null(arr)) 0 else dim(arr)[yr_dim] - n_yrs, " years past the terminal year and the projection needs ", n_proj_yrs - 1, ". Set n_proj_yrs_devs in Setup_Mod_Dim, or use 'average'.")
+    if(is.null(arr) || dim(arr)[yr_dim] < n_yrs + n_proj_yrs - 1) {
+      stop(opt_name, " = 'propagate', but the fit holds ", if(is.null(arr)) 0 else dim(arr)[yr_dim] - n_yrs,
+           " years past the terminal year and the projection needs ", n_proj_yrs - 1,
+           ". Set n_proj_yrs_devs in Setup_Mod_Dim, or use 'average'.")
+    }
     idx <- rep(list(TRUE), length(dim(arr)))
     idx[[yr_dim]] <- n_yrs + 0:(n_proj_yrs - 1)
     do.call("[", c(list(arr), idx, list(drop = FALSE)))
@@ -1622,9 +1634,20 @@ get_key_quants <- function(data,
 
   for(i in seq_along(rep)) {
 
+    # this model's data, report and sizes
+    data_i <- data[[i]]
+    rep_i <- rep[[i]]
+    n_pop <- data_i$n_pop
+    n_regions <- data_i$n_regions
+    n_seas <- data_i$n_seas
+    n_ages <- length(data_i$ages)
+    n_sexes <- data_i$n_sexes
+    n_fish_fleets <- data_i$n_fish_fleets
+    n_yrs <- length(data_i$years)
+
     # get reference points
-    tmp_ref_pts <- Get_Reference_Points(data = data[[i]],
-                                        rep = rep[[i]],
+    tmp_ref_pts <- Get_Reference_Points(data = data_i,
+                                        rep = rep_i,
                                         SPR_x = reference_points_opt$SPR_x,
                                         t_spawn = reference_points_opt$t_spawn,
                                         sex_ratio_f = reference_points_opt$sex_ratio_f,
@@ -1642,107 +1665,122 @@ get_key_quants <- function(data,
     n_proj_yrs <- proj_model_opt$n_proj_yrs # number of projection years
 
     # terminal estimates
-    terminal_NAA <-  array(rep[[i]]$NAA[,,length(data[[i]]$years),,,], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes)) # terminal NAA
-    terminal_NAA0 <-  array(rep[[i]]$NAA0[,,length(data[[i]]$years),,,], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes)) # terminal NAA
-    terminal_F <- array(rep[[i]]$Fmort[,length(data[[i]]$years),,], dim = c(data[[i]]$n_regions, data[[i]]$n_seas, data[[i]]$n_fish_fleets)) # terminal F
+    terminal_NAA <-  array(rep_i$NAA[,,n_yrs,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes)) # terminal NAA
+    terminal_NAA0 <-  array(rep_i$NAA0[,,n_yrs,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes)) # terminal NAA
+    terminal_F <- array(rep_i$Fmort[,n_yrs,,], dim = c(n_regions, n_seas, n_fish_fleets)) # terminal F
     rec_yrs <- reference_points_opt$calc_rec_yrs # same recruitment years the reference points average over
-    if(is.null(rec_yrs)) rec_yrs <- reference_points_opt$calc_rec_st_yr:(length(data[[i]]$years) - reference_points_opt$rec_age)
-    recruitment <- array(rep[[i]]$Rec[,,rec_yrs], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, length(rec_yrs))) # recruitment
+    if(is.null(rec_yrs)) rec_yrs <- reference_points_opt$calc_rec_st_yr:(n_yrs - reference_points_opt$rec_age)
+    recruitment <- array(rep_i$Rec[,,rec_yrs], dim = c(n_pop, n_regions, length(rec_yrs))) # recruitment
 
-    # demographics
-    # determine years to average over demogrphaics
+    # years to average the demographics over
     n_avg_yrs <- proj_model_opt$n_avg_yrs
-    n_proj_yrs <- proj_model_opt$n_proj_yrs
-    n_yrs <- length(data[[i]]$years)
     avg_yrs <- (n_yrs - n_avg_yrs + 1):n_yrs
 
     # spawning and fishery weight at age, from the report when a growth model derives them, else the data
-    WAA_src <- if(is.null(rep[[i]]$WAA)) data[[i]]$WAA else rep[[i]]$WAA
-    WAA_fish_src <- if(is.null(rep[[i]]$WAA_fish)) data[[i]]$WAA_fish else rep[[i]]$WAA_fish
+    WAA_src <- if(is.null(rep_i$WAA)) data_i$WAA else rep_i$WAA
+    WAA_fish_src <- if(is.null(rep_i$WAA_fish)) data_i$WAA_fish else rep_i$WAA_fish
     if(growth_opt == "propagate") {
-      if(is.null(rep[[i]]$WAA)) stop("growth_opt = 'propagate' needs weight at age derived by a growth model, which this report does not hold. Use 'average'.")
+      if(is.null(rep_i$WAA)) {
+        stop("growth_opt = 'propagate' needs weight at age derived by a growth model, which this report does not hold. Use 'average'.")
+      }
       WAA <- past_years(WAA_src, 3, n_yrs, n_proj_yrs, "growth_opt")
       WAA_fish <- past_years(WAA_fish_src, 3, n_yrs, n_proj_yrs, "growth_opt")
     } else {
       WAA_avg <- apply(WAA_src[,,avg_yrs,,,,drop = FALSE], c(1, 2, 4, 5, 6), mean)
       WAA <- aperm(
         array(rep(WAA_avg, times = n_proj_yrs),
-              dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes, n_proj_yrs)),
+              dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_proj_yrs)),
         perm = c(1, 2, 6, 3, 4, 5))
       WAA_fish_avg <- apply(WAA_fish_src[,,avg_yrs,,,,,drop = FALSE], c(1, 2, 4, 5, 6, 7), mean)
       WAA_fish <- aperm(
         array(rep(WAA_fish_avg, times = n_proj_yrs),
-              dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes, data[[i]]$n_fish_fleets, n_proj_yrs)),
+              dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets, n_proj_yrs)),
         perm = c(1, 2, 7, 3, 4, 5, 6))
     }
 
     # maturity at age
-    MatAA_avg <- apply(data[[i]]$MatAA[,,avg_yrs,,,,drop = FALSE], c(1, 2, 4, 5, 6), mean)
+    MatAA_avg <- apply(data_i$MatAA[,,avg_yrs,,,,drop = FALSE], c(1, 2, 4, 5, 6), mean)
     MatAA <- aperm(
       array(rep(MatAA_avg, times = n_proj_yrs),
-            dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes, n_proj_yrs)),
+            dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_proj_yrs)),
       perm = c(1, 2, 6, 3, 4, 5))
 
     # natural mortality
-    natmort_avg <- apply(rep[[i]]$natmort[,,avg_yrs,,,,drop = FALSE], c(1, 2, 4, 5, 6), mean)
+    natmort_avg <- apply(rep_i$natmort[,,avg_yrs,,,,drop = FALSE], c(1, 2, 4, 5, 6), mean)
     natmort <- aperm(array(rep(natmort_avg, times = n_proj_yrs),
-                           dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas,
-                                   length(data[[i]]$ages), data[[i]]$n_sexes, n_proj_yrs)),
+                           dim = c(n_pop, n_regions, n_seas,
+                                   n_ages, n_sexes, n_proj_yrs)),
                      perm = c(1, 2, 6, 3, 4, 5))
     # fishery and retention selectivity, and the terminal year's discard mortality, as the model has them
-    ret_sel_src <- if(is.null(rep[[i]]$ret_sel)) array(1, dim = dim(rep[[i]]$fish_sel)) else rep[[i]]$ret_sel # full retention when the report predates it
+    ret_sel_src <- if(is.null(rep_i$ret_sel)) array(1, dim = dim(rep_i$fish_sel)) else rep_i$ret_sel # full retention when the report predates it
     if(sel_opt == "propagate") {
-      fish_sel <- past_years(rep[[i]]$fish_sel, 3, n_yrs, n_proj_yrs, "sel_opt")
+      fish_sel <- past_years(rep_i$fish_sel, 3, n_yrs, n_proj_yrs, "sel_opt")
       ret_sel <- past_years(ret_sel_src, 3, n_yrs, n_proj_yrs, "sel_opt")
     } else {
-      fish_sel_avg <- apply(rep[[i]]$fish_sel[,,avg_yrs,,,,,drop = FALSE], c(1, 2, 4, 5, 6, 7), mean)
+      fish_sel_avg <- apply(rep_i$fish_sel[,,avg_yrs,,,,,drop = FALSE], c(1, 2, 4, 5, 6, 7), mean)
       fish_sel <- aperm(
         array(rep(fish_sel_avg, times = n_proj_yrs),
-              dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes, data[[i]]$n_fish_fleets, n_proj_yrs)),
+              dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets, n_proj_yrs)),
         perm = c(1, 2, 7, 3, 4, 5, 6))
       ret_sel_avg <- apply(ret_sel_src[,,avg_yrs,,,,,drop = FALSE], c(1, 2, 4, 5, 6, 7), mean)
       ret_sel <- aperm(
         array(rep(ret_sel_avg, times = n_proj_yrs),
-              dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes, data[[i]]$n_fish_fleets, n_proj_yrs)),
+              dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets, n_proj_yrs)),
         perm = c(1, 2, 7, 3, 4, 5, 6))
     }
-    dmr_terminal <- if(is.null(rep[[i]]$dmr)) array(0, dim = c(data[[i]]$n_regions, data[[i]]$n_seas, data[[i]]$n_fish_fleets)) else array(rep[[i]]$dmr[,n_yrs,,], dim = c(data[[i]]$n_regions, data[[i]]$n_seas, data[[i]]$n_fish_fleets))
+    dmr_terminal <- if(is.null(rep_i$dmr)) {
+      array(0, dim = c(n_regions, n_seas, n_fish_fleets)) # no discard mortality when the report predates it
+    } else {
+      array(rep_i$dmr[,n_yrs,,], dim = c(n_regions, n_seas, n_fish_fleets))
+    }
 
     # movement, averaged over the terminal years or the years the fit projected it. the movement / mortality
     # sequencing follows the fitted model, and under continuous movement the generator is averaged on the rate
     # scale, since mean(expm(Q)) != expm(mean(Q))
-    proj_move_timing <- if(is.null(data[[i]]$move_timing)) 0 else data[[i]]$move_timing
-    proj_expm_nsub <- if(is.null(data[[i]]$move_expm_nsub)) 0 else data[[i]]$move_expm_nsub
+    proj_move_timing <- if(is.null(data_i$move_timing)) 0 else data_i$move_timing
+    proj_expm_nsub <- if(is.null(data_i$move_expm_nsub)) 0 else data_i$move_expm_nsub
     if(move_opt == "propagate") {
-      Movement <- past_years(rep[[i]]$Movement, 4, n_yrs, n_proj_yrs, "move_opt")
-      proj_Mrate <- if(proj_move_timing == 2) past_years(rep[[i]]$Mrate, 4, n_yrs, n_proj_yrs, "move_opt") else NULL
+      Movement <- past_years(rep_i$Movement, 4, n_yrs, n_proj_yrs, "move_opt")
+      proj_Mrate <- if(proj_move_timing == 2) past_years(rep_i$Mrate, 4, n_yrs, n_proj_yrs, "move_opt") else NULL
     } else {
       # averaging drops the year dim, so put it back in as dim 4 (pop, from, to, year, seas, age, sex)
-      Movement_avg <- apply(rep[[i]]$Movement[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
+      Movement_avg <- apply(rep_i$Movement[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
       Movement <- aperm(
         array(rep(Movement_avg, times = n_proj_yrs), dim = c(dim(Movement_avg), n_proj_yrs)),
         perm = c(1, 2, 3, 7, 4, 5, 6))
       if(proj_move_timing == 2) {
-        Mrate_avg <- apply(rep[[i]]$Mrate[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
+        Mrate_avg <- apply(rep_i$Mrate[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
         proj_Mrate <- aperm(
           array(rep(Mrate_avg, times = n_proj_yrs), dim = c(dim(Mrate_avg), n_proj_yrs)),
           perm = c(1, 2, 3, 7, 4, 5, 6))
       } else proj_Mrate <- NULL
     }
-    stray_rate <- array(apply(rep[[i]]$stray_rate[,avg_yrs, drop = FALSE], 1, mean), dim = c(data[[i]]$n_pop, n_proj_yrs))
+    stray_rate <- array(apply(rep_i$stray_rate[,avg_yrs, drop = FALSE], 1, mean), dim = c(n_pop, n_proj_yrs))
+
+    # spawning movement onto the natal grounds, which the projection reads with more than one population. the
+    # terminal year's, as the in-model projection takes it
+    sgl_seas_spawning_movement <- if(is.null(rep_i$sgl_seas_spawning_movement)) NULL else {
+      spawn_move_terminal <- rep_i$sgl_seas_spawning_movement[,,,n_yrs,,,drop = FALSE] # pop, from, to, year, age, sex
+      aperm(array(rep(spawn_move_terminal, times = n_proj_yrs), dim = c(n_pop, n_regions, n_regions, n_ages, n_sexes, n_proj_yrs)),
+            perm = c(1, 2, 3, 6, 4, 5))
+    }
 
     # Sex ratio
-    sexratio_avg <- apply(rep[[i]]$sexratio[,,avg_yrs,,drop = FALSE], c(1,2,4), mean)
-    sexratio <- array(dim = c(data[[i]]$n_pop, data[[i]]$n_regions, proj_model_opt$n_proj_yrs, data[[i]]$n_sexes)) # empty array
+    sexratio_avg <- apply(rep_i$sexratio[,,avg_yrs,,drop = FALSE], c(1,2,4), mean)
+    sexratio <- array(dim = c(n_pop, n_regions, proj_model_opt$n_proj_yrs, n_sexes)) # empty array
     for(yr in 1:proj_model_opt$n_proj_yrs) sexratio[,, yr, ] <- sexratio_avg # populate empty array
 
     # recruitment deviations in the projection years: none at the mean, the fit's projected ones, or the terminal one kept
     rec_devs <- NULL
     if(rec_opt != "mean") {
       ln_rec <- pars[[i]]$ln_RecDevs
-      rec_devs <- array(1, dim = c(data[[i]]$n_pop, data[[i]]$n_regions, n_proj_yrs))
+      rec_devs <- array(1, dim = c(n_pop, n_regions, n_proj_yrs))
       if(rec_opt == "propagate") {
-        if(dim(ln_rec)[3] < n_yrs + n_proj_yrs - 1) stop("rec_opt = 'propagate' needs the fit's recruitment deviations over ", n_proj_yrs - 1, " years past the terminal year, but it holds ", dim(ln_rec)[3] - n_yrs, ". Set n_proj_yrs_devs in Setup_Mod_Dim, or use 'mean' or 'terminal'.")
+        if(dim(ln_rec)[3] < n_yrs + n_proj_yrs - 1) {
+          stop("rec_opt = 'propagate' needs the fit's recruitment deviations over ", n_proj_yrs - 1,
+               " years past the terminal year, but it holds ", dim(ln_rec)[3] - n_yrs,
+               ". Set n_proj_yrs_devs in Setup_Mod_Dim, or use 'mean' or 'terminal'.")
+        }
         for(k in seq_len(n_proj_yrs - 1)) rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs + k])
       }
       if(rec_opt == "terminal") for(k in seq_len(n_proj_yrs - 1)) rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs])
@@ -1752,50 +1790,55 @@ get_key_quants <- function(data,
     # with none after, as in the fit's own projection
     naa_devs <- NULL
     n_state_ahead <- 0
-    if(naa_opt == "propagate" && !is.null(data[[i]]$n_est_naa_re) && data[[i]]$n_est_naa_re > 0) n_state_ahead <- max(0, dim(pars[[i]]$ln_NAA)[3] - n_yrs)
+    if(naa_opt == "propagate" && !is.null(data_i$n_est_naa_re) && data_i$n_est_naa_re > 0) n_state_ahead <- max(0, dim(pars[[i]]$ln_NAA)[3] - n_yrs)
     if(n_state_ahead > 0) {
       ln_naa <- pars[[i]]$ln_NAA
-      naa_devs <- array(1, dim = c(data[[i]]$n_pop, data[[i]]$n_regions, n_proj_yrs, data[[i]]$n_seas, length(data[[i]]$ages), data[[i]]$n_sexes))
+      naa_devs <- array(1, dim = c(n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes))
       for(k in seq_len(min(n_proj_yrs - 1, n_state_ahead))) {
-        for(p in 1:data[[i]]$n_pop) {
-          for(r in 1:data[[i]]$n_regions) {
-            if(data[[i]]$naa_re_where[p,r] == 0) next # a population that never reaches this region has no state here
-            for(seas in data[[i]]$naa_re_seas) for(a in data[[i]]$naa_re_ages) naa_devs[p,r,k + 1,seas,a,] <- exp(ln_naa[p,r,n_yrs + k,seas,a,])
+        for(p in 1:n_pop) {
+          for(r in 1:n_regions) {
+            if(data_i$naa_re_where[p,r] == 0) next # a population that never reaches this region has no state here
+            for(seas in data_i$naa_re_seas) for(a in data_i$naa_re_ages) naa_devs[p,r,k + 1,seas,a,] <- exp(ln_naa[p,r,n_yrs + k,seas,a,])
           } # end r loop
         } # end p loop
       } # end k loop
     }
 
     # Now, set up inputs for reference points
-    f_ref_pt = array(tmp_ref_pts$f_ref_pt, dim = c(data[[i]]$n_regions, n_proj_yrs))
-    b_ref_pt = array(tmp_ref_pts$b_ref_pt, dim = c(data[[i]]$n_pop, data[[i]]$n_regions, n_proj_yrs))
+    f_ref_pt = array(tmp_ref_pts$f_ref_pt, dim = c(n_regions, n_proj_yrs))
+    b_ref_pt = array(tmp_ref_pts$b_ref_pt, dim = c(n_pop, n_regions, n_proj_yrs))
 
     # stock-recruit options when projecting under a curve. Do_Population_Projection derives the
     # curve from recruitment_opt itself, so one option list serves both forms
     if(proj_model_opt$recruitment_opt %in% c('bh_rec', 'ricker_rec')) {
       # reference year for the biologicals behind unfished spawning biomass per recruit. must match
       # what the model was fitted with, or S0 and the whole curve shift
-      sr_yr <- if(is.null(data[[i]]$SR_ref_yr)) 1 else data[[i]]$SR_ref_yr
+      sr_yr <- if(is.null(data_i$SR_ref_yr)) 1 else data_i$SR_ref_yr
       srr_opt <- list(
-        do_recruits_move = data[[i]]$do_recruits_move,
-        rec_dd = data[[i]]$rec_dd,
-        rec_lag = data[[i]]$rec_lag,
-        R0 = rep[[i]]$R0,
-        rec_region_prop = rep[[i]]$rec_region_prop,
-        h = rep[[i]]$h_trans,
-        SSB = rep[[i]]$SSB,
+        do_recruits_move = data_i$do_recruits_move,
+        rec_dd = data_i$rec_dd,
+        rec_lag = data_i$rec_lag,
+        R0 = rep_i$R0,
+        rec_region_prop = rep_i$rec_region_prop,
+        h = rep_i$h_trans,
+        SSB = rep_i$SSB,
 
         # Demographics for unfished SSB, taken at SR_ref_yr
-        WAA = array(data[[i]]$WAA[,,sr_yr,,,1,drop = FALSE], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages))),
-        MatAA = array(data[[i]]$MatAA[,,sr_yr,,,1,drop = FALSE], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages))) ,
-        natmort = array(rep[[i]]$natmort[,,sr_yr,,,1,drop = FALSE], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages))),
-        sgl_seas_spawning_movement = array(rep[[i]]$sgl_seas_spawning_movement[,,,sr_yr,,1], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_regions, length(data[[i]]$ages))),
-        Movement = array(rep[[i]]$Movement[,,,sr_yr,,,1], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages))),
+        WAA = array(data_i$WAA[,,sr_yr,,,1,drop = FALSE], dim = c(n_pop, n_regions, n_seas, n_ages)),
+        MatAA = array(data_i$MatAA[,,sr_yr,,,1,drop = FALSE], dim = c(n_pop, n_regions, n_seas, n_ages)) ,
+        natmort = array(rep_i$natmort[,,sr_yr,,,1,drop = FALSE], dim = c(n_pop, n_regions, n_seas, n_ages)),
+        sgl_seas_spawning_movement = array(rep_i$sgl_seas_spawning_movement[,,,sr_yr,,1], dim = c(n_pop, n_regions, n_regions, n_ages)),
+        Movement = array(rep_i$Movement[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
         # Instantaneous rates matched to Movement above, needed by the SPR routines
         # behind Beverton-Holt when movement is continuous
-        Mrate = if(proj_move_timing == 2) array(rep[[i]]$Mrate[,,,sr_yr,,,1], dim = c(data[[i]]$n_pop, data[[i]]$n_regions, data[[i]]$n_regions, data[[i]]$n_seas, length(data[[i]]$ages))) else NULL,
-        stray_rate = array(rep[[i]]$stray_rate[,1], dim = data[[i]]$n_pop),
-        sex_ratio_f = array(if(data[[i]]$n_sexes == 1) 0.5 else rep[[i]]$sexratio[,,1,1], dim = c(data[[i]]$n_pop, data[[i]]$n_regions))
+        Mrate = if(proj_move_timing == 2) array(rep_i$Mrate[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)) else NULL,
+        stray_rate = array(rep_i$stray_rate[,1], dim = n_pop),
+        sex_ratio_f = array(if(n_sexes == 1) 0.5 else rep_i$sexratio[,,1,1], dim = c(n_pop, n_regions)),
+        # unfished spawning biomass per recruit is taken at zero F, so the fleet arrays only need the right shape
+        fish_sel = array(rep_i$fish_sel[,,sr_yr,,,1,], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)),
+        ret_sel = array(ret_sel_src[,,sr_yr,,,1,], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)),
+        dmr = array(0, dim = c(n_regions, n_seas, n_fish_fleets)),
+        init_F = array(0, dim = c(n_regions, n_seas, n_fish_fleets))
       )
     } else {
       srr_opt <- NULL
@@ -1803,20 +1846,20 @@ get_key_quants <- function(data,
 
     # do population projection
     out_proj <- Do_Population_Projection(n_proj_yrs = n_proj_yrs, # Number of projection years
-                                         n_regions = data[[i]]$n_regions, # number of regions
-                                         n_ages = length(data[[i]]$ages), # number of ages
-                                         n_sexes = data[[i]]$n_sexes, # number of sexes
-                                         n_pop = data[[i]]$n_pop, # number of populations
-                                         n_seas = data[[i]]$n_seas, # number of seasons
-                                         seasdur = data[[i]]$seasdur, # seasonal duration
-                                         rec_seas_prop = rep[[i]]$rec_seas_prop, # recruitment seasonal proportion
-                                         spawn_seas = data[[i]]$spawn_seas, # spawning season
-                                         natal_region = data[[i]]$natal_region, # natal regions
+                                         n_regions = n_regions, # number of regions
+                                         n_ages = n_ages, # number of ages
+                                         n_sexes = n_sexes, # number of sexes
+                                         n_pop = n_pop, # number of populations
+                                         n_seas = n_seas, # number of seasons
+                                         seasdur = data_i$seasdur, # seasonal duration
+                                         rec_seas_prop = rep_i$rec_seas_prop, # recruitment seasonal proportion
+                                         spawn_seas = data_i$spawn_seas, # spawning season
+                                         natal_region = data_i$natal_region, # natal regions
                                          stray_rate = stray_rate, # stray rate
-                                         t_spawn = data[[i]]$t_spawn, # spawn timing
+                                         t_spawn = data_i$t_spawn, # spawn timing
                                          sexratio = sexratio, # sex ratio for recruitment
-                                         n_fish_fleets = data[[i]]$n_fish_fleets, # number of fishery fleets
-                                         do_recruits_move = data[[i]]$do_recruits_move, # whether recruits move
+                                         n_fish_fleets = n_fish_fleets, # number of fishery fleets
+                                         do_recruits_move = data_i$do_recruits_move, # whether recruits move
                                          recruitment = recruitment, # recruitment values to use for mean recruitment
                                          terminal_NAA = terminal_NAA, # terminal numbers at age
                                          terminal_NAA0 = terminal_NAA0, # terminal unfished numbers at age
@@ -1829,6 +1872,7 @@ get_key_quants <- function(data,
                                          ret_sel = ret_sel, # retention selectivity, the model's
                                          dmr = dmr_terminal, # discard mortality, the terminal year's
                                          Movement = Movement, # movement values
+                                         sgl_seas_spawning_movement = sgl_seas_spawning_movement, # spawning movement onto natal grounds
                                          f_ref_pt = f_ref_pt, # fishery reference points
                                          b_ref_pt = b_ref_pt, # biological reference points
                                          HCR_function = proj_model_opt$HCR_function, # HCR function
@@ -1845,15 +1889,17 @@ get_key_quants <- function(data,
 
     # extract out quantities and store
     key_quants_tmp <- data.frame(Model = model_names[i],
-                                 Region = 1:data[[i]]$n_regions,
+                                 Region = 1:n_regions,
                                  Terminal_SSB = round(apply(out_proj$proj_SSB[,,1, drop = FALSE], 2, sum), 5),
                                  Terminal_SSB0 = round(apply(out_proj$proj_Dynamic_SSB0[,,1, drop = FALSE], 2, sum), 5),
                                  Terminal_F = rowSums(terminal_F),
-                                 Catch_Advice = round(apply(out_proj$proj_Catch[,,2,,,drop = FALSE], 2, sum), 5), # sum across fleets, season, and populations
+                                 # sum across fleets, season, and populations
+                                 Catch_Advice = round(apply(out_proj$proj_Catch[,,2,,,drop = FALSE], 2, sum), 5),
                                  B_Ref_Pt = apply(tmp_ref_pts$b_ref_pt, 2, sum),
                                  F_Ref_Pt = round(tmp_ref_pts$f_ref_pt, 5),
                                  B_over_B_Ref = round(apply(out_proj$proj_SSB[,,1, drop = FALSE], 2, sum) / apply(tmp_ref_pts$b_ref_pt, 2, sum), 5),
-                                 B_over_DynB_Ref = round(apply(out_proj$proj_SSB[,,1, drop = FALSE], 2, sum) / apply(out_proj$proj_Dynamic_SSB0[,,1, drop = FALSE], 2, sum), 5),
+                                 B_over_DynB_Ref = round(apply(out_proj$proj_SSB[,,1, drop = FALSE], 2, sum) /
+                                                           apply(out_proj$proj_Dynamic_SSB0[,,1, drop = FALSE], 2, sum), 5),
                                  F_over_F_Ref = round(rowSums(terminal_F) / tmp_ref_pts$f_ref_pt, 5)
     )
 

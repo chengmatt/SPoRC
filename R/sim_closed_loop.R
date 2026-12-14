@@ -95,6 +95,9 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   # Additional user inputs as desired
   args <- list(...)
 
+  # an input passed by name in ... replaces the default built from the fit
+  supplied_or <- function(name, default) if(name %in% names(args)) args[[name]] else default
+
   # old reports have no season dim
   rep$natmort <- expand_natmort_seasons(rep$natmort, data$n_seas)
 
@@ -165,6 +168,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   }
 
   optim_parameters_list <- get_optim_param_list(parameters, mapping, sd_rep, random) # get optimized parameters in original list format
+  fit_yrs <- seq_along(data$years) # the fitted years, which condition the operating model
 
   # Setup Model Dimensions --------------------------------------------------
   sim_list <- Setup_Sim_Dim(n_sims = n_sims,
@@ -183,7 +187,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
                               dim(data$AgeingError)[3] # otherwise the ageing error's observed ages, which the at-age data sit on
                             },
                             n_lens = length(data$lens),
-                            n_obs_lens = if(is.null(data$LenBinMap)) length(data$lens) else ncol(data$LenBinMap), # length bins the comps are recorded on
+                            # length bins the comps are recorded on
+                            n_obs_lens = if(is.null(data$LenBinMap)) length(data$lens) else ncol(data$LenBinMap),
                             n_caal_lens = length(caal_row_lens(data)), # age-at-length rows, each covering the bins CAAL_LenBinMap gives it
                             n_sexes = data$n_sexes,
                             n_fish_fleets = data$n_fish_fleets,
@@ -194,15 +199,15 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
                             n_pop = data$n_pop,
                             natal_region = data$natal_region,
                             run_feedback = TRUE,
-                            bias_correct_pe = if("bias_correct_pe" %in% names(args)) args$bias_correct_pe else if(is.null(data$bias_correct_pe)) "rec" else data$bias_correct_pe,
-                            bias_correct_oe = if("bias_correct_oe" %in% names(args)) args$bias_correct_oe else if(is.null(data$bias_correct_oe)) 0 else data$bias_correct_oe
+                            bias_correct_pe = supplied_or("bias_correct_pe", if(is.null(data$bias_correct_pe)) "rec" else data$bias_correct_pe),
+                            bias_correct_oe = supplied_or("bias_correct_oe", if(is.null(data$bias_correct_oe)) 0 else data$bias_correct_oe)
   )
 
   # Setup Simulation Containers ---------------------------------------------
   sim_list <- Setup_Sim_Containers(sim_list) # set up simulation containers to use
 
   # Setup Fishing Processes -------------------------------------------------
-  # Catch uncertainty
+  # Catch uncertainty: the fit's sd with its data weight taken out, averaged over years and seasons
   ln_sigmaC <- if(!"ln_sigmaC" %in% names(args)) {
     tmp <- array(NA, dim = c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets))
     for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
@@ -227,7 +232,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     tmp
   } else args$ln_sigmaC_pop
 
-  # Catch uncertainty
+  # Discard uncertainty, the same way
   ln_sigmaD <- if(!"ln_sigmaD" %in% names(args)) {
     tmp <- array(NA, dim = c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets))
     for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
@@ -253,136 +258,152 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   } else args$ln_sigmaD_pop
 
   # Fishing mortality, the fit's over the conditioning years and zero after until a management procedure sets it
-  Fmort_input <- if(!"Fmort_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, rep$Fmort[,seq_along(data$years),,,drop = FALSE]), n_years = closed_loop_yrs, 2, fill = 'zeros')
-  } else args$Fmort_input
+  Fmort_input <- supplied_or("Fmort_input",
+                             extend_years(replicate(n = sim_list$n_sims, rep$Fmort[,fit_yrs,,,drop = FALSE]),
+                                          n_years = closed_loop_yrs, 2, fill = 'zeros'))
   # Discard mortality
-  dmr_input <- if(!"dmr_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, rep$dmr[,seq_along(data$years),,,drop = FALSE]), n_years = closed_loop_yrs, 2, fill = 'zeros')
-  } else args$dmr_input
+  dmr_input <- supplied_or("dmr_input",
+                           extend_years(replicate(n = sim_list$n_sims, rep$dmr[,fit_yrs,,,drop = FALSE]),
+                                        n_years = closed_loop_yrs, 2, fill = 'zeros'))
 
   # Fishery selectivity
-  fish_sel_input <- if(!"fish_sel_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, rep$fish_sel[,,seq_along(data$years),,,,,drop = FALSE]), n_years = closed_loop_yrs, 3, fill = 'last')
-  } else args$fish_sel_input
+  fish_sel_input <- supplied_or("fish_sel_input",
+                                extend_years(replicate(n = sim_list$n_sims, rep$fish_sel[,,fit_yrs,,,,,drop = FALSE]),
+                                             n_years = closed_loop_yrs, 3, fill = 'last'))
   # Retained selectivity
-  ret_sel_input <- if(!"ret_sel_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, rep$ret_sel[,,seq_along(data$years),,,,,drop = FALSE]), n_years = closed_loop_yrs, 3, fill = 'last')
-  } else args$ret_sel_input
+  ret_sel_input <- supplied_or("ret_sel_input",
+                               extend_years(replicate(n = sim_list$n_sims, rep$ret_sel[,,fit_yrs,,,,,drop = FALSE]),
+                                            n_years = closed_loop_yrs, 3, fill = 'last'))
   # Catchability: the reported value is the block mean times the fit's deviation, and the operating
   # model takes the mean as its level, with the deviations read back over the conditioning years
-  fit_yrs <- seq_along(data$years)
   fish_q_fit <- split_reported_q(rep$fish_q[,fit_yrs,,drop = FALSE], optim_parameters_list$ln_fish_q,
                                  data$fish_q_blocks[,fit_yrs,,drop = FALSE], data$fish_q_type)
   srv_q_fit <- split_reported_q(rep$srv_q[,fit_yrs,,drop = FALSE], optim_parameters_list$ln_srv_q,
                                 data$srv_q_blocks[,fit_yrs,,drop = FALSE], data$srv_q_type)
 
   # Fishery catchability
-  fish_q_input <- if(!"fish_q_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, fish_q_fit$q_mean), n_years = closed_loop_yrs, 2, fill = 'last')
-  } else args$fish_q_input
+  fish_q_input <- supplied_or("fish_q_input",
+                              extend_years(replicate(n = sim_list$n_sims, fish_q_fit$q_mean),
+                                           n_years = closed_loop_yrs, 2, fill = 'last'))
 
   # determine how to draw index se... index with no form = rescale / deweight it, otherwise use the raw se
   idx_draw_se <- function(se, wt, form) if(is.null(form) || form == 0) se / sqrt(wt) else se
 
   # Fishery index uncertainty
-  ObsFishIdx_SE <- if(!"ObsFishIdx_SE" %in% names(args)) {
-    extend_years(
-      arr = idx_draw_se(data$ObsFishIdx_SE, data$Wt_FishIdx, data$sigmaFishIdx_form),
-      n_years = closed_loop_yrs,
-      2,
-      fill = FishIdx_SE_fill
-    )
-  } else args$ObsFishIdx_SE
+  ObsFishIdx_SE <- supplied_or("ObsFishIdx_SE", extend_years(arr = idx_draw_se(data$ObsFishIdx_SE, data$Wt_FishIdx, data$sigmaFishIdx_form),
+                                                             n_years = closed_loop_yrs,
+                                                             2,
+                                                             fill = FishIdx_SE_fill))
 
   # Fishery age compositions
-  comp_fishage_like <- if(!"comp_fishage_like" %in% names(args)) data$FishAgeComps_LikeType else args$comp_fishage_like
-  FishAgeComps_Type <- if(!"FishAgeComps_Type" %in% names(args)) extend_years(data$FishAgeComps_Type, closed_loop_yrs, 1, 'last') else args$FishAgeComps_Type
-  ISS_FishAgeComps <- if(!"ISS_FishAgeComps" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_FishAgeComps[,,,,,drop = FALSE] * data$Wt_FishAgeComps), closed_loop_yrs, 2, fill = ISS_FishAgeComps_fill)
-  } else args$ISS_FishAgeComps
-  ln_FishAge_theta <- if(!"ln_FishAge_theta" %in% names(args)) optim_parameters_list$ln_FishAge_theta[,,,drop = FALSE] else args$ln_FishAge_theta
-  ln_FishAge_theta_agg <- if(!"ln_FishAge_theta_agg" %in% names(args)) optim_parameters_list$ln_FishAge_theta_agg else args$ln_FishAge_theta_agg
-  FishAge_corr_pars_agg <- if(!"FishAge_corr_pars_agg" %in% names(args)) optim_parameters_list$FishAge_corr_pars_agg else args$FishAge_corr_pars_agg
-  FishAge_corr_pars <- if(!"FishAge_corr_pars" %in% names(args)) optim_parameters_list$FishAge_corr_pars[,,,,drop = FALSE] else args$FishAge_corr_pars
+  comp_fishage_like <- supplied_or("comp_fishage_like", data$FishAgeComps_LikeType)
+  FishAgeComps_Type <- supplied_or("FishAgeComps_Type", extend_years(data$FishAgeComps_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishAgeComps <- supplied_or("ISS_FishAgeComps",
+                                  extend_years(replicate(sim_list$n_sims, data$ISS_FishAgeComps[,,,,,drop = FALSE] * data$Wt_FishAgeComps),
+                                               closed_loop_yrs, 2, fill = ISS_FishAgeComps_fill))
+  ln_FishAge_theta <- supplied_or("ln_FishAge_theta", optim_parameters_list$ln_FishAge_theta[,,,drop = FALSE])
+  ln_FishAge_theta_agg <- supplied_or("ln_FishAge_theta_agg", optim_parameters_list$ln_FishAge_theta_agg)
+  FishAge_corr_pars_agg <- supplied_or("FishAge_corr_pars_agg", optim_parameters_list$FishAge_corr_pars_agg)
+  FishAge_corr_pars <- supplied_or("FishAge_corr_pars", optim_parameters_list$FishAge_corr_pars[,,,,drop = FALSE])
 
   # Fishery length compositions
-  comp_fishlen_like <- if(!"comp_fishlen_like" %in% names(args)) data$FishLenComps_LikeType else args$comp_fishlen_like
-  FishLenComps_Type <- if(!"FishLenComps_Type" %in% names(args)) extend_years(data$FishLenComps_Type, closed_loop_yrs, 1, 'last') else args$FishLenComps_Type
-  ISS_FishLenComps <- if(!"ISS_FishLenComps" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_FishLenComps[,,,,,drop = FALSE] * data$Wt_FishLenComps), closed_loop_yrs, 2, fill = ISS_FishLenComps_fill)
-  } else args$ISS_FishLenComps
-  ln_FishLen_theta <- if(!"ln_FishLen_theta" %in% names(args)) optim_parameters_list$ln_FishLen_theta[,,,drop = FALSE] else args$ln_FishLen_theta
-  ln_FishLen_theta_agg <- if(!"ln_FishLen_theta_agg" %in% names(args)) optim_parameters_list$ln_FishLen_theta_agg else args$ln_FishLen_theta_agg
-  FishLen_corr_pars_agg <- if(!"FishLen_corr_pars_agg" %in% names(args)) optim_parameters_list$FishLen_corr_pars_agg else args$FishLen_corr_pars_agg
-  FishLen_corr_pars <- if(!"FishLen_corr_pars" %in% names(args)) optim_parameters_list$FishLen_corr_pars[,,,,drop = FALSE] else args$FishLen_corr_pars
+  comp_fishlen_like <- supplied_or("comp_fishlen_like", data$FishLenComps_LikeType)
+  FishLenComps_Type <- supplied_or("FishLenComps_Type", extend_years(data$FishLenComps_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishLenComps <- supplied_or("ISS_FishLenComps",
+                                  extend_years(replicate(sim_list$n_sims, data$ISS_FishLenComps[,,,,,drop = FALSE] * data$Wt_FishLenComps),
+                                               closed_loop_yrs, 2, fill = ISS_FishLenComps_fill))
+  ln_FishLen_theta <- supplied_or("ln_FishLen_theta", optim_parameters_list$ln_FishLen_theta[,,,drop = FALSE])
+  ln_FishLen_theta_agg <- supplied_or("ln_FishLen_theta_agg", optim_parameters_list$ln_FishLen_theta_agg)
+  FishLen_corr_pars_agg <- supplied_or("FishLen_corr_pars_agg", optim_parameters_list$FishLen_corr_pars_agg)
+  FishLen_corr_pars <- supplied_or("FishLen_corr_pars", optim_parameters_list$FishLen_corr_pars[,,,,drop = FALSE])
 
   # Discard Fishery age compositions
-  comp_fishage_discard_like <- if(!"comp_fishage_discard_like" %in% names(args)) data$FishAgeComps_discard_LikeType else args$comp_fishage_discard_like
-  FishAgeComps_discard_Type <- if(!"FishAgeComps_discard_Type" %in% names(args)) extend_years(data$FishAgeComps_discard_Type, closed_loop_yrs, 1, 'last') else args$FishAgeComps_discard_Type
-  ISS_FishAgeComps_discard <- if(!"ISS_FishAgeComps_discard" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_FishAgeComps_discard[,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard), closed_loop_yrs, 2, fill = ISS_FishAgeComps_discard_fill)
-  } else args$ISS_FishAgeComps_discard
-  ln_FishAge_discard_theta <- if(!"ln_FishAge_discard_theta" %in% names(args)) optim_parameters_list$ln_FishAge_discard_theta[,,,drop = FALSE] else args$ln_FishAge_discard_theta
-  ln_FishAge_discard_theta_agg <- if(!"ln_FishAge_discard_theta_agg" %in% names(args)) optim_parameters_list$ln_FishAge_discard_theta_agg else args$ln_FishAge_discard_theta_agg
-  FishAge_discard_corr_pars_agg <- if(!"FishAge_discard_corr_pars_agg" %in% names(args)) optim_parameters_list$FishAge_discard_corr_pars_agg else args$FishAge_discard_corr_pars_agg
-  FishAge_discard_corr_pars <- if(!"FishAge_discard_corr_pars" %in% names(args)) optim_parameters_list$FishAge_discard_corr_pars[,,,,drop = FALSE] else args$FishAge_discard_corr_pars
+  comp_fishage_discard_like <- supplied_or("comp_fishage_discard_like", data$FishAgeComps_discard_LikeType)
+  FishAgeComps_discard_Type <- supplied_or("FishAgeComps_discard_Type", extend_years(data$FishAgeComps_discard_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishAgeComps_discard <- supplied_or("ISS_FishAgeComps_discard",
+                                          extend_years(replicate(sim_list$n_sims,
+                                                                 data$ISS_FishAgeComps_discard[,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard),
+                                                       closed_loop_yrs, 2, fill = ISS_FishAgeComps_discard_fill))
+  ln_FishAge_discard_theta <- supplied_or("ln_FishAge_discard_theta", optim_parameters_list$ln_FishAge_discard_theta[,,,drop = FALSE])
+  ln_FishAge_discard_theta_agg <- supplied_or("ln_FishAge_discard_theta_agg", optim_parameters_list$ln_FishAge_discard_theta_agg)
+  FishAge_discard_corr_pars_agg <- supplied_or("FishAge_discard_corr_pars_agg", optim_parameters_list$FishAge_discard_corr_pars_agg)
+  FishAge_discard_corr_pars <- supplied_or("FishAge_discard_corr_pars", optim_parameters_list$FishAge_discard_corr_pars[,,,,drop = FALSE])
 
   # Discard Fishery length compositions
-  comp_fishlen_discard_like <- if(!"comp_fishlen_discard_like" %in% names(args)) data$FishLenComps_discard_LikeType else args$comp_fishlen_discard_like
-  FishLenComps_discard_Type <- if(!"FishLenComps_discard_Type" %in% names(args)) extend_years(data$FishLenComps_discard_Type, closed_loop_yrs, 1, 'last') else args$FishLenComps_discard_Type
-  ISS_FishLenComps_discard <- if(!"ISS_FishLenComps_discard" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_FishLenComps_discard[,,,,,drop = FALSE] * data$Wt_FishLenComps_discard), closed_loop_yrs, 2, fill = ISS_FishLenComps_discard_fill)
-  } else args$ISS_FishLenComps_discard
-  ln_FishLen_discard_theta <- if(!"ln_FishLen_discard_theta" %in% names(args)) optim_parameters_list$ln_FishLen_discard_theta[,,,drop = FALSE] else args$ln_FishLen_discard_theta
-  ln_FishLen_discard_theta_agg <- if(!"ln_FishLen_discard_theta_agg" %in% names(args)) optim_parameters_list$ln_FishLen_discard_theta_agg else args$ln_FishLen_discard_theta_agg
-  FishLen_discard_corr_pars_agg <- if(!"FishLen_discard_corr_pars_agg" %in% names(args)) optim_parameters_list$FishLen_discard_corr_pars_agg else args$FishLen_discard_corr_pars_agg
-  FishLen_discard_corr_pars <- if(!"FishLen_discard_corr_pars" %in% names(args)) optim_parameters_list$FishLen_discard_corr_pars[,,,,drop = FALSE] else args$FishLen_discard_corr_pars
+  comp_fishlen_discard_like <- supplied_or("comp_fishlen_discard_like", data$FishLenComps_discard_LikeType)
+  FishLenComps_discard_Type <- supplied_or("FishLenComps_discard_Type", extend_years(data$FishLenComps_discard_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishLenComps_discard <- supplied_or("ISS_FishLenComps_discard",
+                                          extend_years(replicate(sim_list$n_sims,
+                                                                 data$ISS_FishLenComps_discard[,,,,,drop = FALSE] * data$Wt_FishLenComps_discard),
+                                                       closed_loop_yrs, 2, fill = ISS_FishLenComps_discard_fill))
+  ln_FishLen_discard_theta <- supplied_or("ln_FishLen_discard_theta", optim_parameters_list$ln_FishLen_discard_theta[,,,drop = FALSE])
+  ln_FishLen_discard_theta_agg <- supplied_or("ln_FishLen_discard_theta_agg", optim_parameters_list$ln_FishLen_discard_theta_agg)
+  FishLen_discard_corr_pars_agg <- supplied_or("FishLen_discard_corr_pars_agg", optim_parameters_list$FishLen_discard_corr_pars_agg)
+  FishLen_discard_corr_pars <- supplied_or("FishLen_discard_corr_pars", optim_parameters_list$FishLen_discard_corr_pars[,,,,drop = FALSE])
 
   # Population-specific fishery index SE
   ObsFishIdx_pop_SE <- if(!"ObsFishIdx_pop_SE" %in% names(args)) {
     if(any(data$UseFishIdx_pop == 1)) {
-      extend_years(idx_draw_se(data$ObsFishIdx_pop_SE, data$Wt_FishIdx_pop, data$sigmaFishIdx_pop_form), closed_loop_yrs, 3, fill = FishIdx_SE_pop_fill)
+      extend_years(idx_draw_se(data$ObsFishIdx_pop_SE, data$Wt_FishIdx_pop, data$sigmaFishIdx_pop_form),
+                   closed_loop_yrs, 3, fill = FishIdx_SE_pop_fill)
     } else {
       array(0.2, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets))
     }
   } else args$ObsFishIdx_pop_SE
 
   # Population-specific fishery age compositions
-  comp_fishage_pop_like <- if(!"comp_fishage_pop_like" %in% names(args)) data$FishAgeComps_pop_LikeType else args$comp_fishage_pop_like
-  FishAgeComps_pop_Type <- if(!"FishAgeComps_pop_Type" %in% names(args)) extend_years(data$FishAgeComps_pop_Type, closed_loop_yrs, 1, 'last') else args$FishAgeComps_pop_Type
-  ISS_FishAgeComps_pop <- if(!"ISS_FishAgeComps_pop" %in% names(args)) extend_years(replicate(sim_list$n_sims, data$ISS_FishAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_pop), closed_loop_yrs, 3, fill = ISS_FishAgeComps_pop_fill) else args$ISS_FishAgeComps_pop
-  ln_FishAge_pop_theta <- if(!"ln_FishAge_pop_theta" %in% names(args)) optim_parameters_list$ln_FishAge_pop_theta[,,,,drop = FALSE] else args$ln_FishAge_pop_theta
-  ln_FishAge_pop_theta_agg <- if(!"ln_FishAge_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_FishAge_pop_theta_agg else args$ln_FishAge_pop_theta_agg
-  FishAge_pop_corr_pars_agg <- if(!"FishAge_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$FishAge_pop_corr_pars_agg else args$FishAge_pop_corr_pars_agg
-  FishAge_pop_corr_pars <- if(!"FishAge_pop_corr_pars" %in% names(args)) optim_parameters_list$FishAge_pop_corr_pars[,,,,,drop = FALSE] else args$FishAge_pop_corr_pars
+  comp_fishage_pop_like <- supplied_or("comp_fishage_pop_like", data$FishAgeComps_pop_LikeType)
+  FishAgeComps_pop_Type <- supplied_or("FishAgeComps_pop_Type", extend_years(data$FishAgeComps_pop_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishAgeComps_pop <- supplied_or("ISS_FishAgeComps_pop",
+                                      extend_years(replicate(sim_list$n_sims,
+                                                             data$ISS_FishAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_pop),
+                                                   closed_loop_yrs, 3, fill = ISS_FishAgeComps_pop_fill))
+  ln_FishAge_pop_theta <- supplied_or("ln_FishAge_pop_theta", optim_parameters_list$ln_FishAge_pop_theta[,,,,drop = FALSE])
+  ln_FishAge_pop_theta_agg <- supplied_or("ln_FishAge_pop_theta_agg", optim_parameters_list$ln_FishAge_pop_theta_agg)
+  FishAge_pop_corr_pars_agg <- supplied_or("FishAge_pop_corr_pars_agg", optim_parameters_list$FishAge_pop_corr_pars_agg)
+  FishAge_pop_corr_pars <- supplied_or("FishAge_pop_corr_pars", optim_parameters_list$FishAge_pop_corr_pars[,,,,,drop = FALSE])
 
   # Population-specific fishery length compositions
-  comp_fishlen_pop_like <- if(!"comp_fishlen_pop_like" %in% names(args)) data$FishLenComps_pop_LikeType else args$comp_fishlen_pop_like
-  FishLenComps_pop_Type <- if(!"FishLenComps_pop_Type" %in% names(args)) extend_years(data$FishLenComps_pop_Type, closed_loop_yrs, 1, 'last') else args$FishLenComps_pop_Type
-  ISS_FishLenComps_pop <- if(!"ISS_FishLenComps_pop" %in% names(args)) extend_years(replicate(sim_list$n_sims, data$ISS_FishLenComps_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_pop), closed_loop_yrs, 3, fill = ISS_FishLenComps_pop_fill) else args$ISS_FishLenComps_pop
-  ln_FishLen_pop_theta <- if(!"ln_FishLen_pop_theta" %in% names(args)) optim_parameters_list$ln_FishLen_pop_theta[,,,,drop = FALSE] else args$ln_FishLen_pop_theta
-  ln_FishLen_pop_theta_agg <- if(!"ln_FishLen_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_FishLen_pop_theta_agg else args$ln_FishLen_pop_theta_agg
-  FishLen_pop_corr_pars_agg <- if(!"FishLen_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$FishLen_pop_corr_pars_agg else args$FishLen_pop_corr_pars_agg
-  FishLen_pop_corr_pars <- if(!"FishLen_pop_corr_pars" %in% names(args)) optim_parameters_list$FishLen_pop_corr_pars[,,,,,drop = FALSE] else args$FishLen_pop_corr_pars
+  comp_fishlen_pop_like <- supplied_or("comp_fishlen_pop_like", data$FishLenComps_pop_LikeType)
+  FishLenComps_pop_Type <- supplied_or("FishLenComps_pop_Type", extend_years(data$FishLenComps_pop_Type, closed_loop_yrs, 1, 'last'))
+  ISS_FishLenComps_pop <- supplied_or("ISS_FishLenComps_pop",
+                                      extend_years(replicate(sim_list$n_sims,
+                                                             data$ISS_FishLenComps_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_pop),
+                                                   closed_loop_yrs, 3, fill = ISS_FishLenComps_pop_fill))
+  ln_FishLen_pop_theta <- supplied_or("ln_FishLen_pop_theta", optim_parameters_list$ln_FishLen_pop_theta[,,,,drop = FALSE])
+  ln_FishLen_pop_theta_agg <- supplied_or("ln_FishLen_pop_theta_agg", optim_parameters_list$ln_FishLen_pop_theta_agg)
+  FishLen_pop_corr_pars_agg <- supplied_or("FishLen_pop_corr_pars_agg", optim_parameters_list$FishLen_pop_corr_pars_agg)
+  FishLen_pop_corr_pars <- supplied_or("FishLen_pop_corr_pars", optim_parameters_list$FishLen_pop_corr_pars[,,,,,drop = FALSE])
 
   # Discarded Population-specific fishery age compositions
-  comp_fishage_discard_pop_like <- if(!"comp_fishage_discard_pop_like" %in% names(args)) data$FishAgeComps_discard_pop_LikeType else args$comp_fishage_discard_pop_like
-  FishAgeComps_discard_pop_Type <- if(!"FishAgeComps_discard_pop_Type" %in% names(args)) extend_years(data$FishAgeComps_discard_pop_Type, closed_loop_yrs, 1, 'last') else args$FishAgeComps_discard_pop_Type
-  ISS_FishAgeComps_discard_pop <- if(!"ISS_FishAgeComps_discard_pop" %in% names(args)) extend_years(replicate(sim_list$n_sims, data$ISS_FishAgeComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard_pop), closed_loop_yrs, 3, fill = ISS_FishAgeComps_discard_pop_fill) else args$ISS_FishAgeComps_discard_pop
-  ln_FishAge_discard_pop_theta <- if(!"ln_FishAge_discard_pop_theta" %in% names(args)) optim_parameters_list$ln_FishAge_discard_pop_theta[,,,,drop = FALSE] else args$ln_FishAge_discard_pop_theta
-  ln_FishAge_discard_pop_theta_agg <- if(!"ln_FishAge_discard_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_FishAge_discard_pop_theta_agg else args$ln_FishAge_discard_pop_theta_agg
-  FishAge_discard_pop_corr_pars_agg <- if(!"FishAge_discard_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$FishAge_discard_pop_corr_pars_agg else args$FishAge_discard_pop_corr_pars_agg
-  FishAge_discard_pop_corr_pars <- if(!"FishAge_discard_pop_corr_pars" %in% names(args)) optim_parameters_list$FishAge_discard_pop_corr_pars[,,,,,drop = FALSE] else args$FishAge_discard_pop_corr_pars
+  comp_fishage_discard_pop_like <- supplied_or("comp_fishage_discard_pop_like", data$FishAgeComps_discard_pop_LikeType)
+  FishAgeComps_discard_pop_Type <- supplied_or("FishAgeComps_discard_pop_Type", extend_years(data$FishAgeComps_discard_pop_Type,
+                                                                                             closed_loop_yrs, 1, 'last'))
+  ISS_FishAgeComps_discard_pop <- supplied_or("ISS_FishAgeComps_discard_pop",
+                                              extend_years(replicate(sim_list$n_sims,
+                                                                     data$ISS_FishAgeComps_discard_pop[,,,,,,drop = FALSE] *
+                                                                       data$Wt_FishAgeComps_discard_pop),
+                                                           closed_loop_yrs, 3, fill = ISS_FishAgeComps_discard_pop_fill))
+  ln_FishAge_discard_pop_theta <- supplied_or("ln_FishAge_discard_pop_theta", optim_parameters_list$ln_FishAge_discard_pop_theta[,,,,drop = FALSE])
+  ln_FishAge_discard_pop_theta_agg <- supplied_or("ln_FishAge_discard_pop_theta_agg", optim_parameters_list$ln_FishAge_discard_pop_theta_agg)
+  FishAge_discard_pop_corr_pars_agg <- supplied_or("FishAge_discard_pop_corr_pars_agg", optim_parameters_list$FishAge_discard_pop_corr_pars_agg)
+  FishAge_discard_pop_corr_pars <- supplied_or("FishAge_discard_pop_corr_pars",
+                                               optim_parameters_list$FishAge_discard_pop_corr_pars[,,,,,drop = FALSE])
 
   # Discarded Population-specific fishery length compositions
-  comp_fishlen_discard_pop_like <- if(!"comp_fishlen_discard_pop_like" %in% names(args)) data$FishLenComps_discard_pop_LikeType else args$comp_fishlen_discard_pop_like
-  FishLenComps_discard_pop_Type <- if(!"FishLenComps_discard_pop_Type" %in% names(args)) extend_years(data$FishLenComps_discard_pop_Type, closed_loop_yrs, 1, 'last') else args$FishLenComps_discard_pop_Type
-  ISS_FishLenComps_discard_pop <- if(!"ISS_FishLenComps_discard_pop" %in% names(args)) extend_years(replicate(sim_list$n_sims, data$ISS_FishLenComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_discard_pop), closed_loop_yrs, 3, fill = ISS_FishLenComps_discard_pop_fill) else args$ISS_FishLenComps_discard_pop
-  ln_FishLen_discard_pop_theta <- if(!"ln_FishLen_discard_pop_theta" %in% names(args)) optim_parameters_list$ln_FishLen_discard_pop_theta[,,,,drop = FALSE] else args$ln_FishLen_discard_pop_theta
-  ln_FishLen_discard_pop_theta_agg <- if(!"ln_FishLen_discard_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_FishLen_discard_pop_theta_agg else args$ln_FishLen_discard_pop_theta_agg
-  FishLen_discard_pop_corr_pars_agg <- if(!"FishLen_discard_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$FishLen_discard_pop_corr_pars_agg else args$FishLen_discard_pop_corr_pars_agg
-  FishLen_discard_pop_corr_pars <- if(!"FishLen_discard_pop_corr_pars" %in% names(args)) optim_parameters_list$FishLen_discard_pop_corr_pars[,,,,,drop = FALSE] else args$FishLen_discard_pop_corr_pars
+  comp_fishlen_discard_pop_like <- supplied_or("comp_fishlen_discard_pop_like", data$FishLenComps_discard_pop_LikeType)
+  FishLenComps_discard_pop_Type <- supplied_or("FishLenComps_discard_pop_Type", extend_years(data$FishLenComps_discard_pop_Type,
+                                                                                             closed_loop_yrs, 1, 'last'))
+  ISS_FishLenComps_discard_pop <- supplied_or("ISS_FishLenComps_discard_pop",
+                                              extend_years(replicate(sim_list$n_sims,
+                                                                     data$ISS_FishLenComps_discard_pop[,,,,,,drop = FALSE] *
+                                                                       data$Wt_FishLenComps_discard_pop),
+                                                           closed_loop_yrs, 3, fill = ISS_FishLenComps_discard_pop_fill))
+  ln_FishLen_discard_pop_theta <- supplied_or("ln_FishLen_discard_pop_theta", optim_parameters_list$ln_FishLen_discard_pop_theta[,,,,drop = FALSE])
+  ln_FishLen_discard_pop_theta_agg <- supplied_or("ln_FishLen_discard_pop_theta_agg", optim_parameters_list$ln_FishLen_discard_pop_theta_agg)
+  FishLen_discard_pop_corr_pars_agg <- supplied_or("FishLen_discard_pop_corr_pars_agg", optim_parameters_list$FishLen_discard_pop_corr_pars_agg)
+  FishLen_discard_pop_corr_pars <- supplied_or("FishLen_discard_pop_corr_pars",
+                                               optim_parameters_list$FishLen_discard_pop_corr_pars[,,,,,drop = FALSE])
 
   n_obs_om <- sim_list$n_obs_ages # observed ages the operating model draws on
   catch_aa_used <- any(data$UseCatchAA == 1) # whether the fit observes catch at age
@@ -460,7 +481,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     FishLenComps_discard_seas_Type = data$FishLenComps_discard_seas_Type,
     FishAgeComps_discard_pop_seas_Type = data$FishAgeComps_discard_pop_seas_Type,
     FishLenComps_discard_pop_seas_Type = data$FishLenComps_discard_pop_seas_Type,
-    seas_agg_slot = seas_agg_slot_list(data, length(data$years) + closed_loop_yrs, "fish"), # the season each year total sits in, the last fitted year's after the fit
+    # the season each year total sits in, the last fitted year's after the fit
+    seas_agg_slot = seas_agg_slot_list(data, length(data$years) + closed_loop_yrs, "fish"),
     CatchAA_sigma_form = data$CatchAA_sigma_form, DiscardAA_sigma_form = data$DiscardAA_sigma_form,
     ln_sigmaC_pop = ln_sigmaC_pop,
     Fmort_input = Fmort_input,
@@ -471,11 +493,16 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     ret_sel_input = ret_sel_input,
     # length comps selected at length read the fit's selectivity at length, kept at its last year after the data
     FishLenComps_sel = if(is.null(data$fish_len_comp_sel)) rep("age", data$n_fish_fleets) else ifelse(data$fish_len_comp_sel == 1, "length", "age"),
-    fish_sel_l_input = if(any(data$fish_len_comp_sel == 1)) extend_years(replicate(n = sim_list$n_sims, rep$fish_sel_l[,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 2, 'last') else NULL,
-    ret_sel_l_input = if(any(data$fish_len_comp_sel == 1) && isTRUE(data$ret_selex_type == 1)) extend_years(replicate(n = sim_list$n_sims, rep$ret_sel_l[,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 2, 'last') else NULL,
+    fish_sel_l_input = if(any(data$fish_len_comp_sel == 1)) {
+      extend_years(replicate(n = sim_list$n_sims, rep$fish_sel_l[,fit_yrs,,,,drop = FALSE]), closed_loop_yrs, 2, 'last')
+    } else NULL,
+    ret_sel_l_input = if(any(data$fish_len_comp_sel == 1) && isTRUE(data$ret_selex_type == 1)) {
+      extend_years(replicate(n = sim_list$n_sims, rep$ret_sel_l[,fit_yrs,,,,drop = FALSE]), closed_loop_yrs, 2, 'last')
+    } else NULL,
     fish_q_input = fish_q_input,
     ObsFishIdx_SE = ObsFishIdx_SE,
-    sigmaFishIdx_form = if(is.null(data$sigmaFishIdx_form)) 0 else data$sigmaFishIdx_form, # any estimated part of the index sd, drawn on top of the reported errors
+    # any estimated part of the index sd, drawn on top of the reported errors
+    sigmaFishIdx_form = if(is.null(data$sigmaFishIdx_form)) 0 else data$sigmaFishIdx_form,
     ln_sigmaFishIdx = optim_parameters_list$ln_sigmaFishIdx,
     sigmaFishIdx_pop_form = if(is.null(data$sigmaFishIdx_pop_form)) 0 else data$sigmaFishIdx_pop_form,
     ln_sigmaFishIdx_pop = optim_parameters_list$ln_sigmaFishIdx_pop,
@@ -571,44 +598,39 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
 
   # Setup Survey Processes --------------------------------------------------
   # Survey selectivity
-  srv_sel_input <- if(!"srv_sel_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, rep$srv_sel[,,seq_along(data$years),,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$srv_sel_input
+  srv_sel_input <- supplied_or("srv_sel_input",
+                               extend_years(replicate(n = sim_list$n_sims, rep$srv_sel[,,fit_yrs,,,,,drop = FALSE]),
+                                            closed_loop_yrs, 3, 'last'))
   # Survey catchability / q
-  srv_q_input <- if(!"srv_q_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, srv_q_fit$q_mean), closed_loop_yrs, 2, 'last')
-  } else args$srv_q_input
+  srv_q_input <- supplied_or("srv_q_input",
+                             extend_years(replicate(n = sim_list$n_sims, srv_q_fit$q_mean), closed_loop_yrs, 2, 'last'))
   # Survey index uncertainty
-  ObsSrvIdx_SE <- if(!"ObsSrvIdx_SE" %in% names(args)) {
-    extend_years(
-      arr = idx_draw_se(data$ObsSrvIdx_SE, data$Wt_SrvIdx, data$sigmaSrvIdx_form),
-      n_years = closed_loop_yrs,
-      2,
-      fill = SrvIdx_SE_fill
-    )
-  } else args$ObsSrvIdx_SE
+  ObsSrvIdx_SE <- supplied_or("ObsSrvIdx_SE", extend_years(arr = idx_draw_se(data$ObsSrvIdx_SE, data$Wt_SrvIdx, data$sigmaSrvIdx_form),
+                                                           n_years = closed_loop_yrs,
+                                                           2,
+                                                           fill = SrvIdx_SE_fill))
 
   # Survey age compositions
-  comp_srvage_like <- if(!"comp_srvage_like" %in% names(args)) data$SrvAgeComps_LikeType else args$comp_srvage_like
-  SrvAgeComps_Type <- if(!"SrvAgeComps_Type" %in% names(args)) extend_years(data$SrvAgeComps_Type, closed_loop_yrs, 1, 'last') else args$SrvAgeComps_Type
-  ISS_SrvAgeComps <- if(!"ISS_SrvAgeComps" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_SrvAgeComps[,,,,,drop = FALSE] * data$Wt_SrvAgeComps), closed_loop_yrs, 2, fill = ISS_SrvAgeComps_fill)
-  } else args$ISS_SrvAgeComps
-  ln_SrvAge_theta <- if(!"ln_SrvAge_theta" %in% names(args)) optim_parameters_list$ln_SrvAge_theta[,,,drop = FALSE] else args$ln_SrvAge_theta
-  ln_SrvAge_theta_agg <- if(!"ln_SrvAge_theta_agg" %in% names(args)) optim_parameters_list$ln_SrvAge_theta_agg else args$ln_SrvAge_theta_agg
-  SrvAge_corr_pars_agg <- if(!"SrvAge_corr_pars_agg" %in% names(args)) optim_parameters_list$SrvAge_corr_pars_agg else args$SrvAge_corr_pars_agg
-  SrvAge_corr_pars <- if(!"SrvAge_corr_pars" %in% names(args)) optim_parameters_list$SrvAge_corr_pars[,,,,drop = FALSE] else args$SrvAge_corr_pars
+  comp_srvage_like <- supplied_or("comp_srvage_like", data$SrvAgeComps_LikeType)
+  SrvAgeComps_Type <- supplied_or("SrvAgeComps_Type", extend_years(data$SrvAgeComps_Type, closed_loop_yrs, 1, 'last'))
+  ISS_SrvAgeComps <- supplied_or("ISS_SrvAgeComps",
+                                 extend_years(replicate(sim_list$n_sims, data$ISS_SrvAgeComps[,,,,,drop = FALSE] * data$Wt_SrvAgeComps),
+                                              closed_loop_yrs, 2, fill = ISS_SrvAgeComps_fill))
+  ln_SrvAge_theta <- supplied_or("ln_SrvAge_theta", optim_parameters_list$ln_SrvAge_theta[,,,drop = FALSE])
+  ln_SrvAge_theta_agg <- supplied_or("ln_SrvAge_theta_agg", optim_parameters_list$ln_SrvAge_theta_agg)
+  SrvAge_corr_pars_agg <- supplied_or("SrvAge_corr_pars_agg", optim_parameters_list$SrvAge_corr_pars_agg)
+  SrvAge_corr_pars <- supplied_or("SrvAge_corr_pars", optim_parameters_list$SrvAge_corr_pars[,,,,drop = FALSE])
 
   # Survey length compositions
-  comp_srvlen_like <- if(!"comp_srvlen_like" %in% names(args)) data$SrvLenComps_LikeType else args$comp_srvlen_like
-  SrvLenComps_Type <- if(!"SrvLenComps_Type" %in% names(args)) extend_years(data$SrvLenComps_Type, closed_loop_yrs, 1, 'last') else args$SrvLenComps_Type
-  ISS_SrvLenComps <- if(!"ISS_SrvLenComps" %in% names(args)) {
-    extend_years(replicate(sim_list$n_sims, data$ISS_SrvLenComps[,,,,,drop = FALSE] * data$Wt_SrvLenComps), closed_loop_yrs, 2, fill = ISS_SrvLenComps_fill)
-  } else args$ISS_SrvLenComps
-  ln_SrvLen_theta <- if(!"ln_SrvLen_theta" %in% names(args)) optim_parameters_list$ln_SrvLen_theta[,,,drop = FALSE] else args$ln_SrvLen_theta
-  ln_SrvLen_theta_agg <- if(!"ln_SrvLen_theta_agg" %in% names(args)) optim_parameters_list$ln_SrvLen_theta_agg else args$ln_SrvLen_theta_agg
-  SrvLen_corr_pars_agg <- if(!"SrvLen_corr_pars_agg" %in% names(args)) optim_parameters_list$SrvLen_corr_pars_agg else args$SrvLen_corr_pars_agg
-  SrvLen_corr_pars <- if(!"SrvLen_corr_pars" %in% names(args)) optim_parameters_list$SrvLen_corr_pars[,,,,drop = FALSE] else args$SrvLen_corr_pars
+  comp_srvlen_like <- supplied_or("comp_srvlen_like", data$SrvLenComps_LikeType)
+  SrvLenComps_Type <- supplied_or("SrvLenComps_Type", extend_years(data$SrvLenComps_Type, closed_loop_yrs, 1, 'last'))
+  ISS_SrvLenComps <- supplied_or("ISS_SrvLenComps",
+                                 extend_years(replicate(sim_list$n_sims, data$ISS_SrvLenComps[,,,,,drop = FALSE] * data$Wt_SrvLenComps),
+                                              closed_loop_yrs, 2, fill = ISS_SrvLenComps_fill))
+  ln_SrvLen_theta <- supplied_or("ln_SrvLen_theta", optim_parameters_list$ln_SrvLen_theta[,,,drop = FALSE])
+  ln_SrvLen_theta_agg <- supplied_or("ln_SrvLen_theta_agg", optim_parameters_list$ln_SrvLen_theta_agg)
+  SrvLen_corr_pars_agg <- supplied_or("SrvLen_corr_pars_agg", optim_parameters_list$SrvLen_corr_pars_agg)
+  SrvLen_corr_pars <- supplied_or("SrvLen_corr_pars", optim_parameters_list$SrvLen_corr_pars[,,,,drop = FALSE])
 
   # Population-specific survey index SE
   ObsSrvIdx_pop_SE <- if(!"ObsSrvIdx_pop_SE" %in% names(args)) {
@@ -620,34 +642,38 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   } else args$ObsSrvIdx_pop_SE
 
   # Population-specific survey age compositions
-  comp_srvage_pop_like <- if(!"comp_srvage_pop_like" %in% names(args)) data$SrvAgeComps_pop_LikeType else args$comp_srvage_pop_like
-  SrvAgeComps_pop_Type <- if(!"SrvAgeComps_pop_Type" %in% names(args)) extend_years(data$SrvAgeComps_pop_Type, closed_loop_yrs, 1, 'last') else args$SrvAgeComps_pop_Type
+  comp_srvage_pop_like <- supplied_or("comp_srvage_pop_like", data$SrvAgeComps_pop_LikeType)
+  SrvAgeComps_pop_Type <- supplied_or("SrvAgeComps_pop_Type", extend_years(data$SrvAgeComps_pop_Type, closed_loop_yrs, 1, 'last'))
   ISS_SrvAgeComps_pop <- if(!"ISS_SrvAgeComps_pop" %in% names(args)) {
     if(any(data$UseSrvAgeComps_pop == 1)) {
-      extend_years(replicate(sim_list$n_sims, data$ISS_SrvAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvAgeComps_pop), closed_loop_yrs, 3, fill = ISS_SrvAgeComps_pop_fill)
+      extend_years(replicate(sim_list$n_sims, data$ISS_SrvAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvAgeComps_pop),
+                   closed_loop_yrs, 3, fill = ISS_SrvAgeComps_pop_fill)
     } else {
-      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
+      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas,
+                         sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
     }
   } else args$ISS_SrvAgeComps_pop
-  ln_SrvAge_pop_theta <- if(!"ln_SrvAge_pop_theta" %in% names(args)) optim_parameters_list$ln_SrvAge_pop_theta[,,,,drop = FALSE] else args$ln_SrvAge_pop_theta
-  ln_SrvAge_pop_theta_agg <- if(!"ln_SrvAge_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_SrvAge_pop_theta_agg else args$ln_SrvAge_pop_theta_agg
-  SrvAge_pop_corr_pars_agg <- if(!"SrvAge_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$SrvAge_pop_corr_pars_agg else args$SrvAge_pop_corr_pars_agg
-  SrvAge_pop_corr_pars <- if(!"SrvAge_pop_corr_pars" %in% names(args)) optim_parameters_list$SrvAge_pop_corr_pars[,,,,,drop = FALSE] else args$SrvAge_pop_corr_pars
+  ln_SrvAge_pop_theta <- supplied_or("ln_SrvAge_pop_theta", optim_parameters_list$ln_SrvAge_pop_theta[,,,,drop = FALSE])
+  ln_SrvAge_pop_theta_agg <- supplied_or("ln_SrvAge_pop_theta_agg", optim_parameters_list$ln_SrvAge_pop_theta_agg)
+  SrvAge_pop_corr_pars_agg <- supplied_or("SrvAge_pop_corr_pars_agg", optim_parameters_list$SrvAge_pop_corr_pars_agg)
+  SrvAge_pop_corr_pars <- supplied_or("SrvAge_pop_corr_pars", optim_parameters_list$SrvAge_pop_corr_pars[,,,,,drop = FALSE])
 
   # Population-specific survey length compositions
-  comp_srvlen_pop_like <- if(!"comp_srvlen_pop_like" %in% names(args)) data$SrvLenComps_pop_LikeType else args$comp_srvlen_pop_like
-  SrvLenComps_pop_Type <- if(!"SrvLenComps_pop_Type" %in% names(args)) extend_years(data$SrvLenComps_pop_Type, closed_loop_yrs, 1, 'last') else args$SrvLenComps_pop_Type
+  comp_srvlen_pop_like <- supplied_or("comp_srvlen_pop_like", data$SrvLenComps_pop_LikeType)
+  SrvLenComps_pop_Type <- supplied_or("SrvLenComps_pop_Type", extend_years(data$SrvLenComps_pop_Type, closed_loop_yrs, 1, 'last'))
   ISS_SrvLenComps_pop <- if(!"ISS_SrvLenComps_pop" %in% names(args)) {
     if(any(data$UseSrvLenComps_pop == 1)) {
-      extend_years(replicate(sim_list$n_sims, data$ISS_SrvLenComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvLenComps_pop), closed_loop_yrs, 3, fill = ISS_SrvLenComps_pop_fill)
+      extend_years(replicate(sim_list$n_sims, data$ISS_SrvLenComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvLenComps_pop),
+                   closed_loop_yrs, 3, fill = ISS_SrvLenComps_pop_fill)
     } else {
-      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
+      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas,
+                         sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
     }
   } else args$ISS_SrvLenComps_pop
-  ln_SrvLen_pop_theta <- if(!"ln_SrvLen_pop_theta" %in% names(args)) optim_parameters_list$ln_SrvLen_pop_theta[,,,,drop = FALSE] else args$ln_SrvLen_pop_theta
-  ln_SrvLen_pop_theta_agg <- if(!"ln_SrvLen_pop_theta_agg" %in% names(args)) optim_parameters_list$ln_SrvLen_pop_theta_agg else args$ln_SrvLen_pop_theta_agg
-  SrvLen_pop_corr_pars_agg <- if(!"SrvLen_pop_corr_pars_agg" %in% names(args)) optim_parameters_list$SrvLen_pop_corr_pars_agg else args$SrvLen_pop_corr_pars_agg
-  SrvLen_pop_corr_pars <- if(!"SrvLen_pop_corr_pars" %in% names(args)) optim_parameters_list$SrvLen_pop_corr_pars[,,,,,drop = FALSE] else args$SrvLen_pop_corr_pars
+  ln_SrvLen_pop_theta <- supplied_or("ln_SrvLen_pop_theta", optim_parameters_list$ln_SrvLen_pop_theta[,,,,drop = FALSE])
+  ln_SrvLen_pop_theta_agg <- supplied_or("ln_SrvLen_pop_theta_agg", optim_parameters_list$ln_SrvLen_pop_theta_agg)
+  SrvLen_pop_corr_pars_agg <- supplied_or("SrvLen_pop_corr_pars_agg", optim_parameters_list$SrvLen_pop_corr_pars_agg)
+  SrvLen_pop_corr_pars <- supplied_or("SrvLen_pop_corr_pars", optim_parameters_list$SrvLen_pop_corr_pars[,,,,,drop = FALSE])
 
   # setup survey simulation processes
   sim_list <- Setup_Sim_Survey(
@@ -655,10 +681,12 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     srv_sel_input = srv_sel_input,
     # length comps selected at length read the fit's selectivity at length, kept at its last year after the data
     SrvLenComps_sel = if(is.null(data$srv_len_comp_sel)) rep("age", data$n_srv_fleets) else ifelse(data$srv_len_comp_sel == 1, "length", "age"),
-    srv_sel_l_input = if(any(data$srv_len_comp_sel == 1)) extend_years(replicate(n = sim_list$n_sims, rep$srv_sel_l[,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 2, 'last') else NULL,
+    srv_sel_l_input = if(any(data$srv_len_comp_sel == 1)) extend_years(replicate(n = sim_list$n_sims, rep$srv_sel_l[,fit_yrs,,,,drop = FALSE]),
+                                                                       closed_loop_yrs, 2, 'last') else NULL,
     srv_q_input = srv_q_input,
     ObsSrvIdx_SE = ObsSrvIdx_SE,
-    sigmaSrvIdx_form = if(is.null(data$sigmaSrvIdx_form)) 0 else data$sigmaSrvIdx_form, # any estimated part of the index sd, drawn on top of the reported errors
+    # any estimated part of the index sd, drawn on top of the reported errors
+    sigmaSrvIdx_form = if(is.null(data$sigmaSrvIdx_form)) 0 else data$sigmaSrvIdx_form,
     ln_sigmaSrvIdx = optim_parameters_list$ln_sigmaSrvIdx,
     sigmaSrvIdx_pop_form = if(is.null(data$sigmaSrvIdx_pop_form)) 0 else data$sigmaSrvIdx_pop_form,
     ln_sigmaSrvIdx_pop = optim_parameters_list$ln_sigmaSrvIdx_pop,
@@ -691,7 +719,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     SrvLenComps_seas_Type = data$SrvLenComps_seas_Type,
     SrvAgeComps_pop_seas_Type = data$SrvAgeComps_pop_seas_Type,
     SrvLenComps_pop_seas_Type = data$SrvLenComps_pop_seas_Type,
-    seas_agg_slot = seas_agg_slot_list(data, length(data$years) + closed_loop_yrs, "srv"), # the season each year total sits in, the last fitted year's after the fit
+    # the season each year total sits in, the last fitted year's after the fit
+    seas_agg_slot = seas_agg_slot_list(data, length(data$years) + closed_loop_yrs, "srv"),
     ObsSrvIdx_pop_SE = ObsSrvIdx_pop_SE,
     srv_idx_type = data$srv_idx_type,
     srv_idx_ages = data$srv_idx_ages, # ages in each index total
@@ -735,35 +764,41 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   )
 
   # Setup Biological Dynamics -----------------------------------------------
-  natmort_input <- if(!"natmort_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, truncate_years(rep$natmort, length(data$years))), closed_loop_yrs, 3, 'last')
-  } else args$natmort_input
+  natmort_input <- supplied_or("natmort_input",
+                               extend_years(replicate(n = sim_list$n_sims, truncate_years(rep$natmort, length(data$years))),
+                                            closed_loop_yrs, 3, 'last'))
   # biologicals the growth module derives come from the report, the rest from the data
-  WAA_input <- if(!"WAA_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, (if(is.null(rep$WAA)) data$WAA else rep$WAA)[,,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$WAA_input
-  WAA_fish_input <- if(!"WAA_fish_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, (if(is.null(rep$WAA_fish)) data$WAA_fish else rep$WAA_fish)[,,seq_along(data$years),,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$WAA_fish_input
-  WAA_srv_input <- if(!"WAA_srv_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, (if(is.null(rep$WAA_srv)) data$WAA_srv else rep$WAA_srv)[,,seq_along(data$years),,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$WAA_srv_input
-  MatAA_input <- if(!"MatAA_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, data$MatAA[,,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$MatAA_input
-  AgeingError_input <- if(!"AgeingError_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, data$AgeingError[seq_along(data$years),,,drop = FALSE]), closed_loop_yrs, 1, 'last')
-  } else args$AgeingError_input
-  AgeingError_fish_input <- if(!"AgeingError_fish_input" %in% names(args)) {
-    if(is.null(data$AgeingError_fish)) NULL else extend_years(replicate(n = sim_list$n_sims, data$AgeingError_fish[seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 1, 'last')
-  } else args$AgeingError_fish_input
-  AgeingError_srv_input <- if(!"AgeingError_srv_input" %in% names(args)) {
-    if(is.null(data$AgeingError_srv)) NULL else extend_years(replicate(n = sim_list$n_sims, data$AgeingError_srv[seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 1, 'last')
-  } else args$AgeingError_srv_input
-  SizeAgeTrans_input <- if(!"SizeAgeTrans_input" %in% names(args)) {
-    if(data$fit_lengths == 0) array(NA, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_lens, sim_list$n_ages, sim_list$n_sexes))
-    if(data$fit_lengths == 1 && !is.null(data$SizeAgeTrans) && !all(is.na(data$SizeAgeTrans))) extend_years(replicate(n = sim_list$n_sims, data$SizeAgeTrans[,,seq_along(data$years),,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$SizeAgeTrans_input
+  WAA_input <- supplied_or("WAA_input",
+                           extend_years(replicate(n = sim_list$n_sims, (if(is.null(rep$WAA)) data$WAA else rep$WAA)[,,fit_yrs,,,,drop = FALSE]),
+                                        closed_loop_yrs, 3, 'last'))
+  WAA_fish_input <- supplied_or("WAA_fish_input",
+                                extend_years(replicate(n = sim_list$n_sims,
+                                                       (if(is.null(rep$WAA_fish)) data$WAA_fish else rep$WAA_fish)[,,fit_yrs,,,,,drop = FALSE]),
+                                             closed_loop_yrs, 3, 'last'))
+  WAA_srv_input <- supplied_or("WAA_srv_input",
+                               extend_years(replicate(n = sim_list$n_sims,
+                                                      (if(is.null(rep$WAA_srv)) data$WAA_srv else rep$WAA_srv)[,,fit_yrs,,,,,drop = FALSE]),
+                                            closed_loop_yrs, 3, 'last'))
+  MatAA_input <- supplied_or("MatAA_input",
+                             extend_years(replicate(n = sim_list$n_sims, data$MatAA[,,fit_yrs,,,,drop = FALSE]),
+                                          closed_loop_yrs, 3, 'last'))
+  AgeingError_input <- supplied_or("AgeingError_input",
+                                   extend_years(replicate(n = sim_list$n_sims, data$AgeingError[fit_yrs,,,drop = FALSE]),
+                                                closed_loop_yrs, 1, 'last'))
+  AgeingError_fish_input <- supplied_or("AgeingError_fish_input",
+                                        if(is.null(data$AgeingError_fish)) NULL
+                                        else extend_years(replicate(n = sim_list$n_sims, data$AgeingError_fish[fit_yrs,,,,drop = FALSE]),
+                                                          closed_loop_yrs, 1, 'last'))
+  AgeingError_srv_input <- supplied_or("AgeingError_srv_input",
+                                       if(is.null(data$AgeingError_srv)) NULL
+                                       else extend_years(replicate(n = sim_list$n_sims, data$AgeingError_srv[fit_yrs,,,,drop = FALSE]),
+                                                         closed_loop_yrs, 1, 'last'))
+  # the fit's size-age key, where it fits lengths. NULL tells the operating model there are no lengths
+  SizeAgeTrans_input <- supplied_or("SizeAgeTrans_input", {
+    if(data$fit_lengths == 1 && !is.null(data$SizeAgeTrans) && !all(is.na(data$SizeAgeTrans))) {
+      extend_years(replicate(n = sim_list$n_sims, data$SizeAgeTrans[,,fit_yrs,,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
+    } else NULL
+  })
 
   # setup biologicals
   sim_list <- Setup_Sim_Biologicals(
@@ -780,59 +815,71 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     CAAL_LenBinMap_input = data$CAAL_LenBinMap, # model length bins each age-at-length row covers
     SizeAgeTrans_input = SizeAgeTrans_input,
     # keys per fleet from the growth module, each at its fleet's own timing
-    SizeAgeTrans_fish_input = if(is.null(rep$SizeAgeTrans_fish)) NULL else extend_years(replicate(n = sim_list$n_sims, rep$SizeAgeTrans_fish[,,seq_along(data$years),,,,,,drop = FALSE]), closed_loop_yrs, 3, 'last'),
-    SizeAgeTrans_srv_input = if(is.null(rep$SizeAgeTrans_srv)) NULL else extend_years(replicate(n = sim_list$n_sims, rep$SizeAgeTrans_srv[,,seq_along(data$years),,,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
+    SizeAgeTrans_fish_input = if(is.null(rep$SizeAgeTrans_fish)) NULL else extend_years(replicate(n = sim_list$n_sims,
+                                                                                                  rep$SizeAgeTrans_fish[,,fit_yrs,,,,,,drop = FALSE]),
+                                                                                        closed_loop_yrs, 3, 'last'),
+    SizeAgeTrans_srv_input = if(is.null(rep$SizeAgeTrans_srv)) NULL else extend_years(replicate(n = sim_list$n_sims,
+                                                                                                rep$SizeAgeTrans_srv[,,fit_yrs,,,,,,drop = FALSE]),
+                                                                                      closed_loop_yrs, 3, 'last')
   )
 
   # growth deviations stuff; conditional during conditioning years, new draws after
   sim_list <- Setup_Sim_Growth_RE(sim_list, data, optim_parameters_list, rep = rep)
 
   # Setup Recruitment Processes ---------------------------------------------
-  h_input <- if(!"h_input" %in% names(args)) {
-    replicate(n = sim_list$n_sims, array(rep$h_trans, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs)))
-  } else args$h_input
+  h_input <- supplied_or("h_input",
+                         replicate(n = sim_list$n_sims, array(rep$h_trans, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs))))
   warn_R0_ref_block_om(data, "condition_closed_loop_simulations")
   R0_input <- if(!"R0_input" %in% names(args)) {
+
     # R0 can have time blocks, so the conditioned operating model holds the terminal year's value
     # forward through the projection. identical to the year-by-year value in an unblocked model
-    n_hist <- length(data$years)
-    R0_by_yr <- if(is.null(rep$R0_yr)) matrix(rep$R0, sim_list$n_pop, n_hist) else rep$R0_yr[, 1:n_hist, drop = FALSE]
+    n_hist <- length(data$years) # fitted years
+    R0_by_yr <- if(is.null(rep$R0_yr)) matrix(rep$R0, sim_list$n_pop, n_hist) else rep$R0_yr[, 1:n_hist, drop = FALSE] # population by fitted year
     R0_r = array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs)) # container
-    for(p in 1:sim_list$n_pop) for(r in 1:sim_list$n_regions)
-      R0_r[p,r,] = c(R0_by_yr[p,], rep(R0_by_yr[p, n_hist], max(0, sim_list$n_yrs - n_hist)))[1:sim_list$n_yrs] * rep$rec_region_prop[p,r]
+
+    for(p in 1:sim_list$n_pop) {
+      for(r in 1:sim_list$n_regions) {
+        # the fitted years, then the terminal value held forward, apportioned to the region
+        R0_r[p,r,] = c(R0_by_yr[p,], rep(R0_by_yr[p, n_hist], max(0, sim_list$n_yrs - n_hist)))[1:sim_list$n_yrs] * rep$rec_region_prop[p,r]
+      } # end r loop
+    } # end p loop
+
     replicate(n = sim_list$n_sims, expr = R0_r)
   } else args$R0_input
+
   rinit_input <- if(!"rinit_input" %in% names(args)) {
     rinit_r = array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_sims)) # container
-    for(p in 1:sim_list$n_pop) for(s in 1:sim_list$n_sims) rinit_r[p,,s] <- rep$rinit[p] * rep$rec_region_prop[p,]
+    for(p in 1:sim_list$n_pop) {
+      for(s in 1:sim_list$n_sims) rinit_r[p,,s] <- rep$rinit[p] * rep$rec_region_prop[p,] # apportioned to regions
+    } # end p loop
     rinit_r
   } else args$rinit_input
-  sexratio_input <- if(!"sexratio_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, expr = rep$sexratio[,,seq_along(data$years),,drop = FALSE]), closed_loop_yrs, 3, 'last')
-  } else args$sexratio_input
-  ln_sigmaR <- if(!"ln_sigmaR" %in% names(args)) optim_parameters_list$ln_sigmaR else args$ln_sigmaR
-  stray_rate_input <- if(!"stray_rate_input" %in% names(args)) {
-    extend_years(replicate(n = sim_list$n_sims, expr = data$stray_rate[,seq_along(data$years),drop = FALSE]), closed_loop_yrs, 2, 'last')
-  } else args$stray_rate_input
-  Rec_input <- if(!"Rec_input" %in% names(args)) {
-    replicate(n = sim_list$n_sims, expr = rep$Rec[,,seq_along(data$years),drop = FALSE])
-  } else args$Rec_input
-  ln_InitDevs_input <- if(!"ln_InitDevs_input" %in% names(args)) {
-    replicate(sim_list$n_sims, optim_parameters_list$ln_InitDevs)
-  } else args$ln_InitDevs_input
+
+  sexratio_input <- supplied_or("sexratio_input",
+                                extend_years(replicate(n = sim_list$n_sims, expr = rep$sexratio[,,fit_yrs,,drop = FALSE]),
+                                             closed_loop_yrs, 3, 'last'))
+  ln_sigmaR <- supplied_or("ln_sigmaR", optim_parameters_list$ln_sigmaR)
+  stray_rate_input <- supplied_or("stray_rate_input",
+                                  extend_years(replicate(n = sim_list$n_sims, expr = data$stray_rate[,fit_yrs,drop = FALSE]),
+                                               closed_loop_yrs, 2, 'last'))
+  Rec_input <- supplied_or("Rec_input",
+                           replicate(n = sim_list$n_sims, expr = rep$Rec[,,fit_yrs,drop = FALSE]))
+  ln_InitDevs_input <- supplied_or("ln_InitDevs_input",
+                                   replicate(sim_list$n_sims, optim_parameters_list$ln_InitDevs))
 
   # recruitment options
-  rec_dd <- if(!"rec_dd" %in% names(args)) data$rec_dd else args$rec_dd
-  init_dd <- if(!"init_dd" %in% names(args)) data$rec_dd else args$init_dd
-  rec_lag <- if(!"rec_lag" %in% names(args)) data$rec_lag else args$rec_lag
-  recruitment_opt <- if(!"recruitment_opt" %in% names(args)) data$rec_model else args$recruitment_opt
-  RecDevs_model <- if(!"RecDevs_model" %in% names(args)) c("iid", "rw", "ar1")[if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model] else args$RecDevs_model
+  rec_dd <- supplied_or("rec_dd", data$rec_dd)
+  init_dd <- supplied_or("init_dd", data$rec_dd)
+  rec_lag <- supplied_or("rec_lag", data$rec_lag)
+  recruitment_opt <- supplied_or("recruitment_opt", data$rec_model)
+  RecDevs_model <- supplied_or("RecDevs_model", c("iid", "rw", "ar1")[if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model])
   RecDevs_rho <- if(!"RecDevs_rho" %in% names(args)) {
     if(is.null(optim_parameters_list$RecDevs_rho)) array(0, dim = c(sim_list$n_pop, sim_list$n_regions))
     else rho_trans(array(optim_parameters_list$RecDevs_rho, dim = c(sim_list$n_pop, sim_list$n_regions)))
   } else args$RecDevs_rho
-  rec_seas_prop_input <- if(!"rec_seas_prop_input" %in% names(args)) array(replicate(sim_list$n_sims, rep$rec_seas_prop), dim = c(dim(rep$rec_seas_prop), sim_list$n_sims))
-  else args$rec_seas_prop_input
+  rec_seas_prop_input <- supplied_or("rec_seas_prop_input",
+                                     array(replicate(sim_list$n_sims, rep$rec_seas_prop), dim = c(dim(rep$rec_seas_prop), sim_list$n_sims)))
 
   # setup recruitment simulation
   sim_list <- Setup_Sim_Rec(
@@ -847,7 +894,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     use_rinit = data$use_rinit,
     sexratio_input = sexratio_input,
     ln_sigmaR = ln_sigmaR,
-    sigmaR_switch = if("sigmaR_switch" %in% names(args)) args$sigmaR_switch else if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch, # first year on the late sigmaR
+    sigmaR_switch = supplied_or("sigmaR_switch", if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch), # first year on the late sigmaR
     Rec_input = Rec_input,
     ln_InitDevs_input = ln_InitDevs_input,
     recruitment_opt = recruitment_opt,
@@ -862,21 +909,20 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   )
 
   # Setup Tagging -----------------------------------------------------------
-  n_tags_rel_input <- if(!"n_tags_rel_input" %in% names(args)) {
-    if(!is.na(sum(data$conv_tagged_fish))) apply(data$conv_tagged_fish, 1, sum) else NA
-  } else args$n_tags_rel_input
-  n_tags <- if(!"n_tags" %in% names(args)) NULL else args$n_tags
-  conv_tag_release_indicator <- if(!"conv_tag_release_indicator" %in% names(args)) {
-    if(exists("conv_tag_release_indicator", data)) data$conv_tag_release_indicator else NA
-  } else args$conv_tag_release_indicator
-  ln_init_conv_tag_mort <- if(!"ln_init_conv_tag_mort" %in% names(args)) optim_parameters_list$ln_init_conv_tag_mort else args$ln_init_conv_tag_mort
-  ln_conv_tag_shed <- if(!"ln_conv_tag_shed" %in% names(args)) optim_parameters_list$ln_conv_tag_shed else args$ln_conv_tag_shed
-  conv_tag_fish_reporting_input <- if(!"conv_tag_fish_reporting_input" %in% names(args)) {
-    if(is.null(rep$conv_tag_fish_reporting)) NULL else extend_years(replicate(n = sim_list$n_sims, rep$conv_tag_fish_reporting), closed_loop_yrs, 2, 'last')
-  } else args$conv_tag_fish_reporting_input
-  use_conv_fish_tagging <- if(!"use_conv_fish_tagging" %in% names(args)) data$use_conv_fish_tagging else args$use_conv_fish_tagging
-  conv_fish_tag_like <- if(!"conv_fish_tag_like" %in% names(args)) data$conv_fish_tag_like else args$conv_fish_tag_like
-  ln_conv_fish_tag_theta <- if(!"ln_conv_fish_tag_theta" %in% names(args)) optim_parameters_list$ln_conv_fish_tag_theta else args$ln_conv_fish_tag_theta
+  n_tags_rel_input <- supplied_or("n_tags_rel_input",
+                                  if(!is.na(sum(data$conv_tagged_fish))) apply(data$conv_tagged_fish, 1, sum) else NA)
+  n_tags <- supplied_or("n_tags", NULL)
+  conv_tag_release_indicator <- supplied_or("conv_tag_release_indicator",
+                                            if(exists("conv_tag_release_indicator", data)) data$conv_tag_release_indicator else NA)
+  ln_init_conv_tag_mort <- supplied_or("ln_init_conv_tag_mort", optim_parameters_list$ln_init_conv_tag_mort)
+  ln_conv_tag_shed <- supplied_or("ln_conv_tag_shed", optim_parameters_list$ln_conv_tag_shed)
+  conv_tag_fish_reporting_input <- supplied_or("conv_tag_fish_reporting_input",
+                                               if(is.null(rep$conv_tag_fish_reporting)) NULL else extend_years(replicate(n = sim_list$n_sims,
+                                                                                                                         rep$conv_tag_fish_reporting),
+                                                                                                               closed_loop_yrs, 2, 'last'))
+  use_conv_fish_tagging <- supplied_or("use_conv_fish_tagging", data$use_conv_fish_tagging)
+  conv_fish_tag_like <- supplied_or("conv_fish_tag_like", data$conv_fish_tag_like)
+  ln_conv_fish_tag_theta <- supplied_or("ln_conv_fish_tag_theta", optim_parameters_list$ln_conv_fish_tag_theta)
 
   # setup tagging simulation
   if(!is.null(n_tags)) sim_list$n_tags_rel_input <- NULL # set release input to NULL if n_tags is specified.
@@ -887,7 +933,9 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     n_tags = n_tags,
     n_tags_rel_input = n_tags_rel_input * data$Wt_Tagging,
     conv_tag_release_indicator = conv_tag_release_indicator,
-    conv_tag_release_platform = if(is.null(data$conv_tag_release_platform)) default_tag_release_platform(conv_tag_release_indicator) else data$conv_tag_release_platform,
+    conv_tag_release_platform = if(is.null(data$conv_tag_release_platform)) {
+      default_tag_release_platform(conv_tag_release_indicator)
+    } else data$conv_tag_release_platform,
     ln_init_conv_tag_mort = ln_init_conv_tag_mort,
     ln_conv_tag_shed = ln_conv_tag_shed,
     conv_fish_tag_attr = data$conv_fish_tag_attr,
@@ -898,25 +946,24 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     conv_tag_pop_pool = data$conv_tag_pop_pool, # recaptures the fit pools into one count
     conv_tag_age_pool = data$conv_tag_age_pool,
     conv_tag_sex_pool = data$conv_tag_sex_pool,
-    conv_tagged_fish_input = if("conv_tagged_fish_input" %in% names(args)) args$conv_tagged_fish_input
-                             else if(!anyNA(data$conv_tagged_fish)) data$conv_tagged_fish * data$Wt_Tagging # the fit's releases by age
+    # the fit's releases by age
+    conv_tagged_fish_input = supplied_or("conv_tagged_fish_input",
+                                         if(!anyNA(data$conv_tagged_fish)) data$conv_tagged_fish * data$Wt_Tagging)
   )
 
   # Movement ----------------------------------------------------------------
-  Movement <- if(!"Movement" %in% names(args)) extend_years(replicate(n = sim_list$n_sims, rep$Movement[,,,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 4, 'last') else args$Movement
+  Movement <- supplied_or("Movement", extend_years(replicate(n = sim_list$n_sims, rep$Movement[,,,fit_yrs,,,,drop = FALSE]),
+                                                   closed_loop_yrs, 4, 'last'))
   sim_list$Movement <- Movement
-  sgl_seas_spawning_movement <- if(!"sgl_seas_spawning_movement" %in% names(args)) extend_years(replicate(n = sim_list$n_sims, data$sgl_seas_spawning_movement[,,,seq_along(data$years),,,drop = FALSE]), closed_loop_yrs, 4, 'last') else args$sgl_seas_spawning_movement
+  sgl_seas_spawning_movement <- supplied_or("sgl_seas_spawning_movement",
+                                            extend_years(replicate(n = sim_list$n_sims, data$sgl_seas_spawning_movement[,,,fit_yrs,,,drop = FALSE]),
+                                                         closed_loop_yrs, 4, 'last'))
   sim_list$sgl_seas_spawning_movement <- sgl_seas_spawning_movement
-  sim_list$move_timing <- if(!"move_timing" %in% names(args)) {
-    if(is.null(data$move_timing)) 0 else data$move_timing
-  } else args$move_timing
-  sim_list$expm_nsub <- if(!"move_expm_nsub" %in% names(args)) {
-    if(is.null(data$move_expm_nsub)) 0 else data$move_expm_nsub
-  } else args$move_expm_nsub
-  sim_list$Mrate <- if("Mrate" %in% names(args)) args$Mrate else {
-    if(sim_list$move_timing != 2 || is.null(rep$Mrate)) NULL
-    else extend_years(replicate(n = sim_list$n_sims, rep$Mrate[,,,seq_along(data$years),,,,drop = FALSE]), closed_loop_yrs, 4, 'last')
-  }
+  sim_list$move_timing <- supplied_or("move_timing", if(is.null(data$move_timing)) 0 else data$move_timing)
+  sim_list$expm_nsub <- supplied_or("move_expm_nsub", if(is.null(data$move_expm_nsub)) 0 else data$move_expm_nsub)
+  sim_list$Mrate <- supplied_or("Mrate",
+                                if(sim_list$move_timing != 2 || is.null(rep$Mrate)) NULL
+                                else extend_years(replicate(n = sim_list$n_sims, rep$Mrate[,,,fit_yrs,,,,drop = FALSE]), closed_loop_yrs, 4, 'last'))
 
   # movement deviations; conditional during conditioning years, new draws after
   sim_list <- Setup_Sim_Movement(sim_list, data, optim_parameters_list)
@@ -929,9 +976,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   }
 
   # State-space numbers at age ----------------------------------------------
-  sim_list$NAA_re <- if("NAA_re" %in% names(args)) args$NAA_re else {
-    if(is.null(data$NAA_re)) 0 else data$NAA_re
-  }
+  sim_list$NAA_re <- supplied_or("NAA_re", if(is.null(data$NAA_re)) 0 else data$NAA_re)
   state_on <- isTRUE(sim_list$NAA_re > 0)
 
   # the fit's process error in naa, the sd kept at the terminal year through the projection years
@@ -939,32 +984,25 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   if(!is.null(naa_process)) naa_process$sigmaNAA <- extend_years(naa_process$sigmaNAA, closed_loop_yrs, 3, 'last')
   for(opt_name in c("sigmaNAA", "naa_rho", "NAA_re_pop", "NAA_re_region", "NAA_re_sex", "NAA_re_season",
                     "naa_pop_corr", "naa_region_corr", "naa_sex_corr")) {
-    sim_list[[opt_name]] <- if(opt_name %in% names(args)) args[[opt_name]]
-                            else if(!is.null(naa_process)) naa_process[[opt_name]]
-                            else if(opt_name == "naa_rho") c(age = 0, year = 0, cohort = 0)
-                            else 0
+    sim_list[[opt_name]] <- supplied_or(opt_name,
+                                        if(!is.null(naa_process)) naa_process[[opt_name]]
+                                        else if(opt_name == "naa_rho") c(age = 0, year = 0, cohort = 0)
+                                        else 0)
   } # end opt_name loop
 
   # The active ages are reused unchanged, and the active years run on through the projection: the
   # operating model should keep generating process error in the future, not stop at the data.
-  sim_list$naa_re_ages <- if("naa_re_ages" %in% names(args)) args$naa_re_ages else {
-    if(!state_on || is.null(data$naa_re_ages)) integer(0) else data$naa_re_ages
-  }
-  sim_list$naa_re_yrs <- if("naa_re_yrs" %in% names(args)) args$naa_re_yrs else {
-    if(!state_on || is.null(data$naa_re_yrs) || !length(data$naa_re_yrs)) integer(0)
-    else seq(min(data$naa_re_yrs), sim_list$n_yrs)
-  }
+  sim_list$naa_re_ages <- supplied_or("naa_re_ages", if(!state_on || is.null(data$naa_re_ages)) integer(0) else data$naa_re_ages)
+  sim_list$naa_re_yrs <- supplied_or("naa_re_yrs",
+                                     if(!state_on || is.null(data$naa_re_yrs) || !length(data$naa_re_yrs)) integer(0)
+                                     else seq(min(data$naa_re_yrs), sim_list$n_yrs))
 
   # the active seasons are reused unchanged; season one alone is the annual state
-  sim_list$naa_re_seas <- if("naa_re_seas" %in% names(args)) args$naa_re_seas else {
-    if(!state_on) 1 else if(is.null(data$naa_re_seas)) 1 else data$naa_re_seas
-  }
-  sim_list$naa_season_corr <- if("naa_season_corr" %in% names(args)) args$naa_season_corr
-                              else if(!is.null(naa_process)) naa_process$naa_season_corr
-                              else 0
+  sim_list$naa_re_seas <- supplied_or("naa_re_seas", if(!state_on) 1 else if(is.null(data$naa_re_seas)) 1 else data$naa_re_seas)
+  sim_list$naa_season_corr <- supplied_or("naa_season_corr", if(!is.null(naa_process)) naa_process$naa_season_corr else 0)
 
   # number of conditioning years
-  sim_list$n_cond_yrs <- if("n_cond_yrs" %in% names(args)) args$n_cond_yrs else length(data$years)
+  sim_list$n_cond_yrs <- supplied_or("n_cond_yrs", length(data$years))
 
   # the fit's own deviations over the conditioning years and zero after, so a projection walk starts
   # from the fit's last one. a supplied catchability is taken as it stands and gets none
@@ -1072,8 +1110,10 @@ get_closed_loop_reference_points <- function(use_true_values,
       spawn_seas = sim_env$spawn_seas,
       n_fish_fleets = sim_env$n_fish_fleets,
       n_regions = sim_env$n_regions,
-      WAA = array(sim_env$WAA[,,1:y, ,, , sim], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
-      MatAA = array(sim_env$MatAA[,, 1:y,, , , sim], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+      WAA = array(sim_env$WAA[,,1:y, ,, , sim],
+                  dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+      MatAA = array(sim_env$MatAA[,, 1:y,, , , sim],
+                    dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
       do_recruits_move = sim_env$do_recruits_move,
       move_timing = if(is.null(sim_env$move_timing)) 0 else sim_env$move_timing,
       move_expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub
@@ -1083,9 +1123,12 @@ get_closed_loop_reference_points <- function(use_true_values,
     rep_obj <- list(
       Fmort = array(sim_env$Fmort[, 1:y,, , sim], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets)),
       dmr = array(sim_env$dmr[, 1:y,, , sim], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets)),
-      fish_sel = array(sim_env$fish_sel[,, 1:y,, , , , sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets)),
-      ret_sel = array(sim_env$ret_sel[,, 1:y,, , , , sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets)),
-      natmort = array(sim_env$natmort[,, 1:y, , , , sim], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+      fish_sel = array(sim_env$fish_sel[,, 1:y,, , , , sim, drop = FALSE],
+                       dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets)),
+      ret_sel = array(sim_env$ret_sel[,, 1:y,, , , , sim, drop = FALSE],
+                      dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets)),
+      natmort = array(sim_env$natmort[,, 1:y, , , , sim],
+                      dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
       h_trans = array(sim_env$h[,, y, sim], dim = c(sim_env$n_pop, sim_env$n_regions)),
       R0 = apply(sim_env$R0[,, y, sim, drop = FALSE], 1, sum),
       stray_rate = array(sim_env$stray_rate[,1:y,sim], dim = c(sim_env$n_pop, length(1:y))),
@@ -1093,15 +1136,18 @@ get_closed_loop_reference_points <- function(use_true_values,
       # Get_Reference_Points averages the generator on the rate scale under continuous
       # movement (mean(expm(Q)) != expm(mean(Q))), so Mrate must reach rep as well
       Mrate = if(is.null(sim_env$Mrate)) NULL else
-        array(sim_env$Mrate[,,, 1:y,,,, sim], dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+        array(sim_env$Mrate[,,, 1:y,,,, sim],
+              dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
       rec_region_prop = {
         R0_slice <- sim_env$R0[,, y, sim, drop = FALSE]
         row_sums <- rowSums(R0_slice)
         array(R0_slice / row_sums, dim = c(sim_env$n_pop, sim_env$n_regions))
       },
       Rec = array(sim_env$Rec[, , 1:y, sim], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y))),
-      Movement = array(sim_env$Movement[, , , 1:y, , , , sim],  dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
-      sgl_seas_spawning_movement = array(sim_env$sgl_seas_spawning_movement[, , , 1:y, , , sim],  dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_ages, sim_env$n_sexes)),
+      Movement = array(sim_env$Movement[, , , 1:y, , , , sim],
+                       dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+      sgl_seas_spawning_movement = array(sim_env$sgl_seas_spawning_movement[, , , 1:y, , , sim],
+                                         dim = c(sim_env$n_pop, sim_env$n_regions, sim_env$n_regions, length(1:y), sim_env$n_ages, sim_env$n_sexes)),
       move_timing = if(is.null(sim_env$move_timing)) 0 else sim_env$move_timing
     )
 
@@ -1142,10 +1188,12 @@ get_closed_loop_reference_points <- function(use_true_values,
 
   # extract fishery and biological reference points
   f_ref_pt <- array(reference_points$f_ref_pt, dim = c(data_obj$n_regions, n_proj_yrs)) # fishery reference points
-  b_ref_pt <- array(reference_points$b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs)) # biological reference points
-  virgin_b_ref_pt <- array(reference_points$virgin_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs)) # biological reference points
-  pop_b_ref_pt <- array(reference_points$pop_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs)) # biological reference points
-  virgin_pop_b_ref_pt <- array(reference_points$virgin_pop_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs)) # biological reference points
+
+  # biological reference points, by population, region and projection year
+  b_ref_pt <- array(reference_points$b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs))
+  virgin_b_ref_pt <- array(reference_points$virgin_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs))
+  pop_b_ref_pt <- array(reference_points$pop_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs))
+  virgin_pop_b_ref_pt <- array(reference_points$virgin_pop_b_ref_pt, dim = c(data_obj$n_pop, data_obj$n_regions, n_proj_yrs))
 
   return(list(
     f_ref_pt = f_ref_pt,
@@ -1449,7 +1497,8 @@ catch_to_F_om <- function(target,
   for(seas in 1:n_seas) {
 
     # recruits entering this season after their first, as apply_pop_dy adds them
-    if(if(rec_lag != 0) seas > 1 else seas > spawn_seas) {
+    late_recruit_seas <- if(rec_lag != 0) seas > 1 else seas > spawn_seas # under rec_lag 0 they enter after spawning
+    if(late_recruit_seas) {
       for(p in 1:n_pop) {
         for(r in 1:n_regions) {
           for(s in 1:n_sexes) {
@@ -1462,7 +1511,11 @@ catch_to_F_om <- function(target,
 
     # regions solved one at a time, or together when fish move between them while being caught, or when
     # this season's recruits come from every region's spawning biomass
-    if(n_regions > 1 && (move_timing == 2 || spawn_recruits)) region_blocks <- list(1:n_regions) else region_blocks <- as.list(1:n_regions)
+    if(n_regions > 1 && (move_timing == 2 || spawn_recruits)) {
+      region_blocks <- list(1:n_regions)
+    } else {
+      region_blocks <- as.list(1:n_regions)
+    }
 
     # earlier seasons are settled, so only this season's F is solved
     target_seas <- array(target[,seas,], dim = c(n_regions, n_fish_fleets))

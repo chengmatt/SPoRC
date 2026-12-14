@@ -365,13 +365,19 @@ mat_exp <- function(A, expm_nsub = 0) {
 
 #' Simulate from a precision matrix
 #'
+#' Draws from a multivariate normal given its mean and precision. The precision
+#' can be a base matrix or a Matrix object, dense or sparse, and is factored as a
+#' sparse matrix either way.
+#'
 #' @param mu Vector of mean parameters
-#' @param prec Precision matrix
+#' @param prec Precision matrix, dense or sparse
 #' @param n_sims Number of simulations
 #'
 #' @returns A matrix dimensioned by n_pars x n_sims
 #' @export rmvnorm_prec
 rmvnorm_prec <- function(mu, prec, n_sims) {
+  # the "Lt" and "Pt" solves need a sparse factor so need to force ...  a dense one gives wrong draws without an error
+  prec <- methods::as(Matrix::forceSymmetric(prec), "CsparseMatrix")
   z <- matrix(rnorm(length(mu) * n_sims), ncol = n_sims)
   L <- Matrix::Cholesky(prec, super = TRUE)
   z <- Matrix::solve(L, z, system = "Lt")

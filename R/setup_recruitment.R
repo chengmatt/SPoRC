@@ -141,7 +141,9 @@ Setup_Sim_Rec <- function(
   sigmaR_switch = 1
 ) {
 
-  if(rec_dd == 'global' && sim_list$n_pop > 1 && recruitment_opt == 'bh_rec') stop("Invalid recruitment density-dependence option! When n_pop > 1 and recruitment_opt == 'bh_rec', rec_dd must be local (0).")
+  if(rec_dd == 'global' && sim_list$n_pop > 1 && recruitment_opt == 'bh_rec') {
+    stop("Invalid recruitment density-dependence option! When n_pop > 1 and recruitment_opt == 'bh_rec', rec_dd must be local (0).")
+  }
   if(rec_lag < 0) stop("rec_lag cannot be negative!")
 
   # Convert character inputs to numeric codes
@@ -259,13 +261,17 @@ Setup_Sim_Rec <- function(
   RecDevs_model <- convert_to_name(RecDevs_model, list(iid = 1, rw = 2, ar1 = 3), "RecDevs_model") # name or code
   if(!RecDevs_model %in% c("iid", "rw", "ar1")) stop("RecDevs_model incorrectly specified. Must be one of 'iid', 'rw', or 'ar1'")
   sim_list$RecDevs_model <- match(RecDevs_model, c("iid", "rw", "ar1")) # 1 = iid, 2 = rw, 3 = ar1
-  if(RecDevs_model == "ar1" && any(abs(RecDevs_rho) >= 1)) stop("RecDevs_rho must be inside (-1, 1). An ar1 at 1 or beyond has no stationary variance, so year one of the series has nothing to be drawn from.")
+  if(RecDevs_model == "ar1" && any(abs(RecDevs_rho) >= 1)) {
+    stop("RecDevs_rho must be inside (-1, 1). An ar1 at 1 or beyond has no stationary variance, so year one of the series has nothing to be drawn from.")
+  }
   sim_list$RecDevs_rho <- array(RecDevs_rho, dim = c(sim_list$n_pop, sim_list$n_regions))
   sim_list$t_spawn <- t_spawn
   sim_list$rec_seas_prop <- rec_seas_prop_input
   sim_list$init_age_strc <- init_age_strc
   if(!InitDevs_sex_spec %in% c("est_shared_s", "est_all")) stop("InitDevs_sex_spec must be est_shared_s or est_all")
-  if(InitDevs_sex_spec == "est_all" && sim_list$n_sexes == 1) stop("InitDevs_sex_spec = 'est_all' draws a curve per sex, so it needs n_sexes > 1 (with one sex, est_shared_s is the same thing)")
+  if(InitDevs_sex_spec == "est_all" && sim_list$n_sexes == 1) {
+    stop("InitDevs_sex_spec = 'est_all' draws a curve per sex, so it needs n_sexes > 1 (with one sex, est_shared_s is the same thing)")
+  }
   sim_list$InitDevs_sex_spec <- InitDevs_sex_spec
   sim_list$spawn_seas <- spawn_seas
   sim_list$stray_rate <- stray_rate_input
@@ -311,13 +317,17 @@ Setup_Sim_Rec <- function(
 #' @keywords internal
 do_sigmaR_mapping <- function(input_list, sigmaR_spec) {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+
   # Define valid sigmaR options
   valid_options <- c("est_all", "est_shared_r", "est_shared_all", "fix_early_est_late", "fix")
 
   # Checking to see if valid options
   if(!sigmaR_spec %in% valid_options) stop("Invalid sigmaR_spec. Must be one of: ", paste(valid_options, collapse = ", "))
 
-  dims <- c(period = 2, pop = input_list$data$n_pop, region = input_list$data$n_regions)
+  dims <- c(period = 2, pop = n_pop, region = n_regions)
 
   if(sigmaR_spec == 'fix') {
     input_list$map$ln_sigmaR <- factor(rep(NA, prod(dims)))
@@ -331,8 +341,8 @@ do_sigmaR_mapping <- function(input_list, sigmaR_spec) {
 
     # a population confined to its natal region has no deviations elsewhere, so
     # those slots have no information and stay off
-    if(isTRUE(input_list$data$rec_region_prop_spec == 1) && input_list$data$n_pop > 1) {
-      for(p in 1:input_list$data$n_pop) map_sigmaR[, p, -input_list$data$natal_region[p]] <- NA
+    if(isTRUE(input_list$data$rec_region_prop_spec == 1) && n_pop > 1) {
+      for(p in 1:n_pop) map_sigmaR[, p, -input_list$data$natal_region[p]] <- NA
     } # end if
 
     if(sigmaR_spec == 'fix_early_est_late') map_sigmaR[1,,] <- NA # fix early period, keep late period estimated
@@ -422,30 +432,42 @@ get_rec_bias_ramp <- function(do_rec_bias_ramp, bias_year, n_est_rec_devs, max_b
 #' @keywords internal
 do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs_shared, InitDevs_sex_spec = "est_shared_s") {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+  n_sexes <- input_list$data$n_sexes # number of sexes
+
   # validate if stoch_shared_ages
   if(input_list$data$equil_init_age_strc == 3) {
     if(is.null(init_age_devs_shared)) stop("init_age_devs_shared is NULL, but equil_init_age_strc is stoch_shared_ages!")
-    if(length(init_age_devs_shared) != (length(input_list$data$ages) - 1)) stop("init_age_devs_shared must have length n_ages - 1 = ", n_age_dim, " but has length ", length(init_age_devs_shared))
+    if(length(init_age_devs_shared) != (length(input_list$data$ages) - 1)) {
+      stop("init_age_devs_shared must have length n_ages - 1 = ", length(input_list$data$ages) - 1, " but has length ", length(init_age_devs_shared))
+    }
   }
 
   # sexes share one age curve or have their own. the code below works on one sex, so the sex dim is
   # taken off here and put back at the end
   if(!InitDevs_sex_spec %in% c("est_shared_s", "est_all")) stop("InitDevs_sex_spec must be est_shared_s or est_all")
-  if(InitDevs_sex_spec == "est_all" && input_list$data$n_sexes == 1) stop("InitDevs_sex_spec = 'est_all' estimates a curve per sex, so it requires n_sexes > 1 (with one sex, est_shared_s is the same thing)")
+  if(InitDevs_sex_spec == "est_all" && n_sexes == 1) {
+    stop("InitDevs_sex_spec = 'est_all' estimates a curve per sex, so it requires n_sexes > 1 (with one sex, est_shared_s is the same thing)")
+  }
   par_full <- input_list$par$ln_InitDevs
   input_list$par$ln_InitDevs <- array(par_full[,,,1], dim = dim(par_full)[1:3])
 
   # code 4 estimates the same cells as code 2 but penalizes none of them, so only the penalty tells
   # them apart
   est_all_ages <- input_list$data$equil_init_age_strc %in% c(2, 4)
-  if(est_all_ages && isTRUE(input_list$data$use_rinit == 1)) collect_message("use_rinit = 1 with a deviation estimated on every initial age: ln_rinit and the level of ln_InitDevs are separated only by the initial deviation penalty (ln_sigmaR[1]). Where the initial structure is known to be in equilibrium, map ln_InitDevs off at zero.")
+  if(est_all_ages && isTRUE(input_list$data$use_rinit == 1)) {
+    collect_message("use_rinit = 1 with a deviation estimated on every initial age: ln_rinit and the level of ln_InitDevs are separated only by the initial deviation penalty (ln_sigmaR[1]). Where the initial structure is known to be in equilibrium, map ln_InitDevs off at zero.")
+  }
   all_ages_msg <- if(input_list$data$equil_init_age_strc == 4)
     "Initial age deviations are estimated for all ages including the plus group, and none of them are penalized."
   else "Initial age deviations are stochastic and estimated for all ages, including the plus group"
 
   # Initial age deviations (equilibrium)
   if(input_list$data$equil_init_age_strc == 0) {
-    input_list$par$ln_InitDevs <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$ages) - 1)) # override starting values if previously specified
+    # override starting values if previously specified
+    input_list$par$ln_InitDevs <- array(0, dim = c(n_pop, n_regions, length(input_list$data$ages) - 1))
     input_list$map$ln_InitDevs <- factor(rep(NA, length(input_list$par$ln_InitDevs))) # set mapping
     collect_message("Initial Age Structure is specified to be in equilibrium. No initial age deviations are estimated.")
   }
@@ -454,11 +476,13 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
   if(!is.null(InitDevs_spec)) {
 
     # Validate options
-    if(!is.null(rec_dd) && rec_dd == 'global' && !InitDevs_spec %in% c("est_shared_r", "est_shared_pop_r") && input_list$data$n_regions > 1) {
+    if(!is.null(rec_dd) && rec_dd == 'global' && !InitDevs_spec %in% c("est_shared_r", "est_shared_pop_r") && n_regions > 1) {
       stop("Please specify a valid initial age deviations option for global recruitment density dependence (should be est_shared_r or est_shared_pop_r)!")
     }
 
-    if(!InitDevs_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) stop("Please specify a valid initial deviations option. These include: fix, est_shared_r, est_shared_pop_r. Conversely, leave at NULL to estimate all initial deviations.")
+    if(!InitDevs_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) {
+      stop("Please specify a valid initial deviations option. These include: fix, est_shared_r, est_shared_pop_r. Conversely, leave at NULL to estimate all initial deviations.")
+    }
     else collect_message("Initial Deviations is stochastic and specified as: ", InitDevs_spec)
 
     # set up mapping for initial age deviations
@@ -476,7 +500,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
         # get indices
         n_ages <- dim(input_list$par$ln_InitDevs)[3] - 1
         # each populaiton and reigon has the same indices
-        map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]] <- rep(1:n_ages, each = input_list$data$n_regions * input_list$data$n_pop)
+        map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]] <- rep(1:n_ages, each = n_regions * n_pop)
         map_InitDevs[,,dim(input_list$par$ln_InitDevs)[3]] <- NA  # NA for plus group
         input_list$par$ln_InitDevs[,,dim(input_list$par$ln_InitDevs)[3]] <- 0
         collect_message("Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.")
@@ -487,7 +511,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 
         # get indices
         n_ages_all <- dim(input_list$par$ln_InitDevs)[3]
-        map_InitDevs[] <- rep(1:n_ages_all, each = input_list$data$n_regions * input_list$data$n_pop)
+        map_InitDevs[] <- rep(1:n_ages_all, each = n_regions * n_pop)
 
         collect_message(all_ages_msg)
       }
@@ -495,7 +519,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
       # share parameters across regions, with stochastic deviations on user defined ages
       if(input_list$data$equil_init_age_strc == 3) {
         # get indices
-        for(p in 1:input_list$data$n_pop) for(r in 1:input_list$data$n_regions) map_InitDevs[p, r, ] <- init_age_devs_shared
+        for(p in 1:n_pop) for(r in 1:n_regions) map_InitDevs[p, r, ] <- init_age_devs_shared
         collect_message("Initial age deviations are stochastic for user-defined age sharing structure.")
       }
 
@@ -512,7 +536,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
         n_ages <- dim(input_list$par$ln_InitDevs)[3] - 1
         n_region <- dim(input_list$par$ln_InitDevs)[2]
 
-        for(p in 1:input_list$data$n_pop) {
+        for(p in 1:n_pop) {
           age_indices <- (1:n_ages) + (p - 1) * n_ages # get age indices
           # each region gets the same index for a given age (repeat each index across regions)
           map_InitDevs[p,,-dim(input_list$par$ln_InitDevs)[3]] <- matrix(rep(age_indices, each = n_region), nrow = n_region)
@@ -530,7 +554,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
         n_ages_all <- dim(input_list$par$ln_InitDevs)[3]
         n_region <- dim(input_list$par$ln_InitDevs)[2]
 
-        for(p in 1:input_list$data$n_pop) {
+        for(p in 1:n_pop) {
           age_indices <- (1:n_ages_all) + (p - 1) * n_ages_all
           # each region gets the same index for a given age (repeat each index across regions)
           map_InitDevs[p,,] <- matrix(rep(age_indices, each = n_region), nrow = n_region)
@@ -541,9 +565,9 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 
       # Share parameters across used-defined ages
       if(input_list$data$equil_init_age_strc == 3) {
-        for(p in 1:input_list$data$n_pop) {
+        for(p in 1:n_pop) {
           pop_offset <- (p - 1) * max(init_age_devs_shared, na.rm = TRUE)
-          for(r in 1:input_list$data$n_regions)
+          for(r in 1:n_regions)
             map_InitDevs[p, r, ] <- ifelse(is.na(init_age_devs_shared), NA, init_age_devs_shared + pop_offset)
         }
         collect_message("Initial age deviations are stochastic for user-defined age sharing structure.")
@@ -554,13 +578,14 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 
   } else { # If NULL, then estimating age deviations across all dimensions
 
-    if(input_list$data$n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
+    if(n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
       stop("Can't estimate initial age deviations for all populations and regions if no recruitment dispersal is occuring within a given region! Please specify est_shared_r or est_shared_pop_r instead!")
 
     map_InitDevs <- input_list$par$ln_InitDevs # set up mapping for initial age deviations
 
     if(input_list$data$equil_init_age_strc == 1) { # estimating all deviations across all dimensions, except for plus group
-      map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]] <- seq_along(map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]]) # don't estimate plus group
+      # don't estimate plus group
+      map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]] <- seq_along(map_InitDevs[,,-dim(input_list$par$ln_InitDevs)[3]])
       map_InitDevs[,,dim(input_list$par$ln_InitDevs)[3]] <- NA # NA for plus group
       input_list$par$ln_InitDevs[,,dim(input_list$par$ln_InitDevs)[3]] <- 0 # reset plus group starting value to 0
       input_list$map$ln_InitDevs <- factor(map_InitDevs) # input into map
@@ -576,9 +601,9 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
     # User-defined age sharing, estimated independently across all pops and regions
     if(input_list$data$equil_init_age_strc == 3) {
       max_age_idx <- max(init_age_devs_shared, na.rm = TRUE)
-      for(p in 1:input_list$data$n_pop) {
-        for(r in 1:input_list$data$n_regions) {
-          pr_offset <- ((p - 1) * input_list$data$n_regions + (r - 1)) * max_age_idx
+      for(p in 1:n_pop) {
+        for(r in 1:n_regions) {
+          pr_offset <- ((p - 1) * n_regions + (r - 1)) * max_age_idx
           map_InitDevs[p, r, ] <- ifelse(is.na(init_age_devs_shared), NA, init_age_devs_shared + pr_offset)
         }
       }
@@ -591,14 +616,14 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 
   # When no_dispersal, non-natal regions have no recruitment so their
   # deviations are structurally zero. Fix them regardless of InitDevs_spec.
-  if(input_list$data$rec_region_prop_spec == 1 && input_list$data$n_pop > 1) {
+  if(input_list$data$rec_region_prop_spec == 1 && n_pop > 1) {
 
     # extract mapping
     map_tmp <- as.integer(input_list$map$ln_InitDevs)
     dim(map_tmp) <- dim(input_list$par$ln_InitDevs)
 
-    for(p in seq_len(input_list$data$n_pop)) {
-      for(r in seq_len(input_list$data$n_regions)) {
+    for(p in seq_len(n_pop)) {
+      for(r in seq_len(n_regions)) {
         if(r != input_list$data$natal_region[p]) {
           input_list$par$ln_InitDevs[p, r, ] <- 0  # fix starting value
           map_tmp[p, r, ] <- NA                     # turn off estimation
@@ -618,7 +643,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
   map3 <- as.integer(input_list$map$ln_InitDevs)
   dim(map3) <- dim(input_list$par$ln_InitDevs)
   par3 <- input_list$par$ln_InitDevs
-  n_sexes_id <- input_list$data$n_sexes
+  n_sexes_id <- n_sexes
   dims4 <- c(dim(par3), n_sexes_id)
 
   map4 <- array(NA, dim = dims4)
@@ -675,14 +700,22 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 #' @keywords internal
 do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev_first = 0) {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+
   map_RecDevs <- input_list$par$ln_RecDevs # set up mapping for recruitment deviations
 
   # Recruitment deviations
   if(!is.null(RecDevs_spec)) {
 
     # Validate options
-    if(!is.null(rec_dd) && rec_dd == 'global' && !RecDevs_spec %in% c("est_shared_r", "est_shared_pop_r") && input_list$data$n_regions > 1) stop("Please specify a valid recruitment deviations option for global recruitment density dependence (should be est_shared_r or est_shared_pop_r)!")
-    if(!RecDevs_spec %in% c("est_shared_pop_r", "est_shared_r", "fix"))  stop("Please specify a valid recruitment deviations option. These include: fix, est_shared_r, est_shared_pop_r. Conversely, leave at NULL to estimate all recruitment deviations.")
+    if(!is.null(rec_dd) && rec_dd == 'global' && !RecDevs_spec %in% c("est_shared_r", "est_shared_pop_r") && n_regions > 1) {
+      stop("Please specify a valid recruitment deviations option for global recruitment density dependence (should be est_shared_r or est_shared_pop_r)!")
+    }
+    if(!RecDevs_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) {
+      stop("Please specify a valid recruitment deviations option. These include: fix, est_shared_r, est_shared_pop_r. Conversely, leave at NULL to estimate all recruitment deviations.")
+    }
 
     # Share across regions and estimate by population
     if(RecDevs_spec == "est_shared_r") {
@@ -691,7 +724,7 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
       n_yrs <- dim(input_list$par$ln_RecDevs)[3]
       n_region <- dim(input_list$par$ln_RecDevs)[2]
 
-      for(p in 1:input_list$data$n_pop) {
+      for(p in 1:n_pop) {
         yr_indices <- (1:n_yrs) + (p - 1) * n_yrs # get age indices
         # each region gets the same index for a given age (repeat each index across regions)
         map_RecDevs[p,,] <- matrix(rep(yr_indices, each = n_region), nrow = n_region)
@@ -704,7 +737,7 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
     if(RecDevs_spec == 'est_shared_pop_r') {
       # get indices
       n_yrs <- dim(input_list$par$ln_RecDevs)[3]
-      map_RecDevs[] <- rep(1:n_yrs, each = input_list$data$n_regions * input_list$data$n_pop)
+      map_RecDevs[] <- rep(1:n_yrs, each = n_regions * n_pop)
       input_list$map$ln_RecDevs <- factor(map_RecDevs)
     }
 
@@ -716,7 +749,7 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
 
   } else { # if NULL, estimating all dimensions
 
-    if(input_list$data$n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
+    if(n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
       stop("Can't estimate recruitment eviations for all populations and regions if no recruitment dispersal is occuring within a given region! Please specify est_shared_r or est_shared_pop_r instead!")
 
     input_list$map$ln_RecDevs <- factor(seq_along(map_RecDevs)) # input into mapping
@@ -725,14 +758,14 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
 
   # When no_dispersal, non-natal regions have no recruitment so their
   # deviations are structurally zero. Fix them regardless of RecDevs_spec.
-  if(input_list$data$rec_region_prop_spec == 1 && input_list$data$n_pop > 1) {
+  if(input_list$data$rec_region_prop_spec == 1 && n_pop > 1) {
 
     # extract mapping
     map_tmp <- as.integer(input_list$map$ln_RecDevs)
     dim(map_tmp) <- dim(input_list$par$ln_RecDevs)
 
-    for(p in seq_len(input_list$data$n_pop)) {
-      for(r in seq_len(input_list$data$n_regions)) {
+    for(p in seq_len(n_pop)) {
+      for(r in seq_len(n_regions)) {
         if(r != input_list$data$natal_region[p]) {
           input_list$par$ln_RecDevs[p, r, ] <- 0  # fix starting value
           map_tmp[p, r, ] <- NA                     # turn off estimation
@@ -846,6 +879,10 @@ do_RecDevs_rho_mapping <- function(input_list, RecDevs_rho_spec) {
 #' @keywords internal
 do_h_mapping <- function(input_list, h_spec, rec_dd) {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+
   # Validate h_spec given rec_dd context
   if(input_list$data$rec_model != 0 && !is.null(rec_dd) && rec_dd == "global") {
     if(is.null(h_spec)) {
@@ -865,13 +902,15 @@ do_h_mapping <- function(input_list, h_spec, rec_dd) {
   } else if(!is.null(h_spec)) {
 
     # Validate options
-    if(!h_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) stop("Please specify a valid steepness option. These include: est_shared_pop_r, fix, est_shared_r. Conversely, leave at NULL to estimate all steepness values.")
+    if(!h_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) {
+      stop("Please specify a valid steepness option. These include: est_shared_pop_r, fix, est_shared_r. Conversely, leave at NULL to estimate all steepness values.")
+    }
 
     # Share across populations and regions and estimate
     if(h_spec == "est_shared_pop_r") input_list$map$steepness_h <- factor(rep(1, length(input_list$par$steepness_h)))
 
     # Share across regions but estimate for each population
-    if(h_spec == "est_shared_r") input_list$map$steepness_h <- factor(rep(1:input_list$data$n_pop, times = input_list$data$n_regions))
+    if(h_spec == "est_shared_r") input_list$map$steepness_h <- factor(rep(1:n_pop, times = n_regions))
 
     # Fix all steepness values
     if(h_spec == "fix") input_list$map$steepness_h <- factor(rep(NA, length(input_list$par$steepness_h)))
@@ -882,8 +921,8 @@ do_h_mapping <- function(input_list, h_spec, rec_dd) {
     # if a stock-recruit curve is used and estimating all steepness parameters
     if(input_list$data$rec_model %in% c(1, 2)) {
       # estimate steepness for all populations
-      if(input_list$data$n_pop > 1) input_list$map$steepness_h <- factor(rep(1:input_list$data$n_pop, times = input_list$data$n_regions)) # estimating all steepness parameters by  population
-      if(input_list$data$n_pop == 1) input_list$map$steepness_h <- factor(1:input_list$data$n_regions) # estimating all steepness parameters by region
+      if(n_pop > 1) input_list$map$steepness_h <- factor(rep(1:n_pop, times = n_regions)) # estimating all steepness parameters by  population
+      if(n_pop == 1) input_list$map$steepness_h <- factor(1:n_regions) # estimating all steepness parameters by region
     }
     collect_message("Steepness is estimated for all relavant dimensions")
   }
@@ -915,20 +954,27 @@ do_h_mapping <- function(input_list, h_spec, rec_dd) {
 #' @keywords internal
 do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+  n_sexes <- input_list$data$n_sexes # number of sexes
+
   # Initialize arrays and counters
   map_sexratio <- input_list$par$sexratio_pars
   map_sexratio[] <- NA
   sexratio_counter <- 1
 
   # Validate inputs here
-  if(!sexratio_spec %in% c("est_all", "est_shared_pop_r", "est_shared_r", "fix")) stop("Sex Ratio Specificaiton is not correctly specified. Needs to be fix, est_all, est_shared_pop_r, or est_shared_r")
-  if(input_list$data$n_sexes == 1 && sexratio_spec != 'fix') stop('Sex Ratio is being estiamted, but there is only 1 sex!')
+  if(!sexratio_spec %in% c("est_all", "est_shared_pop_r", "est_shared_r", "fix")) {
+    stop("Sex Ratio Specificaiton is not correctly specified. Needs to be fix, est_all, est_shared_pop_r, or est_shared_r")
+  }
+  if(n_sexes == 1 && sexratio_spec != 'fix') stop('Sex Ratio is being estiamted, but there is only 1 sex!')
 
   # Validate whether blocking structure is appropriate
   if(sexratio_spec == 'est_shared_pop_r') {
     ref_blocks <- input_list$data$sexratio_blocks[1,1,]
-    for(pp in 1:input_list$data$n_pop) {
-      for(rr in 1:input_list$data$n_regions) {
+    for(pp in 1:n_pop) {
+      for(rr in 1:n_regions) {
         if(!identical(as.vector(input_list$data$sexratio_blocks[pp,rr,]), as.vector(ref_blocks))) {
           stop("est_shared_pop_r requires consistent sex ratio block structure across all populations and regions.")
         }
@@ -939,8 +985,8 @@ do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
   # if we want to fix
   if(sexratio_spec == 'fix') map_sexratio[] <- NA
 
-  for(p in 1:input_list$data$n_pop) {
-    for(r in 1:input_list$data$n_regions) {
+  for(p in 1:n_pop) {
+    for(r in 1:n_regions) {
 
       # Get number of sex ratio rate blocks
       sexratio_blocks_tmp <- unique(as.vector(input_list$data$sexratio_blocks[p,r,]))
@@ -949,7 +995,7 @@ do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
 
         # Estimate for all regions
         if(sexratio_spec == 'est_all') {
-          if(input_list$data$n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
+          if(n_pop > 1 && input_list$data$rec_region_prop_spec == 1)
             stop("Can't estimate recruitment sex ratio for all populations and regions if no recruitment dispersal is occuring within a given region! Please specify est_shared_r or est_shared_pop_r instead!")
           map_sexratio[p,r,b] <- sexratio_counter
           sexratio_counter <- sexratio_counter + 1
@@ -957,7 +1003,7 @@ do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
 
         # Estimate but share sex ratio across regions
         if(sexratio_spec == 'est_shared_r' && r == 1) {
-          for(rr in 1:input_list$data$n_regions) {
+          for(rr in 1:n_regions) {
             # only assign if this value exists for this region
             if(sexratio_blocks_tmp[b] %in% input_list$data$sexratio_blocks[p,rr,]) {
               map_sexratio[p,rr, b] <- sexratio_counter
@@ -967,8 +1013,8 @@ do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
         }
 
         if(sexratio_spec == 'est_shared_pop_r' && p == 1 && r == 1) {
-          for(pp in 1:input_list$data$n_pop) {
-            for(rr in 1:input_list$data$n_regions) {
+          for(pp in 1:n_pop) {
+            for(rr in 1:n_regions) {
               # only assign if this block exists for this pop/region combo
               if(sexratio_blocks_tmp[b] %in% input_list$data$sexratio_blocks[pp,rr,]) {
                 map_sexratio[pp,rr,b] <- sexratio_counter
@@ -1014,6 +1060,10 @@ do_sexratio_pars_mapping <- function(input_list, sexratio_spec) {
 #' @keywords internal
 do_rec_region_prop_mapping <- function(input_list, rec_region_prop_spec) {
 
+  # get dimensions
+  n_regions <- input_list$data$n_regions # number of regions
+  n_pop <- input_list$data$n_pop # number of populations
+
   # Validate spec options
   valid_specs <- c("no_dispersal")
   if(!is.null(rec_region_prop_spec) && !rec_region_prop_spec %in% valid_specs) {
@@ -1021,13 +1071,15 @@ do_rec_region_prop_mapping <- function(input_list, rec_region_prop_spec) {
   }
 
   # with one region there is no apportionment to fix
-  if(!is.null(rec_region_prop_spec) && rec_region_prop_spec == "no_dispersal" && input_list$data$n_regions == 1) stop("'no_dispersal' is only valid when n_regions > 1. With a single region there is no recruitment apportionment to fix.")
+  if(!is.null(rec_region_prop_spec) && rec_region_prop_spec == "no_dispersal" && n_regions == 1) {
+    stop("'no_dispersal' is only valid when n_regions > 1. With a single region there is no recruitment apportionment to fix.")
+  }
 
   # par is [n_pop, n_regions-1]
   if(!is.null(rec_region_prop_spec) && rec_region_prop_spec == 'no_dispersal') {
-    par_mat <- matrix(-20, nrow = input_list$data$n_pop, ncol = input_list$data$n_regions - 1)
+    par_mat <- matrix(-20, nrow = n_pop, ncol = n_regions - 1)
     natal_region <- input_list$data$natal_region
-    for(p in seq_len(input_list$data$n_pop)) {
+    for(p in seq_len(n_pop)) {
       if(natal_region[p] > 1) par_mat[p, natal_region[p] - 1] <- 20
     }
     input_list$par$rec_region_prop_pars <- par_mat # fix values
@@ -1035,10 +1087,10 @@ do_rec_region_prop_mapping <- function(input_list, rec_region_prop_spec) {
   }
 
   # estimate all recruitment propostions if n_regions > 1
-  if(is.null(rec_region_prop_spec) && input_list$data$n_regions > 1) input_list$map$rec_region_prop_pars <- factor(seq_along(input_list$par$rec_region_prop_pars))
+  if(is.null(rec_region_prop_spec) && n_regions > 1) input_list$map$rec_region_prop_pars <- factor(seq_along(input_list$par$rec_region_prop_pars))
 
   # single region - not even a parameter
-  if(input_list$data$n_regions == 1) {
+  if(n_regions == 1) {
     input_list$par$rec_region_prop_pars <- NULL
     input_list$map$rec_region_prop_pars <- NULL
   }
@@ -1070,6 +1122,9 @@ do_rec_region_prop_mapping <- function(input_list, rec_region_prop_spec) {
 #' @keywords internal
 do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
 
+  # get dimensions
+  n_pop <- input_list$data$n_pop # number of populations
+
   map_stray      <- input_list$par$stray_rate_pars
   map_stray[]    <- NA
   stray_counter  <- 1
@@ -1079,7 +1134,7 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
     stop("Invalid stray_rate_spec. Must be one of: ", paste(valid_specs, collapse = ", "))
 
   # Not applicable for single population
-  if(input_list$data$n_pop == 1) {
+  if(n_pop == 1) {
     input_list$map$stray_rate_pars <- factor(map_stray)
     collect_message("Stray rates fixed (n_pop == 1, straying not applicable).")
     return(input_list)
@@ -1101,13 +1156,13 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
   # Validate block consistency for shared estimation
   if(stray_rate_spec == "est_shared_pop") {
     ref_blks <- sort(unique(as.vector(input_list$data$stray_rate_blocks[1, ])))
-    for(p in seq_len(input_list$data$n_pop)) {
+    for(p in seq_len(n_pop)) {
       if(!identical(sort(unique(as.vector(input_list$data$stray_rate_blocks[p, ]))), ref_blks))
         stop("est_shared_pop requires identical stray rate block structure across all populations.")
     }
   }
 
-  for(p in seq_len(input_list$data$n_pop)) {
+  for(p in seq_len(n_pop)) {
 
     blks <- unique(as.vector(input_list$data$stray_rate_blocks[p, ]))
 
@@ -1119,7 +1174,7 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
       }
 
       if(stray_rate_spec == "est_shared_pop" && p == 1) {
-        for(pp in seq_len(input_list$data$n_pop)) map_stray[pp, b] <- stray_counter
+        for(pp in seq_len(n_pop)) map_stray[pp, b] <- stray_counter
         stray_counter <- stray_counter + 1
       }
     }
@@ -1158,6 +1213,10 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
 #' @keywords internal
 do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 
+  # get dimensions
+  n_pop <- input_list$data$n_pop # number of populations
+  n_seas <- input_list$data$n_seas # number of seasons
+
   # Validate spec options
   valid_specs <- c("fix", "est_shared_pop")
   if(!is.null(rec_seas_prop_spec) && !rec_seas_prop_spec %in% valid_specs) {
@@ -1170,7 +1229,7 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
   }
 
   # estimating recruitment seasonal apporitonment is only valid for seasonal models
-  if(!is.null(rec_seas_prop_spec) && rec_seas_prop_spec == 'est_shared_pop' && input_list$data$n_seas == 1)
+  if(!is.null(rec_seas_prop_spec) && rec_seas_prop_spec == 'est_shared_pop' && n_seas == 1)
     stop("Estimating recruitment seasonal apportionment is only applicable for seasonal models. ")
 
   # estimate all recruitment seasonal proportions if n_seas > 1
@@ -1179,7 +1238,7 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
   } else if(rec_seas_prop_spec == 'est_shared_pop') { # estimate recruitment seasonal proportions but share across populations
     counter <- 1
     tmp_map = input_list$par$rec_seas_prop_pars
-    for(seas in 1:(input_list$data$n_seas - 1)) {
+    for(seas in 1:(n_seas - 1)) {
       tmp_map[,seas] <- counter
       counter + 1
     }
@@ -1187,7 +1246,7 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
   } else if(rec_seas_prop_spec == 'fix') input_list$map$rec_seas_prop_pars <- factor(rep(NA, length(input_list$par$rec_seas_prop_pars)))
 
   # single seas - not even a parameter
-  if(input_list$data$n_seas == 1) {
+  if(n_seas == 1) {
     input_list$par$rec_seas_prop_pars <- NULL
     input_list$map$rec_seas_prop_pars <- NULL
   }
@@ -1196,12 +1255,12 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
   # season, so those seasons' shares are fixed at zero
   if(!is.null(input_list$map$rec_seas_prop_pars) &&
      input_list$data$rec_lag == 0 && input_list$data$spawn_seas > 1) {
-    n_allowed <- input_list$data$n_seas - input_list$data$spawn_seas + 1
-    n_unused <- (input_list$data$n_seas - 1) - (n_allowed - 1) # trailing unused columns per population
+    n_allowed <- n_seas - input_list$data$spawn_seas + 1
+    n_unused <- (n_seas - 1) - (n_allowed - 1) # trailing unused columns per population
     if(n_unused > 0) {
       tmp_map <- matrix(as.numeric(as.character(input_list$map$rec_seas_prop_pars)),
-                         nrow = input_list$data$n_pop)
-      tmp_map[, (n_allowed):(input_list$data$n_seas - 1)] <- NA
+                         nrow = n_pop)
+      tmp_map[, (n_allowed):(n_seas - 1)] <- NA
       input_list$map$rec_seas_prop_pars <- factor(tmp_map)
     }
   }
@@ -1548,9 +1607,19 @@ Setup_Mod_Rec <- function(input_list,
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Rec <- mget(names(formals()))[-1]
 
+  # get dimensions
+  n_yrs <- length(input_list$data$years) # number of years
+  n_regions <- input_list$data$n_regions # number of regions
+  n_fish_fleets <- input_list$data$n_fish_fleets # number of fishery fleets
+  n_pop <- input_list$data$n_pop # number of populations
+  n_seas <- input_list$data$n_seas # number of seasons
+  n_sexes <- input_list$data$n_sexes # number of sexes
+  n_ages <- length(input_list$data$ages) # number of ages
+
   # Convert character inputs to numeric codes for init_age_strc and equil_init_age_strc
   init_age_strc <- convert_to_numeric(init_age_strc, list(iterative = 0, scalar_no_move = 1, matrix = 2, scalar_plus_only = 3, free = 4))
-  equil_init_age_strc <- convert_to_numeric(equil_init_age_strc, list(equil = 0, stoch_no_plus = 1, stoch_all = 2, stoch_shared_ages = 3, stoch_all_no_pen = 4))
+  equil_init_age_strc <- convert_to_numeric(equil_init_age_strc, list(equil = 0, stoch_no_plus = 1, stoch_all = 2,
+                                                                      stoch_shared_ages = 3, stoch_all_no_pen = 4))
 
   # options can be names or integer codes, so codes become names here
   rec_model_codes <- list(mean_rec = 0, bh_rec = 1, ricker_rec = 2)
@@ -1561,8 +1630,12 @@ Setup_Mod_Rec <- function(input_list,
   RecDevs_model <- convert_to_name(RecDevs_model, RecDevs_model_codes, "RecDevs_model")
 
   # Setting up the initial fishing mortality ----------------------------------------
-  if(!(length(init_F_form) == 1 && init_F_form %in% c("prop", "abs"))) stop("init_F_form must be 'prop' (a proportion of the mean F) or 'abs' (an absolute F), but was: ", paste(init_F_form, collapse = ", "))
-  if(!(length(init_F_spec) == 1 && init_F_spec %in% c("fix", "est"))) stop("init_F_spec must be 'fix' or 'est', but was: ", paste(init_F_spec, collapse = ", "))
+  if(!(length(init_F_form) == 1 && init_F_form %in% c("prop", "abs"))) {
+    stop("init_F_form must be 'prop' (a proportion of the mean F) or 'abs' (an absolute F), but was: ", paste(init_F_form, collapse = ", "))
+  }
+  if(!(length(init_F_spec) == 1 && init_F_spec %in% c("fix", "est"))) {
+    stop("init_F_spec must be 'fix' or 'est', but was: ", paste(init_F_spec, collapse = ", "))
+  }
 
   init_F_form_num <- convert_to_numeric(init_F_form, list(prop = 0, abs = 1))
   init_F_est      <- convert_to_numeric(init_F_spec, list(fix = 0, est = 1))
@@ -1576,21 +1649,29 @@ Setup_Mod_Rec <- function(input_list,
          "Use init_F_spec = 'fix' here, or an equilibrium init_age_strc if the initial F is meant to ",
          "set the age structure.")
 
-  init_F_dim <- c(input_list$data$n_regions, input_list$data$n_seas, input_list$data$n_fish_fleets)
+  init_F_dim <- c(n_regions, n_seas, n_fish_fleets)
   init_F_off <- if(init_F_form_num == 0) stats::qlogis(1e-10) else log(1e-100)
 
   if("init_F_par" %in% names(starting_values)) {
     input_list$par$init_F_par <- array(starting_values$init_F_par, dim = init_F_dim)
   } else if(!all(init_F_prop == 0)) {
     # For backwards compatibility, because init_F_prop was a data array of proportions of mean F.
-    if(!all(dim(init_F_prop) == init_F_dim)) stop("init_F_prop must have dimensions [n_regions, n_seas, n_fish_fleets] = [", paste(init_F_dim, collapse = ", "), "]")
+    if(!all(dim(init_F_prop) == init_F_dim)) {
+      stop("init_F_prop must have dimensions [n_regions, n_seas, n_fish_fleets] = [", paste(init_F_dim, collapse = ", "), "]")
+    }
     if(any(init_F_prop < 0)) stop("init_F_prop cannot be negative")
-    if(init_F_form_num != 0) stop("init_F_prop is a proportion of the mean F, so it requires init_F_form = 'prop'. Supply init_F_par instead to specify an absolute initialization F.")
-    if(any(init_F_prop >= 1)) stop("init_F_prop must be < 1: it is now transformed with plogis, which bounds the proportion to (0, 1). Use init_F_form = 'abs' if the initialization F should exceed the mean F.")
+    if(init_F_form_num != 0) {
+      stop("init_F_prop is a proportion of the mean F, so it requires init_F_form = 'prop'. Supply init_F_par instead to specify an absolute initialization F.")
+    }
+    if(any(init_F_prop >= 1)) {
+      stop("init_F_prop must be < 1: it is now transformed with plogis, which bounds the proportion to (0, 1). Use init_F_form = 'abs' if the initialization F should exceed the mean F.")
+    }
     input_list$par$init_F_par <- array(stats::qlogis(pmax(init_F_prop, 1e-10)), dim = init_F_dim)
   } else {
     input_list$par$init_F_par <- array(init_F_off, dim = init_F_dim)
-    if(init_F_est == 1) stop("init_F_spec = 'est' but no starting value was given; supply init_F_par (estimating from an effectively-zero start is degenerate)")
+    if(init_F_est == 1) {
+      stop("init_F_spec = 'est' but no starting value was given; supply init_F_par (estimating from an effectively-zero start is degenerate)")
+    }
   }
   input_list$map$init_F_par <- factor(if(init_F_est == 1) seq_len(prod(init_F_dim)) else rep(NA, prod(init_F_dim)))
 
@@ -1618,8 +1699,8 @@ Setup_Mod_Rec <- function(input_list,
   if(rec_lag < 0) stop("rec_lag cannot be negative!")
 
   # Reference year for unfished spawning biomass per recruit
-  if(length(SR_ref_yr) != 1 || SR_ref_yr < 1 || SR_ref_yr > length(input_list$data$years))
-    stop("SR_ref_yr must be a single year index between 1 and ", length(input_list$data$years), ".")
+  if(length(SR_ref_yr) != 1 || SR_ref_yr < 1 || SR_ref_yr > n_yrs)
+    stop("SR_ref_yr must be a single year index between 1 and ", n_yrs, ".")
   if(rec_model != "mean_rec")
     collect_message("Unfished spawning biomass per recruit uses biologicals from year ",
                     input_list$data$years[SR_ref_yr], ".")
@@ -1633,7 +1714,7 @@ Setup_Mod_Rec <- function(input_list,
 
   # Recruitment regional proportion prior
   if(!use_rec_region_prop_prior %in% c(0,1)) stop("use_rec_region_prop_prior must be 0 or 1")
-  if(use_rec_region_prop_prior == 1 && input_list$data$n_regions == 1) stop("Priors should not be applied to recruitment regional proportions when n_regions = 1.")
+  if(use_rec_region_prop_prior == 1 && n_regions == 1) stop("Priors should not be applied to recruitment regional proportions when n_regions = 1.")
   if(use_rec_region_prop_prior == 1) {
     required_cols <- c("pop", "alpha")
     missing_cols <- setdiff(required_cols, names(rec_region_prop_prior))
@@ -1643,7 +1724,7 @@ Setup_Mod_Rec <- function(input_list,
 
   # recruitment seasonal priors
   if(!use_rec_seas_prop_prior %in% c(0,1)) stop("use_rec_seas_prop_prior must be 0 or 1")
-  if(use_rec_seas_prop_prior == 1 && input_list$data$n_seas == 1) stop("Priors should not be applied to recruitment seasonal proportions when n_seass = 1.")
+  if(use_rec_seas_prop_prior == 1 && n_seas == 1) stop("Priors should not be applied to recruitment seasonal proportions when n_seass = 1.")
   if(use_rec_seas_prop_prior == 1) {
     required_cols <- c("pop", "alpha")
     missing_cols <- setdiff(required_cols, names(rec_seas_prop_prior))
@@ -1653,7 +1734,7 @@ Setup_Mod_Rec <- function(input_list,
   collect_message("Recruitment seasonal proportions is: ", ifelse(is.null(rec_seas_prop_spec), "estimated for all dimensions", rec_seas_prop_spec))
 
   # Checking that rec_dd is local when n_pop > 1
-  if(input_list$data$n_pop > 1 && rec_dd != 'local') stop("When n_pop > 1, rec_dd must be local!")
+  if(n_pop > 1 && rec_dd != 'local') stop("When n_pop > 1, rec_dd must be local!")
 
 
   # Spawning Movement -------------------------------------------------------
@@ -1666,29 +1747,29 @@ Setup_Mod_Rec <- function(input_list,
 
   if(all(spawn_move_missing)) {
     natal_region <- input_list$data$natal_region
-    arr <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, input_list$data$n_regions, length(input_list$data$years), length(input_list$data$ages), input_list$data$n_sexes))
-    for(p in seq_len(input_list$data$n_pop)) arr[p, , natal_region[p], , , ] <- 1
+    arr <- array(0, dim = c(n_pop, n_regions, n_regions, n_yrs, n_ages, n_sexes))
+    for(p in seq_len(n_pop)) arr[p, , natal_region[p], , , ] <- 1
     tmp_sgl_seas_spawning_movement <- arr
-    if(input_list$data$n_pop > 1 && input_list$data$n_seas == 1 && rec_model_val %in% c(1, 2)) collect_message("Using 100% natal homing rate.")
+    if(n_pop > 1 && n_seas == 1 && rec_model_val %in% c(1, 2)) collect_message("Using 100% natal homing rate.")
   } else {
     check_data_dimensions(
       sgl_seas_spawning_movement,
-      n_pop = input_list$data$n_pop,
-      n_regions = input_list$data$n_regions,
-      n_years = length(input_list$data$years),
-      n_ages = length(input_list$data$ages),
-      n_sexes = input_list$data$n_sexes,
+      n_pop = n_pop,
+      n_regions = n_regions,
+      n_years = n_yrs,
+      n_ages = n_ages,
+      n_sexes = n_sexes,
       what = 'sgl_seas_spawning_movement'
     )
     check_movement_rows(sgl_seas_spawning_movement, "sgl_seas_spawning_movement") # every region's fish spawn somewhere
     tmp_sgl_seas_spawning_movement <- sgl_seas_spawning_movement
-    if(input_list$data$n_pop > 1 && input_list$data$n_seas == 1 && rec_model_val %in% c(1, 2)) collect_message("Using user input natal homing rate.")
+    if(n_pop > 1 && n_seas == 1 && rec_model_val %in% c(1, 2)) collect_message("Using user input natal homing rate.")
   }
 
 
   # Straying Rates ----------------------------------------------------------
-  stray_rate_blocks_mat <- array(NA, dim = c(input_list$data$n_pop,
-                                             length(input_list$data$years)))
+  stray_rate_blocks_mat <- array(NA, dim = c(n_pop,
+                                             n_yrs))
 
   for(i in seq_along(stray_rate_blocks)) {
 
@@ -1714,18 +1795,18 @@ Setup_Mod_Rec <- function(input_list,
         year_range <- as.numeric(unlist(strsplit(tmp_vec[4], "-")))
         yrs        <- year_range[1]:year_range[2]
       } else {
-        yrs <- as.numeric(unlist(strsplit(tmp_vec[4], "-"))[1]):length(input_list$data$years)
+        yrs <- as.numeric(unlist(strsplit(tmp_vec[4], "-"))[1]):n_yrs
       }
       stray_rate_blocks_mat[pop, yrs] <- block_val
     }
   }
 
-  for(p in seq_len(input_list$data$n_pop))
+  for(p in seq_len(n_pop))
     collect_message("Stray rates for population ", p, " specified with ", length(unique(stray_rate_blocks_mat[p, ])), " block(s).")
 
   # validate priors
   if(!use_stray_rate_prior %in% c(0, 1)) stop("use_stray_rate_prior must be 0 or 1")
-  if(use_stray_rate_prior == 1 && input_list$data$n_pop == 1)
+  if(use_stray_rate_prior == 1 && n_pop == 1)
     stop("Stray rate priors are not applicable when n_pop == 1.")
   if(use_stray_rate_prior == 1 && use_fixed_stray_rate == 1)
     stop("use_stray_rate_prior == 1 but use_fixed_stray_rate == 1 - stray_rate_pars are not estimated so a prior has no effect.")
@@ -1752,7 +1833,7 @@ Setup_Mod_Rec <- function(input_list,
 
 
   # Sex Ratio Options ---------------------------------------------
-  sexratio_blocks_mat <- array(NA, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years)))
+  sexratio_blocks_mat <- array(NA, dim = c(n_pop, n_regions, n_yrs))
 
   for(i in seq_along(sexratio_blocks)) {
 
@@ -1760,7 +1841,9 @@ Setup_Mod_Rec <- function(input_list,
     tmp <- sexratio_blocks[i]
     tmp_vec <- unlist(strsplit(tmp, "_"))
 
-    if(!tmp_vec[1] %in% c("none", "Block")) stop("Sex Ratio Blocks not correctly specified. This should be either none_Pop_x_Region_x or Block_x_Year_x-y_Pop_x_Region_x")
+    if(!tmp_vec[1] %in% c("none", "Block")) {
+      stop("Sex Ratio Blocks not correctly specified. This should be either none_Pop_x_Region_x or Block_x_Year_x-y_Pop_x_Region_x")
+    }
 
     # extract out fleets if constant
     if(tmp_vec[1] == "none") {
@@ -1781,7 +1864,7 @@ Setup_Mod_Rec <- function(input_list,
         years <- year_range[1]:year_range[2] # get sequence of years
       } else { # if terminal year
         year_range <- unlist(strsplit(tmp_vec[4], '-'))[1] # get year range
-        years <- as.numeric(year_range):length(input_list$data$years) # get sequence of years
+        years <- as.numeric(year_range):n_yrs # get sequence of years
       }
 
       sexratio_blocks_mat[pop,region,years] <- block_val # input sex ratio time block
@@ -1789,7 +1872,7 @@ Setup_Mod_Rec <- function(input_list,
 
   } # end i loop
 
-  for(p in 1:input_list$data$n_pop) for(r in 1:input_list$data$n_regions)
+  for(p in 1:n_pop) for(r in 1:n_regions)
     collect_message("Sex Ratios specified with ", length(unique(sexratio_blocks_mat[p,r,])), " block for population ", p, " and region ", r)
 
   # Input Validation --------------------------------------------------------
@@ -1807,7 +1890,11 @@ Setup_Mod_Rec <- function(input_list,
 
   # print messages
   collect_message("Recruitment Bias Ramp is: ", ifelse(do_rec_bias_ramp == 0, "Off", 'On'))
-  init_age_methods <- c("Iterated", "No Movement and Scalar Geometric Series", "Movement and Matrix Geometric Series", "Movement but Scalar Geometric Series for plus group", "Free (deviations are the numbers at age, no equilibrium)")
+  init_age_methods <- c("Iterated",
+                        "No Movement and Scalar Geometric Series",
+                        "Movement and Matrix Geometric Series",
+                        "Movement but Scalar Geometric Series for plus group",
+                        "Free (deviations are the numbers at age, no equilibrium)")
   collect_message("Initial Age Structure is: ", init_age_methods[init_age_strc + 1])
   if(sigmaR_switch > 1) collect_message("Sigma R switches from an early period value to a late period value at year: ", sigmaR_switch)
   collect_message("Recruitment deviations for ", ifelse(dont_est_recdev_last == 0, "every year are estimated", paste("terminal year not estimated -", dont_est_recdev_last)))
@@ -1838,7 +1925,9 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$init_age_strc <- init_age_strc
   if(!RecDevs_pen_center %in% c("fixed", "own_mean")) stop("RecDevs_pen_center must be fixed or own_mean")
   if(!InitDevs_pen_center %in% c("fixed", "own_mean")) stop("InitDevs_pen_center must be fixed or own_mean")
-  if(RecDevs_pen_center == "own_mean" && do_rec_bias_ramp == 1) stop("RecDevs_pen_center = own_mean estimates the deviations' mean from the deviations themselves, which leaves the bias ramp's -sigma^2/2 offset meaningless. Use one or the other.")
+  if(RecDevs_pen_center == "own_mean" && do_rec_bias_ramp == 1) {
+    stop("RecDevs_pen_center = own_mean estimates the deviations' mean from the deviations themselves, which leaves the bias ramp's -sigma^2/2 offset meaningless. Use one or the other.")
+  }
   input_list$data$RecDevs_pen_center <- convert_to_numeric(RecDevs_pen_center, list(fixed = 0, own_mean = 1))
 
   # RecDevs_model checking
@@ -1847,20 +1936,30 @@ Setup_Mod_Rec <- function(input_list,
 
   # dsem takes over the deviations and their sd, so the ones set here are not used
   if(RecDevs_model == "dsem") {
-    if(sigmaR_given && sigmaR_spec != "fix") stop("RecDevs_model = 'dsem' reads sigmaR off the arrows' recruitment sd line, so ln_sigmaR is not read and cannot be estimated. Leave sigmaR_spec out (it is set to 'fix') or set it to 'fix'.")
-    if(dont_est_recdev_last_given > 0) stop("RecDevs_model = 'dsem' describes a recruitment deviation in every year, so dont_est_recdev_last must be 0. The arrows then describe the terminal years too; use RecDevs_model = 'iid' to leave them out.")
-    if(do_rec_bias_ramp == 1) stop("RecDevs_model = 'dsem' makes the recruitment deviations random effects under the arrows, and a random effect takes the full lognormal correction or none: the bias ramp is a device for penalized deviations and has nothing to act on. Leave do_rec_bias_ramp at 0, and say no correction with bias_correct_pe = 'none' in Setup_Mod_Dim.")
+    if(sigmaR_given && sigmaR_spec != "fix") {
+      stop("RecDevs_model = 'dsem' reads sigmaR off the arrows' recruitment sd line, so ln_sigmaR is not read and cannot be estimated. Leave sigmaR_spec out (it is set to 'fix') or set it to 'fix'.")
+    }
+    if(dont_est_recdev_last_given > 0) {
+      stop("RecDevs_model = 'dsem' describes a recruitment deviation in every year, so dont_est_recdev_last must be 0. The arrows then describe the terminal years too; use RecDevs_model = 'iid' to leave them out.")
+    }
+    if(do_rec_bias_ramp == 1) {
+      stop("RecDevs_model = 'dsem' makes the recruitment deviations random effects under the arrows, and a random effect takes the full lognormal correction or none: the bias ramp is a device for penalized deviations and has nothing to act on. Leave do_rec_bias_ramp at 0, and say no correction with bias_correct_pe = 'none' in Setup_Mod_Dim.")
+    }
     sigmaR_spec <- "fix"
     input_list$data$dsem_declared <- union(input_list$data$dsem_declared, "rec")
     collect_message("RecDevs_model = 'dsem': the recruitment deviations' density and sd come from Setup_Mod_DSEM. sigmaR is read off the arrows' recruitment sd line (the initial age deviations read it too) and ln_sigmaR is not read. The linked deviations take the whole lognormal correction or none, on bias_correct_pe alone.")
   }
 
   # guard against bias correction w/ random walk
-  if(RecDevs_model == "rw" && do_rec_bias_ramp == 1) stop("RecDevs_model = 'rw' has no stationary variance, so there is no lognormal correction for the bias ramp to act on. Set do_rec_bias_ramp = 0, or use RecDevs_model = 'iid'.")
+  if(RecDevs_model == "rw" && do_rec_bias_ramp == 1) {
+    stop("RecDevs_model = 'rw' has no stationary variance, so there is no lognormal correction for the bias ramp to act on. Set do_rec_bias_ramp = 0, or use RecDevs_model = 'iid'.")
+  }
 
   # guard against bias ramp w/ ar1, unless bias_year leaves the ramp at zero everywhere (an off switch)
-  ar1_ramp <- if(RecDevs_model == "ar1" && do_rec_bias_ramp == 1) get_rec_bias_ramp(do_rec_bias_ramp, bias_year, length(input_list$data$years), max_bias_ramp_fct) else 0
-  if(RecDevs_model == "ar1" && do_rec_bias_ramp == 1 && any(ar1_ramp != 0)) stop("RecDevs_model = 'ar1' centers its deviations on minus one half the stationary variance, and takes that in full or not at all, so the bias ramp has nothing to act on. Set do_rec_bias_ramp = 0 for the full correction, or move bias_year past the last year for none.")
+  ar1_ramp <- if(RecDevs_model == "ar1" && do_rec_bias_ramp == 1) get_rec_bias_ramp(do_rec_bias_ramp, bias_year, n_yrs, max_bias_ramp_fct) else 0
+  if(RecDevs_model == "ar1" && do_rec_bias_ramp == 1 && any(ar1_ramp != 0)) {
+    stop("RecDevs_model = 'ar1' centers its deviations on minus one half the stationary variance, and takes that in full or not at all, so the bias ramp has nothing to act on. Set do_rec_bias_ramp = 0 for the full correction, or move bias_year past the last year for none.")
+  }
 
   if(RecDevs_model %in% c("rw", "ar1") && RecDevs_pen_center == "own_mean")
     stop("RecDevs_model = '", RecDevs_model, "' centers each deviation on the previous one, so there is no single mean for RecDevs_pen_center = 'own_mean' to estimate. Use RecDevs_pen_center = 'fixed'.")
@@ -1907,10 +2006,10 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$Use_rec_level_pen <- Use_rec_level_pen
   input_list$data$ln_sigma_rec_level <- log(rec_level_pen_sigma)
   input_list$data$rec_level_pen_center <- convert_to_numeric(rec_level_pen_center, list(fixed = 0, own_mean = 1))
-  input_list$data$rec_level_pen_yrs <- if(is.null(rec_level_pen_yrs)) rep(1, length(input_list$data$years)) else as.numeric(input_list$data$years %in% rec_level_pen_yrs)
+  input_list$data$rec_level_pen_yrs <- if(is.null(rec_level_pen_yrs)) rep(1, n_yrs) else as.numeric(input_list$data$years %in% rec_level_pen_yrs)
   if(Use_rec_level_pen == 1) collect_message("A recruitment level penalty is applied, centered on: ", rec_level_pen_center)
   if(!Use_init_sex_pen %in% c(0,1)) stop("Use_init_sex_pen must be 0 or 1")
-  if(Use_init_sex_pen == 1 && (input_list$data$n_sexes == 1 || InitDevs_sex_spec != "est_all"))
+  if(Use_init_sex_pen == 1 && (n_sexes == 1 || InitDevs_sex_spec != "est_all"))
     stop("Use_init_sex_pen ties each sex's initial age deviations to the first sex's, so it needs n_sexes > 1 and InitDevs_sex_spec = 'est_all'. Under est_shared_s the sexes already read one curve and the tie is identically zero.")
   input_list$data$Use_init_sex_pen <- Use_init_sex_pen
   input_list$data$ln_sigma_init_sex <- log(init_sex_pen_sigma)
@@ -1930,7 +2029,9 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$sr_pen_yrs <- if(is.null(sr_pen_yrs)) as.numeric(sr_yr_ok) else as.numeric(input_list$data$years %in% sr_pen_yrs)
   if(sr_penalty != "none" && any(input_list$data$sr_pen_yrs == 1 & !sr_yr_ok))
     stop("sr_pen_yrs includes the first ", rec_lag, " year(s) of the model, which have no lagged spawning biomass. The stock-recruit prediction there falls back to the fished equilibrium, so the residual would not be a stock-recruit residual. Drop those years.")
-  if(sr_penalty != "none") collect_message("Recruitment is a mean with deviations; a ", sr_penalty, " curve is fitted as a penalty on the residual, with its scale ", sr_R0_spec)
+  if(sr_penalty != "none") {
+    collect_message("Recruitment is a mean with deviations; a ", sr_penalty, " curve is fitted as a penalty on the residual, with its scale ", sr_R0_spec)
+  }
   input_list$data$InitDevs_pen_center <- convert_to_numeric(InitDevs_pen_center, list(fixed = 0, own_mean = 1))
   collect_message("Recruitment deviation penalty is centered on: ", RecDevs_pen_center)
   input_list$data$init_F_prop <- init_F_prop
@@ -1966,8 +2067,8 @@ Setup_Mod_Rec <- function(input_list,
 
   # global R0, one per population; use_starting_value catches a wrong-length starting value here.
   # time blocks add a column, so a model with no blocks keeps ln_global_R0 a length-n_pop vector
-  n_yrs_r0 <- length(input_list$data$years)
-  n_pop_r0 <- input_list$data$n_pop
+  n_yrs_r0 <- n_yrs
+  n_pop_r0 <- n_pop
   if(is.null(R0_blocks)) R0_blocks <- paste0("none_Pop_", seq_len(n_pop_r0))
   R0_blocks_arr <- array(NA, dim = c(1, n_yrs_r0, n_pop_r0))
   for(str in R0_blocks) {
@@ -1988,7 +2089,7 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$R0_blocks <- R0_blocks_arr
   input_list$data$R0_ref_block <- as.integer(R0_ref_block)
 
-  input_list$par$ln_global_R0 <- array(log(15), dim = c(input_list$data$n_pop, n_R0_blks))
+  input_list$par$ln_global_R0 <- array(log(15), dim = c(n_pop, n_R0_blks))
   # a starting value written for the old shape is a plain length-n_pop vector; give every
   # block that value rather than refusing it
   if(!is.null(starting_values$ln_global_R0) && is.null(dim(starting_values$ln_global_R0)) &&
@@ -2006,60 +2107,63 @@ Setup_Mod_Rec <- function(input_list,
 
   # The stock-recruit curve's own scale, used only when sr_R0_spec = "est".
   # Mapped off otherwise so it never enters the parameter vector by accident.
-  input_list$par$ln_sr_R0 <- array(input_list$par$ln_global_R0[, R0_ref_block], dim = c(input_list$data$n_pop))
+  input_list$par$ln_sr_R0 <- array(input_list$par$ln_global_R0[, R0_ref_block], dim = c(n_pop))
   input_list$par$ln_sr_R0 <- use_starting_value(input_list$par$ln_sr_R0, starting_values, "ln_sr_R0")
   input_list$map$ln_sr_R0 <- if(input_list$data$sr_R0_spec == 1 && input_list$data$sr_penalty > 0) {
     factor(seq_along(input_list$par$ln_sr_R0))
   } else factor(rep(NA, length(input_list$par$ln_sr_R0)))
 
   # Global Initial R0
-  input_list$par$ln_rinit <- array(log(15), dim = c(input_list$data$n_pop))
+  input_list$par$ln_rinit <- array(log(15), dim = c(n_pop))
   input_list$par$ln_rinit <- use_starting_value(input_list$par$ln_rinit, starting_values, "ln_rinit")
-  if(use_rinit == 0) input_list$map$ln_rinit <- factor(rep(NA, input_list$data$n_pop))
+  if(use_rinit == 0) input_list$map$ln_rinit <- factor(rep(NA, n_pop))
 
   # R0 regional proportion (not availiable when n_regions == 1; altered in do_rec_region_prop_mapping)
-  input_list$par$rec_region_prop_pars <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions - 1))
+  input_list$par$rec_region_prop_pars <- array(0, dim = c(n_pop, n_regions - 1))
   input_list$par$rec_region_prop_pars <- use_starting_value(input_list$par$rec_region_prop_pars, starting_values, "rec_region_prop_pars")
 
   # R0 seasonal proportion (not availiable when n_seas == 1; altered in do_rec_seas_prop_mapping)
-  input_list$par$rec_seas_prop_pars <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_seas - 1))
+  input_list$par$rec_seas_prop_pars <- array(0, dim = c(n_pop, n_seas - 1))
   input_list$par$rec_seas_prop_pars <- use_starting_value(input_list$par$rec_seas_prop_pars, starting_values, "rec_seas_prop_pars")
 
   # Steepness in bounded logit space (0.2 and 1)
-  input_list$par$steepness_h <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions))
+  input_list$par$steepness_h <- array(0, dim = c(n_pop, n_regions))
   input_list$par$steepness_h <- use_starting_value(input_list$par$steepness_h, starting_values, "steepness_h")
 
   # Initial age deviations, one age curve per sex; a 3-D starting value array
   # without the sex dimension is broadcast across sexes
   if("ln_InitDevs" %in% names(starting_values)) {
     input_list$par$ln_InitDevs <- starting_values$ln_InitDevs
-    if(length(dim(input_list$par$ln_InitDevs)) == 3) input_list$par$ln_InitDevs <- array(rep(input_list$par$ln_InitDevs, input_list$data$n_sexes), dim = c(dim(input_list$par$ln_InitDevs), input_list$data$n_sexes))
+    if(length(dim(input_list$par$ln_InitDevs)) == 3) {
+      input_list$par$ln_InitDevs <- array(rep(input_list$par$ln_InitDevs, n_sexes), dim = c(dim(input_list$par$ln_InitDevs), n_sexes))
+    }
   }
-  else input_list$par$ln_InitDevs <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$ages) - 1, input_list$data$n_sexes))
+  else input_list$par$ln_InitDevs <- array(0, dim = c(n_pop, n_regions, n_ages - 1, n_sexes))
 
   # Recruitment deviations
-  input_list$par$ln_RecDevs <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years) - dont_est_recdev_last + input_list$data$n_proj_yrs_devs))
+  input_list$par$ln_RecDevs <- array(0, dim = c(n_pop, n_regions, n_yrs - dont_est_recdev_last + input_list$data$n_proj_yrs_devs))
   input_list$par$ln_RecDevs <- use_starting_value(input_list$par$ln_RecDevs, starting_values, "ln_RecDevs")
 
   # Recruitment variability
-  input_list$par$ln_sigmaR <- array(log(1), dim = c(2, input_list$data$n_pop, input_list$data$n_regions)) # (early period 1st element, late period 2nd element)
+  input_list$par$ln_sigmaR <- array(log(1), dim = c(2, n_pop, n_regions)) # (early period 1st element, late period 2nd element)
   input_list$par$ln_sigmaR <- use_starting_value(input_list$par$ln_sigmaR, starting_values, "ln_sigmaR")
 
   # sexratio parameters
-  max_sexratio_blks <- max(apply(input_list$data$sexratio_blocks, c(1,2), FUN = function(x) length(unique(x)))) # figure out maximum number ofsex ratio blocks for each region
-  input_list$par$sexratio_pars <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, max_sexratio_blks)) # specified at 0.5 in inverse logit space
+  # figure out maximum number ofsex ratio blocks for each region
+  max_sexratio_blks <- max(apply(input_list$data$sexratio_blocks, c(1,2), FUN = function(x) length(unique(x))))
+  input_list$par$sexratio_pars <- array(0, dim = c(n_pop, n_regions, max_sexratio_blks)) # specified at 0.5 in inverse logit space
   input_list$par$sexratio_pars <- use_starting_value(input_list$par$sexratio_pars, starting_values, "sexratio_pars")
 
   # Stray rate parameters (logit scale)
-  max_stray_blks <- if(input_list$data$n_pop > 1) max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x))))
+  max_stray_blks <- if(n_pop > 1) max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x))))
   else 1
 
   # ar1 correlation for recruitment deviations (only read when RecDevs_model = 'ar1')
-  input_list$par$RecDevs_rho <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions))
+  input_list$par$RecDevs_rho <- array(0, dim = c(n_pop, n_regions))
   input_list$par$RecDevs_rho <- use_starting_value(input_list$par$RecDevs_rho, starting_values, "RecDevs_rho")
 
-  max_stray_blks <- if(input_list$data$n_pop > 1)  max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x)))) else 1
-  input_list$par$stray_rate_pars <- array(0,  dim = c(input_list$data$n_pop, max_stray_blks))
+  max_stray_blks <- if(n_pop > 1)  max(apply(stray_rate_blocks_mat, 1, function(x) length(unique(x)))) else 1
+  input_list$par$stray_rate_pars <- array(0,  dim = c(n_pop, max_stray_blks))
   input_list$par$stray_rate_pars <- use_starting_value(input_list$par$stray_rate_pars, starting_values, "stray_rate_pars")
 
   # Mapping Options -----------------------------------------------------------

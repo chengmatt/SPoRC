@@ -370,7 +370,7 @@ Get_Reference_Points <- function(
   n_years <- length(data$years) # number of years
   n_ages <- length(data$ages) # number of ages
   n_pop <- data$n_pop # number of populations
-  n_seas <- data$n_seas # number of populations
+  n_seas <- data$n_seas # number of seasons
   n_regions <- data$n_regions # number of regions
 
   f_ref_pt <- vector()
@@ -392,6 +392,17 @@ Get_Reference_Points <- function(
   # precompute number of populations per natal region (used throughout for mass-balance stray scaling)
   n_pop_in_region <- rep(0, n_regions)
   for(p in 1:n_pop) n_pop_in_region[data$natal_region[p]] <- n_pop_in_region[data$natal_region[p]] + 1
+
+  # a population's spawning biomass, its own plus every other population's strays, each stray share
+  # split among the populations of its natal region. SB_by_pop * rec_by_pop is spawning biomass by population
+  add_strays <- function(p2, SB_by_pop, rec_by_pop, stray_rate) {
+    natal_count <- n_pop_in_region[data$natal_region[p2]] # populations sharing p2's natal region
+    total <- SB_by_pop[p2] * rec_by_pop[p2] # its own
+    for(p in 1:n_pop) {
+      if(p != p2) total <- total + stray_rate[p] / natal_count * SB_by_pop[p] * rec_by_pop[p]
+    } # end p loop
+    total
+  }
 
   # weight at age comes from the growth module when the model derived it, from the data otherwise.
   # under waa_model = "wt_len" data$WAA is a zero placeholder and would give zero spawning biomass
@@ -434,7 +445,8 @@ Get_Reference_Points <- function(
     check_msy_rec_model(what, data_list$rec_model, if(is.null(data$sr_penalty)) 0 else data$sr_penalty)
 
     # setup shared data lists
-    data_list$F_fract_flt <- array(rep$Fmort[1,n_years,,] / sum(rep$Fmort[1,n_years,,]), dim = c(data$n_seas, data$n_fish_fleets)) # fishing mortality fraction
+    # fishing mortality fraction
+    data_list$F_fract_flt <- array(rep$Fmort[1,n_years,,] / sum(rep$Fmort[1,n_years,,]), dim = c(data$n_seas, data$n_fish_fleets))
     data_list$dmr <- array(rep$dmr[1,n_years,,], dim = c(data$n_seas, data$n_fish_fleets)) # discard mortality rate (fraction)
     fish_sel_avg <- apply(rep$fish_sel[, 1, avg_yrs, , , 1, , drop = FALSE], c(1, 4, 5, 7), mean)
     data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_seas, n_ages, data$n_fish_fleets)) # get female selectivity for all fleets
@@ -468,17 +480,9 @@ Get_Reference_Points <- function(
 
       # Compute population specific reference points, by using stray rates
       for(p2 in 1:n_pop) {
-        r <- data$natal_region[p2]
-        pop_b_ref_pt[p2,1]        <- tmp_obj$rep$SB[p2]  * mean_rec[p2,1]
-        virgin_pop_b_ref_pt[p2,1] <- tmp_obj$rep$SB0[p2] * mean_rec[p2,1]
-        for(p in 1:n_pop) {
-          if(p != p2) {
-            sc <- data_list$stray_rate[p] / n_pop_in_region[r]
-            pop_b_ref_pt[p2,1]        <- pop_b_ref_pt[p2,1]        + sc * tmp_obj$rep$SB[p]  * mean_rec[p,1]
-            virgin_pop_b_ref_pt[p2,1] <- virgin_pop_b_ref_pt[p2,1] + sc * tmp_obj$rep$SB0[p] * mean_rec[p,1]
-          }
-        }
-      }
+        pop_b_ref_pt[p2,1] <- add_strays(p2, tmp_obj$rep$SB, mean_rec[,1], data_list$stray_rate)
+        virgin_pop_b_ref_pt[p2,1] <- add_strays(p2, tmp_obj$rep$SB0, mean_rec[,1], data_list$stray_rate)
+      } # end p2 loop
 
       # Compute global reference points (sum across populations)
       b_ref_pt[,1] <- tmp_obj$rep$SB * mean_rec[,1]
@@ -504,17 +508,9 @@ Get_Reference_Points <- function(
 
       # Accumulate biomass reference points
       for(p2 in 1:n_pop) {
-        r <- data$natal_region[p2]
-        pop_b_ref_pt[p2,1]        <- tmp_obj$rep$SB[p2]  * tmp_obj$rep$Req[p2]
-        virgin_pop_b_ref_pt[p2,1] <- tmp_obj$rep$SB0[p2] * rep$R0[p2]
-        for(p in 1:n_pop) {
-          if(p != p2) {
-            sc <- data_list$stray_rate[p] / n_pop_in_region[r]
-            pop_b_ref_pt[p2,1]        <- pop_b_ref_pt[p2,1]        + sc * tmp_obj$rep$SB[p]  * tmp_obj$rep$Req[p]
-            virgin_pop_b_ref_pt[p2,1] <- virgin_pop_b_ref_pt[p2,1] + sc * tmp_obj$rep$SB0[p] * data_list$R0[p]
-          }
-        }
-      }
+        pop_b_ref_pt[p2,1] <- add_strays(p2, tmp_obj$rep$SB, tmp_obj$rep$Req, data_list$stray_rate)
+        virgin_pop_b_ref_pt[p2,1] <- add_strays(p2, tmp_obj$rep$SB0, data_list$R0, data_list$stray_rate) # data_list$R0 is rep$R0
+      } # end p2 loop
 
       b_ref_pt[,1] <- tmp_obj$rep$SB * tmp_obj$rep$Req
       virgin_b_ref_pt[,1] <- tmp_obj$rep$SB0 * data_list$R0
@@ -551,7 +547,8 @@ Get_Reference_Points <- function(
       for(r in 1:data$n_regions) {
 
         # create shared data lists
-        data_list$F_fract_flt <- array(rep$Fmort[r,n_years,,] / sum(rep$Fmort[r,n_years,,]), dim = c(data$n_seas, data$n_fish_fleets)) # get fleet F fraction to derive population level selectivity
+        # fleet F fraction to derive population level selectivity
+        data_list$F_fract_flt <- array(rep$Fmort[r,n_years,,] / sum(rep$Fmort[r,n_years,,]), dim = c(data$n_seas, data$n_fish_fleets))
         data_list$dmr <- array(rep$dmr[r,n_years,,], dim = c(data$n_seas, data$n_fish_fleets)) # get dmr
         fish_sel_avg <- apply(rep$fish_sel[, r, avg_yrs, , , 1, , drop = FALSE], c(1, 4, 5, 7), mean)
         data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_seas, n_ages, data$n_fish_fleets)) # get female total selectivity for all fleets
@@ -585,16 +582,8 @@ Get_Reference_Points <- function(
           # Compute population specific reference points, by using stray rates
           if(n_pop > 1) {
             for(p2 in 1:n_pop) {
-              rn <- data$natal_region[p2]
-              pop_b_ref_pt[p2,r]        <- tmp_obj[[r]]$rep$SB[p2]  * mean_rec[p2,r]
-              virgin_pop_b_ref_pt[p2,r] <- tmp_obj[[r]]$rep$SB0[p2] * mean_rec[p2,r]
-              for(p in 1:n_pop) {
-                if(p != p2) {
-                  sc <- data_list$stray_rate[p] / n_pop_in_region[rn]
-                  pop_b_ref_pt[p2,r]        <- pop_b_ref_pt[p2,r]        + sc * tmp_obj[[r]]$rep$SB[p]  * mean_rec[p,r]
-                  virgin_pop_b_ref_pt[p2,r] <- virgin_pop_b_ref_pt[p2,r] + sc * tmp_obj[[r]]$rep$SB0[p] * mean_rec[p,r]
-                } # end if
-              } # end p loop
+              pop_b_ref_pt[p2,r] <- add_strays(p2, tmp_obj[[r]]$rep$SB, mean_rec[,r], data_list$stray_rate)
+              virgin_pop_b_ref_pt[p2,r] <- add_strays(p2, tmp_obj[[r]]$rep$SB0, mean_rec[,r], data_list$stray_rate)
             } # end p2 loop
           }
 
@@ -621,17 +610,10 @@ Get_Reference_Points <- function(
           # get and accumulate biomass reference points
           if(n_pop > 1) {
             for(p2 in 1:n_pop) {
-              rn <- data$natal_region[p2]
-              pop_b_ref_pt[p2,r]        <- tmp_obj[[r]]$rep$SB[p2]  * tmp_obj[[r]]$rep$Req[p2]
-              virgin_pop_b_ref_pt[p2,r] <- tmp_obj[[r]]$rep$SB0[p2] * data_list$R0[p2] # unfished recruitment in this region
-              for(p in 1:n_pop) {
-                if(p != p2) {
-                  sc <- data_list$stray_rate[p] / n_pop_in_region[rn]
-                  pop_b_ref_pt[p2,r]        <- pop_b_ref_pt[p2,r]        + sc * tmp_obj[[r]]$rep$SB[p]  * tmp_obj[[r]]$rep$Req[p]
-                  virgin_pop_b_ref_pt[p2,r] <- virgin_pop_b_ref_pt[p2,r] + sc * tmp_obj[[r]]$rep$SB0[p] * data_list$R0[p]
-                }
-              }
-            }
+              pop_b_ref_pt[p2,r] <- add_strays(p2, tmp_obj[[r]]$rep$SB, tmp_obj[[r]]$rep$Req, data_list$stray_rate)
+              # unfished recruitment in this region
+              virgin_pop_b_ref_pt[p2,r] <- add_strays(p2, tmp_obj[[r]]$rep$SB0, data_list$R0, data_list$stray_rate)
+            } # end p2 loop
           }
 
           b_ref_pt[,r] <-  tmp_obj[[r]]$rep$SB * tmp_obj[[r]]$rep$Req
@@ -649,19 +631,29 @@ Get_Reference_Points <- function(
 
     } # end independent methods
 
+    # each fleet's share of its region's terminal year F, for the global and local methods
+    if(what %in% c("global_SPR", "global_MSY", "local_MSY")) {
+      fratio <- array(0, dim = c(n_regions, data$n_seas, data$n_fish_fleets))
+      terminal_F <- array(rep$Fmort[,n_years,,], dim = dim(fratio))
+      for(r in 1:n_regions) {
+        for(seas in 1:data$n_seas) {
+          for(f in 1:data$n_fish_fleets) fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
+        } # end seas loop
+      } # end r loop
+    }
+
     # Global SPR
     if(what == 'global_SPR') {
 
       # create data lists
-      fratio <- array(0, dim = c(n_regions, data$n_seas, data$n_fish_fleets))
-      terminal_F <- array(rep$Fmort[,n_years,,], dim = dim(fratio))
-      for(r in 1:n_regions) for(seas in 1:data$n_seas) for(f in 1:data$n_fish_fleets) fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
-      data_list$F_fract_flt <- fratio
+      data_list$F_fract_flt <- fratio # fleet shares of terminal F
       data_list$dmr <- array(rep$dmr[,n_years,,], dim = c(data$n_regions, data$n_seas, data$n_fish_fleets)) # get dmr
       fish_sel_avg <- apply(rep$fish_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female total selectivity for all fleets
+      # female total selectivity for all fleets
+      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       ret_sel_avg <- apply(rep$ret_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female retained selectivity for all fleets
+      # female retained selectivity for all fleets
+      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       natmort_avg <- apply(rep$natmort[,,avg_yrs,,,1,drop = FALSE], c(1,2,4,5), mean)
       data_list$natmort <- array(natmort_avg, dim = c(n_pop, n_regions, n_seas, n_ages)) # get female natural mortality
       WAA_avg <- apply(WAA_use[,,avg_yrs,,,1,drop = FALSE], c(1, 2, 4, 5), mean)
@@ -708,16 +700,9 @@ Get_Reference_Points <- function(
       if(n_pop > 1) {
         for(p2 in 1:n_pop) {
           r_natal <- data$natal_region[p2]
-          pop_b_ref_pt[p2, r_natal]        <- tmp_obj$rep$SB[p2, r_natal]  * total_mean_rec[p2]
-          virgin_pop_b_ref_pt[p2, r_natal] <- tmp_obj$rep$SB0[p2, r_natal] * total_mean_rec[p2]
-          for(p in 1:n_pop) {
-            if(p != p2) {
-              sc <- data_list$stray_rate[p] / n_pop_in_region[r_natal]
-              pop_b_ref_pt[p2, r_natal]        <- pop_b_ref_pt[p2, r_natal]        + sc * tmp_obj$rep$SB[p, r_natal]  * total_mean_rec[p]
-              virgin_pop_b_ref_pt[p2, r_natal] <- virgin_pop_b_ref_pt[p2, r_natal] + sc * tmp_obj$rep$SB0[p, r_natal] * total_mean_rec[p]
-            }
-          }
-        }
+          pop_b_ref_pt[p2, r_natal] <- add_strays(p2, tmp_obj$rep$SB[, r_natal], total_mean_rec, data_list$stray_rate)
+          virgin_pop_b_ref_pt[p2, r_natal] <- add_strays(p2, tmp_obj$rep$SB0[, r_natal], total_mean_rec, data_list$stray_rate)
+        } # end p2 loop
       } else {
         pop_b_ref_pt[1,1] = sum(b_ref_pt)
         virgin_pop_b_ref_pt[1,1] = sum(virgin_b_ref_pt)
@@ -729,18 +714,19 @@ Get_Reference_Points <- function(
     if(what == 'global_MSY') {
 
       # Error out if invalid recruitment density dependent option
-      if(n_pop > 1) stop("Invalid reference point option! When n_pop > 1 reference points must either be independent_SPR, independent_MSY, global_SPR, or local_MSY.")
+      if(n_pop > 1) {
+        stop("Invalid reference point option! When n_pop > 1 reference points must either be independent_SPR, independent_MSY, global_SPR, or local_MSY.")
+      }
 
       # create a data list
-      fratio <- array(0, dim = c(n_regions, data$n_seas, data$n_fish_fleets))
-      terminal_F <- array(rep$Fmort[,n_years,,], dim = dim(fratio))
-      for(r in 1:n_regions) for(seas in 1:data$n_seas) for(f in 1:data$n_fish_fleets) fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
-      data_list$F_fract_flt <- fratio
+      data_list$F_fract_flt <- fratio # fleet shares of terminal F
       data_list$dmr <- array(rep$dmr[,n_years,,], dim = c(data$n_regions, data$n_seas, data$n_fish_fleets)) # get dmr
       fish_sel_avg <- apply(rep$fish_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female total selectivity for all fleets
+      # female total selectivity for all fleets
+      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       ret_sel_avg <- apply(rep$ret_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female retained selectivity for all fleets
+      # female retained selectivity for all fleets
+      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       natmort_avg <- apply(rep$natmort[1,,avg_yrs,,,1,drop = FALSE], c(2,4,5), mean)
       data_list$natmort <- array(natmort_avg, dim = c(n_regions, n_seas, n_ages)) # get female natural mortality
       WAA_avg <- apply(WAA_use[,,avg_yrs,,,1,drop = FALSE], c(2, 4, 5), mean)
@@ -781,15 +767,14 @@ Get_Reference_Points <- function(
     if(what == 'local_MSY') {
 
       # create data list
-      fratio <- array(0, dim = c(n_regions, data$n_seas, data$n_fish_fleets))
-      terminal_F <- array(rep$Fmort[,n_years,,], dim = dim(fratio))
-      for(r in 1:n_regions) for(seas in 1:data$n_seas) for(f in 1:data$n_fish_fleets) fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
-      data_list$F_fract_flt <- fratio
+      data_list$F_fract_flt <- fratio # fleet shares of terminal F
       data_list$dmr <- array(rep$dmr[,n_years,,], dim = c(data$n_regions, data$n_seas, data$n_fish_fleets)) # get dmr
       fish_sel_avg <- apply(rep$fish_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female total selectivity for all fleets
+      # female total selectivity for all fleets
+      data_list$fish_sel <- array(fish_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       ret_sel_avg <- apply(rep$ret_sel[, , avg_yrs, , , 1, , drop = FALSE], c(1, 2, 4, 5, 7), mean)
-      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets)) # get female retained selectivity for all fleets
+      # female retained selectivity for all fleets
+      data_list$ret_sel <- array(ret_sel_avg, dim = c(n_pop, n_regions, n_seas, n_ages, data$n_fish_fleets))
       natmort_avg <- apply(rep$natmort[,,avg_yrs,,,1,drop = FALSE], c(1,2,4,5), mean)
       data_list$natmort <- array(natmort_avg, dim = c(if(n_pop > 1) n_pop else NULL, n_regions, n_seas, n_ages)) # get female natural mortality
       WAA_avg <- apply(WAA_use[,,avg_yrs,,,1,drop = FALSE], c(1, 2, 4, 5), mean)
@@ -837,17 +822,9 @@ Get_Reference_Points <- function(
         # accumulate stray rates (divided by n_pop_in_region for mass balance)
         for(p2 in 1:n_pop) {
           r_natal <- data$natal_region[p2]
-          pop_b_ref_pt[p2, r_natal]        <- tmp_obj$rep$SB[p2, r_natal]  * tmp_obj$rep$Req_o[p2]
-          virgin_pop_b_ref_pt[p2, r_natal] <- tmp_obj$rep$SB0[p2, r_natal] * data_list$R0[p2]
-
-          for(p in 1:n_pop) {
-            if(p != p2) {
-              sc <- data_list$stray_rate[p] / n_pop_in_region[r_natal]
-              pop_b_ref_pt[p2, r_natal]        <- pop_b_ref_pt[p2, r_natal]        + sc * tmp_obj$rep$SB[p, r_natal]  * tmp_obj$rep$Req_o[p]
-              virgin_pop_b_ref_pt[p2, r_natal] <- virgin_pop_b_ref_pt[p2, r_natal] + sc * tmp_obj$rep$SB0[p, r_natal] * data_list$R0[p]
-            }
-          }
-        }
+          pop_b_ref_pt[p2, r_natal] <- add_strays(p2, tmp_obj$rep$SB[, r_natal], tmp_obj$rep$Req_o, data_list$stray_rate)
+          virgin_pop_b_ref_pt[p2, r_natal] <- add_strays(p2, tmp_obj$rep$SB0[, r_natal], data_list$R0, data_list$stray_rate)
+        } # end p2 loop
       } else { # single population reference points
         for(r in 1:n_regions) {
           b_ref_pt[1, r]        <- sum(tmp_obj$rep$SB_fished_mat[, r]   * tmp_obj$rep$Req_o)
@@ -857,8 +834,12 @@ Get_Reference_Points <- function(
         virgin_pop_b_ref_pt[1, 1] <- sum(virgin_b_ref_pt)
       }
       # see if Newton Raphson calcs for equil rec converged
-      if(sum(tmp_obj$rep$iter_vec) > 1e-10) warning("Calculations for equilibrium recruits from origin regions might not have converged! Try increasing local_bh_msy_newton_steps or be wary of these values!")
-      if(sum(tmp_obj$rep$Fmsy) == sum(exp(par_list$log_Fmsy))) warning("It is unlikely this converged. Starting values of log Fmsy have not changed (specified at log (0.1).")
+      if(sum(tmp_obj$rep$iter_vec) > 1e-10) {
+        warning("Calculations for equilibrium recruits from origin regions might not have converged! Try increasing local_bh_msy_newton_steps or be wary of these values!")
+      }
+      if(sum(tmp_obj$rep$Fmsy) == sum(exp(par_list$log_Fmsy))) {
+        warning("It is unlikely this converged. Starting values of log Fmsy have not changed (specified at log (0.1).")
+      }
 
     }
 

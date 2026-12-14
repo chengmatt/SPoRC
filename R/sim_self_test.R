@@ -226,7 +226,11 @@ self_test_priors <- function(data, prior_means, pars, rep) {
       f <- selex_prior$fleet[i]
       if(row_type[i] == "value") {
         y <- min(which(data[[paste0(prefix, "_sel_blocks")]][r,,f] == b))
-        selex_prior$mu[i] <- if(data[[paste0(prefix, "_selex_type")]] == 0) rep[[paste0(prefix, "_sel")]][1,r,y,1,p,s,f] else rep[[paste0(prefix, "_sel_l")]][r,y,p,s,f]
+        if(data[[paste0(prefix, "_selex_type")]] == 0) {
+          selex_prior$mu[i] <- rep[[paste0(prefix, "_sel")]][1,r,y,1,p,s,f] # selectivity at age
+        } else {
+          selex_prior$mu[i] <- rep[[paste0(prefix, "_sel_l")]][r,y,p,s,f] # selectivity at length
+        }
       } else {
         selex_prior$mu[i] <- exp(pars[[paste0(prefix, "_fixed_sel_pars")]][r,p,b,s,f])
         # with its jacobian a par_normal row peaks above mu on the log scale, so mu sits sd^2 / value below the value
@@ -246,8 +250,14 @@ self_test_priors <- function(data, prior_means, pars, rep) {
       seas <- move_prior$seas[i]
       a <- move_prior$age[i]
       s <- move_prior$sex[i]
-      frac <- if(is.null(rep$Mrate)) rep$Movement[p,r_from,,y,seas,a,s] else as.matrix(Matrix::expm(methods::as(rep$Mrate[p,,,y,seas,a,s], "sparseMatrix")))[r_from,]
-      move_jacobian <- if(is.null(rep$Mrate)) prior_jacobian else 0 # CTMC gets no jacobian
+      if(is.null(rep$Mrate)) {
+        frac <- rep$Movement[p,r_from,,y,seas,a,s]
+        move_jacobian <- prior_jacobian
+      } else {
+        rate_matrix <- methods::as(rep$Mrate[p,,,y,seas,a,s], "sparseMatrix")
+        frac <- as.matrix(Matrix::expm(rate_matrix))[r_from,] # annual fractions out of the region
+        move_jacobian <- 0 # CTMC gets no jacobian
+      }
       move_prior$alpha[[i]] <- dirichlet_mode_at(move_prior$alpha[[i]], frac, prior_jacobian = move_jacobian)
     } # end i loop
     data$Movement_prior <- move_prior
@@ -257,14 +267,16 @@ self_test_priors <- function(data, prior_means, pars, rep) {
   if(isTRUE(data$use_rec_region_prop_prior == 1) && !is.null(data$rec_region_prop_prior)) {
     for(i in seq_len(nrow(data$rec_region_prop_prior))) {
       p <- data$rec_region_prop_prior$pop[i]
-      data$rec_region_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_region_prop_prior$alpha[[i]], rep$rec_region_prop[p,], prior_jacobian = prior_jacobian)
+      alpha <- data$rec_region_prop_prior$alpha[[i]]
+      data$rec_region_prop_prior$alpha[[i]] <- dirichlet_mode_at(alpha, rep$rec_region_prop[p,], prior_jacobian = prior_jacobian)
     } # end i loop
   }
   if(isTRUE(data$use_rec_seas_prop_prior == 1) && isTRUE(data$use_fixed_rec_seas_prop == 0) && !is.null(data$rec_seas_prop_prior)) {
     seas_read <- if(isTRUE(data$rec_lag == 0) && isTRUE(data$spawn_seas > 1)) data$spawn_seas:data$n_seas else seq_len(data$n_seas)
     for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
       p <- data$rec_seas_prop_prior$pop[i]
-      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(data$rec_seas_prop_prior$alpha[[i]], rep$rec_seas_prop[p,seas_read], prior_jacobian = prior_jacobian)
+      alpha <- data$rec_seas_prop_prior$alpha[[i]]
+      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(alpha, rep$rec_seas_prop[p,seas_read], prior_jacobian = prior_jacobian)
     } # end i loop
   }
 
@@ -477,8 +489,10 @@ sim_draw_views <- function(sim_type, n_sims, fit_rep, parameters, mapping, sd_re
   if(is.null(prec)) {
     # sdreport only assembles a joint precision when the fit has random effects. without them the
     # joint distribution is the fixed effects on their own, whose precision is the inverse covariance
-    if(length(obj$env$random) > 0) stop("simulation_self_test: sim_type = 'joint' needs sd_rep$jointPrecision, so call RTMB::sdreport(obj, getJointPrecision = TRUE).")
-    prec <- methods::as(Matrix::forceSymmetric(solve(sd_rep$cov.fixed)), "CsparseMatrix")
+    if(length(obj$env$random) > 0) {
+      stop("simulation_self_test: sim_type = 'joint' needs sd_rep$jointPrecision, so call RTMB::sdreport(obj, getJointPrecision = TRUE).")
+    }
+    prec <- solve(sd_rep$cov.fixed)
   }
 
   # make draws
@@ -489,6 +503,194 @@ sim_draw_views <- function(sim_type, n_sims, fit_rep, parameters, mapping, sd_re
        pars = lapply(seq_len(n_sims), function(i) obj$env$parList(par = draws[, i])),
        fit_pars = fit_pars)
 }
+
+#' One replicate's data and parameters for its refit
+#'
+#' The fit's data with replicate \code{i}'s simulated observations in place of
+#' the real ones, its priors set by \code{\link{self_test_priors}}, its data
+#' weights at one and its observation error at what the operating model drew
+#' with. The sequential and parallel paths of \code{\link{simulation_self_test}}
+#' both build each refit from it.
+#'
+#' @param i Replicate.
+#' @param data,parameters The fit's data and parameter lists.
+#' @param prior_means Where the refit's priors are centered, as in
+#'   \code{\link{simulation_self_test}}.
+#' @param views Each replicate's report and parameters, from
+#'   \code{\link{sim_draw_views}}.
+#' @param sim_obj Simulated data, from \code{\link{Simulate_Pop_Static}}.
+#' @param sim_list The simulation list the operating model ran from.
+#'
+#' @return List with \code{data} and \code{pars} for \code{\link{fit_model}}.
+#'
+#' @keywords internal
+self_test_refit_inputs <- function(i, data, parameters, prior_means, views, sim_obj, sim_list) {
+
+  # the fit's data and parameters, with this replicate's priors
+  tmp_data <- self_test_priors(data, prior_means, views$pars[[i]], views$reps[[i]])
+  tmp_pars <- parameters
+  tmp_data$ObsFishIdx <- array(sim_obj$ObsFishIdx[,,,,i], dim = dim(tmp_data$ObsFishIdx))
+  tmp_data$ObsSrvIdx <- array(sim_obj$ObsSrvIdx[,,,,i], dim = dim(tmp_data$ObsSrvIdx))
+  tmp_data$ObsCatch <- array(sim_obj$ObsCatch[,,,,i], dim = dim(tmp_data$ObsCatch))
+  tmp_data$ObsCatch[is.na(data$ObsCatch)] <- NA # a catch the fit had missing stays missing, which keeps its fleet fishing
+  tmp_data$ObsFishAgeComps <- array(sim_obj$ObsFishAgeComps[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps))
+  tmp_data$ObsSrvAgeComps  <- array(sim_obj$ObsSrvAgeComps[,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps))
+  if(tmp_data$fit_lengths != 0) {
+    tmp_data$ObsFishLenComps <- array(sim_obj$ObsFishLenComps[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps))
+    tmp_data$ObsSrvLenComps  <- array(sim_obj$ObsSrvLenComps[,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps))
+  }
+
+  # population-specific observations
+  if(any(tmp_data$UseFishIdx_pop == 1)) {
+    tmp_data$ObsFishIdx_pop <- array(sim_obj$ObsFishIdx_pop[,,,,,i], dim = dim(tmp_data$ObsFishIdx_pop))
+  }
+  if(any(tmp_data$UseSrvIdx_pop == 1)) {
+    tmp_data$ObsSrvIdx_pop <- array(sim_obj$ObsSrvIdx_pop[,,,,,i], dim = dim(tmp_data$ObsSrvIdx_pop))
+  }
+  if(any(tmp_data$UseFishAgeComps_pop == 1)) {
+    tmp_data$ObsFishAgeComps_pop <- array(sim_obj$ObsFishAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_pop))
+  }
+  if(any(tmp_data$UseSrvAgeComps_pop == 1)) {
+    tmp_data$ObsSrvAgeComps_pop <- array(sim_obj$ObsSrvAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps_pop))
+  }
+  if(tmp_data$fit_lengths != 0) {
+    if(any(tmp_data$UseFishLenComps_pop == 1)) {
+      tmp_data$ObsFishLenComps_pop <- array(sim_obj$ObsFishLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_pop))
+    }
+    if(any(tmp_data$UseSrvLenComps_pop == 1)) {
+      tmp_data$ObsSrvLenComps_pop <- array(sim_obj$ObsSrvLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps_pop))
+    }
+  }
+  if(any(tmp_data$UseCatch_pop == 1)) {
+    tmp_data$ObsCatch_pop <- array(sim_obj$ObsCatch_pop[,,,,,i], dim = dim(tmp_data$ObsCatch_pop))
+  }
+
+  # set up discarding stuff
+  if(any(tmp_data$UseDiscard == 1)) {
+    tmp_data$ObsDiscard <- array(sim_obj$ObsDiscard[,,,,i], dim = dim(tmp_data$ObsDiscard))
+  }
+  if(any(tmp_data$UseDiscard_pop == 1)) {
+    tmp_data$ObsDiscard_pop <- array(sim_obj$ObsDiscard_pop[,,,,,i], dim = dim(tmp_data$ObsDiscard_pop))
+  }
+  if(any(tmp_data$UseFishAgeComps_discard == 1)) {
+    tmp_data$ObsFishAgeComps_discard <- array(sim_obj$ObsFishAgeComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard))
+  }
+  if(tmp_data$fit_lengths != 0) {
+    if(any(tmp_data$UseFishLenComps_discard == 1)) {
+      tmp_data$ObsFishLenComps_discard <- array(sim_obj$ObsFishLenComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard))
+    }
+  }
+  if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) {
+    tmp_data$ObsFishAgeComps_discard_pop <- array(sim_obj$ObsFishAgeComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard_pop))
+  }
+  if(tmp_data$fit_lengths != 0) {
+    if(any(tmp_data$UseFishLenComps_discard_pop == 1)) {
+      tmp_data$ObsFishLenComps_discard_pop <- array(sim_obj$ObsFishLenComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard_pop))
+    }
+  }
+
+  # setup tagging data stuff if tagging is done
+  if(any(tmp_data$use_conv_fish_tagging == 1)) {
+    tmp_data$conv_tagged_fish <- array(sim_obj$conv_tagged_fish[,,,,i], dim = dim(tmp_data$conv_tagged_fish))
+    tmp_data$obs_conv_tag_fish_recap <- array(sim_obj$obs_conv_tag_fish_recap[,,,,,,,,i], dim = dim(tmp_data$obs_conv_tag_fish_recap))
+    tmp_data$conv_tag_release_indicator <- sim_obj$conv_tag_release_indicator
+  }
+
+  # reset weights
+  # the data weights go to one, the operating model having drawn at the error they imply; the penalty weights
+  # (Wt_Rec, Wt_Init_Rec, Wt_F, Wt_D, *_pe_wt) stay, the operating model having drawn from the weighted penalty's density
+  tmp_data$Wt_Tagging <- 1
+  tmp_data$Wt_Catch[] <- 1
+  tmp_data$Wt_Discard[] <- 1
+  tmp_data$Wt_FishAgeComps[] <- 1
+  tmp_data$Wt_FishAgeComps_discard[] <- 1
+  tmp_data$Wt_FishIdx[] <- 1
+  tmp_data$Wt_FishLenComps[] <- 1
+  tmp_data$Wt_FishLenComps_discard[] <- 1
+  tmp_data$Wt_SrvAgeComps[] <- 1
+  tmp_data$Wt_SrvIdx[] <- 1
+  tmp_data$Wt_SrvLenComps[] <- 1
+  tmp_data$Wt_Catch_pop[] <- 1
+  tmp_data$Wt_Discard_pop[] <- 1
+  tmp_data$Wt_FishIdx_pop[] <- 1
+  tmp_data$Wt_SrvIdx_pop[] <- 1
+  tmp_data$Wt_FishAgeComps_pop[] <- 1
+  tmp_data$Wt_FishAgeComps_discard_pop[] <- 1
+  tmp_data$Wt_SrvAgeComps_pop[] <- 1
+  tmp_data$Wt_FishLenComps_pop[] <- 1
+  tmp_data$Wt_FishLenComps_discard_pop[] <- 1
+  tmp_data$Wt_SrvLenComps_pop[] <- 1
+
+  # input simulated uncertainty
+  tmp_pars$ln_sigmaC[] <- sim_list$ln_sigmaC
+  tmp_pars$ln_sigmaC_pop[] <- sim_list$ln_sigmaC_pop
+  tmp_pars$ln_sigmaD[] <- sim_list$ln_sigmaD
+  tmp_pars$ln_sigmaD_pop[] <- sim_list$ln_sigmaD_pop
+  tmp_data$ObsFishIdx_SE[] <- sim_list$ObsFishIdx_SE
+  tmp_data$ObsSrvIdx_SE[] <- sim_list$ObsSrvIdx_SE
+  # only a data source the model fits takes the draws, so an unused one keeps its own shape
+  if(!is.null(tmp_data$ObsCatchAA) && !is.null(sim_obj$ObsCatchAA) && any(tmp_data$UseCatchAA == 1))
+    tmp_data$ObsCatchAA[] <- sim_obj$ObsCatchAA[,,,,,,i]
+  if(!is.null(tmp_data$ObsDiscardAA) && !is.null(sim_obj$ObsDiscardAA) && any(tmp_data$UseDiscardAA == 1))
+    tmp_data$ObsDiscardAA[] <- sim_obj$ObsDiscardAA[,,,,,,i]
+  if(!is.null(tmp_data$ObsSrvIdxAA) && !is.null(sim_obj$ObsSrvIdxAA) && any(tmp_data$UseSrvIdxAA == 1))
+    tmp_data$ObsSrvIdxAA[] <- sim_obj$ObsSrvIdxAA[,,,,,,i]
+  # population-specific at-age data sources, wherever the fit observes them
+  for(name in c("CatchAA_pop", "DiscardAA_pop", "SrvIdxAA_pop")) {
+    if(is.null(tmp_data[[paste0("Obs", name)]]) || !any(tmp_data[[paste0("Use", name)]] == 1)) next
+    tmp_data[[paste0("Obs", name)]][] <- sim_obj[[paste0("Obs", name)]][,,,,,,,i]
+  } # end name loop
+  if(!is.null(tmp_pars$ln_sigmaCAA)) tmp_pars$ln_sigmaCAA[] <- parameters$ln_sigmaCAA
+  if(!is.null(tmp_pars$ln_sigmaSrvIdxAA)) tmp_pars$ln_sigmaSrvIdxAA[] <- parameters$ln_sigmaSrvIdxAA
+  if(!is.null(tmp_pars$ln_sigmaFishIdx)) tmp_pars$ln_sigmaFishIdx[] <- parameters$ln_sigmaFishIdx
+  if(!is.null(tmp_pars$ln_sigmaSrvIdx)) tmp_pars$ln_sigmaSrvIdx[] <- parameters$ln_sigmaSrvIdx
+  tmp_data$ISS_FishAgeComps[] <- sim_list$ISS_FishAgeComps[,,,,,i]
+  tmp_data$ISS_FishLenComps[] <- sim_list$ISS_FishLenComps[,,,,,i]
+  if(any(tmp_data$UseFishAgeComps_discard == 1)) tmp_data$ISS_FishAgeComps_discard[] <- sim_list$ISS_FishAgeComps_discard[,,,,,i]
+  if(any(tmp_data$UseFishLenComps_discard == 1)) tmp_data$ISS_FishLenComps_discard[] <- sim_list$ISS_FishLenComps_discard[,,,,,i]
+  tmp_data$ISS_SrvAgeComps[] <- sim_list$ISS_SrvAgeComps[,,,,,i]
+  tmp_data$ISS_SrvLenComps[] <- sim_list$ISS_SrvLenComps[,,,,,i]
+  if(any(tmp_data$UseFishIdx_pop == 1)) tmp_data$ObsFishIdx_pop_SE[] <- sim_list$ObsFishIdx_pop_SE
+  if(any(tmp_data$UseSrvIdx_pop == 1)) tmp_data$ObsSrvIdx_pop_SE[] <- sim_list$ObsSrvIdx_pop_SE
+  if(any(tmp_data$UseFishAgeComps_pop == 1)) tmp_data$ISS_FishAgeComps_pop[] <- sim_list$ISS_FishAgeComps_pop[,,,,,,i]
+  if(any(tmp_data$UseFishLenComps_pop == 1)) tmp_data$ISS_FishLenComps_pop[] <- sim_list$ISS_FishLenComps_pop[,,,,,,i]
+  if(any(tmp_data$UseSrvAgeComps_pop == 1)) tmp_data$ISS_SrvAgeComps_pop[] <- sim_list$ISS_SrvAgeComps_pop[,,,,,,i]
+  if(any(tmp_data$UseSrvLenComps_pop == 1)) tmp_data$ISS_SrvLenComps_pop[] <- sim_list$ISS_SrvLenComps_pop[,,,,,,i]
+  if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) {
+    tmp_data$ISS_FishAgeComps_discard_pop[] <- sim_list$ISS_FishAgeComps_discard_pop[,,,,,,i]
+  }
+  if(any(tmp_data$UseFishLenComps_discard_pop == 1)) {
+    tmp_data$ISS_FishLenComps_discard_pop[] <- sim_list$ISS_FishLenComps_discard_pop[,,,,,,i]
+  }
+
+  # conditional age-at-length observations
+  if(!is.null(tmp_data$UseFish_caal) && any(tmp_data$UseFish_caal == 1)) {
+    tmp_data$ObsFish_caal <- array(sim_obj$ObsFish_caal[,,,,,,,i], dim = dim(tmp_data$ObsFish_caal))
+    tmp_data$ISS_Fish_caal[] <- sim_list$ISS_Fish_caal[,,,,,,i]
+    tmp_data$Wt_Fish_caal[] <- 1
+  }
+  if(!is.null(tmp_data$UseSrv_caal) && any(tmp_data$UseSrv_caal == 1)) {
+    tmp_data$ObsSrv_caal <- array(sim_obj$ObsSrv_caal[,,,,,,,i], dim = dim(tmp_data$ObsSrv_caal))
+    tmp_data$ISS_Srv_caal[] <- sim_list$ISS_Srv_caal[,,,,,,i]
+    tmp_data$Wt_Srv_caal[] <- 1
+  }
+
+  # dsem covariates
+  if(!is.null(tmp_data$dsem_model)) {
+    tmp_data$dsem_cov_obs <- array(sim_obj$dsem_cov_obs_sim[,,i], dim = dim(tmp_data$dsem_cov_obs))
+    for(k in seq_along(tmp_data$dsem_cov_var_idx)) {
+      if(tmp_data$dsem_cov_family[k] != 0) next
+      seen <- !is.na(tmp_data$dsem_cov_obs[,k])
+      tmp_pars$dsem_x[seen,tmp_data$dsem_cov_var_idx[k]] <- tmp_data$dsem_cov_obs[seen,k]
+    } # end k loop
+  }
+
+  # turn off use flags for blocks the simulated data leave empty in the fitted bins
+  tmp_data <- resync_fitted_blocks(tmp_data)
+
+  return(list(data = tmp_data, pars = tmp_pars))
+
+} # end self_test_refit_inputs
 
 #' Run a simulation self-test of a fitted RTMB estimation model
 #'
@@ -645,7 +847,8 @@ simulation_self_test <- function(
 
   sim_type <- match.arg(sim_type)
   prior_means <- match.arg(prior_means)
-  n_cond_yrs <- if(sim_type == "joint") 0 else length(data$years) # conditional keeps every process deviation at the fit; joint draws every one fresh
+  # conditional keeps every process deviation at the fit; joint draws every one fresh
+  n_cond_yrs <- if(sim_type == "joint") 0 else length(data$years)
   warn_R0_ref_block_om(data, "simulation_self_test")
 
   missing_names <- setdiff(what, names(rep))
@@ -669,50 +872,44 @@ simulation_self_test <- function(
   # cancels from that sd's estimate, which already matches the fit's residual spread
   idx_draw_se <- function(se, wt, form) if(is.null(form) || form == 0) deweight(se, wt) else se
 
-  # Modify any data weights that are NA to 0
-  if(any(is.na(data$Wt_Catch))) data$Wt_Catch[is.na(data$Wt_Catch)] <- 0
-  if(any(is.na(data$Wt_Catch_pop))) data$Wt_Catch_pop[is.na(data$Wt_Catch_pop)] <- 0
-  if(any(is.na(data$Wt_FishAgeComps))) data$Wt_FishAgeComps[is.na(data$Wt_FishAgeComps)] <- 0
-  if(any(is.na(data$Wt_FishLenComps))) data$Wt_FishLenComps[is.na(data$Wt_FishLenComps)] <- 0
-  if(any(is.na(data$Wt_FishAgeComps_discard))) data$Wt_FishAgeComps_discard[is.na(data$Wt_FishAgeComps_discard)] <- 0
-  if(any(is.na(data$Wt_FishLenComps_discard))) data$Wt_FishLenComps_discard[is.na(data$Wt_FishLenComps_discard)] <- 0
-  if(any(is.na(data$Wt_FishIdx))) data$Wt_FishIdx[is.na(data$Wt_FishIdx)] <- 0
-  if(any(is.na(data$Wt_FishAgeComps_pop))) data$Wt_FishAgeComps_pop[is.na(data$Wt_FishAgeComps_pop)] <- 0
-  if(any(is.na(data$Wt_FishLenComps_pop))) data$Wt_FishLenComps_pop[is.na(data$Wt_FishLenComps_pop)] <- 0
-  if(any(is.na(data$Wt_FishAgeComps_discard_pop))) data$Wt_FishAgeComps_discard_pop[is.na(data$Wt_FishAgeComps_discard_pop)] <- 0
-  if(any(is.na(data$Wt_FishLenComps_discard_pop))) data$Wt_FishLenComps_discard_pop[is.na(data$Wt_FishLenComps_discard_pop)] <- 0
-  if(any(is.na(data$Wt_FishIdx_pop))) data$Wt_FishIdx_pop[is.na(data$Wt_FishIdx_pop)] <- 0
-  if(any(is.na(data$Wt_SrvAgeComps))) data$Wt_SrvAgeComps[is.na(data$Wt_SrvAgeComps)] <- 0
-  if(any(is.na(data$Wt_SrvLenComps))) data$Wt_SrvLenComps[is.na(data$Wt_SrvLenComps)] <- 0
-  if(any(is.na(data$Wt_SrvIdx))) data$Wt_SrvIdx[is.na(data$Wt_SrvIdx)] <- 0
-  if(any(is.na(data$Wt_SrvAgeComps_pop))) data$Wt_SrvAgeComps_pop[is.na(data$Wt_SrvAgeComps_pop)] <- 0
-  if(any(is.na(data$Wt_SrvLenComps_pop))) data$Wt_SrvLenComps_pop[is.na(data$Wt_SrvLenComps_pop)] <- 0
-  if(any(is.na(data$Wt_SrvIdx_pop))) data$Wt_SrvIdx_pop[is.na(data$Wt_SrvIdx_pop)] <- 0
-  if(any(is.na(data$Wt_Tagging))) data$Wt_Tagging[is.na(data$Wt_Tagging)] <- 0
+  # data weights left as NA count as zero
+  wt_names <- c("Wt_Catch", "Wt_Catch_pop", "Wt_FishAgeComps", "Wt_FishLenComps",
+                "Wt_FishAgeComps_discard", "Wt_FishLenComps_discard", "Wt_FishIdx",
+                "Wt_FishAgeComps_pop", "Wt_FishLenComps_pop", "Wt_FishAgeComps_discard_pop",
+                "Wt_FishLenComps_discard_pop", "Wt_FishIdx_pop", "Wt_SrvAgeComps", "Wt_SrvLenComps",
+                "Wt_SrvIdx", "Wt_SrvAgeComps_pop", "Wt_SrvLenComps_pop", "Wt_SrvIdx_pop", "Wt_Tagging")
+
+  for(wt_name in wt_names) {
+    if(any(is.na(data[[wt_name]]))) data[[wt_name]][is.na(data[[wt_name]])] <- 0
+  } # end wt_name loop
 
   # Setup Model Dimensions --------------------------------------------------
+
+  # observed ages the operating model draws on, from the first age data the fit uses
+  if(any(data$UseFishAgeComps == 1)) {
+    n_obs_ages <- dim(data$ObsFishAgeComps)[4]
+  } else if(any(data$UseFishAgeComps_pop == 1)) {
+    n_obs_ages <- dim(data$ObsFishAgeComps_pop)[5]
+  } else if(any(data$UseSrvAgeComps == 1)) {
+    n_obs_ages <- dim(data$ObsSrvAgeComps)[4]
+  } else if(any(data$UseSrvAgeComps_pop == 1)) {
+    n_obs_ages <- dim(data$ObsSrvAgeComps_pop)[5]
+  } else if(!is.null(data$UseFish_caal) && any(data$UseFish_caal == 1)) {
+    n_obs_ages <- dim(data$ObsFish_caal)[5] # conditional age-at-length holds the observed ages
+  } else if(!is.null(data$UseSrv_caal) && any(data$UseSrv_caal == 1)) {
+    n_obs_ages <- dim(data$ObsSrv_caal)[5]
+  } else {
+    n_obs_ages <- dim(data$AgeingError)[3] # otherwise the ageing error's observed ages, which the at-age data sit on
+  }
+
   sim_list <- Setup_Sim_Dim(n_sims = n_sims, # number of simulations
                             n_yrs = length(data$years), # number of years
                             n_regions = data$n_regions,  # number of regions
                             n_ages = length(data$ages), # number of ages
-                            # Use fishery or survey observed ages depending on what is available
-                            n_obs_ages = if(any(data$UseFishAgeComps == 1)) {
-                              dim(data$ObsFishAgeComps)[4]
-                            } else if(any(data$UseFishAgeComps_pop == 1)) {
-                              dim(data$ObsFishAgeComps_pop)[5]
-                            } else if(any(data$UseSrvAgeComps == 1)) {
-                              dim(data$ObsSrvAgeComps)[4]
-                            } else if(any(data$UseSrvAgeComps_pop == 1)) {
-                              dim(data$ObsSrvAgeComps_pop)[5]
-                            } else if(!is.null(data$UseFish_caal) && any(data$UseFish_caal == 1)) {
-                              dim(data$ObsFish_caal)[5] # conditional age-at-length holds the observed ages
-                            } else if(!is.null(data$UseSrv_caal) && any(data$UseSrv_caal == 1)) {
-                              dim(data$ObsSrv_caal)[5]
-                            } else {
-                              dim(data$AgeingError)[3] # otherwise the ageing error's observed ages, which the at-age data sit on
-                            },
+                            n_obs_ages = n_obs_ages, # observed ages
                             n_lens = length(data$lens), # number of lengths
-                            n_obs_lens = if(is.null(data$LenBinMap)) length(data$lens) else ncol(data$LenBinMap), # length bins the comps are recorded on
+                            # length bins the comps are recorded on
+                            n_obs_lens = if(is.null(data$LenBinMap)) length(data$lens) else ncol(data$LenBinMap),
                             n_caal_lens = length(caal_row_lens(data)), # age-at-length rows, each covering the bins CAAL_LenBinMap gives it
                             n_sexes = data$n_sexes, # number of sexes
                             n_fish_fleets = data$n_fish_fleets, # number of fishery fleets
@@ -728,11 +925,20 @@ simulation_self_test <- function(
                             bias_correct_oe = if(is.null(data$bias_correct_oe)) 0 else data$bias_correct_oe
   )
 
+  # model dimensions
+  n_yrs <- sim_list$n_yrs
+  n_pop <- sim_list$n_pop
+  n_regions <- sim_list$n_regions
+  n_seas <- sim_list$n_seas
+  n_sexes <- sim_list$n_sexes
+  n_fish_fleets <- sim_list$n_fish_fleets
+  n_srv_fleets <- sim_list$n_srv_fleets
+  fit_yrs <- seq_along(data$years) # years of the fit
+
   # Setup Simulation Containers ---------------------------------------------
   sim_list <- Setup_Sim_Containers(sim_list)
 
   # Catchability: the reported value is the mean times the fit's deviation, and the OM wants those split
-  fit_yrs <- seq_along(data$years)
   fish_q_fit <- lapply(seq_len(n_sims), function(i)
     split_reported_q(views$reps[[i]]$fish_q[,fit_yrs,,drop = FALSE], views$pars[[i]]$ln_fish_q,
                      data$fish_q_blocks[,fit_yrs,,drop = FALSE], data$fish_q_type))
@@ -742,37 +948,31 @@ simulation_self_test <- function(
 
   # Setup Fishing Processes -------------------------------------------------
 
-  # Region-specific sigmaC
-  ln_sigmaC <- array(NA, dim = c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets)) # setup sigmaC container
-  # Loop through to populate ln_sigmaC with associated weights
-  for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
-    if(!is.vector(data$Wt_Catch)) ln_sigmaC[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC[r,,,f]), data$Wt_Catch[r,,,f]))
-    else ln_sigmaC[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC[r,,,f]), data$Wt_Catch))
-  }
+  # region-specific catch and discard sds, the fit's over the root of each weight
+  ln_sigmaC <- array(NA, dim = c(n_regions, n_yrs, n_seas, n_fish_fleets))
+  ln_sigmaD <- array(NA, dim = c(n_regions, n_yrs, n_seas, n_fish_fleets))
+  for(r in 1:n_regions) {
+    for(f in 1:n_fish_fleets) {
+      catch_wt <- if(is.vector(data$Wt_Catch)) data$Wt_Catch else data$Wt_Catch[r,,,f]
+      discard_wt <- if(is.vector(data$Wt_Discard)) data$Wt_Discard else data$Wt_Discard[r,,,f]
+      ln_sigmaC[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC[r,,,f]), catch_wt))
+      ln_sigmaD[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD[r,,,f]), discard_wt))
+    } # end f loop
+  } # end r loop
 
-  # Population-specific sigmaC
-  ln_sigmaC_pop <- array(NA, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets)) # setup sigmaC container
-  # Loop through to populate ln_sigmaC with associated weights
-  for(p in 1:sim_list$n_pop) for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
-    if(!is.vector(data$Wt_Catch_pop)) ln_sigmaC_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC_pop[p,r,,,f]), data$Wt_Catch_pop[p,r,,,f]))
-    else ln_sigmaC_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC_pop[p,r,,,f]), data$Wt_Catch_pop))
-  }
-
-  # Region-specific sigmaD
-  ln_sigmaD <- array(NA, dim = c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets)) # setup sigmaD container
-  # Loop through to populate ln_sigmaD with associated weights
-  for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
-    if(!is.vector(data$Wt_Discard)) ln_sigmaD[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD[r,,,f]), data$Wt_Discard[r,,,f]))
-    else ln_sigmaD[r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD[r,,,f]), data$Wt_Discard))
-  }
-
-  # Population-specific sigmaD
-  ln_sigmaD_pop <- array(NA, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets)) # setup sigmaD container
-  # Loop through to populate ln_sigmaD with associated weights
-  for(p in 1:sim_list$n_pop) for(r in 1:sim_list$n_regions) for(f in 1:sim_list$n_fish_fleets) {
-    if(!is.vector(data$Wt_Discard_pop)) ln_sigmaD_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD_pop[p,r,,,f]), data$Wt_Discard_pop[p,r,,,f]))
-    else ln_sigmaD_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD_pop[p,r,,,f]), data$Wt_Discard_pop))
-  }
+  # population-specific catch and discard sds, likewise
+  ln_sigmaC_pop <- array(NA, dim = c(n_pop, n_regions, n_yrs, n_seas, n_fish_fleets))
+  ln_sigmaD_pop <- array(NA, dim = c(n_pop, n_regions, n_yrs, n_seas, n_fish_fleets))
+  for(p in 1:n_pop) {
+    for(r in 1:n_regions) {
+      for(f in 1:n_fish_fleets) {
+        catch_wt <- if(is.vector(data$Wt_Catch_pop)) data$Wt_Catch_pop else data$Wt_Catch_pop[p,r,,,f]
+        discard_wt <- if(is.vector(data$Wt_Discard_pop)) data$Wt_Discard_pop else data$Wt_Discard_pop[p,r,,,f]
+        ln_sigmaC_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaC_pop[p,r,,,f]), catch_wt))
+        ln_sigmaD_pop[p,r,,,f] <- log(deweight(exp(optim_parameters_list$ln_sigmaD_pop[p,r,,,f]), discard_wt))
+      } # end f loop
+    } # end r loop
+  } # end p loop
 
   n_obs_om <- sim_list$n_obs_ages # observed ages the operating model draws on
   catch_aa_used <- any(data$UseCatchAA == 1) # whether the fit observes catch at age
@@ -782,211 +982,234 @@ simulation_self_test <- function(
   discard_aa_pop_used <- any(data$UseDiscardAA_pop == 1) # population-specific discards at age
   srv_idx_aa_pop_used <- any(data$UseSrvIdxAA_pop == 1) # population-specific survey index at age
 
+  # each replicate's fishing mortality, discard mortality and selectivity over the fit's years
+  Fmort_input <- bind_sims(lapply(views$reps, function(rp) rp$Fmort[,fit_yrs,,,drop = FALSE]))
+  dmr_input <- bind_sims(lapply(views$reps, function(rp) rp$dmr[,fit_yrs,,,drop = FALSE]))
+  fish_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$fish_sel[,,fit_yrs,,,,,drop = FALSE]))
+  ret_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$ret_sel[,,fit_yrs,,,,,drop = FALSE]))
+
+  # and its selectivity at length, which length comps selected at length read
+  fish_sel_l_input <- NULL
+  ret_sel_l_input <- NULL
+  if(any(data$fish_len_comp_sel == 1)) {
+    fish_sel_l_input <- bind_sims(lapply(views$reps, function(rp) rp$fish_sel_l[,fit_yrs,,,,drop = FALSE]))
+    if(isTRUE(data$ret_selex_type == 1)) {
+      ret_sel_l_input <- bind_sims(lapply(views$reps, function(rp) rp$ret_sel_l[,fit_yrs,,,,drop = FALSE]))
+    }
+  }
+
   # setup fishery simulation processes
-  sim_list <- Setup_Sim_Fishing(sim_list = sim_list,
-                                ln_sigmaC = ln_sigmaC,
-                                ln_sigmaC_pop = ln_sigmaC_pop,
-                                ln_sigmaD = ln_sigmaD,
-                                ln_sigmaD_pop = ln_sigmaD_pop,
-                                ln_sigmaCAA = unused_at_age_on_obs_ages(optim_parameters_list$ln_sigmaCAA, catch_aa_used, 1, n_obs_om, log(0.5)),
-                                ln_sigmaDAA = unused_at_age_on_obs_ages(optim_parameters_list$ln_sigmaDAA, discard_aa_used, 1, n_obs_om, log(0.5)),
-                                UseCatchAA = unused_at_age_on_obs_ages(data$UseCatchAA, catch_aa_used, 4, n_obs_om),
-                                UseDiscardAA = unused_at_age_on_obs_ages(data$UseDiscardAA, discard_aa_used, 4, n_obs_om),
-                                use_catch_aa = data$use_catch_aa,
-                                use_discard_aa = data$use_discard_aa,
-                                # the fit's correlation of each fleet's at-age residuals, under the estimation model's names
-                                AgeObsCorr_catch = data$AgeObsCorr_catch,
-                                AgeObsCorr_discard = data$AgeObsCorr_discard,
-                                trans_rho_catch = if(catch_aa_used) optim_parameters_list$trans_rho_catch,
-                                trans_rho_catch_year = if(catch_aa_used) optim_parameters_list$trans_rho_catch_year,
-                                trans_rho_catch_us = if(catch_aa_used) optim_parameters_list$trans_rho_catch_us,
-                                trans_rho_discard = if(discard_aa_used) optim_parameters_list$trans_rho_discard,
-                                trans_rho_discard_year = if(discard_aa_used) optim_parameters_list$trans_rho_discard_year,
-                                trans_rho_discard_us = if(discard_aa_used) optim_parameters_list$trans_rho_discard_us,
-                                # the population-specific at-age data sources and the year totals, as the fit reads them
-                                CatchAA_seas_Type = data$CatchAA_seas_Type,
-                                DiscardAA_seas_Type = data$DiscardAA_seas_Type,
-                                UseCatchAA_pop = if(catch_aa_pop_used) data$UseCatchAA_pop,
-                                UseDiscardAA_pop = if(discard_aa_pop_used) data$UseDiscardAA_pop,
-                                ln_sigmaCAA_pop = if(catch_aa_pop_used) optim_parameters_list$ln_sigmaCAA_pop,
-                                ln_sigmaDAA_pop = if(discard_aa_pop_used) optim_parameters_list$ln_sigmaDAA_pop,
-                                ObsCatchAA_pop_SE = if(catch_aa_pop_used) data$ObsCatchAA_pop_SE,
-                                ObsDiscardAA_pop_SE = if(discard_aa_pop_used) data$ObsDiscardAA_pop_SE,
-                                CatchAA_pop_Type = data$CatchAA_pop_Type,
-                                DiscardAA_pop_Type = data$DiscardAA_pop_Type,
-                                CatchAA_pop_LikeType = data$CatchAA_pop_LikeType,
-                                DiscardAA_pop_LikeType = data$DiscardAA_pop_LikeType,
-                                CatchAA_pop_sigma_form = data$CatchAA_pop_sigma_form,
-                                DiscardAA_pop_sigma_form = data$DiscardAA_pop_sigma_form,
-                                CatchAA_pop_seas_Type = data$CatchAA_pop_seas_Type,
-                                DiscardAA_pop_seas_Type = data$DiscardAA_pop_seas_Type,
-                                AgeObsCorr_catch_pop = data$AgeObsCorr_catch_pop,
-                                AgeObsCorr_discard_pop = data$AgeObsCorr_discard_pop,
-                                trans_rho_catch_pop = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop,
-                                trans_rho_catch_pop_year = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop_year,
-                                trans_rho_catch_pop_us = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop_us,
-                                trans_rho_discard_pop = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop,
-                                trans_rho_discard_pop_year = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop_year,
-                                trans_rho_discard_pop_us = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop_us,
-                                ObsCatchAA_SE = unused_at_age_on_obs_ages(data$ObsCatchAA_SE, catch_aa_used, 4, n_obs_om),
-                                ObsDiscardAA_SE = unused_at_age_on_obs_ages(data$ObsDiscardAA_SE, discard_aa_used, 4, n_obs_om),
-                                CatchAA_Type = data$CatchAA_Type,
-                                DiscardAA_Type = data$DiscardAA_Type,
-                                CatchAA_LikeType = data$CatchAA_LikeType,
-                                DiscardAA_LikeType = data$DiscardAA_LikeType,
-                                CatchAA_sigma_form = data$CatchAA_sigma_form,
-                                DiscardAA_sigma_form = data$DiscardAA_sigma_form,
-                                catch_units = data$catch_units,
-                                discard_units = data$discard_units,
-                                # data sources the fitted model reports once a year stay annual
-                                Catch_seas_Type = data$Catch_seas_Type,
-                                Catch_pop_seas_Type = data$Catch_pop_seas_Type,
-                                FishIdx_seas_Type = data$FishIdx_seas_Type,
-                                FishIdx_pop_seas_Type = data$FishIdx_pop_seas_Type,
-                                FishAgeComps_seas_Type = data$FishAgeComps_seas_Type,
-                                Discard_seas_Type = data$Discard_seas_Type,
-                                Discard_pop_seas_Type = data$Discard_pop_seas_Type,
-                                FishLenComps_seas_Type = data$FishLenComps_seas_Type,
-                                FishAgeComps_pop_seas_Type = data$FishAgeComps_pop_seas_Type,
-                                FishLenComps_pop_seas_Type = data$FishLenComps_pop_seas_Type,
-                                FishAgeComps_discard_seas_Type = data$FishAgeComps_discard_seas_Type,
-                                FishLenComps_discard_seas_Type = data$FishLenComps_discard_seas_Type,
-                                FishAgeComps_discard_pop_seas_Type = data$FishAgeComps_discard_pop_seas_Type,
-                                FishLenComps_discard_pop_seas_Type = data$FishLenComps_discard_pop_seas_Type,
-                                seas_agg_slot = seas_agg_slot_list(data, length(data$years), "fish"), # the season each year total sits in
-                                Fmort_input = bind_sims(lapply(views$reps, function(rp) rp$Fmort[,seq_along(data$years),,,drop = FALSE])),
-                                dmr_input = bind_sims(lapply(views$reps, function(rp) rp$dmr[,seq_along(data$years),,,drop = FALSE])),
-                                fish_sel_input = bind_sims(lapply(views$reps, function(rp) rp$fish_sel[,,seq_along(data$years),,,,,drop = FALSE])),
-                                ret_sel_input = bind_sims(lapply(views$reps, function(rp) rp$ret_sel[,,seq_along(data$years),,,,,drop = FALSE])),
-                                # length comps selected at length read the fit's selectivity at length
-                                FishLenComps_sel = if(is.null(data$fish_len_comp_sel)) rep("age", data$n_fish_fleets) else ifelse(data$fish_len_comp_sel == 1, "length", "age"),
-                                fish_sel_l_input = if(any(data$fish_len_comp_sel == 1)) bind_sims(lapply(views$reps, function(rp) rp$fish_sel_l[,seq_along(data$years),,,,drop = FALSE])) else NULL,
-                                ret_sel_l_input = if(any(data$fish_len_comp_sel == 1) && isTRUE(data$ret_selex_type == 1)) bind_sims(lapply(views$reps, function(rp) rp$ret_sel_l[,seq_along(data$years),,,,drop = FALSE])) else NULL,
-                                fish_q_input = bind_sims(lapply(fish_q_fit, function(q) q$q_mean)),
-                                # the reported errors, with any estimated part of the sd drawn on top as the fit forms it
-                                ObsFishIdx_SE = idx_draw_se(data$ObsFishIdx_SE, data$Wt_FishIdx, data$sigmaFishIdx_form),
-                                sigmaFishIdx_form = if(is.null(data$sigmaFishIdx_form)) 0 else data$sigmaFishIdx_form,
-                                ln_sigmaFishIdx = optim_parameters_list$ln_sigmaFishIdx,
-                                sigmaFishIdx_pop_form = if(is.null(data$sigmaFishIdx_pop_form)) 0 else data$sigmaFishIdx_pop_form,
-                                ln_sigmaFishIdx_pop = optim_parameters_list$ln_sigmaFishIdx_pop,
-                                ObsFishIdx_pop_SE = if(any(data$UseFishIdx_pop == 1)) {
-                                  idx_draw_se(data$ObsFishIdx_pop_SE, data$Wt_FishIdx_pop, data$sigmaFishIdx_pop_form)
-                                } else {
-                                  array(0.2, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets))
-                                },
-                                fish_idx_type = data$fish_idx_type,
-                                fish_idx_ages = data$fish_idx_ages, # ages in each index total
-                                FishIdx_LikeType = if(is.null(data$FishIdx_LikeType)) rep(0, data$n_fish_fleets) else data$FishIdx_LikeType,
-                                FishIdx_Cov = data$FishIdx_Cov,
-                                UseFishIdx = data$UseFishIdx,
-                                init_F_val = rep$init_F,
+  sim_list <- Setup_Sim_Fishing(
+    sim_list = sim_list,
+    ln_sigmaC = ln_sigmaC,
+    ln_sigmaC_pop = ln_sigmaC_pop,
+    ln_sigmaD = ln_sigmaD,
+    ln_sigmaD_pop = ln_sigmaD_pop,
+    ln_sigmaCAA = unused_at_age_on_obs_ages(optim_parameters_list$ln_sigmaCAA, catch_aa_used, 1, n_obs_om, log(0.5)),
+    ln_sigmaDAA = unused_at_age_on_obs_ages(optim_parameters_list$ln_sigmaDAA, discard_aa_used, 1, n_obs_om, log(0.5)),
+    UseCatchAA = unused_at_age_on_obs_ages(data$UseCatchAA, catch_aa_used, 4, n_obs_om),
+    UseDiscardAA = unused_at_age_on_obs_ages(data$UseDiscardAA, discard_aa_used, 4, n_obs_om),
+    use_catch_aa = data$use_catch_aa,
+    use_discard_aa = data$use_discard_aa,
+    # the fit's correlation of each fleet's at-age residuals, under the estimation model's names
+    AgeObsCorr_catch = data$AgeObsCorr_catch,
+    AgeObsCorr_discard = data$AgeObsCorr_discard,
+    trans_rho_catch = if(catch_aa_used) optim_parameters_list$trans_rho_catch,
+    trans_rho_catch_year = if(catch_aa_used) optim_parameters_list$trans_rho_catch_year,
+    trans_rho_catch_us = if(catch_aa_used) optim_parameters_list$trans_rho_catch_us,
+    trans_rho_discard = if(discard_aa_used) optim_parameters_list$trans_rho_discard,
+    trans_rho_discard_year = if(discard_aa_used) optim_parameters_list$trans_rho_discard_year,
+    trans_rho_discard_us = if(discard_aa_used) optim_parameters_list$trans_rho_discard_us,
+    # the population-specific at-age data sources and the year totals, as the fit reads them
+    CatchAA_seas_Type = data$CatchAA_seas_Type,
+    DiscardAA_seas_Type = data$DiscardAA_seas_Type,
+    UseCatchAA_pop = if(catch_aa_pop_used) data$UseCatchAA_pop,
+    UseDiscardAA_pop = if(discard_aa_pop_used) data$UseDiscardAA_pop,
+    ln_sigmaCAA_pop = if(catch_aa_pop_used) optim_parameters_list$ln_sigmaCAA_pop,
+    ln_sigmaDAA_pop = if(discard_aa_pop_used) optim_parameters_list$ln_sigmaDAA_pop,
+    ObsCatchAA_pop_SE = if(catch_aa_pop_used) data$ObsCatchAA_pop_SE,
+    ObsDiscardAA_pop_SE = if(discard_aa_pop_used) data$ObsDiscardAA_pop_SE,
+    CatchAA_pop_Type = data$CatchAA_pop_Type,
+    DiscardAA_pop_Type = data$DiscardAA_pop_Type,
+    CatchAA_pop_LikeType = data$CatchAA_pop_LikeType,
+    DiscardAA_pop_LikeType = data$DiscardAA_pop_LikeType,
+    CatchAA_pop_sigma_form = data$CatchAA_pop_sigma_form,
+    DiscardAA_pop_sigma_form = data$DiscardAA_pop_sigma_form,
+    CatchAA_pop_seas_Type = data$CatchAA_pop_seas_Type,
+    DiscardAA_pop_seas_Type = data$DiscardAA_pop_seas_Type,
+    AgeObsCorr_catch_pop = data$AgeObsCorr_catch_pop,
+    AgeObsCorr_discard_pop = data$AgeObsCorr_discard_pop,
+    trans_rho_catch_pop = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop,
+    trans_rho_catch_pop_year = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop_year,
+    trans_rho_catch_pop_us = if(catch_aa_pop_used) optim_parameters_list$trans_rho_catch_pop_us,
+    trans_rho_discard_pop = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop,
+    trans_rho_discard_pop_year = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop_year,
+    trans_rho_discard_pop_us = if(discard_aa_pop_used) optim_parameters_list$trans_rho_discard_pop_us,
+    ObsCatchAA_SE = unused_at_age_on_obs_ages(data$ObsCatchAA_SE, catch_aa_used, 4, n_obs_om),
+    ObsDiscardAA_SE = unused_at_age_on_obs_ages(data$ObsDiscardAA_SE, discard_aa_used, 4, n_obs_om),
+    CatchAA_Type = data$CatchAA_Type,
+    DiscardAA_Type = data$DiscardAA_Type,
+    CatchAA_LikeType = data$CatchAA_LikeType,
+    DiscardAA_LikeType = data$DiscardAA_LikeType,
+    CatchAA_sigma_form = data$CatchAA_sigma_form,
+    DiscardAA_sigma_form = data$DiscardAA_sigma_form,
+    catch_units = data$catch_units,
+    discard_units = data$discard_units,
+    # data sources the fitted model reports once a year stay annual
+    Catch_seas_Type = data$Catch_seas_Type,
+    Catch_pop_seas_Type = data$Catch_pop_seas_Type,
+    FishIdx_seas_Type = data$FishIdx_seas_Type,
+    FishIdx_pop_seas_Type = data$FishIdx_pop_seas_Type,
+    FishAgeComps_seas_Type = data$FishAgeComps_seas_Type,
+    Discard_seas_Type = data$Discard_seas_Type,
+    Discard_pop_seas_Type = data$Discard_pop_seas_Type,
+    FishLenComps_seas_Type = data$FishLenComps_seas_Type,
+    FishAgeComps_pop_seas_Type = data$FishAgeComps_pop_seas_Type,
+    FishLenComps_pop_seas_Type = data$FishLenComps_pop_seas_Type,
+    FishAgeComps_discard_seas_Type = data$FishAgeComps_discard_seas_Type,
+    FishLenComps_discard_seas_Type = data$FishLenComps_discard_seas_Type,
+    FishAgeComps_discard_pop_seas_Type = data$FishAgeComps_discard_pop_seas_Type,
+    FishLenComps_discard_pop_seas_Type = data$FishLenComps_discard_pop_seas_Type,
+    seas_agg_slot = seas_agg_slot_list(data, n_yrs, "fish"), # the season each year total sits in
+    Fmort_input = Fmort_input,
+    dmr_input = dmr_input,
+    fish_sel_input = fish_sel_input,
+    ret_sel_input = ret_sel_input,
+    # length comps selected at length read the fit's selectivity at length
+    FishLenComps_sel = if(is.null(data$fish_len_comp_sel)) rep("age", data$n_fish_fleets) else ifelse(data$fish_len_comp_sel == 1, "length", "age"),
+    fish_sel_l_input = fish_sel_l_input,
+    ret_sel_l_input = ret_sel_l_input,
+    fish_q_input = bind_sims(lapply(fish_q_fit, function(q) q$q_mean)),
+    # the reported errors, with any estimated part of the sd drawn on top as the fit forms it
+    ObsFishIdx_SE = idx_draw_se(data$ObsFishIdx_SE, data$Wt_FishIdx, data$sigmaFishIdx_form),
+    sigmaFishIdx_form = if(is.null(data$sigmaFishIdx_form)) 0 else data$sigmaFishIdx_form,
+    ln_sigmaFishIdx = optim_parameters_list$ln_sigmaFishIdx,
+    sigmaFishIdx_pop_form = if(is.null(data$sigmaFishIdx_pop_form)) 0 else data$sigmaFishIdx_pop_form,
+    ln_sigmaFishIdx_pop = optim_parameters_list$ln_sigmaFishIdx_pop,
+    ObsFishIdx_pop_SE = if(any(data$UseFishIdx_pop == 1)) {
+      idx_draw_se(data$ObsFishIdx_pop_SE, data$Wt_FishIdx_pop, data$sigmaFishIdx_pop_form)
+    } else {
+      array(0.2, dim = c(n_pop, n_regions, n_yrs, n_seas, n_fish_fleets))
+    },
+    fish_idx_type = data$fish_idx_type,
+    fish_idx_ages = data$fish_idx_ages, # ages in each index total
+    FishIdx_LikeType = if(is.null(data$FishIdx_LikeType)) rep(0, data$n_fish_fleets) else data$FishIdx_LikeType,
+    FishIdx_Cov = data$FishIdx_Cov,
+    UseFishIdx = data$UseFishIdx,
+    init_F_val = rep$init_F,
 
-                                # fishery age composition specifications
-                                comp_fishage_like = data$FishAgeComps_LikeType,
-                                FishAgeComps_Type = data$FishAgeComps_Type,
-                                ISS_FishAgeComps = replicate(sim_list$n_sims, data$ISS_FishAgeComps[,,,,,drop = FALSE] * data$Wt_FishAgeComps),
-                                ln_FishAge_theta = optim_parameters_list$ln_FishAge_theta[,,,drop = FALSE],
-                                ln_FishAge_theta_agg = optim_parameters_list$ln_FishAge_theta_agg,
-                                FishAge_corr_pars_agg = optim_parameters_list$FishAge_corr_pars_agg,
-                                FishAge_corr_pars = optim_parameters_list$FishAge_corr_pars[,,,,drop = FALSE],
+    # fishery age composition specifications
+    comp_fishage_like = data$FishAgeComps_LikeType,
+    FishAgeComps_Type = data$FishAgeComps_Type,
+    ISS_FishAgeComps = replicate(n_sims, data$ISS_FishAgeComps[,,,,,drop = FALSE] * data$Wt_FishAgeComps),
+    ln_FishAge_theta = optim_parameters_list$ln_FishAge_theta[,,,drop = FALSE],
+    ln_FishAge_theta_agg = optim_parameters_list$ln_FishAge_theta_agg,
+    FishAge_corr_pars_agg = optim_parameters_list$FishAge_corr_pars_agg,
+    FishAge_corr_pars = optim_parameters_list$FishAge_corr_pars[,,,,drop = FALSE],
 
-                                # fishery length composition specifications
-                                comp_fishlen_like = data$FishLenComps_LikeType,
-                                FishLenComps_Type = data$FishLenComps_Type,
-                                ISS_FishLenComps = replicate(sim_list$n_sims, data$ISS_FishLenComps[,,,,,drop = FALSE] * data$Wt_FishLenComps),
-                                ln_FishLen_theta = optim_parameters_list$ln_FishLen_theta[,,,drop = FALSE],
-                                ln_FishLen_theta_agg = optim_parameters_list$ln_FishLen_theta_agg,
-                                FishLen_corr_pars_agg = optim_parameters_list$FishLen_corr_pars_agg,
-                                FishLen_corr_pars = optim_parameters_list$FishLen_corr_pars[,,,,drop = FALSE],
+    # fishery length composition specifications
+    comp_fishlen_like = data$FishLenComps_LikeType,
+    FishLenComps_Type = data$FishLenComps_Type,
+    ISS_FishLenComps = replicate(n_sims, data$ISS_FishLenComps[,,,,,drop = FALSE] * data$Wt_FishLenComps),
+    ln_FishLen_theta = optim_parameters_list$ln_FishLen_theta[,,,drop = FALSE],
+    ln_FishLen_theta_agg = optim_parameters_list$ln_FishLen_theta_agg,
+    FishLen_corr_pars_agg = optim_parameters_list$FishLen_corr_pars_agg,
+    FishLen_corr_pars = optim_parameters_list$FishLen_corr_pars[,,,,drop = FALSE],
 
-                                # population-specific age composition specifications
-                                comp_fishage_pop_like = data$FishAgeComps_pop_LikeType,
-                                FishAgeComps_pop_Type = data$FishAgeComps_pop_Type,
-                                ISS_FishAgeComps_pop = if(any(data$UseFishAgeComps_pop == 1)) {
-                                  replicate(sim_list$n_sims, data$ISS_FishAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_pop)
-                                } else {
-                                  array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims))
-                                },
-                                ln_FishAge_pop_theta = optim_parameters_list$ln_FishAge_pop_theta[,,,,drop = FALSE],
-                                ln_FishAge_pop_theta_agg = optim_parameters_list$ln_FishAge_pop_theta_agg,
-                                FishAge_pop_corr_pars_agg = optim_parameters_list$FishAge_pop_corr_pars_agg,
-                                FishAge_pop_corr_pars = optim_parameters_list$FishAge_pop_corr_pars[,,,,,drop = FALSE],
+    # population-specific age composition specifications
+    comp_fishage_pop_like = data$FishAgeComps_pop_LikeType,
+    FishAgeComps_pop_Type = data$FishAgeComps_pop_Type,
+    ISS_FishAgeComps_pop = if(any(data$UseFishAgeComps_pop == 1)) {
+      replicate(n_sims, data$ISS_FishAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_pop)
+    } else {
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_sims))
+    },
+    ln_FishAge_pop_theta = optim_parameters_list$ln_FishAge_pop_theta[,,,,drop = FALSE],
+    ln_FishAge_pop_theta_agg = optim_parameters_list$ln_FishAge_pop_theta_agg,
+    FishAge_pop_corr_pars_agg = optim_parameters_list$FishAge_pop_corr_pars_agg,
+    FishAge_pop_corr_pars = optim_parameters_list$FishAge_pop_corr_pars[,,,,,drop = FALSE],
 
-                                # population-specific length composition specifications
-                                comp_fishlen_pop_like = data$FishLenComps_pop_LikeType,
-                                FishLenComps_pop_Type = data$FishLenComps_pop_Type,
-                                ISS_FishLenComps_pop = if(any(data$UseFishLenComps_pop == 1)) {
-                                  replicate(sim_list$n_sims, data$ISS_FishLenComps_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_pop)
-                                } else {
-                                  array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims))
-                                },
-                                ln_FishLen_pop_theta = optim_parameters_list$ln_FishLen_pop_theta[,,,,drop = FALSE],
-                                ln_FishLen_pop_theta_agg = optim_parameters_list$ln_FishLen_pop_theta_agg,
-                                FishLen_pop_corr_pars_agg = optim_parameters_list$FishLen_pop_corr_pars_agg,
-                                FishLen_pop_corr_pars = optim_parameters_list$FishLen_pop_corr_pars[,,,,,drop = FALSE],
+    # population-specific length composition specifications
+    comp_fishlen_pop_like = data$FishLenComps_pop_LikeType,
+    FishLenComps_pop_Type = data$FishLenComps_pop_Type,
+    ISS_FishLenComps_pop = if(any(data$UseFishLenComps_pop == 1)) {
+      replicate(n_sims, data$ISS_FishLenComps_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_pop)
+    } else {
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_sims))
+    },
+    ln_FishLen_pop_theta = optim_parameters_list$ln_FishLen_pop_theta[,,,,drop = FALSE],
+    ln_FishLen_pop_theta_agg = optim_parameters_list$ln_FishLen_pop_theta_agg,
+    FishLen_pop_corr_pars_agg = optim_parameters_list$FishLen_pop_corr_pars_agg,
+    FishLen_pop_corr_pars = optim_parameters_list$FishLen_pop_corr_pars[,,,,,drop = FALSE],
 
-                                # discarded fishery age composition specifications
-                                comp_fishage_discard_like = data$FishAgeComps_discard_LikeType,
-                                FishAgeComps_discard_Type = data$FishAgeComps_discard_Type,
-                                ISS_FishAgeComps_discard = replicate(sim_list$n_sims, data$ISS_FishAgeComps_discard[,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard),
-                                ln_FishAge_discard_theta = optim_parameters_list$ln_FishAge_discard_theta[,,,drop = FALSE],
-                                ln_FishAge_discard_theta_agg = optim_parameters_list$ln_FishAge_discard_theta_agg,
-                                FishAge_discard_corr_pars_agg = optim_parameters_list$FishAge_discard_corr_pars_agg,
-                                FishAge_discard_corr_pars = optim_parameters_list$FishAge_discard_corr_pars[,,,,drop = FALSE],
+    # discarded fishery age composition specifications
+    comp_fishage_discard_like = data$FishAgeComps_discard_LikeType,
+    FishAgeComps_discard_Type = data$FishAgeComps_discard_Type,
+    ISS_FishAgeComps_discard = replicate(n_sims, data$ISS_FishAgeComps_discard[,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard),
+    ln_FishAge_discard_theta = optim_parameters_list$ln_FishAge_discard_theta[,,,drop = FALSE],
+    ln_FishAge_discard_theta_agg = optim_parameters_list$ln_FishAge_discard_theta_agg,
+    FishAge_discard_corr_pars_agg = optim_parameters_list$FishAge_discard_corr_pars_agg,
+    FishAge_discard_corr_pars = optim_parameters_list$FishAge_discard_corr_pars[,,,,drop = FALSE],
 
-                                # discarded fishery length composition specifications
-                                comp_fishlen_discard_like = data$FishLenComps_discard_LikeType,
-                                FishLenComps_discard_Type = data$FishLenComps_discard_Type,
-                                ISS_FishLenComps_discard = replicate(sim_list$n_sims, data$ISS_FishLenComps_discard[,,,,,drop = FALSE] * data$Wt_FishLenComps_discard),
-                                ln_FishLen_discard_theta = optim_parameters_list$ln_FishLen_discard_theta[,,,drop = FALSE],
-                                ln_FishLen_discard_theta_agg = optim_parameters_list$ln_FishLen_discard_theta_agg,
-                                FishLen_discard_corr_pars_agg = optim_parameters_list$FishLen_discard_corr_pars_agg,
-                                FishLen_discard_corr_pars = optim_parameters_list$FishLen_discard_corr_pars[,,,,drop = FALSE],
+    # discarded fishery length composition specifications
+    comp_fishlen_discard_like = data$FishLenComps_discard_LikeType,
+    FishLenComps_discard_Type = data$FishLenComps_discard_Type,
+    ISS_FishLenComps_discard = replicate(n_sims, data$ISS_FishLenComps_discard[,,,,,drop = FALSE] * data$Wt_FishLenComps_discard),
+    ln_FishLen_discard_theta = optim_parameters_list$ln_FishLen_discard_theta[,,,drop = FALSE],
+    ln_FishLen_discard_theta_agg = optim_parameters_list$ln_FishLen_discard_theta_agg,
+    FishLen_discard_corr_pars_agg = optim_parameters_list$FishLen_discard_corr_pars_agg,
+    FishLen_discard_corr_pars = optim_parameters_list$FishLen_discard_corr_pars[,,,,drop = FALSE],
 
-                                # discarded population-specific age composition specifications
-                                comp_fishage_discard_pop_like = data$FishAgeComps_discard_pop_LikeType,
-                                FishAgeComps_discard_pop_Type = data$FishAgeComps_discard_pop_Type,
-                                ISS_FishAgeComps_discard_pop = if(any(data$UseFishAgeComps_discard_pop == 1)) {
-                                  replicate(sim_list$n_sims, data$ISS_FishAgeComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard_pop)
-                                } else {
-                                  array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims))
-                                },
-                                ln_FishAge_discard_pop_theta = optim_parameters_list$ln_FishAge_discard_pop_theta[,,,,drop = FALSE],
-                                ln_FishAge_discard_pop_theta_agg = optim_parameters_list$ln_FishAge_discard_pop_theta_agg,
-                                FishAge_discard_pop_corr_pars_agg = optim_parameters_list$FishAge_discard_pop_corr_pars_agg,
-                                FishAge_discard_pop_corr_pars = optim_parameters_list$FishAge_discard_pop_corr_pars[,,,,,drop = FALSE],
+    # discarded population-specific age composition specifications
+    comp_fishage_discard_pop_like = data$FishAgeComps_discard_pop_LikeType,
+    FishAgeComps_discard_pop_Type = data$FishAgeComps_discard_pop_Type,
+    ISS_FishAgeComps_discard_pop = if(any(data$UseFishAgeComps_discard_pop == 1)) {
+      replicate(n_sims, data$ISS_FishAgeComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishAgeComps_discard_pop)
+    } else {
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_sims))
+    },
+    ln_FishAge_discard_pop_theta = optim_parameters_list$ln_FishAge_discard_pop_theta[,,,,drop = FALSE],
+    ln_FishAge_discard_pop_theta_agg = optim_parameters_list$ln_FishAge_discard_pop_theta_agg,
+    FishAge_discard_pop_corr_pars_agg = optim_parameters_list$FishAge_discard_pop_corr_pars_agg,
+    FishAge_discard_pop_corr_pars = optim_parameters_list$FishAge_discard_pop_corr_pars[,,,,,drop = FALSE],
 
-                                # discarded population-specific length composition specifications
-                                comp_fishlen_discard_pop_like = data$FishLenComps_discard_pop_LikeType,
-                                FishLenComps_discard_pop_Type = data$FishLenComps_discard_pop_Type,
-                                ISS_FishLenComps_discard_pop = if(any(data$UseFishLenComps_discard_pop == 1)) {
-                                  replicate(sim_list$n_sims, data$ISS_FishLenComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_discard_pop)
-                                } else {
-                                  array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims))
-                                },
-                                ln_FishLen_discard_pop_theta = optim_parameters_list$ln_FishLen_discard_pop_theta[,,,,drop = FALSE],
-                                ln_FishLen_discard_pop_theta_agg = optim_parameters_list$ln_FishLen_discard_pop_theta_agg,
-                                FishLen_discard_pop_corr_pars_agg = optim_parameters_list$FishLen_discard_pop_corr_pars_agg,
-                                FishLen_discard_pop_corr_pars = optim_parameters_list$FishLen_discard_pop_corr_pars[,,,,,drop = FALSE],
+    # discarded population-specific length composition specifications
+    comp_fishlen_discard_pop_like = data$FishLenComps_discard_pop_LikeType,
+    FishLenComps_discard_pop_Type = data$FishLenComps_discard_pop_Type,
+    ISS_FishLenComps_discard_pop = if(any(data$UseFishLenComps_discard_pop == 1)) {
+      replicate(n_sims, data$ISS_FishLenComps_discard_pop[,,,,,,drop = FALSE] * data$Wt_FishLenComps_discard_pop)
+    } else {
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_sims))
+    },
+    ln_FishLen_discard_pop_theta = optim_parameters_list$ln_FishLen_discard_pop_theta[,,,,drop = FALSE],
+    ln_FishLen_discard_pop_theta_agg = optim_parameters_list$ln_FishLen_discard_pop_theta_agg,
+    FishLen_discard_pop_corr_pars_agg = optim_parameters_list$FishLen_discard_pop_corr_pars_agg,
+    FishLen_discard_pop_corr_pars = optim_parameters_list$FishLen_discard_pop_corr_pars[,,,,,drop = FALSE],
 
-                                # conditional age-at-length specifications; absent on models built
-                                # before the data source existed, which the defaults leave off
-                                comp_fish_caal_like = if(is.null(data$Fish_caal_LikeType)) rep(999, sim_list$n_fish_fleets) else data$Fish_caal_LikeType,
-                                Fish_caal_Type = if(is.null(data$Fish_caal_Type)) array(999, dim = c(sim_list$n_yrs, sim_list$n_fish_fleets)) else data$Fish_caal_Type,
-                                ISS_Fish_caal = if(!is.null(data$UseFish_caal) && any(data$UseFish_caal == 1)) {
-                                  replicate(sim_list$n_sims, data$ISS_Fish_caal[,,,,,,drop = FALSE] * data$Wt_Fish_caal)
-                                } else NULL,
-                                ln_Fish_caal_theta = optim_parameters_list$ln_Fish_caal_theta,
-                                ln_Fish_caal_theta_agg = optim_parameters_list$ln_Fish_caal_theta_agg
+    # conditional age-at-length specifications; absent on models built
+    # before the data source existed, which the defaults leave off
+    comp_fish_caal_like = if(is.null(data$Fish_caal_LikeType)) rep(999, n_fish_fleets) else data$Fish_caal_LikeType,
+    Fish_caal_Type = if(is.null(data$Fish_caal_Type)) array(999, dim = c(n_yrs, n_fish_fleets)) else data$Fish_caal_Type,
+    ISS_Fish_caal = if(!is.null(data$UseFish_caal) && any(data$UseFish_caal == 1)) {
+      replicate(n_sims, data$ISS_Fish_caal[,,,,,,drop = FALSE] * data$Wt_Fish_caal)
+    } else NULL,
+    ln_Fish_caal_theta = optim_parameters_list$ln_Fish_caal_theta,
+    ln_Fish_caal_theta_agg = optim_parameters_list$ln_Fish_caal_theta_agg
   )
 
   # Setup Survey Processes --------------------------------------------------
+
+  # each replicate's survey selectivity over the fit's years
+  srv_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$srv_sel[,,fit_yrs,,,,,drop = FALSE]))
+
   sim_list <- Setup_Sim_Survey(
     sim_list = sim_list,
-    srv_sel_input = bind_sims(lapply(views$reps, function(rp) rp$srv_sel[,,seq_along(data$years),,,,,drop = FALSE])),
+    srv_sel_input = srv_sel_input,
     # length comps selected at length read the fit's selectivity at length
     SrvLenComps_sel = if(is.null(data$srv_len_comp_sel)) rep("age", data$n_srv_fleets) else ifelse(data$srv_len_comp_sel == 1, "length", "age"),
-    srv_sel_l_input = if(any(data$srv_len_comp_sel == 1)) bind_sims(lapply(views$reps, function(rp) rp$srv_sel_l[,seq_along(data$years),,,,drop = FALSE])) else NULL,
+    srv_sel_l_input = if(any(data$srv_len_comp_sel == 1)) {
+      bind_sims(lapply(views$reps, function(rp) rp$srv_sel_l[,fit_yrs,,,,drop = FALSE]))
+    } else NULL,
     srv_q_input = bind_sims(lapply(srv_q_fit, function(q) q$q_mean)),
     # the reported errors, with any estimated part of the sd drawn on top as the fit forms it
     ObsSrvIdx_SE = idx_draw_se(data$ObsSrvIdx_SE, data$Wt_SrvIdx, data$sigmaSrvIdx_form),
@@ -1021,7 +1244,7 @@ simulation_self_test <- function(
     ObsSrvIdx_pop_SE = if(any(data$UseSrvIdx_pop == 1)) {
       idx_draw_se(data$ObsSrvIdx_pop_SE, data$Wt_SrvIdx_pop, data$sigmaSrvIdx_pop_form)
     } else {
-      array(0.2, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_srv_fleets))
+      array(0.2, dim = c(n_pop, n_regions, n_yrs, n_seas, n_srv_fleets))
     },
     srv_idx_type = data$srv_idx_type,
     srv_idx_ages = data$srv_idx_ages, # ages in each index total
@@ -1035,13 +1258,13 @@ simulation_self_test <- function(
     SrvLenComps_seas_Type = data$SrvLenComps_seas_Type,
     SrvAgeComps_pop_seas_Type = data$SrvAgeComps_pop_seas_Type,
     SrvLenComps_pop_seas_Type = data$SrvLenComps_pop_seas_Type,
-    seas_agg_slot = seas_agg_slot_list(data, length(data$years), "srv"), # the season each year total sits in
+    seas_agg_slot = seas_agg_slot_list(data, n_yrs, "srv"), # the season each year total sits in
     t_srv = data$t_srv,
 
     # survey age composition specifications
     comp_srvage_like = data$SrvAgeComps_LikeType,
     SrvAgeComps_Type = data$SrvAgeComps_Type,
-    ISS_SrvAgeComps = replicate(sim_list$n_sims, data$ISS_SrvAgeComps[,,,,,drop = FALSE] * data$Wt_SrvAgeComps),
+    ISS_SrvAgeComps = replicate(n_sims, data$ISS_SrvAgeComps[,,,,,drop = FALSE] * data$Wt_SrvAgeComps),
     ln_SrvAge_theta = optim_parameters_list$ln_SrvAge_theta[,,,drop = FALSE],
     ln_SrvAge_theta_agg = optim_parameters_list$ln_SrvAge_theta_agg,
     SrvAge_corr_pars_agg = optim_parameters_list$SrvAge_corr_pars_agg,
@@ -1050,7 +1273,7 @@ simulation_self_test <- function(
     # survey length composition specifications
     comp_srvlen_like = data$SrvLenComps_LikeType,
     SrvLenComps_Type = data$SrvLenComps_Type,
-    ISS_SrvLenComps = replicate(sim_list$n_sims, data$ISS_SrvLenComps[,,,,,drop = FALSE] * data$Wt_SrvLenComps),
+    ISS_SrvLenComps = replicate(n_sims, data$ISS_SrvLenComps[,,,,,drop = FALSE] * data$Wt_SrvLenComps),
     ln_SrvLen_theta = optim_parameters_list$ln_SrvLen_theta[,,,drop = FALSE],
     ln_SrvLen_theta_agg = optim_parameters_list$ln_SrvLen_theta_agg,
     SrvLen_corr_pars_agg = optim_parameters_list$SrvLen_corr_pars_agg,
@@ -1060,9 +1283,9 @@ simulation_self_test <- function(
     comp_srvage_pop_like = data$SrvAgeComps_pop_LikeType,
     SrvAgeComps_pop_Type = data$SrvAgeComps_pop_Type,
     ISS_SrvAgeComps_pop = if(any(data$UseSrvAgeComps_pop == 1)) {
-      replicate(sim_list$n_sims, data$ISS_SrvAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvAgeComps_pop)
+      replicate(n_sims, data$ISS_SrvAgeComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvAgeComps_pop)
     } else {
-      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_srv_fleets, n_sims))
     },
     ln_SrvAge_pop_theta = optim_parameters_list$ln_SrvAge_pop_theta[,,,,drop = FALSE],
     ln_SrvAge_pop_theta_agg = optim_parameters_list$ln_SrvAge_pop_theta_agg,
@@ -1073,9 +1296,9 @@ simulation_self_test <- function(
     comp_srvlen_pop_like = data$SrvLenComps_pop_LikeType,
     SrvLenComps_pop_Type = data$SrvLenComps_pop_Type,
     ISS_SrvLenComps_pop = if(any(data$UseSrvLenComps_pop == 1)) {
-      replicate(sim_list$n_sims, data$ISS_SrvLenComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvLenComps_pop)
+      replicate(n_sims, data$ISS_SrvLenComps_pop[,,,,,,drop = FALSE] * data$Wt_SrvLenComps_pop)
     } else {
-      array(100, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
+      array(100, dim = c(n_pop, n_regions, n_yrs, n_seas, n_sexes, n_srv_fleets, n_sims))
     },
     ln_SrvLen_pop_theta = optim_parameters_list$ln_SrvLen_pop_theta[,,,,drop = FALSE],
     ln_SrvLen_pop_theta_agg = optim_parameters_list$ln_SrvLen_pop_theta_agg,
@@ -1083,34 +1306,65 @@ simulation_self_test <- function(
     SrvLen_pop_corr_pars = optim_parameters_list$SrvLen_pop_corr_pars[,,,,,drop = FALSE],
 
     # conditional age-at-length specifications
-    comp_srv_caal_like = if(is.null(data$Srv_caal_LikeType)) rep(999, sim_list$n_srv_fleets) else data$Srv_caal_LikeType,
-    Srv_caal_Type = if(is.null(data$Srv_caal_Type)) array(999, dim = c(sim_list$n_yrs, sim_list$n_srv_fleets)) else data$Srv_caal_Type,
+    comp_srv_caal_like = if(is.null(data$Srv_caal_LikeType)) rep(999, n_srv_fleets) else data$Srv_caal_LikeType,
+    Srv_caal_Type = if(is.null(data$Srv_caal_Type)) array(999, dim = c(n_yrs, n_srv_fleets)) else data$Srv_caal_Type,
     ISS_Srv_caal = if(!is.null(data$UseSrv_caal) && any(data$UseSrv_caal == 1)) {
-      replicate(sim_list$n_sims, data$ISS_Srv_caal[,,,,,,drop = FALSE] * data$Wt_Srv_caal)
+      replicate(n_sims, data$ISS_Srv_caal[,,,,,,drop = FALSE] * data$Wt_Srv_caal)
     } else NULL,
     ln_Srv_caal_theta = optim_parameters_list$ln_Srv_caal_theta,
     ln_Srv_caal_theta_agg = optim_parameters_list$ln_Srv_caal_theta_agg
   )
 
   # Setup Biological Dynamics -----------------------------------------------
+
+  # each replicate's natural mortality over the fit's years
+  natmort_input <- bind_sims(lapply(views$reps, function(rp) truncate_years(expand_natmort_seasons(rp$natmort, data$n_seas), n_yrs)))
+
+  # weight at age, derived by the growth module when present, otherwise the data the model was given
+  WAA_input <- bind_sims(lapply(views$reps, function(rp) {
+    WAA_rep <- if(is.null(rp$WAA)) data$WAA else rp$WAA
+    WAA_rep[,,fit_yrs,,,,drop = FALSE]
+  }))
+  WAA_fish_input <- bind_sims(lapply(views$reps, function(rp) {
+    WAA_fish_rep <- if(is.null(rp$WAA_fish)) data$WAA_fish else rp$WAA_fish
+    WAA_fish_rep[,,fit_yrs,,,,,drop = FALSE]
+  }))
+  WAA_srv_input <- bind_sims(lapply(views$reps, function(rp) {
+    WAA_srv_rep <- if(is.null(rp$WAA_srv)) data$WAA_srv else rp$WAA_srv
+    WAA_srv_rep[,,fit_yrs,,,,,drop = FALSE]
+  }))
+
+  # size-age keys per fleet from the growth module, each at its fleet's own timing
+  SizeAgeTrans_fish_input <- NULL
+  SizeAgeTrans_srv_input <- NULL
+  if(!is.null(rep$SizeAgeTrans_fish)) {
+    SizeAgeTrans_fish_input <- bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_fish[,,fit_yrs,,,,,,drop = FALSE]))
+  }
+  if(!is.null(rep$SizeAgeTrans_srv)) {
+    SizeAgeTrans_srv_input <- bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_srv[,,fit_yrs,,,,,,drop = FALSE]))
+  }
+
   sim_list <- Setup_Sim_Biologicals(
     sim_list = sim_list, # simualtion list
-    natmort_input = bind_sims(lapply(views$reps, function(rp) truncate_years(expand_natmort_seasons(rp$natmort, data$n_seas), length(data$years)))), # natural mortality
-    # derived by the growth module when present, otherwise the data the model was given
-    WAA_input = bind_sims(lapply(views$reps, function(rp) (if(is.null(rp$WAA)) data$WAA else rp$WAA)[,,seq_along(data$years),,,,drop = FALSE])), # weight at age
-    WAA_fish_input = bind_sims(lapply(views$reps, function(rp) (if(is.null(rp$WAA_fish)) data$WAA_fish else rp$WAA_fish)[,,seq_along(data$years),,,,,drop = FALSE])), # fishery weight at age
-    WAA_srv_input = bind_sims(lapply(views$reps, function(rp) (if(is.null(rp$WAA_srv)) data$WAA_srv else rp$WAA_srv)[,,seq_along(data$years),,,,,drop = FALSE])), # survey weight at age
-    MatAA_input = replicate(n = sim_list$n_sims, data$MatAA[,,seq_along(data$years),,,,drop = FALSE]), # maturity at age
-    AgeingError_input = replicate(n = sim_list$n_sims, data$AgeingError[seq_along(data$years),,,drop = FALSE]), # ageing error
-    # fleet-specific ageing error, absent from data lists written before it existed, in which case the operating model falls back on the shared matrix
-    AgeingError_fish_input = if(is.null(data$AgeingError_fish)) NULL else replicate(n = sim_list$n_sims, data$AgeingError_fish[seq_along(data$years),,,,drop = FALSE]),
-    AgeingError_srv_input = if(is.null(data$AgeingError_srv)) NULL else replicate(n = sim_list$n_sims, data$AgeingError_srv[seq_along(data$years),,,,drop = FALSE]),
+    natmort_input = natmort_input, # natural mortality
+    WAA_input = WAA_input, # weight at age
+    WAA_fish_input = WAA_fish_input, # fishery weight at age
+    WAA_srv_input = WAA_srv_input, # survey weight at age
+    MatAA_input = replicate(n = n_sims, data$MatAA[,,fit_yrs,,,,drop = FALSE]), # maturity at age
+    AgeingError_input = replicate(n = n_sims, data$AgeingError[fit_yrs,,,drop = FALSE]), # ageing error
+    # fleet-specific ageing error, absent from data lists written before it existed,
+    # in which case the operating model falls back on the shared matrix
+    AgeingError_fish_input = if(is.null(data$AgeingError_fish)) NULL else replicate(n = n_sims, data$AgeingError_fish[fit_yrs,,,,drop = FALSE]),
+    AgeingError_srv_input = if(is.null(data$AgeingError_srv)) NULL else replicate(n = n_sims, data$AgeingError_srv[fit_yrs,,,,drop = FALSE]),
     LenBinMap_input = data$LenBinMap, # model length bins onto the recorded ones, as the fit maps them
     CAAL_LenBinMap_input = data$CAAL_LenBinMap, # model length bins each age-at-length row covers
-    SizeAgeTrans_input = if(data$fit_lengths == 0 || is.null(data$SizeAgeTrans) || all(is.na(data$SizeAgeTrans))) NULL else replicate(n = sim_list$n_sims, data$SizeAgeTrans[,,seq_along(data$years),,,,,drop = FALSE]),
-    # keys per fleet from the growth module, each at its fleet's own timing
-    SizeAgeTrans_fish_input = if(is.null(rep$SizeAgeTrans_fish)) NULL else bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_fish[,,seq_along(data$years),,,,,,drop = FALSE])),
-    SizeAgeTrans_srv_input = if(is.null(rep$SizeAgeTrans_srv)) NULL else bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_srv[,,seq_along(data$years),,,,,,drop = FALSE])) # size age transition matrix, derived by the growth module when present
+    SizeAgeTrans_input = if(data$fit_lengths == 0 || is.null(data$SizeAgeTrans) || all(is.na(data$SizeAgeTrans))) {
+      NULL
+    } else {
+      replicate(n = n_sims, data$SizeAgeTrans[,,fit_yrs,,,,,drop = FALSE])
+    },
+    SizeAgeTrans_fish_input = SizeAgeTrans_fish_input, # fishery size-age keys
+    SizeAgeTrans_srv_input = SizeAgeTrans_srv_input # survey size-age keys
   )
 
   # growth deviations, the fit's under conditional, drawn fresh at each replicate's own parameters under joint
@@ -1119,14 +1373,18 @@ simulation_self_test <- function(
                                   rep_by_sim = if(sim_type == "joint") views$reps)
 
   # Movement
-  sim_list$Movement <- bind_sims(lapply(views$reps, function(rp) rp$Movement[,,,seq_along(data$years),,,,drop = FALSE]))
-  sim_list$sgl_seas_spawning_movement <- bind_sims(lapply(views$reps, function(rp) rp$sgl_seas_spawning_movement[,,,seq_along(data$years),,,drop = FALSE]))
+  sim_list$Movement <- bind_sims(lapply(views$reps, function(rp) rp$Movement[,,,fit_yrs,,,,drop = FALSE]))
+  sim_list$sgl_seas_spawning_movement <- bind_sims(lapply(views$reps, function(rp) rp$sgl_seas_spawning_movement[,,,fit_yrs,,,drop = FALSE]))
   # Movement / mortality sequencing; absent for models built before this option existed
   sim_list$move_timing <- if(is.null(data$move_timing)) 0 else data$move_timing
   # How the matrix exponential is evaluated
   sim_list$expm_nsub <- if(is.null(data$move_expm_nsub)) 0 else data$move_expm_nsub
   # The instantaneous rate matrix only exists for an estimated CTMC, and is only needed for continuous movement
-  sim_list$Mrate <- if(sim_list$move_timing == 2) bind_sims(lapply(views$reps, function(rp) rp$Mrate[,,,seq_along(data$years),,,,drop = FALSE])) else NULL
+  if(sim_list$move_timing == 2) {
+    sim_list$Mrate <- bind_sims(lapply(views$reps, function(rp) rp$Mrate[,,,fit_yrs,,,,drop = FALSE]))
+  } else {
+    sim_list$Mrate <- NULL
+  }
   # movement deviations, the fit's under conditional, drawn fresh at each replicate's own parameters under joint
   sim_list <- Setup_Sim_Movement(sim_list, data, optim_parameters_list,
                                  pars_by_sim = if(sim_type == "joint") views$pars)
@@ -1141,49 +1399,55 @@ simulation_self_test <- function(
   # under joint recruitment and the initial ages are drawn fresh from each replicate's penalty, unless a dsem links them
   draw_rec <- sim_type == "joint" && !("rec" %in% data$dsem_declared)
 
+  # each replicate's steepness and sex ratio
+  h_input <- bind_sims(lapply(views$reps, function(rp) array(rp$h_trans, dim = c(n_pop, n_regions, n_yrs))))
+  sexratio_input <- bind_sims(lapply(views$reps, function(rp) rp$sexratio[,,fit_yrs,,drop = FALSE]))
+
+  # R0 can have time blocks, so the operating model takes the year-by-year value rather than
+  # R0's single reference-block value. identical in an unblocked model
+  R0_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
+  rinit_input <- array(0, dim = c(n_pop, n_regions, n_sims))
+  for(i in seq_len(n_sims)) {
+    rp <- views$reps[[i]]
+    if(is.null(rp$R0_yr)) {
+      R0_by_yr <- matrix(rp$R0, n_pop, n_yrs)
+    } else {
+      R0_by_yr <- matrix(rp$R0_yr, n_pop, ncol(rp$R0_yr))[, pmin(1:n_yrs, ncol(rp$R0_yr)), drop = FALSE] # years past its end take its last year
+    }
+    for(p in 1:n_pop) {
+      for(r in 1:n_regions) {
+        R0_input[p,r,,i] <- R0_by_yr[p,] * rp$rec_region_prop[p,r]
+        rinit_input[p,r,i] <- rp$rinit[p] * rp$rec_region_prop[p,r]
+      } # end r loop
+    } # end p loop
+  } # end i loop
+
   sim_list <- Setup_Sim_Rec(
     sim_list = sim_list,
     spawn_seas = data$spawn_seas, # spawning season
     do_recruits_move = data$do_recruits_move, # whether recruits move
     t_spawn = data$t_spawn, # spawn timing
     init_age_strc = data$init_age_strc, # initilaizing age structure
-    h_input = bind_sims(lapply(views$reps, function(rp) array(rp$h_trans, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs)))), # steepness
-    R0_input = {
-      # R0 can have time blocks, so the operating model takes the year-by-year value rather than
-      # R0's single reference-block value. identical in an unblocked model
-      tmp = array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_sims))
-      for(i in seq_len(n_sims)) {
-        rp = views$reps[[i]]
-        R0_by_yr = if(is.null(rp$R0_yr)) matrix(rp$R0, sim_list$n_pop, sim_list$n_yrs)
-                   else matrix(rp$R0_yr, sim_list$n_pop, ncol(rp$R0_yr))[, pmin(1:sim_list$n_yrs, ncol(rp$R0_yr)), drop = FALSE]
-        for(p in 1:sim_list$n_pop) for(r in 1:sim_list$n_regions) tmp[p,r,,i] = R0_by_yr[p,] * rp$rec_region_prop[p,r]
-      }
-      tmp
-    },
-    rinit_input = {
-      tmp = array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_sims))
-      for(i in seq_len(n_sims)) for(p in 1:sim_list$n_pop) for(r in 1:sim_list$n_regions) {
-        tmp[p,r,i] = views$reps[[i]]$rinit[p] * views$reps[[i]]$rec_region_prop[p,r]
-      }
-      tmp
-    },
+    h_input = h_input, # steepness
+    R0_input = R0_input, # R0 by year
+    rinit_input = rinit_input,
     use_rinit = data$use_rinit,
-    sexratio_input = bind_sims(lapply(views$reps, function(rp) rp$sexratio[,,seq_along(data$years),,drop = FALSE])), # sex ratio
+    sexratio_input = sexratio_input, # sex ratio
     # the fit's own; recruitment and the initial ages are supplied below, drawn under Wt_Rec and Wt_Init_Rec where they are drawn
     ln_sigmaR = optim_parameters_list$ln_sigmaR,
     sigmaR_switch = if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch, # first year on the late sigmaR, as the fit reads it
     # under conditional recruitment goes in year by year as the fit has it; under joint drawn deviations go on the stock-recruit curve
-    Rec_input = if(sim_type == "conditional") bind_sims(lapply(views$reps, function(rp) rp$Rec[,,seq_along(data$years),drop = FALSE])),
+    Rec_input = if(sim_type == "conditional") bind_sims(lapply(views$reps, function(rp) rp$Rec[,,fit_yrs,drop = FALSE])),
     ln_RecDevs_input = if(draw_rec) {
-      bind_sims(lapply(seq_len(n_sims), function(i) rec_devs_past_fit(data, views$pars[[i]], views$reps[[i]], 0, length(data$years), mapping$ln_RecDevs)))
+      bind_sims(lapply(seq_len(n_sims), function(i) rec_devs_past_fit(data, views$pars[[i]], views$reps[[i]], 0, n_yrs, mapping$ln_RecDevs)))
     },
     ln_InitDevs_input = if(draw_rec) {
       bind_sims(lapply(seq_len(n_sims), function(i) init_devs_past_fit(data, views$pars[[i]], views$reps[[i]], mapping$ln_InitDevs)))
     } else bind_sims(lapply(views$pars, function(pr) pr$ln_InitDevs)),
-    stray_rate_input = replicate(sim_list$n_sims, data$stray_rate[,seq_along(data$years), drop = FALSE]),
+    stray_rate_input = replicate(n_sims, data$stray_rate[,fit_yrs, drop = FALSE]),
     rec_seas_prop_input = array(
       unlist(lapply(views$reps, function(rp) rp$rec_seas_prop)),
-      dim = c(data$n_pop, data$n_seas, sim_list$n_sims)), # seasonal recruitment apportionment
+      dim = c(data$n_pop, data$n_seas, n_sims)), # seasonal recruitment apportionment
 
     # Not needed; already specified in Rec_input and ln_InitDevs_input
     recruitment_opt = data$rec_model,
@@ -1195,8 +1459,11 @@ simulation_self_test <- function(
     SR_ref_yr = if(is.null(data$SR_ref_yr)) 1 else data$SR_ref_yr,
     # the operating model draws recruitment under the process the fit was estimated with
     RecDevs_model = c("iid", "rw", "ar1")[if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model],
-    RecDevs_rho = if(is.null(optim_parameters_list$RecDevs_rho)) array(0, dim = c(sim_list$n_pop, sim_list$n_regions))
-                  else rho_trans(array(optim_parameters_list$RecDevs_rho, dim = c(sim_list$n_pop, sim_list$n_regions)))
+    RecDevs_rho = if(is.null(optim_parameters_list$RecDevs_rho)) {
+      array(0, dim = c(n_pop, n_regions))
+    } else {
+      rho_trans(array(optim_parameters_list$RecDevs_rho, dim = c(n_pop, n_regions)))
+    }
   )
 
   # Setup Numbers At Age State ----------------------------------------------
@@ -1204,7 +1471,7 @@ simulation_self_test <- function(
 
     # figure out eta from NAA PE
     naa_codes <- c("none", "iid", "1dar1_a", "1dar1_y", "2dar1", "3dcond", "3dmarg")
-    ny_state <- length(data$years)
+    ny_state <- n_yrs
     eta <- bind_sims(lapply(seq_len(n_sims), function(i) naa_eta_from_fit(views$pars[[i]]$ln_NAA, views$reps[[i]]$NAA_pred, data, ny_state)))
 
     sim_list <- Setup_Sim_NAA_state(
@@ -1241,7 +1508,8 @@ simulation_self_test <- function(
       fish_q_rw_init_sigma = if(is.null(data$fish_q_rw_init_sigma)) NA else data$fish_q_rw_init_sigma,
       srv_q_rw_init_sigma = if(is.null(data$srv_q_rw_init_sigma)) NA else data$srv_q_rw_init_sigma
     )
-    est_cells <- function(map) if(is.null(map)) NULL else !is.na(map[,fit_yrs,,drop = FALSE]) # a year outside q_re_years or a region with no index keeps the fit's value
+    # a year outside q_re_years or a region with no index keeps the fit's value
+    est_cells <- function(map) if(is.null(map)) NULL else !is.na(map[,fit_yrs,,drop = FALSE])
     sim_list$fish_q_devs_est <- est_cells(data$map_ln_fish_q_devs)
     sim_list$srv_q_devs_est <- est_cells(data$map_ln_srv_q_devs)
   }
@@ -1255,9 +1523,24 @@ simulation_self_test <- function(
   }
 
   # Setup Tagging -----------------------------------------------------------
-  if(!is.na(sum(data$conv_tagged_fish))) n_tags_rel_input <- apply(data$conv_tagged_fish, 1, sum) else n_tags_rel_input <- NA
-  if(exists("conv_tag_release_indicator", data)) conv_tag_release_indicator <- data$conv_tag_release_indicator  else conv_tag_release_indicator <- NA
-  conv_tag_fish_reporting_input <- if(!is.null(rep$conv_tag_fish_reporting)) bind_sims(lapply(views$reps, function(rp) rp$conv_tag_fish_reporting)) else NULL
+
+  # tags released in each event, and the release table
+  if(!is.na(sum(data$conv_tagged_fish))) {
+    n_tags_rel_input <- apply(data$conv_tagged_fish, 1, sum)
+  } else {
+    n_tags_rel_input <- NA
+  }
+  if(exists("conv_tag_release_indicator", data)) {
+    conv_tag_release_indicator <- data$conv_tag_release_indicator
+  } else {
+    conv_tag_release_indicator <- NA
+  }
+
+  # each replicate's tag reporting rates
+  conv_tag_fish_reporting_input <- NULL
+  if(!is.null(rep$conv_tag_fish_reporting)) {
+    conv_tag_fish_reporting_input <- bind_sims(lapply(views$reps, function(rp) rp$conv_tag_fish_reporting))
+  }
 
   sim_list <- Setup_Sim_Tagging(
     sim_list = sim_list, # simulation list
@@ -1274,8 +1557,12 @@ simulation_self_test <- function(
     conv_tag_pop_pool = data$conv_tag_pop_pool, # recaptures the fit pools into one count
     conv_tag_age_pool = data$conv_tag_age_pool,
     conv_tag_sex_pool = data$conv_tag_sex_pool,
-    conv_tagged_fish_input = if(!anyNA(data$conv_tagged_fish)) data$conv_tagged_fish * data$Wt_Tagging, # the fit's releases by age, released as they were
-    conv_tag_release_platform = if(is.null(data$conv_tag_release_platform)) default_tag_release_platform(conv_tag_release_indicator) else data$conv_tag_release_platform, # a data list built before the setup stored one
+    # the fit's releases by age, released as they were
+    conv_tagged_fish_input = if(!anyNA(data$conv_tagged_fish)) data$conv_tagged_fish * data$Wt_Tagging,
+    # a data list built before the setup stored a release platform takes the default
+    conv_tag_release_platform = if(is.null(data$conv_tag_release_platform)) {
+      default_tag_release_platform(conv_tag_release_indicator)
+    } else data$conv_tag_release_platform,
     conv_fish_tag_attr = data$conv_fish_tag_attr # tag attributes
   )
 
@@ -1290,11 +1577,16 @@ simulation_self_test <- function(
   store_res_list <- vector("list", n_store) # get list
   names(store_res_list) <- c(what, what_par, "sd_rep") # name list
   for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- vector("list", n_sims) # stick in n_sims lists into storage
+  if(do_sdrep == TRUE) store_res_list[[n_store]] <- vector("list", n_sims)
   sim_obj <- Simulate_Pop_Static(sim_list = sim_list, output_path = output_path) # get simulated datasets
 
   # simulated comps on other bins than the data would be poured into the wrong cells below, so refuse them
-  comp_sources <- c("FishAgeComps", "FishAgeComps_pop", "FishAgeComps_discard", "FishAgeComps_discard_pop", "SrvAgeComps", "SrvAgeComps_pop")
-  if(data$fit_lengths != 0) comp_sources <- c(comp_sources, "FishLenComps", "FishLenComps_pop", "FishLenComps_discard", "FishLenComps_discard_pop", "SrvLenComps", "SrvLenComps_pop", "Fish_caal", "Srv_caal")
+  comp_sources <- c("FishAgeComps", "FishAgeComps_pop", "FishAgeComps_discard", "FishAgeComps_discard_pop",
+                    "SrvAgeComps", "SrvAgeComps_pop")
+  if(data$fit_lengths != 0) {
+    comp_sources <- c(comp_sources, "FishLenComps", "FishLenComps_pop", "FishLenComps_discard", "FishLenComps_discard_pop",
+                      "SrvLenComps", "SrvLenComps_pop", "Fish_caal", "Srv_caal")
+  }
   for(comp_source in comp_sources) {
     if(!any(data[[paste0("Use", comp_source)]] == 1)) next # not fit, so not written back
     sim_dims <- dim(sim_obj[[paste0("Obs", comp_source)]])
@@ -1309,149 +1601,12 @@ simulation_self_test <- function(
 
     for(i in 1:n_sims) {
 
-      tryCatch({
+      refit_ok <- tryCatch({
 
-        # set up data stuff
-        tmp_data <- self_test_priors(data, prior_means, views$pars[[i]], views$reps[[i]])
-        tmp_pars <- parameters
-        tmp_data$ObsFishIdx <- array(sim_obj$ObsFishIdx[,,,,i], dim = dim(tmp_data$ObsFishIdx))
-        tmp_data$ObsSrvIdx <- array(sim_obj$ObsSrvIdx[,,,,i], dim = dim(tmp_data$ObsSrvIdx))
-        tmp_data$ObsCatch <- array(sim_obj$ObsCatch[,,,,i], dim = dim(tmp_data$ObsCatch))
-        tmp_data$ObsCatch[is.na(data$ObsCatch)] <- NA # a catch the fit had missing stays missing, which keeps its fleet fishing
-        tmp_data$ObsFishAgeComps <- array(sim_obj$ObsFishAgeComps[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps))
-        tmp_data$ObsSrvAgeComps  <- array(sim_obj$ObsSrvAgeComps[,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps))
-        if(tmp_data$fit_lengths != 0) {
-          tmp_data$ObsFishLenComps <- array(sim_obj$ObsFishLenComps[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps))
-          tmp_data$ObsSrvLenComps  <- array(sim_obj$ObsSrvLenComps[,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps))
-        }
-
-        # population-specific observations
-        if(any(tmp_data$UseFishIdx_pop == 1)) {
-          tmp_data$ObsFishIdx_pop <- array(sim_obj$ObsFishIdx_pop[,,,,,i], dim = dim(tmp_data$ObsFishIdx_pop))
-        }
-        if(any(tmp_data$UseSrvIdx_pop == 1)) {
-          tmp_data$ObsSrvIdx_pop <- array(sim_obj$ObsSrvIdx_pop[,,,,,i], dim = dim(tmp_data$ObsSrvIdx_pop))
-        }
-        if(any(tmp_data$UseFishAgeComps_pop == 1)) {
-          tmp_data$ObsFishAgeComps_pop <- array(sim_obj$ObsFishAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_pop))
-        }
-        if(any(tmp_data$UseSrvAgeComps_pop == 1)) {
-          tmp_data$ObsSrvAgeComps_pop <- array(sim_obj$ObsSrvAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps_pop))
-        }
-        if(tmp_data$fit_lengths != 0) {
-          if(any(tmp_data$UseFishLenComps_pop == 1)) {
-            tmp_data$ObsFishLenComps_pop <- array(sim_obj$ObsFishLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_pop))
-          }
-          if(any(tmp_data$UseSrvLenComps_pop == 1)) {
-            tmp_data$ObsSrvLenComps_pop <- array(sim_obj$ObsSrvLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps_pop))
-          }
-        }
-        if(any(tmp_data$UseCatch_pop == 1)) {
-          tmp_data$ObsCatch_pop <- array(sim_obj$ObsCatch_pop[,,,,,i], dim = dim(tmp_data$ObsCatch_pop))
-        }
-
-        # set up discarding stuff
-        if(any(tmp_data$UseDiscard == 1)) tmp_data$ObsDiscard <- array(sim_obj$ObsDiscard[,,,,i], dim = dim(tmp_data$ObsDiscard))
-        if(any(tmp_data$UseDiscard_pop == 1)) tmp_data$ObsDiscard_pop <- array(sim_obj$ObsDiscard_pop[,,,,,i], dim = dim(tmp_data$ObsDiscard_pop))
-        if(any(tmp_data$UseFishAgeComps_discard == 1)) tmp_data$ObsFishAgeComps_discard <- array(sim_obj$ObsFishAgeComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard))
-        if(tmp_data$fit_lengths != 0) if(any(tmp_data$UseFishLenComps_discard == 1)) tmp_data$ObsFishLenComps_discard <- array(sim_obj$ObsFishLenComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard))
-        if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) tmp_data$ObsFishAgeComps_discard_pop <- array(sim_obj$ObsFishAgeComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard_pop))
-        if(tmp_data$fit_lengths != 0) if(any(tmp_data$UseFishLenComps_discard_pop == 1)) tmp_data$ObsFishLenComps_discard_pop <- array(sim_obj$ObsFishLenComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard_pop))
-
-        # setup tagging data stuff if tagging is done
-        if(any(tmp_data$use_conv_fish_tagging == 1)) {
-          tmp_data$conv_tagged_fish <- array(sim_obj$conv_tagged_fish[,,,,i], dim = dim(tmp_data$conv_tagged_fish))
-          tmp_data$obs_conv_tag_fish_recap <- array(sim_obj$obs_conv_tag_fish_recap[,,,,,,,,i], dim = dim(tmp_data$obs_conv_tag_fish_recap))
-          tmp_data$conv_tag_release_indicator <- sim_obj$conv_tag_release_indicator
-        }
-
-        # reset weights
-        # the data weights go to one, the operating model having drawn at the error they imply; the penalty weights
-        # (Wt_Rec, Wt_Init_Rec, Wt_F, Wt_D, *_pe_wt) stay, the operating model having drawn from the weighted penalty's density
-        tmp_data$Wt_Tagging <- 1
-        tmp_data$Wt_Catch[] <- 1
-        tmp_data$Wt_Discard[] <- 1
-        tmp_data$Wt_FishAgeComps[] <- 1
-        tmp_data$Wt_FishAgeComps_discard[] <- 1
-        tmp_data$Wt_FishIdx[] <- 1
-        tmp_data$Wt_FishLenComps[] <- 1
-        tmp_data$Wt_FishLenComps_discard[] <- 1
-        tmp_data$Wt_SrvAgeComps[] <- 1
-        tmp_data$Wt_SrvIdx[] <- 1
-        tmp_data$Wt_SrvLenComps[] <- 1
-        tmp_data$Wt_Catch_pop[] <- 1
-        tmp_data$Wt_Discard_pop[] <- 1
-        tmp_data$Wt_FishIdx_pop[] <- 1
-        tmp_data$Wt_SrvIdx_pop[] <- 1
-        tmp_data$Wt_FishAgeComps_pop[] <- 1
-        tmp_data$Wt_FishAgeComps_discard_pop[] <- 1
-        tmp_data$Wt_SrvAgeComps_pop[] <- 1
-        tmp_data$Wt_FishLenComps_pop[] <- 1
-        tmp_data$Wt_FishLenComps_discard_pop[] <- 1
-        tmp_data$Wt_SrvLenComps_pop[] <- 1
-
-        # input simulated uncertainty
-        tmp_pars$ln_sigmaC[] <- sim_list$ln_sigmaC
-        tmp_pars$ln_sigmaC_pop[] <- sim_list$ln_sigmaC_pop
-        tmp_pars$ln_sigmaD[] <- sim_list$ln_sigmaD
-        tmp_pars$ln_sigmaD_pop[] <- sim_list$ln_sigmaD_pop
-        tmp_data$ObsFishIdx_SE[] <- sim_list$ObsFishIdx_SE
-        tmp_data$ObsSrvIdx_SE[] <- sim_list$ObsSrvIdx_SE
-        # only a data source the model fits takes the draws, so an unused one keeps its own shape
-        if(!is.null(tmp_data$ObsCatchAA) && !is.null(sim_obj$ObsCatchAA) && any(tmp_data$UseCatchAA == 1))
-          tmp_data$ObsCatchAA[] <- sim_obj$ObsCatchAA[,,,,,,i]
-        if(!is.null(tmp_data$ObsDiscardAA) && !is.null(sim_obj$ObsDiscardAA) && any(tmp_data$UseDiscardAA == 1))
-          tmp_data$ObsDiscardAA[] <- sim_obj$ObsDiscardAA[,,,,,,i]
-        if(!is.null(tmp_data$ObsSrvIdxAA) && !is.null(sim_obj$ObsSrvIdxAA) && any(tmp_data$UseSrvIdxAA == 1))
-          tmp_data$ObsSrvIdxAA[] <- sim_obj$ObsSrvIdxAA[,,,,,,i]
-        # population-specific at-age data sources, wherever the fit observes them
-        for(name in c("CatchAA_pop", "DiscardAA_pop", "SrvIdxAA_pop")) {
-          if(is.null(tmp_data[[paste0("Obs", name)]]) || !any(tmp_data[[paste0("Use", name)]] == 1)) next
-          tmp_data[[paste0("Obs", name)]][] <- sim_obj[[paste0("Obs", name)]][,,,,,,,i]
-        } # end name loop
-        if(!is.null(tmp_pars$ln_sigmaCAA)) tmp_pars$ln_sigmaCAA[] <- parameters$ln_sigmaCAA
-        if(!is.null(tmp_pars$ln_sigmaSrvIdxAA)) tmp_pars$ln_sigmaSrvIdxAA[] <- parameters$ln_sigmaSrvIdxAA
-        if(!is.null(tmp_pars$ln_sigmaFishIdx)) tmp_pars$ln_sigmaFishIdx[] <- parameters$ln_sigmaFishIdx
-        if(!is.null(tmp_pars$ln_sigmaSrvIdx)) tmp_pars$ln_sigmaSrvIdx[] <- parameters$ln_sigmaSrvIdx
-        tmp_data$ISS_FishAgeComps[] <- sim_list$ISS_FishAgeComps[,,,,,i]
-        tmp_data$ISS_FishLenComps[] <- sim_list$ISS_FishLenComps[,,,,,i]
-        if(any(tmp_data$UseFishAgeComps_discard == 1)) tmp_data$ISS_FishAgeComps_discard[] <- sim_list$ISS_FishAgeComps_discard[,,,,,i]
-        if(any(tmp_data$UseFishLenComps_discard == 1)) tmp_data$ISS_FishLenComps_discard[] <- sim_list$ISS_FishLenComps_discard[,,,,,i]
-        tmp_data$ISS_SrvAgeComps[] <- sim_list$ISS_SrvAgeComps[,,,,,i]
-        tmp_data$ISS_SrvLenComps[] <- sim_list$ISS_SrvLenComps[,,,,,i]
-        if(any(tmp_data$UseFishIdx_pop == 1)) tmp_data$ObsFishIdx_pop_SE[] <- sim_list$ObsFishIdx_pop_SE
-        if(any(tmp_data$UseSrvIdx_pop == 1)) tmp_data$ObsSrvIdx_pop_SE[] <- sim_list$ObsSrvIdx_pop_SE
-        if(any(tmp_data$UseFishAgeComps_pop == 1)) tmp_data$ISS_FishAgeComps_pop[] <- sim_list$ISS_FishAgeComps_pop[,,,,,,i]
-        if(any(tmp_data$UseFishLenComps_pop == 1)) tmp_data$ISS_FishLenComps_pop[] <- sim_list$ISS_FishLenComps_pop[,,,,,,i]
-        if(any(tmp_data$UseSrvAgeComps_pop == 1)) tmp_data$ISS_SrvAgeComps_pop[] <- sim_list$ISS_SrvAgeComps_pop[,,,,,,i]
-        if(any(tmp_data$UseSrvLenComps_pop == 1)) tmp_data$ISS_SrvLenComps_pop[] <- sim_list$ISS_SrvLenComps_pop[,,,,,,i]
-        if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) tmp_data$ISS_FishAgeComps_discard_pop[] <- sim_list$ISS_FishAgeComps_discard_pop[,,,,,,i]
-        if(any(tmp_data$UseFishLenComps_discard_pop == 1)) tmp_data$ISS_FishLenComps_discard_pop[] <- sim_list$ISS_FishLenComps_discard_pop[,,,,,,i]
-
-        # conditional age-at-length observations
-        if(!is.null(tmp_data$UseFish_caal) && any(tmp_data$UseFish_caal == 1)) {
-          tmp_data$ObsFish_caal <- array(sim_obj$ObsFish_caal[,,,,,,,i], dim = dim(tmp_data$ObsFish_caal))
-          tmp_data$ISS_Fish_caal[] <- sim_list$ISS_Fish_caal[,,,,,,i]
-          tmp_data$Wt_Fish_caal[] <- 1
-        }
-        if(!is.null(tmp_data$UseSrv_caal) && any(tmp_data$UseSrv_caal == 1)) {
-          tmp_data$ObsSrv_caal <- array(sim_obj$ObsSrv_caal[,,,,,,,i], dim = dim(tmp_data$ObsSrv_caal))
-          tmp_data$ISS_Srv_caal[] <- sim_list$ISS_Srv_caal[,,,,,,i]
-          tmp_data$Wt_Srv_caal[] <- 1
-        }
-
-        # do dsem covariate stuff here
-        if(!is.null(tmp_data$dsem_model)) {
-          tmp_data$dsem_cov_obs <- array(sim_obj$dsem_cov_obs_sim[,,i], dim = dim(tmp_data$dsem_cov_obs))
-          for(k in seq_along(tmp_data$dsem_cov_var_idx)) {
-            if(tmp_data$dsem_cov_family[k] != 0) next
-            seen <- !is.na(tmp_data$dsem_cov_obs[,k])
-            tmp_pars$dsem_x[seen,tmp_data$dsem_cov_var_idx[k]] <- tmp_data$dsem_cov_obs[seen,k]
-          } # end k loop
-        }
-
-        # update setup stuff if needed
-        tmp_data <- resync_fitted_blocks(tmp_data)
+        # the replicate's simulated data, with priors, weights and observation error set for the refit
+        refit_inputs <- self_test_refit_inputs(i, data, parameters, prior_means, views, sim_obj, sim_list)
+        tmp_data <- refit_inputs$data
+        tmp_pars <- refit_inputs$pars
 
         # Fit model
         fit_i <- fit_model(
@@ -1470,21 +1625,21 @@ simulation_self_test <- function(
           for(j in seq_along(what_par)) store_res_list[[length(what) + j]][[i]] <- est_pars[[what_par[j]]]
         }
 
-        if(do_sdrep == TRUE) {
-          tryCatch({
-            fit_i$sd_rep <- RTMB::sdreport(fit_i)
-            store_res_list[[n_store]][[i]] <- fit_i$sd_rep # input sd report
-          }, error = function(e) {
-            store_res_list[[n_store]][[i]] <- NA
-          })
-        }
+        # a failed sdreport is NA
+        if(do_sdrep == TRUE) store_res_list[[n_store]][[i]] <- tryCatch(RTMB::sdreport(fit_i), error = function(e) NA)
+        TRUE
 
       }, error = function(e) {
         # Skip failed simulations, saying why
         warning(sprintf("simulation %d failed: %s", i, conditionMessage(e)), call. = FALSE)
+        FALSE
+      })
+
+      # a failed refit is NA throughout
+      if(!refit_ok) {
         for(j in seq_along(c(what, what_par))) store_res_list[[j]][[i]] <- NA
         if(do_sdrep == TRUE) store_res_list[[n_store]][[i]] <- NA
-      })
+      }
 
     } # end i loop
 
@@ -1506,147 +1661,10 @@ simulation_self_test <- function(
 
         tryCatch({
 
-          # set up data stuff
-          tmp_data <- self_test_priors(data, prior_means, views$pars[[i]], views$reps[[i]])
-          tmp_pars <- parameters
-          tmp_data$ObsFishIdx <- array(sim_obj$ObsFishIdx[,,,,i], dim = dim(tmp_data$ObsFishIdx))
-          tmp_data$ObsSrvIdx <- array(sim_obj$ObsSrvIdx[,,,,i], dim = dim(tmp_data$ObsSrvIdx))
-          tmp_data$ObsCatch <- array(sim_obj$ObsCatch[,,,,i], dim = dim(tmp_data$ObsCatch))
-          tmp_data$ObsCatch[is.na(data$ObsCatch)] <- NA # a catch the fit had missing stays missing, which keeps its fleet fishing
-          tmp_data$ObsFishAgeComps <- array(sim_obj$ObsFishAgeComps[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps))
-          tmp_data$ObsSrvAgeComps  <- array(sim_obj$ObsSrvAgeComps[,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps))
-          if(tmp_data$fit_lengths != 0) {
-            tmp_data$ObsFishLenComps <- array(sim_obj$ObsFishLenComps[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps))
-            tmp_data$ObsSrvLenComps  <- array(sim_obj$ObsSrvLenComps[,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps))
-          }
-
-          # population-specific observations
-          if(any(tmp_data$UseFishIdx_pop == 1)) {
-            tmp_data$ObsFishIdx_pop <- array(sim_obj$ObsFishIdx_pop[,,,,,i], dim = dim(tmp_data$ObsFishIdx_pop))
-          }
-          if(any(tmp_data$UseSrvIdx_pop == 1)) {
-            tmp_data$ObsSrvIdx_pop <- array(sim_obj$ObsSrvIdx_pop[,,,,,i], dim = dim(tmp_data$ObsSrvIdx_pop))
-          }
-          if(any(tmp_data$UseFishAgeComps_pop == 1)) {
-            tmp_data$ObsFishAgeComps_pop <- array(sim_obj$ObsFishAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_pop))
-          }
-          if(any(tmp_data$UseSrvAgeComps_pop == 1)) {
-            tmp_data$ObsSrvAgeComps_pop <- array(sim_obj$ObsSrvAgeComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvAgeComps_pop))
-          }
-          if(tmp_data$fit_lengths != 0) {
-            if(any(tmp_data$UseFishLenComps_pop == 1)) {
-              tmp_data$ObsFishLenComps_pop <- array(sim_obj$ObsFishLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_pop))
-            }
-            if(any(tmp_data$UseSrvLenComps_pop == 1)) {
-              tmp_data$ObsSrvLenComps_pop <- array(sim_obj$ObsSrvLenComps_pop[,,,,,,,i], dim = dim(tmp_data$ObsSrvLenComps_pop))
-            }
-          }
-          if(any(tmp_data$UseCatch_pop == 1)) {
-            tmp_data$ObsCatch_pop <- array(sim_obj$ObsCatch_pop[,,,,,i], dim = dim(tmp_data$ObsCatch_pop))
-          }
-
-          # set up discarding stuff
-          if(any(tmp_data$UseDiscard == 1)) tmp_data$ObsDiscard <- array(sim_obj$ObsDiscard[,,,,i], dim = dim(tmp_data$ObsDiscard))
-          if(any(tmp_data$UseDiscard_pop == 1)) tmp_data$ObsDiscard_pop <- array(sim_obj$ObsDiscard_pop[,,,,,i], dim = dim(tmp_data$ObsDiscard_pop))
-          if(any(tmp_data$UseFishAgeComps_discard == 1)) tmp_data$ObsFishAgeComps_discard <- array(sim_obj$ObsFishAgeComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard))
-          if(tmp_data$fit_lengths != 0) if(any(tmp_data$UseFishLenComps_discard == 1)) tmp_data$ObsFishLenComps_discard <- array(sim_obj$ObsFishLenComps_discard[,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard))
-          if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) tmp_data$ObsFishAgeComps_discard_pop <- array(sim_obj$ObsFishAgeComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishAgeComps_discard_pop))
-          if(tmp_data$fit_lengths != 0) if(any(tmp_data$UseFishLenComps_discard_pop == 1)) tmp_data$ObsFishLenComps_discard_pop <- array(sim_obj$ObsFishLenComps_discard_pop[,,,,,,,i], dim = dim(tmp_data$ObsFishLenComps_discard_pop))
-
-          # setup tagging data stuff if tagging is done
-          if(any(tmp_data$use_conv_fish_tagging == 1)) {
-            tmp_data$conv_tagged_fish <- array(sim_obj$conv_tagged_fish[,,,,i], dim = dim(tmp_data$conv_tagged_fish))
-            tmp_data$obs_conv_tag_fish_recap <- array(sim_obj$obs_conv_tag_fish_recap[,,,,,,,,i], dim = dim(tmp_data$obs_conv_tag_fish_recap))
-            tmp_data$conv_tag_release_indicator <- sim_obj$conv_tag_release_indicator
-          }
-
-          # reset weights
-          # the data weights go to one, the operating model having drawn at the error they imply; the penalty weights
-          # (Wt_Rec, Wt_Init_Rec, Wt_F, Wt_D, *_pe_wt) stay, the operating model having drawn from the weighted penalty's density
-          tmp_data$Wt_Tagging <- 1
-          tmp_data$Wt_Catch[] <- 1
-          tmp_data$Wt_Discard[] <- 1
-          tmp_data$Wt_FishAgeComps[] <- 1
-          tmp_data$Wt_FishAgeComps_discard[] <- 1
-          tmp_data$Wt_FishIdx[] <- 1
-          tmp_data$Wt_FishLenComps[] <- 1
-          tmp_data$Wt_FishLenComps_discard[] <- 1
-          tmp_data$Wt_SrvAgeComps[] <- 1
-          tmp_data$Wt_SrvIdx[] <- 1
-          tmp_data$Wt_SrvLenComps[] <- 1
-          tmp_data$Wt_Catch_pop[] <- 1
-          tmp_data$Wt_Discard_pop[] <- 1
-          tmp_data$Wt_FishIdx_pop[] <- 1
-          tmp_data$Wt_SrvIdx_pop[] <- 1
-          tmp_data$Wt_FishAgeComps_pop[] <- 1
-          tmp_data$Wt_FishAgeComps_discard_pop[] <- 1
-          tmp_data$Wt_SrvAgeComps_pop[] <- 1
-          tmp_data$Wt_FishLenComps_pop[] <- 1
-          tmp_data$Wt_FishLenComps_discard_pop[] <- 1
-          tmp_data$Wt_SrvLenComps_pop[] <- 1
-
-          # input simulated uncertainty
-          tmp_pars$ln_sigmaC[] <- sim_list$ln_sigmaC
-          tmp_pars$ln_sigmaC_pop[] <- sim_list$ln_sigmaC_pop
-          tmp_pars$ln_sigmaD[] <- sim_list$ln_sigmaD
-          tmp_pars$ln_sigmaD_pop[] <- sim_list$ln_sigmaD_pop
-          tmp_data$ObsFishIdx_SE[] <- sim_list$ObsFishIdx_SE
-          tmp_data$ObsSrvIdx_SE[] <- sim_list$ObsSrvIdx_SE
-          # only a data source the model fits takes the draws, so an unused one keeps its own shape
-          if(!is.null(tmp_data$ObsCatchAA) && !is.null(sim_obj$ObsCatchAA) && any(tmp_data$UseCatchAA == 1))
-            tmp_data$ObsCatchAA[] <- sim_obj$ObsCatchAA[,,,,,,i]
-          if(!is.null(tmp_data$ObsDiscardAA) && !is.null(sim_obj$ObsDiscardAA) && any(tmp_data$UseDiscardAA == 1))
-            tmp_data$ObsDiscardAA[] <- sim_obj$ObsDiscardAA[,,,,,,i]
-          if(!is.null(tmp_data$ObsSrvIdxAA) && !is.null(sim_obj$ObsSrvIdxAA) && any(tmp_data$UseSrvIdxAA == 1))
-            tmp_data$ObsSrvIdxAA[] <- sim_obj$ObsSrvIdxAA[,,,,,,i]
-          # population-specific at-age data sources, wherever the fit observes them
-          for(name in c("CatchAA_pop", "DiscardAA_pop", "SrvIdxAA_pop")) {
-            if(is.null(tmp_data[[paste0("Obs", name)]]) || !any(tmp_data[[paste0("Use", name)]] == 1)) next
-            tmp_data[[paste0("Obs", name)]][] <- sim_obj[[paste0("Obs", name)]][,,,,,,,i]
-          } # end name loop
-          if(!is.null(tmp_pars$ln_sigmaCAA)) tmp_pars$ln_sigmaCAA[] <- parameters$ln_sigmaCAA
-          if(!is.null(tmp_pars$ln_sigmaSrvIdxAA)) tmp_pars$ln_sigmaSrvIdxAA[] <- parameters$ln_sigmaSrvIdxAA
-          if(!is.null(tmp_pars$ln_sigmaFishIdx)) tmp_pars$ln_sigmaFishIdx[] <- parameters$ln_sigmaFishIdx
-          if(!is.null(tmp_pars$ln_sigmaSrvIdx)) tmp_pars$ln_sigmaSrvIdx[] <- parameters$ln_sigmaSrvIdx
-          tmp_data$ISS_FishAgeComps[] <- sim_list$ISS_FishAgeComps[,,,,,i]
-          tmp_data$ISS_FishLenComps[] <- sim_list$ISS_FishLenComps[,,,,,i]
-          if(any(tmp_data$UseFishAgeComps_discard == 1)) tmp_data$ISS_FishAgeComps_discard[] <- sim_list$ISS_FishAgeComps_discard[,,,,,i]
-          if(any(tmp_data$UseFishLenComps_discard == 1)) tmp_data$ISS_FishLenComps_discard[] <- sim_list$ISS_FishLenComps_discard[,,,,,i]
-          tmp_data$ISS_SrvAgeComps[] <- sim_list$ISS_SrvAgeComps[,,,,,i]
-          tmp_data$ISS_SrvLenComps[] <- sim_list$ISS_SrvLenComps[,,,,,i]
-          if(any(tmp_data$UseFishIdx_pop == 1)) tmp_data$ObsFishIdx_pop_SE[] <- sim_list$ObsFishIdx_pop_SE
-          if(any(tmp_data$UseSrvIdx_pop == 1)) tmp_data$ObsSrvIdx_pop_SE[] <- sim_list$ObsSrvIdx_pop_SE
-          if(any(tmp_data$UseFishAgeComps_pop == 1)) tmp_data$ISS_FishAgeComps_pop[] <- sim_list$ISS_FishAgeComps_pop[,,,,,,i]
-          if(any(tmp_data$UseFishLenComps_pop == 1)) tmp_data$ISS_FishLenComps_pop[] <- sim_list$ISS_FishLenComps_pop[,,,,,,i]
-          if(any(tmp_data$UseSrvAgeComps_pop == 1)) tmp_data$ISS_SrvAgeComps_pop[] <- sim_list$ISS_SrvAgeComps_pop[,,,,,,i]
-          if(any(tmp_data$UseSrvLenComps_pop == 1)) tmp_data$ISS_SrvLenComps_pop[] <- sim_list$ISS_SrvLenComps_pop[,,,,,,i]
-          if(any(tmp_data$UseFishAgeComps_discard_pop == 1)) tmp_data$ISS_FishAgeComps_discard_pop[] <- sim_list$ISS_FishAgeComps_discard_pop[,,,,,,i]
-          if(any(tmp_data$UseFishLenComps_discard_pop == 1)) tmp_data$ISS_FishLenComps_discard_pop[] <- sim_list$ISS_FishLenComps_discard_pop[,,,,,,i]
-
-          # conditional age-at-length observations
-          if(!is.null(tmp_data$UseFish_caal) && any(tmp_data$UseFish_caal == 1)) {
-            tmp_data$ObsFish_caal <- array(sim_obj$ObsFish_caal[,,,,,,,i], dim = dim(tmp_data$ObsFish_caal))
-            tmp_data$ISS_Fish_caal[] <- sim_list$ISS_Fish_caal[,,,,,,i]
-            tmp_data$Wt_Fish_caal[] <- 1
-          }
-          if(!is.null(tmp_data$UseSrv_caal) && any(tmp_data$UseSrv_caal == 1)) {
-            tmp_data$ObsSrv_caal <- array(sim_obj$ObsSrv_caal[,,,,,,,i], dim = dim(tmp_data$ObsSrv_caal))
-            tmp_data$ISS_Srv_caal[] <- sim_list$ISS_Srv_caal[,,,,,,i]
-            tmp_data$Wt_Srv_caal[] <- 1
-          }
-
-          # dsem covariates, as in the single-model path
-          if(!is.null(tmp_data$dsem_model)) {
-            tmp_data$dsem_cov_obs <- array(sim_obj$dsem_cov_obs_sim[,,i], dim = dim(tmp_data$dsem_cov_obs))
-            for(k in seq_along(tmp_data$dsem_cov_var_idx)) {
-              if(tmp_data$dsem_cov_family[k] != 0) next
-              seen <- !is.na(tmp_data$dsem_cov_obs[,k])
-              tmp_pars$dsem_x[seen,tmp_data$dsem_cov_var_idx[k]] <- tmp_data$dsem_cov_obs[seen,k]
-            } # end k loop
-          }
-
-          # see the note at the single-model path above
-          tmp_data <- resync_fitted_blocks(tmp_data)
+          # the replicate's simulated data, with priors, weights and observation error set for the refit
+          refit_inputs <- self_test_refit_inputs(i, data, parameters, prior_means, views, sim_obj, sim_list)
+          tmp_data <- refit_inputs$data
+          tmp_pars <- refit_inputs$pars
 
           # Fit model
           fit_i <- fit_model(
@@ -1666,14 +1684,8 @@ simulation_self_test <- function(
             for(j in seq_along(what_par)) result[[what_par[j]]] <- est_pars[[what_par[j]]]
           }
 
-          if(do_sdrep == TRUE) {
-            tryCatch({
-              fit_i$sd_rep <- RTMB::sdreport(fit_i) # get sdreport
-              result[[n_store]] <- fit_i$sd_rep # input sd report
-            }, error = function(e) {
-              result[[n_store]] <- NA
-            })
-          }
+          # a failed sdreport is NA
+          if(do_sdrep == TRUE) result[[n_store]] <- tryCatch(RTMB::sdreport(fit_i), error = function(e) NA)
 
           p() # update progress
           return(result)
@@ -1696,29 +1708,43 @@ simulation_self_test <- function(
     })
 
     # Populate results from parallel run
-    for(i in 1:n_sims) for(j in seq_along(c(what, what_par))) store_res_list[[j]][[i]] <- sim_results[[i]][[c(what, what_par)[j]]]
-    if(do_sdrep == TRUE) for(i in 1:n_sims) store_res_list[[n_store]][[i]] <- sim_results[[i]][[n_store]]
-    for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))  # Convert lists to array
+    for(i in 1:n_sims) {
+      for(j in seq_along(c(what, what_par))) store_res_list[[j]][[i]] <- sim_results[[i]][[c(what, what_par)[j]]]
+      if(do_sdrep == TRUE) store_res_list[[n_store]][[i]] <- sim_results[[i]][[n_store]]
+    } # end i loop
+
+    # Convert result lists to array
+    for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))
   }
 
-  # the values the OM ran on, its own wherever it holds them; anything it does not hold is the fit's, or under
-  # joint the replicate's draw
-  # observation error, composition, at-age correlation and tag loss parameters have no replicate dim in the OM,
-  # so every replicate ran at the fit's
-  # a catch or discard sd the fit weighted was drawn, and is refit, at the sd over the root of the weight
-  fit_valued <- grepl("^ln_sigma(C|D|CAA|DAA|SrvIdxAA|FishIdx|SrvIdx)(_pop)?$|_theta(_agg)?$|_corr_pars(_agg)?$|^trans_rho_|^ln_conv_tag_shed$|^ln_init_conv_tag_mort$", what_par)
+  # truth is the OM's own value where it holds one, else the fit's (under joint the replicate's draw). parameters with
+  # no replicate dim in the OM ran at the fit's, and a weighted catch or discard sd at the sd over the root of the weight
+  fit_valued_pattern <- paste0("^ln_sigma(C|D|CAA|DAA|SrvIdxAA|FishIdx|SrvIdx)(_pop)?$|_theta(_agg)?$|_corr_pars(_agg)?$",
+                               "|^trans_rho_|^ln_conv_tag_shed$|^ln_init_conv_tag_mort$")
+  fit_valued <- grepl(fit_valued_pattern, what_par)
   deweighted <- what_par %in% c("ln_sigmaC", "ln_sigmaC_pop", "ln_sigmaD", "ln_sigmaD_pop")
   fit_value <- function(w, j) {
     if(deweighted[j] && !is.null(sim_list[[w]]) && identical(dim(sim_list[[w]]), dim(views$fit_pars[[w]]))) return(sim_list[[w]])
     views$fit_pars[[w]]
   }
-  store_res_list$truth <- c(
-    stats::setNames(lapply(what, function(w) simplify2array(lapply(seq_len(n_sims), function(i) om_truth(sim_obj[[w]], views$reps[[i]][[w]], i, n_sims)))), what),
-    stats::setNames(lapply(seq_along(what_par), function(j) {
-      w <- what_par[j]
-      simplify2array(lapply(seq_len(n_sims), function(i) om_truth(sim_obj[[w]], if(fit_valued[j]) fit_value(w, j) else views$pars[[i]][[w]], i, n_sims)))
-    }), what_par)
-  )
+
+  # each replicate's true reported quantities
+  truth_what <- lapply(what, function(w) {
+    truth_by_sim <- lapply(seq_len(n_sims), function(i) om_truth(sim_obj[[w]], views$reps[[i]][[w]], i, n_sims))
+    simplify2array(truth_by_sim)
+  })
+
+  # and true parameters
+  truth_par <- lapply(seq_along(what_par), function(j) {
+    w <- what_par[j]
+    truth_by_sim <- lapply(seq_len(n_sims), function(i) {
+      fit_arr <- if(fit_valued[j]) fit_value(w, j) else views$pars[[i]][[w]]
+      om_truth(sim_obj[[w]], fit_arr, i, n_sims)
+    })
+    simplify2array(truth_by_sim)
+  })
+
+  store_res_list$truth <- c(stats::setNames(truth_what, what), stats::setNames(truth_par, what_par))
 
   # perfect data were drawn at make_data_perfect's sd rather than the fit's, so that is the true observation sd
   if(isTRUE(perfect_data)) {
@@ -1798,257 +1824,278 @@ simulation_data_to_SPoRC <- function(sim_env,
                                      y,
                                      sim) {
 
-  # Biologicals
-  WAA <- array(sim_env$WAA[,,1:y,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes))
-  WAA_fish <- array(sim_env$WAA_fish[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets))
-  WAA_srv <- array(sim_env$WAA_srv[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_srv_fleets))
-  MatAA <- array(sim_env$MatAA[,,1:y,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes))
-  SizeAgeTrans <- if(!is.null(sim_env$SizeAgeTrans)) {
-    array(sim_env$SizeAgeTrans[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_lens, sim_env$n_ages, sim_env$n_sexes))
-  } else NULL
-  AgeingError <- array(sim_env$AgeingError[1:y,,,sim, drop = FALSE],
-                       dim = c(length(1:y), dim(sim_env$AgeingError)[2], dim(sim_env$AgeingError)[3]))
+  # model dimensions, over years 1:y
+  n_pop <- sim_env$n_pop
+  n_regions <- sim_env$n_regions
+  n_seas <- sim_env$n_seas
+  n_ages <- sim_env$n_ages
+  n_lens <- sim_env$n_lens
+  n_sexes <- sim_env$n_sexes
+  n_fish_fleets <- sim_env$n_fish_fleets
+  n_srv_fleets <- sim_env$n_srv_fleets
+  n_obs_ages <- dim(sim_env$AgeingError)[3] # observed ages the age data sit on
   n_obs_lens <- if(is.null(sim_env$n_obs_lens)) sim_env$n_lens else sim_env$n_obs_lens # length bins the comps are recorded on
   n_caal_lens <- if(is.null(sim_env$n_caal_lens)) sim_env$n_lens else sim_env$n_caal_lens # age-at-length rows
+  yrs <- 1:y
+  n_yrs <- length(yrs)
+  has_lens <- !is.null(n_lens) # length compositions are extracted only for a model with lengths
+
+  # dims of the extracted arrays
+  bio_dim <- c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes)
+  fish_dim <- c(n_regions, n_yrs, n_seas, n_fish_fleets) # catch, discards and indices
+  srv_dim <- c(n_regions, n_yrs, n_seas, n_srv_fleets)
+  fish_aa_dim <- c(n_regions, n_yrs, n_seas, n_obs_ages, n_sexes, n_fish_fleets) # age compositions and at-age data
+  srv_aa_dim <- c(n_regions, n_yrs, n_seas, n_obs_ages, n_sexes, n_srv_fleets)
+  fish_aa_pop_dim <- c(n_pop, fish_aa_dim)
+  srv_aa_pop_dim <- c(n_pop, srv_aa_dim)
+  fish_len_dim <- c(n_regions, n_yrs, n_seas, n_obs_lens, n_sexes, n_fish_fleets) # length compositions
+  srv_len_dim <- c(n_regions, n_yrs, n_seas, n_obs_lens, n_sexes, n_srv_fleets)
+  fish_iss_dim <- c(n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets) # composition sample sizes
+  srv_iss_dim <- c(n_regions, n_yrs, n_seas, n_sexes, n_srv_fleets)
+
+  # Biologicals
+  WAA <- array(sim_env$WAA[,,yrs,,,,sim, drop = FALSE], dim = bio_dim)
+  WAA_fish <- array(sim_env$WAA_fish[,,yrs,,,,,sim, drop = FALSE], dim = c(bio_dim, n_fish_fleets))
+  WAA_srv <- array(sim_env$WAA_srv[,,yrs,,,,,sim, drop = FALSE], dim = c(bio_dim, n_srv_fleets))
+  MatAA <- array(sim_env$MatAA[,,yrs,,,,sim, drop = FALSE], dim = bio_dim)
+  SizeAgeTrans <- if(!is.null(sim_env$SizeAgeTrans)) {
+    array(sim_env$SizeAgeTrans[,,yrs,,,,,sim, drop = FALSE], dim = c(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes))
+  } else NULL
+  AgeingError <- array(sim_env$AgeingError[yrs,,,sim, drop = FALSE],
+                       dim = c(n_yrs, dim(sim_env$AgeingError)[2], dim(sim_env$AgeingError)[3]))
   # the fleet-specific matrices the estimation model reads, peeled to the same years
   AgeingError_fish <- if(is.null(sim_env$AgeingError_fish)) NULL else {
-    array(sim_env$AgeingError_fish[1:y,,,,sim, drop = FALSE], dim = c(length(1:y), dim(sim_env$AgeingError_fish)[2:4]))
+    array(sim_env$AgeingError_fish[yrs,,,,sim, drop = FALSE], dim = c(n_yrs, dim(sim_env$AgeingError_fish)[2:4]))
   }
   AgeingError_srv <- if(is.null(sim_env$AgeingError_srv)) NULL else {
-    array(sim_env$AgeingError_srv[1:y,,,,sim, drop = FALSE], dim = c(length(1:y), dim(sim_env$AgeingError_srv)[2:4]))
+    array(sim_env$AgeingError_srv[yrs,,,,sim, drop = FALSE], dim = c(n_yrs, dim(sim_env$AgeingError_srv)[2:4]))
   }
 
   # Tagging
   if(any(sim_env$use_conv_fish_tagging == 1)) {
-    keep_tag_cohorts <- which(sim_env$conv_tag_release_indicator[,2] %in% 1:y)
+    keep_tag_cohorts <- which(sim_env$conv_tag_release_indicator[,2] %in% yrs)
     conv_tag_release_indicator <- sim_env$conv_tag_release_indicator[keep_tag_cohorts,,drop = FALSE]
-    obs_conv_tag_fish_recap <- array(sim_env$obs_conv_tag_fish_recap[,,keep_tag_cohorts,,,,,,sim], dim = dim(sim_env$obs_conv_tag_fish_recap)[-length(dim(sim_env$obs_conv_tag_fish_recap))])
-    conv_tagged_fish <- array(sim_env$conv_tagged_fish[keep_tag_cohorts,,,,sim], dim = c(dim(sim_env$conv_tagged_fish)[-length(dim(sim_env$conv_tagged_fish))]))
-    conv_tagged_fish_attr <- array(sim_env$conv_tagged_fish_attr[keep_tag_cohorts,,,,sim], dim = c(dim(sim_env$conv_tagged_fish_attr)[-length(dim(sim_env$conv_tagged_fish_attr))]))
+    # dims without the replicate, with the cohort dim cut to the cohorts kept
+    recap_dim <- dim(sim_env$obs_conv_tag_fish_recap)[-9]
+    recap_dim[3] <- length(keep_tag_cohorts)
+    tagged_dim <- dim(sim_env$conv_tagged_fish)[-5]
+    tagged_dim[1] <- length(keep_tag_cohorts)
+    tagged_attr_dim <- dim(sim_env$conv_tagged_fish_attr)[-5]
+    tagged_attr_dim[1] <- length(keep_tag_cohorts)
+    obs_conv_tag_fish_recap <- array(sim_env$obs_conv_tag_fish_recap[,,keep_tag_cohorts,,,,,,sim, drop = FALSE], dim = recap_dim)
+    conv_tagged_fish <- array(sim_env$conv_tagged_fish[keep_tag_cohorts,,,,sim, drop = FALSE], dim = tagged_dim)
+    conv_tagged_fish_attr <- array(sim_env$conv_tagged_fish_attr[keep_tag_cohorts,,,,sim, drop = FALSE], dim = tagged_attr_dim)
     n_tag_cohorts <- nrow(conv_tag_release_indicator)
   } else {
     conv_tag_release_indicator = obs_conv_tag_fish_recap = conv_tagged_fish = conv_tagged_fish_attr = n_tag_cohorts = NULL
   }
 
   # Fishery Landed Catches
-  ObsCatch <- array(sim_env$ObsCatch[,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
-  ln_sigmaC <- array(sim_env$ln_sigmaC[,1:y,,, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsCatch <- array(sim_env$ObsCatch[,yrs,,,sim, drop = FALSE], dim = fish_dim)
+  ln_sigmaC <- array(sim_env$ln_sigmaC[,yrs,,, drop = FALSE], dim = fish_dim)
   UseCatch <- array(0, dim = dim(ObsCatch))
   UseCatch[!is.na(ObsCatch) & ObsCatch > 0] <- 1
 
   # Population-specific catches
-  ObsCatch_pop <- array(sim_env$ObsCatch_pop[,,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsCatch_pop <- array(sim_env$ObsCatch_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, fish_dim))
   UseCatch_pop <- array(0, dim = dim(ObsCatch_pop))
   UseCatch_pop[!is.na(ObsCatch_pop) & ObsCatch_pop > 0] <- 1
-  ln_sigmaC_pop <- array(sim_env$ln_sigmaC_pop[,,1:y,,, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ln_sigmaC_pop <- array(sim_env$ln_sigmaC_pop[,,yrs,,, drop = FALSE], dim = c(n_pop, fish_dim))
 
   # Discards
-  ObsDiscard <- array(sim_env$ObsDiscard[,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
-  ln_sigmaD <- array(sim_env$ln_sigmaD[,1:y,,, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsDiscard <- array(sim_env$ObsDiscard[,yrs,,,sim, drop = FALSE], dim = fish_dim)
+  ln_sigmaD <- array(sim_env$ln_sigmaD[,yrs,,, drop = FALSE], dim = fish_dim)
   UseDiscard <- array(0, dim = dim(ObsDiscard))
   UseDiscard[!is.na(ObsDiscard) & ObsDiscard > 0] <- 1
 
   # Population-specific discards
-  ObsDiscard_pop <- array(sim_env$ObsDiscard_pop[,,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
-  ln_sigmaD_pop <- array(sim_env$ln_sigmaD_pop[,,1:y,,, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsDiscard_pop <- array(sim_env$ObsDiscard_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, fish_dim))
+  ln_sigmaD_pop <- array(sim_env$ln_sigmaD_pop[,,yrs,,, drop = FALSE], dim = c(n_pop, fish_dim))
   UseDiscard_pop <- array(0, dim = dim(ObsDiscard_pop))
   UseDiscard_pop[!is.na(ObsDiscard_pop) & ObsDiscard_pop > 0] <- 1
 
   # Fishery Indices
-  ObsFishIdx <- array(sim_env$ObsFishIdx[,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
-  ObsFishIdx_SE <- array(sim_env$ObsFishIdx_SE[,1:y,,, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsFishIdx <- array(sim_env$ObsFishIdx[,yrs,,,sim, drop = FALSE], dim = fish_dim)
+  ObsFishIdx_SE <- array(sim_env$ObsFishIdx_SE[,yrs,,, drop = FALSE], dim = fish_dim)
   UseFishIdx <- array(0, dim = dim(ObsFishIdx))
   UseFishIdx[!is.na(ObsFishIdx) & ObsFishIdx > 0] <- 1
 
   # Population-specific fishery indices
-  ObsFishIdx_pop <- array(sim_env$ObsFishIdx_pop[,,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsFishIdx_pop <- array(sim_env$ObsFishIdx_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, fish_dim))
   UseFishIdx_pop <- array(0, dim = dim(ObsFishIdx_pop))
   UseFishIdx_pop[!is.na(ObsFishIdx_pop) & ObsFishIdx_pop > 0] <- 1
-  ObsFishIdx_pop_SE <- array(sim_env$ObsFishIdx_pop_SE[,,1:y,,, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  ObsFishIdx_pop_SE <- array(sim_env$ObsFishIdx_pop_SE[,,yrs,,, drop = FALSE], dim = c(n_pop, fish_dim))
 
   # Retained Fishery Compositions
-  ObsFishAgeComps <- array(sim_env$ObsFishAgeComps[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_fish_fleets))
-  ISS_FishAgeComps <- array(sim_env$ISS_FishAgeComps[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
+  ObsFishAgeComps <- array(sim_env$ObsFishAgeComps[,yrs,,,,, sim, drop = FALSE], dim = fish_aa_dim)
+  ISS_FishAgeComps <- array(sim_env$ISS_FishAgeComps[,yrs,,,, sim, drop = FALSE], dim = fish_iss_dim)
   UseFishAgeComps <- apply(ObsFishAgeComps, c(1,2,3,6), sum)
   UseFishAgeComps[!is.na(UseFishAgeComps) & UseFishAgeComps > 0] <- 1
 
-  ObsFishLenComps <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsFishLenComps[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  ISS_FishLenComps <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_FishLenComps[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsFishLenComps <- ISS_FishLenComps <- NULL
+  UseFishLenComps <- array(0, dim = fish_dim)
+  if(has_lens) {
+    ObsFishLenComps <- array(sim_env$ObsFishLenComps[,yrs,,,,, sim, drop = FALSE], dim = fish_len_dim)
+    ISS_FishLenComps <- array(sim_env$ISS_FishLenComps[,yrs,,,, sim, drop = FALSE], dim = fish_iss_dim)
     UseFishLenComps <- apply(ObsFishLenComps, c(1,2,3,6), sum)
     UseFishLenComps[!is.na(UseFishLenComps) & UseFishLenComps > 0] <- 1
-  } else UseFishLenComps <- array(0, dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  }
 
   # Population-specific retained fishery compositions
-  ObsFishAgeComps_pop <- array(sim_env$ObsFishAgeComps_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_fish_fleets))
-  ISS_FishAgeComps_pop <- array(sim_env$ISS_FishAgeComps_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
+  ObsFishAgeComps_pop <- array(sim_env$ObsFishAgeComps_pop[,,yrs,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
+  ISS_FishAgeComps_pop <- array(sim_env$ISS_FishAgeComps_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, fish_iss_dim))
   UseFishAgeComps_pop <- apply(ObsFishAgeComps_pop, c(1,2,3,4,7), sum)
   UseFishAgeComps_pop[!is.na(UseFishAgeComps_pop) & UseFishAgeComps_pop > 0] <- 1
 
-  ObsFishLenComps_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsFishLenComps_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  ISS_FishLenComps_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_FishLenComps_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsFishLenComps_pop <- ISS_FishLenComps_pop <- NULL
+  UseFishLenComps_pop <- array(0, dim = c(n_pop, fish_dim))
+  if(has_lens) {
+    ObsFishLenComps_pop <- array(sim_env$ObsFishLenComps_pop[,,yrs,,,,,sim, drop = FALSE], dim = c(n_pop, fish_len_dim))
+    ISS_FishLenComps_pop <- array(sim_env$ISS_FishLenComps_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, fish_iss_dim))
     UseFishLenComps_pop <- apply(ObsFishLenComps_pop, c(1,2,3,4,7), sum)
     UseFishLenComps_pop[!is.na(UseFishLenComps_pop) & UseFishLenComps_pop > 0] <- 1
-  } else UseFishLenComps_pop <- array(0, dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  }
 
   # Discarded Fishery Compositions
-  ObsFishAgeComps_discard <- array(sim_env$ObsFishAgeComps_discard[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_fish_fleets))
-  ISS_FishAgeComps_discard <- array(sim_env$ISS_FishAgeComps_discard[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
+  ObsFishAgeComps_discard <- array(sim_env$ObsFishAgeComps_discard[,yrs,,,,, sim, drop = FALSE], dim = fish_aa_dim)
+  ISS_FishAgeComps_discard <- array(sim_env$ISS_FishAgeComps_discard[,yrs,,,, sim, drop = FALSE], dim = fish_iss_dim)
   UseFishAgeComps_discard <- apply(ObsFishAgeComps_discard, c(1,2,3,6), sum)
   UseFishAgeComps_discard[!is.na(UseFishAgeComps_discard) & UseFishAgeComps_discard > 0] <- 1
 
-  ObsFishLenComps_discard <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsFishLenComps_discard[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  ISS_FishLenComps_discard <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_FishLenComps_discard[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsFishLenComps_discard <- ISS_FishLenComps_discard <- NULL
+  UseFishLenComps_discard <- array(0, dim = fish_dim)
+  if(has_lens) {
+    ObsFishLenComps_discard <- array(sim_env$ObsFishLenComps_discard[,yrs,,,,, sim, drop = FALSE], dim = fish_len_dim)
+    ISS_FishLenComps_discard <- array(sim_env$ISS_FishLenComps_discard[,yrs,,,, sim, drop = FALSE], dim = fish_iss_dim)
     UseFishLenComps_discard <- apply(ObsFishLenComps_discard, c(1,2,3,6), sum)
     UseFishLenComps_discard[!is.na(UseFishLenComps_discard) & UseFishLenComps_discard > 0] <- 1
-  } else UseFishLenComps_discard <- array(0, dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  }
 
   # Population-specific discarded fishery compositions
-  ObsFishAgeComps_discard_pop <- array(sim_env$ObsFishAgeComps_discard_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_fish_fleets))
-  ISS_FishAgeComps_discard_pop <- array(sim_env$ISS_FishAgeComps_discard_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
+  ObsFishAgeComps_discard_pop <- array(sim_env$ObsFishAgeComps_discard_pop[,,yrs,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
+  ISS_FishAgeComps_discard_pop <- array(sim_env$ISS_FishAgeComps_discard_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, fish_iss_dim))
   UseFishAgeComps_discard_pop <- apply(ObsFishAgeComps_discard_pop, c(1,2,3,4,7), sum)
   UseFishAgeComps_discard_pop[!is.na(UseFishAgeComps_discard_pop) & UseFishAgeComps_discard_pop > 0] <- 1
 
-  ObsFishLenComps_discard_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsFishLenComps_discard_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  ISS_FishLenComps_discard_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_FishLenComps_discard_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_fish_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsFishLenComps_discard_pop <- ISS_FishLenComps_discard_pop <- NULL
+  UseFishLenComps_discard_pop <- array(0, dim = c(n_pop, fish_dim))
+  if(has_lens) {
+    ObsFishLenComps_discard_pop <- array(sim_env$ObsFishLenComps_discard_pop[,,yrs,,,,,sim, drop = FALSE], dim = c(n_pop, fish_len_dim))
+    ISS_FishLenComps_discard_pop <- array(sim_env$ISS_FishLenComps_discard_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, fish_iss_dim))
     UseFishLenComps_discard_pop <- apply(ObsFishLenComps_discard_pop, c(1,2,3,4,7), sum)
     UseFishLenComps_discard_pop[!is.na(UseFishLenComps_discard_pop) & UseFishLenComps_discard_pop > 0] <- 1
-  } else UseFishLenComps_discard_pop <- array(0, dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_fish_fleets))
+  }
 
   # Survey Indices
-  ObsSrvIdx <- array(sim_env$ObsSrvIdx[,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
-  ObsSrvIdx_SE <- array(sim_env$ObsSrvIdx_SE[,1:y,,, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
+  ObsSrvIdx <- array(sim_env$ObsSrvIdx[,yrs,,,sim, drop = FALSE], dim = srv_dim)
+  ObsSrvIdx_SE <- array(sim_env$ObsSrvIdx_SE[,yrs,,, drop = FALSE], dim = srv_dim)
   UseSrvIdx <- array(0, dim = dim(ObsSrvIdx))
   UseSrvIdx[!is.na(ObsSrvIdx) & ObsSrvIdx > 0] <- 1
 
   # Population-specific survey indices
-  ObsSrvIdx_pop <- array(sim_env$ObsSrvIdx_pop[,,1:y,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
+  ObsSrvIdx_pop <- array(sim_env$ObsSrvIdx_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, srv_dim))
   UseSrvIdx_pop <- array(0, dim = dim(ObsSrvIdx_pop))
   UseSrvIdx_pop[!is.na(ObsSrvIdx_pop) & ObsSrvIdx_pop > 0] <- 1
-  ObsSrvIdx_pop_SE <- array(sim_env$ObsSrvIdx_pop_SE[,,1:y,,, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
+  ObsSrvIdx_pop_SE <- array(sim_env$ObsSrvIdx_pop_SE[,,yrs,,, drop = FALSE], dim = c(n_pop, srv_dim))
 
   # Survey Compositions
-  ObsSrvAgeComps <- array(sim_env$ObsSrvAgeComps[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_srv_fleets))
-  ISS_SrvAgeComps <- array(sim_env$ISS_SrvAgeComps[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_srv_fleets))
+  ObsSrvAgeComps <- array(sim_env$ObsSrvAgeComps[,yrs,,,,, sim, drop = FALSE], dim = srv_aa_dim)
+  ISS_SrvAgeComps <- array(sim_env$ISS_SrvAgeComps[,yrs,,,, sim, drop = FALSE], dim = srv_iss_dim)
   UseSrvAgeComps <- apply(ObsSrvAgeComps, c(1,2,3,6), sum)
   UseSrvAgeComps[!is.na(UseSrvAgeComps) & UseSrvAgeComps > 0] <- 1
 
-  ObsSrvLenComps <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsSrvLenComps[,1:y,,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_srv_fleets))
-  } else NULL
-  ISS_SrvLenComps <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_SrvLenComps[,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_srv_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsSrvLenComps <- ISS_SrvLenComps <- NULL
+  UseSrvLenComps <- array(0, dim = srv_dim)
+  if(has_lens) {
+    ObsSrvLenComps <- array(sim_env$ObsSrvLenComps[,yrs,,,,, sim, drop = FALSE], dim = srv_len_dim)
+    ISS_SrvLenComps <- array(sim_env$ISS_SrvLenComps[,yrs,,,, sim, drop = FALSE], dim = srv_iss_dim)
     UseSrvLenComps <- apply(ObsSrvLenComps, c(1,2,3,6), sum)
     UseSrvLenComps[!is.na(UseSrvLenComps) & UseSrvLenComps > 0] <- 1
-  } else UseSrvLenComps <- array(0, dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
+  }
 
   # Population-specific survey compositions
-  ObsSrvAgeComps_pop <- array(sim_env$ObsSrvAgeComps_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, dim(sim_env$AgeingError)[3], sim_env$n_sexes, sim_env$n_srv_fleets))
-  ISS_SrvAgeComps_pop <- array(sim_env$ISS_SrvAgeComps_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_srv_fleets))
+  ObsSrvAgeComps_pop <- array(sim_env$ObsSrvAgeComps_pop[,,yrs,,,,,sim, drop = FALSE], dim = srv_aa_pop_dim)
+  ISS_SrvAgeComps_pop <- array(sim_env$ISS_SrvAgeComps_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, srv_iss_dim))
   UseSrvAgeComps_pop <- apply(ObsSrvAgeComps_pop, c(1,2,3,4,7), sum)
   UseSrvAgeComps_pop[!is.na(UseSrvAgeComps_pop) & UseSrvAgeComps_pop > 0] <- 1
 
-  ObsSrvLenComps_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ObsSrvLenComps_pop[,,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_lens, sim_env$n_sexes, sim_env$n_srv_fleets))
-  } else NULL
-  ISS_SrvLenComps_pop <- if(!is.null(sim_env$n_lens)) {
-    array(sim_env$ISS_SrvLenComps_pop[,,1:y,,,, sim, drop = FALSE], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_sexes, sim_env$n_srv_fleets))
-  } else NULL
-  if(!is.null(sim_env$n_lens)) {
+  ObsSrvLenComps_pop <- ISS_SrvLenComps_pop <- NULL
+  UseSrvLenComps_pop <- array(0, dim = c(n_pop, srv_dim))
+  if(has_lens) {
+    ObsSrvLenComps_pop <- array(sim_env$ObsSrvLenComps_pop[,,yrs,,,,,sim, drop = FALSE], dim = c(n_pop, srv_len_dim))
+    ISS_SrvLenComps_pop <- array(sim_env$ISS_SrvLenComps_pop[,,yrs,,,, sim, drop = FALSE], dim = c(n_pop, srv_iss_dim))
     UseSrvLenComps_pop <- apply(ObsSrvLenComps_pop, c(1,2,3,4,7), sum)
     UseSrvLenComps_pop[!is.na(UseSrvLenComps_pop) & UseSrvLenComps_pop > 0] <- 1
-  } else UseSrvLenComps_pop <- array(0, dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_srv_fleets))
+  }
 
   # Conditional age-at-length, present only when the simulation drew it. The use
   # flag marks length bins that received at least one aged fish.
-  n_obs_ages <- dim(sim_env$AgeingError)[3]
   if(isTRUE(sim_env$do_fish_caal)) {
-    ObsFish_caal <- array(sim_env$ObsFish_caal[,1:y,,,,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_caal_lens, n_obs_ages, sim_env$n_sexes, sim_env$n_fish_fleets))
-    ISS_Fish_caal <- array(sim_env$ISS_Fish_caal[,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_caal_lens, sim_env$n_sexes, sim_env$n_fish_fleets))
+    fish_caal_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_obs_ages, n_sexes, n_fish_fleets)
+    fish_caal_iss_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_sexes, n_fish_fleets)
+    ObsFish_caal <- array(sim_env$ObsFish_caal[,yrs,,,,,,sim, drop = FALSE], dim = fish_caal_dim)
+    ISS_Fish_caal <- array(sim_env$ISS_Fish_caal[,yrs,,,,,sim, drop = FALSE], dim = fish_caal_iss_dim)
     UseFish_caal <- apply(ObsFish_caal, c(1,2,3,4,7), sum)
     UseFish_caal[] <- as.numeric(!is.na(UseFish_caal) & UseFish_caal > 0)
   } else ObsFish_caal <- ISS_Fish_caal <- UseFish_caal <- NULL
   if(isTRUE(sim_env$do_srv_caal)) {
-    ObsSrv_caal <- array(sim_env$ObsSrv_caal[,1:y,,,,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_caal_lens, n_obs_ages, sim_env$n_sexes, sim_env$n_srv_fleets))
-    ISS_Srv_caal <- array(sim_env$ISS_Srv_caal[,1:y,,,,,sim, drop = FALSE], dim = c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_caal_lens, sim_env$n_sexes, sim_env$n_srv_fleets))
+    srv_caal_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_obs_ages, n_sexes, n_srv_fleets)
+    srv_caal_iss_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_sexes, n_srv_fleets)
+    ObsSrv_caal <- array(sim_env$ObsSrv_caal[,yrs,,,,,,sim, drop = FALSE], dim = srv_caal_dim)
+    ISS_Srv_caal <- array(sim_env$ISS_Srv_caal[,yrs,,,,,sim, drop = FALSE], dim = srv_caal_iss_dim)
     UseSrv_caal <- apply(ObsSrv_caal, c(1,2,3,4,7), sum)
     UseSrv_caal[] <- as.numeric(!is.na(UseSrv_caal) & UseSrv_caal > 0)
   } else ObsSrv_caal <- ISS_Srv_caal <- UseSrv_caal <- NULL
 
   # At-age data keep the operating model's use flags, since a normal likelihood can draw a value at or
   # below zero. A data source the operating model never draws comes back NULL.
-  fish_aa_dim <- c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_ages, sim_env$n_sexes, sim_env$n_fish_fleets)
-  srv_aa_dim <- c(sim_env$n_regions, length(1:y), sim_env$n_seas, n_obs_ages, sim_env$n_sexes, sim_env$n_srv_fleets)
-  fish_aa_pop_dim <- c(sim_env$n_pop, fish_aa_dim)
-  srv_aa_pop_dim <- c(sim_env$n_pop, srv_aa_dim)
 
   # Catch at age
   UseCatchAA <- ObsCatchAA <- ObsCatchAA_SE <- NULL
   if(isTRUE(any(sim_env$UseCatchAA == 1))) {
-    UseCatchAA <- array(sim_env$UseCatchAA[,1:y,,,,, drop = FALSE], dim = fish_aa_dim)
-    ObsCatchAA <- array(sim_env$ObsCatchAA[,1:y,,,,,sim, drop = FALSE], dim = fish_aa_dim)
-    ObsCatchAA_SE <- array(sim_env$ObsCatchAA_SE[,1:y,,,,, drop = FALSE], dim = fish_aa_dim)
+    UseCatchAA <- array(sim_env$UseCatchAA[,yrs,,,,, drop = FALSE], dim = fish_aa_dim)
+    ObsCatchAA <- array(sim_env$ObsCatchAA[,yrs,,,,,sim, drop = FALSE], dim = fish_aa_dim)
+    ObsCatchAA_SE <- array(sim_env$ObsCatchAA_SE[,yrs,,,,, drop = FALSE], dim = fish_aa_dim)
   }
 
   # Discards at age
   UseDiscardAA <- ObsDiscardAA <- ObsDiscardAA_SE <- NULL
   if(isTRUE(any(sim_env$UseDiscardAA == 1))) {
-    UseDiscardAA <- array(sim_env$UseDiscardAA[,1:y,,,,, drop = FALSE], dim = fish_aa_dim)
-    ObsDiscardAA <- array(sim_env$ObsDiscardAA[,1:y,,,,,sim, drop = FALSE], dim = fish_aa_dim)
-    ObsDiscardAA_SE <- array(sim_env$ObsDiscardAA_SE[,1:y,,,,, drop = FALSE], dim = fish_aa_dim)
+    UseDiscardAA <- array(sim_env$UseDiscardAA[,yrs,,,,, drop = FALSE], dim = fish_aa_dim)
+    ObsDiscardAA <- array(sim_env$ObsDiscardAA[,yrs,,,,,sim, drop = FALSE], dim = fish_aa_dim)
+    ObsDiscardAA_SE <- array(sim_env$ObsDiscardAA_SE[,yrs,,,,, drop = FALSE], dim = fish_aa_dim)
   }
 
   # Survey index at age
   UseSrvIdxAA <- ObsSrvIdxAA <- ObsSrvIdxAA_SE <- NULL
   if(isTRUE(any(sim_env$UseSrvIdxAA == 1))) {
-    UseSrvIdxAA <- array(sim_env$UseSrvIdxAA[,1:y,,,,, drop = FALSE], dim = srv_aa_dim)
-    ObsSrvIdxAA <- array(sim_env$ObsSrvIdxAA[,1:y,,,,,sim, drop = FALSE], dim = srv_aa_dim)
-    ObsSrvIdxAA_SE <- array(sim_env$ObsSrvIdxAA_SE[,1:y,,,,, drop = FALSE], dim = srv_aa_dim)
+    UseSrvIdxAA <- array(sim_env$UseSrvIdxAA[,yrs,,,,, drop = FALSE], dim = srv_aa_dim)
+    ObsSrvIdxAA <- array(sim_env$ObsSrvIdxAA[,yrs,,,,,sim, drop = FALSE], dim = srv_aa_dim)
+    ObsSrvIdxAA_SE <- array(sim_env$ObsSrvIdxAA_SE[,yrs,,,,, drop = FALSE], dim = srv_aa_dim)
   }
 
   # Population-specific catch at age
   UseCatchAA_pop <- ObsCatchAA_pop <- ObsCatchAA_pop_SE <- NULL
   if(isTRUE(any(sim_env$UseCatchAA_pop == 1))) {
-    UseCatchAA_pop <- array(sim_env$UseCatchAA_pop[,,1:y,,,,, drop = FALSE], dim = fish_aa_pop_dim)
-    ObsCatchAA_pop <- array(sim_env$ObsCatchAA_pop[,,1:y,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
-    ObsCatchAA_pop_SE <- array(sim_env$ObsCatchAA_pop_SE[,,1:y,,,,, drop = FALSE], dim = fish_aa_pop_dim)
+    UseCatchAA_pop <- array(sim_env$UseCatchAA_pop[,,yrs,,,,, drop = FALSE], dim = fish_aa_pop_dim)
+    ObsCatchAA_pop <- array(sim_env$ObsCatchAA_pop[,,yrs,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
+    ObsCatchAA_pop_SE <- array(sim_env$ObsCatchAA_pop_SE[,,yrs,,,,, drop = FALSE], dim = fish_aa_pop_dim)
   }
 
   # Population-specific discards at age
   UseDiscardAA_pop <- ObsDiscardAA_pop <- ObsDiscardAA_pop_SE <- NULL
   if(isTRUE(any(sim_env$UseDiscardAA_pop == 1))) {
-    UseDiscardAA_pop <- array(sim_env$UseDiscardAA_pop[,,1:y,,,,, drop = FALSE], dim = fish_aa_pop_dim)
-    ObsDiscardAA_pop <- array(sim_env$ObsDiscardAA_pop[,,1:y,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
-    ObsDiscardAA_pop_SE <- array(sim_env$ObsDiscardAA_pop_SE[,,1:y,,,,, drop = FALSE], dim = fish_aa_pop_dim)
+    UseDiscardAA_pop <- array(sim_env$UseDiscardAA_pop[,,yrs,,,,, drop = FALSE], dim = fish_aa_pop_dim)
+    ObsDiscardAA_pop <- array(sim_env$ObsDiscardAA_pop[,,yrs,,,,,sim, drop = FALSE], dim = fish_aa_pop_dim)
+    ObsDiscardAA_pop_SE <- array(sim_env$ObsDiscardAA_pop_SE[,,yrs,,,,, drop = FALSE], dim = fish_aa_pop_dim)
   }
 
   # Population-specific survey index at age
   UseSrvIdxAA_pop <- ObsSrvIdxAA_pop <- ObsSrvIdxAA_pop_SE <- NULL
   if(isTRUE(any(sim_env$UseSrvIdxAA_pop == 1))) {
-    UseSrvIdxAA_pop <- array(sim_env$UseSrvIdxAA_pop[,,1:y,,,,, drop = FALSE], dim = srv_aa_pop_dim)
-    ObsSrvIdxAA_pop <- array(sim_env$ObsSrvIdxAA_pop[,,1:y,,,,,sim, drop = FALSE], dim = srv_aa_pop_dim)
-    ObsSrvIdxAA_pop_SE <- array(sim_env$ObsSrvIdxAA_pop_SE[,,1:y,,,,, drop = FALSE], dim = srv_aa_pop_dim)
+    UseSrvIdxAA_pop <- array(sim_env$UseSrvIdxAA_pop[,,yrs,,,,, drop = FALSE], dim = srv_aa_pop_dim)
+    ObsSrvIdxAA_pop <- array(sim_env$ObsSrvIdxAA_pop[,,yrs,,,,,sim, drop = FALSE], dim = srv_aa_pop_dim)
+    ObsSrvIdxAA_pop_SE <- array(sim_env$ObsSrvIdxAA_pop_SE[,,yrs,,,,, drop = FALSE], dim = srv_aa_pop_dim)
   }
 
   # Return

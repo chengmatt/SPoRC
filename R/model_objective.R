@@ -72,7 +72,8 @@ SPoRC_rtmb = function(pars, data) {
   n_ages = length(ages) # number of ages
   n_yrs = length(years) # number of years
   n_lens = length(lens) # number of lengths
-  n_caal_lens = if(is.null(CAAL_LenBinMap)) n_lens else ncol(CAAL_LenBinMap) # age-at-length rows, each covering the length bins CAAL_LenBinMap gives it
+  # age-at-length rows, each covering the length bins CAAL_LenBinMap gives it
+  n_caal_lens = if(is.null(CAAL_LenBinMap)) n_lens else ncol(CAAL_LenBinMap)
 
   # container shapes, named once so a dim ordering is written down in one place.
   dim_naa = c(n_pop, n_regions, n_yrs + 1, n_seas, n_ages, n_sexes) # numbers at age, one extra year
@@ -135,9 +136,12 @@ SPoRC_rtmb = function(pars, data) {
   n_conv_tag_sex_pool = length(conv_tag_sex_pool) # number of sexes to pool for tagging data
 
   # Tagging Stuff
-  conv_tag_fish_avail = array(data = 0, dim = c(conv_tag_max_liberty + 1, n_seas, n_conv_tag_cohorts, n_pop, n_regions, n_ages, n_sexes)) # Tags availiable for recapture
+  # Tags availiable for recapture
+  conv_tag_fish_avail = array(data = 0, dim = c(conv_tag_max_liberty + 1, n_seas, n_conv_tag_cohorts, n_pop, n_regions, n_ages, n_sexes))
   conv_tag_fish_reporting = array(data = 0, dim = dim_fish_yr) # Tag reporting rate
-  pred_conv_tag_fish_recap = array(data = 0, dim = c(conv_tag_max_liberty, n_seas, n_conv_tag_cohorts, n_pop, n_regions, n_ages, n_sexes, n_fish_fleets)) # predicted recaptures
+  # predicted recaptures
+  pred_conv_tag_fish_recap = array(data = 0, dim = c(conv_tag_max_liberty, n_seas, n_conv_tag_cohorts, n_pop, n_regions, n_ages,
+                                                     n_sexes, n_fish_fleets))
 
   # Fishery Processes
   Fmort = array(0, dim = dim_fish) # Fishing mortality scalar
@@ -152,7 +156,8 @@ SPoRC_rtmb = function(pars, data) {
   Fish_caal = if(do_caal == 1) array(data = 0, dim = dim_pop_fish_caal) else NULL # Retained catch at length and age
   Fish_caal_discard = if(do_caal == 1) array(data = 0, dim = dim_pop_fish_caal) else NULL # Discarded catch at length and age
   PredCatch = array(0, dim = dim_pop_fish) # Predicted retained catch (can be abundance or biomass)
-  PredDiscard = array(0, dim = dim_pop_fish) # Predicted discarded catch (can be abundance, biomass, or abdunance or biomass fraction of retained catch)
+  # Predicted discarded catch (can be abundance, biomass, or abdunance or biomass fraction of retained catch)
+  PredDiscard = array(0, dim = dim_pop_fish)
   PredFishIdx = array(0, dim = dim_pop_fish) # Predicted fishery index
   fish_q = array(0, dim = dim_fish_yr) # Fishery catchability
 
@@ -199,7 +204,9 @@ SPoRC_rtmb = function(pars, data) {
   # Conditional age-at-length is on only where use flags say so
   do_fish_caal = !is.null(UseFish_caal) && any(UseFish_caal == 1)
   do_srv_caal = !is.null(UseSrv_caal) && any(UseSrv_caal == 1)
-  if((do_fish_caal || do_srv_caal) && do_caal != 1) stop("Conditional age-at-length data are being fit, but do_caal is 0, so the joint arrays at length and age were never built. Set do_caal = 1 in Setup_Mod_Biologicals.")
+  if((do_fish_caal || do_srv_caal) && do_caal != 1) {
+    stop("Conditional age-at-length data are being fit, but do_caal is 0, so the joint arrays at length and age were never built. Set do_caal = 1 in Setup_Mod_Biologicals.")
+  }
 
   # Penalties and Priors
   Fmort_nLL = array(0, dim = dim(ln_F_devs)) # Fishing Mortality Deviation penalty
@@ -485,7 +492,8 @@ SPoRC_rtmb = function(pars, data) {
       for(p in 1:n_pop) {
         if(rec_region_prop_spec == 0) { # Recruitment dispersal with natal homing
           tmp_rec_region_prop = c(0, rec_region_prop_pars[p,]) # set up vector for transformation
-          rec_region_prop[p,] = exp(tmp_rec_region_prop) / sum(exp(tmp_rec_region_prop)) # do multinomial logit to get recruitment regional proportions
+          # do multinomial logit to get recruitment regional proportions
+          rec_region_prop[p,] = exp(tmp_rec_region_prop) / sum(exp(tmp_rec_region_prop))
         }
         # No recruitment dispersal
         if(rec_region_prop_spec == 1) rec_region_prop[p,natal_region[p]] = 1
@@ -545,7 +553,9 @@ SPoRC_rtmb = function(pars, data) {
   # recruitment variance is coming from dsem instead of model estimated (need to input here b/c sigmaR used later elsewhere)
   if("rec" %in% dsem_declared && !is.null(dsem_link_sd_arrow)) {
     dsem_arrow_value = get_dsem_arrow_values(dsem_beta, ln_dsem_sd, dsem_model)
-    for(s in which(dsem_link_par == "ln_RecDevs" & dsem_link_sd_arrow > 0)) ln_sigmaR[,dsem_link_idx[[s]][1],dsem_link_idx[[s]][2]] = log(dsem_arrow_value[dsem_link_sd_arrow[s]])
+    for(s in which(dsem_link_par == "ln_RecDevs" & dsem_link_sd_arrow > 0)) {
+      ln_sigmaR[,dsem_link_idx[[s]][1],dsem_link_idx[[s]][2]] = log(dsem_arrow_value[dsem_link_sd_arrow[s]])
+    }
   } # end if recruitment is declared
 
   # Recruitment SD
@@ -810,7 +820,8 @@ SPoRC_rtmb = function(pars, data) {
         state$tmp_growth = do.call(Get_Growth_Year, c(growth_args, list(growth = state$tmp_growth, y = y, NAA_y = NAA_y)))
         state = growth_take_year(state, state$tmp_growth, y, derive_waa) # this year's growth quantity
         # only WAA_fish and WAA_srv need this year's growth. ZAA is recomputed as a side effect and only changes under length-based selectivity
-        state = do.call(compute_mortality_year, c(mortality_args, list(y = y, state = state))) # get new selex after cohort growth, then compute mortality
+        # get new selex after cohort growth, then compute mortality
+        state = do.call(compute_mortality_year, c(mortality_args, list(y = y, state = state)))
       }
 
       list(state = state,
@@ -1024,8 +1035,12 @@ SPoRC_rtmb = function(pars, data) {
 
     # extract out the dsem linked series into x and mu grids
     for(s in seq_along(dsem_link_par)) {
-      dsem_x_grid[dsem_link_row[[s]], dsem_link_col[s]] = pars[[dsem_link_par[s]]][dsem_link_cell[[s]]] # put estimated deviations (the state, for NAA) into the x grid
-      if(dsem_link_par[s] == "ln_NAA") dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = log(NAA_pred[dsem_link_cell[[s]]]) # if NAA, the mean is the prediction
+      # put estimated deviations (the state, for NAA) into the x grid
+      dsem_x_grid[dsem_link_row[[s]], dsem_link_col[s]] = pars[[dsem_link_par[s]]][dsem_link_cell[[s]]]
+      # if NAA, the mean is the prediction
+      if(dsem_link_par[s] == "ln_NAA") {
+        dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = log(NAA_pred[dsem_link_cell[[s]]])
+      }
     } # end s loop
 
     # the marginal variance of each recruitment cell (dsem does not allow bias ramp)
@@ -1033,15 +1048,25 @@ SPoRC_rtmb = function(pars, data) {
     rec_links = which(dsem_link_par == "ln_RecDevs")
     rec_margvar_on = dsem_rec_margvar_on(length(rec_links) > 0, RecDevs_model) # one definition and one name, shared with the operating model
     rec_corr_on = dsem_rec_correction_on(length(rec_links) > 0, RecDevs_model, RecDevs_pen_center, bias_correct_pe)
-    if(rec_margvar_on) dsem_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_model, dsem_cells, as.vector(dsem_x_known)) # figure out marginal varaince of series
-    if(rec_corr_on) for(s in rec_links) dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] - 0.5 * dsem_margvar_grid[dsem_link_row[[s]],dsem_link_col[s]] # lognormal correction
+    # figure out marginal varaince of series
+    if(rec_margvar_on) {
+      dsem_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_model, dsem_cells, as.vector(dsem_x_known))
+    }
+    # lognormal correction
+    if(rec_corr_on) {
+      for(s in rec_links) {
+        dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] -
+          0.5 * dsem_margvar_grid[dsem_link_row[[s]],dsem_link_col[s]]
+      }
+    }
 
     # also figure out if need to do bias correction for initial age devs
     if(rec_margvar_on && "rec" %in% dsem_declared && !is.null(dsem_link_sd_arrow)) {
 
       # build arrays / matrices for storage
       init_mu_grid = matrix(rep(dsem_mu, each = n_dsem_yrs), n_dsem_yrs, ncol(dsem_x_grid))
-      init_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, init_mu_grid, dsem_model, dsem_cells, as.vector(dsem_x_known)) # get marginal variance
+      # get marginal variance
+      init_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, init_mu_grid, dsem_model, dsem_cells, as.vector(dsem_x_known))
       init_sigmaR_dsem = array(0, dim = c(n_pop, n_regions))
       init_sigmaR_dsem_use = array(0, dim = c(n_pop, n_regions)) # data, so the penalty branches on the link and not on a value
 
@@ -1049,7 +1074,8 @@ SPoRC_rtmb = function(pars, data) {
         if(!is.null(dsem_link_settles) && dsem_link_settles[s] == 0) next # no settled variance, so ln_sigmaR stands
         p_rec = dsem_link_idx[[s]][1] # get idnexing
         r_rec = dsem_link_idx[[s]][2] # get idnexing
-        init_sigmaR_dsem[p_rec,r_rec] = sqrt(init_margvar_grid[max(dsem_link_row[[s]]),dsem_link_col[s]]) # the last year the link covers, which is as close to the series' settled variance as this grid gets
+        # the last year the link covers, which is as close to the series' settled variance as this grid gets
+        init_sigmaR_dsem[p_rec,r_rec] = sqrt(init_margvar_grid[max(dsem_link_row[[s]]),dsem_link_col[s]])
         init_sigmaR_dsem_use[p_rec,r_rec] = 1 # whether or not to use dsem's init sigmaR
       } # end s loop
 
@@ -1058,7 +1084,8 @@ SPoRC_rtmb = function(pars, data) {
     # a solved series (an sd of zero) is deterministic (i.e., catchability series below or covariates w/ zero error)
     dsem_solved = NULL # stays NULL if nothing is solved out
     if(any(dsem_model$project_k)) {
-      dsem_solved = get_dsem_grid(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_mu_grid, dsem_model, dsem_cells, delta0 = if(is.null(dsem_delta0_use) || dsem_delta0_use == 0) NULL else dsem_delta0)
+      dsem_solved = get_dsem_grid(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_mu_grid, dsem_model, dsem_cells,
+                                  delta0 = if(is.null(dsem_delta0_use) || dsem_delta0_use == 0) NULL else dsem_delta0)
       dsem_x_grid = dsem_solved$x_grid # the same projection the density takes, so both read one grid
       for(s in seq_along(dsem_link_par)) {
         if(!dsem_model$project_k[dsem_link_col[s]]) next # only a solved series is worked out rather than estimated
@@ -1120,7 +1147,8 @@ SPoRC_rtmb = function(pars, data) {
 
       if(dsem_cov_family[k] == 0) next # a fixed covariate is the grid cell itself
       obs_yrs = which(!is.na(dsem_cov_obs[,k])) # the years this covariate is observed in
-      cov_link = if(is.null(dsem_cov_link)) dsem_default_link(dsem_cov_family[k]) else dsem_cov_link[k] # a list from before links has each family's default
+      # a list from before links has each family's default
+      cov_link = if(is.null(dsem_cov_link)) dsem_default_link(dsem_cov_family[k]) else dsem_cov_link[k]
       cov_tweedie_p = if(dsem_cov_family[k] == 7) 1 + 1 / (1 + exp(-logit_dsem_tweedie_p[k])) else 1.5 # power in (1, 2), read for the tweedie only
 
       # osa book keeping stuff
@@ -2007,8 +2035,12 @@ SPoRC_rtmb = function(pars, data) {
 
   ObsFishAgeComps_discard_pop_osa_discrete = ObsFishAgeComps_discard_pop_osa$discrete # fleets on a discrete likelihood
   ObsFishAgeComps_discard_pop_osa_continuous = ObsFishAgeComps_discard_pop_osa$continuous # fleets on a continuous likelihood
-  if(!is.null(ObsFishAgeComps_discard_pop_osa_discrete)) ObsFishAgeComps_discard_pop_osa_discrete = RTMB::OBS(ObsFishAgeComps_discard_pop_osa_discrete)
-  if(!is.null(ObsFishAgeComps_discard_pop_osa_continuous)) ObsFishAgeComps_discard_pop_osa_continuous = RTMB::OBS(ObsFishAgeComps_discard_pop_osa_continuous)
+  if(!is.null(ObsFishAgeComps_discard_pop_osa_discrete)) {
+    ObsFishAgeComps_discard_pop_osa_discrete = RTMB::OBS(ObsFishAgeComps_discard_pop_osa_discrete)
+  }
+  if(!is.null(ObsFishAgeComps_discard_pop_osa_continuous)) {
+    ObsFishAgeComps_discard_pop_osa_continuous = RTMB::OBS(ObsFishAgeComps_discard_pop_osa_continuous)
+  }
 
   FishAgeComps_discard_pop_nLL = get_comp_source_nLL(
     nLL_arr = FishAgeComps_discard_pop_nLL, # container
@@ -2065,8 +2097,12 @@ SPoRC_rtmb = function(pars, data) {
 
     ObsFishLenComps_discard_pop_osa_discrete = ObsFishLenComps_discard_pop_osa$discrete # fleets on a discrete likelihood
     ObsFishLenComps_discard_pop_osa_continuous = ObsFishLenComps_discard_pop_osa$continuous # fleets on a continuous likelihood
-    if(!is.null(ObsFishLenComps_discard_pop_osa_discrete)) ObsFishLenComps_discard_pop_osa_discrete = RTMB::OBS(ObsFishLenComps_discard_pop_osa_discrete)
-    if(!is.null(ObsFishLenComps_discard_pop_osa_continuous)) ObsFishLenComps_discard_pop_osa_continuous = RTMB::OBS(ObsFishLenComps_discard_pop_osa_continuous)
+    if(!is.null(ObsFishLenComps_discard_pop_osa_discrete)) {
+      ObsFishLenComps_discard_pop_osa_discrete = RTMB::OBS(ObsFishLenComps_discard_pop_osa_discrete)
+    }
+    if(!is.null(ObsFishLenComps_discard_pop_osa_continuous)) {
+      ObsFishLenComps_discard_pop_osa_continuous = RTMB::OBS(ObsFishLenComps_discard_pop_osa_continuous)
+    }
 
     FishLenComps_discard_pop_nLL = get_comp_source_nLL(
       nLL_arr = FishLenComps_discard_pop_nLL, # container
@@ -2476,7 +2512,9 @@ SPoRC_rtmb = function(pars, data) {
   # population summing helpers for the conditional age-at-length data sources live in
   # model_lik_caal.R, alongside the likelihood that uses them
   caal_exp = function(arr, y, seas, f) caal_sum_pop(arr, y, seas, f, n_pop, n_regions, n_lens, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap)
-  caal_exp_len = function(arr, y, seas, l, f) caal_sum_pop_len(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap)
+  caal_exp_len = function(arr, y, seas, l, f) {
+    caal_sum_pop_len(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap)
+  }
 
 
   ### Fishery Conditional Age-at-Length --------------------------------------
@@ -2788,8 +2826,10 @@ SPoRC_rtmb = function(pars, data) {
       if(cont_tv_fish_sel[r,f] > 0 && fishsel_pe_wt[f] != 0) {
 
         sel_nLL = sel_nLL + - fishsel_pe_wt[f] * Get_PE_loglik(PE_model = cont_tv_fish_sel[r,f], # process error model
-                                                PE_pars = fishsel_pe_pars[r,,,f, drop = FALSE], # process error parameters for a given fleet (correlaiton and sigmas)
-                                                ln_devs = ln_fishsel_devs[r,,,,f, drop = FALSE], # extract out process error deviations for a given fleet
+                                                # process error parameters for a given fleet (correlaiton and sigmas)
+                                                PE_pars = fishsel_pe_pars[r,,,f, drop = FALSE],
+                                                # extract out process error deviations for a given fleet
+                                                ln_devs = ln_fishsel_devs[r,,,,f, drop = FALSE],
                                                 map_sel_devs = map_ln_fishsel_devs[r,,,,f, drop = FALSE],
                                                 map_sel_devs_full = fishsel_devs_units,
                                                 min_sel_devs_shared_bins = fishsel_devs_min_shared_bins,
@@ -2802,8 +2842,10 @@ SPoRC_rtmb = function(pars, data) {
       if(cont_tv_ret_sel[r,f] > 0 && retsel_pe_wt[f] != 0) {
 
         sel_nLL = sel_nLL + - retsel_pe_wt[f] * Get_PE_loglik(PE_model = cont_tv_ret_sel[r,f], # process error model
-                                                PE_pars = retsel_pe_pars[r,,,f, drop = FALSE], # process error parameters for a given fleet (correlaiton and sigmas)
-                                                ln_devs = ln_retsel_devs[r,,,,f, drop = FALSE], # extract out process error deviations for a given fleet
+                                                # process error parameters for a given fleet (correlaiton and sigmas)
+                                                PE_pars = retsel_pe_pars[r,,,f, drop = FALSE],
+                                                # extract out process error deviations for a given fleet
+                                                ln_devs = ln_retsel_devs[r,,,,f, drop = FALSE],
                                                 map_sel_devs = map_ln_retsel_devs[r,,,,f, drop = FALSE],
                                                 map_sel_devs_full = retsel_devs_units,
                                                 min_sel_devs_shared_bins = retsel_devs_min_shared_bins,
@@ -2819,8 +2861,10 @@ SPoRC_rtmb = function(pars, data) {
       if(cont_tv_srv_sel[r,sf] > 0 && srvsel_pe_wt[sf] != 0) {
 
         sel_nLL = sel_nLL + - srvsel_pe_wt[sf] * Get_PE_loglik(PE_model = cont_tv_srv_sel[r,sf], # process error model
-                                                PE_pars = srvsel_pe_pars[r,,,sf, drop = FALSE], # process error parameters for a given fleet (correlaiton and sigmas)
-                                                ln_devs = ln_srvsel_devs[r,,,,sf, drop = FALSE], # extract out process error deviations for a given fleet
+                                                # process error parameters for a given fleet (correlaiton and sigmas)
+                                                PE_pars = srvsel_pe_pars[r,,,sf, drop = FALSE],
+                                                # extract out process error deviations for a given fleet
+                                                ln_devs = ln_srvsel_devs[r,,,,sf, drop = FALSE],
                                                 map_sel_devs = map_ln_srvsel_devs[r,,,,sf, drop = FALSE],
                                                 map_sel_devs_full = srvsel_devs_units,
                                                 min_sel_devs_shared_bins = srvsel_devs_min_shared_bins,
@@ -2896,8 +2940,12 @@ SPoRC_rtmb = function(pars, data) {
         }
 
         # get sel values
-        if(fish_selex_type == 0) tmp_sel_vals = array(fish_sel[1,r,y_range,1,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
-        if(fish_selex_type == 1) tmp_sel_vals = array(fish_sel_l[r,y_range,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        if(fish_selex_type == 0) {
+          tmp_sel_vals = array(fish_sel[1,r,y_range,1,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
+        if(fish_selex_type == 1) {
+          tmp_sel_vals = array(fish_sel_l[r,y_range,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
 
         sel_nLL = sel_nLL - Get_Selex_Smoothness_Penalty(tmp_sel_vals,
                                                          wt_bin_curve = safe_extract(fish_sel_pen_wts[[f]], "smooth_bin_curve"),
@@ -2934,8 +2982,12 @@ SPoRC_rtmb = function(pars, data) {
         }
 
         # get sel values
-        if(ret_selex_type == 0) tmp_sel_vals = array(ret_sel[1,r,y_range,1,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
-        if(ret_selex_type == 1) tmp_sel_vals = array(ret_sel_l[r,y_range,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        if(ret_selex_type == 0) {
+          tmp_sel_vals = array(ret_sel[1,r,y_range,1,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
+        if(ret_selex_type == 1) {
+          tmp_sel_vals = array(ret_sel_l[r,y_range,1:n_fit_bins,,f, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
 
         sel_nLL = sel_nLL - Get_Selex_Smoothness_Penalty(tmp_sel_vals,
                                                          wt_bin_curve = safe_extract(ret_sel_pen_wts[[f]], "smooth_bin_curve"),
@@ -2970,8 +3022,12 @@ SPoRC_rtmb = function(pars, data) {
         }
 
         # get sel values
-        if(srv_selex_type == 0) tmp_sel_vals = array(srv_sel[1,r,y_range,1,1:n_fit_bins,,sf, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
-        if(srv_selex_type == 1) tmp_sel_vals = array(srv_sel_l[r,y_range,1:n_fit_bins,,sf, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        if(srv_selex_type == 0) {
+          tmp_sel_vals = array(srv_sel[1,r,y_range,1,1:n_fit_bins,,sf, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
+        if(srv_selex_type == 1) {
+          tmp_sel_vals = array(srv_sel_l[r,y_range,1:n_fit_bins,,sf, drop = FALSE], dim = c(1, length(y_range), n_fit_bins, n_sexes, 1))
+        }
 
         sel_nLL = sel_nLL - Get_Selex_Smoothness_Penalty(tmp_sel_vals,
                                                          wt_bin_curve = safe_extract(srv_sel_pen_wts[[sf]], "smooth_bin_curve"),
@@ -2992,13 +3048,22 @@ SPoRC_rtmb = function(pars, data) {
   ### Selectivity (Prior) ----------------------------------------------------
   # Total Fishery selectivity
   # prior_jacobian_rows says which rows add a jacobian, once for each estimated parameter (NULL adds it on every row)
-  if(Use_fish_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(fish_selex_prior, fish_fixed_sel_pars, fish_sel, fish_sel_l, fish_selex_type, fish_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$fish_selex)
+  if(Use_fish_selex_prior == 1) {
+    sel_nLL = sel_nLL + get_selex_prior(fish_selex_prior, fish_fixed_sel_pars, fish_sel, fish_sel_l, fish_selex_type, fish_sel_blocks,
+                                        prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$fish_selex)
+  }
 
   # Retained Fishery selectivity
-  if(Use_ret_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(ret_selex_prior, ret_fixed_sel_pars, ret_sel, ret_sel_l, ret_selex_type, ret_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$ret_selex)
+  if(Use_ret_selex_prior == 1) {
+    sel_nLL = sel_nLL + get_selex_prior(ret_selex_prior, ret_fixed_sel_pars, ret_sel, ret_sel_l, ret_selex_type, ret_sel_blocks,
+                                        prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$ret_selex)
+  }
 
   # Survey selectivity
-  if(Use_srv_selex_prior == 1) sel_nLL = sel_nLL + get_selex_prior(srv_selex_prior, srv_fixed_sel_pars, srv_sel, srv_sel_l, srv_selex_type, srv_sel_blocks, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$srv_selex)
+  if(Use_srv_selex_prior == 1) {
+    sel_nLL = sel_nLL + get_selex_prior(srv_selex_prior, srv_fixed_sel_pars, srv_sel, srv_sel_l, srv_selex_type, srv_sel_blocks,
+                                        prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$srv_selex)
+  }
 
 
   ### Selectivity Parameter Centering (Penalty) ------------------------------
@@ -3048,7 +3113,8 @@ SPoRC_rtmb = function(pars, data) {
   # constrains the residuals about the curve, this one constrains the series.
   Rec_level_nLL = array(0, dim = dim(Rec))
   if(Use_rec_level_pen == 1) {
-    Rec_level_nLL = get_rec_level_penalty(Rec, exp(ln_sigma_rec_level), rec_level_pen_center, if(all(rec_level_pen_yrs == 1)) NULL else which(rec_level_pen_yrs == 1))
+    Rec_level_nLL = get_rec_level_penalty(Rec, exp(ln_sigma_rec_level), rec_level_pen_center,
+                                          if(all(rec_level_pen_yrs == 1)) NULL else which(rec_level_pen_yrs == 1))
   }
 
   ### Stock-Recruit Residual (Penalty) ---------------------------------------
@@ -3110,11 +3176,15 @@ SPoRC_rtmb = function(pars, data) {
   if(Use_srv_q_prior == 1) srv_q_nLL = srv_q_nLL + get_q_prior(srv_q_prior, ln_srv_q)
 
   ### Catchability Deviations (Process Error) --------------------------------
-  if(!is.null(ln_fish_q_devs)) fish_q_nLL = fish_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_fish_q_devs, ln_sigma_q = ln_sigma_fish_q, q_rho = fish_q_rho,
-                                                                          q_model = fish_q_model, map_ln_q_devs = map_ln_fish_q_devs, q_rw_init_sigma = fish_q_rw_init_sigma)
+  if(!is.null(ln_fish_q_devs)) {
+    fish_q_nLL = fish_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_fish_q_devs, ln_sigma_q = ln_sigma_fish_q, q_rho = fish_q_rho,
+                                                q_model = fish_q_model, map_ln_q_devs = map_ln_fish_q_devs, q_rw_init_sigma = fish_q_rw_init_sigma)
+  }
 
-  if(!is.null(ln_srv_q_devs)) srv_q_nLL = srv_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_srv_q_devs, ln_sigma_q = ln_sigma_srv_q, q_rho = srv_q_rho,
-                                                                        q_model = srv_q_model, map_ln_q_devs = map_ln_srv_q_devs, q_rw_init_sigma = srv_q_rw_init_sigma)
+  if(!is.null(ln_srv_q_devs)) {
+    srv_q_nLL = srv_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_srv_q_devs, ln_sigma_q = ln_sigma_srv_q, q_rho = srv_q_rho,
+                                              q_model = srv_q_model, map_ln_q_devs = map_ln_srv_q_devs, q_rw_init_sigma = srv_q_rw_init_sigma)
+  }
 
   ### Natural Mortality (Prior) ----------------------------------------------
   if(Use_M_prior == 1) M_nLL = M_nLL + get_natmort_prior(M_prior, ln_M, M_blocks)
@@ -3150,7 +3220,10 @@ SPoRC_rtmb = function(pars, data) {
   ### Movement Rates (Prior) -------------------------------------------------
   # For CTMC movement the prior is placed on the annual fractions exp(Q), so that alpha
   # means the same thing regardless of how the year is divided into seasons.
-  if(Use_Movement_Prior == 1) Movement_nLL = Movement_nLL + get_movement_dirichlet_prior(Movement_prior, Movement, Mrate, prior_jacobian = prior_jacobian, jacobian_props = prior_jacobian_rows$movement)
+  if(Use_Movement_Prior == 1) {
+    Movement_nLL = Movement_nLL + get_movement_dirichlet_prior(Movement_prior, Movement, Mrate, prior_jacobian = prior_jacobian,
+                                                               jacobian_props = prior_jacobian_rows$movement)
+  }
 
   ## Recruitment Apportionment and Tagging -----------------------------------
   ### Recruitment R0 and Proportions (Prior) ---------------------------------
@@ -3178,7 +3251,10 @@ SPoRC_rtmb = function(pars, data) {
   if(use_r0_prior == 1) R0_nLL = get_r0_prior(r0_prior, ln_R0_mat[, R0_ref_block]) # recruitment R0 (global scalar prior, unweighted by Wt_Rec)
 
   ### Tag Reporting Rate (Prior) ---------------------------------------------
-  if(use_conv_tag_fishrep_prior == 1) TagRep_nLL = TagRep_nLL + get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = prior_jacobian, jacobian_rows = prior_jacobian_rows$tagrep)
+  if(use_conv_tag_fishrep_prior == 1) {
+    TagRep_nLL = TagRep_nLL + get_tagrep_prior(conv_tag_fishrep_prior, conv_tag_fish_reporting_pars, prior_jacobian = prior_jacobian,
+                                               jacobian_rows = prior_jacobian_rows$tagrep)
+  }
 
 
   # Joint Negative Log Likelihood -------------------------------------------

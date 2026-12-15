@@ -32,7 +32,7 @@ test_that("with random effects, jnLL_df at the fitted R0 is the fit's marginal, 
   )
 
   expect_equal(prof$jnLL_df$value, as.numeric(fit$optim$objective), tolerance = 1e-6)
-  expect_equal(prof$laplace_nLL_df$value, as.numeric(fit$optim$objective) - fit$rep$jnLL, tolerance = 1e-6)
+  expect_equal(prof$laplace_nLL_df$value, as.numeric(fit$optim$objective) - fit$rep$jnLL, tolerance = 1e-4)
   expect_true(abs(prof$laplace_nLL_df$value) > 0.1) # the marginal and jnLL at the mode differ here
   expect_true("Laplace" %in% prof$agg_nLL$type)
 

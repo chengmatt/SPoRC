@@ -14,6 +14,52 @@ The aim, in Matt's words (2026-12-15): "Basically goal is a me to do gmacs asses
 cover almost all options". So the target is GMACS's option menu, not one stock: each option is
 checked against a GMACS run that uses it, and options no run here uses are checked by simulation.
 
+Later the same day: "naw i think i just wanna set it up so we can readily port gmacs over if we want
+to". So nothing goes into `R/` for now. The work keeps a port ready: the inputs read, a reference
+objective that reproduces GMACS, a bridge for each GMACS run, and the plan below.
+
+## Porting kit
+
+What a port into SPoRC would start from, all in `dev/crab_gmacs/` (run from the SPoRC root; the
+scripts use `here::here`):
+
+1. **Inputs.** `gmacs3_read_inputs.R` reads a GMACS 2.20.44 or 3.00.02 model in GMACS's own order,
+   checked against GMACS's echo of what it read. `gmacs_convert_to_3.R` writes 3.00.02 inputs from a
+   2.20.44 model. The 2025 models (2.20.17 to 2.20.30) need more conversion steps first.
+2. **A reference objective.** `gmacs3_objective.R` computes GMACS 3.00.02's objective in RTMB from
+   those inputs, with the season step in `crab_dynamics.R`, the process forms in `crab_processes.R`
+   and the comp likelihoods in `crab_observations.R`. It has the options SMBKC uses; any other
+   option stops with the list of what is missing (`check_gmacs3_options`).
+3. **Bridges.** One script per GMACS run, comparing every likelihood component and biomass with
+   GMACS at its estimates, then refitting: `smbkc_bridge.R` (3.00.02, total within 3e-10) and the
+   snow crab scripts (the 2024 copy, 2.01.M.07, within 3e-8; their catch, discard and survey
+   predictions go through SPoRC's own observation functions).
+4. **The plan.** "Scope" gives the sites in `R/` for each stage, and "Every GMACS option" says where
+   each option goes.
+
+A port would go one stage at a time: SPoRC's code for the stage, fed the same inputs, gives the
+reference objective's numbers for every stock it covers, and the 19 reference models stay unchanged.
+
+| File | What it is |
+|---|---|
+| `gmacs3_read_inputs.R`, `gmacs_convert_to_3.R` | reader (2.20.44, 3.00.02) and converter to 3.00.02 |
+| `gmacs3_objective.R` | data, objective, map and bounds for GMACS 3.00.02 |
+| `smbkc_bridge.R` | SMBKC 26.1b against GMACS 3.00.02 |
+| `gmacs3_runs/` | SMBKC 26.1b and BBRKC 26.0 converted, with GMACS 3.00.02's output at the 2.20.44 estimates |
+| `crab_dynamics.R`, `crab_processes.R`, `crab_observations.R` | season step, process forms, comp likelihoods |
+| `gmacs_read_inputs.R`, `snow_crab_*.R` | reader and snow crab bridge for the 2024 workshop copy (M.07) |
+
+To run GMACS 3.00.02 on another model: build it from the clone in
+`~/Desktop/References/GMACS-project/GMACS_tpl-cpp_code` (`git archive origin/devel_202610-3-00-01`
+into an empty folder, `cat gmacsbase.TPL personal.TPL > gmacs.tpl`, then
+`CXXFLAGS="-DUSE_ADMB_CONTRIBS" ~/admb/build/admb/bin/admb -f gmacs.tpl src/*.cpp`), and evaluate at a
+par file with `gmacs -maxFnCalls 1 -phase <last phase> -nox`; without `-phase` some priors and
+likelihood terms are left out.
+
+Not ready yet: the reference objective has only SMBKC's options. The next runs to add are BBRKC 26.0
+(two sexes) and the 2025 models (snow crab, Tanner crab, NSRKC, EAG golden king crab). The
+`dev/crab_gmacs` folder is in `.gitignore`, so the kit is on this computer only; this note is tracked.
+
 ## The reference
 
 GMACS from the February 2024 size-structured modeling workshop:
@@ -481,6 +527,147 @@ joins new and old shell comps of each fleet. Each join is inside one fleet, so u
 it is a comp joint over groups. A join across two split fleets (pot males with pot females, say)
 would need the series layer; none of the five stocks has one.
 
+### What the five workshop stocks use
+
+`gmacs_read_inputs.R` reads a .dat and .ctl in the order `gmacs.tpl` reads them (versions M.06 to
+M.09; M.09 adds three format flags to the .dat). All five stocks read to their end marker with
+nothing left over, and every parameter count matches its `gmacs.par`. The switches that differ:
+
+| Option | Snow crab | SMBKC | BBRKC | NSRKC | AIGKC |
+|---|---|---|---|---|---|
+| Sexes / shell / maturity / sizes / seasons | 2/1/2/22/3 | 1/1/1/3/5 | 2/2/1/20/7 | 1/2/1/8/5 | 1/1/1/17/6 |
+| Growth matrix | post-molt gamma (4) | fixed (1) | increment gamma (3) | increment normal (8) | increment normal (8) |
+| Molt probability | fixed by year (0) | logistic (2) | logistic, 2 periods | logistic | logistic |
+| M | time blocks (6), by maturity | time blocks | time blocks, female relative | constant, size step | constant |
+| Initial numbers | free (2) | free | free, scaled (3) | free, scaled | unfished, brute force (0) |
+| Selectivity forms | logistic, per size | per size, logistic 95 | logistic, one nested in another | declining logistic, one parameter logistic, mirrors | logistic, flat |
+| Comps | `robust_multi` | `robust_multi` | `robust_multi` | multinomial | multinomial |
+| Other | growth increments | | effort based catch, high grading | shell comps, size class growth data, survey timing by row | size class growth data, added index CV |
+
+Every season in the five stocks is continuous, and no stock uses a stock recruit curve,
+environmental links, selectivity random walks, a spline or the von Bertalanffy growth options.
+
+### Options built so far
+
+From parameters, in `crab_processes.R` and `crab_dynamics.R`, each checked against its GMACS formula
+and taped in RTMB with the gradient checked numerically:
+
+- Selectivity and retention, all eleven GMACS forms (0 to 10), the spline with GMACS's zero slope
+  end conditions.
+- Growth: post-molt gamma (4), increment gamma (3), increment normal (8), linear increment;
+  logistic molt probability (2).
+- The season step: continuous and instantaneous seasons (survival `1 - Z / Z_contact (1 - exp(-Z_contact))`),
+  one or two shell conditions (molters new shell, the rest old shell), growth by year, and GMACS's
+  brute force equilibrium for unfished or fished initial numbers.
+- Comps: GMACS's multinomial and Dirichlet besides `robust_multi`.
+
+The snow crab bridge gives the same numbers after these changes. Not built yet: the von
+Bertalanffy growth options (5 to 7, which branch on parameter values, so they need RTMB's
+`ifelse`), M random walk and spline, stock recruit curves and effort based catch. The reader now
+drives one objective (`gmacs3_objective.R`), so far with the options SMBKC uses.
+
+### Current GMACS
+
+The GMACS project on GitHub (github.com/GMACS-project) has the current code (2.20.x,
+`GMACS_tpl-cpp_code`), the accepted 2025 and 2026 models for these stocks plus Tanner crab and
+western Aleutian golden king crab (`GMACS_Models`, most with `gmacs.par` and `Gmacsall.out`), and an R
+package with input readers (`gmr`). The workshop copy here is 2.01.M.07, so the bridges above are
+to the 2024 versions; real assessments would be bridged to 2.20.
+
+The three repositories are cloned in `~/Desktop/References/GMACS-project/` (2026-12-15). `main` is
+2.20.22; the newest code is 3.00.02 on `devel_202610-3-00-01` (2026-10-27), and the September 2026
+assessments (BBRKC 26.0, SMBKC 26.1b) ran 2.20.44 (`devel_202608`). The accepted 2025 models in
+`models-for_testing.csv` ran 2.20.17 to 2.20.30, most with `gmacs.par`. Every 2025 and 2026 model
+writes its catch, index or comp data in GMACS's new formats (format flag 1), which the M.07
+source does not have, so `gmacs_read_inputs.R` stops on all of them. The 2.20.44 data section is
+5,016 lines against M.07's 2,891, with about the same number of reads.
+
+**Target: GMACS 3.00.02** (Matt, 2026-12-15). Built from `devel_202610-3-00-01` with ADMB's own
+script (`gmacsbase.TPL` + `personal.TPL`, the nine `src/` files, `-DUSE_ADMB_CONTRIBS`); it compiles
+clean. 3.00.00 moved the model dimensions and run options into the starter `gmacs.dat`, moved
+`m_prop` into the .ctl, renamed the projection inputs (`prj_`, `mey_`) and added an MSE input
+file; apart from that, the .dat and .ctl read in the same order as 2.20.46. No model in either
+repository is written in the 3.00 format yet, so the 2.20.44 models (SMBKC 26.1b, BBRKC 26.0) are
+converted to it.
+
+What 3.00.02 changes on the model side, against the 2024 copy:
+
+- Selectivity: codes 5 and 6 swapped (5 flat at zero, 6 flat at one, since 2025-05-28); new forms
+  11 prespecified, 12 spline with a floor, 13 two weighted logistics, 14 ascending normal, 15 double
+  normal with the descending peak placed between the ascending peak and a fixed size. The spline is
+  now the log selectivity itself (not a logistic of it), with knots as log parameters.
+  `slx_max_at_1` scales any form to 1 at the largest size, retention included, and `slx_1_at_size`
+  scales to 1 at a chosen size. `get_gmacs_log_selex` now follows these codes; all 15 forms are
+  checked against their formulas and tape.
+- Growth and maturity by group (sex by maturity), each with time blocks: power-law increments
+  (two forms), four TCSAM02 growth matrices (9 to 12), and a probability of molting to maturity
+  (fixed, constant, logistic or free) in place of the fixed terminal molt input alone.
+- Comps can be scaled to the input sample size or to total abundance (`lf_catch_in` sign), a
+  `multinomial_alt` likelihood, gamma growth increment data, `NO_PRIOR` (-1), a TCSAM02 season
+  type (3) for the OFL, male maturity ogive data.
+
+**Reader and converter for 3.00.02** (`gmacs3_read_inputs.R`, `gmacs_convert_to_3.R`; run from the
+SPoRC root, they use `here::here`). The reader reads 2.20.44 or 3.00.02 inputs in GMACS's order, and
+the converter writes 3.00.02 inputs from a 2.20.44 model by moving whole lines. Both September 2026
+models convert with no field differences, GMACS 3.00.02 reads every converted file to its end
+marker, and the reader matches GMACS's own echo of what it read. Evaluated at the 2.20.44
+estimates, 3.00.02 gives the 2.20.44 objective to 8 decimals: SMBKC -433.34875645 (every component
+equal) and BBRKC -32663.32103095 (components within 7e-6, from a pin built from the 8 decimal
+print). The 2025 models (2.20.17 to 2.20.30) need more steps (missing fields in gmacs.dat, the
+.dat and the .prj); not done.
+
+GMACS 3.00.02 traps found on the way:
+
+- Evaluating at a pin needs `-phase <last phase>`: priors, the recruitment deviation penalty, the
+  sex ratio likelihood and the initial size term count only active parameters. Without it SMBKC
+  is off by 2.29 (priors) and BBRKC by 392.
+- `clv_DoMSE` is never initialized, so in this build `doMSE` is 1 whatever `gmacs.dat` says: the MSE
+  file is always opened, the standard projections are skipped, and its discard mortality replaces
+  `dmr` in the OFL. The converter writes an MSE file whose discard mortality is the last year's.
+- The mean F penalty divides by the projection years too (zero when it is computed), so it is
+  shrunk; it matters only when its weight is above 0.
+- A molt probability of type 0 sends `iYrsMoltChanges` into an endless loop (2.20.44 to 3.00.02).
+
+**The 3.00.02 objective, driven by the reader** (`gmacs3_objective.R`, bridge in `smbkc_bridge.R`; the
+converted runs are kept in `dev/crab_gmacs/gmacs3_runs/`). `get_gmacs3_data` builds the data and
+settings from `read_gmacs3_model`, `get_gmacs3_nLL` computes GMACS's objective, and `get_gmacs3_map`
+sets RTMB's map and bounds from the phases and bounds in the control file. Options a stock uses that
+are not built yet stop in `check_gmacs3_options`, with the list of what is missing.
+
+SMBKC 26.1b (one sex, three sizes, five seasons, five fleets) at the 2.20.44 estimates:
+
+| Component | RTMB minus GMACS 3.00.02 |
+|---|---|
+| Catch, four series | 4e-9 |
+| Index, two surveys | 9e-10 |
+| Size comps, three | -4e-9 |
+| Recruitment | -3e-10 |
+| Priors | -4e-10 |
+| Total (-433.34875645) | 3e-10 |
+| Mature male biomass, every year | 5e-12 (relative) |
+
+The penalties with weight 0 also match (recruitment smoothness 51.190989, selectivity smoothness
+8.489072, initial numbers 2.003153). Taped, the objective has GMACS's 165 estimated parameters. Refit
+from GMACS's estimates, and from a jittered start (sd 0.1), it returns to GMACS's minimum, 1.4e-7
+lower: GMACS leaves the 2009 pot selectivity of size class 2 at -1.1e-8, inside its upper bound of 0,
+and the refit puts it on the bound (gradient 13.14 there). Biomass after the jittered refit is within
+9e-7 of GMACS. Every other gradient is below 4e-5 at GMACS's estimates.
+
+What the SMBKC objective covers, from GMACS 3.00.02's code: free initial numbers, mean recruitment with
+deviations and GMACS's residual (lag rho, and the bias term of the second year added to every later
+year), M blocks with absolute values, selectivity blocks with absolute values, flat selectivity and
+retention, logistic molt probability with a fixed growth matrix (read transposed: the control file has
+the size after the molt down the rows), catch in numbers or biomass with discards being every crab
+released, survey indices in numbers or biomass with an added CV, catch and survey comps, the uniform
+priors (GMACS uses the bounds, not the prior columns), and the F deviation penalty.
+
+GMACS details found on the way:
+
+- With two sexes and an index of both (sex 0), GMACS keeps adding numbers over the sexes but resets
+  the predicted index to the last sex's sum, so it uses the last sex's selectivity on both.
+- Catch comps use the Z of maturity 1 for every group (as in M.07).
+- The uniform selectivity at one is log(1 - 1e-8), not 0.
+
 ## Bridge traps to expect
 
 - GMACS adds recruits at the end of the recruitment season, after the molt, so with recruitment
@@ -543,6 +730,9 @@ would need the series layer; none of the five stocks has one.
 - Coverage: "Basically goal is a me to do gmacs assessments in sporc so cover almost all
   options". The items under "Not in the plan yet" in "Every GMACS option" are in scope, and the
   five stocks in `build/` are the bridges.
+- Target GMACS 3.00.02, over 2.20.44 (Matt, 2026-12-15).
+- No port for now: "naw i think i just wanna set it up so we can readily port gmacs over if we want
+  to". The dev kit and this plan are kept ready; `R/` is not changed.
 
 ## Open questions
 

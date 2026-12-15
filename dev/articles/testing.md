@@ -538,6 +538,7 @@ covers, using the first lines of its header to describe what it checks.
 | `sim_paired_rec_devs` | Recruitment, initial age, numbers at age and catchability deviations scale standard normals Setup_sim_env draws before the first year, so operating models run at one seed share them however they are fished. Recruitment is checked exactly against the iid, random walk and ar1 recursions by hand. |
 | `sim_random_variates` | The samplers the operating model draws with: the logistic normal, the Dirichlet-multinomial and the inverse Gaussian recruitment, each against the moments it should have. |
 | `sim_rec_devs_drawn_ahead` | Under rec_lag 0 the operating model draws next year’s recruitment deviations at the end of each year: the drawn deviation is the one used, random numbers used in between leave it alone, and spawning biomass from trial numbers matches the stored one. Exact equality throughout. |
+| `sim_rec_init_devs_layout` | Checks InitDevs_type and InitDevs_ages in Setup_Sim_Rec: the older form builds the same operating model, “equil” is zero deviations, “no_plus” and shared ages change only the ages they name, and the guard rails stop. |
 | `sim_recdev_process` | Checks the recruitment deviations the operating model draws under each process error, against the density get_dev_pe_nLL penalizes them at. Year one of an ar1 is the case that differed. |
 | `sim_seas_year_totals` | Data sources reported once a year in a seasonal model. The operating model draws each year total from the year’s numbers into the season the fit holds it in, and a discard fraction is the year’s discards over the year’s catch on both sides, never a sum of seasonal or population fractions. |
 | `sim_tag_pools` | Tag recapture draws against the likelihood the estimation model fits them with: a negative binomial over a pooled group of ages is one draw, and a cohort with nothing to recapture writes zeros rather than failing. |
@@ -858,4 +859,4 @@ covers, using the first lines of its header to describe what it checks.
 | `tag_helpers_hand` | Small pieces of the tag model against what they should return, listed by hand: which recapture events are fit, which cohorts are at liberty in a season, and which cohorts share a shedding rate. |
 | `tag_season_steps_hand` | Tagged fish through two regions and two years, against a hand calculation written from the equations (1e-8), under each movement timing, with and without the state-space numbers at age factor. Mortality, movement and reporting differ by region and age, and recruits do not move. |
 
-That is 352 test files and 37 helpers.
+That is 353 test files and 37 helpers.

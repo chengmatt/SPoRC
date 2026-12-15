@@ -94,6 +94,8 @@ timing and the initial age structure for simulation. Call after
 <span>  init_dd <span class="op">=</span> <span class="st">"global"</span>,</span>
 <span>  use_rinit <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  init_age_strc <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  InitDevs_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  InitDevs_ages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  spawn_seas <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  t_spawn <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  rec_lag <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -191,14 +193,35 @@ of <code>R0_input</code> (default = <code>0</code>). Options: <code>0</code> (no
 
 
 <dt id="arg-init-age-strc">init_age_strc<a class="anchor" aria-label="anchor" href="#arg-init-age-strc"></a></dt>
-<dd><p>Method for the initial age structure (default = <code>2</code>). Options:</p><ul><li><p><code>"iterative"</code> (<code>0</code>): Iterates forward to approximate equilibrium</p></li>
+<dd><p>How the equilibrium initial age structure is solved
+(default = <code>2</code>). Options:</p><ul><li><p><code>"iterative"</code> (<code>0</code>): Iterates forward to approximate equilibrium</p></li>
 <li><p><code>"scalar_no_move"</code> (<code>1</code>): Scalar geometric series, no movement</p></li>
 <li><p><code>"matrix"</code> (<code>2</code>): Matrix geometric series with movement</p></li>
 <li><p><code>"scalar_plus_only"</code> (<code>3</code>): Movement below the plus group, scalar
     geometric series for the plus group</p></li>
-<li><p><code>"free"</code> (<code>4</code>): No equilibrium. <code>ln_InitDevs</code> are the initial
-    log numbers at age for ages 2 and older, split by sex ratio</p></li>
+</ul><p>The older <code>"free"</code> (<code>4</code>) is still read, as <code>InitDevs_type = "free"</code>.</p></dd>
+
+
+<dt id="arg-initdevs-type">InitDevs_type<a class="anchor" aria-label="anchor" href="#arg-initdevs-type"></a></dt>
+<dd><p>How the initial abundance is set (default = <code>NULL</code>, which is
+<code>"free"</code> under <code>init_age_strc = "free"</code> and <code>"devs"</code> otherwise). Options:</p><ul><li><p><code>"equil"</code> (<code>0</code>): Strict equilibrium, no initial deviations. The same
+    as passing zeros in <code>ln_InitDevs_input</code>, so that argument is not used</p></li>
+<li><p><code>"devs"</code> (<code>1</code>): Log deviations from the equilibrium, drawn from the
+    early <code>ln_sigmaR</code> unless <code>ln_InitDevs_input</code> is given</p></li>
+<li><p><code>"free"</code> (<code>2</code>): No equilibrium. <code>ln_InitDevs_input</code> are the
+    initial log numbers at age for ages 2 and older, split by sex ratio, and must be
+    given</p></li>
 </ul></dd>
+
+
+<dt id="arg-initdevs-ages">InitDevs_ages<a class="anchor" aria-label="anchor" href="#arg-initdevs-ages"></a></dt>
+<dd><p>Which ages get a drawn initial deviation under
+<code>InitDevs_type = "devs"</code> (default = <code>NULL</code>, which is <code>"all"</code>). Options:</p><ul><li><p><code>"all"</code>: All ages including the plus group</p></li>
+<li><p><code>"no_plus"</code>: All ages except the plus group, which follows the equilibrium</p></li>
+<li><p>Integer vector of length <code>n_ages - 1</code>: Ages with the same value share the
+    draw at the first of those ages, and <code>NA</code> fixes an age at zero</p></li>
+</ul><p>Note that the default differs from <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>, which leaves out the
+plus group. Not used when <code>ln_InitDevs_input</code> is given.</p></dd>
 
 
 <dt id="arg-spawn-seas">spawn_seas<a class="anchor" aria-label="anchor" href="#arg-spawn-seas"></a></dt>
@@ -232,7 +255,7 @@ biomass per recruit (default = <code>1</code>). Should match <code>SR_ref_yr</co
 <dd><p>Initial age deviations on the log scale, either
 <code>[n_pop x n_regions x (n_ages - 1) x n_sims]</code> for one curve shared by sex or
 <code>[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]</code> (default = <code>NULL</code>,
-drawn). Pass zeros to start in equilibrium.</p></dd>
+drawn). Pass zeros, or use <code>InitDevs_type = "equil"</code>, to start in equilibrium.</p></dd>
 
 
 <dt id="arg-ln-recdevs-input">ln_RecDevs_input<a class="anchor" aria-label="anchor" href="#arg-ln-recdevs-input"></a></dt>

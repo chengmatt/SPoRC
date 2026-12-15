@@ -181,7 +181,7 @@ everything that moves fish through a season uses that file.
 | `setup_mapping.R` | `at_age_block_complete`, `at_age_dims`, `at_age_n_obs_ages`, `at_age_n_sexes`, `at_age_sigma_spec`, `build_pe_map`, `build_shared_spec_map`, `check_at_age_read`, `check_at_age_shape`, `check_fleet_spec_length`, `check_spec_map_identifiable`, `do_age_corr_setup`, `do_at_age_data_setup`, `do_at_age_like_setup`, `do_at_age_type_setup`, `do_comp_corr_pars_mapping`, `do_comp_theta_mapping`, `do_fixed_sel_pars_mapping`, `do_key_mapping`, `do_q_mapping`, `do_sel_devs_mapping`, `do_sel_pe_pars_mapping`, `do_sigmaIdx_mapping`, `get_first_row_on_par`, `get_par_map_numbers`, `get_prior_jacobian_rows`, `sel_has_data`, `sync_dev_map_data` | `model_lik_at_age.R`, `setup_catchability.R`, `setup_dsem.R`, `utils_setup.R`, `utils_year_fleet_spec.R` | `diag_jitter.R`, `diag_likelihood_profile.R`, `model_fit.R`, `setup_biologicals.R`, `setup_catchability.R`, `setup_fishery_catch.R`, `setup_fishery_comps.R`, `setup_fishery_selectivity.R`, `setup_movement.R`, `setup_recruitment.R`, `setup_sim_fleets.R`, `setup_survey_comps.R`, `setup_survey_selectivity.R` |
 | `setup_movement.R` | `do_move_pars_mapping`, `do_move_re_mapping`, `get_yr_varying_pref_terms`, `move_dim_blocks`, `Setup_Mod_Movement` | `model_movement.R`, `setup_checks.R`, `setup_mapping.R`, `utils_setup.R` | `setup_dsem.R`, `utils_setup.R` |
 | `setup_projection.R` | `Setup_Mod_Projection` | `refpts_main.R`, `utils_setup.R` |  |
-| `setup_recruitment.R` | `do_h_mapping`, `do_InitDevs_mapping`, `do_rec_region_prop_mapping`, `do_rec_seas_prop_mapping`, `do_RecDevs_mapping`, `do_RecDevs_rho_mapping`, `do_sexratio_pars_mapping`, `do_sigmaR_mapping`, `do_stray_rate_mapping`, `get_rec_bias_ramp`, `read_init_devs_options`, `Setup_Mod_Rec`, `Setup_Sim_Rec` | `setup_checks.R`, `setup_mapping.R`, `utils_setup.R` | `model_objective.R`, `setup_dsem.R`, `sim_closed_loop.R`, `sim_self_test.R` |
+| `setup_recruitment.R` | `do_h_mapping`, `do_InitDevs_mapping`, `do_rec_region_prop_mapping`, `do_rec_seas_prop_mapping`, `do_RecDevs_mapping`, `do_RecDevs_rho_mapping`, `do_sexratio_pars_mapping`, `do_sigmaR_mapping`, `do_stray_rate_mapping`, `get_rec_bias_ramp`, `read_init_devs_options`, `read_sim_init_devs_options`, `Setup_Mod_Rec`, `Setup_Sim_Rec` | `setup_checks.R`, `setup_mapping.R`, `utils_setup.R` | `model_objective.R`, `setup_dsem.R`, `sim_closed_loop.R`, `sim_self_test.R` |
 | `setup_sim_containers.R` | `Setup_Sim_Containers` | nothing | `sim_closed_loop.R`, `sim_self_test.R` |
 | `setup_sim_fleets.R` | `Setup_Sim_Fishing`, `Setup_Sim_Survey` | `setup_checks.R`, `setup_mapping.R`, `sim_observations.R`, `utils_setup.R`, `utils_year_fleet_spec.R` | `sim_closed_loop.R`, `sim_self_test.R` |
 | `setup_survey_comps.R` | `Setup_Mod_SrvIdx_and_Comps` | `setup_caal.R`, `setup_checks.R`, `setup_mapping.R`, `utils_setup.R`, `utils_year_fleet_spec.R` |  |
@@ -472,7 +472,7 @@ lists every file, what it checks, and which ones to run when a file in
 |----|----|----|
 | Bridges and refits | 22 | Bridges that evaluate a case study at the original assessment’s estimate, and refits compared with an earlier fit |
 | Self tests | 33 | Simulate then refit: the estimates recover the values the data were simulated from |
-| Operating model | 31 | The operating model’s draws and inputs, and its agreement with the estimation model |
+| Operating model | 32 | The operating model’s draws and inputs, and its agreement with the estimation model |
 | Closed loop | 9 | Conditioning closed loop simulations on a fitted model and running them |
 | Reference points | 25 | SPR and MSY solvers, one file per spatial structure |
 | Projections | 17 | Forward projection off a fitted model |
@@ -484,7 +484,7 @@ lists every file, what it checks, and which ones to run when a file in
 | Package upkeep | 5 | The reference index, the option reference, vignette calls and replaced dependencies stay in step with the code |
 | Model components and whole-model checks | 108 | One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective |
 
-That is 352 test files in total.
+That is 353 test files in total.
 
 Two groups of tests should be noted. The `test-regression_*` files
 compare whole models with known answers (the bridges with the original

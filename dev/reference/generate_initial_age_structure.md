@@ -40,5 +40,8 @@ population when `n_pop > 1`, or one per region when `n_pop = 1` and
 (default) draws one curve for all sexes, while `"est_all"` draws one per
 sex. Here, the draw scales `init_devs_z` from
 [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md).
-An `ln_InitDevs_input` is used as is, and populations with `R0 = 0` get
-zero deviations.
+Under `InitDevs_ages` in
+[`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md),
+an age left out is zero and a shared age takes the draw at its first
+age. An `ln_InitDevs_input` is used as is, and populations with `R0 = 0`
+get zero deviations.

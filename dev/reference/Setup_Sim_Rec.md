@@ -33,6 +33,8 @@ rec_seas_prop[, 1, ] <- 1
   init_dd = "global",
   use_rinit = 0,
   init_age_strc = 2,
+  InitDevs_type = NULL,
+  InitDevs_ages = NULL,
   spawn_seas = 1,
   t_spawn = 0,
   rec_lag = 1,
@@ -141,7 +143,8 @@ rec_seas_prop[, 1, ] <- 1
 
 - init_age_strc:
 
-  Method for the initial age structure (default = `2`). Options:
+  How the equilibrium initial age structure is solved (default = `2`).
+  Options:
 
   - `"iterative"` (`0`): Iterates forward to approximate equilibrium
 
@@ -152,8 +155,43 @@ rec_seas_prop[, 1, ] <- 1
   - `"scalar_plus_only"` (`3`): Movement below the plus group, scalar
     geometric series for the plus group
 
-  - `"free"` (`4`): No equilibrium. `ln_InitDevs` are the initial log
-    numbers at age for ages 2 and older, split by sex ratio
+  The older `"free"` (`4`) is still read, as `InitDevs_type = "free"`.
+
+- InitDevs_type:
+
+  How the initial abundance is set (default = `NULL`, which is `"free"`
+  under `init_age_strc = "free"` and `"devs"` otherwise). Options:
+
+  - `"equil"` (`0`): Strict equilibrium, no initial deviations. The same
+    as passing zeros in `ln_InitDevs_input`, so that argument is not
+    used
+
+  - `"devs"` (`1`): Log deviations from the equilibrium, drawn from the
+    early `ln_sigmaR` unless `ln_InitDevs_input` is given
+
+  - `"free"` (`2`): No equilibrium. `ln_InitDevs_input` are the initial
+    log numbers at age for ages 2 and older, split by sex ratio, and
+    must be given
+
+- InitDevs_ages:
+
+  Which ages get a drawn initial deviation under
+  `InitDevs_type = "devs"` (default = `NULL`, which is `"all"`).
+  Options:
+
+  - `"all"`: All ages including the plus group
+
+  - `"no_plus"`: All ages except the plus group, which follows the
+    equilibrium
+
+  - Integer vector of length `n_ages - 1`: Ages with the same value
+    share the draw at the first of those ages, and `NA` fixes an age at
+    zero
+
+  Note that the default differs from
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md),
+  which leaves out the plus group. Not used when `ln_InitDevs_input` is
+  given.
 
 - spawn_seas:
 
@@ -186,7 +224,8 @@ rec_seas_prop[, 1, ] <- 1
   Initial age deviations on the log scale, either
   `[n_pop x n_regions x (n_ages - 1) x n_sims]` for one curve shared by
   sex or `[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]`
-  (default = `NULL`, drawn). Pass zeros to start in equilibrium.
+  (default = `NULL`, drawn). Pass zeros, or use
+  `InitDevs_type = "equil"`, to start in equilibrium.
 
 - ln_RecDevs_input:
 

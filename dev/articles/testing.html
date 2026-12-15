@@ -2476,12 +2476,19 @@ random numbers used in between leave it alone, and spawning biomass from
 trial numbers matches the stored one. Exact equality throughout.</td>
 </tr>
 <tr class="odd">
+<td><code>sim_rec_init_devs_layout</code></td>
+<td>Checks InitDevs_type and InitDevs_ages in Setup_Sim_Rec: the older
+form builds the same operating model, “equil” is zero deviations,
+“no_plus” and shared ages change only the ages they name, and the guard
+rails stop.</td>
+</tr>
+<tr class="even">
 <td><code>sim_recdev_process</code></td>
 <td>Checks the recruitment deviations the operating model draws under
 each process error, against the density get_dev_pe_nLL penalizes them
 at. Year one of an ar1 is the case that differed.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_seas_year_totals</code></td>
 <td>Data sources reported once a year in a seasonal model. The operating
 model draws each year total from the year’s numbers into the season the
@@ -2489,7 +2496,7 @@ fit holds it in, and a discard fraction is the year’s discards over the
 year’s catch on both sides, never a sum of seasonal or population
 fractions.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_tag_pools</code></td>
 <td>Tag recapture draws against the likelihood the estimation model fits
 them with: a negative binomial over a pooled group of ages is one draw,
@@ -4489,7 +4496,7 @@ do not move.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 352 test files and 37 helpers.</p>
+<p>That is 353 test files and 37 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -376,6 +376,9 @@
   `InitDevs_ages` (`"all"`, `"no_plus"`, or shared ages) and
   `Use_InitDevs_pen`. `equil_init_age_strc`, `init_age_devs_shared` and
   `init_age_strc = "free"` are still read when none of these are given.
+  [`Setup_Sim_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
+  takes `InitDevs_type` and `InitDevs_ages` too, with
+  `InitDevs_ages = "all"` by default as before.
 
 ### Bug Fixes
 

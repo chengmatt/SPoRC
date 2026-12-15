@@ -757,6 +757,21 @@ that <code>equil_init_age_strc = "equil"</code> under
 <code>"free"</code> keeps the deviations at zero, which is one fish at
 every initial age, and the model still fits
 (<code>"stoch_no_plus"</code> does the same to the plus group).</p>
+<p>In the operating model, <code><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec()</a></code> takes
+<code>InitDevs_type</code> and <code>InitDevs_ages</code> with the same
+options. There is no penalty in the operating model, so there is no
+<code>Use_InitDevs_pen</code>. Under <code>"devs"</code> the deviations
+are drawn from the early
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_R</annotation></semantics></math>
+unless <code>ln_InitDevs_input</code> is given, and <code>"free"</code>
+requires <code>ln_InitDevs_input</code>, which are then the initial log
+numbers-at-age. Note that <code>InitDevs_ages</code> defaults to
+<code>"all"</code> in the operating model, which is what it has always
+drawn, so we would set <code>InitDevs_ages = "no_plus"</code> for an
+operating model that should match an estimation model left at its
+default:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec</a></span><span class="op">(</span><span class="va">sim_list</span>, <span class="va">...</span>, InitDevs_type <span class="op">=</span> <span class="st">"devs"</span>, InitDevs_ages <span class="op">=</span> <span class="st">"no_plus"</span><span class="op">)</span></span></code></pre></div>
 <p><code>init_F_par</code> (array
 <code>[n_regions × n_seas × n_fish_fleets]</code>) optionally introduces
 fishing mortality into the equilibrium calculation, producing a fished
@@ -2712,7 +2727,7 @@ process error standard deviations are estimated</td>
 lognormal state on a cell with zero numbers is undefined.
 <code>NAA_re_where</code> drops such cells from the map and from the
 penalty:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># two populations, two regions, the second homing to region two and never leaving it</span></span>
 <span><span class="va">NAA_re_where</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>,</span>
 <span>                        <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -2730,7 +2745,7 @@ standard deviation varies by season (through
 also runs over the projection years, where it holds the forecast
 innovation. These can be passed to
 <code><a href="../reference/Do_Population_Projection.html">Do_Population_Projection()</a></code> as <code>naa_devs</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_yrs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">years</span><span class="op">)</span></span>
 <span><span class="va">n_proj_devs</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_proj_yrs_devs</span></span>
 <span><span class="va">ln_NAA</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">env</span><span class="op">$</span><span class="fu">parList</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">ln_NAA</span></span>
@@ -3446,7 +3461,7 @@ drops out of the model entirely; see
 estimated, read from the map when <code><a href="../reference/fit_model.html">fit_model()</a></code> builds the
 model, so a deviation mapped off by hand after setup is neither
 estimated nor penalized:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># drop dmr deviations for a stretch of years, penalty included</span></span>
 <span><span class="va">mp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">logit_dmr_devs</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">logit_dmr_devs</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mp</span><span class="op">[</span>, <span class="fl">10</span><span class="op">:</span><span class="fl">20</span>, , <span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
@@ -3891,7 +3906,7 @@ and their <code>_pop</code> counterparts</td>
 <p>A composition set to <code>"aggSeas"</code> is built from the numbers
 at age summed over the year, so a season with more catch counts for
 more.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a fleet that lands catch all year but reports one annual total and one annual</span></span>
 <span><span class="co"># age composition, both placed in season 1</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
@@ -3991,7 +4006,7 @@ separately:</p>
 one setting for every fleet, one per fleet, or the year and fleet
 grammar, and a summed dimension has its observation in index one. A
 change in reporting part way through a series is given as:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CatchAA_Type</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"spltRspltS_Year_1-20_Fleet_1"</span>,</span>
 <span>                 <span class="st">"spltRaggS_Year_21-terminal_Fleet_1"</span><span class="op">)</span></span></code></pre></div>
 <p>A fleet fit with <code>"2dar1"</code> cannot change its aggregation
@@ -4049,7 +4064,7 @@ count</td>
 </table>
 <p>For example, a model with ages 1 to 6 whose catch at age is reported
 with a 4+ group:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">AgeingError</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span><span class="op">[</span>, <span class="fl">4</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="co"># ages 4 to 6 read as 4+</span></span>
 <span><span class="co"># ObsCatchAA is then [n_regions, n_years, n_seas, 4, n_sexes, n_fish_fleets], and the</span></span>
 <span><span class="co"># prediction in the 4+ column is the catch at ages 4, 5 and 6 added together</span></span></code></pre></div>
@@ -4507,7 +4522,7 @@ bins.</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the acoustic survey resolves ages 2-15 only; every other fleet fits all ages</span></span>
 <span><span class="va">SrvAgeComps_bins</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">15</span>, <span class="cn">NULL</span>, <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 <p>Every fleet must keep at least two bins. For sex-joint compositions
@@ -4709,7 +4724,7 @@ information</td>
 </table>
 <p>A fishery that began sexing its samples in the eighth year of the
 series reads:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">FishAgeComps_Type</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"agg_Year_1-7_Fleet_1"</span>,</span>
 <span>                      <span class="st">"spltRjntS_Year_8-terminal_Fleet_1"</span><span class="op">)</span></span></code></pre></div>
 <p><code>"agg"</code> is not allowed with the 2d logistic normal.</p>

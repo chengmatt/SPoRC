@@ -97,8 +97,10 @@ fished and unfished numbers at age in year 1, season 1. Called once per replicat
 <code>n_pop &gt; 1</code>, or one per region when <code>n_pop = 1</code> and <code>init_dd = 0</code>. Across
 sexes, <code>InitDevs_sex_spec = "est_shared_s"</code> (default) draws one curve for all sexes,
 while <code>"est_all"</code> draws one per sex. Here, the draw scales <code>init_devs_z</code> from
-<code><a href="Setup_sim_env.html">Setup_sim_env</a></code>. An <code>ln_InitDevs_input</code> is used as is, and populations
-with <code>R0 = 0</code> get zero deviations.</p>
+<code><a href="Setup_sim_env.html">Setup_sim_env</a></code>. Under <code>InitDevs_ages</code> in <code><a href="Setup_Sim_Rec.html">Setup_Sim_Rec</a></code>,
+an age left out is zero and a shared age takes the draw at its first age. An
+<code>ln_InitDevs_input</code> is used as is, and populations with <code>R0 = 0</code> get zero
+deviations.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

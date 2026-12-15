@@ -216,6 +216,18 @@ test_that("get_optim_param_list sources random effects from par.random", {
   expect_equal(unname(out$ln_rec_devs), c(-0.4, 0.6))
 })
 
+test_that("get_optim_param_list sources an unmapped random effect from par.random", {
+  # with no mapping entry, a random effect was read from par.fixed and came back NA
+  parameters <- list(ln_M = 0, ln_rec_devs = matrix(0, nrow = 1, ncol = 3))
+  sd_rep <- list(par.fixed = c(ln_M = 0.1),
+                 par.random = c(ln_rec_devs = -0.4, ln_rec_devs = 0.6, ln_rec_devs = 0.2)) # nolint: duplicate_argument_linter.
+
+  out <- SPoRC:::get_optim_param_list(parameters, list(), sd_rep, random = "ln_rec_devs")
+  expect_equal(unname(out$ln_M), 0.1)
+  expect_equal(dim(out$ln_rec_devs), c(1, 3))
+  expect_equal(unname(as.vector(out$ln_rec_devs)), c(-0.4, 0.6, 0.2))
+})
+
 test_that("get_optim_param_list leaves parameters absent from the fit untouched", {
   parameters <- list(ln_M = c(0, 0), ln_unused = c(5, 5))
   mapping <- list(ln_M = factor(c(1, 2)))

@@ -96,7 +96,7 @@ Following the initialization of `input_list`, we can pass it into
 relationship is assumed, and recruitment is estimated as a mean with annual
 deviations:
 
-$$\text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \ell^{\text{Rec}} = \sum_{y}\dfrac{\left(\epsilon_{y}^{\text{Rec}}\right)^{2}}{2\sigma_{R}^{2}}$$
+$$\text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \ell^{\text{Rec}} = \sum_{y}\dfrac{\left(\epsilon_{y}^{\text{Rec}} + \sigma_{R}^{2}/2\right)^{2}}{2\sigma_{R}^{2}}$$
 
 Additionally, recruitment is parameterized as such:
 

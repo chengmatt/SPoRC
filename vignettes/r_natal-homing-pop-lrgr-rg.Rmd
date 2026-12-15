@@ -250,7 +250,7 @@ captures two distinct behavioral phases:
 - Season 1 (dispersal): diffusive mixing, each population has a moderate probability of
   remaining in its current region, with the remainder spread uniformly to other regions.
 - Season 2 (natal return): strong homing back to the natal region with a small
-  rate of homing natally.
+  rate of not homing natally.
 
 Because a proportion of individuals do not natally home, a stray rate can be specified to represent components of the population that temporarily transfer population membership. By default, this is set at 0, and thus, individuals do not stray. Rather, individuals that do not natally home represent skipped spawning (i.e., do not contribute to spawning biomass).
 

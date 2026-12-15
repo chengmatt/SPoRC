@@ -207,9 +207,10 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
 
       # No mapping - estimated by default
     } else if(param_name %in% est_param_names) {
-      if(!is.vector(parameters[[param_name]])) parameters[[param_name]] <- array(sd_rep$par.fixed[est_param_names == param_name], dim = dim(parameters[[param_name]])) # not a vector
-         else parameters[[param_name]] <- sd_rep$par.fixed[est_param_names == param_name] # vector
-         }
+      est_values <- if(param_name %in% random) sd_rep$par.random[names(sd_rep$par.random) == param_name] else sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name] # Get estimated values for this parameter
+      if(!is.vector(parameters[[param_name]])) parameters[[param_name]] <- array(est_values, dim = dim(parameters[[param_name]])) # not a vector
+      else parameters[[param_name]] <- est_values # vector
+    }
 
   }
 

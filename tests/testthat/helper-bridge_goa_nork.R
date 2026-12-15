@@ -34,8 +34,8 @@ build_goa_nork_input <- function(dat) {
   )
 
   ## Recruitment --------------------------------------------------------------
-  # a mean with deviations in every year and no lognormal bias correction, which
-  # is what the ADMB template does. do_rec_bias_ramp = 0 says so directly
+  # a mean with deviations in every year and the full lognormal bias correction in every
+  # year (penalty centered on -sigmaR^2/2), which is what the ADMB template does. do_rec_bias_ramp = 0 says so directly
   input_list <- Setup_Mod_Rec(
     input_list = input_list,
     rec_model = "mean_rec",

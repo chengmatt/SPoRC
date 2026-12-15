@@ -307,7 +307,7 @@ tag_prior <- data.frame(
   block = c(1, 2),
   fleet = 1,
   mu = NA,   # symmetric beta needs no mean
-  sd = 5,    # larger values penalize the 0/1 extremes less
+  sd = 5,    # larger values penalize the 0/1 extremes more
   type = 0
 )
 

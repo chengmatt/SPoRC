@@ -462,7 +462,9 @@ $$\text{Fmort}_{r,y,\tau,f} = \exp\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \rig
 
 and the deviations are annual log fishing mortality. This must be paired with
 a penalty that leaves the level of $F$ free (`Fdev_pen_center = "own_mean"`,
-`Fdev_model = "rw"`, or `Use_F_pen = 0`).
+`Fdev_model = "rw"`, or `Use_F_pen = 0`). An `"iid"` or `"ar1"` penalty centered
+on zero would shrink the deviations toward $F = 1$, so that combination is stopped
+at setup.
 
 The discard mortality rate is parameterized analogously via logistic deviations
 about a mean logit-scale discard mortality rate:
@@ -1862,7 +1864,8 @@ from that bin:
 $$-\ell^{\text{caal}} = \sum_{l}\lambda_{l}\,\text{ISS}_{l}\sum_{a}\left( O_{a}^{(l)} + c\,\mathbb{1}^{\text{const}} \right)\left\lbrack \log\left( O_{a}^{(l)} + c \right) - \log\left( E_{a}^{(l)} + c \right) \right\rbrack$$
 
 with $\theta$ shared across the length bins of a fleet under the
-Dirichlet-multinomial. Note that when fit together with marginal length
+Dirichlet-multinomial. The logistic-normal families are not available, since a
+bin's age sample is small and mostly zeros. Note that when fit together with marginal length
 compositions, marginal ages should not also be fit, since this would count the
 same fish twice.
 
@@ -2430,7 +2433,10 @@ $$\ell\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \right) = \frac{1}{\sqrt{2\pi\si
 Fishing mortality deviations are assumed to arise from a normal
 distribution with variance $\sigma_{r,\tau,f,\text{Fsh}}^{2}$. The penalty
 mean $\mu^{\text{Fsh}}$ is either zero (`Fdev_pen_center = "fixed"`, the
-default) or the mean of the estimated deviations (`"own_mean"`).
+default) or the mean of the estimated deviations (`"own_mean"`). Note that
+`"own_mean"` with an estimated mean can leave $\mu_{r,\tau,f}^{\text{Fsh}}$ and the
+level of the deviations unidentified (setup warns when this is the case), which
+`ln_F_mean_spec = "fix"` avoids.
 
 ##### Random Walk
 

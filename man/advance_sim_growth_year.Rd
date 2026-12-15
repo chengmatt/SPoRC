@@ -7,20 +7,19 @@
 advance_sim_growth_year(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Year.}
+\item{y}{Year index.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment holding \code{growth_state} from
-\code{derive_sim_growth}.}
+\item{sim_env}{Simulation environment with \code{growth_state} from
+\code{\link{derive_sim_growth}}.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The fit's \code{Get_Growth_Year} at this replicate's deviations and its own
-start of year numbers at age, which blend the plus group, called from
-\code{run_annual_cycle} before anything else in the year is formed, as the
-fit's population loop does.
+Runs the fit's \code{\link{Get_Growth_Year}} at this replicate's deviations and its own
+numbers at age at the start of the year. Called from \code{\link{run_annual_cycle}}
+before anything else in the year, as in the estimation model.
 }
 \keyword{internal}

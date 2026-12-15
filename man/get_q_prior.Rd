@@ -7,19 +7,16 @@
 get_q_prior(q_prior, ln_q)
 }
 \arguments{
-\item{q_prior}{Data frame with columns \code{region}, \code{block},
-\code{fleet}, \code{mu} (prior mean, natural scale), \code{sd} (prior SD,
-log scale), one row per penalized parameter.}
+\item{q_prior}{Data frame with columns \code{region}, \code{block}, \code{fleet},
+\code{mu} (prior mean, natural scale) and \code{sd} (prior sd, log scale), one row per
+parameter.}
 
-\item{ln_q}{Array \code{[region, block, fleet]} of log catchability.}
+\item{ln_q}{Catchability \code{[n_regions x n_blocks x n_fleets]}, log scale.}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all rows of \code{q_prior}.
+Negative log likelihood, summed over the rows of \code{q_prior}.
 }
 \description{
-Shared across the fishery and survey catchability prior blocks in
-\code{SPoRC_rtmb.R}, since both prior tables and their corresponding
-catchability arrays share the same \code{[region, block, fleet]} layout.
+Lognormal prior on catchability, used for both fishery and survey catchability.
 }
 \keyword{internal}

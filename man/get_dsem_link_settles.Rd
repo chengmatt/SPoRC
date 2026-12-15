@@ -2,24 +2,24 @@
 % Please edit documentation in R/setup_dsem.R
 \name{get_dsem_link_settles}
 \alias{get_dsem_link_settles}
-\title{Whether each linked series settles on one variance}
+\title{Find which linked series settle on one variance}
 \usage{
 get_dsem_link_settles(dsem_model, link_col, sd_arrow)
 }
 \arguments{
 \item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
-\item{link_col}{The grid column each linked series sits in.}
+\item{link_col}{Grid column of each linked series.}
 
-\item{sd_arrow}{Each series' own sd line, 0 when moderated.}
+\item{sd_arrow}{Arrow row of each series' own sd line, \code{0} when moderated.}
 }
 \value{
-Integer vector, 1 where the series settles.
+Integer vector, \code{1} where the series settles.
 }
 \description{
-The initial age deviations need a single spread, so a series is only read
-through its marginal variance when that variance settles. A moderated sd
-moves with its moderator and a lagged self path of one or more never settles;
-both fall back to \code{ln_sigmaR}, the prior set for exactly this.
+Helper function used for the initial age deviations, which need a single spread. A series
+is only read through its marginal variance when that variance settles, where a moderated
+sd or a self path with a lag of one or more never settles, and those series use
+\code{ln_sigmaR} instead.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_tagrep_prior}
 \alias{get_tagrep_prior}
-\title{Beta prior on tag reporting rate}
+\title{Beta prior on tag reporting rates}
 \usage{
 get_tagrep_prior(
   conv_tag_fishrep_prior,
@@ -12,28 +12,30 @@ get_tagrep_prior(
 )
 }
 \arguments{
-\item{conv_tag_fishrep_prior}{Data frame with columns \code{region},
-\code{block}, \code{fleet}, \code{type} (0 = symmetric beta, 1 = mean/sd
-beta), \code{mu}, \code{sd}, one row per penalized parameter.}
+\item{conv_tag_fishrep_prior}{Data frame with columns \code{region}, \code{block},
+\code{fleet}, \code{type}, \code{mu} and \code{sd}, one row per parameter. Options for
+\code{type}:
+\itemize{
+  \item \code{0}: Symmetric beta on (0, 1), with \code{sd} as its concentration (see
+    \code{\link{dbeta_symmetric}})
+  \item \code{1}: Beta with mean \code{mu} and standard deviation \code{sd}
+}}
 
-\item{conv_tag_fish_reporting_pars}{Array \code{[region, block, fish_fleet]}
-of tag reporting rate parameters on the logit scale.}
+\item{conv_tag_fish_reporting_pars}{Tag reporting rates
+\code{[n_regions x n_blocks x n_fish_fleets]}, logit scale.}
 
-\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the logit
-to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
-(default) adds nothing.}
+\item{prior_jacobian}{Whether to add the log Jacobian of the logit to each row
+(default = \code{0}), see \code{\link{Setup_Mod_Dim}}.}
 
-\item{jacobian_rows}{A \code{0} or \code{1} for each row, from
-\code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
-each estimated parameter. \code{NULL} (default) adds it on every row.}
+\item{jacobian_rows}{Whether each row adds the Jacobian (\code{0} or \code{1}), from
+\code{\link{get_prior_jacobian_rows}}, so it is added once per estimated parameter
+(default = \code{NULL}, every row).}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all rows of \code{conv_tag_fishrep_prior}.
+Negative log likelihood, summed over the rows of \code{conv_tag_fishrep_prior}.
 }
 \description{
-Called once from the "Tag Reporting Rate (Prior)" section of
-\code{SPoRC_rtmb.R}. Supports both a symmetric-beta parameterization
-(\code{type == 0}) and a mean/sd beta parameterization (\code{type == 1}).
+Beta prior on the fishery tag reporting rates, either symmetric (\code{type = 0}) or with
+a given mean and sd (\code{type = 1}).
 }
 \keyword{internal}

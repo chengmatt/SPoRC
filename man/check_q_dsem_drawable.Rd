@@ -2,29 +2,22 @@
 % Please edit documentation in R/sim_catchability.R
 \name{check_q_dsem_drawable}
 \alias{check_q_dsem_drawable}
-\title{Dont allow a catchability series the operating model cannot draw}
+\title{Stop on a catchability dsem series the operating model cannot draw}
 \usage{
 check_q_dsem_drawable(sim_list)
 }
 \arguments{
-\item{sim_list}{Simulation list, or the environment
-\code{\link{Setup_sim_env}} built from one.}
+\item{sim_list}{Simulation list, or the environment \code{\link{Setup_sim_env}} built
+from it.}
 }
 \value{
-Nothing. Called for its refusal.
+\code{NULL}, invisibly. Called for the error.
 }
 \description{
-A dsem series given an sd of zero is solved out: it has no innovation of its
-own, the objective works it out from its covariates, and the fitted
-deviation parameter stays at zero. \code{\link{draw_dsem_sim}} draws the
-unknown cells from the field's precision, which a series with no variance
-has no finite entry in, so every cell it has to draw comes back \code{NaN}.
-}
-\details{
-Catchability is the only process a solved series is allowed on, since
-\code{\link{Setup_Mod_DSEM}} refuses one everywhere else, and the
-conditioning years are read from the fit rather than drawn. So the one case
-with cells left to draw is a solved catchability series on an operating
-model that runs past the conditioning period, and that is what this refuses.
+A dsem series with its sd fixed at zero has no innovation, so its cells cannot be drawn
+from the precision and come back \code{NaN}. Catchability is the only process allowed
+such a series (\code{\link{Setup_Mod_DSEM}} refuses it elsewhere), and conditioning years
+are read from the fit, so this stops when the operating model runs past the
+conditioning years.
 }
 \keyword{internal}

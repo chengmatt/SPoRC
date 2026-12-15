@@ -2,28 +2,26 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{extend_devs_past_fit}
 \alias{extend_devs_past_fit}
-\title{A fleet's deviations and their levels extended past the fit}
+\title{Extend a fleet's deviations and levels past the fit}
 \usage{
 extend_devs_past_fit(devs, map, n_fit, n_total)
 }
 \arguments{
-\item{devs}{Deviations \code{[region, year, bin, sex, fleet]} over at least the
-fitted years.}
+\item{devs}{Deviations \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]} over at
+least the fitted years.}
 
-\item{map}{Their levels, shaped as \code{devs}, \code{NA} where fixed.}
+\item{map}{Deviation levels, dimensioned as \code{devs}, \code{NA} where fixed.}
 
-\item{n_fit}{Fitted years.}
+\item{n_fit}{Number of fitted years.}
 
-\item{n_total}{Years the operating model runs.}
+\item{n_total}{Number of years in the operating model.}
 }
 \value{
-List of \code{devs} and \code{map} over \code{n_total} years.
+List with \code{devs} and \code{map} over \code{n_total} years.
 }
 \description{
-The fitted years keep the deviations given and their levels. Each year past
-the fit starts at zero and takes the sharing of the last fitted year that
-estimates any deviation, under levels of its own, so
-\code{\link{draw_sel_dev_surface}} draws it fresh rather than copying a fitted
-year's value.
+The fitted years keep their deviations and levels. Each year past the fit starts at zero
+with the sharing of the last fitted year that estimates a deviation, under new levels,
+so \code{\link{draw_sel_dev_surface}} draws it fresh.
 }
 \keyword{internal}

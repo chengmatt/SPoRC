@@ -13,30 +13,37 @@ plot_dsem_dag(
 )
 }
 \arguments{
-\item{x}{Output of \code{read_dsem_arrows}, or a fitted model whose data holds one
-(\code{Setup_Mod_DSEM} then \code{fit_model}).}
+\item{x}{Output of \code{\link{read_dsem_arrows}}, or a model fitted with a dsem
+(\code{\link{Setup_Mod_DSEM}} then \code{\link{fit_model}}).}
 
-\item{sd_rep}{Optional \code{RTMB::sdreport} of that fit, for the p values. Read from
-\code{x$sd_rep} when the fit has one.}
+\item{sd_rep}{\code{RTMB::sdreport} of the fitted model, used for the p values
+(default = \code{NULL}). Taken from \code{x$sd_rep} when the fit has one.}
 
-\item{edge_label}{What to write on each edge: the estimate with stars for its p value
-(\code{***} below 0.001, \code{**} below 0.01, \code{*} below 0.05), the estimate
-alone, or the parameter name. A fixed arrow shows its value in every case, and a bare
-arrow set has no estimates, so it is labeled with names.}
+\item{edge_label}{What to write on each edge (default = \code{"value_and_stars"}).
+Options:
+\itemize{
+  \item \code{"value_and_stars"}: Estimate with stars for its p value (\code{***} below
+    0.001, \code{**} below 0.01, \code{*} below 0.05)
+  \item \code{"value"}: Estimate only
+  \item \code{"name"}: Parameter name
+}
+Fixed arrows always show their value, and arrows from \code{read_dsem_arrows} that have
+not been fitted are labeled with names.}
 
-\item{digits}{Digits to show for an estimate.}
+\item{digits}{Number of digits shown for an estimate (default = \code{2}).}
 
-\item{...}{Passed to \code{igraph::plot.igraph}, such as \code{vertex.size}.}
+\item{...}{Further arguments passed to \code{igraph::plot.igraph}, such as
+\code{vertex.size}.}
 }
 \value{
 The \code{igraph} object, invisibly. Its edge attributes hold each arrow's lag,
   estimate, standard error and p value.
 }
 \description{
-One node per series, and a further node \code{lag(series, k)} for a source read \code{k}
-years back. A path is a solid edge, blue when its estimate is positive and red when
-negative; an sd line is a gray loop on its own node and a covariance a gray dashed line
-with no head. Nodes are laid out in layers, in base graphics.
+Draws one node per series and one edge per arrow, with a further node
+\code{lag(series, k)} for a series that enters \code{k} years back. Paths are solid edges
+(blue when the estimate is positive and red when negative), sd lines are gray loops, and
+covariances are gray dashed lines with no head. Requires the \code{igraph} package.
 }
 \seealso{
 \code{\link{Setup_Mod_DSEM}}

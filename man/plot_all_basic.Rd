@@ -2,41 +2,32 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{plot_all_basic}
 \alias{plot_all_basic}
-\title{Plotting Function for All Basic Quantities}
+\title{Plot all basic quantities to a PDF}
 \usage{
 plot_all_basic(data, rep, sd_rep, model_names, out_path)
 }
 \arguments{
-\item{data}{List of length \code{n_models}, where each element is a SPoRC
-data list. Passed to \code{get_biological_plot}, \code{get_data_fitted_plot},
-and \code{get_nLL_plot}.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).}
 
-\item{rep}{List of length \code{n_models}, where each element is a SPoRC
-report list (i.e. the output of \code{obj$report()} after optimization).
-Passed to \code{get_biological_plot}, \code{get_ts_plot},
-\code{get_selex_plot}, and \code{get_nLL_plot}.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).}
 
-\item{sd_rep}{List of length \code{n_models}, where each element is a SPoRC
-sdreport list (i.e. the output of \code{sdreport(obj)}). Passed to
-\code{get_ts_plot} for delta-method confidence intervals.}
+\item{sd_rep}{List of length \code{n_models} of SPoRC sdreport objects
+(\code{RTMB::sdreport(obj)}), used for the confidence intervals in
+\code{\link{get_ts_plot}}.}
 
-\item{model_names}{Character vector of length \code{n_models} giving display
-names for each model run. Passed to all sub-functions as legend and facet
-labels.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used in the legends and facets.}
 
-\item{out_path}{Path to the output directory. The PDF is written to
-\code{file.path(out_path, "plot_results.pdf")} at 25 × 13 inches per page.}
+\item{out_path}{Folder that \code{plot_results.pdf} is written to (required).}
 }
 \value{
-Called for its side effect. Writes \code{plot_results.pdf} to
-  \code{out_path} and returns \code{NULL} invisibly.
+Called for its side effect of writing \code{plot_results.pdf} to \code{out_path}.
 }
 \description{
-Calls all core SPoRC plotting functions and writes their output to a single
-PDF file. Equivalent to calling
-\code{get_biological_plot}, \code{get_data_fitted_plot}, \code{get_ts_plot},
-\code{get_selex_plot}, and \code{get_nLL_plot} in sequence and printing each
-to the same device.
+Runs \code{\link{get_biological_plot}}, \code{\link{get_data_fitted_plot}},
+\code{\link{get_ts_plot}}, \code{\link{get_selex_plot}} and
+\code{\link{get_nLL_plot}} with their defaults, and writes every plot to a single PDF
+(\code{plot_results.pdf}, 25 by 13 inches per page).
 }
 \examples{
 \dontrun{

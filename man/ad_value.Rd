@@ -2,30 +2,29 @@
 % Please edit documentation in R/projection_constraints.R
 \name{ad_value}
 \alias{ad_value}
-\title{Turn Model Quantities Into Plain Numbers}
+\title{Get the plain values of model quantities}
 \usage{
 ad_value(x)
 }
 \arguments{
-\item{x}{A model quantity (a number, vector or array), a list of them, or any plain
-R object.}
+\item{x}{A model quantity (number, vector or array), a list of them, or any other R object.}
 }
 \value{
-The same shape, names and dimnames, with plain numbers in place of model
+\code{x} with the same dimensions and names, with plain numbers in place of model
   quantities.
 }
 \description{
-Inside the model, RTMB records each calculation so it can differentiate it, and a
-recorded (AD) quantity cannot be compared with \code{if}. A harvest rule or a constraint
-that switches on stock status or catch reads a plain copy through this function and
-compares that instead. The copy has no derivative, so the outcome of the comparison is
-fixed, while the quantity itself is unchanged and still differentiated wherever the rule
-uses it in arithmetic. RTMB records the model once, when it is built, so the record keeps
-whichever side of the comparison was true then. With a projection set up by
+Returns plain numbers in place of RTMB model quantities, so that a harvest control rule or
+constraint can compare stock status or catch with \code{if}. Only the comparison uses the
+plain values, while the quantity itself is still differentiated wherever the rule uses it
+in arithmetic. Lists are read element by element, and plain numbers are returned unchanged.
+}
+\details{
+Note that RTMB builds the model once, so the outcome of the comparison is the one at the
+values the model was built at. With a projection set up by
 \code{\link{Setup_Mod_Projection}}, \code{\link{fit_model}} builds the model again at the
-estimates, so that side is the estimated stock's; in a model of your own, build it again
-at the estimates yourself. Lists are read element by element, and plain numbers are
-returned unchanged.
+estimates. Otherwise, users will need to build the model again at the estimates
+themselves.
 }
 \examples{
 ad_value(list(a = 1:3, b = NULL)) # unchanged outside the model

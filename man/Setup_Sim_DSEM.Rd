@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_dsem.R
 \name{Setup_Sim_DSEM}
 \alias{Setup_Sim_DSEM}
-\title{Set up dsem series in a simulation list}
+\title{Set up dsem series in the operating model}
 \usage{
 Setup_Sim_DSEM(
   sim_list,
@@ -26,119 +26,128 @@ Setup_Sim_DSEM(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list, for example from
-\code{condition_closed_loop_simulations} or the \code{Setup_Sim_*} calls.}
+\item{sim_list}{Simulation list from the \code{Setup_Sim_*} functions or
+\code{\link{condition_closed_loop_simulations}}.}
 
-\item{data}{Data list of the fitted model, set up by \code{Setup_Mod_DSEM}.
-\code{NULL} from scratch.}
+\item{data}{Data list from the fitted model, set up with \code{\link{Setup_Mod_DSEM}}
+(default = \code{NULL}, from scratch).}
 
-\item{pars}{Parameter list at the fitted values, as \code{get_optim_param_list}
-or \code{obj$env$parList()} returns it. \code{NULL} from scratch.}
+\item{pars}{Parameter list at the fitted values, from \code{\link{get_optim_param_list}}
+or \code{obj$env$parList()} (default = \code{NULL}, from scratch).}
 
-\item{rep}{Report of the fit. Needed for a numbers at age series, whose \code{NAA_pred}
-turns the fitted log state into innovations, and for a growth series linked under
-selectivity at length, which the rebuilt keys are read through.}
+\item{rep}{Report list from the fitted model (default = \code{NULL}). Required for a
+numbers at age series, whose innovations are taken from \code{NAA_pred}, and for a
+growth series under selectivity at length.}
 
-\item{dsem_cov_use}{Optional matrix \code{[year, covariate]} of 0/1 flags for the years
-each covariate is observed in the simulation. Defaults to the fitted pattern for fitted
-years and every year after, or every year from scratch.}
+\item{dsem_cov_use}{Indicator for the years each covariate is observed in the simulation
+\code{[n_yrs x n_covariates]} (default = \code{NULL}). By default, fitted years follow
+the fitted pattern and later years are all observed, or every year is observed from
+scratch.}
 
-\item{condition_on_fit}{\code{TRUE} keeps every fitted year at its estimate and draws
-later years given them. \code{FALSE} (default) draws every year.}
+\item{condition_on_fit}{Whether fitted years are kept at their estimates and only later
+years are drawn (\code{TRUE}), or every year is drawn (\code{FALSE})
+(default = \code{FALSE}).}
 
-\item{dsem_arrows}{From scratch: the arrow lines, one per element or one per line of a
-string, naming covariates and deviation series.}
+\item{dsem_arrows}{From scratch, the arrow lines naming covariates and deviation series,
+one per element or one per line of a string (default = \code{NULL}).}
 
-\item{dsem_values}{From scratch: named vector giving every arrow parameter its value, sds
-on the natural scale, for example
-\code{c(b_env = 0.5, rho_env = 0.6, sd_env = 1, sd_rec = 0.8)}.}
+\item{dsem_values}{From scratch, a named vector with the value of every arrow parameter,
+sds on the natural scale, e.g., \code{c(b_env = 0.5, rho_env = 0.6, sd_env = 1,
+sd_rec = 0.8)} (default = \code{NULL}).}
 
-\item{pars_by_sim}{List of one parameter list per replicate, as \code{parList} returns them, used
-when every replicate has its own draw so the conditioning years read that replicate's values
-rather than the fit's. \code{NULL} (default) uses \code{pars} for all of them.}
+\item{pars_by_sim}{List of parameter lists, one per replicate, so the fitted years use
+each replicate's own draw (default = \code{NULL}, \code{pars} for all).}
 
-\item{rep_by_sim}{List of one report per replicate, alongside \code{pars_by_sim}. \code{NULL}
-(default) uses \code{rep} for all of them.}
+\item{rep_by_sim}{List of report lists, one per replicate, used with \code{pars_by_sim}
+(default = \code{NULL}, \code{rep} for all).}
 
-\item{dsem_processes}{From scratch: processes the arrows may name, \code{"rec"} (default),
-\code{"NAA"}, \code{"fish_q"} or \code{"srv_q"}, in any combination.}
+\item{dsem_processes}{From scratch, the processes the arrows can name, in any combination
+(default = \code{"rec"}). Options:
+\itemize{
+  \item \code{"rec"}: Recruitment deviations
+  \item \code{"NAA"}: Numbers at age
+  \item \code{"fish_q"}: Fishery catchability
+  \item \code{"srv_q"}: Survey catchability
+}}
 
-\item{dsem_cov_mu}{From scratch: named vector of covariate means, one per covariate the
-arrows name. Default zero for each.}
+\item{dsem_cov_mu}{From scratch, a named vector of covariate means, one per covariate
+(default = \code{NULL}, zero).}
 
-\item{dsem_cov_obs_sd}{From scratch: named vector, one per covariate, of the spread of its
-observations on its family's own scale: the sd for \code{"normal"}, the CV for
-\code{"gamma"}, the sd of the log for \code{"lognormal"}, the dispersion for
-\code{"tweedie"}; \code{NA} for a covariate observed without error. Default \code{NA}.}
+\item{dsem_cov_obs_sd}{From scratch, a named vector of each covariate's observation error
+on its family's scale: the sd for \code{"normal"}, the CV for \code{"gamma"}, the
+log-scale sd for \code{"lognormal"} and the dispersion for \code{"tweedie"}
+(default = \code{NULL}, \code{NA}, observed without error).}
 
-\item{dsem_cov_family}{From scratch: named character vector, one per covariate, of the
-family the replicates' observations are drawn from, as in \code{\link{Setup_Mod_DSEM}}.
-Default \code{"normal"} where \code{dsem_cov_obs_sd} is given and \code{"fixed"}
-otherwise. A link-scale family reads \code{dsem_cov_mu} and the arrows on that scale.}
+\item{dsem_cov_family}{From scratch, a named vector of the family each covariate's
+observations are drawn from, as \code{dsem_family} in \code{\link{Setup_Mod_DSEM}}
+(default = \code{NULL}, \code{"normal"} where \code{dsem_cov_obs_sd} is given and
+\code{"fixed"} otherwise). Options:
+\itemize{
+  \item \code{"fixed"}: Observed without error
+  \item \code{"normal"}: Normal
+  \item \code{"bernoulli"}: 0/1 observations
+  \item \code{"poisson"}: Counts
+  \item \code{"gamma"}: Positive values
+  \item \code{"lognormal"}: Positive values
+  \item \code{"tweedie"}: Non-negative values with zeros
+  \item \code{"gaussian_fixed_sd"}: Normal, with one known sd from
+    \code{dsem_cov_obs_sd} for every year
+}
+Under a link other than the identity, \code{dsem_cov_mu} and the arrows are on the
+link scale.}
 
-\item{dsem_cov_tweedie_p}{From scratch: named vector of tweedie powers, strictly between
-1 and 2. Default 1.5.}
+\item{dsem_cov_tweedie_p}{From scratch, a named vector of tweedie powers between 1 and 2
+(default = \code{NULL}, \code{1.5}).}
 
-\item{dsem_cov_link}{From scratch: named character vector of links, as in
-\code{\link{Setup_Mod_DSEM}}. Default each family's own. A \code{"gaussian_fixed_sd"}
-covariate from scratch takes its one sd from \code{dsem_cov_obs_sd} for every year.}
+\item{dsem_cov_link}{From scratch, a named vector of links, \code{"identity"},
+\code{"log"}, \code{"logit"} or \code{"cloglog"}, as \code{dsem_link} in
+\code{\link{Setup_Mod_DSEM}} (default = \code{NULL}, each family's own).}
 
-\item{mod_var_logscale}{From scratch: passed to \code{read_dsem_arrows}.}
+\item{mod_var_logscale}{From scratch, whether a moderated sd is the exponential of its
+series, passed to \code{\link{read_dsem_arrows}} (default = \code{FALSE}).}
 
-\item{dsem_variance}{From scratch: passed to \code{read_dsem_arrows} as \code{variance},
-\code{"conditional"} (default) or \code{"diagonal"}. From a fit the data list's own
-setting is used.}
+\item{dsem_variance}{From scratch, what an sd line means, passed to
+\code{\link{read_dsem_arrows}} as \code{variance} (default = \code{"conditional"}).
+Options:
+\itemize{
+  \item \code{"conditional"}: The innovation sd
+  \item \code{"diagonal"}, \code{"marginal"}: The series' marginal sd
+}
+From a fit, the data list's setting is used.}
 }
 \value{
-\code{sim_list} with the dsem arrows, values and observation pattern added, plus
-  the deviation arrays and the growth or movement arguments the operating model needs to
-  consume a drawn series.
+Updated \code{sim_list} with the dsem arrows, values and observation pattern,
+  and the deviation arrays and growth or movement arguments the operating model needs.
 }
 \description{
-Two ways in. From a fit: pass \code{data} and \code{pars} and the operating model draws
-from the fitted arrows at their estimates, either every year or with the fitted years kept
-and only later years drawn. From scratch: pass \code{dsem_arrows} and \code{dsem_values}
-and it draws from arrows you wrote at values you chose, which is how a self test states its
-truth.
+Sets up dynamic structural equation model (dsem) series in a simulation list, either from
+a fit or from scratch. From a fit, users supply \code{data} and \code{pars}, and the
+operating model draws from the fitted arrows at their estimates, either for every year or
+with the fitted years kept at their estimates (\code{condition_on_fit = TRUE}). From
+scratch, users supply \code{dsem_arrows} and \code{dsem_values}, and the operating model
+draws from those arrows at those values, which is how a self-test sets its truth.
 }
-\section{What a drawn series feeds}{
-
-Each linked series is written into the array the operating model reads, at the cells the
-fit linked, so those cells are never copied from the report:
+\details{
+Each linked series is written into the array the operating model reads:
 \itemize{
-  \item recruitment into \code{ln_RecDevs}, which \code{generate_recruitment} reads. Linking
-    recruitment also replaces both rows of the operating model's \code{ln_sigmaR} with the
-    series' settled marginal sd under the arrows, since that is what the fit's initial age
-    deviation penalty reads: whatever \code{\link{Setup_Sim_Rec}} was given is overwritten,
-    and the initial age deviations are then drawn at the same spread the fit assumes. A moderated
-    variance arrow on recruitment leaves \code{ln_sigmaR} as given, since the initial ages need one
-    number and a series whose variance is driven by another never settles on one. Only the hand off
-    is skipped: every deviation is still bias corrected, the initial ages at whatever
-    \code{ln_sigmaR} holds and the recruitment cells year by year off the marginal variance. Both
-    sides read the same gate, so a moderated series still has the operating model and the fit
-    agreeing, on the supplied \code{ln_sigmaR} rather than on an arrow derived value.
-  \item catchability into \code{ln_fish_q_devs} or \code{ln_srv_q_devs}, and
-    \code{\link{draw_sim_q_devs}} scales that fleet's catchability by them whatever the
-    operating model's own \code{fish_q_model} or \code{srv_q_model} says. The catchability
-    the deviations scale is the block mean, so the series drives the conditioning years and
-    every year past them alike.
-  \item the numbers at age into \code{naa_eta_all}, as the log state less its deterministic
-    prediction, replacing those cells of the replicate's own innovations.
-  \item growth and movement into arrays built here, since the operating model has none of
-    its own: fitted years at their estimates and later years at zero. The fit's own
-    \code{Get_Growth} or \code{Get_Movement} is then rerun per replicate to rebuild weight
-    at age, the size-age keys and the movement matrix, reading every argument from
-    \code{data} and \code{pars} by name. Under selectivity at length a fleet's selectivity
-    at age is its curve read through the rebuilt key, as in the fit.
+  \item Recruitment into \code{ln_RecDevs}. Linking recruitment also replaces
+    \code{ln_sigmaR} with the series' marginal sd under the arrows, so the initial age
+    deviations are drawn at the same sd the fit assumes. A moderated variance arrow on
+    recruitment leaves \code{ln_sigmaR} as given
+  \item Catchability into \code{ln_fish_q_devs} or \code{ln_srv_q_devs}, which scale the
+    block mean catchability in \code{\link{draw_sim_q_devs}}
+  \item Numbers at age into \code{naa_eta_all}, as the log state minus its deterministic
+    prediction
+  \item Growth and movement into arrays built here (fitted years at their estimates and
+    later years at zero), after which the fit's \code{Get_Growth} or
+    \code{Get_Movement} is rerun for each replicate. Cohort growth
+    (\code{growth_tv_type = 1}) is advanced one year at a time in
+    \code{\link{run_annual_cycle}}
 }
-Growth propagated cohort by cohort (\code{growth_tv_type = 1}) runs the way the fit runs
-it: the years before \code{growth_cohort_styr} are built up front, and from there
-\code{run_annual_cycle} advances each replicate one year at a time from its own start of
-year numbers. From scratch recruitment, the numbers at age and catchability can be linked,
-since those are the arrays the operating model has itself, and a catchability series there
-needs its fleet set to \code{"dsem"} in \code{\link{Setup_Sim_q_devs}} to be read.
+From scratch, only recruitment, numbers at age and catchability can be linked. A numbers
+at age series needs \code{\link{Setup_Sim_NAA_state}} called first, and a catchability
+series needs its fleet set to \code{"dsem"} in \code{\link{Setup_Sim_q_devs}}.
 }
-
 \seealso{
 \code{\link{Setup_Mod_DSEM}}
 }

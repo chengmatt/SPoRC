@@ -2,30 +2,34 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_seas_pred}
 \alias{get_seas_pred}
-\title{Sum a prediction over the seasons a data source is fit against}
+\title{Sum a prediction over the seasons an observation is fit to}
 \usage{
 get_seas_pred(pred, r, y, seas, f, seas_agg, wt = NULL)
 }
 \arguments{
-\item{pred}{Prediction array \code{[pop, region, year, season, fleet]}.}
+\item{pred}{Prediction array \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
-\item{r, y, seas, f}{Region, year, season and fleet of the observation.}
+\item{r}{Region index of the observation.}
 
-\item{seas_agg}{Integer, \code{1} for a season total and \code{0} otherwise.}
+\item{y}{Year index of the observation.}
 
-\item{wt}{Weights \code{[region, year, season, fleet]} each season is
-multiplied by before the seasons are added, or \code{NULL} to add them
-unweighted. A fishery index takes them from
+\item{seas}{Season index of the observation.}
+
+\item{f}{Fleet index of the observation.}
+
+\item{seas_agg}{Whether the observation is a total over seasons (\code{1}) or not
+(\code{0}).}
+
+\item{wt}{Season weights \code{[n_regions x n_years x n_seasons x n_fleets]} applied
+before the seasons are summed (default = \code{NULL}, unweighted). A fishery index uses
 \code{\link{get_fish_idx_seas_wt}}.}
 }
 \value{
-Scalar prediction.
+Predicted value (scalar).
 }
 \description{
-A data source set to \code{"aggSeas"} has one observation for the year, so the
-prediction it is compared against is the whole year's total. One set to
-\code{"spltSeas"} is compared against its own season alone. Populations are
-summed over either way, because a regional observation does not see them
-separately.
+Returns the prediction for one observation, summed over populations. A data source fit as
+\code{"aggSeas"} is compared to the total over seasons, while one fit as
+\code{"spltSeas"} is compared to its own season.
 }
 \keyword{internal}

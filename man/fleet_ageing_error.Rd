@@ -2,25 +2,23 @@
 % Please edit documentation in R/utils_setup.R
 \name{fleet_ageing_error}
 \alias{fleet_ageing_error}
-\title{Read a fitted model's fleet-specific ageing error, falling back on the shared one}
+\title{Read the fleet-specific ageing error of a fitted model}
 \usage{
 fleet_ageing_error(data, shared, which)
 }
 \arguments{
-\item{data}{Data list from the fitted model.}
+\item{data}{List of data from the fitted model.}
 
-\item{shared}{The shared \code{[n_years x n_ages x n_obs_ages]} array.}
+\item{shared}{The shared ageing error \code{[n_years x n_ages x n_obs_ages]}.}
 
-\item{which}{Either \code{"fish"} or \code{"srv"}.}
+\item{which}{Fleet type, \code{"fish"} or \code{"srv"}.}
 }
 \value{
 Array \code{[n_years x n_ages x n_obs_ages x n_fleets]}.
 }
 \description{
-The post-fit diagnostics have to reproduce the expected compositions the
-likelihood built, which means reading the same ageing error the objective
-read. Models fitted before \code{AgeingError_fish} and \code{AgeingError_srv}
-existed have only the shared matrix, so it is replicated across the fleets
-and the diagnostics come out exactly as they did.
+Helper function used by the diagnostics to read the same ageing error the objective read.
+A model fit before \code{AgeingError_fish} and \code{AgeingError_srv} existed has only
+the shared matrix, which is repeated across fleets.
 }
 \keyword{internal}

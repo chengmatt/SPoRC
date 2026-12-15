@@ -2,38 +2,39 @@
 % Please edit documentation in R/diag_fits.R
 \name{Restrc_Comps}
 \alias{Restrc_Comps}
-\title{Restructure Composition Values}
+\title{Restructure composition values}
 \usage{
 Restrc_Comps(Exp, Obs, Comp_Type, age_or_len, AgeingError)
 }
 \arguments{
-\item{Exp}{Array; expected composition values indexed by
-\code{[region, pop, year, age/length bins, sex, fleet]}.}
+\item{Exp}{Expected compositions
+\code{[n_regions x 1 x 1 x n_model_bins x n_sexes x 1]} (one year, season and
+fleet).}
 
-\item{Obs}{Array; observed composition values indexed similarly to \code{Exp}.}
+\item{Obs}{Observed compositions
+\code{[n_regions x 1 x 1 x n_obs_bins x n_sexes x 1]}.}
 
-\item{Comp_Type}{Integer; composition parameterization type:
+\item{Comp_Type}{Integer composition type. Options:
 \itemize{
-  \item 0 = aggregated across regions and sexes
-  \item 1 = split by sex (no implicit sex ratio information)
-  \item 2 = joint across sexes (implicit sex ratio information)
+  \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+  \item \code{"spltRspltS"} (\code{1}): Split by region and sex (no implicit sex ratio
+    information)
+  \item \code{"spltRjntS"} (\code{2}): Split by region, joint by sex (implicit sex
+    ratio information)
 }}
 
-\item{age_or_len}{Integer; 0 for age compositions, 1 for length compositions.}
+\item{age_or_len}{Indicator for age (\code{0}) or length (\code{1}) compositions.}
 
-\item{AgeingError}{Matrix; ageing error transition matrix (applied to age compositions only).}
+\item{AgeingError}{Ageing error matrix \code{[n_model_ages x n_obs_ages]}, applied to
+age compositions only.}
 }
 \value{
-A list with elements:
-\itemize{
-  \item \code{Exp}: array of expected composition values in observed bins
-  \item \code{Obs}: array of observed composition values in observed bins
-}
+A list with \code{Exp} and \code{Obs}, each
+  \code{[n_regions x n_obs_bins x n_sexes]}.
 }
 \description{
-Restructures observed and expected composition values (catch-at-age or survey
-index-at-age) for use in Francis reweighting or other composition-based analyses.
-The function can handle aggregated, split, or joint sex composition parameterizations
-and can apply ageing error if provided.
+Helper function used within \code{\link{get_comp_prop}}. Normalizes the observed and
+expected compositions for one year, season and fleet by composition type, as the
+likelihood fits them, and applies ageing error to expected age compositions.
 }
 \keyword{internal}

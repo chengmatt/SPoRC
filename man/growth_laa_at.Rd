@@ -23,19 +23,44 @@ growth_laa_at(
 )
 }
 \arguments{
-\item{len_devs}{Optional vector of log deviations on mean length at age, one
-per age, or \code{NULL} for a purely parametric curve.}
+\item{e}{Elapsed time into the year, in years.}
+
+\item{growth_pars}{Growth parameters for the year, natural scale, as in
+\code{\link{growth_start_state}}.}
+
+\item{ages}{Model ages.}
+
+\item{growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type}{As in
+\code{\link{Get_Growth}}.}
+
+\item{cohort}{Whether lengths are advanced by cohort (\code{1}) or read from the year's
+curve (\code{0}).}
+
+\item{L_beg}{Mean length at the start of the year for each age.}
+
+\item{L1_birth}{Mean length at \code{A1} in the birth year of each age's cohort, used under
+cohort growth.}
+
+\item{cv_ref}{CV at each age used in place of the CV from the curve, or \code{NULL}.}
+
+\item{a_prop}{First age that is propagated under cohort growth (the first integer age past
+\code{A1}).}
+
+\item{len_devs}{Deviations on mean length at age, log scale, one per age
+(default = \code{NULL}, parametric curve only).}
+
+\item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
+\code{\link{get_laa_curve}}.}
+}
+\value{
+A list with \code{L}, \code{sd}, \code{cv} and \code{Linf}.
 }
 \description{
-The size each integer age has reached at elapsed time \code{e} into year
-\code{y}. Under curve growth (\code{cohort = 0}) every age is read from the
-year's curve at its real age, with the plus group grown from its adjusted
-size. Under cohort growth the ages that are propagated start from the
-start-of-year state \code{L_beg} and grow by the year's increment; the ages
-still in the linear phase take the length at \code{A1} their own cohort was
-born with; and the first integer age past \code{A1} sits on the current
-year's curve, which is where the propagation picks it up. The CV at age is
-that of the year's own curve under curve growth and is kept at the first
-year's sizes under cohort growth.
+Returns the mean length and standard deviation of each age at elapsed time \code{e} into
+the year. Under curve growth (\code{cohort = 0}), each age is read from the year's curve,
+with the plus group grown from its adjusted size. Under cohort growth, propagated ages
+grow from the start-of-year lengths \code{L_beg} by the year's increment, ages still in
+the linear phase use the length at \code{A1} their cohort was born with, and ages past
+\code{A1} that are not yet propagated are on the current year's curve.
 }
 \keyword{internal}

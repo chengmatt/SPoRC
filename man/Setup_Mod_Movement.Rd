@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_movement.R
 \name{Setup_Mod_Movement}
 \alias{Setup_Mod_Movement}
-\title{Set up movement model inputs and parameter structures}
+\title{Set up movement among regions}
 \usage{
 Setup_Mod_Movement(
   input_list,
@@ -42,237 +42,287 @@ Setup_Mod_Movement(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, \code{$map} and
+\item{input_list}{Input list with \code{$data}, \code{$par}, \code{$map} and
 \code{$verbose}.}
 
-\item{move_type}{\code{0}/\code{"unstructured"} (default) unstructured Markov,
-\code{1}/\code{"ctmc"} continuous-time Markov chain.}
+\item{move_type}{Movement model (default = \code{0}). Options:
+\itemize{
+  \item \code{"unstructured"} (\code{0}): Unstructured Markov movement, a multinomial
+    logit for each region
+  \item \code{"ctmc"} (\code{1}): Continuous time Markov chain, with diffusion and
+    preference from formulas
+}}
 
-\item{do_recruits_move}{Integer flag. \code{0} (default) fixes the movement
-deviations and CTMC rows at the minimum age to zero, \code{1} moves recruits.}
+\item{do_recruits_move}{Whether recruits move (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Recruits do not move, and age 1 holds no movement deviations
+  \item \code{1}: Recruits move
+}}
 
-\item{use_fixed_movement}{Integer flag. \code{0} (default) estimates movement,
-\code{1} fixes it at \code{Fixed_Movement} and maps every movement parameter
-to \code{NA}.}
+\item{use_fixed_movement}{Whether movement is estimated or fixed (default = \code{0}).
+Options:
+\itemize{
+  \item \code{0}: Estimated
+  \item \code{1}: Fixed at \code{Fixed_Movement}, with every movement parameter mapped
+    off
+}}
 
-\item{Fixed_Movement}{Movement probability array \code{[n_pop × n_regions ×
-n_regions × n_years × n_seas × n_ages × n_sexes]}, each \code{[n_regions ×
-n_regions]} slice row-stochastic: each row, the fish leaving one region, sums to
-one, and setup stops when a row does not. Required when
-\code{use_fixed_movement = 1}. \code{NA} (default) builds an identity matrix; a
-matrix with only some values missing stops setup.}
+\item{Fixed_Movement}{Fixed movement fractions
+\code{[n_pop x n_regions x n_regions x n_years x n_seas x n_ages x n_sexes]}, where
+each row (the fish leaving one region) sums to one (default = \code{NA}, no movement).
+Required when \code{use_fixed_movement = 1}, where a matrix with only some values
+missing is refused.}
 
-\item{Use_Movement_Prior}{Integer flag, \code{1} for Dirichlet priors on the
-movement rows. Default \code{0}.}
+\item{Use_Movement_Prior}{Whether Dirichlet priors from \code{Movement_prior} are placed
+on the movement rows (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Not used
+  \item \code{1}: Used
+}}
 
-\item{Movement_prior}{Data frame with columns \code{pop}, \code{region_from},
-\code{year}, \code{seas}, \code{age}, \code{sex} and \code{alpha}, the last a
-list-column of length-\code{n_regions} concentrations for transitions out of
-\code{region_from}. Values near 1 are uninformative, larger ones concentrate
-toward equal movement. Read when \code{Use_Movement_Prior = 1}.}
+\item{Movement_prior}{Data frame of Dirichlet priors with columns \code{pop},
+\code{region_from}, \code{year}, \code{seas}, \code{age}, \code{sex} and \code{alpha}
+(default = \code{NULL}). \code{alpha} is a list column, each element a vector of
+\code{n_regions} concentrations for movement out of \code{region_from}, where values
+near 1 are uninformative and larger values concentrate toward equal movement. Read when
+\code{Use_Movement_Prior = 1}.}
 
-\item{Movement_popblk_spec, Movement_ageblk_spec, Movement_yearblk_spec, Movement_seasblk_spec, Movement_sexblk_spec}{Blocking across populations, ages, years, seasons and sexes: \code{"constant"}
-(default) or a list of integer vectors, e.g. \code{list(c(1, 2), 3)} for
-populations, \code{list(1:4, 5:10)} for a juvenile and an adult block, or
-\code{list(1, 2)} for sex-specific movement. Use
-\code{Movement_yearblk_spec} for structural breaks or \code{move_year_re}
-for annual variation, not both, and likewise \code{Movement_ageblk_spec}
-or \code{move_age_re}. All are ignored when \code{move_type = 1}.}
+\item{Movement_popblk_spec}{Population blocks for the movement parameters,
+\code{"constant"} or a list of population indices, such as \code{list(c(1, 2), 3)}
+(default = \code{"constant"}). Must be \code{"constant"} under \code{move_type = 1}.}
 
-\item{move_year_re}{How the deviations vary across years within a surface:
-\code{"none"} (default), \code{"iid"}, \code{"ar1"}, or \code{"dsem"},
-which takes every cell's density from the arrows given to
-\code{\link{Setup_Mod_DSEM}}, one series per cell of every dim with more
-than one level (per region under CTMC movement, whose deviations hold no
-destination), and leaves \code{move_pe_pars} read by nothing. Refuses a
-\code{Movement_yearblk_spec} other than \code{"constant"} unless
-\code{"none"}, since a year block and year deviations describe one thing
-twice.}
+\item{Movement_ageblk_spec}{Age blocks for the movement parameters, \code{"constant"} or
+a list of age indices, such as \code{list(1:4, 5:10)} for a juvenile and an adult block
+(default = \code{"constant"}). Must be \code{"constant"} under \code{move_type = 1},
+and cannot be used together with \code{move_age_re}.}
 
-\item{move_age_re}{How the deviations vary across ages within a surface:
-\code{"none"} (default), \code{"iid"} or \code{"ar1"}; must be
-\code{"none"} under \code{move_year_re = "dsem"}, and refuses a
-\code{Movement_ageblk_spec} other than \code{"constant"} unless
-\code{"none"}. Every switch \code{"none"} is no deviations. Otherwise each
-surface's sd is estimated, with an AR1 correlation parameter wherever a dim
-is \code{"ar1"}, and the deviations are random effects with
-\code{random = "move_devs"} in \code{\link{fit_model}} or penalized fixed
-effects without it.}
+\item{Movement_yearblk_spec}{Year blocks for the movement parameters, \code{"constant"}
+or a list of year indices, such as \code{list(1:20, 21:40)} for a structural break
+(default = \code{"constant"}). Must be \code{"constant"} under \code{move_type = 1},
+and cannot be used together with \code{move_year_re}.}
 
-\item{move_pop_re, move_seas_re, move_sex_re}{How the deviations vary across
-populations, seasons and sexes: \code{"none"} (default, one deviation
-shared across the dim), \code{"iid"} (independent), \code{"us"} (an
-unstructured correlation of \eqn{n(n-1)/2} parameters, shared by every
-pair, as \code{NAA_re_sex} is), or a list of blocks of levels such as
-\code{list(1:2, 3)}, where the levels in a block share one deviation and
-blocks are independent. Blocks must cover each active level once.
-\code{"us"} needs more than one active level, and neither it nor a block
-list is allowed under \code{move_year_re = "dsem"}. Every origin and
-destination pair (region under the CTMC) always has its own deviations.}
+\item{Movement_seasblk_spec}{Season blocks for the movement parameters, \code{"constant"}
+or a list of season indices (default = \code{"constant"}). Must be \code{"constant"}
+under \code{move_type = 1}.}
 
-\item{move_re_pops, move_re_years, move_re_seas, move_re_ages, move_re_sexes}{Integer vectors of the populations, years, seasons, ages and sexes the
-deviations are estimated over. Note that an AR1 or unstructured correlation runs
-over the active levels.}
+\item{Movement_sexblk_spec}{Sex blocks for the movement parameters, \code{"constant"} or
+a list of sex indices, such as \code{list(1, 2)} for sex-specific movement
+(default = \code{"constant"}). Must be \code{"constant"} under \code{move_type = 1}.}
 
-\item{move_pe_spec}{\code{"est_all"} (default) gives every pair its own log
-sd and AR1 correlations in \code{move_pe_pars}, \code{"est_shared"} gives
-one set to every pair, \code{"fix"} holds every pair's sd and
-correlations at their starting value instead of estimating them (the
-deviations, if any, are still estimated against that fixed sd), and a
-list of blocks of rows of the pair table
-(\code{input_list$data$move_pairs}, origins and destinations over the
-edges of the adjacency matrix in origin then destination order, one row
-per region under the CTMC) gives one set per block. The unstructured
-correlations are always shared.}
+\item{move_year_re}{How the movement deviations vary across years
+(default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"}: One deviation shared across years
+  \item \code{"iid"}: Independent across years
+  \item \code{"ar1"}: AR1 across years
+  \item \code{"dsem"}: The density comes from the arrows given to
+    \code{\link{Setup_Mod_DSEM}}, with one series per cell, and \code{move_pe_pars} are
+    not used
+}
+Cannot be used with a \code{Movement_yearblk_spec} other than \code{"constant"}. When
+every switch is \code{"none"}, there are no deviations.}
 
-\item{ctmc_move_dat}{Data frame required when \code{move_type = 1}, one row per
-population, region, year, season, age and sex, with columns \code{pop},
-\code{regions}, \code{years}, \code{seas}, \code{ages}, \code{sexes} and any
-covariates the formulas name. Projection years beyond \code{n_years} are
-capped at the final estimation year to prevent spline extrapolation.}
+\item{move_age_re}{How the movement deviations vary across ages
+(default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"}: One deviation shared across ages
+  \item \code{"iid"}: Independent across ages
+  \item \code{"ar1"}: AR1 across ages
+}
+Must be \code{"none"} under \code{move_year_re = "dsem"}, and cannot be used with a
+\code{Movement_ageblk_spec} other than \code{"constant"}.}
 
-\item{adjacency_mat}{Square \code{[n_regions × n_regions]} matrix, 1 for an
-allowed transition and 0 for none. The diagonal must be 0: residency falls out
-of the generator, and a non-zero diagonal leaves the generator columns summing
-to something other than zero, so the movement matrix loses abundance rather
-than redistributing it. A fully connected matrix is \code{1 - diag(n_regions)}
-(\code{diag(1, n_regions)} is the identity, not an adjacency matrix). Required
-under \code{move_type = 1}, where it is validated for dimension, 0/1 entries,
-a zero diagonal and at least one connection; built automatically under
-\code{move_type = 0}.}
+\item{move_pop_re}{How the movement deviations vary across populations
+(default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"}: One deviation shared across populations
+  \item \code{"iid"}: Independent across populations
+  \item \code{"us"}: Unstructured correlation, with \eqn{n(n-1)/2} parameters shared by
+    every pair
+  \item A list of blocks, such as \code{list(1:2, 3)}: Populations in a block share one
+    deviation, and blocks are independent
+}
+Blocks must cover each active population once, and \code{"us"} needs at least two.
+Neither \code{"us"} nor a list can be used under \code{move_year_re = "dsem"}.}
 
-\item{area_r}{Numeric vector \code{[n_regions]} of region areas, used to scale
-the CTMC diffusion rates. Required under \code{move_type = 1}. Default
-\code{rep(1, n_regions)}.}
+\item{move_seas_re}{How the movement deviations vary across seasons, with the same
+options as \code{move_pop_re} (default = \code{"none"}).}
 
-\item{diffusion_formula}{Formula for the CTMC diffusion (\eqn{\theta}) linear
-predictor, e.g. \code{~ bs(depth, df = 4)}. Every right-hand-side variable
-must be in \code{ctmc_move_dat}. Required under \code{move_type = 1}.}
+\item{move_sex_re}{How the movement deviations vary across sexes, with the same options
+as \code{move_pop_re} (default = \code{"none"}).}
 
-\item{preference_formula}{Formula for the CTMC preference (taxis, \eqn{\gamma})
-linear predictor, on the same terms. Required under \code{move_type = 1}.}
+\item{move_re_pops}{Populations the movement deviations are estimated for
+(default = \code{NULL}, all populations).}
 
-\item{ctmc_diffusion_bounds}{How the CTMC generator is kept a valid Metzler
-matrix when taxis outweighs diffusion. \code{"softplus"} takes a softplus of
-\eqn{\theta_j + d} of width \code{ctmc_diffusion_eps}; \code{"upwind"} takes
-the finite volume flux \eqn{\theta_j + \max(d, 0)}, which keeps diffusion
-whole and adds only the down-gradient taxis, so positivity never depends on
-the two canceling; \code{"sg"} takes the Scharfetter-Gummel flux
-\eqn{\theta_j B(-d / \theta_j)}, \eqn{B(x) = x / (e^x - 1)}, smooth and
-positive everywhere with no width to choose.}
+\item{move_re_years}{Year indices the movement deviations are estimated for
+(default = \code{NULL}, all years). Projection years are always included.}
 
-\item{ctmc_diffusion_eps}{Positive width of the softplus under
-\code{ctmc_diffusion_bounds = "softplus"}. Default \code{0.1}. An edge where
-taxis exactly cancels diffusion has \code{eps * log(2)}, so this is a floor on
-exchange as well as a smoothing constant.}
+\item{move_re_seas}{Seasons the movement deviations are estimated for
+(default = \code{NULL}, all seasons).}
 
-\item{move_timing}{How movement and mortality are sequenced within a season.
-\code{0}/\code{"movement_first"} (default) moves then kills,
-\code{1}/\code{"mortality_first"} kills then moves, and \code{2}/\code{"simultaneous"}
-runs the two together through the matrix exponential of
-\eqn{Q\Delta - \mathrm{diag}(Z)}. \code{2} needs an estimated CTMC generator,
-so \code{move_type = 1} and \code{use_fixed_movement = 0}.}
+\item{move_re_ages}{Age indices the movement deviations are estimated for
+(default = \code{NULL}, all ages, or ages 2 and up when \code{do_recruits_move = 0}).}
 
-\item{ctmc_scale_by_seasdur}{Integer flag for the time units of the CTMC
-generator. \code{1} (default) treats \eqn{Q} as an annual rate and
-exponentiates \eqn{Q \cdot \mathrm{seasdur}[s]} each season, so movement and
-mortality share time units; \code{0} exponentiates \eqn{Q} once per season
-whatever its duration. Only matters under \code{move_type = 1} with
-\code{n_seas > 1}, and is forced to \code{1} under \code{move_timing = 2}.}
+\item{move_re_sexes}{Sexes the movement deviations are estimated for
+(default = \code{NULL}, all sexes).}
 
-\item{move_expm_nsub}{How matrix exponentials of the generator are evaluated,
-both converting \eqn{Q} to movement fractions and inside the
-\code{move_timing = 2} seasonal operators. \code{0} (default) uses
-\code{Matrix::expm}. A power of two \eqn{n \ge 1} uses \eqn{n} implicit
-backward Euler substeps, \eqn{(I - A/n)^{-n}}, as one linear solve plus
-\eqn{\log_2 n} squarings, which is why \eqn{n} must be a power of two. Its
-reverse-mode derivative is much cheaper, so the gradient is several times
-faster, but it is a first-order approximation and \eqn{n = 1} is plain
-\code{solve(I - A)}.}
+\item{move_pe_spec}{How the process error parameters (\code{move_pe_pars}) are shared
+across pairs (default = \code{"est_all"}). Options:
+\itemize{
+  \item \code{"est_all"}: Each pair has its own log sd and AR1 correlations
+  \item \code{"est_shared"}: One set shared by every pair
+  \item \code{"fix"}: Log sd and AR1 correlations fixed at their starting values, while
+    the deviations are still estimated
+  \item A list of blocks of rows of the pair table (\code{input_list$data$move_pairs}):
+    One set per block
+}
+The pair table lists origins and destinations with an edge in the adjacency matrix, in
+origin then destination order (one row per region under CTMC movement). The
+unstructured correlations are always shared by every pair.}
 
-\item{...}{Optional starting values by name: \code{move_pars} \code{[n_pop ×
-n_regions × (n_regions-1) × n_years × n_seas × n_ages × n_sexes]}, default
-\code{0}; \code{log_move_diffusion_pars} of length \code{n_theta}, default
-\code{log(0.1)}; \code{move_preference_pars} of length \code{n_gamma}, default
-\code{0}; \code{move_devs}, shaped as \code{move_pars} with
-\code{n_years + n_proj_yrs_devs} years and the third dim \code{1} under
-\code{move_type = 1}, default \code{0}; and \code{move_pe_pars} \code{[n_pop ×
-n_regions × n_seas × n_ages × n_sexes]}, default \code{0}.}
+\item{ctmc_move_dat}{Data frame of CTMC covariates, one row per population, region, year,
+season, age and sex, with columns \code{pop}, \code{regions}, \code{years},
+\code{seas}, \code{ages}, \code{sexes} and every covariate the formulas use
+(default = \code{NULL}). Required under \code{move_type = 1}. Years past the last model
+year are set to the last model year, so splines are not extrapolated.}
+
+\item{adjacency_mat}{Adjacency matrix \code{[n_regions x n_regions]}, with \code{1} for
+regions that are connected and \code{0} otherwise (default = \code{NULL}). Required
+under \code{move_type = 1}, and built as fully connected under \code{move_type = 0}.
+The diagonal must be \code{0}, since staying in a region comes from the rate matrix, so
+a fully connected matrix is \code{1 - diag(n_regions)}.}
+
+\item{area_r}{Region areas \code{[n_regions]}, used to scale the CTMC diffusion rates
+(default = \code{rep(1, n_regions)}). Only used under \code{move_type = 1}.}
+
+\item{diffusion_formula}{Formula for the CTMC diffusion linear predictor, such as
+\code{~ bs(depth, df = 4)} (default = \code{NULL}). Required under
+\code{move_type = 1}, and every variable must be in \code{ctmc_move_dat}.}
+
+\item{preference_formula}{Formula for the CTMC preference (taxis) linear predictor
+(default = \code{NULL}). Required under \code{move_type = 1}. A formula with no terms
+gives pure diffusion.}
+
+\item{ctmc_diffusion_bounds}{How the CTMC rate matrix is kept valid (no negative rates
+between regions) where preference outweighs diffusion (default = \code{0}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): No bound
+  \item \code{"softplus"} (\code{1}): Softplus of diffusion plus the preference
+    difference, with width \code{ctmc_diffusion_eps}
+  \item \code{"upwind"} (\code{2}): Diffusion kept whole, with only the down-gradient
+    preference added, \eqn{\theta + \max(d, 0)}
+  \item \code{"sg"} (\code{3}): Scharfetter-Gummel flux, smooth and positive with no
+    width to choose
+}
+A bounded form is recommended whenever the preference formula has terms or the movement
+deviations are estimated.}
+
+\item{ctmc_diffusion_eps}{Width of the softplus under
+\code{ctmc_diffusion_bounds = "softplus"} (default = \code{0.1}). An edge where
+preference cancels diffusion has a rate of \code{eps * log(2)}, so this is also a floor
+on movement.}
+
+\item{move_timing}{Order of movement and mortality within a season (default = \code{0}).
+Options:
+\itemize{
+  \item \code{"movement_first"} (\code{0}): Movement, then mortality
+  \item \code{"mortality_first"} (\code{1}): Mortality, then movement
+  \item \code{"simultaneous"} (\code{2}): Both together, through the matrix exponential
+    of \eqn{Q \Delta - \mathrm{diag}(Z)}. Requires \code{move_type = 1} and
+    \code{use_fixed_movement = 0}
+}}
+
+\item{ctmc_scale_by_seasdur}{Time units of the CTMC rate matrix (default = \code{1}).
+Options:
+\itemize{
+  \item \code{0}: A rate per season, exponentiated once per season whatever its
+    duration
+  \item \code{1}: An annual rate, scaled by the season duration (\code{seasdur}), so
+    movement and mortality share time units
+}
+Only matters under \code{move_type = 1} with \code{n_seas > 1}, and is set to \code{1}
+under \code{move_timing = 2}.}
+
+\item{move_expm_nsub}{How the matrix exponential of the CTMC rate matrix is computed
+(default = \code{0}). \code{0} uses \code{Matrix::expm}, while a power of two \eqn{n}
+uses \eqn{n} implicit backward Euler substeps, \eqn{(I - A/n)^{-n}}, which gives a
+faster gradient but is a first-order approximation. Only used under
+\code{move_type = 1} with \code{use_fixed_movement = 0}.}
+
+\item{...}{Starting values by name:
+\itemize{
+  \item \code{move_pars}:
+    \code{[n_pop x n_regions x (n_regions - 1) x n_years x n_seas x n_ages x n_sexes]}
+    (default = \code{0})
+  \item \code{log_move_diffusion_pars}: One per diffusion design column
+    (default = \code{log(0.1)})
+  \item \code{move_preference_pars}: One per preference design column
+    (default = \code{0})
+  \item \code{move_devs}: \code{[n_pop x n_regions x (n_regions - 1) x (n_years +
+    n_proj_yrs_devs) x n_seas x n_ages x n_sexes]}, with the third dimension \code{1}
+    under \code{move_type = 1} (default = \code{0})
+  \item \code{move_pe_pars}: \code{[n_regions x (n_regions - 1) x 3]}, with the second
+    dimension \code{1} under \code{move_type = 1} (default = \code{0})
+  \item \code{move_pop_corr_pars}, \code{move_seas_corr_pars},
+    \code{move_sex_corr_pars}: Unstructured correlations (default = \code{0})
+}}
 }
 \value{
-\code{input_list} with \code{$data}, \code{$par} and \code{$map}
-  updated. \code{$data} gains \code{move_type}, \code{use_fixed_movement},
-  \code{Fixed_Movement}, \code{adjacency_mat}, \code{adjacency_collapsed},
-  \code{area_r}, \code{ctmc_move_dat}, \code{diffusion_formula},
-  \code{preference_formula} and \code{move_year_re} as its form string.
-  \code{move_pars}, \code{log_move_diffusion_pars}, \code{move_preference_pars},
-  \code{move_devs} and \code{move_pe_pars} go into \code{$par} with their factor
-  maps in \code{$map}.
+Updated \code{input_list} with movement data, parameters and mapping.
 }
 \description{
-Sets up unstructured Markov transition movement (\code{move_type = 0}) or a
-continuous time Markov chain (\code{move_type = 1}), with optional random
-effects on the movement surface, and builds the parameter arrays and factor
-maps. Call after \code{\link{Setup_Mod_Biologicals}}.
+Sets up unstructured Markov movement (\code{move_type = 0}) or continuous time Markov
+chain (CTMC) movement (\code{move_type = 1}) among regions, with optional random effects
+on movement, and builds the movement parameters and their mapping. Call after
+\code{\link{Setup_Mod_Biologicals}}.
 }
 \section{Unstructured Markov movement (\code{move_type = 0})}{
 
-Transitions out of region \eqn{r} are a multinomial logit with a reference cell,
-so \code{move_pars} is \code{[n_pop × n_regions × (n_regions - 1) × n_years ×
-n_seas × n_ages × n_sexes]}. The \code{Movement_*blk_spec} arguments share
-parameters: indices in one block take the same factor level. A fully connected
-adjacency matrix is built automatically. Blocks and continuous time variation
-combine: use \code{Movement_yearblk_spec} for structural breaks and
-\code{move_year_re} for residual year-to-year variation.
+Movement out of each region is a multinomial logit with a reference cell, so
+\code{move_pars} is
+\code{[n_pop x n_regions x (n_regions - 1) x n_years x n_seas x n_ages x n_sexes]}. The
+\code{Movement_*blk_spec} arguments share parameters within blocks, and a fully connected
+adjacency matrix is built automatically. Here, a year block gives a structural break,
+while \code{move_year_re} gives variation from year to year.
 }
 
 \section{CTMC movement (\code{move_type = 1})}{
 
-The rate matrix \eqn{Q} is decomposed into diffusion (\eqn{\theta}) and
-preference (\eqn{\gamma}), with design matrices from \code{diffusion_formula}
-and \code{preference_formula} evaluated on \code{ctmc_move_dat}, and each time
-step's movement matrix is \eqn{\exp(Q \Delta t)}. Blocking is not supported, so
-every \code{Movement_*blk_spec} must stay \code{"constant"}; put structure
-across populations, ages, sexes or seasons into formula covariates instead.
+The rate matrix \eqn{Q} is built from diffusion and preference (taxis) parts, with design
+matrices from \code{diffusion_formula} and \code{preference_formula} evaluated on
+\code{ctmc_move_dat}, and the movement matrix in each season is \eqn{\exp(Q \Delta t)}.
+Blocks are not used, so every \code{Movement_*blk_spec} must be \code{"constant"}, and
+structure across populations, ages, sexes or seasons goes into the formula covariates
+instead.
 }
 
 \section{Movement random effects}{
 
-Deviations are added to the movement logit surface under unstructured movement,
-or to each region's preference under CTMC, before probabilities are computed.
-The deviations are a field over origin-destination pair (region under the
-CTMC), population, year, season, age and sex, with every pair its own
-deviations, and five switches say how they vary over the other dims:
-\code{move_year_re} and \code{move_age_re} take \code{"none"},
-\code{"iid"} or \code{"ar1"}, and \code{move_pop_re},
-\code{move_seas_re} and \code{move_sex_re} take \code{"none"},
-\code{"iid"}, \code{"us"} or a list of blocks of levels sharing one
-deviation. The density is the sd times the Kronecker product of
-an AR1 over years, an AR1 over ages and an unstructured correlation over each
-of the other dims, the composition the numbers at age state uses, with
-\code{move_pe_pars} holding each process error block's log conditional
-sd (the marginal is larger by \code{1 / sqrt(1 - rho^2)} per \code{"ar1"}
-dim, as for \code{ln_sigmaNAA}) and two AR1 correlations, and
-\code{move_*_corr_pars} the unstructured ones.
-\code{move_re_pops}, \code{move_re_years}, \code{move_re_seas},
-\code{move_re_ages} and \code{move_re_sexes} restrict the deviations to
-those slots; every other cell stays at zero. \code{move_pe_spec} shares the
-sd and correlations across pairs.
+Deviations are added to the movement logits under unstructured movement, or to each
+region's preference under CTMC movement. Each origin and destination pair has its own
+deviations (\code{[n_regions x (n_regions - 1)]}), or each region under CTMC movement
+(\code{[n_regions x 1]}), and five switches (\code{move_year_re}, \code{move_age_re},
+\code{move_pop_re}, \code{move_seas_re} and \code{move_sex_re}) set how they vary over
+the other dimensions. The density is the Kronecker product of an AR1 over years, an AR1
+over ages and an unstructured correlation over each of the other dimensions, as for the
+numbers at age state, where \code{move_pe_pars} holds the log conditional sd and the two
+AR1 correlations of each process error block, and \code{move_pop_corr_pars},
+\code{move_seas_corr_pars} and \code{move_sex_corr_pars} hold the unstructured
+correlations. Note that the marginal sd is larger than the conditional sd by
+\eqn{1 / \sqrt{1 - \rho^2}} for each \code{"ar1"} dimension. The deviations are random
+effects with \code{random = "move_devs"} in \code{\link{fit_model}}, or penalized fixed
+effects without it.
 
-The two types size the deviations differently. Unstructured movement holds one
-per origin and destination pair, \code{[n_regions x (n_regions - 1)]}, while the
-CTMC holds one per region, \code{[n_regions x 1]}, since preference is a surface
-over regions rather than a rate along an edge. A CTMC deviation raises the rates
-into its region and lowers those out of it on every edge at once. Only
-differences in preference reach the generator, so a constant added to every
-region's deviation leaves movement unchanged and nothing but the process error
-penalty holds the level of the field down.
+The \code{move_re_*} arguments restrict the deviations to some populations, years,
+seasons, ages and sexes, where every other cell stays at zero and an AR1 or unstructured
+correlation runs over the active levels only.
 
-Because the deviations are preference they enter the generator additively, and
-one larger than an edge's diffusion rate drives that rate negative. Under
-\code{ctmc_diffusion_bounds = "none"} the movement fractions then leave
-\code{[0, 1]} while still summing to one, so use \code{"upwind"} or
-\code{"softplus"} whenever the deviations are estimated.
+Under CTMC movement, only differences in preference among regions affect movement, so a
+constant added to every region's deviation leaves movement unchanged, and only the
+process error penalty holds the level of the deviations. A deviation larger than an
+edge's diffusion rate also drives that rate negative, so use
+\code{ctmc_diffusion_bounds = "upwind"} or \code{"softplus"} whenever the deviations are
+estimated.
 }
 
 \seealso{

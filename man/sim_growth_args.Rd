@@ -2,21 +2,22 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{sim_growth_args}
 \alias{sim_growth_args}
-\title{The growth arguments the operating model rebuilds growth with}
+\title{Growth arguments the operating model rebuilds growth with}
 \usage{
 sim_growth_args(sim_env, sim = NULL)
 }
 \arguments{
 \item{sim_env}{Simulation environment.}
 
-\item{sim}{Replicate, or \code{NULL} for the arguments every replicate shares.}
+\item{sim}{Replicate index, or \code{NULL} for the arguments all replicates share
+(default = \code{NULL}).}
 }
 \value{
-Named list of \code{Get_Growth} arguments, or \code{NULL}.
+Named list of \code{\link{Get_Growth}} arguments, or \code{NULL}.
 }
 \description{
-\code{growth_args} from \code{Setup_Sim_Growth_RE} when the fit penalizes
-its own growth deviations, else \code{dsem_growth_args} from
-\code{Setup_Sim_DSEM}. A replicate on its own parameter draw takes its own.
+Uses \code{growth_args} from \code{\link{Setup_Sim_Growth_RE}} when the fit penalizes
+its growth deviations, and \code{dsem_growth_args} from \code{\link{Setup_Sim_DSEM}}
+otherwise. A replicate with its own parameter draw uses its own.
 }
 \keyword{internal}

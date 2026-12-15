@@ -7,32 +7,18 @@
 do_dmr_dev_mapping(input_list, dmr_dev_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists. Requires \code{$data$UseCatch}, \code{$data$UseCatch_pop}, and
-\code{$data$ObsCatch} to be populated by
-\code{\link{Setup_Mod_Catch_and_F}}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{dmr_dev_spec}{Character string specifying whether to estimate or fix
-deviations. Currently supports \code{"est_all"} and \code{"fix"}.}
+\item{dmr_dev_spec}{Whether discard mortality deviations are estimated. Options:
+\code{"est_all"} or \code{"fix"}.}
 }
 \value{
-The input \code{input_list} with \code{$map$logit_dmr_devs} set to a
-  factor vector. Fished cells are assigned unique integer indices; true
-  closures are \code{NA}.
+Updated \code{input_list} with \code{$map$logit_dmr_devs}.
 }
 \description{
-Constructs the \code{logit_dmr_devs} factor map, assigning unique estimation
-indices to region-year-season-fleet cells that are fished and mapping true
-closures to \code{NA}. A cell is fished when aggregated or any
-population-specific catch is used, or when the aggregate catch observation is
-missing (\code{NA}) rather than a recorded zero, which is the same condition
-under which the objective computes a non-zero \code{dmr}.
-}
-\details{
-Discard observations are not required for a deviation to be estimable.
-\code{dmr} enters the likelihood through total mortality (\code{ZAA}), so it
-is informed by retained catch, indices, and compositions in any fished cell
-where retention is less than one. \code{\link{get_dmr_penalty}} keys on the
-same condition, so the estimated and penalized sets coincide.
+Builds the map for \code{logit_dmr_devs}
+\code{[n_regions x n_years x n_seas x n_fish_fleets]}. Deviations are estimated where a
+fleet is fished (catch is used, or the catch observation is missing rather than zero),
+with or without discard observations.
 }
 \keyword{internal}

@@ -3,10 +3,11 @@
 \docType{data}
 \name{sgl_rg_bsai_atka_data}
 \alias{sgl_rg_bsai_atka_data}
-\title{BSAI Atka Mackerel data for single region case study}
+\title{BSAI Atka mackerel data for single region case study}
 \format{
-A list with model inputs at the top level, \code{mle} (AMAK maximum likelihood estimates),
-and \code{amak} (AMAK derived quantities and likelihood components for bridge comparison)
+A list with model inputs at the top level, \code{mle} (AMAK maximum likelihood
+  estimates), and \code{amak} (AMAK derived quantities and likelihood components for
+  bridge comparison)
 }
 \source{
 2024 Federal BSAI Atka Mackerel Assessment, Model 16.0b
@@ -15,8 +16,9 @@ and \code{amak} (AMAK derived quantities and likelihood components for bridge co
 sgl_rg_bsai_atka_data
 }
 \description{
-A dataset containing the necessary elements for the BSAI Atka mackerel case study,
-including model inputs (dimensions, biologicals, catch, survey index, and compositions), the ADMB MLE
-parameter estimates, and the AMAK derived quantities and likelihood components used for bridge verification.
+A data list containing inputs for the BSAI Atka mackerel case study (dimensions,
+biologicals, catch, survey index and compositions), together with the AMAK maximum
+likelihood estimates, derived quantities and likelihood components used to check the
+bridge.
 }
 \keyword{datasets}

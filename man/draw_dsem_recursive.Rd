@@ -14,25 +14,25 @@ draw_dsem_recursive(
 )
 }
 \arguments{
-\item{dsem_model}{Output of \code{read_dsem_arrows}.}
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
-\item{arrow_value}{Values of the arrows, from \code{get_dsem_arrow_values}.}
+\item{arrow_value}{Arrow values, from \code{\link{get_dsem_arrow_values}}.}
 
-\item{mu_grid}{Matrix \code{[year, series]} of series means.}
+\item{mu_grid}{Series means \code{[n_yrs x n_series]}.}
 
 \item{n_sims}{Number of replicates.}
 
-\item{n_cond}{Leading years kept at \code{x_known} rather than drawn.}
+\item{n_cond}{Number of leading years kept at \code{x_known} (default = \code{0}).}
 
-\item{x_known}{Matrix \code{[year, series]} read for those years.}
+\item{x_known}{Values for the known years \code{[n_yrs x n_series]}
+(default = \code{NULL}).}
 }
 \value{
-Array \code{[year, series, sim]}.
+Array \code{[n_yrs x n_series x n_sims]}.
 }
 \description{
-A moderated arrow puts the grid's own values inside \eqn{B}, so there is no one covariance
-to draw from. Each year is drawn instead in the order \code{series_order} gives, every cell
-from what points into it and an innovation, which is the model the density evaluates. Years
-already known are held as is.
+Used under a moderated arrow, where there is no single covariance to draw from. Each year
+is drawn in the order of \code{series_order}, each cell from the cells pointing into it
+plus an innovation. Known years are kept as they are.
 }
 \keyword{internal}

@@ -3,21 +3,24 @@
 # Fishing mortality, discard mortality and selectivity deviations drawn from the processes the fit
 # penalizes, and the fleet arrays rebuilt from them through the estimation model's own functions.
 
-#' The selectivity a fleet type draws deviations for, by prefix
+#' Selectivity prefixes for each fleet type
+#'
+#' Prefixes of the selectivity deviation parameters for fishery (\code{"fishsel"}),
+#' retention (\code{"retsel"}) and survey (\code{"srvsel"}) selectivity.
 #'
 #' @keywords internal
 sim_sel_prefixes <- c(fish = "fishsel", ret = "retsel", srv = "srvsel")
 
 #' Arguments to Get_Selex_Array for one fleet type
 #'
-#' The same call the objective makes for fishery, retention or survey
-#' selectivity, read off the fit's data and a parameter list.
+#' The same call the estimation model makes for fishery, retention or survey selectivity,
+#' read from the fit's data list and a parameter list.
 #'
 #' @param type \code{"fish"}, \code{"ret"} or \code{"srv"}.
-#' @param data Data list of the fit.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list.
 #'
-#' @return Named list of \code{Get_Selex_Array} arguments.
+#' @return Named list of \code{\link{Get_Selex_Array}} arguments.
 #'
 #' @keywords internal
 sim_selex_args <- function(type, data, pars) {
@@ -61,55 +64,50 @@ sim_selex_args <- function(type, data, pars) {
 
 } # end function
 
-#' Fishing mortality, discard mortality and selectivity deviations in the operating model
+#' Set up fleet deviations for the operating model
 #'
-#' Stores what each replicate needs to draw these deviations and rebuild the
-#' fleet arrays from them, and \code{\link{draw_sim_fleet_devs}} does so in
-#' \code{Setup_sim_env}, keeping the fit's deviations over the simulation list's
-#' \code{n_cond_yrs} and drawing the fitted years after them.
+#' Sets up fishing mortality, discard mortality and selectivity deviations in the operating
+#' model. These are drawn for each replicate, and the fleet arrays rebuilt from them, by
+#' \code{\link{draw_sim_fleet_devs}} in \code{\link{Setup_sim_env}}. Deviations are kept
+#' at the fit over \code{n_cond_yrs} and drawn in the fitted years after them.
 #'
-#' Selectivity deviations are drawn wherever the fit varies selectivity, under
-#' the process \code{\link{Get_PE_loglik}} penalizes, as growth and movement
-#' deviations are. F and discard mortality deviations are drawn by default only
-#' when the fit integrates them out (\code{random}): as fixed effects their
-#' penalty is usually a loose constraint, \code{sigmaF = 1} by default, and
-#' drawing from it would replace the fitted F with noise. \code{F_devs_draw =
-#' "all"} draws them as fixed effects too, from the same penalty. Either way they
-#' are kept at the fit when the penalty is off or centered on the deviations' own
-#' mean, neither of which is a density to draw from.
+#' @details
+#' \itemize{
+#'   \item Selectivity deviations are drawn wherever the fit has time-varying selectivity,
+#'     from the process \code{\link{Get_PE_loglik}} penalizes, as growth and movement
+#'     deviations are. Selectivity at length (\code{*_selex_type = 1}) is drawn at length,
+#'     and selectivity at age is the curve read through each replicate's own size-age
+#'     transition matrix
+#'   \item F and discard mortality deviations are drawn by default only when they are random
+#'     effects. As fixed effects, their penalty is usually a loose constraint
+#'     (\code{sigmaF = 1} by default), and drawing from it would replace the fitted F with
+#'     noise. They are kept at the fit when the penalty is turned off or centered on the
+#'     deviations' own mean
+#'   \item A penalty weighted by \code{Wt_F}, \code{Wt_D} or \code{*_pe_wt} is drawn as the
+#'     same process with its variance divided by the weight
+#'   \item When the operating model runs past the fit, as in a closed loop, selectivity
+#'     deviations are drawn in those years as well. F and discard mortality deviations are
+#'     not, since the harvest control rule sets F in those years
+#' }
 #'
-#' A penalty weighted by \code{Wt_F}, \code{Wt_D} or \code{*_pe_wt} is the
-#' density of the same process with its variance divided by the weight, and
-#' that is what is drawn; a self test keeps the weight in its refits.
-#'
-#' Selectivity at length (\code{*_selex_type = 1}) is drawn and rebuilt at
-#' length, and its selectivity at age is the curve read through each
-#' replicate's own size-age transition matrix, by the growth rebuild when the
-#' operating model rebuilds growth and directly otherwise. A penalty weight
-#' \code{w} (\code{*_pe_wt}) scales the penalty to the density of a process
-#' whose variance is divided by \code{w}, which is what is drawn. When the
-#' operating model runs past the fit, as a closed loop does, selectivity
-#' deviations are drawn in those years too, on from the fitted ones (see
-#' \code{\link{draw_sim_fleet_devs}}). F and discard mortality never are, since a
-#' closed loop sets F in its projection years by its control rule.
-#'
-#' @param sim_list Simulation list with \code{n_yrs}, \code{n_sims},
-#'   \code{Fmort}, \code{dmr} and the selectivity arrays already set.
-#' @param data Data list of the fit.
+#' @param sim_list Simulation list with \code{n_yrs}, \code{n_sims}, \code{Fmort},
+#'   \code{dmr} and the selectivity arrays already set.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list at the fitted values.
-#' @param random Character vector of the fit's random effects. Default \code{NULL}.
-#' @param pars_by_sim Optional list of one parameter list per replicate, for
-#'   replicates that each run on their own parameter draw (\code{sim_type =
-#'   "joint"} in \code{\link{simulation_self_test}}). \code{NULL} (default) gives
-#'   every replicate \code{pars}.
-#' @param F_devs_draw \code{"random"} (default) draws F and discard mortality
-#'   deviations only when \code{random} integrates them out; \code{"all"} also
-#'   draws them when the fit holds them as fixed effects, from their penalty.
+#' @param random Character vector of random effects in the fit (default = \code{NULL}).
+#' @param pars_by_sim List of parameter lists, one per replicate, when each replicate has
+#'   its own parameter draw (\code{sim_type = "joint"} in
+#'   \code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).
+#' @param F_devs_draw Which F and discard mortality deviations are drawn
+#'   (default = \code{"random"}). Options:
+#'   \itemize{
+#'     \item \code{"random"}: Only when they are random effects in \code{random}
+#'     \item \code{"all"}: Also when they are fixed effects, drawn from their penalty
+#'   }
 #'
-#' @return \code{sim_list} with \code{fleet_devs_on} (which of \code{F},
-#'   \code{dmr}, \code{fish}, \code{ret} and \code{srv} are drawn),
-#'   \code{fleet_dev_data} and \code{fleet_dev_pars} added, or unchanged when
-#'   nothing is drawn.
+#' @return Updated \code{sim_list} with \code{fleet_devs_on} (which of \code{F},
+#'   \code{dmr}, \code{fish}, \code{ret} and \code{srv} are drawn), \code{fleet_dev_data}
+#'   and \code{fleet_dev_pars}, or unchanged when nothing is drawn.
 #'
 #' @export Setup_Sim_Fleet_Devs
 #' @family Simulation Setup
@@ -161,9 +159,10 @@ Setup_Sim_Fleet_Devs <- function(sim_list, data, pars, random = NULL, pars_by_si
 #' One replicate's parameter list for the fleet deviations
 #'
 #' @param sim_env Simulation environment.
-#' @param sim Replicate.
+#' @param sim Replicate index.
 #'
-#' @return The replicate's own under a joint self test, else the one every replicate shares.
+#' @return The replicate's own parameter list under a joint self-test, otherwise the one
+#'   all replicates share.
 #'
 #' @keywords internal
 sim_fleet_dev_pars <- function(sim_env, sim) {
@@ -171,21 +170,19 @@ sim_fleet_dev_pars <- function(sim_env, sim) {
   if(length(pars) == 1) pars[[1]] else pars[[sim]]
 }
 
-#' One draw of an F deviation series from the process the estimation model penalizes
+#' Draw an F deviation series from the estimation model's process
 #'
-#' The reverse of \code{\link{Get_Fdev_PE_loglik}} for one region, season and
-#' fleet. Only estimated years are stepped through, and a gap between two of
-#' them is bridged at the elapsed number of years. A random walk's first year
-#' keeps the replicate's own value, since the estimation model gives it a
-#' diffuse \eqn{N(0, 5)} and leaves the F level to the data, as the recruitment
-#' walk does in the operating model; an AR1's starts at its stationary sd.
+#' The reverse of \code{\link{Get_Fdev_PE_loglik}} for one region, season and fleet. Only
+#' estimated years are drawn, and a gap between them is bridged over the years elapsed. A
+#' random walk's first year keeps the replicate's own value, since the estimation model
+#' gives it a diffuse \eqn{N(0, 5)}, while an AR1 starts at its stationary sd.
 #'
-#' @param devs Numeric vector over years, the fit's deviations.
-#' @param is_est Logical vector over years, where a deviation is estimated.
-#' @param PE_model \code{1} iid, \code{2} random walk, \code{3} AR1.
+#' @param devs The fit's deviations over years.
+#' @param is_est Whether each year's deviation is estimated.
+#' @param PE_model Process: \code{1} iid, \code{2} random walk, \code{3} AR1.
 #' @param sigma Process sd.
-#' @param rho AR1 correlation on the natural scale.
-#' @param n_cond Leading years that keep the fit's deviations.
+#' @param rho AR1 correlation, natural scale.
+#' @param n_cond Number of leading years that keep the fit's deviations.
 #'
 #' @return \code{devs} with the estimated years after \code{n_cond} drawn.
 #'
@@ -211,15 +208,16 @@ draw_F_dev_series <- function(devs, is_est, PE_model, sigma, rho, n_cond) {
 
 } # end function
 
-#' Process error parameters a weighted penalty draws at
+#' Process error parameters at a penalty weight
 #'
-#' A penalty multiplied by \code{wt} is, up to a constant, the density of the
-#' same process with its variance divided by \code{wt}: each log sd is lowered by
-#' \code{log(wt) / 2} under iid, a random walk or the separable AR1, and the
-#' 3D GMRF's log variance by \code{log(wt)}. The correlations are unchanged.
+#' A penalty multiplied by \code{wt} is the density of the same process with its variance
+#' divided by \code{wt}. Each log sd is lowered by \code{log(wt) / 2} under iid, random walk
+#' or separable AR1, and the 3D GMRF log variance by \code{log(wt)}. Correlations are
+#' unchanged.
 #'
-#' @param pe_pars Array \code{[1, 1, slot, sex]} for one region and fleet.
-#' @param PE_model Integer process code, as \code{Get_PE_loglik} reads it.
+#' @param pe_pars Process error parameters for one region and fleet \code{[1 x 1 x n_pars x
+#'   n_sexes]}.
+#' @param PE_model Process code, as in \code{\link{Get_PE_loglik}}.
 #' @param wt Penalty weight.
 #'
 #' @return \code{pe_pars} at that weight.
@@ -233,28 +231,27 @@ pe_pars_at_weight <- function(pe_pars, PE_model, wt) {
   pe_pars
 }
 
-#' One draw of a fleet type's selectivity deviations
+#' Draw one fleet type's selectivity deviations
 #'
-#' Each region and fleet's surface is drawn by \code{\link{draw_growth_pe_surface}}
-#' under that cell's process, the region in the place it reads as population. A
-#' level shared over regions, sexes, bins or fleets then takes the value drawn
-#' at its first cell, where the penalty reads its sd, which also fills the bins
-#' the correlated forms leave out of their shared groups. A level shared over
-#' units whose sds differ is drawn at the first unit's.
+#' Each region and fleet's surface is drawn by \code{\link{draw_growth_pe_surface}} under
+#' that cell's process, with region in place of population. A level shared over regions,
+#' sexes, bins or fleets then takes the value drawn at its first cell, where the penalty
+#' reads its sd.
 #'
-#' @param PE_codes Integer array \code{[n_regions, n_fleets]} of process codes,
-#'   or a vector \code{[n_fleets]} shared by every region.
-#' @param map Array \code{[n_regions, n_yrs, n_bins, n_sexes, n_fleets]} of
-#'   levels, \code{NA} where fixed.
-#' @param pe_pars Array \code{[n_regions, slot, n_sexes, n_fleets]}.
-#' @param fit_devs The fit's deviations, shaped as \code{map}.
+#' @param PE_codes Process codes \code{[n_regions x n_fleets]}, or \code{[n_fleets]}
+#'   shared by every region.
+#' @param map Deviation levels \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]},
+#'   \code{NA} where fixed.
+#' @param pe_pars Process error parameters \code{[n_regions x n_pars x n_sexes x n_fleets]}.
+#' @param fit_devs The fit's deviations, dimensioned as \code{map}.
 #' @param bins Bins the correlated forms run over.
-#' @param n_cond Leading years that keep the fit's deviations.
-#' @param pe_wt Penalty weight by fleet; a fleet at zero has no penalty and keeps the fit's.
-#' @param rw_init_sigma The sd the estimation model gives a walk's first year, by
-#'   fleet, \code{NA} for the walk's own. \code{NULL} (default) is \code{NA} for every fleet.
+#' @param n_cond Number of leading years that keep the fit's deviations.
+#' @param pe_wt Penalty weight for each fleet (default = \code{NULL}). A fleet at zero has no
+#'   penalty and keeps the fit's deviations.
+#' @param rw_init_sigma Sd the estimation model gives a random walk's first year, by fleet,
+#'   or \code{NA} for the random walk's own sd (default = \code{NULL}, \code{NA} for all).
 #'
-#' @return Array shaped as \code{map}.
+#' @return Array dimensioned as \code{map}.
 #'
 #' @keywords internal
 draw_sel_dev_surface <- function(PE_codes, map, pe_pars, fit_devs, bins, n_cond, pe_wt = NULL, rw_init_sigma = NULL) {
@@ -293,20 +290,19 @@ draw_sel_dev_surface <- function(PE_codes, map, pe_pars, fit_devs, bins, n_cond,
 
 #' Write one replicate's redrawn selectivity at length into the operating model
 #'
-#' The curve goes wherever the operating model reads selectivity at length: the
-#' length compositions selected at length, and, when growth is rebuilt, the
-#' curve \code{take_sim_growth_years} reads through each replicate's own keys
-#' for its selectivity at age. Without a growth rebuild the selectivity at age
-#' is formed here, the curve read through the keys the operating model was
-#' given, as the estimation model forms it.
+#' Writes the curve into the length compositions selected at length and, when growth is
+#' rebuilt, into what \code{\link{take_sim_growth_years}} reads through each replicate's own
+#' size-age transition matrix. Without a growth rebuild, selectivity at age is formed here
+#' from the operating model's size-age transition matrix, as in the estimation model.
 #'
 #' @param sim_env Simulation environment.
 #' @param type \code{"fish"}, \code{"ret"} or \code{"srv"}.
-#' @param sel_l Selectivity at length \code{[region, year, len, sex, fleet]}.
+#' @param sel_l Selectivity at length \code{[n_regions x n_yrs x n_lens x n_sexes x
+#'   n_fleets]}.
 #' @param yrs Fitted years to write.
-#' @param sim Replicate.
+#' @param sim Replicate index.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 sim_sel_at_length <- function(sim_env, type, sel_l, yrs, sim) {
@@ -337,28 +333,21 @@ sim_sel_at_length <- function(sim_env, type, sel_l, yrs, sim) {
 
 #' Draw fleet deviations for every replicate and rebuild the fleet arrays
 #'
-#' F deviations under \code{Get_Fdev_PE_loglik}'s process, discard mortality
-#' deviations iid, and selectivity deviations under \code{Get_PE_loglik}'s, each
-#' kept at the fit over \code{n_cond_yrs} and drawn in the fitted years after
-#' them. F and discard mortality are rebuilt in the cells whose deviation was
-#' drawn, as \code{exp(ln_F_mean + ln_F_devs)} and
-#' \code{plogis(logit_dmr_mean + logit_dmr_devs)}, and selectivity through
-#' \code{Get_Selex_Array} over every fitted year. The draws are kept as
-#' \code{ln_F_devs}, \code{logit_dmr_devs} and \code{ln_<type>sel_devs} with
-#' \code{ln_<type>sel_bin_devs}, the replicate dim last.
+#' Draws F deviations from the process in \code{\link{Get_Fdev_PE_loglik}}, discard
+#' mortality deviations as iid, and selectivity deviations from the process in
+#' \code{\link{Get_PE_loglik}}, each kept at the fit over \code{n_cond_yrs}. F and discard
+#' mortality are rebuilt in the drawn cells as \code{exp(ln_F_mean + ln_F_devs)} and
+#' \code{plogis(logit_dmr_mean + logit_dmr_devs)}, and selectivity with
+#' \code{\link{Get_Selex_Array}}. Years past the fit draw selectivity deviations on from the
+#' last fitted year (\code{\link{extend_devs_past_fit}}), stored as
+#' \code{ln_<type>sel_devs_proj}. A bicubic surface keeps its last fitted year's
+#' selectivity past the fit.
 #'
-#' Years past the fit, a closed loop's projection, draw selectivity deviations on
-#' from the last fitted year under the same process (\code{\link{extend_devs_past_fit}}),
-#' and the projection years' selectivity is rebuilt over the longer span and
-#' scaled so the fitted years keep the fit's standardization. Those draws are
-#' kept as \code{ln_<type>sel_devs_proj}. A bicubic surface has no year weights
-#' past the fit and keeps its last fitted year's selectivity.
+#' @param sim_env Simulation environment with what \code{\link{Setup_Sim_Fleet_Devs}}
+#'   stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or \code{0}
+#'   draws every fitted year).
 #'
-#' @param sim_env Simulation environment holding what
-#'   \code{\link{Setup_Sim_Fleet_Devs}} stored, \code{n_yrs}, \code{n_sims} and
-#'   \code{n_cond_yrs} (\code{NULL} or \code{0} draws every fitted year).
-#'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_sim_fleet_devs <- function(sim_env) {
@@ -447,21 +436,19 @@ draw_sim_fleet_devs <- function(sim_env) {
 
 } # end function
 
-#' A fleet's deviations and their levels extended past the fit
+#' Extend a fleet's deviations and levels past the fit
 #'
-#' The fitted years keep the deviations given and their levels. Each year past
-#' the fit starts at zero and takes the sharing of the last fitted year that
-#' estimates any deviation, under levels of its own, so
-#' \code{\link{draw_sel_dev_surface}} draws it fresh rather than copying a fitted
-#' year's value.
+#' The fitted years keep their deviations and levels. Each year past the fit starts at zero
+#' with the sharing of the last fitted year that estimates a deviation, under new levels,
+#' so \code{\link{draw_sel_dev_surface}} draws it fresh.
 #'
-#' @param devs Deviations \code{[region, year, bin, sex, fleet]} over at least the
-#'   fitted years.
-#' @param map Their levels, shaped as \code{devs}, \code{NA} where fixed.
-#' @param n_fit Fitted years.
-#' @param n_total Years the operating model runs.
+#' @param devs Deviations \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]} over at
+#'   least the fitted years.
+#' @param map Deviation levels, dimensioned as \code{devs}, \code{NA} where fixed.
+#' @param n_fit Number of fitted years.
+#' @param n_total Number of years in the operating model.
 #'
-#' @return List of \code{devs} and \code{map} over \code{n_total} years.
+#' @return List with \code{devs} and \code{map} over \code{n_total} years.
 #'
 #' @keywords internal
 extend_devs_past_fit <- function(devs, map, n_fit, n_total) {
@@ -486,26 +473,25 @@ extend_devs_past_fit <- function(devs, map, n_fit, n_total) {
 
 } # end extend_devs_past_fit
 
-#' Draw one replicate's selectivity deviations past the fit and rebuild those years
+#' Draw one replicate's selectivity deviations past the fit
 #'
-#' The deviations are drawn on from the replicate's fitted ones under the fitted
-#' process and rebuilt with \code{Get_Selex_Array} over the fitted and
-#' projection years, the projection years reading the terminal year's blocks and
-#' model as the estimation model's projection does. A form centered over all its
-#' years would put the projection years in the mean and shift every fitted year,
-#' so each region, sex and fleet's projection years are scaled by what takes the
-#' longer build's terminal fitted year back to the fit's.
+#' Draws the deviations on from the replicate's fitted ones under the fitted process and
+#' rebuilds selectivity with \code{\link{Get_Selex_Array}} over the fitted and projection
+#' years, with the projection years using the terminal year's blocks and model. Each region,
+#' sex and fleet's projection years are then scaled so the terminal fitted year matches
+#' the fit.
 #'
 #' @param sim_env Simulation environment.
 #' @param type \code{"fish"}, \code{"ret"} or \code{"srv"}.
-#' @param data,pars The fit's data list and this replicate's parameters.
-#' @param args The \code{Get_Selex_Array} arguments the fitted years were rebuilt
-#'   with, their deviations the replicate's.
-#' @param selex That rebuild's result.
-#' @param n_proj_om Years the operating model runs past the fit.
-#' @param sim Replicate.
+#' @param data Data list from the fitted model.
+#' @param pars This replicate's parameter list.
+#' @param args The \code{\link{Get_Selex_Array}} arguments the fitted years were rebuilt
+#'   with, with the replicate's deviations.
+#' @param selex Selectivity from that rebuild.
+#' @param n_proj_om Number of years the operating model runs past the fit.
+#' @param sim Replicate index.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_sel_devs_past_fit <- function(sim_env, type, data, pars, args, selex, n_proj_om, sim) {

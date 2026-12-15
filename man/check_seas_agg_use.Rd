@@ -7,19 +7,20 @@
 check_seas_agg_use(use_arr, seas_agg, arg_name)
 }
 \arguments{
-\item{use_arr}{Use array, region by year by season by fleet, or region by year
-by season by observed age by sex by fleet for an at-age data source. A
-population-specific array has a leading population dim on either.}
+\item{use_arr}{Use array \code{[n_regions x n_years x n_seas x n_fleets]}, or
+\code{[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fleets]} for an at-age
+data source, with a leading \code{n_pop} dimension for a population-specific data
+source.}
 
 \item{seas_agg}{Integer vector from \code{\link{parse_seas_agg_spec}}.}
 
 \item{arg_name}{Name of the \code{Use} argument, used in error messages.}
 }
 \value{
-\code{NULL}, invisibly. Called for the error it raises.
+\code{NULL}, invisibly. Called for its error.
 }
 \description{
-Under \code{"aggSeas"} the prediction is a year total, so more than one season
-turned on in a region and year would fit that same total twice.
+Under \code{"aggSeas"} the prediction is a year total, so only one season can be turned
+on in each region and year.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{draw_sel_devs_past_fit}
 \alias{draw_sel_devs_past_fit}
-\title{Draw one replicate's selectivity deviations past the fit and rebuild those years}
+\title{Draw one replicate's selectivity deviations past the fit}
 \usage{
 draw_sel_devs_past_fit(sim_env, type, data, pars, args, selex, n_proj_om, sim)
 }
@@ -11,27 +11,27 @@ draw_sel_devs_past_fit(sim_env, type, data, pars, args, selex, n_proj_om, sim)
 
 \item{type}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{data, pars}{The fit's data list and this replicate's parameters.}
+\item{data}{Data list from the fitted model.}
 
-\item{args}{The \code{Get_Selex_Array} arguments the fitted years were rebuilt
-with, their deviations the replicate's.}
+\item{pars}{This replicate's parameter list.}
 
-\item{selex}{That rebuild's result.}
+\item{args}{The \code{\link{Get_Selex_Array}} arguments the fitted years were rebuilt
+with, with the replicate's deviations.}
 
-\item{n_proj_om}{Years the operating model runs past the fit.}
+\item{selex}{Selectivity from that rebuild.}
 
-\item{sim}{Replicate.}
+\item{n_proj_om}{Number of years the operating model runs past the fit.}
+
+\item{sim}{Replicate index.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The deviations are drawn on from the replicate's fitted ones under the fitted
-process and rebuilt with \code{Get_Selex_Array} over the fitted and
-projection years, the projection years reading the terminal year's blocks and
-model as the estimation model's projection does. A form centered over all its
-years would put the projection years in the mean and shift every fitted year,
-so each region, sex and fleet's projection years are scaled by what takes the
-longer build's terminal fitted year back to the fit's.
+Draws the deviations on from the replicate's fitted ones under the fitted process and
+rebuilds selectivity with \code{\link{Get_Selex_Array}} over the fitted and projection
+years, with the projection years using the terminal year's blocks and model. Each region,
+sex and fleet's projection years are then scaled so the terminal fitted year matches
+the fit.
 }
 \keyword{internal}

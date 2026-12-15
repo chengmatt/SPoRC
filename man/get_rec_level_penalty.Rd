@@ -2,31 +2,28 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_rec_level_penalty}
 \alias{get_rec_level_penalty}
-\title{Penalty on the level of the recruitment series itself}
+\title{Penalty on the recruitment series}
 \usage{
 get_rec_level_penalty(Rec, sigma, center = 1, yrs = NULL)
 }
 \arguments{
-\item{Rec}{Array \code{[pop, region, year]} of recruitment.}
+\item{Rec}{Recruitment \code{[n_pop x n_regions x n_years]}.}
 
-\item{sigma}{Numeric standard deviation of the penalty.}
+\item{sigma}{Standard deviation of the penalty.}
 
-\item{center}{Integer. \code{1} centers on the mean of the log series,
-\code{0} centers on zero.}
+\item{center}{Center of the penalty (default = \code{1}). \code{1} centers on the mean of
+log recruitment and \code{0} on zero.}
 
-\item{yrs}{Integer vector of years the penalty applies over, or \code{NULL}
-for every year.}
+\item{yrs}{Years penalized (default = \code{NULL}, all years).}
 }
 \value{
-Array \code{[pop, region, year]} of negative log-likelihood
-  contributions, zero outside \code{yrs}.
+Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
+  \code{yrs}.
 }
 \description{
-Penalizes the log recruitment time series directly, independently of any
-stock-recruit residual penalty. Under a stock-recruit relationship the
-deviations are residuals about the predicted curve, so a model that also
-wants to keep the recruitment series itself from wandering has nowhere to say
-so; this is that second statement. Centering on the series' own mean penalizes
-only its variability and leaves its level to the rest of the model.
+Normal penalty on log recruitment, separate from any stock-recruitment penalty. Under a
+stock-recruitment relationship, the deviations are residuals about the curve, so this
+penalizes the recruitment series itself. Centering on the series' own mean penalizes only
+its variability and leaves its level to the rest of the model.
 }
 \keyword{internal}

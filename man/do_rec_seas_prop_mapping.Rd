@@ -2,35 +2,29 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{do_rec_seas_prop_mapping}
 \alias{do_rec_seas_prop_mapping}
-\title{Map recruitment seasonal apportionment parameters}
+\title{Map seasonal apportionment of recruitment}
 \usage{
 do_rec_seas_prop_mapping(input_list, rec_seas_prop_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$n_pop}, \code{$data$n_seas} and
-\code{$data$use_fixed_rec_seas_prop}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{rec_seas_prop_spec}{Seasonal apportionment structure.
-\code{"est_shared_pop"} estimates one set of \code{n_seas - 1} parameters for
-every population and is only valid when \code{n_seas > 1}. \code{"fix"} holds
-every parameter at its starting value. \code{NULL} estimates all
-\code{n_pop x (n_seas - 1)} independently. The first and last reset
-\code{use_fixed_rec_seas_prop} to \code{0} with a warning if it was \code{1}.}
+\item{rec_seas_prop_spec}{How \code{rec_seas_prop_pars} is estimated. Options:
+\itemize{
+  \item \code{NULL}: Estimated by population and season
+  \item \code{"est_shared_pop"}: By season, shared across populations (requires
+    \code{n_seas > 1})
+  \item \code{"fix"}: All values fixed
+}
+\code{NULL} and \code{"est_shared_pop"} set \code{use_fixed_rec_seas_prop} to \code{0}.}
 }
 \value{
-\code{input_list} with \code{$map$rec_seas_prop_pars} set to a factor
-  vector of length \code{n_pop * (n_seas - 1)}, or \code{NULL} when
-  \code{n_seas = 1}. Both \code{$par$rec_seas_prop_pars} and its map are
-  \code{NULL} in that case. \code{$data$use_fixed_rec_seas_prop} may change as a
-  side effect.
+Updated \code{input_list} with \code{$map$rec_seas_prop_pars}.
 }
 \description{
-Builds the factor map for \code{rec_seas_prop_pars} \code{[n_pop x (n_seas - 1)]},
-the logit-scale share of annual recruitment per season, under a softmax with one
-reference season omitted. Called by \code{\link{Setup_Mod_Rec}}. When
-\code{rec_lag = 0} and \code{spawn_seas > 1} the seasons before \code{spawn_seas}
-are fixed at zero by a restricted softmax in the model, so the trailing unused
-columns are forced to \code{NA} whatever \code{rec_seas_prop_spec} asks for.
+Builds the map for \code{rec_seas_prop_pars} \code{[n_pop x (n_seas - 1)]}, the
+proportion of annual recruitment in each season on the multinomial logit scale. Both the
+parameter and its map are \code{NULL} when \code{n_seas = 1}. When \code{rec_lag = 0},
+seasons before \code{spawn_seas} are fixed at zero.
 }
 \keyword{internal}

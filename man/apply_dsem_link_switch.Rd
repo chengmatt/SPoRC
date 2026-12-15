@@ -7,14 +7,14 @@
 apply_dsem_link_switch(data)
 }
 \arguments{
-\item{data}{Data list holding \code{dsem_link_par} and \code{dsem_link_cell}.}
+\item{data}{List of data with \code{dsem_link_par} and \code{dsem_link_cell}.}
 }
 \value{
-\code{data} with the linked cells blanked in each mirror.
+Updated \code{data} with the linked cells set to \code{NA} in each map mirror.
 }
 \description{
-Every deviation penalty reads \code{data$map_<parameter>} rather than the map
-itself, so zeroing out the linked cells there takes those deviations out of it.
-Call from \code{sync_dev_map_data}, which rebuilds it before \code{MakeADFun}.
+Helper function used by \code{sync_dev_map_data}. Every deviation penalty reads
+\code{data$map_<parameter>} rather than the map itself, so setting the linked cells to
+\code{NA} there takes those deviations out of their own penalty.
 }
 \keyword{internal}

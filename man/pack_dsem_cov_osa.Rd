@@ -2,28 +2,32 @@
 % Please edit documentation in R/model_precision.R
 \name{pack_dsem_cov_osa}
 \alias{pack_dsem_cov_osa}
-\title{Pack the covariate observations that OSA residuals are available for}
+\title{Pack dsem covariate observations for OSA residuals}
 \usage{
 pack_dsem_cov_osa(dsem_cov_obs, dsem_cov_family, family = "continuous")
 }
 \arguments{
-\item{dsem_cov_obs}{Matrix \code{[grid year, covariate]} of observations, NA
-in a year a covariate is not observed.}
+\item{dsem_cov_obs}{Covariate observations \code{[grid year x covariate]}, \code{NA} in
+years a covariate is not observed.}
 
 \item{dsem_cov_family}{Family code of each covariate.}
 
-\item{family}{\code{"continuous"} for normal, gamma, the fixed sd normal and
-lognormal, or \code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}.}
+\item{family}{Family type to pack (default = \code{"continuous"}). Options:
+\itemize{
+  \item \code{"continuous"}: Normal, gamma, normal with a fixed sd, and lognormal
+  \item \code{"bernoulli"}: Bernoulli
+  \item \code{"poisson"}: Poisson
+  \item \code{"tweedie"}: Tweedie
+}}
 }
 \value{
-List with \code{vec}, the observations, and \code{map}, the grid year
-  and covariate behind each one. \code{NULL} when no covariate is on a family
-  of the requested kind.
+A list with \code{vec} (the observations) and \code{map} (the grid year and
+  covariate of each), or \code{NULL} when no covariate is in the requested family type.
 }
 \description{
-The observed cells of every covariate a dsem observes with error, in one vector per
-kind that the objective registers with \code{\link[RTMB]{OBS}}. Each keeps its own
-family's density, weighted by the peel's indicator. The kinds are packed apart because
-\code{oneStepPredict}'s support and range apply to every observation in a call.
+Collects the observed cells of every covariate observed with error into one vector per
+family type, so they can be passed to \code{\link[RTMB]{OBS}}. Families are packed
+separately because \code{oneStepPredict} uses one support and range for all observations
+in a call.
 }
 \keyword{internal}

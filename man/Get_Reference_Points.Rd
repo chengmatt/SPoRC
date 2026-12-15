@@ -2,7 +2,7 @@
 % Please edit documentation in R/refpts_main.R
 \name{Get_Reference_Points}
 \alias{Get_Reference_Points}
-\title{Compute fishing and biological reference points from an assessment or simulation}
+\title{Get fishing and biological reference points}
 \usage{
 Get_Reference_Points(
   data,
@@ -21,79 +21,100 @@ Get_Reference_Points(
 )
 }
 \arguments{
-\item{data}{SPoRC data object holding the age structure, weight-at-age,
-maturity, natural mortality, seasons and spatial configuration.}
+\item{data}{Data list from the fitted model or simulation.}
 
-\item{rep}{SPoRC report object holding \code{Fmort}, \code{fish_sel},
-\code{natmort}, \code{Rec}, \code{SSB}, \code{h_trans}, \code{R0},
-\code{rec_region_prop}, \code{rec_seas_prop}, \code{Movement} and
-\code{stray_rate}.}
+\item{rep}{Report list from the fitted model or simulation, with \code{Fmort},
+\code{fish_sel}, \code{ret_sel}, \code{dmr}, \code{natmort}, \code{Rec},
+\code{h_trans}, \code{R0}, \code{rec_region_prop}, \code{rec_seas_prop},
+\code{Movement} and \code{stray_rate}.}
 
-\item{SPR_x}{Target spawning potential ratio, required under \code{"SPR"},
-\code{"independent_SPR"} and \code{"global_SPR"}.}
+\item{SPR_x}{Target spawning potential ratio, e.g., \code{0.4} (default = \code{NULL}).
+Required when \code{what} is \code{"SPR"}, \code{"independent_SPR"} or
+\code{"global_SPR"}.}
 
-\item{t_spawn}{Fraction of the spawning season elapsed before spawning, for the
-mid-season mortality correction. Default \code{NULL} reads \code{data$t_spawn},
-the value the model was fitted with, or 0 where \code{data} has none.}
+\item{t_spawn}{Fraction of the spawning season elapsed before spawning
+(default = \code{NULL}, which uses \code{data$t_spawn}, or \code{0} if \code{data} has
+none).}
 
-\item{sex_ratio_f}{Numeric array \code{[n_pop, n_regions]} of the female sex
-ratio at recruitment. Default 0.5.}
+\item{sex_ratio_f}{Female sex ratio at recruitment \code{[n_pop x n_regions]}
+(default = \code{0.5}).}
 
-\item{calc_rec_st_yr}{First model year in the mean historical recruitment the
-SPR biomass reference points are scaled by. The mean runs over
-\code{calc_rec_st_yr:(n_years - rec_age)}. Default 1.}
+\item{calc_rec_st_yr}{First model year (index) of the mean recruitment used to scale the
+SPR biomass reference points (default = \code{1}). The mean is taken over
+\code{calc_rec_st_yr:(n_years - rec_age)}.}
 
-\item{rec_age}{Recruitment lag in years, the number of most recent years left
-out of that mean. Default 1.}
+\item{rec_age}{Age at recruitment, used as the number of most recent years left out of
+the mean recruitment (default = \code{1}).}
 
-\item{calc_rec_yrs}{Integer vector of model years (1 is the first model year)
-to average recruitment over instead, for a mean that runs to the terminal
-year or skips years. Overrides \code{calc_rec_st_yr} and \code{rec_age}
-when provided Default \code{NULL}.}
+\item{calc_rec_yrs}{Model years (indices, not calendar years) to average recruitment over
+(default = \code{NULL}). Overrides \code{calc_rec_st_yr} and \code{rec_age} when
+supplied, e.g., to include the terminal year or skip years.}
 
-\item{type}{Spatial structure. \code{"single_region"} has no movement and takes
-\code{"SPR"} or \code{"MSY"}; \code{"multi_region"} takes
-\code{"independent_SPR"}, \code{"independent_MSY"}, \code{"global_SPR"},
-\code{"global_MSY"} or \code{"local_MSY"}.}
+\item{type}{Spatial structure (required). Options:
+\itemize{
+  \item \code{"single_region"}: Single-region model, used with \code{what = "SPR"} or
+    \code{"MSY"}
+  \item \code{"multi_region"}: Spatial model, used with
+    \code{what = "independent_SPR"}, \code{"independent_MSY"}, \code{"global_SPR"},
+    \code{"global_MSY"} or \code{"local_MSY"}
+}}
 
-\item{what}{Reference point method. \code{"SPR"} and \code{"MSY"} are the
-single-region \eqn{F_{SPR_x}} and Beverton-Holt \eqn{F_{MSY}}. The
-\code{"independent_"} pair computes each region on its own without movement.
-\code{"global_SPR"} gives one shared \eqn{F_{SPR_x}} with movement,
-integrated across regions, and \code{"global_MSY"} the same for
-\eqn{F_{MSY}}, single-population models only. \code{"local_MSY"} gives
-region-specific \eqn{F_{MSY}} values that jointly maximize total yield with
-movement, for single and multi-population models alike.}
+\item{what}{Reference point method (required). Options:
+\itemize{
+  \item \code{"SPR"}: Single-region \eqn{F_{SPR_x}}
+  \item \code{"MSY"}: Single-region \eqn{F_{MSY}}
+  \item \code{"independent_SPR"}: \eqn{F_{SPR_x}} for each region on its own, with no
+    movement
+  \item \code{"independent_MSY"}: \eqn{F_{MSY}} for each region on its own, with no
+    movement
+  \item \code{"global_SPR"}: One \eqn{F_{SPR_x}} shared across regions, with movement
+  \item \code{"global_MSY"}: One \eqn{F_{MSY}} shared across regions, with movement
+    (single population models only)
+  \item \code{"local_MSY"}: Region-specific \eqn{F_{MSY}} values that jointly maximize
+    total yield, with movement
+}
+The names \code{"BH_MSY"}, \code{"independent_BH_MSY"}, \code{"global_BH_MSY"} and
+\code{"local_BH_MSY"} are deprecated, but are accepted with a warning.}
 
-\item{n_avg_yrs}{Terminal years the demographic rates (selectivity, natural
-mortality, weight, maturity, movement) are averaged over first. Default 1.}
+\item{n_avg_yrs}{Number of terminal years that selectivity, natural mortality,
+weight-at-age, maturity, stray rates and movement are averaged over
+(default = \code{1}).}
 
-\item{local_bh_msy_newton_steps}{Newton-Raphson iterations used to solve
-equilibrium recruitment by origin region under \code{what = "local_MSY"}.
-Raise it if convergence is suspect. Default 6.}
+\item{local_bh_msy_newton_steps}{Number of Newton steps used to solve equilibrium
+recruitment by origin region under \code{what = "local_MSY"} (default = \code{6}).
+Increase this if a convergence warning is given.}
 
-\item{is_discard_fleet}{Integer vector \code{[n_fish_fleets]}, 1 for fleets
-whose catch is left out of landed yield while still contributing to \eqn{Z}
-and so to the population dynamics and spawning biomass. Read by the MSY
-methods only. Default all zeros.}
+\item{is_discard_fleet}{Indicator for fleets whose catch is left out of the yield
+\code{[n_fish_fleets]} (default = \code{0} for all fleets). A discard fleet
+(\code{1}) still adds to fishing mortality. Only used by the MSY methods, and at least
+one fleet must be \code{0}.}
 }
 \value{
-A named list holding \code{f_ref_pt} \code{[n_regions]}, one value per
-  region, shared across regions under the global methods; \code{b_ref_pt}
-  \code{[n_pop, n_regions]}, the equilibrium spawning biomass at the reference
-  point (\eqn{SBPR_F \times R_{eq}} or \eqn{SBPR_F \times \bar{R}});
-  \code{virgin_b_ref_pt}, its unfished counterpart (\eqn{SBPR_0 \times R_0} or
-  \eqn{SBPR_0 \times \bar{R}}); and \code{pop_b_ref_pt} and
-  \code{virgin_pop_b_ref_pt}, the population-specific effective spawning
-  biomass at each population's natal region, with the stray contributions from
-  the other populations. \code{mean_rec} \code{[n_pop, n_regions]} is the mean
-  recruitment over the averaged years, reported under every method although
-  only the SPR methods scale by it.
+A list containing:
+  \describe{
+    \item{\code{f_ref_pt}}{Fishing mortality reference point \code{[n_regions]}, the
+      same value in every region under the global methods.}
+    \item{\code{b_ref_pt}}{Spawning biomass at the reference point
+      \code{[n_pop x n_regions]}.}
+    \item{\code{virgin_b_ref_pt}}{Unfished spawning biomass \code{[n_pop x n_regions]}.}
+    \item{\code{pop_b_ref_pt}}{Spawning biomass at the reference point for each
+      population, including strays from the other populations
+      \code{[n_pop x n_regions]}.}
+    \item{\code{virgin_pop_b_ref_pt}}{Unfished counterpart of \code{pop_b_ref_pt}.}
+    \item{\code{mean_rec}}{Mean recruitment over the averaged years
+      \code{[n_pop x n_regions]}.}
+    \item{\code{obj}}{Optimized reference point model (see \code{\link{optim_ref_pts}}),
+      or a list of these by region under the independent methods.}
+  }
+  Under the SPR methods, the biomass reference points are spawning biomass per recruit
+  multiplied by \code{mean_rec}, while under the MSY methods they are multiplied by
+  equilibrium recruitment (or \code{R0} for the unfished values).
 }
 \description{
-Builds the data list, calls the inner objective through RTMB, and returns the
-fishing and biological reference points a projection or control rule needs.
-Covers single-region and spatially explicit models, on SPR or Beverton-Holt MSY.
+Computes fishing and biological reference points from a fitted model or a simulation,
+for single-region and spatial models, using either SPR or MSY. MSY reference points
+follow the stock-recruitment curve the model was fitted with (Beverton-Holt or Ricker),
+and are not available for a model fitted with mean recruitment.
 }
 \seealso{
 Other Reference Points and Projections:

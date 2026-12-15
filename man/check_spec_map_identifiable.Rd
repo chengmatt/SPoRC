@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{check_spec_map_identifiable}
 \alias{check_spec_map_identifiable}
-\title{Check that an observation-error spec leaves every parameter identified}
+\title{Check that each observation error parameter is informed by data}
 \usage{
 check_spec_map_identifiable(
   map,
@@ -16,39 +16,31 @@ check_spec_map_identifiable(
 )
 }
 \arguments{
-\item{map}{Factor map returned by \code{\link{build_shared_spec_map}}.}
+\item{map}{Factor map from \code{\link{build_shared_spec_map}}.}
 
-\item{use}{Array of the same dimensions as the parameter, non-zero where an
-observation informs that cell.}
+\item{use}{Array with the dimensions of the parameter, non-zero where an observation is
+used.}
 
-\item{spec}{The spec string, used in messages.}
+\item{spec}{The option given, used in messages.}
 
 \item{dims}{Named integer vector of array dimensions.}
 
 \item{dim_abbrev}{Named character vector of dimension abbreviations.}
 
-\item{what}{Character label for the parameter, used in messages.}
+\item{what}{Parameter name, used in messages (default = \code{"parameter"}).}
 
-\item{min_obs}{Integer below which a group raises an error.}
+\item{min_obs}{Parameters informed by fewer observations give an error
+(default = \code{2}).}
 
-\item{warn_obs}{Integer below which a group raises a warning.}
+\item{warn_obs}{Parameters informed by fewer observations give a warning
+(default = \code{5}).}
 }
 \value{
-\code{invisible(NULL)}. Called for its error and warning side effects.
+\code{invisible(NULL)}. Called for its errors and warnings.
 }
 \description{
-An observation-error standard deviation needs more than one observation to
-be estimable. Given one, the likelihood is unbounded: the standard deviation
-collapses towards zero on whatever residual the model can fit exactly and the
-\code{log(sigma)} term runs to negative infinity. The optimizer reports
-convergence, so nothing about the fit announces the problem.
-}
-\details{
-This is not confined to \code{"est_all"}. Any spec that leaves a dimension
-free when the corresponding observation array is one cell deep in the other
-dimensions has the same failure, so which specs are safe depends on the
-model's dimensions rather than on the spec string alone. The check therefore
-counts the observations actually informing each estimation group instead of
-rejecting particular spec names.
+An observation error standard deviation informed by one observation cannot be estimated
+(the likelihood goes to negative infinity as it shrinks to zero), even though the
+optimizer may report convergence. This counts the observations behind each parameter.
 }
 \keyword{internal}

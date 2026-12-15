@@ -16,12 +16,12 @@ Ianelli, J., Wassermann, S., McCarthy, A., McGilliard, C., Siddon, E.,
 sgl_rg_ebswp_m26_data
 }
 \description{
-Inputs for the September 2026 version of the eastern Bering Sea walleye pollock
-base model (Model 26.0), 1964 to 2024 at ages 1 to 15 with a plus group: catch,
-age compositions and an early CPUE from one fishery, the bottom trawl and
-acoustic trawl survey indices and age compositions, the acoustic vessels of
-opportunity index and the acoustic age 1 index (\code{inputs}), with the estimates
-\code{Rceattle} returns for the same inputs (\code{rceattle}), used to start and
-check the bridge.
+A data list containing inputs for the September 2026 eastern Bering Sea walleye
+pollock base model (Model 26.0), 1964 to 2024 at ages 1 to 15 (plus group). Data include
+catch, age compositions and an early CPUE index from one fishery, bottom trawl and
+acoustic trawl survey indices and age compositions, the acoustic vessels of opportunity
+index, and the acoustic age 1 index (\code{inputs}). The estimates \code{Rceattle}
+returns for the same inputs (\code{rceattle}) are also included, which are used to start
+and check the bridge.
 }
 \keyword{datasets}

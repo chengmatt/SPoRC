@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_tagging.R
 \name{Setup_Sim_Tagging}
 \alias{Setup_Sim_Tagging}
-\title{Set up conventional tagging dynamics for the operating model simulation}
+\title{Set up conventional tagging for the operating model}
 \usage{
 Setup_Sim_Tagging(
   sim_list,
@@ -28,98 +28,97 @@ Setup_Sim_Tagging(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list returned by \code{\link{Setup_Sim_Dim}}.}
+\item{sim_list}{Simulation list from \code{\link{Setup_Sim_Dim}}.}
 
-\item{n_tags}{Constant number of tags released per release event. Cannot be
-given alongside \code{n_tags_rel_input}. Default \code{NULL}.}
+\item{n_tags}{Number of tags released in each release event (default = \code{NULL}).
+Cannot be given together with \code{n_tags_rel_input}.}
 
-\item{n_tags_rel_input}{Array of cohort-specific release numbers, overriding
-\code{n_tags} and not given alongside it. Default \code{NULL}.}
+\item{n_tags_rel_input}{Number of tags released in each cohort, in place of \code{n_tags}
+(default = \code{NULL}).}
 
-\item{use_conv_fish_tagging}{Integer (0/1) for whether fishery tag recaptures
-are simulated. Default \code{0}.}
+\item{use_conv_fish_tagging}{Whether fishery tag recaptures are simulated, \code{0} or
+\code{1} (default = \code{0}).}
 
-\item{conv_tag_max_liberty}{Integer maximum years at liberty tracked per
-cohort, which sizes the recapture containers. Default \code{n_ages / 2}.}
+\item{conv_tag_max_liberty}{Maximum years at liberty tracked for each cohort
+(default = \code{n_ages / 2}).}
 
 \item{conv_tag_release_indicator}{Data frame of release cohorts with columns
-\code{regions}, \code{tag_years} and \code{tag_seas}. Default every
-combination of the region, year and season in \code{sim_list}.}
+\code{regions}, \code{tag_years} and \code{tag_seas} (default = every combination of
+region, year and season).}
 
-\item{conv_tag_release_platform}{Character matrix \code{[n_conv_tag_cohorts ×
-2]} of the release platform and fleet index per cohort, aligned row by row
-with \code{conv_tag_release_indicator}. \code{"population"} releases tags into
-the population independently of any sampling process, with \code{fleet} set to
-\code{NA}; \code{"fishery"} and \code{"survey"} release them through the fleet
-the \code{fleet} column names. Default \code{"survey"} with fleet \code{1}.}
+\item{conv_tag_release_platform}{Release platform and fleet index of each cohort, as a
+character matrix \code{[n_conv_tag_cohorts x 2]} in the same row order as
+\code{conv_tag_release_indicator} (default = \code{"survey"}, fleet \code{1}). Options
+for the platform:
+\itemize{
+  \item \code{"population"}: Tags released into the population, independent of any
+    sampling, with \code{fleet = NA}
+  \item \code{"fishery"}: Tags released through the fishery fleet named in \code{fleet}
+  \item \code{"survey"}: Tags released through the survey fleet named in \code{fleet}
+}}
 
-\item{conv_tag_t_tagging}{Numeric scalar or vector \code{[n_tag_rel_events]} in
-\eqn{[0, 1]}, the fraction of the season remaining at release: \code{1} the
-start of the season, \code{0.5} mid-season, \code{0} the end. A scalar is
-recycled. Default \code{1}.}
+\item{conv_tag_t_tagging}{Fraction of the season remaining at release, between 0 and 1,
+as a scalar or one value per release event (default = \code{1}). \code{1} is the start
+of the season, \code{0.5} mid season and \code{0} the end.}
 
-\item{ln_init_conv_tag_mort}{Log-scale tag-induced mortality applied at release,
-a scalar or a vector \code{[n_tag_rel_events]} with a scalar recycled. Default
-\code{-1000}, effectively none.}
+\item{ln_init_conv_tag_mort}{Tag-induced mortality at release, log scale, as a scalar or
+one value per release event (default = \code{-1000}, effectively none).}
 
-\item{ln_conv_tag_shed}{Log-scale annual chronic shedding rate, a scalar or a
-vector \code{[n_tag_rel_events]} with a scalar recycled. Default \code{-1000},
-effectively none.}
+\item{ln_conv_tag_shed}{Annual chronic tag shedding rate, log scale, as a scalar or one
+value per release event (default = \code{-1000}, effectively none).}
 
-\item{conv_fish_tag_attr}{Character scalar or vector \code{[n_tag_rel_events]}
-naming which dims are resolved at release and so kept at recapture, built from
-\code{"p"} (population), \code{"a"} (age) and \code{"s"} (sex) joined by
-underscores: \code{"p_a_s"} (default), \code{"a_s"}, \code{"p_a"},
-\code{"p_s"}, \code{"a"}, \code{"s"}, \code{"p"} or \code{"none"}. A scalar is
-recycled; a vector lets events resolve different dims. Region and fleet are
-always kept.}
+\item{conv_fish_tag_attr}{Dimensions known at release and kept at recapture, as a scalar
+or one value per release event (default = \code{"p_a_s"}). Built from \code{"p"}
+(population), \code{"a"} (age) and \code{"s"} (sex) joined by underscores:
+\code{"p_a_s"}, \code{"a_s"}, \code{"p_a"}, \code{"p_s"}, \code{"a"}, \code{"s"},
+\code{"p"} or \code{"none"}. Region and fleet are always kept.}
 
-\item{conv_tag_fish_reporting_input}{Fishery reporting rate array
-\code{[n_regions × n_yrs × n_fish_fleets × n_sims]} in \eqn{[0, 1]}, the
-probability a recaptured tag is reported. Default \code{0.5}.}
+\item{conv_tag_fish_reporting_input}{Fishery tag reporting rates, the probability a
+recaptured tag is reported \code{[n_regions x n_yrs x n_fish_fleets x n_sims]}
+(default = \code{0.5}).}
 
-\item{conv_fish_tag_like}{Tag recapture likelihood: \code{0}/\code{"Poisson"}
-(default), \code{1}/\code{"NegBin"}, \code{2}/\code{"Multinomial_Release"},
-\code{3}/\code{"Multinomial_Recapture"},
-\code{4}/\code{"Dirichlet-Multinomial_Release"} or
-\code{5}/\code{"Dirichlet-Multinomial_Recapture"}.}
+\item{conv_fish_tag_like}{Tag recapture likelihood (default = \code{0}). Options:
+\itemize{
+  \item \code{"Poisson"} (\code{0}): Poisson
+  \item \code{"NegBin"} (\code{1}): Negative binomial
+  \item \code{"Multinomial_Release"} (\code{2}): Multinomial, conditioned on releases
+  \item \code{"Multinomial_Recapture"} (\code{3}): Multinomial, conditioned on
+    recaptures
+  \item \code{"Dirichlet-Multinomial_Release"} (\code{4}): Dirichlet-multinomial,
+    conditioned on releases
+  \item \code{"Dirichlet-Multinomial_Recapture"} (\code{5}): Dirichlet-multinomial,
+    conditioned on recaptures
+}}
 
-\item{ln_conv_fish_tag_theta}{Log-scale overdispersion for the negative binomial
-and the two Dirichlet-multinomial likelihoods, ignored by the others. Default
-\code{log(1)}.}
+\item{ln_conv_fish_tag_theta}{Overdispersion for the negative binomial and
+Dirichlet-multinomial likelihoods, log scale (default = \code{log(1)}).}
 
-\item{conv_tag_pop_pool, conv_tag_age_pool, conv_tag_sex_pool}{Lists of integer
-vectors grouping populations, ages and sexes whose recaptures the estimation
-model fits as one count, as in \code{\link{Setup_Mod_Tagging}}. A negative
-binomial is drawn once per group, since a sum of negative binomials is not
-the negative binomial the pooled count is fit with. \code{NULL} (default) is
-one group per level.}
+\item{conv_tag_pop_pool}{Population groups whose recaptures the estimation model fits as
+one count, as a list of population indices (default = \code{NULL}, one group per
+population). A negative binomial is drawn once per group, as in
+\code{\link{Setup_Mod_Tagging}}.}
+
+\item{conv_tag_age_pool}{Age groups whose recaptures the estimation model fits as one
+count (default = \code{NULL}, one group per age).}
+
+\item{conv_tag_sex_pool}{Sex groups whose recaptures the estimation model fits as one
+count (default = \code{NULL}, one group per sex).}
 
 \item{conv_tagged_fish_input}{Released tags by event, population, age and sex
-\code{[n_tag_rel_events × n_pop × n_ages × n_sexes]}, the estimation model's
-\code{conv_tagged_fish}. An event given here is released exactly so, and one
-left \code{NA} is spread over populations, ages and sexes by the release
-platform's selected abundance as before. \code{simulation_self_test} and
-\code{condition_closed_loop_simulations} pass the fit's releases, so the tags
-at liberty are the ones the fit followed. Default \code{NULL}.}
+\code{[n_tag_rel_events x n_pop x n_ages x n_sexes]}, as \code{conv_tagged_fish} in the
+estimation model (default = \code{NULL}). An event given here is released as given,
+while an event left \code{NA} is spread over populations, ages and sexes by the release
+platform's selected abundance. \code{\link{simulation_self_test}} and
+\code{\link{condition_closed_loop_simulations}} pass the releases of the fitted model.}
 }
 \value{
-\code{sim_list} with the tagging fields appended: \code{$n_tags} or
-  \code{$n_tags_rel_input}, \code{$conv_tag_max_liberty},
-  \code{$conv_tag_t_tagging}, \code{$ln_init_conv_tag_mort} and
-  \code{$ln_conv_tag_shed} (each of length \code{n_tag_rel_events}),
-  \code{$conv_tag_release_indicator}, \code{$conv_tag_release_platform},
-  \code{$n_tag_rel_events}, \code{$use_conv_fish_tagging},
-  \code{$conv_fish_tag_like}, \code{$conv_fish_tag_attr},
-  \code{$ln_conv_fish_tag_theta} and \code{$conv_tag_fish_reporting}, plus the
-  zero-filled \code{$conv_tagged_fish}, \code{$conv_tagged_fish_attr},
-  \code{$conv_tag_fish_avail}, \code{$obs_conv_tag_fish_recap} and
-  \code{$pred_conv_tag_fish_recap}.
+Updated \code{sim_list} with tagging inputs and empty containers for tagged fish,
+  tags available for recapture and recaptures.
 }
 \description{
-Sets the release cohorts, release platform, tagging timing, tag-induced
-mortality, chronic shedding, the recapture likelihood and reporting rates, and
-allocates the recapture containers. Call after \code{\link{Setup_Sim_Dim}}.
+Sets up the release cohorts, release platform, timing of tagging, tag-induced mortality,
+chronic shedding, the recapture likelihood and reporting rates, and builds the recapture
+containers. Call after \code{\link{Setup_Sim_Dim}}.
 }
 \seealso{
 Other Simulation Setup:

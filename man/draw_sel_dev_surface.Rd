@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{draw_sel_dev_surface}
 \alias{draw_sel_dev_surface}
-\title{One draw of a fleet type's selectivity deviations}
+\title{Draw one fleet type's selectivity deviations}
 \usage{
 draw_sel_dev_surface(
   PE_codes,
@@ -16,34 +16,33 @@ draw_sel_dev_surface(
 )
 }
 \arguments{
-\item{PE_codes}{Integer array \code{[n_regions, n_fleets]} of process codes,
-or a vector \code{[n_fleets]} shared by every region.}
+\item{PE_codes}{Process codes \code{[n_regions x n_fleets]}, or \code{[n_fleets]}
+shared by every region.}
 
-\item{map}{Array \code{[n_regions, n_yrs, n_bins, n_sexes, n_fleets]} of
-levels, \code{NA} where fixed.}
+\item{map}{Deviation levels \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]},
+\code{NA} where fixed.}
 
-\item{pe_pars}{Array \code{[n_regions, slot, n_sexes, n_fleets]}.}
+\item{pe_pars}{Process error parameters \code{[n_regions x n_pars x n_sexes x n_fleets]}.}
 
-\item{fit_devs}{The fit's deviations, shaped as \code{map}.}
+\item{fit_devs}{The fit's deviations, dimensioned as \code{map}.}
 
 \item{bins}{Bins the correlated forms run over.}
 
-\item{n_cond}{Leading years that keep the fit's deviations.}
+\item{n_cond}{Number of leading years that keep the fit's deviations.}
 
-\item{pe_wt}{Penalty weight by fleet; a fleet at zero has no penalty and keeps the fit's.}
+\item{pe_wt}{Penalty weight for each fleet (default = \code{NULL}). A fleet at zero has no
+penalty and keeps the fit's deviations.}
 
-\item{rw_init_sigma}{The sd the estimation model gives a walk's first year, by
-fleet, \code{NA} for the walk's own. \code{NULL} (default) is \code{NA} for every fleet.}
+\item{rw_init_sigma}{Sd the estimation model gives a random walk's first year, by fleet,
+or \code{NA} for the random walk's own sd (default = \code{NULL}, \code{NA} for all).}
 }
 \value{
-Array shaped as \code{map}.
+Array dimensioned as \code{map}.
 }
 \description{
-Each region and fleet's surface is drawn by \code{\link{draw_growth_pe_surface}}
-under that cell's process, the region in the place it reads as population. A
-level shared over regions, sexes, bins or fleets then takes the value drawn
-at its first cell, where the penalty reads its sd, which also fills the bins
-the correlated forms leave out of their shared groups. A level shared over
-units whose sds differ is drawn at the first unit's.
+Each region and fleet's surface is drawn by \code{\link{draw_growth_pe_surface}} under
+that cell's process, with region in place of population. A level shared over regions,
+sexes, bins or fleets then takes the value drawn at its first cell, where the penalty
+reads its sd.
 }
 \keyword{internal}

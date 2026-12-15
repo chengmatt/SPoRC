@@ -2,21 +2,21 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_dbnrml_raw}
 \alias{setup_dbnrml_raw}
-\title{Validate the raw double normal limb flags}
+\title{Check the raw double normal limb flags}
 \usage{
 setup_dbnrml_raw(x, n_fleets, what)
 }
 \arguments{
-\item{x}{\code{NULL} or a 0/1 matrix \code{[n_fleets x 2]}.}
+\item{x}{Flags \code{[n_fleets x 2]}, or \code{NULL}.}
 
 \item{n_fleets}{Number of fleets.}
 
-\item{what}{Argument name for messages.}
+\item{what}{Argument name used in messages.}
 }
 \value{
-An integer matrix \code{[n_fleets x 2]}, all zero for \code{NULL}.
+Integer matrix \code{[n_fleets x 2]}, all zero for \code{NULL}.
 }
 \description{
-Validate the raw double normal limb flags
+Helper function that checks the 0/1 flags for the raw double normal limbs.
 }
 \keyword{internal}

@@ -83,398 +83,362 @@ Setup_Mod_Biologicals(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, \code{$map} and
-\code{$verbose}, as returned by \code{\link{Setup_Mod_Dim}}.}
+\item{input_list}{Input list from \code{\link{Setup_Mod_Dim}}, with \code{$data},
+\code{$par} and \code{$map}.}
 
-\item{WAA}{Spawning weight-at-age array \code{[n_pop × n_regions × n_years ×
-n_seas × n_ages × n_sexes]}, also the fallback for \code{WAA_fish} and
-\code{WAA_srv}.}
+\item{WAA}{Spawning weight at age
+\code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]} (required). Also used
+for \code{WAA_fish} and \code{WAA_srv} when those are \code{NULL}.}
 
-\item{WAA_fish}{Fishery weight-at-age array, \code{WAA} with a trailing
-\code{n_fish_fleets} dim. \code{NULL} (default) reads \code{WAA} for every fleet.}
+\item{WAA_fish}{Fishery weight at age, dimensioned as \code{WAA} with
+\code{n_fish_fleets} added at the end (default = \code{NULL}, \code{WAA} is used).}
 
-\item{WAA_srv}{Survey weight-at-age array, \code{WAA} with a trailing
-\code{n_srv_fleets} dim. \code{NULL} (default) reads \code{WAA} for every fleet.}
+\item{WAA_srv}{Survey weight at age, dimensioned as \code{WAA} with \code{n_srv_fleets}
+added at the end (default = \code{NULL}, \code{WAA} is used).}
 
-\item{MatAA}{Maturity-at-age array, dimensioned like \code{WAA}. Only the product
-\code{WAA * MatAA} is used for SSB, so fecundity-at-age can be supplied as
-\code{MatAA = fecundity / WAA}, in which case SSB is in units of fecundity. Note
-that this is not exact under \code{waa_model = "wt_len"}, where \code{WAA} changes
-with growth. Maturity at the first age must be exactly \code{0} under
-\code{rec_lag = 0}, so \code{\link{Setup_Mod_Rec}} must have been called first.}
+\item{MatAA}{Maturity at age, same dimensions as \code{WAA} (required). Only
+\code{WAA * MatAA} is used for spawning biomass, so fecundity at age can be supplied as
+\code{MatAA = fecundity / WAA} (not exact under \code{waa_model = "wt_len"}). Maturity
+at the first age must be \code{0} under \code{rec_lag = 0}.}
 
-\item{addtocomp}{Deprecated here, pass it to \code{\link{Setup_Mod_Weighting}}.
-Still forwarded with a message. The constant added to composition proportions
-to avoid \code{log(0)}, ignored by the logistic normal.}
+\item{addtocomp}{Deprecated, use \code{\link{Setup_Mod_Weighting}}
+(default = \code{NULL}). Constant added to composition proportions.}
 
-\item{comp_const_obs}{Deprecated here, pass it to
-\code{\link{Setup_Mod_Weighting}}. Still forwarded with a message. Integer
-switch for where \code{addtocomp} enters the multinomial: \code{1} adds it to
-the observed proportions that weight the likelihood as well as inside the
-logarithms, so the likelihood is stationary at \code{pred = obs}, \code{0}
-weights by the raw observed proportions.}
+\item{comp_const_obs}{Deprecated, use \code{\link{Setup_Mod_Weighting}}
+(default = \code{NULL}). Whether \code{addtocomp} is also added to the observed
+proportions that weight the multinomial likelihood (\code{1}) or not (\code{0}).}
 
-\item{addtofishidx, addtosrvidx, addtotag}{Deprecated here, pass them to
-\code{\link{Setup_Mod_Weighting}}. Still forwarded with a message. Constants
-added to the fishery indices, survey indices and tag recoveries.}
+\item{addtofishidx}{Deprecated, use \code{\link{Setup_Mod_Weighting}}
+(default = \code{NULL}). Constant added to fishery indices.}
 
-\item{AgeingError}{Ageing error array mapping true model ages onto observed age
-bins. Each row is one model age's share across the observed bins, summing to
-one, or to zero to drop that age. The age-axis twin of \code{LenBinMap}: the
-likelihood applies and validates the two identically. It sets which bins
-\code{ObsCatchAA}, \code{ObsDiscardAA} and \code{ObsSrvIdxAA} are dimensioned
-by; use the \code{*_bins} arguments to leave bins out of the likelihood
-instead. A \code{[n_model_ages × n_obs_ages]} matrix is time-invariant and
-expanded across years, a \code{[n_years × n_model_ages × n_obs_ages]} array is
-time-varying, and \code{NULL} (default) builds an identity matrix. For observed
-bins that are a subset of the model ages, supply a shifted identity such as
-\code{diag(1, n_model_ages)[, obs_age_index]}.}
+\item{addtosrvidx}{Deprecated, use \code{\link{Setup_Mod_Weighting}}
+(default = \code{NULL}). Constant added to survey indices.}
 
-\item{AgeingError_fish}{Optional per-fleet ageing error for the fishery fleets,
-either \code{[n_model_ages × n_obs_ages × n_fish_fleets]} or with a leading
-\code{n_years} dim, or \code{NULL} (default) to read the shared
-\code{AgeingError}. Each slice is validated as \code{AgeingError} is, and every
-fleet must land on the same observed bins. Read by a fleet's age compositions
-and its catch and discards at age.}
+\item{addtotag}{Deprecated, use \code{\link{Setup_Mod_Weighting}}
+(default = \code{NULL}). Constant added to tag recoveries.}
 
-\item{AgeingError_srv}{As \code{AgeingError_fish} with \code{n_srv_fleets} in
-place of \code{n_fish_fleets}. Read by a fleet's age compositions and its index
-at age.}
+\item{AgeingError}{Ageing error, either \code{[n_ages x n_obs_ages]} (same in all years) or
+\code{[n_years x n_ages x n_obs_ages]} (default = \code{NULL}, identity matrix). Each
+row is the probability of a modeled age being observed in each observed age bin, and
+sums to one (or zero to drop that age). The observed age bins set the dimensions of
+\code{ObsCatchAA}, \code{ObsDiscardAA} and \code{ObsSrvIdxAA}. When the observed ages
+are a subset of the modeled ages, use a shifted identity such as
+\code{diag(1, n_ages)[, obs_age_index]}.}
 
-\item{Use_M_prior}{Integer flag for a lognormal prior on natural mortality.
-\code{0} (default) or \code{1}.}
+\item{AgeingError_fish}{Fleet-specific ageing error for fishery fleets,
+\code{[n_ages x n_obs_ages x n_fish_fleets]} or with \code{n_years} first
+(default = \code{NULL}, \code{AgeingError} is used). Every fleet must use the same
+observed age bins.}
 
-\item{M_prior}{Data frame of prior hyperparameters, one row per block
-combination, with columns \code{popblk}, \code{regionblk}, \code{yearblk},
-\code{ageblk}, \code{sexblk}, \code{mu} on the natural scale, \code{sd}, and
-optionally \code{seasblk} (left out, it reads the block covering season one).
-The block columns are block numbers, the order of the blocks in each
-\code{M_*blk_spec} list, not ages or years.
-Only used when \code{Use_M_prior = 1}.}
+\item{AgeingError_srv}{Fleet-specific ageing error for survey fleets,
+\code{[n_ages x n_obs_ages x n_srv_fleets]} or with \code{n_years} first
+(default = \code{NULL}, \code{AgeingError} is used).}
 
-\item{fit_lengths}{Integer flag for fitting length compositions, \code{0}
-(default) or \code{1}. Requires a valid \code{SizeAgeTrans}.}
+\item{Use_M_prior}{Whether a lognormal prior is used on natural mortality
+(default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
 
-\item{SizeAgeTrans}{Size-at-age transition array \code{[n_pop × n_regions ×
-n_years × n_seas × n_lens × n_ages × n_sexes]}, column-stochastic over ages.
-Required when \code{fit_lengths = 1}. Read by every fleet unless overridden.}
+\item{M_prior}{Data frame of natural mortality priors with columns \code{popblk},
+\code{regionblk}, \code{yearblk}, \code{ageblk}, \code{sexblk}, \code{mu} (natural
+scale), \code{sd}, and optionally \code{seasblk} (default = \code{NA}). The block
+columns are block numbers from the \code{M_*blk_spec} arguments, not ages or years.}
 
-\item{SizeAgeTrans_fish, SizeAgeTrans_srv}{Optional per-fleet size-at-age arrays,
-dimensioned like \code{SizeAgeTrans} with a trailing fleet dim. \code{NULL}
-(default) reads the shared array. Only meaningful under
-\code{growth_model = "none"}; a growth model already derives one key per fleet
-at that fleet's timing and refuses these.}
+\item{fit_lengths}{Whether length compositions are fit (default = \code{0}). Options:
+\code{0} (no) or \code{1} (yes). Requires \code{SizeAgeTrans} or a growth model.}
 
-\item{do_caal}{Integer flag for building the joint arrays at length and age,
-\code{0} (default) or \code{1}. Requires \code{fit_lengths = 1} and adds
-\code{Fish_caal}, \code{Fish_caal_discard} and \code{Srv_caal} to the report.}
+\item{SizeAgeTrans}{Size-age transition
+\code{[n_pop x n_regions x n_years x n_seas x n_lens x n_ages x n_sexes]}, which sums
+to one over lengths for each age (default = \code{NA}). Required when
+\code{fit_lengths = 1} and \code{growth_model = "none"}.}
 
-\item{growth_model}{\code{"none"} (default) keeps \code{SizeAgeTrans} and the
-weight-at-age arrays as data. \code{"vb_schnute"} builds the size-age key from
-estimable von Bertalanffy parameters in Schnute's form: length \code{L1} at
-\code{growth_A1}, \code{L2} at \code{growth_A2}, rate \code{K}, and CVs
-\code{CV1} and \code{CV2} at the two reference ages. \code{"richards"} adds the
-coefficient \code{rho}, with \code{rho = 1} recovering von Bertalanffy. Both
-require \code{fit_lengths = 1} and ignore \code{SizeAgeTrans}.
-Integer codes also work: \code{0} = \code{"none"}, \code{1} =
-\code{"vb_schnute"}, \code{2} = \code{"richards"}.}
+\item{SizeAgeTrans_fish}{Fleet-specific size-age transition for fishery fleets,
+dimensioned as \code{SizeAgeTrans} with \code{n_fish_fleets} added at the end
+(default = \code{NULL}, \code{SizeAgeTrans} is used). Only used under
+\code{growth_model = "none"}.}
 
-\item{growth_spec}{How the growth parameters are estimated: \code{"est_all"}
-(default, one set per population, region and sex), \code{"est_shared_r"},
-\code{"est_shared_s"}, \code{"est_shared_r_s"}, or \code{"fix"}.}
+\item{SizeAgeTrans_srv}{Fleet-specific size-age transition for survey fleets, dimensioned
+as \code{SizeAgeTrans} with \code{n_srv_fleets} added at the end
+(default = \code{NULL}, \code{SizeAgeTrans} is used). Only used under
+\code{growth_model = "none"}.}
 
-\item{growth_fix}{Logical vector, one entry per growth parameter, naming which of
-L1, L2, K, CV1, CV2 and rho stay at their starting values whatever
-\code{growth_spec} says.}
+\item{do_caal}{Whether numbers at length and age are computed for conditional age at
+length (default = \code{0}). Options: \code{0} (no) or \code{1} (yes). Requires
+\code{fit_lengths = 1}.}
 
-\item{growth_tv_model}{Time variation of the growth parameters. \code{NULL}
-(default) holds every parameter constant. Otherwise a character vector of
-length \code{n_growth_pars} in parameter order, or named by parameter, each
-\code{"none"}, \code{"iid"}, \code{"rw"}, or \code{"dsem"}. A varying parameter
-gets a deviation series \code{ln_growth_devs} and a log sigma in the
-time-varying half of \code{growth_pe_pars}; under \code{"dsem"} the density
-comes from \code{\link{Setup_Mod_DSEM}} and that sigma stays at its start.
-Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
-\code{2} = \code{"rw"}.}
+\item{growth_model}{Growth model (default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): \code{SizeAgeTrans} and weight at age are data
+  \item \code{"vb_schnute"} (\code{1}): von Bertalanffy in the Schnute form, with
+    \code{L1} at \code{growth_A1}, \code{L2} at \code{growth_A2}, \code{K}, and
+    \code{CV1} and \code{CV2} at the two reference ages
+  \item \code{"richards"} (\code{2}): Richards, which adds \code{rho} (\code{rho = 1}
+    is von Bertalanffy)
+}
+Growth models require \code{fit_lengths = 1} and ignore \code{SizeAgeTrans}.}
 
-\item{growth_tv_years}{Calendar years the deviations are active in. \code{NULL}
-(default) for every model year, a vector for every varying parameter, or a list
-named by parameter. Deviations outside the range are kept at zero.}
+\item{growth_spec}{How the growth parameters are estimated (default = \code{"est_all"}).
+Options:
+\itemize{
+  \item \code{"est_all"}: By population, region and sex
+  \item \code{"est_shared_r"}: Shared across regions
+  \item \code{"est_shared_s"}: Shared across sexes
+  \item \code{"est_shared_r_s"}: Shared across regions and sexes
+  \item \code{"fix"}: All fixed
+}}
 
-\item{growth_tv_link}{The scale a deviation enters on. \code{"log"} (default)
-multiplies the parameter by \eqn{e^{\delta}}; \code{"logit"} keeps it inside
-\code{growth_par_bounds}, so the parameter approaches a bound instead of
-crossing it.
-Integer codes also work: \code{0} = \code{"log"}, \code{1} = \code{"logit"}.}
+\item{growth_fix}{Logical vector with one entry per growth parameter (\code{L1},
+\code{L2}, \code{K}, \code{CV1}, \code{CV2}, \code{rho}), \code{TRUE} for parameters
+that are fixed (default = \code{NULL}).}
 
-\item{growth_par_bounds}{Matrix \code{[n_growth_pars x 2]} of lower and upper bounds on
-the natural scale, required under the logit link.}
+\item{growth_tv_model}{Time variation of each growth parameter (default = \code{NULL},
+none). A vector with one entry per growth parameter, or named by parameter. Options:
+\itemize{
+  \item \code{"none"} (\code{0}): Constant
+  \item \code{"iid"} (\code{1}): Independent deviations
+  \item \code{"rw"} (\code{2}): Random walk deviations
+  \item \code{"dsem"}: Deviations from the DSEM in \code{\link{Setup_Mod_DSEM}}
+}}
 
-\item{growth_tv_sigma_spec}{\code{"fix"} (default) holds the process error
-sds of the deviations at their starting values, \code{"est"} estimates them.
-Both read the time-varying half of \code{growth_pe_pars}, one slot per
-growth parameter.}
+\item{growth_tv_years}{Calendar years where the growth deviations are estimated
+(default = \code{NULL}, all years). A vector for all time-varying parameters or a list
+named by parameter.}
 
-\item{growth_tv_spec}{How the deviations are shared across strata, in the
-\code{growth_spec} vocabulary: \code{"est_all"} (default),
-\code{"est_shared_r"}, \code{"est_shared_s"} or \code{"est_shared_r_s"}.}
+\item{growth_tv_link}{Scale of the growth deviations (default = \code{"log"}). Options:
+\itemize{
+  \item \code{"log"} (\code{0}): Multiplicative on the parameter
+  \item \code{"logit"} (\code{1}): Bounded by \code{growth_par_bounds}
+}}
 
-\item{growth_tv_type}{\code{"curve"} (default) reads every year's size at age off
-that year's curve. \code{"cohort"} advances size at age cohort by cohort: each
-cohort grows by the increment the current year's parameters imply from the size
-it reached, ages still in the linear phase keep their birth year's length at
-\code{growth_A1}, the first age past \code{growth_A1} is placed on the current
-year's curve, and the plus group blends the entering cohort with the fish
-already there by numbers at age. The CV at age stays at the first year's sizes,
-and propagation starts in the first year any deviation is active.
-Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"cohort"}.}
+\item{growth_par_bounds}{Lower and upper bounds of each growth parameter on the natural
+scale \code{[n_growth_pars x 2]} (default = \code{NULL}). Required under
+\code{growth_tv_link = "logit"}.}
 
-\item{growth_rw_init_sigma}{Standard deviation given to the first year of a
-random walk on a growth parameter, as \code{srvsel_rw_init_sigma} for
-selectivity. Default \code{5}.}
+\item{growth_tv_sigma_spec}{Whether the process error of the growth deviations is
+estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est"}.}
 
-\item{growth_semipar}{Semi-parametric growth: a year by age surface of deviations
-multiplying the parametric curve, so the deviations move mean length around it.
-\code{"none"} (default) keeps growth parametric; otherwise \code{"iid"},
-\code{"rw"} over years within an age, \code{"3dmarg"} or \code{"3dcond"} (a
-Gaussian Markov random field over age, year and cohort on the marginal or
-conditional variance), \code{"2dar1"} (separable over ages and years), or
-\code{"dsem"} (density from \code{\link{Setup_Mod_DSEM}}, one series per age,
-which refuses \code{growth_semipar_spec = "est"}). The spread at age follows
-the deviated mean, leaving the CV at age to the parametric part.
-Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
-\code{2} = \code{"rw"}, \code{3} = \code{"3dmarg"}, \code{4} = \code{"3dcond"},
-\code{5} = \code{"2dar1"}.}
+\item{growth_tv_spec}{How the growth deviations are shared (default = \code{"est_all"}).
+Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"} or
+\code{"est_shared_r_s"}.}
 
-\item{growth_semipar_spec}{Whether the semi-parametric half of
-\code{growth_pe_pars} is estimated (\code{"est"}) or kept at its starting
-values (\code{"fix"}, default). The deviations themselves are always estimated.}
+\item{growth_tv_type}{How time-varying growth is applied (default = \code{"curve"}).
+Options:
+\itemize{
+  \item \code{"curve"} (\code{0}): Size at age is read off each year's growth curve
+  \item \code{"cohort"} (\code{1}): Size at age follows each cohort, which grows by the
+    increment implied by the current year's parameters
+}}
 
-\item{growth_semipar_ages}{Ages the deviations are estimated over, as ages rather
-than indices. \code{NULL} (default) uses every age; ages outside the set stay
-at zero.}
+\item{growth_rw_init_sigma}{Standard deviation for the first year of a random walk on a
+growth parameter (default = \code{5}).}
 
-\item{growth_semipar_years}{Calendar years the deviations are estimated over.
-\code{NULL} (default) uses every year.}
+\item{growth_semipar}{Semi-parametric deviations in mean length at age, by year and age
+(default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): Parametric growth only
+  \item \code{"iid"} (\code{1}): Independent
+  \item \code{"rw"} (\code{2}): Random walk over years within an age
+  \item \code{"3dmarg"} (\code{3}): 3D GMRF over age, year and cohort (marginal
+    variance)
+  \item \code{"3dcond"} (\code{4}): 3D GMRF over age, year and cohort (conditional
+    variance)
+  \item \code{"2dar1"} (\code{5}): AR1 over ages and years
+  \item \code{"dsem"}: From the DSEM in \code{\link{Setup_Mod_DSEM}}, one series per
+    age
+}}
 
-\item{LenBinMap}{Optional matrix \code{[n_lens x n_obs_lens]} mapping the model's
-length bins onto the bins the compositions are recorded on, for compositions on
-coarser bins than the model has. Each row is one model bin's share across the
-observed bins, summing to one, or to zero to drop that bin. The length-axis
-twin of \code{AgeingError}, applied and validated identically. Use the
-\code{*LenComps_bins} arguments to leave bins out of the likelihood instead.
-\code{NULL} (default) fits on the model bins.}
+\item{growth_semipar_spec}{Whether the semi-parametric process error parameters are
+estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est"}. Must be
+\code{"fix"} under \code{growth_semipar = "dsem"}.}
 
-\item{CAAL_LenBinMap}{Optional 0/1 matrix \code{[n_lens x n_caal_lens]} saying
-which model length bins each length row of the conditional age-at-length data
-covers, one column per row. A row's expected ages are the numbers at length and
-age summed over the bins it covers, so rows can sit on coarser bins than the
-model, and need not cover every bin. Unlike \code{LenBinMap}, its rows need not
-sum to one, since a model bin can sit in no row or in several. The
-age-at-length arrays are then dimensioned by \code{n_caal_lens}. \code{NULL}
-(default) gives one row per model bin.}
+\item{growth_semipar_ages}{Ages where the semi-parametric deviations are estimated
+(default = \code{NULL}, all ages).}
 
-\item{growth_A1, growth_A2}{Reference ages for \code{L1} and \code{L2}.
-\code{growth_A2 = "Linf"} makes \code{L2} the asymptotic length itself.}
+\item{growth_semipar_years}{Calendar years where the semi-parametric deviations are
+estimated (default = \code{NULL}, all years).}
 
-\item{growth_len_lower}{Lower edges of the length bins. \code{lens} in
-\code{Setup_Mod_Dim} are midpoints; the key is built on the edges.}
+\item{LenBinMap}{Mapping of modeled length bins to observed length bins
+\code{[n_lens x n_obs_lens]} (default = \code{NULL}, the bins are the same). Each row
+is the proportion of a modeled bin in each observed bin, and sums to one (or zero to
+drop that bin).}
 
-\item{growth_L0}{Length at age zero anchoring the linear phase. Defaults to
-\code{growth_len_lower[1]}.}
+\item{CAAL_LenBinMap}{Which modeled length bins each conditional age at length row
+covers, a 0/1 matrix \code{[n_lens x n_caal_lens]} (default = \code{NULL}, one row per
+length bin). Rows need not sum to one.}
 
-\item{growth_cv_type}{\code{"len"} (default) interpolates the CV on mean length
-between \code{L1} and \code{L2}, \code{"age"} on age.
-Integer codes also work: \code{0} = \code{"len"}, \code{1} = \code{"age"}.}
+\item{growth_A1}{Reference age for \code{L1} (default = \code{NULL}).}
 
-\item{growth_sd_type}{\code{"cv"} (default) scales the mean by the CV parameters,
-\code{"sd"} reads them as standard deviations.
-Integer codes also work: \code{0} = \code{"cv"}, \code{1} = \code{"sd"}.}
+\item{growth_A2}{Reference age for \code{L2} (default = \code{NULL}). \code{"Linf"} makes
+\code{L2} the asymptotic length.}
 
-\item{growth_dist}{\code{"normal"} (default) or \code{"lognormal"} length at age.
-Integer codes also work: \code{0} = \code{"normal"}, \code{1} =
-\code{"lognormal"}.}
+\item{growth_len_lower}{Lower edges of the length bins (default = \code{NULL}).}
 
-\item{growth_plus_group}{\code{"mixture"} (default) takes the plus group's mean
-length as the survivorship-weighted mixture of the ages it holds, their numbers
-declining at an assumed 0.2 per year; \code{"curve"} reads the curve at the
-accumulator age.
-Integer codes also work: \code{0} = \code{"curve"}, \code{1} = \code{"mixture"}.}
+\item{growth_L0}{Length at age 0 (default = \code{NULL}, \code{growth_len_lower[1]}).}
 
-\item{waa_model}{Where weight at age comes from. \code{"data"} (default) reads
-\code{WAA}, \code{WAA_fish} and \code{WAA_srv}. \code{"wt_len"} builds them
-from the size-age key and \eqn{W = a L^b} at the bin midpoints, so weight at
-age holds the spread of length at age; the spawning weight uses the key at
-spawning time, each fishery fleet's weight the key at mid season, and each
-survey's weight the key at \code{t_srv}. Under \code{"wt_len"} \code{WAA} may be \code{NULL}, and
-reference point and projection code still read \code{data$WAA}, so copy the
-reported arrays into the data list before calling them.
-Integer codes also work: \code{0} = \code{"data"}, \code{1} = \code{"wt_len"}.}
+\item{growth_cv_type}{How the CV of length at age is interpolated between \code{L1} and
+\code{L2} (default = \code{"len"}). Options: \code{"len"} (\code{0}, on mean length) or
+\code{"age"} (\code{1}, on age).}
 
-\item{wt_len_pars}{Weight-length parameters \eqn{a, b}, a vector of two or an
-array \code{[n_pop x n_regions x n_sexes x 2]}. Required under
+\item{growth_sd_type}{Whether \code{CV1} and \code{CV2} are CVs or standard deviations
+(default = \code{"cv"}). Options: \code{"cv"} (\code{0}) or \code{"sd"} (\code{1}).}
+
+\item{growth_dist}{Distribution of length at age (default = \code{"normal"}). Options:
+\code{"normal"} (\code{0}) or \code{"lognormal"} (\code{1}).}
+
+\item{growth_plus_group}{Mean length of the plus group (default = \code{"mixture"}).
+Options:
+\itemize{
+  \item \code{"curve"} (\code{0}): Read off the growth curve at the plus group age
+  \item \code{"mixture"} (\code{1}): Weighted mean over the ages in the plus group,
+    assuming a decline of 0.2 per year
+}}
+
+\item{waa_model}{Source of weight at age (default = \code{"data"}). Options:
+\itemize{
+  \item \code{"data"} (\code{0}): \code{WAA}, \code{WAA_fish} and \code{WAA_srv}
+  \item \code{"wt_len"} (\code{1}): From the size-age transition and \eqn{W = a L^b}
+    (requires a growth model)
+}
+Under \code{"wt_len"}, reference point and projection functions still read
+\code{data$WAA}, so the reported weight at age should be copied into \code{data} first.}
+
+\item{wt_len_pars}{Weight-length parameters \eqn{a} and \eqn{b}, a vector of two or an
+array \code{[n_pop x n_regions x n_sexes x 2]} (default = \code{NULL}). Required under
 \code{waa_model = "wt_len"}.}
 
-\item{M_spec}{Natural mortality estimation. \code{"est_ln_M"} (default) estimates
-\code{ln_M} across the blocks; \code{"fix"} holds mortality at
-\code{Fixed_natmort} and maps \code{ln_M} off.}
+\item{M_spec}{Whether natural mortality is estimated (default = \code{"est_ln_M"}).
+Options: \code{"est_ln_M"} (estimated by block) or \code{"fix"} (fixed at
+\code{Fixed_natmort}).}
 
-\item{M_popblk_spec}{Blocking for \code{ln_M} across populations, either
-\code{"constant"} (default) or a list of integer index vectors, e.g.
+\item{M_popblk_spec}{Blocks for \code{ln_M} across populations (default =
+\code{"constant"}), or a list of population indices in each block, e.g.,
 \code{list(1, 2)}.}
 
-\item{M_ageblk_spec}{Blocking across ages, \code{"constant"} (default) or a list
-of integer index vectors, e.g. \code{list(1:5, 6:10)}.}
+\item{M_ageblk_spec}{Blocks for \code{ln_M} across ages (default = \code{"constant"}), or
+a list of age indices in each block, e.g., \code{list(1:5, 6:10)}.}
 
-\item{M_regionblk_spec}{Blocking across regions, \code{"constant"} (default) or a
-list of integer index vectors, e.g. \code{list(1:3, 4:5)}.}
+\item{M_regionblk_spec}{Blocks for \code{ln_M} across regions
+(default = \code{"constant"}), or a list of region indices in each block, e.g.,
+\code{list(1:3, 4:5)}.}
 
-\item{M_yearblk_spec}{Blocking across years, \code{"constant"} (default) or a
-list of integer index vectors, e.g. \code{list(1:10, 11:30)}.}
+\item{M_yearblk_spec}{Blocks for \code{ln_M} across years (default = \code{"constant"}),
+or a list of year indices in each block, e.g., \code{list(1:10, 11:30)}.}
 
-\item{M_seasblk_spec}{Blocking across seasons, \code{"constant"} (default, one
-rate all year) or a list of integer index vectors, e.g. \code{list(1:2, 3:4)}.
-Blocks hold rates per year, so two half-year seasons at \code{0.2} and
-\code{0.4} accumulate an annual \code{0.3}. Only identifiable off within-year
-data (seasonal catch, seasonal comps, or surveys in more than one season), and
-even then the annual total comes back much better than the split, so prefer
-fixing the split and estimating the level. Warns for a single season model.}
+\item{M_seasblk_spec}{Blocks for \code{ln_M} across seasons
+(default = \code{"constant"}), or a list of season indices in each block, e.g.,
+\code{list(1:2, 3:4)}. Values are annual rates. Note that seasonal differences are only
+informed by within-year data, so the seasonal split should generally be fixed.}
 
-\item{M_sexblk_spec}{Blocking across sexes, \code{"constant"} (default) or a list
-of integer index vectors, e.g. \code{list(1, 2)}.}
+\item{M_sexblk_spec}{Blocks for \code{ln_M} across sexes (default = \code{"constant"}),
+or a list of sex indices in each block, e.g., \code{list(1, 2)}.}
 
-\item{Fixed_natmort}{Fixed natural mortality array, either \code{[n_pop ×
-n_regions × n_years × n_ages × n_sexes]} or the same with \code{n_seas}
-between years and ages; the 5d form is expanded across seasons. Values are
-rates per year either way, so mortality in a season is the rate times
-\code{seasdur}. Required when \code{M_spec = "fix"}.}
+\item{Fixed_natmort}{Fixed natural mortality
+\code{[n_pop x n_regions x n_years x n_ages x n_sexes]}, or with \code{n_seas} between
+years and ages (default = \code{NULL}). Values are annual rates. Required when
+\code{M_spec = "fix"}.}
 
-\item{NAA_re}{State-space numbers at age: the log numbers become parameters for
-ages two and older including the plus group, and the deterministic mortality
-and ageing step becomes the prediction they are penalized against.
-\code{"none"} (default) keeps numbers deterministic; otherwise \code{"iid"},
-\code{"1dar1_a"} over ages, \code{"1dar1_y"} over years, \code{"2dar1"}
-separable over both, \code{"3dcond"} or \code{"3dmarg"} over age, year and
-cohort, or \code{"dsem"}, which takes the density from
-\code{\link{Setup_Mod_DSEM}} one series per state age, leaves
-\code{ln_sigmaNAA} at its start and refuses \code{NAA_sigma_spec = "est"}. Each
-series is the log state with the log deterministic prediction as its mean.
-Age one belongs to \code{ln_RecDevs} and year one at ages two and older to
-\code{ln_InitDevs}, so the three partition the numbers at age. Which cells are
-estimated is set by \code{map$ln_NAA} and \code{data$n_est_naa_re}, never by
-\code{dim(ln_NAA)}. With \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}},
-a state that reaches the terminal year runs on over the projection years, so
-\code{ln_NAA} has \code{n_years + n_proj_yrs_devs} years. Those cells hold the
-innovation itself rather than log numbers, since the estimation model makes no prediction
-there, and are penalized under the same process with no data behind them:
-so their estimates are the forecast of the process error given the fitted years.
-\code{\link{Do_Population_Projection}} applies them through \code{naa_devs}.
-Under \code{"dsem"} \code{ln_NAA} keeps the fitted years and the dsem grid
-forecasts the state instead.
-Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
-\code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
-\code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.}
+\item{NAA_re}{Process error model for the state-space numbers at age, for ages 2 and
+older (default = \code{"none"}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): Deterministic numbers at age (state turned off)
+  \item \code{"iid"} (\code{1}): Independent
+  \item \code{"1dar1_a"} (\code{2}): AR1 over ages
+  \item \code{"1dar1_y"} (\code{3}): AR1 over years
+  \item \code{"2dar1"} (\code{4}): AR1 over ages and years
+  \item \code{"3dcond"} (\code{5}): 3D GMRF over age, year and cohort (conditional
+    variance)
+  \item \code{"3dmarg"} (\code{6}): 3D GMRF over age, year and cohort (marginal
+    variance)
+  \item \code{"dsem"}: From the DSEM in \code{\link{Setup_Mod_DSEM}}, one series per
+    age. \code{NAA_sigma_spec} must be \code{"fix"}
+}
+With \code{n_proj_yrs_devs > 0} in \code{\link{Setup_Mod_Dim}}, the state also covers
+the projection years.}
 
-\item{NAA_re_ages}{Ages the state is estimated over, matched against
-\code{input_list$data$ages} by value. A model on ages \code{0:4} takes
-\code{c(1, 2, 3, 4)} for the full state. \code{NULL} (default) uses
-\code{ages[-1]}. Must be a contiguous run.}
+\item{NAA_re_ages}{Ages where the state is estimated, a contiguous run of ages (not
+indices) (default = \code{NULL}, all ages but the first).}
 
-\item{NAA_re_years}{Calendar years the state is estimated over, matched against
-\code{input_list$data$years} by value. \code{NULL} (default) uses
-\code{years[-1]}. Must be a contiguous run.}
+\item{NAA_re_years}{Calendar years where the state is estimated, a contiguous run
+(default = \code{NULL}, all years but the first).}
 
-\item{NAA_re_seasons}{Seasons the state is estimated over. \code{"annual"}
-(default) puts a state at season one only, leaving the numbers within a year
-deterministic. \code{"all"} puts one at the start of every season, and an
-integer vector selects specific seasons, which need not be contiguous. Use it
-when only some seasons have observations, since a season with no data returns
-its prior as its posterior. The age, year and cohort correlations in
-\code{NAA_pe_pars} have no season dim, so every active season shares them
-within a population, region and sex; only the standard deviation varies by
-season, through \code{NAA_sigma_seasblk_spec}.}
+\item{NAA_re_seasons}{Seasons where the state is estimated (default = \code{"annual"}).
+Options: \code{"annual"} (season 1 only), \code{"all"}, or a vector of season indices.
+Correlations are shared across seasons, and only the standard deviation can differ by
+season (\code{NAA_sigma_seasblk_spec}).}
 
-\item{NAA_re_season}{Correlation across seasons within a year. \code{"iid"}
-(default) leaves the seasonal innovations independent; \code{"us"} estimates an
-unstructured correlation, \eqn{n_k(n_k-1)/2} parameters over the \eqn{n_k}
-active seasons. Needs more than one active season.
-Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
+\item{NAA_re_season}{Correlation of the state across seasons (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}, unstructured). \code{"us"}
+requires more than one season in \code{NAA_re_seasons}.}
 
-\item{NAA_re_season_spec}{How the season correlations are shared, taking the same
-values as \code{NAA_re_region_spec}.}
+\item{NAA_re_season_spec}{How the season correlations are shared, same options as
+\code{NAA_re_region_spec} (default = \code{"est_all"}).}
 
-\item{NAA_re_where}{Integer matrix \code{[population, region]}, \code{1} where the
-state runs and \code{0} where a population never occupies that region.
-\code{NULL} (default) gives every cell a state. A cell holding no fish has an
-undefined lognormal state, so \code{0} drops it from the map and the penalty;
-such cells need the region and population correlations off.}
+\item{NAA_re_where}{Where the state is estimated \code{[n_pop x n_regions]}, with
+\code{1} where it is estimated and \code{0} where a population is never in that region
+(default = \code{NULL}, everywhere). Cells with \code{0} require the region and
+population correlations to be \code{"iid"}.}
 
-\item{NAA_pe_spec}{How the age, year and cohort correlations in
-\code{NAA_pe_pars} are shared. \code{"est_all"} (default) gives a free set per
-population, region and sex. \code{"est_shared_p"}, \code{"est_shared_r"} and
-\code{"est_shared_s"} share one dim, \code{"est_shared_p_r"},
-\code{"est_shared_p_s"} and \code{"est_shared_r_s"} two, and
-\code{"est_shared_p_r_s"} gives one set for the model. \code{"fix"} holds them
-at their starting values. Sharing a correlation is not correlating the
-innovations: regions that share \eqn{\rho} still get independent shocks,
-whereas \code{NAA_re_region = "us"} makes the shocks covary.}
+\item{NAA_pe_spec}{How the age, year and cohort correlations of the state are shared
+(default = \code{"est_all"}, by population, region and sex). Options: \code{"est_all"},
+\code{"fix"}, or \code{"est_shared_"} followed by the dimensions shared across, from
+\code{p} (population), \code{r} (region) and \code{s} (sex) in that order and joined
+by underscores (e.g., \code{"est_shared_p_r_s"}).}
 
-\item{NAA_sigma_spec}{Whether the process error standard deviations are estimated
-(\code{"est"}, default) or kept at their starting values (\code{"fix"}). The
-states themselves are always estimated.}
+\item{NAA_sigma_spec}{Whether the state process error standard deviations
+\code{ln_sigmaNAA} are estimated (default = \code{"est"}). Options: \code{"est"} or
+\code{"fix"}.}
 
-\item{NAA_re_region}{Correlation across regions, composed with the age and year
-grid. \code{"iid"} (default) leaves regions independent, \code{"us"} estimates
-an unstructured correlation of \eqn{n_r(n_r-1)/2} parameters.
-Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
+\item{NAA_re_region}{Correlation of the state across regions (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}, unstructured).}
 
-\item{NAA_re_region_spec}{How the region correlations are shared.
-\code{"est_all"} (default) gives a free matrix per population and sex,
-\code{"est_shared_p"} and \code{"est_shared_s"} share one dim,
-\code{"est_shared_p_s"} gives a single matrix, and \code{"fix"} holds them.}
+\item{NAA_re_region_spec}{How the region correlations are shared
+(default = \code{"est_all"}, by population and sex). Options: \code{"est_all"},
+\code{"est_shared_p"}, \code{"est_shared_s"}, \code{"est_shared_p_s"} or \code{"fix"}.}
 
-\item{NAA_re_pop, NAA_re_sex}{Correlation across populations and across sexes,
-composed with the region, age and year structures. \code{"iid"} (default)
-leaves them independent, \code{"us"} estimates an unstructured correlation.
-Both are global, so a two-sex model spends one parameter on
-\code{NAA_re_sex = "us"}.
-Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
+\item{NAA_re_pop}{Correlation of the state across populations (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}, unstructured).}
 
-\item{NAA_sigma_popblk_spec, NAA_sigma_regionblk_spec, NAA_sigma_yearblk_spec, NAA_sigma_seasblk_spec, NAA_sigma_ageblk_spec, NAA_sigma_sexblk_spec}{Blocking for the process error standard deviation, each \code{"constant"}
-(default) or a list of integer vectors, exactly as the \code{M_*blk_spec}
-arguments. The vectors hold positions in the dim and must name each one once,
-the first age and first year included, and a block with no state cell in it
-is kept at its starting value. Blocking shares a standard deviation and never
-removes a cell from the state. Only \code{NAA_re = "iid"} admits one varying over years or ages;
-every other form is separable or Markov in a dim. The season dim is the
-exception, being whitened outside the age and year density, and is ruled out
-only by \code{NAA_re_season = "us"}.}
+\item{NAA_re_sex}{Correlation of the state across sexes (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}, unstructured).}
 
-\item{...}{Optional starting values by name. \code{ln_M} is dimensioned
-\code{[n_popblks × n_regionblks × n_yearblks × n_seasblks × n_ageblks × n_sexblks]}
-and defaults to \code{log(0.5)}; a 5d array from an older script works when
-there is one season block. \code{ln_growth_pars} is
-\code{[n_pop × n_regions × n_sexes × n_growth_pars]} in the order
-\code{L1, L2, K, CV1, CV2} and \code{rho}, defaulting to the ends of the
-length bins with a rate of \code{0.15} and CVs of \code{0.1}, so supply your
-own for any real model. \code{growth_pe_pars} is
-\code{[n_pop × n_regions × max(4, n_ages, n_growth_pars) × n_sexes × 2]}: the
-time-varying half holds one log sigma per growth parameter, and the
-semi-parametric half holds the surface's correlations by age, year and
-cohort in slots one to three with a log scale in slot four, or one log sigma
-per age under \code{"iid"} and \code{"rw"}. Slots a form does not read are
-mapped off. All \code{...} arguments are ignored when \code{M_spec = "fix"}.}
+\item{NAA_sigma_popblk_spec}{Blocks for \code{ln_sigmaNAA} across populations
+(default = \code{"constant"}), or a list of indices as in \code{M_popblk_spec}.}
+
+\item{NAA_sigma_regionblk_spec}{Blocks for \code{ln_sigmaNAA} across regions
+(default = \code{"constant"}), or a list of indices as in \code{M_regionblk_spec}.}
+
+\item{NAA_sigma_yearblk_spec}{Blocks for \code{ln_sigmaNAA} across years
+(default = \code{"constant"}), or a list of indices as in \code{M_yearblk_spec}. Only
+\code{NAA_re = "iid"} allows more than one block.}
+
+\item{NAA_sigma_seasblk_spec}{Blocks for \code{ln_sigmaNAA} across seasons
+(default = \code{"constant"}), or a list of indices as in \code{M_seasblk_spec}. Not
+allowed with \code{NAA_re_season = "us"}.}
+
+\item{NAA_sigma_ageblk_spec}{Blocks for \code{ln_sigmaNAA} across ages
+(default = \code{"constant"}), or a list of indices as in \code{M_ageblk_spec}. Only
+\code{NAA_re = "iid"} allows more than one block.}
+
+\item{NAA_sigma_sexblk_spec}{Blocks for \code{ln_sigmaNAA} across sexes
+(default = \code{"constant"}), or a list of indices as in \code{M_sexblk_spec}.}
+
+\item{...}{Optional starting values: \code{ln_M}
+\code{[n_popblks x n_regionblks x n_yearblks x n_seasblks x n_ageblks x n_sexblks]}
+(default = \code{log(0.5)}), \code{ln_growth_pars}
+\code{[n_pop x n_regions x n_sexes x n_growth_pars]} on the log scale in the order
+\code{L1}, \code{L2}, \code{K}, \code{CV1}, \code{CV2}, \code{rho},
+\code{growth_pe_pars}
+\code{[n_pop x n_regions x max(4, n_ages, n_growth_pars) x n_sexes x 2]},
+\code{ln_NAA}, \code{NAA_pe_pars}, and the state correlations
+\code{NAA_region_corr_pars}, \code{NAA_season_corr_pars}, \code{NAA_pop_corr_pars} and
+\code{NAA_sex_corr_pars}. The default growth parameters span the length bins with
+\code{K = 0.15} and CVs of 0.1, so starting values should be supplied for growth.}
 }
 \value{
-\code{input_list} with \code{$data}, \code{$par} and \code{$map} updated,
-  including \code{$data$WAA}, \code{$data$WAA_fish}, \code{$data$WAA_srv},
-  \code{$data$MatAA}, \code{$data$AgeingError}, \code{$data$M_blocks},
-  \code{$par$ln_M} and \code{$map$ln_M}.
+Updated \code{input_list} with biological data, parameters and mapping.
 }
 \description{
-Sets weight-at-age, maturity-at-age, ageing error, the size-age transition and
-any growth model, the numbers-at-age state, and the natural mortality blocks and
-mapping. Call after \code{\link{Setup_Mod_Dim}}.
+Sets up weight at age, maturity at age, ageing error, the size-age transition and growth,
+natural mortality, and the state-space numbers at age. Call after
+\code{\link{Setup_Mod_Dim}}.
 }
 \seealso{
 Other Model Setup:

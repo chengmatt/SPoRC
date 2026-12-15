@@ -7,25 +7,20 @@
 draw_dsem_sim(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment from \code{Setup_sim_env}, built from a list set up
-by \code{Setup_Sim_DSEM}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, built from a list
+set up by \code{\link{Setup_Sim_DSEM}}.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Draws the year by series grid for all replicates up front, which is the same in
-distribution as drawing year by year because the series do not depend on the harvest, and
-keeps the same draws across management procedures. A linked recruitment cell is drawn about
-minus half its variance given the known cells (\code{\link{get_dsem_margvar}}, with a
-moderating series at its mean) when \code{bias_correct_pe} is on.
+Draws the year by series grid for all replicates up front, which gives the same draws
+across management procedures since the series do not depend on the harvest. When
+\code{bias_correct_pe} is on, a linked recruitment cell is drawn about minus half its
+variance given the known cells (\code{\link{get_dsem_margvar}}). Fills
+\code{dsem_x_sim} \code{[n_yrs x n_series x n_sims]}, every linked array (with
+\code{dsem_drawn} marking the cells) and \code{dsem_cov_obs_sim} \code{[n_yrs x
+n_covariates x n_sims]} (\code{NA} where not observed), then rebuilds growth and
+movement.
 }
-\section{What it fills}{
-
-\code{dsem_x_sim} \code{[year, series, sim]}, every linked cell of every linked array from
-it with \code{dsem_drawn} marking those cells, and \code{dsem_cov_obs_sim} \code{[year,
-covariate, sim]} (\code{NA} where not observed). Growth and movement are then rebuilt from
-the arrays a drawn series went into.
-}
-
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{eval_comp_osa}
 \alias{eval_comp_osa}
-\title{Evaluate OSA composition negative log-likelihood from a flat tracked vector}
+\title{Composition negative log likelihood from the packed OSA vector}
 \usage{
 eval_comp_osa(
   nLL_arr,
@@ -34,67 +34,64 @@ eval_comp_osa(
 )
 }
 \arguments{
-\item{nLL_arr}{Array receiving the negative log-likelihood contributions.}
+\item{nLL_arr}{Array for the negative log likelihood.}
 
-\item{tracked}{Flat tracked OBS vector.}
+\item{tracked}{Flat observation vector, from \code{\link{pack_comp_osa}}.}
 
-\item{ExpArrFn}{Function returning the expected proportions for
-\code{(p, y, seas, f)}.}
+\item{ExpArrFn}{Function of \code{(p, y, seas, f)} that returns the expected composition.}
 
-\item{UseArr}{Region-use flags.}
+\item{UseArr}{Indicator of the regions with observations.}
 
-\item{TypeMat}{Composition type matrix.}
+\item{TypeMat}{Composition type, see \code{\link{Get_Comp_Likelihoods}}.}
 
-\item{LikeTypeVec}{Likelihood type per fleet.}
+\item{LikeTypeVec}{Likelihood code of each fleet.}
 
 \item{ISSArr}{Input sample sizes.}
 
-\item{lnThetaArr, lnThetaAggVec}{Log overdispersion and its aggregated
-counterpart.}
+\item{lnThetaArr}{Overdispersion or standard deviation of split and joint compositions,
+log scale.}
 
-\item{LNcorrArr, LNcorrAggVec}{Logistic-normal correlation parameters and their
-aggregated counterpart.}
+\item{lnThetaAggVec}{Overdispersion or standard deviation of aggregated compositions, log
+scale.}
 
-\item{n_regions, n_yrs, n_seas, n_fleets, n_sexes, n_pop}{Model dimensions.}
+\item{LNcorrArr}{Logistic normal correlation parameters of split and joint compositions.}
 
-\item{n_model_bins, n_obs_bins}{Numbers of model and observed bins.}
+\item{LNcorrAggVec}{Logistic normal correlation parameters of aggregated compositions.}
 
-\item{age_or_len}{Flag for an age-based or length-based composition.}
+\item{n_regions, n_yrs, n_seas, n_fleets, n_sexes}{Model dimensions.}
 
-\item{AgeingErrorFn}{Function \code{(y, f)} returning that year and fleet's
-ageing error matrix, or the length bin map, which ignores both. It is fleet
-specific because a fishery and a survey need not read ages the same way.}
+\item{n_model_bins}{Number of model bins.}
 
-\item{addtocomp}{Small constant added to the proportions before normalization.}
+\item{n_obs_bins}{Number of observed bins.}
 
-\item{BinsArr}{Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-observed bins each fleet is fitted over, or \code{NULL} (default) for all
-bins. Must be the array given to \code{\link{pack_comp_osa}}, since the
-positions read here are sized on it.}
+\item{age_or_len}{\code{0} for age and \code{1} for length compositions.}
 
-\item{family}{\code{"discrete"} or \code{"continuous"}.}
+\item{AgeingErrorFn}{Function of \code{(y, f)} that returns the ageing error matrix of
+that year and fleet, or the length bin map (which ignores both).}
 
-\item{zero_init}{Logical; whether the nLL array is zeroed on entry.}
+\item{addtocomp}{Constant added to the proportions before they are normalized.}
 
-\item{pop}{Logical; \code{TRUE} accounts for the population layer.}
+\item{BinsArr}{Bins each fleet is fit over \code{[n_obs_bins x n_fleets]}
+(default = \code{NULL}, all bins). Must be the array given to
+\code{\link{pack_comp_osa}}.}
+
+\item{family}{Likelihood family, \code{"discrete"} or \code{"continuous"}
+(default = \code{"discrete"}).}
+
+\item{zero_init}{Whether \code{nLL_arr} is set to zero first (default = \code{TRUE}).}
+
+\item{pop}{Whether the arrays have a leading population dimension
+(default = \code{FALSE}).}
+
+\item{n_pop}{Number of populations (default = \code{1}).}
 }
 \value{
-\code{nLL_arr} with the evaluated values.
+\code{nLL_arr} filled with the negative log likelihood.
 }
 \description{
-Walks the group order \code{pack_comp_osa()} used, keeping the pointer
-\code{k} in step with the packed slice lengths, and evaluates the multinomial,
-Dirichlet-multinomial or logistic-normal likelihood for each region, sex, fleet
-and season block.
-}
-\details{
-The slice lengths have to match the packer exactly. A discrete family takes
-\code{n_fit_bins} under comp type 0 and \code{n_ru x n_fit_bins x n_sexes}
-under types 1 and 2. A logistic-normal family takes one fewer bin, since the
-tracked \code{Obs} vector arrives already transformed with its reference bin
-dropped: \code{n_fit_bins - 1} under type 0,
-\code{n_ru x (n_fit_bins - 1) x n_sexes} under type 1, and
-\code{n_ru x (n_fit_bins x n_sexes - 1)} under type 2. \code{n_fit_bins} comes
-from \code{BinsArr} and equals \code{n_obs_bins} when the fleet fits every bin.
+Reads the observation vector in the order \code{\link{pack_comp_osa}} packed it, and
+evaluates the multinomial, Dirichlet-multinomial or logistic normal likelihood of each
+region, sex, fleet and season. The block lengths read here must match those packed, so
+\code{BinsArr} must be the same in both.
 }
 \keyword{internal}

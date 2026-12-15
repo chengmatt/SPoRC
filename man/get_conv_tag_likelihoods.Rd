@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_tags.R
 \name{get_conv_tag_likelihoods}
 \alias{get_conv_tag_likelihoods}
-\title{Conventional Tagging Likelihood Block}
+\title{Conventional tagging likelihood}
 \usage{
 get_conv_tag_likelihoods(
   n_conv_tag_cohorts,
@@ -33,61 +33,62 @@ get_conv_tag_likelihoods(
 \arguments{
 \item{n_conv_tag_cohorts}{Number of conventional tag cohorts.}
 
-\item{conv_tag_release_indicator}{Matrix giving release region, year, season for each cohort.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort.}
 
-\item{conv_tag_max_liberty}{Maximum years at liberty to evaluate.}
+\item{conv_tag_max_liberty}{Maximum years at liberty evaluated.}
 
-\item{n_yrs}{Total number of modeled years.}
+\item{n_yrs}{Number of years.}
 
-\item{n_seas}{Number of seasons per year.}
+\item{n_seas}{Number of seasons.}
 
-\item{conv_tag_mixing_period}{Minimum seasons at liberty before tags are modeled.}
+\item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 
-\item{n_fish_fleets}{Number of fishing fleets.}
+\item{n_fish_fleets}{Number of fishery fleets.}
 
-\item{use_conv_fish_tagging}{Vector indicating which fleets use conventional tagging.}
+\item{use_conv_fish_tagging}{Whether each fleet has conventional tagging data (\code{0}
+or \code{1}).}
 
-\item{n_conv_tag_pop_pool}{Number of population pooling groups.}
+\item{n_conv_tag_pop_pool}{Number of population pools.}
 
-\item{n_regions}{Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 
-\item{n_conv_tag_age_pool}{Number of age pooling groups.}
+\item{n_conv_tag_age_pool}{Number of age pools.}
 
-\item{n_conv_tag_sex_pool}{Number of sex pooling groups.}
+\item{n_conv_tag_sex_pool}{Number of sex pools.}
 
-\item{conv_tag_pop_pool}{List of population index pools.}
+\item{conv_tag_pop_pool}{List of the populations in each pool.}
 
-\item{conv_tag_age_pool}{List of age index pools.}
+\item{conv_tag_age_pool}{List of the ages in each pool.}
 
-\item{conv_tag_sex_pool}{List of sex index pools.}
+\item{conv_tag_sex_pool}{List of the sexes in each pool.}
 
-\item{conv_fish_tag_like}{Likelihood type indicator (0-5).}
+\item{conv_fish_tag_like}{Tag recapture likelihood: \code{0} = Poisson, \code{1} =
+negative binomial, \code{2} = multinomial (release conditioned), \code{3} =
+multinomial (recapture conditioned), \code{4} = Dirichlet-multinomial (release
+conditioned), \code{5} = Dirichlet-multinomial (recapture conditioned).}
 
-\item{conv_fish_tag_nLL}{Array of negative log-likelihood values to update.}
+\item{conv_fish_tag_nLL}{Negative log-likelihood array, filled here.}
 
-\item{obs_conv_tag_fish_recap}{Observed recapture array.}
+\item{obs_conv_tag_fish_recap}{Observed recaptures.}
 
-\item{pred_conv_tag_fish_recap}{Predicted recapture array.}
+\item{pred_conv_tag_fish_recap}{Predicted recaptures.}
 
-\item{addtotag}{Small constant added to avoid zeros.}
+\item{addtotag}{Small constant added so that zeros can be fit.}
 
-\item{ln_conv_fish_tag_theta}{Log overdispersion parameter for NB/Dirichlet-multinomial.}
+\item{ln_conv_fish_tag_theta}{Log overdispersion for the negative binomial and
+Dirichlet-multinomial.}
 
-\item{conv_tagged_fish}{Array of numbers of tagged fish released.}
+\item{conv_tagged_fish}{Numbers of tagged fish released.}
 
-\item{zero_init}{Whether to zero the nLL array on entry.}
+\item{zero_init}{Whether \code{conv_fish_tag_nLL} is set to zero first
+(default = \code{TRUE}).}
 }
 \value{
-Updated `conv_fish_tag_nLL` array.
+Updated \code{conv_fish_tag_nLL}.
 }
 \description{
-Computes the negative log-likelihood contribution from conventional
-fish tagging data under Poisson, negative binomial, multinomial,
-or Dirichlet-multinomial likelihoods.
-}
-\details{
-This function loops over tag cohorts, recapture years, seasons,
-fleets, population pools, regions, age pools, and sex pools,
-accumulating likelihood contributions into `conv_fish_tag_nLL`.
+Computes the negative log-likelihood of conventional tagging data, looping over tag
+cohorts, recapture years, seasons, fleets and the population, region, age and sex
+pools.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_likelihood_profile.R
 \name{do_likelihood_profile}
 \alias{do_likelihood_profile}
-\title{Run Likelihood Profile}
+\title{Run a likelihood profile}
 \usage{
 do_likelihood_profile(
   data,
@@ -19,85 +19,79 @@ do_likelihood_profile(
 )
 }
 \arguments{
-\item{data}{Data list from the fitted model.}
+\item{data}{List of data inputs used for the RTMB model.}
 
-\item{parameters}{Parameter list from the fitted model.}
+\item{parameters}{Parameter list used for the RTMB model.}
 
-\item{mapping}{Mapping list from the fitted model. The profile keeps this map for
-every position other than the ones it fixes, so positions the fitted model kept
-fixed stay fixed and positions it estimated as one shared parameter stay shared,
-leaving the profile with the same free parameters as the model being profiled.}
+\item{mapping}{List of parameter mappings used for the RTMB model. Elements of
+\code{what} that are not profiled keep their fitted map, so the profile has the same
+free parameters as the fitted model.}
 
-\item{random}{Character vector of random effects to estimate. Default
-\code{NULL}. With random effects, \code{jnLL_df} holds the marginal and the
-profile warns that it can be looked at but not the data components, since
-the random effects couple the data sources and a component no longer tells
-you that data source's contribution on its own.}
+\item{random}{Character vector of random effects (default = \code{NULL}). With random
+effects, \code{jnLL_df} is the marginal negative log-likelihood, and the data
+components should not be interpreted one by one (a warning is given).}
 
-\item{what}{Character string. Name of the parameter to profile. Profiling
-\code{ln_fish_q} or \code{ln_srv_q} requires the matching \code{fish_q_type}
-or \code{srv_q_type} to be \code{"est"} for the fleets being profiled, since
-the analytic forms overwrite catchability before it reaches the likelihood.}
+\item{what}{Name of the parameter to profile (required). Profiling \code{ln_fish_q} or
+\code{ln_srv_q} requires \code{fish_q_type} or \code{srv_q_type} to be \code{"est"}
+for the profiled fleets.}
 
-\item{idx}{Vector pointing to the
-specific elements to fix when \code{parameters[[what]]} is an array.
-\code{NULL} for scalar parameters.}
+\item{idx}{Elements of \code{parameters[[what]]} to fix at each profile value, as linear
+indices into the flattened array (default = \code{NULL}, for a scalar parameter). A
+warning is given if these share a map level with elements outside \code{idx}.}
 
-\item{min_val}{Numeric. Minimum value of the profile range.}
+\item{min_val}{Minimum value of the profile (required).}
 
-\item{max_val}{Numeric. Maximum value of the profile range.}
+\item{max_val}{Maximum value of the profile (required). Must not be less than
+\code{min_val}, which can happen when profiling a log-transformed parameter.}
 
-\item{inc}{Numeric. Increment between profile values. Default \code{0.05}.}
+\item{inc}{Increment between profile values (default = \code{0.05}).}
 
-\item{do_par}{Logical. Whether to use parallel processing. Default
-\code{FALSE}.}
+\item{do_par}{Whether to run the profile values in parallel (default = \code{FALSE}).}
 
-\item{n_cores}{Integer. Number of parallel workers. If \code{NULL}
-(default), \code{parallel::detectCores() - 1} is used.}
+\item{n_cores}{Number of cores to use when \code{do_par = TRUE}
+(default = \code{NULL}).}
 }
 \value{
-A named list containing one dataframe per likelihood component,
-  each with a \code{prof_val} column indicating the profiled parameter
-  value, plus \code{agg_nLL} which aggregates all components across their
-  respective dimensions. \code{jnLL_df} is the objective the fit minimizes:
-  the joint negative log-likelihood, or with random effects the marginal,
-  which is the joint at the random effect mode plus the Laplace term.
-  \code{laplace_nLL_df} is that Laplace term, zero without random effects,
-  and is added to \code{agg_nLL} only when \code{random} is set.
-  Components include:
+A named list of data frames, each with a \code{prof_val} column giving the
+  profile value. Data likelihoods are weighted as they enter \code{jnLL} in the model.
   \describe{
-    \item{Scalar penalties and priors}{\code{jnLL_df}, \code{rec_nLL_df}
-      (the recruitment, initial age, initial-age sex tie, recruitment
-      level, and stock-recruit penalties together, each with its weight),
-      \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df}, \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df}, \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df},
-      \code{Movement_nLL_df}, \code{h_nLL_df}, \code{R0_nLL_df}, \code{TagRep_nLL_df},
-      \code{NAA_state_nLL_df},
-      \code{Fmort_nLL_df}, \code{fish_q_nLL_df}, \code{srv_q_nLL_df}.}
-    \item{Pooled data likelihoods}{\code{Catch_nLL_df}
-      \code{[Region × Year × Seas × Fleet]},
-      \code{FishIdx_nLL_df} and \code{SrvIdx_nLL_df}, and their
-      age-disaggregated counterparts \code{CatchAA_nLL_df},
-      \code{DiscardAA_nLL_df} and \code{SrvIdxAA_nLL_df} with
-      \code{_pop} variants, each summed over
-      ages within a cell before its weight is applied
-      \code{[Region × Year × Seas × Fleet]},
-      \code{FishAge_nLL_df}, \code{FishLen_nLL_df},
-      \code{SrvAge_nLL_df}, \code{SrvLen_nLL_df}
-      \code{[Region × Year × Seas × Sex × Fleet]},
-      \code{conv_fish_tag_nLL_df}
-      \code{[Recap_Year × Recap_Seas × Tag_Cohort × Region × Fleet]}.}
+    \item{\code{jnLL_df}}{Objective that was minimized (the joint negative
+      log-likelihood, or the marginal when there are random effects).}
+    \item{\code{laplace_nLL_df}}{Laplace term of the marginal (zero without random
+      effects).}
+    \item{\code{agg_nLL}}{Every component summed across its dimensions. Includes
+      \code{laplace_nLL_df} only when \code{random} is set.}
+    \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age, initial sex
+      ratio, recruitment level and stock-recruitment penalties together),
+      \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df},
+      \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df},
+      \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df}, \code{Movement_nLL_df},
+      \code{h_nLL_df}, \code{NAA_state_nLL_df}, \code{R0_nLL_df},
+      \code{TagRep_nLL_df}, \code{Fmort_nLL_df}, \code{dmr_nLL_df},
+      \code{fish_q_nLL_df} and \code{srv_q_nLL_df}, with one value per profile value.}
+    \item{Data likelihoods}{\code{Catch_nLL_df}, \code{Discard_nLL_df},
+      \code{FishIdx_nLL_df} and \code{SrvIdx_nLL_df} by region, year, season and fleet;
+      \code{FishAge_nLL_df}, \code{FishAgeComps_discard_nLL_df}, \code{FishLen_nLL_df},
+      \code{FishLenComps_discard_nLL_df}, \code{SrvAge_nLL_df} and
+      \code{SrvLen_nLL_df} by region, year, season, sex and fleet; and
+      \code{conv_fish_tag_nLL_df} by recapture year, recapture season, tag cohort,
+      region and fleet.}
+    \item{At-age data likelihoods}{\code{CatchAA_nLL_df}, \code{DiscardAA_nLL_df},
+      \code{SrvIdxAA_nLL_df} and their \code{_pop} variants, summed over age and sex
+      before the weight is applied.}
     \item{Population-specific data likelihoods}{\code{Catch_pop_nLL_df},
-      \code{FishIdx_pop_nLL_df}, \code{SrvIdx_pop_nLL_df}
-      \code{[Pop × Region × Year × Seas × Fleet]},
-      \code{FishAge_pop_nLL_df}, \code{FishLen_pop_nLL_df},
-      \code{SrvAge_pop_nLL_df}, \code{SrvLen_pop_nLL_df}
-      \code{[Pop × Region × Year × Seas × Sex × Fleet]}.}
+      \code{Discard_pop_nLL_df}, \code{FishIdx_pop_nLL_df} and
+      \code{SrvIdx_pop_nLL_df} by population, region, year, season and fleet; and
+      \code{FishAge_pop_nLL_df}, \code{FishAge_discard_pop_nLL_df},
+      \code{FishLen_pop_nLL_df}, \code{FishLen_discard_pop_nLL_df},
+      \code{SrvAge_pop_nLL_df} and \code{SrvLen_pop_nLL_df} by population, region,
+      year, season, sex and fleet.}
   }
 }
 \description{
-Profiles the joint negative log-likelihood and all individual likelihood
-components across a range of fixed values for a single parameter. Supports
-both sequential and parallel execution.
+Fixes one parameter (or a set of its elements) at a sequence of values, refits the model
+at each value, and records the joint negative log-likelihood and every likelihood
+component. Profile values can be run in sequence or in parallel.
 }
 \seealso{
 Other Model Diagnostics:

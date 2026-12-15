@@ -2,22 +2,20 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{validate_osa_method}
 \alias{validate_osa_method}
-\title{Validate an internal-OSA \code{method}}
+\title{Check the method for internal OSA residuals}
 \usage{
 validate_osa_method(method)
 }
 \arguments{
-\item{method}{Character scalar method name.}
+\item{method}{Name of the \code{RTMB::oneStepPredict} method.}
 }
 \value{
-\code{method} invisibly, if valid; otherwise an error is raised.
+\code{method}, invisibly.
 }
 \description{
-The internal OSA path deliberately restricts \code{RTMB::oneStepPredict()}'s
-\code{method} to the generic/Gaussian family. In particular the \code{"cdf"}
-method is disallowed: it is numerically fragile for the discrete
-(multinomial / count) likelihoods used here and can silently return
-mis-calibrated residuals, so only \code{"oneStepGeneric"},
-\code{"oneStepGaussian"}, and \code{"oneStepGaussianOffMode"} are accepted.
+Helper function that stops with an error unless \code{method} is
+\code{"oneStepGeneric"}, \code{"oneStepGaussian"} or \code{"oneStepGaussianOffMode"}.
+The \code{"cdf"} method is not allowed, since it can give poorly calibrated residuals
+for the discrete likelihoods used here.
 }
 \keyword{internal}

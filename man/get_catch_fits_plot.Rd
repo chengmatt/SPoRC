@@ -2,43 +2,42 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_catch_fits_plot}
 \alias{get_catch_fits_plot}
-\title{Get Catch and Discard Fits Plot}
+\title{Plot catch and discard fits across models}
 \usage{
 get_catch_fits_plot(data, rep, model_names)
 }
 \arguments{
-\item{data}{List of length \code{n_models}, each a SPoRC data list.
-\code{ObsCatch} \code{[n_regions × n_yrs × n_seas × n_fish_fleets]} and
-\code{ObsDiscard} hold the pooled observations, and \code{Wt_Catch},
-\code{Wt_Discard} and \code{ln_sigmaC} rebuild the observation error standard
-deviations for the intervals. \code{ObsCatch_pop} and \code{ObsDiscard_pop}
-with their weights are read when \code{UseCatch_pop} or
-\code{UseDiscard_pop} hold active elements.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+used for the observed catch and discards (\code{ObsCatch}, \code{ObsDiscard} and their
+\code{_pop} forms) and their weights (\code{Wt_Catch}, \code{Wt_Discard}, etc.), which
+scale the interval widths.}
 
-\item{rep}{List of length \code{n_models}, each a SPoRC report from
-\code{obj$report()}. \code{PredCatch} and \code{PredDiscard} \code{[n_pop ×
-n_regions × n_yrs × n_seas × n_fish_fleets]} are summed across populations for
-the pooled series and read directly for the population-specific ones, with
-\code{ln_sigmaC} and \code{ln_sigmaC_pop} for the intervals.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}), used
+for \code{PredCatch}, \code{PredDiscard} and their \code{_pop} forms
+\code{[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]}, and for
+\code{ln_sigmaC} and \code{ln_sigmaC_pop}.}
 
-\item{model_names}{Character vector of length \code{n_models} of display names,
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
 used in the legend.}
 }
 \value{
-A list of four \code{ggplot} objects: the pooled catch fits, produced
-  when \code{UseCatch == 1} and faceted by season and fleet against region with
-  free y-scales; the population-specific catch fits, produced when
-  \code{UseCatch_pop == 1} and faceted by population, season and fleet against
-  region; and the two discard counterparts, produced when \code{UseDiscard} and
-  \code{UseDiscard_pop} are \code{1}. Observations are drawn as
-  \code{geom_pointrange} with 95\% lognormal intervals and predictions as lines
-  colored by model. An element is \code{NULL} when its data source is unused.
+An unnamed list of four \code{ggplot} objects:
+  \enumerate{
+    \item Pooled catch fits, faceted by season and fleet, and by region
+    \item Population-specific catch fits, faceted by population, season and fleet, and
+      by region
+    \item Pooled discard fits
+    \item Population-specific discard fits
+  }
+  An element is \code{NULL} when its data source is not used (\code{UseCatch},
+  \code{UseCatch_pop}, \code{UseDiscard} or \code{UseDiscard_pop} has no 1s in the first
+  model).
 }
 \description{
-Plots the observed catch and discard series against the predictions of one or
-more SPoRC runs, pooled and population-specific. Pooled predictions are summed
-across populations first, and years with a zero observation are dropped from
-both layers so the lognormal intervals can be built.
+Plots observed catch and discards (points with 95\% lognormal intervals) against the
+predicted values of one or more SPoRC models (lines colored by model), for both the
+pooled and population-specific series. Pooled predictions are summed across populations,
+and years where the observation is zero are left out.
 }
 \seealso{
 Other Model Diagnostics:

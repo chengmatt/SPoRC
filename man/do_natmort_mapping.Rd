@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_biologicals.R
 \name{do_natmort_mapping}
 \alias{do_natmort_mapping}
-\title{Map natural mortality parameters to a block structure}
+\title{Map natural mortality parameters to blocks}
 \usage{
 do_natmort_mapping(
   input_list,
@@ -16,39 +16,34 @@ do_natmort_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{M_spec}{\code{"est_ln_M"} estimates \code{ln_M} across the blocks,
-\code{"fix"} maps every parameter to \code{NA}.}
+\item{M_spec}{Whether \code{ln_M} is estimated. Options: \code{"est_ln_M"} or
+\code{"fix"}.}
 
-\item{M_popblk_spec_vals}{List of integer vectors assigning population indices to
-blocks, e.g. \code{list(1, 2)} or \code{list(1:2)}.}
+\item{M_popblk_spec_vals}{List of population indices in each block, e.g.,
+\code{list(1, 2)}.}
 
-\item{M_regionblk_spec_vals}{List of integer vectors assigning region indices to
-blocks, e.g. \code{list(1:3, 4:5)}.}
+\item{M_regionblk_spec_vals}{List of region indices in each block, e.g.,
+\code{list(1:3, 4:5)}.}
 
-\item{M_yearblk_spec_vals}{List of integer vectors assigning year indices to
-blocks, e.g. \code{list(1:10, 11:30)}.}
+\item{M_yearblk_spec_vals}{List of year indices in each block, e.g.,
+\code{list(1:10, 11:30)}.}
 
-\item{M_seasblk_spec_vals}{List of integer vectors assigning season indices to
-blocks, e.g. \code{list(1, 2)}.}
+\item{M_seasblk_spec_vals}{List of season indices in each block, e.g., \code{list(1, 2)}.}
 
-\item{M_ageblk_spec_vals}{List of integer vectors assigning age indices to
-blocks, e.g. \code{list(1:5, 6:10)}.}
+\item{M_ageblk_spec_vals}{List of age indices in each block, e.g.,
+\code{list(1:5, 6:10)}.}
 
-\item{M_sexblk_spec_vals}{List of integer vectors assigning sex indices to
-blocks, \code{list(1:2)} for one shared rate or \code{list(1, 2)} for
-sex-specific mortality.}
+\item{M_sexblk_spec_vals}{List of sex indices in each block, e.g., \code{list(1:2)} for
+one value or \code{list(1, 2)} for sex-specific values.}
 }
 \value{
-\code{input_list} with \code{$map$ln_M}, a factor vector of length
-  \code{prod(dim(par$ln_M))} holding estimation indices or \code{NA}, and
-  \code{$data$M_blocks}, an integer array \code{[n_pop × n_regions × n_years ×
-  n_seas × n_ages × n_sexes]} giving each cell's \code{ln_M} index.
+Updated \code{input_list} with \code{$map$ln_M} and \code{$data$M_blocks}
+  \code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]}.
 }
 \description{
-Builds the \code{M_blocks} index array and the \code{ln_M} factor map. Each
-cell holds its block's position in \code{ln_M}, so every cell in a block shares
-\code{ln_M[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]}.
+Builds the block index array \code{M_blocks} and the map for \code{ln_M}. Every cell in a
+block shares one value of \code{ln_M}.
 }
 \keyword{internal}

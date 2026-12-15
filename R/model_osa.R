@@ -5,38 +5,32 @@
 
 #' Squeeze a probability onto the open unit interval
 #'
-#' Maps values in the closed interval \eqn{[0, 1]} onto the open interval to
-#' avoid boundary evaluations (e.g. \code{log(0)} or division by zero) inside
-#' the conditional composition likelihoods. Identical to TMB's
-#' \code{convenience.hpp} \code{squeeze()} (with \code{eps} equal to machine
-#' epsilon), so this implementation agrees with WHAM's OSA composition
-#' likelihood to the last digit.
+#' Maps values in \eqn{[0, 1]} onto the open interval, so the conditional composition
+#' likelihoods never evaluate \code{log(0)} or divide by zero. This is the same as TMB's
+#' \code{squeeze()} (with \code{eps} equal to machine epsilon), so the results match
+#' WHAM's OSA composition likelihoods.
 #'
-#' @param u Numeric or AD scalar/vector of probabilities in \eqn{[0, 1]}.
+#' @param u Probabilities in \eqn{[0, 1]}.
 #'
-#' @return The input mapped into the open interval \eqn{(eps, 1 - eps)}.
+#' @return The input mapped into \eqn{(eps, 1 - eps)}.
 #' @keywords internal
 osa_squeeze <- function(u) {
   eps <- .Machine$double.eps
   (1 - eps) * (u - 0.5) + 0.5
 }
 
-#' Extract frozen numeric values from an OSA observation
+#' Extract the fixed numeric values of an OSA observation
 #'
-#' Returns the numeric \emph{values} of an observation slice, detached from the
-#' AD tape. This is the R analog of WHAM's \code{asDouble()}: it is used to
-#' build the running composition remainder so that, when
-#' \code{\link[RTMB]{oneStepPredict}} peels and perturbs a single bin, the
-#' "all other bins" count does not move with the perturbation. Without this the
-#' running remainder can be driven negative on candidate values, producing
-#' \code{NaN} density evaluations (most visibly with random effects switched
-#' off, where the generic integrator sweeps the full support).
+#' Returns the plain numeric values of an observation, as WHAM's \code{asDouble()} does.
+#' These are used for the running remainder of a composition, so that when
+#' \code{\link[RTMB]{oneStepPredict}} perturbs one bin, the count in all other bins stays
+#' fixed. Otherwise the remainder can become negative and give \code{NaN} densities
+#' (mostly with random effects turned off).
 #'
-#' @param xobs Either an object of class \code{"osa"} (with slots \code{@x} and
-#'   \code{@keep}) supplied by \code{oneStepPredict}, or a plain numeric vector
-#'   used during ordinary fitting.
+#' @param xobs An \code{"osa"} object from \code{oneStepPredict} (with \code{@x} and
+#'   \code{@keep}), or a plain numeric vector during fitting.
 #'
-#' @return A plain numeric vector of observed counts.
+#' @return Observed counts, as a plain numeric vector.
 #' @keywords internal
 osa_extract_values <- function(xobs) {
   x <- if(methods::is(xobs, "osa")) xobs@x else xobs
@@ -47,8 +41,8 @@ osa_extract_values <- function(xobs) {
 
 #' Extract the keep indicator from an OSA observation
 #' @param xobs An \code{"osa"} object or plain numeric vector.
-#' @param n Length for the default all-ones indicator.
-#' @return Numeric/AD keep vector.
+#' @param n Length of the indicator when it is all ones (plain numeric \code{xobs}).
+#' @return Keep indicator vector.
 #' @keywords internal
 osa_extract_keep <- function(xobs, n) {
   if(methods::is(xobs, "osa")) {
@@ -58,17 +52,15 @@ osa_extract_keep <- function(xobs, n) {
 }
 
 
-#' Extract the lower/upper CDF indicators from an OSA observation
+#' Extract the lower and upper CDF indicators from an OSA observation
 #'
-#' Returns the \code{cdf_lower} / \code{cdf_upper} data indicators that the
-#' \code{"cdf"} method of \code{\link[RTMB]{oneStepPredict}} toggles. When
-#' \code{xobs} is a plain numeric vector (ordinary fitting) these are all zero,
-#' so the CDF terms contribute nothing and the density reduces to the ordinary
-#' likelihood.
+#' Returns the \code{cdf_lower} and \code{cdf_upper} indicators that the \code{"cdf"}
+#' method of \code{\link[RTMB]{oneStepPredict}} switches on. For a plain numeric vector
+#' (during fitting) these are all zero, so the density is the ordinary likelihood.
 #'
 #' @param xobs An \code{"osa"} object or plain numeric vector.
-#' @param n Length for the default all-zero indicators.
-#' @return A list with numeric/AD vectors \code{lower} and \code{upper}.
+#' @param n Length of the indicators when they are all zero (plain numeric \code{xobs}).
+#' @return A list with vectors \code{lower} and \code{upper}.
 #' @keywords internal
 osa_extract_cdf <- function(xobs, n) {
   if(methods::is(xobs, "osa")) {
@@ -80,28 +72,25 @@ osa_extract_cdf <- function(xobs, n) {
   list(lower = rep(0, n), upper = rep(0, n))
 }
 
-#' Extract the (AD) values slot from an OSA observation
+#' Extract the values from an OSA observation
 #' @param xobs An \code{"osa"} object or plain numeric vector.
-#' @return AD (or numeric) values.
+#' @return Observed values (differentiable for an \code{"osa"} object).
 #' @keywords internal
 osa_extract_x <- function(xobs) {
   if(methods::is(xobs, "osa")) xobs@x else xobs
 }
 
-#' Put an OSA observation slice into the order it is peeled in
+#' Put an OSA observation into the order it is predicted in
 #'
-#' \code{\link[RTMB]{oneStepPredict}} predicts observations in the order its
-#' \code{ord} attribute gives rather than in storage order, and the conditional
-#' factorizations below are the right ones only when they follow that order.
-#' RTMB's own \code{dmultinom} OSA method and WHAM's \code{age_comp_osa.hpp}
-#' apply the same permutation. Under the ascending subset
-#' \code{\link{osa_keep_subset}} builds the two orders already agree, so this is
-#' the identity on every call the package makes; it is what keeps a
-#' caller-supplied \code{subset} correct.
+#' \code{\link[RTMB]{oneStepPredict}} predicts observations in the order of its \code{ord}
+#' attribute, and the conditional densities below are only correct in that order (RTMB's
+#' \code{dmultinom} OSA method and WHAM apply the same reordering). With the ascending
+#' subset from \code{\link{osa_keep_subset}} the two orders already agree, so this only
+#' matters for a \code{subset} supplied by the user.
 #'
 #' @param xobs An \code{"osa"} object or plain numeric vector.
-#' @param n Length of the slice.
-#' @return Integer permutation, the identity when there is nothing to reorder.
+#' @param n Length of the observation vector.
+#' @return Integer ordering, which is \code{1:n} when there is nothing to reorder.
 #' @keywords internal
 osa_order <- function(xobs, n) {
   if(!methods::is(xobs, "osa")) return(seq_len(n))
@@ -110,18 +99,16 @@ osa_order <- function(xobs, n) {
   order(ord)
 }
 
-#' Binomial CDF, P(X <= x), via the regularized incomplete beta
+#' Binomial CDF from the regularized incomplete beta
 #'
-#' \eqn{P(X \le x) = 1 - I_p(x + 1, n - x)}, matching Trijoulet et al. (2023)
-#' \code{dists::pbinom}. AD-safe through \code{RTMB::pbeta}.
-#'
-#' \code{oneStepPredict} sweeps \code{x} past \code{n}, where the CDF is one.
-#' \code{pbeta} needs a positive second shape to say so, so the trials left are
-#' held at zero and nudged off it.
+#' \eqn{P(X \le x) = 1 - I_p(x + 1, n - x)}, as in \code{dists::pbinom} of Trijoulet et
+#' al. (2023), computed with \code{RTMB::pbeta}. Since \code{oneStepPredict} evaluates
+#' \code{x} above \code{n}, where the CDF is one, the number of trials left is kept just
+#' above zero so \code{pbeta} gives one there.
 #'
 #' @param x Count.
 #' @param n Number of trials.
-#' @param prob Success probability.
+#' @param prob Probability of success.
 #' @return Lower-tail CDF value.
 #' @keywords internal
 osa_pbinom <- function(x, n, prob) {
@@ -130,31 +117,24 @@ osa_pbinom <- function(x, n, prob) {
   1 - RTMB::pbeta(prob, x + 1, rest + .Machine$double.eps)
 }
 
-#' Keep-aware multinomial log-density for OSA residuals (cdf-capable)
+#' Multinomial log-density for OSA residuals
 #'
-#' Conditional-binomial decomposition of an \eqn{A}-bin multinomial for
-#' \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each
-#' of the first \eqn{A-1} bins is a binomial conditional on the running
-#' remainder, selected by its \code{keep} element; the final bin is fixed by the
-#' sum-to-\eqn{N} constraint. In addition to the density term, the analytic
-#' conditional binomial CDF is accumulated through the \code{cdf_lower} /
-#' \code{cdf_upper} indicators, so this density supports \strong{both}
-#' \code{method = "cdf"} and \code{method = "oneStepGeneric"}.
+#' Writes an \eqn{A}-bin multinomial as a sequence of conditional binomials for
+#' \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
+#' first \eqn{A-1} bins is a binomial given the remainder, used according to its
+#' \code{keep} element, and the last bin is set by the total. The conditional binomial CDF
+#' is also added through \code{cdf_lower} and \code{cdf_upper}, so this works with both
+#' \code{method = "cdf"} and \code{method = "oneStepGeneric"}. The number of trials for
+#' each bin is the total left after the earlier bins, taken from the observed counts, so
+#' it does not change with the value \code{oneStepPredict} evaluates (as in RTMB's
+#' \code{dmultinom} OSA method and WHAM). Otherwise the residuals are poorly calibrated,
+#' mostly at small sample sizes over many bins.
 #'
-#' The conditional trial count is the total left after the earlier bins, frozen
-#' at the observed counts. Given what has already been peeled it is a constant,
-#' so it must not move with the candidate value \code{oneStepPredict} sweeps
-#' over: tying it to the candidate turns the binomial into a size-weighted
-#' negative binomial and mis-calibrates the residuals, most visibly at a small
-#' sample size across many bins. RTMB's own \code{dmultinom} OSA method and
-#' WHAM's \code{age_comp_osa.hpp} hold it fixed the same way. Nothing after the
-#' peeled bin moves either, so no remaining count can be driven negative.
-#'
-#' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain
-#'   numeric count vector (length \eqn{A}) during fitting.
-#' @param p Predicted proportions (length \eqn{A}); normalized internally.
-#' @param log Logical; return the log-density (default) or the density.
-#' @return Scalar (log-)density contribution.
+#' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
+#'   vector (length \eqn{A}) during fitting.
+#' @param p Predicted proportions (length \eqn{A}), normalized here.
+#' @param log Whether the log-density is returned (default = \code{TRUE}).
+#' @return The (log-)density.
 #' @keywords internal
 dmultinom_osa <- function(xobs, p, log = TRUE) {
   "[<-" <- RTMB::ADoverload("[<-")
@@ -197,19 +177,18 @@ dmultinom_osa <- function(xobs, p, log = TRUE) {
   if(log) logres else exp(logres)
 }
 
-#' Two-category Dirichlet-multinomial (beta-binomial) log-density
+#' Beta-binomial log-density
 #'
-#' Taken on the number of trials rather than on a pair of counts, so that the
-#' trials stay fixed while \code{\link[RTMB]{oneStepPredict}} sweeps \code{x}
-#' over its support. A candidate above \code{size} carries no mass, and
-#' \code{-lgamma(rest + 1)} is what says so: it is the one term with a pole
-#' there, so the shape term is held at zero rather than allowed to answer with a
-#' second pole that would cancel it and leave \code{NaN} behind.
+#' A two-category Dirichlet-multinomial, written in terms of the number of trials so that
+#' the trials stay fixed while \code{\link[RTMB]{oneStepPredict}} evaluates \code{x} over
+#' its range. A value of \code{x} above \code{size} has no probability, which the
+#' \code{-lgamma(rest + 1)} term gives, so the shape term is kept at zero there rather
+#' than returning \code{NaN}.
 #'
 #' @param x Count in the first category.
 #' @param size Number of trials.
 #' @param shape1,shape2 Concentration of the first category and of the rest.
-#' @return Scalar log-density.
+#' @return The log-density.
 #' @keywords internal
 osa_dbetabinom <- function(x, size, shape1, shape2) {
   rest     <- size - x
@@ -220,13 +199,12 @@ osa_dbetabinom <- function(x, size, shape1, shape2) {
     lgamma(rest_pos + shape2) - lgamma(shape2)
 }
 
-#' Beta-binomial CDF, P(X <= x), by summation
+#' Beta-binomial CDF by summation
 #'
-#' Sums two-category Dirichlet-multinomial (beta-binomial) probabilities over
-#' \eqn{0, \ldots, x}, matching Trijoulet et al. (2023) \code{pbetabinom}.
-#' Clamped at 1 to guard against floating-point overshoot.
+#' Sums beta-binomial probabilities over \eqn{0, \ldots, x}, as in \code{pbetabinom} of
+#' Trijoulet et al. (2023). The result is capped at 1 for rounding error.
 #'
-#' @param x Count (upper summation limit; taken from frozen observed values).
+#' @param x Count (the upper limit of the sum, from the observed values).
 #' @param N Number of trials.
 #' @param alpha First beta-binomial shape.
 #' @param beta Second beta-binomial shape.
@@ -244,26 +222,23 @@ osa_pbetabinom <- function(x, N, alpha, beta) {
   pmin_ad(Fx, 1)
 }
 
-#' Keep-aware Dirichlet-multinomial log-density for OSA residuals (cdf-capable)
+#' Dirichlet-multinomial log-density for OSA residuals
 #'
-#' Conditional beta-binomial decomposition of an \eqn{A}-bin
-#' Dirichlet-multinomial for \code{\link[RTMB]{oneStepPredict}}, following
-#' Trijoulet et al. (2023). Each of the first \eqn{A-1} bins is a beta-binomial
-#' conditional on the running remainder, selected by its \code{keep} element; the
-#' analytic conditional beta-binomial CDF is accumulated through
-#' \code{cdf_lower} / \code{cdf_upper}, so this density supports \strong{both}
-#' \code{method = "cdf"} and \code{method = "oneStepGeneric"}.
+#' Writes an \eqn{A}-bin Dirichlet-multinomial as a sequence of conditional beta-binomials
+#' for \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
+#' first \eqn{A-1} bins is a beta-binomial given the remainder, used according to its
+#' \code{keep} element. The conditional beta-binomial CDF is also added through
+#' \code{cdf_lower} and \code{cdf_upper}, so this works with both \code{method = "cdf"}
+#' and \code{method = "oneStepGeneric"}. The number of trials is kept fixed as in
+#' \code{\link{dmultinom_osa}}.
 #'
-#' The conditional trial count is held fixed exactly as it is under
-#' \code{\link{dmultinom_osa}}, and for the same reason.
-#'
-#' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain
-#'   numeric count vector (length \eqn{A}) during fitting.
-#' @param alpha Concentration parameters (length \eqn{A}). Typically
-#'   \eqn{\alpha = \hat{p}\,\exp(\ln\theta)\,N_{total}}; must match the fitting
-#'   parameterization.
-#' @param log Logical; return the log-density (default) or the density.
-#' @return Scalar (log-)density contribution.
+#' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
+#'   vector (length \eqn{A}) during fitting.
+#' @param alpha Concentration parameters (length \eqn{A}), usually
+#'   \eqn{\alpha = \hat{p}\,\exp(\ln\theta)\,N_{total}}. Must match the form used in
+#'   fitting.
+#' @param log Whether the log-density is returned (default = \code{TRUE}).
+#' @return The (log-)density.
 #' @keywords internal
 ddirmult_osa <- function(xobs, alpha, log = TRUE) {
   "[<-" <- RTMB::ADoverload("[<-")

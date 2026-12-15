@@ -9,13 +9,13 @@ refpt_quad_form(cov_obj, d)
 \arguments{
 \item{cov_obj}{Output of \code{\link{refpt_par_cov}}.}
 
-\item{d}{Numeric matrix \code{[n_quantity, n_par]} of sensitivities.}
+\item{d}{Sensitivities of each quantity to each parameter \code{[n_quantity x n_par]}.}
 }
 \value{
-Numeric matrix \code{[n_quantity, n_quantity]}.
+Covariance matrix \code{[n_quantity x n_quantity]}.
 }
 \description{
-Evaluates \eqn{d \Sigma d'}. A precision matrix is applied by solving, so the
-dense inverse is never built.
+Computes \eqn{d \Sigma d'}. When \code{cov_obj} holds a precision matrix, it is solved
+with rather than inverted.
 }
 \keyword{internal}

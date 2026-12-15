@@ -2,22 +2,22 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{comp_mltnml_term}
 \alias{comp_mltnml_term}
-\title{One sum of the written out multinomial}
+\title{One term of the multinomial log likelihood}
 \usage{
 comp_mltnml_term(obs_w, props, const)
 }
 \arguments{
-\item{obs_w}{Observed proportions weighting the sum, plus \code{const} or not.}
+\item{obs_w}{Observed proportions used as weights (with or without \code{const} added).}
 
-\item{props}{Expected or observed proportions the logarithm is taken of.}
+\item{props}{Expected or observed proportions inside the logarithm.}
 
-\item{const}{Composition constant, \code{addtocomp}.}
+\item{const}{Composition constant (\code{addtocomp}).}
 }
 \value{
-Numeric scalar.
+The sum (scalar).
 }
 \description{
-\code{sum(obs_w * log(props + const))}, with a bin observed empty adding zero
-rather than \code{0 * log(0)}, which is \code{NaN} under \code{addtocomp = 0}.
+Returns \code{sum(obs_w * log(props + const))}, where an empty observed bin adds zero
+(rather than \code{0 * log(0)}, which is \code{NaN} when \code{addtocomp = 0}).
 }
 \keyword{internal}

@@ -7,24 +7,24 @@
 draw_dsem_cov_obs(state, family, link, obs_sd, tweedie_p, fixed_sd = NULL)
 }
 \arguments{
-\item{state}{Array \code{[year, 1, sim]} of link-scale cells.}
+\item{state}{Link-scale cells \code{[n_yrs x 1 x n_sims]}.}
 
-\item{family}{Family code as in \code{\link{Setup_Mod_DSEM}}.}
+\item{family}{Family code, as in \code{\link{Setup_Mod_DSEM}}.}
 
 \item{link}{Link code.}
 
-\item{obs_sd}{Spread parameter on the family's own scale.}
+\item{obs_sd}{Observation error on the family's scale.}
 
-\item{tweedie_p}{Tweedie power in (1, 2).}
+\item{tweedie_p}{Tweedie power between 1 and 2.}
 
-\item{fixed_sd}{Known sd per year for gaussian_fixed_sd, recycled over replicates;
-NULL otherwise.}
+\item{fixed_sd}{Known sd for each year under \code{"gaussian_fixed_sd"}
+(default = \code{NULL}).}
 }
 \value{
-Array shaped like \code{state}.
+Array dimensioned as \code{state}.
 }
 \description{
-One draw per cell: the state through the link is the mean, and the family draws about it, as
-\code{\link{get_dsem_obs_nLL}} evaluates it. Fixed returns the state itself.
+One draw per cell, with the state through the link as the mean, as
+\code{\link{get_dsem_obs_nLL}} evaluates it. The \code{"fixed"} family returns the state.
 }
 \keyword{internal}

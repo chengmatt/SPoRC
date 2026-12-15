@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_logistnormal_miss0_nLL}
 \alias{get_logistnormal_miss0_nLL}
-\title{Evaluate a logistic normal composition with the zeros dropped}
+\title{Logistic normal negative log likelihood with zeros dropped}
 \usage{
 get_logistnormal_miss0_nLL(
   obs,
@@ -18,51 +18,37 @@ get_logistnormal_miss0_nLL(
 \arguments{
 \item{obs}{Observed proportions in one cell, zeros included.}
 
-\item{pred}{Predicted proportions, or numbers on any common scale, matching
-\code{obs}.}
+\item{pred}{Predicted proportions (or numbers on any common scale), matching \code{obs}.}
 
-\item{ln_sigma}{Log-scale standard deviation before the sample size scaling.}
+\item{ln_sigma}{Standard deviation before scaling by the input sample size, log scale.}
 
-\item{ISS}{Input sample size for this cell.}
+\item{ISS}{Input sample size of the cell.}
 
-\item{corr_type}{Integer. \code{0} independent bins, \code{1} first-order
-autoregressive across bins, \code{2} whatever correlation \code{corr_mat}
-states, which is how the separable bin by sex structure is passed in.}
+\item{corr_type}{Correlation across bins (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Independent bins
+  \item \code{1}: AR(1) across bins
+  \item \code{2}: Correlation given by \code{corr_mat} (used for the bin by sex
+    structure)
+}}
 
-\item{trans_rho}{Unconstrained correlation, mapped through the logistic
-function so the correlation is positive.}
+\item{trans_rho}{AR(1) correlation, logit scale, so the correlation is between 0 and 1
+(default = \code{0}).}
 
-\item{lag_bins}{Bin number of each element of \code{obs}, so the
-autoregression is spaced by bin rather than by position when the
-composition is fit over a restricted set of bins. Position is assumed when
-this is \code{NULL}. Read only by \code{corr_type = 1}.}
+\item{lag_bins}{Bin number of each element of \code{obs}, so the AR(1) is spaced by bin
+when a composition is fit over a subset of bins (default = \code{NULL}, spaced by
+position). Only used when \code{corr_type = 1}.}
 
-\item{corr_mat}{Correlation matrix over the whole of \code{obs}, before any
-bin is dropped. Required by \code{corr_type = 2} and ignored otherwise; it
-is cut down to the bins that were seen here rather than by the caller, so
-the correlation between two bins is the one the full structure gives them.}
+\item{corr_mat}{Correlation matrix over all bins of \code{obs}, which is subset here to
+the positive bins (default = \code{NULL}). Required when \code{corr_type = 2}.}
 }
 \value{
-The negative log likelihood of the cell, a scalar.
+Negative log likelihood of the cell (scalar).
 }
 \description{
-The zeros are dropped rather than nudged with a constant, and the observed
-proportions are renormalized over the bins that remain, so the density is the
-one the positive part of the composition actually has. The expected values
-enter only as log ratios, which cancel any common scaling, so they are not
-renormalized and need not sum to one. The input sample size
-scales the variance, which is how a year sampled harder comes to be fit more
-tightly than a year sampled lightly, and the change of variables from the log
-ratio is taken off so the result is a density on the composition rather than
-on its transform.
-}
-\details{
-A cell with fewer than two positive bins has no log ratio to take and
-contributes nothing.
-
-The independent and autoregressive forms are written bin by bin, a sum of
-normals and a chain of each residual given the one before it, which is the
-multivariate normal density without forming its covariance. A supplied
-correlation (\code{corr_type = 2}) goes through \code{\link{dlogistnormal}}.
+Drops the empty bins, renormalizes the observed proportions over the remaining bins, and
+evaluates the logistic normal on the composition (Jacobian of the log ratio included). The
+variance is \eqn{\sigma^2 / ISS}, so years with a larger input sample size are fit more
+tightly. A cell with fewer than two positive bins contributes nothing.
 }
 \keyword{internal}

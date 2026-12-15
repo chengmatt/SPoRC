@@ -7,19 +7,18 @@
 collapse_seas_discards(sim_env, y, sim, bias_correct_oe = 0)
 }
 \arguments{
-\item{sim_env}{Simulation environment, after the year's discards are drawn
-season by season.}
+\item{sim_env}{Simulation environment, after the year's seasonal discards are drawn.}
 
-\item{y, sim}{Year and replicate.}
+\item{y, sim}{Year and replicate indices.}
 
-\item{bias_correct_oe}{Whether lognormal draws sit at their mean.}
+\item{bias_correct_oe}{Whether lognormal draws are at their mean (default = \code{0}).}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The discard counterpart of \code{\link{collapse_seas_obs}}: a fleet set to
-\code{"aggSeas"} gets one lognormal draw a year, from
-\code{\link{year_discard_total}}, written into the season the fit holds it in.
+The discard version of \code{\link{collapse_seas_obs}}. A fleet set to \code{"aggSeas"}
+gets one lognormal draw a year, from \code{\link{year_discard_total}}, written into the
+season the fit keeps it in.
 }
 \keyword{internal}

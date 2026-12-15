@@ -24,36 +24,36 @@ end_tag_cohort_season(
 )
 }
 \arguments{
-\item{avail_tc, recap_tc}{Arrays of the cohort's tags
-\code{[liberty + 1, season, pop, region, age, sex]} and predicted recaptures
-\code{[liberty, season, pop, region, age, sex, fish_fleet]}.}
+\item{avail_tc, recap_tc}{Tags of the cohort \code{[liberty + 1 x n_seas x n_pop x
+n_regions x n_ages x n_sexes]} and predicted recaptures \code{[liberty x n_seas x n_pop
+x n_regions x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{seas_vals}{The cohort's \code{seas_vals} from
-\code{start_tag_cohort_season}.}
+\item{seas_vals}{The cohort's \code{seas_vals}, from
+\code{\link{start_tag_cohort_season}}.}
 
-\item{tag_step, tag_int}{The cohort's tags at the end of the season and
-integrated over it, from \code{move_tag_cohorts} (\code{NULL} under
+\item{tag_step, tag_int}{The cohort's tags at the end of the season and integrated over
+the season, from \code{\link{move_tag_cohorts}} (\code{NULL} under
 \code{move_timing = 0}).}
 
-\item{y, rseas, n_seas}{Year, season and number of seasons.}
+\item{y, rseas, n_seas}{Year index, season index and number of seasons.}
 
-\item{reporting_y}{Array \code{[region, fish_fleet]} of tag reporting rates in
-year \code{y}.}
+\item{reporting_y}{Tag reporting rates in year \code{y} \code{[n_regions x n_fish_fleets]}.}
 
-\item{NAA_scalar}{Array \code{[pop, region, year, season, age, sex]} of the
-state-space numbers at age factor, or \code{NULL}.}
+\item{NAA_scalar}{State-space numbers at age scalar
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, or \code{NULL}.}
 
-\item{move_timing}{Where movement sits relative to mortality (0, 1 or 2).}
+\item{move_timing}{Order of movement and mortality within a season (\code{0}, \code{1}
+or \code{2}), see \code{\link{get_tagging_observation_model}}.}
 
-\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Dimension sizes.}
+\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Model dimensions.}
 }
 \value{
-List with \code{avail_tc} and \code{recap_tc}.
+A list with \code{avail_tc} and \code{recap_tc}.
 }
 \description{
-Survival (under \code{move_timing = 0}, after movement), the shift to the next
-season or the next year and age, the state-space numbers at age factor, and the
-predicted recaptures. A season the cohort is at liberty for none of
+Applies survival (after movement under \code{move_timing = 0}), moves tags to the next
+season or the next year and age, applies the state-space numbers at age scalar, and
+predicts recaptures. A season where the cohort is not at liberty
 (\code{conv_tag_t_tagging = 0} at release) has no recaptures.
 }
 \keyword{internal}

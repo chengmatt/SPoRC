@@ -2,31 +2,27 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{do_rec_region_prop_mapping}
 \alias{do_rec_region_prop_mapping}
-\title{Map recruitment regional apportionment parameters}
+\title{Map regional apportionment of recruitment}
 \usage{
 do_rec_region_prop_mapping(input_list, rec_region_prop_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$n_pop}, \code{$data$n_regions} and
-\code{$data$natal_region}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{rec_region_prop_spec}{Dispersal structure. \code{"no_dispersal"} assigns
-recruits entirely to their natal region, overwriting the starting values with
-\code{-20} for non-natal regions and \code{+20} for the natal region when
-\code{natal_region > 1}, and mapping every element to \code{NA}. \code{NULL}
-estimates all independently. Both require \code{n_regions > 1}.}
+\item{rec_region_prop_spec}{How recruitment is apportioned to regions. Options:
+\itemize{
+  \item \code{NULL}: All proportions estimated
+  \item \code{"no_dispersal"}: All recruits enter their natal region (fixed, requires
+    \code{n_regions > 1})
+}}
 }
 \value{
-\code{input_list} with \code{$map$rec_region_prop_pars} set to a factor
-  vector of length \code{n_pop * (n_regions - 1)}, or \code{NULL} when
-  \code{n_regions = 1}. Starting values are overwritten under
-  \code{"no_dispersal"}.
+Updated \code{input_list} with \code{$map$rec_region_prop_pars}. Starting values
+  are overwritten under \code{"no_dispersal"}.
 }
 \description{
-Builds the factor map for \code{rec_region_prop_pars} \code{[n_pop x
-(n_regions - 1)]}, the logit-scale share of recruits per region, under a softmax
-with one reference region omitted. Both the parameter and its map are
-\code{NULL} when \code{n_regions = 1}. Called by \code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{rec_region_prop_pars} \code{[n_pop x (n_regions - 1)]}, the
+proportion of recruits in each region on the multinomial logit scale. Both the parameter
+and its map are \code{NULL} when \code{n_regions = 1}.
 }
 \keyword{internal}

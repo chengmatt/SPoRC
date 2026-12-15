@@ -2,30 +2,27 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{penalize_naa_age_year}
 \alias{penalize_naa_age_year}
-\title{Compare one region's age-by-year innovation surface}
+\title{Penalty on one age by year innovation surface}
 \usage{
 penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
 }
 \arguments{
-\item{eps_ya}{Matrix \code{[year, age]} of innovations, already whitened across
-regions when a region correlation is active.}
+\item{eps_ya}{Innovations \code{[year x age]}, decorrelated across regions when a region
+correlation is used.}
 
 \item{sd_prs}{Standard deviation for this population, region and sex.}
 
-\item{NAA_re}{Integer structure code, as in \code{\link{Get_NAA_state_penalty}}.}
+\item{NAA_re}{Structure over ages and years, as in \code{\link{Get_NAA_state_penalty}}.}
 
-\item{pe}{Numeric vector of three correlation parameters on the unconstrained
-scale, read as age, year and cohort.}
+\item{pe}{Correlation parameters by age, year and cohort, unconstrained.}
 
-\item{ny, na}{Number of active years and ages.}
+\item{ny, na}{Number of years and ages where the state is turned on.}
 }
 \value{
-Scalar negative log likelihood.
+Negative log likelihood (scalar).
 }
 \description{
-The age and year half of \code{\link{Get_NAA_state_penalty}}, split out so the
-region correlation can whiten its dim and then reuse this unchanged for
-every structure, including the three-dimensional field whose cohort term makes
-it non-separable.
+The age and year part of \code{\link{Get_NAA_state_penalty}} for one population, region
+and sex, applied after any correlation across regions has been accounted for.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_closed_loop.R
 \name{om_season_catch}
 \alias{om_season_catch}
-\title{Operating Model Catch Over One Season At A Trial F}
+\title{Operating model catch over one season at a trial F}
 \usage{
 om_season_catch(
   N,
@@ -16,31 +16,31 @@ om_season_catch(
 )
 }
 \arguments{
-\item{N}{Numeric array \code{[n_pop, n_regions, n_ages, n_sexes]}. Numbers at
-age at the start of the season, with recruits already known added.}
+\item{N}{Numbers at age at the start of the season, with known recruits added
+\code{[n_pop x n_regions x n_ages x n_sexes]}.}
 
-\item{F_seas}{Numeric matrix \code{[n_regions, n_fish_fleets]}. Trial F.}
+\item{F_seas}{Trial F \code{[n_regions x n_fish_fleets]}.}
 
 \item{y, seas, sim}{Year, season and replicate.}
 
 \item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}.}
 
-\item{target_units}{Numeric \code{[n_fish_fleets]}. 1 sums catch in biomass
-through \code{WAA_fish}, 0 in numbers.}
+\item{target_units}{Catch units for each fleet \code{[n_fish_fleets]}: \code{1} for
+biomass (through \code{WAA_fish}), \code{0} for numbers.}
 
-\item{spawn_recruits}{Logical. Whether this year's recruits arrive in this
-season from its own spawning biomass (\code{rec_lag = 0} at \code{spawn_seas}).}
+\item{spawn_recruits}{Whether this year's recruits enter this season from its own
+spawning biomass (\code{rec_lag = 0} in \code{spawn_seas}) (default = \code{FALSE}).}
 }
 \value{
-Named list with \code{catch} \code{[n_regions, n_fish_fleets]} in
-  \code{target_units}, \code{N_end}, the survivors at the end of the season
-  before ageing, shaped like \code{N}, and \code{Rec_y} \code{[n_pop, n_regions]},
-  this year's recruitment when \code{spawn_recruits}, \code{NULL} otherwise.
+List with \code{catch} \code{[n_regions x n_fish_fleets]} in
+  \code{target_units}, \code{N_end} (survivors at the end of the season before ageing,
+  dimensioned as \code{N}) and \code{Rec_y} \code{[n_pop x n_regions]} (this year's
+  recruitment under \code{spawn_recruits}, \code{NULL} otherwise).
 }
 \description{
-Runs one season of the operating model from the numbers at its start, with
-the same mortality, movement and catch equation as \code{apply_pop_dy} and
-\code{generate_fishery_catch_comp_idx}. Only the rec_lag 0 recruitment step
-writes into \code{sim_env}, values the annual cycle sets again before reading.
+Runs one season of the operating model from the numbers at the start of the season,
+with the same mortality, movement and catch equation as \code{\link{apply_pop_dy}} and
+\code{\link{generate_fishery_catch_comp_idx}}. Only the \code{rec_lag = 0} recruitment
+step writes into \code{sim_env}, and the annual cycle sets those values again.
 }
 \keyword{internal}

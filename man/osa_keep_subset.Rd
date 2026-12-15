@@ -2,21 +2,20 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{osa_keep_subset}
 \alias{osa_keep_subset}
-\title{Keep-subset for internal OSA residuals}
+\title{Get the observations kept for internal OSA residuals}
 \usage{
 osa_keep_subset(last_in_group)
 }
 \arguments{
-\item{last_in_group}{Logical vector (with possible NAs), as produced by
-\code{pack_comp_osa(..., return_labels = TRUE)} or
-\code{pack_tag_osa(..., return_labels = TRUE)}.}
+\item{last_in_group}{Logical vector (may contain \code{NA}) flagging the last bin of
+each composition, from \code{pack_comp_osa} or \code{pack_tag_osa} with
+\code{return_labels = TRUE}.}
 }
 \value{
 Integer vector of positions to keep.
 }
 \description{
-Elements flagged \code{last_in_group == TRUE} are the statistically
-determined/reference cell of their group (excluded from the discrete OSA
-evaluation).
+Helper function that drops the last bin of each composition, which is determined by
+the others and so has no residual.
 }
 \keyword{internal}

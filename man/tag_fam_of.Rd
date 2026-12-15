@@ -2,23 +2,20 @@
 % Please edit documentation in R/model_lik_tags.R
 \name{tag_fam_of}
 \alias{tag_fam_of}
-\title{Classify conventional tag likelihood family}
+\title{Classify the conventional tag likelihood family}
 \usage{
 tag_fam_of(like_type)
 }
 \arguments{
-\item{like_type}{Integer likelihood type code:
-\itemize{
-  \item 0, 1: count-based (Poisson / NB)
-  \item 2, 3, 4, 5: composition-based (multinomial / Dirichlet-multinomial)
-}}
+\item{like_type}{Tag likelihood code: \code{0} and \code{1} (Poisson, negative
+binomial) are counts, and \code{2} to \code{5} (multinomial, Dirichlet-multinomial)
+are compositions.}
 }
 \value{
-A character scalar: `"count"`, `"comp"`, or `NA` if
-  the code is not recognized.
+\code{"count"}, \code{"comp"}, or \code{NA} if the code is not recognized.
 }
 \description{
-Maps a conventional tag likelihood type code to a coarse
-family label used for OSA packing and evaluation.
+Maps a tag likelihood code to the family used when packing and evaluating OSA
+residuals.
 }
 \keyword{internal}

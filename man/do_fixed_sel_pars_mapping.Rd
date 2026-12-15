@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_fixed_sel_pars_mapping}
 \alias{do_fixed_sel_pars_mapping}
-\title{Map fixed selectivity parameters (fishery, retention, or survey)}
+\title{Map selectivity parameters (fishery, retention or survey)}
 \usage{
 do_fixed_sel_pars_mapping(
   input_list,
@@ -16,57 +16,41 @@ do_fixed_sel_pars_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sel_pars_spec}{Character vector of length \code{n_<fleet_field>}.
-Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
-\code{"est_shared_r_s"}, \code{"fix"}, \code{"fix_<prefix>_sel_input"}, or
-\code{"est_shared_f_x"} (copy from fleet \code{x}).}
+\item{sel_pars_spec}{How the selectivity parameters are estimated for each fleet.
+Options:
+\itemize{
+  \item \code{"est_all"}: By region, block, sex and fleet
+  \item \code{"est_shared_r"}: Shared across regions
+  \item \code{"est_shared_s"}: Shared across sexes
+  \item \code{"est_shared_r_s"}: Shared across regions and sexes
+  \item \code{"est_shared_f_<x>"}: Same parameters as fleet \code{x}
+  \item \code{"fix"}: All fixed
+  \item \code{"fix_<prefix>_sel_input"}: Selectivity fixed at the input array (required
+    when \code{use_fixed_<prefix>_sel = 1})
+}}
 
 \item{bins}{Number of selectivity bins.}
 
-\item{sel_nonpar_est_bins}{Optional list \code{[[fleet]][[block]]} of bin
-index groupings for non-parametric selectivity (model 5).}
+\item{sel_nonpar_est_bins}{Bins that share a parameter in non-parametric selectivity, as
+a list by fleet and block (\code{[[fleet]][[block]]}).}
 
-\item{prefix}{Character, one of \code{"fish"}, \code{"ret"}, or \code{"srv"}.
-Drives the domain-specific field names: \code{use_fixed_<prefix>_sel},
-\code{<prefix>_sel_blocks}, \code{<prefix>_sel_model},
-\code{<prefix>_sel_bicubic_binnodes}/\code{_yrnodes},
-\code{<prefix>_fixed_sel_pars} (par/map name).}
+\item{prefix}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{fleet_field}{Character. Name of the \code{$data} field giving the
-number of fleets to loop over (\code{"n_fish_fleets"} for both
-\code{"fish"} and \code{"ret"}, since retention shares fishery fleets;
-\code{"n_srv_fleets"} for \code{"srv"}).}
+\item{fleet_field}{\code{"n_fish_fleets"} (fishery and retention) or
+\code{"n_srv_fleets"}.}
 
-\item{use_field}{Character. Stub for the usage-indicator fields read by
-\code{\link{sel_has_data}}: \code{Use<use_field>} and its at-age
-counterpart \code{Use<use_field>AA}, each with a \code{_pop} variant.
-\code{"Catch"} for \code{"fish"}/\code{"ret"}; \code{"SrvIdx"} for
-\code{"srv"}.}
+\item{use_field}{Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+(fishery and retention) or \code{"SrvIdx"}.}
 
-\item{fleet_label}{Character. Used only in the collected setup message,
-e.g. \code{"fishery fleet"} or \code{"survey fleet"}.}
+\item{fleet_label}{Fleet name used in messages, e.g., \code{"fishery fleet"}.}
 }
 \value{
-The input \code{input_list} with \code{$map$<prefix>_fixed_sel_pars}
-  set to a factor vector.
+Updated \code{input_list} with \code{$map$<prefix>_fixed_sel_pars}.
 }
 \description{
-Constructs the factor map for fixed-effects selectivity parameters
-(\code{fish_fixed_sel_pars}, \code{ret_fixed_sel_pars}, or
-\code{srv_fixed_sel_pars}) across region, bin, block, sex, and fleet,
-handling every parametric selectivity form (logistic, gamma, exponential,
-double normal, asymptotic logistic, bicubic spline) as well as
-non-parametric selectivity with user-defined bin groupings. Fleet sharing
-(\code{"est_shared_f_x"}) is handled in a second pass, copying the full
-mapping from a reference fleet.
-}
-\details{
-Serves fishery, retention, and survey selectivity. \code{prefix} is
-\code{"fish"}, \code{"ret"}, or \code{"srv"}; retention takes its own
-\code{use_field} because it is switched on by the fishery side rather than
-by a retention specific flag.
+Maps \code{fish_fixed_sel_pars}, \code{ret_fixed_sel_pars} or \code{srv_fixed_sel_pars}
+by region, bin, block, sex and fleet, for the parametric and non-parametric forms.
 }
 \keyword{internal}

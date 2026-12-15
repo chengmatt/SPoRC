@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_transition.R
 \name{spawn_state}
 \alias{spawn_state}
-\title{Numbers at the spawning point within a season}
+\title{Numbers at spawning within a season}
 \usage{
 spawn_state(
   N,
@@ -17,58 +17,51 @@ spawn_state(
 )
 }
 \arguments{
-\item{N}{Numeric vector of length \code{n_regions} at the start of the season.}
+\item{N}{Numbers by region at the start of the season (length \code{n_regions}).}
 
-\item{Move}{Square \code{[n_regions x n_regions]} movement matrix in row
-convention (\code{Move[from, to]}), as stored in \code{Movement}. Required
-for \code{move_timing} 0 and 1; ignored for \code{move_timing = 2}.}
+\item{Move}{Movement matrix \code{[n_regions x n_regions]}, indexed \code{[from, to]}
+as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.}
 
-\item{Z}{Numeric vector of length \code{n_regions} giving total mortality for
-this season, already scaled by season duration (i.e. the same quantity
-stored in \code{ZAA}). Pass zeros for a movement-only step.}
+\item{Z}{Total mortality by region for this season, already scaled by the season
+duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Square \code{[n_regions x n_regions]} instantaneous rate matrix
-(generator) in row convention, as stored in \code{Mrate}. Required when
-\code{move_timing = 2}; ignored otherwise.}
+\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{dur}{Season duration used to scale \code{Q}. Should be
-\code{seasdur[seas]}. Only used when \code{move_timing = 2}.}
+\item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+(default = \code{1}). Only used under \code{move_timing = 2}.}
 
-\item{t_spawn}{Fraction of the season elapsed before spawning, in \code{[0, 1]}.}
+\item{t_spawn}{Fraction of the season elapsed before spawning, between 0 and 1
+(default = \code{0}).}
 
-\item{move_timing}{Integer flag for the movement/mortality ordering:
-\code{0} = movement then mortality (default, historical SPoRC behavior),
-\code{1} = mortality then movement, \code{2} = continuous (simultaneous)
-movement and mortality.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+movement, \code{2} = continuous (simultaneous) movement and mortality.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-\eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+\code{\link{mat_exp}}.}
 
-\item{spawn_move}{Matrix \code{[region_from, region_to]} of natal homing at spawning, or
-\code{NULL} (default) for none. Under \code{move_timing = 0} the fish home after they
-move and then take the mortality up to spawning where they spawn; under 1 and 2 they
-home after that mortality. This is the order \code{\link{biom_at_spawn}} uses.}
+\item{spawn_move}{Natal homing matrix at spawning \code{[region_from, region_to]}
+(default = \code{NULL}, no homing). Under \code{move_timing = 0} fish home after they
+move and before the mortality up to spawning, while under 1 and 2 they home after
+that mortality. This is the same order as in \code{\link{biom_at_spawn}}.}
 }
 \value{
-Numeric vector of length \code{n_regions}.
+Numbers by region at spawning (length \code{n_regions}).
 }
 \description{
-Propagates a numbers-at-region vector from the start of a season to the
-spawning point \code{t_spawn} within it, consistently with \code{move_timing}.
-Each timing has its own natural spawning state, so no additional convention is
-imposed:
-\describe{
-  \item{\code{move_timing = 0}}{Fish move at the start of the season and then
-    experience \code{t_spawn} worth of mortality, so spawning happens at the
-    post-movement location. This reproduces the historical SPoRC calculation.}
-  \item{\code{move_timing = 1}}{Movement occurs at the end of the season, so
-    spawning happens at the pre-movement location after \code{t_spawn} worth of
-    mortality.}
-  \item{\code{move_timing = 2}}{The population is propagated a fraction
-    \code{t_spawn} of the way through the season under the combined
-    movement-mortality generator, so spawners are partially redistributed.}
+Advances numbers by region from the start of a season to the spawning time
+\code{t_spawn}, in the order set by \code{move_timing}:
+\itemize{
+  \item \code{0}: Fish move at the start of the season and spawn where they moved to,
+    after \code{t_spawn} of the season's mortality
+  \item \code{1}: Fish spawn where they started, after \code{t_spawn} of the season's
+    mortality, and move at the end of the season
+  \item \code{2}: Movement and mortality are applied together up to \code{t_spawn}, so
+    spawners are partly redistributed
 }
 }
 \keyword{internal}

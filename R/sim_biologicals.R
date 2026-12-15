@@ -3,18 +3,18 @@
 # Growth and movement deviations drawn from the processes the fit penalizes, and both rebuilt from the
 # deviation arrays by the fit's own functions, so a draw reaches weight at age, selectivity and movement.
 
-#' Arguments of a model function read from the data and parameter lists
+#' Arguments of a model function from the data and parameter lists
 #'
-#' Matches each argument of \code{fn} by name: a value given in \code{...}
-#' first, then the parameter list, then the data list. Arguments found nowhere
-#' keep the function's own default.
+#' Matches each argument of \code{fn} by name, taking a value in \code{...} first, then the
+#' parameter list, then the data list. Arguments found nowhere keep the function's own
+#' default.
 #'
-#' @param fn A model function such as \code{Get_Growth}.
-#' @param data Data list of the fit.
+#' @param fn A model function, such as \code{\link{Get_Growth}}.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list at the fitted values.
-#' @param ... Values for arguments the lists lack or hold under another name.
+#' @param ... Values for arguments the lists do not have, or have under another name.
 #'
-#' @return Named list ready for \code{do.call(fn, ...)}.
+#' @return Named list for \code{do.call(fn, ...)}.
 #'
 #' @keywords internal
 match_model_args <- function(fn, data, pars, ...) {
@@ -29,22 +29,19 @@ match_model_args <- function(fn, data, pars, ...) {
 
 } # end function
 
-#' Rebuild growth for every replicate from its deviation arrays
+#' Rebuild growth for every replicate from its deviations
 #'
-#' Runs the fit's own \code{Get_Growth} at each replicate's
-#' \code{ln_growth_devs} and \code{ln_growth_semipar_devs} and writes what it
-#' returns over that replicate's slices through \code{take_sim_growth_years},
-#' so a drawn growth series reaches the population the way it does in the fit.
-#' Under cohort growth only the years before \code{growth_cohort_styr} are
-#' built here; the rest come one year at a time from
-#' \code{advance_sim_growth_year} inside the annual cycle, and the growth
-#' list each replicate advances from is kept in \code{growth_state}.
+#' Runs the fit's \code{\link{Get_Growth}} at each replicate's \code{ln_growth_devs} and
+#' \code{ln_growth_semipar_devs}, and writes the result through
+#' \code{\link{take_sim_growth_years}}. Under cohort growth, only the years before
+#' \code{growth_cohort_styr} are built here, and the rest are advanced one year at a time
+#' by \code{\link{advance_sim_growth_year}} from \code{growth_state}.
 #'
-#' @param sim_env Simulation environment holding \code{growth_args} from
-#'   \code{Setup_Sim_Growth_RE} or \code{dsem_growth_args} from
-#'   \code{Setup_Sim_DSEM}, and the deviation arrays with the replicate dim last.
+#' @param sim_env Simulation environment with \code{growth_args} from
+#'   \code{\link{Setup_Sim_Growth_RE}} or \code{dsem_growth_args} from
+#'   \code{\link{Setup_Sim_DSEM}}, and the deviation arrays with replicates last.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 derive_sim_growth <- function(sim_env) {
@@ -69,14 +66,14 @@ derive_sim_growth <- function(sim_env) {
 
 } # end function
 
-#' One replicate's growth deviations without the replicate dim
+#' One replicate's growth deviations
 #'
 #' @param sim_env Simulation environment.
 #' @param par_name \code{"ln_growth_devs"} or \code{"ln_growth_semipar_devs"}.
-#' @param sim Replicate.
+#' @param sim Replicate index.
 #'
-#' @return The five-dim array \code{Get_Growth} takes, or \code{NULL} when the
-#'   operating model holds no such array.
+#' @return The five-dimensional array \code{\link{Get_Growth}} takes, or \code{NULL} when
+#'   the operating model has no such array.
 #'
 #' @keywords internal
 sim_growth_devs <- function(sim_env, par_name, sim) {
@@ -87,17 +84,16 @@ sim_growth_devs <- function(sim_env, par_name, sim) {
 
 #' Advance one replicate's cohort growth by a year
 #'
-#' The fit's \code{Get_Growth_Year} at this replicate's deviations and its own
-#' start of year numbers at age, which blend the plus group, called from
-#' \code{run_annual_cycle} before anything else in the year is formed, as the
-#' fit's population loop does.
+#' Runs the fit's \code{\link{Get_Growth_Year}} at this replicate's deviations and its own
+#' numbers at age at the start of the year. Called from \code{\link{run_annual_cycle}}
+#' before anything else in the year, as in the estimation model.
 #'
-#' @param y Year.
-#' @param sim Replicate.
-#' @param sim_env Simulation environment holding \code{growth_state} from
-#'   \code{derive_sim_growth}.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment with \code{growth_state} from
+#'   \code{\link{derive_sim_growth}}.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 advance_sim_growth_year <- function(y, sim, sim_env) {
@@ -118,19 +114,19 @@ advance_sim_growth_year <- function(y, sim, sim_env) {
 
 #' Write years of one replicate's growth into the operating model
 #'
-#' Weight at age, the size-age keys, and then what the fit forms from them in
-#' \code{compute_mortality_year}: a fleet asking for it gets the weight of
-#' what it selects, and with selectivity at length each fleet's selectivity at
-#' age is its curve read through the key. Weight at age is left alone when the
-#' fit takes it as data (\code{derive_waa = 0}).
+#' Writes weight at age, the size-age transition matrix, and what the estimation model
+#' forms from them in \code{\link{compute_mortality_year}}: the weight of what each fleet
+#' selects, and under selectivity at length, each fleet's selectivity at age. Weight at age
+#' is left as is when it is supplied as data (\code{derive_waa = 0}).
 #'
-#' @param sim_env Simulation environment holding \code{growth_length_sel} from
-#'   \code{Setup_Sim_Growth_RE} or \code{Setup_Sim_DSEM}.
-#' @param sim Replicate.
-#' @param growth Growth list from \code{Get_Growth} or \code{Get_Growth_Year}.
+#' @param sim_env Simulation environment with \code{growth_length_sel} from
+#'   \code{\link{Setup_Sim_Growth_RE}} or \code{\link{Setup_Sim_DSEM}}.
+#' @param sim Replicate index.
+#' @param growth Growth list from \code{\link{Get_Growth}} or
+#'   \code{\link{Get_Growth_Year}}.
 #' @param yrs Years to write.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
@@ -176,16 +172,17 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
 
 } # end function
 
-#' The growth arguments the operating model rebuilds growth with
+#' Growth arguments the operating model rebuilds growth with
 #'
-#' \code{growth_args} from \code{Setup_Sim_Growth_RE} when the fit penalizes
-#' its own growth deviations, else \code{dsem_growth_args} from
-#' \code{Setup_Sim_DSEM}. A replicate on its own parameter draw takes its own.
+#' Uses \code{growth_args} from \code{\link{Setup_Sim_Growth_RE}} when the fit penalizes
+#' its growth deviations, and \code{dsem_growth_args} from \code{\link{Setup_Sim_DSEM}}
+#' otherwise. A replicate with its own parameter draw uses its own.
 #'
 #' @param sim_env Simulation environment.
-#' @param sim Replicate, or \code{NULL} for the arguments every replicate shares.
+#' @param sim Replicate index, or \code{NULL} for the arguments all replicates share
+#'   (default = \code{NULL}).
 #'
-#' @return Named list of \code{Get_Growth} arguments, or \code{NULL}.
+#' @return Named list of \code{\link{Get_Growth}} arguments, or \code{NULL}.
 #'
 #' @keywords internal
 sim_growth_args <- function(sim_env, sim = NULL) {
@@ -193,18 +190,17 @@ sim_growth_args <- function(sim_env, sim = NULL) {
   if(!is.null(sim_env$growth_args)) sim_env$growth_args else sim_env$dsem_growth_args
 }
 
-#' Selectivity at length the operating model reads the rebuilt keys through
+#' Selectivity at length for the rebuilt size-age transition matrices
 #'
-#' What the fit forms after growth needs the selectivity at length the report
-#' holds, run out to the operating model's years the way the closed loop extends
-#' its other inputs, and which fleets weigh their catch by what they select.
+#' Gets the reported selectivity at length, extended to the operating model's years, and
+#' which fleets weight their catch by what they select.
 #'
-#' @param data Data list of the fit.
-#' @param rep Report of the fit, needed only under selectivity at length.
-#' @param n_sim_yrs Years the operating model runs.
+#' @param data Data list from the fitted model.
+#' @param rep Report list from the fitted model, only needed under selectivity at length.
+#' @param n_sim_yrs Number of years in the operating model.
 #'
-#' @return List with the three selectivity type flags, the selected weight
-#'   flags and the fishery, retention and survey selectivity at length.
+#' @return List with the three selectivity type indicators, the selected weight indicators
+#'   and the fishery, retention and survey selectivity at length.
 #'
 #' @keywords internal
 sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
@@ -239,32 +235,30 @@ sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
 
 } # end function
 
-#' Growth deviations in the operating model
+#' Set up growth deviations for the operating model
 #'
-#' Stores what each replicate needs to rebuild growth from its own deviations:
-#' the fit's time variation codes, the semi-parametric form and its ages, the
-#' deviation maps, the process error parameters, the \code{Get_Growth}
-#' arguments and, under selectivity at length, the report's selectivity at
-#' length the rebuilt keys are read through. With the fit's own penalty on the
-#' deviations, \code{\link{draw_sim_growth_devs}} keeps the fit's values over
-#' the simulation list's \code{n_cond_yrs} and draws the years after them in
-#' \code{Setup_sim_env}. With a dsem holding or linking any growth deviation,
-#' \code{\link{Setup_Sim_DSEM}} builds both arrays itself and nothing is stored
-#' here, so the deviations of a parameter outside the arrows keep the fit's
-#' values. Nothing is stored either when growth is data or has no deviations.
+#' Sets up what each replicate needs to rebuild growth from its own deviations: the fit's
+#' time-varying and semi-parametric growth settings, deviation maps, process error
+#' parameters, \code{\link{Get_Growth}} arguments and, under selectivity at length, the
+#' reported selectivity at length. When the fit penalizes its own growth deviations,
+#' \code{\link{draw_sim_growth_devs}} keeps the fit's values over \code{n_cond_yrs} and
+#' draws the years after them in \code{\link{Setup_sim_env}}. Nothing is set up when a dsem
+#' holds or links a growth deviation (\code{\link{Setup_Sim_DSEM}} does this instead), when
+#' growth is supplied as data, or when growth has no deviations.
 #'
 #' @param sim_list Simulation list with \code{n_yrs} and \code{n_sims}.
-#' @param data Data list of the fit.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list at the fitted values.
-#' @param rep Report of the fit, needed under selectivity at length.
-#' @param pars_by_sim,rep_by_sim Optional lists of one parameter list and one
-#'   report per replicate, for replicates that each run on their own parameter
-#'   draw (\code{sim_type = "joint"} in \code{\link{simulation_self_test}}).
-#'   Each replicate's growth is then rebuilt from its own parameters and
-#'   deviations. \code{NULL} (default) gives every replicate \code{pars} and
-#'   \code{rep}.
+#' @param rep Report list from the fitted model (default = \code{NULL}). Required under
+#'   selectivity at length.
+#' @param pars_by_sim List of parameter lists, one per replicate, when each replicate has
+#'   its own parameter draw (\code{sim_type = "joint"} in
+#'   \code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).
+#' @param rep_by_sim List of report lists, one per replicate, used with
+#'   \code{pars_by_sim} (default = \code{NULL}, \code{rep} for all).
 #'
-#' @return \code{sim_list} with \code{growth_args} and the fields above added.
+#' @return Updated \code{sim_list} with \code{growth_args} and the growth deviation
+#'   settings.
 #'
 #' @export Setup_Sim_Growth_RE
 Setup_Sim_Growth_RE <- function(sim_list, data, pars, rep = NULL, pars_by_sim = NULL, rep_by_sim = NULL) {
@@ -304,16 +298,15 @@ Setup_Sim_Growth_RE <- function(sim_list, data, pars, rep = NULL, pars_by_sim = 
 
 } # end function
 
-#' A deviation map run map_out over the operating model's years
+#' Extend a deviation map over the operating model's years
 #'
-#' Years past the fit are active in every column the fit varies, under fresh
-#' levels that share what that column's last active fitted year shares, as
-#' projection years are always active for movement. Years the operating model
-#' does not run are cut.
+#' Years past the fit are active in every column the fit varies, under new levels that
+#' follow the sharing of that column's last active fitted year. Years the operating model
+#' does not run are dropped.
 #'
-#' @param map Integer array \code{[pop, region, year, bin, sex]}, \code{NA}
-#'   where a cell is fixed.
-#' @param n_yrs Years the operating model runs.
+#' @param map Deviation levels \code{[n_pop x n_regions x n_yrs x n_bins x n_sexes]},
+#'   \code{NA} where fixed.
+#' @param n_yrs Number of years in the operating model.
 #'
 #' @return The map with \code{n_yrs} years.
 #'
@@ -334,39 +327,31 @@ sim_map_over_years <- function(map, n_yrs) {
 
 } # end function
 
-#' One draw of a deviation surface from the process the estimation model penalizes
+#' Draw a deviation surface from the estimation model's process
 #'
-#' The reverse of \code{\link{Get_PE_loglik}}. A shared level is drawn once and
-#' written wherever it appears, at the sd of the slot the penalty reads it at.
-#' Under iid every level is its own normal. Under the random walk each level
-#' steps from the year before. A first year the estimation model gives a diffuse
-#' start (\code{rw_init_sigma}) keeps the replicate's own value, since that start
-#' leaves the level to the data, as the recruitment and F walks do; under
-#' \code{NA} it starts at the walk's own sd, as the penalty does. The 3D GMRF and
-#' the separable AR1 draw each population, region and sex's whole surface over
-#' years and \code{bins} from the form's precision, conditional on the cells
-#' the map fixes at zero, which is the density the penalty evaluates at them.
+#' The reverse of \code{\link{Get_PE_loglik}}. A shared level is drawn once, at the sd the
+#' penalty reads it at. Under iid, every level is drawn independently, and under a random
+#' walk, each level steps from the year before. The 3D GMRF and separable AR1 draw each
+#' population, region and sex's surface over years and \code{bins} from the precision,
+#' conditional on the fixed cells. The first \code{n_cond} years keep the fit's deviations,
+#' and later years are drawn given them.
 #'
-#' The first \code{n_cond} years keep the fit's deviations, and the years after
-#' them are drawn given those: a random walk steps on from the fit's last value,
-#' and the correlated forms draw from the precision conditional on the fit's
-#' cells as well as the fixed ones.
-#'
-#' @param PE_model Integer process error code, as \code{Get_PE_loglik} reads it.
-#' @param map Integer array \code{[pop, region, year, bin, sex]} of the levels,
-#'   \code{NA} where a cell is fixed.
-#' @param pe_pars Array \code{[pop, region, slot, sex]}, the half of
-#'   \code{growth_pe_pars} the form reads.
+#' @param PE_model Process error code, as in \code{\link{Get_PE_loglik}}.
+#' @param map Deviation levels \code{[n_pop x n_regions x n_yrs x n_bins x n_sexes]},
+#'   \code{NA} where fixed.
+#' @param pe_pars Process error parameters \code{[n_pop x n_regions x n_pars x n_sexes]},
+#'   the half of \code{growth_pe_pars} the form reads.
 #' @param bins Bins the correlated forms run over.
-#' @param fit_devs The fit's deviations, shaped as \code{map}, read in the first
-#'   \code{n_cond} years only.
-#' @param n_cond Integer. Years that keep the fit's deviations. Default \code{0}
-#'   draws every year.
-#' @param rw_init_sigma The sd the estimation model gives a walk's first year, or
-#'   \code{NA} (default) for the walk's own.
+#' @param fit_devs The fit's deviations, dimensioned as \code{map}, only read in the first
+#'   \code{n_cond} years (default = \code{NULL}).
+#' @param n_cond Number of leading years that keep the fit's deviations
+#'   (default = \code{0}, every year drawn).
+#' @param rw_init_sigma Sd the estimation model gives a random walk's first year
+#'   (default = \code{NA}, the random walk's own sd). When supplied, that year keeps the
+#'   replicate's own value.
 #'
-#' @return Array shaped as \code{map}. A cell the map fixes keeps the fit's
-#'   value, as the penalty reads it, zero when no fit is given.
+#' @return Array dimensioned as \code{map}. Fixed cells keep the fit's value, or zero when
+#'   no fit is given.
 #'
 #' @keywords internal
 draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL, n_cond = 0, rw_init_sigma = NA) {
@@ -432,25 +417,18 @@ draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL
 
 #' Draw growth deviations for every replicate and rebuild growth
 #'
-#' Each varying growth parameter's series and the semi-parametric surface are
-#' drawn by \code{\link{draw_growth_pe_surface}} from the form the estimation
-#' model penalizes them under, at the fitted process error parameters: a
-#' parameter's sd in the time-varying half of \code{growth_pe_pars} and the
-#' surface's in the semi-parametric half, as \code{Get_PE_loglik} reads them.
-#' The fit's maps decide what is drawn: a cell the map fixes stays at zero, a
-#' shared level takes one draw, and years past the fit are active. The first
-#' \code{n_cond_yrs} years of every replicate keep the fit's own deviations, or
-#' the replicate's own draw of them under a joint self test, and the years after
-#' them are drawn given those at that replicate's process error. Growth is
-#' then rebuilt through \code{derive_sim_growth}; under cohort growth that
-#' builds only the years before the propagation starts, and the annual cycle
-#' advances the rest from each replicate's own numbers at age.
+#' Draws each time-varying growth parameter and the semi-parametric surface with
+#' \code{\link{draw_growth_pe_surface}}, at the fitted process error parameters. The fit's
+#' maps decide what is drawn: fixed cells stay at zero, a shared level gets one draw, and
+#' years past the fit are active. The first \code{n_cond_yrs} years keep the fit's
+#' deviations (or the replicate's own draw under a joint self-test). Growth is then
+#' rebuilt with \code{\link{derive_sim_growth}}.
 #'
-#' @param sim_env Simulation environment holding what \code{Setup_Sim_Growth_RE}
-#'   stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or
-#'   \code{0} draws every year).
+#' @param sim_env Simulation environment with what \code{\link{Setup_Sim_Growth_RE}}
+#'   stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or \code{0}
+#'   draws every year).
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_sim_growth_devs <- function(sim_env) {
@@ -511,15 +489,14 @@ draw_sim_growth_devs <- function(sim_env) {
 
 #' One replicate's movement setting
 #'
-#' The replicate's own under a joint self test, where \code{Setup_Sim_Movement}
-#' stored one per replicate, else the one every replicate shares, with
-#' \code{move_args} falling back on the dsem's.
+#' The replicate's own setting under a joint self-test, otherwise the one all replicates
+#' share, with \code{move_args} falling back on the dsem's.
 #'
 #' @param sim_env Simulation environment.
 #' @param name \code{"move_args"}, \code{"move_devs_fit"}, \code{"move_pe_pars"},
 #'   \code{"move_pop_corr_pars"}, \code{"move_seas_corr_pars"} or
 #'   \code{"move_sex_corr_pars"}.
-#' @param sim Replicate.
+#' @param sim Replicate index.
 #'
 #' @return The setting.
 #'
@@ -530,17 +507,16 @@ sim_move_setting <- function(sim_env, name, sim) {
   sim_env[[name]]
 }
 
-#' Rebuild movement for every replicate from its deviation array
+#' Rebuild movement for every replicate from its deviations
 #'
-#' Runs the fit's own \code{Get_Movement} at each replicate's \code{move_devs}
-#' and writes the movement matrix (and the rate matrix under continuous
-#' movement) over that replicate's slice.
+#' Runs the fit's \code{\link{Get_Movement}} at each replicate's \code{move_devs} and writes
+#' the movement matrix (and the rate matrix under continuous movement).
 #'
-#' @param sim_env Simulation environment holding \code{move_args} from
-#'   \code{Setup_Sim_Movement} or \code{dsem_move_args} from
-#'   \code{Setup_Sim_DSEM}, and \code{move_devs} with the replicate dim last.
+#' @param sim_env Simulation environment with \code{move_args} from
+#'   \code{\link{Setup_Sim_Movement}} or \code{dsem_move_args} from
+#'   \code{\link{Setup_Sim_DSEM}}, and \code{move_devs} with replicates last.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 derive_sim_movement <- function(sim_env) {
@@ -557,30 +533,25 @@ derive_sim_movement <- function(sim_env) {
 
 } # end function
 
-#' Movement deviations in the operating model
+#' Set up movement deviations for the operating model
 #'
-#' Stores what each replicate needs to rebuild movement from its own deviations:
-#' the fit's switches, deviation map, surfaces, active years, seasons and ages,
-#' process error and correlation parameters, and the \code{Get_Movement}
-#' arguments, and the fit's own deviations. With the fit's own penalty on the
-#' deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over
-#' the simulation list's \code{n_cond_yrs} and draws the years after them in
-#' \code{Setup_sim_env}; with a dsem holding or linking them,
-#' \code{\link{Setup_Sim_DSEM}} draws them and the arguments stored here
-#' rebuild movement. Nothing is stored when the fit has no movement deviations
-#' or movement is fixed.
+#' Sets up what each replicate needs to rebuild movement from its own deviations: the fit's
+#' movement settings, deviation map, process error and correlation parameters,
+#' \code{\link{Get_Movement}} arguments and fitted deviations. When the fit penalizes its
+#' own movement deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over
+#' \code{n_cond_yrs} and draws the years after them in \code{\link{Setup_sim_env}}. When a
+#' dsem holds or links them, \code{\link{Setup_Sim_DSEM}} draws them instead. Nothing is set
+#' up when the fit has no movement deviations or movement is fixed.
 #'
-#' @param sim_list Simulation list with \code{n_yrs}, \code{n_sims} and
-#'   \code{expm_nsub}.
-#' @param data Data list of the fit.
+#' @param sim_list Simulation list with \code{n_yrs}, \code{n_sims} and \code{expm_nsub}.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list at the fitted values.
-#' @param pars_by_sim Optional list of one parameter list per replicate, for
-#'   replicates that each run on their own parameter draw (\code{sim_type =
-#'   "joint"} in \code{\link{simulation_self_test}}). Each replicate's movement
-#'   is then rebuilt from its own parameters, deviations and process error.
-#'   \code{NULL} (default) gives every replicate \code{pars}.
+#' @param pars_by_sim List of parameter lists, one per replicate, when each replicate has
+#'   its own parameter draw (\code{sim_type = "joint"} in
+#'   \code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).
 #'
-#' @return \code{sim_list} with \code{move_args} and the fields above added.
+#' @return Updated \code{sim_list} with \code{move_args} and the movement deviation
+#'   settings.
 #'
 #' @export Setup_Sim_Movement
 Setup_Sim_Movement <- function(sim_list, data, pars, pars_by_sim = NULL) {
@@ -626,28 +597,21 @@ Setup_Sim_Movement <- function(sim_list, data, pars, pars_by_sim = NULL) {
 
 #' Draw movement deviations for every replicate and rebuild movement
 #'
-#' The first \code{n_cond_yrs} years of every replicate take the fit's own
-#' deviations, or the replicate's own draw of them under a joint self test, and
-#' the years after them are drawn from the process the estimation model
-#' penalizes, at that replicate's parameters: a stationary AR1 over ages where that dim is
-#' \code{"ar1"}, an unstructured correlation across populations, seasons or
-#' sexes where a dim is \code{"us"}, independent otherwise, with the
-#' conditional sd \code{exp(move_pe_pars[..., 1])} raised to the marginal by
-#' \code{1 / sqrt(1 - rho^2)} for each \code{"ar1"} dim, as the estimation
-#' model reads it. An AR1 over years continues from the last conditioned year
-#' rather than restarting, a shared year deviation (\code{"none"}) continues
-#' unchanged, and with no conditioned years the whole series is drawn from its
-#' stationary distribution. One value is drawn per block of each dim and
-#' written into every level of that block, as the estimation model's map ties
-#' them; inactive levels stay at zero, projection years are always active, and a
-#' cell the map holds as \code{NA} stays at zero. Movement is then rebuilt
-#' through \code{derive_sim_movement}.
+#' The first \code{n_cond_yrs} years keep the fit's deviations (or the replicate's own draw
+#' under a joint self-test), and later years are drawn from the process the estimation
+#' model penalizes: an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
+#' correlation across populations, seasons or sexes where a dimension is \code{"us"}, and
+#' independent otherwise. An AR1 over years continues from the last conditioned year, and
+#' with no conditioned years the whole series is drawn from its stationary distribution.
+#' One value is drawn per block of each dimension, as the estimation model's map shares
+#' them, and cells the map fixes stay at zero. Movement is then rebuilt with
+#' \code{\link{derive_sim_movement}}.
 #'
-#' @param sim_env Simulation environment holding what \code{Setup_Sim_Movement}
-#'   stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or
-#'   \code{0} draws every year).
+#' @param sim_env Simulation environment with what \code{\link{Setup_Sim_Movement}} stored,
+#'   \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or \code{0} draws every
+#'   year).
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_sim_move_devs <- function(sim_env) {

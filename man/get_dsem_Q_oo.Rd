@@ -2,44 +2,27 @@
 % Please edit documentation in R/model_precision.R
 \name{get_dsem_Q_oo}
 \alias{get_dsem_Q_oo}
-\title{The precision of the cells that have an innovation (i.e., not fully deterministic)}
+\title{Get the precision matrix of the dsem cells with an innovation}
 \usage{
 get_dsem_Q_oo(IminusB, parts, solve_mat, dsem_cells)
 }
 \arguments{
 \item{IminusB}{Sparse \eqn{I - B}, from \code{\link{get_dsem_matrices}}.}
 
-\item{parts}{The rest of that output, read for \eqn{V^{-1}}, \eqn{V} or the sds.}
+\item{parts}{The rest of the output of \code{\link{get_dsem_matrices}} (\eqn{V^{-1}},
+\eqn{V} or the sds).}
 
 \item{solve_mat}{Output of \code{\link{get_dsem_solve_mat}}.}
 
 \item{dsem_cells}{Output of \code{\link{get_dsem_cells}}.}
 }
 \value{
-Sparse precision over the cells that keep an innovation.
+A sparse precision matrix over the cells with an innovation.
 }
 \description{
-With nothing solved out this is \eqn{(I - B)^{\top}V^{-1}(I - B)} over every
-cell. Once a series has an sd of zero
-\eqn{V} is singular and that product does not exist. Substituting the solved
-cells into the remaining rows leaves \eqn{S(x_o - \mu_o) = \varepsilon_o} with
-\deqn{S = (I - B)_{oo} - (I - B)_{ou}(I - B)_{uu}^{-1}(I - B)_{uo},}
-so those cells are normal with precision \eqn{S^{\top}V_{oo}^{-1}S}.
-Building it rather than reading the density off the
-innovations is what accounts for the determinant of \eqn{S}, which is not one
-once the arrows loop within a year.
-}
-\details{
-The middle term is
-\eqn{\tilde{V}_{oo} = V_{oo} + C V_{uo} + V_{ou}C^{\top}} with
-\eqn{C = M_{ou}M_{uu}^{-1}}, the two cross terms covering a covariance line
-between a solved cell and one that keeps its innovation. That line is
-refused by \code{\link{read_dsem_arrows}}, so both terms are always zero and
-only \eqn{V_{oo}} is formed.
-
-Every step is a sparse product, so the cost grows with the number of arrows
-and not with the square of the number of cells. \eqn{S} has an entry only
-where an arrow, or a chain of arrows through solved cells, joins two cells,
-and \eqn{V_{oo}^{-1}} only within a group of series tied by covariance lines.
+With no solved cells this is \eqn{(I - B)^{T} V^{-1} (I - B)}. When a series has an sd
+of zero, the solved cells are substituted into the other rows, giving
+\eqn{S^{T} V_{oo}^{-1} S} with
+\eqn{S = (I - B)_{oo} - (I - B)_{ou}(I - B)_{uu}^{-1}(I - B)_{uo}}.
 }
 \keyword{internal}

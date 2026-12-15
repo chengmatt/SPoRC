@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_growth.R
 \name{growth_selected_waa_year}
 \alias{growth_selected_waa_year}
-\title{Selection-weighted weight at age for one year}
+\title{Selectivity-weighted weight at age for one year}
 \usage{
 growth_selected_waa_year(
   WAA_fleet,
@@ -19,33 +19,33 @@ growth_selected_waa_year(
 )
 }
 \arguments{
-\item{WAA_fleet}{Array \code{[pop, region, year, season, age, sex, fleet]} of
-the fleet type's weight at age, returned with year \code{y} overwritten
-for the fleets named in \code{waa_selected}.}
+\item{WAA_fleet}{Weight at age of the fleet type
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]}.}
 
-\item{SizeAgeTrans_fleet}{Each fleet's size-age key.}
+\item{SizeAgeTrans_fleet}{Age-length key of each fleet
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]}.}
 
-\item{sel_l}{Array \code{[region, year, len, sex, fleet]} of selectivity at
-length.}
+\item{sel_l}{Selectivity at length \code{[n_regions x n_yrs x n_lens x n_sexes x n_fleets]}.}
 
-\item{wt_len_pars}{Array \code{[pop, region, sex, 2]} of weight-length
-parameters.}
+\item{wt_len_pars}{Weight-length parameters \code{[n_pop x n_regions x n_sexes x 2]}.}
 
-\item{len_mid}{Bin midpoints the weight-length relationship is read at.}
+\item{len_mid}{Length bin midpoints, where the weight-length relationship is evaluated.}
 
-\item{waa_selected}{Integer vector \code{[fleet]} (0/1).}
+\item{waa_selected}{Whether each fleet uses selectivity-weighted weight at age (\code{0}
+or \code{1}), of length \code{n_fleets}.}
 
 \item{y}{Year index.}
 
-\item{n_pop, n_regions, n_seas, n_sexes}{Dimensions.}
+\item{n_pop, n_regions, n_seas, n_sexes}{Model dimensions.}
 }
 \value{
-\code{WAA_fleet} with year \code{y} updated.
+\code{WAA_fleet} with year \code{y} updated for fleets with
+  \code{waa_selected = 1}.
 }
 \description{
-A length-selective gear does not take fish evenly across an age, so the mean
-weight of what it takes is the weight averaged over the fleet's key
-re-weighted by selectivity, not the population mean. Applied only to the
-fleets that ask for it. Used for fishery and survey fleets alike.
+A length-selective gear does not catch fish evenly within an age, so the mean weight of
+its catch is the weight averaged over the fleet's key weighted by selectivity, rather than
+the population mean weight. Applied to fishery and survey fleets with
+\code{waa_selected = 1}.
 }
 \keyword{internal}

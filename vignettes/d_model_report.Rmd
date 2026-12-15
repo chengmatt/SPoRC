@@ -18,7 +18,7 @@ The following tables describe all elements contained within `obj$rep`, which is 
 
 ## Naming the Dimensions
 
-The arrays in `obj$rep` have no dimension names, and the plotting and diagnostic functions read them by position. `label_dims()` returns a copy with every dimension named and labeled, and leaves `obj$rep` as it was. It does the same for the parameter list and the data list:
+Note that the arrays in `obj$rep` do not have dimension names, and the plotting and diagnostic functions read them by position. However, users can use the helper function `label_dims()`, which returns a copy with every dimension named and labeled (leaving `obj$rep` unchanged), and also works for the parameter and data lists:
 
 ```{r, eval = FALSE}
 labels <- list(Sex = c("Female", "Male"))
@@ -29,30 +29,30 @@ rep$SSB[1, , "2020"]    # spawning biomass in 2020, by region
 reshape2::melt(rep$NAA) # columns Pop, Region, Year, Seas, Age, Sex, value
 ```
 
-Years, ages and length bins are taken from the data list. Populations, regions, seasons, sexes and fleets are numbered from one unless `labels` names them (`Pop`, `Region`, `Seas`, `Sex`, `Fish_Fleet`, `Srv_Fleet`). Movement arrays name their two region dimensions `Region_From` and `Region_To`, and the ageing error matrix names its columns `Obs_Age`. A year dimension longer than the model years, `NAA` and the projection years of the deviation and selectivity arrays, continues the calendar years. Dimensions that count blocks, parameters or selectivity bins (`Block`, `Sel_Par`, `PE_Par`, `Bin` and so on) are numbered from one.
+Here, years, ages, and length bins are taken from the data list, while populations, regions, seasons, sexes, and fleets are numbered from one unless named in `labels` (`Pop`, `Region`, `Seas`, `Sex`, `Fish_Fleet`, `Srv_Fleet`). The two region dimensions of the movement arrays are named `Region_From` and `Region_To`, and the columns of the ageing error matrix are named `Obs_Age`. Year dimensions longer than the model years (e.g., `NAA`, and the projection years of the deviation and selectivity arrays) continue the calendar years, while dimensions for blocks, parameters, or selectivity bins (`Block`, `Sel_Par`, `PE_Par`, `Bin`, etc.) are numbered from one.
 
 ## Biological Processes
 | Name                      | Description                                                                                                                                         | Dimensions                                                                                    |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `R0`                      | Global mean or virgin recruitment for each population                                                                                               | `n_pop`                                                                                       |
-| `R0_yr`                   | Global mean or virgin recruitment by year, through its `R0_blocks` time blocks; `R0` itself is the `R0_ref_block` value                              | `n_pop × n_years`                                                                             |
+| `R0_yr`                   | Global mean or virgin recruitment by year (from the `R0_blocks` time blocks), where `R0` is the value in `R0_ref_block` | `n_pop × n_years`                                                                             |
 | `rinit`                      | Global recruitment scalar for initialization for each population                                                                                               | `n_pop`                                                                                       |
 | `rec_region_prop`         | Recruitment regional apportionment proportions                                                                                                      | `n_pop × n_regions`                                                                           |
 | `rec_seas_prop`           | Recruitment seasonal apportionment proportions                                                                                                      | `n_pop × n_seas`                                                                              |
 | `stray_rate`              | Proportion of each population's spawning biomass contributing to non-natal regions (only relevant when `n_pop > 1`)                                 | `n_pop × n_years`                                                                             |
 | `sexratio`                | Recruitment sex ratio (female proportion)                                                                                                           | `n_pop × n_regions × n_years × n_sexes`                                                       |
-| `h_trans`                 | Steepness parameter by population and region; ignored under mean recruitment unless a stock-recruit penalty is applied                              | `n_pop × n_regions`                                                                           |
-| `SR_pred`                 | Stock-recruit curve prediction under `rec_model = "mean_rec"` with `sr_penalty`, evaluated alongside the dynamics but never advancing them; ones when no such penalty is applied | `n_pop × n_regions × n_years`                                                    |
-| `sr_R0`                   | Scale of the stock-recruit curve under `sr_penalty`. Equals `ln_global_R0` exponentiated under `sr_R0_spec = "shared"`, `ln_sr_R0` under `"est"`, and `rinit` under `"rinit"`, so the three settings are distinguishable here. | `n_pop`                                                                                       |
+| `h_trans`                 | Steepness parameter by population and region; ignored if mean recruitment is specified, unless `sr_penalty` is used | `n_pop × n_regions`                                                                           |
+| `SR_pred`                 | Predicted recruitment from the stock recruitment curve under `rec_model = "mean_rec"` with `sr_penalty` (not used in the population dynamics); ones when `sr_penalty` is not used | `n_pop × n_regions × n_years`                                                    |
+| `sr_R0`                   | Unfished recruitment of the stock recruitment curve under `sr_penalty`, which is `R0` under `sr_R0_spec = "shared"`, `exp(ln_sr_R0)` under `"est"`, and `rinit` under `"rinit"` | `n_pop`                                                                                       |
 | `NAA`                     | Numbers-at-age (fished)                                                                                                                             | `n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes`                              |
 | `NAA0`                    | Numbers-at-age (unfished)                                                                                                                           | `n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes`                              |
 | `NAA_bef`                 | Numbers-at-age at the start of the season, before movement is applied                                                                               | `n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes`                              |
-| `NAA_aft`                 | Numbers-at-age after movement is applied. Under `move_timing = 0` this is the post-movement, pre-mortality state; under `move_timing` 1 and 2 movement is resolved at the end of the season, so it is the post-season state (movement and mortality together) | `n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes`                              |
-| `NAA_pred`                | Deterministic numbers at the start of a season that the mortality and ageing step predicts, before the state-space overwrite. Zero unless `NAA_re` is on, and zero in seasons outside `NAA_re_seasons`. The realized innovation is `log(exp(ln_NAA)) - log(NAA_pred)` over the active cells | `n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes`                                             |
-| `NAA_scalar`              | Multiplicative factor the state applied to that prediction, one wherever it did not apply. Tag cohorts and the unfished numbers take the same factor                                                  | `n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes`                                             |
-| `NAA_state_nLL`           | Penalty on the state-space numbers-at-age innovations. Zero when `NAA_re` is `"none"`                                                                | scalar                                                                                        |
+| `NAA_aft`                 | Numbers-at-age after movement is applied (before mortality under `move_timing = 0`, and at the end of the season, after both movement and mortality, under `move_timing = 1` or `2`) | `n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes`                              |
+| `NAA_pred`                | Predicted numbers-at-age at the start of a season from mortality and ageing, before the state-space process error is applied (zero unless `NAA_re` is turned on, and in seasons outside `NAA_re_seasons`). The process error deviation is `ln_NAA - log(NAA_pred)` in the active cells | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes`                                             |
+| `NAA_scalar`              | Multiplicative factor applied by the state-space process error to `NAA_pred` (one where it is not applied), which is also applied to tag cohorts and unfished numbers | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes`                                             |
+| `NAA_state_nLL`           | Negative log-likelihood (penalty) for the state-space numbers-at-age deviations; zero when `NAA_re = "none"` | scalar                                                                                        |
 | `ZAA`                     | Total instantaneous mortality                                                                                                                       | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes`                                    |
-| `natmort`                 | Instantaneous natural mortality per year, in force during each season; multiply by `seasdur` for the amount accumulated within a season               | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes`                                    |
+| `natmort`                 | Instantaneous natural mortality (annual rate) in each season; multiply by `seasdur` for natural mortality within a season | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes`                                    |
 | `bias_ramp`               | Vector of bias ramp correction values applied to recruitment deviations                                                                             | `n_est_rec_devs`                                                                              |
 | `Movement`                | Movement (transition) matrix                                                                                                                        | `n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes`   |
 | `Mrate`                   | Instantaneous movement rate matrix (CTMC movement only; `NULL` otherwise)                                                                           | `n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes`   |
@@ -106,21 +106,21 @@ Note: Length-based selectivity arrays (`fish_sel_l`, `ret_sel_l`, `srv_sel_l`) a
 | `ln_fishsel_devs` | Log-scale fishery selectivity deviations by region, year, bin, sex, and fleet                   | `n_regions × (n_years + n_proj_yrs_devs) × n_bins × n_sexes × n_fish_fleets`           |
 | `ln_srvsel_devs`  | Log-scale survey selectivity deviations by region, year, bin, sex, and fleet                    | `n_regions × (n_years + n_proj_yrs_devs) × n_bins × n_sexes × n_srv_fleets`            |
 | `dsem_x_grid`     | The DSEM grid `[year, series]` with the linked deviations written in, when a DSEM is set up      |
-| `dsem_margvar_grid` | Marginal of each DSEM cell `[year, series]` |
+| `dsem_margvar_grid` | Marginal variance of each DSEM cell `[year, series]` |
 
 ## Dynamic Structural Equation Model
 | Name              | Description                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------ |
-| `dsem_nLL`        | Negative log density of the DSEM grid, the linked deviations' density and the covariates' process |
-| `dsem_obs_nLL`    | Negative log likelihood of the covariate observations under their families (every `dsem_family` but `"fixed"`) |
+| `dsem_nLL`        | Negative log-likelihood of the DSEM, including the linked deviations and the covariate processes |
+| `dsem_obs_nLL`    | Negative log-likelihood of the covariate observations (for any `dsem_family` other than `"fixed"`) |
 
 ## Likelihoods
 
 ### Age-disaggregated observation likelihoods
 
-Reported whenever the model is built, and zero everywhere unless that data source is
-fit. Each has an age dimension the aggregated counterparts do not, and is
-summed over ages within a cell before its weight is applied.
+These are always reported, and are zero unless that data source is fit. Unlike the
+aggregated likelihoods, these have an age dimension, and are summed across ages within
+a cell before weighting.
 
 | Object | Dimensions |
 |---|---|
@@ -128,20 +128,20 @@ summed over ages within a cell before its weight is applied.
 | `DiscardAA_nLL` | region, year, season, observed age, sex, fishery fleet |
 | `SrvIdxAA_nLL` | region, year, season, observed age, sex, survey fleet |
 | `CatchAA_pop_nLL`, `DiscardAA_pop_nLL`, `SrvIdxAA_pop_nLL` | as above, with a leading population dimension |
-| `PredCatchAA`, `PredDiscardAA`, `PredSrvIdxAA` (and `_pop`) | shaped like their likelihood arrays, on the natural scale |
+| `PredCatchAA`, `PredDiscardAA`, `PredSrvIdxAA` (and `_pop`) | dimensioned as their likelihood arrays, on the natural scale |
 
-The age dim is the observed ages, the columns of the fleet's ageing error matrix,
-which are the model ages under the default identity matrix. A data source summed
-over regions or sexes writes into slot one of those dims and
-leaves the rest at zero, so the array's shape does not tell you what the fleet
-reported; its `Type` does. A cell whose ages are correlated contributes its whole
-density to the first age present, so the array still sums correctly but is not
-readable age by age.
+The age dimension is the observed ages (i.e., the columns of the fleet's ageing error
+matrix, which are the model ages under the default identity matrix). Note that a data
+source aggregated across regions or sexes is stored in the first index of those
+dimensions, with the rest left at zero, so the `Type` of the data source should be used
+to determine what was fit. Additionally, when ages within a cell are correlated, the
+whole density is stored in the first age present, so the array still sums correctly but
+cannot be read age by age.
 
-The parameters behind them are also reported: `ln_sigmaCAA`, `ln_sigmaDAA`,
-and `ln_sigmaSrvIdxAA`, each over observed age, sex and fleet. The age
-shape of catchability is not among them: an index fit age by age has it in
-selectivity, through the `"nonparfree"` form.
+The associated log-scale observation error parameters are also reported (`ln_sigmaCAA`,
+`ln_sigmaDAA`, and `ln_sigmaSrvIdxAA`), each dimensioned by observed age, sex, and fleet.
+Note that catchability at age is not reported here, since for an index fit at age, this
+is estimated through selectivity (the `"nonparfree"` form).
 
 
 Region-aggregated likelihoods combine contributions across all populations; population-specific likelihoods (`_pop_`) are only computed when the corresponding `UseCatch_pop`, `UseDiscard_pop`, `UseFishIdx_pop`, `UseSrvIdx_pop`, or composition `_pop` use-arrays contain active observations.
@@ -169,13 +169,13 @@ Region-aggregated likelihoods combine contributions across all populations; popu
 | `SrvLenComps_nLL`               | Negative log-likelihood for region-aggregated survey length compositions          | `n_regions × n_years × n_seas × n_sexes × n_srv_fleets`                          |
 | `SrvLenComps_pop_nLL`           | Negative log-likelihood for population-specific survey length compositions        | `n_pop × n_regions × n_years × n_seas × n_sexes × n_srv_fleets`                  |
 | `M_nLL`                         | Negative log-likelihood (prior) for natural mortality                             | scalar                                                                            |
-| `Fmort_nLL`                     | Negative log-likelihood (penalty) for fishing mortality deviations. Zero wherever the deviation is not estimated | `n_regions × n_years × n_seas × n_fish_fleets`                                   |
-| `dmr_nLL`                       | Negative log-likelihood (penalty) for discard mortality rate deviations. Zero wherever the deviation is not estimated | `n_regions × n_years × n_seas × n_fish_fleets`                                   |
+| `Fmort_nLL`                     | Negative log-likelihood (penalty) for fishing mortality deviations; zero where deviations are not estimated | `n_regions × n_years × n_seas × n_fish_fleets`                                   |
+| `dmr_nLL`                       | Negative log-likelihood (penalty) for discard mortality rate deviations; zero where deviations are not estimated | `n_regions × n_years × n_seas × n_fish_fleets`                                   |
 | `Rec_nLL`                       | Negative log-likelihood (penalty) for recruitment deviations                      | `n_pop × n_regions × n_est_rec_devs`                                             |
-| `Init_Rec_nLL`                  | Negative log-likelihood (penalty) for initial age deviations. Zero for any sex whose copy of a shared parameter is not the penalized one | `n_pop × n_regions × (n_ages - 1) × n_sexes`                                    |
-| `Init_Sex_nLL`                  | Negative log-likelihood (penalty) tying each later sex's initial age deviations to the first sex's (`Use_init_sex_pen`). Zero for the first sex and throughout when the tie is off | `n_pop × n_regions × (n_ages - 1) × n_sexes`                                    |
-| `Rec_level_nLL`                 | Negative log-likelihood (penalty) on the log recruitment series itself (`Use_rec_level_pen`). Zero in years outside `rec_level_pen_yrs`, and throughout when the penalty is off | `n_pop × n_regions × n_years`                                                    |
-| `SR_pen_nLL`                    | Negative log-likelihood (penalty) for the stock-recruit residual, the log difference between realized recruitment and `SR_pred`, under `rec_model = "mean_rec"` with `sr_penalty`. Zero in years outside `sr_pen_yrs`, and zero throughout when no such penalty is applied | `n_pop × n_regions × n_years`                                                    |
+| `Init_Rec_nLL`                  | Negative log-likelihood (penalty) for initial age deviations; when deviations are shared across sexes, only one sex is penalized (zero for the others) | `n_pop × n_regions × (n_ages - 1) × n_sexes`                                    |
+| `Init_Sex_nLL`                  | Negative log-likelihood (penalty) tying the initial age deviations of other sexes to those of the first sex (`Use_init_sex_pen`); zero for the first sex, or when the penalty is turned off | `n_pop × n_regions × (n_ages - 1) × n_sexes`                                    |
+| `Rec_level_nLL`                 | Negative log-likelihood (penalty) on log recruitment (`Use_rec_level_pen`); zero outside `rec_level_pen_yrs`, or when the penalty is turned off | `n_pop × n_regions × n_years`                                                    |
+| `SR_pen_nLL`                    | Negative log-likelihood (penalty) on the log difference between recruitment and `SR_pred` under `rec_model = "mean_rec"` with `sr_penalty`; zero outside `sr_pen_yrs`, or when `sr_penalty` is not used | `n_pop × n_regions × n_years`                                                    |
 | `conv_fish_tag_nLL`             | Negative log-likelihood for conventional tag recaptures                           | `conv_tag_max_liberty × n_seas × n_conv_tag_cohorts × n_regions × n_fish_fleets` |
 | `h_nLL`                         | Negative log-likelihood (prior) for steepness                                     | scalar                                                                            |
 | `fish_q_nLL`                    | Negative log-likelihood (prior) for fishery catchability                          | scalar                                                                            |
@@ -185,8 +185,8 @@ Region-aggregated likelihoods combine contributions across all populations; popu
 | `TagRep_nLL`                    | Negative log-likelihood (prior) for tag reporting rate                            | scalar                                                                            |
 | `rec_prop_nLL`                  | Negative log-likelihood (prior) for recruitment proportions                       | scalar                                                                            |
 | `jnLL`                          | Joint negative log-likelihood                                                     | scalar                                                                            |
-| `marginal_nLL`                  | Marginal negative log-likelihood the fit minimized. Added to `obj$rep` by `fit_model` only when random effects are estimated | scalar                                                         |
-| `laplace_nLL`                   | Laplace term, `marginal_nLL` minus `jnLL` at the random effect mode. Added with `marginal_nLL` | scalar                                                                            |
+| `marginal_nLL`                  | Marginal negative log-likelihood (only added to `obj$rep` by `fit_model` when random effects are estimated) | scalar                                                         |
+| `laplace_nLL`                   | Laplace approximation term (`marginal_nLL` minus `jnLL` at the mode of the random effects), added with `marginal_nLL` | scalar                                                                            |
 
 ## Derived Quantities (also reported via ADREPORT)
 | Name                        | Description                                                                                                              | Dimensions                    |

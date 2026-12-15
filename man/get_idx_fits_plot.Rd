@@ -2,35 +2,26 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_idx_fits_plot}
 \alias{get_idx_fits_plot}
-\title{Get Index Fits Plot}
+\title{Plot index fits across models}
 \usage{
 get_idx_fits_plot(data, rep, model_names)
 }
 \arguments{
-\item{data}{List of length \code{n_models}, where each element is a SPoRC
-data list. Passed to \code{get_idx_fits} along with \code{rep[[i]]}; year
-labels are taken from \code{data[[i]]$years}.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).}
 
-\item{rep}{List of length \code{n_models}, where each element is a SPoRC
-report list (i.e. the output of \code{obj$report()} after optimization).
-Predicted index values are extracted internally via \code{get_idx_fits}.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}). The
+observed and predicted indices are extracted with \code{\link{get_idx_fits}}.}
 
-\item{model_names}{Character vector of length \code{n_models} giving display
-names for each model run. Used as the color legend label on predicted
-trajectories.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used in the legend.}
 }
 \value{
-A single \code{ggplot} object. Observed indices are shown as
-  \code{geom_pointrange} (black) with lower and upper confidence interval
-  bounds from \code{get_idx_fits}. Predicted indices are shown as
-  \code{geom_line} colored by model.
+A \code{ggplot} object faceted by index and region.
 }
 \description{
-Plots observed survey and fishery indices alongside model-predicted values
-for one or more SPoRC model runs. Observed values are shown as points with
-approximate 95% confidence intervals; predicted trajectories are overlaid as
-lines colored by model. Years where the observed index is zero (i.e.
-\code{Use*Idx = 0}) are excluded from both the points and lines.
+Plots observed survey and fishery indices (points with 95\% confidence intervals)
+against the predicted indices of one or more SPoRC models (lines colored by model).
+Years where the observed index is zero are left out.
 }
 \examples{
 \dontrun{

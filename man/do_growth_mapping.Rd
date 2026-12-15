@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_biologicals.R
 \name{do_growth_mapping}
 \alias{do_growth_mapping}
-\title{Set up mapping for growth}
+\title{Map growth parameters}
 \usage{
 do_growth_mapping(
   input_list,
@@ -19,49 +19,43 @@ do_growth_mapping(
 )
 }
 \arguments{
-\item{input_list}{List containing data, parameter, and map lists, with the
-growth parameters already populated.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}, with the
+growth parameters already set up.}
 
-\item{growth_spec}{Character. How the growth parameters are estimated, one of
-\code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
-\code{"est_shared_r_s"} or \code{"fix"}.}
+\item{growth_spec}{How the growth parameters are estimated. Options: \code{"est_all"},
+\code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"} or \code{"fix"}.}
 
-\item{growth_fix}{Logical vector, one entry per growth parameter, naming any
-kept at its starting value while the others are estimated.}
+\item{growth_fix}{Logical vector with one entry per growth parameter, \code{TRUE} for
+parameters that are fixed.}
 
-\item{tv_vals}{Integer vector, one entry per growth parameter, of the time
-variation each has (0 none, 1 iid, 2 random walk).}
+\item{tv_vals}{Time variation of each growth parameter: \code{0} (none), \code{1} (iid or
+DSEM) or \code{2} (random walk).}
 
-\item{tv_active}{Matrix \code{[n_years x n_growth_pars]} of ones in the years each
-parameter's deviations are estimated in.}
+\item{tv_active}{Years where each parameter's deviations are estimated
+\code{[n_years x n_growth_pars]}.}
 
-\item{growth_tv_spec}{Character. How the deviation series are shared across
-regions and sexes.}
+\item{growth_tv_spec}{How the deviations are shared across regions and sexes.}
 
-\item{growth_tv_sigma_spec}{Character. \code{"fix"} holds the process error
-standard deviations, \code{"est"} estimates them.}
+\item{growth_tv_sigma_spec}{Whether the process error of the deviations is estimated.
+Options: \code{"fix"} or \code{"est"}.}
 
-\item{semipar_val}{Integer code of the semi-parametric form (0 none, 1 iid,
-2 random walk, 3 \code{3dmarg}, 4 \code{3dcond}, 5 \code{2dar1}).}
+\item{semipar_val}{Semi-parametric form: \code{0} (none), \code{1} (iid), \code{2}
+(random walk), \code{3} (\code{3dmarg}), \code{4} (\code{3dcond}) or \code{5}
+(\code{2dar1}).}
 
-\item{growth_semipar_spec}{Character. Whether the surface's process error
-parameters are estimated.}
+\item{growth_semipar_spec}{Whether the semi-parametric process error parameters are
+estimated.}
 
-\item{semipar_age_idx, semipar_yr_idx}{Integer vectors of the age and year
-indices the surface is estimated over.}
+\item{semipar_age_idx}{Age indices of the semi-parametric deviations.}
+
+\item{semipar_yr_idx}{Year indices of the semi-parametric deviations.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_growth_pars},
-  \code{$map$ln_growth_devs}, \code{$map$growth_pe_pars} and
-  \code{$map$ln_growth_semipar_devs} set, along with the
-  \code{$data$map_ln_growth_devs} and
-  \code{$data$map_ln_growth_semipar_devs} mirrors the deviation penalties
-  read.
+Updated \code{input_list} with the growth maps, and copies of the deviation maps
+  in \code{$data}.
 }
 \description{
-Builds the estimation maps for the growth parameters, for the deviations of
-any parameter that varies over time, and for the semi-parametric surface on
-mean length at age. Called by \code{\link{Setup_Mod_Biologicals}} once the
-parameter list is populated, since every map is dimensioned off its parameter.
+Builds the maps for the growth parameters, their time-varying deviations and the
+semi-parametric deviations in mean length at age.
 }
 \keyword{internal}

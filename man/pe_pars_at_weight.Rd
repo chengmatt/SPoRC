@@ -2,14 +2,15 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{pe_pars_at_weight}
 \alias{pe_pars_at_weight}
-\title{Process error parameters a weighted penalty draws at}
+\title{Process error parameters at a penalty weight}
 \usage{
 pe_pars_at_weight(pe_pars, PE_model, wt)
 }
 \arguments{
-\item{pe_pars}{Array \code{[1, 1, slot, sex]} for one region and fleet.}
+\item{pe_pars}{Process error parameters for one region and fleet \code{[1 x 1 x n_pars x
+n_sexes]}.}
 
-\item{PE_model}{Integer process code, as \code{Get_PE_loglik} reads it.}
+\item{PE_model}{Process code, as in \code{\link{Get_PE_loglik}}.}
 
 \item{wt}{Penalty weight.}
 }
@@ -17,9 +18,9 @@ pe_pars_at_weight(pe_pars, PE_model, wt)
 \code{pe_pars} at that weight.
 }
 \description{
-A penalty multiplied by \code{wt} is, up to a constant, the density of the
-same process with its variance divided by \code{wt}: each log sd is lowered by
-\code{log(wt) / 2} under iid, a random walk or the separable AR1, and the
-3D GMRF's log variance by \code{log(wt)}. The correlations are unchanged.
+A penalty multiplied by \code{wt} is the density of the same process with its variance
+divided by \code{wt}. Each log sd is lowered by \code{log(wt) / 2} under iid, random walk
+or separable AR1, and the 3D GMRF log variance by \code{log(wt)}. Correlations are
+unchanged.
 }
 \keyword{internal}

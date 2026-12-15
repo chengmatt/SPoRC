@@ -7,19 +7,19 @@
 store_at_age_cell(sim_env, data_source, drawn, r, y, seas, f, sim, p = NULL)
 }
 \arguments{
-\item{sim_env}{Environment holding the simulation containers.}
+\item{sim_env}{Simulation environment.}
 
-\item{data_source}{Data source tag, e.g. \code{"CatchAA"}.}
+\item{data_source}{Data source, such as \code{"CatchAA"}.}
 
-\item{drawn}{List returned by \code{\link{sim_at_age_cell}}.}
+\item{drawn}{List from \code{\link{sim_at_age_cell}}.}
 
-\item{r, y, seas, f, sim}{Region, year, season, fleet and replicate.}
+\item{r, y, seas, f, sim}{Region, year, season, fleet and replicate indices.}
 
-\item{p}{Population, for a population-specific data source, whose containers
-have a leading population dim. \code{NULL} (default) for the aggregated one.}
+\item{p}{Population index, for a population-specific data source (default = \code{NULL},
+the aggregated one).}
 }
 \value{
-\code{invisible(NULL)}, called for its side effect.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
 Write a simulated at-age cell into its true and observed containers

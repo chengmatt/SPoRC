@@ -2,32 +2,32 @@
 % Please edit documentation in R/projection_constraints.R
 \name{catch_cap}
 \alias{catch_cap}
-\title{Cap The Catch A Projection Takes}
+\title{Cap the catch in a projection}
 \usage{
 catch_cap(cap, scope = "region")
 }
 \arguments{
-\item{cap}{Numeric. The cap on retained catch in biomass, in the units of
-\code{proj_Catch}. Under \code{scope = "region"}, one value for every region and
-year, a vector \code{[n_regions]}, or a matrix \code{[n_regions, n_proj_yrs]}
-indexed by the year the catch is taken, as \code{catch_input} is. Under
-\code{scope = "global"}, one value or a vector \code{[n_proj_yrs]}.}
+\item{cap}{Upper limit on retained catch in biomass, in the units of \code{proj_Catch}
+(required). Under \code{scope = "region"}, one value for every region and year, a vector
+\code{[n_regions]}, or a matrix \code{[n_regions x n_proj_yrs]} indexed by the year the
+catch is taken (as \code{catch_input} is). Under \code{scope = "global"}, one value or a
+vector \code{[n_proj_yrs]}.}
 
-\item{scope}{\code{"region"} (default) caps each region's own catch. \code{"global"}
-caps the catch summed over regions and shares the capped total across regions in
-proportion to the catch the rule's F would have taken, so the rule's regional
-pattern is kept. Pairs with \code{fmort_opt = "HCR_global"}, but runs under any rule.}
+\item{scope}{Which catch is capped (default = \code{"region"}). Options:
+\itemize{
+  \item \code{"region"}: Each region's catch
+  \item \code{"global"}: Catch summed across regions, with the capped total shared
+    across regions in proportion to the catch from the rule's F. Pairs with
+    \code{fmort_opt = "HCR_global"}, but can be used with any rule
+}}
 }
 \value{
 A function \code{(F, state)} for \code{F_constraint}.
 }
 \description{
-Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}.
-Where the retained catch the rule's F would take in a year is above the cap, F is
-lowered until the catch equals it; elsewhere F is left as the rule set it. The
-comparison is made on the plain numbers (\code{\link{ad_value}}), so the constraint
-also runs inside the model, which keeps the side of the comparison that was true when
-it was built. \code{\link{fit_model}} builds it at the estimates.
+Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}. In
+years where the retained catch from the rule's F would be above the cap, F is lowered
+until the catch equals the cap. Otherwise, F is left as the rule set it.
 }
 \examples{
 \dontrun{

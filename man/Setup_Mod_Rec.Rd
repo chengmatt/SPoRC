@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{Setup_Mod_Rec}
 \alias{Setup_Mod_Rec}
-\title{Set up the recruitment module and associated processes}
+\title{Set up recruitment dynamics for the estimation model}
 \usage{
 Setup_Mod_Rec(
   input_list,
@@ -88,322 +88,338 @@ Setup_Mod_Rec(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, \code{$map} and
-\code{$verbose}. Dimensions must already be set in \code{$data}.}
-
-\item{rec_model}{Character, required. \code{"mean_rec"} (steepness fixed and not
-estimated), \code{"bh_rec"}, or \code{"ricker_rec"}. Steepness is not
-interchangeable between the last two, see \code{\link{Get_Det_Recruitment}}.
-Integer codes also work: \code{0} = \code{"mean_rec"}, \code{1} =
-\code{"bh_rec"}, \code{2} = \code{"ricker_rec"}.}
-
-\item{rec_dd}{Density dependence. \code{"local"} is one stock-recruit relationship
-per population, required when \code{n_pop > 1}. \code{"global"} (default) pools
-across regions and restricts \code{h_spec}, \code{RecDevs_spec} and
-\code{InitDevs_spec} to shared or fixed options when \code{n_regions > 1}.
-Integer codes also work: \code{0} = \code{"local"}, \code{1} = \code{"global"}.}
-
-\item{rec_lag}{Integer lag in seasons between spawning biomass and recruitment.
-\code{1} (default) uses SSB from that many seasons prior. \code{0} is age-0
-recruitment on the same year's SSB, so recruits may only enter in
-\code{spawn_seas} or later.}
-
-\item{SR_ref_yr}{Integer year index supplying every input to unfished spawning
-biomass per recruit, and so to \code{S0} and the curve's scale: weight-at-age,
-maturity, natural mortality, movement, stray rate, sex ratio, and what enters
-through \code{init_F}. \code{R0} is the exception and is always the year's own
-value. Default \code{1}. Ignored under \code{rec_model = "mean_rec"}.}
-
-\item{Use_h_prior}{Integer (0/1). Normal priors on steepness. Default \code{0}.}
-
-\item{h_prior}{Data frame with columns \code{pop}, \code{region}, \code{mu} and
-\code{sd}. Default \code{NULL}.}
-
-\item{rec_region_prop_spec}{Character or \code{NULL}. Regional recruitment dispersal
-structure, default \code{NULL} (all estimated freely). Stored as
-\code{$data$rec_region_prop_spec}, \code{0} = full dispersal, \code{1} = none. See
-\code{\link{do_rec_region_prop_mapping}}.}
-
-\item{use_rec_region_prop_prior}{Integer (0/1). Dirichlet priors on regional
-recruitment proportions. Not valid when \code{n_regions = 1}. Default \code{0}.}
-
-\item{rec_region_prop_prior}{Data frame of Dirichlet concentrations with columns
-\code{pop} and \code{alpha}, a list-column of length-\code{n_regions} vectors.
-Default \code{NULL}.}
-
-\item{rec_seas_prop_spec}{Character or \code{NULL}. Seasonal apportionment
-structure, default \code{"fix"}. See \code{\link{do_rec_seas_prop_mapping}}.}
-
-\item{use_rec_seas_prop_prior}{Integer (0/1). Dirichlet priors on seasonal
-proportions. Not valid when \code{n_seas = 1}. Evaluated only over
-\code{spawn_seas:n_seas} when \code{rec_lag = 0} and \code{spawn_seas > 1}.
-Default \code{0}.}
-
-\item{rec_seas_prop_prior}{Data frame of Dirichlet concentrations with columns
-\code{pop} and \code{alpha}. Default \code{NULL}.}
-
-\item{use_fixed_rec_seas_prop}{Integer (0/1). Whether \code{fixed_rec_seas_prop} is
-used. Reset to \code{0} with a warning if \code{rec_seas_prop_spec} estimates.
-Default \code{1}.}
-
-\item{fixed_rec_seas_prop}{Array \code{[n_pop x n_seas]} of fixed seasonal
-proportions, default all recruitment in season 1. Must be zero before
-\code{spawn_seas} when \code{rec_lag = 0} and \code{spawn_seas > 1}.}
-
-\item{do_rec_bias_ramp}{Integer (0/1). Whether a bias ramp is applied to
-\code{ln_RecDevs}. Under \code{0} every penalty is centered on the full
-\eqn{-\sigma_R^2/2}, under \code{1} the center follows the ramp. Default \code{0}.}
-
-\item{bias_year}{Numeric calendar year at which the ramp reaches its maximum
-correction. Default \code{NA}.}
-
-\item{max_bias_ramp_fct}{Numeric in \eqn{[0, 1]}, the maximum correction applied at
-\code{bias_year}. Default \code{1}.}
-
-\item{sigmaR_switch}{Integer year index at which \eqn{\sigma_R} switches from the
-early to the late value. \eqn{\leq 1} (default) uses one value throughout.}
-
-\item{dont_est_recdev_last}{Non-negative integer. Terminal years for which
-recruitment deviations are not estimated. Forced to \code{0} when
-\code{n_proj_yrs_devs > 0}, refused under \code{RecDevs_model = "dsem"}. Default
-\code{0}.}
-
-\item{dont_pen_recdev_first}{Integer. How many leading years of recruitment
-deviations are estimated but left out of the penalty. \code{0} (default) penalizes
-every year.}
-
-\item{init_age_strc}{Initialization method, default \code{2}.
-\code{0}/\code{"iterative"} iterates to approximate equilibrium,
-\code{1}/\code{"scalar_no_move"} is a scalar geometric series without movement,
-\code{2}/\code{"matrix"} is the matrix series with movement, and
-\code{3}/\code{"scalar_plus_only"} moves only the plus group; all four treat
-\code{ln_InitDevs} as multiplicative deviations from the equilibrium.
-\code{4}/\code{"free"} projects no equilibrium: ages 2 and older are
-\code{exp(ln_InitDevs)} apportioned by sex ratio, so the deviations are on the
-scale of numbers and \code{equil_init_age_strc} becomes a prior on log abundance.}
-
-\item{equil_init_age_strc}{Plus-group treatment during stochastic initialization,
-default \code{1}. \code{0}/\code{"equil"} estimates no \code{ln_InitDevs},
-\code{1}/\code{"stoch_no_plus"} estimates every age but the plus group,
-\code{2}/\code{"stoch_all"} estimates every age, \code{3}/\code{"stoch_shared_ages"}
-shares ages through \code{init_age_devs_shared} (non-\code{NULL} required; the plus
-group is not fixed automatically), and \code{4}/\code{"stoch_all_no_pen"} estimates
-every age and penalizes none, for pairing with \code{init_age_strc = "free"}.}
-
-\item{init_F_prop}{Numeric array \code{[n_regions x n_seas x n_fish_fleets]}.
-Legacy interface. A non-zero value without \code{init_F_par} is converted to
-\code{init_F_par = qlogis(init_F_prop)} with \code{init_F_form = "prop"}, so
-each value must be below one. Prefer \code{init_F_par}. Default zero.}
-
-\item{init_F_form}{What \code{init_F_par} means. \code{"prop"} (default) gives
-\code{init_F = plogis(init_F_par) * exp(ln_F_mean)}, a proportion of the
-estimated mean F bounded to \eqn{(0, 1)}. \code{"abs"} gives
-\code{init_F = exp(init_F_par)}, independent of \code{ln_F_mean}. Use
-\code{"abs"} when bridging an assessment with a separate historical F; under
-\code{"prop"} the two collapse into one parameter and catch constrains only
-their product.}
-
-\item{init_F_spec}{\code{"fix"} (default) or \code{"est"}, whether
-\code{init_F_par} is estimated. Sets only the mapping, so it combines freely with
-\code{init_F_form}. Refused under \code{init_age_strc = "free"}. The value comes
-from \code{init_F_par} \code{[n_regions x n_seas x n_fish_fleets]}, passed through
-\code{...}, on the logit scale under \code{"prop"} and the log scale under
-\code{"abs"}.}
-
-\item{sigmaR_spec}{Character. Estimation structure for \eqn{\sigma_R}, stored in
-\code{ln_sigmaR} \code{[2 x n_pop x n_regions]} with index 1 the initial period
-and 2 the annual period. Default \code{"est_all"}, see
-\code{\link{do_sigmaR_mapping}}.}
-
-\item{InitDevs_spec}{Character or \code{NULL}. Sharing structure for
-\code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. Default
-\code{NULL} (all independent), see \code{\link{do_InitDevs_mapping}}.}
-
-\item{InitDevs_sex_spec}{\code{"est_shared_s"} (default) estimates one initial age
-deviation curve read by every sex; \code{"est_all"} gives each sex its own,
-pooling the level across sexes under an \code{"own_mean"}
-\code{InitDevs_pen_center}. Requires \code{n_sexes > 1}.}
-
-\item{RecDevs_spec}{Character or \code{NULL}. Sharing structure for
-\code{ln_RecDevs} \code{[n_pop x n_regions x n_years]}. Default \code{NULL}
-(all independent), see \code{\link{do_RecDevs_mapping}}.}
-
-\item{RecDevs_model}{Process error on \code{ln_RecDevs}. \code{"iid"} (default) is
-independent about the prior mean, \code{"rw"} centers each deviation on the
-previous one with a diffuse first year, \code{"ar1"} reverts toward zero at rate
-\code{RecDevs_rho} with a stationary first year, and \code{"dsem"} takes the
-density from the arrows in \code{\link{Setup_Mod_DSEM}}. Steps span estimated
-years, not calendar years. \code{"rw"} and \code{"ar1"} are refused alongside
-\code{do_rec_bias_ramp = 1} or \code{RecDevs_pen_center = "own_mean"};
-\code{"dsem"} reads \code{sigmaR} off the arrows, so \code{sigmaR_spec} other
-than \code{"fix"}, \code{dont_est_recdev_last > 0} and a nonzero ramp are refused.
-Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
-\code{3} = \code{"ar1"}.}
-
-\item{RecDevs_rho_spec}{Sharing structure for \code{RecDevs_rho} \code{[n_pop x
-n_regions]}: \code{"est_all"}, \code{"est_shared_pop"}, \code{"est_shared_r"},
-\code{"est_shared_pop_r"} or \code{"fix"} (default). Only read under
-\code{RecDevs_model = "ar1"}, see \code{\link{do_RecDevs_rho_mapping}}.}
-
-\item{RecDevs_rw_init_sigma}{Standard deviation given to year one of a random walk,
-which sets the level of the series. Default \code{5}; \code{NA} instead starts the
-walk at zero under its own sigma. Only read under \code{RecDevs_model = "rw"}.}
-
-\item{RecDevs_pen_center, InitDevs_pen_center}{Where the recruitment and initial age
-deviation penalties are centered. \code{"fixed"} (default) centers on zero or the
-bias-corrected \eqn{-\sigma_R^2/2}; \code{"own_mean"} centers on the estimated
-deviations' own mean, leaving their level free to be set elsewhere. Cannot be
-combined with \code{do_rec_bias_ramp = 1}.}
-
-\item{Use_rec_level_pen}{Integer (0/1). Whether the log recruitment series itself
-is penalized, separately from the deviation penalty. Default \code{0}.}
-
-\item{rec_level_pen_sigma}{Numeric standard deviation of that penalty. A sum of
-squares with weight \eqn{w} corresponds to \eqn{1/\sqrt{2w}}. Default \code{1}.}
-
-\item{rec_level_pen_center}{\code{"own_mean"} (default) centers on the mean of the
-log recruitment series, \code{"fixed"} centers on zero.}
-
-\item{rec_level_pen_yrs}{Years the penalty applies over, or \code{NULL} (default)
-for every year.}
-
-\item{Use_init_sex_pen}{Integer (0/1). Whether each later sex's initial age
-deviations are tied to the first sex's by a Gaussian on their difference.
-Requires \code{n_sexes > 1} and \code{InitDevs_sex_spec = "est_all"}. Enters the
-objective unweighted. Default \code{0}.}
-
-\item{init_sex_pen_sigma}{Numeric standard deviation of that tie. Default \code{1}.}
-
-\item{sr_penalty}{Character. \code{"none"} (default), \code{"bh"} or
-\code{"ricker"}. Only valid under \code{rec_model = "mean_rec"}. Fits the curve
-as a likelihood on \eqn{\log R_y - \log\widehat{R}_y} without letting it
-generate recruitment.}
-
-\item{sr_pen_sigma}{Numeric standard deviation of that residual.}
-
-\item{sr_pen_yrs}{Years the stock-recruit penalty applies over, or \code{NULL}
-(default) for every year with a lagged spawning biomass. Naming a year without
-one is an error.}
-
-\item{sr_R0_spec}{Character. \code{"shared"} (default) takes the curve's scale
-from \code{ln_global_R0}, \code{"est"} gives it its own \code{ln_sr_R0}, and
-\code{"rinit"} takes it from \code{ln_rinit} and requires \code{use_rinit = 1}.}
-
-\item{h_spec}{Character or \code{NULL}. Sharing structure for \code{steepness_h}
-\code{[n_pop x n_regions]}, on a logit scale bounded to \eqn{(0.2, 1)}. Default
-\code{NULL}, ignored under \code{rec_model = "mean_rec"}. See
-\code{\link{do_h_mapping}}.}
-
-\item{sgl_seas_spawning_movement}{Array \code{[n_pop x n_regions x n_regions x
-n_years x n_ages x n_sexes]}, each \code{[p, , r, y, a, s]} slice row-stochastic.
-The fractions leaving one region to spawn sum to one over the regions they arrive
-in, and setup stops when they do not. \code{NA} (default) assumes complete natal
-homing and builds the array internally; an array with only some values missing
-stops setup.}
-
-\item{t_spawn}{Numeric fraction of the spawning season elapsed before spawning.
-\code{0} (default) spawns before any mortality, \code{1} after all of it.}
-
-\item{stray_rate_spec}{Estimation structure for \code{stray_rate_pars} \code{[n_pop
-x max_stray_blocks]} on the logit scale. \code{"fix"} (default) holds every value,
-\code{"est_all"} estimates per population and block, and \code{"est_shared_pop"}
-gives one parameter per block shared across populations, which requires identical
-block structures. Ignored when \code{use_fixed_stray_rate = 1} or \code{n_pop = 1}.}
-
-\item{stray_rate_blocks}{Character vector of length \code{n_pop}, either
-\code{"none_Pop_x"} for one block or \code{"Block_k_Year_a-b_Pop_x"}, with
-\code{"terminal"} allowed as the end year. Default one block each. Stray rate is
-generally unidentifiable from fisheries data alone, so use
-\code{use_stray_rate_prior} whenever \code{stray_rate_spec != "fix"}.}
-
-\item{use_fixed_stray_rate}{Integer (0/1). Whether stray rates come from
-\code{fixed_stray_rate} rather than being estimated. Default \code{1}.}
-
-\item{fixed_stray_rate}{Array \code{[n_pop x n_years]} of stray rates in
-\eqn{[0, 1]}. Default \code{0}.}
-
-\item{use_stray_rate_prior}{Integer (0/1). Beta priors on estimated stray rates.
-Only relevant when \code{use_fixed_stray_rate = 0} and \code{n_pop > 1}; an error
-is raised alongside \code{use_fixed_stray_rate = 1}. Default \code{0}.}
-
-\item{stray_rate_prior}{Data frame with columns \code{pop}, \code{block},
-\code{mu} in \eqn{(0,1)} and \code{sd}, one row per population and block.
-Default \code{NULL}.}
-
-\item{spawn_seas}{Integer season index in which spawning occurs. Default \code{1}.}
-
-\item{sexratio_spec}{Estimation structure for \code{sexratio_pars} \code{[n_pop x
-n_regions x n_blocks]}. Default \code{"fix"}, which is required when
-\code{n_sexes = 1}. See \code{\link{do_sexratio_pars_mapping}}.}
-
-\item{sexratio_blocks}{Character vector, one entry per population and region, either
-\code{"none_Pop_x_Region_x"} or \code{"Block_k_Year_a-b_Pop_x_Region_x"}, with
-\code{"terminal"} allowed as the end year. Default one block each.}
-
-\item{use_rinit}{Integer (0/1). Whether \code{ln_rinit} initializes the population
-separately from \code{ln_global_R0}. Under \code{0} (default) \code{ln_rinit} is
-fixed and \code{ln_global_R0} does both jobs.}
-
-\item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1} giving the
-factor level of each age position for \code{ln_InitDevs}; positions sharing a
-value share one parameter. Read under \code{equil_init_age_strc = 3}, and also
-respected by \code{InitDevs_spec = "est_shared_r"} (applied per population, with a
-population offset) and \code{"est_shared_pop_r"} (applied globally, no offset).
-\code{c(1:42, rep(42, 9))} gives 42 free parameters for a 52-age model with 43
-data ages. Default \code{NULL}.}
-
-\item{R0_blocks}{Character vector of time blocks for \code{R0}, one per population,
-in the selectivity block vocabulary: \code{"none_Pop_<p>"} or
-\code{"Block_<b>_Year_<a>-<e>_Pop_<p>"} on 1-based year indices, with
-\code{"terminal"} allowed. Under \code{"mean_rec"} a block is a productivity
-regime; under a stock-recruit form it makes the curve time-varying, so \code{S0},
-depletion and any reference point step at the boundary. Default \code{NULL}.}
-
-\item{R0_ref_block}{Integer, the block whose \code{R0} is used wherever a single
-value is needed: the initial age structure, the regional apportionment, the
-\code{R0} prior, the \code{ln_rinit} penalty, and the stock-recruit scale under
-\code{sr_R0_spec = "shared"}. Default 1.}
-
-\item{use_r0_prior}{Integer (0/1). Lognormal prior on \code{R0}. Default 0.}
-
-\item{r0_prior}{Data frame with columns \code{pop}, \code{mu} on the natural scale
-and \code{sd} on the log scale. Required when \code{use_r0_prior = 1}.}
-
-\item{Use_rinit_pen}{Integer (0/1). Whether \eqn{\log(R_{init} / R_0)} is penalized
-under \code{use_rinit = 1}. An equilibrium recruitment stands for an average of
-several years, so \eqn{\sigma_R / (1 / M - 0.5)} is a reasonable sd. Default 0.}
-
-\item{rinit_pen_sd}{Standard deviation of that penalty, log scale. Default 1.}
-
-\item{...}{Optional named starting values: \code{ln_global_R0} \code{[n_pop]},
-\code{ln_rinit} \code{[n_pop]}, \code{rec_region_prop_pars} \code{[n_pop x
-(n_regions - 1)]}, \code{rec_seas_prop_pars} \code{[n_pop x (n_seas - 1)]},
-\code{steepness_h} \code{[n_pop x n_regions]} on the bounded logit scale,
-\code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} (a 3-D
-array is expanded across sexes), \code{ln_RecDevs} \code{[n_pop x n_regions x
-n_years]}, \code{ln_sigmaR} \code{[2 x n_pop x n_regions]}, \code{sexratio_pars}
-\code{[n_pop x n_regions x n_blocks]}.}
-
-\item{ln_global_R0_spec}{\code{"est"} (default) or \code{"fix"}. \code{"fix"} maps
-\code{ln_global_R0} off at its starting value, so the deviations hold log
-recruitment outright. Under \code{rec_model = "mean_rec"} a random walk with
-\code{dont_pen_recdev_first >= 1} leaves the level unidentified and is refused; a
-walk with the first year still penalized is accepted with a warning.}
+\item{input_list}{Input list from \code{\link{Setup_Mod_Biologicals}}, with \code{$data},
+\code{$par} and \code{$map}.}
+
+\item{rec_model}{Stock-recruitment relationship (required). Options:
+\itemize{
+  \item \code{"mean_rec"} (\code{0}): Mean recruitment, no stock-recruitment
+    relationship (steepness is not estimated)
+  \item \code{"bh_rec"} (\code{1}): Beverton-Holt
+  \item \code{"ricker_rec"} (\code{2}): Ricker
+}
+Steepness is not interchangeable between Beverton-Holt and Ricker, see
+\code{\link{Get_Det_Recruitment}}.}
+
+\item{rec_dd}{Recruitment density dependence (default = \code{"global"}). Options:
+\itemize{
+  \item \code{"local"} (\code{0}): One stock-recruitment relationship per population.
+    Required when \code{n_pop > 1}
+  \item \code{"global"} (\code{1}): One stock-recruitment relationship pooled across
+    regions. \code{h_spec} must then be shared or fixed, and when \code{n_regions > 1},
+    \code{RecDevs_spec} and \code{InitDevs_spec} must be \code{NULL} or shared
+}}
+
+\item{rec_lag}{Lag in years between spawning and recruitment (default = \code{1}).
+\code{0} gives age-0 recruitment from the same year's spawning biomass, so recruits can
+only enter in \code{spawn_seas} or later.}
+
+\item{SR_ref_yr}{Year index whose weight, maturity, natural mortality, movement, stray
+rate, sex ratio and initial F are used for unfished spawning biomass per recruit and
+\code{S0} (default = \code{1}). \code{R0} always uses its own year. Ignored under
+\code{rec_model = "mean_rec"}.}
+
+\item{Use_h_prior}{Whether priors are used on steepness (default = \code{0}). Options:
+\code{0} (no) or \code{1} (yes).}
+
+\item{h_prior}{Data frame of steepness priors with columns \code{pop}, \code{region},
+\code{mu} and \code{sd} (default = \code{NULL}). The prior is a beta distribution
+scaled between optional columns \code{lb} and \code{ub} (default 0.2 and 1).}
+
+\item{rec_region_prop_spec}{How recruitment is apportioned to regions
+(default = \code{NULL}). Options:
+\itemize{
+  \item \code{NULL}: All proportions estimated
+  \item \code{"no_dispersal"}: All recruits enter their natal region (requires
+    \code{n_regions > 1})
+}}
+
+\item{use_rec_region_prop_prior}{Whether Dirichlet priors are used on the regional
+proportions of recruitment (default = \code{0}). Not valid when \code{n_regions = 1}.}
+
+\item{rec_region_prop_prior}{Data frame of Dirichlet priors with columns \code{pop} and
+\code{alpha}, where \code{alpha} is a list column of vectors of length \code{n_regions}
+(default = \code{NULL}).}
+
+\item{rec_seas_prop_spec}{How the seasonal proportions of recruitment are estimated
+(default = \code{"fix"}). Options:
+\itemize{
+  \item \code{NULL}: Estimated by population and season
+  \item \code{"est_shared_pop"}: By season, shared across populations
+  \item \code{"fix"}: Fixed at \code{fixed_rec_seas_prop}
+}}
+
+\item{use_rec_seas_prop_prior}{Whether Dirichlet priors are used on the seasonal
+proportions of recruitment (default = \code{0}). Not valid when \code{n_seas = 1}.}
+
+\item{rec_seas_prop_prior}{Data frame of Dirichlet priors with columns \code{pop} and
+\code{alpha} (default = \code{NULL}).}
+
+\item{use_fixed_rec_seas_prop}{Whether \code{fixed_rec_seas_prop} is used
+(default = \code{1}). Set to \code{0} with a warning when \code{rec_seas_prop_spec}
+estimates the proportions.}
+
+\item{fixed_rec_seas_prop}{Fixed proportion of annual recruitment in each season
+\code{[n_pop x n_seas]} (default = all in season 1). Must be zero before
+\code{spawn_seas} when \code{rec_lag = 0}.}
+
+\item{do_rec_bias_ramp}{Whether a bias ramp is used for the recruitment deviations
+(default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Full bias correction in every year
+  \item \code{1}: Bias ramp following Methot and Taylor (2011), set by \code{bias_year}
+}}
+
+\item{bias_year}{The four breakpoints of the bias ramp (default = \code{NA}). Required
+when \code{do_rec_bias_ramp = 1}:
+\itemize{
+  \item Element 1: Start of the ascending ramp (no correction before it)
+  \item Element 2: Start of full bias correction
+  \item Element 3: Start of the descending ramp
+  \item Element 4: End of the descending ramp (no correction from here on)
+}
+Note that these are indices of the recruitment deviations, not calendar years.}
+
+\item{max_bias_ramp_fct}{Maximum bias correction of the ramp, between 0 and 1
+(default = \code{1}).}
+
+\item{sigmaR_switch}{Year index where sigmaR switches from the early to the late value
+(default = \code{1}, one value for all years).}
+
+\item{dont_est_recdev_last}{Number of terminal years where recruitment deviations are not
+estimated (default = \code{0}). Set to \code{0} when \code{n_proj_yrs_devs > 0}, and
+not allowed under \code{RecDevs_model = "dsem"}.}
+
+\item{dont_pen_recdev_first}{Number of leading years where recruitment deviations are
+estimated but not penalized (default = \code{0}).}
+
+\item{init_age_strc}{Method for the initial age structure (default = \code{2}). Options:
+\itemize{
+  \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
+  \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
+  \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
+  \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
+    geometric series for the plus group
+  \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
+    log numbers at age for ages 2 and older, split by sex ratio
+}}
+
+\item{equil_init_age_strc}{Which initial age deviations are estimated
+(default = \code{1}). Options:
+\itemize{
+  \item \code{"equil"} (\code{0}): None, the initial age structure is at equilibrium
+  \item \code{"stoch_no_plus"} (\code{1}): All ages but the plus group
+  \item \code{"stoch_all"} (\code{2}): All ages
+  \item \code{"stoch_shared_ages"} (\code{3}): Ages shared through
+    \code{init_age_devs_shared}
+  \item \code{"stoch_all_no_pen"} (\code{4}): All ages, not penalized (for use with
+    \code{init_age_strc = "free"})
+}}
+
+\item{init_F_prop}{Initial fishing mortality as a proportion of mean F
+\code{[n_regions x n_seas x n_fish_fleets]} (default = \code{0}). Non-zero values must
+be below one, require \code{init_F_form = "prop"}, and are converted to
+\code{init_F_par = qlogis(init_F_prop)}. Ignored when \code{init_F_par} is supplied.}
+
+\item{init_F_form}{How \code{init_F_par} is defined (default = \code{"prop"}). Options:
+\itemize{
+  \item \code{"prop"}: Proportion of mean F, \code{plogis(init_F_par) * exp(ln_F_mean)}
+  \item \code{"abs"}: Absolute, \code{exp(init_F_par)}, independent of \code{ln_F_mean}
+}}
+
+\item{init_F_spec}{Whether \code{init_F_par} is estimated (default = \code{"fix"}).
+Options: \code{"fix"} or \code{"est"}. \code{"est"} requires a starting value for
+\code{init_F_par} \code{[n_regions x n_seas x n_fish_fleets]}, passed through
+\code{...}, and is not allowed with \code{init_age_strc = "free"}.}
+
+\item{sigmaR_spec}{How \code{ln_sigmaR} \code{[2 x n_pop x n_regions]} is estimated
+(default = \code{"est_all"}). Index 1 is the initial period and index 2 the annual
+period. See \code{\link{do_sigmaR_mapping}}.}
+
+\item{InitDevs_spec}{How \code{ln_InitDevs}
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is estimated
+(default = \code{NULL}, all estimated). See \code{\link{do_InitDevs_mapping}}.}
+
+\item{InitDevs_sex_spec}{How initial age deviations are shared across sexes
+(default = \code{"est_shared_s"}). Options:
+\itemize{
+  \item \code{"est_shared_s"}: One curve shared by all sexes
+  \item \code{"est_all"}: One curve per sex (requires \code{n_sexes > 1})
+}}
+
+\item{RecDevs_spec}{How \code{ln_RecDevs} \code{[n_pop x n_regions x n_years]} is
+estimated (default = \code{NULL}, all estimated). See \code{\link{do_RecDevs_mapping}}.}
+
+\item{RecDevs_model}{Process error model for the recruitment deviations
+(default = \code{"iid"}). Options:
+\itemize{
+  \item \code{"iid"} (\code{1}): Independent
+  \item \code{"rw"} (\code{2}): Random walk, with the first year set by
+    \code{RecDevs_rw_init_sigma}
+  \item \code{"ar1"} (\code{3}): AR1 with correlation \code{RecDevs_rho}
+  \item \code{"dsem"}: From the DSEM in \code{\link{Setup_Mod_DSEM}}. Requires
+    \code{sigmaR_spec = "fix"} and no bias ramp
+}
+\code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1} or
+\code{RecDevs_pen_center = "own_mean"}.}
+
+\item{RecDevs_rho_spec}{How \code{RecDevs_rho} \code{[n_pop x n_regions]} is estimated
+(default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. See
+\code{\link{do_RecDevs_rho_mapping}}.}
+
+\item{RecDevs_rw_init_sigma}{Standard deviation for the first year of a random walk
+(default = \code{5}). \code{NA} starts the walk at zero. Only used under
+\code{RecDevs_model = "rw"}.}
+
+\item{RecDevs_pen_center}{Center of the recruitment deviation penalty
+(default = \code{"fixed"}). Options:
+\itemize{
+  \item \code{"fixed"}: Zero, or the bias correction \eqn{-\sigma_R^2/2}
+  \item \code{"own_mean"}: The mean of the estimated deviations. Cannot be used with
+    \code{do_rec_bias_ramp = 1}
+}}
+
+\item{Use_rec_level_pen}{Whether the log recruitment series is penalized, on top of the
+deviation penalty (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
+
+\item{rec_level_pen_sigma}{Standard deviation of the recruitment level penalty
+(default = \code{1}).}
+
+\item{rec_level_pen_center}{Center of the recruitment level penalty
+(default = \code{"own_mean"}). Options: \code{"own_mean"} (the mean of the log
+recruitment series) or \code{"fixed"} (zero).}
+
+\item{rec_level_pen_yrs}{Calendar years the recruitment level penalty applies to
+(default = \code{NULL}, all years).}
+
+\item{Use_init_sex_pen}{Whether the initial age deviations of each later sex are
+penalized toward those of the first sex (default = \code{0}). Requires
+\code{n_sexes > 1} and \code{InitDevs_sex_spec = "est_all"}.}
+
+\item{init_sex_pen_sigma}{Standard deviation of the initial sex penalty
+(default = \code{1}).}
+
+\item{sr_penalty}{Stock-recruitment curve fit as a penalty on recruitment, without
+generating recruitment (default = \code{"none"}). Options: \code{"none"}, \code{"bh"}
+or \code{"ricker"}. Only valid under \code{rec_model = "mean_rec"}.}
+
+\item{sr_pen_sigma}{Standard deviation of the stock-recruitment penalty
+(default = \code{1}).}
+
+\item{sr_pen_yrs}{Calendar years the stock-recruitment penalty applies to
+(default = \code{NULL}, all years after the first \code{rec_lag} years).}
+
+\item{sr_R0_spec}{Where the scale of the stock-recruitment penalty curve comes from
+(default = \code{"shared"}). Options:
+\itemize{
+  \item \code{"shared"}: \code{ln_global_R0}
+  \item \code{"est"}: Its own parameter, \code{ln_sr_R0}
+  \item \code{"rinit"}: \code{ln_rinit} (requires \code{use_rinit = 1})
+}}
+
+\item{InitDevs_pen_center}{Center of the initial age deviation penalty
+(default = \code{"fixed"}). Options: \code{"fixed"} (zero, or the bias correction) or
+\code{"own_mean"} (the mean of the estimated deviations).}
+
+\item{h_spec}{How \code{steepness_h} \code{[n_pop x n_regions]} is estimated
+(default = \code{NULL}). Steepness is on the logit scale, bounded between 0.2 and 1.
+Ignored under \code{rec_model = "mean_rec"}. See \code{\link{do_h_mapping}}.}
+
+\item{sgl_seas_spawning_movement}{Spawning movement
+\code{[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]}, where the
+proportions leaving a region sum to one over the regions they arrive in
+(default = \code{NA}, complete natal homing).}
+
+\item{t_spawn}{Fraction of \code{spawn_seas} elapsed before spawning
+(default = \code{0}). \code{0} spawns before any mortality and \code{1} after all of
+it.}
+
+\item{stray_rate_spec}{How \code{stray_rate_pars} \code{[n_pop x max_stray_blocks]} is
+estimated, on the logit scale (default = \code{"fix"}). Ignored when
+\code{use_fixed_stray_rate = 1} or \code{n_pop = 1}. See
+\code{\link{do_stray_rate_mapping}}.}
+
+\item{stray_rate_blocks}{Time blocks for stray rates, one per population (default = one
+block each). Specified as \code{"none_Pop_x"} or \code{"Block_k_Year_a-b_Pop_x"}, where
+\code{"terminal"} can be used as the end year.}
+
+\item{use_fixed_stray_rate}{Whether stray rates come from \code{fixed_stray_rate}
+(default = \code{1} when \code{stray_rate_spec = "fix"}, else \code{0}).}
+
+\item{fixed_stray_rate}{Fixed stray rates \code{[n_pop x n_years]}, between 0 and 1
+(default = \code{0}).}
+
+\item{use_stray_rate_prior}{Whether beta priors are used on stray rates
+(default = \code{0}). Requires \code{n_pop > 1} and \code{use_fixed_stray_rate = 0}.
+Note that stray rates are generally not identifiable from fisheries data alone, so a
+prior should be used when they are estimated.}
+
+\item{stray_rate_prior}{Data frame of stray rate priors with columns \code{pop},
+\code{block}, \code{mu} (between 0 and 1) and \code{sd} (default = \code{NULL}).}
+
+\item{spawn_seas}{Season in which spawning occurs (default = \code{1}).}
+
+\item{sexratio_spec}{How \code{sexratio_pars} \code{[n_pop x n_regions x n_blocks]} is
+estimated (default = \code{"fix"}). Must be \code{"fix"} when \code{n_sexes = 1}. See
+\code{\link{do_sexratio_pars_mapping}}.}
+
+\item{sexratio_blocks}{Time blocks for the sex ratio, one per population and region
+(default = one block each). Specified as \code{"none_Pop_x_Region_x"} or
+\code{"Block_k_Year_a-b_Pop_x_Region_x"}, where \code{"terminal"} can be used as the
+end year.}
+
+\item{use_rinit}{Whether a separate initial recruitment \code{ln_rinit} is estimated for
+the initial age structure (default = \code{0}, \code{ln_global_R0} is used).}
+
+\item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1}; ages with the
+same value share one initial age deviation (default = \code{NULL}). Required under
+\code{equil_init_age_strc = "stoch_shared_ages"}, and also used by the shared options
+of \code{InitDevs_spec}.}
+
+\item{R0_blocks}{Time blocks for \code{R0}, one per population (default = \code{NULL},
+one block). Specified as \code{"none_Pop_p"} or \code{"Block_b_Year_a-e_Pop_p"} with
+year indices, where \code{"terminal"} can be used as the end year. Under a
+stock-recruitment relationship, \code{S0} and reference points change at each block.}
+
+\item{R0_ref_block}{Block whose \code{R0} is used where a single value is needed, such as
+the initial age structure, the \code{R0} prior and the \code{ln_rinit} penalty
+(default = \code{1}).}
+
+\item{use_r0_prior}{Whether a lognormal prior is used on \code{R0} (default = \code{0}).}
+
+\item{r0_prior}{Data frame of \code{R0} priors with columns \code{pop}, \code{mu}
+(natural scale) and \code{sd} (log scale) (default = \code{NULL}). Required when
+\code{use_r0_prior = 1}.}
+
+\item{Use_rinit_pen}{Whether \eqn{\log(R_{init} / R_0)} is penalized
+(default = \code{0}). Requires \code{use_rinit = 1}.}
+
+\item{rinit_pen_sd}{Standard deviation of the \code{ln_rinit} penalty on the log scale
+(default = \code{1}).}
+
+\item{...}{Optional starting values: \code{ln_global_R0} \code{[n_pop x n_R0_blocks]},
+\code{ln_sr_R0} \code{[n_pop]}, \code{ln_rinit} \code{[n_pop]},
+\code{rec_region_prop_pars} \code{[n_pop x (n_regions - 1)]}, \code{rec_seas_prop_pars}
+\code{[n_pop x (n_seas - 1)]}, \code{steepness_h} \code{[n_pop x n_regions]},
+\code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]},
+\code{ln_RecDevs} \code{[n_pop x n_regions x n_years]}, \code{ln_sigmaR}
+\code{[2 x n_pop x n_regions]}, \code{sexratio_pars}
+\code{[n_pop x n_regions x n_blocks]}, \code{RecDevs_rho} \code{[n_pop x n_regions]},
+\code{stray_rate_pars} \code{[n_pop x max_stray_blocks]} and \code{init_F_par}
+\code{[n_regions x n_seas x n_fish_fleets]}.}
+
+\item{ln_global_R0_spec}{Whether \code{ln_global_R0} is estimated
+(default = \code{"est"}). Options: \code{"est"} or \code{"fix"}. Under
+\code{rec_model = "mean_rec"}, a random walk with \code{dont_pen_recdev_first >= 1} is
+only allowed when \code{ln_global_R0} is fixed.}
 }
 \value{
-\code{input_list} with recruitment fields set in \code{$data} and
-  \code{$par}, and maps built in \code{$map} for \code{rec_region_prop_pars},
-  \code{rec_seas_prop_pars}, \code{ln_sigmaR}, \code{ln_InitDevs},
-  \code{ln_RecDevs}, \code{RecDevs_rho}, \code{steepness_h}, \code{sexratio_pars}
-  and \code{stray_rate_pars}. Character codes for \code{init_age_strc} and
-  \code{equil_init_age_strc} are converted to integers before storage.
+Updated \code{input_list} with recruitment data, parameters and mapping.
 }
 \description{
-Sets the stock-recruit form and density dependence, steepness and its prior,
-\eqn{\sigma_R}, annual and initial deviations, regional and seasonal
-apportionment, spawning movement, stray rates, sex ratio, the equilibrium
-initialization and the bias ramp. Call after \code{\link{Setup_Mod_Dim}} and
-\code{\link{Setup_Mod_Biologicals}}.
+Sets up the stock-recruitment relationship, recruitment deviations, sigmaR, the initial
+age structure, and the regional and seasonal apportionment of recruitment. Call after
+\code{\link{Setup_Mod_Dim}} and \code{\link{Setup_Mod_Biologicals}}.
 }
 \seealso{
 Other Model Setup:

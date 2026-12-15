@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_closed_loop.R
 \name{get_closed_loop_reference_points}
 \alias{get_closed_loop_reference_points}
-\title{Get Closed Loop Reference Points}
+\title{Get reference points in a closed-loop simulation}
 \usage{
 get_closed_loop_reference_points(
   use_true_values,
@@ -18,56 +18,70 @@ get_closed_loop_reference_points(
 )
 }
 \arguments{
-\item{use_true_values}{Logical. If TRUE, uses values from the simulation environment
-(`sim_env`) for calculating reference points. If FALSE, uses `asmt_data` and `asmt_rep`.}
+\item{use_true_values}{Whether reference points are computed from the operating model
+in \code{sim_env} (\code{TRUE}) or from \code{asmt_data} and \code{asmt_rep}
+(\code{FALSE}) (required).}
 
-\item{sim_env}{Simulation environment}
+\item{sim_env}{Simulation environment.}
 
-\item{asmt_data}{Optional list. Assessment data object (from RTMB) if not using true values.}
+\item{asmt_data}{Data list from the assessment (default = \code{NULL}). Required when
+\code{use_true_values = FALSE}.}
 
-\item{asmt_rep}{Optional list. Assessment report object (from RTMB) if not using true values.}
+\item{asmt_rep}{Report list from the assessment (default = \code{NULL}). Required when
+\code{use_true_values = FALSE}.}
 
-\item{t_spawn}{Spawn timing within a given season / year, default uses sim_env true values}
+\item{t_spawn}{Fraction of the spawning season elapsed before spawning
+(default = \code{sim_env$t_spawn}, the operating model's value).}
 
-\item{y}{Integer. Number of years to include in calculations (usually the last year of the assessment or simulation).}
+\item{y}{Last year used in the calculations, usually the last year of the assessment or
+simulation (required).}
 
-\item{sim}{Integer. Index of the simulation replicate in `sim_env`.}
+\item{sim}{Simulation replicate in \code{sim_env} (required).}
 
-\item{reference_points_opt}{List. Options for reference point calculations:
+\item{reference_points_opt}{List of reference point options:
 \describe{
-  \item{n_avg_yrs}{Number of years to average over demographic rates. Default is 1.}
-  \item{SPR_x}{Target SPR fraction for reference point calculations. Default is 0.4.}
-  \item{calc_rec_st_yr}{Year to start calculating mean recruitment. Default is 1.}
-  \item{rec_age}{Age at recruitment. Default is 1.}
-  \item{calc_rec_yrs}{Optional model years to average recruitment over,
-    overriding \code{calc_rec_st_yr} and \code{rec_age}. These stay fixed as
-    the loop adds years. Default is \code{NULL}.}
-  \item{type}{Reference point type: "single_region" or "multi_region". Default is "single_region".}
-  \item{what}{Method for reference point calculation. Options include "SPR", "MSY",
-    "independent_SPR", "independent_MSY", "global_SPR", "global_MSY". Default is "SPR".}
-  \item{is_discard_fleet}{Integer vector \code{[n_fish_fleets]}. Indicator for
-    fleets whose catch should be excluded from landed yield in reference point
-    calculations (0 = landing fleet, 1 = discard-only fleet). These fleets still
-    contribute to total fishing mortality and population dynamics. Default is
-    \code{NULL}, which treats all fleets as landing fleets.}
+  \item{\code{n_avg_yrs}}{Number of years to average demographic rates over
+    (default = \code{1}).}
+  \item{\code{SPR_x}}{Target SPR fraction (default = \code{0.4}).}
+  \item{\code{calc_rec_st_yr}}{Year to start calculating mean recruitment
+    (default = \code{1}).}
+  \item{\code{rec_age}}{Age at recruitment (default = \code{1}).}
+  \item{\code{calc_rec_yrs}}{Model years to average recruitment over, in place of
+    \code{calc_rec_st_yr} and \code{rec_age}. These stay fixed as the loop adds years
+    (default = \code{NULL}).}
+  \item{\code{type}}{\code{"single_region"} or \code{"multi_region"}
+    (default = \code{"single_region"}).}
+  \item{\code{what}}{Reference point method: \code{"SPR"} or \code{"MSY"} for a
+    single region, and \code{"independent_SPR"}, \code{"independent_MSY"},
+    \code{"global_SPR"}, \code{"global_MSY"} or \code{"local_MSY"} for multiple
+    regions (default = \code{"SPR"}).}
+  \item{\code{is_discard_fleet}}{Indicator for fleets whose catch is left out of the
+    landed yield (\code{1}) or not (\code{0}) \code{[n_fish_fleets]}. These fleets
+    still contribute to fishing mortality (default = \code{NULL}, all landing
+    fleets).}
 }}
 
-\item{n_proj_yrs}{Number of projection years}
+\item{n_proj_yrs}{Number of projection years (required).}
 }
 \value{
-A list with elements:
+A list with:
   \describe{
-    \item{f_ref_pt}{Array of fishing reference points by region and projection year.}
-    \item{b_ref_pt}{Array of biological reference points by region and projection year.}
-    \item{virgin_b_ref_pt}{Array of unfished biological reference points by region and projection year.}
-    \item{pop_b_ref_pt}{Array of population-level biological reference points by population, region, and projection year.}
-    \item{virgin_pop_b_ref_pt}{Array of unfished population-level biological reference points by population, region, and projection year.}
+    \item{\code{f_ref_pt}}{Fishery reference points \code{[n_regions x n_proj_yrs]}.}
+    \item{\code{b_ref_pt}}{Biological reference points \code{[n_pop x n_regions x
+      n_proj_yrs]}.}
+    \item{\code{virgin_b_ref_pt}}{Unfished biological reference points \code{[n_pop x
+      n_regions x n_proj_yrs]}.}
+    \item{\code{pop_b_ref_pt}}{Population-level biological reference points
+      \code{[n_pop x n_regions x n_proj_yrs]}.}
+    \item{\code{virgin_pop_b_ref_pt}}{Unfished population-level biological reference
+      points \code{[n_pop x n_regions x n_proj_yrs]}.}
   }
 }
 \description{
-Computes fishery and biological reference points either using "true" simulated values
-from the operating model or using assessment-derived data and report objects. Supports
-single-region and multi-region reference points.
+Computes fishery and biological reference points from either the true values in the
+operating model or the assessment's data and report, using
+\code{\link{Get_Reference_Points}}. Supports single-region and multi-region reference
+points.
 }
 \seealso{
 Other Closed Loop Simulations:

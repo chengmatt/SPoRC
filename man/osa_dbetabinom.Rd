@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_dbetabinom}
 \alias{osa_dbetabinom}
-\title{Two-category Dirichlet-multinomial (beta-binomial) log-density}
+\title{Beta-binomial log-density}
 \usage{
 osa_dbetabinom(x, size, shape1, shape2)
 }
@@ -14,14 +14,13 @@ osa_dbetabinom(x, size, shape1, shape2)
 \item{shape1, shape2}{Concentration of the first category and of the rest.}
 }
 \value{
-Scalar log-density.
+The log-density.
 }
 \description{
-Taken on the number of trials rather than on a pair of counts, so that the
-trials stay fixed while \code{\link[RTMB]{oneStepPredict}} sweeps \code{x}
-over its support. A candidate above \code{size} carries no mass, and
-\code{-lgamma(rest + 1)} is what says so: it is the one term with a pole
-there, so the shape term is held at zero rather than allowed to answer with a
-second pole that would cancel it and leave \code{NaN} behind.
+A two-category Dirichlet-multinomial, written in terms of the number of trials so that
+the trials stay fixed while \code{\link[RTMB]{oneStepPredict}} evaluates \code{x} over
+its range. A value of \code{x} above \code{size} has no probability, which the
+\code{-lgamma(rest + 1)} term gives, so the shape term is kept at zero there rather
+than returning \code{NaN}.
 }
 \keyword{internal}

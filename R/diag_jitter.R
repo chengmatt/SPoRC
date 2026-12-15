@@ -5,24 +5,22 @@
 
 #' Draw jittered starting values for one jitter iteration
 #'
-#' \code{nlminb()} only ever sees the fixed effects, so a jittered random effect
-#' has to reach the model another way. TMB starts the inner Laplace solve from
-#' \code{obj$env$last.par}, so the draws are returned separately and written
-#' there by the caller.
+#' Helper function used within \code{\link{do_jitter}}. Adds normal noise to the starting
+#' values and returns the fixed and random effects separately, since \code{nlminb()} only
+#' sees the fixed effects and the random effects have to be written into
+#' \code{obj$env$last.par} by the caller.
 #'
-#' @param obj An RTMB model object from \code{\link[RTMB]{MakeADFun}}.
-#' @param par_vec Starting values, either the fixed-effect vector
-#'   (\code{length(obj$par)}) or the joint fixed and random vector
-#'   (\code{length(obj$env$par)}), or \code{NULL} for the model's own start.
+#' @param obj RTMB model object from \code{\link[RTMB]{MakeADFun}}.
+#' @param par_vec Starting values, either the fixed-effect vector (\code{length(obj$par)})
+#'   or the joint fixed and random vector (\code{length(obj$env$par)}). \code{NULL} uses
+#'   the model's own start.
 #' @param sd Standard deviation of the additive normal draws.
-#' @param jitter_random Whether the random effects are perturbed as well.
+#' @param jitter_random Whether the random effects are jittered as well.
 #'
-#' @return A list with \code{fixed}, the jittered fixed-effect vector;
-#'   \code{random}, the random-effect starting values in \code{obj$env$random}
-#'   order, jittered when \code{jitter_random = TRUE} and taken straight from
-#'   \code{par_vec} otherwise, and of length zero when the model has no random
-#'   effects; and \code{joint}, the two combined into one vector in
-#'   \code{obj$env$par} order.
+#' @return A list with \code{fixed} (jittered fixed effects), \code{random} (random-effect
+#'   starting values in \code{obj$env$random} order, jittered only when
+#'   \code{jitter_random = TRUE} and empty when there are no random effects), and
+#'   \code{joint} (both combined in \code{obj$env$par} order).
 #' @keywords internal
 #' @importFrom stats rnorm
 jitter_start_values <- function(obj, par_vec, sd, jitter_random) {
@@ -69,59 +67,56 @@ jitter_start_values <- function(obj, par_vec, sd, jitter_random) {
   list(fixed = fixed, random = random, joint = joint)
 }
 
-#' Run Jitter Analysis for Model Diagnostics
+#' Run a jitter analysis
 #'
-#' Tests how sensitive the optimization is to its starting values by perturbing
-#' the parameter vector with additive normal noise, refitting, and recording the
-#' resulting series and diagnostics. Each iteration perturbs the fixed effects,
-#' and the random effects too under \code{jitter_random = TRUE}, optimizes with
-#' \code{stats::nlminb()}, optionally takes extra Newton steps, and extracts the
-#' reported quantities. The starting values of every iteration can be returned
-#' alongside the results with \code{return_start_values = TRUE}, so any run can be
-#' inspected or repeated. Iterations run sequentially or in parallel through
-#' \code{future}.
+#' Refits the model from starting values perturbed with additive normal noise, to check
+#' whether the optimizer converges to the same minimum. For each jitter, the model is fit
+#' with \code{stats::nlminb()} (followed by optional Newton steps), and spawning stock
+#' biomass, recruitment and convergence diagnostics are recorded. Jitters can be run in
+#' sequence or in parallel.
 #'
-#' @param data List of model data for the \code{RTMB} objective function.
-#' @param parameters Named list of parameters for \code{RTMB::MakeADFun()}.
-#' @param mapping Named list of parameter mappings.
-#' @param random Character vector of random-effect parameters.
-#' @param sd Standard deviation of the additive normal noise.
-#' @param n_jitter Number of jittered runs.
-#' @param n_newton_loops Extra Newton steps after \code{nlminb()} converges.
-#'   Default 0.
-#' @param do_par Logical, whether the iterations run in parallel.
-#' @param n_cores Parallel workers used when \code{do_par = TRUE}.
-#' @param par_vec Optional starting values to jitter, either the fixed-effect
-#'   vector (\code{length(obj$par)}, such as \code{fit$optim$par}) or the joint
-#'   fixed and random vector (\code{length(obj$env$par)}, such as
-#'   \code{fit$env$last.par.best}). Any other length is an error, and \code{NULL}
-#'   uses the model's own start.
-#' @param jitter_random Logical, whether the random effects are perturbed
-#'   alongside the fixed effects. Only the fixed effects are searched by
-#'   \code{nlminb()}, so the random draws move the starting point of the inner
-#'   Laplace solve and check whether it settles on the same modes. Either way the
-#'   inner solve starts from the random values in \code{par_vec}, or from the
-#'   model's own start when \code{par_vec} holds none. Default \code{FALSE}.
-#' @param return_start_values Logical, whether the starting values of each run
-#'   are returned with the results. Default \code{FALSE}. \code{TRUE} returns a
-#'   list of \code{jitter_df} and \code{start_values}, described under Value.
+#' @param data List of data inputs used for the RTMB model.
+#' @param parameters Parameter list used for the RTMB model.
+#' @param mapping List of parameter mappings used for the RTMB model.
+#' @param random Character vector of random effects (default = \code{NULL}).
+#' @param sd Standard deviation of the additive normal jitter (required).
+#' @param n_jitter Number of jitters to do (required).
+#' @param n_newton_loops Number of Newton steps taken after \code{nlminb()}
+#'   (default = \code{0}).
+#' @param do_par Whether to run the jitters in parallel, \code{TRUE} or \code{FALSE}
+#'   (required).
+#' @param n_cores Number of cores to use (required when \code{do_par = TRUE}).
+#' @param par_vec Starting values to jitter around (default = \code{NULL}, the model's own
+#'   start). Either the fixed-effect vector (\code{length(obj$par)}, such as
+#'   \code{fit$optim$par}) or the joint fixed and random vector
+#'   (\code{length(obj$env$par)}, such as \code{fit$env$last.par.best}). If the MLE is
+#'   supplied, the jitter is initialized at the MLE.
+#' @param jitter_random Whether the random effects are jittered as well
+#'   (default = \code{FALSE}). The random effects only set the starting point of the inner
+#'   Laplace solve, which otherwise starts from the random effects in \code{par_vec} (or
+#'   the model's own start).
+#' @param return_start_values Whether to also return the starting values of each jitter
+#'   (default = \code{FALSE}).
 #'
-#' @return A data frame of the jitter results: the spawning stock biomass and
-#'   recruitment series of each run, with its jitter index, whether the Hessian
-#'   was positive definite, the objective the fit minimized as \code{jnLL} (the
-#'   joint negative log-likelihood, or with random effects the marginal), and
-#'   the maximum absolute gradient of the fixed effects. Under
-#'   \code{return_start_values = TRUE}, a list of two elements:
+#' @return A data frame of spawning stock biomass and recruitment from each jitter, with
+#'   columns:
+#'   \itemize{
+#'     \item \code{Pop}, \code{Region}, \code{Year}: Population, region and year index
+#'     \item \code{value}: Estimated value
+#'     \item \code{Type}: \code{"SSB"} or \code{"Recruitment"}
+#'     \item \code{jitter}: Jitter index
+#'     \item \code{Hessian}: Whether the Hessian is positive definite
+#'     \item \code{jnLL}: Objective that was minimized (the marginal negative
+#'       log-likelihood when there are random effects)
+#'     \item \code{Max_Gradient}: Maximum absolute gradient of the fixed effects
+#'   }
+#'   When \code{return_start_values = TRUE}, a list with:
 #'   \describe{
 #'     \item{\code{jitter_df}}{The data frame above.}
-#'     \item{\code{start_values}}{A matrix of the values each run started from,
-#'       with one row per jitter (row \code{i} is \code{jitter == i}) and one
-#'       column per element of the model's joint parameter vector
-#'       (\code{obj$env$par}), named by parameter. Random effects sit in their
-#'       own columns, the ones named in \code{random}, and hold the unperturbed
-#'       start when \code{jitter_random = FALSE}. Passing row \code{i} back as
-#'       \code{par_vec} with \code{sd = 0} and \code{n_jitter = 1} repeats run
-#'       \code{i}.}
+#'     \item{\code{start_values}}{Matrix of starting values, with one row per jitter and
+#'       one column per element of the joint parameter vector (\code{obj$env$par}).
+#'       Passing row \code{i} back as \code{par_vec} with \code{sd = 0} and
+#'       \code{n_jitter = 1} repeats jitter \code{i}.}
 #'   }
 #'
 #' @import RTMB

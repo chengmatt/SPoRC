@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_index_nLL}
 \alias{get_index_nLL}
-\title{Evaluate an index negative log-likelihood under a chosen error structure}
+\title{Negative log likelihood of an index}
 \usage{
 get_index_nLL(
   obs,
@@ -15,39 +15,34 @@ get_index_nLL(
 )
 }
 \arguments{
-\item{obs}{Numeric vector of observed index values.}
+\item{obs}{Observed index values.}
 
-\item{pred}{Numeric vector of predicted index values.}
+\item{pred}{Predicted index values.}
 
-\item{sigma}{Numeric vector of standard deviations. Ignored when
-\code{like_type = 2}.}
+\item{sigma}{Standard deviations, log scale for the lognormal and arithmetic scale for the
+normal. Ignored when \code{like_type = 2}.}
 
-\item{like_type}{Integer. \code{0} lognormal, \code{1} normal, \code{2}
-multivariate normal.}
+\item{like_type}{Index likelihood. Options:
+\itemize{
+  \item \code{0}: Lognormal
+  \item \code{1}: Normal
+  \item \code{2}: Multivariate normal with a fixed covariance \code{Sigma}, for a
+    survey that provides a covariance across years
+}}
 
-\item{Sigma}{Covariance matrix. Required when \code{like_type = 2}. Must be
-symmetric and positive definite; \code{\link[RTMB]{dmvnorm}} reads only the
-lower triangle and returns \code{NaN} without warning otherwise, so this is
-checked during setup rather than here.}
+\item{Sigma}{Covariance matrix (default = \code{NULL}). Required when
+\code{like_type = 2}, and must be symmetric and positive definite (checked during setup).}
 
-\item{const}{Numeric constant added inside the logarithms of the lognormal
-form. Default \code{0}.}
+\item{const}{Constant added inside the logarithms of the lognormal (default = \code{0}).}
+
+\item{bias_correct_oe}{Whether to bias-correct the lognormal by subtracting
+\eqn{\sigma^2 / 2} from the log prediction (default = \code{0}).}
 }
 \value{
-Numeric vector of negative log-likelihood contributions the same
-  length as \code{obs}. The multivariate normal cannot be split across
-  observations, so its total is returned in the first element with zeros
-  elsewhere.
+Negative log likelihood of each observation, the same length as \code{obs}. For
+  the multivariate normal, the total is in the first element and the rest are zero.
 }
 \description{
-Calls an abundance or biomass index to use one of three error structures.
-\code{like_type = 0} is lognormal, where \code{sigma} is a log-scale
-standard deviation and \code{const} is added inside both logarithms.
-\code{like_type = 1} is normal on the arithmetic scale, where \code{sigma}
-is an arithmetic standard deviation. \code{like_type = 2} is multivariate
-normal on the arithmetic scale with a fixed covariance supplied through
-\code{Sigma}, which places the whole series in a single density and is what
-a survey-provided covariance across years calls for, since a diagonal
-likelihood would treat correlated residuals as independent information.
+Evaluates a lognormal, normal or multivariate normal index likelihood.
 }
 \keyword{internal}

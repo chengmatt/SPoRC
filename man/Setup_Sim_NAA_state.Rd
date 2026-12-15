@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_naa_state.R
 \name{Setup_Sim_NAA_state}
 \alias{Setup_Sim_NAA_state}
-\title{Specify the state-space numbers-at-age process for simulation}
+\title{Set up state-space numbers at age in the operating model}
 \usage{
 Setup_Sim_NAA_state(
   sim_list,
@@ -28,65 +28,91 @@ Setup_Sim_NAA_state(
 \arguments{
 \item{sim_list}{Simulation list from \code{\link{Setup_Sim_Dim}}.}
 
-\item{NAA_re}{Character. \code{"none"} (default) leaves the numbers at age
-deterministic past recruitment and the initial age structure. Otherwise one
-of \code{"iid"}, \code{"1dar1_a"}, \code{"1dar1_y"}, \code{"2dar1"},
-\code{"3dcond"} or \code{"3dmarg"}.
-Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
-\code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
-\code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.}
+\item{NAA_re}{State-space process for the numbers at age (default = \code{"none"}).
+Options:
+\itemize{
+  \item \code{"none"} (\code{0}): Deterministic numbers at age (state turned off)
+  \item \code{"iid"} (\code{1}): Independent innovations
+  \item \code{"1dar1_a"} (\code{2}): AR1 across ages
+  \item \code{"1dar1_y"} (\code{3}): AR1 across years
+  \item \code{"2dar1"} (\code{4}): Separable AR1 across ages and years
+  \item \code{"3dcond"} (\code{5}): Correlated across age, year and cohort, with
+    \code{sigmaNAA} the conditional sd
+  \item \code{"3dmarg"} (\code{6}): Correlated across age, year and cohort, with
+    \code{sigmaNAA} the marginal sd
+}}
 
-\item{sigmaNAA}{Numeric. Conditional standard deviation of the innovations,
-the same quantity \code{ln_sigmaNAA} holds in the estimation model. Under an
-autoregressive form the marginal standard deviation is larger by
-\eqn{1/\sqrt{1 - \rho^2}} per correlated dim.}
+\item{sigmaNAA}{Sd of the innovations, as \code{exp(ln_sigmaNAA)} in the estimation
+model (default = \code{0.3}). This is the conditional sd, except under
+\code{"3dmarg"}. Under the AR1 forms, the marginal sd is larger by
+\eqn{1/\sqrt{1 - \rho^2}} for each correlated dimension.}
 
-\item{rho_age, rho_year, rho_cohort}{Numeric correlations in \eqn{(-1, 1)} over
-the age, year and cohort dims. Only the ones the chosen form reads are
-used.}
+\item{rho_age}{Correlation across ages, between -1 and 1 (default = \code{0}). Only read
+by the forms that correlate ages.}
 
-\item{NAA_re_pop, NAA_re_region, NAA_re_sex, NAA_re_season}{Character,
-\code{"iid"} (default) or \code{"us"}, an unstructured correlation across
-that dim.
-Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.}
+\item{rho_year}{Correlation across years, between -1 and 1 (default = \code{0}). Only
+read by the forms that correlate years.}
 
-\item{pop_corr, region_corr, sex_corr, season_corr}{Numeric vectors of length
-\eqn{n(n-1)/2} giving the correlations for those dims, ordered as the
-strict lower triangle is filled by column. A single value is recycled.}
+\item{rho_cohort}{Correlation across cohorts, between -1 and 1 (default = \code{0}).
+Only read by \code{"3dcond"} and \code{"3dmarg"}.}
 
-\item{NAA_re_ages, NAA_re_years}{Ages and year indices the state covers.
-\code{NULL} (default) uses everything from the second onward.}
+\item{NAA_re_pop}{Correlation of the innovations across populations
+(default = \code{"iid"}). Options:
+\itemize{
+  \item \code{"iid"} (\code{0}): Independent
+  \item \code{"us"} (\code{1}): Unstructured correlation, from \code{pop_corr}
+}}
 
-\item{NAA_re_seasons}{Seasons the state covers. \code{"annual"} (default) puts
-a state at season one only, leaving the numbers deterministic between
-seasons; \code{"all"} puts one at the start of every season, and an integer
-vector selects specific seasons.}
+\item{NAA_re_region}{Correlation of the innovations across regions, with the options of
+\code{NAA_re_pop} (default = \code{"iid"}).}
 
-\item{naa_eta_input}{Array
-  \code{[n_pop, n_regions, n_cond_yrs, n_seas, n_ages, n_sexes, n_sims]} of
-  log-scale state innovations, or \code{NULL} (default) to draw every year.
-  Supplying a fit's own innovations, \eqn{\ln N - \ln \hat{N}}, makes the
-  operating model reproduce that fit's numbers at age rather than a fresh
-  realization of the same process. The year extent says how many leading years
-  are held: give the fitted years and any year beyond them is still drawn, as
-  a closed loop running past the data
-needs.}
+\item{NAA_re_sex}{Correlation of the innovations across sexes, with the options of
+\code{NAA_re_pop} (default = \code{"iid"}).}
+
+\item{NAA_re_season}{Correlation of the innovations across seasons, with the options of
+\code{NAA_re_pop} (default = \code{"iid"}).}
+
+\item{pop_corr}{Correlations across populations under \code{NAA_re_pop = "us"}, a vector
+of length \eqn{n(n-1)/2} filling the lower triangle by column (default = \code{0}). A
+single value is recycled.}
+
+\item{region_corr}{Correlations across regions under \code{NAA_re_region = "us"}, as
+\code{pop_corr} (default = \code{0}).}
+
+\item{sex_corr}{Correlations across sexes under \code{NAA_re_sex = "us"}, as
+\code{pop_corr} (default = \code{0}).}
+
+\item{season_corr}{Correlations across seasons under \code{NAA_re_season = "us"}, as
+\code{pop_corr} (default = \code{0}).}
+
+\item{NAA_re_ages}{Age indices the state covers (default = \code{NULL}, the second age
+onward).}
+
+\item{NAA_re_years}{Year indices the state covers (default = \code{NULL}, the second
+year onward).}
+
+\item{NAA_re_seasons}{Seasons the state covers (default = \code{"annual"}). Options:
+\itemize{
+  \item \code{"annual"}: Season 1 only, with deterministic numbers between seasons
+  \item \code{"all"}: The start of every season
+  \item An integer vector: Those seasons
+}}
+
+\item{naa_eta_input}{Log-scale state innovations \code{[n_pop x n_regions x n_cond_yrs x
+n_seas x n_ages x n_sexes x n_sims]} (default = \code{NULL}, every year drawn).
+Supplying a fit's own innovations (\eqn{\ln N - \ln \hat{N}}) makes the operating
+model reproduce that fit's numbers at age. Years beyond \code{n_cond_yrs} are still
+drawn, as a closed loop past the data needs.}
 }
 \value{
-\code{sim_list} with the state-space settings attached.
+Updated \code{sim_list} with the state-space settings.
 }
 \description{
-Turns on process error in the numbers at age for a simulated population. The
-operating model applies the same centered state the estimation model does:
-the deterministic mortality and ageing step is computed, then the numbers are
-multiplied by \eqn{\exp(\eta)} with \eqn{\eta} drawn from the covariance the
-arguments here describe.
-}
-\details{
-Arguments mirror \code{Setup_Mod_Biologicals}'s state-space options so a
-simulated population and the model fitted to it are written the same way, so
-a self test compares like with like rather than one translation against
-another.
+Turns on process error in the numbers at age (the state) for a simulated population.
+The deterministic mortality and ageing step is computed first, and the numbers are then
+multiplied by \eqn{\exp(\eta)}, with \eqn{\eta} drawn from the process described here.
+The arguments follow the state-space options in \code{\link{Setup_Mod_Biologicals}}, so
+a simulated population and the model fit to it are set up the same way.
 }
 \seealso{
 Other Simulation Setup:

@@ -2,30 +2,29 @@
 % Please edit documentation in R/model_distributions.R
 \name{dlogistnormal}
 \alias{dlogistnormal}
-\title{Evaluate a logistic-normal log-likelihood}
+\title{Logistic normal log likelihood}
 \usage{
 dlogistnormal(obs, pred, Sigma, give_log = TRUE, jacobian = FALSE)
 }
 \arguments{
-\item{obs}{Numeric vector of observed composition values of length
-\eqn{K}. Need not sum to 1; the last element is the ALR reference.}
+\item{obs}{Observed composition, length \eqn{K}.}
 
-\item{pred}{Numeric vector of predicted proportions of length \eqn{K};
-the last element is the ALR reference. Need not sum to 1, since the log
+\item{pred}{Predicted composition, length \eqn{K}. Need not sum to one, since the log
 ratios cancel any common scaling.}
 
-\item{Sigma}{Covariance matrix \eqn{\Sigma}}
+\item{Sigma}{Covariance matrix of the log ratios \code{[(K - 1) x (K - 1)]}.}
 
-\item{give_log}{Logical. If \code{TRUE} (default), returns the
-log-likelihood; otherwise returns the likelihood.}
+\item{give_log}{Whether to return the log likelihood (default = \code{TRUE}).}
+
+\item{jacobian}{Whether to subtract \eqn{\sum \log x_k}, which gives a density on the
+composition rather than on the log ratios (default = \code{FALSE}).}
 }
 \value{
-Numeric. Log-likelihood (or likelihood if \code{give_log = FALSE}).
+The log likelihood (or the likelihood when \code{give_log = FALSE}).
 }
 \description{
-Applies the additive log-ratio (ALR) transformation to observed and
-predicted compositions (removing the last reference bin) and evaluates a multivariate normal log-density
-(\code{RTMB::dmvnorm}, using a covariance matrix). The ALR mean vector
-is \eqn{\mu_k = \log(\hat{p}_k / \hat{p}_K)}, \eqn{k = 1,\ldots,K-1}.
+Applies the additive log ratio transformation to the observed and predicted compositions,
+with the last bin as the reference, and evaluates a multivariate normal density on the
+\eqn{K - 1} log ratios.
 }
 \keyword{internal}

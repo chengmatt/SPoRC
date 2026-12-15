@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_checks.R
 \name{check_data_dimensions}
 \alias{check_data_dimensions}
-\title{Validate Dimensions of Model Input Objects}
+\title{Check the dimensions of an estimation model input}
 \usage{
 check_data_dimensions(
   x,
@@ -21,67 +21,40 @@ check_data_dimensions(
 )
 }
 \arguments{
-\item{x}{Object to evaluate. Typically a numeric array (or vector) whose
-dimensions must match the expected structure associated with \code{what}.}
+\item{x}{Array or vector to check.}
 
-\item{n_pop}{Integer. Number of populations.}
+\item{n_pop}{Number of populations.}
 
-\item{n_regions}{Integer. Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 
-\item{n_years}{Integer. Number of model years.}
+\item{n_years}{Number of model years.}
 
-\item{n_ages}{Integer. Number of age classes.}
+\item{n_ages}{Number of ages.}
 
-\item{n_seas}{Integer. Number of seasons.}
+\item{n_seas}{Number of seasons.}
 
-\item{n_lens}{Integer. Number of length bins.}
+\item{n_lens}{Number of length bins.}
 
-\item{n_sexes}{Integer. Number of sexes.}
+\item{n_sexes}{Number of sexes.}
 
-\item{n_fish_fleets}{Integer. Number of fishery fleets.}
+\item{n_fish_fleets}{Number of fishery fleets.}
 
-\item{n_srv_fleets}{Integer. Number of survey fleets.}
+\item{n_srv_fleets}{Number of survey fleets.}
 
-\item{conv_tag_max_liberty}{Integer. Maximum tag liberty for conventional
-tagging data (number of seasons between release and recapture).}
+\item{conv_tag_max_liberty}{Maximum number of seasons at liberty for conventional tags.}
 
-\item{n_conv_tag_cohorts}{Integer. Number of conventional tagging cohorts.}
+\item{n_conv_tag_cohorts}{Number of conventional tag cohorts.}
 
-\item{what}{Character string identifying the type of object being validated.
-This determines the expected dimension ordering (e.g., biological inputs,
-fishery observations, survey observations, or tagging data).}
+\item{what}{Name of the input being checked, which sets the expected dimensions.}
 }
 \value{
-No return value. The function is used for validation and will terminate
-execution with an error if the dimensions of \code{x} do not match the
-expected structure.
+No return value. Called for its error.
 }
 \description{
-Internal utility that verifies the dimensional structure of model input
-objects. The function checks that the supplied object \code{x} has the
-expected dimensions for the specified object type \code{what}. Expected
-dimension ordering depends on the data structure used in the population
-model (e.g., population, region, year, season, age, sex, fleet).
-}
-\details{
-The argument \code{what} determines which dimension template is applied.
-If the dimensions of \code{x} do not match the required structure, the
-function stops with an informative error message.
-
-
-The function supports validation of several model input classes including:
-
-\itemize{
-  \item Biological quantities (e.g., weight-at-age, maturity, natural mortality)
-  \item Movement and spatial processes
-  \item Fishery observations (catch, indices, composition data)
-  \item Survey observations (indices and compositions)
-  \item Conventional tagging data and recaptures
-}
-
-Some objects (e.g., ageing-error matrices or age compositions) may contain
-additional dimensions representing observed ages or length bins. These
-dimensions are not always validated explicitly because they depend on the
-structure of the observed data.
+Checks that \code{x} has the dimensions expected for the input named in \code{what}
+(biological inputs, movement, fishery and survey observations, or tagging data), and
+stops with an error if it does not. The dimension arguments default to \code{NULL}, and
+only those used by \code{what} are needed. Dimensions that depend on the observed data,
+such as observed ages or length bins, are not always checked.
 }
 \keyword{internal}

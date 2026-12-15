@@ -2,26 +2,23 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{derive_sim_growth}
 \alias{derive_sim_growth}
-\title{Rebuild growth for every replicate from its deviation arrays}
+\title{Rebuild growth for every replicate from its deviations}
 \usage{
 derive_sim_growth(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding \code{growth_args} from
-\code{Setup_Sim_Growth_RE} or \code{dsem_growth_args} from
-\code{Setup_Sim_DSEM}, and the deviation arrays with the replicate dim last.}
+\item{sim_env}{Simulation environment with \code{growth_args} from
+\code{\link{Setup_Sim_Growth_RE}} or \code{dsem_growth_args} from
+\code{\link{Setup_Sim_DSEM}}, and the deviation arrays with replicates last.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Runs the fit's own \code{Get_Growth} at each replicate's
-\code{ln_growth_devs} and \code{ln_growth_semipar_devs} and writes what it
-returns over that replicate's slices through \code{take_sim_growth_years},
-so a drawn growth series reaches the population the way it does in the fit.
-Under cohort growth only the years before \code{growth_cohort_styr} are
-built here; the rest come one year at a time from
-\code{advance_sim_growth_year} inside the annual cycle, and the growth
-list each replicate advances from is kept in \code{growth_state}.
+Runs the fit's \code{\link{Get_Growth}} at each replicate's \code{ln_growth_devs} and
+\code{ln_growth_semipar_devs}, and writes the result through
+\code{\link{take_sim_growth_years}}. Under cohort growth, only the years before
+\code{growth_cohort_styr} are built here, and the rest are advanced one year at a time
+by \code{\link{advance_sim_growth_year}} from \code{growth_state}.
 }
 \keyword{internal}

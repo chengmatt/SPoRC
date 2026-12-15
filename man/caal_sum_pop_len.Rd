@@ -18,18 +18,19 @@ caal_sum_pop_len(
 )
 }
 \arguments{
-\item{arr}{Array indexed population, region, year, season, length, age, sex, fleet.}
+\item{arr}{Array \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes
+x n_fleets]}.}
 
 \item{y, seas, l, f}{Year, season, length row and fleet to extract.}
 
 \item{n_pop, n_regions, n_ages, n_sexes}{Model dimensions.}
 
-\item{caal_len_bin_map}{Optional 0/1 matrix \code{[n_lens x n_caal_lens]}, the
-model length bins each age-at-length row covers. \code{NULL} (default)
-makes \code{l} a model length bin.}
+\item{caal_len_bin_map}{Model length bins each age-at-length row covers, as 0 or 1
+\code{[n_lens x n_caal_lens]} (default = \code{NULL}, \code{l} is a model length
+bin).}
 }
 \value{
-An array indexed region, age, sex.
+Array \code{[n_regions x n_ages x n_sexes]}.
 }
 \description{
 As \code{\link{caal_sum_pop}}, for a single length row.

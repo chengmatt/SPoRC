@@ -2,28 +2,27 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{osa_default_bins}
 \alias{osa_default_bins}
-\title{Default bin labels for an internal OSA call}
+\title{Get default bin labels for internal OSA residuals}
 \usage{
 osa_default_bins(data, comp_source, pop = FALSE, discard = FALSE)
 }
 \arguments{
 \item{data}{Data list from the fitted model.}
 
-\item{comp_source}{Composition source name, as \code{\link{get_osa}} takes it.}
+\item{comp_source}{Composition data source, as in \code{\link{get_osa}}.}
 
-\item{pop, discard}{Whether the source is population-specific or the discard
-data source, as \code{\link{get_osa}} takes them.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
+
+\item{discard}{Whether the data source is discards (default = \code{FALSE}).}
 }
 \value{
-List with \code{bins} and \code{bin_label}.
+List with \code{bins} and \code{bin_label} (\code{"Age"} or
+  \code{"Length"}).
 }
 \description{
-\code{bins} and \code{bin_label} label the residual's bin axis, and
-\code{\link{plot_resids}} draws its second panel against them. Left empty
-the label columns never reach the residual frame and that panel errors when it
-is printed, so they are filled from the data here: the observed age bins for
-an age or conditional age-at-length source and the length bins for a length
-source. The observed bins are read off the observation array, since ageing
-error can leave fewer of them than the model has.
+Helper function that fills in \code{bins} and \code{bin_label} from the data when they
+are not supplied to \code{\link{get_osa}}. Uses the model ages (or length bins) when
+the observations have all of them, and the observed bin index otherwise (e.g., when
+ageing error gives fewer observed ages than model ages).
 }
 \keyword{internal}

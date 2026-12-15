@@ -2,50 +2,36 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_dev_pe_nLL}
 \alias{get_dev_pe_nLL}
-\title{Process error density for one series of deviations}
+\title{Process error penalty on one series of deviations}
 \usage{
 get_dev_pe_nLL(devs, is_est, sigma, dev_mu, PE_model, rho = 0, init_sd = 5)
 }
 \arguments{
-\item{devs}{Numeric vector of deviations for one series, by year.}
+\item{devs}{Deviations of one series, by year.}
 
-\item{is_est}{Numeric vector the same length, \code{1} where the deviation is
-estimated and \code{0} where it is fixed.}
+\item{is_est}{Whether each deviation is estimated (\code{1}) or fixed (\code{0}).}
 
-\item{sigma}{Numeric vector the same length of standard deviations, so the
-early and late regimes can differ. A step reads the standard deviation of
-the year it lands on.}
+\item{sigma}{Standard deviation of each year (so early and late periods can differ).}
 
-\item{dev_mu}{Numeric vector the same length of prior means. Only read when
-\code{PE_model = 1}, since a walk's mean is the previous deviation.}
+\item{dev_mu}{Mean of each year. Not used by the random walk.}
 
-\item{PE_model}{Integer. \code{1} independent, \code{2} random walk,
-\code{3} AR1.}
+\item{PE_model}{Process error structure: \code{1} iid, \code{2} random walk, \code{3}
+AR(1).}
 
-\item{rho}{AR1 correlation, already on the natural scale. Only read when
+\item{rho}{AR(1) correlation, natural scale (default = \code{0}). Only used when
 \code{PE_model = 3}.}
 
-\item{init_sd}{Standard deviation given to year one of a random walk. Default
-\code{5}, which leaves the level effectively free. \code{NA} instead starts
-the walk at zero under its own sigma.}
+\item{init_sd}{Standard deviation of the first year of a random walk (default = \code{5},
+effectively unconstrained). \code{NA} starts the walk at zero with its own sigma.}
 }
 \value{
-Numeric vector of negative log-likelihood contributions, zero where
-  the deviation is fixed.
+Negative log likelihood of each year, zero where the deviation is fixed.
 }
 \description{
-The recruitment or catchability deviations of one series are either
-independent draws about a supplied mean, a random walk, or an AR1 process.
-The walk and the AR1 always step from the previous year, whether or not that
-year's deviation is estimated: every year has a value, so a deviation fixed
-at a value is a year the walk passes through rather than a gap in the
-series. A year whose own deviation is fixed contributes no density.
-}
-\details{
-A walk has no stationary distribution to start from, so year one is given a
-diffuse normal. An AR1 starts from its stationary marginal standard
-deviation \eqn{\sigma / \sqrt{1 - \rho^2}}. Fixing year one instead leaves
-the series with no penalty on its level at all, as SAM's flat prior on the
-first year does.
+Penalty on one series of recruitment or catchability deviations, as iid about a mean, a
+random walk, or an AR(1). The random walk and AR(1) always step from the previous year,
+whether or not that year's deviation is estimated, while a year whose own deviation is
+fixed contributes nothing. The first year of a random walk has a diffuse prior, and the
+first year of an AR(1) uses its stationary sd \eqn{\sigma / \sqrt{1 - \rho^2}}.
 }
 \keyword{internal}

@@ -3,17 +3,18 @@
 # Retrospective analysis: refit the model with terminal years peeled off and measure how the
 # estimates shift.
 
-#' Keep The Fitted Years A Peel Leaves And Every Projected Year
+#' Peel the fitted years of an array and keep its projected years
 #'
-#' A deviation array built with \code{n_proj_yrs_devs} runs over the fitted years and then the
-#' projected ones. A peel drops the last fitted years and keeps the projected cells, which the
-#' projection reads, so the array stays the length the model expects.
+#' Deviation arrays built with \code{n_proj_yrs_devs} span the fitted years and then the
+#' projection years. A peel drops the last fitted years but keeps the projection years, so
+#' the array stays the length the model expects.
 #'
-#' @param x Array with a year dim, a vector over years, or \code{NULL}.
-#' @param yr_dim Integer. Which dim is years.
-#' @param n_fitted Integer. Fitted years before the peel.
-#' @param n_keep Integer. Fitted years kept.
-#' @return \code{x} over the kept fitted years and the projected ones, or \code{NULL} as given.
+#' @param x Array with a year dimension, a vector over years, or \code{NULL}.
+#' @param yr_dim Which dimension of \code{x} is years.
+#' @param n_fitted Number of fitted years before the peel.
+#' @param n_keep Number of fitted years kept.
+#' @return \code{x} over the kept fitted years and the projection years, or \code{NULL}
+#'   if \code{x} is \code{NULL}.
 #' @keywords internal
 #' @noRd
 peel_year_dim <- function(x, yr_dim, n_fitted, n_keep) {
@@ -26,12 +27,15 @@ peel_year_dim <- function(x, yr_dim, n_fitted, n_keep) {
   return(do.call("[", c(list(x), idx, list(drop = FALSE))))
 }
 
-#' Peel A Parameter Map The Same Way As Its Parameter
+#' Peel a parameter map the same way as its parameter
 #'
-#' @param map The map, a factor over the parameter's cells, or \code{NULL}.
-#' @param par The parameter array it maps.
-#' @param yr_dim,n_fitted,n_keep As \code{peel_year_dim}.
-#' @return The peeled map as a factor, or \code{NULL} as given.
+#' @param map Parameter map (a factor over the parameter's cells), or \code{NULL}.
+#' @param par Parameter array that \code{map} belongs to.
+#' @param yr_dim Which dimension of \code{par} is years.
+#' @param n_fitted Number of fitted years before the peel.
+#' @param n_keep Number of fitted years kept.
+#' @return The peeled map as a factor, or \code{NULL} if \code{map} or \code{par} is
+#'   \code{NULL}.
 #' @keywords internal
 #' @noRd
 peel_map <- function(map, par, yr_dim, n_fitted, n_keep) {
@@ -39,20 +43,20 @@ peel_map <- function(map, par, yr_dim, n_fitted, n_keep) {
   return(factor(peel_year_dim(array(map, dim = dim(par)), yr_dim, n_fitted, n_keep)))
 }
 
-#' Truncate Model Inputs for Retrospective Diagnostics
+#' Truncate model inputs for one retrospective peel
 #'
-#' Removes the last \code{j} years from the model inputs and updates the data,
-#' parameter arrays, maps, block structures and anything else dimensioned by
-#' the number of years, so the result can go straight into the model as one
-#' retrospective peel. Called by \code{do_retrospective()}.
+#' Helper function used within \code{\link{do_retrospective}}. Removes the last \code{j}
+#' years from the data, parameters and mapping, including block structures and anything
+#' else dimensioned by the number of years.
 #'
-#' @param j Integer terminal years to remove. \code{0} returns the full dataset.
-#' @param data List of model data supplied to the RTMB model.
-#' @param parameters List of model parameters.
-#' @param mapping List of parameter mappings used during estimation.
+#' @param j Number of years to remove from the terminal year. \code{0} returns the full
+#'   data.
+#' @param data List of data inputs used for the RTMB model.
+#' @param parameters Parameter list used for the RTMB model.
+#' @param mapping List of parameter mappings used for the RTMB model.
 #'
 #' @returns A list of \code{retro_data}, \code{retro_parameters} and
-#'   \code{retro_mapping}, each truncated to the shortened series.
+#'   \code{retro_mapping}, truncated by \code{j} years.
 #'
 #' @keywords internal
 truncate_yr <- function(j,
@@ -531,23 +535,19 @@ if(any(data$UseSrvIdx_pop == 1) || any(data$UseSrvAgeComps_pop == 1) || any(data
               retro_mapping = retro_mapping))
 }
 
-#' Cut Fixed Index Covariances and Index Weights to a Retrospective Peel
+#' Truncate index covariances and index weights for one retrospective peel
 #'
-#' A multivariate normal index likelihood reads one covariance row per fitted
-#' observation, ordered the way the fleet's use flags are scanned (region
-#' fastest, then year, then season). A peel removes observations, so the
-#' covariance is cut to the rows and columns those cells pick out, the marginal
-#' over what the peel kept. Year-indexed index weights are cut the same way.
+#' Helper function used within \code{\link{do_retrospective}}. A multivariate normal index
+#' likelihood uses one covariance row per observation used (ordered by region, then year,
+#' then season), so the covariance is cut to the observations a peel keeps. Index weights
+#' supplied by year are truncated as well. Called after any data lags are applied.
 #'
-#' Call this once every use flag has settled, so a lagged data source is peeled
-#' the same way a terminal year is.
-#'
-#' @param retro_data Truncated data list from \code{\link{truncate_yr}}, with any
-#'   data lags already applied to its use flags.
+#' @param retro_data Truncated data list from \code{\link{truncate_yr}}, with any data lags
+#'   already applied.
 #' @param data Full data list the peel was taken from.
 #'
-#' @returns \code{retro_data} with its index covariances and index weights
-#'   matching the observations the peel kept.
+#' @returns \code{retro_data} with its index covariances and index weights matching the
+#'   observations the peel kept.
 #'
 #' @keywords internal
 truncate_idx_cov <- function(retro_data, data) {
@@ -584,49 +584,86 @@ truncate_idx_cov <- function(retro_data, data) {
 
 
 
-#' Run Retrospective Diagnostics for RTMB Models
+#' Run a retrospective analysis
 #'
-#' Refits the model with terminal years removed one peel at a time, truncating the
-#' inputs, applying any data lags and Francis reweighting, and extracting spawning
-#' stock biomass and recruitment from each fit.
+#' Refits the model with the terminal years removed one peel at a time, and returns spawning
+#' stock biomass and recruitment from each peel. Data lags and Francis reweighting can be
+#' applied within each peel, and peels can be run in sequence or in parallel.
 #'
-#' @param n_retro Number of peels. \code{0} fits the full dataset only.
-#' @param data List of data supplied to the RTMB model.
-#' @param parameters List of model parameters.
-#' @param mapping List of parameter mappings used during estimation.
-#' @param random Character vector of random-effect parameters. Default
-#'   \code{NULL}.
-#' @param do_par Logical, whether the peels run in parallel. Default
-#'   \code{FALSE}.
-#' @param n_cores Cores used when \code{do_par = TRUE}.
-#' @param newton_loops Newton optimization loops per fit. Default \code{3}.
-#' @param do_francis Logical, whether Francis reweighting runs within each peel.
-#'   Default \code{FALSE}.
-#' @param n_francis_iter Francis reweighting iterations, required when
-#'   \code{do_francis = TRUE}.
-#' @param nlminb_control Control list passed to \code{stats::nlminb}. Default
-#'   \code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)}.
-#' @param do_sdrep Logical, whether standard errors are computed through
-#'   \code{RTMB::sdreport}. Default \code{FALSE}.
-#' @param fishidx_datalag,fishage_datalag,fishlen_datalag,fishage_discard_datalag,fishlen_discard_datalag,srvidx_datalag,srvage_datalag,srvlen_datalag
-#'   Integer arrays \eqn{[region \times fleet]} of the lag applied to each pooled
-#'   data source. Default zeros.
-#' @param fishidx_pop_datalag,fishage_pop_datalag,fishlen_pop_datalag,fishage_discard_pop_datalag,fishlen_discard_pop_datalag,srvidx_pop_datalag,srvage_pop_datalag,srvlen_pop_datalag
-#'   The population-specific counterparts, \eqn{[n\_pop \times region \times
-#'   fleet]}. Default zeros.
-#' @param conv_tag_datalag Integer lag applied to the conventional tagging data.
-#'   Default \code{0}.
-#' @param return_models Logical, whether the fitted objects are returned per peel.
-#'   Default \code{FALSE}. \code{TRUE} returns a list of \code{retro_df} and
-#'   \code{retro_models}, the latter indexed \code{peel_0}, \code{peel_1} and so
-#'   on.
+#' @param n_retro Number of retrospective peels (required). \code{0} fits the full data
+#'   only.
+#' @param data List of data inputs used for the RTMB model.
+#' @param parameters Parameter list used for the RTMB model.
+#' @param mapping List of parameter mappings used for the RTMB model.
+#' @param random Character vector of random effects (default = \code{NULL}).
+#' @param do_par Whether to run the peels in parallel, \code{TRUE} or \code{FALSE}
+#'   (required).
+#' @param n_cores Number of cores to use (required when \code{do_par = TRUE}).
+#' @param newton_loops Number of Newton steps taken after \code{nlminb()} in each fit
+#'   (default = \code{3}).
+#' @param do_francis Whether to apply Francis reweighting within each peel
+#'   (default = \code{FALSE}). See \code{\link{run_francis}}.
+#' @param n_francis_iter Number of Francis reweighting iterations (default = \code{NULL},
+#'   required when \code{do_francis = TRUE}).
+#' @param nlminb_control Control list for \code{stats::nlminb()}
+#'   (default = \code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)}). Not
+#'   currently used, so each peel is fit with the \code{\link{fit_model}} defaults.
+#' @param do_sdrep Whether to run \code{RTMB::sdreport()} on each peel and return
+#'   \code{pdHess} and \code{max_grad} (default = \code{FALSE}).
+#' @param fishidx_datalag Lag in years for the fishery index
+#'   \code{[n_regions x n_fish_fleets]} (default = zeros). A lag of \code{k} removes the
+#'   last \code{k} years of these data from each peel, which mimics data that arrive after
+#'   the terminal year. The other \code{_datalag} arguments work the same way.
+#' @param fishage_datalag Lag in years for fishery age compositions
+#'   \code{[n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishlen_datalag Lag in years for fishery length compositions
+#'   \code{[n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishage_discard_datalag Lag in years for fishery discard age compositions
+#'   \code{[n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishlen_discard_datalag Lag in years for fishery discard length compositions
+#'   \code{[n_regions x n_fish_fleets]} (default = zeros).
+#' @param srvidx_datalag Lag in years for the survey index
+#'   \code{[n_regions x n_srv_fleets]} (default = zeros).
+#' @param srvage_datalag Lag in years for survey age compositions
+#'   \code{[n_regions x n_srv_fleets]} (default = zeros).
+#' @param srvlen_datalag Lag in years for survey length compositions
+#'   \code{[n_regions x n_srv_fleets]} (default = zeros).
+#' @param fishidx_pop_datalag Lag in years for the fishery index by population
+#'   \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishage_pop_datalag Lag in years for fishery age compositions by population
+#'   \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishlen_pop_datalag Lag in years for fishery length compositions by population
+#'   \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishage_discard_pop_datalag Lag in years for fishery discard age compositions by
+#'   population \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).
+#' @param fishlen_discard_pop_datalag Lag in years for fishery discard length compositions
+#'   by population \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).
+#' @param srvidx_pop_datalag Lag in years for the survey index by population
+#'   \code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).
+#' @param srvage_pop_datalag Lag in years for survey age compositions by population
+#'   \code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).
+#' @param srvlen_pop_datalag Lag in years for survey length compositions by population
+#'   \code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).
+#' @param conv_tag_datalag Lag in years for conventional tagging data (default = \code{0}).
+#'   Tag cohorts released in the last \code{conv_tag_datalag} years are removed from each
+#'   peel.
+#' @param return_models Whether to also return the fitted model from each peel
+#'   (default = \code{FALSE}).
 #'
-#' @return A long-format data frame of retrospective spawning stock biomass and
-#'   recruitment, with columns \code{Pop}, \code{Region}, \code{Year},
-#'   \code{Type} (\code{"SSB"} or \code{"Recruitment"}), \code{peel} (0 for the
-#'   full data), and \code{value}. Under \code{do_sdrep = TRUE} it also holds
-#'   \code{pdHess} and \code{max_grad}, the maximum absolute gradient of the fixed
-#'   effects.
+#' @return A data frame of retrospective spawning stock biomass and recruitment, with class
+#'   \code{sporc_retro} so it can be passed to \code{plot()}. Columns:
+#'   \itemize{
+#'     \item \code{Pop}, \code{Region}, \code{Year}: Population, region and year index
+#'     \item \code{value}: Estimated value
+#'     \item \code{Type}: \code{"SSB"} or \code{"Recruitment"}
+#'     \item \code{peel}: Peel number (0 = full data, 1 = 1-year peel, etc.)
+#'     \item \code{pdHess}, \code{max_grad}: Whether the Hessian is positive definite, and
+#'       the maximum absolute gradient of the fixed effects (only when
+#'       \code{do_sdrep = TRUE})
+#'   }
+#'   When \code{return_models = TRUE}, a list with \code{retro_df} (the data frame above)
+#'   and \code{retro_models} (the fitted models, named \code{peel_0}, \code{peel_1},
+#'   etc.).
 #'
 #' @export do_retrospective
 #' @family Model Diagnostics
@@ -1083,11 +1120,19 @@ do_retrospective <- function(
 
 } # end function
 
-#' Derive relative difference from terminal year from a retrospective analysis.
+#' Get relative differences from the terminal year of a retrospective analysis
 #'
-#' @param retro_data Dataframe outputted from do_retrospective function
+#' Computes the relative difference of each peel from the full-data model (the peel's
+#' estimate minus the full-data estimate, divided by the full-data estimate) for spawning
+#' stock biomass and recruitment.
 #'
-#' @returns Returns a data frame with relative difference of SSB and recruitment from the terminal year
+#' @param retro_data Data frame from \code{\link{do_retrospective}} (the \code{retro_df}
+#'   element when \code{return_models = TRUE}).
+#'
+#' @returns A data frame with columns \code{Pop} and \code{Region} (as labels such as
+#'   \code{"Region 1"}), \code{Year}, \code{Type} (\code{"SSB"} or
+#'   \code{"Recruitment"}), \code{peel} (peel number, as character), and \code{rd}
+#'   (relative difference from the full-data model, \code{NA} for years a peel removed).
 #' @export get_retrospective_relative_difference
 #' @family Model Diagnostics
 #' @import dplyr

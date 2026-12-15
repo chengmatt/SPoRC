@@ -3,41 +3,43 @@
 # Tag recapture likelihood assembly, with the same split between evaluation and one step ahead
 # residual tracking as the composition likelihoods.
 
-#' Conventional Tagging Likelihood Block
+#' Conventional tagging likelihood
 #'
-#' Computes the negative log-likelihood contribution from conventional
-#' fish tagging data under Poisson, negative binomial, multinomial,
-#' or Dirichlet-multinomial likelihoods.
-#'
-#' This function loops over tag cohorts, recapture years, seasons,
-#' fleets, population pools, regions, age pools, and sex pools,
-#' accumulating likelihood contributions into `conv_fish_tag_nLL`.
+#' Computes the negative log-likelihood of conventional tagging data, looping over tag
+#' cohorts, recapture years, seasons, fleets and the population, region, age and sex
+#' pools.
 #'
 #' @param n_conv_tag_cohorts Number of conventional tag cohorts.
-#' @param conv_tag_release_indicator Matrix giving release region, year, season for each cohort.
-#' @param conv_tag_max_liberty Maximum years at liberty to evaluate.
-#' @param n_yrs Total number of modeled years.
-#' @param n_seas Number of seasons per year.
-#' @param conv_tag_mixing_period Minimum seasons at liberty before tags are modeled.
-#' @param n_fish_fleets Number of fishing fleets.
-#' @param use_conv_fish_tagging Vector indicating which fleets use conventional tagging.
-#' @param n_conv_tag_pop_pool Number of population pooling groups.
-#' @param n_regions Number of spatial regions.
-#' @param n_conv_tag_age_pool Number of age pooling groups.
-#' @param n_conv_tag_sex_pool Number of sex pooling groups.
-#' @param conv_tag_pop_pool List of population index pools.
-#' @param conv_tag_age_pool List of age index pools.
-#' @param conv_tag_sex_pool List of sex index pools.
-#' @param conv_fish_tag_like Likelihood type indicator (0-5).
-#' @param conv_fish_tag_nLL Array of negative log-likelihood values to update.
-#' @param obs_conv_tag_fish_recap Observed recapture array.
-#' @param pred_conv_tag_fish_recap Predicted recapture array.
-#' @param addtotag Small constant added to avoid zeros.
-#' @param ln_conv_fish_tag_theta Log overdispersion parameter for NB/Dirichlet-multinomial.
-#' @param conv_tagged_fish Array of numbers of tagged fish released.
-#' @param zero_init Whether to zero the nLL array on entry.
+#' @param conv_tag_release_indicator Release region, year and season of each cohort.
+#' @param conv_tag_max_liberty Maximum years at liberty evaluated.
+#' @param n_yrs Number of years.
+#' @param n_seas Number of seasons.
+#' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
+#' @param n_fish_fleets Number of fishery fleets.
+#' @param use_conv_fish_tagging Whether each fleet has conventional tagging data (\code{0}
+#'   or \code{1}).
+#' @param n_conv_tag_pop_pool Number of population pools.
+#' @param n_regions Number of regions.
+#' @param n_conv_tag_age_pool Number of age pools.
+#' @param n_conv_tag_sex_pool Number of sex pools.
+#' @param conv_tag_pop_pool List of the populations in each pool.
+#' @param conv_tag_age_pool List of the ages in each pool.
+#' @param conv_tag_sex_pool List of the sexes in each pool.
+#' @param conv_fish_tag_like Tag recapture likelihood: \code{0} = Poisson, \code{1} =
+#'   negative binomial, \code{2} = multinomial (release conditioned), \code{3} =
+#'   multinomial (recapture conditioned), \code{4} = Dirichlet-multinomial (release
+#'   conditioned), \code{5} = Dirichlet-multinomial (recapture conditioned).
+#' @param conv_fish_tag_nLL Negative log-likelihood array, filled here.
+#' @param obs_conv_tag_fish_recap Observed recaptures.
+#' @param pred_conv_tag_fish_recap Predicted recaptures.
+#' @param addtotag Small constant added so that zeros can be fit.
+#' @param ln_conv_fish_tag_theta Log overdispersion for the negative binomial and
+#'   Dirichlet-multinomial.
+#' @param conv_tagged_fish Numbers of tagged fish released.
+#' @param zero_init Whether \code{conv_fish_tag_nLL} is set to zero first
+#'   (default = \code{TRUE}).
 #'
-#' @returns Updated `conv_fish_tag_nLL` array.
+#' @returns Updated \code{conv_fish_tag_nLL}.
 #' @keywords internal
 get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
                                      conv_tag_release_indicator,
@@ -275,19 +277,16 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
 
 # Tag Likelihood Helpers ----------------------------------------------------
 
-#' Classify conventional tag likelihood family
+#' Classify the conventional tag likelihood family
 #'
-#' Maps a conventional tag likelihood type code to a coarse
-#' family label used for OSA packing and evaluation.
+#' Maps a tag likelihood code to the family used when packing and evaluating OSA
+#' residuals.
 #'
-#' @param like_type Integer likelihood type code:
-#'   \itemize{
-#'     \item 0, 1: count-based (Poisson / NB)
-#'     \item 2, 3, 4, 5: composition-based (multinomial / Dirichlet-multinomial)
-#'   }
+#' @param like_type Tag likelihood code: \code{0} and \code{1} (Poisson, negative
+#'   binomial) are counts, and \code{2} to \code{5} (multinomial, Dirichlet-multinomial)
+#'   are compositions.
 #'
-#' @return A character scalar: `"count"`, `"comp"`, or `NA` if
-#'   the code is not recognized.
+#' @return \code{"count"}, \code{"comp"}, or \code{NA} if the code is not recognized.
 #' @keywords internal
 tag_fam_of = function(like_type) {
   if(like_type %in% c(0,1)) "count"
@@ -295,22 +294,21 @@ tag_fam_of = function(like_type) {
   else NA
 }
 
-#' Enumerate valid conventional-tag recovery events
+#' List the conventional tag recovery events that are fit
 #'
-#' Enumerates all valid \code{(tc, ry, rseas)} recovery events applying the
-#' exact skip logic used in the fitting loop (release season and mixing
-#' period). Returns a \code{data.frame} with one row per event, in loop order.
+#' Lists every \code{(tc, ry, rseas)} recovery event that the likelihood fits, skipping
+#' the same events as the fitting loop (the release season and the mixing period).
 #'
 #' @param n_conv_tag_cohorts Number of conventional tag cohorts.
-#' @param conv_tag_release_indicator Matrix giving release region, year, season for each cohort.
-#' @param conv_tag_max_liberty Maximum years at liberty to evaluate.
-#' @param n_yrs Total number of modeled years.
-#' @param n_seas Number of seasons per year.
-#' @param conv_tag_mixing_period Minimum seasons at liberty before tags are modeled.
+#' @param conv_tag_release_indicator Release region, year and season of each cohort.
+#' @param conv_tag_max_liberty Maximum years at liberty evaluated.
+#' @param n_yrs Number of years.
+#' @param n_seas Number of seasons.
+#' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
 #'
-#' @return A \code{data.frame} with columns \code{tc}, \code{ry}, \code{rseas},
-#'   \code{tr}, \code{ty}, and \code{tseas}, in the same order the fitting loop
-#'   would visit them. If no valid events exist, returns an empty data.frame.
+#' @return A \code{data.frame} with columns \code{tc}, \code{ry}, \code{rseas}, \code{tr},
+#'   \code{ty} and \code{tseas}, one row per event in the order the fitting loop visits
+#'   them (empty if there are none).
 #' @keywords internal
 tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
                     conv_tag_max_liberty, n_yrs, n_seas, conv_tag_mixing_period) {
@@ -338,55 +336,47 @@ tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
   do.call(rbind, lapply(rows, function(z) as.data.frame(as.list(z))))
 }
 
-#' Pack conventional-tag observations for OSA
+#' Pack conventional tag observations for OSA residuals
 #'
-#' Packs the conventional tag observations of one likelihood family into a flat
-#' vector for one-step-ahead analysis.
+#' Packs the tag observations of one likelihood family into one vector for one-step-ahead
+#' residuals:
+#' \itemize{
+#'   \item \code{"count"}: Each event gives one count per fleet (with tagging data),
+#'     population pool, region, age pool and sex pool, in \code{(f, p, r, a, s)} order.
+#'     This matches \code{\link{get_conv_tag_likelihoods}}, which fits each pool
+#'     separately
+#'   \item \code{"comp"}: Each event gives one composition. The release-conditioned forms
+#'     (\code{2} and \code{4}) take the recapture cells in \code{(f, p, a, s, r)} order
+#'     plus a not-recaptured cell, with counts \code{round(prop * n_tags_released)}, and
+#'     the recapture-conditioned forms (\code{3} and \code{5}) take the recapture cells
+#'     alone, with counts \code{round(prop * n_tags_recap)}
+#' }
+#' Events are in \code{\link{tag_grid}} order.
 #'
-#' Under \code{family == "count"} each valid event contributes one integer per
-#' \code{[fleet, pop_pool, region, age_pool, sex_pool]} cell with
-#' \code{use_fish_tagging[f] == 1}, in \code{(f, p, r, a, s)} order within an
-#' event and events in \code{tag_grid} order. That mirrors how
-#' \code{get_conv_tag_likelihoods()} accumulates, a separate Poisson or negative
-#' binomial term per cell summed afterwards, so packing one count per region and
-#' fleet pre-summed across pools would evaluate a different likelihood whenever
-#' more than one pool is used.
-#'
-#' Under \code{family == "comp"} each valid event contributes one composition
-#' vector. The release-conditioned forms (\code{like_type} 2 and 4) take the
-#' recapture cells in \code{(f, p, a, s, r)} order plus a non-recapture tail, with
-#' counts \code{round(prop * n_tags_released)}; the recapture-conditioned forms (3
-#' and 5) take the recapture cells alone, with counts
-#' \code{round(prop * n_tags_recap)}.
-#'
-#' @param family Character, \code{"count"} or \code{"comp"}.
-#' @param like_type Integer likelihood type code (0-5).
-#' @param obs_recap,pred_recap Observed and predicted recapture arrays, the
-#'   second used for scaling.
+#' @param family Likelihood family, \code{"count"} or \code{"comp"}.
+#' @param like_type Tag likelihood code (\code{0} to \code{5}, see
+#'   \code{\link{get_conv_tag_likelihoods}}).
+#' @param obs_recap,pred_recap Observed and predicted recaptures (the predicted are used
+#'   for scaling).
 #' @param tagged_fish Numbers of tagged fish released.
-#' @param conv_tag_release_indicator Matrix of the release region, year and
-#'   season of each cohort.
-#' @param conv_tag_max_liberty Maximum years at liberty to evaluate.
-#' @param n_conv_tag_cohorts,n_yrs,n_seas,n_regions,n_fish_fleets Model
-#'   dimensions.
-#' @param n_pop_pool,n_age_pool,n_sex_pool Numbers of pooling groups.
-#' @param pop_pool,age_pool,sex_pool Lists of the index pools themselves.
-#' @param use_fish_tagging Vector flagging the fleets with tagging data.
-#' @param conv_tag_mixing_period Minimum seasons at liberty before tags are
-#'   modeled.
-#' @param addtotag Small constant added to avoid zeros.
-#' @param return_labels Logical; \code{TRUE} also builds a per-element label data
-#'   frame giving the family, like_type, cohort release region, year and season,
-#'   recovery year and season, fleet, region, pools, is_tail and last_in_group of
-#'   every entry, in the same order, for relabeling
-#'   \code{TMB::oneStepPredict()} residuals afterwards (see [get_osa()]). Left
-#'   \code{FALSE} (default) inside the model to avoid the extra tracking cost.
+#' @param conv_tag_release_indicator Release region, year and season of each cohort.
+#' @param conv_tag_max_liberty Maximum years at liberty evaluated.
+#' @param n_conv_tag_cohorts,n_yrs,n_seas,n_regions,n_fish_fleets Model dimensions.
+#' @param n_pop_pool,n_age_pool,n_sex_pool Number of population, age and sex pools.
+#' @param pop_pool,age_pool,sex_pool Lists of the populations, ages and sexes in each
+#'   pool.
+#' @param use_fish_tagging Whether each fleet has tagging data (\code{0} or \code{1}).
+#' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
+#' @param addtotag Small constant added so that zeros can be fit.
+#' @param return_labels Whether a data frame labeling each element (family, likelihood,
+#'   release and recovery time, fleet, region, pools, \code{is_tail} and
+#'   \code{last_in_group}) is also returned, for labeling \code{TMB::oneStepPredict()}
+#'   residuals afterwards (see \code{\link{get_osa}}) (default = \code{FALSE}).
 #'
-#' @return A list with \code{vec}, the flat vector of packed observations or
-#'   \code{NULL} when there are no events; \code{grp_end}, the end index of each
-#'   composition group, empty under \code{family == "count"}; \code{lengths}, the
-#'   per-group lengths; and \code{labels}, \code{NULL} unless
-#'   \code{return_labels = TRUE}.
+#' @return A list with \code{vec} (the observations, or \code{NULL} when there are no
+#'   events), \code{grp_end} (the last index of each composition, empty for
+#'   \code{"count"}), \code{lengths} (the length of each group) and \code{labels}
+#'   (\code{NULL} unless \code{return_labels = TRUE}).
 #'
 #' @keywords internal
 pack_tag_osa = function(family, like_type,
@@ -559,49 +549,45 @@ pack_tag_osa = function(family, like_type,
   list(vec = vec, grp_end = grp_end, lengths = lengths, labels = labels)
 }
 
-#' Evaluate conventional-tag OSA likelihood from a tracked vector
+#' Evaluate the conventional tag likelihood for OSA residuals
 #'
-#' Evaluates the one-step-ahead (OSA) negative log-likelihood for a single
-#' conventional-tag likelihood family from a flat tracked observation vector.
-#' Fills \code{nLL_arr} in the same grid order used by \code{pack_tag_osa()}.
+#' Evaluates the negative log-likelihood of one tag likelihood family from the observation
+#' vector built by \code{\link{pack_tag_osa}}, in the same order. As in the fitted
+#' likelihood, the Dirichlet-multinomial total is the number of tags released for the
+#' release-conditioned forms (\code{2} and \code{4}) and the number recaptured for the
+#' recapture-conditioned forms (\code{3} and \code{5}). Both totals come from the data
+#' (\code{tagged_fish} and \code{obs_recap}) rather than the observation vector.
 #'
-#' The Dirichlet-multinomial concentration matches the fitting likelihood: the
-#' total \eqn{N} is the number of tags released for release-conditioned
-#' families (\code{like_type} 2, 4) and the total recaptures for
-#' recapture-conditioned families (\code{like_type} 3, 5). Both totals are taken
-#' from raw data (\code{tagged_fish}, \code{obs_recap}) rather than from the
-#' tracked observation, since summing an OSA-tagged S4 object is not permitted.
-#'
-#' @param nLL_arr Array of negative log-likelihood values to update.
-#' @param tracked Flat tracked observation vector produced by \code{pack_tag_osa()}.
-#' @param family Character, either \code{"count"} or \code{"comp"}.
-#' @param like_type Integer likelihood type code (0-5).
-#' @param pred_recap Predicted recapture array.
-#' @param obs_recap Observed recapture array. Used to derive the recapture total
-#'   \eqn{N} for recapture-conditioned Dirichlet-multinomial (\code{like_type} 5).
-#' @param tagged_fish Array of numbers of tagged fish released.
-#' @param conv_tag_release_indicator Matrix giving release region, year, season for each cohort.
-#' @param conv_tag_max_liberty Maximum years at liberty to evaluate.
+#' @param nLL_arr Negative log-likelihood array, filled here.
+#' @param tracked Observation vector from \code{\link{pack_tag_osa}}.
+#' @param family Likelihood family, \code{"count"} or \code{"comp"}.
+#' @param like_type Tag likelihood code (\code{0} to \code{5}, see
+#'   \code{\link{get_conv_tag_likelihoods}}).
+#' @param pred_recap Predicted recaptures.
+#' @param obs_recap Observed recaptures, used for the recapture total under
+#'   \code{like_type = 5}.
+#' @param tagged_fish Numbers of tagged fish released.
+#' @param conv_tag_release_indicator Release region, year and season of each cohort.
+#' @param conv_tag_max_liberty Maximum years at liberty evaluated.
 #' @param n_conv_tag_cohorts Number of conventional tag cohorts.
-#' @param n_yrs Total number of modeled years.
-#' @param n_seas Number of seasons per year.
-#' @param n_regions Number of spatial regions.
-#' @param n_fish_fleets Number of fishing fleets.
-#' @param n_pop_pool Number of population pooling groups.
-#' @param n_age_pool Number of age pooling groups.
-#' @param n_sex_pool Number of sex pooling groups.
-#' @param pop_pool List of population index pools.
-#' @param age_pool List of age index pools.
-#' @param sex_pool List of sex index pools.
-#' @param use_fish_tagging Vector indicating which fleets use conventional tagging.
-#' @param conv_tag_mixing_period Minimum seasons at liberty before tags are modeled.
-#' @param addtotag Small constant added to avoid zeros.
-#' @param ln_theta Log overdispersion parameter for the Dirichlet-multinomial
-#'   composition family.
-#' @param zero_init Logical; if \code{TRUE}, zero \code{nLL_arr} on entry.
+#' @param n_yrs Number of years.
+#' @param n_seas Number of seasons.
+#' @param n_regions Number of regions.
+#' @param n_fish_fleets Number of fishery fleets.
+#' @param n_pop_pool Number of population pools.
+#' @param n_age_pool Number of age pools.
+#' @param n_sex_pool Number of sex pools.
+#' @param pop_pool List of the populations in each pool.
+#' @param age_pool List of the ages in each pool.
+#' @param sex_pool List of the sexes in each pool.
+#' @param use_fish_tagging Whether each fleet has tagging data (\code{0} or \code{1}).
+#' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
+#' @param addtotag Small constant added so that zeros can be fit.
+#' @param ln_theta Log overdispersion for the negative binomial and Dirichlet-multinomial
+#'   (default = \code{0}).
+#' @param zero_init Whether \code{nLL_arr} is set to zero first (default = \code{TRUE}).
 #'
-#' @return Updated \code{nLL_arr} array with OSA negative log-likelihood
-#'   contributions filled in loop/grid order.
+#' @return Updated \code{nLL_arr}.
 #' @keywords internal
 eval_tag_osa = function(nLL_arr, tracked, family, like_type,
                         pred_recap, obs_recap, tagged_fish,

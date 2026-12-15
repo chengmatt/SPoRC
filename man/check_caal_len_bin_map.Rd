@@ -2,22 +2,22 @@
 % Please edit documentation in R/utils_setup.R
 \name{check_caal_len_bin_map}
 \alias{check_caal_len_bin_map}
-\title{Validate the length rows of the conditional age-at-length data}
+\title{Check the length rows of the conditional age-at-length data}
 \usage{
 check_caal_len_bin_map(x, n_model_bins, what)
 }
 \arguments{
-\item{x}{The matrix to check.}
+\item{x}{Matrix to check.}
 
-\item{n_model_bins}{Integer. Number of model length bins, the required row count.}
+\item{n_model_bins}{Number of model length bins, the required number of rows.}
 
-\item{what}{Character. Argument name, used in messages.}
+\item{what}{Argument name used in messages.}
 }
 \value{
-\code{x}, as a matrix.
+\code{x} as a matrix.
 }
 \description{
-Each column is one length row of the age-at-length data and holds a 1 for
-every model length bin that row covers, so a row can span several bins.
+Helper function that checks \code{CAAL_LenBinMap}, where each column is one length row of
+the age-at-length data and holds a 1 for every model length bin that row covers.
 }
 \keyword{internal}

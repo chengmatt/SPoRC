@@ -7,22 +7,27 @@
 at_age_type_matrix(type, n_fleets, n_yrs, arg_name = "at-age Type")
 }
 \arguments{
-\item{type}{Character. Bare values, one for all fleets or one per fleet, or
-\code{Value_Year_x-y_Fleet_f} specifications.}
+\item{type}{Aggregation, as one value for all fleets, one value per fleet,
+\code{Value_Year_x-y_Fleet_f} specifications, or the numeric codes. Options:
+\itemize{
+  \item \code{"agg"} (\code{0}): Aggregated by region and sex
+  \item \code{"spltRaggS"} (\code{1}): Split by region, aggregated by sex
+  \item \code{"aggRspltS"} (\code{2}): Aggregated by region, split by sex
+  \item \code{"spltRspltS"} (\code{3}): Split by region and sex
+}}
 
 \item{n_fleets}{Number of fleets.}
 
 \item{n_yrs}{Number of years.}
 
-\item{arg_name}{Name of the argument being set, used in error messages.}
+\item{arg_name}{Name of the argument being set, used in error messages
+(default = \code{"at-age Type"}).}
 }
 \value{
-Numeric matrix \code{[n_yrs, n_fleets]} of codes.
+Numeric matrix \code{[n_yrs x n_fleets]} of codes.
 }
 \description{
-The at-age data sources accept their aggregation either as a bare value, standing
-for the whole series, or as year and fleet specifications in the same form the
-composition data sources take. Both arrive here and leave as a matrix, so
-everything downstream reads one shape.
+Takes either a bare value or \code{Value_Year_x-y_Fleet_f} specifications, and returns a
+year by fleet matrix of codes in both cases.
 }
 \keyword{internal}

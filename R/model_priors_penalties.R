@@ -5,62 +5,43 @@
 
 # Selectivity Smoothness ----------------------------------------------------
 
-#' Compute a model-agnostic selectivity smoothness / dome-shape penalty (Positive Scale)
+#' Selectivity smoothness and shape penalty
 #'
-#' Regularization penalty operating directly on a realized selectivity-at-bin-at-year
-#' surface, rather than on any particular parameterization's deviations. Because it
-#' only ever looks at the resulting selectivity values, it applies uniformly to any
-#' selectivity functional form and any fleet, called once per fleet from the
-#' "Selectivity Smoothness Penalty" section of \code{SPoRC_rtmb.R}.
+#' Penalty on the realized selectivity at bin and year rather than on the deviations of any
+#' one parameterization, so it can be used with any selectivity form and fleet. All terms are
+#' on log selectivity. Each \code{wt_} argument is one value for all years or one value per
+#' year (years with a weight of zero are skipped), so a per-year weight of
+#' \code{1 / (2 * sigma^2)} with \code{normalize = FALSE} gives a random walk with a
+#' year-specific standard deviation.
 #'
-#' @param sel_vals Array of selectivity values dimensioned \code{[1, year, bin, sex, 1]}.
-#'   Evaluated on the log scale internally.
-#' @param wt_bin_curve Non-negative weight on the age/bin curvature penalty: the
-#'   sum of squared second differences of log-selectivity across bins, within each
-#'   year, normalized by the number of bins. Penalizes jagged (non-smooth)
-#'   selectivity-at-age curves. \code{0} (default) disables this term. Requires at
-#'   least 3 bins to have any effect.
-#' @param wt_bin_diff Non-negative weight on the unconditional bin first-difference
-#'   penalty: the sum of squared first differences of log-selectivity across bins,
-#'   within each year, normalized by the number of bins. Unlike \code{wt_dome}
-#'   (which only penalizes decreases), both increases and decreases contribute. Requires at least 2 bins to have any
-#'   effect.
-#' @param wt_yr_diff Non-negative weight on the inter-annual first-difference
-#'   penalty: the sum of squared first differences of log-selectivity across years,
-#'   within each bin, normalized by the number of years. Penalizes abrupt year-to-year jumps in
-#'   selectivity-at-bin. \code{0} (default) disables this term. Requires at least 2
-#'   years to have any effect.
-#' @param wt_yr_curve Non-negative weight on the inter-annual second-difference
-#'   (smoothness) penalty: the sum of squared second differences of log-selectivity
-#'   across years, within each bin, normalized by the number of years. Penalizes jagged (non-smooth) year-to-year
-#'   selectivity trajectories. \code{0} (default) disables this term. Requires at
-#'   least 3 years to have any effect.
-#' @param wt_dome Non-negative weight on the dome-shape (non-monotonicity) penalty:
-#'   for each year, penalizes any decrease in log-selectivity moving from one bin to
-#'   the next (i.e. discourages, but does not forbid, dome shaped dynamics. \code{0} (default) disables this term.
-#' @param wt_mean_center Non-negative weight on a per-year mean-centering
-#'   (sum-to-zero) regularization: for each year, penalizes the squared mean of
-#'   log-selectivity across bins. \code{0} (default) disables this term;
-#'   set to \code{10000}.
-#' @param normalize Logical. If \code{TRUE} (default), \code{wt_bin_curve} is
-#'   divided by the number of bins the penalties act over and
-#'   \code{wt_yr_diff}/\code{wt_yr_curve} are divided by the number of years.
-#'   \code{SPoRC_rtmb.R} always calls this with \code{normalize = TRUE}.
-#' @param bin_range Length-two vector giving the first and last bin the
-#'   penalties act over, or \code{NULL} (default) for every bin. Restricting the
-#'   range is how a shape penalty is confined to the older ages where a curve is
-#'   expected to flatten, without constraining the ascending limb.
+#' @param sel_vals Selectivity \code{[1 x n_yrs x n_bins x n_sexes x 1]}.
+#' @param wt_bin_curve Weight on the squared second differences across bins within each
+#'   year, which penalizes jagged curves (default = \code{0}, off). Needs at least 3 bins.
+#' @param wt_bin_diff Weight on the squared first differences across bins within each year,
+#'   for both increases and decreases (default = \code{0}, off). Needs at least 2 bins.
+#' @param wt_yr_diff Weight on the squared first differences across years within each bin,
+#'   which penalizes jumps between years (default = \code{0}, off). Needs at least 2 years.
+#' @param wt_yr_curve Weight on the squared second differences across years within each bin
+#'   (default = \code{0}, off). Needs at least 3 years.
+#' @param wt_dome Weight on decreases from one bin to the next within each year, which
+#'   discourages (but does not forbid) dome shapes (default = \code{0}, off).
+#' @param wt_mean_center Weight on the squared mean of log selectivity across bins in each
+#'   year, a sum-to-zero constraint (default = \code{0}, off), for example \code{10000}.
+#' @param normalize Whether the bin terms (\code{wt_bin_curve}, \code{wt_bin_diff}) are
+#'   divided by the number of bins and the year terms (\code{wt_yr_diff}, \code{wt_yr_curve})
+#'   by the number of years (default = \code{TRUE}). Either one setting for all terms or a
+#'   named list by term (\code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
+#'   \code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}).
+#' @param bin_range First and last bin the penalties act over (default = \code{NULL}, all
+#'   bins). Either one setting for all terms or a named list by term (as in
+#'   \code{normalize}, plus \code{"smooth_dome"} and \code{"smooth_mean_center"}). For
+#'   example, a shape penalty can be kept to the older ages without constraining the
+#'   ascending limb.
+#' @param yr_diff_ref Reference log selectivity for each bin (recycled to \code{n_bins})
+#'   that the first year penalized by \code{wt_yr_diff} is pulled toward
+#'   (default = \code{NULL}, where the first year is not penalized).
 #'
-#' @details Every \code{wt_} argument accepts either a single number applied to
-#'   all years, or a vector with one value per year. A per-year vector lets a
-#'   penalty act only in the years where selectivity is allowed to change, or
-#'   act with a different strength in each year, which is how a random walk with
-#'   a year-specific standard deviation is expressed: set the year's weight to
-#'   \code{1 / (2 * sigma^2)} and pass \code{normalize = FALSE}. Years whose
-#'   weight is zero are skipped entirely.
-#'
-#' @return Numeric scalar: the positive log-likelihood contribution from the
-#'   requested penalty terms. Negated externally to form the negative log-likelihood.
+#' @return Log likelihood of the penalty terms (positive scale, negated by the caller).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -210,45 +191,41 @@ Get_Selex_Smoothness_Penalty <- function(
 
 # Process Error Penalties ---------------------------------------------------
 
-#' Compute Process Error Log-Likelihood for a Deviation Surface (Positive Scale)
+#' Process error log likelihood of a deviation surface
 #'
-#' The positive log-likelihood of a surface of deviations indexed by year and a
-#' second dim, under iid, random walk, 3D GMRF (marginal or conditional variance)
-#' or separable 2D AR(1) process error. Selectivity deviations use it over years
-#' and bins, growth's semi-parametric deviations over years and ages, and a
-#' time-varying growth parameter over years alone, a surface one column wide; the
-#' argument names read \code{bin} for that second dim throughout. The caller
-#' negates the result.
+#' Log likelihood of deviations by year and a second dimension (bins for selectivity, ages
+#' for semi-parametric growth, or a single column for a time-varying growth parameter) under
+#' iid, random walk, 3D GMRF or separable 2D AR(1) process error. Returned on the positive
+#' scale and negated by the caller.
 #'
-#' @param PE_model Integer process error structure: \code{1} iid, \code{2} random
-#'   walk with a diffuse prior at \code{y = 1}, \code{3} and \code{4} the 3D GMRF
-#'   on the marginal or conditional variance, \code{5} the separable 2D AR(1) over
-#'   bins and years.
-#' @param PE_pars Array of process error parameters \code{[1, par_index, sex, 1]},
-#'   whose \code{par_index} slots depend on \code{PE_model}. Models 1 and 2 hold a
-#'   log standard deviation in slot 1, indexed by bin. Models 3 and 4 hold the
-#'   unconstrained partial correlations by bin, year and cohort in slots 1 to 3 and
-#'   a log variance in slot 4. Model 5 holds the unconstrained bin and year
-#'   correlations in slots 1 and 2 and a log standard deviation in slot 4.
-#' @param ln_devs Array of log-scale deviations \code{[1, year, bin, sex, 1]}.
-#' @param map_sel_devs Integer array \code{[fleet, year, bin, sex]} mapping the
-#'   deviations to estimated parameters. Shared deviations hold the same integer,
-#'   and \code{NA} entries are fixed and left out of the likelihood.
-#' @param map_sel_devs_full The same map across every unit this penalty is
-#'   evaluated over, that unit being the first dim: regions for selectivity,
-#'   populations by region for growth. A deviation shared over those units is one
-#'   parameter appearing in each of their slices, and this function runs one unit
-#'   at a time, so its contribution is divided by the number holding it. Without
-#'   the split, a series shared over \code{n} units is penalized \code{n} times, an
-#'   implicit \eqn{\sigma / \sqrt{n}}.
-#' @param rw_init_sigma Standard deviation given to the first year of a random
-#'   walk. A number (5 by default) leaves that year effectively unconstrained;
-#'   \code{NA} starts the walk at zero under its own sigma.
-#' @param min_sel_devs_shared_bins Integer vector of the reference bin within each
-#'   shared deviation group, used to subset the bin dim under process error models
-#'   3 to 5. Defaults to \code{1:n_bins} when no bin sharing is set.
+#' @param PE_model Process error structure. Options:
+#'   \itemize{
+#'     \item \code{1}: iid
+#'     \item \code{2}: Random walk
+#'     \item \code{3}: 3D GMRF, marginal variance
+#'     \item \code{4}: 3D GMRF, conditional variance
+#'     \item \code{5}: Separable 2D AR(1) over bins and years
+#'   }
+#' @param PE_pars Process error parameters \code{[1 x n_pars x n_sexes x 1]}. Models
+#'   \code{1} and \code{2} use a log standard deviation for each bin. Models \code{3} and
+#'   \code{4} use the partial correlations by bin, year and cohort (indices 1 to 3, used
+#'   untransformed) and a log variance (index 4). Model \code{5} uses the bin and year
+#'   correlations (indices 1 and 2, back-transformed with \code{\link{rho_trans}}) and a log
+#'   standard deviation (index 4).
+#' @param ln_devs Deviations \code{[1 x n_yrs x n_bins x n_sexes x 1]}, log scale.
+#' @param map_sel_devs Map of the deviations of this unit, by year, bin and sex. Shared
+#'   deviations have the same value, and \code{NA} deviations are fixed and not penalized.
+#' @param map_sel_devs_full The same map over every unit this penalty is evaluated for
+#'   (regions for selectivity, populations by region for growth), with unit as the first
+#'   dimension. A deviation shared over \code{n} units has its penalty divided by \code{n},
+#'   so it is only penalized once.
+#' @param min_sel_devs_shared_bins Reference bin of each shared deviation group, used by
+#'   models \code{3} to \code{5} (\code{1:n_bins} when bins are not shared).
+#' @param rw_init_sigma Standard deviation of the first year of a random walk
+#'   (default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
+#'   its own sigma.
 #'
-#' @return Numeric scalar, the positive log-likelihood, negated by the caller.
+#' @return Log likelihood (positive scale).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -377,20 +354,20 @@ Get_PE_loglik <- function(PE_model,
   return(loglik)
 } # return log likelihood
 
-#' A selectivity deviation map laid out by region and fleet
+#' Selectivity deviation map by region and fleet
 #'
-#' The units \code{\link{Get_PE_loglik}} divides a shared deviation's penalty
-#' between, one row per region and fleet whose penalty is evaluated. A
-#' deviation copied to another fleet under \code{"est_shared_f_x"} is then one
-#' parameter held by both fleets and penalized once, as one shared over regions
-#' already is.
+#' Builds the map used by \code{\link{Get_PE_loglik}} to divide a shared deviation's penalty
+#' between the regions and fleets that share it, so a deviation shared across fleets
+#' (\code{"est_shared_f_x"}) is penalized once, as one shared across regions is.
 #'
-#' @param map Array \code{[region, year, bin, sex, fleet]} of deviation levels.
-#' @param cont_tv Integer array \code{[region, fleet]} of time variation codes.
-#' @param pe_wt Penalty weight by fleet; a fleet at zero is not penalized.
+#' @param map Deviation map \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]}.
+#' @param cont_tv Time variation code \code{[n_regions x n_fleets]}.
+#' @param pe_wt Penalty weight of each fleet. A fleet with a weight of zero is not
+#'   penalized.
 #'
-#' @return Array \code{[n_regions * n_fleets, year, bin, sex, 1]}, unit
-#'   \code{r + (f - 1) * n_regions}, \code{NA} where a unit is not penalized.
+#' @return An array \code{[(n_regions * n_fleets) x n_yrs x n_bins x n_sexes x 1]}, where unit
+#'   \code{r + (f - 1) * n_regions} is region \code{r} and fleet \code{f}, with \code{NA}
+#'   where a unit is not penalized.
 #'
 #' @keywords internal
 sel_devs_by_unit <- function(map, cont_tv, pe_wt) {
@@ -409,46 +386,44 @@ sel_devs_by_unit <- function(map, cont_tv, pe_wt) {
 
 } # end function
 
-#' Compute Movement Process Error Log-Likelihood (Positive Scale)
+#' Process error log likelihood of movement deviations
 #'
-#' The log likelihood of \code{move_devs}, a field over origin-destination
-#' pair, population, year, season, age and sex (see
-#' \code{\link{do_move_re_mapping}}). Each process error block of pairs is one
-#' separable Gaussian density, \code{dseparable} with a factor per dim built
-#' from that dim's first level in the block: \code{dautoreg} where the dim is
-#' \code{"ar1"}, \code{dmvnorm} with the unstructured correlation where the
-#' dim is \code{"us"}, and a standard normal otherwise. The sd in
-#' \code{PE_pars} is the conditional one, as \code{ln_sigmaNAA} is for the
-#' numbers-at-age state, so for each \code{"ar1"} dim the field is scaled by
-#' that sd divided by \code{sqrt(1 - rho^2)}, which gives the marginal sd.
-#' With no correlation on any dim, each cell is penalized on its own, and a
-#' cell left \code{NA} in \code{map_move_devs} is skipped -- this is how a
-#' dsem takes over a single series. With a correlation, a block is evaluated
-#' as a whole: skipped when every cell is \code{NA}, refused when only some
-#' are. Returns zero when the dsem holds the density (\code{move_dsem = 1})
-#' or no deviation is estimated.
+#' Log likelihood of \code{move_devs} (see \code{\link{do_move_re_mapping}}). Each process
+#' error block of origin-destination pairs is one separable normal density over population,
+#' year, season, age and sex, with an AR(1) (\code{"ar1"}), an unstructured correlation
+#' (\code{"us"}) or independence along each dimension. The sd in \code{PE_pars} is the
+#' conditional sd (as \code{ln_sigmaNAA} is for the state). With no correlation, each cell is
+#' penalized on its own, and cells that are \code{NA} in \code{map_move_devs} are skipped
+#' (this is how a dsem takes over a single series). With a correlation, a block is skipped
+#' when all its cells are \code{NA}, and an error is given when only some are. Returns zero
+#' when the dsem has the density (\code{move_dsem = 1}) or no deviations are estimated.
 #'
-#' @param move_year_re,move_age_re Integer codes, \code{0} none, \code{1} iid,
-#'   \code{2} ar1.
-#' @param move_pop_re,move_seas_re,move_sex_re Integer codes, \code{0} none,
-#'   \code{1} iid or blocks, \code{2} unstructured.
-#' @param PE_pars Array \code{[n_regions x n_regions_to x 3]} of log
-#'   conditional sd, unconstrained age correlation and unconstrained year
-#'   correlation, shared within each process error block.
-#' @param move_pop_corr_pars,move_seas_corr_pars,move_sex_corr_pars Unconstrained
-#'   parameters of the unstructured correlations, read under \code{"us"}.
-#' @param move_devs Array \code{[n_pop x n_regions x n_regions_to x n_years x
-#'   n_seas x n_ages x n_sexes]} of movement deviations.
-#' @param map_move_devs Integer mirror of the deviation map, \code{NA} where a
-#'   cell is fixed or a dsem holds it.
-#' @param move_pairs Integer matrix, one row per pair, giving its origin and
-#'   destination.
-#' @param move_pe_block Process error block of every pair.
+#' @param move_year_re Structure over years: \code{0} none, \code{1} iid, \code{2} AR(1).
+#' @param move_age_re Structure over ages: \code{0} none, \code{1} iid, \code{2} AR(1).
+#' @param move_pop_re Structure over populations: \code{0} none, \code{1} iid or blocks,
+#'   \code{2} unstructured.
+#' @param move_seas_re Structure over seasons, with the same options as
+#'   \code{move_pop_re}.
+#' @param move_sex_re Structure over sexes, with the same options as \code{move_pop_re}.
+#' @param PE_pars Log conditional sd, age correlation and year correlation (unconstrained)
+#'   \code{[n_regions x n_regions_to x 3]}, shared within each process error block.
+#' @param move_pop_corr_pars Unconstrained parameters of the unstructured correlation over
+#'   populations.
+#' @param move_seas_corr_pars Unconstrained parameters of the unstructured correlation over
+#'   seasons.
+#' @param move_sex_corr_pars Unconstrained parameters of the unstructured correlation over
+#'   sexes.
+#' @param move_devs Movement deviations
+#'   \code{[n_pop x n_regions x n_regions_to x n_years x n_seas x n_ages x n_sexes]}.
+#' @param map_move_devs Map of the deviations, \code{NA} where a cell is fixed or the dsem
+#'   has it.
+#' @param move_pairs Origin and destination of each pair, one row per pair.
+#' @param move_pe_block Process error block of each pair.
 #' @param move_pop_block,move_year_block,move_seas_block,move_age_block,move_sex_block
-#'   Block of every level of the dim, \code{NA} where inactive.
-#' @param move_dsem Integer flag; \code{1} when the dsem holds the density.
+#'   Block of each level of that dimension, \code{NA} where inactive.
+#' @param move_dsem Whether the dsem has the density (\code{0} or \code{1}).
 #'
-#' @return Scalar log likelihood (positive scale).
+#' @return Log likelihood (positive scale).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -538,45 +513,35 @@ Get_move_PE_loglik <- function(move_year_re,
   return(loglik)
 }
 
-#' Compute Fishing Mortality Deviation Process Error Log-Likelihood (Negative Scale)
+#' Process error penalty on fishing mortality deviations
 #'
-#' The negative log-likelihood of \code{ln_F_devs} under an iid, random walk or
-#' AR1 process. Unlike \code{\link{Get_PE_loglik}} and
-#' \code{\link{Get_move_PE_loglik}}, which return one positive scalar for the
-#' caller to negate, this returns an already-negated array shaped like
-#' \code{ln_F_devs}, zero where catch is not used, matching the
-#' \code{Fmort_nLL} reporting.
+#' Negative log likelihood of \code{ln_F_devs} under an iid, random walk or AR(1) process,
+#' returned with the same dimensions as \code{ln_F_devs} (zero where a deviation is not
+#' estimated). Only estimated deviations are penalized. For the random walk and AR(1), the
+#' step between two estimated years is taken over the years between them, so estimated years
+#' need not be contiguous (e.g., around years with no catch).
 #'
-#' The walk and the AR1 do not need catch-active years to be contiguous: the
-#' transition between two active years is taken over the elapsed gap between
-#' them, which is the same marginal as estimating deviations for the closed years
-#' and integrating them out, and reduces to the single-step transition when the
-#' gap is one year.
+#' @param PE_model Process error structure. Options:
+#'   \itemize{
+#'     \item \code{1}: iid
+#'     \item \code{2}: Random walk, with the first estimated year on a diffuse \eqn{N(0, 5)}
+#'     \item \code{3}: AR(1), with the first estimated year from its stationary distribution
+#'   }
+#' @param ln_sigmaF Process error sd \code{[n_regions x n_seas x n_fish_fleets]}, log scale.
+#' @param Fdev_rho AR(1) correlation \code{[n_regions x n_seas x n_fish_fleets]},
+#'   unconstrained (back-transformed with \code{\link{rho_trans}}). Only used when
+#'   \code{PE_model = 3}.
+#' @param ln_F_devs Fishing mortality deviations
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, log scale.
+#' @param map_ln_F_devs Map of \code{ln_F_devs} from \code{\link{do_Fmort_mapping}},
+#'   \code{NA} where a deviation is fixed. A deviation is estimated wherever catch is used or
+#'   \code{ObsCatch} is \code{NA} (missing), while a recorded zero catch is a closure and is
+#'   not estimated.
+#' @param Fdev_pen_center Center of the iid penalty (default = \code{0}). \code{0} centers on
+#'   zero and \code{1} on the deviations' own mean.
 #'
-#' @param PE_model Integer process error structure: \code{1} iid, \code{2} random
-#'   walk with the first active year on a diffuse \eqn{N(0, 5)}, \code{3} AR1 with
-#'   the first active year drawn from its stationary marginal.
-#' @param ln_sigmaF Array \code{[n_regions x n_seas x n_fish_fleets]} of log-scale
-#'   process error sd.
-#' @param Fdev_rho Array \code{[n_regions x n_seas x n_fish_fleets]} of
-#'   unconstrained AR1 partial correlation, transformed to \eqn{(-1, 1)} here and
-#'   read under \code{PE_model == 3} only.
-#' @param ln_F_devs Array \code{[n_regions x n_years x n_seas x n_fish_fleets]} of
-#'   log-scale fishing mortality deviations.
-#' @param map_ln_F_devs Array shaped like \code{ln_F_devs} mirroring
-#'   \code{$map$ln_F_devs}: an estimation index where a deviation is estimated and
-#'   \code{NA} where it is fixed. Only estimated deviations are penalized and they
-#'   alone form the active sequence, so a fixed cell is skipped and widens the gap
-#'   between the deviations either side of it. \code{\link{do_Fmort_mapping}}
-#'   builds it from the catch use indicators, estimating a deviation wherever
-#'   aggregated or population-specific catch is used, or where \code{ObsCatch} is
-#'   \code{NA}, which is a missing value rather than a real closure; a recorded
-#'   zero is a closure and is excluded.
-#' @param Fdev_pen_center Integer. \code{1} centers on the deviations' own mean,
-#'   \code{0} on zero.
-#'
-#' @return Array shaped like \code{ln_F_devs} of the negative log-likelihood per
-#'   cell.
+#' @return Negative log likelihood of each deviation, the same dimensions as
+#'   \code{ln_F_devs}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -650,31 +615,24 @@ Get_Fdev_PE_loglik <- function(PE_model, ln_sigmaF, Fdev_rho, ln_F_devs, map_ln_
 
 # Discard and Selectivity Penalties -----------------------------------------
 
-#' Discard mortality rate deviation penalty
+#' Penalty on discard mortality rate deviations
 #'
-#' IID penalty on every estimated discard mortality rate deviation, called once
-#' from the "Discard Mortality Rate (Penalty)" section of \code{SPoRC_rtmb.R}.
+#' iid normal penalty on every estimated discard mortality rate deviation. The estimated set
+#' is read from \code{map_logit_dmr_devs}, so it always matches what is estimated (including
+#' deviations turned off by hand after setup). By default, \code{\link{do_dmr_dev_mapping}}
+#' estimates a deviation in every cell that is not a true closure, since the discard
+#' mortality rate is informed through total mortality wherever a fleet fishes with retention
+#' below one.
 #'
-#' The penalized set is read off \code{map_logit_dmr_devs} rather than
-#' recomputed, so it always matches what is estimated, including deviations
-#' mapped off by hand after setup. By default
-#' \code{\link{do_dmr_dev_mapping}} estimates a deviation in every cell the
-#' objective does not treat as a true closure. Discard observations are not the
-#' boundary: \code{dmr} is identified through total mortality (\code{ZAA})
-#' wherever a cell is fished and retention is less than one, and it cancels out
-#' of \code{PredDiscard} itself.
+#' @param logit_dmr_devs Discard mortality rate deviations
+#'   \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, logit scale.
+#' @param ln_sigma_dmr Penalty sd \code{[n_regions x n_seas x n_fish_fleets]}, log scale.
+#' @param map_logit_dmr_devs Map of \code{logit_dmr_devs}, \code{NA} where a deviation is
+#'   fixed.
+#' @param n_fish_fleets,n_yrs,n_regions,n_seas Model dimensions.
 #'
-#' @param logit_dmr_devs Array \code{[region, year, season, fish_fleet]} of
-#'   discard mortality rate deviations on the logit scale.
-#' @param ln_sigma_dmr Array \code{[region, season, fish_fleet]} of log-sigma
-#'   for the deviation penalty.
-#' @param map_logit_dmr_devs Array \code{[region, year, season, fish_fleet]}
-#'   mirroring \code{$map$logit_dmr_devs}: an estimation index where a deviation
-#'   is estimated, \code{NA} where it is fixed.
-#' @param n_fish_fleets,n_yrs,n_regions,n_seas Dimension sizes.
-#'
-#' @return Array \code{[region, year, season, fish_fleet]} of negative
-#'   log-likelihood penalties (0 where the deviation is not estimated).
+#' @return Negative log likelihood \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, zero
+#'   where a deviation is not estimated.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -707,56 +665,44 @@ get_dmr_penalty <- function(logit_dmr_devs, ln_sigma_dmr, map_logit_dmr_devs,
   return(dmr_nLL)
 }
 
-#' Prior on selectivity, on the parameters or on realized values
+#' Prior on selectivity parameters or values
 #'
-#' Shared by the total fishery, retained fishery and survey selectivity prior
-#' blocks in \code{SPoRC_rtmb.R}, since all three tables and their parameter
-#' arrays are laid out over \code{[region, par, block, sex, fleet]}. Each row is
-#' one prior, and its optional \code{type} column says what the row constrains.
+#' Used for the fishery, retained and survey selectivity priors, which share the
+#' \code{[n_regions x n_pars x n_blocks x n_sexes x n_fleets]} layout. Each row of
+#' \code{selex_prior} is one prior, and its \code{type} says what the prior is on.
 #'
-#' @param selex_prior Data frame with columns \code{region}, \code{par},
-#'   \code{block}, \code{sex}, \code{fleet}, \code{mu}, \code{sd} and optionally
-#'   \code{type}, one row per prior. A \code{"par"} row (the default when the
-#'   column is absent) is a lognormal prior on one fixed selectivity parameter,
-#'   \code{dnorm(pars[region,par,block,sex,fleet], log(mu), sd)}, with \code{mu}
-#'   on the natural scale and \code{sd} on the log scale. A \code{"par_normal"}
-#'   row is a normal prior on the same parameter on its natural scale,
-#'   \code{dnorm(exp(pars[region,par,block,sex,fleet]), mu, sd)}, with \code{mu}
-#'   and \code{sd} both on the natural scale, for a parameter estimated on the
-#'   log scale such as an age at 50\% selection. A \code{"value"} row is
-#'   a normal prior on the realized selectivity at one bin,
-#'   \code{dnorm(sel[bin], mu, sd)}, with both on the natural scale; \code{par}
-#'   then names the bin on whichever grid the data source is parameterized over,
-#'   and the value is read at the first model year of \code{block}, selectivity
-#'   being constant within a block. A \code{"value"} row constrains a derived
-#'   quantity rather than the parameters, which is the ADMB convention of pinning
-#'   survey selectivity at a reference age near one, and expresses statements no
-#'   set of independent parameter priors can, such as the rank-one ridge in
-#'   (a50, slope) space a logistic curve's value at one age implies.
-#' @param fixed_sel_pars Array \code{[region, par, block, sex, fleet]} of fixed
-#'   selectivity parameters on the log scale, read by \code{"par"} rows.
-#' @param sel Array \code{[pop, region, year, seas, age, sex, fleet]} of realized
-#'   age-based selectivity, read by \code{"value"} rows at pop 1 and season 1,
-#'   matching the smoothness penalties.
-#' @param sel_l Array \code{[region, year, len, sex, fleet]} of realized
-#'   length-based selectivity, read by \code{"value"} rows in place of \code{sel}
-#'   when the data source is length-based.
-#' @param selex_type Integer. \code{0} reads \code{sel}, \code{1} reads
-#'   \code{sel_l}.
-#' @param sel_blocks Integer array \code{[region, year, fleet]} mapping model
-#'   years to selectivity blocks, resolving a \code{"value"} row's \code{block} to
-#'   its first year.
-#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of \code{exp()}
-#'   to each \code{"par_normal"} row, see \code{\link{Setup_Mod_Dim}}. \code{0}
-#'   (default) adds nothing. A \code{"par"} row needs none and a \code{"value"}
-#'   row has none.
-#' @param jacobian_rows A \code{0} or \code{1} for each row, from
-#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
-#'   each estimated parameter. \code{NULL} (default) adds it on every
-#'   \code{"par_normal"} row.
+#' @param selex_prior Data frame with columns \code{region}, \code{par}, \code{block},
+#'   \code{sex}, \code{fleet}, \code{mu}, \code{sd} and (optionally) \code{type}, one row per
+#'   prior. Options for \code{type}:
+#'   \itemize{
+#'     \item \code{"par"} (default when there is no \code{type} column): Lognormal prior on
+#'       a selectivity parameter, with \code{mu} on the natural scale and \code{sd} on the
+#'       log scale
+#'     \item \code{"par_normal"}: Normal prior on the natural scale of a parameter estimated
+#'       on the log scale (e.g., age at 50\% selection), with \code{mu} and \code{sd} on the
+#'       natural scale
+#'     \item \code{"value"}: Normal prior on the selectivity at one bin (given by
+#'       \code{par}) in the first year of \code{block}, with \code{mu} and \code{sd} on the
+#'       natural scale (e.g., keeping survey selectivity near one at a reference age)
+#'   }
+#' @param fixed_sel_pars Selectivity parameters
+#'   \code{[n_regions x n_pars x n_blocks x n_sexes x n_fleets]}, log scale.
+#' @param sel Age-based selectivity
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]}, read by
+#'   \code{"value"} rows at population 1 and season 1.
+#' @param sel_l Length-based selectivity
+#'   \code{[n_regions x n_yrs x n_lens x n_sexes x n_fleets]}, read by \code{"value"} rows
+#'   for length-based data sources.
+#' @param selex_type Which selectivity \code{"value"} rows read: \code{0} for \code{sel} and
+#'   \code{1} for \code{sel_l}.
+#' @param sel_blocks Selectivity block of each year \code{[n_regions x n_yrs x n_fleets]}.
+#' @param prior_jacobian Whether to add the log Jacobian of \code{exp()} to
+#'   \code{"par_normal"} rows (default = \code{0}), see \code{\link{Setup_Mod_Dim}}.
+#' @param jacobian_rows Whether each row adds the Jacobian (\code{0} or \code{1}), from
+#'   \code{\link{get_prior_jacobian_rows}}, so it is added once per estimated parameter
+#'   (default = \code{NULL}, every \code{"par_normal"} row).
 #'
-#' @return Numeric scalar negative log-likelihood, summed over the rows of
-#'   \code{selex_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{selex_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -791,31 +737,21 @@ get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type,
   return(nLL)
 }
 
-#' Centering penalty on a set of selectivity fixed-effect parameters
+#' Centering penalty on a set of selectivity parameters
 #'
-#' Penalizes the squared log of the mean exponentiated value of a named set of
-#' selectivity parameters, \eqn{w \, (\log \overline{e^{\theta}})^2}. A
-#' non-parametric selectivity curve is only identified up to a scalar once
-#' catchability or fishing mortality is free to absorb it, and this pins that
-#' scalar by pushing the set's average selectivity toward one, which is a softer
-#' constraint than fixing a bin outright.
+#' Returns \eqn{w (\log \overline{e^{\theta}})^2} for each set of selectivity parameters,
+#' which pushes the mean selectivity of the set toward one. A non-parametric selectivity
+#' curve is only identified up to a scalar when catchability or fishing mortality is
+#' estimated, and this is a softer constraint than fixing a bin. Only meant for parameters
+#' on the log scale (not the logit scale).
 #'
-#' Each row of the table names one set, so the penalty applies to the group
-#' jointly rather than to each parameter separately. Because the expression
-#' averages on the natural scale, it is meant for parameter sets kept on the log
-#' scale; a set stored on the logit scale (the non-parametric form, or the
-#' asymptote of the asymptotic logistic forms) would not average to anything
-#' interpretable as selectivity.
+#' @param selex_penalty Data frame with columns \code{region}, \code{fleet}, \code{block},
+#'   \code{sex}, \code{par} and \code{wt}, one row per set. \code{par} is a list column of
+#'   the parameter indices in each set, and \code{wt} is the weight.
+#' @param fixed_sel_pars Selectivity parameters
+#'   \code{[n_regions x n_pars x n_blocks x n_sexes x n_fleets]}.
 #'
-#' @param selex_penalty Data frame with columns \code{region}, \code{fleet},
-#'   \code{block}, \code{sex}, \code{par}, and \code{wt}, one row per penalized
-#'   set. \code{par} is a list column of integer vectors naming the parameter
-#'   indices in the set; \code{wt} is the weight.
-#' @param fixed_sel_pars Array \code{[region, par, block, sex, fleet]} of
-#'   selectivity fixed effects.
-#'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{selex_penalty}.
+#' @return Negative log likelihood, summed over the rows of \code{selex_penalty}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -840,39 +776,26 @@ get_selex_fixed_penalty <- function(selex_penalty, fixed_sel_pars) {
 
 # Recruitment Penalties -----------------------------------------------------
 
-#' Process error density for one series of deviations
+#' Process error penalty on one series of deviations
 #'
-#' The recruitment or catchability deviations of one series are either
-#' independent draws about a supplied mean, a random walk, or an AR1 process.
-#' The walk and the AR1 always step from the previous year, whether or not that
-#' year's deviation is estimated: every year has a value, so a deviation fixed
-#' at a value is a year the walk passes through rather than a gap in the
-#' series. A year whose own deviation is fixed contributes no density.
+#' Penalty on one series of recruitment or catchability deviations, as iid about a mean, a
+#' random walk, or an AR(1). The random walk and AR(1) always step from the previous year,
+#' whether or not that year's deviation is estimated, while a year whose own deviation is
+#' fixed contributes nothing. The first year of a random walk has a diffuse prior, and the
+#' first year of an AR(1) uses its stationary sd \eqn{\sigma / \sqrt{1 - \rho^2}}.
 #'
-#' A walk has no stationary distribution to start from, so year one is given a
-#' diffuse normal. An AR1 starts from its stationary marginal standard
-#' deviation \eqn{\sigma / \sqrt{1 - \rho^2}}. Fixing year one instead leaves
-#' the series with no penalty on its level at all, as SAM's flat prior on the
-#' first year does.
-#'
-#' @param devs Numeric vector of deviations for one series, by year.
-#' @param is_est Numeric vector the same length, \code{1} where the deviation is
-#'   estimated and \code{0} where it is fixed.
-#' @param sigma Numeric vector the same length of standard deviations, so the
-#'   early and late regimes can differ. A step reads the standard deviation of
-#'   the year it lands on.
-#' @param dev_mu Numeric vector the same length of prior means. Only read when
-#'   \code{PE_model = 1}, since a walk's mean is the previous deviation.
-#' @param PE_model Integer. \code{1} independent, \code{2} random walk,
-#'   \code{3} AR1.
-#' @param rho AR1 correlation, already on the natural scale. Only read when
+#' @param devs Deviations of one series, by year.
+#' @param is_est Whether each deviation is estimated (\code{1}) or fixed (\code{0}).
+#' @param sigma Standard deviation of each year (so early and late periods can differ).
+#' @param dev_mu Mean of each year. Not used by the random walk.
+#' @param PE_model Process error structure: \code{1} iid, \code{2} random walk, \code{3}
+#'   AR(1).
+#' @param rho AR(1) correlation, natural scale (default = \code{0}). Only used when
 #'   \code{PE_model = 3}.
-#' @param init_sd Standard deviation given to year one of a random walk. Default
-#'   \code{5}, which leaves the level effectively free. \code{NA} instead starts
-#'   the walk at zero under its own sigma.
+#' @param init_sd Standard deviation of the first year of a random walk (default = \code{5},
+#'   effectively unconstrained). \code{NA} starts the walk at zero with its own sigma.
 #'
-#' @return Numeric vector of negative log-likelihood contributions, zero where
-#'   the deviation is fixed.
+#' @return Negative log likelihood of each year, zero where the deviation is fixed.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -912,17 +835,16 @@ get_dev_pe_nLL <- function(devs, is_est, sigma, dev_mu, PE_model, rho = 0, init_
 }
 
 
-#' Share of one penalty owed by each cell of a mapped deviation array
+#' Penalty weights for a mapped deviation array
 #'
-#' Cells sharing a map level hold one parameter between them, so penalizing
-#' every cell would count that parameter once per cell. Each cell takes one over
-#' the number of cells at its level, and a cell mapped off takes zero.
+#' Cells with the same map level are one parameter, so each takes one over the number of
+#' cells at its level (a fixed cell takes zero), and the parameter is penalized once.
 #'
-#' @param map Numeric array of map levels, \code{NA} where the cell is fixed, or
-#'   \code{NULL} when every cell holds its own parameter.
-#' @param dims Dimensions the weights are returned on.
+#' @param map Map levels, \code{NA} where a cell is fixed, or \code{NULL} when every cell is
+#'   its own parameter.
+#' @param dims Dimensions of the returned weights.
 #'
-#' @return Numeric array of weights over \code{dims}, all ones when \code{map} is
+#' @return An array of weights with dimensions \code{dims}, all ones when \code{map} is
 #'   \code{NULL}.
 #' @keywords internal
 dev_share_weights <- function(map, dims) {
@@ -933,20 +855,15 @@ dev_share_weights <- function(map, dims) {
   return(array(wt, dim = dims))
 }
 
-#' A deviation series' own weighted mean
+#' Weighted mean of a deviation series
 #'
-#' The center a penalty takes when the level of the series is left to the rest
-#' of the model rather than fixed at the bias-corrected mean. Penalizing about
-#' it constrains only the spread, as a sum of squares about the series' own
-#' mean does. Fewer than two penalized cells leaves no spread to
-#' measure, so the center falls back to zero.
+#' Used as the center of a penalty when the level of the series is left to the rest of the
+#' model, so only the spread of the deviations is penalized.
 #'
-#' @param devs Vector of deviations, on the log scale.
-#' @param wt Numeric vector the same length, zero where the cell is not
-#'   penalized.
+#' @param devs Deviations, log scale.
+#' @param wt Weight of each deviation, zero where it is not penalized.
 #'
-#' @return The weighted mean, or \code{0} when fewer than two cells are
-#'   penalized.
+#' @return The weighted mean, or \code{0} when the weights sum to less than two.
 #' @keywords internal
 dev_own_mean <- function(devs, wt) {
   if(sum(wt) < 2) return(0) # one cell has no spread of its own to measure
@@ -955,68 +872,62 @@ dev_own_mean <- function(devs, wt) {
 
 #' Initial age deviation penalties
 #'
-#' Population and region specific penalties on the initial age deviations
-#' (\code{ln_InitDevs}), plus the tie holding each later sex's curve near the
-#' first sex's. Called from \code{\link{get_recruitment_penalty}}.
+#' Penalties on the initial age deviations (\code{ln_InitDevs}) by population and region,
+#' and on the difference between each later sex's deviations and the first sex's. Each
+#' penalized deviation is normal on the log scale with the early recruitment sigma
+#' \eqn{\sigma_{R,1}}, centered on either the bias-corrected mean
+#' \eqn{-\sigma_{R,1}^2 b_a / 2} (where \eqn{b_a} is the bias ramp in the year age \eqn{a}
+#' was born) or the deviations' own weighted mean. Called from
+#' \code{\link{get_recruitment_penalty}}.
 #'
-#' Each penalized deviation is Gaussian on the log scale with the early
-#' recruitment sigma, \eqn{-\log \phi(d_{a,s} \mid \mu, \sigma_{R,1})}, where
+#' @param n_pop,n_regions,n_ages Model dimensions.
+#' @param rec_region_prop_spec When \code{1} and \code{n_pop > 1}, populations and regions
+#'   with a fixed recruitment proportion of zero are not penalized.
+#' @param rec_region_prop Regional apportionment of recruitment \code{[n_pop x n_regions]}.
+#' @param equil_init_age_strc Which initial age deviations are penalized. Options:
+#'   \itemize{
+#'     \item \code{0}: None
+#'     \item \code{1}: All but the plus group
+#'     \item \code{2}: All
+#'     \item \code{3}: The shared subset in \code{init_age_devs_shared}
+#'     \item \code{4}: None
+#'   }
+#' @param ln_InitDevs Initial age deviations
+#'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. A 3D array without sex is treated
+#'   as one curve shared by the sexes.
+#' @param init_age_devs_shared Indices of the shared initial age deviations, used when
+#'   \code{equil_init_age_strc = 3}.
+#' @param ln_sigmaR Recruitment sigma \code{[2 x n_pop x n_regions]}, log scale. Initial
+#'   ages use the early value (index 1).
+#' @param bias_ramp Bias ramp by year.
+#' @param InitDevs_pen_center Center of the penalty (default = \code{0}). \code{0} centers on
+#'   the bias-corrected mean and \code{1} on the deviations' own weighted mean.
+#' @param init_devs_pen_use Which cells are penalized (\code{0} or \code{1}), the same
+#'   dimensions as \code{ln_InitDevs} (default = \code{NULL}, only the first sex). Sexes
+#'   sharing a parameter flag only the first sex, so it is not penalized twice.
+#' @param Use_init_sex_pen Whether each later sex's deviations are tied to the first sex's
+#'   with a normal penalty on their difference (default = \code{0}). Only meaningful when
+#'   sexes have their own deviations.
+#' @param ln_sigma_init_sex Standard deviation of that tie, log scale (default = \code{0}).
+#' @param init_bias_ramp Bias ramp in the year each initial age was born (deviation index
+#'   \code{1 - age}), of length \code{n_ages - 1} (default = \code{NULL}, the first model
+#'   year's value for every age).
+#' @param map_ln_InitDevs Map of \code{ln_InitDevs}, \code{NA} where fixed
+#'   (default = \code{NULL}, every cell penalized in full). Cells sharing a level split one
+#'   penalty.
+#' @param init_sigmaR_dsem Marginal sd of the recruitment series under the dsem
+#'   \code{[n_pop x n_regions]} (default = \code{NULL}, no dsem).
+#' @param init_sigmaR_dsem_use Where \code{init_sigmaR_dsem} is used in place of
+#'   \code{ln_sigmaR} (\code{1}), \code{[n_pop x n_regions]} (default = \code{NULL}).
+#' @param RecDevs_model Recruitment process error structure (default = \code{1}). Under
+#'   \code{3} (AR(1)), initial ages use the stationary sd \eqn{\sigma_R / \sqrt{1 - \rho^2}}.
+#' @param RecDevs_rho AR(1) correlation of the recruitment deviations, unconstrained
+#'   (default = \code{NULL}).
 #'
-#' \itemize{
-#'   \item \eqn{d_{a,s}} is the deviation at age \eqn{a} and sex \eqn{s}, log scale, estimated.
-#'   \item \eqn{\sigma_{R,1} = \exp(\code{ln_sigmaR[1,p,r]})} is the early recruitment sigma, log scale.
-#'   \item \eqn{\mu} is the center, either the bias-corrected mean
-#'     \eqn{-\sigma_{R,1}^2 b_a / 2} with \eqn{b_a} the bias ramp read at the year age
-#'     \eqn{a} was born, or the deviations' own weighted mean pooled over ages and sexes.
-#' }
-#'
-#' @param n_pop,n_regions,n_ages Dimension sizes.
-#' @param rec_region_prop_spec Integer switch; when \code{1} and \code{n_pop > 1},
-#'   populations and regions with a fixed zero recruitment proportion are skipped.
-#'   A single population keeps a small proportion in every region, so nothing is
-#'   skipped.
-#' @param rec_region_prop Array \code{[pop, region]} of recruitment regional
-#'   apportionment.
-#' @param equil_init_age_strc Integer switch naming which initial age deviations
-#'   are penalized (\code{0}: none, \code{1}: all but the plus group, \code{2}:
-#'   all, \code{3}: the shared subset).
-#' @param ln_InitDevs Array \code{[pop, region, age, sex]} of initial age
-#'   deviations. A 3-D \code{[pop, region, age]} array, the layout before the sex
-#'   dim existed, is accepted and treated as one shared curve.
-#' @param init_age_devs_shared Integer vector of shared initial age deviation
-#'   indices, read when \code{equil_init_age_strc == 3}.
-#' @param ln_sigmaR Array \code{[early/late, pop, region]} of log sigma. Initial
-#'   ages read the early one.
-#' @param bias_ramp Numeric vector \code{[year]} of bias ramp adjustment factors.
-#' @param InitDevs_pen_center Integer. \code{1} centers on the deviations' own
-#'   weighted mean, \code{0} on the bias-corrected mean.
-#' @param init_devs_pen_use Array of 0/1 matching \code{ln_InitDevs}, naming
-#'   which cells are penalized. Sexes sharing one parameter keep only the first
-#'   sex's copy flagged so the shared parameter is not penalized twice;
-#'   sex-specific deviations flag every sex. \code{NULL} penalizes only the first
-#'   sex's slice, which is the pre-sex-dim behavior.
-#' @param Use_init_sex_pen Integer (0/1). Whether each later sex's deviations are
-#'   tied to the first sex's through a Gaussian on their difference at every
-#'   penalized age. Only meaningful when the sexes have their own curves.
-#' @param ln_sigma_init_sex Log standard deviation of that tie.
-#' @param init_sigmaR_dsem,init_sigmaR_dsem_use Array \code{[pop, region]} of the
-#'   settled marginal sd of the recruitment series under the arrows, and \code{1} where a
-#'   cell reads it in place of \code{ln_sigmaR}. \code{NULL} without a dsem.
-#' @param RecDevs_model,RecDevs_rho Recruitment process error form and its
-#'   unconstrained AR1 correlation. Under \code{3} the initial ages read the
-#'   stationary sd \eqn{\sigma_R / \sqrt{1 - \rho^2}}.
-#' @param init_bias_ramp Numeric vector of length \code{n_ages - 1}, the bias
-#'   ramp read at the year each initial age was born (deviation index
-#'   \code{1 - age}). \code{NULL} reads the first model year's ramp value at
-#'   every age.
-#' @param map_ln_InitDevs Numeric array matching \code{ln_InitDevs} of map levels
-#'   (\code{NA} where fixed). Cells sharing a level hold one parameter and split
-#'   one penalty between them. \code{NULL} penalizes every cell in full.
-#'
-#' @return List with \code{Init_Rec_nLL} (array \code{[pop, region, age, sex]})
-#'   and \code{Init_Sex_nLL} (the same layout, the between-sex tie, zero for the
-#'   first sex and whenever the tie is off), each holding negative log-likelihood
-#'   penalties and zero where nothing is penalized.
+#' @return A list with \code{Init_Rec_nLL} and \code{Init_Sex_nLL} (the sex tie, zero for
+#'   the first sex and when the tie is off), each
+#'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} with zero where nothing is
+#'   penalized.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1127,52 +1038,45 @@ get_init_devs_penalty <- function(
 
 #' Recruitment deviation penalties
 #'
-#' Penalties on \code{ln_RecDevs} by population and region, independent or as a
-#' process over time. Called from \code{\link{get_recruitment_penalty}}.
+#' Penalties on \code{ln_RecDevs} by population and region. Under \code{RecDevs_model = 1},
+#' deviations are iid with an early and a late sigma (before and after
+#' \code{sigmaR_switch}), with an added log sigma term when the bias ramp is used, which
+#' makes sigma estimable. Under \code{RecDevs_model} of \code{2} or \code{3}, each year is
+#' centered on the previous year, so the bias ramp and own-mean centering are not used.
+#' Called from \code{\link{get_recruitment_penalty}}.
 #'
-#' Under \code{RecDevs_model = 1} the deviations are independent, on an early and
-#' a late sigma either side of \code{sigmaR_switch}. Both regimes are the same
-#' normal penalty read at a different sigma over different years, with an extra
-#' log sigma term when the bias ramp is on; that term is what makes the sigma
-#' estimable, since without it a larger sigma always reduces the penalty. Under
-#' \code{RecDevs_model = 2} or \code{3} each year is centered on the one before
-#' it, so neither the bias ramp nor the own-mean center applies. The equations are
-#' in the model equations vignette.
+#' @param n_pop,n_regions Model dimensions.
+#' @param n_est_rec_devs Number of estimated recruitment deviations.
+#' @param rec_region_prop_spec When \code{1} and \code{n_pop > 1}, populations and regions
+#'   with a fixed recruitment proportion of zero are not penalized.
+#' @param rec_region_prop Regional apportionment of recruitment \code{[n_pop x n_regions]}.
+#' @param ln_sigmaR Recruitment sigma \code{[2 x n_pop x n_regions]} (early and late), log
+#'   scale.
+#' @param bias_ramp Bias ramp by year, between 0 and 1.
+#' @param sigmaR_switch Year index where the deviations switch from the early to the late
+#'   sigma.
+#' @param ln_RecDevs Recruitment deviations \code{[n_pop x n_regions x n_years]}.
+#' @param sigmaR2_early Squared early sigma \code{[n_pop x n_regions]}, used for the
+#'   bias-corrected mean.
+#' @param sigmaR2_late Squared late sigma \code{[n_pop x n_regions]}, used for the
+#'   bias-corrected mean.
+#' @param do_rec_bias_ramp Whether the bias ramp log sigma term is added (\code{0} or
+#'   \code{1}).
+#' @param map_ln_RecDevs Map of \code{ln_RecDevs} (default = \code{NULL}, every cell
+#'   penalized in full). \code{NA} cells are fixed and not penalized, and cells sharing a
+#'   level split one penalty.
+#' @param RecDevs_model Recruitment process error structure (default = \code{1}): \code{1}
+#'   iid, \code{2} random walk, \code{3} AR(1).
+#' @param RecDevs_rho AR(1) correlation \code{[n_pop x n_regions]}, unconstrained
+#'   (default = \code{NULL}). Only used when \code{RecDevs_model = 3}.
+#' @param RecDevs_rw_init_sigma Standard deviation of the first year of a random walk
+#'   (default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
+#'   its own sigma. Only used when \code{RecDevs_model = 2}.
+#' @param RecDevs_pen_center Center of the iid penalty (default = \code{0}). \code{0}
+#'   centers on the bias-corrected mean and \code{1} on the deviations' own weighted mean.
 #'
-#' @param n_pop,n_regions,n_est_rec_devs Dimension sizes.
-#' @param rec_region_prop_spec Integer switch; \code{1} with \code{n_pop > 1} skips
-#'   populations and regions with a fixed zero recruitment proportion. A single
-#'   population keeps a small proportion in every region, so nothing is skipped.
-#' @param rec_region_prop Array \code{[pop, region]} of the regional
-#'   apportionment.
-#' @param ln_sigmaR Array \code{[early/late, pop, region]} of log sigma.
-#' @param bias_ramp Numeric vector \code{[year]} of bias ramp factors, between 0
-#'   and 1.
-#' @param sigmaR_switch Integer year index the deviations switch from the early to
-#'   the late sigma at.
-#' @param ln_RecDevs Array \code{[pop, region, year]} of recruitment deviations.
-#' @param sigmaR2_early,sigmaR2_late Arrays \code{[pop, region]} of squared sigma,
-#'   used for the bias-corrected mean.
-#' @param do_rec_bias_ramp Integer switch enabling the bias ramp log sigma term.
-#' @param map_ln_RecDevs Array \code{[pop, region, year]} mirroring
-#'   \code{map$ln_RecDevs}. \code{NA} cells are fixed rather than estimated and go
-#'   unpenalized, and cells sharing a level split one penalty. \code{NULL}
-#'   penalizes every cell in full.
-#' @param RecDevs_model Integer process error structure: \code{1} independent,
-#'   \code{2} random walk, \code{3} AR1.
-#' @param RecDevs_rho Array \code{[pop, region]} of unconstrained AR1
-#'   correlations, transformed to \eqn{(-1, 1)} here. Read under
-#'   \code{RecDevs_model = 3}.
-#' @param RecDevs_rw_init_sigma Standard deviation given to year one of a random
-#'   walk. Default \code{5}, which leaves the level of the series effectively
-#'   free; \code{NA} starts the walk at zero under its own sigma. Read under
-#'   \code{RecDevs_model = 2}.
-#' @param RecDevs_pen_center Integer. \code{1} centers on the deviations' own
-#'   weighted mean, \code{0} on the bias-corrected mean. Read under
-#'   \code{RecDevs_model = 1} only.
-#'
-#' @return Array \code{[pop, region, year]} of negative log-likelihood penalties,
-#'   zero where nothing is penalized.
+#' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero where nothing
+#'   is penalized.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1274,19 +1178,16 @@ get_rec_devs_penalty <- function(
 
 #' Recruitment and initial age deviation penalties
 #'
-#' The two deviation penalties from the recruitment section, in one place for
-#' the objective: the initial age deviations from
-#' \code{\link{get_init_devs_penalty}} and the recruitment deviations from
-#' \code{\link{get_rec_devs_penalty}}. Called once from the "Recruitment
-#' (Penalty)" section of \code{SPoRC_rtmb.R}.
+#' Combines the initial age deviation penalties from \code{\link{get_init_devs_penalty}} and
+#' the recruitment deviation penalties from \code{\link{get_rec_devs_penalty}} for the
+#' objective.
 #'
 #' @inheritParams get_init_devs_penalty
 #' @inheritParams get_rec_devs_penalty
 #'
-#' @return List with \code{Init_Rec_nLL} and \code{Init_Sex_nLL} (arrays
-#'   \code{[pop, region, age, sex]}) and \code{Rec_nLL} (array \code{[pop,
-#'   region, year]}), each holding negative log-likelihood penalties and zero
-#'   where nothing is penalized.
+#' @return A list with \code{Init_Rec_nLL} and \code{Init_Sex_nLL}
+#'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}, and \code{Rec_nLL}
+#'   \code{[n_pop x n_regions x n_years]}, with zero where nothing is penalized.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1368,24 +1269,21 @@ get_recruitment_penalty <- function(
   return(list(Init_Rec_nLL = init_pen$Init_Rec_nLL, Init_Sex_nLL = init_pen$Init_Sex_nLL, Rec_nLL = Rec_nLL))
 }
 
-#' Penalty on the level of the recruitment series itself
+#' Penalty on the recruitment series
 #'
-#' Penalizes the log recruitment time series directly, independently of any
-#' stock-recruit residual penalty. Under a stock-recruit relationship the
-#' deviations are residuals about the predicted curve, so a model that also
-#' wants to keep the recruitment series itself from wandering has nowhere to say
-#' so; this is that second statement. Centering on the series' own mean penalizes
-#' only its variability and leaves its level to the rest of the model.
+#' Normal penalty on log recruitment, separate from any stock-recruitment penalty. Under a
+#' stock-recruitment relationship, the deviations are residuals about the curve, so this
+#' penalizes the recruitment series itself. Centering on the series' own mean penalizes only
+#' its variability and leaves its level to the rest of the model.
 #'
-#' @param Rec Array \code{[pop, region, year]} of recruitment.
-#' @param sigma Numeric standard deviation of the penalty.
-#' @param center Integer. \code{1} centers on the mean of the log series,
-#'   \code{0} centers on zero.
-#' @param yrs Integer vector of years the penalty applies over, or \code{NULL}
-#'   for every year.
+#' @param Rec Recruitment \code{[n_pop x n_regions x n_years]}.
+#' @param sigma Standard deviation of the penalty.
+#' @param center Center of the penalty (default = \code{1}). \code{1} centers on the mean of
+#'   log recruitment and \code{0} on zero.
+#' @param yrs Years penalized (default = \code{NULL}, all years).
 #'
-#' @return Array \code{[pop, region, year]} of negative log-likelihood
-#'   contributions, zero outside \code{yrs}.
+#' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
+#'   \code{yrs}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1408,28 +1306,23 @@ get_rec_level_penalty <- function(Rec, sigma, center = 1, yrs = NULL) {
   return(nLL)
 }
 
-#' Stock-recruit residual penalty under mean recruitment
+#' Stock-recruitment penalty under mean recruitment
 #'
-#' Compares the recruitment series against a stock-recruit curve without letting
-#' the curve generate it. Under \code{rec_model = "mean_rec"} recruitment is
-#' \eqn{R_y = \exp(\mu + \varepsilon_y)} and the curve enters only here, as a
-#' Gaussian on the log residual \eqn{\log R_y - \log \widehat{R}_y}. That is a
-#' different statement from the deviation penalty applied when the curve
-#' generates recruitment: there the residual is the parameter, here it is a
-#' derived quantity and the deviations remain free.
+#' Under \code{rec_model = "mean_rec"}, recruitment is \eqn{R_y = \exp(\mu + \varepsilon_y)},
+#' and a stock-recruitment curve enters only as a normal penalty on the log residual
+#' \eqn{\log R_y - \log \widehat{R}_y}. The residual is a derived quantity and the
+#' recruitment deviations remain free, so a weakly determined stock-recruitment
+#' relationship informs the recruitment series rather than dictating it (as in several AFSC
+#' models).
 #'
-#' Several AFSC models are written this way to reflect that a weakly determined SR
-#' relationship should inform the recruitment series rather than completely dictate it.
+#' @param Rec Recruitment \code{[n_pop x n_regions x n_years]}.
+#' @param SR_pred Recruitment predicted by the stock-recruitment curve
+#'   \code{[n_pop x n_regions x n_years]}.
+#' @param sigma Standard deviation of the residual.
+#' @param yrs Years penalized (default = \code{NULL}, all years).
 #'
-#' @param Rec Array \code{[pop, region, year]} of realized recruitment.
-#' @param SR_pred Array \code{[pop, region, year]} of the curve's prediction,
-#'   computed alongside the population projection.
-#' @param sigma Numeric standard deviation of the residual.
-#' @param yrs Integer vector of years the penalty applies over, or \code{NULL}
-#'   for every year. Years outside it contribute zero and stay free.
-#'
-#' @return Array \code{[pop, region, year]} of negative log-likelihood
-#'   contributions, zero outside \code{yrs}.
+#' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
+#'   \code{yrs}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1455,17 +1348,14 @@ get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL) {
 
 #' Normal prior on log catchability
 #'
-#' Shared across the fishery and survey catchability prior blocks in
-#' \code{SPoRC_rtmb.R}, since both prior tables and their corresponding
-#' catchability arrays share the same \code{[region, block, fleet]} layout.
+#' Lognormal prior on catchability, used for both fishery and survey catchability.
 #'
-#' @param q_prior Data frame with columns \code{region}, \code{block},
-#'   \code{fleet}, \code{mu} (prior mean, natural scale), \code{sd} (prior SD,
-#'   log scale), one row per penalized parameter.
-#' @param ln_q Array \code{[region, block, fleet]} of log catchability.
+#' @param q_prior Data frame with columns \code{region}, \code{block}, \code{fleet},
+#'   \code{mu} (prior mean, natural scale) and \code{sd} (prior sd, log scale), one row per
+#'   parameter.
+#' @param ln_q Catchability \code{[n_regions x n_blocks x n_fleets]}, log scale.
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{q_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{q_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1485,26 +1375,21 @@ get_q_prior <- function(q_prior, ln_q) {
   return(nLL)
 }
 
-#' Normal prior on natural mortality
+#' Normal prior on log natural mortality
 #'
-#' Called once from the "Natural Mortality (Prior)" section of
-#' \code{SPoRC_rtmb.R}.
+#' Lognormal prior on natural mortality, with one row of \code{M_prior} per block
+#' combination.
 #'
-#' @param M_prior Data frame with columns \code{popblk}, \code{regionblk},
-#'   \code{yearblk}, \code{ageblk}, \code{sexblk} (block numbers, read as
-#'   \code{ln_M[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]}),
-#'   \code{mu} (prior mean, natural scale), \code{sd} (prior
-#'   SD, log scale), one row per penalized parameter. An optional
-#'   \code{seasblk} column names the season block the prior applies to; without
-#'   it the prior reads the block covering the first season, which is every
-#'   season when mortality does not vary within the year.
-#' @param ln_M Array of log natural mortality, one value per block combination
-#'   and dimensioned by the blocks. A five-dim array without seasons is read as
-#'   one season block.
-#' @param M_blocks Not read. The prior reads \code{ln_M} by block number.
+#' @param M_prior Data frame with columns \code{popblk}, \code{regionblk}, \code{yearblk},
+#'   \code{ageblk}, \code{sexblk} (block numbers), \code{mu} (prior mean, natural scale)
+#'   and \code{sd} (prior sd, log scale), one row per parameter. An optional \code{seasblk}
+#'   column gives the season block (otherwise, the block of the first season is used).
+#' @param ln_M Natural mortality by block, log scale, indexed as
+#'   \code{[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]}. A 5D array without
+#'   seasons is read as one season block.
+#' @param M_blocks Not used (the prior reads \code{ln_M} by block number).
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{M_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{M_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1536,24 +1421,21 @@ get_natmort_prior <- function(M_prior, ln_M, M_blocks) {
 
 #' Scaled beta prior on steepness
 #'
-#' Called once from the "Steepness (Prior)" section of \code{SPoRC_rtmb.R}.
+#' Beta prior on steepness rescaled to \code{[lb, ub]} (\code{[0.2, 1]} by default), with
+#' shape parameters from \code{\link{get_beta_scaled_pars}}.
 #'
-#' @param h_prior Data frame with optional columns \code{lb} and \code{ub}
-#'   giving the beta's support (defaulting to \code{0.2} and \code{1}), and
-#'   columns \code{pop}, \code{region}, \code{mu}
-#'   (prior mean steepness, natural scale), \code{sd} (prior SD, natural scale)
-#'   with one row per penalized parameter.
-#' @param h_trans Array \code{[pop, region]} of steepness on its transformed
-#'   (0.2, 1) scale.
-#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the scaled
-#'   logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
-#'   \code{0} (default) adds nothing.
-#' @param jacobian_rows A \code{0} or \code{1} for each row, from
-#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
-#'   each estimated parameter. \code{NULL} (default) adds it on every row.
+#' @param h_prior Data frame with columns \code{pop}, \code{region}, \code{mu} (prior mean,
+#'   natural scale) and \code{sd} (prior sd, natural scale), one row per parameter, and
+#'   optional columns \code{lb} and \code{ub} for the bounds of the beta (\code{0.2} and
+#'   \code{1} when not given).
+#' @param h_trans Steepness \code{[n_pop x n_regions]}, on its (0.2, 1) scale.
+#' @param prior_jacobian Whether to add the log Jacobian of the scaled logit that steepness
+#'   is estimated on (default = \code{0}), see \code{\link{Setup_Mod_Dim}}.
+#' @param jacobian_rows Whether each row adds the Jacobian (\code{0} or \code{1}), from
+#'   \code{\link{get_prior_jacobian_rows}}, so it is added once per estimated parameter
+#'   (default = \code{NULL}, every row).
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{h_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{h_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1580,49 +1462,34 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0, jacobian_r
   return(nLL)
 }
 
-#' Dirichlet prior on movement rates
+#' Dirichlet prior on movement
 #'
-#' Called once from the "Movement Rates (Prior)" section of \code{SPoRC_rtmb.R}.
-#'
-#' For CTMC movement (\code{move_type = 1}) the prior is placed on the
-#' \emph{annual} movement fractions \eqn{\exp(\dot{\mathbf{Q}})}, not on the
-#' seasonal fractions \eqn{\exp(\dot{\mathbf{Q}}\,\Delta t)} stored in
-#' \code{Movement}. Those differ once \code{ctmc_scale_by_seasdur = 1}, and the
-#' difference is not benign: a season's movement matrix approaches the identity as
-#' the season shortens, so a fixed \code{alpha} silently becomes a much stronger
-#' constraint as \code{n_seas} grows. On a three-region test setup the same
-#' \code{alpha = 3} prior cost 1.04 nLL units at \code{n_seas = 1} but 9.91 at
-#' \code{n_seas = 12}. Evaluating on the annual matrix makes \code{alpha} mean the
-#' same thing regardless of seasonal structure, and matches how such priors are
-#' elicited ("what fraction of fish move per year"). Under
-#' \code{ctmc_scale_by_seasdur = 0} the two coincide, so nothing changes there.
-#'
-#' Unstructured movement (\code{move_type = 0}) has no generator; its
-#' \code{Movement} entries are transition fractions in their own right and are used
-#' directly, unchanged.
+#' Dirichlet prior on the movement fractions out of each region. For CTMC movement
+#' (\code{move_type = 1}), the prior is on the annual fractions \eqn{\exp(\dot{Q})}, not
+#' the seasonal fractions \eqn{\exp(\dot{Q} \Delta t)} in \code{Movement}. These differ when
+#' \code{ctmc_scale_by_seasdur = 1}, and since a season's movement matrix approaches the
+#' identity as seasons get shorter, a prior on the seasonal fractions would get stronger as
+#' \code{n_seas} increases. On the annual fractions, \code{alpha} means the same thing for
+#' any number of seasons. For unstructured movement (\code{move_type = 0}), the prior is on
+#' \code{Movement} directly.
 #'
 #' @param Movement_prior Data frame with columns \code{pop}, \code{region_from},
-#'   \code{year}, \code{seas}, \code{age}, \code{sex}, and \code{alpha} (list
-#'   column of Dirichlet concentration vectors), one row per penalized
-#'   movement-from vector. For CTMC movement, \code{seas} selects which season's
-#'   generator supplies the annual fractions.
-#' @param Movement Array \code{[pop, region_from, region_to, year, season, age,
-#'   sex]} of movement rates.
-#' @param Mrate Array of instantaneous movement rates (generator \eqn{\dot{Q}}),
-#'   dimensioned like \code{Movement} and stored unscaled by season duration.
-#'   \code{NULL} for unstructured movement, in which case \code{Movement} is used
-#'   as-is.
-#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the
-#'   multinomial logit to each row of unstructured movement, see
-#'   \code{\link{Setup_Mod_Dim}}. CTMC movement has no closed form and gets
-#'   none. \code{0} (default) adds nothing.
-#' @param jacobian_props For each row, a \code{0} or \code{1} for each
-#'   destination, \code{1} where its logit is estimated, from
-#'   \code{\link{get_prior_jacobian_rows}}. \code{NULL} (default) takes every
-#'   fraction in every row as estimated.
+#'   \code{year}, \code{seas}, \code{age}, \code{sex} and \code{alpha} (a list column of
+#'   Dirichlet concentration vectors), one row per movement-from vector. For CTMC movement,
+#'   \code{seas} selects the season whose rates give the annual fractions.
+#' @param Movement Movement matrices
+#'   \code{[n_pop x region from x region to x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param Mrate Instantaneous movement rates \eqn{\dot{Q}}, the same dimensions as
+#'   \code{Movement} and not scaled by season duration (default = \code{NULL}, unstructured
+#'   movement, where \code{Movement} is used).
+#' @param prior_jacobian Whether to add the log Jacobian of the multinomial logit to each row
+#'   of unstructured movement (default = \code{0}), see \code{\link{Setup_Mod_Dim}}. CTMC
+#'   movement has no closed form and gets none.
+#' @param jacobian_props For each row, whether the logit of each destination is estimated
+#'   (\code{0} or \code{1}), from \code{\link{get_prior_jacobian_rows}}
+#'   (default = \code{NULL}, all estimated).
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{Movement_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{Movement_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1664,22 +1531,17 @@ get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL,
   return(nLL)
 }
 
-#' Normal prior on global R0
+#' Normal prior on log R0
 #'
-#' Called once from the "Recruitment R0 (Prior)" section of \code{SPoRC_rtmb.R}.
-#' Returns a scalar contribution added directly (unweighted by \code{Wt_Rec})
-#' into the joint negative log-likelihood, alongside the other scalar priors
-#' (\code{M_nLL}, \code{h_nLL}, etc.); it is not part of the \code{Rec_nLL}
-#' recruitment-deviation array, since it penalizes a single global parameter
-#' rather than a per-year deviation.
+#' Lognormal prior on global R0 by population. It is added to the joint negative log
+#' likelihood with the other priors (not weighted by \code{Wt_Rec}), and is not part of
+#' \code{Rec_nLL}.
 #'
-#' @param r0_prior Data frame with columns \code{pop}, \code{mu} (prior mean R0,
-#'   natural scale), \code{sd} (prior SD, log scale), one row per penalized
-#'   population.
-#' @param ln_global_R0 Vector \code{[pop]} of log mean recruitment (R0).
+#' @param r0_prior Data frame with columns \code{pop}, \code{mu} (prior mean of R0, natural
+#'   scale) and \code{sd} (prior sd, log scale), one row per population.
+#' @param ln_global_R0 Mean recruitment (R0) of each population, log scale.
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{r0_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{r0_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1697,50 +1559,43 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
   return(nLL)
 }
 
-#' Dirichlet/beta priors on recruitment apportionment
+#' Priors on recruitment apportionment and stray rates
 #'
-#' Combines the recruitment regional apportionment prior, seasonal
-#' apportionment prior, and stray rate prior, since all three feed the single
-#' \code{rec_prop_nLL} accumulator in \code{SPoRC_rtmb.R}. Called once from the
-#' "Recruitment Proportions (Prior)" / "Stray Rates (Prior)" sections.
+#' Combines the Dirichlet priors on the regional and seasonal apportionment of recruitment
+#' and the beta prior on stray rates, which all go into \code{rec_prop_nLL}.
 #'
-#' @param use_rec_region_prop_prior Integer (0/1) switch for the regional
-#'   apportionment prior.
-#' @param rec_region_prop_prior Data frame with columns \code{pop} and
-#'   \code{alpha} (list column of Dirichlet concentration vectors).
-#' @param rec_region_prop Array \code{[pop, region]} of recruitment regional
-#'   apportionment.
-#' @param use_rec_seas_prop_prior,use_fixed_rec_seas_prop Integer (0/1)
-#'   switches; the seasonal apportionment prior is skipped when seasonal
-#'   apportionment is fixed rather than estimated.
-#' @param rec_seas_prop_prior Data frame with columns \code{pop} and
-#'   \code{alpha} (list column of Dirichlet concentration vectors).
-#' @param rec_seas_prop Array \code{[pop, season]} of recruitment seasonal
-#'   apportionment.
-#' @param rec_lag,spawn_seas,n_seas Integers controlling which seasons are
-#'   structurally zero (age-0 recruits before the spawning event) and so
-#'   excluded from the seasonal Dirichlet prior.
-#' @param use_stray_rate_prior Integer (0/1) switch for the stray rate prior.
-#' @param stray_rate_prior Data frame with columns \code{pop}, \code{block},
-#'   \code{mu} (prior mean, natural scale), \code{sd} (prior SD, natural scale).
-#' @param stray_rate_pars Array \code{[pop, block]} of stray rate parameters on
-#'   the logit scale.
-#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the
-#'   multinomial logit to each Dirichlet row and of the scaled logit to each
-#'   stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
-#'   nothing.
-#' @param rec_region_jacobian_props For each regional apportionment row, a
-#'   \code{0} or \code{1} for each region, \code{1} where its logit is
-#'   estimated, from \code{\link{get_prior_jacobian_rows}}. \code{NULL}
-#'   (default) takes every proportion as estimated.
-#' @param rec_seas_jacobian_props The same for each seasonal apportionment
-#'   row, over the seasons the prior reads.
-#' @param stray_jacobian_rows A \code{0} or \code{1} for each stray rate row,
-#'   so the Jacobian is added once for each estimated parameter. \code{NULL}
-#'   (default) adds it on every row.
+#' @param use_rec_region_prop_prior Whether to use the regional apportionment prior
+#'   (\code{0} or \code{1}).
+#' @param rec_region_prop_prior Data frame with columns \code{pop} and \code{alpha} (a list
+#'   column of Dirichlet concentration vectors).
+#' @param rec_region_prop Regional apportionment of recruitment \code{[n_pop x n_regions]}.
+#' @param use_rec_seas_prop_prior Whether to use the seasonal apportionment prior
+#'   (\code{0} or \code{1}).
+#' @param use_fixed_rec_seas_prop Whether seasonal apportionment is fixed (\code{0} or
+#'   \code{1}). The seasonal prior is not used when it is fixed.
+#' @param rec_seas_prop_prior Data frame with columns \code{pop} and \code{alpha} (a list
+#'   column of Dirichlet concentration vectors).
+#' @param rec_seas_prop Seasonal apportionment of recruitment \code{[n_pop x n_seas]}.
+#' @param rec_lag,spawn_seas,n_seas Recruitment lag, spawning season and number of seasons,
+#'   used to drop seasons with no recruits (age-0 recruits before spawning) from the
+#'   seasonal prior.
+#' @param use_stray_rate_prior Whether to use the stray rate prior (\code{0} or \code{1}).
+#' @param stray_rate_prior Data frame with columns \code{pop}, \code{block}, \code{mu}
+#'   (prior mean, natural scale) and \code{sd} (prior sd, natural scale).
+#' @param stray_rate_pars Stray rate parameters \code{[n_pop x n_blocks]}, logit scale.
+#' @param prior_jacobian Whether to add the log Jacobian of the multinomial logit to each
+#'   Dirichlet row and of the scaled logit to each stray rate row (default = \code{0}), see
+#'   \code{\link{Setup_Mod_Dim}}.
+#' @param rec_region_jacobian_props For each regional apportionment row, whether the logit
+#'   of each region is estimated (\code{0} or \code{1}), from
+#'   \code{\link{get_prior_jacobian_rows}} (default = \code{NULL}, all estimated).
+#' @param rec_seas_jacobian_props The same for each seasonal apportionment row, over the
+#'   seasons in the prior (default = \code{NULL}).
+#' @param stray_jacobian_rows Whether each stray rate row adds the Jacobian (\code{0} or
+#'   \code{1}), so it is added once per estimated parameter (default = \code{NULL}, every
+#'   row).
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all three prior sources.
+#' @return Negative log likelihood, summed over the three priors.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1815,26 +1670,28 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
   return(nLL)
 }
 
-#' Beta prior on tag reporting rate
+#' Beta prior on tag reporting rates
 #'
-#' Called once from the "Tag Reporting Rate (Prior)" section of
-#' \code{SPoRC_rtmb.R}. Supports both a symmetric-beta parameterization
-#' (\code{type == 0}) and a mean/sd beta parameterization (\code{type == 1}).
+#' Beta prior on the fishery tag reporting rates, either symmetric (\code{type = 0}) or with
+#' a given mean and sd (\code{type = 1}).
 #'
-#' @param conv_tag_fishrep_prior Data frame with columns \code{region},
-#'   \code{block}, \code{fleet}, \code{type} (0 = symmetric beta, 1 = mean/sd
-#'   beta), \code{mu}, \code{sd}, one row per penalized parameter.
-#' @param conv_tag_fish_reporting_pars Array \code{[region, block, fish_fleet]}
-#'   of tag reporting rate parameters on the logit scale.
-#' @param prior_jacobian Integer. \code{1} adds the log-Jacobian of the logit
-#'   to each row of either type, see \code{\link{Setup_Mod_Dim}}. \code{0}
-#'   (default) adds nothing.
-#' @param jacobian_rows A \code{0} or \code{1} for each row, from
-#'   \code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
-#'   each estimated parameter. \code{NULL} (default) adds it on every row.
+#' @param conv_tag_fishrep_prior Data frame with columns \code{region}, \code{block},
+#'   \code{fleet}, \code{type}, \code{mu} and \code{sd}, one row per parameter. Options for
+#'   \code{type}:
+#'   \itemize{
+#'     \item \code{0}: Symmetric beta on (0, 1), with \code{sd} as its concentration (see
+#'       \code{\link{dbeta_symmetric}})
+#'     \item \code{1}: Beta with mean \code{mu} and standard deviation \code{sd}
+#'   }
+#' @param conv_tag_fish_reporting_pars Tag reporting rates
+#'   \code{[n_regions x n_blocks x n_fish_fleets]}, logit scale.
+#' @param prior_jacobian Whether to add the log Jacobian of the logit to each row
+#'   (default = \code{0}), see \code{\link{Setup_Mod_Dim}}.
+#' @param jacobian_rows Whether each row adds the Jacobian (\code{0} or \code{1}), from
+#'   \code{\link{get_prior_jacobian_rows}}, so it is added once per estimated parameter
+#'   (default = \code{NULL}, every row).
 #'
-#' @return Numeric scalar negative log-likelihood contribution, summed across
-#'   all rows of \code{conv_tag_fishrep_prior}.
+#' @return Negative log likelihood, summed over the rows of \code{conv_tag_fishrep_prior}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1883,69 +1740,66 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
 
 # State-Space Numbers at Age ------------------------------------------------
 
-#' State-space numbers at age
+#' State-space numbers at age penalty
 #'
-#' Penalizes the realized innovation of the centered numbers-at-age state,
-#' \eqn{\eta = \log N - \log \hat{N}}, where \eqn{\hat{N}} is the deterministic
-#' mortality and ageing prediction the dynamics computed into \code{NAA_pred}
-#' before the state overwrote \code{NAA}.
+#' Penalizes the innovations of the numbers at age state,
+#' \eqn{\eta = \log N - \log \hat{N}}, where \eqn{\hat{N}} is the deterministic prediction
+#' (mortality and ageing) in \code{NAA_pred}. Only the iid form (\code{NAA_re = 1}) allows
+#' a standard deviation that varies by cell. Under the correlated forms, setup keeps one year
+#' and one age sd block, so one sd is used for each population, region, season and sex. The
+#' season dimension keeps its own sd under every form, except when
+#' \code{NAA_re_season = 1}.
 #'
-#' The state is a level rather than a deviation, so the prediction is subtracted
-#' here instead of multiplying a deviation onto a value the dynamics still
-#' computes, which makes the random-effects Hessian block-tridiagonal in
-#' year: every term is supported on a two-year block, because \eqn{\eta_y}
-#' depends on the states in years \eqn{y} and \eqn{y-1} and on nothing earlier.
-#'
-#' @param ln_NAA Array \code{[pop, region, year, season, age, sex]} of log numbers
-#'   at the start of each season.
-#' @param NAA_pred Array of the same shape holding the deterministic prediction.
-#' @param sigmaNAA Array of the same shape holding the process error standard
-#'   deviation for each cell, already expanded from its blocking structure.
-#' @param naa_re_ages Integer vector of age indices the state is active over.
-#' @param naa_re_yrs Integer vector of year indices the state is active over.
-#'   Indices past \code{dim(NAA_pred)[3]} are projection years from
-#'   \code{n_proj_yrs_devs}, whose cells hold the innovation itself.
-#' @param naa_re_seas Integer vector of season indices the state is active over.
-#'   Season one alone is the annual state, with the numbers deterministic between
-#'   seasons.
-#' @param NAA_re Integer code for the structure over the age-year grid.
-#'   \code{1} independent, \code{2} AR(1)
-#'   over ages, \code{3} AR(1) over years with ages independent, \code{4}
-#'   separable AR(1) over ages and years, \code{5} and \code{6} the
-#'   three-dimensional Gaussian Markov random field on the conditional and the
-#'   marginal variance respectively.
-#' @param map_ln_NAA Mirror of \code{map$ln_NAA}, \code{NA} where a cell is
-#'   estimated but left out of this penalty. \code{NULL} penalizes every cell.
-#' @param NAA_pe_pars Array \code{[pop, region, 3, sex]} of correlation
-#'   parameters on the unconstrained scale, read as age, year and cohort. Unused
-#'   under \code{NAA_re = 1}.
-#' @param NAA_re_region Integer code for the structure across regions. \code{0}
+#' @param ln_NAA Numbers at the start of each season
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, log scale.
+#' @param NAA_pred Deterministic prediction, the same dimensions as \code{ln_NAA}.
+#' @param sigmaNAA Process error sd of each cell, the same dimensions as \code{ln_NAA}.
+#' @param naa_re_ages Ages where the state is turned on.
+#' @param naa_re_yrs Years where the state is turned on. Indices past
+#'   \code{dim(NAA_pred)[3]} are projection years (\code{n_proj_yrs_devs}), whose cells hold
+#'   the innovation itself.
+#' @param naa_re_seas Seasons where the state is turned on. Season one alone is the annual
+#'   state, with numbers deterministic between seasons.
+#' @param NAA_re Structure over ages and years (default = \code{1}). Options:
+#'   \itemize{
+#'     \item \code{1}: iid
+#'     \item \code{2}: AR(1) over ages
+#'     \item \code{3}: AR(1) over years, with ages independent
+#'     \item \code{4}: Separable AR(1) over ages and years
+#'     \item \code{5}: 3D GMRF, conditional variance
+#'     \item \code{6}: 3D GMRF, marginal variance
+#'   }
+#' @param NAA_pe_pars Correlation parameters by age, year and cohort
+#'   \code{[n_pop x n_regions x 3 x n_sexes]}, unconstrained (default = \code{NULL}). Not
+#'   used when \code{NAA_re = 1}.
+#' @param bias_correct Whether to bias-correct the innovations by half their marginal
+#'   variance, so the expected numbers at age match the deterministic prediction
+#'   (default = \code{0}).
+#' @param map_ln_NAA Map of \code{ln_NAA}, \code{NA} where a cell is left out of this
+#'   penalty (default = \code{NULL}, every cell penalized).
+#' @param NAA_re_region Structure across regions (default = \code{0}): \code{0} independent,
+#'   \code{1} unstructured.
+#' @param NAA_region_corr_pars Unstructured region correlation parameters
+#'   \code{[n_pop x n_regions(n_regions - 1)/2 x n_sexes]} (default = \code{NULL}).
+#' @param NAA_re_pop Structure across populations (default = \code{0}): \code{0}
 #'   independent, \code{1} unstructured.
-#' @param NAA_region_corr_pars Array \code{[pop, n_regions(n_regions-1)/2, sex]}
-#'   of unconstrained parameters for the region correlation.
-#' @param NAA_re_pop,NAA_re_sex Integer codes for the structure across populations
-#'   and across sexes. \code{0} independent, \code{1} unstructured.
-#' @param NAA_pop_corr_pars,NAA_sex_corr_pars Numeric vectors of unconstrained
-#'   parameters for those correlations, one per pair. Both are global to the
-#'   model rather than varying over the other dims, so a two-level dim has
-#'   exactly one parameter.
-#' @param NAA_re_season Integer code for the structure across the active seasons.
-#'   \code{0} independent, \code{1} unstructured.
-#' @param NAA_season_corr_pars Array \code{[pop, n_k(n_k-1)/2, sex]} of
-#'   unconstrained parameters for the season correlation, over the \eqn{n_k}
-#'   active seasons.
+#' @param NAA_pop_corr_pars Unstructured population correlation parameters, one per pair
+#'   (default = \code{NULL}).
+#' @param NAA_re_sex Structure across sexes (default = \code{0}): \code{0} independent,
+#'   \code{1} unstructured.
+#' @param NAA_sex_corr_pars Unstructured sex correlation parameters, one per pair
+#'   (default = \code{NULL}).
+#' @param NAA_re_season Structure across the seasons where the state is turned on
+#'   (default = \code{0}): \code{0} independent, \code{1} unstructured.
+#' @param NAA_season_corr_pars Unstructured season correlation parameters
+#'   \code{[n_pop x n_k(n_k - 1)/2 x n_sexes]}, over the \eqn{n_k} seasons where the state is
+#'   turned on (default = \code{NULL}).
+#' @param naa_re_where Whether the state is turned on in each population and region
+#'   (\code{0} or \code{1}) \code{[n_pop x n_regions]} (default = \code{NULL}, everywhere).
+#'   A cell cannot be turned off when the state is correlated across regions or
+#'   populations.
 #'
-#' @details
-#' Only the independent form admits a standard deviation that varies cell by
-#' cell. Every other structure is separable or Markov in a dim, and a
-#' per-cell variance is neither, so the setup function holds the year and age
-#' standard deviation blocks to one apiece whenever a correlated form is chosen
-#' and this function reads one standard deviation per population, region, season
-#' and sex. The season dim is whitened before the age and year density is
-#' reached, so it keeps its own standard deviation under every form, and gives it
-#' up only under \code{NAA_re_season = 1}.
-#'
-#' @return Scalar negative log likelihood.
+#' @return Negative log likelihood (scalar).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -2099,22 +1953,19 @@ Get_NAA_state_penalty <- function(
   nll
 }
 
-#' Compare one region's age-by-year innovation surface
+#' Penalty on one age by year innovation surface
 #'
-#' The age and year half of \code{\link{Get_NAA_state_penalty}}, split out so the
-#' region correlation can whiten its dim and then reuse this unchanged for
-#' every structure, including the three-dimensional field whose cohort term makes
-#' it non-separable.
+#' The age and year part of \code{\link{Get_NAA_state_penalty}} for one population, region
+#' and sex, applied after any correlation across regions has been accounted for.
 #'
-#' @param eps_ya Matrix \code{[year, age]} of innovations, already whitened across
-#'   regions when a region correlation is active.
+#' @param eps_ya Innovations \code{[year x age]}, decorrelated across regions when a region
+#'   correlation is used.
 #' @param sd_prs Standard deviation for this population, region and sex.
-#' @param NAA_re Integer structure code, as in \code{\link{Get_NAA_state_penalty}}.
-#' @param pe Numeric vector of three correlation parameters on the unconstrained
-#'   scale, read as age, year and cohort.
-#' @param ny,na Number of active years and ages.
+#' @param NAA_re Structure over ages and years, as in \code{\link{Get_NAA_state_penalty}}.
+#' @param pe Correlation parameters by age, year and cohort, unconstrained.
+#' @param ny,na Number of years and ages where the state is turned on.
 #'
-#' @return Scalar negative log likelihood.
+#' @return Negative log likelihood (scalar).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -2151,28 +2002,33 @@ penalize_naa_age_year <- function(eps_ya, sd_prs, NAA_re, pe, ny, na) {
 
 #' Penalty on catchability deviations
 #'
-#' Annual deviations from a fleet's block catchability, taken as independent,
-#' a random walk or an ar1. A fleet whose deviations a dsem has taken over
-#' gets no penalty here, since the mirror blanks those cells. A region and
-#' fleet's first estimated year, wherever \code{map_ln_q_devs} puts it (e.g.
-#' under \code{q_re_years}), gets a random walk's diffuse
-#' \code{q_rw_init_sigma} start or an ar1's stationary marginal sd; a later
-#' fixed year is passed through at its fixed value instead.
+#' Penalty on the annual deviations from each fleet's block catchability, as iid, a random
+#' walk or an AR(1) (see \code{\link{get_dev_pe_nLL}}). Fleets whose deviations are taken
+#' over by a dsem are not penalized here. The first estimated year of each region and fleet
+#' (set by \code{map_ln_q_devs}, e.g., under \code{q_re_years}) uses \code{q_rw_init_sigma}
+#' for a random walk or the stationary sd for an AR(1), while a later fixed year is passed
+#' through at its fixed value.
 #'
-#' @param ln_q_devs Array \code{[n_regions, n_yrs_total, n_fleets]} of log-scale
-#'   catchability deviations.
-#' @param ln_sigma_q Array \code{[n_regions, n_fleets]} of log-scale deviation
-#'   standard deviations.
-#' @param q_rho Array \code{[n_regions, n_fleets]} of unconstrained ar1
-#'   correlations, read only where \code{q_model} is ar1.
-#' @param q_model Integer vector \code{[n_fleets]}: 1 none, 2 iid, 3 random
-#'   walk, 4 ar1, 5 dsem.
-#' @param map_ln_q_devs Numeric array of map levels the same shape as
-#'   \code{ln_q_devs}, \code{NA} where a cell is not penalized.
-#' @param q_rw_init_sigma Standard deviation of the first estimated year of a
-#'   random walk, or \code{NA} to start it at zero under its own sigma.
+#' @param ln_q_devs Catchability deviations \code{[n_regions x n_yrs_total x n_fleets]}, log
+#'   scale (required).
+#' @param ln_sigma_q Deviation sd \code{[n_regions x n_fleets]}, log scale (required).
+#' @param q_rho AR(1) correlation \code{[n_regions x n_fleets]}, unconstrained (required).
+#'   Only used for AR(1) fleets.
+#' @param q_model Deviation structure of each fleet, of length \code{n_fleets} (required).
+#'   Options:
+#'   \itemize{
+#'     \item \code{1}: None
+#'     \item \code{2}: iid
+#'     \item \code{3}: Random walk
+#'     \item \code{4}: AR(1)
+#'     \item \code{5}: dsem (penalized by the dsem, not here)
+#'   }
+#' @param map_ln_q_devs Map of \code{ln_q_devs}, \code{NA} where a cell is not penalized
+#'   (default = \code{NULL}).
+#' @param q_rw_init_sigma Standard deviation of the first estimated year of a random walk
+#'   (default = \code{NA}, which starts the walk at zero with its own sigma).
 #'
-#' @return Negative log density, summed over regions, years and fleets.
+#' @return Negative log likelihood, summed over regions, years and fleets.
 #'
 #' @keywords internal
 #' @export

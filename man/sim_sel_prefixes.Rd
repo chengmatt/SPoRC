@@ -2,11 +2,12 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{sim_sel_prefixes}
 \alias{sim_sel_prefixes}
-\title{The selectivity a fleet type draws deviations for, by prefix}
+\title{Selectivity prefixes for each fleet type}
 \usage{
 sim_sel_prefixes
 }
 \description{
-The selectivity a fleet type draws deviations for, by prefix
+Prefixes of the selectivity deviation parameters for fishery (\code{"fishsel"}),
+retention (\code{"retsel"}) and survey (\code{"srvsel"}) selectivity.
 }
 \keyword{internal}

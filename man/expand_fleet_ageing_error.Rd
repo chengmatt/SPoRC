@@ -2,34 +2,27 @@
 % Please edit documentation in R/utils_setup.R
 \name{expand_fleet_ageing_error}
 \alias{expand_fleet_ageing_error}
-\title{Expand a fleet-specific ageing error specification to its full array}
+\title{Expand a fleet-specific ageing error matrix to its full array}
 \usage{
 expand_fleet_ageing_error(x, shared, n_fleets, what)
 }
 \arguments{
-\item{x}{\code{NULL}, a 3D array \code{[n_ages x n_obs_ages x n_fleets]} for a
-time-invariant fleet-specific matrix, or a 4D array
-\code{[n_years x n_ages x n_obs_ages x n_fleets]} for a time-varying one.}
+\item{x}{Ageing error \code{[n_ages x n_obs_ages x n_fleets]} (constant over time) or
+\code{[n_years x n_ages x n_obs_ages x n_fleets]} (time-varying), or \code{NULL} for
+the shared matrix.}
 
-\item{shared}{The shared \code{[n_years x n_ages x n_obs_ages]} array to fall
-back on, already expanded over years.}
+\item{shared}{The shared ageing error \code{[n_years x n_ages x n_obs_ages]}.}
 
-\item{n_fleets}{Integer. Number of fleets.}
+\item{n_fleets}{Number of fleets.}
 
-\item{what}{Character. Argument name, used in messages and errors.}
+\item{what}{Argument name used in messages.}
 }
 \value{
 Array \code{[n_years x n_ages x n_obs_ages x n_fleets]}.
 }
 \description{
-Ageing error is a property of the sampling program, so a fishery that ages
-its catch from otoliths and a survey that reads scales do not misclassify the
-same way. \code{AgeingError_fish} and \code{AgeingError_srv} let each fleet
-have its own matrix, defaulting to the shared \code{AgeingError} so a model
-written before they existed behaves exactly as it did.
-}
-\details{
-Every fleet must land on the same observed age bins, because the observed
-composition arrays have a single age dimension shared across fleets.
+Helper function used for \code{AgeingError_fish} and \code{AgeingError_srv}, which let
+each fleet have its own ageing error, with the shared \code{AgeingError} as the default.
+Every fleet must have the same observed ages.
 }
 \keyword{internal}

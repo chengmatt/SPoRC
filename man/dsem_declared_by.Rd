@@ -2,15 +2,16 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dsem_declared_by}
 \alias{dsem_declared_by}
-\title{The setup call that puts each process on a dsem}
+\title{Get the setup call that puts each process on a dsem}
 \usage{
 dsem_declared_by()
 }
 \value{
-Named character vector, the declaration for each linkable parameter.
+Named character vector with the declaration for each parameter that can be
+  linked.
 }
 \description{
-A process only has deviations for the arrows to describe once its own setup call
-declares them. This says which call and which argument, for the errors that need to.
+Helper function that names the setup function and argument that declares \code{"dsem"}
+for each process, for error messages.
 }
 \keyword{internal}

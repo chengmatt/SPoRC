@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_caal.R
 \name{Get_CAAL_Likelihoods}
 \alias{Get_CAAL_Likelihoods}
-\title{Conditional Age-at-Length Likelihood}
+\title{Conditional age-at-length likelihood}
 \usage{
 Get_CAAL_Likelihoods(
   Exp,
@@ -26,70 +26,63 @@ Get_CAAL_Likelihoods(
 )
 }
 \arguments{
-\item{Exp}{Expected joint numbers at length and age (a \code{Fish_caal},
-\code{Fish_caal_discard} or \code{Srv_caal} slice), indexed by
-\eqn{[region \times len \times model\_age \times sex]}.}
+\item{Exp}{Expected numbers at length and age (from \code{Fish_caal},
+\code{Fish_caal_discard} or \code{Srv_caal})
+\code{[n_regions x n_lens x n_model_bins x n_sexes]}.}
 
-\item{Obs}{Observed CAAL counts or proportions indexed by
-\eqn{[region \times len \times observed\_age \times sex]}.}
+\item{Obs}{Observed CAAL counts or proportions
+\code{[n_regions x n_lens x n_obs_bins x n_sexes]}.}
 
-\item{ISS}{Input sample size indexed by \eqn{[region \times len \times sex]}.
-This is the number aged within the length bin, not the number measured.}
+\item{ISS}{Input sample size \code{[n_regions x n_lens x n_sexes]}. This is the number
+aged within the length bin, not the number measured.}
 
-\item{Wt_Mltnml}{Multinomial weighting indexed by
-\eqn{[region \times len \times sex]}.}
+\item{Wt_Mltnml}{Multinomial weights \code{[n_regions x n_lens x n_sexes]}.}
 
-\item{ln_theta}{Log overdispersion for the Dirichlet-multinomial, indexed by
-\eqn{[region \times sex]}. One value per region and sex is shared across
-length bins, since the bins come from one length-stratified sample rather
-than from independent surveys.}
+\item{ln_theta}{Log overdispersion for the Dirichlet-multinomial
+\code{[n_regions x n_sexes]}. One value per region and sex is shared across length
+bins, since the bins come from one length-stratified sample.}
 
 \item{ln_theta_agg}{Log overdispersion used when \code{Comp_Type = 0}.}
 
-\item{Comp_Type}{Integer specifying the composition parameterization, as in
-\code{\link{Get_Comp_Likelihoods}} (0 aggregated, 1 split by region and sex,
-2 joint across sexes and split by region).}
+\item{Comp_Type}{Composition structure, as in \code{\link{Get_Comp_Likelihoods}}:
+\code{0} = aggregated, \code{1} = split by region and sex, \code{2} = joint across
+sexes and split by region.}
 
-\item{Likelihood_Type}{Integer specifying the likelihood family. Only
-\code{0} (multinomial) and \code{1} (Dirichlet-multinomial) are supported.}
+\item{Likelihood_Type}{Likelihood: \code{0} = multinomial, \code{1} =
+Dirichlet-multinomial. No other families are supported for CAAL data.}
 
-\item{n_regions}{Number of regions modeled.}
+\item{n_regions}{Number of regions.}
 
 \item{n_lens}{Number of length bins.}
 
-\item{n_model_bins}{Number of age bins used internally in the model.}
+\item{n_model_bins}{Number of model age bins.}
 
 \item{n_obs_bins}{Number of observed age bins.}
 
-\item{n_sexes}{Number of sexes modeled.}
+\item{n_sexes}{Number of sexes.}
 
-\item{AgeingError}{Ageing error matrix mapping model ages to observed ages.}
+\item{AgeingError}{Ageing error matrix from model ages to observed ages.}
 
-\item{use}{Integer matrix \eqn{[region \times len]} indicating which cells
-have observations (\code{1} = use, \code{0} = ignore). A length bin with no
-aged fish in any region is skipped entirely.}
+\item{use}{Whether each cell is used (\code{1}) or ignored (\code{0})
+\code{[n_regions x n_lens]}. A length bin with no aged fish in any region is skipped.}
 
-\item{addtocomp}{Small constant added to compositions to avoid numerical
-issues when zeros are present.}
+\item{addtocomp}{Small constant added to the compositions so that zeros can be fit.}
 
-\item{comp_bins}{Integer vector of age bins the composition is fitted over, or
-\code{NULL} (default) for all of them. Applied to every length bin's row of
-ages alike, so a fleet that only ages part of its age range is fitted over
-that range at each length. Indices refer to observed age bins, that is after
-ageing error has mapped model ages onto observed ones.}
+\item{comp_bins}{Observed age bins the composition is fit over (default = \code{NULL},
+all bins). The same bins are used at every length, and refer to observed ages (after
+ageing error).}
 
-\item{comp_const_obs}{Integer (0 or 1). Whether \code{addtocomp} is added to
-the observed proportions that weight the multinomial.}
+\item{comp_const_obs}{Whether \code{addtocomp} is added to the observed proportions
+that weight the multinomial (default = \code{1}).}
 }
 \value{
-Array \eqn{[region \times len \times sex]} of negative
-  log-likelihood contributions. Length bins with no observations stay at zero.
+Negative log-likelihood \code{[n_regions x n_lens x n_sexes]}. Length bins with
+  no observations stay at zero.
 }
 \description{
-Computes the negative log-likelihood contribution for conditional
-age-at-length (CAAL) data for a single year, season and fleet. A CAAL
-observation is the age composition of the fish sampled from one length bin, so
-each length bin is treated as an independent age composition and evaluated
-through \code{\link{Get_Comp_Likelihoods}}.
+Computes the negative log-likelihood of conditional age-at-length (CAAL) data for one
+year, season and fleet. A CAAL observation is the age composition of the fish sampled
+from one length bin, so each length bin is treated as its own age composition and
+evaluated with \code{\link{Get_Comp_Likelihoods}}.
 }
 \keyword{internal}

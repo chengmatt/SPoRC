@@ -151,14 +151,11 @@ Biological $SPR$-based reference points ($B_{p,x}$) are then computed as:
 $$B_{p,x} = SS{BPR}_{p}^{\text{fished}} \cdot \frac{1}{n_{\mathcal{Y}}}\sum_{y \in \mathcal{Y}}{Rec}_{p,y}$$
 
 where $SS{BPR}_{p}^{\text{fished}}\ $is multiplied by mean recruitment over
-the set of recruitment years $\mathcal{Y}$, which has $n_{\mathcal{Y}}$ years.
-By default $\mathcal{Y} = \{RecYear, \ldots, n_{y} - RecAge\}$, so that
-$n_{\mathcal{Y}} = n_{y} - RecAge - RecYear + 1$, where $n_{y}$ is the number
-of model years, $RecYear$ the first model year averaged over, and $RecAge$ the
-number of most recent years left out. $\mathcal{Y}$ can instead be given
-directly, for a mean that runs to the terminal year or leaves out years whose
-recruitment is poorly estimated. The mean recruitment is returned alongside
-the reference points.
+the $n_{\mathcal{Y}}$ recruitment years in $\mathcal{Y}$. By default,
+$\mathcal{Y} = \{RecYear, \ldots, n_{y} - RecAge\}$, where $n_{y}$ is the number
+of model years, $RecYear$ is the first year averaged over, and $RecAge$ is the
+number of most recent years left out, although $\mathcal{Y}$ can also be
+supplied directly.
 
 #### Maximum Sustainable Yield (Beverton-Holt)
 
@@ -292,7 +289,7 @@ $$N_{p,r,a = 1}^{\text{fished}} = \zeta_{p,r} \cdot \psi_{p,r,s = 1} \cdot \chi_
 
 For seasons $\tau > 1$ and age $a = 1$, additional recruits are added proportional to $\chi_{p,\tau}$.
 
-**Seasonal transition operator.** Movement and mortality are applied together over each season by a single operator, whose form depends on the movement timing $\kappa$ (`move_timing`). Writing $\mathbf{Z}_{p,a,\tau}$ for the vector of total mortality over the season (retained and dead discard components as defined above), $\mathbf{M}_{p,\tau,a,s=1}$ for the movement fractions and $\mathbf{Q}_{p,\tau,a,s=1}$ for the instantaneous rate matrix (generator), both stored as $[\text{from},\text{to}]$:
+Movement and mortality are then applied over each season with a single transition operator, which depends on the movement timing $\kappa$ (`move_timing`):
 
 $$\mathbf{T}_{p,\tau,a} = \left\{ \begin{matrix}
 \mathbf{M}_{p,\tau,a,s=1} \, \text{diag}\left(e^{-\mathbf{Z}_{p,a,\tau}}\right) & \kappa = 0 \quad \text{(movement, then mortality)} \\
@@ -300,16 +297,16 @@ $$\mathbf{T}_{p,\tau,a} = \left\{ \begin{matrix}
 \left[\exp\left(\mathbf{A}_{p,\tau,a}\right)\right]^{\top}, \quad \mathbf{A}_{p,\tau,a} = \mathbf{Q}_{p,\tau,a,s=1}^{\top}\Delta\tau_\tau - \text{diag}\left(\mathbf{Z}_{p,a,\tau}\right) & \kappa = 2 \quad \text{(continuous)} \\
 \end{matrix} \right.\ $$
 
-Under $\kappa = 2$ movement and mortality act simultaneously, so the two cannot be separated into an ordered pair of steps; $\mathbf{Q}^{\top}$ converts the stored convention to the column convention used by the matrix exponential. Abundance is advanced by
+where $\mathbf{Z}_{p,a,\tau}$ is the vector of total mortality over the season (retained and dead discard components), $\mathbf{M}_{p,\tau,a,s=1}$ are the movement fractions, and $\mathbf{Q}_{p,\tau,a,s=1}$ is the instantaneous movement rate matrix, both dimensioned $[\text{from},\text{to}]$. Abundance is then advanced by
 
 $$\mathbf{N}_{p,a} \leftarrow \left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{T}_{p,\tau,a}\quad\text{for }a = a_{\min},\ldots,a_+,\quad a_{\min} = \left\{ \begin{matrix}
 1 & \text{if  recruits move} \\
 2 & \text{otherwise} \\
 \end{matrix} \right.\ $$
 
-for both the fished and unfished vectors, with ageing at the end of the final season. Ages that do not move take $\mathbf{M} = \mathbf{I}$ and $\mathbf{Q} = \mathbf{0}$, which leaves survival unchanged under every $\kappa$. The three timings coincide exactly when $\mathbf{Z}$ is constant across regions, because a scalar multiple of the identity commutes with the generator.
+for both the fished and unfished vectors, with ageing at the end of the final season. Ages that do not move take $\mathbf{M} = \mathbf{I}$ and $\mathbf{Q} = \mathbf{0}$.
 
-**Spawning state.** Spawners are propagated a fraction $t^{spawn}$ into the spawning season, which fixes both where they spawn and how much mortality they have experienced:
+Next, spawners are propagated a fraction $t^{spawn}$ into the spawning season, which determines both where they spawn and how much mortality they have experienced:
 
 $$\mathbf{N}_{p,a}^{spawn} = \left\{ \begin{matrix}
 \left[\left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{M}_{p,\tau^{spawn},a,s=1}\right] \odot e^{-t^{spawn}\mathbf{Z}_{p,a,\tau^{spawn}}} & \kappa = 0 \\
@@ -317,21 +314,19 @@ $$\mathbf{N}_{p,a}^{spawn} = \left\{ \begin{matrix}
 \exp\left(t^{spawn}\mathbf{A}_{p,\tau^{spawn},a}\right)\mathbf{N}_{p,a} & \kappa = 2 \\
 \end{matrix} \right.\ $$
 
-Under $\kappa = 0$ fish move at the start of the season and spawn at their post-movement location; under $\kappa = 1$ movement follows spawning, so they spawn where they started; under $\kappa = 2$ they are partially redistributed by the time they spawn. The $t^{spawn}$ mortality discount is kept inside $\mathbf{N}^{spawn}$ in all three cases rather than applied separately to $SSBPR$.
-
-When $n_\tau = 1$ and $n_p > 1$ (single-season natal homing), a separate spawning movement matrix $\mathbf{M}^{spawn}_{p,a,s=1}$ then redistributes fish to natal grounds. Under $\kappa = 1$ and $\kappa = 2$ it is applied to the spawning state above:
+When $n_\tau = 1$ and $n_p > 1$ (single-season natal homing), a separate spawning movement matrix $\mathbf{M}^{spawn}_{p,a,s=1}$ then redistributes fish to natal grounds. Under $\kappa = 1$ and $\kappa = 2$, this is applied to the spawning state above:
 
 $$\mathbf{N}^{spawn}_{p,a} \leftarrow \left(\mathbf{N}^{spawn}_{p,a}\right)^{\top} \mathbf{M}^{spawn}_{p,a,s=1}$$
 
-Under $\kappa = 0$ fish move, then home, and the $t^{spawn}$ mortality discount is taken afterwards at the natal grounds, as in the population dynamics:
+Under $\kappa = 0$, fish move, then home, and the $t^{spawn}$ mortality is applied at the natal grounds:
 
 $$\mathbf{N}_{p,a}^{spawn} = \left[\left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{M}_{p,\tau^{spawn},a,s=1}\mathbf{M}^{spawn}_{p,a,s=1}\right] \odot e^{-t^{spawn}\mathbf{Z}_{p,a,\tau^{spawn}}}$$
 
-**Analytical plus-group solution.** For the spatial case, the scalar geometric series does not correctly accumulate the plus group under movement. Instead, the plus-group abundance vector $\mathbf{N}_{p,a_+}$ is solved analytically using four annual transition matrices that accumulate the effects of seasonal survival and movement for both the penultimate age and the plus-group age under fished and unfished conditions. Each annual matrix $\mathbf{T}_{p,a}$ is the year-long composition of the seasonal operators $\mathbf{T}_{p,\tau,a}$ defined above, transposed into the column convention so it acts on $\mathbf{N}$ directly:
+**Analytical plus-group solution.** For the spatial case, the scalar geometric series does not correctly accumulate the plus group under movement. Instead, the plus-group abundance vector $\mathbf{N}_{p,a_+}$ is solved analytically using four annual transition matrices that accumulate the effects of seasonal survival and movement for both the penultimate age and the plus-group age under fished and unfished conditions. Each annual matrix is the product of the seasonal operators defined above:
 
 $$\mathbf{T}_{p,a}^{\text{fished}} = \prod_{\tau=1}^{n_\tau} \left(\mathbf{T}_{p,\tau,a}\right)^{\top}$$
 
-where the product is ordered sequentially across seasons, season 1 applied first. Under $\kappa = 0$ this reduces to the familiar $\prod_\tau \text{diag}(e^{-\mathbf{Z}_{p,a,\tau}}) \left(\mathbf{M}_{p,\tau,a,s=1}\right)^{\top}$. The plus-group equilibrium vector satisfies $\mathbf{N}_{p,a_+} = \mathbf{T}_{p,a_+} \mathbf{N}_{p,a_+} + \mathbf{T}_{p,a_+-1} \mathbf{N}_{p,a_+-1}$, which rearranges to the linear system:
+where the product is ordered sequentially across seasons. The plus-group equilibrium vector satisfies $\mathbf{N}_{p,a_+} = \mathbf{T}_{p,a_+} \mathbf{N}_{p,a_+} + \mathbf{T}_{p,a_+-1} \mathbf{N}_{p,a_+-1}$, which rearranges to the linear system:
 
 $$\left(\mathbf{I} - \mathbf{T}_{p,a_+}^{\text{fished}}\right) \mathbf{N}_{p,a_+}^{\text{fished}} = \mathbf{T}_{p,a_+-1}^{\text{fished}} \mathbf{N}_{p,a_+-1}^{\text{fished}}$$
 
@@ -343,7 +338,7 @@ converted to *SSBPR* quantities. For regional fished *SSBPR*
 
 $$SS{BPR}_{p,r}^{\text{fished}} = \sum_{a}^{}N_{p,r,a}^{spawn,\text{fished}} \cdot W_{p,r,\tau^{spawn},a,s = 1}^{spawn} \cdot \text{Mat}_{p,r,\tau^{spawn},a,s = 1}$$
 
-where $N^{spawn}$ is the spawning state defined above; the $t^{spawn}$ mortality discount is already inside it and is not applied again here.
+where $N^{spawn}$ is the spawning state defined above, which already includes the $t^{spawn}$ mortality.
 
 Regional unfished $SSBPR$ ($SS{BPR}_{p,r}^{\text{unfished}})$ is computed
 in a similar manner. When multiple populations are modeled, effective spawning biomass per recruit at each population's natal region accounts for stray contributions, divided by $npop_r$ to preserve mass balance:
@@ -413,7 +408,7 @@ The inputs, per-recruit accounting, seasonal mortality, movement, and analytical
 
 $$\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}$$
 
-taken from the fish where they actually are during the season:
+which is applied to fish where they are during the season:
 
 $$C_{r,a,\tau} = \left\{ \begin{matrix}
 \widetilde{N}_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \cdot \left(1 - e^{-Z_{r,a,\tau}}\right), \quad \widetilde{\mathbf{N}}_{a}^{\text{fished}} = \left(\mathbf{N}_{a}^{\text{fished}}\right)^{\top}\mathbf{M}_{\tau,a,s=1} & \kappa = 0 \\
@@ -421,13 +416,11 @@ N_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \
 F^{\text{land}}_{r,a,\tau} \cdot \left[\left(\int_{0}^{1} e^{\mathbf{A}_{\tau,a}u}\,du\right)\mathbf{N}_{a}^{\text{fished}}\right]_{r} & \kappa = 2 \\
 \end{matrix} \right.\ $$
 
-Catch is taken at the post-movement location under $\kappa = 0$, where movement happens at the start of the season, and at the pre-movement location under $\kappa = 1$, where it happens at the end.
-
-Under $\kappa = 2$ fish redistribute among regions while they are being caught, so the region-local $\tfrac{F}{Z}(1 - e^{-Z})$ form is not valid and the season-integrated (spatial Baranov) abundance is required instead. The integral runs over elapsed fraction of the season, since $\mathbf{A}_{\tau,a}$ already has $\Delta\tau_\tau$ in both of its terms, and is evaluated together with $\exp(\mathbf{A}_{\tau,a})$ from the single block exponential
+Under $\kappa = 2$, catch is computed from the season-integrated abundance, where the integral runs over the elapsed fraction of the season and is evaluated together with $\exp(\mathbf{A}_{\tau,a})$ from a single block exponential:
 
 $$\exp\begin{pmatrix} \mathbf{A} & \mathbf{I} \\ \mathbf{0} & \mathbf{0} \end{pmatrix} = \begin{pmatrix} e^{\mathbf{A}} & \int_{0}^{1} e^{\mathbf{A}u}\,du \\ \mathbf{0} & \mathbf{I} \end{pmatrix}$$
 
-In every case $\mathbf{N}_{a}^{\text{fished}}$ is abundance at the *start* of season $\tau$, advanced across seasons by $\mathbf{T}_{\tau,a}$. This applies to the penultimate age and the plus group as well as to the ages advanced through the main loop: their catch is accumulated over the same seasonal sweep, so each season's catch is taken from the survivors of the preceding ones.
+Note that in every case, $\mathbf{N}_{a}^{\text{fished}}$ is abundance at the start of season $\tau$, including for the penultimate age and the plus group.
 
 After computing $SS{BPR}_{r}^{fished}$ and $SS{BPR}_{r}^{unfished}$, equilibrium recruitment is derived as:
 
@@ -492,11 +485,9 @@ $$N_{p,o,r,a = 1}^{\text{fished}} = \left\{ \begin{matrix}
 0,\ \ \ \text{if }o\  \neq r \\
 \end{matrix} \right.\ $$
 
-For multi-population models, population $p$ recruits only into its own natal region. The same seasonal transition operator, spawning state, and analytical plus-group solution described under global $SPR$ and global $MSY$ are applied, with cohorts tracked by both origin $o$ and destination $r$. Catch-at-age per-recruit takes the same three forms in $\kappa$ given for global $MSY$, applied to each origin cohort $\mathbf{N}_{p,o,\cdot,a}^{\text{fished}}$ separately and with $F_{r,msy}$ now region-specific:
+For multi-population models, population $p$ recruits only into its own natal region. The same seasonal transition operator, spawning state, and analytical plus-group solution described under global $SPR$ and global $MSY$ are applied, with cohorts tracked by both origin $o$ and destination $r$. Catch-at-age per-recruit is computed as for global $MSY$, for each origin cohort separately, with a region-specific $F_{r,msy}$:
 
 $$\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{r,msy} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}$$
-
-Each origin cohort is advanced across seasons by its own $\mathbf{T}_{p,\tau,a}$ before its next season's catch is taken.
 
 Regional equilibrium recruitment is computed by solving a non-linear Beverton-Holt
 stock-recruitment relationship that ensures internal consistency. The specific
@@ -560,9 +551,9 @@ $$F_{r,msy} = \arg\min_{F_{r,msy}} \left\{-\sum_{p}\sum_r Yield_{p,r}\right\}$$
 
 ### Uncertainty in Reference Points
 
-Every reference point above is solved with the estimated quantities handed in as fixed data, so each comes back as a single number. However, we also note that projections can be done internally to obtain standard errors from associated reference points. Nonetheless, in cases where reference points and projections are not computed internally inside the model, they are not fixed quantities and are built from selectivity, natural mortality, weight at age, and where a stock recruitment curve is used, $R_0$ and steepness, all of which the assessment estimated with error.
+Every reference point above is solved with the estimates passed in as fixed values, although these estimates (e.g., selectivity, natural mortality, weight at age, $R_0$, and steepness) are uncertain. This uncertainty can be propagated by solving reference points inside the model (see *Projecting Inside the Model*), or with the approaches below.
 
-Let $\boldsymbol{p}$ be everything the model estimated stacked into one vector, and $\Sigma$ its covariance matrix from `sdreport`. Every reference point in this vignette is the value of $F$ that minimizes some criterion $h(\boldsymbol{p}, F)$, a curve built so that its lowest point sits at the answer we want: for $F_{msy}$ that criterion is negative equilibrium yield, and for $F_{x\%}$ it is the squared distance between $SSBPR_F / SSBPR_0$ and the target. There is no formula for the answer, which is what makes the uncertainty awkward. $F^*$ exists only as the solution to that minimization.
+Let $\boldsymbol{p}$ be the vector of estimated parameters, and $\Sigma$ its covariance matrix from `sdreport`. Each reference point $F^*$ is the value of $F$ that minimizes some criterion $h(\boldsymbol{p}, F)$ (negative equilibrium yield for $F_{msy}$, and the squared distance between $SSBPR_F / SSBPR_0$ and the target for $F_{x\%}$).
 
 #### Delta method
 
@@ -574,51 +565,39 @@ which tells us if parameter $j$ moves by one unit, the reference point moves by 
 
 $$Var(\log F^*) \approx \boldsymbol{d} \Sigma \boldsymbol{d}^\top$$
 
-which says that the uncertainty in the reference point is the uncertainty in the parameters, weighted by how strongly each one moves it. This is the variance of a weighted sum (i.e., the matrix algebra), with the sensitivities as weights and $\Sigma$ supplying the covariance between every pair of parameters. A 95% interval is $F^* \exp\left(\pm 1.96 \sqrt{\boldsymbol{d} \Sigma \boldsymbol{d}^\top}\right)$, which stays positive and is asymmetric on the natural scale.
-
-Writing the same quantity out term by term shows what earns a parameter a place in that interval:
+and a 95% interval is $F^* \exp\left(\pm 1.96 \sqrt{\boldsymbol{d} \Sigma \boldsymbol{d}^\top}\right)$. Written out term by term:
 
 $$\boldsymbol{d} \Sigma \boldsymbol{d}^\top = \sum_j d_j^2 \Sigma_{jj} + \sum_{j \neq k} d_j d_k \Sigma_{jk}$$
 
-which says that each parameter contributes on its own, and then every pair contributes again through its correlation. The first sum is a product rather than a trade off, so a parameter widens the interval only if it both moves the reference point and is itself uncertain, and either factor near zero removes it entirely. Recruitment scale is a good example: it is estimated with real uncertainty, but it cannot move a per-recruit quantity like $F_{x\%}$, so $d_j$ is zero and it drops out no matter how uncertain it is. The second sum then adds to or subtracts from the total, so parameters that are correlated and push the reference point in opposite directions partly offset one another.
+Thus, a parameter only widens the interval if it both moves the reference point and is itself uncertain, while correlated parameters that push the reference point in opposite directions partly offset one another.
 
-The sensitivities come from the minimization itself. The argument is easiest to follow as a walk along the criterion curve.
-
-Start at the solution. The criterion is flat there, because that is what being at the bottom means: its slope is zero.
-
-Now change $p_j$ a little. The whole curve deforms, and the place you are standing is no longer the bottom, so the slope underneath you is no longer zero. Say it has become $0.3$, meaning the criterion now rises as $x$ increases.
-
-To find the new bottom, walk until the slope is back to zero. Walking changes the slope, at a rate set by how sharply the curve bends. Say the slope changes by $2$ for every unit of $x$ you cover. You need to shed $0.3$ of slope, so you walk $0.3 / 2 = 0.15$, and you walk to the left, since the slope was positive and you need to bring it down.
-
-That distance is the sensitivity. The solution moves by the slope the parameter gave you, divided by the rate the slope changes as you walk, with the minus sign giving the direction:
+The sensitivities come from the minimization itself, where changing $p_j$ leaves a non-zero slope at the old solution, and the solution moves by that slope divided by the rate at which the slope changes in $x$:
 
 $$d_j = -\ \frac{\text{slope gained per unit of } p_j}{\text{slope shed per unit of } x}$$
 
 ![Changing a parameter changes the criterion (dashed) away from its fitted shape (solid), leaving a non-zero slope (blue) at the old solution. The new solution is how far you must walk to get rid of that slope. Both panels get the same parameter change, so both pick up the same slope, but the flatter curve on the right gets rid of it four times more slowly and the solution travels four times further.](figures/i_refpt_sensitivity.png)
 
-Both quantities in that fraction are rates of change of the slope, so both are second derivatives of the criterion. Writing them that way,
+Both quantities are second derivatives of the criterion:
 
 $$d_j = -\frac{\partial^2 h / \partial x \partial p_j}{\partial^2 h / \partial x^2}$$
 
-which is the same statement: the numerator is the slope gained, measured per unit of $p_j$, and the denominator is the slope shed, measured per unit of $x$. Their ratio has units of $x$ per unit of $p_j$, which is what a sensitivity should be.
-
-This is where the familiar intuition about flat topped yield curves becomes a number. A curve that bends slowly sheds slope slowly, so the solution has to travel a long way before it is flat again, and the interval widens accordingly.
+so a flat topped criterion (e.g., a flat yield curve) gives a large sensitivity and a wide interval.
 
 #### Simulation
 
-The delta method replaces the reference point with a straight line in $\boldsymbol{p}$ (i.e., because it is a derivative), which is accurate near the estimates but can mislead where the reference point minmization criterion is strongly curved. The alternative drops the linearization entirely and instead does a random draw:
+The delta method replaces the reference point with a straight line in $\boldsymbol{p}$ (i.e., because it is a derivative), which is accurate near the estimates but can mislead where the reference point minimization criterion is strongly curved. Alternatively, parameters can be drawn at random:
 
 $$\boldsymbol{p}^{(b)} \sim MVN(\hat{\boldsymbol{p}}, \Sigma), \qquad b = 1, \ldots, B$$
 
-Then for each draw rebuild the population dynamics, re-solve the reference point, and take the interval from the quantiles of the resulting $F^{*(b)}$. Where the linearization holds the two approaches agree closely, and a disagreement is the signal that the delta method interval should not be trusted.
+where for each draw the population dynamics are rebuilt, the reference point is re-solved, and the interval is taken from the quantiles of $F^{*(b)}$. If the two approaches disagree, the delta method interval should not be trusted.
 
 #### Correlated quantities
 
-Stock status compares a current quantity against a reference point, and the two are built from the same parameters. $SSB_{n_y}$ and $B_{40}$ both rise when estimated recruitment scale rises, so much of the error cancels in their ratio. Treating their intervals as independent overstates the uncertainty in status, sometimes by a factor of two or more. Both methods propagate the ratio through the same calculation rather than combining intervals afterwards, so the cancellation is retained.
+Stock status compares a current quantity against a reference point built from the same parameters (e.g., $SSB_{n_y}$ and $B_{40}$ both increase with recruitment scale), so much of the error cancels in their ratio. Both methods keep this cancellation.
 
 #### What is not propagated
 
-Only estimated quantities contribute. Maturity at age, natural mortality where it is fixed, steepness where it is fixed, and anything switched off through `mapping` are treated as known and contribute exactly zero. An interval can therefore be tight because the quantities driving it were fixed rather than because the reference point is well determined, which is worth checking before reporting one.
+Only estimated quantities contribute, so an interval can be tight because the quantities driving it (e.g., maturity at age, or natural mortality and steepness when fixed) were fixed rather than because the reference point is well determined.
 
 # Deriving Catch Advice and Projections
 
@@ -657,7 +636,7 @@ where the terminal year ratio $Frat$ splits into a seasonal split and a within-s
 Frat_{r,f,\tau} = \underbrace{\frac{\sum_f Fmort_{r,y=term,\tau,f}}{\sum_\tau \sum_f Fmort_{r,y=term,\tau,f}}}_{\text{seasonal split } \phi_{r,\tau}} \cdot \underbrace{\frac{Fmort_{r,y=term,\tau,f}}{\sum_f Fmort_{r,y=term,\tau,f}}}_{\text{fleet split } \varphi_{r,\tau,f}}
 \]
 
-so that an annual fishing mortality $projF_{r,y}$ is distributed as $projF_{r,\tau,y} = projF_{r,y} \cdot \phi_{r,\tau}$. Writing it this way changes nothing for the options below, since $\phi \cdot \varphi$ recovers $Frat$ exactly, but it separates the two allocations so that catch-constrained projections can solve for a seasonal fishing mortality while holding the fleet split fixed (see *Projecting on a Catch Target*). Seasons the terminal year did not fish have $\phi_{r,\tau} = 0$ and $\varphi_{r,\tau,f} = 0$.
+so that an annual fishing mortality $projF_{r,y}$ is distributed as $projF_{r,\tau,y} = projF_{r,y} \cdot \phi_{r,\tau}$. Seasons not fished in the terminal year have $\phi_{r,\tau} = \varphi_{r,\tau,f} = 0$.
 
 \[
 Z_{p,r,\tau,y,a,s} = \sum_f F_{r,\tau,y,a,s,f} + NatMort_{p,r,y,a,s} \cdot \Delta\tau_\tau
@@ -682,13 +661,11 @@ Quantities of spawning stock biomass can then be computed as:
 projSSB_{p,r,y} = \sum_a projN_{p,r,\tau^{spawn},y,a,s=1}W_{p,r,\tau^{spawn},y,a,s=1}Mat_{p,r,\tau^{spawn},y,a,s=1}
 \]
 
-Projected total biomass is accumulated at the same point in the season, but over all ages and both sexes rather than mature females only, and without the maturity weighting:
+Projected total biomass (`proj_Total_Biom`) is computed at the same point in the season, but summed across sexes and without maturity, following the definition of total biomass in the estimation model:
 
 \[
 projTotBiom_{p,r,y} = \sum_s^{n_s} \sum_a^{a_+} projN_{p,r,\tau^{spawn},y,a,s}W_{p,r,\tau^{spawn},y,a,s}
 \]
-
-This is the same definition the estimation model uses for $TotBiom$, so the projected series continues the estimated one without a discontinuity at the terminal year. It is returned as `proj_Total_Biom`.
 
 Additionally, quantities of projected catch can be derived using Baranov's catch equation:
 
@@ -711,40 +688,6 @@ f(Finput_{r,y}) & \text{if using a user defined fishing mortality rate}
 \]
 
 where $f()$ is a harvest control function that takes the inputs $SSB$, $BRP$ (biological reference points), and $FRP$ (a fishery reference point). Alternatively, $f()$ can be a user defined matrix of fishing mortality rates to use during the projection period across regions. Projected fishing mortality is then summed with natural mortality to compute the projected total mortality in a given projection year.
-
-Both of these options set fishing mortality for year $y+1$ from quantities known at the end of year $y$. A third option instead constrains the catch itself, and is described next.
-
-## Projecting on a Catch Target
-
-Rather than specifying fishing mortality, users may specify the catch $\tilde{C}_{r,y}$ to be removed and solve for the fishing mortality that removes it. All estimated quantities and demographic assumptions are unchanged; only $projF$ moves. Formally, we require
-
-\[
-\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\big(projF_{r,y}\big) = \tilde{C}_{r,y}
-\]
-
-This cannot be inverted in closed form. Projected catch in region $r$ is a function of fishing mortality in *every* region, because movement redistributes fish between the seasons over which catch accumulates; under continuous movement (`move_timing = 2`) catch is built on a season-integrated abundance that couples regions within a season as well. Where age-0 Beverton-Holt recruitment is used, $projF_{r,y}$ additionally alters $projSSB_{p,r,y}$ and hence the recruitment entering that same year. The left hand side is therefore the entire seasonal projection cycle, and $projF$ is obtained numerically by evaluating that cycle at trial values until the equality holds.
-
-Because $projCatch$ increases monotonically in $projF$, a single unconstrained region is bracketed on $[0, F^{max}]$ and bisected, where failure to reach $\tilde{C}_{r,y}$ at $F^{max}$ identifies the target as unattainable. Where several regions are solved together, the system is solved jointly on the log scale, so that residuals are relative catch errors,
-
-\[
-\varepsilon_r = \log\left(\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\right) - \log \tilde{C}_{r,y}
-\]
-
-Targets may be specified annually or seasonally. Given annual targets, a single $projF_{r,y}$ is solved per region and allocated over seasons using the terminal year seasonal split $\phi_{r,\tau}$ defined above. Given seasonal targets $\tilde{C}_{r,\tau,y}$, that allocation is released and a separate $projF_{r,\tau,y}$ is solved for each season, subject to the fleet split $\varphi_{r,\tau,f}$ remaining fixed. In the seasonal case the year is solved sequentially over $\tau$, which is exact because catch in season $\tau$ depends only on fishing mortality in seasons $\tau' \leq \tau$:
-
-\[
-\frac{\partial\, projCatch_{p,r,\tau,y,f}}{\partial\, projF_{r,\tau',y}} = 0, \quad \tau' > \tau
-\]
-
-Targets are set on regions, not on populations. Fishing mortality has no population index, so where several populations occupy a region there is a single rate $projF_{r,y}$ to solve against several targets, and the division of catch between them follows their relative abundance and selectivity:
-
-\[
-\frac{projCatch_{p,r,\tau,y,f}}{projCatch_{p',r,\tau,y,f}} \;\; \text{is set by } projN \text{ and } Sel^{Fsh}, \text{ not by } projF_{r,y}
-\]
-
-which is the expected behavior of a fishery that cannot select on population identity. Population-specific catch should therefore be summed to a regional total before being supplied. The realized split is still available in `proj_Catch`, which retains its population dimension, and comparing it against an expected split is a useful diagnostic of movement and relative abundance. Where populations are region-exclusive the two quantities coincide and no aggregation is needed.
-
-Years in which no target is supplied revert to the harvest control rule or user-specified fishing mortality described above, so that a projection may combine a period of prescribed catch with a subsequent period under a management procedure. Projection year 1 reproduces the terminal assessment year at $\sum_f Fmort_{r,y=term,\tau,f}$ unless it too is constrained, which is appropriate where the terminal year is incomplete and its catch is itself projected.
 
 Recruitment dynamics are then projected in each year following the initial projection year. In particular, several recruitment projection options are available. These include both deterministic predictions as well as the ability to incorporate stochasticity into recruitment projections.
 
@@ -818,22 +761,45 @@ Then, a draw is conducted $\sim U(0,1)$, and simulated recruitment is defined as
 
 Thus, this inverse Gaussian mixture ensures the simulated values have approximately the correct mean and variability based on historical recruitment values.
 
-Recruitment is the only stochastic element of a projection. The state-space numbers at age (`NAA_re`, see the model options vignette) are **not** projected: numbers past the terminal year advance deterministically, so a projection run from a state-space fit leaves that process error out and its spread is understated by it. The closed loop operating model is a separate path and does hold the state into the future.
+Note that recruitment is the only stochastic element of these projections, so when the state-space numbers at age are turned on (`NAA_re`), that process error is not projected and the spread of the projection is understated.
 
 After recruitment processes occur, movement is applied (only in projected years $y > 1$, as it has already been accounted for in the terminal year estimates of numbers at age), followed by the seasonal exponential mortality model. Projected spawning stock biomass and catch are then derived, and fishing mortality in subsequent years is updated accordingly. Catch advice for the year following the terminal assessment year corresponds to the projected catch in projection year 2 (i.e., $projCatch_{r, y = 2, f}$).
 
+## Projecting on a Catch Target
+
+Rather than specifying fishing mortality, users may specify the catch $\tilde{C}_{r,y}$ to be removed and solve for the fishing mortality that removes it, with all other quantities unchanged:
+
+\[
+\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\big(projF_{r,y}\big) = \tilde{C}_{r,y}
+\]
+
+Given that projected catch in region $r$ depends on fishing mortality in every region through movement (and on same-year recruitment under age-0 Beverton-Holt recruitment), $projF$ is solved numerically, by bisection on $[0, F^{max}]$ for a single region, or jointly on the log scale when several regions are solved together, so that residuals are relative catch errors:
+
+\[
+\varepsilon_r = \log\left(\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\right) - \log \tilde{C}_{r,y}
+\]
+
+Targets may be specified annually or seasonally. Given annual targets, a single $projF_{r,y}$ is solved per region and allocated over seasons with the seasonal split $\phi_{r,\tau}$. Given seasonal targets $\tilde{C}_{r,\tau,y}$, a separate $projF_{r,\tau,y}$ is solved for each season with the fleet split $\varphi_{r,\tau,f}$ kept fixed, and seasons are solved in order, since catch in season $\tau$ does not depend on later seasons:
+
+\[
+\frac{\partial\, projCatch_{p,r,\tau,y,f}}{\partial\, projF_{r,\tau',y}} = 0, \quad \tau' > \tau
+\]
+
+Note that targets are set on regions, not on populations. Fishing mortality has no population index, so where several populations occupy a region, the division of catch between them follows their relative abundance and selectivity:
+
+\[
+\frac{projCatch_{p,r,\tau,y,f}}{projCatch_{p',r,\tau,y,f}} \;\; \text{is set by } projN \text{ and } Sel^{Fsh}, \text{ not by } projF_{r,y}
+\]
+
+Thus, population-specific catch should be summed to a regional total before being supplied, and the realized split can be found in `proj_Catch`. Years without a target revert to the harvest control rule or user-specified fishing mortality described above.
+
 ## How the Projection Module is Organized
 
-`Do_Population_Projection()` is a loop over projection years. Within each year it does four things in order, which determines what each `fmort_opt` setting is able to condition on.
-
-1. **Generate this year's recruitment.** For all recruitment options other than age-0 Beverton-Holt (`bh_rec_opt$rec_lag = 0`), the year's recruitment is known before the year runs, because it depends on a previous year's spawning biomass. It is apportioned across regions, sexes, and seasons and inserted into the first age class.
-2. **Figure out this year's fishing mortality**, $projF_{r,\tau,y}$, by region and season. Which rule does this is what `fmort_opt` selects; see the table below.
-3. **Run the season loop.** For each season in turn: insert any seasonal recruits, build $F_{r,\tau,y,a,s,f}$ and $Z_{p,r,\tau,y,a,s}$, apply movement, apply mortality and (in the last season) ageing, derive spawning biomass in the spawning season, and derive catch with the Baranov equation.
-4. **Set next year's fishing mortality**, where the rule is one that works off this year's outcome (the harvest control rule options).
+Within each projection year, `Do_Population_Projection()` first generates recruitment (which, other than under age-0 Beverton-Holt recruitment with `srr_opt$rec_lag = 0`, depends on a previous year's spawning biomass), then determines fishing mortality ($projF_{r,\tau,y}$), runs the season loop, and lastly sets the next year's fishing mortality if a harvest control rule is used.
 
 ### Setting Projected Fishing Mortality
 
-Four options are available, and they differ in *when* $projF$ can be known and therefore in where in the annual cycle they are applied.
+Four options are available for `fmort_opt`, which differ in when $projF$ is set:
 
 | `fmort_opt` | $projF_{r,y}$ is set from | Applied at |
 |---|---|---|
@@ -842,30 +808,24 @@ Four options are available, and they differ in *when* $projF$ can be known and t
 | `"HCR_global"` | `HCR_function()` of SSB summed over all regions in year $y-1$ | end of year $y-1$ |
 | `"Catch"` | solved so that realized catch equals `catch_input[r, y]` | start of year $y$ |
 
-The first three depend only on the *previous* year's quantities, so they are computed at the end of the previous year. This is why `f_ref_pt[r, y]` sets the fishing mortality applied in year $y+1$ rather than year $y$.
-
-**`catch_input` does not have that lag.** `catch_input[r, y]` is the catch taken *during* projection year $y$, aligned with `proj_Catch[, r, y, , ]` in the returned list. The two conventions differ, so take care when mixing them.
-
-Under every option, projection year 1 replays the terminal assessment year at $\sum_f Fmort_{r,y=term,\tau,f}$, and the first actual projected year is year 2. The one exception is `catch_terminal_yr = TRUE`, described below.
+The first three depend only on the previous year's quantities, so `f_ref_pt[r, y]` sets the fishing mortality applied in year $y+1$, while `catch_input[r, y]` is the catch taken during projection year $y$. Under every option, projection year 1 replays the terminal assessment year (unless `catch_terminal_yr = TRUE`), and the first projected year is year 2.
 
 ### Arguments for Catch Targets
 
-The equations of the catch solve is given under *Projecting on a Catch Target* above. The arguments controlling it are:
+The catch solve is controlled by the following arguments (see `?Do_Population_Projection`):
 
-- **`catch_input`** holds the targets, and its shape selects annual or seasonal targeting. Given `[n_regions, n_proj_yrs]`, one annual fishing mortality per region is solved and distributed at the terminal year seasonal splits. Given `[n_regions, n_proj_yrs, n_seas]`, a separate fishing mortality is solved per region and season. Either way the fleet split within a season is kept at terminal year ratios, so fleet-specific targets are not supported. `catch_input[r, y]` is the catch taken *in* year `y`, which is not the same convention as `f_ref_pt[r, y]`, which sets fishing mortality in year `y + 1`.
-- **`catch_fallback_opt`** (`"HCR"`, `"HCR_global"`, or `"Input"`) governs years left `NA`. Note that `NA` (no target, use the fallback) and `0` (a target of no fishing) mean different things, and that a year must be either fully specified or fully `NA` across regions and seasons.
-- **`catch_terminal_yr`** additionally solves projection year 1. This overrides the fishing mortality the assessment estimated for that year, and so changes the numbers-at-age entering year 2. With $n_\tau > 1$ the terminal year takes all of its seasons from the terminal numbers-at-age rather than propagating them, so only the last season's fishing mortality feeds into year 2; earlier seasons still take their catch but do not otherwise feed forward.
-- **`catch_f_max`** bounds the search, and **`catch_tol`** and **`catch_max_iter`** control convergence.
+1) `catch_input`, which holds the targets, dimensioned by `n_regions` and `n_proj_yrs` for annual targets, or by `n_regions`, `n_proj_yrs`, and `n_seas` for seasonal targets,
+2) `catch_fallback_opt` (`"HCR"`, `"HCR_global"`, or `"Input"`), which determines how years left `NA` are fished (note that `NA` is no target, while `0` is a target of no catch),
+3) `catch_terminal_yr`, which also solves projection year 1, overriding the fishing mortality estimated for the terminal year, and
+4) `catch_f_max`, `catch_tol`, and `catch_max_iter`, which bound the search and control convergence.
 
-Two returned quantities support the option. `proj_F_seas` `[n_regions, n_proj_yrs + 1, n_seas]` breaks `proj_F` out by season, and is the only place the answer lives when seasonal targets are used. `proj_catch_resid`, shaped like `catch_input`, holds the relative miss $\varepsilon_r$ on each target and is `NA` for years without one. It should be checked directly rather than relying on warnings alone.
+Two additional quantities are returned: `proj_F_seas`, which is `proj_F` by season, and `proj_catch_resid` (dimensioned as `catch_input`), which is the relative miss $\varepsilon_r$ on each target and should be checked directly.
 
 ### Constraining the Rule's Catch
 
-A control rule returns a fishing mortality before the year has run, and the only catch it can see is the previous year's. A cap on the catch, or a limit on how far the catch may move from one year to the next, therefore cannot be written inside the rule exactly (i.e., limits on catch itself on the control rule). `F_constraint` applies such a constraint at the start of the year instead, where the year's numbers at age are known: each constraint is a function of the fishing mortality vector the rule (or `f_ref_pt` under `"Input"`) gave and a `state` list, and returns the fishing mortality to fish at. It runs from projection year 2 on, since year 1 replays the terminal year, and never in a year solved to a catch target.
+Given that a harvest control rule sets fishing mortality before the year has run, a cap on catch, or a limit on how far catch can change between years, cannot be written exactly inside the rule. Instead, `F_constraint` applies these constraints at the start of the year, when the year's numbers at age are known, by modifying the fishing mortality from the rule (or `f_ref_pt` under `"Input"`) from projection year 2 on (and never in a year solved to a catch target). Users can also write their own constraints, as described in `?Do_Population_Projection`.
 
-The `state` list holds `y`, the rule's fishing mortality `F_rule`, the previous year's retained catch by region `last_catch` and spawning biomass `SSB`, this year's starting numbers at age `NAA`, and two functions built on this year's numbers. `catch_at_F(F)` returns the retained catch each region would take at an annual fishing mortality, and `F_at_catch(target, F)` returns the fishing mortality that takes `target` where it is given and keeps `F` where it is `NA`, solved jointly across regions the same way a catch target is. Catch is in the units of `proj_Catch`, summed over populations, seasons and fleets.
-
-Two constraints are built in. `catch_cap(cap)` lowers the fishing mortality wherever the catch the rule would take is above the cap; the cap is one value, one per region, or a matrix by region and year indexed as `catch_input` is. `catch_stability(down, up)` keeps each year's catch within a band of the previous year's, lowering or raising the fishing mortality to the nearer edge, and leaves a region alone when it took no catch the year before. Both take `scope = "region"` (the default), applied to each region's own catch, or `scope = "global"`, applied to the catch summed over regions with the allowed total shared across regions in proportion to the catch the rule would have taken. Note that `"global"` is the companion to `fmort_opt = "HCR_global"`, which reads one stock status across regions, but either scope runs under either rule. A list of constraints is applied in the order given, each reading the fishing mortality the one before it returned, so a cap goes last when nothing is to exceed it. `proj_F_rule` in the returned list holds the fishing mortality before any constraint, so a year where it differs from `proj_F` is a year a constraint was invoked.
+Two constraints are available: `catch_cap(cap)`, which lowers fishing mortality wherever the rule's catch is above the cap, and `catch_stability(down, up)`, which keeps each year's catch within a band of the previous year's catch. Both take `scope = "region"` (default), applied to each region's catch, or `scope = "global"`, applied to the catch summed across regions. A list of constraints is applied in order, so a cap should go last. `proj_F_rule` is the fishing mortality before any constraint, so years where it differs from `proj_F` are years where a constraint was applied.
 
 # Code Demonstration
 
@@ -875,7 +835,7 @@ In the subsequent sections, we will demonstrate how reference points, catch proj
 
 ### Single Region
 
-To illustrate how reference points are derived, we begin by extracting the report file from the single-region sablefish case study (sgl_rg_sable_rep). We then call the Get_Reference_Points function to calculate the reference points. In the example below, we estimate the $F_{40}$ and $B_{40}$ values in a single-region context. This requires passing the sablefish data file (`sgl_reg_sable_data`) to the data argument, the report file to the rep argument, and setting the SPR rate (`SPR_x`) to 0.4. We also specify that the reference point is SPR-based and pertains to a single region. Additional inputs include the first year of recruitment used for calculating $B_{40}$, the recruitment age (which excludes the last `rec_age` years when computing the mean), the timing of spawning, and the sex ratio used in the $B_{40}$ calculation. Alternatively, `calc_rec_yrs` takes the model years to average recruitment over directly (e.g., `calc_rec_yrs = 1:65` for every year of the sablefish model), overriding `calc_rec_st_yr` and `rec_age`. The mean recruitment used is returned as `mean_rec`, by population and region. Note that the sablefish example does not utilize a stock recruitment relationship. However, if a Beverton-Holt stock recruitment relationship is utilized and users want to estimate MSY-based reference points, this can be derived by setting `what = 'BH_MSY'`. The `n_avg_yrs` argument controls how many terminal years of demographic rates (selectivity, natural mortality, weight, maturity) are averaged before computing reference points; the default is 1 (terminal year only). The `is_discard_fleet` argument (relevant only for MSY methods) is an integer vector of length `n_fish_fleets` indicating which fleets should be excluded from landed yield calculations (0 = landing fleet, 1 = discard-only fleet).
+To illustrate how reference points are derived, we begin by extracting the report file from the single-region sablefish case study (sgl_rg_sable_rep). We then call the Get_Reference_Points function to calculate the reference points. In the example below, we estimate the $F_{40}$ and $B_{40}$ values in a single-region context. This requires passing the sablefish data file (`sgl_reg_sable_data`) to the data argument, the report file to the rep argument, and setting the SPR rate (`SPR_x`) to 0.4. We also specify that the reference point is SPR-based and pertains to a single region. Additional inputs include the first year of recruitment used for calculating $B_{40}$, the recruitment age (which excludes the last `rec_age` years when computing the mean), the timing of spawning, and the sex ratio used in the $B_{40}$ calculation. Alternatively, the recruitment years can be supplied directly with `calc_rec_yrs` (overriding `calc_rec_st_yr` and `rec_age`), and the mean recruitment used is returned as `mean_rec`. Note that the sablefish example does not utilize a stock recruitment relationship. However, if a Beverton-Holt stock recruitment relationship is utilized and users want to estimate MSY-based reference points, this can be derived by setting `what = 'BH_MSY'`. The `n_avg_yrs` argument controls how many terminal years of demographic rates (selectivity, natural mortality, weight, maturity) are averaged before computing reference points; the default is 1 (terminal year only). The `is_discard_fleet` argument (relevant only for MSY methods) is an integer vector of length `n_fish_fleets` indicating which fleets should be excluded from landed yield calculations (0 = landing fleet, 1 = discard-only fleet).
 
 ```{r}
 data("sgl_rg_sable_rep") # read in single region report
@@ -944,7 +904,7 @@ Similarly, MSY-based reference points assuming a Beverton-Holt stock recruitment
 
 ### Reference Point Uncertainty
 
-`Get_Reference_Point_Uncertainty` attaches confidence intervals to any of the reference points above. Unlike `Get_Reference_Points`, it takes the fitted model object rather than a report file, because it needs the parameter covariance and the ability to rebuild the report at perturbed parameter values. All the reference point arguments are passed through unchanged, so a call mirrors the one you would make to `Get_Reference_Points`. Here we use the fitted dusky rockfish model that ships with the package.
+Confidence intervals for any of the reference points above can be obtained with `Get_Reference_Point_Uncertainty`, which takes the fitted model object rather than a report file (since it needs the parameter covariance), along with the same arguments as `Get_Reference_Points`. Here, we use the fitted dusky rockfish model included in the package:
 
 ```{r}
 data("dusky_rtmb_model") # read in fitted dusky rockfish model
@@ -957,7 +917,7 @@ rp <- Get_Reference_Point_Uncertainty(obj = dusky_rtmb_model,
 rp$refpts
 ```
 
-The `log_se` column is the standard error of $\log F^*$, `cv` is the coefficient of variation, and `lwr` and `upr` are the exponentiated bounds. The `d` element holds the sensitivities, which are worth inspecting because many are structurally zero. $F_{40}$ is a per-recruit quantity, so the scale of recruitment cannot move it, and with one fleet and one season the fleet apportionment of $F$ is fixed at one regardless of the $F$ deviations.
+Here, `log_se` is the standard error of $\log F^*$, `cv` is the coefficient of variation, while `lwr` and `upr` are the bounds of the interval. The sensitivities are returned in `d`, and many of these are zero (e.g., the scale of recruitment cannot move a per-recruit quantity like $F_{40}$):
 
 ```{r}
 # which parameters actually move F40
@@ -967,7 +927,7 @@ head(sort(contrib, decreasing = TRUE), 4)
 sum(rp$d['f_ref_pt', ] == 0) # parameters with no effect at all
 ```
 
-To propagate stock status through the same calculation, pass a function of the report and the reference points to `extra_quantities`. Setting `method = 'both'` also runs the simulation version, which draws parameter vectors from the joint covariance and re-solves the reference point at each draw.
+Stock status can also be propagated through the same calculation by passing a function of the report and the reference points to `extra_quantities`, while `method = 'both'` also runs the simulation approach:
 
 ```{r}
 # terminal spawning biomass and its ratio to B40
@@ -992,7 +952,7 @@ data.frame(quantity = rp_both$refpts$quantity,
            sim_sd = round(rp_both$mvn$log_sd, 4))
 ```
 
-The two columns agree closely here, indicating that the linearizing approximation is fine model. A large disagreement would point to a strongly curved reference point minimization criteria and argue for reporting the simulation interval instead. Terminal spawning biomass and $B_{40}$ are each considerably more uncertain than their ratio, because the parameters that raise one raise the other.
+In this case, the two columns agree closely, indicating that the linearizing approximation is fine for this model. Additionally, terminal spawning biomass and $B_{40}$ are each more uncertain than their ratio:
 
 ```{r}
 se <- setNames(rp_both$refpts$log_se, rp_both$refpts$quantity)
@@ -1146,7 +1106,7 @@ Catch advice should be based on terminal year+1 rather than the first projection
 
 ### Capping and Stabilizing the Catch Advice
 
-A cap on the catch, or a limit on how far the advice may move from one year to the next, is applied through `F_constraint`. The rule still sets the fishing mortality. Each constraint then reads the catch that rate would take in the coming year and modifies the rate wherever that catch falls outside what is allowed, solving for the rate the same way a catch target is solved. Here the advice is kept within 15% of the previous year's catch and capped at 25 kt, with the cap applied last so that nothing exceeds it:
+Here, we use `F_constraint` to keep the catch advice within 15% of the previous year's catch and below 25 kt, with the cap applied last so that nothing exceeds it:
 
 ```{r, eval = F}
 out_constrained <- Do_Population_Projection(n_proj_yrs = n_proj_yrs,
@@ -1183,19 +1143,13 @@ cbind(rule = out_constrained$proj_F_rule[1,], fished = out_constrained$proj_F[1,
 rowSums(out_constrained$proj_Catch[1,1,,1,])
 ```
 
-For a multi-region projection, defining `scope = "global"` in `catch_cap` or `catch_stability` (e.g., `catch_cap(cap = 25, scope = 'global')`) applies the cap or the band to the catch summed over regions and shares the allowed total across regions in proportion to the catch the rule would have taken, which pairs with `fmort_opt = "HCR_global"`. The default `scope = "region"` constrains each region's catch on its own. Either scope runs under either rule.
-
 ### Projecting on a Specified Catch
 
-Rather than allowing a harvest control rule to determine fishing mortality, catch can be specified directly, with the projection solving for the fishing mortality required to remove the specified catch. This approach is particularly useful for harvest projections in years when catch information has been updated but a new assessment has not been conducted. In such cases, the most recent assessment provides the initial conditions for the projection, and observed catches are applied directly to the projected population in the corresponding years. No other components of the model are changed. The projection retains the same terminal-year numbers-at-age, demographic rates, and recruitment assumptions from the most recent assessment; only $projF$ is adjusted to achieve the specified catch. For demonstration, we apply the observed catch from the most recent five years to the first five years of the projection, after which the harvest control rule resumes.
+Catch can also be specified directly, which is particularly useful for harvest projections in years when catch information has been updated but a new assessment has not been conducted. For demonstration, we apply the observed catch from the most recent five years to the first five years of the projection, after which the harvest control rule resumes.
 
 #### Lining Catch Up With Projection Years for Harvest Projection Updates
 
-Note that **projection year 1 is the terminal assessment year replayed, not a projected year.** It reproduces the terminal year at the fishing mortality the assessment estimated, and exists to pass the terminal numbers-at-age into year 2. The first projected year is index 2. This is the same reason catch advice is read from `proj_Catch[, , 2, , ]` rather than index 1 in the harvest control rule example above.
-
-Note also that **`catch_input` is indexed by the year the catch is taken.** `catch_input[r, y]` is the catch removed during projection year `y`, so it lines up directly with `proj_Catch[, r, y, , ]` and `proj_SSB[, r, y]`. This is deliberately *not* the convention `f_ref_pt` uses: `f_ref_pt[r, y]` sets fishing mortality in year `y + 1`, because a harvest control rule reads year `y`'s spawning biomass to set the following year's rate. A catch target has no such lag, since the fishing mortality that takes a given catch is solved against that same year's numbers-at-age.
-
-For the sablefish model the terminal assessment year is 2024 and `n_proj_yrs` is 15, so `catch_input[1, 2:6] <- recent_catch` maps as:
+Recall that `catch_input[r, y]` is the catch removed during projection year `y`, where projection year 1 is the terminal assessment year. For the sablefish model, the terminal assessment year is 2024 and `n_proj_yrs` is 15, so `catch_input[1, 2:6] <- recent_catch` maps as:
 
 | `catch_input` column | Projection year | Calendar year | What sets fishing mortality |
 |---|---|---|---|
@@ -1207,9 +1161,7 @@ For the sablefish model the terminal assessment year is 2024 and `n_proj_yrs` is
 | 6 | 6 | 2029 | `recent_catch[5]` = 23.15 |
 | 7 to 15 (`NA`) | 7 to 15 | 2030 to 2038 | `catch_fallback_opt`, here the harvest control rule |
 
-Column 1 is left `NA` because `catch_terminal_yr` defaults to `FALSE`, which leaves the terminal year fished at its estimated rate. Setting it to `TRUE` instead solves column 1 against its own target, which is the appropriate choice when the terminal year is not yet complete and its catch is itself a projection, as is often the case when an assessment is conducted partway through a year. Be aware that doing so overrides the fishing mortality the assessment estimated for that year and therefore changes the numbers-at-age entering year 2, so the two runs are not directly comparable.
-
-Every input below is the one defined for the single-region example above:
+Column 1 is left `NA` because `catch_terminal_yr` defaults to `FALSE`. Setting it to `TRUE` solves column 1 against its own target, which is useful when the terminal year is incomplete (e.g., an assessment conducted partway through a year). All other inputs are the same as in the single-region example above:
 
 ```{r, eval = F}
 n_yrs <- length(sgl_rg_sable_data$years) # terminal year index
@@ -1254,7 +1206,7 @@ out_catch <- Do_Population_Projection(n_proj_yrs = n_proj_yrs,
                                       t_spawn = t_spawn)
 ```
 
-Always confirm the solver landed on the targets before interpreting anything else. `proj_catch_resid` holds how much the specified catch is missed by and is `NA` in years without a target:
+We can first check that the specified catches were met with `proj_catch_resid`, which is `NA` in years without a target:
 
 ```{r, eval = F}
 out_catch$proj_catch_resid[1, ] # ~1e-7 in years 2 to 6, NA in year 1 and years 7 to 15
@@ -1264,7 +1216,7 @@ rowSums(terminal_F)             # 0.0394, the same value, so year 1 was not solv
 sgl_ref_pt$f_ref_pt             # 0.0863
 ```
 
-The fishing mortality implied by recent catch is roughly half of $F_{40}$, so this is a considerably less aggressive trajectory than the harvest control rule would have prescribed. We can see the implications of this by plotting spawning biomass and total biomass against the harvest control rule projection from the previous section. 
+The fishing mortality implied by recent catch is roughly half of $F_{40}$, and we can see the implications of this by plotting spawning biomass and total biomass against the harvest control rule projection from the previous section:
 
 ```{r, eval = F}
 n_hist <- n_yrs - 1 # projection year 1 reproduces the terminal year, so drop it here
@@ -1292,7 +1244,7 @@ ggplot(biom_df, aes(x = Year, y = Biomass, color = Projection)) +
 
 ![](figures/i_sgl_catch_proj_biomass.png)
 
-Because catch is pinned for the first five projected years, the two runs differ only in fishing mortality over that period, and spawning biomass under the recent-catch trajectory sits above the harvest control rule run. Once the targets run out the harvest control rule takes over, and it responds to the higher biomass the constrained years produced rather than to the trajectory it would have followed on its own:
+Given that catch is specified for the first five projected years, spawning biomass under recent catch is higher than under the harvest control rule, which then responds to this higher biomass once the specified catches end:
 
 ```{r, eval = F}
 catch_df <- bind_rows(
@@ -1315,7 +1267,7 @@ ggplot(catch_df, aes(x = Year, y = Catch, color = Projection)) +
 
 ![](figures/i_sgl_catch_proj_catch.png)
 
-A target larger than can be taken at `catch_f_max` (default 5) is unreachable. In that case fishing mortality is capped there, a warning names the affected regions, and `proj_catch_resid` records how far short the catch fell, so an infeasible request is never silently reported as met.
+Note that if a target cannot be taken at `catch_f_max` (default 5), fishing mortality is set at `catch_f_max`, a warning is given, and `proj_catch_resid` records how far short the catch fell.
 
 ### Multi Region
 
@@ -1633,11 +1585,11 @@ combined_cat %>%
 
 ## Projecting Inside the Model
 
-The projections above run after the model is fitted, with the estimates passed in as fixed numbers, so the projected spawning biomass and catch come back as single values with no standard errors. `Setup_Mod_Projection` instead adds the projection to the model itself. The model is fitted without it, since the projection adds nothing to the likelihood, and is then rebuilt at the estimates with the projection included. The estimates are therefore the same as those from a fit without the projection, but `sdreport` now also gives standard errors for the projected spawning biomass, catch, fishing mortality and total biomass, and for the reference points when they are solved inside the model.
+The projections above are conducted after the model is fit, so projected quantities have no standard errors. Alternatively, `Setup_Mod_Projection` adds the projection to the model itself, so that `sdreport` also gives standard errors for projected spawning biomass, catch, fishing mortality, and total biomass (and for reference points solved inside the model). Given that the projection does not contribute to the likelihood, the estimates are unchanged.
 
 ### Setting Up the Projection
 
-`Setup_Mod_Projection` is called last, after the other `Setup_Mod_*` functions. Recruitment in the projection years is mean recruitment times a deviation. Under the default `rec_opt = "propagate"`, these deviations are parameters of the model with no data to inform them, so they stay at zero and the projection runs at mean recruitment. However, each has the recruitment process error as its standard error, so the projected intervals widen over time as a forecast's should. These deviations need to be declared when the model is dimensioned, one for each projection year after the first, since the first projection year replays the terminal year. Using the single region sablefish model built in `vignette("e_single_region_sablefish_case_study")`, a 15 year projection needs 14 deviations:
+`Setup_Mod_Projection` is called after the other `Setup_Mod_*` functions. Under the default `rec_opt = "propagate"`, recruitment in the projection years is mean recruitment multiplied by a deviation, which stays at zero but has the recruitment process error as its standard error, so the projected intervals widen over time. These deviations are specified when the model is dimensioned (one for each projection year after the first), so for the single region sablefish model from `vignette("e_single_region_sablefish_case_study")`, a 15 year projection needs 14 deviations:
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Dim(
@@ -1654,13 +1606,20 @@ input_list <- Setup_Mod_Dim(
 )
 ```
 
-The rest of the model is set up as in that vignette. Alternatively, `rec_opt = "mean"` projects at mean recruitment with no deviations and does not need `n_proj_yrs_devs`, although the projected uncertainty then only reflects uncertainty in the mean itself, which is small.
+The rest of the model is set up as in that vignette. Alternatively, `rec_opt = "mean"` projects at mean recruitment with no deviations (and does not need `n_proj_yrs_devs`), although the projected uncertainty then only reflects the uncertainty in mean recruitment, which is small.
 
-`f_opt` determines how fishing mortality is set in the projection years. `"terminal"` fishes at the terminal year's fishing mortality, and `"input"` fishes at the values given in `f_input`. `"hcr"` fishes at reference points the user supplies through `f_ref_pt` and `b_ref_pt` (e.g., from `Get_Reference_Points`), which are treated as known numbers. Lastly, `"refpt"` fishes at reference points the model solves from its own estimates, so the uncertainty in $F_{40}$ and $B_{40}$ is propagated into the projection's standard errors. Under `"refpt"`, the reference points are defined with `refpt_type`, `refpt_what` and `SPR_x`, named as in `Get_Reference_Points`. Under either option, there is no harvest control rule unless one is given through `hcr_function`, so every projection year is fished at the F reference point (e.g., $F_{40}$) regardless of stock status.
+`f_opt` determines how fishing mortality is set in the projection years:
+
+1) `"terminal"`, which fishes at the terminal year's fishing mortality,
+2) `"input"`, which fishes at the values given in `f_input`,
+3) `"hcr"`, which fishes at reference points supplied through `f_ref_pt` and `b_ref_pt` (e.g., from `Get_Reference_Points`), treated as known values, and
+4) `"refpt"`, which fishes at reference points solved inside the model, so that the uncertainty in $F_{40}$ and $B_{40}$ is propagated into the projection.
+
+Under `"refpt"`, the reference points are defined with `refpt_type`, `refpt_what` and `SPR_x`, named as in `Get_Reference_Points`. Under either of the last two options, there is no harvest control rule unless one is given through `hcr_function`, so every projection year is fished at the F reference point (e.g., $F_{40}$) regardless of stock status.
 
 ### Reference Points Solved Inside the Model
 
-Here, we project 15 years under a harvest control rule on $F_{40}$ and $B_{40}$ solved inside the model. The rule is given by `hcr_function`, here `hcr_threshold`, which is the same threshold rule as `HCR_function` defined above. In each projection year, the rule reads that year's spawning biomass and sets the next year's fishing mortality: $F_{40}$ at or above $B_{40}$, decreasing linearly to zero at 5% of $B_{40}$. Note that the window mean recruitment is averaged over defaults to the first model year through the second-to-last year. In the example below, we set it to match the projections above, which average recruitment from the 20th model year and leave off the two most recent year classes:
+Here, we project 15 years under a harvest control rule (`hcr_threshold`, the same threshold rule as `HCR_function` above) on $F_{40}$ and $B_{40}$ solved inside the model, with mean recruitment calculated as in the projections above:
 
 ```{r, eval = F}
 input_proj <- Setup_Mod_Projection(input_list = input_list,
@@ -1682,7 +1641,7 @@ proj_model <- fit_model(input_proj$data,
                         do_sdrep = TRUE)
 ```
 
-The reference points and the projection are then reported like any other derived quantity. The reference points equal those from `Get_Reference_Points` with the same recruitment window, and as with the projections above, catch advice is read from the second projection year:
+The reference points (which equal those from `Get_Reference_Points` with the same recruitment years) and projected quantities are then reported like any other derived quantity, and catch advice is again taken from the second projection year:
 
 ```{r, eval = F}
 proj_model$rep$proj_f_ref_pt # F40
@@ -1711,11 +1670,11 @@ ggplot() +
 
 ![Estimated and projected spawning biomass for the single region sablefish model, with 95% intervals from `sdreport` over the projection years. The dashed line is $B_{40}$ solved inside the model.](figures/i_internal_proj_ssb.png)
 
-Note that the threshold rule is applied in every projection year, but sablefish spawning biomass stays above $B_{40}$ throughout (see `proj_model$rep$proj_status`), so the rule returns $F_{40}$ in each year and `proj_F` is $F_{40}$ from the second projection year on. The ramp below $B_{40}$ would only lower fishing mortality for a stock projected under its target. The projected intervals include uncertainty in terminal numbers at age, in the reference points, and in future recruitment. Other projected quantities are reported as `log_proj_Catch` (by region and year), `log_proj_F`, `log_proj_Total_Biom` and `log_proj_status` (spawning biomass relative to $B_{40}$).
+In this case, sablefish spawning biomass stays above $B_{40}$ throughout (see `proj_model$rep$proj_status`), so `proj_F` is $F_{40}$ from the second projection year on. The projected intervals include uncertainty in terminal numbers at age, the reference points, and future recruitment. Other projected quantities are reported as `log_proj_Catch` (by region and year), `log_proj_F`, `log_proj_Total_Biom` and `log_proj_status` (spawning biomass relative to $B_{40}$).
 
 ### Writing a Control Rule for the Model
 
-`hcr_threshold` is one rule that can be given to `hcr_function`. A rule of your own can be passed instead, but it runs inside the model, where the spawning biomass `x` and, under `f_opt = "refpt"`, the reference points `frp` and `brp` are quantities the model is differentiating. Such quantities cannot be compared with `>` or `<`. As such, passing `HCR_function` from above stops with the error `Comparison is generally unsafe for AD types`. Instead, the comparison should be made on `ad_value()` of each quantity, which returns the plain number, while the arithmetic that follows is kept on `x` itself so that the rule still has a derivative:
+Users can also pass their own rule to `hcr_function`. However, inside the model, spawning biomass `x` (and under `f_opt = "refpt"`, the reference points `frp` and `brp`) cannot be compared with `>` or `<`, so passing `HCR_function` from above stops with the error `Comparison is generally unsafe for AD types`. Instead, comparisons should be made on `ad_value()` of each quantity, while the arithmetic is kept on `x` so that the rule still has a derivative:
 
 ```{r, eval = F}
 HCR_function <- function(x, frp, brp, alpha = 0.05) {
@@ -1734,11 +1693,11 @@ input_proj <- Setup_Mod_Projection(input_list = input_list,
                                    rec_age = 2)
 ```
 
-`ad_value()` returns a plain number unchanged, so this version also works in `Do_Population_Projection`. Note that the branch of the rule is picked at the estimates, so the standard errors describe the part of the rule the stock is estimated to be in. They do not reflect how the advice would change if the stock were on the other side of $B_{40}$.
+This version also works in `Do_Population_Projection`. Note that the branch of the rule is chosen at the estimates, so the standard errors do not reflect how the advice would change if the stock were on the other side of $B_{40}$.
 
 ### Capping and Stabilizing the Catch
 
-`F_constraint` takes the same `catch_cap` and `catch_stability` constraints as `Do_Population_Projection`, and applies them inside the model. They apply with or without a harvest control rule. Here, no rule is given, so each year starts from $F_{40}$, and the catch is kept within 15% of the previous year's and capped at 40 kt, with the cap applied last so that nothing exceeds it:
+`F_constraint` can also be applied inside the model, with or without a harvest control rule. Here, no rule is given, so each year starts from $F_{40}$, and catch is kept within 15% of the previous year's catch and below 40 kt, with the cap applied last:
 
 ```{r, eval = F}
 input_con <- Setup_Mod_Projection(input_list = input_list,
@@ -1765,11 +1724,11 @@ cbind(rule = con_model$rep$proj_F_rule[1,], fished = con_model$rep$proj_F[1,])
 apply(con_model$rep$proj_Catch, 3, sum)
 ```
 
-For sablefish, $F_{40}$ would take a much larger catch than the terminal year's. The stability constraint therefore raises the catch by 15% a year until it reaches the cap, the cap then binds for a few years, and $F_{40}$ is fished once the catch it takes falls below the cap. With no rule given, `proj_F_rule` is $F_{40}$ from the second projection year on, so the differences between `proj_F_rule` and `proj_F` come from the constraints alone. In years where the cap binds, the catch is fixed at the cap and its standard error is zero, so the uncertainty instead moves into the fishing mortality and spawning biomass.
+Note that in years where the cap is applied, catch has no standard error, and the uncertainty is instead in fishing mortality and spawning biomass.
 
 ### Projecting on a Specified Catch
 
-`catch_input` gives the catch directly, as described for `Do_Population_Projection` above, and the model solves for the fishing mortality that removes it. Years left `NA` are fished under `f_opt`, with any `F_constraint` applied, so known catch in the first years can be followed by $F_{40}$ (or by a rule, if `hcr_function` is given):
+Catch can also be specified with `catch_input`, as in `Do_Population_Projection`, where years left `NA` are fished under `f_opt` (with any `F_constraint` applied):
 
 ```{r, eval = F}
 catch_input <- array(NA, dim = c(1, 15)) # [n_regions, n_proj_yrs]
@@ -1784,7 +1743,7 @@ input_cat <- Setup_Mod_Projection(input_list = input_list,
                                   catch_input = catch_input)
 ```
 
-As with a binding cap, the specified catch has no standard error, and its uncertainty moves into the fishing mortality that takes it and the projected spawning biomass. Note that when every year is filled in, the projection becomes a constant catch scenario, and the reference points (and any rule) are not used.
+Similarly, the specified catch has no standard error. Note that when every year is specified, the reference points (and any rule) are not used.
 
 #  References
 

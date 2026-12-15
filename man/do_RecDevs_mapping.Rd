@@ -7,37 +7,34 @@
 do_RecDevs_mapping(input_list, RecDevs_spec, rec_dd, dont_pen_recdev_first = 0)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$rec_region_prop_spec}, \code{$data$natal_region},
-\code{$data$rec_dd} and \code{$data$n_pop}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{RecDevs_spec}{Sharing structure for \code{ln_RecDevs}.
-\code{"est_shared_r"} gives one deviation series per population, shared across
-its regions. \code{"est_shared_pop_r"} gives one series across every
-population and region, required when \code{rec_dd = "global"} and
-\code{n_regions > 1}. \code{"fix"} holds every deviation at zero. \code{NULL}
-estimates all independently, which is not permitted when
-\code{rec_region_prop_spec = 1} and \code{n_pop > 1}.}
+\item{RecDevs_spec}{How \code{ln_RecDevs} is estimated. Options:
+\itemize{
+  \item \code{NULL}: Estimated by population and region. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: One series per population, shared across its regions
+  \item \code{"est_shared_pop_r"}: One series shared across populations and regions
+  \item \code{"fix"}: All deviations fixed at zero
+}
+When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
+must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.}
 
-\item{rec_dd}{Density dependence inherited from \code{\link{Setup_Mod_Rec}}.
-\code{"global"} restricts \code{RecDevs_spec} to \code{"est_shared_r"} or
-\code{"est_shared_pop_r"} when \code{n_regions > 1}.}
+\item{rec_dd}{Recruitment density dependence from \code{\link{Setup_Mod_Rec}}.}
+
+\item{dont_pen_recdev_first}{Number of leading years where recruitment deviations are
+estimated but not penalized (default = \code{0}).}
 }
 \value{
-\code{input_list} with \code{$map$ln_RecDevs} set to a factor vector of
-  length \code{prod(dim(par$ln_RecDevs))}. Active parameters take sequential
-  integers; non-natal region slots and fixed deviations are \code{NA}, and their
-  starting values are reset to \code{0}.
+Updated \code{input_list} with \code{$map$ln_RecDevs}. Fixed deviations have
+  their starting values set to zero.
 }
 \description{
-Builds the factor map for \code{ln_RecDevs} \code{[n_pop x n_regions x
-n_years]}, the log-scale annual recruitment deviations. When
-\code{rec_region_prop_spec = 1} and \code{n_pop > 1}, non-natal regions get no
-recruitment, so their deviations are fixed to \code{NA} whatever
-\code{RecDevs_spec} asks for and the rest are re-numbered. Called by
-\code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{ln_RecDevs} \code{[n_pop x n_regions x n_years]}, the log-scale
+annual recruitment deviations. Non-natal regions are turned off when
+\code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}.
 }
 \seealso{
-\code{\link{do_InitDevs_mapping}}, which shares the same options.
+\code{\link{do_InitDevs_mapping}}, which uses the same options.
 }
 \keyword{internal}

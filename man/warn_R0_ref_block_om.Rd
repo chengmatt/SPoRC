@@ -7,30 +7,18 @@
 warn_R0_ref_block_om(data, where)
 }
 \arguments{
-\item{data}{The model data list.}
+\item{data}{Data list from the estimation model.}
 
-\item{where}{Name of the calling routine, for the message.}
+\item{where}{Name of the calling function, for the message.}
 }
 \value{
 \code{NULL}, invisibly. Called for the warning.
 }
 \description{
-The operating model takes \code{R0_input} by year, and year one of it does
-two jobs: it is the equilibrium \code{\link{generate_initial_age_structure}}
-solves from, and it is the R0 that generates year one's recruitment. So the
-operating model necessarily starts from the block in force at year one.
-}
-\details{
-The estimation model instead builds its initial age structure from
-\code{R0[R0_ref_block]}. The two agree whenever \code{R0_ref_block} is the
-block covering year one, which is the default and the case that makes
-physical sense, since the equilibrium the series starts from is the one the
-first block describes. Under any other \code{R0_ref_block} the estimation
-model cannot reproduce the operating model's initial numbers no matter how
-well it fits, so a self-test would be measuring that gap rather than the
-feature under test.
-
-Only matters under \code{use_rinit = 0}; with \code{use_rinit = 1} both
-sides initialize from \code{rinit} and the blocks never enter.
+The operating model builds its initial age structure from the \code{R0} block in force
+in year one, while the estimation model uses \code{R0_ref_block}. If the two differ, the
+estimation model cannot reproduce the operating model's initial numbers at age, and a
+self-test measures that gap rather than the feature being tested. Not needed under
+\code{use_rinit = 1}.
 }
 \keyword{internal}

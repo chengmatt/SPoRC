@@ -3,16 +3,13 @@
 # The generated half of the options documentation. t_model_options.Rmd says why a setting exists;
 # this reads the package itself and lists every setting there is.
 
-#' The package's Rd database, wherever it is being read from
+#' Find the package's Rd database
 #'
-#' Three places this gets called from and each needs a different route. An
-#' installed package answers to its name. A source tree answers to its root,
-#' which is not the working directory when the caller is a vignette or a test,
-#' so the root is walked up to. And \code{pkgload::load_all} shadows the
-#' installed help without building its index, so the name route is tried and
-#' allowed to fail.
+#' Reads the help pages of the installed package. When these cannot be read (e.g., under
+#' \code{pkgload::load_all}), the package source folder is used instead, searching up to
+#' five folders above the working directory.
 #'
-#' @return A named list of parsed Rd, empty when none can be found.
+#' @return A named list of parsed Rd pages, empty when none can be found.
 #'
 #' @keywords internal
 rd_database <- function() {
@@ -32,16 +29,15 @@ rd_database <- function() {
   list()
 }
 
-#' Argument descriptions from a function's own help page
+#' Read argument descriptions from a help page
 #'
-#' Reads the \code{\\arguments} section of the installed (or source) Rd, so the
-#' reference and \code{?Setup_Mod_Rec} cannot disagree. One Rd item may document
-#' several arguments at once (\code{"a,b,c"}), and each gets the shared text.
+#' Reads the arguments section of a function's Rd page. An item that documents several
+#' arguments at once (e.g., \code{"a,b,c"}) gives the same text to each argument.
 #'
 #' @param topic Function name.
 #' @param db Rd database, from \code{\link[tools]{Rd_db}}.
 #'
-#' @return Named character vector of descriptions, empty when the topic is absent.
+#' @return Named character vector of descriptions, empty when the topic is not found.
 #'
 #' @keywords internal
 rd_argument_text <- function(topic, db) {
@@ -69,19 +65,21 @@ rd_argument_text <- function(topic, db) {
   out
 }
 
-#' Every argument the setup stages accept
+#' List every argument of the model setup functions
 #'
-#' Assembled from \code{formals()} and the package's own Rd, so it covers every
-#' argument as the package currently defines them, not as someone last wrote
-#' them down. Regenerating the vignette regenerates this.
+#' Builds a table of every argument of the \code{Setup_Mod_*} functions (except
+#' \code{input_list} and \code{verbose}), with its default and the description from its
+#' help page. This table is used to generate the option reference vignette
+#' (\code{ta_option_reference}).
 #'
-#' @param stages Function names to document. Defaults to every setup stage, in
-#'   the order a model is built.
-#' @param guide Path to the hand-written options guide, checked so the reference
-#'   can report which settings it also discusses. \code{NULL} skips the check.
+#' @param stages Character vector of setup functions to include (default = every
+#'   \code{Setup_Mod_*} function, in the order a model is set up).
+#' @param guide Path to the options vignette (e.g., \code{"t_model_options.Rmd"}), used to
+#'   flag which arguments it mentions (default = \code{NULL}, no check).
 #'
-#' @return A data frame with one row per argument: \code{stage}, \code{argument},
-#'   \code{default}, \code{description}, and \code{in_guide}.
+#' @return A data frame with one row per argument and columns \code{stage},
+#'   \code{argument}, \code{default} (\code{"required"} when there is none),
+#'   \code{description} and \code{in_guide} (\code{NA} when \code{guide} is not given).
 #'
 #' @examples
 #' \dontrun{

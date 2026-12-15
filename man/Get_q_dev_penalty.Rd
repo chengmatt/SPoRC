@@ -14,34 +14,39 @@ Get_q_dev_penalty(
 )
 }
 \arguments{
-\item{ln_q_devs}{Array \code{[n_regions, n_yrs_total, n_fleets]} of log-scale
-catchability deviations.}
+\item{ln_q_devs}{Catchability deviations \code{[n_regions x n_yrs_total x n_fleets]}, log
+scale (required).}
 
-\item{ln_sigma_q}{Array \code{[n_regions, n_fleets]} of log-scale deviation
-standard deviations.}
+\item{ln_sigma_q}{Deviation sd \code{[n_regions x n_fleets]}, log scale (required).}
 
-\item{q_rho}{Array \code{[n_regions, n_fleets]} of unconstrained ar1
-correlations, read only where \code{q_model} is ar1.}
+\item{q_rho}{AR(1) correlation \code{[n_regions x n_fleets]}, unconstrained (required).
+Only used for AR(1) fleets.}
 
-\item{q_model}{Integer vector \code{[n_fleets]}: 1 none, 2 iid, 3 random
-walk, 4 ar1, 5 dsem.}
+\item{q_model}{Deviation structure of each fleet, of length \code{n_fleets} (required).
+Options:
+\itemize{
+  \item \code{1}: None
+  \item \code{2}: iid
+  \item \code{3}: Random walk
+  \item \code{4}: AR(1)
+  \item \code{5}: dsem (penalized by the dsem, not here)
+}}
 
-\item{map_ln_q_devs}{Numeric array of map levels the same shape as
-\code{ln_q_devs}, \code{NA} where a cell is not penalized.}
+\item{map_ln_q_devs}{Map of \code{ln_q_devs}, \code{NA} where a cell is not penalized
+(default = \code{NULL}).}
 
-\item{q_rw_init_sigma}{Standard deviation of the first estimated year of a
-random walk, or \code{NA} to start it at zero under its own sigma.}
+\item{q_rw_init_sigma}{Standard deviation of the first estimated year of a random walk
+(default = \code{NA}, which starts the walk at zero with its own sigma).}
 }
 \value{
-Negative log density, summed over regions, years and fleets.
+Negative log likelihood, summed over regions, years and fleets.
 }
 \description{
-Annual deviations from a fleet's block catchability, taken as independent,
-a random walk or an ar1. A fleet whose deviations a dsem has taken over
-gets no penalty here, since the mirror blanks those cells. A region and
-fleet's first estimated year, wherever \code{map_ln_q_devs} puts it (e.g.
-under \code{q_re_years}), gets a random walk's diffuse
-\code{q_rw_init_sigma} start or an ar1's stationary marginal sd; a later
-fixed year is passed through at its fixed value instead.
+Penalty on the annual deviations from each fleet's block catchability, as iid, a random
+walk or an AR(1) (see \code{\link{get_dev_pe_nLL}}). Fleets whose deviations are taken
+over by a dsem are not penalized here. The first estimated year of each region and fleet
+(set by \code{map_ln_q_devs}, e.g., under \code{q_re_years}) uses \code{q_rw_init_sigma}
+for a random walk or the stationary sd for an AR(1), while a later fixed year is passed
+through at its fixed value.
 }
 \keyword{internal}

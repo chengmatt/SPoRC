@@ -7,13 +7,12 @@
 get_ctmc_bound_form(x)
 }
 \arguments{
-\item{x}{The \code{ctmc_diffusion_bounds} value: the code \code{0}, \code{1},
-\code{2} or \code{3}, or the matching name \code{"none"}, \code{"softplus"},
-\code{"upwind"} or \code{"sg"}.}
+\item{x}{The \code{ctmc_diffusion_bounds} value, as a code (\code{0}, \code{1},
+\code{2} or \code{3}) or the matching name (\code{"none"}, \code{"softplus"},
+\code{"upwind"} or \code{"sg"}).}
 }
 \value{
-Character scalar naming the form, or \code{NA} if \code{x} is
-  not one of the accepted values.
+Name of the form, or \code{NA} if \code{x} is not one of the allowed values.
 }
 \description{
 Names for the CTMC generator bound forms

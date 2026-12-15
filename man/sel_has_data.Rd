@@ -2,25 +2,24 @@
 % Please edit documentation in R/setup_mapping.R
 \name{sel_has_data}
 \alias{sel_has_data}
-\title{Is a fleet's selectivity informed by data in some year?}
+\title{Whether a fleet's selectivity is informed by data}
 \usage{
 sel_has_data(data, use_field, r, f)
 }
 \arguments{
 \item{data}{Model data list.}
 
-\item{use_field}{Stub, \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or
-\code{"SrvIdx"}.}
+\item{use_field}{\code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or \code{"SrvIdx"}.}
 
-\item{r, f}{Region and fleet.}
+\item{r}{Region index.}
+
+\item{f}{Fleet index.}
 }
 \value{
-\code{TRUE} when any data source for that region and fleet is fit.
+\code{TRUE} when any data for that region and fleet are fit.
 }
 \description{
-Reads both the aggregated use array and its at-age counterpart. A fleet
-fitting catch at age or an index at age has no aggregated observations,
-so keying only off the aggregated array maps its selectivity off and silently
-holds it at the starting value.
+Checks both the aggregated use array and the at-age use array, since a fleet fit to catch
+or an index at age has no aggregated observations.
 }
 \keyword{internal}

@@ -2,24 +2,22 @@
 % Please edit documentation in R/sim_observations.R
 \name{resolve_idx_factor}
 \alias{resolve_idx_factor}
-\title{Resolve the factor scale and loading for one simulated index cell}
+\title{Factor sd and loading for one simulated index cell}
 \usage{
 resolve_idx_factor(mvn, r, y, seas)
 }
 \arguments{
 \item{mvn}{One fleet's element from \code{\link{build_idx_factor}}.}
 
-\item{r, y, seas}{Integer indices of the simulated cell.}
+\item{r, y, seas}{Region, year and season indices.}
 }
 \value{
-List with scalars \code{d} and \code{lambda}, and \code{row}, the
-  cell's row in the covariance, \code{NA} outside it.
+List with \code{d}, \code{lambda}, and \code{row}, the cell's row in the
+  covariance (\code{NA} outside it).
 }
 \description{
-Looks a cell up in a fleet's factor decomposition from
-\code{\link{build_idx_factor}}. A cell inside the covariance gets its own
-marginal scale and loading; a cell outside it (a projection year, or a cell
-the fleet never fit) gets the mean scale and loading, so closed loop can
-keep drawing the series past the end of the data.
+A cell inside the covariance gets its own sd and loading. A cell outside it (a
+projection year, or a cell the fleet was not fit to) gets the mean sd and loading, so
+the series can be drawn past the end of the data.
 }
 \keyword{internal}

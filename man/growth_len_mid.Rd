@@ -2,11 +2,17 @@
 % Please edit documentation in R/model_growth.R
 \name{growth_len_mid}
 \alias{growth_len_mid}
-\title{Bin midpoints from lower edges, the last bin taking the width of the one before}
+\title{Length bin midpoints from the lower edges}
 \usage{
 growth_len_mid(len_lower)
 }
+\arguments{
+\item{len_lower}{Lower edges of the length bins.}
+}
+\value{
+Bin midpoints.
+}
 \description{
-Bin midpoints from lower edges, the last bin taking the width of the one before
+The last bin is given the width of the bin before it.
 }
 \keyword{internal}

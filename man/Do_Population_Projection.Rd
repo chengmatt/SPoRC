@@ -2,7 +2,7 @@
 % Please edit documentation in R/projection.R
 \name{Do_Population_Projection}
 \alias{Do_Population_Projection}
-\title{Do Population Projections}
+\title{Do population projections}
 \usage{
 Do_Population_Projection(
   n_proj_yrs = 2,
@@ -61,355 +61,320 @@ Do_Population_Projection(
 )
 }
 \arguments{
-\item{n_proj_yrs}{Integer. Number of projection years.}
+\item{n_proj_yrs}{Number of projection years, where year 1 replays the terminal assessment
+year (default = \code{2}).}
 
-\item{n_pop}{Integer. Number of populations, which may exceed the number of
-regions under natal homing.}
+\item{n_pop}{Number of populations, which can exceed \code{n_regions} under natal homing.}
 
-\item{n_regions}{Integer. Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 
-\item{n_ages}{Integer. Number of age classes including the plus group.}
+\item{n_ages}{Number of ages, including the plus group.}
 
-\item{n_sexes}{Integer. Number of sexes.}
+\item{n_sexes}{Number of sexes.}
 
-\item{sexratio}{Array `[n_pop, n_regions, n_proj_yrs, n_sexes]` allocating
-projected recruits by sex.}
+\item{sexratio}{Recruitment sex ratio \code{[n_pop x n_regions x n_proj_yrs x n_sexes]}.}
 
-\item{n_fish_fleets}{Integer. Number of fishing fleets.}
+\item{n_fish_fleets}{Number of fishery fleets.}
 
-\item{do_recruits_move}{Integer (0 or 1). Whether age-1 recruits move. Default 0.}
+\item{do_recruits_move}{Whether recruits move (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Recruits do not move
+  \item \code{1}: Recruits move
+}}
 
-\item{recruitment}{Array `[n_pop, n_regions, n_yrs]` of historical recruitment,
-used to condition the stochastic options.}
+\item{recruitment}{Historical recruitment \code{[n_pop x n_regions x n_yrs]}, which future
+recruitment is drawn from or averaged over under \code{recruitment_opt = "inv_gauss"} or
+\code{"mean_rec"}.}
 
-\item{terminal_NAA}{Array `[n_pop, n_regions, n_seas, n_ages, n_sexes]` of fished
-numbers at age in the terminal assessment year.}
+\item{terminal_NAA}{Numbers at age in the terminal assessment year
+\code{[n_pop x n_regions x n_seas x n_ages x n_sexes]}.}
 
-\item{terminal_NAA0}{As \code{terminal_NAA}, unfished.}
+\item{terminal_NAA0}{Unfished numbers at age in the terminal assessment year, dimensioned
+as \code{terminal_NAA}.}
 
-\item{terminal_F}{Array `[n_regions, n_seas, n_fish_fleets]`. Sets F in
-projection year 1 and the seasonal F ratios used in later years.}
+\item{terminal_F}{Fishing mortality in the terminal assessment year
+\code{[n_regions x n_seas x n_fish_fleets]}. Sets F in projection year 1, and the split of
+F across seasons and fleets in later years.}
 
-\item{dmr}{Array \code{[n_regions, n_seas, n_fish_fleets]} of discard mortality
-rate. Default \code{0}, which with \code{ret_sel = 1} means a fleet discards
-nothing.}
+\item{dmr}{Discard mortality rate \code{[n_regions x n_seas x n_fish_fleets]}
+(default = \code{0}, which with \code{ret_sel = 1} means no discarding).}
 
-\item{natmort}{Natural mortality, a rate per year in each season, either
-`[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes]` or the same without
-the season dim, which is expanded across seasons. Scaled internally by season
-duration.}
+\item{natmort}{Natural mortality as an annual rate
+\code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}. An array without the
+season dimension is also accepted and is expanded across seasons. Scaled by \code{seasdur}
+within each season.}
 
-\item{natal_region}{Integer vector `[n_pop]` of each population's natal region.
-Only read when `n_pop > 1`, so `NULL` (default) is otherwise valid.}
+\item{natal_region}{Natal region of each population \code{[n_pop]}
+(default = \code{NULL}). Only used when \code{n_pop > 1}.}
 
-\item{WAA}{Array `[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes]` of
-weight-at-age, used for spawning biomass.}
+\item{WAA}{Weight at age \code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]},
+used for spawning biomass.}
 
-\item{WAA_fish}{As \code{WAA} with a trailing `n_fish_fleets` dim, used for catch
-biomass.}
+\item{WAA_fish}{Fishery weight at age
+\code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}, used
+for catch biomass.}
 
-\item{MatAA}{Array dimensioned like \code{WAA}, maturity-at-age.}
+\item{MatAA}{Maturity at age, dimensioned as \code{WAA}.}
 
-\item{fish_sel}{Array `[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes,
-n_fish_fleets]` of fishery selectivity-at-age.}
+\item{fish_sel}{Fishery selectivity at age
+\code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{ret_sel}{Array \code{[n_pop, n_regions, n_proj_yrs, n_seas, n_ages,
-n_sexes, n_fish_fleets]} of retention selectivity-at-age. Default \code{1},
-full retention.}
+\item{ret_sel}{Retention selectivity at age, dimensioned as \code{fish_sel}
+(default = \code{1}, full retention).}
 
-\item{Movement}{Array `[n_pop, n_regions, n_regions, n_proj_yrs, n_seas, n_ages,
-n_sexes]` of seasonal movement transition matrices.}
+\item{Movement}{Seasonal movement matrices
+\code{[n_pop x n_regions x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{sgl_seas_spawning_movement}{Array `[n_pop, n_regions, n_regions,
-n_proj_yrs, n_ages, n_sexes]` redistributing fish to natal grounds before SSB.
-Only read when `n_seas = 1` and `n_pop > 1`, so `NULL` (default) is otherwise
-valid.}
+\item{sgl_seas_spawning_movement}{Spawning movement to natal regions before spawning
+biomass is computed \code{[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]}
+(default = \code{NULL}). Only used when \code{n_seas = 1} and \code{n_pop > 1}.}
 
-\item{stray_rate}{Array `[n_pop, n_proj_yrs]` used when accumulating effective
-SSB across populations. Only read when `n_pop > 1`, so `NULL` (default) is
-otherwise valid.}
+\item{stray_rate}{Stray rate \code{[n_pop x n_proj_yrs]}, used for effective spawning
+biomass across populations (default = \code{NULL}). Only used when \code{n_pop > 1}.}
 
-\item{f_ref_pt}{Array `[n_regions, n_proj_yrs]` of the fishing mortality
-reference point or fixed input F, depending on `fmort_opt`.}
+\item{f_ref_pt}{Fishing mortality reference point, or the input F under
+\code{fmort_opt = "Input"} \code{[n_regions x n_proj_yrs]} (default = \code{NULL}). Note
+that \code{f_ref_pt[r, y]} sets F in year \code{y + 1}.}
 
-\item{b_ref_pt}{Array `[n_pop, n_regions, n_proj_yrs]` of the biomass reference
-point used in the control rule.}
+\item{b_ref_pt}{Biological reference point used in the harvest control rule
+\code{[n_pop x n_regions x n_proj_yrs]} (default = \code{NULL}).}
 
-\item{HCR_function}{Harvest control rule taking `x` (SSB), `frp` and `brp`.
-A rule that also declares a `state` argument (or `...`) is given this year's
-population as a named list, holding `y`, `r`, `NAA`, `SSB`, `Total_Biom` and
-`Catch`, so it can be written on more than spawning biomass. Rules without it
-are called as before and no state is assembled.}
+\item{HCR_function}{Function describing a harvest control rule (default = \code{NULL}). The
+function should always have the arguments \code{x} (spawning biomass), \code{frp}
+(fishing mortality reference point) and \code{brp} (biological reference point), and
+return F. Any additional arguments should have defaults. A rule that also has a
+\code{state} argument (or \code{...}) is given that year's population as a list with
+\code{y}, \code{r}, \code{NAA}, \code{SSB}, \code{Total_Biom} and \code{Catch}. See
+\code{\link{hcr_threshold}} for an example.}
 
-\item{recruitment_opt}{Recruitment scenario: `"inv_gauss"`, `"mean_rec"`,
-`"zero"`, or `"bh_rec"`.}
+\item{recruitment_opt}{How future recruitment is generated (default = \code{"inv_gauss"}).
+Options:
+\itemize{
+  \item \code{"inv_gauss"}: Simulates recruitment from \code{recruitment} using an
+    inverse Gaussian distribution
+  \item \code{"mean_rec"}: Mean of \code{recruitment} for each population and region
+  \item \code{"zero"}: No future recruitment
+  \item \code{"bh_rec"}: Beverton-Holt, from \code{srr_opt}
+  \item \code{"ricker_rec"}: Ricker, from \code{srr_opt}
+}}
 
-\item{fmort_opt}{Fishing mortality scenario: `"HCR"`, `"HCR_global"`, `"Input"`,
-or `"Catch"`, which solves each year's F so realized catch matches
-`catch_input` and leaves every other quantity untouched.}
+\item{fmort_opt}{How fishing mortality is set (default = \code{"HCR"}). Options:
+\itemize{
+  \item \code{"HCR"}: Modifies \code{f_ref_pt} with \code{HCR_function}, using each
+    region's spawning biomass and \code{b_ref_pt}
+  \item \code{"HCR_global"}: As \code{"HCR"}, but with spawning biomass and
+    \code{b_ref_pt} summed across regions
+  \item \code{"Input"}: Uses \code{f_ref_pt} as given
+  \item \code{"Catch"}: Solves each year's F so that the retained catch matches
+    \code{catch_input}
+}}
 
-\item{catch_input}{Catch targets in biomass, read under `fmort_opt = "Catch"`.
-  Either `[n_regions, n_proj_yrs]` of annual targets or `[n_regions,
-  n_proj_yrs, n_seas]` of seasonal ones, and the shape decides what is solved.
-  `catch_input[r, y]` is the catch removed in projection year `y`, indexed as
-  `proj_Catch` is rather than with the one year lag `f_ref_pt` uses. Targets are
-  totals over populations and fleets, and over seasons in the annual case; a
-  target of 0 sets `F = 0` without a solve. Inside the model the F that takes the
-  catch is solved numerically first, then refined with two Newton steps the model
-  differentiates through, so the F moves with the estimates.
+\item{catch_input}{Catch targets in biomass under \code{fmort_opt = "Catch"}
+(default = \code{NULL}), either \code{[n_regions x n_proj_yrs]} for annual targets or
+\code{[n_regions x n_proj_yrs x n_seas]} for seasonal targets. Note that:
+\itemize{
+  \item \code{catch_input[r, y]} is the catch taken in year \code{y} (indexed as
+    \code{proj_Catch}), unlike \code{f_ref_pt}
+  \item Targets are totals over populations and fleets (and seasons, for annual
+    targets). F is split across fleets (and seasons, for annual targets) as in
+    \code{terminal_F}, so fleet-specific targets are not supported, and a seasonal
+    target in a season with no F in \code{terminal_F} is an error
+  \item A year set to \code{NA} uses \code{catch_fallback_opt}, while a target of
+    \code{0} sets F to 0. A year must be all targets or all \code{NA} across regions
+    and seasons
+  \item Year 1 is only used when \code{catch_terminal_yr = TRUE}
+}}
 
-  Annual targets solve one F per region, split over seasons at the terminal year
-  shares. Seasonal targets solve an F per region and season, with the fleet split
-  within a season still at terminal year ratios, so fleet-specific targets are
-  not supported either way. A season the terminal year did not fish has no fleet
-  split to inherit and can take no catch, which is an error.
+\item{catch_fallback_opt}{How F is set in years that \code{catch_input} leaves \code{NA}
+(default = \code{"HCR"} under \code{fmort_opt = "Catch"}, otherwise \code{fmort_opt},
+where it is not used). Options are \code{"HCR"}, \code{"HCR_global"} and \code{"Input"},
+as in \code{fmort_opt}.}
 
-  A year set to `NA` falls back to `catch_fallback_opt`, which is the usual shape
-  of catch advice. `NA` and `0` are different things. A year must be all target
-  or all `NA` across regions and seasons; a partly specified year is an error.
-  Column 1 is read only when `catch_terminal_yr = TRUE`.}
+\item{catch_terminal_yr}{Whether projection year 1 (the terminal assessment year) is solved
+against its catch target instead of fished at \code{terminal_F} (default = \code{FALSE}).
+\code{TRUE} is useful when the terminal year is not yet complete, but it overrides the
+estimated F and so changes the numbers entering year 2. With \code{n_seas > 1}, only the
+last season's F affects year 2.}
 
-\item{catch_fallback_opt}{Which rule sets F in the years `catch_input` leaves
-`NA`: `"HCR"`, `"HCR_global"` or `"Input"`. Defaults to `"HCR"` under
-`fmort_opt = "Catch"` and to `fmort_opt` itself otherwise, where it is unused.
-Mind the indexing when mixing the two: `catch_input[r, y]` is the catch taken
-in year `y`, while `f_ref_pt[r, y]` sets F in year `y + 1`.}
+\item{catch_f_max}{Upper bound on the F searched under \code{fmort_opt = "Catch"} and by
+\code{F_constraint} (default = \code{5}). A target that cannot be reached is fished at
+this bound, with a warning naming the regions.}
 
-\item{catch_terminal_yr}{Logical. Whether projection year 1, which replays the
-terminal assessment year, is solved against its catch target rather than fished
-at `terminal_F`. Default `FALSE`. `TRUE` suits the common case where the
-terminal year is not yet complete, but it overrides the F the assessment
-estimated and so changes the numbers entering year 2. With `n_seas > 1` the
-terminal year takes all its seasons from `terminal_NAA`, so only the last
-season's F feeds year 2.}
+\item{catch_tol}{Relative catch tolerance for the F solver (default = \code{1e-6}).}
 
-\item{catch_f_max}{Upper bound on the F searched under `fmort_opt = "Catch"` and
-by `F_constraint`. Default 5. An unreachable target caps F here, undershoots,
-and warns with the regions named.}
+\item{catch_max_iter}{Maximum number of solver iterations per projection year
+(default = \code{100}).}
 
-\item{catch_tol}{Relative catch tolerance for the F solver. Default 1e-6.}
+\item{t_spawn}{Fraction of the spawning season elapsed before spawning (required).}
 
-\item{catch_max_iter}{Maximum solver iterations per projection year. Default 100.}
+\item{srr_opt}{Named list of inputs for stock-recruitment under
+\code{recruitment_opt = "bh_rec"} or \code{"ricker_rec"} (default = \code{NULL}), passed
+to \code{\link{Get_Det_Recruitment}}. It should hold:
+\itemize{
+  \item \code{rec_dd}: Recruitment density dependence (\code{0} local, \code{1} global)
+  \item \code{rec_lag}: \code{1} uses the prior year's spawning biomass, while \code{0}
+    uses the same year's once \code{spawn_seas} is reached (so \code{rec_seas_prop}
+    must be zero before \code{spawn_seas})
+  \item \code{R0} \code{[n_pop]} and \code{h} \code{[n_pop x n_regions]}: Unfished
+    recruitment and steepness
+  \item \code{rec_region_prop} \code{[n_pop x n_regions]}: Recruitment apportionment
+    among regions
+  \item \code{SSB} \code{[n_pop x n_regions x n_yrs]}: Spawning biomass from the
+    assessment, which projected spawning biomass is appended to
+  \item \code{WAA}, \code{MatAA} and \code{natmort} \code{[n_pop x n_regions x n_seas x
+    n_ages]}: Biology for unfished spawning biomass per recruit (\code{natmort} can also
+    be given without the season dimension)
+  \item \code{Movement} \code{[n_pop x n_regions x n_regions x n_seas x n_ages]}, and
+    \code{Mrate} dimensioned the same under \code{move_timing} \code{1} or \code{2}
+  \item \code{stray_rate} \code{[n_pop]} and \code{sex_ratio_f} \code{[n_pop x n_regions]}
+  \item \code{init_F} and \code{dmr} \code{[n_regions x n_seas x n_fish_fleets]}
+  \item \code{fish_sel} and \code{ret_sel} \code{[n_pop x n_regions x n_seas x n_ages x
+    n_fish_fleets]}
+  \item \code{sgl_seas_spawning_movement} \code{[n_pop x n_regions x n_regions x n_ages]},
+    under natal homing with one season
+}}
 
-\item{t_spawn}{Fraction of the spawning season elapsed before spawning.}
+\item{bh_rec_opt}{Former name of \code{srr_opt} (default = \code{NULL}). Supplying it gives
+a warning and it is used as \code{srr_opt}, while supplying both is an error.}
 
-\item{srr_opt}{Named list of inputs for deterministic stock-recruit recruitment
-  under `recruitment_opt = "bh_rec"` or `"ricker_rec"`, passed straight to
-  \code{\link{Get_Det_Recruitment}} and holding every argument that function
-  needs. Formerly `bh_rec_opt`. The arrays are \code{R0} \code{[n_pop]}, \code{h}
-  and \code{rec_region_prop} \code{[n_pop, n_regions]}, \code{rec_seas_prop}
-  \code{[n_pop, n_seas]}, \code{SSB} \code{[n_pop, n_regions, n_yrs]},
-  \code{WAA}, \code{MatAA} and \code{natmort} \code{[n_pop, n_regions, n_seas,
-  n_ages]} (natmort also accepted without the season dim), \code{Movement}
-  \code{[n_pop, n_regions, n_regions, n_seas, n_ages]},
-  \code{sgl_seas_spawning_movement} \code{[n_pop, n_regions, n_regions,
-  n_ages]}, \code{stray_rate} \code{[n_pop]}, \code{init_F} \code{[n_regions,
-  n_seas, n_fish_fleets]}, \code{fish_sel} and \code{ret_sel} \code{[n_pop,
-  n_regions, n_seas, n_ages, n_fish_fleets]}, \code{dmr} \code{[n_regions,
-  n_seas, n_fish_fleets]} and \code{sex_ratio_f} \code{[n_pop, n_regions]}. The
-  scalars are \code{rec_dd}, \code{rec_lag}, \code{n_pop}, \code{n_regions},
-  \code{n_ages}, \code{n_seas}, \code{spawn_seas}, \code{seasdur},
-  \code{t_spawn} and \code{do_recruits_move}. Spawning biomass is built
-  internally by appending projected SSB to \code{srr_opt$SSB}.
+\item{n_seas}{Number of seasons (default = \code{1}).}
 
-  \code{srr_opt$rec_lag = 1} computes each year's recruitment up front from the
-  prior year's SSB, as \code{"inv_gauss"} and \code{"mean_rec"} do.
-  \code{srr_opt$rec_lag = 0} computes it from the year's own SSB once
-  \code{spawn_seas} is reached, and inserts recruits no earlier than that season,
-  so \code{rec_seas_prop} must be zero before it. Reference points and the
-  seasonal SBPR are unaffected either way.}
+\item{seasdur}{Season durations as fractions of a year \code{[n_seas]}
+(default = equal durations).}
 
-\item{bh_rec_opt}{Deprecated former name of \code{srr_opt}; supplying it warns
-and forwards, and supplying both is an error.}
+\item{spawn_seas}{Spawning season (default = \code{1}).}
 
-\item{n_seas}{Integer. Number of seasons. Default 1.}
+\item{rec_seas_prop}{Proportion of annual recruitment entering in each season
+\code{[n_pop x n_seas]}, summing to 1 for each population (default = equal across
+seasons).}
 
-\item{seasdur}{Numeric vector `[n_seas]` of season durations as fractions of a
-year.}
+\item{Mrate}{Instantaneous movement rates, dimensioned as \code{Movement}
+(default = \code{NULL}). Only used when \code{move_timing} is \code{1} or \code{2}.}
 
-\item{spawn_seas}{Integer spawning season index.}
+\item{move_timing}{When movement happens relative to mortality within a season
+(default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Movement, then mortality
+  \item \code{1}: Mortality, then movement
+  \item \code{2}: Movement and mortality happen together, with catch from the spatial
+    Baranov equation
+}
+Should match the timing the reference points were derived under.}
 
-\item{rec_seas_prop}{Array `[n_pop, n_seas]` of the share of annual recruitment
-entering in each season, summing to 1 for each population.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}). \code{0} uses \code{Matrix::expm}, while \code{n >= 1} uses
+\code{n} implicit backward Euler substeps. See \code{\link{mat_exp}}.}
 
-\item{Mrate}{Array dimensioned like \code{Movement} holding the generator rather
-than the realized fractions. Only read when `move_timing` is 1 or 2, so `NULL`
-(default) is valid under `move_timing = 0`.}
+\item{rec_devs}{Multiplicative recruitment deviations \code{[n_pop x n_regions x n_proj_yrs]}
+applied to the recruitment from \code{recruitment_opt} (default = \code{NULL}, none).
+These allow a deterministic option to be made stochastic, and the same deviations to be
+shared across management procedures. Year 1 has no recruitment, so its values are not
+used.}
 
-\item{move_timing}{When movement happens relative to mortality within a season.
-`0` (default) moves then kills, `1` kills then moves, and `2` runs the two
-continuously, which also switches catch at age to the spatial Baranov form on
-season-integrated abundance. Must match the timing the reference points were
-derived under.}
+\item{naa_devs}{Multiplicative deviations on numbers at age
+\code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}
+(default = \code{NULL}, none), applied where a state-space model applies its process
+error (and to unfished numbers as well). Year 1 values are not used. For a fit with
+\code{n_proj_yrs_devs}, \code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1}.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under `move_timing = 2`: `0` uses `Matrix::expm`, `n >= 1` uses `n` implicit
-backward Euler substeps. See [mat_exp()].}
-
-\item{rec_devs}{Optional array \code{[n_pop, n_regions, n_proj_yrs]} of
-multiplicative deviations applied to whatever recruitment
-\code{recruitment_opt} produces, so a deterministic option becomes stochastic
-under deviations the caller draws. \code{NULL} (default) leaves recruitment as
-the option gives it. Year 1 generates no recruitment, so its slice is never
-read. Drawing outside is what lets replicates share recruitment across
-management procedures, and what lets the projection be differentiated with
-respect to the rule with the deviations kept fixed.}
-
-\item{naa_devs}{Optional array \code{[n_pop, n_regions, n_proj_yrs, n_seas,
-n_ages, n_sexes]} of multiplicative innovations on the numbers at age, applied
-where a state-space fit applies its state: at the start of a year after ageing
-and the plus group, and at a later season's start after survival and movement.
-Unfished numbers are scaled too, as in the fit. One wherever there is no
-state. Year 1 is the terminal year replayed from \code{terminal_NAA}, so its
-slice is never read. A fit with \code{n_proj_yrs_devs} holds the projected
-innovations in \code{ln_NAA} past the fitted years, so
-\code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1}. \code{NULL}
-(default) applies none.}
-
-\item{F_constraint}{Optional constraint on the F the rule or input gives, a
-function \code{(F, state)} returning the annual F by region to fish at, or a
-list of them applied in the order given. \code{\link{catch_cap}} and
-\code{\link{catch_stability}} build the two usual ones. Applied at the front of
-each year from year 2 on, since year 1 replays the terminal year, and never in a
-year solved to a catch target. \code{state} holds \code{y}, \code{F_rule},
-\code{last_catch} and \code{SSB} \code{[n_pop, n_regions]} from the year before,
-\code{NAA} \code{[n_pop, n_regions, n_ages, n_sexes]} at the start of this year,
-\code{catch_at_F(F)}, the retained catch each region would take this year at an
-annual F, and \code{F_at_catch(target, F)}, the F that takes \code{target} where it
-is given and keeps \code{F} where it is \code{NA}. Catch is in the units of
-\code{proj_Catch}, summed over populations, seasons and fleets. Inside the model
-the F that takes the allowed catch is solved numerically first, then refined with
-two Newton steps the model differentiates through, so \code{sdreport} accounts for
-how that F moves with the estimates. A constraint of your own must make its
-comparisons through \code{\link{ad_value}}.}
+\item{F_constraint}{Constraint on the F from the rule or input (default = \code{NULL}),
+given as a function \code{(F, state)} that returns the annual F by region, or a list of
+them applied in order. \code{\link{catch_cap}} and \code{\link{catch_stability}} build
+the usual ones. Applied from year 2 on, and not in years solved to a catch target.
+\code{state} holds:
+\itemize{
+  \item \code{y}: Projection year
+  \item \code{F_rule}: F from the rule or input
+  \item \code{last_catch} \code{[n_regions]}: Retained catch in the previous year
+  \item \code{SSB} \code{[n_pop x n_regions]}: Spawning biomass in the previous year
+  \item \code{NAA} \code{[n_pop x n_regions x n_ages x n_sexes]}: Numbers at age at the
+    start of this year
+  \item \code{catch_at_F(F)}: Retained catch by region this year at an annual F by region
+  \item \code{F_at_catch(target, F)}: F that takes \code{target} where it is given, and
+    keeps \code{F} where \code{target} is \code{NA}
+}
+Catch is in the units of \code{proj_Catch}, summed over populations, seasons and fleets.
+A user-written constraint should make its comparisons through \code{\link{ad_value}}.}
 }
 \value{
-A named list of projected quantities. Year index 1 is the terminal
-  assessment year replayed, so year 2 is the first projected year and catch
-  advice for terminal year + 1 is read from index 2. \code{proj_NAA},
-  \code{proj_NAA0}, \code{proj_F} and \code{proj_F_seas} fill their trailing
-  \code{n_proj_yrs + 1} year slot; \code{proj_ZAA}, \code{proj_ret_FAA} and
-  \code{proj_disc_FAA} leave it at 0.
-
-\describe{
-  \item{\code{proj_F}}{`[n_regions, n_proj_yrs + 1]`. Annual F by region, summed
-    over seasons and fleets. The trailing column holds the F the rule or input
-    would apply in the year after the projection, and stays 0 under
-    `fmort_opt = "Catch"`.}
-  \item{\code{proj_F_rule}}{Dimensioned as `proj_F`. The F the rule or input gave
-    before any `F_constraint`, so a year where it differs from `proj_F` is one a
-    constraint bound. 0 in years solved to a catch target.}
-  \item{\code{proj_F_seas}}{`[n_regions, n_proj_yrs + 1, n_seas]`. The same F by
-    season, so `rowSums(proj_F_seas[, y, ])` recovers `proj_F[, y]`. The only
-    place the answer lives under seasonal catch targets.}
-  \item{\code{proj_ret_FAA}}{`[n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages,
-    n_sexes, n_fish_fleets]`. Retained fishing mortality-at-age, the component
-    that lands catch.}
-  \item{\code{proj_disc_FAA}}{Dimensioned as `proj_ret_FAA`. Discard fishing
-    mortality-at-age, set by `ret_sel` and `dmr`. Total F at age is the sum of
-    the two.}
-  \item{\code{proj_Catch}}{`[n_pop, n_regions, n_proj_yrs, n_seas,
-    n_fish_fleets]`. Retained catch in biomass, built from `proj_ret_FAA`, and
-    the quantity `catch_input` is matched against.}
-  \item{\code{proj_CAA}}{`[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes,
-    n_fish_fleets]`. Retained catch at age in numbers.}
-  \item{\code{proj_DAA}}{Dimensioned as `proj_CAA`. Dead discards at age in
-    numbers, from `proj_disc_FAA`.}
-  \item{\code{proj_SSB}}{`[n_pop, n_regions, n_proj_yrs]`. Female spawning
-    biomass, accumulated in `spawn_seas` with the `t_spawn` correction. Halved
-    when `n_sexes = 1`.}
-  \item{\code{proj_eff_SSB}}{`[n_pop, n_proj_yrs]`. Effective spawning biomass at
-    each population's natal region, with cross-population terms scaled by
-    `stray_rate`. Equal to SSB summed across regions when `n_pop = 1`.}
-  \item{\code{proj_Total_Biom}}{`[n_pop, n_regions, n_proj_yrs]`. Total biomass
-    over all ages and sexes, at the same point in the season as `proj_SSB` and
-    on the estimation model's definition, so the series continues without a
-    discontinuity at the terminal year.}
-  \item{\code{proj_Dynamic_SSB0}}{`[n_pop, n_regions, n_proj_yrs]`. Spawning
-    biomass under the same realized recruitment but no fishing, for dynamic
-    depletion.}
-  \item{\code{proj_NAA}}{`[n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages,
-    n_sexes]`. Fished numbers at age at the start of each season, before that
-    season's mortality and ageing. Movement has already been applied under
-    `move_timing = 0` and not under 1 or 2. The trailing slot holds the numbers
-    passed into the year after the projection.}
-  \item{\code{proj_NAA0}}{Dimensioned as `proj_NAA`, decremented by natural
-    mortality alone.}
-  \item{\code{proj_ZAA}}{Dimensioned as `proj_NAA`. Total mortality-at-age for
-    the season: natural mortality scaled by season duration plus retained and
-    discard F summed over fleets.}
-  \item{\code{proj_catch_resid}}{Shaped like `catch_input`. Relative miss on each
-    target, `(realized - target) / target`, and `NA` for years with no target.
-    Should be at or below `catch_tol` wherever the solve converged, and is worth
-    checking directly rather than relying on warnings.}
-}
+A named list of projected quantities, where year 1 is the terminal assessment year
+  replayed, so catch advice for the year after the terminal year is read from year 2.
+  Arrays with \code{n_proj_yrs + 1} years hold the year after the projection in the last
+  position (left at 0 for \code{proj_ZAA}, \code{proj_ret_FAA} and \code{proj_disc_FAA}).
+  \describe{
+    \item{\code{proj_F}}{\code{[n_regions x (n_proj_yrs + 1)]}. Annual F by region, summed
+      over seasons and fleets. The last year is the F the rule or input gives for the year
+      after the projection (0 under \code{fmort_opt = "Catch"}).}
+    \item{\code{proj_F_rule}}{Dimensioned as \code{proj_F}. F from the rule or input
+      before \code{F_constraint}, and 0 in years solved to a catch target.}
+    \item{\code{proj_ret_FAA}}{\code{[n_pop x n_regions x (n_proj_yrs + 1) x n_seas x n_ages
+      x n_sexes x n_fish_fleets]}. Retained fishing mortality at age.}
+    \item{\code{proj_disc_FAA}}{Dimensioned as \code{proj_ret_FAA}. Discard fishing
+      mortality at age, from \code{ret_sel} and \code{dmr}.}
+    \item{\code{proj_Catch}}{\code{[n_pop x n_regions x n_proj_yrs x n_seas x
+      n_fish_fleets]}. Retained catch in biomass.}
+    \item{\code{proj_CAA}}{\code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x
+      n_sexes x n_fish_fleets]}. Retained catch at age in numbers.}
+    \item{\code{proj_DAA}}{Dimensioned as \code{proj_CAA}. Dead discards at age in
+      numbers.}
+    \item{\code{proj_SSB}}{\code{[n_pop x n_regions x n_proj_yrs]}. Female spawning
+      biomass (halved when \code{n_sexes = 1}).}
+    \item{\code{proj_eff_SSB}}{\code{[n_pop x n_proj_yrs]}. Effective spawning biomass in
+      each population's natal region, with \code{stray_rate} applied. Equal to spawning
+      biomass summed across regions when \code{n_pop = 1}.}
+    \item{\code{proj_Total_Biom}}{\code{[n_pop x n_regions x n_proj_yrs]}. Total biomass,
+      defined as in the estimation model.}
+    \item{\code{proj_Dynamic_SSB0}}{\code{[n_pop x n_regions x n_proj_yrs]}. Spawning
+      biomass with the same recruitment but no fishing, for dynamic depletion.}
+    \item{\code{proj_NAA}}{\code{[n_pop x n_regions x (n_proj_yrs + 1) x n_seas x n_ages x
+      n_sexes]}. Numbers at age at the start of each season (after movement under
+      \code{move_timing = 0}).}
+    \item{\code{proj_NAA0}}{Dimensioned as \code{proj_NAA}. Unfished numbers at age.}
+    \item{\code{proj_ZAA}}{Dimensioned as \code{proj_NAA}. Total mortality at age in each
+      season.}
+    \item{\code{proj_F_seas}}{\code{[n_regions x (n_proj_yrs + 1) x n_seas]}.
+      \code{proj_F} by season.}
+    \item{\code{proj_catch_resid}}{Dimensioned as \code{catch_input}. Relative difference
+      between the realized and target catch, \code{(realized - target) / target}, and
+      \code{NA} in years with no target. Should be at or below \code{catch_tol} where the
+      solver converged.}
+  }
 }
 \description{
-Projects the population forward under a recruitment and a fishing mortality
-scenario, starting from the terminal assessment year and advancing numbers at
-age over \code{[population x region x year x season x age x sex]} through
-recruitment, movement, mortality, ageing and a harvest control rule. Recruitment
-is generated annually and spread over seasons by \code{rec_seas_prop}.
+Projects the population forward from the terminal assessment year under a recruitment and
+a fishing mortality scenario. Each projection year goes through recruitment, movement,
+mortality and ageing, and fishing mortality for the following year is set from a harvest
+control rule, an input F, or a catch target.
 }
 \details{
-A projection year generates and allocates recruitment, builds F at age from the
-annual F, the terminal year's seasonal ratios and selectivity, moves fish each
-season, applies within-season mortality and ages the survivors at the end of the
-final season, computes spawning biomass in \code{spawn_seas} with a mid-season
-correction (after spawning movement under natal homing with one season), takes
-catch by the Baranov equation, and sets next year's F from the control rule or
-input.
-
-Under \code{srr_opt$rec_lag == 0} the recruitment and spawning steps are
-reordered within \code{spawn_seas}: movement runs first, spawning biomass is
-computed from the survivors alone, that SSB generates this year's recruitment,
-and the recruits are inserted immediately before mortality and ageing. Year 1
-advances the terminal state with no recruitment event.
-
-Under \code{fmort_opt = "Catch"} the F step moves to the front of the following
-year, since the F that lands a target depends on that year's own numbers at age
-rather than the previous year's spawning biomass. The year is run at trial F
-values until realized catch matches the target, then run once more at the
-accepted F and committed; no demographic input is modified. Regions are solved
-jointly, because movement (and, under \code{move_timing = 2}, the
-season-integrated abundance) makes each region's catch depend on every other
-region's F. Seasonal targets are swept forward one season at a time, which is
-exact because a season's catch depends only on the F in that season and earlier
-ones. The catch solved against is retained catch, so a fleet that discards
-exerts more total F than the target implies.
-
-Under \code{F_constraint} the F the rule or input gave is checked at the front of
-the year in the same way, from year 2 on. Each constraint reads the retained catch
-that F would take this year, through the same trial runs, and may lower or raise F
-by solving for the catch it allows. \code{\link{catch_cap}} and
-\code{\link{catch_stability}} build the two usual ones.
-
-Spawning biomass is multiplied by 0.5 when \code{n_sexes = 1}, and movement is
-skipped when \code{n_regions = 1}.
+Note that year 1 replays the terminal assessment year from \code{terminal_NAA} and
+\code{terminal_F}, with no recruitment. Additionally:
+\itemize{
+  \item Under \code{fmort_opt = "Catch"}, each year is rerun at trial F values until the
+    retained catch matches the target. Regions are solved together, since movement makes
+    each region's catch depend on every other region's F. Given that the target is retained
+    catch, a fleet that discards takes more total F than the target implies
+  \item Under \code{F_constraint}, the F from the rule or input is checked at the start of
+    each year from year 2 on, and each constraint can lower or raise F by solving for the
+    catch it allows
+  \item Spawning biomass is multiplied by 0.5 when \code{n_sexes = 1}, and movement is
+    skipped when \code{n_regions = 1}
 }
-\section{Differentiating through the projection}{
+}
+\section{Running the projection inside a model}{
 
-
-The projection uses RTMB's replacement operators, so it can run inside
-\code{\link[RTMB]{MakeTape}} or \code{\link[RTMB]{MakeADFun}} and be optimized
-with an exact gradient, giving an F schedule solved against an objective rather
-than scanned over a grid.
-
-Catch targets (\code{fmort_opt = "Catch"}) and \code{F_constraint} run inside the
-model too. The F that takes a given or an allowed catch is solved on the plain
-numbers, then refined with two Newton steps the model differentiates through, so
-the F has the derivative of the solve. RTMB records the model once, when it is
-built, and keeps whichever side of each comparison was true then, so a model that
-must compare at the estimates is built again there before \code{sdreport}, as
-\code{\link{fit_model}} does.
-
-One option is refused inside the model, since it has no derivative and would
-otherwise return a wrong gradient rather than an error:
-\code{recruitment_opt = "inv_gauss"} draws at random. Use \code{"mean_rec"},
-\code{"bh_rec"} or \code{"ricker_rec"} there. A control rule that compares spawning biomass
-directly stops with an error inside RTMB. One that reads it through
-\code{\link{ad_value}}, as \code{\link{hcr_threshold}} does, runs, with the side
-of the comparison fixed where the model was built.
+The projection can be run inside \code{\link[RTMB]{MakeADFun}} (or
+\code{\link[RTMB]{MakeTape}}), so that an F schedule can be optimized with an exact
+gradient. Catch targets and \code{F_constraint} also work there. Note that:
+\itemize{
+  \item \code{recruitment_opt = "inv_gauss"} is not allowed, since random draws have no
+    derivative. Use \code{"mean_rec"}, \code{"bh_rec"} or \code{"ricker_rec"} instead
+  \item A harvest control rule or constraint that compares spawning biomass or catch with
+    \code{if} must read it through \code{\link{ad_value}} (as \code{\link{hcr_threshold}}
+    does). The outcome of the comparison is the one at the values the model was built at,
+    so the model should be built again at the estimates before \code{sdreport} (as
+    \code{\link{fit_model}} does)
+}
 }
 
 \seealso{

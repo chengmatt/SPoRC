@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_dsem.R
 \name{scratch_dsem_fit}
 \alias{scratch_dsem_fit}
-\title{A data list and parameter list for a dsem written from scratch}
+\title{Data and parameter lists for a dsem written from scratch}
 \usage{
 scratch_dsem_fit(
   sim_list,
@@ -19,18 +19,17 @@ scratch_dsem_fit(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list holding the dims and the arrays.}
+\item{sim_list}{Simulation list with the dimensions and arrays.}
 
 \item{dsem_arrows, dsem_values, dsem_processes, dsem_cov_mu, dsem_cov_obs_sd, mod_var_logscale, dsem_variance, dsem_cov_family, dsem_cov_tweedie_p, dsem_cov_link}{As in \code{\link{Setup_Sim_DSEM}}.}
 }
 \value{
 List with \code{data} and \code{pars} holding the dsem fields
-  \code{Setup_Sim_DSEM} reads from a fit.
+  \code{\link{Setup_Sim_DSEM}} reads from a fit.
 }
 \description{
-Stands in for a fit when an operating model states its own dsem: the arrows are read
-against the operating model's arrays (every cell estimated, no map), and the values given
-become the parameters. Only recruitment and the numbers at age can be named, since those
-are the arrays the operating model has.
+Stands in for a fit when the operating model sets its own dsem. The arrows are read
+against the operating model's arrays, with every cell estimated, and the values given
+become the parameters. Only recruitment, numbers at age and catchability can be named.
 }
 \keyword{internal}

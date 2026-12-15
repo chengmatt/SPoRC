@@ -2,19 +2,25 @@
 % Please edit documentation in R/model_precision.R
 \name{get_dsem_cov_mean}
 \alias{get_dsem_cov_mean}
-\title{Mean of a covariate observation, the grid cell through its link}
+\title{Mean of a dsem covariate observation}
 \usage{
 get_dsem_cov_mean(x, link)
 }
 \arguments{
 \item{x}{Grid cells, on the link scale.}
 
-\item{link}{Link code: 0 identity, 1 log, 2 logit, 3 cloglog.}
+\item{link}{Link function. Options:
+\itemize{
+  \item \code{0}: Identity
+  \item \code{1}: Log
+  \item \code{2}: Logit
+  \item \code{3}: Complementary log-log
+}}
 }
 \value{
-The mean of the observation, on the scale it is observed.
+The mean of the observation, on the observed scale.
 }
 \description{
-Identity, exp, inverse logit or inverse cloglog, by link code.
+Applies the inverse link to the grid cells.
 }
 \keyword{internal}

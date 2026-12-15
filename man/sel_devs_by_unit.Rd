@@ -2,26 +2,26 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{sel_devs_by_unit}
 \alias{sel_devs_by_unit}
-\title{A selectivity deviation map laid out by region and fleet}
+\title{Selectivity deviation map by region and fleet}
 \usage{
 sel_devs_by_unit(map, cont_tv, pe_wt)
 }
 \arguments{
-\item{map}{Array \code{[region, year, bin, sex, fleet]} of deviation levels.}
+\item{map}{Deviation map \code{[n_regions x n_yrs x n_bins x n_sexes x n_fleets]}.}
 
-\item{cont_tv}{Integer array \code{[region, fleet]} of time variation codes.}
+\item{cont_tv}{Time variation code \code{[n_regions x n_fleets]}.}
 
-\item{pe_wt}{Penalty weight by fleet; a fleet at zero is not penalized.}
+\item{pe_wt}{Penalty weight of each fleet. A fleet with a weight of zero is not
+penalized.}
 }
 \value{
-Array \code{[n_regions * n_fleets, year, bin, sex, 1]}, unit
-  \code{r + (f - 1) * n_regions}, \code{NA} where a unit is not penalized.
+An array \code{[(n_regions * n_fleets) x n_yrs x n_bins x n_sexes x 1]}, where unit
+  \code{r + (f - 1) * n_regions} is region \code{r} and fleet \code{f}, with \code{NA}
+  where a unit is not penalized.
 }
 \description{
-The units \code{\link{Get_PE_loglik}} divides a shared deviation's penalty
-between, one row per region and fleet whose penalty is evaluated. A
-deviation copied to another fleet under \code{"est_shared_f_x"} is then one
-parameter held by both fleets and penalized once, as one shared over regions
-already is.
+Builds the map used by \code{\link{Get_PE_loglik}} to divide a shared deviation's penalty
+between the regions and fleets that share it, so a deviation shared across fleets
+(\code{"est_shared_f_x"}) is penalized once, as one shared across regions is.
 }
 \keyword{internal}

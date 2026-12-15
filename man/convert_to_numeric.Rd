@@ -2,24 +2,22 @@
 % Please edit documentation in R/utils_setup.R
 \name{convert_to_numeric}
 \alias{convert_to_numeric}
-\title{Convert character or numeric input to numeric codes}
+\title{Convert option names to integer codes}
 \usage{
 convert_to_numeric(x, lookup)
 }
 \arguments{
-\item{x}{Character vector, numeric vector, or array to convert.}
+\item{x}{Option names or codes, as a vector or array.}
 
-\item{lookup}{Named list (or named atomic vector) mapping valid character
-strings to numeric codes (e.g., \code{list("none" = 999, "multinomial" = 0)}).}
+\item{lookup}{Named list or vector of codes, such as
+\code{list(none = 999, Multinomial = 0)}.}
 }
 \value{
-Numeric vector or array of the same shape as \code{x}, without names.
+Numeric vector or array with the same shape as \code{x}, without names.
 }
 \description{
-Maps a character vector to integer codes via a named lookup, or passes
-numeric input through unchanged. Character arrays and matrices are converted
-element-wise and keep their original dimensions. Unrecognized character
-values raise an informative error listing both the invalid inputs and the
-valid options.
+Helper function that converts option names to their integer codes through a named lookup,
+while numeric input is returned as given. Arrays keep their dimensions, and a name not in
+the lookup stops with the valid options.
 }
 \keyword{internal}

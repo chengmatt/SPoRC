@@ -27,50 +27,41 @@ simulate_caal(
 \arguments{
 \item{r, y, f, seas, sim}{Region, year, fleet, season and replicate indices.}
 
-\item{Joint}{Array \code{[pop, region, len, age, sex]} of the fleet's numbers
-at length and age in this year, season and replicate.}
+\item{Joint}{Numbers at length and age for this year, season and replicate \code{[n_pop
+x n_regions x n_lens x n_ages x n_sexes]}.}
 
-\item{ISS}{Array \code{[region, year, season, length row, sex, fleet, sim]} of
-fish aged per length row. A zero skips the row.}
+\item{ISS}{Number of fish aged in each length row \code{[n_regions x n_yrs x n_seas x
+n_caal_lens x n_sexes x n_fleets x n_sims]}. A zero skips the row.}
 
-\item{AgeingError}{Array \code{[year, model_age, obs_age, sim]}.}
+\item{AgeingError}{Ageing error \code{[n_yrs x n_ages x n_obs_ages x n_sims]}.}
 
-\item{comp_like}{Likelihood code per fleet (0 multinomial, 1 DM, 999 none).}
+\item{comp_like}{Likelihood for each fleet: \code{0} multinomial, \code{1}
+Dirichlet-multinomial, \code{999} none.}
 
-\item{ln_theta}{Array \code{[region, sex, fleet]} of DM log overdispersion.}
+\item{ln_theta}{Dirichlet-multinomial log overdispersion \code{[n_regions x n_sexes x
+n_fleets]}.}
 
-\item{ln_theta_agg}{Vector of aggregated DM log overdispersion per fleet.}
+\item{ln_theta_agg}{\code{ln_theta} for aggregated compositions \code{[n_fleets]}.}
 
-\item{comp_type}{Matrix \code{[year, fleet]} of composition type codes.}
+\item{comp_type}{Composition type \code{[n_yrs x n_fleets]}, as in
+\code{\link{simulate_comps}}.}
 
-\item{n_sexes, n_regions, n_lens}{Dimension sizes.}
+\item{n_sexes, n_regions, n_lens}{Model dimensions.}
 
-\item{Obs}{Array \code{[region, year, season, length row, obs_age, sex, fleet,
-sim]} the draws are written into.}
+\item{Obs}{Observed conditional age-at-length \code{[n_regions x n_yrs x n_seas x
+n_caal_lens x n_obs_ages x n_sexes x n_fleets x n_sims]}.}
 
-\item{CAAL_LenBinMap}{Optional 0/1 matrix \code{[n_lens x n_caal_lens]} of the model
-length bins each length row covers. \code{NULL} (default) gives one row per
-model bin.}
+\item{CAAL_LenBinMap}{Indicator matrix \code{[n_lens x n_caal_lens]} of the model length
+bins each length row covers (default = \code{NULL}, one row per model bin).}
 }
 \value{
-The updated \code{Obs} array.
+The updated \code{Obs}.
 }
 \description{
-Draws one age composition per length bin from the joint numbers at length
-and age the fit builds for the same fleet: the catch or index at each age
-spread over length by the size-age key, or under selectivity at length the
-fish available at each age spread over length and selected length by length.
-The row for a region, length bin and sex is summed over populations and read
-through the fleet's ageing error onto the observed ages, and the draw for bin
-\eqn{l} is a multinomial (or Dirichlet-multinomial) of \code{ISS[l]} fish
-across observed ages with that row as the probability, which is the
-conditional \eqn{P(a \mid l)} the fit evaluates.
-}
-\details{
-Composition types follow \code{simulate_comps}: split by region and sex (1)
-draws each sex separately, joint by sex (2) draws one sample across the age
-by sex stack, and aggregated (0) pools regions and sexes and is drawn once
-when the last region is reached. Only the multinomial and Dirichlet
-multinomial families exist for CAAL.
+Draws one age composition per length bin from the fleet's numbers at length and age,
+summed over populations and read through the fleet's ageing error. The draw for length
+bin \eqn{l} is a multinomial (or Dirichlet-multinomial) of \code{ISS[l]} fish across
+observed ages, which is the conditional \eqn{P(a \mid l)} the estimation model fits.
+Composition types follow \code{\link{simulate_comps}}.
 }
 \keyword{internal}

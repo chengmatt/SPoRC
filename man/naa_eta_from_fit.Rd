@@ -2,28 +2,29 @@
 % Please edit documentation in R/sim_naa_state.R
 \name{naa_eta_from_fit}
 \alias{naa_eta_from_fit}
-\title{Read a fit's numbers-at-age innovations for the operating model}
+\title{The fit's numbers at age innovations, for the operating model}
 \usage{
 naa_eta_from_fit(ln_NAA, NAA_pred, data, n_yrs)
 }
 \arguments{
-\item{ln_NAA}{Fitted \code{ln_NAA}, \code{[pop, region, year, season, age, sex]}.}
+\item{ln_NAA}{Fitted \code{ln_NAA} \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+n_sexes]}.}
 
-\item{NAA_pred}{Reported prediction of the numbers at age, same shape.}
+\item{NAA_pred}{Reported prediction of the numbers at age, dimensioned as
+\code{ln_NAA}.}
 
-\item{data}{Data list of the fit, read for \code{naa_re_yrs},
+\item{data}{Data list from the fitted model, read for \code{naa_re_yrs},
 \code{naa_re_seas} and \code{naa_re_ages}.}
 
 \item{n_yrs}{Number of leading years to read.}
 }
 \value{
-Array \code{[pop, region, n_yrs, season, age, sex]} of innovations.
+Array of innovations \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+  n_sexes]}.
 }
 \description{
-The innovation of a state cell is the fitted state over its prediction on the
-log scale, \eqn{\ln N - \ln \hat{N}}. Only the years, seasons and ages the fit
-applies the state to are read. Every other cell is zero, since \code{ln_NAA}
-holds its starting value there and the estimation model leaves those numbers
-on their prediction.
+The innovation of a state cell is the fitted state over its prediction on the log scale,
+\eqn{\ln N - \ln \hat{N}}. Only the years, seasons and ages the fit applies the state to
+are read, and every other cell is zero.
 }
 \keyword{internal}

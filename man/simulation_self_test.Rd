@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_self_test.R
 \name{simulation_self_test}
 \alias{simulation_self_test}
-\title{Run a simulation self-test of a fitted RTMB estimation model}
+\title{Conduct a simulation self-test}
 \usage{
 simulation_self_test(
   data,
@@ -26,132 +26,113 @@ simulation_self_test(
 )
 }
 \arguments{
-\item{data}{Named list of model data from a fitted RTMB object
-(\code{$data}).}
+\item{data}{Data list from the fitted model (\code{$data}).}
 
-\item{parameters}{Named list of fitted parameter values (\code{$par} or
-equivalent).}
+\item{parameters}{Parameter list from the fitted model (\code{$par}).}
 
-\item{mapping}{Named list of parameter factor maps (\code{$map}).}
+\item{mapping}{Mapping list from the fitted model (\code{$map}).}
 
-\item{random}{Character vector of random effect names passed to RTMB.}
+\item{random}{Character vector of random effects.}
 
-\item{rep}{Named list of report values from the fitted model
-(\code{obj$rep}).}
+\item{rep}{Report list from the fitted model (\code{$rep}).}
 
-\item{sd_rep}{\code{sdreport} object from the fitted model, used to
-extract optimized parameter values in list format via
-\code{get_optim_param_list}.}
+\item{sd_rep}{\code{sdreport} object from the fitted model, used to get the fitted
+parameters with \code{get_optim_param_list}.}
 
-\item{n_sims}{Integer. Number of simulation replicates.}
+\item{n_sims}{Number of simulation replicates (required).}
 
-\item{newton_loops}{Integer. Number of Newton refinement steps applied
-during re-fitting. Default \code{3}.}
+\item{newton_loops}{Number of Newton loops used when refitting (default = \code{3}).}
 
-\item{do_sdrep}{Logical. Whether to compute \code{sdreport} for each
-fitted replicate. Results stored as \code{$sd_rep} in the output list;
-failed \code{sdreport} calls stored as \code{NA}. Default \code{FALSE}.}
+\item{do_sdrep}{Whether to run \code{sdreport} for each refit (default = \code{FALSE}).
+Stored in \code{$sd_rep}, with \code{NA} where it fails.}
 
-\item{do_par}{Logical. Whether to run replicates in parallel via
-\code{future::multisession}. Default \code{FALSE}.}
+\item{do_par}{Whether to run replicates in parallel with \code{future::multisession}
+(default = \code{FALSE}).}
 
-\item{obj}{Fitted object the self test is run from. Needed under
-\code{sim_type = "joint"}, which draws at its parameter vector and reports
-through it. Default \code{NULL}.}
+\item{obj}{Fitted model object (default = \code{NULL}). Required under
+\code{sim_type = "joint"}, which draws parameters at its parameter vector and reports
+through it.}
 
-\item{n_cores}{Integer. Number of parallel workers. If \code{NULL}
-(default), \code{parallel::detectCores() - 1} is used.}
+\item{n_cores}{Number of cores for parallel runs (default = \code{NULL}, which uses
+\code{parallel::detectCores() - 1}).}
 
-\item{output_path}{Character string. Path to save the simulated dataset
-RDS file. Passed to \code{\link{Simulate_Pop_Static}}. Default
-\code{NULL}.}
+\item{output_path}{Path to save the simulated datasets as an RDS file, passed to
+\code{\link{Simulate_Pop_Static}} (default = \code{NULL}, not saved).}
 
-\item{what}{Character vector. Names of report elements (keys of
-\code{rep}) to extract and store from each replicate. An error is raised
-if any name is not found in \code{rep}. Default \code{c("SSB", "Rec")}.}
+\item{what}{Names of report quantities in \code{rep} to store from each refit
+(default = \code{c("SSB", "Rec")}).}
 
-\item{what_par}{Character vector. Names of parameters (keys of
-\code{parameters}) to extract and store from each replicate, read off the
-refit's own parameter list so that mapped elements come back at the values
-the map gave them. An error is raised if any name is not found in
-\code{parameters}. Default \code{NULL}, which stores none.}
+\item{what_par}{Names of parameters in \code{parameters} to store from each refit
+(default = \code{NULL}, none). Mapped parameters come back at the values the map gave
+them.}
 
-\item{perfect_data}{Logical. Whether to shrink the observation error before
-simulating, sds to 0.001 and sample sizes to 1e6, leaving process error alone.
-A correct model whose data identify the population then returns the
-operating model to several decimals. A state-space model need not: exact
-catch and survey indices at age still leave each age's scale to cohort
-continuity under process error, so recovery there is to a few percent. A
-process error sd conditioned on the fit comes back low, since the fitted
-value includes the posterior variance of its own deviations and data this
-clean remove it; on NEA cod the numbers at age sd returns 0.12 against 0.19.
-The truth for an estimated observation sd is the 0.001 the data were drawn at.
-Default \code{FALSE}.}
+\item{perfect_data}{Whether to simulate near-perfect data, with observation sds set to
+0.001 and input sample sizes to 1e6 (default = \code{FALSE}). Process error is left as
+is. A correct model should then recover the operating model closely, although a
+state-space model generally recovers it only to a few percent, and a process error sd
+conditioned on the fit comes back low. The truth for an estimated observation sd is
+then 0.001.}
 
-\item{sim_type}{Character. Which self test to run. \code{"conditional"}
-  (default) runs every replicate at the fitted parameters and every process
-  deviation at the fit's estimate, so one population covers every replicate
-  and only the observations are new. It measures how well the data determine
-  this history; a process sd comes back low, since the fit's deviations are
-  shrunk estimates that vary less than the sd describes. \code{"joint"} draws
-  each replicate's parameters from the fit's uncertainty
-  (\code{sd_rep$jointPrecision}) and then every process fresh at them:
-  recruitment and the initial ages from their penalty
-  (\code{\link{rec_devs_past_fit}}, \code{\link{init_devs_past_fit}}), the
-  numbers at age, selectivity, catchability, movement, growth and a linked
-  dsem from their processes, and F and discard mortality deviations when the
-  fit integrates them out (fixed effect F deviations come from the parameter
-  draw). Each replicate is a new population with its own truth, so the self
-  test measures bias in every estimate, process sds included, and with
-  \code{do_sdrep = TRUE} whether the standard errors cover the truth. A fit
-  with no random effects has no joint precision, and the fixed effect
-  covariance is inverted in its place.
+\item{sim_type}{Type of self-test (default = \code{"conditional"}). Options:
+\itemize{
+  \item \code{"conditional"}: Every replicate is simulated at the fitted parameters and
+    process deviations, so only the observations are new. This tests how well the data
+    determine this history, and process error sds generally come back low
+  \item \code{"joint"}: Each replicate's parameters are drawn from the fit's
+    uncertainty (\code{sd_rep$jointPrecision}), and process deviations are drawn fresh
+    at them, so each replicate is a new population with its own truth. This tests bias
+    in every estimate, including process error sds, and with \code{do_sdrep = TRUE}
+    whether the standard errors cover the truth
+}
+Under \code{"joint"}, recruitment and initial deviations are drawn from their penalty
+(\code{\link{rec_devs_past_fit}}, \code{\link{init_devs_past_fit}}); numbers at age,
+selectivity, catchability, movement, growth and a linked dsem from their processes;
+and F and discard mortality deviations when they are random effects. Observation
+error and composition parameters stay at the fit. A fit with no random effects uses
+the inverse of the fixed effect covariance in place of the joint precision.}
 
-  Joint moves F, both selectivities, catchability, natural mortality, weight and
-  size at age, movement, steepness, sex ratio, recruitment, the initial
-  deviations, the numbers at age and a linked dsem. Observation error and the
-  composition parameters stay at the fit, having no replicate dim.}
-
-\item{prior_means}{Where each refit's priors are centered (see
-\code{\link{self_test_priors}}). \code{"assessment"} (default) keeps them as
-the assessment gives them, so every replicate is pulled toward a prior the fit
-sits away from; \code{"truth"} centers each catchability, natural mortality,
-steepness, R0 and selectivity prior on the value the replicate ran on,
-keeping its sd, and puts the mode of each Dirichlet (movement, recruitment
-apportionment) and mean and sd beta (stray rate, tag reporting) there,
-keeping its concentration; \code{"off"} turns every prior off.}
+\item{prior_means}{Where each refit's priors are centered, see
+\code{\link{self_test_priors}} (default = \code{"assessment"}). Options:
+\itemize{
+  \item \code{"assessment"}: Priors as given in the assessment, so every replicate is
+    pulled toward a prior the fit sits away from
+  \item \code{"truth"}: Catchability, natural mortality, steepness, R0 and selectivity
+    priors are centered on the replicate's true value with their sd kept, and the mode
+    of each Dirichlet and beta prior is moved there
+  \item \code{"off"}: All priors turned off
+}}
 }
 \value{
-Named list with one element per entry in \code{what} and then one per
-  entry in \code{what_par}, each an array with the last dimension indexing
-  simulation replicates (via \code{simplify2array}). If \code{do_sdrep = TRUE},
-  an additional element \code{"sd_rep"} contains a list of \code{sdreport}
-  objects (or \code{NA} for failed replicates). A final element \code{"truth"}
-  holds each replicate's true values for the same names, the operating model's
-  own wherever it holds the quantity (\code{\link{om_truth}}), so replicates
-  drawn under \code{sim_type = "joint"} are each compared with what they ran on.
-  Observation error, composition, at-age correlation and tag loss parameters
-  take the fit's values, which every replicate runs at.
+A list with:
+  \describe{
+    \item{one element per name in \code{what}, then \code{what_par}}{Arrays with
+      replicates in the last dimension.}
+    \item{\code{sd_rep}}{List of \code{sdreport} objects (\code{NA} for failed
+      replicates), when \code{do_sdrep = TRUE}.}
+    \item{\code{truth}}{Each replicate's true values for the same names, from the
+      operating model where it holds the quantity (\code{\link{om_truth}}) and from the
+      fit otherwise, e.g., observation error and composition parameters.}
+  }
 }
 \description{
-Validates model performance by: (1) generating \code{n_sims} new datasets
-from the fitted model parameters using \code{\link{Simulate_Pop_Static}},
-(2) re-fitting the estimation model to each simulated dataset, and (3)
-storing user-specified report quantities for comparison against true values.
-Supports sequential or parallel execution via
-\code{future}/\code{future.apply}. Likelihood weights from the original fit
-are propagated into the simulation (e.g., ISS scaled by
-\code{Wt_FishAgeComps}; \code{ObsSrvIdx_SE} divided by
-\code{sqrt(Wt_SrvIdx)}), and the data weights are reset to 1 when refitting.
-A penalty weight (\code{Wt_Rec}, \code{Wt_Init_Rec}, \code{Wt_F},
-\code{Wt_D}, \code{*_pe_wt}) is kept, the operating model drawing that
-process at its sd over the root of the weight, so each refit is the fit's
-own estimator. A weighted penalty whose sd is estimated comes back at the
-sd over the root of the weight, a weighted penalty being a density only up
-to its normalizing constant.
-Failed replicates are silently stored as \code{NA}. The operating model takes
-the fit's \code{bias_correct_pe}, \code{bias_correct_oe} and
-\code{sigmaR_switch}, so both sides center process and observation error alike.
+Runs a self-test of a fitted RTMB model by simulating new datasets from the fitted model
+(the operating model) with \code{\link{Simulate_Pop_Static}}, refitting the estimation
+model to each dataset, and comparing the estimates to the true values used for
+simulation. It can be run sequentially or in parallel.
+}
+\details{
+\itemize{
+  \item Data weights from the fit are applied to the simulated data (e.g.,
+    \code{ISS_FishAgeComps} scaled by \code{Wt_FishAgeComps} and \code{ObsSrvIdx_SE}
+    divided by \code{sqrt(Wt_SrvIdx)}), and are set to 1 when refitting.
+  \item Penalty weights (\code{Wt_Rec}, \code{Wt_Init_Rec}, \code{Wt_F}, \code{Wt_D},
+    \code{*_pe_wt}) are kept, and the operating model draws that process at its sd over
+    the square root of the weight. An estimated sd under a weighted penalty comes back at
+    that value.
+  \item The operating model uses the fit's \code{bias_correct_pe},
+    \code{bias_correct_oe} and \code{sigmaR_switch}.
+  \item Replicates that fail to refit are stored as \code{NA}.
+}
 }
 \examples{
 \dontrun{

@@ -2,47 +2,41 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_ts_plot}
 \alias{get_ts_plot}
-\title{Get Time Series Plots}
+\title{Plot time series across models}
 \usage{
 get_ts_plot(rep, sd_rep, model_names, do_ci = TRUE)
 }
 \arguments{
-\item{rep}{List of length \code{n_models}, where each element is a SPoRC
-report list (i.e. the output of \code{obj$report()} after optimization).}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).}
 
-\item{sd_rep}{List of length \code{n_models}, where each element is a SPoRC
-sdreport list (i.e. the output of \code{sdreport(obj)}). Used to extract
-delta-method standard errors on log-scale quantities (\code{log_SSB},
-\code{log_Dynamic_SSB0}, \code{log_Total_Biom}, \code{log_Rec}).}
+\item{sd_rep}{List of length \code{n_models} of SPoRC sdreport objects
+(\code{RTMB::sdreport(obj)}), used for the standard errors of \code{log_SSB},
+\code{log_Dynamic_SSB0}, \code{log_Total_Biom} and \code{log_Rec}.}
 
-\item{model_names}{Character vector of length \code{n_models} giving display
-names for each model run. Used as legend labels across all plots.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used in the legend.}
 
-\item{do_ci}{Logical. If \code{TRUE} (default), approximate 95% confidence
-ribbons are added to SSB, total biomass, dynamic SSB0, and recruitment
-plots. Ribbons are computed on the natural scale as
-\code{exp(log(value) ± 1.96 * se)}.}
+\item{do_ci}{Whether to plot 95\% confidence intervals (default = \code{TRUE}). These are
+computed on the log scale, as \code{exp(log(value) +/- 1.96 * se)}, and are not shown
+for fishing mortality or in plot 7.}
 }
 \value{
-A named list of seven \code{ggplot} objects:
-\describe{
-  \item{[[1]] comb_ts_plot}{All quantities faceted by Type × Region.}
-  \item{[[2]] f_ts_plot}{Fishing mortality by fleet and season, faceted by Region.}
-  \item{[[3]] rec_ts_plot}{Recruitment by population, faceted by Region.}
-  \item{[[4]] ssb_ts_plot}{Spawning stock biomass by population, faceted by Region.
-    Dynamic SSB0 is excluded from this panel.}
-  \item{[[5]] total_biom_plot}{Total biomass by population, faceted by Region.}
-  \item{[[6]] ssb0_plot}{Dynamic unfished SSB (B0) by population, faceted by Region.}
-  \item{[[7]] ssb_ssb0_plot}{SSB and dynamic SSB0 overlaid on the same panel,
-    distinguished by linetype, faceted by Region. Useful for visualizing depletion.}
-}
+An unnamed list of seven \code{ggplot} objects:
+  \enumerate{
+    \item All quantities, faceted by quantity and region
+    \item Fishing mortality by season and fleet
+    \item Recruitment
+    \item Spawning biomass
+    \item Total biomass
+    \item Dynamic unfished spawning biomass
+    \item Spawning biomass and dynamic unfished spawning biomass on the same panel
+  }
+  Each plot is faceted by region, and plots 3 to 6 by population.
 }
 \description{
-Generates a suite of time series plots for key population dynamics quantities
-(spawning stock biomass, dynamic unfished SSB, total biomass, recruitment, and
-fishing mortality) across one or more SPoRC model runs. Optionally overlays
-approximate 95% confidence intervals derived from the delta method via the
-sdreport.
+Plots spawning biomass, dynamic unfished spawning biomass, total biomass, recruitment and
+fishing mortality time series across one or more SPoRC models, with optional 95\%
+confidence intervals from the \code{sdreport}.
 }
 \examples{
 \dontrun{

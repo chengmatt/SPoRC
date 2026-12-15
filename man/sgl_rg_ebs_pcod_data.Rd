@@ -21,18 +21,15 @@ A named list of observation arrays, biological inputs, the
 sgl_rg_ebs_pcod_data
 }
 \description{
-The 2024 eastern Bering Sea Pacific cod assessment (Model 24.1: one area and
-one sex, Richards growth with annual deviations on the
-length at the young reference age and on K kept cohort by cohort,
-length-based double normal selectivity with two fishery blocks and annual
-deviations on the survey width, compositions recorded on coarser length bins
-than the population has, two ageing error definitions) parsed from its
-input files, with the assessment's report quantities attached under
-\code{$ss3}, its year-by-year weight and fecundity at age under
-\code{$wtatage}, and its maximum likelihood estimates under \code{$mle}.
-Built by \code{dev/pcod_bridge/R/build_pcod_data.R} from the AFSC EBS_PCOD
-repository. Used by \code{tests/testthat/helper-bridge_ebs_pcod.R} and the
-Pacific cod regression test, which evaluates SPoRC at the assessment's own
-estimate.
+A data list containing inputs for the 2024 eastern Bering Sea Pacific cod assessment
+(Model 24.1). The model is single region and single sex, with Richards growth (annual
+deviations on the length at the young reference age and on K, applied by cohort),
+length-based double normal selectivity with two fishery blocks and annual deviations on
+the survey width, compositions on coarser length bins than the population, and two
+ageing error definitions. The assessment's report quantities (\code{$ss3}), weight and
+fecundity at age by year (\code{$wtatage}), and maximum likelihood estimates
+(\code{$mle}) are also included, which are used in the Pacific cod regression test to
+evaluate SPoRC at the assessment's estimates. Built by
+\code{dev/pcod_bridge/R/build_pcod_data.R} from the AFSC EBS_PCOD repository.
 }
 \keyword{datasets}

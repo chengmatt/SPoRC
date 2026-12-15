@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_at_age.R
 \name{get_at_age_source_nLL}
 \alias{get_at_age_source_nLL}
-\title{Evaluate age-disaggregated data source}
+\title{Evaluate an at-age data source}
 \usage{
 get_at_age_source_nLL(
   obs_t,
@@ -26,74 +26,78 @@ get_at_age_source_nLL(
 )
 }
 \arguments{
-\item{obs_t}{Registered observations for this data source, one element per cell
-flagged in \code{use}, in \code{which()} order, on the scale its fleet's
-likelihood uses.}
+\item{obs_t}{Registered observations, one per cell fit in \code{use}, in \code{which()}
+order, on the scale of each fleet's likelihood.}
 
-\item{use}{Integer array flagging which cells are fit, dimensioned region by
-year by season by observed age by sex by fleet, with a leading population
-dimension when \code{pop} is \code{TRUE}.}
+\item{use}{Whether each cell is fit (\code{0} or \code{1})
+\code{[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_fleets]}, with a leading
+\code{n_pop} dimension when \code{pop = TRUE}.}
 
-\item{ln_sigma}{Log-scale observation error, over observed age by sex by
-fleet, with a leading population dimension when \code{pop} is \code{TRUE}.}
+\item{ln_sigma}{Log observation error \code{[n_obs_ages x n_sexes x n_fleets]}, with a
+leading \code{n_pop} dimension when \code{pop = TRUE}.}
 
-\item{source, arrays}{Passed to \code{\link{get_at_age_prediction}}.}
+\item{source}{Data source, passed to \code{\link{get_at_age_prediction}}.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source, whose
-arrays have a leading population dimension and whose observations are
-never summed over populations.}
+\item{pop}{Whether this is the population-specific data source, whose arrays have a
+leading population dimension and whose observations are never summed over
+populations.}
 
-\item{obs_se}{Reported standard errors shaped like \code{use}, read only by
-fleets whose \code{sd_form} asks for them.}
+\item{arrays}{Model arrays, passed to \code{\link{get_at_age_prediction}}.}
 
-\item{sd_form}{Integer per fleet, see \code{\link{at_age_obs_sd}}.}
+\item{obs_se}{Reported standard errors, with the same dimensions as \code{use}
+(default = \code{NULL}). Only used by fleets whose \code{sd_form} uses them.}
 
-\item{like_type}{Integer per fleet. \code{0} lognormal, \code{1} normal.}
+\item{sd_form}{How reported and estimated errors are combined, by fleet
+(default = \code{0}). See \code{\link{at_age_obs_sd}}.}
 
-\item{const}{Small constant added inside the log of a lognormal cell,
-matching the aggregated data source's convention.}
+\item{like_type}{Likelihood by fleet: \code{0} = lognormal, \code{1} = normal
+(default = \code{0}).}
 
-\item{corr_type}{Integer per fleet. \code{0} \code{"iid"}, \code{1}
-\code{"1dar1"}, \code{2} \code{"us"}, \code{3} \code{"2dar1"}.}
+\item{const}{Small constant added inside the log for lognormal cells, as for the
+aggregated data (default = \code{0}).}
 
-\item{trans_rho}{Unconstrained correlation across ages, over region by sex by
-fleet, with a leading population dim when \code{pop} is \code{TRUE}.}
+\item{corr_type}{Correlation by fleet (default = \code{0}): \code{0} = \code{"iid"},
+\code{1} = \code{"1dar1"}, \code{2} = \code{"us"}, \code{3} = \code{"2dar1"}.}
 
-\item{trans_rho_year}{Unconstrained correlation across years, shaped like
-\code{trans_rho}, read under \code{"2dar1"}.}
+\item{trans_rho}{Correlation across ages on the unconstrained scale
+\code{[n_regions x n_sexes x n_fleets]}, with a leading \code{n_pop} dimension when
+\code{pop = TRUE} (default = \code{0}).}
 
-\item{us_pars}{Unconstrained correlation parameters, over pair by the dims
-of \code{trans_rho}, read under \code{"us"}.}
+\item{trans_rho_year}{Correlation across years on the unconstrained scale, with the
+same dimensions as \code{trans_rho} (default = \code{0}). Only used under
+\code{"2dar1"}.}
 
-\item{aa_type}{Integer codes naming the split dims, as a matrix over year
-by fleet or a vector per fleet standing for every year, see
-\code{\link{at_age_split}}.}
+\item{us_pars}{Unstructured correlation parameters on the unconstrained scale, by pair
+and the dimensions of \code{trans_rho} (default = \code{NULL}). Only used under
+\code{"us"}.}
 
-\item{seas_agg}{Integer vector, one per fleet. \code{1} compares the
-observation against every season of the year summed together, \code{0}
-against the season it sits in.}
+\item{aa_type}{Aggregation type codes, as a matrix \code{[n_yrs x n_fleets]} or one per
+fleet for every year (default = \code{1}). See \code{\link{at_age_split}}.}
 
-\item{ageing_error}{Array \code{[n_years, n_ages, n_obs_ages, n_fleets]}
-reading model ages as observed ages, the fishery or survey ageing error, or
-\code{NULL} when the observed ages are the model ages. Its observed ages
-must be the age dim of \code{use}.}
+\item{seas_agg}{Whether each fleet's observations are compared to the sum over every
+season of the year (\code{1}) or to the season they are in (\code{0})
+(default = \code{0}).}
+
+\item{ageing_error}{Fishery or survey ageing error from model ages to observed ages
+\code{[n_years x n_ages x n_obs_ages x n_fleets]} (default = \code{NULL}, the
+observed ages are the model ages). Its observed ages must match the age dimension of
+\code{use}.}
+
+\item{bias_correct_oe}{Whether lognormal predictions are bias corrected, by subtracting
+\eqn{\sigma^2 / 2} from the log prediction (default = \code{0}). Only used by
+lognormal fleets.}
 }
 \value{
-A list with \code{nLL} and \code{pred}, both arrays shaped like
-  \code{use} and zero wherever nothing is fit. The predictions are returned so
-  they can be reported and plotted directly rather than reconstructed.
+A list with \code{nLL} and \code{pred}, both with the same dimensions as
+  \code{use} and zero wherever nothing is fit.
 }
 \description{
-Computes the at-age negative log likelihood for every fleet in one data source.
-Observations arrive already transformed by \code{\link{prep_at_age_obs}} and
-registered through \code{\link[RTMB]{OBS}}.
-}
-\details{
-Everything that can differ between fleets does: the dims summed over, the
-error structure, whether reported standard errors enter, and whether the
-density is lognormal or normal. Ages within a cell may be independent, an
-AR(1) across ages, or an unstructured correlation matrix; a fleet may instead
-correlate over both age and year through a separable AR(1), which needs the
-age by year block it is given to be complete.
+Computes the at-age negative log-likelihood for every fleet in one data source, from
+observations already transformed by \code{\link{prep_at_age_obs}} and registered with
+\code{\link[RTMB]{OBS}}. The dimensions summed over, the error structure, the use of
+reported standard errors and the density (lognormal or normal) can all differ by fleet.
+Ages within a cell can be independent, AR(1) across ages, or have an unstructured
+correlation, and a fleet can instead use a separable AR(1) over age and year, which
+needs a complete block of ages by years.
 }
 \keyword{internal}

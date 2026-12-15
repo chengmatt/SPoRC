@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_sim_fleets.R
 \name{Setup_Sim_Survey}
 \alias{Setup_Sim_Survey}
-\title{Set up survey parameterization for the operating model simulation}
+\title{Set up survey inputs for the operating model}
 \usage{
 Setup_Sim_Survey(
   sim_list,
@@ -107,192 +107,364 @@ Setup_Sim_Survey(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list returned by \code{\link{Setup_Sim_Dim}}.}
+\item{sim_list}{Simulation list from \code{\link{Setup_Sim_Dim}}.}
 
-\item{srv_sel_input}{Survey selectivity array \code{[n_pop x n_regions x n_yrs x
-n_seas × n_ages × n_sexes × n_srv_fleets × n_sims]}. No default.}
+\item{srv_sel_input}{Survey selectivity at age \code{[n_pop x n_regions x n_yrs x n_seas
+x n_ages x n_sexes x n_srv_fleets x n_sims]} (required).}
 
-\item{ObsSrvIdx_SE, ObsSrvIdx_pop_SE}{Lognormal observation error sd for the
-survey indices, \code{[n_regions × n_yrs × n_seas × n_srv_fleets]} with a
-leading \code{n_pop} for the second. Default 0.2.}
+\item{ObsSrvIdx_SE}{Observation error for the survey index \code{[n_regions x n_yrs x
+n_seas x n_srv_fleets]} (default = \code{0.2}).}
 
-\item{ln_sigmaSrvIdxAA}{Log-scale observation error for the index at age,
-`n_obs_ages x n_sexes x n_srv_fleets`. The sex dim is required.}
+\item{ln_sigmaSrvIdxAA}{Observation error for the survey index at age, log scale
+\code{[n_obs_ages x n_sexes x n_srv_fleets]} (default = \code{log(0.2)}). The sex
+dimension is required.}
 
-\item{UseSrvIdxAA}{Integer array `n_regions x n_yrs x n_seas x n_obs_ages x
-n_sexes x n_srv_fleets`, `1` where a survey index at age is drawn, on the
-observed ages `AgeingError_srv_input` reads onto. The sex dim is required: a
-data source summed over sexes has its flag in sex slot one.}
+\item{UseSrvIdxAA}{Indicator for whether the survey index at age is simulated
+\code{[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_srv_fleets]}
+(default = \code{0}). The index at age is read through \code{AgeingError_srv_input}
+onto the observed ages. A data source summed over sexes has its flag in the first
+sex.}
 
-\item{ObsSrvIdxAA_SE}{Reported standard errors shaped like `UseSrvIdxAA`, read
-only when `SrvIdxAA_sigma_form` asks for them.}
+\item{ObsSrvIdxAA_SE}{Reported standard errors for the survey index at age, dimensioned
+as \code{UseSrvIdxAA} (default = \code{NULL}, zeros). Only read when
+\code{SrvIdxAA_sigma_form} uses the data.}
 
-\item{SrvIdxAA_Type}{Which dims each fleet reports separately: `"agg"`,
-`"spltRaggS"` (default), `"aggRspltS"` or `"spltRspltS"`.}
+\item{SrvIdxAA_Type}{Which dimensions the survey index at age is reported by, with the
+options of \code{CatchAA_Type} in \code{\link{Setup_Sim_Fishing}}
+(default = \code{"spltRaggS"}).}
 
-\item{SrvIdxAA_LikeType}{`"lognormal"` (default) or `"normal"`, per fleet.}
+\item{SrvIdxAA_LikeType}{Error distribution for the survey index at age,
+\code{"lognormal"} (\code{0}) or \code{"normal"} (\code{1}), one value for all fleets
+or one per fleet (default = \code{"lognormal"}).}
 
-\item{SrvIdxAA_sigma_form}{Where the observation error comes from: `"none"`
-(default), `"data"`, `"est_additive"` or `"est_quadrature"`.}
+\item{SrvIdxAA_sigma_form}{Where the observation error for the survey index at age
+comes from, with the options of \code{CatchAA_sigma_form} in
+\code{\link{Setup_Sim_Fishing}} (default = \code{"none"}).}
 
-\item{use_srv_idx_aa}{Integer vector `n_srv_fleets`, `1` for fleets whose index
-at age is drawn.}
+\item{use_srv_idx_aa}{Indicator for whether each fleet's index at age is simulated
+\code{[n_srv_fleets]} (default = \code{0}).}
 
-\item{AgeObsCorr_srv_idx}{How each fleet's index-at-age residuals are
-correlated, as in [Setup_Mod_SrvIdx_and_Comps()]: `"iid"` (default),
-`"1dar1"`, `"us"` or `"2dar1"`; see [Setup_Sim_Fishing()].}
+\item{AgeObsCorr_srv_idx}{Correlation of the index at age residuals, as in
+\code{\link{Setup_Mod_SrvIdx_and_Comps}}, with the options of
+\code{AgeObsCorr_catch} in \code{\link{Setup_Sim_Fishing}} (default = \code{"iid"}).}
 
-\item{trans_rho_srv_idx, trans_rho_srv_idx_year, trans_rho_srv_idx_us}{Unconstrained correlations under the estimation model's names and shapes,
-as for the fishery's. `NULL` (default) is zero.}
+\item{trans_rho_srv_idx}{Correlation across ages for the index at age, unconstrained
+\code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{NULL}, zero).}
 
-\item{SrvIdxAA_seas_Type, SrvIdxAA_pop_seas_Type}{Per fleet, `1` where the index at
-age is a year total, drawn once a year from every season summed; see
-[Setup_Sim_Fishing()]. `0` (default) draws each season.}
+\item{trans_rho_srv_idx_year}{Correlation across years for the index at age,
+unconstrained \code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{NULL},
+zero).}
 
-\item{UseSrvIdxAA_pop, ln_sigmaSrvIdxAA_pop, ObsSrvIdxAA_pop_SE, SrvIdxAA_pop_Type, SrvIdxAA_pop_LikeType, SrvIdxAA_pop_sigma_form, AgeObsCorr_srv_idx_pop, trans_rho_srv_idx_pop, trans_rho_srv_idx_pop_year, trans_rho_srv_idx_pop_us}{The population-specific index at age, as the aggregated one with a leading
-`n_pop` dim on the arrays and parameters, each population drawn on its own.
-`NULL` draws none.}
+\item{trans_rho_srv_idx_us}{Unstructured correlation parameters for the index at age,
+one per pair of observed ages, unconstrained \code{[n_pairs x n_regions x n_sexes x
+n_srv_fleets]} (default = \code{NULL}, zero).}
 
-\item{srv_q_input}{Survey catchability array \code{[n_regions × n_yrs ×
-n_srv_fleets × n_sims]}. Default 1.}
+\item{SrvIdxAA_seas_Type}{Whether the index at age is drawn each season (\code{0}) or
+once a year from all seasons summed (\code{1}), as \code{CatchAA_seas_Type} in
+\code{\link{Setup_Sim_Fishing}} (default = \code{0}).}
 
-\item{t_srv}{Survey timing as a fraction of the year or season, \code{[n_regions
-× n_seas × n_srv_fleets]}. Default 1.}
+\item{UseSrvIdxAA_pop}{Indicator for whether the population-specific index at age is
+simulated \code{[n_pop x n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x
+n_srv_fleets]} (default = \code{NULL}, none).}
 
-\item{srv_idx_type}{Index type per fleet: 0/\code{"abd"} or 1/\code{"biom"}
-(default).}
+\item{ln_sigmaSrvIdxAA_pop}{Observation error for the population-specific index at age,
+log scale \code{[n_pop x n_obs_ages x n_sexes x n_srv_fleets]}
+(default = \code{NULL}, \code{log(0.2)}).}
 
-\item{srv_idx_ages}{Ages counted in each fleet's index total, a 0/1 array
-\code{[n_ages × n_srv_fleets]}, the estimation model's \code{srv_idx_ages}.
-\code{NULL} (default) counts every age.}
+\item{ObsSrvIdxAA_pop_SE}{Reported standard errors for the population-specific index at
+age, dimensioned as \code{UseSrvIdxAA_pop} (default = \code{NULL}, zeros).}
 
-\item{SrvIdx_LikeType}{Error structure each fleet's index is drawn under:
-\code{"lognormal"} (0, default), \code{"normal"} (1) or \code{"mvn"} (2),
-matching the estimation model. An mvn fleet draws from \code{SrvIdx_Cov}
-through a common-factor decomposition (see \code{\link{cov_to_factor}})
-instead of \code{ObsSrvIdx_SE}, and its population-specific data source stays
-lognormal.}
+\item{SrvIdxAA_pop_Type}{Which dimensions the population-specific index at age is
+reported by, with the options of \code{SrvIdxAA_Type} (default = \code{"spltRaggS"}).}
 
-\item{sigmaSrvIdx_form, sigmaSrvIdx_pop_form}{How the index sd combines the
-reported errors with an estimated part, as \code{sigmaSrvIdx_spec} in
-\code{\link{Setup_Mod_SrvIdx_and_Comps}}: \code{"fix"} (0, default),
-\code{"est_additive"} (1), \code{"est_quadrature"} (2) or
-\code{"est_replace"} (3). See \code{\link{Setup_Sim_Fishing}}.}
+\item{SrvIdxAA_pop_LikeType}{Error distribution for the population-specific index at
+age, with the options of \code{SrvIdxAA_LikeType} (default = \code{"lognormal"}).}
 
-\item{ln_sigmaSrvIdx, ln_sigmaSrvIdx_pop}{Log of the estimated part, one per
-survey, read under a form other than \code{"fix"}. Default \code{NULL}.}
+\item{SrvIdxAA_pop_sigma_form}{Where the observation error for the population-specific
+index at age comes from, with the options of \code{SrvIdxAA_sigma_form}
+(default = \code{"none"}).}
 
-\item{SrvIdx_seas_Type, SrvIdx_pop_seas_Type, SrvAgeComps_seas_Type, SrvLenComps_seas_Type, SrvAgeComps_pop_seas_Type, SrvLenComps_pop_seas_Type}{Whether the operating model reports a survey data source once a season
-(\code{"spltSeas"}, the default) or once a year as a season total
-(\code{"aggSeas"}), one value for every survey or one per survey. An annual
-total is written into the season \code{seas_agg_slot} names, season one by
-default, with the other seasons left at zero and the observation error
-applied once to that total. A composition is drawn from the numbers summed
-over the year. An estimation model reading it should mark the same season in
-its \code{Use} array and set the matching argument in
-\code{\link{Setup_Mod_SrvIdx_and_Comps}}.}
+\item{SrvIdxAA_pop_seas_Type}{Whether the population-specific index at age is drawn
+each season or once a year, as \code{SrvIdxAA_seas_Type} (default = \code{0}).}
+
+\item{AgeObsCorr_srv_idx_pop}{Correlation of the population-specific index at age
+residuals, with the options of \code{AgeObsCorr_srv_idx} (default = \code{"iid"}).}
+
+\item{trans_rho_srv_idx_pop}{Correlation across ages for the population-specific index
+at age, unconstrained \code{[n_pop x n_regions x n_sexes x n_srv_fleets]}
+(default = \code{NULL}, zero).}
+
+\item{trans_rho_srv_idx_pop_year}{Correlation across years for the population-specific
+index at age, unconstrained \code{[n_pop x n_regions x n_sexes x n_srv_fleets]}
+(default = \code{NULL}, zero).}
+
+\item{trans_rho_srv_idx_pop_us}{Unstructured correlation parameters for the
+population-specific index at age, unconstrained \code{[n_pairs x n_pop x n_regions x
+n_sexes x n_srv_fleets]} (default = \code{NULL}, zero).}
+
+\item{ObsSrvIdx_pop_SE}{Observation error for the population-specific survey index
+\code{[n_pop x n_regions x n_yrs x n_seas x n_srv_fleets]} (default = \code{0.2}).}
+
+\item{srv_q_input}{Survey catchability \code{[n_regions x n_yrs x n_srv_fleets x
+n_sims]} (default = \code{1}).}
+
+\item{t_srv}{Survey timing as a fraction of the season (of the year when
+\code{n_seas = 1}) \code{[n_regions x n_seas x n_srv_fleets]} (default = \code{1}).}
+
+\item{srv_idx_type}{Survey index type \code{[n_srv_fleets]} (default = \code{1}).
+Options:
+\itemize{
+  \item \code{"abd"} (\code{0}): Abundance index
+  \item \code{"biom"} (\code{1}): Biomass index
+  \item \code{"none"} (\code{999}): No index
+}}
+
+\item{srv_idx_ages}{Ages counted in each fleet's index, a 0/1 array \code{[n_ages x
+n_srv_fleets]}, as \code{srv_idx_ages} in the estimation model
+(default = \code{NULL}, all ages).}
+
+\item{SrvIdx_LikeType}{Error distribution for each fleet's index \code{[n_srv_fleets]}
+(default = \code{0}). Options:
+\itemize{
+  \item \code{"lognormal"} (\code{0}): Lognormal
+  \item \code{"normal"} (\code{1}): Normal
+  \item \code{"mvn"} (\code{2}): Multivariate normal, drawn from \code{SrvIdx_Cov}
+    instead of \code{ObsSrvIdx_SE} (see \code{\link{cov_to_factor}})
+}
+The population-specific index of an \code{"mvn"} fleet stays lognormal.}
+
+\item{sigmaSrvIdx_form}{How the survey index sd combines \code{ObsSrvIdx_SE} with an
+estimated part, as \code{sigmaSrvIdx_spec} in \code{\link{Setup_Mod_SrvIdx_and_Comps}}
+(default = \code{"fix"}). Options:
+\itemize{
+  \item \code{"fix"} (\code{0}): \code{ObsSrvIdx_SE} alone
+  \item \code{"est_additive"} (\code{1}): \code{SE + sigma}
+  \item \code{"est_quadrature"} (\code{2}): \code{sqrt(SE^2 + sigma^2)}
+  \item \code{"est_replace"} (\code{3}): \code{sigma} alone
+}}
+
+\item{ln_sigmaSrvIdx}{Estimated part of the survey index sd, log scale
+\code{[n_srv_fleets]} (default = \code{NULL}). Required when \code{sigmaSrvIdx_form}
+is not \code{"fix"}.}
+
+\item{sigmaSrvIdx_pop_form}{How the population-specific survey index sd is formed, with
+the options of \code{sigmaSrvIdx_form} (default = \code{"fix"}).}
+
+\item{ln_sigmaSrvIdx_pop}{Estimated part of the population-specific survey index sd, log
+scale \code{[n_srv_fleets]} (default = \code{NULL}).}
+
+\item{SrvIdx_seas_Type}{Whether the survey index is drawn each season or once a year,
+one value for all fleets or one per fleet (default = \code{NULL}, \code{"spltSeas"}).
+Options:
+\itemize{
+  \item \code{"spltSeas"} (\code{0}): Drawn each season
+  \item \code{"aggSeas"} (\code{1}): Drawn once a year as the season total, into the
+    season named in \code{seas_agg_slot}
+}
+Cannot be \code{"aggSeas"} for an \code{"mvn"} fleet. An estimation model fit to these
+data should flag the same season in its \code{Use} array and set the matching
+argument in \code{\link{Setup_Mod_SrvIdx_and_Comps}}.}
+
+\item{SrvIdx_pop_seas_Type}{Whether the population-specific survey index is drawn each
+season or once a year, with the options of \code{SrvIdx_seas_Type}
+(default = \code{NULL}).}
+
+\item{SrvAgeComps_seas_Type}{Whether survey age compositions are drawn each season or
+once a year, with the options of \code{SrvIdx_seas_Type} (default = \code{NULL}). A
+year total is drawn from the numbers summed over the year.}
+
+\item{SrvLenComps_seas_Type}{Whether survey length compositions are drawn each season or
+once a year, with the options of \code{SrvIdx_seas_Type} (default = \code{NULL}).}
+
+\item{SrvAgeComps_pop_seas_Type}{Whether population-specific survey age compositions are
+drawn each season or once a year, with the options of \code{SrvIdx_seas_Type}
+(default = \code{NULL}).}
+
+\item{SrvLenComps_pop_seas_Type}{Whether population-specific survey length compositions
+are drawn each season or once a year, with the options of \code{SrvIdx_seas_Type}
+(default = \code{NULL}).}
 
 \item{seas_agg_slot}{Named list, by survey data source (\code{"SrvIdx"},
-\code{"SrvAgeComps_pop"} and so on), of the season each survey's year total
-is written into, an integer matrix \code{[n_yrs x n_srv_fleets]}. See
-\code{\link{Setup_Sim_Fishing}}. Default \code{NULL}.}
+\code{"SrvAgeComps_pop"}, and so on), of the season each fleet's year total is written
+into, each an integer matrix \code{[n_yrs x n_srv_fleets]} (default = \code{NULL},
+season 1). See \code{\link{Setup_Sim_Fishing}}.}
 
-\item{SrvIdx_Cov}{List with one element per fleet holding the fixed covariance
-over that fleet's fitted index observations, ordered by scanning
-\code{UseSrvIdx} in array order. Required for mvn fleets. Default \code{NULL}.}
+\item{SrvIdx_Cov}{List with one fixed covariance matrix per fleet, over that fleet's
+fitted index observations in the order they appear in \code{UseSrvIdx}
+(default = \code{NULL}). Required for \code{"mvn"} fleets.}
 
-\item{UseSrvIdx}{Fit flags \code{[n_regions x n_yrs x n_seas x n_srv_fleets]}
-from the estimation model, used to place each simulated cell in the
-covariance. Its year dim may be shorter than the simulation, in which case
-later years draw with the mean factor scale and loading. Required for mvn
-fleets. Default \code{NULL}.}
+\item{UseSrvIdx}{Indicator array from the estimation model \code{[n_regions x n_yrs x
+n_seas x n_srv_fleets]}, used to place each simulated observation in
+\code{SrvIdx_Cov} (default = \code{NULL}). Required for \code{"mvn"} fleets. The year
+dimension may be shorter than \code{n_yrs}, in which case later years use the mean
+scale and loading.}
 
-\item{comp_srv_caal_like}{Conditional age-at-length likelihood per fleet:
-`"Multinomial"` (0), `"Dirichlet-Multinomial"` (1) or `"none"` (999, default).
-The survey twin of `comp_fish_caal_like`, and only these two families exist
-for CAAL.}
+\item{comp_srv_caal_like}{Conditional age-at-length likelihood for each fleet
+\code{[n_srv_fleets]} (default = \code{999}). Options:
+\itemize{
+  \item \code{"Multinomial"} (\code{0}): Multinomial
+  \item \code{"Dirichlet-Multinomial"} (\code{1}): Dirichlet-multinomial
+  \item \code{"none"} (\code{999}): Not simulated
+}}
 
-\item{ISS_Srv_caal}{Number of fish aged within each length row, `n_regions x
-n_yrs x n_seas x n_caal_lens x n_sexes x n_srv_fleets x n_sims`. A bin whose sample
-size rounds to zero is skipped. `NULL` (default) draws no CAAL; supplying it
-alongside a likelihood other than `"none"` switches `do_srv_caal` on. Requires
-`n_lens`.}
+\item{ISS_Srv_caal}{Number of fish aged in each length bin \code{[n_regions x n_yrs x
+n_seas x n_caal_lens x n_sexes x n_srv_fleets x n_sims]} (default = \code{NULL}, no
+conditional age-at-length). Conditional age-at-length is simulated when this is
+supplied and \code{comp_srv_caal_like} is not \code{"none"}. A bin whose sample size
+rounds to zero is skipped. Requires \code{n_lens}.}
 
-\item{ln_Srv_caal_theta}{Log overdispersion for the Dirichlet-multinomial,
-`n_regions x n_sexes x n_srv_fleets`, read under the split types and ignored
-under the multinomial. Default log(1).}
+\item{ln_Srv_caal_theta}{Overdispersion for the Dirichlet-multinomial, log scale
+\code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{NULL}, \code{log(1)}).}
 
-\item{ln_Srv_caal_theta_agg}{The aggregated type's counterpart, length
-`n_srv_fleets`. Default log(1).}
+\item{ln_Srv_caal_theta_agg}{Overdispersion for aggregated conditional age-at-length, log
+scale \code{[n_srv_fleets]} (default = \code{NULL}, \code{log(1)}).}
 
-\item{Srv_caal_Type}{Composition structure per year and fleet, `n_yrs x
-n_srv_fleets`, with the codes of `Fish_caal_Type`: `"agg"` (0),
-`"spltRspltS"` (1), `"spltRjntS"` (2) or `"none"` (999, default). The
-simulator takes the year by fleet array directly.}
+\item{Srv_caal_Type}{Conditional age-at-length structure \code{[n_yrs x n_srv_fleets]},
+with the options of \code{Fish_caal_Type} in \code{\link{Setup_Sim_Fishing}}
+(default = \code{999}).}
 
-\item{comp_srvage_like, comp_srvlen_like, comp_srvage_pop_like, comp_srvlen_pop_like}{Composition likelihood per fleet for the four survey composition data sources:
-0/\code{"Multinomial"} (default), 1/\code{"Dirichlet-Multinomial"},
-2/\code{"iid-Logistic-Normal"}, 3/\code{"1d-Logistic-Normal"} or
-4/\code{"2d-Logistic-Normal"}.}
+\item{comp_srvage_like}{Survey age composition likelihood for each fleet
+\code{[n_srv_fleets]} (default = \code{0}). Options:
+\itemize{
+  \item \code{"Multinomial"} (\code{0}): Multinomial
+  \item \code{"Dirichlet-Multinomial"} (\code{1}): Dirichlet-multinomial
+  \item \code{"iid-Logistic-Normal"} (\code{2}): Logistic-normal, independent bins
+  \item \code{"1d-Logistic-Normal"} (\code{3}): Logistic-normal, AR1 across bins
+  \item \code{"2d-Logistic-Normal"} (\code{4}): Logistic-normal, AR1 across bins and a
+    constant correlation across sexes. Requires \code{"spltRjntS"} compositions
+  \item \code{"iid-Logistic-Normal-miss0"} (\code{5}): As \code{2}, with the variance
+    divided by the input sample size
+  \item \code{"1d-Logistic-Normal-miss0"} (\code{6}): As \code{3}, with the variance
+    divided by the input sample size and a positive correlation
+  \item \code{"2d-Logistic-Normal-miss0"} (\code{7}): As \code{4}, with the variance
+    divided by the input sample size and positive correlations
+  \item \code{"none"} (\code{999}): Not simulated
+}}
 
-\item{ISS_SrvAgeComps, ISS_SrvLenComps}{Input sample sizes \code{[n_regions ×
-n_yrs × n_seas × n_sexes × n_srv_fleets × n_sims]}. Default 100.}
+\item{ISS_SrvAgeComps}{Input sample size for survey age compositions \code{[n_regions x
+n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]} (default = \code{100}).}
 
-\item{ln_SrvAge_theta, ln_SrvLen_theta}{Log-scale overdispersion \code{[n_regions
-× n_sexes × n_srv_fleets]}, read under likelihoods 1-4. Default log(1).}
+\item{ln_SrvAge_theta}{Overdispersion (Dirichlet-multinomial) or sd (logistic-normal)
+for survey age compositions, log scale \code{[n_regions x n_sexes x n_srv_fleets]}
+(default = \code{log(1)}).}
 
-\item{ln_SrvAge_theta_agg, ln_SrvLen_theta_agg}{The aggregated types'
-counterparts, length \code{n_srv_fleets}. Default log(1).}
+\item{ln_SrvAge_theta_agg}{Overdispersion or sd for aggregated survey age compositions,
+log scale \code{[n_srv_fleets]} (default = \code{log(1)}).}
 
-\item{SrvAge_corr_pars_agg, SrvLen_corr_pars_agg}{The aggregated types'
-counterparts, length \code{n_srv_fleets}, read under likelihood 3. Default
-0.01.}
+\item{SrvAge_corr_pars_agg}{Correlation across bins for aggregated survey age
+compositions, unconstrained \code{[n_srv_fleets]} (default = \code{0.01}).}
 
-\item{SrvAge_corr_pars, SrvLen_corr_pars}{Correlation parameters \code{[n_regions
-× n_sexes × n_srv_fleets × 2]}, the age AR1 and the sex correlation, read
-under likelihoods 3 and 4. Default 0.01.}
+\item{SrvAge_corr_pars}{Correlation parameters for survey age compositions,
+unconstrained \code{[n_regions x n_sexes x n_srv_fleets x 2]} (default = \code{0.01}).
+The first is the correlation across bins and the second the correlation across
+sexes.}
 
-\item{SrvAgeComps_Type, SrvLenComps_Type, SrvAgeComps_pop_Type, SrvLenComps_pop_Type}{Composition structure \code{[n_yrs × n_srv_fleets]}: 0/\code{"agg"},
-1/\code{"spltRspltS"}, 2/\code{"spltRjntS"} (default) or 999/\code{"none"}.}
+\item{SrvAgeComps_Type}{Survey age composition structure \code{[n_yrs x n_srv_fleets]}
+(default = \code{2}). Options:
+\itemize{
+  \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+  \item \code{"spltRspltS"} (\code{1}): Split by region and sex
+  \item \code{"spltRjntS"} (\code{2}): Split by region, joint by sex
+  \item \code{"none"} (\code{999}): Not simulated
+}}
 
-\item{ISS_SrvAgeComps_pop, ISS_SrvLenComps_pop}{The population-specific
-counterparts, with a leading \code{n_pop} dim. Default 100.}
+\item{comp_srvlen_like}{Survey length composition likelihood for each fleet, with the
+options of \code{comp_srvage_like} (default = \code{0}).}
 
-\item{ln_SrvAge_pop_theta, ln_SrvLen_pop_theta}{Log-scale overdispersion for the
-population-specific data sources \code{[n_pop × n_regions × n_sexes ×
-n_srv_fleets]}. Default log(1).}
+\item{ISS_SrvLenComps}{Input sample size for survey length compositions
+\code{[n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]}
+(default = \code{100}).}
 
-\item{ln_SrvAge_pop_theta_agg, ln_SrvLen_pop_theta_agg}{Their aggregated
-counterparts \code{[n_pop × n_srv_fleets]}. Default log(1).}
+\item{ln_SrvLen_theta}{Overdispersion or sd for survey length compositions, log scale
+\code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{log(1)}).}
 
-\item{SrvAge_pop_corr_pars, SrvLen_pop_corr_pars}{Correlation parameters for the
-population-specific data sources \code{[n_pop × n_regions × n_sexes ×
-n_srv_fleets × 2]}. Default 0.01.}
+\item{ln_SrvLen_theta_agg}{Overdispersion or sd for aggregated survey length
+compositions, log scale \code{[n_srv_fleets]} (default = \code{log(1)}).}
 
-\item{SrvAge_pop_corr_pars_agg, SrvLen_pop_corr_pars_agg}{Their aggregated
-counterparts \code{[n_pop × n_srv_fleets]}. Default 0.01.}
+\item{SrvLen_corr_pars_agg}{Correlation across bins for aggregated survey length
+compositions, unconstrained \code{[n_srv_fleets]} (default = \code{0.01}).}
 
-\item{SrvLenComps_sel}{Character vector \code{[n_srv_fleets]}, \code{"age"}
-(default) or \code{"length"}, as in \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
-\code{"length"} spreads the numbers present at each age over length and selects
-them length by length, so the length compositions read \code{srv_sel_l_input}.
-Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.}
+\item{SrvLen_corr_pars}{Correlation parameters for survey length compositions, as
+\code{SrvAge_corr_pars} \code{[n_regions x n_sexes x n_srv_fleets x 2]}
+(default = \code{0.01}).}
 
-\item{srv_sel_l_input}{Survey selectivity at length \code{[n_regions × n_yrs ×
-n_lens × n_sexes × n_srv_fleets × n_sims]}, read under
+\item{SrvLenComps_Type}{Survey length composition structure, with the options of
+\code{SrvAgeComps_Type} (default = \code{2}).}
+
+\item{comp_srvage_pop_like}{Population-specific survey age composition likelihood, with
+the options of \code{comp_srvage_like} (default = \code{0}).}
+
+\item{ISS_SrvAgeComps_pop}{Input sample size for population-specific survey age
+compositions \code{[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x
+n_sims]} (default = \code{100}).}
+
+\item{ln_SrvAge_pop_theta}{Overdispersion or sd for population-specific survey age
+compositions, log scale \code{[n_pop x n_regions x n_sexes x n_srv_fleets]}
+(default = \code{log(1)}).}
+
+\item{ln_SrvAge_pop_theta_agg}{Overdispersion or sd for aggregated population-specific
+survey age compositions, log scale \code{[n_pop x n_srv_fleets]}
+(default = \code{log(1)}).}
+
+\item{SrvAge_pop_corr_pars}{Correlation parameters for population-specific survey age
+compositions, unconstrained \code{[n_pop x n_regions x n_sexes x n_srv_fleets x 2]}
+(default = \code{0.01}).}
+
+\item{SrvAge_pop_corr_pars_agg}{Correlation across bins for aggregated
+population-specific survey age compositions, unconstrained \code{[n_pop x
+n_srv_fleets]} (default = \code{0.01}).}
+
+\item{SrvAgeComps_pop_Type}{Population-specific survey age composition structure, with
+the options of \code{SrvAgeComps_Type} (default = \code{2}).}
+
+\item{comp_srvlen_pop_like}{Population-specific survey length composition likelihood,
+with the options of \code{comp_srvage_like} (default = \code{0}).}
+
+\item{ISS_SrvLenComps_pop}{Input sample size for population-specific survey length
+compositions \code{[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x
+n_sims]} (default = \code{100}).}
+
+\item{ln_SrvLen_pop_theta}{Overdispersion or sd for population-specific survey length
+compositions, log scale \code{[n_pop x n_regions x n_sexes x n_srv_fleets]}
+(default = \code{log(1)}).}
+
+\item{ln_SrvLen_pop_theta_agg}{Overdispersion or sd for aggregated population-specific
+survey length compositions, log scale \code{[n_pop x n_srv_fleets]}
+(default = \code{log(1)}).}
+
+\item{SrvLen_pop_corr_pars}{Correlation parameters for population-specific survey length
+compositions, unconstrained \code{[n_pop x n_regions x n_sexes x n_srv_fleets x 2]}
+(default = \code{0.01}).}
+
+\item{SrvLen_pop_corr_pars_agg}{Correlation across bins for aggregated
+population-specific survey length compositions, unconstrained \code{[n_pop x
+n_srv_fleets]} (default = \code{0.01}).}
+
+\item{SrvLenComps_pop_Type}{Population-specific survey length composition structure,
+with the options of \code{SrvAgeComps_Type} (default = \code{2}).}
+
+\item{SrvLenComps_sel}{Whether survey length compositions are selected at age or at
+length, as in \code{\link{Setup_Mod_SrvIdx_and_Comps}} \code{[n_srv_fleets]}
+(default = \code{"age"}). Options:
+\itemize{
+  \item \code{"age"} (\code{0}): Selected at age
+  \item \code{"length"} (\code{1}): The numbers at each age are spread over length and
+    selected with \code{srv_sel_l_input}
+}}
+
+\item{srv_sel_l_input}{Survey selectivity at length \code{[n_regions x n_yrs x n_lens x
+n_sexes x n_srv_fleets x n_sims]} (default = \code{NULL}). Required when any
 \code{SrvLenComps_sel = "length"}.}
 }
 \value{
-\code{sim_list} with the survey fields appended: \code{$srv_sel},
-  \code{$srv_q}, \code{$ObsSrvIdx_SE}, \code{$ObsSrvIdx_pop_SE}, \code{$t_srv},
-  \code{$srv_idx_type}, and, for each of the four composition data sources, its
-  likelihood, input sample sizes, overdispersion, correlation parameters and
-  composition type. Character codes are converted to integers before storage.
+Updated \code{sim_list} with the survey inputs, character options converted to
+  integer codes.
 }
 \description{
-Sets the survey catchability, selectivity, timing, index type and the age and
-length composition settings, with their overdispersion and correlation
-parameters. Call after \code{\link{Setup_Sim_Dim}}.
+Sets up survey selectivity, catchability and timing, and how survey indices and
+compositions are simulated in the operating model. Most data sources have a
+population-specific counterpart (\code{_pop}), drawn from each population's own
+numbers. Call after \code{\link{Setup_Sim_Dim}}.
 }
 \seealso{
 Other Simulation Setup:

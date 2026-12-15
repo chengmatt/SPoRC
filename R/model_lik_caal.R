@@ -5,55 +5,47 @@
 
 # Conditional Age-at-Length Likelihood --------------------------------------
 
-#' Conditional Age-at-Length Likelihood
+#' Conditional age-at-length likelihood
 #'
-#' Computes the negative log-likelihood contribution for conditional
-#' age-at-length (CAAL) data for a single year, season and fleet. A CAAL
-#' observation is the age composition of the fish sampled from one length bin, so
-#' each length bin is treated as an independent age composition and evaluated
-#' through \code{\link{Get_Comp_Likelihoods}}.
+#' Computes the negative log-likelihood of conditional age-at-length (CAAL) data for one
+#' year, season and fleet. A CAAL observation is the age composition of the fish sampled
+#' from one length bin, so each length bin is treated as its own age composition and
+#' evaluated with \code{\link{Get_Comp_Likelihoods}}.
 #'
-#'
-#' @param Exp Expected joint numbers at length and age (a \code{Fish_caal},
-#'   \code{Fish_caal_discard} or \code{Srv_caal} slice), indexed by
-#'   \eqn{[region \times len \times model\_age \times sex]}.
-#' @param Obs Observed CAAL counts or proportions indexed by
-#'   \eqn{[region \times len \times observed\_age \times sex]}.
-#' @param ISS Input sample size indexed by \eqn{[region \times len \times sex]}.
-#'   This is the number aged within the length bin, not the number measured.
-#' @param Wt_Mltnml Multinomial weighting indexed by
-#'   \eqn{[region \times len \times sex]}.
-#' @param ln_theta Log overdispersion for the Dirichlet-multinomial, indexed by
-#'   \eqn{[region \times sex]}. One value per region and sex is shared across
-#'   length bins, since the bins come from one length-stratified sample rather
-#'   than from independent surveys.
+#' @param Exp Expected numbers at length and age (from \code{Fish_caal},
+#'   \code{Fish_caal_discard} or \code{Srv_caal})
+#'   \code{[n_regions x n_lens x n_model_bins x n_sexes]}.
+#' @param Obs Observed CAAL counts or proportions
+#'   \code{[n_regions x n_lens x n_obs_bins x n_sexes]}.
+#' @param ISS Input sample size \code{[n_regions x n_lens x n_sexes]}. This is the number
+#'   aged within the length bin, not the number measured.
+#' @param Wt_Mltnml Multinomial weights \code{[n_regions x n_lens x n_sexes]}.
+#' @param ln_theta Log overdispersion for the Dirichlet-multinomial
+#'   \code{[n_regions x n_sexes]}. One value per region and sex is shared across length
+#'   bins, since the bins come from one length-stratified sample.
 #' @param ln_theta_agg Log overdispersion used when \code{Comp_Type = 0}.
-#' @param Comp_Type Integer specifying the composition parameterization, as in
-#'   \code{\link{Get_Comp_Likelihoods}} (0 aggregated, 1 split by region and sex,
-#'   2 joint across sexes and split by region).
-#' @param Likelihood_Type Integer specifying the likelihood family. Only
-#'   \code{0} (multinomial) and \code{1} (Dirichlet-multinomial) are supported.
-#' @param n_regions Number of regions modeled.
+#' @param Comp_Type Composition structure, as in \code{\link{Get_Comp_Likelihoods}}:
+#'   \code{0} = aggregated, \code{1} = split by region and sex, \code{2} = joint across
+#'   sexes and split by region.
+#' @param Likelihood_Type Likelihood: \code{0} = multinomial, \code{1} =
+#'   Dirichlet-multinomial. No other families are supported for CAAL data.
+#' @param n_regions Number of regions.
 #' @param n_lens Number of length bins.
-#' @param n_model_bins Number of age bins used internally in the model.
+#' @param n_model_bins Number of model age bins.
 #' @param n_obs_bins Number of observed age bins.
-#' @param n_sexes Number of sexes modeled.
-#' @param AgeingError Ageing error matrix mapping model ages to observed ages.
-#' @param use Integer matrix \eqn{[region \times len]} indicating which cells
-#'   have observations (\code{1} = use, \code{0} = ignore). A length bin with no
-#'   aged fish in any region is skipped entirely.
-#' @param addtocomp Small constant added to compositions to avoid numerical
-#'   issues when zeros are present.
-#' @param comp_bins Integer vector of age bins the composition is fitted over, or
-#'   \code{NULL} (default) for all of them. Applied to every length bin's row of
-#'   ages alike, so a fleet that only ages part of its age range is fitted over
-#'   that range at each length. Indices refer to observed age bins, that is after
-#'   ageing error has mapped model ages onto observed ones.
-#' @param comp_const_obs Integer (0 or 1). Whether \code{addtocomp} is added to
-#'   the observed proportions that weight the multinomial.
+#' @param n_sexes Number of sexes.
+#' @param AgeingError Ageing error matrix from model ages to observed ages.
+#' @param use Whether each cell is used (\code{1}) or ignored (\code{0})
+#'   \code{[n_regions x n_lens]}. A length bin with no aged fish in any region is skipped.
+#' @param addtocomp Small constant added to the compositions so that zeros can be fit.
+#' @param comp_bins Observed age bins the composition is fit over (default = \code{NULL},
+#'   all bins). The same bins are used at every length, and refer to observed ages (after
+#'   ageing error).
+#' @param comp_const_obs Whether \code{addtocomp} is added to the observed proportions
+#'   that weight the multinomial (default = \code{1}).
 #'
-#' @return Array \eqn{[region \times len \times sex]} of negative
-#'   log-likelihood contributions. Length bins with no observations stay at zero.
+#' @return Negative log-likelihood \code{[n_regions x n_lens x n_sexes]}. Length bins with
+#'   no observations stay at zero.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -124,48 +116,44 @@ Get_CAAL_Likelihoods = function(Exp,
 
 # One Step Ahead Residual Packing -------------------------------------------
 
-#' Pack observed CAAL data into a single flat OBS vector (OSA)
+#' Pack observed CAAL data into one vector for OSA residuals
 #'
-#' Produces the flat tracked OBS vector required by \code{RTMB::oneStepPredict}
-#' for conditional age-at-length data. Mirrors \code{\link{pack_comp_osa}} with a
-#' length-bin loop inserted inside the season loop, so each length bin becomes its
-#' own tracked group of age bins. Only the discrete families are handled, since
-#' those are the only ones the CAAL likelihood supports.
-#'
-#' Counts are formed the same way as for the marginal compositions:
+#' Builds the vector of observations that \code{RTMB::oneStepPredict} needs for
+#' conditional age-at-length data. This follows \code{\link{pack_comp_osa}}, with a loop
+#' over length bins inside the season loop, so each length bin is its own group of age
+#' bins. Only the multinomial and Dirichlet-multinomial are handled, since these are the
+#' only ones the CAAL likelihood supports. Counts are formed as for the marginal
+#' compositions:
 #' \itemize{
-#'   \item Multinomial (0): counts = round(prop x ISS x Wt)
-#'   \item Dirichlet-multinomial (1): counts = round(prop x ISS)
+#'   \item Multinomial (\code{0}): counts = round(prop x ISS x Wt)
+#'   \item Dirichlet-multinomial (\code{1}): counts = round(prop x ISS)
 #' }
+#' The order is year, fleet, season, length bin, then region fastest within the group,
+#' which is the order \code{\link{eval_caal_osa}} reads the vector in.
 #'
-#' The order is year, fleet, season, length bin, then region-fastest within the
-#' group, and \code{\link{eval_caal_osa}} walks the vector in exactly that order.
-#'
-#' @param ObsArr Observed CAAL array \eqn{[region \times year \times season
-#'   \times len \times age \times sex \times fleet]}.
-#' @param ISSArr Input sample sizes \eqn{[region \times year \times season \times
-#'   len \times sex \times fleet]}.
-#' @param WtArr Multinomial weights, same shape as \code{ISSArr}.
-#' @param UseArr Use flags \eqn{[region \times year \times season \times len
-#'   \times fleet]}.
-#' @param TypeMat Composition type matrix \eqn{[year \times fleet]}.
-#' @param LikeTypeVec Likelihood type per fleet.
-#' @param n_yrs Number of model years.
-#' @param n_seas Number of seasons per year.
+#' @param ObsArr Observed CAAL
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]}.
+#' @param ISSArr Input sample sizes
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}.
+#' @param WtArr Multinomial weights, the same dimensions as \code{ISSArr}.
+#' @param UseArr Whether each observation is used
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_fleets]}.
+#' @param TypeMat Composition structure \code{[n_yrs x n_fleets]}.
+#' @param LikeTypeVec Likelihood type by fleet.
+#' @param n_yrs Number of years.
+#' @param n_seas Number of seasons.
 #' @param n_lens Number of length bins.
 #' @param n_fleets Number of fleets.
 #' @param n_sexes Number of sexes.
-#' @param addtocomp Small constant added to proportions before normalization.
-#' @param return_labels Logical; if \code{TRUE}, also builds a per-element label
-#'   data.frame identifying the origin of every entry, in the same order, for
-#'   post-hoc relabeling of \code{TMB::oneStepPredict()} residuals.
-#' @param BinsArr Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-#'   observed age bins each fleet is fitted over, or \code{NULL} (default) for
-#'   all bins. Restricted fleets pack a shorter block at every length bin.
+#' @param addtocomp Small constant added to the proportions before normalizing.
+#' @param return_labels Whether a data frame labeling each element (in the same order) is
+#'   also returned, for labeling \code{TMB::oneStepPredict()} residuals afterwards
+#'   (default = \code{FALSE}).
+#' @param BinsArr Observed age bins each fleet is fit over, as 0 or 1
+#'   \code{[n_obs_bins x n_fleets]} (default = \code{NULL}, all bins).
 #'
-#' @return If \code{return_labels = FALSE} (default), the flat OBS vector, or
-#'   \code{NULL} when no fleet has CAAL data. If \code{return_labels = TRUE},
-#'   a list with \code{vec} and \code{labels}.
+#' @return The vector of observations, or \code{NULL} when no fleet has CAAL data. Under
+#'   \code{return_labels = TRUE}, a list with \code{vec} and \code{labels}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -291,37 +279,34 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
 }
 
 
-#' Evaluate CAAL likelihoods from a tracked OBS vector (OSA)
+#' Evaluate CAAL likelihoods from the OSA observation vector
 #'
-#' Walks the flat vector built by \code{\link{pack_caal_osa}} in the same order
-#' and evaluates each length bin's age composition through
-#' \code{\link{Get_Comp_Likelihoods_OSA}}, so the observations stay on the tape as
-#' the tracked quantity \code{RTMB::oneStepPredict} needs.
+#' Reads the vector built by \code{\link{pack_caal_osa}} in the same order and evaluates
+#' each length bin's age composition with \code{\link{Get_Comp_Likelihoods_OSA}}, so the
+#' observations stay in the model as \code{RTMB::oneStepPredict} needs.
 #'
-#' @param nLL_arr Array \eqn{[region \times year \times season \times len \times
-#'   sex \times fleet]} receiving negative log-likelihood contributions.
-#' @param tracked Flat tracked OBS vector from \code{\link{pack_caal_osa}}.
-#' @param ExpArrFn Function of \code{(y, seas, l, f)} returning the expected joint
-#'   numbers at length and age for that group, indexed
-#'   \eqn{[region \times age \times sex]}.
-#' @param UseArr Use flags \eqn{[region \times year \times season \times len
-#'   \times fleet]}.
-#' @param TypeMat Composition type matrix \eqn{[year \times fleet]}.
-#' @param LikeTypeVec Likelihood type per fleet.
-#' @param ISSArr Input sample sizes \eqn{[region \times year \times season \times
-#'   len \times sex \times fleet]}.
-#' @param lnThetaArr Log overdispersion \eqn{[region \times sex \times fleet]}.
-#' @param lnThetaAggVec Aggregated log overdispersion, one per fleet.
-#' @param n_regions,n_yrs,n_seas,n_lens,n_fleets,n_sexes Dimension sizes.
+#' @param nLL_arr Negative log-likelihood
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}, filled here.
+#' @param tracked Observation vector from \code{\link{pack_caal_osa}}.
+#' @param ExpArrFn Function of \code{(y, seas, l, f)} returning the expected numbers at
+#'   length and age for that group \code{[n_regions x n_ages x n_sexes]}.
+#' @param UseArr Whether each observation is used
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_fleets]}.
+#' @param TypeMat Composition structure \code{[n_yrs x n_fleets]}.
+#' @param LikeTypeVec Likelihood type by fleet.
+#' @param ISSArr Input sample sizes
+#'   \code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}.
+#' @param lnThetaArr Log overdispersion \code{[n_regions x n_sexes x n_fleets]}.
+#' @param lnThetaAggVec Log overdispersion for aggregated compositions, by fleet.
+#' @param n_regions,n_yrs,n_seas,n_lens,n_fleets,n_sexes Model dimensions.
 #' @param n_model_bins Number of model age bins.
 #' @param n_obs_bins Number of observed age bins.
-#' @param AgeingErrorFn Function \code{(y, f)} returning the ageing error matrix
-#'   for a given year and fleet.
-#' @param addtocomp Small constant added to proportions before normalization.
-#' @param BinsArr Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-#'   observed age bins each fleet is fitted over, or \code{NULL} (default) for
-#'   all bins. Must be the same array given to \code{\link{pack_caal_osa}}, since
-#'   the positions read here are sized on it.
+#' @param AgeingErrorFn Function of \code{(y, f)} returning the ageing error matrix for
+#'   that year and fleet.
+#' @param addtocomp Small constant added to the proportions before normalizing.
+#' @param BinsArr Observed age bins each fleet is fit over, as 0 or 1
+#'   \code{[n_obs_bins x n_fleets]} (default = \code{NULL}, all bins). Must be the same as
+#'   given to \code{\link{pack_caal_osa}}.
 #'
 #' @return Updated \code{nLL_arr}.
 #'
@@ -407,20 +392,18 @@ eval_caal_osa = function(nLL_arr, tracked, ExpArrFn,
 
 #' Sum a conditional age-at-length array across populations
 #'
-#' The conditional age-at-length arrays have a population dimension the
-#' likelihood does not use, so it is summed away before the comparison. A single
-#' population needs only a reshape, which avoids an apply over a degenerate
-#' dim. With \code{caal_len_bin_map}, each age-at-length row then sums the model
+#' Sums the population dimension, which the likelihood does not use, for one year, season
+#' and fleet. With \code{caal_len_bin_map}, each age-at-length row then sums the model
 #' length bins it covers.
 #'
-#' @param arr Array indexed population, region, year, season, length, age, sex, fleet.
+#' @param arr Array \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes
+#'   x n_fleets]}.
 #' @param y,seas,f Year, season and fleet to extract.
 #' @param n_pop,n_regions,n_lens,n_ages,n_sexes Model dimensions.
-#' @param caal_len_bin_map Optional 0/1 matrix \code{[n_lens x n_caal_lens]}, the
-#'   model length bins each age-at-length row covers. \code{NULL} (default)
-#'   keeps one row per model bin.
+#' @param caal_len_bin_map Model length bins each age-at-length row covers, as 0 or 1
+#'   \code{[n_lens x n_caal_lens]} (default = \code{NULL}, one row per model bin).
 #'
-#' @return An array indexed region, length row, age, sex.
+#' @return Array \code{[n_regions x n_length_rows x n_ages x n_sexes]}.
 #'
 #' @keywords internal
 caal_sum_pop = function(arr, y, seas, f, n_pop, n_regions, n_lens, n_ages, n_sexes, caal_len_bin_map = NULL) {
@@ -444,14 +427,15 @@ caal_sum_pop = function(arr, y, seas, f, n_pop, n_regions, n_lens, n_ages, n_sex
 #'
 #' As \code{\link{caal_sum_pop}}, for a single length row.
 #'
-#' @param arr Array indexed population, region, year, season, length, age, sex, fleet.
+#' @param arr Array \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes
+#'   x n_fleets]}.
 #' @param y,seas,l,f Year, season, length row and fleet to extract.
 #' @param n_pop,n_regions,n_ages,n_sexes Model dimensions.
-#' @param caal_len_bin_map Optional 0/1 matrix \code{[n_lens x n_caal_lens]}, the
-#'   model length bins each age-at-length row covers. \code{NULL} (default)
-#'   makes \code{l} a model length bin.
+#' @param caal_len_bin_map Model length bins each age-at-length row covers, as 0 or 1
+#'   \code{[n_lens x n_caal_lens]} (default = \code{NULL}, \code{l} is a model length
+#'   bin).
 #'
-#' @return An array indexed region, age, sex.
+#' @return Array \code{[n_regions x n_ages x n_sexes]}.
 #'
 #' @keywords internal
 caal_sum_pop_len = function(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexes, caal_len_bin_map = NULL) {

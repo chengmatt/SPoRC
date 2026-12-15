@@ -2,27 +2,27 @@
 % Please edit documentation in R/setup_movement.R
 \name{move_dim_blocks}
 \alias{move_dim_blocks}
-\title{Blocks of a movement deviation dim}
+\title{Get the blocks of one movement deviation dimension}
 \usage{
 move_dim_blocks(switch, active, n_levels, dsem = FALSE)
 }
 \arguments{
-\item{switch}{The switch's value.}
+\item{switch}{Value of the switch.}
 
 \item{active}{Integer vector of the active levels.}
 
-\item{n_levels}{Number of levels of the dim.}
+\item{n_levels}{Number of levels in the dimension.}
 
-\item{dsem}{Logical, whether a dsem holds the deviations.}
+\item{dsem}{Whether the deviations follow a dsem (default = \code{FALSE}).}
 }
 \value{
-Integer vector of length \code{n_levels}, the block of each level.
+Integer vector of length \code{n_levels} with the block of each level.
 }
 \description{
-Turns one switch of \code{\link{Setup_Mod_Movement}} into a block id per
-level: \code{NA} for an inactive level, one block for \code{"none"}, a block
-per active level for \code{"iid"}, \code{"ar1"} and \code{"us"}, and the
-blocks as given for a list. A dsem splits every active level, since it links
-one series per cell.
+Helper function that turns one switch of \code{\link{Setup_Mod_Movement}} into a block
+for each level. Inactive levels get \code{NA}, \code{"none"} gives one block,
+\code{"iid"}, \code{"ar1"} and \code{"us"} give a block per active level, and a list
+gives the blocks as listed. Under a dsem, \code{"none"} also gives a block per active
+level, since the dsem has one series per cell.
 }
 \keyword{internal}

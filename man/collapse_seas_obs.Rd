@@ -22,46 +22,41 @@ collapse_seas_obs(
 )
 }
 \arguments{
-\item{true_arr, obs_arr}{Arrays \code{[region, year, season, fleet, sim]}, or
-with a leading population dim, of the true quantity and the observation.}
+\item{true_arr}{True values \code{[n_regions x n_yrs x n_seas x n_fleets x n_sims]}, or
+with a leading \code{n_pop} dimension.}
 
-\item{se_arr}{Standard deviation array matching \code{true_arr} without the
-simulation dim, read in the season the total is drawn into.}
+\item{obs_arr}{Observed values, dimensioned as \code{true_arr}.}
 
-\item{seas_agg}{Integer vector, one per fleet.}
+\item{se_arr}{Observation error sd, dimensioned as \code{true_arr} without replicates,
+read in the season the total is drawn into.}
 
-\item{like_type}{Integer vector, one per fleet, passed to
+\item{seas_agg}{Whether each fleet's observation is a year total \code{[n_fleets]}.}
+
+\item{like_type}{Index likelihood for each fleet \code{[n_fleets]}, passed to
 \code{\link{draw_index_obs}}.}
 
-\item{y, sim}{Year and replicate being drawn.}
+\item{y, sim}{Year and replicate indices.}
 
-\item{n_seas, n_regions, n_fleets}{Dimension sizes.}
+\item{n_seas, n_regions, n_fleets}{Model dimensions.}
 
-\item{pop}{Logical, whether the arrays have a leading population dim.}
+\item{pop}{Whether the arrays have a leading \code{n_pop} dimension
+(default = \code{FALSE}).}
 
-\item{bias_correct_oe}{Whether lognormal draws sit at their mean.}
+\item{bias_correct_oe}{Whether lognormal draws are at their mean (default = \code{0}).}
 
-\item{slot}{Integer vector, one per fleet, of the season the total is drawn
-into. From \code{\link{seas_agg_season}}.}
+\item{slot}{Season each fleet's total is drawn into, from
+\code{\link{seas_agg_season}} (default = season 1 for all).}
 
-\item{seas_wt}{Array \code{[region, season, fleet]} each season is multiplied
-by before the seasons are added, or \code{NULL} to add them unweighted. A
-fishery index takes them from \code{\link{get_fish_idx_seas_wt}}, as the
-estimation model does.}
+\item{seas_wt}{Weights each season is multiplied by before summing \code{[n_regions x
+n_seas x n_fleets]} (default = \code{NULL}, unweighted). A fishery index uses
+\code{\link{get_fish_idx_seas_wt}}, as in the estimation model.}
 }
 \value{
-A list with the updated \code{true} and \code{obs} arrays.
+List with the updated \code{true} and \code{obs} arrays.
 }
 \description{
-A data source set to \code{"aggSeas"} reports once a year rather than once a
-season, so the operating model has to draw one observation from the year's
-total rather than eleven from its parts. The total is written into the season
-the fit holds it in, season one unless \code{slot} says otherwise, and the
-other seasons are left at zero.
-}
-\details{
-The true quantity is summed first and the observation error is applied once to
-that sum, so the error is on the annual total the way the observation is
-reported, rather than on each season and then added up.
+A data source set to \code{"aggSeas"} is reported once a year, so the true values are
+summed over seasons and the observation error is applied once to the total. The total
+is written into the season in \code{slot}, and the other seasons are set to zero.
 }
 \keyword{internal}

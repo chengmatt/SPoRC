@@ -18,12 +18,12 @@ Lambert, A. W., Ehresmann, R. K. 2026. 2026 Northern Southeast Inside
 sgl_rg_nsei_sablefish_data
 }
 \description{
-Inputs for the 2025 Northern Southeast Inside (NSEI) sablefish assessment of the
-Alaska Department of Fish and Game, a sex-structured statistical catch-at-age
-model written in TMB, 1975 to 2025 at ages 2 to 31 with a plus group: landed
-catch, age and length compositions from one fishery, a longline survey index
-with age and length compositions, a fishery CPUE index and a mark-recapture
-abundance index, with the estimates the TMB model returns for the same inputs,
-used to check the bridge.
+A data list containing inputs for the 2025 Northern Southeast Inside (NSEI) sablefish
+assessment of the Alaska Department of Fish and Game, a sex-structured statistical
+catch-at-age model written in TMB, 1975 to 2025 at ages 2 to 31 (plus group). Data
+include landed catch, age and length compositions from one fishery, a longline survey
+index with age and length compositions, a fishery CPUE index, and a mark-recapture
+abundance index. The estimates the TMB model returns for the same inputs are also
+included, which are used to check the bridge.
 }
 \keyword{datasets}

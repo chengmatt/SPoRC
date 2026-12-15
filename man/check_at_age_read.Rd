@@ -2,28 +2,27 @@
 % Please edit documentation in R/setup_mapping.R
 \name{check_at_age_read}
 \alias{check_at_age_read}
-\title{Refuse an at-age observation that no model age is read as}
+\title{Check that at-age observations can be predicted}
 \usage{
 check_at_age_read(input_list, use, fleet_field, what, pop = FALSE)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, after
+\item{input_list}{Input list with \code{$data}, after
 \code{\link{Setup_Mod_Biologicals}}.}
 
-\item{use}{Use array of the data source.}
+\item{use}{The use array of the data.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
 \item{what}{Name used in the message.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
 \code{invisible(NULL)}. Called for its error.
 }
 \description{
-An observed age whose column of the fleet's ageing error is all zero is predicted as zero
-whatever the population does, so an observation there cannot be fit. This names the first
-fleet, year and observed age where that happens.
+Gives an error when an observation is used at an observed age whose column of the ageing
+error matrix is all zero, since the prediction there is always zero.
 }
 \keyword{internal}

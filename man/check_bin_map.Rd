@@ -2,46 +2,31 @@
 % Please edit documentation in R/utils_setup.R
 \name{check_bin_map}
 \alias{check_bin_map}
-\title{Validate a model-bin to observed-bin map}
+\title{Check a map from model bins to observed bins}
 \usage{
 check_bin_map(x, n_model_bins, what, strict = TRUE, tol = 1e-08)
 }
 \arguments{
-\item{x}{The matrix to check.}
+\item{x}{Matrix to check.}
 
-\item{n_model_bins}{Integer. Number of model bins, the required row count.}
+\item{n_model_bins}{Number of model bins, the required number of rows.}
 
-\item{what}{Character. Argument name, used in messages.}
+\item{what}{Argument name used in messages.}
 
-\item{strict}{Logical. \code{TRUE} (default) makes a bad row sum an error,
-\code{FALSE} reports it through \code{\link{collect_message}}.}
+\item{strict}{Whether a row sum outside \code{tol} stops setup (\code{TRUE}) or is
+reported in the setup messages (\code{FALSE}) (default = \code{TRUE}).}
 
-\item{tol}{Numeric. How far a row sum may sit from one before it is reported.}
+\item{tol}{How far a row sum may be from one (default = \code{1e-8}). \code{AgeingError}
+uses \code{0.05}, since published matrices are rounded.}
 }
 \value{
-\code{x} invisibly, as a matrix.
+\code{x} as a matrix, invisibly.
 }
 \description{
-\code{AgeingError} and \code{LenBinMap} are the same operation on different
-axes: an \code{[n_model_bins x n_obs_bins]} matrix the expected composition is
-multiplied through so it lands on the bins the observations were recorded on.
-The likelihood does not distinguish them, and neither does this check.
-}
-\details{
-A row is one model bin's share across the observed bins, so it sums to one. A
-row of zeros is allowed and drops that model bin from the observations, which
-is how observed bins starting above the first model bin are expressed, as a
-shifted identity such as \code{diag(1, 10)[, 2:10]}. A column of zeros is an
-observed bin nothing maps into, whose expected proportion is a structural zero
-the composition likelihood cannot fit, and a negative entry is fatal either
-way since nothing downstream can read one.
-
-The row-sum tolerance is the caller's choice. Published ageing error matrices
-are rounded at source and come in with rows summing to 0.997 or 1.002, and the
-likelihood renormalizes after the multiply, so \code{AgeingError} passes
-\code{tol = 0.05}. A length bin map is written by hand, so \code{LenBinMap}
-keeps its \code{1e-8}. \code{strict} decides whether a row outside the
-tolerance is fatal: \code{LenBinMap} rejects such a matrix outright, while
-\code{AgeingError} reports it through the setup messages.
+Helper function used for \code{AgeingError} and \code{LenBinMap}, each an
+\code{[n_model_bins x n_obs_bins]} matrix the expected composition is multiplied through
+to land on the observed bins. Each row is one model bin's share across the observed bins
+and sums to one, while a row of zeros drops that model bin (such as a shifted identity,
+\code{diag(1, 10)[, 2:10]}). A column of zeros or a negative entry stops setup.
 }
 \keyword{internal}

@@ -2,26 +2,22 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_extract_values}
 \alias{osa_extract_values}
-\title{Extract frozen numeric values from an OSA observation}
+\title{Extract the fixed numeric values of an OSA observation}
 \usage{
 osa_extract_values(xobs)
 }
 \arguments{
-\item{xobs}{Either an object of class \code{"osa"} (with slots \code{@x} and
-\code{@keep}) supplied by \code{oneStepPredict}, or a plain numeric vector
-used during ordinary fitting.}
+\item{xobs}{An \code{"osa"} object from \code{oneStepPredict} (with \code{@x} and
+\code{@keep}), or a plain numeric vector during fitting.}
 }
 \value{
-A plain numeric vector of observed counts.
+Observed counts, as a plain numeric vector.
 }
 \description{
-Returns the numeric \emph{values} of an observation slice, detached from the
-AD tape. This is the R analog of WHAM's \code{asDouble()}: it is used to
-build the running composition remainder so that, when
-\code{\link[RTMB]{oneStepPredict}} peels and perturbs a single bin, the
-"all other bins" count does not move with the perturbation. Without this the
-running remainder can be driven negative on candidate values, producing
-\code{NaN} density evaluations (most visibly with random effects switched
-off, where the generic integrator sweeps the full support).
+Returns the plain numeric values of an observation, as WHAM's \code{asDouble()} does.
+These are used for the running remainder of a composition, so that when
+\code{\link[RTMB]{oneStepPredict}} perturbs one bin, the count in all other bins stays
+fixed. Otherwise the remainder can become negative and give \code{NaN} densities
+(mostly with random effects turned off).
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_age_corr_setup}
 \alias{do_age_corr_setup}
-\title{Set the correlation structure for one at-age data source}
+\title{Set the correlation across ages for at-age data}
 \usage{
 do_age_corr_setup(
   input_list,
@@ -16,47 +16,34 @@ do_age_corr_setup(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{corr}{Correlation across ages, one setting for every fleet or one per
-fleet. \code{"iid"} treats ages as independent. \code{"1dar1"} correlates
-them as an AR(1) in age distance, so a fleet skipping ages is spaced
-correctly rather than treated as consecutive. \code{"us"} estimates an
-unstructured correlation across ages. \code{"2dar1"} correlates over ages and
-years jointly through a separable AR(1), which is defined on a complete grid
-and so needs the fleet's observed ages and years to form one.}
+\item{corr}{Correlation across ages, given once or once per fleet. Options: \code{"iid"},
+\code{"1dar1"} (AR1 by age distance), \code{"us"} (unstructured) or \code{"2dar1"} (AR1
+over ages and years, which requires the observed ages and years of the fleet to form a
+complete grid).}
 
-\item{data_source}{Data source tag: \code{"catch"}, \code{"discard"},
-\code{"fish_idx"} or \code{"srv_idx"}.}
+\item{data_source}{Name of the data: \code{"catch"}, \code{"discard"}, \code{"fish_idx"}
+or \code{"srv_idx"}.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{use_field}{Name of the use array for this data source.}
+\item{use_field}{Name of the use array of the data.}
 
-\item{starting_values}{Named list from the caller's \code{...}.}
+\item{starting_values}{Named list of starting values (default = \code{list()}).}
 
-\item{rho_spec}{How the correlation parameters are shared: \code{"est_all"},
-\code{"fix"}, or \code{"est_shared_"} followed by any combination of
-\code{r}, \code{s} and \code{f}, gaining \code{p} for the
-population-specific data sources. They sit over region, sex and fleet, so
-\code{"est_shared_r_s"} gives one per fleet and \code{"est_shared_r_s_f"} a
-single value. \code{NULL} (default) takes \code{"est_shared_r_s"}, or
-\code{"est_shared_p_r_s"} under \code{pop}. One spec governs the across-age
-correlation, the across-year correlation and the unstructured matrix
-together, so two fleets sharing under \code{"us"} share a whole matrix. A
-region, sex or population a fleet never observes has no parameter whatever
-the spec says.}
+\item{rho_spec}{How the correlation parameters are shared (default = \code{NULL}, which
+is \code{"est_shared_r_s"}, or \code{"est_shared_p_r_s"} when \code{pop = TRUE}).
+Options: \code{"est_all"}, \code{"fix"}, or \code{"est_shared_"} followed by \code{p}
+(population, when \code{pop = TRUE}), \code{r} (region), \code{s} (sex) and \code{f}
+(fleet), in that order and joined by underscores.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
-\code{input_list} with the data source's correlation flag and its
-  correlation parameters set.
+Updated \code{input_list} with the correlation option, parameters and mapping.
 }
 \description{
-Each data source is configured where its data are, so the catch and discard
-data sources are set in \code{\link{Setup_Mod_Catch_and_F}} and the index ones
-in their own setup functions, and the population-specific form has its own
-setting rather than borrowing the aggregated one.
+Sets up the correlation of at-age observations and maps its parameters.
 }
 \keyword{internal}

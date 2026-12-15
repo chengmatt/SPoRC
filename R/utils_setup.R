@@ -5,30 +5,22 @@
 
 # Selectivity Penalty Weights -----------------------------------------------
 
-#' Resolve a modular selectivity penalty weight vector
+#' Fill in a selectivity penalty weight specification
 #'
-#' Converts a user-supplied selectivity penalty weight specification into the
-#' complete named weight vector consumed by
-#' \code{\link{Get_Selex_Smoothness_Penalty}}.
+#' Helper function that turns a user's selectivity penalty weights into the full named list
+#' read by \code{\link{Get_Selex_Smoothness_Penalty}}, one per fleet.
 #'
-#' @param pen_wts \code{NULL}, or a named numeric vector/list giving independent
-#'   weights for any subset of \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
-#'   \code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"},
-#'   \code{"smooth_mean_center"}. Any name not supplied defaults to \code{0}.
-#'   Each weight is either a scalar applied to every year, or a vector with one
-#'   value per model year, which lets a penalty act only in some years or act
-#'   with a different strength in each. The list may also have
-#'   \code{"bin_range"}, a length-two vector giving the first and last age or
-#'   length bin the penalties apply over; the default of every bin is what a
-#'   missing \code{bin_range} reproduces.
+#' @param pen_wts Named numeric vector or list of weights, or \code{NULL} for no penalties.
+#'   Names can be \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
+#'   \code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"} and
+#'   \code{"smooth_mean_center"}, each a scalar or one value per model year (default
+#'   \code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over),
+#'   \code{"normalize"} (default \code{TRUE}) and \code{"yr_diff_ref"}. An unnamed list with
+#'   one specification per fleet gives each fleet its own.
+#' @param n_fleets Number of fleets (default = \code{1}).
 #'
-#' @param n_fleets Integer. Number of fleets the specification covers. A single
-#'   named specification is applied to every fleet; an unnamed list of length
-#'   \code{n_fleets} gives each fleet its own.
-#'
-#' @return List of length \code{n_fleets}. Each element is a named list of
-#'   length 7: the six penalty terms, each a scalar or a per-year vector, plus
-#'   \code{bin_range} (\code{NULL} for all bins).
+#' @return List of length \code{n_fleets}, each a named list with the six penalty weights,
+#'   \code{normalize}, plus \code{bin_range} and \code{yr_diff_ref} when given.
 #'
 #' @keywords internal
 resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
@@ -76,16 +68,15 @@ resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
 
 # Messages and Safe Access --------------------------------------------------
 
-#' Append a message to the global messages list
+#' Add a message to the setup messages
 #'
-#' Concatenates its arguments into a single string and appends the result to
-#' \code{messages_list} in the calling environment via \code{<<-}. Used
-#' internally to accumulate validation and setup messages for deferred display.
+#' Helper function that pastes its arguments into one string and adds it to
+#' \code{messages_list}, which the setup functions print at the end when \code{verbose} is
+#' on.
 #'
-#' @param ... Character strings passed to \code{paste(..., sep = "")}.
+#' @param ... Character strings, pasted with \code{sep = ""}.
 #'
-#' @return \code{NULL} invisibly. Side effect: \code{messages_list} is
-#'   updated in the parent environment.
+#' @return The updated \code{messages_list}, invisibly.
 #'
 #' @keywords internal
 collect_message <- function(...) {
@@ -95,17 +86,15 @@ collect_message <- function(...) {
   messages_list <<- c(messages_list, paste(..., sep = ""))
 }
 
-#' Safely extract a named element from a list object
+#' Extract a named element from a list, or zero
 #'
-#' Returns the named element if it exists and is non-\code{NULL}; returns
-#' \code{0} otherwise. Used to guard against missing or \code{NULL} report
-#' fields when accumulating likelihood components.
+#' Helper function that returns a named element when it exists and is not \code{NULL}, and
+#' \code{0} otherwise, so a missing report field adds nothing to a likelihood sum.
 #'
-#' @param obj Named list, typically \code{obj$rep} from a fitted RTMB model.
-#' @param name Character string. Name of the element to extract.
+#' @param obj Named list, such as the report of a fitted model.
+#' @param name Element name.
 #'
-#' @return The value of \code{obj[[name]]} if present and non-\code{NULL};
-#'   \code{0} otherwise.
+#' @return \code{obj[[name]]}, or \code{0}.
 #'
 #' @keywords internal
 safe_extract <- function(obj, name) {
@@ -118,19 +107,16 @@ safe_extract <- function(obj, name) {
 
 # Parameter and Map Checks --------------------------------------------------
 
-#' Check every parameter block against the map that indexes it
+#' Check every parameter against the length of its map
 #'
-#' RTMB pairs a parameter with its map by position, so the two must be the same
-#' length. They come apart when a starting value is supplied at the wrong shape,
-#' or when a map is built from dimensions the parameter does not have. Neither is
-#' caught where it happens: the objective reads the shorter of the two past its
-#' end, and RTMB reports an invalid advector from somewhere unrelated.
+#' Helper function that stops setup when a parameter and its map differ in length, which is
+#' usually a starting value given at the wrong shape. A map with no parameter of that name
+#' is also reported.
 #'
 #' @param parameters Parameter list.
-#' @param mapping Map list. Entries naming a parameter that is absent are
-#'   reported too, since a map with no parameter is silently ignored.
+#' @param mapping Map list.
 #'
-#' @return \code{invisible(NULL)}. Called for its error.
+#' @return \code{invisible(NULL)}.
 #'
 #' @keywords internal
 check_par_map_lengths <- function(parameters, mapping) {
@@ -157,24 +143,18 @@ check_par_map_lengths <- function(parameters, mapping) {
   invisible(NULL)
 }
 
-#' Substitute a user-supplied starting value, checking its shape first
+#' Use a starting value after checking its shape
 #'
-#' Every \code{Setup_Mod_*} stage builds a default for each parameter and then
-#' lets \code{starting_values} replace it. The replacement used to be taken as
-#' given. A value of the wrong shape is not rejected by that: it is passed into
-#' the objective, read position by position, and indexes past its own end
-#' somewhere far from the argument that caused it. What comes back is RTMB's
-#' \code{'*this' is not a valid 'advector'}, which names nothing useful.
+#' Helper function used by every \code{Setup_Mod_*} function to replace a parameter's
+#' default with a user's starting value. The default has the shape the model expects, so a
+#' starting value of another shape stops setup with a message naming the parameter.
 #'
-#' The default already holds the shape the model expects, so it is the
-#' reference the supplied value is measured against.
-#'
-#' @param default The parameter as the stage built it.
-#' @param starting_values The user's list of starting values.
+#' @param default Parameter as built by the setup function.
+#' @param starting_values List of user starting values.
 #' @param par_name Name of the parameter.
 #'
-#' @return \code{starting_values[[par_name]]} when it is supplied and correctly
-#'   shaped, otherwise \code{default}.
+#' @return \code{starting_values[[par_name]]} when it is given and has the right shape,
+#'   otherwise \code{default}.
 #'
 #' @keywords internal
 use_starting_value <- function(default, starting_values, par_name) {
@@ -207,38 +187,26 @@ use_starting_value <- function(default, starting_values, par_name) {
 
 #' Extend an array along its year dimension
 #'
-#' Appends additional year slices to an array along a specified dimension,
-#' using one of several fill strategies. Used in SPoRC to extend biological,
-#' selectivity, and sample-size arrays from the conditioning period into
-#' projection years before running closed-loop MSE simulations.
+#' Helper function that adds years to the end of an array, such as the biological,
+#' selectivity and sample size arrays in closed loop simulations.
 #'
-#' @param arr Array of any dimensionality to extend.
-#' @param n_years Integer. Total number of years in the extended array
-#'   (i.e., the new size of dimension \code{yr_dim}). Must be greater than
-#'   \code{dim(arr)[yr_dim]}.
-#' @param yr_dim Integer. Index of the dimension in \code{arr} corresponding
-#'   to years.
-#' @param fill Character string or numeric. Fill strategy for the appended
-#'   year slices:
-#'   \describe{
-#'     \item{\code{"zeros"}}{Fill with zeros.}
-#'     \item{\code{"last"}}{Repeat the last year slice that contains at least
-#'       one non-\code{NA}, non-\code{NaN} value. If no valid slice exists,
-#'       fills with \code{NA}.}
-#'     \item{\code{"mean"}}{Fill with the per-element mean across years,
-#'       excluding zeros, \code{NA}, and \code{NaN} values. Elements with no
-#'       valid values are set to zero.}
-#'     \item{\code{"F_pattern"}}{Fill with zeros; signals to downstream
-#'       functions (e.g., \code{\link{predict_sim_fish_iss_fmort}}) that
-#'       sample sizes should be dynamically updated based on projected fishing
-#'       mortality during the closed-loop simulation.}
-#'     \item{Numeric scalar or array}{Fill all appended slices with the
-#'       supplied constant value, recycled via \code{array()}.}
+#' @param arr Array to extend.
+#' @param n_years Number of years to add.
+#' @param yr_dim Index of the year dimension.
+#' @param fill How the added years are filled (default = \code{"zeros"}). Options:
+#'   \itemize{
+#'     \item \code{"zeros"}: Zeros
+#'     \item \code{"last"}: The last year with any value that is not \code{NA}, or \code{NA}
+#'       when there is none
+#'     \item \code{"mean"}: The mean across years of each element, leaving out zeros and
+#'       \code{NA} (zero when nothing is left)
+#'     \item \code{"F_pattern"}: Zeros, which tells
+#'       \code{\link{predict_sim_fish_iss_fmort}} to update the sample sizes from projected
+#'       fishing mortality
+#'     \item A number or array: That value, recycled
 #'   }
 #'
-#' @return Array with the same dimensions as \code{arr} except that
-#'   \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, with the fill
-#'   years after the years of \code{arr}. Dim labels on \code{arr} are kept,
+#' @return Array with \code{n_years} more years in \code{yr_dim}. Dimension labels are kept,
 #'   and the added years get blank labels.
 #'
 #' @keywords internal
@@ -317,53 +285,39 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
   return(extended_arr)
 }
 
-#' Set data indicators to unused for specified years
+#' Turn off data in some years
 #'
-#' Sets \code{Use*} binary indicator arrays to \code{0} for the specified
-#' years across one or more data types, and optionally removes conventional
-#' tag cohorts released in those years. Used in MSE closed-loop simulations
-#' and retrospective analyses to exclude future or withheld data from the
-#' estimation model without modifying the underlying observation arrays.
-#' Only years present in \code{data$years} are affected; out-of-range values
-#' in \code{unused_years} are silently ignored.
+#' Sets the \code{Use} indicators of the chosen data sources to \code{0} in the given years,
+#' and removes conventional tag cohorts released in those years. This is used in a
+#' retrospective analysis and in closed loop simulations to leave data out of the estimation
+#' model without changing the observations.
 #'
-#' @param data Named list of model data as constructed by the
-#'   \code{Setup_Mod_*} family of functions.
-#' @param unused_years Integer vector. Year indices (relative to
-#'   \code{data$years}) to mark as unused. Values not present in
-#'   \code{1:length(data$years)} are dropped.
-#' @param what Character vector. Data types to modify. Any combination of:
-#'   \describe{
-#'     \item{\code{"Catch"}}{Sets \code{UseCatch[, unused_years, , ] <- 0}.}
-#'     \item{\code{"Catch_pop"}}{Sets \code{UseCatch_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"Discard"}}{Sets \code{UseDiscard[, unused_years, , ] <- 0}.}
-#'     \item{\code{"Discard_pop"}}{Sets \code{UseDiscard_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"FishIdx"}}{Sets \code{UseFishIdx[, unused_years, , ] <- 0}.}
-#'     \item{\code{"FishIdx_pop"}}{Sets \code{UseFishIdx_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"FishAgeComps"}}{Sets \code{UseFishAgeComps[, unused_years, , ] <- 0}.}
-#'     \item{\code{"FishAgeComps_pop"}}{Sets \code{UseFishAgeComps_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"FishLenComps"}}{Sets \code{UseFishLenComps[, unused_years, , ] <- 0}.}
-#'     \item{\code{"FishLenComps_pop"}}{Sets \code{UseFishLenComps_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"FishAgeComps_discard"}}{Sets \code{UseFishAgeComps_discard[, unused_years, , ] <- 0}.}
-#'     \item{\code{"FishAgeComps_discard_pop"}}{Sets \code{UseFishAgeComps_discard_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"FishLenComps_discard"}}{Sets \code{UseFishLenComps_discard[, unused_years, , ] <- 0}.}
-#'     \item{\code{"FishLenComps_discard_pop"}}{Sets \code{UseFishLenComps_discard_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvIdx"}}{Sets \code{UseSrvIdx[, unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvIdx_pop"}}{Sets \code{UseSrvIdx_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvAgeComps"}}{Sets \code{UseSrvAgeComps[, unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvAgeComps_pop"}}{Sets \code{UseSrvAgeComps_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvLenComps"}}{Sets \code{UseSrvLenComps[, unused_years, , ] <- 0}.}
-#'     \item{\code{"SrvLenComps_pop"}}{Sets \code{UseSrvLenComps_pop[, , unused_years, , ] <- 0}.}
-#'     \item{\code{"conv_tagging"}}{Removes tag cohorts whose release year
-#'       falls in \code{unused_years} from \code{conv_tagged_fish},
-#'       \code{obs_conv_tag_fish_recap}, \code{conv_tag_release_indicator},
-#'       and updates \code{n_conv_tag_cohorts}. Only applied when
-#'       \code{any(data$use_conv_fish_tagging == 1)}.}
+#' @param data List of data from the \code{Setup_Mod_*} functions.
+#' @param unused_years Year indices to turn off (required). Indices outside
+#'   \code{1:length(data$years)} are ignored.
+#' @param what Data sources to turn off (default = all of them). Options:
+#'   \itemize{
+#'     \item \code{"Catch"}, \code{"Catch_pop"}: \code{UseCatch}, \code{UseCatch_pop}
+#'     \item \code{"Discard"}, \code{"Discard_pop"}: \code{UseDiscard},
+#'       \code{UseDiscard_pop}
+#'     \item \code{"FishIdx"}, \code{"FishIdx_pop"}: \code{UseFishIdx},
+#'       \code{UseFishIdx_pop}
+#'     \item \code{"FishAgeComps"}, \code{"FishAgeComps_pop"}, \code{"FishLenComps"},
+#'       \code{"FishLenComps_pop"}: The matching fishery composition indicators
+#'     \item \code{"FishAgeComps_discard"}, \code{"FishAgeComps_discard_pop"},
+#'       \code{"FishLenComps_discard"}, \code{"FishLenComps_discard_pop"}: The matching
+#'       discard composition indicators
+#'     \item \code{"SrvIdx"}, \code{"SrvIdx_pop"}: \code{UseSrvIdx}, \code{UseSrvIdx_pop}
+#'     \item \code{"SrvAgeComps"}, \code{"SrvAgeComps_pop"}, \code{"SrvLenComps"},
+#'       \code{"SrvLenComps_pop"}: The matching survey composition indicators
+#'     \item \code{"conv_tagging"}: Tag cohorts released in \code{unused_years} are removed
+#'       from \code{conv_tagged_fish}, \code{obs_conv_tag_fish_recap} and
+#'       \code{conv_tag_release_indicator}, and \code{n_conv_tag_cohorts} is updated. Only
+#'       used when any \code{use_conv_fish_tagging = 1}
 #'   }
 #'
-#' @return The modified \code{data} list with \code{Use*} indicators set to
-#'   \code{0} for \code{unused_years} and, if applicable, tagging cohorts
-#'   from those years removed.
+#' @return Updated \code{data} with the chosen indicators set to \code{0} in
+#'   \code{unused_years}, and tag cohorts from those years removed.
 #'
 #' @export set_data_indicator_unused
 #' @family Utility
@@ -426,19 +380,17 @@ set_data_indicator_unused <- function(data,
 
 # Option Parsing ------------------------------------------------------------
 
-#' Convert character or numeric input to numeric codes
+#' Convert option names to integer codes
 #'
-#' Maps a character vector to integer codes via a named lookup, or passes
-#' numeric input through unchanged. Character arrays and matrices are converted
-#' element-wise and keep their original dimensions. Unrecognized character
-#' values raise an informative error listing both the invalid inputs and the
-#' valid options.
+#' Helper function that converts option names to their integer codes through a named lookup,
+#' while numeric input is returned as given. Arrays keep their dimensions, and a name not in
+#' the lookup stops with the valid options.
 #'
-#' @param x Character vector, numeric vector, or array to convert.
-#' @param lookup Named list (or named atomic vector) mapping valid character
-#'   strings to numeric codes (e.g., \code{list("none" = 999, "multinomial" = 0)}).
+#' @param x Option names or codes, as a vector or array.
+#' @param lookup Named list or vector of codes, such as
+#'   \code{list(none = 999, Multinomial = 0)}.
 #'
-#' @return Numeric vector or array of the same shape as \code{x}, without names.
+#' @return Numeric vector or array with the same shape as \code{x}, without names.
 #'
 #' @keywords internal
 convert_to_numeric <- function(x, lookup) {
@@ -468,16 +420,16 @@ convert_to_numeric <- function(x, lookup) {
 
 #' Convert integer codes to option names
 #'
-#' Lets an option that is checked by name also take its integer code. Anything
-#' that is not a number is returned as given. A code shared by two names, such as
+#' Helper function that lets an option checked by name also take its integer code. Anything
+#' that is not numeric is returned as given, and a code shared by two names, such as
 #' \code{1} for \code{"iid"} and \code{"dsem"}, returns the first name.
 #'
-#' @param x Option value: names, integer codes, or \code{NULL}.
-#' @param lookup Named vector or list of codes, e.g.
+#' @param x Option names, integer codes, or \code{NULL}.
+#' @param lookup Named vector or list of codes, such as
 #'   \code{c(none = 0, vb_schnute = 1, richards = 2)}.
-#' @param option_name Character. Option name used in the error message.
+#' @param option_name Option name used in the error message.
 #'
-#' @return \code{x} as option names, keeping its names and dims.
+#' @return \code{x} as option names, keeping its names and dimensions.
 #'
 #' @keywords internal
 convert_to_name <- function(x, lookup, option_name) {
@@ -501,22 +453,18 @@ convert_to_name <- function(x, lookup, option_name) {
   return(x_names)
 } # end function
 
-#' Build a per-fleet bin-selection array
+#' Build a bin selection array for each fleet
 #'
-#' Turns a per-fleet specification of which bins are used into the
-#' \code{[bin, fleet]} array of 0/1 weights the objective function reads. Shared
-#' by the ages that contribute to an index (\code{fish_idx_ages},
-#' \code{srv_idx_ages}) and by the observed bins a composition is fitted over
-#' (the \code{*_bins} arguments), so both spellings behave identically. Accepts a
-#' list with one element per fleet, where each element is a vector of bin indices
-#' or \code{NULL} for all bins, or an array already in \code{[bin, fleet]} form.
+#' Helper function that turns a per-fleet selection of bins into the
+#' \code{[n_bins x n_fleets]} array of 0/1 weights read by the objective. It is used for the
+#' ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}) and for the bins a
+#' composition is fit over (the \code{*_bins} arguments).
 #'
-#' @param idx_bins List, array, or \code{NULL}. Per-fleet bin selection.
-#' @param n_bins Integer. Number of bins the selection indexes into: model ages
-#'   for the index arguments, observed composition bins for the \code{*_bins}
-#'   arguments.
-#' @param n_fleets Integer. Number of fleets.
-#' @param what Character. Name used in error messages.
+#' @param idx_bins List with one element per fleet (bin indices, or \code{NULL} for all
+#'   bins), an array \code{[n_bins x n_fleets]}, or \code{NULL} for all bins.
+#' @param n_bins Number of bins: model ages for an index, observed bins for a composition.
+#' @param n_fleets Number of fleets.
+#' @param what Name used in error messages.
 #'
 #' @return Array \code{[n_bins x n_fleets]} of 0/1 weights.
 #'
@@ -553,29 +501,24 @@ parse_bin_subset <- function(idx_bins, n_bins, n_fleets, what) {
   return(out)
 }
 
-#' Validate fixed index covariance matrices for a multivariate normal likelihood
+#' Check the fixed covariance matrices of a multivariate normal index
 #'
-#' Checks each supplied covariance once at setup and returns it ready for
-#' \code{\link[RTMB]{dmvnorm}}. Each matrix must be square with one row per
-#' observation the fleet actually fits, ordered the way the observations appear
-#' when scanning the fleet's use flags in array order (region varies fastest,
-#' then year, then season).
+#' Helper function that checks each fleet's covariance matrix once at setup. Each matrix
+#' must be square, symmetric and positive definite, with one row per fitted observation,
+#' ordered as they appear in the fleet's \code{Use} array (region varying fastest, then
+#' year, then season), since \code{RTMB::dmvnorm} reads only the lower triangle and gives
+#' \code{NaN} for a matrix that is not positive definite.
 #'
-#' The checks are not decorative. \code{RTMB::dmvnorm} reads only the lower
-#' triangle without verifying symmetry, and returns \code{NaN} silently when the
-#' covariance is not positive definite, so either mistake would otherwise
-#' surface as an unexplained \code{NaN} objective rather than a setup error.
+#' @param cov_list List with one covariance matrix (or \code{NULL}) per fleet, or
+#'   \code{NULL}.
+#' @param like_type_vals Index likelihood code of each fleet, where only \code{2}
+#'   (multivariate normal) needs a matrix.
+#' @param use_arr Index indicator array \code{[n_regions x n_years x n_seas x n_fleets]}.
+#' @param n_fleets Number of fleets.
+#' @param what Name used in error messages.
 #'
-#' @param cov_list List with one element per fleet, each either a covariance
-#'   matrix or \code{NULL}, or \code{NULL} for no matrices at all.
-#' @param like_type_vals Integer vector of index likelihood codes; only fleets
-#'   coded \code{2} require a matrix.
-#' @param use_arr Array \code{[region, year, season, fleet]} of use flags.
-#' @param n_fleets Integer. Number of fleets.
-#' @param what Character. Name used in error messages.
-#'
-#' @return List with one element per fleet, holding the validated covariance
-#'   matrix for fleets using the multivariate normal and \code{NULL} otherwise.
+#' @return List with the checked covariance matrix of each multivariate normal fleet, and
+#'   \code{NULL} for the other fleets.
 #'
 #' @keywords internal
 parse_idx_cov <- function(cov_list, like_type_vals, use_arr, n_fleets, what) {
@@ -605,20 +548,18 @@ parse_idx_cov <- function(cov_list, like_type_vals, use_arr, n_fleets, what) {
 
 # Selectivity Validation and Setup ------------------------------------------
 
-#' Validate a selectivity fixed-effect centering penalty table
+#' Check a selectivity parameter penalty table
 #'
-#' Checks the table consumed by \code{\link{get_selex_fixed_penalty}} and
-#' normalizes its \code{par} column to a list of integer vectors, so a row may
-#' name either one parameter or a whole set.
+#' Helper function that checks the table read by \code{\link{get_selex_fixed_penalty}}, and
+#' turns its \code{par} column into a list so a row can name one parameter or several.
 #'
-#' @param selex_penalty Data frame with columns \code{region}, \code{fleet},
-#'   \code{block}, \code{sex}, \code{par}, and \code{wt}, or \code{NULL}.
-#' @param use_flag Integer (0/1). When \code{0} the table is returned unchanged
-#'   and never validated, matching how the prior tables are guarded.
-#' @param what Character. Name used in error messages.
+#' @param selex_penalty Data frame with columns \code{region}, \code{fleet}, \code{block},
+#'   \code{sex}, \code{par} and \code{wt}, or \code{NULL}.
+#' @param use_flag Whether the penalty is used, where \code{0} returns the table unchecked.
+#' @param what Name used in error messages.
 #'
-#' @return The validated table with \code{par} as a list column, or the input
-#'   unchanged when \code{use_flag} is \code{0}.
+#' @return The checked table with \code{par} as a list column, or the input when
+#'   \code{use_flag = 0}.
 #'
 #' @keywords internal
 validate_selex_penalty <- function(selex_penalty, use_flag, what) {
@@ -637,28 +578,22 @@ validate_selex_penalty <- function(selex_penalty, use_flag, what) {
   return(selex_penalty)
 }
 
-#' Validate the type column of a selectivity prior table
+#' Check the type column of a selectivity prior table
 #'
-#' Checks the optional \code{type} column consumed by
-#' \code{\link{get_selex_prior}}. A table without the column is all
-#' \code{"par"} rows (the original behavior) and passes untouched.
-#' \code{"value"} rows are range-checked here because their \code{par} column
-#' indexes the selectivity grid rather than the parameter vector, and their
-#' \code{block} must exist in the fleet's block map to resolve to a year.
+#' Helper function that checks the optional \code{type} column read by
+#' \code{\link{get_selex_prior}}, which takes \code{"par"} (the default with no column),
+#' \code{"par_normal"} or \code{"value"}. On \code{"value"} rows, \code{par} indexes the
+#' selectivity bins and \code{block} must be one of the fleet's blocks.
 #'
-#' @param selex_prior Data frame with columns \code{region}, \code{fleet},
-#'   \code{block}, \code{sex}, \code{par}, \code{mu}, \code{sd}, and optionally
-#'   \code{type}, or \code{NULL}.
-#' @param use_flag Integer (0/1). When \code{0} the table is returned unchanged
-#'   and never validated, matching how the prior tables are guarded.
-#' @param what Character. Name used in error messages.
-#' @param sel_blocks Integer array \code{[region, year, fleet]} mapping model
-#'   years to selectivity blocks.
-#' @param n_bins Integer. Size of the grid the data source's selectivity is
-#'   parameterized on (ages or lengths per its selectivity type).
+#' @param selex_prior Data frame with columns \code{region}, \code{fleet}, \code{block},
+#'   \code{sex}, \code{par}, \code{mu}, \code{sd} and, optionally, \code{type}, or
+#'   \code{NULL}.
+#' @param use_flag Whether the prior is used, where \code{0} returns the table unchecked.
+#' @param what Name used in error messages.
+#' @param sel_blocks Selectivity blocks \code{[n_regions x n_years x n_fleets]}.
+#' @param n_bins Number of ages or lengths the selectivity is on.
 #'
-#' @return The validated table, or the input unchanged when \code{use_flag} is
-#'   \code{0}.
+#' @return The checked table, or the input when \code{use_flag = 0}.
 #'
 #' @keywords internal
 validate_selex_prior_types <- function(selex_prior, use_flag, what, sel_blocks, n_bins) {
@@ -683,17 +618,21 @@ validate_selex_prior_types <- function(selex_prior, use_flag, what, sel_blocks, 
   return(selex_prior)
 }
 
-#' Build the selectivity standardization window
+#' Set up the bins selectivity is standardized over
 #'
-#' Records which bins the mean-one standardization averages over for each fleet.
-#' Every bin is the default; a fleet whose catchability is defined against only
-#' part of the bin range standardizes over that part instead.
+#' Helper function that records which bins the mean-one standardization of selectivity
+#' averages over for each fleet. Every bin is the default, while a fleet whose catchability
+#' is defined against part of the bin range is standardized over that part.
 #'
-#' @param input_list Input list to append to
-#' @param sel_norm_bins List with one element per fleet, or NULL for every bin
-#' @param prefix One of "fish", "ret" or "srv"
-#' @param n_fleets Number of fleets
-#' @param bins Number of bins
+#' @param input_list Input list with \code{$data}.
+#' @param sel_norm_bins List with one element per fleet (bin indices, or \code{NULL} for all
+#'   bins), or \code{NULL} for all bins.
+#' @param prefix Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param n_fleets Number of fleets.
+#' @param bins Number of bins.
+#'
+#' @return Updated \code{input_list} with \code{$data$<prefix>_sel_norm_bins}.
+#'
 #' @keywords internal
 setup_sel_norm_bins <- function(input_list, sel_norm_bins, prefix, n_fleets, bins) {
 
@@ -716,26 +655,23 @@ setup_sel_norm_bins <- function(input_list, sel_norm_bins, prefix, n_fleets, bin
   return(input_list)
 }
 
-#' Set up bin-override selectivity deviations for one selectivity data source
+#' Set up selectivity bin deviations for one selectivity type
 #'
-#' Creates the bin-override deviation parameter array, its factor map, and its
-#' process-error hyperparameters, and records which bins each fleet overrides.
-#' Bins named here take a free annual selectivity value in place of the one the
-#' fleet's functional form gives, so an otherwise parametric curve can have a
-#' few freely estimated bins.
+#' Helper function that builds the bin deviation parameters, their map and their process
+#' error parameters. A bin named here gets a freely estimated selectivity value each year in
+#' place of the value from the fleet's functional form.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}.
-#' @param bin_dev_bins List with one element per fleet, each a vector of bins to
-#'   override or \code{NULL} for none, or \code{NULL} for no overrides anywhere.
-#' @param pe_model Character vector \code{[n_fleets]} giving the process-error
-#'   structure of the override deviations: \code{"none"}, \code{"iid"}, or
-#'   \code{"rw"}.
-#' @param prefix One of \code{"fish"}, \code{"ret"}, \code{"srv"}.
-#' @param n_fleets Integer. Number of fleets in this data source.
-#' @param bins Integer. Number of age or length bins.
-#' @param starting_values Named list of user-supplied starting values.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param bin_dev_bins List with one element per fleet (bins to replace, or \code{NULL} for
+#'   none), or \code{NULL} for none.
+#' @param pe_model Process error of the bin deviations for each fleet, \code{"none"},
+#'   \code{"iid"} or \code{"rw"}.
+#' @param prefix Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param n_fleets Number of fleets.
+#' @param bins Number of age or length bins.
+#' @param starting_values List of user starting values (default = \code{list()}).
 #'
-#' @return \code{input_list} with the parameter, map, and data entries added.
+#' @return Updated \code{input_list} with the bin deviation parameters, map and data.
 #'
 #' @keywords internal
 setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fleets, bins, starting_values = list()) {
@@ -807,29 +743,19 @@ setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fle
   return(input_list)
 }
 
-#' Sensible starting values for the double normal's peak
+#' Set starting values for the double normal peak
 #'
-#' The double normal holds the bin at which its plateau begins on the bin
-#' scale, so a parameter left at zero puts the peak at bin zero. Where the first
-#' bin is itself zero the ascending limb has no extent, its rescaling divides by
-#' zero, and the curve comes back as \code{NaN}. A starting value in the middle
-#' of the bin range gives a curve.
+#' Helper function that starts the peak of every double normal fleet in the middle of the
+#' bin range, since a peak left at zero gives a \code{NaN} curve when the first bin is zero.
+#' Under a par sex offset, the sexes after the first hold offsets and stay at zero.
 #'
-#' Only a sex whose slot holds a peak is seeded. Under a par sex offset the
-#' slots of every sex beyond the first hold offsets on the first sex's
-#' parameters, where zero is the right starting value and the middle of the bin
-#' range would shift that sex's curve by half the bin range.
+#' @param pars Selectivity parameters \code{[n_regions x n_pars x n_blocks x n_sexes x
+#'   n_fleets]}.
+#' @param sel_model_arr Selectivity forms \code{[n_regions x n_years x n_fleets]}.
+#' @param bin_vec Bins selectivity is evaluated over.
+#' @param sex_offset Sex offset of each fleet (default = \code{NULL}).
 #'
-#' @param pars Array \code{[region, par, block, sex, fleet]} of fixed-effect
-#'   selectivity parameters.
-#' @param sel_model_arr Integer array \code{[region, year, fleet]} of functional
-#'   forms.
-#' @param bin_vec Numeric vector of the bins selectivity is evaluated over.
-#' @param sex_offset Character vector \code{[n_fleets]} of sex-offset
-#'   specifications, used to tell a peak from an offset.
-#'
-#' @return \code{pars} with the peak slot of every double normal fleet set to
-#'   the middle of the bin range, for the sexes that have a peak there.
+#' @return Updated \code{pars}.
 #'
 #' @keywords internal
 seed_dbnrml_peak <- function(pars, sel_model_arr, bin_vec, sex_offset = NULL) {
@@ -847,13 +773,15 @@ seed_dbnrml_peak <- function(pars, sel_model_arr, bin_vec, sex_offset = NULL) {
   pars
 } # end seed_dbnrml_peak
 
-#' Validate the raw double normal limb flags
+#' Check the raw double normal limb flags
 #'
-#' @param x \code{NULL} or a 0/1 matrix \code{[n_fleets x 2]}.
+#' Helper function that checks the 0/1 flags for the raw double normal limbs.
+#'
+#' @param x Flags \code{[n_fleets x 2]}, or \code{NULL}.
 #' @param n_fleets Number of fleets.
-#' @param what Argument name for messages.
+#' @param what Argument name used in messages.
 #'
-#' @return An integer matrix \code{[n_fleets x 2]}, all zero for \code{NULL}.
+#' @return Integer matrix \code{[n_fleets x 2]}, all zero for \code{NULL}.
 #'
 #' @keywords internal
 setup_dbnrml_raw <- function(x, n_fleets, what) {
@@ -863,43 +791,33 @@ setup_dbnrml_raw <- function(x, n_fleets, what) {
   x
 }
 
-#' Set up sex offsets on selectivity for one selectivity data source
+#' Set up selectivity sex offsets for one selectivity type
 #'
-#' Parses the per-fleet sex-offset specification, stores the model flags, and
-#' creates the curve scale-offset parameters with their factor map. Under a
-#' \code{"par"} offset the sexes beyond the first store additive offsets on the
-#' first sex's transformed-scale fixed-effect parameters, which needs no new
-#' parameters, only the flag. Under a \code{"scale"} offset each sex beyond the
-#' first has a constant log-scale offset on its whole realized curve,
-#' estimated per region and block.
+#' Helper function that reads each fleet's sex offset, stores the flags, and builds the
+#' scale offset parameters and their map. A \code{"par"} offset makes the parameters of the
+#' later sexes offsets on the first sex's parameters, a \code{"scale"} offset is a constant
+#' log-scale offset on a later sex's whole curve, and an \code{"apical"} offset is an offset
+#' on the height of the double normal, each estimated by region and block.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}.
-#' @param sex_offset Character vector \code{[n_fleets]}: \code{"none"},
-#'   \code{"par"}, \code{"scale"}, \code{"par_scale"}, \code{"apical"}, or
-#'   \code{"par_apical"}.
-#' @param prefix One of \code{"fish"}, \code{"ret"}, or \code{"srv"}.
-#' @param n_fleets Integer. Number of fleets in this data source.
-#' @param fleet_label Character used in messages.
-#' @param sel_model_arr Integer array \code{[region, year, fleet]} of functional
-#'   forms, used to refuse a scale offset on forms whose standardization would
-#'   cancel it (non-parametric forms 5 and 9).
-#' @param cont_tv_mat Integer matrix \code{[region, fleet]} of continuous
-#'   time-varying structures, used to refuse a scale offset under the
-#'   semi-parametric structures (3-5) for the same reason.
-#' @param max_blks Integer. Maximum number of selectivity blocks, sizing the
-#'   scale parameter array.
-#' @param sel_blocks Integer array \code{[region, year, fleet]} of selectivity
-#'   block indices, so a scale offset is only estimated for the blocks a fleet
-#'   actually has (the array is padded to \code{max_blks}).
-#' @param fixed_spec Character vector \code{[n_fleets]} of fixed-parameter
-#'   sharing specifications, or \code{NULL}. A \code{"par"} offset reads the
-#'   later sexes' slots as offsets on the first sex's, so a specification that
-#'   shares those slots across sexes (\code{"est_shared_s"},
-#'   \code{"est_shared_r_s"}) would silently double the first sex's
-#'   parameters and is refused.
-#' @param starting_values Named list of user-supplied starting values.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sex_offset Sex offset of each fleet, \code{"none"}, \code{"par"}, \code{"scale"},
+#'   \code{"par_scale"}, \code{"apical"} or \code{"par_apical"}.
+#' @param prefix Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param n_fleets Number of fleets.
+#' @param fleet_label Fleet label used in messages.
+#' @param sel_model_arr Selectivity forms \code{[n_regions x n_years x n_fleets]}, used to
+#'   refuse a scale offset on the mean-standardized forms (\code{5} and \code{9}) and an
+#'   apical offset on any form but the double normal.
+#' @param cont_tv_mat Time variation of each region and fleet \code{[n_regions x n_fleets]},
+#'   used to refuse a scale offset under the semi-parametric forms (\code{3} to \code{5}).
+#' @param max_blks Maximum number of selectivity blocks.
+#' @param sel_blocks Selectivity blocks \code{[n_regions x n_years x n_fleets]}, so offsets
+#'   are only estimated for the blocks a fleet has (default = \code{NULL}).
+#' @param fixed_spec Fixed parameter specification of each fleet (default = \code{NULL}),
+#'   used to refuse a par offset with \code{"est_shared_s"} or \code{"est_shared_r_s"}.
+#' @param starting_values List of user starting values (default = \code{list()}).
 #'
-#' @return \code{input_list} with the flags, scale parameters, and map added.
+#' @return Updated \code{input_list} with the offset flags, scale parameters and map.
 #'
 #' @keywords internal
 setup_sel_sex_offset <- function(
@@ -981,27 +899,20 @@ setup_sel_sex_offset <- function(
   return(input_list)
 }
 
-#' Assign a value to every region x year cell of one fleet belonging to a selectivity block
+#' Assign a value to the cells of one selectivity block
 #'
-#' Selectivity block arrays are \code{[region, year, fleet]}, so one fleet's
-#' slice is a region by year matrix. \code{which(slice == block)} on it counts
-#' down the columns, giving positions in \code{1:(n_regions * n_years)} rather
-#' than years. Used as a year subscript those are wrong whenever there is more
-#' than one region: either the subscript is out of bounds, or, when the block
-#' is early enough that the positions stay below \code{n_years}, the wrong
-#' years are written with no error at all. With three regions and 35 years, a
-#' block covering years 1-5 writes years 1-15. With one region the position
-#' equals the year, which is why this only shows up in spatial models.
+#' Helper function that sets every region and year cell of one fleet in a given selectivity
+#' block. It indexes with a logical matrix, since \code{which()} on a region by year matrix
+#' gives positions rather than years, which writes the wrong years in a spatial model.
 #'
-#' Indexing with the logical matrix directly is correct in both cases, and stays correct if
-#' blocks are ever allowed to differ between regions.
+#' @param arr Array \code{[n_regions x n_years x n_fleets]} to write into.
+#' @param blocks_arr Selectivity blocks \code{[n_regions x n_years x n_fleets]}.
+#' @param fleet Index of the fleet.
+#' @param block Selectivity block to match.
+#' @param value Number to assign.
 #'
-#' @param arr Array \code{[region, year, fleet]} to write into.
-#' @param blocks_arr Block array \code{[region, year, fleet]}, same first three dims as \code{arr}.
-#' @param fleet Fleet index.
-#' @param block Block value to match.
-#' @param value Scalar to assign to the matching cells.
-#' @return \code{arr} with the matching cells of \code{fleet} set to \code{value}.
+#' @return Updated \code{arr}.
+#'
 #' @keywords internal
 assign_sel_block <- function(arr, blocks_arr, fleet, block, value) {
   slice <- arr[, , fleet]
@@ -1011,26 +922,21 @@ assign_sel_block <- function(arr, blocks_arr, fleet, block, value) {
 }
 
 
-#' Expand a fleet-specific ageing error specification to its full array
+#' Expand a fleet-specific ageing error matrix to its full array
 #'
-#' Ageing error is a property of the sampling program, so a fishery that ages
-#' its catch from otoliths and a survey that reads scales do not misclassify the
-#' same way. \code{AgeingError_fish} and \code{AgeingError_srv} let each fleet
-#' have its own matrix, defaulting to the shared \code{AgeingError} so a model
-#' written before they existed behaves exactly as it did.
+#' Helper function used for \code{AgeingError_fish} and \code{AgeingError_srv}, which let
+#' each fleet have its own ageing error, with the shared \code{AgeingError} as the default.
+#' Every fleet must have the same observed ages.
 #'
-#' Every fleet must land on the same observed age bins, because the observed
-#' composition arrays have a single age dimension shared across fleets.
-#'
-#' @param x \code{NULL}, a 3D array \code{[n_ages x n_obs_ages x n_fleets]} for a
-#'   time-invariant fleet-specific matrix, or a 4D array
-#'   \code{[n_years x n_ages x n_obs_ages x n_fleets]} for a time-varying one.
-#' @param shared The shared \code{[n_years x n_ages x n_obs_ages]} array to fall
-#'   back on, already expanded over years.
-#' @param n_fleets Integer. Number of fleets.
-#' @param what Character. Argument name, used in messages and errors.
+#' @param x Ageing error \code{[n_ages x n_obs_ages x n_fleets]} (constant over time) or
+#'   \code{[n_years x n_ages x n_obs_ages x n_fleets]} (time-varying), or \code{NULL} for
+#'   the shared matrix.
+#' @param shared The shared ageing error \code{[n_years x n_ages x n_obs_ages]}.
+#' @param n_fleets Number of fleets.
+#' @param what Argument name used in messages.
 #'
 #' @return Array \code{[n_years x n_ages x n_obs_ages x n_fleets]}.
+#'
 #' @keywords internal
 expand_fleet_ageing_error <- function(x, shared, n_fleets, what) {
   n_years <- dim(shared)[1]
@@ -1071,19 +977,18 @@ expand_fleet_ageing_error <- function(x, shared, n_fleets, what) {
   stop(what, " must be NULL, a 3D array [n_ages x n_obs_ages x n_fleets], or a 4D array [n_years x n_ages x n_obs_ages x n_fleets].")
 }
 
-#' Read a fitted model's fleet-specific ageing error, falling back on the shared one
+#' Read the fleet-specific ageing error of a fitted model
 #'
-#' The post-fit diagnostics have to reproduce the expected compositions the
-#' likelihood built, which means reading the same ageing error the objective
-#' read. Models fitted before \code{AgeingError_fish} and \code{AgeingError_srv}
-#' existed have only the shared matrix, so it is replicated across the fleets
-#' and the diagnostics come out exactly as they did.
+#' Helper function used by the diagnostics to read the same ageing error the objective read.
+#' A model fit before \code{AgeingError_fish} and \code{AgeingError_srv} existed has only
+#' the shared matrix, which is repeated across fleets.
 #'
-#' @param data Data list from the fitted model.
-#' @param shared The shared \code{[n_years x n_ages x n_obs_ages]} array.
-#' @param which Either \code{"fish"} or \code{"srv"}.
+#' @param data List of data from the fitted model.
+#' @param shared The shared ageing error \code{[n_years x n_ages x n_obs_ages]}.
+#' @param which Fleet type, \code{"fish"} or \code{"srv"}.
 #'
 #' @return Array \code{[n_years x n_ages x n_obs_ages x n_fleets]}.
+#'
 #' @keywords internal
 fleet_ageing_error <- function(data, shared, which) {
   ae_name <- paste0("AgeingError_", which)
@@ -1094,20 +999,21 @@ fleet_ageing_error <- function(data, shared, which) {
   return(out)
 }
 
-#' An unused at-age input moved onto the observed ages
+#' Move an unused at-age input onto the observed ages
 #'
-#' Fits made before the at-age data sources sat on the observed ages hold their
-#' unused ones on the model ages. Nothing is observed there, so a placeholder
-#' on the observed ages replaces it. A data source the fit does observe is
-#' returned unchanged, for the shape checks.
+#' Helper function for fits made before the at-age data sources were on the observed ages,
+#' which hold their unused inputs on the model ages. An unused input is replaced by a
+#' placeholder on the observed ages, while a data source the fit uses is returned as given.
 #'
 #' @param x The array, or \code{NULL}.
-#' @param used Logical. \code{TRUE} when the fitted model observes this data source.
-#' @param age_dim Integer. Position of the age dim in \code{x}.
-#' @param n_obs_ages Integer. Number of observed ages the operating model draws on.
-#' @param fill Value the placeholder holds.
+#' @param used Whether the fitted model uses this data source.
+#' @param age_dim Position of the age dimension in \code{x}.
+#' @param n_obs_ages Number of observed ages.
+#' @param fill Value of the placeholder (default = \code{0}).
 #'
-#' @return \code{x}, or an array of \code{fill} shaped like \code{x} but on \code{n_obs_ages} ages.
+#' @return \code{x}, or an array of \code{fill} shaped like \code{x} on \code{n_obs_ages}
+#'   ages.
+#'
 #' @keywords internal
 unused_at_age_on_obs_ages <- function(x, used, age_dim, n_obs_ages, fill = 0) {
   d <- dim(x)
@@ -1116,26 +1022,28 @@ unused_at_age_on_obs_ages <- function(x, used, age_dim, n_obs_ages, fill = 0) {
   return(array(fill, dim = d))
 }
 
-#' The correlation an operating model draws one at-age data source's residuals under
+#' Set up the at-age residual correlation in the operating model
 #'
-#' Stores the form and the unconstrained correlations under the names the
-#' estimation model holds them, so a fit's values pass straight through and both
-#' sides read them through \code{rho_trans} and \code{build_us_corr}.
+#' Helper function that stores the correlation form and the unconstrained correlations of
+#' one at-age data source under the names the estimation model uses, so the values from a
+#' fit pass straight through.
 #'
 #' @param sim_list Simulation list with \code{n_regions}, \code{n_sexes} and
 #'   \code{n_obs_ages}.
-#' @param tag \code{"catch"}, \code{"discard"} or \code{"srv_idx"}.
-#' @param corr Form per fleet, \code{"iid"}, \code{"1dar1"}, \code{"us"} or
-#'   \code{"2dar1"}, or their codes 0 to 3. \code{NULL} is \code{"iid"}.
-#' @param rho,rho_year Unconstrained correlations across ages and across years,
-#'   \code{[n_regions, n_sexes, n_fleets]}, or \code{NULL} for zero.
-#' @param us_pars Unconstrained unstructured correlation parameters, pair by
-#'   region by sex by fleet, or \code{NULL} for zero.
-#' @param n_fleets Number of fleets of this data source.
-#' @param pop Logical. \code{TRUE} for a population-specific data source, whose
-#'   parameters have a leading population dim.
+#' @param tag Data source, \code{"catch"}, \code{"discard"} or \code{"srv_idx"}.
+#' @param corr Correlation form of each fleet, \code{"iid"}, \code{"1dar1"}, \code{"us"} or
+#'   \code{"2dar1"} (or codes \code{0} to \code{3}), where \code{NULL} is \code{"iid"}.
+#' @param rho Unconstrained correlation across ages \code{[n_regions x n_sexes x n_fleets]},
+#'   or \code{NULL} for zero.
+#' @param rho_year Unconstrained correlation across years \code{[n_regions x n_sexes x
+#'   n_fleets]}, or \code{NULL} for zero.
+#' @param us_pars Unconstrained parameters of the unstructured correlation, by pair, region,
+#'   sex and fleet, or \code{NULL} for zero.
+#' @param n_fleets Number of fleets.
+#' @param pop Whether the data source is population-specific, with a leading population
+#'   dimension (default = \code{FALSE}).
 #'
-#' @return \code{sim_list} with \code{AgeObsCorr_<tag>}, \code{trans_rho_<tag>},
+#' @return Updated \code{sim_list} with \code{AgeObsCorr_<tag>}, \code{trans_rho_<tag>},
 #'   \code{trans_rho_<tag>_year} and \code{trans_rho_<tag>_us}.
 #'
 #' @keywords internal
@@ -1150,18 +1058,19 @@ sim_at_age_corr_setup <- function(sim_list, tag, corr, rho, rho_year, us_pars, n
   return(sim_list)
 }
 
-#' Refuse a 2d logistic normal composition that is not joint by sex
+#' Check that a 2d logistic normal composition is joint by sex
 #'
-#' The 2d logistic normal correlates bins within and across sexes, so it reads one
-#' composition stacked over sexes. Aggregated or split by sex, the operating model
-#' would cut the bins in half as if they were two sexes, or fail inside the draw.
-#' The estimation model refuses the same pairing.
+#' Helper function that stops operating model setup when a 2d logistic normal composition is
+#' not joint across sexes, since the 2d form correlates bins within and across sexes. The
+#' estimation model refuses the same pairing.
 #'
-#' @param comp_like Likelihood code per fleet, 4 and 7 the 2d forms.
-#' @param comp_type Composition type per year and fleet, or per fleet.
-#' @param like_name,type_name Argument names, for the message.
+#' @param comp_like Likelihood code of each fleet, where \code{4} and \code{7} are the 2d
+#'   forms.
+#' @param comp_type Composition type by year and fleet, or by fleet.
+#' @param like_name Name of the likelihood argument, for the message.
+#' @param type_name Name of the composition type argument, for the message.
 #'
-#' @return \code{NULL}, invisibly. Called for the error it raises.
+#' @return \code{NULL}, invisibly.
 #'
 #' @keywords internal
 check_sim_2d_comp <- function(comp_like, comp_type, like_name, type_name) {
@@ -1178,22 +1087,21 @@ check_sim_2d_comp <- function(comp_like, comp_type, like_name, type_name) {
 
 } # end check_sim_2d_comp
 
-#' Store the estimated part of an index sd
+#' Store the estimated part of an index sd in the operating model
 #'
-#' The operating model keeps the reported errors in \code{Obs*_SE} and draws at
-#' their combination with the estimated part, the way the estimation model's
-#' \code{build_idx_sd} forms its sd, so the reported errors it hands a refit are
-#' the ones the fit read.
+#' Helper function that stores the index sd form and its estimated part, so the operating
+#' model draws at the same combination of reported and estimated error the estimation model
+#' uses, and the reported errors it passes to a refit are the ones the fit read.
 #'
 #' @param sim_list Simulation list.
-#' @param data_name \code{"FishIdx"}, \code{"FishIdx_pop"}, \code{"SrvIdx"} or
+#' @param data_name Index, \code{"FishIdx"}, \code{"FishIdx_pop"}, \code{"SrvIdx"} or
 #'   \code{"SrvIdx_pop"}.
-#' @param form Code 0 to 3, see \code{\link{combine_idx_sd}}.
-#' @param ln_sigma Log of the estimated part, one per fleet, or \code{NULL} under
-#'   form 0.
+#' @param form Sd form, code \code{0} to \code{3} (see \code{\link{combine_idx_sd}}).
+#' @param ln_sigma Estimated part of the sd for each fleet, log scale, or \code{NULL} under
+#'   form \code{0}.
 #' @param n_fleets Number of fleets.
 #'
-#' @return \code{sim_list} with \code{sigma<data_name>_form} and
+#' @return Updated \code{sim_list} with \code{sigma<data_name>_form} and
 #'   \code{ln_sigma<data_name>}.
 #'
 #' @keywords internal
@@ -1213,16 +1121,16 @@ store_idx_sigma <- function(sim_list, data_name, form, ln_sigma, n_fleets) {
 
 #' Store the season each fleet's year total is drawn into
 #'
-#' Checks and stores the \code{seas_agg_slot} entries a
-#' \code{\link{Setup_Sim_Fishing}} or \code{\link{Setup_Sim_Survey}} call was
-#' given, leaving any from the other call in place.
+#' Helper function that checks and stores the \code{seas_agg_slot} entries given to
+#' \code{\link{Setup_Sim_Fishing}} or \code{\link{Setup_Sim_Survey}}, keeping any from the
+#' other call.
 #'
 #' @param sim_list Simulation list with \code{n_yrs} and \code{n_seas}.
-#' @param seas_agg_slot Named list of integer matrices \code{[n_yrs, n_fleets]},
-#'   or \code{NULL}.
-#' @param n_fleets Number of fleets of these data sources.
+#' @param seas_agg_slot Named list of season matrices \code{[n_yrs x n_fleets]}, or
+#'   \code{NULL}.
+#' @param n_fleets Number of fleets.
 #'
-#' @return \code{sim_list} with \code{seas_agg_slot} updated.
+#' @return Updated \code{sim_list} with \code{seas_agg_slot}.
 #'
 #' @keywords internal
 store_seas_agg_slot <- function(sim_list, seas_agg_slot, n_fleets) {
@@ -1241,72 +1149,57 @@ store_seas_agg_slot <- function(sim_list, seas_agg_slot, n_fleets) {
 
 } # end store_seas_agg_slot
 
-#' A bin selection array, or NULL when it restricts nothing
+#' Get a bin selection array, or NULL when every bin is fit
 #'
-#' The composition routines treats \code{NULL} as "fit every bin", which lets
-#' the likelihood and the OSA packers skip the restriction entirely and lets a
-#' backwards-compatible all-ones array of the wrong length never be indexed
-#' into. Both the objective and \code{\link{get_osa}} decide that here, so they
-#' cannot disagree about which bins were fitted.
+#' Helper function used by both the objective and \code{\link{get_osa}}, so the two agree on
+#' which bins are fit. \code{NULL} means every bin is fit, so the restriction is skipped.
 #'
-#' @param x A \code{[n_obs_bins x n_fleets]} 0/1 array, or \code{NULL}.
+#' @param x Bin selection array \code{[n_obs_bins x n_fleets]} of 0/1 weights, or
+#'   \code{NULL}.
 #'
-#' @return \code{x}, or \code{NULL} if it is absent or selects every bin.
+#' @return \code{x}, or \code{NULL} when it is missing or selects every bin.
+#'
 #' @keywords internal
 bins_or_null <- function(x) {
   if(is.null(x) || all(x == 1)) return(NULL)
   return(x)
 }
 
-#' One fleet's fitted bins, or NULL when that fleet is fit over all of them
+#' Get one fleet's fitted bins, or NULL when every bin is fit
 #'
-#' The same decision \code{\link{bins_or_null}} makes, taken one fleet at a
-#' time and answered with the bin numbers themselves. The fitting likelihoods
-#' subset a single fleet's observations and need those numbers; the OSA packers
-#' walk every fleet, so they take the whole array.
+#' Helper function that makes the same decision as \code{\link{bins_or_null}} for one fleet,
+#' and returns the bin numbers the likelihood subsets with.
 #'
-#' @param bins_arr A \code{[n_obs_bins x n_fleets]} 0/1 array.
+#' @param bins_arr Bin selection array \code{[n_obs_bins x n_fleets]} of 0/1 weights.
 #' @param f Fleet index.
 #'
-#' @return Integer vector of the bins fleet \code{f} is fit over, or
-#'   \code{NULL} if it is fit over all of them.
+#' @return Integer vector of the bins fleet \code{f} is fit over, or \code{NULL} when every
+#'   bin is fit.
+#'
 #' @keywords internal
 fleet_bins_or_null <- function(bins_arr, f) {
   if(all(bins_arr[,f] == 1)) return(NULL) # nothing restricted, so fit the whole range
   return(which(bins_arr[,f] == 1)) # the bins this fleet is fit over
 }
 
-#' Validate a model-bin to observed-bin map
+#' Check a map from model bins to observed bins
 #'
-#' \code{AgeingError} and \code{LenBinMap} are the same operation on different
-#' axes: an \code{[n_model_bins x n_obs_bins]} matrix the expected composition is
-#' multiplied through so it lands on the bins the observations were recorded on.
-#' The likelihood does not distinguish them, and neither does this check.
+#' Helper function used for \code{AgeingError} and \code{LenBinMap}, each an
+#' \code{[n_model_bins x n_obs_bins]} matrix the expected composition is multiplied through
+#' to land on the observed bins. Each row is one model bin's share across the observed bins
+#' and sums to one, while a row of zeros drops that model bin (such as a shifted identity,
+#' \code{diag(1, 10)[, 2:10]}). A column of zeros or a negative entry stops setup.
 #'
-#' A row is one model bin's share across the observed bins, so it sums to one. A
-#' row of zeros is allowed and drops that model bin from the observations, which
-#' is how observed bins starting above the first model bin are expressed, as a
-#' shifted identity such as \code{diag(1, 10)[, 2:10]}. A column of zeros is an
-#' observed bin nothing maps into, whose expected proportion is a structural zero
-#' the composition likelihood cannot fit, and a negative entry is fatal either
-#' way since nothing downstream can read one.
+#' @param x Matrix to check.
+#' @param n_model_bins Number of model bins, the required number of rows.
+#' @param what Argument name used in messages.
+#' @param strict Whether a row sum outside \code{tol} stops setup (\code{TRUE}) or is
+#'   reported in the setup messages (\code{FALSE}) (default = \code{TRUE}).
+#' @param tol How far a row sum may be from one (default = \code{1e-8}). \code{AgeingError}
+#'   uses \code{0.05}, since published matrices are rounded.
 #'
-#' The row-sum tolerance is the caller's choice. Published ageing error matrices
-#' are rounded at source and come in with rows summing to 0.997 or 1.002, and the
-#' likelihood renormalizes after the multiply, so \code{AgeingError} passes
-#' \code{tol = 0.05}. A length bin map is written by hand, so \code{LenBinMap}
-#' keeps its \code{1e-8}. \code{strict} decides whether a row outside the
-#' tolerance is fatal: \code{LenBinMap} rejects such a matrix outright, while
-#' \code{AgeingError} reports it through the setup messages.
+#' @return \code{x} as a matrix, invisibly.
 #'
-#' @param x The matrix to check.
-#' @param n_model_bins Integer. Number of model bins, the required row count.
-#' @param what Character. Argument name, used in messages.
-#' @param strict Logical. \code{TRUE} (default) makes a bad row sum an error,
-#'   \code{FALSE} reports it through \code{\link{collect_message}}.
-#' @param tol Numeric. How far a row sum may sit from one before it is reported.
-#'
-#' @return \code{x} invisibly, as a matrix.
 #' @keywords internal
 check_bin_map <- function(x, n_model_bins, what, strict = TRUE, tol = 1e-8) {
   x <- as.matrix(x)
@@ -1333,16 +1226,17 @@ check_bin_map <- function(x, n_model_bins, what, strict = TRUE, tol = 1e-8) {
   invisible(x)
 }
 
-#' Validate the length rows of the conditional age-at-length data
+#' Check the length rows of the conditional age-at-length data
 #'
-#' Each column is one length row of the age-at-length data and holds a 1 for
-#' every model length bin that row covers, so a row can span several bins.
+#' Helper function that checks \code{CAAL_LenBinMap}, where each column is one length row of
+#' the age-at-length data and holds a 1 for every model length bin that row covers.
 #'
-#' @param x The matrix to check.
-#' @param n_model_bins Integer. Number of model length bins, the required row count.
-#' @param what Character. Argument name, used in messages.
+#' @param x Matrix to check.
+#' @param n_model_bins Number of model length bins, the required number of rows.
+#' @param what Argument name used in messages.
 #'
-#' @return \code{x}, as a matrix.
+#' @return \code{x} as a matrix.
+#'
 #' @keywords internal
 check_caal_len_bin_map <- function(x, n_model_bins, what) {
   x <- as.matrix(x)
@@ -1353,14 +1247,15 @@ check_caal_len_bin_map <- function(x, n_model_bins, what) {
   x
 }
 
-#' Length labels of the conditional age-at-length rows
+#' Get the length labels of the conditional age-at-length rows
 #'
-#' Each row is labeled by the first model length bin it covers, so without
-#' \code{CAAL_LenBinMap} the labels are the model's own lengths.
+#' Helper function that labels each row by the first model length bin it covers, so without
+#' \code{CAAL_LenBinMap} the labels are the model lengths.
 #'
-#' @param data Data list.
+#' @param data List of data.
 #'
-#' @return Numeric vector, one label per age-at-length row.
+#' @return Numeric vector with one label per age-at-length row.
+#'
 #' @keywords internal
 caal_row_lens <- function(data) {
   if(is.null(data$CAAL_LenBinMap)) return(data$lens)
@@ -1369,14 +1264,15 @@ caal_row_lens <- function(data) {
   row_lens
 }
 
-#' Length labels of the recorded length bins of the compositions
+#' Get the length labels of the observed length bins
 #'
-#' Each recorded bin is labeled by the first model length bin mapped into it,
-#' so without \code{LenBinMap} the labels are the model's own lengths.
+#' Helper function that labels each observed length bin by the first model length bin mapped
+#' into it, so without \code{LenBinMap} the labels are the model lengths.
 #'
-#' @param data Data list.
+#' @param data List of data.
 #'
-#' @return Numeric vector, one label per recorded length bin.
+#' @return Numeric vector with one label per observed length bin.
+#'
 #' @keywords internal
 obs_len_labels <- function(data) {
   if(is.null(data$LenBinMap)) return(data$lens)
@@ -1392,17 +1288,18 @@ comp_like_type_codes <- c(none = 999, Multinomial = 0, `Dirichlet-Multinomial` =
 
 #' Check a composition likelihood setting
 #'
-#' Names the fleets that were given something unrecognized, and suggests the accepted
-#' value when the entry differs only in case, spacing or punctuation.
+#' Helper function that names the fleets given a value that is not accepted, and suggests
+#' the accepted value when the entry differs only in case, spacing or punctuation.
 #'
-#' @param x Character vector given for the setting, one entry per fleet.
-#' @param what Character. The argument name, used in the message.
-#' @param allowed Character vector of accepted values, in the order the message
-#'   lists them.
-#' @param note Character. Sentence appended after the accepted values, explaining
-#'   what the less obvious ones do.
+#' @param x Value given for each fleet.
+#' @param what Argument name used in the message.
+#' @param allowed Accepted values, in the order the message lists them (default = the nine
+#'   composition likelihoods, from \code{"none"} to \code{"2d-Logistic-Normal-miss0"}).
+#' @param note Sentence added after the accepted values (default = a note on the
+#'   \code{miss0} forms).
 #'
 #' @return \code{x}, invisibly.
+#'
 #' @keywords internal
 check_comp_like_type <- function(x, what,
                                  allowed = c("none", "Multinomial", "Dirichlet-Multinomial",
@@ -1441,29 +1338,20 @@ check_comp_like_type <- function(x, what,
 }
 
 
-#' Reject a bin restriction that leaves a data source nothing to fit
+#' Check that a bin restriction leaves at least two bins
 #'
-#' A composition fitted over a single bin has no information: the normalized
-#' proportion in that bin is identically one whatever the model says. Every
-#' family degenerates, and the routines around them degenerates further. The
-#' logistic-normal families spend one bin as the additive log-ratio reference and
-#' so have no free element left, which gives a zero-length packed block, a
-#' zero-row label frame, and a zero-length slice request in
-#' \code{\link{eval_comp_osa}}. The discrete families mark their one bin as the
-#' determined cell of the multinomial, which leaves \code{get_osa} with nothing
-#' to keep and it fails inside \code{RTMB::oneStepPredict}.
+#' Helper function that stops setup when a fleet's compositions would be fit over fewer than
+#' two bins, since a composition with one bin has no information and the one-step-ahead
+#' residuals fail on it. Fleets that are not fit are skipped.
 #'
-#' Two bins is therefore the minimum, and it is checked at setup where the
-#' message can name the argument and the fleet. Fleets whose likelihood is
-#' \code{"none"} are skipped, since their bins are never read.
-#'
-#' @param bins_arr \code{[n_obs_bins x n_fleets]} 0/1 array from
+#' @param bins_arr Bin selection array \code{[n_obs_bins x n_fleets]} from
 #'   \code{\link{parse_comp_bins}}.
-#' @param like_vals Integer vector of likelihood codes, one per fleet.
-#'   \code{999} marks a fleet that is not fitted. \code{NULL} checks every fleet.
-#' @param what Character. Name of the bins argument, used in the error.
+#' @param like_vals Likelihood code of each fleet, where \code{999} is not fit, or
+#'   \code{NULL} to check every fleet.
+#' @param what Name of the bins argument, used in the error.
 #'
-#' @return \code{bins_arr} invisibly.
+#' @return \code{bins_arr}, invisibly.
+#'
 #' @keywords internal
 check_comp_bins_min <- function(bins_arr, like_vals, what) {
   n_fleets <- ncol(bins_arr)
@@ -1478,34 +1366,23 @@ check_comp_bins_min <- function(bins_arr, like_vals, what) {
   invisible(bins_arr)
 }
 
-#' Drop blocks a bin restriction has emptied
+#' Turn off compositions a bin restriction leaves empty
 #'
-#' A restriction can leave a region, year and season with no observations at all
-#' in the bins being fitted, even though the full composition had plenty. The
-#' fitting likelihood already skips such a block, since normalizing it would
-#' divide by zero, but the one-step-ahead packer has no way to know: it sees the
-#' use flag say "there is data here", normalizes \code{(0 + addtocomp)} into a
-#' flat composition and fits that. The packer and the evaluator cannot agree on
-#' an emptiness test between themselves, because the evaluator never sees the
-#' observations, so the two are reconciled here instead by clearing the use flag.
+#' Helper function that sets the \code{Use} indicator to \code{0} where a region, year and
+#' season has no observations in the bins being fit. The likelihood already skips such a
+#' composition, so the fit is unchanged, but the one-step-ahead residuals would otherwise
+#' fit a flat composition there. Anything turned off is reported in the setup messages.
 #'
-#' Clearing it changes nothing about the fit: the likelihood was already
-#' contributing zero for those blocks. It only stops the residual routines
-#' inventing an observation that was never there. Anything cleared is reported,
-#' so a restriction that guts a data source is visible rather than silent.
+#' @param obs Observed composition array.
+#' @param use \code{Use} indicator array, with the dimensions of \code{obs} without its bin
+#'   and sex dimensions.
+#' @param bins_arr Bin selection array \code{[n_obs_bins x n_fleets]}.
+#' @param bin_dim Position of the bin dimension in \code{obs}, where sex is the next
+#'   dimension and fleet the last.
+#' @param what Data source name used in the message.
 #'
-#' A block counts as empty when it holds no finite values at all, exactly as when
-#' it sums to zero, since that is the test the likelihood's own guard applies.
+#' @return Updated \code{use}.
 #'
-#' @param obs Observation array for the data source.
-#' @param use Use-flag array for the data source, whose dims are \code{obs} without
-#'   its bin and sex dimensions.
-#' @param bins_arr \code{[n_obs_bins x n_fleets]} 0/1 array.
-#' @param bin_dim Integer. Which dimension of \code{obs} holds the bins. The sex
-#'   dimension is taken to be the next one, and fleets the last.
-#' @param what Character. Data source name, used in the message.
-#'
-#' @return \code{use}, with emptied blocks cleared.
 #' @keywords internal
 drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
   if(is.null(obs) || is.null(use) || is.null(bins_arr)) return(use)
@@ -1547,20 +1424,18 @@ drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
   return(use)
 }
 
-#' Re-reconcile use flags against freshly simulated observations
+#' Turn off empty compositions again after new observations are simulated
 #'
-#' \code{\link{drop_empty_fitted_blocks}} runs once at setup, against the
-#' observations the model was built with. A self test or closed loop replaces
-#' those observations replicate by replicate while with the setup's use flags
-#' forward, so under a bin restriction a simulated replicate can hold nothing in
-#' the fitted bins of a block the flags still call used. This walks the marginal
-#' composition data sources of a data list and reconciles them again.
+#' Helper function used in self tests and closed loop simulations, where the observations
+#' are replaced but the \code{Use} indicators from setup are kept. Under a bin restriction,
+#' a simulated composition can be empty in the fitted bins, so
+#' \code{\link{drop_empty_fitted_blocks}} is run again on each composition data source.
+#' Nothing changes when no data source is restricted.
 #'
-#' A no-op when no data source is restricted, which is the usual case.
+#' @param data List of data whose observation arrays have just been replaced.
 #'
-#' @param data A data list whose \code{Obs*} arrays have just been replaced.
+#' @return Updated \code{data}.
 #'
-#' @return \code{data}, with its use flags reconciled.
 #' @keywords internal
 resync_fitted_blocks <- function(data) {
   data_sources <- list(
@@ -1602,22 +1477,19 @@ resync_fitted_blocks <- function(data) {
   return(data)
 }
 
-#' Number of observed bins a composition data source is recorded on
+#' Get the number of observed bins of a composition data source
 #'
-#' The \code{*_bins} arguments index into observed bins, so they need the bin
-#' count of the array they will be applied to. That is normally read straight
-#' off the supplied observation array, but a model with no data for a data
-#' source can supply an array with no dims at all, so the model's own observed
-#' bin count is used instead: the ageing error's observed-age dimension for
-#' ages, and
-#' \code{\link{obs_len_bins}} for lengths.
+#' Helper function that reads the number of bins off the observation array, or, when the
+#' array has no dimensions (a data source with no data), uses the observed ages of the
+#' ageing error or \code{\link{obs_len_bins}}.
 #'
-#' @param input_list Input list, used for the fallback.
-#' @param obs The observation array for the data source, possibly dimensionless.
-#' @param dim_i Integer. Which dimension of \code{obs} holds the bins.
-#' @param axis Either \code{"age"} or \code{"len"}.
+#' @param input_list Input list, used when \code{obs} has no dimensions.
+#' @param obs Observation array of the data source.
+#' @param dim_i Position of the bin dimension in \code{obs}.
+#' @param axis \code{"age"} or \code{"len"}.
 #'
-#' @return A single positive integer.
+#' @return Number of observed bins.
+#'
 #' @keywords internal
 obs_bin_count <- function(input_list, obs, dim_i, axis) {
   d <- dim(obs)
@@ -1628,21 +1500,18 @@ obs_bin_count <- function(input_list, obs, dim_i, axis) {
   return(dim(ae)[length(dim(ae))])   # last dimension is the observed ages, 2D or 3D alike
 }
 
-#' Parse and report the observed bins a composition data source is fitted over
+#' Parse and report the bins a composition is fit over
 #'
-#' Wraps \code{\link{parse_bin_subset}} and records which fleets ended up
-#' restricted, so the setup messages name the bins a data source is fitted over rather
-#' than leaving it implicit. Used for every \code{*_bins} argument, age and
-#' length, retained and discarded, marginal and conditional, so a restriction
-#' reads the same way whichever data source it was set on.
+#' Helper function used for every \code{*_bins} argument, which calls
+#' \code{\link{parse_bin_subset}} and reports the restricted fleets in the setup messages.
 #'
-#' @param bins List, array, or \code{NULL}. Per-fleet bin selection.
-#' @param n_bins Integer. Number of observed bins the data source is recorded on,
-#'   that is after any ageing error or length bin map.
-#' @param n_fleets Integer. Number of fleets.
-#' @param what Character. Argument name, used in messages and errors.
+#' @param bins List with one element per fleet, an array, or \code{NULL}.
+#' @param n_bins Number of observed bins, after any ageing error or length bin map.
+#' @param n_fleets Number of fleets.
+#' @param what Argument name used in messages and errors.
 #'
 #' @return Array \code{[n_bins x n_fleets]} of 0/1 weights.
+#'
 #' @keywords internal
 parse_comp_bins <- function(bins, n_bins, n_fleets, what) {
   out <- parse_bin_subset(bins, n_bins, n_fleets, what)
@@ -1652,25 +1521,32 @@ parse_comp_bins <- function(bins, n_bins, n_fleets, what) {
   return(out)
 }
 
-#' Number of length bins the observed compositions are recorded on
+#' Get the number of observed length bins
 #'
-#' The model's own bins unless a length bin map was given, in which case the
-#' observed compositions sit on the map's columns.
+#' Helper function that returns the number of model length bins, or the number of columns of
+#' \code{LenBinMap} when one is given.
 #'
 #' @param input_list Input list after \code{\link{Setup_Mod_Biologicals}}.
+#'
+#' @return Number of observed length bins.
+#'
 #' @keywords internal
 obs_len_bins <- function(input_list) {
   if(is.null(input_list$data$LenBinMap)) length(input_list$data$lens) else ncol(input_list$data$LenBinMap)
 }
 
 
-#' Validate the double normal start bin per fleet
+#' Check the double normal start bin of each fleet
 #'
-#' @param x \code{NULL} or an integer vector of start bins, one per fleet.
+#' Helper function that checks the bin each fleet's double normal starts from.
+#'
+#' @param x Start bin of each fleet, or \code{NULL}.
 #' @param n_fleets Number of fleets.
 #' @param n_bins Number of selectivity bins.
-#' @param what Argument name for messages.
-#' @return Integer vector \code{[n_fleets]}, ones when \code{x} is \code{NULL}.
+#' @param what Argument name used in messages.
+#'
+#' @return Integer vector \code{[n_fleets]}, all \code{1} for \code{NULL}.
+#'
 #' @keywords internal
 setup_dbnrml_startbin <- function(x, n_fleets, n_bins, what) {
   if(is.null(x)) return(rep(1, n_fleets))
@@ -1682,12 +1558,17 @@ setup_dbnrml_startbin <- function(x, n_fleets, n_bins, what) {
 
 #' Flag the bins a fleet does not select
 #'
-#' @param x \code{NULL} or a list with one element per fleet, each the bins whose
-#'   selectivity is zero, or \code{NULL} for none.
+#' Helper function that turns the bins each fleet does not select into a 0/1 matrix.
+#'
+#' @param x List with one element per fleet (bins with zero selectivity, or \code{NULL} for
+#'   none), or \code{NULL}.
 #' @param n_fleets Number of fleets.
 #' @param n_bins Number of selectivity bins.
-#' @param what Argument name for messages.
-#' @return 0/1 matrix \code{[n_bins, n_fleets]}, or \code{NULL} when \code{x} is \code{NULL}.
+#' @param what Argument name used in messages.
+#'
+#' @return Matrix \code{[n_bins x n_fleets]} of 0/1 flags, or \code{NULL} when \code{x} is
+#'   \code{NULL}.
+#'
 #' @keywords internal
 setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
 
@@ -1708,17 +1589,25 @@ setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
   zero
 }
 
-#' Flag the selectivity parameters whose deviations are added
+#' Flag the selectivity parameters whose deviations are additive
 #'
-#' @param x Character vector or list with one element per fleet. Each element is
-#'   \code{"multiplicative"} or \code{"additive"} for every parameter of that
-#'   fleet, or one such string per selectivity parameter.
-#' @param cont_tv Integer array \code{[n_regions, n_fleets]} of time variation codes.
-#' @param sel_model Integer array \code{[n_regions, n_yrs, n_fleets]} of selectivity forms.
+#' Helper function that reads whether each fleet's selectivity deviations are multiplicative
+#' or additive. Additive deviations are only allowed for iid or random walk deviations on
+#' the parameters of a parametric form.
+#'
+#' @param x Character vector or list with one element per fleet, each
+#'   \code{"multiplicative"} or \code{"additive"} for every parameter, or one of those per
+#'   parameter.
+#' @param cont_tv Time variation code of each region and fleet
+#'   \code{[n_regions x n_fleets]}.
+#' @param sel_model Selectivity forms \code{[n_regions x n_years x n_fleets]}.
 #' @param n_fleets Number of fleets.
-#' @param n_bins Number of selectivity bins, the length of the deviation dim.
-#' @param what Argument name for messages.
-#' @return 0/1 matrix \code{[n_bins, n_fleets]}, 1 where a parameter's deviation is added.
+#' @param n_bins Length of the deviation parameter dimension.
+#' @param what Argument name used in messages.
+#'
+#' @return Matrix \code{[n_bins x n_fleets]}, \code{1} where a parameter's deviation is
+#'   additive.
+#'
 #' @keywords internal
 setup_sel_devs_form <- function(x, cont_tv, sel_model, n_fleets, n_bins, what) {
 
@@ -1748,19 +1637,17 @@ setup_sel_devs_form <- function(x, cont_tv, sel_model, n_fleets, n_bins, what) {
 
 #' Expand a natural mortality array over seasons
 #'
-#' M is an instantaneous rate per year on a
-#' \code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]} grid. An
-#' array without the season dim holds one rate for the year, repeated into every
-#' season here. An array that already has it passes through.
+#' Helper function that repeats an annual natural mortality rate into every season, giving
+#' \code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]} by default. An array
+#' that already has seasons is returned as given.
 #'
-#' @param x Natural mortality array, with or without seasons. \code{NULL} passes
-#'   through.
+#' @param x Natural mortality array, with or without seasons, or \code{NULL}.
 #' @param n_seas Number of seasons.
-#' @param seas_dim Where the season dim sits. 4 is the model's layout; the
-#'   recruitment routines use a smaller grid with seasons third.
-#' @param n_dim Number of dims once seasons are there.
+#' @param seas_dim Position of the season dimension (default = \code{4}). The recruitment
+#'   functions use a smaller array with seasons third.
+#' @param n_dim Number of dimensions with seasons (default = \code{6}).
 #'
-#' @return An \code{n_dim} array with seasons in \code{seas_dim}.
+#' @return Array with \code{n_dim} dimensions and seasons in \code{seas_dim}.
 #'
 #' @keywords internal
 expand_natmort_seasons <- function(x, n_seas, seas_dim = 4, n_dim = 6) {
@@ -1784,17 +1671,14 @@ expand_natmort_seasons <- function(x, n_seas, seas_dim = 4, n_dim = 6) {
 
 #' Collapse a seasonal natural mortality array to an annual rate
 #'
-#' Mortality in a season is the rate times its duration, so the annual total is
-#' the duration weighted sum over seasons. Read by anything stepping a whole year
-#' at once: equilibrium seeds and the plus group geometric series.
+#' Helper function that sums the rates over seasons, weighted by season duration, for
+#' anything that steps a whole year at once (equilibrium and the plus group).
 #'
-#' @param natmort Array of rates with a season dim, either the full model grid or
-#'   the smaller one the reference points use.
+#' @param natmort Natural mortality array with a season dimension.
 #' @param seasdur Season durations, summing to one.
-#' @param seas_dim Position of the season dim.
+#' @param seas_dim Position of the season dimension (default = \code{4}).
 #'
-#' @return \code{natmort} with seasons summed out. A constant rate comes back
-#'   unchanged.
+#' @return \code{natmort} with seasons summed out.
 #'
 #' @keywords internal
 collapse_natmort_annual <- function(natmort, seasdur, seas_dim = 4) {
@@ -1817,14 +1701,14 @@ collapse_natmort_annual <- function(natmort, seasdur, seas_dim = 4) {
 
 #' Truncate an array's year dimension
 #'
-#' Keeps the first \code{n_years} of one dim without caring how many dims the
-#' array has, so arrays that have gained a dim still work.
+#' Helper function that keeps the first \code{n_years} of one dimension, however many
+#' dimensions the array has.
 #'
-#' @param arr Array to truncate. \code{NULL} passes through.
+#' @param arr Array to truncate, or \code{NULL}.
 #' @param n_years Number of years to keep.
-#' @param yr_dim Position of the year dim.
+#' @param yr_dim Position of the year dimension (default = \code{3}).
 #'
-#' @return \code{arr} with years truncated.
+#' @return \code{arr} with its years truncated.
 #'
 #' @keywords internal
 truncate_years <- function(arr, n_years, yr_dim = 3) {
@@ -1838,17 +1722,16 @@ truncate_years <- function(arr, n_years, yr_dim = 3) {
   do.call(`[`, c(list(arr), args, list(drop = FALSE)))
 }
 
-#' Fill in defaults for input lists built by older versions of SPoRC
+#' Fill in defaults for input lists from older versions of SPoRC
 #'
-#' Assigns any data or parameter objects that a current \code{SPoRC_rtmb} call
-#' expects but that older input lists predate, so previously built objects keep
-#' evaluating unchanged. Values are written into \code{env} only when absent and
-#' are never overwritten.
+#' Helper function that adds any data or parameters the current \code{SPoRC_rtmb} expects
+#' but an older input list does not have, so those lists evaluate as before. Values are only
+#' added when missing.
 #'
-#' @param env Environment holding the unpacked data and parameters, i.e. the
-#'   \code{SPoRC_rtmb} frame after \code{RTMB::getAll}. Defaults to the caller.
+#' @param env Environment with the unpacked data and parameters, the \code{SPoRC_rtmb} frame
+#'   after \code{RTMB::getAll} (default = \code{parent.frame()}).
 #'
-#' @return \code{NULL}, invisibly. Called for its side effects on \code{env}.
+#' @return \code{NULL}, invisibly.
 #'
 #' @keywords internal
 maintain_backwards_compatibility <- function(env = parent.frame()) {
@@ -2326,21 +2209,20 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   invisible(NULL)
 }
 
-#' Handle the optional modules when they were not set up
+#' Fill in the optional modules when they were not set up
 #'
-#' Movement, tagging and the dsem are all optional. A model with one region has no
-#' movement to estimate and a model with no tagging data needs none of the tagging
-#' settings, so \code{\link{fit_model}} calls those two setups with their off
-#' settings rather than requiring the user to. Movement is only defaulted for one
-#' region, since more than one has no population dynamics without it. The dsem needs
-#' no settings when it was not set up, since the objective skips its density
-#' entirely, so the only case to catch is a module that declared \code{"dsem"}
-#' without one being given.
+#' Helper function used by \code{\link{fit_model}}. Movement and tagging are optional, so a
+#' one-region model without \code{\link{Setup_Mod_Movement}} and a model without
+#' \code{\link{Setup_Mod_Tagging}} get those modules turned off, while a model with more
+#' than one region and no movement stops. A module that declared \code{"dsem"} without a
+#' call to \code{\link{Setup_Mod_DSEM}} also stops.
 #'
-#' @param data,parameters,mapping The three lists \code{\link{fit_model}} was given.
+#' @param data List of data given to \code{\link{fit_model}}.
+#' @param parameters Parameter list given to \code{\link{fit_model}}.
+#' @param mapping Map list given to \code{\link{fit_model}}.
 #'
-#' @return List with \code{data}, \code{par} and \code{map}, unchanged where the
-#'   module was already set up.
+#' @return List with \code{data}, \code{par} and \code{map}, unchanged where the module was
+#'   already set up.
 #'
 #' @keywords internal
 fill_optional_modules <- function(data,

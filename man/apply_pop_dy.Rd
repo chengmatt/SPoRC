@@ -2,41 +2,31 @@
 % Please edit documentation in R/sim_population.R
 \name{apply_pop_dy}
 \alias{apply_pop_dy}
-\title{Apply population dynamics within a simulation year}
+\title{Apply population dynamics within a year}
 \usage{
 apply_pop_dy(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$ZAA}, \code{$NAA}, \code{$NAA0}, \code{$NAA_bef},
-\code{$NAA_aft}, \code{$Total_Biom}, \code{$SSB}, \code{$Dynamic_SSB0} and
-\code{$eff_SSB}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{ZAA}, \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft},
+\code{Total_Biom}, \code{SSB}, \code{Dynamic_SSB0} and \code{eff_SSB}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Runs the within-year loop for year \code{y}: seasonal recruitment
-apportionment from season two on, movement, Baranov mortality, age advancement
-into the following year, and the spawning-season biomass quantities (total
-biomass, SSB, dynamic \eqn{B_0} and effective SSB under natal homing). The
-fished and unfished trajectories are tracked together, with the snapshots
-before and after movement stored in \code{NAA_bef} and \code{NAA_aft}. Movement
-runs only when \code{n_regions > 1}, and recruits are left out of it when
-\code{do_recruits_move = 0}. With one season and several populations,
-\code{sgl_seas_spawning_movement} is applied to both trajectories before the
-biomass quantities; with one sex, SSB and \eqn{B_0} are halved to give
-female-only spawning biomass.
+Runs the season loop for year \code{y}: recruitment apportioned to later seasons,
+movement, mortality, ageing into the next year, and the spawning biomass quantities. The
+fished and unfished populations are tracked together, and numbers before and after
+movement are stored in \code{NAA_bef} and \code{NAA_aft}.
 }
 \details{
-Under \code{rec_lag == 0} this year's recruitment is not knowable until
-\code{spawn_seas}, since it depends on this year's own SSB, so
-\code{\link{generate_recruitment}} is called from inside this function at
-\code{seas == spawn_seas}, mirroring the estimation model.
+Note that under \code{rec_lag = 0}, recruitment depends on this year's own spawning
+biomass, so \code{\link{generate_recruitment}} is called from here at
+\code{spawn_seas}, as in the estimation model.
 }
 \keyword{internal}

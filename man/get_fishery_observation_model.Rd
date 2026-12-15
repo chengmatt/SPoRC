@@ -59,112 +59,145 @@ get_fishery_observation_model(
 )
 }
 \arguments{
-\item{n_pop, n_regions, n_yrs, n_seas, n_fish_fleets, n_sexes}{Dimension sizes.}
+\item{n_pop, n_regions, n_yrs, n_seas, n_fish_fleets, n_sexes}{Model dimensions.}
 
-\item{fish_q_blocks}{Array \code{[region, year, fish_fleet]} of time-block
-catchability indices.}
+\item{fish_q_blocks}{Catchability time block
+\code{[n_regions x n_yrs x n_fish_fleets]}.}
 
-\item{ln_fish_q}{Array \code{[region, block, fish_fleet]} of log fishery
-catchability.}
+\item{ln_fish_q}{Log fishery catchability
+\code{[n_regions x n_blocks x n_fish_fleets]}.}
 
-\item{fish_q}{Array \code{[region, year, fish_fleet]}, output container.}
+\item{fish_q}{Fishery catchability \code{[n_regions x n_yrs x n_fish_fleets]}, filled
+here.}
 
-\item{ret_FAA, disc_FAA}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} of retained/discarded fishing mortality at age.}
+\item{ret_FAA, disc_FAA}{Retained and discarded fishing mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{ZAA}{Array \code{[pop, region, year, season, age, sex]} of total
-mortality at age.}
+\item{ZAA}{Total mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{NAA}{Array \code{[pop, region, year, season, age, sex]} of numbers at
-age.}
+\item{NAA}{Numbers at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{CAA, DAA}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} for retained/discarded catch at age, replaced whole by
-\code{ret_FAA}/\code{disc_FAA} times the abundance available.}
+\item{CAA, DAA}{Retained and discarded catch at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]},
+replaced here by \code{ret_FAA} and \code{disc_FAA} times the numbers available.}
 
-\item{CAL, DAL}{Arrays \code{[pop, region, year, season, len, sex,
-fish_fleet]}, output containers for retained/discarded catch at length.}
+\item{CAL, DAL}{Retained and discarded catch at length
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fish_fleets]},
+filled here.}
 
-\item{PredCatch, PredDiscard, PredFishIdx}{Arrays \code{[pop, region, year,
-season, fish_fleet]}, output containers.}
+\item{PredCatch, PredDiscard, PredFishIdx}{Predicted catch, discards and fishery index
+\code{[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]}, filled here.}
 
-\item{fit_lengths}{Integer (0/1) switch for computing length compositions.}
+\item{fit_lengths}{Whether length compositions are computed (\code{0} or \code{1}).}
 
-\item{SizeAgeTrans}{Array \code{[pop, region, year, season, len, age, sex]}
-age-to-length transition matrix.}
+\item{SizeAgeTrans}{Size-age transition matrix
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]}.}
 
-\item{catch_units, discard_units}{Integer vectors \code{[fish_fleet]}
-selecting abundance/biomass/fraction units.}
+\item{catch_units}{Units of catch by fleet \code{[n_fish_fleets]}: \code{0} =
+abundance, \code{1} = biomass.}
 
-\item{WAA_fish}{Array \code{[pop, region, year, season, age, sex,
-fish_fleet]} of fishery weight at age.}
+\item{discard_units}{Units of discards by fleet \code{[n_fish_fleets]}: \code{0} =
+abundance, \code{1} = biomass, \code{2} = fraction of the total catch discarded, in
+abundance, \code{3} = fraction of the total catch discarded, in biomass.}
 
-\item{dmr}{Array \code{[region, year, season, fish_fleet]} of discard
-mortality rate.}
+\item{WAA_fish}{Fishery weight at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{fish_idx_type}{Integer vector \code{[fish_fleet]} selecting
-abundance/biomass fishery index type.}
+\item{dmr}{Discard mortality rate \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{fish_sel, ret_sel}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} of total/retained fishery selectivity.}
+\item{fish_idx_type}{Fishery index type by fleet \code{[n_fish_fleets]}: \code{0} =
+abundance, \code{1} = biomass.}
 
-\item{ln_fish_q_devs}{Array \code{[region, year, fish_fleet]} of log-scale
-annual catchability deviations, or \code{NULL} for none.}
+\item{fish_sel, ret_sel}{Total and retained fishery selectivity at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{FishIdx_seas_Type}{Integer vector \code{[fish_fleet]}, \code{1} where a
-fleet's index is fit as a year total, so an analytic catchability is solved
-against that total. \code{NULL} means every fleet is fit by season.}
+\item{Mrate}{Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
+(to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Used under
+\code{move_timing = 2} when \code{NAA_int} is not given.}
 
-\item{fish_idx_seas_wt}{Array \code{[region, year, season, fish_fleet]} of
-each season's weight in a year total, from
-\code{\link{get_fish_idx_seas_wt}}, or \code{NULL} when no fleet is fit as
-one.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, catch is
+taken from the season-integrated abundance (\code{NAA_int}).}
 
-\item{do_caal}{Integer (0/1) switch for building the joint catch at length
-and age arrays. Off by default.}
+\item{seasdur}{Season durations \code{[n_seas]} (default = \code{rep(1, n_seas)}), used
+to scale \code{Mrate} under \code{move_timing = 2}.}
 
-\item{Fish_caal, Fish_caal_discard}{Arrays \code{[pop, region, year, season, len, age, sex,
-fish_fleet]}, output containers for retained/discarded catch at length and
-age. Only written when \code{do_caal == 1} and \code{fit_lengths == 1}.}
+\item{NAA_int}{Season-integrated abundance
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]} from
+\code{\link{get_population_projection}} (default = \code{NULL}, computed here under
+\code{move_timing = 2}).}
 
-\item{SizeAgeTrans_fish}{Array \code{[pop, region, year, season, len, age,
-sex, fish_fleet]}, each fleet's own key from the growth module, or
-\code{NULL} to read the shared data key.}
+\item{fish_idx_ages}{Ages summed in each fleet's index, as 0 or 1 weights
+\code{[n_ages x n_fish_fleets]} (default = \code{NULL}, all ages).}
 
-\item{fish_len_comp_sel}{Integer vector \code{[fish_fleet]}. \code{0}
-(default) selects the catch at age and spreads it over lengths afterwards,
-so every fish of an age is equally catchable. \code{1} selects at length
-instead: the fish at each age are spread over the lengths of the
-composition key and then selected length by length,
-\eqn{C_l = s(l) \sum_a P(l \mid a)\, N_a (1 - e^{-Z_a}) F / Z_a}, so the
-long fish of an age are taken more often. Requires
-\code{fish_selex_type == 1}.}
+\item{fish_q_type}{How catchability is obtained by fleet \code{[n_fish_fleets]}
+(default = \code{NULL}, all estimated): \code{0} = estimated as
+\code{exp(ln_fish_q)}, \code{1} = solved analytically as the ratio of mean observed
+to mean predicted, \code{2} = solved analytically on the log scale (see
+\code{\link{get_blocked_analytic_q}}).}
 
-\item{fish_selex_type, ret_selex_type}{Integer (0 age, 1 length), the scale
-total and retention selectivity are defined on.}
+\item{ln_fish_q_devs}{Log-scale annual catchability deviations
+\code{[n_regions x n_yrs x n_fish_fleets]} (default = \code{NULL}, none).}
 
-\item{fish_sel_l, ret_sel_l}{Arrays \code{[region, year, len, sex,
-fish_fleet]} of selectivity at length, read under
-\code{fish_len_comp_sel == 1}.}
+\item{ObsFishIdx, UseFishIdx}{Observed fishery index and whether each value is used
+\code{[n_regions x n_yrs x n_seas x n_fish_fleets]} (default = \code{NULL}). Only
+needed when a fleet solves catchability analytically.}
 
-\item{Fmort}{Array \code{[region, year, season, fish_fleet]} of fishing
-mortality, read under \code{fish_len_comp_sel == 1}.}
+\item{FishIdx_seas_Type}{Whether each fleet's index is fit by season (\code{0}) or as a
+year total (\code{1}), in which case an analytic catchability is solved against that
+total, \code{[n_fish_fleets]} (default = \code{NULL}, all by season).}
+
+\item{fish_idx_seas_wt}{Weight of each season in a year total
+\code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, from
+\code{\link{get_fish_idx_seas_wt}} (default = \code{NULL}, when no fleet is fit as a
+year total).}
+
+\item{do_caal}{Whether the catch at length and age arrays are built
+(default = \code{0}).}
+
+\item{Fish_caal, Fish_caal_discard}{Retained and discarded catch at length and age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+n_fish_fleets]} (default = \code{NULL}). Only filled when \code{do_caal = 1} and
+\code{fit_lengths = 1}.}
+
+\item{SizeAgeTrans_fish}{Each fleet's own size-age transition matrix from the growth
+module \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+n_fish_fleets]} (default = \code{NULL}, the shared \code{SizeAgeTrans} is used).}
+
+\item{fish_len_comp_sel}{How catch at length is selected, by fleet
+\code{[n_fish_fleets]} (default = \code{NULL}, all \code{0}): \code{0} = selected at
+age and then spread over lengths, so every fish of an age is equally catchable,
+\code{1} = spread over lengths and then selected at length,
+\eqn{C_l = s(l) \sum_a P(l \mid a)\, N_a (1 - e^{-Z_a}) F / Z_a}, so longer fish of
+an age are caught more often. \code{1} requires \code{fish_selex_type = 1}.}
+
+\item{fish_selex_type, ret_selex_type}{Whether total and retention selectivity are by
+age (\code{0}) or length (\code{1}) (default = \code{0}).}
+
+\item{fish_sel_l, ret_sel_l}{Total and retained selectivity at length
+\code{[n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets]}
+(default = \code{NULL}). Used under \code{fish_len_comp_sel = 1}.}
+
+\item{Fmort}{Fishing mortality \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}
+(default = \code{NULL}). Used under \code{fish_len_comp_sel = 1}.}
+
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}). See \code{\link{mat_exp}}.}
 }
 \value{
-List with elements \code{fish_q}, \code{CAA}, \code{DAA},
-  \code{CAL}, \code{DAL}, \code{Fish_caal}, \code{Fish_caal_discard},
-  \code{PredCatch}, \code{PredDiscard}, \code{PredFishIdx}.
+List of \code{fish_q}, \code{CAA}, \code{DAA}, \code{CAL}, \code{DAL},
+  \code{Fish_caal}, \code{Fish_caal_discard}, \code{PredCatch}, \code{PredDiscard} and
+  \code{PredFishIdx}.
 }
 \description{
-Converts realized fishing mortality and population state into predicted
-catch-at-age/length, discards, and fishery indices. A fishery index is
-formed from the mean numbers available over the season,
-\eqn{N (1 - e^{-Z}) / Z} with \eqn{Z} the season's total mortality (the
-season integral under \code{move_timing = 2}), which are the numbers the
-catch equation applies fishing mortality to. Called once from the
-"Fishery Observation Model" section of \code{SPoRC_rtmb.R}. All array
-arguments matching an output name (e.g. \code{fish_q}, \code{CAA}) are
-passed in already dimensioned (typically all-zero) and returned fully
-populated over \code{1:n_yrs}.
+Computes predicted catch and discards (at age, at length and in total) and fishery
+indices from fishing mortality and the population. A fishery index is taken from the
+mean numbers available over the season, \eqn{N (1 - e^{-Z}) / Z} (the season integral
+under \code{move_timing = 2}), which are the numbers fishing mortality is applied to in
+the catch equation. Arrays named as outputs (e.g., \code{fish_q}, \code{CAA}) are
+passed in with their dimensions set and returned filled over \code{1:n_yrs}. Called
+from \code{\link{SPoRC_rtmb}}.
 }
 \keyword{internal}

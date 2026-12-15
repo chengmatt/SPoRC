@@ -11,17 +11,21 @@ at_age_quantity(sim_env, source, y, seasons, f, sim)
 
 \item{source}{\code{"catch"}, \code{"discard"} or \code{"srv_idx"}.}
 
-\item{y, f, sim}{Year, fleet and replicate.}
+\item{y}{Year index.}
 
-\item{seasons}{Seasons summed, one for a seasonal data source.}
+\item{seasons}{Seasons to sum, one for a seasonal data source.}
+
+\item{f}{Fleet index.}
+
+\item{sim}{Replicate index.}
 }
 \value{
-Array \code{[n_pop, n_regions, n_ages, n_sexes]}.
+Array \code{[n_pop x n_regions x n_ages x n_sexes]}.
 }
 \description{
-What the estimation model's prediction reads (\code{get_at_age_prediction}):
-catch at age, dead discards raised by the discard mortality rate, or the
-survey's available numbers, in weight where the fleet reports weight, for
-the season given, or summed over every season for a year total.
+The same quantity the estimation model predicts in \code{\link{get_at_age_prediction}}:
+catch at age, discards at age (dead discards divided by the discard mortality rate), or
+survey index at age, in weight when the fleet reports weight. Seasons in
+\code{seasons} are summed.
 }
 \keyword{internal}

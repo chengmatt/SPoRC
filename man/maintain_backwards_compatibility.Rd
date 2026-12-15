@@ -2,21 +2,20 @@
 % Please edit documentation in R/utils_setup.R
 \name{maintain_backwards_compatibility}
 \alias{maintain_backwards_compatibility}
-\title{Fill in defaults for input lists built by older versions of SPoRC}
+\title{Fill in defaults for input lists from older versions of SPoRC}
 \usage{
 maintain_backwards_compatibility(env = parent.frame())
 }
 \arguments{
-\item{env}{Environment holding the unpacked data and parameters, i.e. the
-\code{SPoRC_rtmb} frame after \code{RTMB::getAll}. Defaults to the caller.}
+\item{env}{Environment with the unpacked data and parameters, the \code{SPoRC_rtmb} frame
+after \code{RTMB::getAll} (default = \code{parent.frame()}).}
 }
 \value{
-\code{NULL}, invisibly. Called for its side effects on \code{env}.
+\code{NULL}, invisibly.
 }
 \description{
-Assigns any data or parameter objects that a current \code{SPoRC_rtmb} call
-expects but that older input lists predate, so previously built objects keep
-evaluating unchanged. Values are written into \code{env} only when absent and
-are never overwritten.
+Helper function that adds any data or parameters the current \code{SPoRC_rtmb} expects
+but an older input list does not have, so those lists evaluate as before. Values are only
+added when missing.
 }
 \keyword{internal}

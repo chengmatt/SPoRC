@@ -2,34 +2,27 @@
 % Please edit documentation in R/utils_setup.R
 \name{resolve_sel_pen_wts}
 \alias{resolve_sel_pen_wts}
-\title{Resolve a modular selectivity penalty weight vector}
+\title{Fill in a selectivity penalty weight specification}
 \usage{
 resolve_sel_pen_wts(pen_wts, n_fleets = 1)
 }
 \arguments{
-\item{pen_wts}{\code{NULL}, or a named numeric vector/list giving independent
-weights for any subset of \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
-\code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"},
-\code{"smooth_mean_center"}. Any name not supplied defaults to \code{0}.
-Each weight is either a scalar applied to every year, or a vector with one
-value per model year, which lets a penalty act only in some years or act
-with a different strength in each. The list may also have
-\code{"bin_range"}, a length-two vector giving the first and last age or
-length bin the penalties apply over; the default of every bin is what a
-missing \code{bin_range} reproduces.}
+\item{pen_wts}{Named numeric vector or list of weights, or \code{NULL} for no penalties.
+Names can be \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
+\code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"} and
+\code{"smooth_mean_center"}, each a scalar or one value per model year (default
+\code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over),
+\code{"normalize"} (default \code{TRUE}) and \code{"yr_diff_ref"}. An unnamed list with
+one specification per fleet gives each fleet its own.}
 
-\item{n_fleets}{Integer. Number of fleets the specification covers. A single
-named specification is applied to every fleet; an unnamed list of length
-\code{n_fleets} gives each fleet its own.}
+\item{n_fleets}{Number of fleets (default = \code{1}).}
 }
 \value{
-List of length \code{n_fleets}. Each element is a named list of
-  length 7: the six penalty terms, each a scalar or a per-year vector, plus
-  \code{bin_range} (\code{NULL} for all bins).
+List of length \code{n_fleets}, each a named list with the six penalty weights,
+  \code{normalize}, plus \code{bin_range} and \code{yr_diff_ref} when given.
 }
 \description{
-Converts a user-supplied selectivity penalty weight specification into the
-complete named weight vector consumed by
-\code{\link{Get_Selex_Smoothness_Penalty}}.
+Helper function that turns a user's selectivity penalty weights into the full named list
+read by \code{\link{Get_Selex_Smoothness_Penalty}}, one per fleet.
 }
 \keyword{internal}

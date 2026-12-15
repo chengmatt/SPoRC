@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{get_rec_bias_ramp}
 \alias{get_rec_bias_ramp}
-\title{The recruitment bias ramp, year by year}
+\title{Recruitment bias ramp by year}
 \usage{
 get_rec_bias_ramp(
   do_rec_bias_ramp,
@@ -12,25 +12,22 @@ get_rec_bias_ramp(
 )
 }
 \arguments{
-\item{do_rec_bias_ramp}{Integer, \code{0} or \code{1}.}
+\item{do_rec_bias_ramp}{Whether the ramp is used, \code{0} (no) or \code{1} (yes).}
 
-\item{bias_year}{Integer vector of the four ramp years, as deviation indices.}
+\item{bias_year}{The four breakpoints of the ramp, as indices of the recruitment
+deviations.}
 
-\item{n_est_rec_devs}{Number of estimated recruitment deviation years.}
+\item{n_est_rec_devs}{Number of estimated recruitment deviations.}
 
-\item{max_bias_ramp_fct}{Scale of the ramp at its plateau.}
+\item{max_bias_ramp_fct}{Maximum bias correction, reached between the second and third
+breakpoints (default = \code{1}).}
 }
 \value{
 Numeric vector of length \code{n_est_rec_devs}.
 }
 \description{
-The lognormal bias correction a recruitment deviation's penalty is centered
-on, \eqn{-b_t \sigma^2 / 2}, as a factor \eqn{b_t} per estimated year.
-\code{do_rec_bias_ramp = 0} gives the full correction in every year
-(\eqn{b_t = 1}); \code{1} ramps it up, holds it and ramps it down over the
-four \code{bias_year} indices, scaled by \code{max_bias_ramp_fct}, so a
-ramp whose years all sit at the last year is zero everywhere. Used by the
-objective and by the setup checks that ask whether the correction touches a
-given year.
+Returns the bias correction factor \eqn{b_t} for each estimated recruitment deviation,
+where the penalty is centered on \eqn{-b_t \sigma_R^2 / 2}. With no ramp, \eqn{b_t = 1}
+in every year.
 }
 \keyword{internal}

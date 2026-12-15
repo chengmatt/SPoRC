@@ -2,58 +2,37 @@
 % Please edit documentation in R/refpts_msy.R
 \name{local_Fmsy_multipop}
 \alias{local_Fmsy_multipop}
-\title{Compute local Beverton-Holt Fmsy for a spatially explicit multi-population model}
+\title{MSY reference point objective for a spatial model with region-specific fishing
+mortality (multiple populations)}
 \usage{
 local_Fmsy_multipop(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters, holding \code{log_Fmsy}, the
-log-scale trial \eqn{F_{MSY}} values, one per region.}
+\item{pars}{Parameter list with \code{log_Fmsy}, the trial fishing mortality for each
+region on the log scale \code{[n_regions]}.}
 
-\item{data}{Named list of RTMB data, holding every field
-\code{\link{global_SPR}} needs plus \code{h} \code{[n_pop, n_regions]}, the
-steepness at each population's natal region; \code{R0} \code{[n_pop]};
-\code{stray_rate} \code{[n_pop]}, the fraction contributing to non-natal
-spawning regions; \code{natal_region} \code{[n_pop]};
-\code{n_pop_in_region} \code{[n_regions]}, which normalizes the straying;
-\code{newton_steps}; and \code{is_discard_fleet} \code{[n_fish_fleets]}, 1
-for fleets whose catch is left out of landed yield while still contributing
-to \eqn{Z}.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+\code{\link{global_SPR}} (except \code{SPR_x}), plus:
+\itemize{
+  \item \code{h}: Steepness \code{[n_pop x n_regions]}, where the value at each
+    population's natal region is used
+  \item \code{R0}: Unfished recruitment \code{[n_pop]}
+  \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+    Ricker
+  \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
+  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+    \code{[n_fish_fleets]}
+}}
 }
 \value{
-Numeric scalar, the negative total equilibrium yield across regions,
-  minimized to obtain the regional \eqn{F_{MSY}} vector.
+Negative total equilibrium yield across regions.
 }
 \description{
-The multi-population form of \code{\link{local_Fmsy_sglpop}}: region-specific
-\eqn{F_{MSY}} values that jointly maximize total equilibrium yield when
-populations with distinct natal regions, movement and Beverton-Holt parameters
-share a spatial domain. The objective is the negative of that yield.
-}
-\details{
-Cohorts are tracked per recruit over \code{[population x origin x destination x
-age x season]}, with recruitment spread by \code{rec_seas_prop},
-\code{rec_region_prop} and \code{sex_ratio_f}. Recruits enter in the first
-season at age one, with later seasonal contributions added within the first age
-class before movement and mortality. Movement is applied each season through
-region and age-specific transition matrices, fishing mortality splits into
-retained and discarded components, and mortality acts continuously within a
-season. Catch at age accumulates over fleets, seasons and regions on the landed
-fraction alone, while \code{Z} includes every fleet.
-
-Spawning biomass per recruit is taken at the spawning season, after movement and
-partial mortality up to \code{t_spawn}; with one season and several populations,
-\code{sgl_seas_spawning_movement} redistributes fish to the natal regions first.
-The plus group is solved analytically through \code{\link{build_plus_group_T}}
-and \code{\link{solve_plus_group}}.
-
-Effective spawning biomass at each population's natal region takes
-contributions from every population through straying, scaled by
-\code{stray_rate} and normalized by \code{n_pop_in_region} to preserve mass
-balance. Equilibrium recruitment per population comes from a Newton-Raphson
-solve of the coupled Beverton-Holt system, whose Jacobian accounts for the
-cross-population dependence straying induces. Total yield is then catch at age
-integrated over populations, regions and seasons, scaled by equilibrium
-recruitment and the origin-region proportions.
+The multi-population form of \code{\link{local_Fmsy_sglpop}}. Computes total
+equilibrium yield at trial region-specific fishing mortality rates when populations with
+different natal regions, movement and stock-recruitment parameters share the same
+regions, and returns the negative yield. The effective spawning biomass at each natal
+region includes strays from the other populations, and equilibrium recruitment by
+population is solved with Newton steps.
 }
 \keyword{internal}

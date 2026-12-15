@@ -130,6 +130,8 @@
 - Fixed `get_closed_loop_reference_points(use_true_values = TRUE)` stopping on an operating model built without a fit. `Setup_sim_env()` now defaults `sgl_seas_spawning_movement` to complete natal homing, as `Setup_Mod_Rec()` does.
 - `get_key_quants()` no longer requires `t_spawn` in `reference_points_opt`. Left out, it reads `data$t_spawn`, as `Get_Reference_Points()` and the projection do.
 - Fixed `get_logistN_Sigma()` with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.
+- Fixed `rec_seas_prop_spec = "est_shared_pop"` sharing one parameter across every season, rather than one per season shared across populations.
+- Fixed selectivity bin overrides (`*_sel_bin_dev_bins`) reading fleet 1's deviations for every fleet.
 
 # version 1.1.0
 Release Date: 2026-3-31

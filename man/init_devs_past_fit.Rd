@@ -2,31 +2,34 @@
 % Please edit documentation in R/sim_population.R
 \name{init_devs_past_fit}
 \alias{init_devs_past_fit}
-\title{One replicate's initial age deviations, drawn from the penalty the fit puts on them}
+\title{One replicate's initial age deviations, drawn from the fit's penalty}
 \usage{
 init_devs_past_fit(data, pars, rep, map_InitDevs = NULL)
 }
 \arguments{
-\item{data, pars, rep}{The fit's data list, parameter list and report, or one replicate's
-view of them.}
+\item{data}{Data list from the fitted model, or one replicate's version of it.}
 
-\item{map_InitDevs}{The fit's map for \code{ln_InitDevs}, whose \code{NA} cells are fixed,
-or \code{NULL} when every cell is estimated.}
+\item{pars}{Parameter list from the fitted model, or one replicate's version of it.}
+
+\item{rep}{Report list from the fitted model, or one replicate's version of it.}
+
+\item{map_InitDevs}{The fit's map for \code{ln_InitDevs}, with \code{NA} for fixed cells
+(default = \code{NULL}, every cell estimated).}
 }
 \value{
-Array \code{[n_pop, n_regions, n_ages - 1, n_sexes]} of initial age deviations.
+Initial age deviations \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}.
 }
 \description{
-Each initial age deviation the fit penalizes is drawn from that penalty, as
-\code{\link{get_init_devs_penalty}} writes it: about minus half the early recruitment
-variance times the bias ramp at the year the age was born (no correction under a walk),
-or about the fit's own mean under \code{InitDevs_pen_center = 1}, at the early sigma (its
-stationary value under an AR1) over the square root of the cell's \code{Wt_Init_Rec}. A
-later sex tied to the first by \code{Use_init_sex_pen} is drawn from both penalties
-together, given the first sex's draw.
+Each initial age deviation the fit penalizes is drawn from the penalty in
+\code{\link{get_init_devs_penalty}}: about the bias-corrected mean at the year the age
+was born (no correction under a random walk), or the fit's own mean under
+\code{InitDevs_pen_center = 1}. The sd is the early recruitment sd (its stationary value
+under an AR1) divided by \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Init_Rec}.
+Under \code{Use_init_sex_pen}, a later sex is drawn from both penalties, given the first
+sex's draw.
 }
 \details{
-Deviations the fit leaves unpenalized keep its values, which is all of them under
-\code{equil_init_age_strc} 0 or 4, and cells sharing a level take one draw.
+Deviations the fit does not penalize keep the fit's value, which is all of them under
+\code{equil_init_age_strc} \code{0} or \code{4}, and cells sharing a level get one draw.
 }
 \keyword{internal}

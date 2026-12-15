@@ -17,31 +17,30 @@ get_index_pop_nLL(
 )
 }
 \arguments{
-\item{nLL_arr}{Container \code{[pop, region, year, season, fleet]}.}
+\item{nLL_arr}{Likelihood array \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
 \item{Use}{Indicator array of the cells that are fit.}
 
 \item{Obs}{Observed index, untransformed.}
 
-\item{Pred}{Predicted index \code{[pop, region, year, season, fleet]}.}
+\item{Pred}{Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
 \item{SD}{Index standard deviation.}
 
-\item{LikeType}{Integer vector, one likelihood code per fleet.}
+\item{LikeType}{Likelihood code of each fleet, see \code{\link{get_index_nLL}}.}
 
-\item{seas_Type}{Integer vector, whether each fleet is fit as a season total.}
+\item{seas_Type}{Whether each fleet is fit to a total over seasons.}
 
 \item{n_fleets}{Number of fleets.}
 
-\item{seas_wt}{Season weights as in \code{\link{get_index_regional_nLL}}.}
+\item{seas_wt}{Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).}
 }
 \value{
 \code{nLL_arr} with the fitted cells filled.
 }
 \description{
-The population-specific counterpart of \code{\link{get_index_regional_nLL}},
-for normal fleets only. A multivariate normal covariance describes the
-regional series, so those fleets are fit on the log scale here and go through
-\code{\link{eval_index_osa_nLL}} with the lognormal ones.
+Same as \code{\link{get_index_regional_nLL}}, but for the population-specific index and
+normal fleets only. Multivariate normal fleets are fit on the log scale here, through
+\code{\link{eval_index_osa_nLL}} with the lognormal fleets.
 }
 \keyword{internal}

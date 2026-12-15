@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_index_regional_nLL}
 \alias{get_index_regional_nLL}
-\title{Index likelihoods for the fleets not fitted on the log scale}
+\title{Index likelihoods for fleets not fit on the log scale}
 \usage{
 get_index_regional_nLL(
   nLL_arr,
@@ -20,45 +20,41 @@ get_index_regional_nLL(
 )
 }
 \arguments{
-\item{nLL_arr}{Container \code{[region, year, season, fleet]}.}
+\item{nLL_arr}{Likelihood array \code{[n_regions x n_years x n_seasons x n_fleets]}.}
 
 \item{Use}{Indicator array of the cells that are fit.}
 
 \item{Obs}{Observed index, untransformed.}
 
-\item{Pred}{Predicted index \code{[pop, region, year, season, fleet]}.}
+\item{Pred}{Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
 \item{SD}{Index standard deviation.}
 
-\item{LikeType}{Integer vector, one likelihood code per fleet.}
+\item{LikeType}{Likelihood code of each fleet, see \code{\link{get_index_nLL}}.}
 
-\item{Cov}{List of covariance matrices, one per fleet, read only by a multivariate normal.}
+\item{Cov}{List of covariance matrices, one per fleet. Only used by the multivariate
+normal.}
 
-\item{seas_Type}{Integer vector, whether each fleet is fit as a season total.}
+\item{seas_Type}{Whether each fleet is fit to a total over seasons.}
 
-\item{const}{Constant added inside the log.}
+\item{const}{Constant added inside the log, passed to \code{\link{get_index_nLL}}.}
 
 \item{n_fleets}{Number of fleets.}
 
-\item{seas_wt}{Season weights for a season total, as in
-\code{\link{get_seas_pred}}, or \code{NULL} to add the seasons.}
+\item{bias_correct_oe}{Passed to \code{\link{get_index_nLL}} (default = \code{0}). Only
+affects the lognormal, which is not fit here.}
+
+\item{seas_wt}{Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL},
+seasons summed unweighted).}
 }
 \value{
 \code{nLL_arr} with the fitted cells filled.
 }
 \description{
-The regional index likelihood for every fleet whose observations stay
-untransformed: arithmetic-scale normal, and multivariate normal. Lognormal
-fleets are left to \code{\link{eval_index_osa_nLL}}.
-}
-\details{
-Call this before that one. Registering an observation for OSA residuals binds
-the flattened log-scale vector back to the observation's own name, since
-\code{RTMB::OBS} files residuals under the name it is called on, so the
-untransformed array is gone once the lognormal fleets have been done.
-
-The fitted cells are flattened into vectors because a multivariate normal
-reads the whole series at once. Its total lands in the first cell and the
-rest stay zero, so the fleet's likelihood still sums correctly.
+Fills the regional index likelihood for the normal and multivariate normal fleets.
+Lognormal fleets are done in \code{\link{eval_index_osa_nLL}}, which must be called after
+this function, since registering the observations for OSA residuals replaces the
+untransformed observations. For a multivariate normal fleet, the total is in the first
+fitted cell and the rest are zero.
 }
 \keyword{internal}

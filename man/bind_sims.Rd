@@ -7,12 +7,12 @@
 bind_sims(parts)
 }
 \arguments{
-\item{parts}{List of arrays, one per replicate, all the same shape.}
+\item{parts}{List of arrays of the same shape, one per replicate.}
 }
 \value{
-One array, replicates on the last dim.
+One array with replicates in the last dimension.
 }
 \description{
-The operating model reads every input with the replicates on the last dim.
+Stack one array per replicate
 }
 \keyword{internal}

@@ -7,29 +7,22 @@
 draw_sim_move_devs(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding what \code{Setup_Sim_Movement}
-stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or
-\code{0} draws every year).}
+\item{sim_env}{Simulation environment with what \code{\link{Setup_Sim_Movement}} stored,
+\code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or \code{0} draws every
+year).}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The first \code{n_cond_yrs} years of every replicate take the fit's own
-deviations, or the replicate's own draw of them under a joint self test, and
-the years after them are drawn from the process the estimation model
-penalizes, at that replicate's parameters: a stationary AR1 over ages where that dim is
-\code{"ar1"}, an unstructured correlation across populations, seasons or
-sexes where a dim is \code{"us"}, independent otherwise, with the
-conditional sd \code{exp(move_pe_pars[..., 1])} raised to the marginal by
-\code{1 / sqrt(1 - rho^2)} for each \code{"ar1"} dim, as the estimation
-model reads it. An AR1 over years continues from the last conditioned year
-rather than restarting, a shared year deviation (\code{"none"}) continues
-unchanged, and with no conditioned years the whole series is drawn from its
-stationary distribution. One value is drawn per block of each dim and
-written into every level of that block, as the estimation model's map ties
-them; inactive levels stay at zero, projection years are always active, and a
-cell the map holds as \code{NA} stays at zero. Movement is then rebuilt
-through \code{derive_sim_movement}.
+The first \code{n_cond_yrs} years keep the fit's deviations (or the replicate's own draw
+under a joint self-test), and later years are drawn from the process the estimation
+model penalizes: an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
+correlation across populations, seasons or sexes where a dimension is \code{"us"}, and
+independent otherwise. An AR1 over years continues from the last conditioned year, and
+with no conditioned years the whole series is drawn from its stationary distribution.
+One value is drawn per block of each dimension, as the estimation model's map shares
+them, and cells the map fixes stay at zero. Movement is then rebuilt with
+\code{\link{derive_sim_movement}}.
 }
 \keyword{internal}

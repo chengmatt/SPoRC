@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_growth.R
 \name{growth_fill_year}
 \alias{growth_fill_year}
-\title{Fill one stratum's growth output for a set of years from one start-of-year state}
+\title{Fill the growth output of one population, region and sex for a set of years}
 \usage{
 growth_fill_year(
   out,
@@ -35,9 +35,51 @@ growth_fill_year(
   growth_L2_asymptote = 0
 )
 }
+\arguments{
+\item{out}{Growth output list, from \code{\link{growth_containers}}.}
+
+\item{p, r, s}{Population, region and sex indices.}
+
+\item{fill_yrs}{Years to fill.}
+
+\item{growth_pars}{Growth parameters for these years, natural scale, as in
+\code{\link{growth_start_state}}.}
+
+\item{L_beg}{Mean length at the start of the year for each age.}
+
+\item{L1_birth}{Mean length at \code{A1} in the birth year of each age's cohort, used under
+cohort growth (\code{NULL} otherwise).}
+
+\item{cv_ref_fn}{Function of elapsed time that returns the CV at age from the first year's
+curve, used under cohort growth (\code{NULL} otherwise).}
+
+\item{a_prop}{First age that is propagated under cohort growth (\code{NULL} otherwise).}
+
+\item{cohort}{Whether lengths are advanced by cohort (\code{1}) or read from the year's
+curve (\code{0}).}
+
+\item{ages}{Model ages.}
+
+\item{growth_A1, growth_A2, growth_L0, growth_len_lower, growth_cv_type, growth_sd_type, growth_dist}{As in \code{\link{Get_Growth}}.}
+
+\item{derive_waa}{Whether to build weight at age (\code{0} or \code{1}).}
+
+\item{w_mid}{Weight at the length bin midpoints.}
+
+\item{seasdur, spawn_seas, t_spawn, n_seas, t_srv}{As in \code{\link{Get_Growth}}.}
+
+\item{len_devs}{Deviations on mean length at age, log scale, one per age
+(default = \code{NULL}, none).}
+
+\item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
+\code{\link{get_laa_curve}}.}
+}
+\value{
+\code{out} with these years filled.
+}
 \description{
-Evaluates growth at every timing a fleet, a composition or spawning needs,
-builds the size-age transitions and the derived weight and maturity, and
-writes them into the years named, which all start from the same state.
+Evaluates growth at every point in the season a fleet or spawning needs, builds the
+age-length keys and weight at age, and writes them into the years in \code{fill_yrs}, which
+all start from the same state.
 }
 \keyword{internal}

@@ -2,18 +2,18 @@
 % Please edit documentation in R/setup_catchability.R
 \name{renumber_map_levels}
 \alias{renumber_map_levels}
-\title{Renumber a map so its levels run from one with no gaps}
+\title{Renumber map levels to run from one with no gaps}
 \usage{
 renumber_map_levels(x)
 }
 \arguments{
-\item{x}{Integer array holding map levels and \code{NA}.}
+\item{x}{Integer array of map levels and \code{NA}.}
 }
 \value{
 The same array with its levels renumbered.
 }
 \description{
-Blanking cells of a shared map leaves holes in the level numbering, which
-\code{factor} keeps as unused levels.
+Fixing cells of a shared map leaves gaps in the level numbers, which \code{factor} would
+keep as unused levels.
 }
 \keyword{internal}

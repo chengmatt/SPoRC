@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_closed_loop.R
 \name{catch_to_F_om}
 \alias{catch_to_F_om}
-\title{Convert Catch Advice To Fishing Mortality In The Operating Model}
+\title{Convert catch advice to fishing mortality in the operating model}
 \usage{
 catch_to_F_om(
   target,
@@ -16,38 +16,45 @@ catch_to_F_om(
 )
 }
 \arguments{
-\item{target}{Numeric array \code{[n_regions, n_seas, n_fish_fleets]}. Retained
-catch for year \code{y}, in \code{target_units}. Zero means no fishing.}
+\item{target}{Retained catch for year \code{y} in \code{target_units} \code{[n_regions x
+n_seas x n_fish_fleets]} (required). Zero means no fishing.}
 
-\item{y}{Integer. Year being fished. Its start of year numbers at age must
+\item{y}{Year being fished (required). Its numbers at age at the start of the year must
 exist, so call after \code{run_annual_cycle(y - 1, ...)}.}
 
-\item{sim}{Integer. Simulation replicate.}
+\item{sim}{Simulation replicate (required).}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}. Under
-cohort growth, year \code{y}'s growth is formed here, from the same numbers
-the annual cycle forms it from at the start of the year.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}} (required). Under
+cohort growth, year \code{y}'s growth is set up here, from the same numbers the annual
+cycle uses.}
 
-\item{target_units}{Units of \code{target} by fleet, \code{"biom"} (default,
-through \code{WAA_fish}) or \code{"abd"} for numbers, or 1 and 0. One value
-is used for every fleet. Independent of the fleet's \code{catch_units}.}
+\item{target_units}{Units of \code{target}, one value for all fleets or one per fleet
+(default = \code{"biom"}). Options:
+\itemize{
+  \item \code{"abd"} (\code{0}): Numbers
+  \item \code{"biom"} (\code{1}): Biomass, through \code{WAA_fish}
+}
+This is separate from each fleet's \code{catch_units}.}
 
-\item{catch_f_max, catch_tol, catch_max_iter}{Upper bound on F, relative catch
-tolerance and iterations per solve, as in \code{\link{Do_Population_Projection}}.}
+\item{catch_f_max}{Upper bound on F (default = \code{5}), as in
+\code{\link{Do_Population_Projection}}.}
+
+\item{catch_tol}{Relative catch tolerance (default = \code{1e-6}).}
+
+\item{catch_max_iter}{Maximum number of iterations per solve (default = \code{100}).}
 }
 \value{
-Named list with \code{Fmort} \code{[n_regions, n_seas, n_fish_fleets]},
-  to write into \code{sim_env$Fmort[, y, , , sim]}, and \code{resid}, the
-  relative catch miss in each cell.
+List with \code{Fmort} \code{[n_regions x n_seas x n_fish_fleets]}, to write
+  into \code{sim_env$Fmort[, y, , , sim]}, and \code{resid}, the relative catch miss in
+  each cell.
 }
 \description{
-Finds the F by region, season and fleet that makes the operating model's
-retained catch in year \code{y} equal \code{target}, replaying the year one
-season at a time with the operating model's own dynamics. Fleets fishing the
-same region share total mortality, what earlier seasons caught is gone before
-later ones are fished, fish move between regions as the operating model moves
-them, and under \code{rec_lag = 0} this year's recruits come from the
-spawning biomass the trial F leaves.
+Finds the F by region, season and fleet that gives a retained catch in year \code{y}
+equal to \code{target}, running the operating model one season at a time. Fleets in the
+same region share total mortality, catch taken in earlier seasons is removed before
+later seasons are fished, fish move as the operating model moves them, and under
+\code{rec_lag = 0} this year's recruits come from the spawning biomass the trial F
+leaves.
 }
 \seealso{
 Other Closed Loop Simulations:

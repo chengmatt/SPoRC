@@ -5,21 +5,15 @@
 
 # Shared Spec and Map Builders ----------------------------------------------
 
-#' Check that a per-fleet setting has one entry per fleet
+#' Check that a fleet setting has one entry per fleet
 #'
-#' These settings are read one fleet at a time inside the mapping loops. A vector
-#' shorter than the fleet count indexes past its end and yields NA, which the
-#' value check downstream then reports as an unrecognized setting: the caller is
-#' told their value is wrong when its length is what is wrong, and the value named
-#' in the message is often one the message also lists as valid.
+#' Gives an error when a setting read fleet by fleet has the wrong length, rather than
+#' letting it be read as \code{NA} later.
 #'
 #' @param spec The setting.
-#' @param n_fleets Number of fleets it must cover.
+#' @param n_fleets Number of fleets.
 #' @param what Argument name, used in the message.
-#' @param allow_null Whether \code{NULL} is a legal value for this setting.
-#'   Settings that are only read when a feature is switched on pass \code{TRUE};
-#'   settings the model always reads leave it \code{FALSE}, so a missing one is
-#'   caught here rather than further in.
+#' @param allow_null Whether \code{NULL} is allowed (default = \code{FALSE}).
 #'
 #' @return \code{invisible(NULL)}. Called for its error.
 #'
@@ -41,31 +35,18 @@ check_fleet_spec_length <- function(spec, n_fleets, what, allow_null = FALSE) {
        " Give one setting per fleet", example, ".")
 }
 
-#' Build a generic sharing/process-error parameter map
+#' Build a parameter map that shares over some dimensions
 #'
-#' Assigns a unique estimation ID to every combination of the "key"
-#' dimensions (those \emph{not} listed in \code{share_over}), so cells that
-#' agree on the key dimensions get the same ID regardless of their value
-#' along the \code{share_over} dimensions. This is the general form behind
-#' every \code{"est_shared_<dims>"} spec used throughout SPoRC's
-#' \code{Setup_*} mapping functions (e.g. \code{est_shared_r},
-#' \code{est_shared_r_seas}, ...): rather than hand-enumerating one branch
-#' per combination of dimensions, callers just say which dimensions to
-#' collapse.
+#' Gives one parameter to each combination of the dimensions not in \code{share_over}, so
+#' cells that differ only along \code{share_over} share a parameter. This is used by the
+#' \code{"est_shared_<dims>"} options across the setup functions.
 #'
-#' @param dims Named integer vector of array dimensions, e.g.
-#'   \code{c(region = 3, season = 4, fleet = 2)}. Names must be unique and
-#'   non-empty.
-#' @param share_over Character vector, subset of \code{names(dims)}, giving
-#'   the dimensions across which a single parameter is shared. Use
-#'   \code{character(0)} (default) to estimate a unique parameter per cell
-#'   (equivalent to \code{"est_all"}), or \code{names(dims)} to share one
-#'   value across everything.
+#' @param dims Named integer vector of array dimensions, e.g.,
+#'   \code{c(region = 3, season = 4, fleet = 2)}.
+#' @param share_over Names of the dimensions shared across (default = \code{character(0)},
+#'   one parameter per cell).
 #'
-#' @return Integer array with \code{dim = dims} and \code{names(dim(.))
-#'   = names(dims)}, containing sequential estimation IDs from 1 to the
-#'   number of unique groups. No \code{NA} handling is done here; apply
-#'   fixing (e.g. \code{"fix"} or use-flags) to the result afterwards.
+#' @return Integer array with dimensions \code{dims}, numbering the parameters from 1.
 #'
 #' @keywords internal
 build_pe_map <- function(dims, share_over = character(0)) {
@@ -84,38 +65,27 @@ build_pe_map <- function(dims, share_over = character(0)) {
   arr
 }
 
-#' Build a factor map from an "est_all"/"fix"/"est_shared_..." spec string
+#' Build a parameter map from an "est_all", "fix" or "est_shared_..." option
 #'
-#' Calls \code{\link{build_pe_map}} for the common case of a single spec string
-#' (as used by e.g. \code{sigmaC_spec},
-#' \code{sigmaF_spec}) governing a fixed-effect array with no additional
-#' use/fix masking. Validates \code{spec} against every dimension
-#' combination implied by \code{dim_abbrev} before building the map, so
-#' invalid specs still fail with the same style of error message as the
-#' hand-written mapping functions.
+#' Checks \code{spec} against every allowed option and builds the map with
+#' \code{\link{build_pe_map}}. When \code{use} is supplied, also checks that each parameter
+#' is informed by enough observations.
 #'
-#' @param dims Named integer vector of array dimensions (see
-#'   \code{\link{build_pe_map}}).
-#' @param spec Character scalar: \code{"est_all"}, \code{"fix"}, or
-#'   \code{"est_shared_<abbrev>[_<abbrev>...]"}.
-#' @param dim_abbrev Named character vector mapping abbreviation to
-#'   dimension name, given in canonical order, e.g.
-#'   \code{c(r = "region", y = "year", seas = "season", f = "fleet")}.
-#'   Values must match \code{names(dims)} exactly.
-#' @param use Optional array of the same dimensions as \code{dims}, non-zero
-#'   where an observation informs that cell (e.g. \code{UseCatch},
-#'   \code{UseSrvIdx}). When supplied, the resulting map is checked for
-#'   observation-error parameters that no data can identify. See
-#'   \code{\link{check_spec_map_identifiable}}. Defaults to \code{NULL}, which
-#'   skips the check and leaves behavior unchanged.
-#' @param what Character label for the parameter, used in the check's messages.
-#' @param min_obs Integer. A group informed by fewer than this many
-#'   observations raises an error. Default \code{2}.
-#' @param warn_obs Integer. A group informed by fewer than this many
-#'   observations raises a warning. Default \code{5}.
+#' @param dims Named integer vector of array dimensions.
+#' @param spec \code{"est_all"}, \code{"fix"}, or \code{"est_shared_"} followed by
+#'   abbreviations of the dimensions shared across, in the order of \code{dim_abbrev} and
+#'   joined by underscores.
+#' @param dim_abbrev Named character vector of dimension abbreviations and names, in order,
+#'   e.g., \code{c(r = "region", y = "year", seas = "season", f = "fleet")}.
+#' @param use Array with the dimensions of \code{dims}, non-zero where an observation is
+#'   used (default = \code{NULL}, no check). See \code{\link{check_spec_map_identifiable}}.
+#' @param what Parameter name, used in messages (default = \code{"parameter"}).
+#' @param min_obs Parameters informed by fewer observations give an error
+#'   (default = \code{2}).
+#' @param warn_obs Parameters informed by fewer observations give a warning
+#'   (default = \code{5}).
 #'
-#' @return Factor vector of length \code{prod(dims)}, suitable for direct
-#'   assignment to \code{input_list$map$<par>}.
+#' @return Factor map of length \code{prod(dims)}.
 #'
 #' @keywords internal
 build_shared_spec_map <- function(
@@ -150,32 +120,25 @@ build_shared_spec_map <- function(
   map
 }
 
-#' Check that an observation-error spec leaves every parameter identified
+#' Check that each observation error parameter is informed by data
 #'
-#' An observation-error standard deviation needs more than one observation to
-#' be estimable. Given one, the likelihood is unbounded: the standard deviation
-#' collapses towards zero on whatever residual the model can fit exactly and the
-#' \code{log(sigma)} term runs to negative infinity. The optimizer reports
-#' convergence, so nothing about the fit announces the problem.
+#' An observation error standard deviation informed by one observation cannot be estimated
+#' (the likelihood goes to negative infinity as it shrinks to zero), even though the
+#' optimizer may report convergence. This counts the observations behind each parameter.
 #'
-#' This is not confined to \code{"est_all"}. Any spec that leaves a dimension
-#' free when the corresponding observation array is one cell deep in the other
-#' dimensions has the same failure, so which specs are safe depends on the
-#' model's dimensions rather than on the spec string alone. The check therefore
-#' counts the observations actually informing each estimation group instead of
-#' rejecting particular spec names.
-#'
-#' @param map Factor map returned by \code{\link{build_shared_spec_map}}.
-#' @param use Array of the same dimensions as the parameter, non-zero where an
-#'   observation informs that cell.
-#' @param spec The spec string, used in messages.
+#' @param map Factor map from \code{\link{build_shared_spec_map}}.
+#' @param use Array with the dimensions of the parameter, non-zero where an observation is
+#'   used.
+#' @param spec The option given, used in messages.
 #' @param dims Named integer vector of array dimensions.
 #' @param dim_abbrev Named character vector of dimension abbreviations.
-#' @param what Character label for the parameter, used in messages.
-#' @param min_obs Integer below which a group raises an error.
-#' @param warn_obs Integer below which a group raises a warning.
+#' @param what Parameter name, used in messages (default = \code{"parameter"}).
+#' @param min_obs Parameters informed by fewer observations give an error
+#'   (default = \code{2}).
+#' @param warn_obs Parameters informed by fewer observations give a warning
+#'   (default = \code{5}).
 #'
-#' @return \code{invisible(NULL)}. Called for its error and warning side effects.
+#' @return \code{invisible(NULL)}. Called for its errors and warnings.
 #'
 #' @keywords internal
 check_spec_map_identifiable <- function(
@@ -227,19 +190,16 @@ check_spec_map_identifiable <- function(
 
 # At-Age Observation Setup --------------------------------------------------
 
-#' Dimensions of one at-age observation array
+#' Dimensions of an at-age observation array
 #'
-#' Every at-age data source is stored region by year by season by observed age by
-#' sex by fleet, with a leading population dimension for the population-specific
-#' form. The observed ages are the columns of the ageing error matrix, which the
-#' likelihood reads the model's predictions through, and the other dims line up
-#' with the prediction arrays dim for dim.
+#' At-age observations are dimensioned by region, year, season, observed age, sex and fleet,
+#' with population first for the population-specific data.
 #'
-#' @param input_list Named list with \code{$data}.
+#' @param input_list Input list with \code{$data}.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
-#' @return An integer vector of dimensions.
+#' @return Integer vector of dimensions.
 #'
 #' @keywords internal
 at_age_dims <- function(input_list, fleet_field, pop = FALSE) {
@@ -249,12 +209,11 @@ at_age_dims <- function(input_list, fleet_field, pop = FALSE) {
   return(as.integer(if(pop) c(if(is.null(n_pop)) 1 else n_pop, d) else d))
 }
 
-#' How many sexes an input list has
+#' Number of sexes in an input list
 #'
-#' A list assembled without \code{\link{Setup_Mod_Dim}}, as the mapping unit
-#' tests do, has no sex dimension to read. One sex is what such a list means.
+#' Returns one when the input list has no number of sexes set.
 #'
-#' @param input_list Named list with \code{$data}.
+#' @param input_list Input list with \code{$data}.
 #'
 #' @return An integer.
 #'
@@ -264,13 +223,12 @@ at_age_n_sexes <- function(input_list) {
   return(if(is.null(n_sexes)) 1 else n_sexes)
 }
 
-#' How many observed ages the at-age data sources are recorded on
+#' Number of observed ages for at-age data
 #'
-#' At-age observations are read through the ageing error matrix, so they sit on
-#' its columns, the same observed ages the age compositions use. A list with no
-#' ageing error yet, as the mapping unit tests assemble, has them on the model ages.
+#' The observed ages are the columns of the ageing error matrix, or the modeled ages when no
+#' ageing error is set yet.
 #'
-#' @param input_list Named list with \code{$data}.
+#' @param input_list Input list with \code{$data}.
 #'
 #' @return An integer.
 #'
@@ -281,18 +239,17 @@ at_age_n_obs_ages <- function(input_list) {
   return(dim(ae)[length(dim(ae))]) # observed ages are the last dim, 2D or 3D alike
 }
 
-#' Refuse an at-age observation that no model age is read as
+#' Check that at-age observations can be predicted
 #'
-#' An observed age whose column of the fleet's ageing error is all zero is predicted as zero
-#' whatever the population does, so an observation there cannot be fit. This names the first
-#' fleet, year and observed age where that happens.
+#' Gives an error when an observation is used at an observed age whose column of the ageing
+#' error matrix is all zero, since the prediction there is always zero.
 #'
-#' @param input_list Named list with \code{$data}, after
+#' @param input_list Input list with \code{$data}, after
 #'   \code{\link{Setup_Mod_Biologicals}}.
-#' @param use Use array of the data source.
+#' @param use The use array of the data.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
 #' @param what Name used in the message.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
 #' @return \code{invisible(NULL)}. Called for its error.
 #'
@@ -320,14 +277,13 @@ check_at_age_read <- function(input_list, use, fleet_field, what, pop = FALSE) {
   return(invisible(NULL))
 }
 
-#' Refuse an at-age array or parameter that is missing a dimension
+#' Check the dimensions of an at-age array
 #'
-#' The at-age data sources have a sex dim, and nothing promotes an array into it:
-#' an array one dimension short would otherwise be indexed by position and read
-#' the wrong age or sex. This reports what was supplied against what is wanted.
+#' Gives an error when an at-age array (for example, one missing the sex dimension) does not
+#' have the expected dimensions.
 #'
-#' @param x The array to check, or \code{NULL} to skip.
-#' @param expected_dims Integer vector of the dimensions expected.
+#' @param x The array, or \code{NULL} to skip the check.
+#' @param expected_dims Expected dimensions.
 #' @param what Name used in the message.
 #'
 #' @return \code{invisible(NULL)}. Called for its error.
@@ -349,19 +305,20 @@ check_at_age_shape <- function(x, expected_dims, what) {
   return(invisible(NULL))
 }
 
-#' Store one at-age data source's observations, use flags and standard errors
+#' Store at-age observations, use flags and standard errors
 #'
-#' Shared by the three data sources and their population-specific forms. An absent
-#' data source is given a zeroed array so the objective can index it unconditionally.
+#' Used for catch, discards and indices at age and their population-specific forms. Data
+#' that are not supplied are stored as arrays of zeros.
 #'
-#' @param input_list Named list with \code{$data}.
-#' @param obs,use,se Observation, use and reported standard error arrays, any of
-#'   them \code{NULL}.
-#' @param data_source Data source tag naming the data elements, e.g. \code{"CatchAA"}.
+#' @param input_list Input list with \code{$data}.
+#' @param obs Observations, or \code{NULL}.
+#' @param use The use flags, or \code{NULL}.
+#' @param se Standard errors, or \code{NULL}.
+#' @param data_source Name of the data, e.g., \code{"CatchAA"}.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
-#' @return \code{input_list} with the data source's three data elements set.
+#' @return Updated \code{input_list} with the observations, use flags and standard errors.
 #'
 #' @keywords internal
 do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_field, pop = FALSE) {
@@ -410,15 +367,14 @@ do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_fi
   return(input_list)
 }
 
-#' Should an at-age data source's observation error parameter be estimated?
+#' Whether an at-age observation error parameter is estimated
 #'
-#' A data source nobody fits has nothing to inform its standard deviation, and a
-#' data source taking its error from reported standard errors alone has no parameter
-#' to read, so both are kept fixed whatever the spec says.
+#' The parameter is fixed when no fleet fits the data, or when the observation error comes
+#' from the supplied standard errors only.
 #'
-#' @param spec \code{"est"} or \code{"fix"} as supplied by the caller.
-#' @param form The data source's \code{sigma_form}.
-#' @param any_used \code{TRUE} when any fleet fits this data source.
+#' @param spec \code{"est"} or \code{"fix"}, as supplied.
+#' @param form The \code{sigma_form} of the data.
+#' @param any_used Whether any fleet fits the data.
 #'
 #' @return \code{"est"} or \code{"fix"}.
 #'
@@ -430,34 +386,22 @@ at_age_sigma_spec <- function(spec, form, any_used) {
   return(spec)
 }
 
-#' Name the split dims of one at-age data source
+#' Set how at-age data are reported across regions and sexes
 #'
-#' An at-age observation is stored over regions and sexes whether or not it is
-#' reported that way, and the Type code names which of those dims the fleet
-#' reports separately. The vocabulary is the composition one, so a model stating
-#' both kinds of data states them the same way.
+#' Stores the \code{_Type} code of at-age data by year and fleet. Aggregated observations go
+#' in region 1 or sex 1, and use flags elsewhere on an aggregated dimension give an error.
 #'
-#' A dim the fleet sums over has its observation in slot one, and a use
-#' flag anywhere else on that dim is refused rather than quietly ignored.
-#'
-#' The setting may change part way through a series, given in the same
-#' \code{Value_Year_x-y_Fleet_f} form the composition data sources take. A bare value
-#' stands for the whole series, either one setting for every fleet or one per
-#' fleet.
-#'
-#' @param input_list Named list with \code{$data}, \code{$par} and \code{$map}.
-#' @param type Character. Either bare values, one of \code{"agg"},
-#'   \code{"spltRaggS"}, \code{"aggRspltS"} or \code{"spltRspltS"}, given once
-#'   for every fleet or once per fleet; or year and fleet specifications such as
-#'   \code{"spltRaggS_Year_1-20_Fleet_1"}, in which case every year of every
-#'   fleet needs an entry covering it.
-#' @param data_source Data source tag naming the data element, e.g. \code{"CatchAA"}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param type One of \code{"agg"}, \code{"spltRaggS"}, \code{"aggRspltS"} or
+#'   \code{"spltRspltS"}, given once or once per fleet, or year and fleet specifications
+#'   such as \code{"spltRaggS_Year_1-20_Fleet_1"} covering every year of every fleet.
+#' @param data_source Name of the data, e.g., \code{"CatchAA"}.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param use_field Name of the use array for this data source.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
+#' @param use_field Name of the use array of the data.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
-#' @return \code{input_list} with \code{$data$<data source>_Type} set to a numeric
-#'   matrix \code{[n_yrs, n_fleets]} of codes.
+#' @return Updated \code{input_list} with \code{$data$<data_source>_Type}
+#'   \code{[n_years x n_fleets]}.
 #'
 #' @keywords internal
 do_at_age_type_setup <- function(input_list, type, data_source, fleet_field, use_field, pop = FALSE) {
@@ -504,23 +448,21 @@ do_at_age_type_setup <- function(input_list, type, data_source, fleet_field, use
   return(input_list)
 }
 
-#' Set the error scale and likelihood of one at-age data source
+#' Set the likelihood and observation error of at-age data
 #'
-#' An at-age observation may be lognormal or normal, and its standard deviation
-#' may come from an estimated parameter, from reported standard errors, or from
-#' both. These are the same choices the aggregated index data sources already
-#' allow, stated here for each fleet.
+#' Stores the likelihood and the source of the observation error for each fleet.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par} and \code{$map}.
-#' @param like_type \code{"lognormal"} or \code{"normal"}, one setting for every
-#'   fleet or one per fleet.
-#' @param sigma_form \code{"none"} for the parameter alone, \code{"data"} for the
-#'   reported standard errors alone, \code{"est_additive"} or
-#'   \code{"est_quadrature"} for both.
-#' @param data_source,fleet_field,pop See \code{\link{do_at_age_type_setup}}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param like_type \code{"lognormal"} or \code{"normal"}, given once or once per fleet.
+#' @param sigma_form \code{"none"} (estimated parameter only), \code{"data"} (standard
+#'   errors only), \code{"est_additive"} or \code{"est_quadrature"} (both), given once or
+#'   once per fleet.
+#' @param data_source Name of the data, e.g., \code{"CatchAA"}.
+#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
-#' @return \code{input_list} with \code{$data$<data source>_LikeType} and
-#'   \code{$data$<data source>_sigma_form} set.
+#' @return Updated \code{input_list} with \code{$data$<data_source>_LikeType} and
+#'   \code{$data$<data_source>_sigma_form}.
 #'
 #' @keywords internal
 do_at_age_like_setup <- function(input_list, like_type, sigma_form, data_source, fleet_field, pop = FALSE) {
@@ -551,41 +493,28 @@ do_at_age_like_setup <- function(input_list, like_type, sigma_form, data_source,
   return(input_list)
 }
 
-#' Set the correlation structure for one at-age data source
+#' Set the correlation across ages for at-age data
 #'
-#' Each data source is configured where its data are, so the catch and discard
-#' data sources are set in \code{\link{Setup_Mod_Catch_and_F}} and the index ones
-#' in their own setup functions, and the population-specific form has its own
-#' setting rather than borrowing the aggregated one.
+#' Sets up the correlation of at-age observations and maps its parameters.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par} and \code{$map}.
-#' @param corr Correlation across ages, one setting for every fleet or one per
-#'   fleet. \code{"iid"} treats ages as independent. \code{"1dar1"} correlates
-#'   them as an AR(1) in age distance, so a fleet skipping ages is spaced
-#'   correctly rather than treated as consecutive. \code{"us"} estimates an
-#'   unstructured correlation across ages. \code{"2dar1"} correlates over ages and
-#'   years jointly through a separable AR(1), which is defined on a complete grid
-#'   and so needs the fleet's observed ages and years to form one.
-#' @param data_source Data source tag: \code{"catch"}, \code{"discard"},
-#'   \code{"fish_idx"} or \code{"srv_idx"}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param corr Correlation across ages, given once or once per fleet. Options: \code{"iid"},
+#'   \code{"1dar1"} (AR1 by age distance), \code{"us"} (unstructured) or \code{"2dar1"} (AR1
+#'   over ages and years, which requires the observed ages and years of the fleet to form a
+#'   complete grid).
+#' @param data_source Name of the data: \code{"catch"}, \code{"discard"}, \code{"fish_idx"}
+#'   or \code{"srv_idx"}.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param use_field Name of the use array for this data source.
-#' @param starting_values Named list from the caller's \code{...}.
-#' @param rho_spec How the correlation parameters are shared: \code{"est_all"},
-#'   \code{"fix"}, or \code{"est_shared_"} followed by any combination of
-#'   \code{r}, \code{s} and \code{f}, gaining \code{p} for the
-#'   population-specific data sources. They sit over region, sex and fleet, so
-#'   \code{"est_shared_r_s"} gives one per fleet and \code{"est_shared_r_s_f"} a
-#'   single value. \code{NULL} (default) takes \code{"est_shared_r_s"}, or
-#'   \code{"est_shared_p_r_s"} under \code{pop}. One spec governs the across-age
-#'   correlation, the across-year correlation and the unstructured matrix
-#'   together, so two fleets sharing under \code{"us"} share a whole matrix. A
-#'   region, sex or population a fleet never observes has no parameter whatever
-#'   the spec says.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
+#' @param use_field Name of the use array of the data.
+#' @param starting_values Named list of starting values (default = \code{list()}).
+#' @param rho_spec How the correlation parameters are shared (default = \code{NULL}, which
+#'   is \code{"est_shared_r_s"}, or \code{"est_shared_p_r_s"} when \code{pop = TRUE}).
+#'   Options: \code{"est_all"}, \code{"fix"}, or \code{"est_shared_"} followed by \code{p}
+#'   (population, when \code{pop = TRUE}), \code{r} (region), \code{s} (sex) and \code{f}
+#'   (fleet), in that order and joined by underscores.
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
 #'
-#' @return \code{input_list} with the data source's correlation flag and its
-#'   correlation parameters set.
+#' @return Updated \code{input_list} with the correlation option, parameters and mapping.
 #'
 #' @keywords internal
 do_age_corr_setup <- function(
@@ -720,18 +649,18 @@ do_age_corr_setup <- function(
 
 # Composition Block Helpers -------------------------------------------------
 
-#' Do a fleet's at-age observations fill a complete age by year grid?
+#' Whether at-age observations form a complete age by year grid
 #'
-#' A separable correlation over ages and years is a statement about a rectangle.
-#' This reports whether every combination of the years and ages a fleet observes
-#' is present, within each population, region, season and sex.
+#' Checks that every combination of the observed years and ages of a fleet is used, within
+#' each population, region, season and sex.
 #'
-#' @param use_arr Use array for the data source.
+#' @param use_arr Use array of the data.
 #' @param f Fleet index.
 #' @param nd Number of dimensions of \code{use_arr}.
-#' @param i_y,i_a Positions of the year and age dimensions.
+#' @param i_y Position of the year dimension.
+#' @param i_a Position of the age dimension.
 #'
-#' @return \code{TRUE} when every block is complete.
+#' @return \code{TRUE} when the grid is complete.
 #'
 #' @keywords internal
 at_age_block_complete <- function(use_arr, f, nd, i_y, i_a) {
@@ -756,19 +685,17 @@ at_age_block_complete <- function(use_arr, f, nd, i_y, i_a) {
   return(TRUE)
 }
 
-#' Is a fleet's selectivity informed by data in some year?
+#' Whether a fleet's selectivity is informed by data
 #'
-#' Reads both the aggregated use array and its at-age counterpart. A fleet
-#' fitting catch at age or an index at age has no aggregated observations,
-#' so keying only off the aggregated array maps its selectivity off and silently
-#' holds it at the starting value.
+#' Checks both the aggregated use array and the at-age use array, since a fleet fit to catch
+#' or an index at age has no aggregated observations.
 #'
 #' @param data Model data list.
-#' @param use_field Stub, \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or
-#'   \code{"SrvIdx"}.
-#' @param r,f Region and fleet.
+#' @param use_field \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or \code{"SrvIdx"}.
+#' @param r Region index.
+#' @param f Fleet index.
 #'
-#' @return \code{TRUE} when any data source for that region and fleet is fit.
+#' @return \code{TRUE} when any data for that region and fleet are fit.
 #'
 #' @keywords internal
 sel_has_data <- function(data, use_field, r, f) {
@@ -792,43 +719,27 @@ sel_has_data <- function(data, use_field, r, f) {
   return(FALSE)
 }
 
-#' Map an at-age observation error from a key matrix
+#' Map an at-age observation error from a key
 #'
-#' The key is an integer array \code{[n_obs_ages, n_sexes, n_fleets]} in which equal entries
-#' share a parameter and \code{NA} excludes one. This is the key matrix
-#' convention ICES age-structured assessments use for coupling. One structure
-#' covers every sharing pattern that would otherwise need its own spec string:
-#' one parameter per age, one per age group, or one for the whole fleet.
+#' Maps the observation error of at-age data (catch, discards and survey indices, and their
+#' population-specific forms) from a key, where equal values share a parameter and \code{NA}
+#' excludes a cell. Each parameter must be informed by at least two observations.
 #'
-#' Shared by every at-age data source: the catch, discard and survey index
-#' observation errors and their population-specific counterparts.
-#'
-#' Coupled parameters are checked against the observations informing them. A
-#' standard deviation with a single observation is not merely poorly determined:
-#' the likelihood is unbounded, since it collapses onto whatever residual the
-#' model can fit exactly and the \code{log(sigma)} term runs to negative
-#' infinity. The optimizer reports convergence either way.
-#'
-#' @param input_list Named list with \code{$data}, \code{$par} and \code{$map}.
-#' @param key Integer array \code{[n_obs_ages, n_sexes, n_fleets]}, or \code{NULL}
-#'   for the default given by \code{default_shared}. Gains a leading population
-#'   dimension when \code{pop} is \code{TRUE}. The sex dim is required: a key
-#'   coupling the sexes says so by repeating its entries across them.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param key Integer array \code{[n_obs_ages x n_sexes x n_fleets]}, with \code{n_pop}
+#'   first when \code{pop = TRUE}, or \code{NULL} for the default set by
+#'   \code{default_shared}.
 #' @param spec \code{"est"} or \code{"fix"}.
-#' @param par_name Name of the parameter to map, e.g. \code{"ln_sigmaCAA"}.
+#' @param par_name Parameter name, e.g., \code{"ln_sigmaCAA"}.
 #' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param use_field Name of the use array informing this parameter, e.g.
-#'   \code{"UseCatchAA"}. An age a fleet never observes is excluded whatever the
-#'   key says.
-#' @param starting_values Named list from the caller's \code{...}, read for
-#'   \code{par_name}.
-#' @param pop Logical. \code{TRUE} for the population-specific data source.
-#' @param default_shared Logical. When \code{key} is \code{NULL}, \code{TRUE}
-#'   gives one parameter per fleet shared across ages and \code{FALSE} gives one
-#'   per age and fleet.
+#' @param use_field Name of the use array, e.g., \code{"UseCatchAA"}. Ages a fleet never
+#'   observes are excluded.
+#' @param starting_values Named list of starting values (default = \code{list()}).
+#' @param pop Whether the data are population-specific (default = \code{FALSE}).
+#' @param default_shared When \code{key} is \code{NULL}, whether there is one parameter per
+#'   fleet (\code{TRUE}) or one per age and fleet (\code{FALSE}) (default = \code{TRUE}).
 #'
-#' @return \code{input_list} with \code{$par$<par_name>} and
-#'   \code{$map$<par_name>} set.
+#' @return Updated \code{input_list} with the parameter and its mapping.
 #'
 #' @keywords internal
 
@@ -908,33 +819,21 @@ do_key_mapping <- function(
   return(input_list)
 }
 
-#' Map an estimated index observation error standard deviation
+#' Map the estimated index observation error
 #'
-#' Shared by \code{\link{Setup_Mod_FishIdx_and_Comps}} and
-#' \code{\link{Setup_Mod_SrvIdx_and_Comps}}, which hold the same parameter under
-#' different names and over a different fleet dimension.
+#' Maps the estimated index standard deviation (one value per fleet) for
+#' \code{\link{Setup_Mod_FishIdx_and_Comps}} and \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
 #'
-#' The parameter is one value per fleet. Index standard errors are reported per
-#' observation, so a year-resolved estimated standard deviation would place one
-#' parameter on one observation and drive the likelihood to negative infinity;
-#' see \code{\link{check_spec_map_identifiable}} for the same problem in the
-#' catch and fishing mortality sigmas, which are dimensioned that way for other
-#' reasons.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param spec How the estimated standard deviation is used. Options: \code{"fix"},
+#'   \code{"est_additive"} (added to the standard errors), \code{"est_quadrature"} (added in
+#'   quadrature) or \code{"est_replace"} (replaces the standard errors).
+#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
+#' @param par_name Parameter name, e.g., \code{"ln_sigmaSrvIdx"}.
+#' @param fleet_map Integer vector with one value per fleet, where equal values share a
+#'   parameter and \code{NA} fixes a fleet (default = \code{NULL}, one per fleet).
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param spec Character scalar. One of \code{"fix"}, \code{"est_additive"},
-#'   \code{"est_quadrature"} or \code{"est_replace"}.
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets, \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param par_name Character. Name of the parameter to map, e.g.
-#'   \code{"ln_sigmaSrvIdx"}.
-#' @param fleet_map Optional integer vector of length \code{n_fleets}. Fleets
-#'   sharing a value share a parameter, and \code{NA} fixes that fleet at its
-#'   starting value. Defaults to one free parameter per fleet. Useful when a
-#'   reference assessment estimated some fleets and pinned others at a bound.
-#'
-#' @return The input \code{input_list} with \code{$map$<par_name>} set.
+#' @return Updated \code{input_list} with the parameter mapping.
 #'
 #' @keywords internal
 do_sigmaIdx_mapping <- function(input_list, spec, fleet_field, par_name, fleet_map = NULL) {
@@ -966,33 +865,22 @@ do_sigmaIdx_mapping <- function(input_list, spec, fleet_field, par_name, fleet_m
   return(input_list)
 }
 
-#' Map fishery composition overdispersion (theta) parameters
+#' Map composition overdispersion (theta) parameters
 #'
-#' Constructs factor maps for a composition overdispersion parameter (e.g.
-#' \code{ln_FishAge_theta}) and its aggregated counterpart (e.g.
-#' \code{ln_FishAge_theta_agg}) based on the composition type and likelihood
-#' specified in the corresponding \code{$data} fields. Parameters are mapped
-#' to \code{NA} for fleets using multinomial likelihoods (\code{LikeType ==
-#' 0}), with no observed compositions, or (per-region/per-pop-region) with no
-#' active comps for that cell.
+#' Maps a composition overdispersion parameter (e.g., \code{ln_FishAge_theta}) and its
+#' aggregated form (e.g., \code{ln_FishAge_theta_agg}). Parameters are turned off for the
+#' multinomial likelihood and where no compositions are used.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param comp_prefix Character, either \code{"FishAge"} or \code{"FishLen"}.
-#' @param discard Logical. If \code{TRUE}, maps the discard variant
-#'   (\code{..._discard_...} fields). Default \code{FALSE}.
-#' @param has_pop Logical. If \code{TRUE}, maps the population-specific
-#'   variant (\code{..._pop_...} fields, with an added population dimension
-#'   and loop). Default \code{FALSE}.
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets to loop over. Default \code{"n_fish_fleets"}; pass
-#'   \code{"n_srv_fleets"} for survey composition types (\code{"SrvAge"},
-#'   \code{"SrvLen"}), which have no \code{discard} variant.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param comp_prefix Composition type: \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}
+#'   or \code{"SrvLen"}.
+#' @param discard Whether the discard compositions are mapped (default = \code{FALSE}).
+#' @param has_pop Whether the population-specific compositions are mapped
+#'   (default = \code{FALSE}).
+#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}
+#'   (default = \code{"n_fish_fleets"}).
 #'
-#' @return The input \code{input_list} with the corresponding
-#'   \code{$map$ln_<...>_theta} and \code{$map$ln_<...>_theta_agg} set to
-#'   factor vectors. Active parameters receive sequential integer indices;
-#'   inactive parameters are \code{NA}.
+#' @return Updated \code{input_list} with the theta mapping.
 #'
 #' @keywords internal
 do_comp_theta_mapping <- function(input_list, comp_prefix, discard = FALSE, has_pop = FALSE, fleet_field = "n_fish_fleets") {
@@ -1083,41 +971,23 @@ do_comp_theta_mapping <- function(input_list, comp_prefix, discard = FALSE, has_
   return(input_list)
 }
 
-#' Map fishery composition correlation parameters
+#' Map composition correlation parameters
 #'
-#' Constructs factor maps for a composition correlation-parameter array (e.g.
-#' \code{FishAge_corr_pars}, region- and sex-specific AR1/sex correlation) and
-#' its aggregated counterpart (e.g. \code{FishAge_corr_pars_agg}) for 1D and
-#' 2D logistic-normal composition likelihoods. Parameters are activated only
-#' when the corresponding \code{LikeType} is in \code{c(3, 4, 6, 7)} (1D and 2D
-#' logistic-normal, and the same two with the zeros dropped); all other
-#' likelihoods, or fleets with no observed
-#' compositions, map correlation parameters to \code{NA}. For the 2D
-#' logistic-normal (\code{LikeType == 4} or \code{7}), both trailing elements of the
-#' \code{[...,2]} slice are activated: element 1 for the AR1 coefficient and
-#' element 2 for the sex correlation (skipped when \code{n_sexes == 1}).
+#' Maps the correlation parameters of a logistic normal composition likelihood (e.g.,
+#' \code{FishAge_corr_pars}) and its aggregated form. Parameters are used under the 1D
+#' (\code{LikeType} 3 or 6) and 2D (\code{LikeType} 4 or 7) logistic normal, where the 2D
+#' form adds a sex correlation when \code{n_sexes > 1}. Otherwise they are turned off.
 #'
-#' One function serves every composition block. \code{comp_prefix} selects age
-#' versus length and fishery versus survey, \code{discard} selects the retained
-#' or discarded data source, \code{has_pop} selects the aggregated or population
-#' specific data source, and \code{fleet_field} names the fleet count to size the map
-#' by. Same parameterization as \code{\link{do_comp_theta_mapping}}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param comp_prefix Composition type: \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}
+#'   or \code{"SrvLen"}.
+#' @param discard Whether the discard compositions are mapped (default = \code{FALSE}).
+#' @param has_pop Whether the population-specific compositions are mapped
+#'   (default = \code{FALSE}).
+#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}
+#'   (default = \code{"n_fish_fleets"}).
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param comp_prefix Character, either \code{"FishAge"} or \code{"FishLen"}.
-#' @param discard Logical. If \code{TRUE}, maps the discard variant. Default
-#'   \code{FALSE}.
-#' @param has_pop Logical. If \code{TRUE}, maps the population-specific
-#'   variant. Default \code{FALSE}.
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets to loop over. Default \code{"n_fish_fleets"}; pass
-#'   \code{"n_srv_fleets"} for survey composition types (\code{"SrvAge"},
-#'   \code{"SrvLen"}), which have no \code{discard} variant.
-#'
-#' @return The input \code{input_list} with the corresponding
-#'   \code{$map$<...>_corr_pars} and \code{$map$<...>_corr_pars_agg} set to
-#'   factor vectors.
+#' @return Updated \code{input_list} with the correlation parameter mapping.
 #'
 #' @keywords internal
 do_comp_corr_pars_mapping <- function(input_list, comp_prefix, discard = FALSE, has_pop = FALSE, fleet_field = "n_fish_fleets") {
@@ -1222,36 +1092,22 @@ do_comp_corr_pars_mapping <- function(input_list, comp_prefix, discard = FALSE, 
 
 #' Map fishery or survey catchability parameters
 #'
-#' Constructs the factor map for \code{ln_fish_q} or \code{ln_srv_q},
-#' controlling whether catchability parameters are estimated independently
-#' per region and time block or shared across regions. Cells with no index
-#' observations (aggregated or population-specific) are automatically mapped
-#' to \code{NA}. Catchability scales the aggregated index alone, so an at-age
-#' index data source does not switch one on: its age multiplier lives in the
-#' selectivity. Serves both the fishery and the survey; \code{prefix} is
-#' \code{"fish"} or \code{"srv"} and picks which parameter and data names to
-#' read.
+#' Maps \code{ln_fish_q} or \code{ln_srv_q} by region, block and fleet. Catchability is
+#' turned off where no aggregated index is used, since at-age index data do not use a
+#' catchability.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param q_spec Character vector of length \code{n_fish_fleets}/\code{n_srv_fleets}.
-#'   Options:
-#'   \describe{
-#'     \item{\code{"est_all"}}{Separate catchability per region × block × fleet.}
-#'     \item{\code{"est_shared_r"}}{Single catchability shared across regions,
-#'       unique per block × fleet.}
-#'     \item{\code{"fix"}}{All catchability parameters fixed (mapped to \code{NA}).}
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param q_spec How catchability is estimated for each fleet. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: By region, block and fleet
+#'     \item \code{"est_shared_r"}: By block and fleet, shared across regions
+#'     \item \code{"fix"}: All fixed
 #'   }
-#' @param prefix Character, either \code{"fish"} or \code{"srv"}. Derives
-#'   the data/parameter field names: \code{ln_<prefix>_q}, \code{<prefix>_q_blocks},
-#'   \code{Use<Fish/Srv>Idx}, \code{Use<Fish/Srv>Idx_pop}.
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets. \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param fleet_label Character. Used only in the collected setup message,
-#'   e.g. \code{"fishery fleet"} or \code{"survey fleet"}.
+#' @param prefix \code{"fish"} or \code{"srv"}.
+#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
+#' @param fleet_label Fleet name used in messages, e.g., \code{"fishery fleet"}.
 #'
-#' @return The input \code{input_list} with \code{$map$ln_<prefix>_q} set to a
-#'   factor vector.
+#' @return Updated \code{input_list} with \code{$map$ln_<prefix>_q}.
 #'
 #' @keywords internal
 do_q_mapping <- function(input_list, q_spec, prefix, fleet_field, fleet_label) {
@@ -1321,50 +1177,35 @@ do_q_mapping <- function(input_list, q_spec, prefix, fleet_field, fleet_label) {
 
 # Selectivity Maps ----------------------------------------------------------
 
-#' Map fixed selectivity parameters (fishery, retention, or survey)
+#' Map selectivity parameters (fishery, retention or survey)
 #'
-#' Constructs the factor map for fixed-effects selectivity parameters
-#' (\code{fish_fixed_sel_pars}, \code{ret_fixed_sel_pars}, or
-#' \code{srv_fixed_sel_pars}) across region, bin, block, sex, and fleet,
-#' handling every parametric selectivity form (logistic, gamma, exponential,
-#' double normal, asymptotic logistic, bicubic spline) as well as
-#' non-parametric selectivity with user-defined bin groupings. Fleet sharing
-#' (\code{"est_shared_f_x"}) is handled in a second pass, copying the full
-#' mapping from a reference fleet.
+#' Maps \code{fish_fixed_sel_pars}, \code{ret_fixed_sel_pars} or \code{srv_fixed_sel_pars}
+#' by region, bin, block, sex and fleet, for the parametric and non-parametric forms.
 #'
-#' Serves fishery, retention, and survey selectivity. \code{prefix} is
-#' \code{"fish"}, \code{"ret"}, or \code{"srv"}; retention takes its own
-#' \code{use_field} because it is switched on by the fishery side rather than
-#' by a retention specific flag.
-#'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param sel_pars_spec Character vector of length \code{n_<fleet_field>}.
-#'   Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
-#'   \code{"est_shared_r_s"}, \code{"fix"}, \code{"fix_<prefix>_sel_input"}, or
-#'   \code{"est_shared_f_x"} (copy from fleet \code{x}).
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sel_pars_spec How the selectivity parameters are estimated for each fleet.
+#'   Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: By region, block, sex and fleet
+#'     \item \code{"est_shared_r"}: Shared across regions
+#'     \item \code{"est_shared_s"}: Shared across sexes
+#'     \item \code{"est_shared_r_s"}: Shared across regions and sexes
+#'     \item \code{"est_shared_f_<x>"}: Same parameters as fleet \code{x}
+#'     \item \code{"fix"}: All fixed
+#'     \item \code{"fix_<prefix>_sel_input"}: Selectivity fixed at the input array (required
+#'       when \code{use_fixed_<prefix>_sel = 1})
+#'   }
 #' @param bins Number of selectivity bins.
-#' @param sel_nonpar_est_bins Optional list \code{[[fleet]][[block]]} of bin
-#'   index groupings for non-parametric selectivity (model 5).
-#' @param prefix Character, one of \code{"fish"}, \code{"ret"}, or \code{"srv"}.
-#'   Drives the domain-specific field names: \code{use_fixed_<prefix>_sel},
-#'   \code{<prefix>_sel_blocks}, \code{<prefix>_sel_model},
-#'   \code{<prefix>_sel_bicubic_binnodes}/\code{_yrnodes},
-#'   \code{<prefix>_fixed_sel_pars} (par/map name).
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets to loop over (\code{"n_fish_fleets"} for both
-#'   \code{"fish"} and \code{"ret"}, since retention shares fishery fleets;
-#'   \code{"n_srv_fleets"} for \code{"srv"}).
-#' @param use_field Character. Stub for the usage-indicator fields read by
-#'   \code{\link{sel_has_data}}: \code{Use<use_field>} and its at-age
-#'   counterpart \code{Use<use_field>AA}, each with a \code{_pop} variant.
-#'   \code{"Catch"} for \code{"fish"}/\code{"ret"}; \code{"SrvIdx"} for
-#'   \code{"srv"}.
-#' @param fleet_label Character. Used only in the collected setup message,
-#'   e.g. \code{"fishery fleet"} or \code{"survey fleet"}.
+#' @param sel_nonpar_est_bins Bins that share a parameter in non-parametric selectivity, as
+#'   a list by fleet and block (\code{[[fleet]][[block]]}).
+#' @param prefix \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param fleet_field \code{"n_fish_fleets"} (fishery and retention) or
+#'   \code{"n_srv_fleets"}.
+#' @param use_field Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+#'   (fishery and retention) or \code{"SrvIdx"}.
+#' @param fleet_label Fleet name used in messages, e.g., \code{"fishery fleet"}.
 #'
-#' @return The input \code{input_list} with \code{$map$<prefix>_fixed_sel_pars}
-#'   set to a factor vector.
+#' @return Updated \code{input_list} with \code{$map$<prefix>_fixed_sel_pars}.
 #'
 #' @keywords internal
 #' @importFrom stringr str_detect str_extract_all
@@ -1535,65 +1376,39 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
   return(input_list)
 }
 
-#' Map selectivity process error hyperparameters (fishery, retention, or survey)
+#' Map selectivity process error parameters (fishery, retention or survey)
 #'
-#' Builds the factor map for the variance and correlation hyperparameters of
-#' continuous time-varying selectivity (\code{fishsel_pe_pars},
-#' \code{retsel_pe_pars} or \code{srvsel_pe_pars}), selected by \code{prefix}
-#' exactly as in \code{\link{do_fixed_sel_pars_mapping}}. Which parameters are
-#' active follows the time-variation form: the iid and random walk forms use up to
-#' two log sigmas, the 3D GMRF forms up to four (the partial correlations over
-#' age, year and cohort plus a log sigma), and the 2D AR1 form three (the bin and
-#' year correlations plus a log sigma). Fleet sharing is handled in a second pass.
+#' Maps \code{fishsel_pe_pars}, \code{retsel_pe_pars} or \code{srvsel_pe_pars} under
+#' continuous time-varying selectivity: up to two log standard deviations under \code{"iid"}
+#' and \code{"rw"}, three parameters under \code{"2dar1"}, and four under \code{"3dmarg"}
+#' and \code{"3dcond"}. Deviations shared across regions, sexes or fleets share these
+#' parameters the same way.
 #'
-#' The hyperparameters have to match the deviation series the likelihood actually
-#' evaluates, which is one per shared group read at the group's lowest bin and
-#' first sex. Under iid or a random walk on a non-parametric fleet the log sigmas
-#' are indexed by bin, so \code{"est_shared_b"} leaves one per bin group, and
-#' sharing deviations across sexes leaves one set for the first sex under every
-#' form. The rest are fixed. Deviations shared across regions share their sigmas
-#' across regions, read at the fleet's first region with data, and a fleet using
-#' another fleet's deviations (\code{"est_shared_f_x"}) uses that fleet's sigmas,
-#' whatever \code{pe_pars_spec} says, since one series has one variance.
-#'
-#' @param input_list Named list with \code{$data}, \code{$par} and \code{$map}.
-#' @param pe_pars_spec Character vector, one entry per fleet: \code{"est_all"},
-#'   \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}, those
-#'   four with \code{_b} added, which put one standard deviation across every bin
-#'   the fleet reads, \code{"fix"} or \code{"none"}, or
-#'   \code{"est_shared_f_x"}.
-#' @param corr_opt_semipar Character vector, one entry per fleet, of which
-#'   correlation components to suppress under the semi-parametric forms:
-#'   \code{NA}, \code{"corr_zero_y"}, \code{"corr_zero_b"},
-#'   \code{"corr_zero_y_b"}, \code{"corr_zero_c"}, \code{"corr_zero_y_c"},
-#'   \code{"corr_zero_b_c"} or \code{"corr_zero_y_b_c"}. The cohort options are
-#'   valid for the 3D GMRF forms only.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param pe_pars_spec How the process error parameters are estimated for each fleet.
+#'   Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+#'   \code{"est_shared_r_s"}, the same four with \code{_b} (one standard deviation across
+#'   bins, e.g., \code{"est_shared_r_b_s"}), \code{"est_shared_f_<x>"}, \code{"fix"} or
+#'   \code{"none"}.
+#' @param corr_opt_semipar Which correlations are turned off for each fleet. Options:
+#'   \code{NA}, \code{"corr_zero_y"}, \code{"corr_zero_b"}, \code{"corr_zero_y_b"},
+#'   \code{"corr_zero_c"}, \code{"corr_zero_y_c"}, \code{"corr_zero_b_c"} or
+#'   \code{"corr_zero_y_b_c"}, where \code{y} is year, \code{b} is bin and \code{c} is
+#'   cohort (cohort options only for \code{"3dmarg"} and \code{"3dcond"}).
 #' @param bins Number of selectivity bins.
-#' @param sel_devs_spec Character vector, one entry per fleet, the deviation
-#'   specification passed to \code{\link{do_sel_devs_mapping}}. Read only to
-#'   recognize which dims the deviations are shared over, and
-#'   \code{"est_shared_f_x"} resolves to the referenced fleet's.
-#' @param sel_devs_shared_bins List of integer vectors grouping the bins that
-#'   share one estimated deviation, as passed to
+#' @param sel_devs_spec Selectivity deviation option for each fleet, as in
 #'   \code{\link{do_sel_devs_mapping}}.
-#' @param sel_devs_pars List with one element per fleet naming the curve
-#'   parameters that fleet's deviations apply to, as passed to
-#'   \code{\link{do_sel_devs_mapping}}, or \code{NULL}. Only the named
-#'   parameters keep a standard deviation.
-#' @param prefix \code{"fish"}, \code{"ret"} or \code{"srv"}, which drives the
-#'   field names \code{cont_tv_<prefix>_sel}, \code{<prefix>_sel_model},
-#'   \code{<prefix>_selex_type} and \code{<prefix>sel_pe_pars}.
-#' @param fleet_field Name of the \code{$data} field giving the number of fleets:
-#'   \code{"n_fish_fleets"} for \code{"fish"} and \code{"ret"},
-#'   \code{"n_srv_fleets"} for \code{"srv"}.
-#' @param use_field Stub for the use indicator fields \code{\link{sel_has_data}}
-#'   reads, \code{Use<use_field>} and \code{Use<use_field>AA} with their
-#'   \code{_pop} variants: \code{"Catch"} for \code{"fish"} and \code{"ret"},
-#'   \code{"SrvIdx"} for \code{"srv"}.
-#' @param fleet_label Used only in the collected setup message.
+#' @param sel_devs_shared_bins List of bins that share one deviation series.
+#' @param sel_devs_pars List with one element per fleet of the parameters with deviations
+#'   (default = \code{NULL}, all parameters).
+#' @param prefix \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param fleet_field \code{"n_fish_fleets"} (fishery and retention) or
+#'   \code{"n_srv_fleets"}.
+#' @param use_field Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+#'   (fishery and retention) or \code{"SrvIdx"}.
+#' @param fleet_label Fleet name used in messages, e.g., \code{"fishery fleet"}.
 #'
-#' @return \code{input_list} with \code{$map$<prefix>sel_pe_pars} set to a factor
-#'   vector.
+#' @return Updated \code{input_list} with \code{$map$<prefix>sel_pe_pars}.
 #'
 #' @keywords internal
 #' @importFrom stringr str_detect str_extract_all
@@ -1906,58 +1721,37 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
   return(input_list)
 }
 
-#' Map selectivity deviation parameters (fishery, retention, or survey)
+#' Map selectivity deviations (fishery, retention or survey)
 #'
-#' Constructs the factor map for continuous time-varying selectivity
-#' deviations (\code{ln_fishsel_devs}, \code{ln_retsel_devs}, or
-#' \code{ln_srvsel_devs}) across region, year, bin, sex, and fleet. For
-#' iid/random-walk forms, active bins are governed by the fitted selectivity
-#' model's parameter count; for 3D GMRF/2D AR1 forms, every age bin is active.
-#' Bin groupings (\code{sel_devs_shared_bins}, used by \code{"est_shared_b"} and
-#' its combinations) apply wherever the deviations are indexed by bin: the GMRF
-#' and AR1 forms, and the non-parametric selectivity forms under iid or a random
-#' walk. Fleet sharing (\code{"est_shared_f_x"}) is handled in a second pass.
+#' Maps \code{ln_fishsel_devs}, \code{ln_retsel_devs} or \code{ln_srvsel_devs} by region,
+#' year, bin, sex and fleet. Under \code{"iid"} and \code{"rw"} the active bins follow the
+#' number of selectivity parameters, and under \code{"3dmarg"}, \code{"3dcond"} and
+#' \code{"2dar1"} every bin is active.
 #'
-#' Serves fishery, retention, and survey selectivity, selected by
-#' \code{prefix} exactly as in \code{\link{do_fixed_sel_pars_mapping}}.
-#'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists.
-#' @param sel_devs_spec Character vector of length \code{n_<fleet_field>}.
-#'   Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sel_devs_spec How the deviations are estimated for each fleet. Options:
+#'   \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
 #'   \code{"est_shared_r_s"}, \code{"est_shared_b"}, \code{"est_shared_r_b"},
-#'   \code{"est_shared_b_s"}, \code{"est_shared_r_b_s"},
-#'   \code{"fix"}/\code{"none"}, or \code{"est_shared_f_x"}.
-#' @param sel_devs_shared_bins List of integer vectors, each defining a group
-#'   of bins that share a single estimated deviation. Required when
-#'   \code{sel_devs_spec} includes \code{"est_shared_b"} or its variants.
-#' @param sel_devs_pars List with one element per fleet naming the curve
-#'   parameters that fleet's iid or random walk deviations apply to, or
-#'   \code{NULL} for every parameter. \code{list(1:2)} on a double logistic lets
-#'   the ascending limb vary by year and keeps the descending limb constant.
-#' @param dont_est_dev_first Integer vector \code{[n_<fleet_field>]} of 0/1, or
-#'   \code{NULL}. Where \code{1}, the deviations of year one are dropped from
-#'   the map so the walk starts in year two and the fixed selectivity parameters
-#'   hold year one. Refused for the GMRF and 2D AR1 forms, whose deviations are a
-#'   field rather than a walk anchored at year one.
+#'   \code{"est_shared_b_s"}, \code{"est_shared_r_b_s"}, \code{"est_shared_f_<x>"},
+#'   \code{"fix"} or \code{"none"}.
+#' @param sel_devs_shared_bins List of bins that share one deviation, e.g.,
+#'   \code{list(1:5, 6:10)}. Required for the \code{"est_shared_b"} options.
 #' @param bins Number of selectivity bins.
-#' @param prefix Character, one of \code{"fish"}, \code{"ret"}, or \code{"srv"}.
-#'   Drives the domain-specific field names: \code{cont_tv_<prefix>_sel},
-#'   \code{<prefix>_sel_model}, \code{ln_<prefix>sel_devs} (par/map name, no
-#'   underscore before "sel").
-#' @param fleet_field Character. Name of the \code{$data} field giving the
-#'   number of fleets (\code{"n_fish_fleets"} for \code{"fish"}/\code{"ret"};
-#'   \code{"n_srv_fleets"} for \code{"srv"}).
-#' @param use_field Character. Stub for the usage-indicator fields read by
-#'   \code{\link{sel_has_data}}: \code{Use<use_field>} and its at-age
-#'   counterpart \code{Use<use_field>AA}, each with a \code{_pop} variant.
-#'   \code{"Catch"} for \code{"fish"}/\code{"ret"}; \code{"SrvIdx"} for
-#'   \code{"srv"}.
-#' @param fleet_label Character. Used only in the collected setup message.
+#' @param dont_est_dev_first Whether the deviations start in year 2 for each fleet, \code{0}
+#'   or \code{1} (default = \code{NULL}, no). Not allowed with \code{"3dmarg"},
+#'   \code{"3dcond"} or \code{"2dar1"}.
+#' @param sel_devs_pars List with one element per fleet of the parameters with \code{"iid"}
+#'   or \code{"rw"} deviations (default = \code{NULL}, all parameters). For example,
+#'   \code{list(1:2)} on a double logistic lets only the ascending limb vary.
+#' @param prefix \code{"fish"}, \code{"ret"} or \code{"srv"}.
+#' @param fleet_field \code{"n_fish_fleets"} (fishery and retention) or
+#'   \code{"n_srv_fleets"}.
+#' @param use_field Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+#'   (fishery and retention) or \code{"SrvIdx"}.
+#' @param fleet_label Fleet name used in messages, e.g., \code{"fishery fleet"}.
 #'
-#' @return The input \code{input_list} with \code{$map$ln_<prefix>sel_devs}
-#'   set to a factor vector, and \code{$data$map_ln_<prefix>sel_devs} set to
-#'   the equivalent integer array.
+#' @return Updated \code{input_list} with \code{$map$ln_<prefix>sel_devs} and a copy in
+#'   \code{$data}.
 #'
 #' @keywords internal
 #' @importFrom stringr str_detect str_extract_all
@@ -2206,23 +2000,17 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
 
 # Deviation Map Sync --------------------------------------------------------
 
-#' Refresh the map mirrors kept in the data list
+#' Update the copies of parameter maps kept in the data list
 #'
-#' Several deviation penalties key on a copy of their parameter's factor map
-#' kept in the data list under \code{map_<par>}, since the map itself is
-#' applied by \code{RTMB::MakeADFun} and is invisible inside the objective.
-#' Those copies are written at setup, so a map edited by hand afterwards would
-#' otherwise leave the penalty evaluating deviations that are no longer
-#' estimated. Rebuilding the mirrors from the map immediately before the model
-#' is constructed keeps the two in sync. Anything not previously in map is left untouched.
+#' Several deviation penalties read a copy of their parameter map stored in the data list as
+#' \code{map_<par>}. This rebuilds those copies from the current maps, so maps edited by
+#' hand after setup are used by the penalties. Copies without a matching map are left as
+#' they are.
 #'
+#' @param data Model data list.
+#' @param mapping Named list of parameter maps.
 #'
-#' @param data Named list of model data, as passed to \code{RTMB::MakeADFun}.
-#' @param mapping Named list of factor maps, as passed to
-#'   \code{RTMB::MakeADFun}.
-#'
-#' @return \code{data} with every \code{map_<par>} element refreshed from
-#'   \code{mapping[[par]]}.
+#' @return Updated \code{data}.
 #'
 #' @keywords internal
 sync_dev_map_data <- function(data, mapping) {
@@ -2252,22 +2040,19 @@ sync_dev_map_data <- function(data, mapping) {
 
 # Prior Jacobian Rows -------------------------------------------------------
 
-#' Which prior rows add a Jacobian, read from the map
+#' Prior rows that add a Jacobian
 #'
-#' Under \code{prior_jacobian = 1} only the first row on each estimated
-#' parameter adds the log-Jacobian, and a Dirichlet row leaves out the
-#' proportions whose logits the map fixes.
+#' Under \code{prior_jacobian = 1}, only the first prior row on each estimated parameter
+#' adds the log-Jacobian, and Dirichlet priors leave out proportions that are fixed.
 #'
-#' @param data Named list of model data.
-#' @param parameters Named list of parameters, read for their dims.
-#' @param mapping Named list of factor maps.
+#' @param data Model data list.
+#' @param parameters Named list of parameters.
+#' @param mapping Named list of parameter maps.
 #'
-#' @return \code{NULL} unless \code{data$prior_jacobian} is \code{1}. Otherwise
-#'   a list with a \code{0} or \code{1} for each row of \code{fish_selex},
-#'   \code{ret_selex}, \code{srv_selex}, \code{h}, \code{stray_rate} and
-#'   \code{tagrep}, and for each row of \code{movement},
-#'   \code{rec_region_prop} and \code{rec_seas_prop} a \code{0} or \code{1}
-#'   for each proportion, \code{1} where its logit adds to the Jacobian.
+#' @return \code{NULL} unless \code{prior_jacobian = 1}. Otherwise a list with \code{0} or
+#'   \code{1} for each row of the \code{fish_selex}, \code{ret_selex}, \code{srv_selex},
+#'   \code{h}, \code{stray_rate} and \code{tagrep} priors, and for each proportion of each
+#'   row of the \code{movement}, \code{rec_region_prop} and \code{rec_seas_prop} priors.
 #'
 #' @keywords internal
 get_prior_jacobian_rows <- function(data, parameters, mapping) {
@@ -2382,14 +2167,13 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
   return(jacobian_rows)
 } # end function
 
-#' Parameter number of every value of a parameter array, read from its map
+#' Parameter number of each value of a parameter array
 #'
 #' @param par_array Parameter array.
-#' @param par_map Its factor map, \code{NULL} when every value is its own
-#'   parameter.
+#' @param par_map Its map, or \code{NULL} when every value is estimated separately.
 #'
-#' @return An array the shape of \code{par_array}, \code{NA} where the map
-#'   fixes a value. \code{NULL} when \code{par_array} is.
+#' @return Array with the dimensions of \code{par_array}, \code{NA} where a value is fixed.
+#'   \code{NULL} when \code{par_array} is \code{NULL}.
 #'
 #' @keywords internal
 get_par_map_numbers <- function(par_array, par_map) {
@@ -2402,12 +2186,11 @@ get_par_map_numbers <- function(par_array, par_map) {
 
 #' First prior row on each estimated parameter
 #'
-#' @param row_par_num Parameter number each row reads, \code{NA} where the map
-#'   fixes it. For Dirichlet rows, a list with the logits' parameter numbers
-#'   for each row.
+#' @param row_par_num Parameter number of each prior row, \code{NA} where it is fixed. For
+#'   Dirichlet priors, a list of the parameter numbers in each row.
 #'
-#' @return \code{1} for the first row on each estimated parameter, or set of
-#'   parameters, and \code{0} for every other row.
+#' @return \code{1} for the first row on each estimated parameter (or set of parameters) and
+#'   \code{0} for the other rows.
 #'
 #' @keywords internal
 get_first_row_on_par <- function(row_par_num) {

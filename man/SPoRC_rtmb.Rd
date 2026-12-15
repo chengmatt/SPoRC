@@ -7,11 +7,16 @@
 SPoRC_rtmb(pars, data)
 }
 \arguments{
-\item{pars}{Parameter List}
+\item{pars}{Parameter list.}
 
-\item{data}{Data List}
+\item{data}{Data list.}
+}
+\value{
+The joint negative log-likelihood (\code{jnLL}). Model quantities are reported
+  with \code{RTMB::REPORT} and \code{RTMB::ADREPORT}.
 }
 \description{
-Generalized RTMB spatial age-structured model
+The SPoRC objective function, which \code{\link{fit_model}} passes to
+\code{RTMB::MakeADFun}.
 }
 \keyword{internal}

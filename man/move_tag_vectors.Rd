@@ -2,20 +2,19 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{move_tag_vectors}
 \alias{move_tag_vectors}
-\title{Move a set of tag vectors through one matrix}
+\title{Move a set of tag vectors with one movement matrix}
 \usage{
 move_tag_vectors(tag_vecs, move_mat)
 }
 \arguments{
-\item{tag_vecs}{List of numeric vectors \code{[region]}.}
+\item{tag_vecs}{List of tag vectors, each of length \code{n_regions}.}
 
-\item{move_mat}{Matrix \code{[region_from, region_to]}.}
+\item{move_mat}{Movement matrix \code{[region from x region to]}.}
 }
 \value{
-List of the moved vectors \code{[region_to]}, in the same order.
+List of the moved vectors, in the same order.
 }
 \description{
-Every vector is a cohort's tags by region, moved one cohort at a time,
-\code{t(tag_vec) \%*\% move_mat} for each.
+Each vector is one cohort's tags by region, moved as \code{t(tag_vec) \%*\% move_mat}.
 }
 \keyword{internal}

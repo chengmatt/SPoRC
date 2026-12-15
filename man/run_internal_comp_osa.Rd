@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_internal_comp_osa}
 \alias{run_internal_comp_osa}
-\title{Run internal (model-based) OSA residuals for a composition data source}
+\title{Run internal OSA residuals for a composition data source}
 \usage{
 run_internal_comp_osa(
   model,
@@ -19,59 +19,47 @@ run_internal_comp_osa(
 )
 }
 \arguments{
-\item{model}{A fitted RTMB model object from \code{\link{fit_model}}, built
-with \code{do_internal_comp_osa = TRUE}.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
-\item{data}{The model \code{data} list (e.g. \code{input_list$data}) used
-to build \code{model}.}
+\item{data}{Data list used to build \code{model}.}
 
-\item{comp_source}{One of \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}, \code{"SrvLen"}.}
+\item{comp_source}{Composition data source, one of \code{"FishAge"}, \code{"FishLen"},
+\code{"SrvAge"} or \code{"SrvLen"}.}
 
-\item{family}{\code{"discrete"} or \code{"continuous"}, which tracked vector to read for
-\code{comp_source}. Under \code{dsem = TRUE} the covariate kind: \code{"continuous"},
-\code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}.}
+\item{family}{Which compositions to compute residuals for. Options:
+\itemize{
+  \item \code{"discrete"}: Multinomial and Dirichlet-multinomial
+  \item \code{"continuous"}: Logistic-normal
+}}
 
-\item{pop}{Logical; population-specific composition source. Default \code{FALSE}.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
 
-\item{discard}{Logical; discard composition source. Default \code{FALSE}.}
+\item{discard}{Whether the data source is discards (default = \code{FALSE}).}
 
-\item{parallel}{Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 
-\item{bins}{Vector of age or length bin labels for display. Must span every observed bin of the data source, not just
-the ones a \code{*_bins} restriction fits: residuals are labeled by true
-observed bin number, so a subset here shifts every label.}
+\item{bins}{Vector of age or length bins used to label the residuals. Must cover every
+observed bin, not only those fit under a \code{*_bins} restriction.}
 
-\item{bin_label}{Character label describing whether bins represent ages or lengths.}
+\item{bin_label}{Label for the bins, \code{"Age"} or \code{"Length"}.}
 
-\item{osa_method}{Optional override for \code{RTMB::oneStepPredict}'s \code{method}.
-Must be one of \code{"oneStepGeneric"}, \code{"oneStepGaussianOffMode"}, or
-\code{"oneStepGaussian"}; the \code{"cdf"} method is not permitted (it is
-numerically fragile for the discrete likelihoods used here). Defaults to
-\code{"oneStepGeneric"} for discrete data and \code{"oneStepGaussianOffMode"}
-for continuous (logistic-normal) data. See
-\code{\link[TMB:oneStepPredict]{TMB::oneStepPredict}} for further details.
-Note that if data are discrete, the only valid option is \code{"oneStepGeneric"}.}
+\item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+\code{"oneStepGeneric"} for discrete and \code{"oneStepGaussianOffMode"} for
+continuous data). See \code{\link{validate_osa_method}} for the allowed values.}
 
-\item{seed}{Seed for the uniform draw that places a discrete residual in its CDF
-step, \code{RTMB::oneStepPredict}'s 123 by default. Vary it across simulation
-replicates, or they all take the same draws.}
+\item{seed}{Seed for the uniform draws used for discrete residuals
+(default = \code{123}).}
 }
 \value{
-A list with one element \code{res}, matching \code{\link{get_osa}}'s
-  external-mode columns (\code{fleet}, \code{index_label}, \code{year},
-  \code{index}, \code{resid}, \code{region}, \code{sex}, \code{seas},
-  \code{comp_type}) plus a \code{pop} column (population index; always 1 for
-  \code{pop = FALSE} sources), or \code{NULL} if no data of the requested
-  family/source is present.
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+  \code{fleet}, \code{index_label}, \code{year}, \code{index}, \code{resid},
+  \code{region}, \code{sex}, \code{seas}, \code{pop} and \code{comp_type}, or
+  \code{NULL} (with a warning) if there are no data of that family.
 }
 \description{
-Internal counterpart to \code{\link{run_external_comp_osa}}'s external (post-hoc,
-compResidual-based) path, called by \code{\link{get_osa}} when a fitted
-\code{model} is supplied. Calls \code{RTMB::oneStepPredict()} directly on
-the model's internally tracked OSA vector (built via
-\code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}), and
-relabels the resulting residuals using \code{\link{pack_comp_osa}}'s
-\code{return_labels = TRUE} output so the result matches the same
-\code{res} columns produced by the external path.
+Helper function used within \code{\link{get_osa}} when a fitted \code{model} is
+supplied. Computes one-step-ahead residuals with \code{RTMB::oneStepPredict} on the
+compositions tracked inside the model, which requires
+\code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}.
 }
 \keyword{internal}

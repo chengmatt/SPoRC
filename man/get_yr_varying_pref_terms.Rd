@@ -2,24 +2,22 @@
 % Please edit documentation in R/setup_movement.R
 \name{get_yr_varying_pref_terms}
 \alias{get_yr_varying_pref_terms}
-\title{Preference terms that vary over years}
+\title{Find preference terms that vary over years}
 \usage{
 get_yr_varying_pref_terms(input_list)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, built through
-\code{\link{Setup_Mod_Movement}}.}
+\item{input_list}{Input list with \code{$data}, after \code{\link{Setup_Mod_Movement}}.}
 }
 \value{
-Character vector naming the preference design columns whose values
-  change across years within a population, region, season, age and sex. Empty
-  when movement is not CTMC, when the preference formula has no terms, or when
-  none of its terms vary over years.
+Character vector of the preference design columns that change across years within
+  a population, region, season, age and sex. Empty when movement is not CTMC, when the
+  preference formula has no terms, or when none of its terms vary over years.
 }
 \description{
-Internal helper called by \code{\link{Setup_Mod_DSEM}}. A dsem on the movement
-deviations describes the year to year part of habitat preference, so a
-preference covariate that also varies over years writes that part a second
-time, and the formula's version of it is not penalized.
+Helper function used by \code{\link{Setup_Mod_DSEM}}. A dsem on the movement deviations
+describes the year to year variation in preference, so a preference covariate that also
+varies over years describes that variation a second time, and the formula's part is not
+penalized.
 }
 \keyword{internal}

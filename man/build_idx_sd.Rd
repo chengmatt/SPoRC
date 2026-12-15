@@ -2,24 +2,23 @@
 % Please edit documentation in R/model_distributions.R
 \name{build_idx_sd}
 \alias{build_idx_sd}
-\title{Build the total index standard deviation from a per-fleet estimated component}
+\title{Build the total index standard deviation by fleet}
 \usage{
 build_idx_sd(se, ln_sigma, form)
 }
 \arguments{
 \item{se}{Reported standard errors, with fleet as the last dimension.}
 
-\item{ln_sigma}{Log-scale estimated component, one value per fleet.}
+\item{ln_sigma}{Estimated component for each fleet, log scale.}
 
-\item{form}{Integer form code, see \code{\link{combine_idx_sd}}.}
+\item{form}{How the two are combined, see \code{\link{combine_idx_sd}}.}
 }
 \value{
-An array shaped like \code{se}.
+An array with the same dimensions as \code{se}.
 }
 \description{
-Applies \code{\link{combine_idx_sd}} fleet by fleet, where the fleet is the
-last dimension of \code{se}. Handles both the aggregated arrays, indexed
-region by year by season by fleet, and the population-specific arrays, which
-have a leading population dimension.
+Applies \code{\link{combine_idx_sd}} to each fleet (the last dimension of \code{se}), for
+the aggregated arrays \code{[n_regions x n_years x n_seasons x n_fleets]} and the
+population-specific arrays, which have a leading population dimension.
 }
 \keyword{internal}

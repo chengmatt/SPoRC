@@ -7,23 +7,23 @@
 take_sim_growth_years(sim_env, sim, growth, yrs)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding \code{growth_length_sel} from
-\code{Setup_Sim_Growth_RE} or \code{Setup_Sim_DSEM}.}
+\item{sim_env}{Simulation environment with \code{growth_length_sel} from
+\code{\link{Setup_Sim_Growth_RE}} or \code{\link{Setup_Sim_DSEM}}.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 
-\item{growth}{Growth list from \code{Get_Growth} or \code{Get_Growth_Year}.}
+\item{growth}{Growth list from \code{\link{Get_Growth}} or
+\code{\link{Get_Growth_Year}}.}
 
 \item{yrs}{Years to write.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Weight at age, the size-age keys, and then what the fit forms from them in
-\code{compute_mortality_year}: a fleet asking for it gets the weight of
-what it selects, and with selectivity at length each fleet's selectivity at
-age is its curve read through the key. Weight at age is left alone when the
-fit takes it as data (\code{derive_waa = 0}).
+Writes weight at age, the size-age transition matrix, and what the estimation model
+forms from them in \code{\link{compute_mortality_year}}: the weight of what each fleet
+selects, and under selectivity at length, each fleet's selectivity at age. Weight at age
+is left as is when it is supplied as data (\code{derive_waa = 0}).
 }
 \keyword{internal}

@@ -7,8 +7,8 @@
 check_fit_tape_settings(tape_config, tmb_config)
 }
 \arguments{
-\item{tape_config}{\code{NULL} or a named list of \code{comparison},
-\code{atomic} and \code{vectorize}, as in \code{\link{fit_model}}.}
+\item{tape_config}{\code{NULL} or a named list of \code{comparison}, \code{atomic} and
+\code{vectorize}, as in \code{\link{fit_model}}.}
 
 \item{tmb_config}{\code{NULL} or a named list of TMB settings, as in
 \code{\link{fit_model}}.}
@@ -17,8 +17,7 @@ check_fit_tape_settings(tape_config, tmb_config)
 \code{NULL}, invisibly. Stops on any name or value not allowed.
 }
 \description{
-\code{RTMB::TapeConfig} stops on a bad value only once the fit has begun,
-and \code{TMB::config} keeps a misspelled name without a word, so both lists
-are checked before anything is built and the error names the argument.
+Checks \code{tape_config} and \code{tmb_config} before the model is built, so that a
+misspelled name or a bad value stops with an error naming the argument.
 }
 \keyword{internal}

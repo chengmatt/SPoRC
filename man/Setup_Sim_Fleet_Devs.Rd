@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{Setup_Sim_Fleet_Devs}
 \alias{Setup_Sim_Fleet_Devs}
-\title{Fishing mortality, discard mortality and selectivity deviations in the operating model}
+\title{Set up fleet deviations for the operating model}
 \usage{
 Setup_Sim_Fleet_Devs(
   sim_list,
@@ -14,61 +14,55 @@ Setup_Sim_Fleet_Devs(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list with \code{n_yrs}, \code{n_sims},
-\code{Fmort}, \code{dmr} and the selectivity arrays already set.}
+\item{sim_list}{Simulation list with \code{n_yrs}, \code{n_sims}, \code{Fmort},
+\code{dmr} and the selectivity arrays already set.}
 
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{pars}{Parameter list at the fitted values.}
 
-\item{random}{Character vector of the fit's random effects. Default \code{NULL}.}
+\item{random}{Character vector of random effects in the fit (default = \code{NULL}).}
 
-\item{pars_by_sim}{Optional list of one parameter list per replicate, for
-replicates that each run on their own parameter draw (\code{sim_type =
-"joint"} in \code{\link{simulation_self_test}}). \code{NULL} (default) gives
-every replicate \code{pars}.}
+\item{pars_by_sim}{List of parameter lists, one per replicate, when each replicate has
+its own parameter draw (\code{sim_type = "joint"} in
+\code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).}
 
-\item{F_devs_draw}{\code{"random"} (default) draws F and discard mortality
-deviations only when \code{random} integrates them out; \code{"all"} also
-draws them when the fit holds them as fixed effects, from their penalty.}
+\item{F_devs_draw}{Which F and discard mortality deviations are drawn
+(default = \code{"random"}). Options:
+\itemize{
+  \item \code{"random"}: Only when they are random effects in \code{random}
+  \item \code{"all"}: Also when they are fixed effects, drawn from their penalty
+}}
 }
 \value{
-\code{sim_list} with \code{fleet_devs_on} (which of \code{F},
-  \code{dmr}, \code{fish}, \code{ret} and \code{srv} are drawn),
-  \code{fleet_dev_data} and \code{fleet_dev_pars} added, or unchanged when
-  nothing is drawn.
+Updated \code{sim_list} with \code{fleet_devs_on} (which of \code{F},
+  \code{dmr}, \code{fish}, \code{ret} and \code{srv} are drawn), \code{fleet_dev_data}
+  and \code{fleet_dev_pars}, or unchanged when nothing is drawn.
 }
 \description{
-Stores what each replicate needs to draw these deviations and rebuild the
-fleet arrays from them, and \code{\link{draw_sim_fleet_devs}} does so in
-\code{Setup_sim_env}, keeping the fit's deviations over the simulation list's
-\code{n_cond_yrs} and drawing the fitted years after them.
+Sets up fishing mortality, discard mortality and selectivity deviations in the operating
+model. These are drawn for each replicate, and the fleet arrays rebuilt from them, by
+\code{\link{draw_sim_fleet_devs}} in \code{\link{Setup_sim_env}}. Deviations are kept
+at the fit over \code{n_cond_yrs} and drawn in the fitted years after them.
 }
 \details{
-Selectivity deviations are drawn wherever the fit varies selectivity, under
-the process \code{\link{Get_PE_loglik}} penalizes, as growth and movement
-deviations are. F and discard mortality deviations are drawn by default only
-when the fit integrates them out (\code{random}): as fixed effects their
-penalty is usually a loose constraint, \code{sigmaF = 1} by default, and
-drawing from it would replace the fitted F with noise. \code{F_devs_draw =
-"all"} draws them as fixed effects too, from the same penalty. Either way they
-are kept at the fit when the penalty is off or centered on the deviations' own
-mean, neither of which is a density to draw from.
-
-A penalty weighted by \code{Wt_F}, \code{Wt_D} or \code{*_pe_wt} is the
-density of the same process with its variance divided by the weight, and
-that is what is drawn; a self test keeps the weight in its refits.
-
-Selectivity at length (\code{*_selex_type = 1}) is drawn and rebuilt at
-length, and its selectivity at age is the curve read through each
-replicate's own size-age transition matrix, by the growth rebuild when the
-operating model rebuilds growth and directly otherwise. A penalty weight
-\code{w} (\code{*_pe_wt}) scales the penalty to the density of a process
-whose variance is divided by \code{w}, which is what is drawn. When the
-operating model runs past the fit, as a closed loop does, selectivity
-deviations are drawn in those years too, on from the fitted ones (see
-\code{\link{draw_sim_fleet_devs}}). F and discard mortality never are, since a
-closed loop sets F in its projection years by its control rule.
+\itemize{
+  \item Selectivity deviations are drawn wherever the fit has time-varying selectivity,
+    from the process \code{\link{Get_PE_loglik}} penalizes, as growth and movement
+    deviations are. Selectivity at length (\code{*_selex_type = 1}) is drawn at length,
+    and selectivity at age is the curve read through each replicate's own size-age
+    transition matrix
+  \item F and discard mortality deviations are drawn by default only when they are random
+    effects. As fixed effects, their penalty is usually a loose constraint
+    (\code{sigmaF = 1} by default), and drawing from it would replace the fitted F with
+    noise. They are kept at the fit when the penalty is turned off or centered on the
+    deviations' own mean
+  \item A penalty weighted by \code{Wt_F}, \code{Wt_D} or \code{*_pe_wt} is drawn as the
+    same process with its variance divided by the weight
+  \item When the operating model runs past the fit, as in a closed loop, selectivity
+    deviations are drawn in those years as well. F and discard mortality deviations are
+    not, since the harvest control rule sets F in those years
+}
 }
 \seealso{
 Other Simulation Setup:

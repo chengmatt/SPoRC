@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_caal.R
 \name{eval_caal_osa}
 \alias{eval_caal_osa}
-\title{Evaluate CAAL likelihoods from a tracked OBS vector (OSA)}
+\title{Evaluate CAAL likelihoods from the OSA observation vector}
 \usage{
 eval_caal_osa(
   nLL_arr,
@@ -28,52 +28,49 @@ eval_caal_osa(
 )
 }
 \arguments{
-\item{nLL_arr}{Array \eqn{[region \times year \times season \times len \times
-sex \times fleet]} receiving negative log-likelihood contributions.}
+\item{nLL_arr}{Negative log-likelihood
+\code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}, filled here.}
 
-\item{tracked}{Flat tracked OBS vector from \code{\link{pack_caal_osa}}.}
+\item{tracked}{Observation vector from \code{\link{pack_caal_osa}}.}
 
-\item{ExpArrFn}{Function of \code{(y, seas, l, f)} returning the expected joint
-numbers at length and age for that group, indexed
-\eqn{[region \times age \times sex]}.}
+\item{ExpArrFn}{Function of \code{(y, seas, l, f)} returning the expected numbers at
+length and age for that group \code{[n_regions x n_ages x n_sexes]}.}
 
-\item{UseArr}{Use flags \eqn{[region \times year \times season \times len
-\times fleet]}.}
+\item{UseArr}{Whether each observation is used
+\code{[n_regions x n_yrs x n_seas x n_lens x n_fleets]}.}
 
-\item{TypeMat}{Composition type matrix \eqn{[year \times fleet]}.}
+\item{TypeMat}{Composition structure \code{[n_yrs x n_fleets]}.}
 
-\item{LikeTypeVec}{Likelihood type per fleet.}
+\item{LikeTypeVec}{Likelihood type by fleet.}
 
-\item{ISSArr}{Input sample sizes \eqn{[region \times year \times season \times
-len \times sex \times fleet]}.}
+\item{ISSArr}{Input sample sizes
+\code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}.}
 
-\item{lnThetaArr}{Log overdispersion \eqn{[region \times sex \times fleet]}.}
+\item{lnThetaArr}{Log overdispersion \code{[n_regions x n_sexes x n_fleets]}.}
 
-\item{lnThetaAggVec}{Aggregated log overdispersion, one per fleet.}
+\item{lnThetaAggVec}{Log overdispersion for aggregated compositions, by fleet.}
 
-\item{n_regions, n_yrs, n_seas, n_lens, n_fleets, n_sexes}{Dimension sizes.}
+\item{n_regions, n_yrs, n_seas, n_lens, n_fleets, n_sexes}{Model dimensions.}
 
 \item{n_model_bins}{Number of model age bins.}
 
 \item{n_obs_bins}{Number of observed age bins.}
 
-\item{AgeingErrorFn}{Function \code{(y, f)} returning the ageing error matrix
-for a given year and fleet.}
+\item{AgeingErrorFn}{Function of \code{(y, f)} returning the ageing error matrix for
+that year and fleet.}
 
-\item{addtocomp}{Small constant added to proportions before normalization.}
+\item{addtocomp}{Small constant added to the proportions before normalizing.}
 
-\item{BinsArr}{Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-observed age bins each fleet is fitted over, or \code{NULL} (default) for
-all bins. Must be the same array given to \code{\link{pack_caal_osa}}, since
-the positions read here are sized on it.}
+\item{BinsArr}{Observed age bins each fleet is fit over, as 0 or 1
+\code{[n_obs_bins x n_fleets]} (default = \code{NULL}, all bins). Must be the same as
+given to \code{\link{pack_caal_osa}}.}
 }
 \value{
 Updated \code{nLL_arr}.
 }
 \description{
-Walks the flat vector built by \code{\link{pack_caal_osa}} in the same order
-and evaluates each length bin's age composition through
-\code{\link{Get_Comp_Likelihoods_OSA}}, so the observations stay on the tape as
-the tracked quantity \code{RTMB::oneStepPredict} needs.
+Reads the vector built by \code{\link{pack_caal_osa}} in the same order and evaluates
+each length bin's age composition with \code{\link{Get_Comp_Likelihoods_OSA}}, so the
+observations stay in the model as \code{RTMB::oneStepPredict} needs.
 }
 \keyword{internal}

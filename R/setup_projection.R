@@ -1,145 +1,161 @@
 # Stage 1 of 3: model setup
 #
-#' Set Up A Projection Inside The Estimation Model
+#' Set up a projection inside the estimation model
 #'
 #' Projects the population forward inside the model, so that \code{sdreport} gives standard
 #' errors for projected spawning biomass, catch, fishing mortality, numbers at age and stock
-#' status, with the uncertainty of the fit and of future recruitment in them. The projection
-#' is the same one \code{\link{Do_Population_Projection}} runs after a fit, but fed the
-#' model's own estimates rather than copies of them: the terminal year's numbers at age and
-#' F, the demographics averaged over the terminal years, and mean recruitment. Projection
-#' year 1 is the terminal assessment year run again, so year 2 is the first year after the
-#' assessment and the year catch advice is read from.
+#' status. The projection is the same as \code{\link{Do_Population_Projection}}, but uses
+#' the model's own estimates (terminal year numbers at age and F, demographics averaged over
+#' the terminal years, and mean recruitment). Note that projection year 1 is the terminal
+#' year run again, so year 2 is the first year after the assessment and the year catch
+#' advice is read from.
 #'
-#' \code{\link{fit_model}} fits the model with the projection switched off, since the
-#' projection adds nothing to the likelihood, then rebuilds it at the estimates with the
-#' projection on.
+#' \code{\link{fit_model}} fits the model with the projection turned off, and then rebuilds
+#' it at the estimates with the projection turned on.
 #'
-#' @param input_list List with \code{$data}, \code{$par} and \code{$map} from the earlier
-#'   setup calls.
-#' @param n_proj_yrs Integer. Number of years to project, counting the terminal assessment
-#'   year, which is run again as projection year 1. 0 (default) leaves the projection off
-#'   and the model as it was.
-#' @param f_opt How fishing mortality is set in the projection years. \code{"terminal"}
-#'   (default) fishes every year at the terminal year's F. \code{"input"} fishes at the F
-#'   given in \code{f_input}. \code{"hcr"} fishes at the reference points given in
-#'   \code{f_ref_pt} and \code{b_ref_pt}, treated as known numbers. \code{"refpt"} fishes at
-#'   reference points the model solves for itself from its own estimates, so the uncertainty
-#'   in F40, B40 or MSY is part of the projection's standard errors. Under either, F is the
-#'   F reference point in every year unless \code{hcr_function} gives a rule.
-#' @param f_input Array \code{[n_regions, n_proj_yrs]} of the F to fish at in each region
-#'   and projection year, read under \code{f_opt = "input"}. Year 1 replays the terminal
-#'   year, so column 1 is not read.
-#' @param catch_input Retained catch to take in each region and projection year, an array
-#'   \code{[n_regions, n_proj_yrs]}, or \code{[n_regions, n_proj_yrs, n_seas]} for catch
-#'   by season, in the units of \code{proj_Catch}. The model finds the F that takes it, so
-#'   the catch has no uncertainty and the uncertainty moves into that F and the projected
-#'   biomass. A year left \code{NA} in every region is fished under \code{f_opt}, so known
-#'   catch in the first years can be followed by the reference point or a rule; a year is given in every region
-#'   or in none. Year 1 replays the terminal year, so column 1 is not read.
-#'   \code{F_constraint} applies only in the years left to \code{f_opt}. Default
-#'   \code{NULL}, no catch given.
-#' @param f_ref_pt The F reference point under \code{f_opt = "hcr"}, fished as given or read by
-#'   \code{hcr_function}: the target F, one value per region, or \code{[n_regions, n_proj_yrs]} to vary it by year.
-#'   A fixed number here, so its own uncertainty is not in the standard errors;
-#'   \code{f_opt = "refpt"} is the way to include it.
-#' @param b_ref_pt The biomass reference point under \code{f_opt = "hcr"}, read by
-#'   \code{hcr_function} and used for the reported stock status: one value per population and region, or \code{[n_pop, n_regions, n_proj_yrs]} to vary
-#'   it by year. A fixed number here, as \code{f_ref_pt} is.
-#' @param hcr_function The harvest control rule: a function of \code{x}, the spawning biomass
-#'   the rule reads, \code{frp}, the F reference point, and \code{brp}, the biomass reference
-#'   point, returning the F to apply, as \code{\link{Do_Population_Projection}} takes it.
-#'   Read under \code{f_opt = "hcr"} or \code{"refpt"}. Default \code{NULL}, no rule: every
-#'   projection year is fished at the F reference point, whatever the stock status.
-#'   \code{\link{hcr_threshold}} is the threshold rule: the target F above \code{brp}, no
-#'   fishing below 0.05 times \code{brp}, and a straight line between. For another cutoff,
-#'   pass \code{function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)}. A rule of your
-#'   own runs inside the model, where the spawning biomass it
-#'   is given is a quantity the model is differentiating, and such a quantity cannot be
-#'   compared with \code{>} or \code{<}. Compare \code{ad_value(x)}, the plain number, to
-#'   decide which part of the rule applies, and use \code{x} itself in the arithmetic that
-#'   follows, as \code{hcr_threshold} does.
-#' @param hcr_scope Which spawning biomass a region's rule reads. \code{"region"} (default),
-#'   its own, against its own biomass reference point. \code{"global"}, the total over
-#'   regions against the reference points summed over regions, so every region shares one
-#'   stock status.
-#' @param F_constraint A limit on the catch the rule's or input F would take.
-#'   \code{\link{catch_cap}} lowers F wherever the catch would exceed a cap;
-#'   \code{\link{catch_stability}} keeps the catch within a band of the previous year's,
-#'   lowering or raising F; a list of them is applied in the order given, so put the cap
-#'   last when nothing may exceed it. \code{NULL} (default) applies none.
-#' @param refpt_type Under \code{f_opt = "refpt"}, \code{"single_region"} (default) or
-#'   \code{"multi_region"}, named as in \code{\link{Get_Reference_Points}}.
-#' @param refpt_what Under \code{f_opt = "refpt"}, which reference point the model solves,
-#'   named as in \code{\link{Get_Reference_Points}}: \code{"SPR"} (default) or \code{"MSY"}
-#'   for one region, and \code{"independent_SPR"}, \code{"independent_MSY"},
-#'   \code{"global_SPR"}, \code{"global_MSY"} or \code{"local_MSY"} for several. The MSY
-#'   options need a model fitted with a stock-recruit curve.
-#' @param SPR_x The target spawning potential ratio for the SPR reference points, for
-#'   example 0.4 for F40 and B40.
-#' @param sex_ratio_f Array \code{[n_pop, n_regions]}. Female share of recruits the
-#'   per-recruit calculation behind the reference points starts from. Default \code{NULL}
-#'   reads it from the model: in a two-sex model the recruitment sex ratio averaged over the
-#'   last \code{n_avg_yrs} years, so an estimated sex ratio and its uncertainty reach the
-#'   reference points; in a one-sex model 0.5, since the model halves its spawning biomass.
-#'   A value given here is used instead, for instance to match a post hoc
-#'   \code{\link{Get_Reference_Points}} run.
-#' @param is_discard_fleet Integer vector \code{[n_fish_fleets]}, 1 for a fleet whose catch
-#'   is discarded rather than landed, so the MSY options do not count it as yield. Default
-#'   all zero.
-#' @param local_bh_msy_newton_steps Integer. Steps the local MSY solve takes for the
-#'   equilibrium recruitment at each trial F. Default 6, as in
-#'   \code{\link{Get_Reference_Points}}.
-#' @param refpt_newton_steps Integer. The reference points are solved numerically first,
-#'   then refined with this many Newton steps that the model differentiates through, which
-#'   is what gives a reference point its standard error. Default 2, which is enough. 0
-#'   leaves the reference points as fixed numbers with no standard error.
-#' @param refpt_log_f_start Numeric. Where the numerical solve for a reference point starts,
-#'   on the log scale. Default \code{log(0.1)}.
-#' @param n_avg_yrs Integer. How many terminal years weight at age, maturity, natural
-#'   mortality, sex ratio and straying are averaged over, for the projection and for the
-#'   reference points alike. Default 1, the terminal year alone.
-#' @param sel_opt Selectivity in the projection years. \code{"average"} (default) repeats
-#'   its average over the last \code{n_avg_yrs}. \code{"propagate"} uses the years the
-#'   model projected itself, which needs \code{n_proj_yrs_devs} in
-#'   \code{\link{Setup_Mod_Dim}} and a time-varying selectivity, so its projected
-#'   deviations and their uncertainty come along.
-#' @param move_opt Movement in the projection years, with the same two choices as
-#'   \code{sel_opt}: \code{"average"} (default) over the last \code{n_avg_yrs}, or
-#'   \code{"propagate"} from the years the model projected itself.
-#' @param growth_opt Weight at age in the projection years, when a growth model derives it
-#'   (\code{waa_model = "wt_len"} in \code{\link{Setup_Mod_Biologicals}}). \code{"average"}
-#'   (default) repeats its average over the last \code{n_avg_yrs}. \code{"propagate"} uses
-#'   the years the model projected growth itself, which needs \code{n_proj_yrs_devs} in
-#'   \code{\link{Setup_Mod_Dim}}, time-varying growth, and \code{growth_tv_type = "curve"},
-#'   so the projected growth deviations and their uncertainty come along. Weight at age
-#'   read from data has nothing to propagate and is always averaged.
-#' @param rec_opt Recruitment in the projection years, always mean recruitment over the
-#'   years \code{calc_rec_yrs} picks, times a deviation. \code{"propagate"} (default) uses
-#'   the deviations the model estimated for the projection years, which needs
-#'   \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. With no data behind them they
-#'   sit at zero, so the projection runs at the mean, but each has the recruitment process
-#'   error as its standard error, so the projected standard errors widen as a forecast's
-#'   should. \code{"mean"} applies no deviation: recruitment is the mean, and its
-#'   uncertainty is only that of the mean, which is small. \code{"terminal"} applies the
-#'   terminal year's deviation in every projection year, one value shared by all of them,
-#'   so the projected cohorts rise or fall together rather than averaging out.
-#' @param naa_opt The numbers at age state of a state-space model in the projection years.
-#'   \code{"propagate"} (default) applies the state innovations the model estimated for the
-#'   projection years, which needs \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}};
-#'   they sit at their forecast, zero under \code{"iid"}, and bring the state's process
-#'   error into the standard errors. \code{"terminal"} advances the terminal year's state
-#'   with no further innovations. Ignored by a model without a state.
-#' @param calc_rec_st_yr Integer. First model year of the window mean recruitment is
-#'   averaged over, as in \code{\link{Get_Reference_Points}}; the window is
-#'   \code{calc_rec_st_yr:(n_years - rec_age)}. Default 1, the first model year.
-#' @param rec_age Integer. Years left off the end of that window, the most recent years
-#'   whose recruitment is still poorly known. Default 1.
-#' @param calc_rec_yrs Integer vector of model years to average recruitment over instead
-#'   of the window, for a mean that runs to the terminal year or skips years. Model year
-#'   indices, 1 for the first year, not calendar years. Default \code{NULL}, the window.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map} from the
+#'   previous setup functions.
+#' @param n_proj_yrs Number of projection years, counting the terminal year, which is run
+#'   again as projection year 1 (default = \code{0}, no projection).
+#' @param f_opt How fishing mortality is set in the projection years
+#'   (default = \code{"terminal"}). Options:
+#'   \itemize{
+#'     \item \code{"terminal"} (\code{1}): Terminal year F in every year
+#'     \item \code{"input"} (\code{2}): F given in \code{f_input}
+#'     \item \code{"hcr"} (\code{3}): Reference points given in \code{f_ref_pt} and
+#'       \code{b_ref_pt}, treated as known values
+#'     \item \code{"refpt"} (\code{4}): Reference points solved inside the model, so their
+#'       uncertainty is included in the projection's standard errors
+#'   }
+#'   Under \code{"hcr"} and \code{"refpt"}, every year is fished at the F reference point
+#'   unless \code{hcr_function} is given.
+#' @param f_input F in each region and projection year \code{[n_regions x n_proj_yrs]}, used
+#'   under \code{f_opt = "input"} (default = \code{NULL}). The first column is not used.
+#' @param catch_input Retained catch in each region and projection year
+#'   \code{[n_regions x n_proj_yrs]}, or \code{[n_regions x n_proj_yrs x n_seas]} for catch
+#'   by season, in the units of \code{proj_Catch} (default = \code{NULL}, no catch given).
+#'   The model solves for the F that takes this catch. Each year must be given in every
+#'   region, or left \code{NA} in every region to be fished under \code{f_opt} (and
+#'   \code{F_constraint} only applies in those years). The first column is not used.
+#' @param f_ref_pt F reference point under \code{f_opt = "hcr"}, one value per region or
+#'   \code{[n_regions x n_proj_yrs]} (default = \code{NULL}). Treated as a known value, so
+#'   its uncertainty is not included (use \code{f_opt = "refpt"} to include it).
+#' @param b_ref_pt Biomass reference point under \code{f_opt = "hcr"}, used by
+#'   \code{hcr_function} and for stock status, one value per population and region or
+#'   \code{[n_pop x n_regions x n_proj_yrs]} (default = \code{NULL}). Treated as a known
+#'   value, as is \code{f_ref_pt}.
+#' @param hcr_function Harvest control rule, a function of \code{x} (spawning biomass),
+#'   \code{frp} (F reference point) and \code{brp} (biomass reference point) that returns F,
+#'   used under \code{f_opt = "hcr"} or \code{"refpt"} (default = \code{NULL}, every year
+#'   fished at the F reference point). \code{\link{hcr_threshold}} is the threshold rule
+#'   (target F above \code{brp}, no fishing below \code{0.05 * brp}, and linear in between),
+#'   and \code{function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)} changes the
+#'   cutoff. In a user-supplied rule, compare \code{ad_value(x)} (not \code{x}) with
+#'   \code{>} or \code{<}, and use \code{x} in the arithmetic, as \code{hcr_threshold} does.
+#' @param hcr_scope Which spawning biomass the harvest control rule uses in each region
+#'   (default = \code{"region"}). Options:
+#'   \itemize{
+#'     \item \code{"region"} (\code{1}): The region's own, against its own biomass reference
+#'       point
+#'     \item \code{"global"} (\code{2}): The total across regions, against the reference
+#'       points summed across regions, so all regions share one stock status
+#'   }
+#' @param F_constraint Constraint on the catch from the rule's or input F, or a list of
+#'   constraints applied in order (default = \code{NULL}, none). \code{\link{catch_cap}}
+#'   lowers F where the catch would exceed a cap, and \code{\link{catch_stability}} keeps
+#'   the catch within a band of the previous year's. Put the cap last if it should never be
+#'   exceeded.
+#' @param refpt_type Reference point type under \code{f_opt = "refpt"}, as in
+#'   \code{\link{Get_Reference_Points}} (default = \code{"single_region"}). Options:
+#'   \itemize{
+#'     \item \code{"single_region"} (\code{1}): Single-region model, used with
+#'       \code{refpt_what = "SPR"} or \code{"MSY"}
+#'     \item \code{"multi_region"} (\code{2}): Spatial model, used with the other
+#'       \code{refpt_what} options
+#'   }
+#' @param refpt_what Reference point solved under \code{f_opt = "refpt"}, as in
+#'   \code{\link{Get_Reference_Points}} (default = \code{"SPR"}). Options:
+#'   \itemize{
+#'     \item \code{"SPR"} (\code{1}): Single-region \eqn{F_{SPR_x}}
+#'     \item \code{"MSY"} (\code{2}): Single-region \eqn{F_{MSY}}
+#'     \item \code{"independent_SPR"} (\code{3}): \eqn{F_{SPR_x}} for each region on its own
+#'     \item \code{"independent_MSY"} (\code{4}): \eqn{F_{MSY}} for each region on its own
+#'     \item \code{"global_SPR"} (\code{5}): One \eqn{F_{SPR_x}} shared across regions
+#'     \item \code{"global_MSY"} (\code{6}): One \eqn{F_{MSY}} shared across regions
+#'       (single population models only)
+#'     \item \code{"local_MSY"} (\code{7}): Region-specific \eqn{F_{MSY}} values that
+#'       jointly maximize total yield
+#'   }
+#'   The MSY options need a model fit with a stock-recruitment relationship.
+#' @param SPR_x Target spawning potential ratio for the SPR reference points, for example
+#'   \code{0.4} for F40 and B40 (default = \code{NULL}). Required for the SPR options of
+#'   \code{refpt_what}.
+#' @param sex_ratio_f Female proportion of recruits used in the per-recruit calculations
+#'   for the reference points \code{[n_pop x n_regions]} (default = \code{NULL}). When
+#'   \code{NULL}, it is taken from the model: the recruitment sex ratio averaged over the
+#'   last \code{n_avg_yrs} years in a two-sex model, or 0.5 in a single-sex model.
+#' @param is_discard_fleet Indicator for whether each fishery fleet's catch is discarded
+#'   rather than landed, length \code{n_fish_fleets} (default = \code{NULL}, all \code{0}).
+#'   Discard fleets are not counted as yield by the MSY options.
+#' @param local_bh_msy_newton_steps Number of Newton steps used to solve equilibrium
+#'   recruitment at each trial F under \code{refpt_what = "local_MSY"} (default = \code{6}).
+#' @param refpt_newton_steps Number of Newton steps used to refine the reference points
+#'   inside the model, which gives them their standard errors (default = \code{2}). \code{0}
+#'   leaves the reference points as fixed values with no standard error.
+#' @param refpt_log_f_start Starting value of the numerical solve for a reference point, on
+#'   the log scale (default = \code{log(0.1)}).
+#' @param n_avg_yrs Number of terminal years that weight at age, maturity, natural
+#'   mortality, sex ratio and stray rates are averaged over, for both the projection and
+#'   the reference points (default = \code{1}).
+#' @param sel_opt Selectivity in the projection years (default = \code{"average"}). Options:
+#'   \itemize{
+#'     \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
+#'     \item \code{"propagate"} (\code{2}): Projected by the model, which requires
+#'       \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}} and time-varying selectivity
+#'   }
+#' @param move_opt Movement in the projection years, with the same options as
+#'   \code{sel_opt} (default = \code{"average"}).
+#' @param growth_opt Weight at age in the projection years (default = \code{"average"}).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
+#'     \item \code{"propagate"} (\code{2}): Projected by the model, which requires weight at
+#'       age from a growth model (\code{waa_model = "wt_len"} in
+#'       \code{\link{Setup_Mod_Biologicals}}), time-varying growth with
+#'       \code{growth_tv_type = "curve"}, and \code{n_proj_yrs_devs} in
+#'       \code{\link{Setup_Mod_Dim}}
+#'   }
+#' @param rec_opt Recruitment deviations in the projection years, applied to mean
+#'   recruitment over \code{calc_rec_yrs} (default = \code{"propagate"}). Options:
+#'   \itemize{
+#'     \item \code{"propagate"} (\code{1}): Deviations estimated for the projection years,
+#'       which requires \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. These sit at
+#'       zero, but include the recruitment process error in the standard errors
+#'     \item \code{"mean"} (\code{2}): No deviations, so recruitment is the mean and its
+#'       uncertainty is only that of the mean
+#'     \item \code{"terminal"} (\code{3}): The terminal year deviation in every projection
+#'       year
+#'   }
+#' @param naa_opt Numbers at age state in the projection years, for a state-space model
+#'   (default = \code{"propagate"}). Options:
+#'   \itemize{
+#'     \item \code{"propagate"} (\code{1}): State innovations estimated for the projection
+#'       years, which requires \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. These
+#'       sit at their forecast, but include the state process error in the standard errors
+#'     \item \code{"terminal"} (\code{2}): The terminal year state, projected with no
+#'       further innovations
+#'   }
+#'   Ignored when the state is turned off.
+#' @param calc_rec_st_yr First year index of the window that mean recruitment is averaged
+#'   over, \code{calc_rec_st_yr:(n_years - rec_age)}, as in
+#'   \code{\link{Get_Reference_Points}} (default = \code{1}).
+#' @param rec_age Number of recent years left out of the mean recruitment window
+#'   (default = \code{1}).
+#' @param calc_rec_yrs Year indices (not calendar years) to average recruitment over, used
+#'   in place of the window (default = \code{NULL}, the window).
 #'
-#' @return \code{input_list} with the settings stored in \code{$data} as \code{proj_*} fields.
+#' @return Updated \code{input_list} with the projection settings stored in \code{$data} as
+#'   \code{proj_*} fields.
 #' @export Setup_Mod_Projection
 #' @family Reference Points and Projections
 #' @examples

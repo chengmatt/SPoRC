@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_observations.R
 \name{draw_index_obs}
 \alias{draw_index_obs}
-\title{Draw an observed index given its likelihood family}
+\title{Draw an observed index under its likelihood}
 \usage{
 draw_index_obs(
   true,
@@ -15,25 +15,34 @@ draw_index_obs(
 )
 }
 \arguments{
-\item{true}{True (error-free) index value(s).}
+\item{true}{True index values.}
 
-\item{se}{Observation standard deviation, on the log scale for lognormal and
-the arithmetic scale for normal. Unused for MVN, which takes its scale from
-the covariance instead; note the two are not interchangeable, the pollock
-trawl covariance has a diagonal about twice the reported SEs.}
+\item{se}{Observation error sd, on the log scale for lognormal and the arithmetic scale
+for normal. Not used for multivariate normal, which takes its scale from the
+covariance.}
 
-\item{like_type}{0 lognormal, 1 normal, 2 multivariate normal.}
+\item{like_type}{Likelihood code: \code{0} lognormal, \code{1} normal, \code{2}
+multivariate normal (default = \code{0}).}
 
-\item{d, lambda}{Common-factor scale and loading for this observation, from
-\code{\link{cov_to_factor}}. MVN only.}
+\item{d}{Common-factor sd for this observation, from \code{\link{cov_to_factor}}
+(default = \code{NULL}). Required under multivariate normal.}
 
-\item{u}{Shared factor draw for this fleet and replicate, kept constant across
-years. MVN only.}
+\item{lambda}{Common-factor loading for this observation, from
+\code{\link{cov_to_factor}} (default = \code{NULL}). Required under multivariate
+normal.}
+
+\item{u}{Shared factor draw for this fleet and replicate, constant across years
+(default = \code{NULL}). Required under multivariate normal.}
+
+\item{bias_correct_oe}{Whether a lognormal observation is drawn at its mean (\code{1})
+or median (\code{0}) (default = \code{0}).}
+}
+\value{
+Observed index values, the same length as \code{true}.
 }
 \description{
-The estimation model supports lognormal, arithmetic-scale normal, and
-multivariate normal index likelihoods. The simulator drew lognormal error
-unconditionally, so a self-test of a normal or MVN index generated data under
-the wrong error structure and then reported the mismatch as estimation bias.
+Draws an observed index under the same likelihood the estimation model uses for it, so
+a self-test of a normal or multivariate normal index is not simulated with lognormal
+error.
 }
 \keyword{internal}

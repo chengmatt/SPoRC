@@ -2,32 +2,27 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_natmort_prior}
 \alias{get_natmort_prior}
-\title{Normal prior on natural mortality}
+\title{Normal prior on log natural mortality}
 \usage{
 get_natmort_prior(M_prior, ln_M, M_blocks)
 }
 \arguments{
-\item{M_prior}{Data frame with columns \code{popblk}, \code{regionblk},
-\code{yearblk}, \code{ageblk}, \code{sexblk} (block numbers, read as
-\code{ln_M[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]}),
-\code{mu} (prior mean, natural scale), \code{sd} (prior
-SD, log scale), one row per penalized parameter. An optional
-\code{seasblk} column names the season block the prior applies to; without
-it the prior reads the block covering the first season, which is every
-season when mortality does not vary within the year.}
+\item{M_prior}{Data frame with columns \code{popblk}, \code{regionblk}, \code{yearblk},
+\code{ageblk}, \code{sexblk} (block numbers), \code{mu} (prior mean, natural scale)
+and \code{sd} (prior sd, log scale), one row per parameter. An optional \code{seasblk}
+column gives the season block (otherwise, the block of the first season is used).}
 
-\item{ln_M}{Array of log natural mortality, one value per block combination
-and dimensioned by the blocks. A five-dim array without seasons is read as
-one season block.}
+\item{ln_M}{Natural mortality by block, log scale, indexed as
+\code{[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]}. A 5D array without
+seasons is read as one season block.}
 
-\item{M_blocks}{Not read. The prior reads \code{ln_M} by block number.}
+\item{M_blocks}{Not used (the prior reads \code{ln_M} by block number).}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all rows of \code{M_prior}.
+Negative log likelihood, summed over the rows of \code{M_prior}.
 }
 \description{
-Called once from the "Natural Mortality (Prior)" section of
-\code{SPoRC_rtmb.R}.
+Lognormal prior on natural mortality, with one row of \code{M_prior} per block
+combination.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_francis.R
 \name{get_francis_weights_caal}
 \alias{get_francis_weights_caal}
-\title{Francis weights for conditional age-at-length compositions}
+\title{Compute Francis weights for conditional age-at-length compositions}
 \usage{
 get_francis_weights_caal(
   n_regions,
@@ -21,43 +21,44 @@ get_francis_weights_caal(
 )
 }
 \arguments{
-\item{n_regions}{Number of regions}
+\item{n_regions}{Number of regions.}
 
-\item{n_sexes}{Number of sexes}
+\item{n_sexes}{Number of sexes.}
 
-\item{n_fleets}{Number of fleets (fishery or survey)}
+\item{n_fleets}{Number of fleets (fishery or survey).}
 
-\item{n_years}{Number of years}
+\item{n_years}{Number of years.}
 
-\item{n_seas}{Number of seasons}
+\item{n_seas}{Number of seasons.}
 
-\item{n_lens}{Number of length bins}
+\item{n_lens}{Number of length bins.}
 
-\item{Use}{Use flags \code{[region, year, season, len, fleet]}}
+\item{Use}{Indicator for whether a composition is used
+\code{[n_regions x n_years x n_seas x n_lens x n_fleets]}.}
 
-\item{ISS}{Input sample sizes \code{[region, year, season, len, sex, fleet]}}
+\item{ISS}{Input sample sizes
+\code{[n_regions x n_years x n_seas x n_lens x n_sexes x n_fleets]}.}
 
-\item{Pred_array}{Predicted proportions \code{[region, year, season, len, bin, sex, fleet]}}
+\item{Pred_array}{Predicted proportions
+\code{[n_regions x n_years x n_seas x n_lens x n_ages x n_sexes x n_fleets]}.}
 
-\item{Obs_array}{Observed proportions, same shape as \code{Pred_array}}
+\item{Obs_array}{Observed proportions, dimensioned the same as \code{Pred_array}.}
 
-\item{weights}{Array of weights to fill, shaped like \code{ISS}}
+\item{weights}{Array of weights to fill, dimensioned the same as \code{ISS}.}
 
-\item{bins}{Vector of age bins the compositions are over}
+\item{bins}{Vector of age bins, used to compute the mean age.}
 
-\item{comp_type}{Matrix of composition types \code{[year, fleet]}}
+\item{comp_type}{Integer composition type \code{[n_years x n_fleets]}, with the same
+options as in \code{\link{get_francis_weights}}.}
 }
 \value{
-List with the filled \code{weights} and a data frame of the observed
-  and expected mean ages behind them
+List with the filled \code{weights} and a data frame of the observed and
+  expected mean ages for each length bin.
 }
 \description{
-A conditional age-at-length row is the age composition of the fish aged from
-one length bin, so a fleet's samples are the (year, season, length bin) rows
-rather than the years alone. The Francis statistic is the same standardized
-mean-age residual used for the marginal compositions, pooled over every row a
-fleet has, which gives one weight per fleet (per region and sex where the
-composition type splits them). A weight per length bin would rest on far fewer
-samples and would not be stable.
+Helper function used within \code{\link{do_francis_reweighting}}. The mean ages of the
+length bins aged in a year and season are combined (weighted by the number aged in each
+bin) into one standardized residual, following Francis (2011, TA1.8). This gives one
+weight per fleet, and per region and sex where the composition type splits them.
 }
 \keyword{internal}

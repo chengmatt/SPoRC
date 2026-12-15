@@ -25,13 +25,11 @@ can be set up in `SPoRC`. It is not an official stock assessment and should not
 be used for management advice. Please refer to the assessment document for
 official results.*
 
-This case study reproduces Model 24.1 of the 2024 eastern Bering Sea Pacific cod
-assessment (Barbeaux et al. 2024), run in Stock Synthesis 3, in `SPoRC`.
-
-The model is one area, one sex and one season, with a single fishery and a
-single bottom trawl survey. Everything is fit
-at length, on 121 population length bins reported to 24 five centimeter data
-bins.
+In this vignette, we will demonstrate how Model 24.1 of the 2024 eastern Bering Sea
+Pacific cod assessment (Barbeaux et al. 2024), run in Stock Synthesis 3, can be set
+up in `SPoRC`, and compare outputs from `SPoRC` to the assessment. The assessment is
+a single-region, single season model with 1 sex, a single fishery and a single
+bottom trawl survey, and everything is fit at length:
 
 | Source | Years | Observations | Likelihood |
 |---|---|---|---|
@@ -41,12 +39,12 @@ bins.
 | Survey length compositions | 1982--1999, 2024 | 19 | Multinomial |
 | Survey age compositions | 2000--2023 | 23 | Multinomial |
 
-Ages run $a = 0$ to $a_{+} = 20$, with ages observed from 0 to 12 and 12
-accumulating. Population lengths are 121 one centimeter bins and the
-compositions are recorded on 24 bins of 5 cm from 4.5. Model years run
-$y_{1} = 1977$ to $y_{\text{end}} = 2024$. Recruitment is age 0 entering at the
-start of the year, mean recruitment with $\sigma_{R} = 0.6908$, and natural
-mortality is fixed at 0.3866.
+Ages run from $a = 0$ to $a_{+} = 20$, observed from 0 to 12 (12 accumulating).
+Fish are grown on 121 one centimeter population length bins, and the compositions are
+recorded on 24 bins of 5 cm from 4.5. Years run from $y_{1} = 1977$ to
+$y_{\text{end}} = 2024$.
+
+First, let us load in any necessary packages and data.
 
 ```{r setup, warning = FALSE, message = FALSE, eval = FALSE}
 library(SPoRC)
@@ -66,17 +64,14 @@ n_srv <- 1
 sigmaR <- dat$rec$sigmaR
 ```
 
-The object holds the model inputs, the assessment's maximum likelihood
-estimate in `dat$mle`, used both as a starting point and to check the objective
-before anything is optimized, and the reported quantities in `dat$ss3`, which
-are the comparison target.
+The data object holds the model inputs, the assessment's maximum likelihood estimate
+(`dat$mle`), and its reported quantities (`dat$ss3`), which we compare against.
 
 ## Model dimensions
 
-One area, one sex and one season, so the region, sex and season subscripts in
-`vignette("c_model_equations")` all collapse to one. The lengths given here are
-the population bins the fish are grown on, not the coarser bins the
-compositions are reported on.
+We first set up the model dimensions with `Setup_Mod_Dim`. The region, sex and
+season subscripts in `vignette("c_model_equations")` all collapse to one. Note that
+the lengths here are the population bins, not the coarser composition bins.
 
 ```{r, eval = FALSE}
 input_list <- Setup_Mod_Dim(
@@ -88,17 +83,20 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment
 
-Recruitment is a mean with annual deviations rather than a stock recruit
-function. The start year's ages 1 to 20 are set by twenty early deviations, and
-`equil_init_age_strc = "stoch_all"` estimates and penalizes all twenty,
-including the one at the accumulator age, which is what the assessment does.
-The alternative, `"stoch_plus_grp"`, holds that last deviation at zero and
-leaves it out of the penalty.
+Following the initialization of `input_list`, we can pass it into `Setup_Mod_Rec`
+to parameterize recruitment dynamics. In the case of eastern Bering Sea Pacific cod,
+recruitment is parameterized as such:
 
-A separate initial equilibrium recruitment is penalized towards $R_{0}$ with the
-assessment's standard deviation, $\sigma_{R}$ over the average age. Initial
-fishing mortality is kept at the assessment's value, since `SPoRC` has no
-equilibrium catch to fit it against.
+1) Mean recruitment at age 0 at the start of the year, with annual deviations
+($\sigma_{R} = 0.6908$) and no stock recruitment relationship,
+2) The first year's ages 1 to 20 are set by twenty early deviations, all estimated
+and penalized as in the assessment, including the plus group
+(`equil_init_age_strc = "stoch_all"`; `"stoch_no_plus"` would keep the plus group
+deviation at zero and leave it out of the penalty),
+3) A separate initial equilibrium recruitment is penalized towards $R_{0}$ with the
+assessment's standard deviation, $\sigma_{R}$ over the average age, and
+4) Initial fishing mortality is kept at the assessment's value, since `SPoRC` has no
+equilibrium catch to fit it to.
 
 ```{r, eval = FALSE}
 ave_age <- 1 / dat$growth$M - 0.5
@@ -121,30 +119,29 @@ input_list <- Setup_Mod_Rec(
 )
 ```
 
-The bias ramp years are given in deviation-index space, 1 being the first model
-year, and each early deviation reads the ramp at its own birth year.
+The bias ramp years are given as indices of the recruitment deviations (1 is the
+first model year), and each early deviation uses the ramp at its own birth year.
 
 ## Biological dynamics
 
-Natural mortality is fixed. Growth is
-the Richards curve, which generalizes von Bertalanffy with a sixth parameter
-raising the lengths to a power, and weight at age is derived from it through the
-weight-length relationship rather than supplied as data.
+Next, we parameterize the biological dynamics with `Setup_Mod_Biologicals`. Natural
+mortality is fixed at 0.3866. Growth follows the Richards curve (von Bertalanffy with
+a sixth parameter that raises the lengths to a power), and weight-at-age is
+calculated from it through the weight-length relationship. Maturity-at-age is taken
+from the assessment, where maturity is length based and fixed, and `LenBinMap` maps
+the population bins onto the composition bins. Time-varying growth is specified as
+such:
 
-Three arguments hold the assessment's growth conventions.
-`growth_tv_model = c(L1 = "iid", K = "iid")` names which parameters vary and
-how, with `growth_tv_years` giving each its own active years.
-`growth_tv_link = "logit"` makes each deviation an offset inside the parameter's
-bounds. `growth_tv_type = "cohort"` advances size at age cohort by cohort, so
-that each cohort grows from the size it has already reached. The deviations'
-standard deviations live in the time-varying half of `growth_pe_pars`, one slot
-per growth parameter in the order `L1`, `L2`, `K`, `CV1`, `CV2`, `rho`, with a
-placeholder in the four slots that do not vary. The semi-parametric half of the
-array is unread here.
+1) `growth_tv_model = c(L1 = "iid", K = "iid")` sets which parameters vary and how,
+with `growth_tv_years` giving each its own years,
+2) `growth_tv_link = "logit"` makes each deviation an offset inside the parameter's
+bounds, and
+3) `growth_tv_type = "cohort"` advances size at age cohort by cohort, so each cohort
+grows from the size it has already reached.
 
-Maturity at age is taken from the assessment rather than modeled, because
-maturity is length based and fixed there. `LenBinMap` maps the 121 population
-bins onto the 24 the compositions are recorded on.
+The standard deviations of the growth deviations are in the time-varying half of
+`growth_pe_pars`, one value per growth parameter (`L1`, `L2`, `K`, `CV1`, `CV2`,
+`rho`), with a placeholder for the four that do not vary.
 
 ```{r, eval = FALSE}
 g <- dat$growth
@@ -178,14 +175,14 @@ input_list <- Setup_Mod_Biologicals(
 )
 ```
 
-The control file records a second reference age of 999 to mean that $L_{2}$ is
-the asymptote itself, which is what the conditional on `growth_A2` translates.
-Two ageing error definitions are kept in `AgeingError`, a biased reader
-through 2007 and an unbiased one after.
+The control file records a second reference age of 999 to mean that $L_{2}$ is the
+asymptote itself, which the conditional on `growth_A2` translates. Two ageing error
+definitions are supplied in `AgeingError`, a biased reader through 2007 and an
+unbiased one after.
 
 ## Movement and tagging
 
-One area, so nothing moves and nothing is tagged.
+Given that this is a single-region model, nothing moves and nothing is tagged.
 
 ```{r, eval = FALSE}
 input_list <- Setup_Mod_Movement(input_list = input_list, use_fixed_movement = 1,
@@ -195,10 +192,10 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment solves fishing mortality from the catch with its hybrid method,
-so it spends no parameters on $F$. `SPoRC` estimates a deviation per year
-against the assessment's catch error with no penalty on the deviations, which
-fits the catch almost exactly on both sides.
+Fishery dynamics are then set up with `Setup_Mod_Catch_and_F`. The assessment solves
+fishing mortality from the catch (the hybrid method), while `SPoRC` estimates an
+unpenalized deviation in each year against the assessment's catch error, so both fit
+the catch almost exactly.
 
 ```{r, eval = FALSE}
 input_list <- Setup_Mod_Catch_and_F(
@@ -211,14 +208,11 @@ input_list <- Setup_Mod_Catch_and_F(
 
 ## Fishery compositions
 
-No fishery index and no fishery ages, lengths only. Two arguments have
-conventions rather than choices. `FishLenComps_sel = "length"` applies
-selectivity at length and sums over ages instead of folding it to age first, and
-`fish_waa_selected = 1` puts the catch in biomass on the selection weighted
-weight at age.
-
-A fishing fleet's age-length key, the selected weight behind its catch biomass,
-and its compositions are all read at mid season, whatever month the data file
+The fishery is fit to lengths only. `FishLenComps_sel = "length"` applies
+selectivity at length and sums over ages (instead of converting it to age first),
+and `fish_waa_selected = 1` calculates the catch in biomass from the selection
+weighted weight-at-age. The fishery's age-length key, selected weight-at-age and
+compositions are all calculated at mid season, whatever month the data file
 records.
 
 ```{r, eval = FALSE}
@@ -244,11 +238,11 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 
 ## Survey index and compositions
 
-The index is in numbers, so weight at age never enters it. The extra standard
-deviation the assessment estimates is added to the observed standard errors
-here rather than estimated, which is the one parameter of the assessment's that
-`SPoRC` folds into data. Ages come through the ageing error definitions,
-lengths on the data bins, all read at mid year.
+The survey index is in numbers, so weight-at-age does not enter it. The extra
+standard deviation the assessment estimates is added to the observed standard errors
+(`sigmaSrvIdx_spec = "est_additive"`), starting at the assessment's estimate. Survey
+ages are fit through the ageing error definitions and lengths on the composition
+bins, all at mid year.
 
 ```{r, eval = FALSE}
 t_srv <- array(dat$t_srv, dim = c(n_reg, 1, n_srv))
@@ -273,12 +267,11 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Fishery selectivity
 
-A double normal at length on the population bins, in two blocks. The 1977 to
-1989 block replaces the peak and the ascending width and keeps the rest of the
-base block's parameters, so two of the six are estimated in each block.
-
+Fishery selectivity is a double normal at length on the population bins, in two
+blocks. The 1977 to 1989 block replaces the peak and the ascending width of the base
+block, so two of the six parameters are estimated in each block.
 `fish_sel_dbnrml_raw` leaves the ascending limb as a raw Gaussian rather than
-rescaling it, and `fish_sel_dbnrml_startbin` anchors the limb at the first data
+rescaling it, and `fish_sel_dbnrml_startbin` starts the limb at the first composition
 bin rather than the first population bin, with bins below taking
 $(b / b_{\text{start}})^{2}$ times the selectivity there.
 
@@ -298,12 +291,12 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 )
 ```
 
-Block years are given in year-index space, 1 being the first model year.
+Block years are given as year indices, where 1 is the first model year.
 
 ## Survey selectivity
 
-The same double normal with independent annual deviations on the ascending
-width from 1982, which is `cont_tv_srv_sel = "iid"` with the process error
+Survey selectivity is the same double normal, with independent annual deviations on
+the ascending width from 1982 (`cont_tv_srv_sel = "iid"`), and with the deviation
 standard deviation kept at the assessment's value. Catchability is estimated.
 
 ```{r, eval = FALSE}
@@ -325,10 +318,11 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting
 
-One Francis weight per composition type. Stock Synthesis adds a constant to
-every observed and expected proportion and then renormalizes, so each
-composition likelihood is the `SPoRC` value scaled by
-$1 + n_{\text{bins}} \times c$. Dividing the weight by that factor absorbs it.
+The last helper function is `Setup_Mod_Weighting`, with one Francis weight for each
+composition type. Stock Synthesis adds a constant to every observed and expected
+proportion and then renormalizes, so each composition likelihood is the `SPoRC`
+value scaled by $1 + n_{\text{bins}} \times c$, and the weight is divided by that
+factor.
 
 ```{r, eval = FALSE}
 va <- dat$var_adj
@@ -356,12 +350,12 @@ input_list <- Setup_Mod_Weighting(
 
 ## Starting at the assessment's estimate
 
-Every parameter is set to the assessment's estimate and the model is evaluated
-there without optimizing, which is what makes the specification checkable one
-piece at a time. The bridge helper does this in one call; the pieces are the
-recruitment ratio, the early deviations less their own bias corrections, log
-fishing mortality as a fixed mean plus deviations, the growth and selectivity
-deviations rescaled from the assessment's unit normal form, and catchability.
+Before fitting, we set every parameter to the assessment's estimate and evaluate the
+model there without optimizing, so the setup can be checked one piece at a time. The
+bridge helper sets the recruitment ratio, the early deviations (less their bias
+corrections), log fishing mortality as a fixed mean plus deviations, the growth and
+selectivity deviations (rescaled from the assessment's unit normal form), and
+catchability.
 
 ```{r, eval = FALSE}
 source(system.file("tests", "testthat", "helper-bridge_ebs_pcod.R", package = "SPoRC"))
@@ -371,8 +365,8 @@ seed <- fit_model(input_list$data, input_list$par, input_list$map,
                   do_optim = FALSE, silent = TRUE)
 ```
 
-The comparison before anything is optimized, against a report file with six
-significant digits:
+The following provides a comparison prior to optimization, against a report file
+with six significant digits:
 
 ```
 numbers at age                      1.0e-03 %
@@ -387,16 +381,14 @@ selectivity at length, both fleets  5.0e-07  (absolute)
 expected length compositions        4.5e-06  (absolute)
 ```
 
-Weight at age is checked against all three of the assessment's definitions, the
-start-of-year population weight, the mid-year weight, and the fishery's
-selection weighted weight, because the three separate the growth curve from the
-key and the key from selectivity. Mean length at age is checked in years
-spanning the time-varying period, and under cohort growth a late year only
-reproduces if every earlier year's increment did.
+Weight-at-age is checked against the assessment's start of year, mid-year and
+selection weighted weights, which separate the growth curve from the age-length key,
+and the key from selectivity. Mean length at age is checked across the time-varying
+period, where under cohort growth a late year only matches if every earlier year
+did.
 
-`SPoRC` writes each likelihood component as a proper density where the
-assessment drops normalizing constants, so the comparison subtracts exactly
-what it omits:
+`SPoRC` writes each likelihood component as a proper density where the assessment
+drops normalizing constants, so the comparison subtracts exactly what it omits:
 
 | Component | `SPoRC` less constants | Assessment |
 |---|---|---|
@@ -409,9 +401,8 @@ what it omits:
 | Growth deviations | 10.415703 | 10.41565 |
 | Survey selectivity deviations | 8.432246 | 8.43225 |
 
-against the assessment's reported total of 246.832. The catch is fit
-almost exactly on both sides, since the assessment conditions fishing
-mortality on it.
+against the assessment's reported total of 246.832. The catch is fit almost exactly
+in both, since the assessment conditions fishing mortality on it.
 
 ![](figures/ae_ebs_pcod_growth_comparison.png)
 ![](figures/ae_ebs_pcod_growth_tv.png)
@@ -420,30 +411,30 @@ mortality on it.
 
 ## Fitting and comparison
 
+We are finally done with the setup, and can now fit the model.
+
 ```{r, eval = FALSE}
 est <- fit_model(input_list$data, input_list$par, input_list$map,
                  do_optim = TRUE, newton_loops = 3, silent = TRUE)
 est$sdrep <- RTMB::sdreport(est, hessian.fixed = est$he(est$env$last.par.best))
 ```
 
-220 parameters against the assessment's 174. The two counts reconcile exactly:
-`SPoRC` estimates 48 annual fishing mortality deviations where the hybrid solver
-costs the assessment nothing, and holds two parameters the assessment estimates,
-initial fishing mortality and the survey's extra standard deviation, so
-$174 + 48 - 1 - 1 = 220$. Every other block is one for one, including the 50
-growth deviations, the 43 survey selectivity deviations and the 20 initial age
-deviations.
-
-The objective falls 0.73 from the assessment's estimate and the fit converges to
-a maximum gradient of $1.3\times10^{-9}$ with a positive definite Hessian.
+`SPoRC` estimates 220 parameters against the assessment's 174: 48 annual fishing
+mortality deviations where the hybrid method estimates none, less two parameters the
+assessment estimates and `SPoRC` keeps fixed (initial fishing mortality and the
+survey's extra standard deviation), so $174 + 48 - 1 - 1 = 220$. Every other set of
+parameters is the same, including the 50 growth deviations, the 43 survey
+selectivity deviations and the 20 initial age deviations. The objective function
+falls 0.73 from the assessment's estimate, with a maximum gradient of
+$1.3\times10^{-9}$ and a positive definite Hessian.
 
 | | Median | Maximum |
 |---|---|---|
 | Spawning biomass | +0.55 % | +3.2 % |
 | Recruitment | +0.19 % | -10.1 % |
 
-Growth returns within two tenths of a percent on every parameter, which is the
-check that matters for this bridge:
+Every growth parameter is close to the assessment's, which is the main check for
+this case study:
 
 | | `SPoRC` | Assessment |
 |---|---|---|
@@ -457,33 +448,26 @@ check that matters for this bridge:
 
 ## Why the two differ
 
-Everything in the population dynamics, the growth, the observation model and the
-selectivity agrees at the report's own print precision, and so does every
-likelihood component. The refit moves spawning biomass by half a percent.
+The population dynamics, growth, observation model, selectivity and every likelihood
+component agree at the report's own print precision. The difference after refitting
+is in how recruitment deviations are handled. The assessment declares its deviations
+a `devvector`, which ADMB constrains to sum to zero, so $R_{0}$ is the geometric mean
+recruitment of the deviation years (the assessment's main deviations sum to
+$-5\times10^{-14}$). `SPoRC` estimates its deviations freely under the
+penalty, so $R_{0}$ and their mean can change together: after refitting, the mean
+deviation is $-0.105$ and $\ln R_{0}$ falls by about the same amount, leaving their
+product almost unchanged.
 
-The difference is the recruitment convention. The assessment declares its deviations
-a `devvector`, which ADMB constrains to sum to zero, so $R_{0}$ is the geometric
-mean recruitment of the deviation years by construction and the assessment's
-main deviations sum to $-5\times10^{-14}$. `SPoRC` leaves its deviations free
-under the penalty, so $R_{0}$ and their mean slide together: on refitting the
-mean deviation is $-0.105$ and $\ln R_{0}$ falls 0.106, from 13.341 to 13.235,
-leaving their product almost unchanged. 
+The survey's extra standard deviation differs in the same way. The assessment
+estimates it along with everything else, while in the fit reported here it is added
+to the observed standard errors and kept at the assessment's value. This roughly
+doubles the observed standard errors (0.093, against 0.044 to 0.094), and the index
+likelihood does not match without it. Keeping it fixed changes nothing at the
+assessment's estimate, but it fixes the index's weight where the assessment could
+still change it.
 
-The survey's extra standard deviation differs the same way. The assessment
-estimates it, so how much weight the index has is settled alongside
-everything else. `SPoRC` has no estimated extra standard deviation on an index,
-so here it is added to the observed standard errors and kept at the assessment's
-value. That is not a small term: $0.093$ against observed standard errors of
-$0.044$ to $0.094$, so it roughly doubles them, and the index likelihood is
-unrecognizable without it. Holding it costs nothing at the assessment's estimate,
-where the total standard error is identical and the index likelihood reproduces
-to six digits, but it fixes the index's weight where the assessment could still
-move it. This is the second of the two parameters the count above holds rather
-than estimates, initial fishing mortality being the first.
-
-The gradient at the assessment's estimate is a bit larger on the growth parameters, the
-recruitment deviations and the fishing mortality deviations even though every
-reported quantity matches. That is the hybrid solver again: the assessment
-conditions $F$ on the catch rather than estimating it, so `SPoRC`'s partials omit
-the implicit $\mathrm{d}F/\mathrm{d}\theta$ and its catch likelihood stands in
-for the exact solve.
+The gradient at the assessment's estimate is a bit larger on the growth parameters,
+the recruitment deviations and the fishing mortality deviations even though every
+reported quantity matches. This is again due to the hybrid method, since `SPoRC`'s
+gradients do not include the implicit $\mathrm{d}F/\mathrm{d}\theta$, and its catch
+likelihood stands in for the exact solution.

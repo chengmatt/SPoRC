@@ -2,26 +2,23 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_order}
 \alias{osa_order}
-\title{Put an OSA observation slice into the order it is peeled in}
+\title{Put an OSA observation into the order it is predicted in}
 \usage{
 osa_order(xobs, n)
 }
 \arguments{
 \item{xobs}{An \code{"osa"} object or plain numeric vector.}
 
-\item{n}{Length of the slice.}
+\item{n}{Length of the observation vector.}
 }
 \value{
-Integer permutation, the identity when there is nothing to reorder.
+Integer ordering, which is \code{1:n} when there is nothing to reorder.
 }
 \description{
-\code{\link[RTMB]{oneStepPredict}} predicts observations in the order its
-\code{ord} attribute gives rather than in storage order, and the conditional
-factorizations below are the right ones only when they follow that order.
-RTMB's own \code{dmultinom} OSA method and WHAM's \code{age_comp_osa.hpp}
-apply the same permutation. Under the ascending subset
-\code{\link{osa_keep_subset}} builds the two orders already agree, so this is
-the identity on every call the package makes; it is what keeps a
-caller-supplied \code{subset} correct.
+\code{\link[RTMB]{oneStepPredict}} predicts observations in the order of its \code{ord}
+attribute, and the conditional densities below are only correct in that order (RTMB's
+\code{dmultinom} OSA method and WHAM apply the same reordering). With the ascending
+subset from \code{\link{osa_keep_subset}} the two orders already agree, so this only
+matters for a \code{subset} supplied by the user.
 }
 \keyword{internal}

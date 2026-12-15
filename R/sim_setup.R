@@ -3,39 +3,26 @@
 # Builds the environment the operating model runs inside. Keeping simulation state in its own
 # environment lets the annual cycle helpers update shared arrays without threading them through.
 
-#' Construct and populate a simulation execution environment
+#' Set up the simulation environment
 #'
-#' Creates a new R environment populated with all objects from \code{sim_list}
-#' and binds the SPoRC simulation functions required by
-#' \code{\link{run_annual_cycle}}. Keeping the simulation state in its own
-#' environment lets the annual cycle helpers update shared arrays in place
-#' from inside \code{with()} blocks, without threading them through every call.
+#' Constructs a new environment holding every object in \code{sim_list}, along with the
+#' SPoRC functions \code{\link{run_annual_cycle}} uses, so the annual cycle can update the
+#' simulation arrays in place.
 #'
-#' @param sim_list Named list returned by \code{\link{Setup_Sim_Rec}} (or the
-#'   last upstream setup function called). All elements are copied into the
-#'   new environment via \code{list2env}.
+#' @param sim_list Simulation list from the \code{Setup_Sim_*} functions.
 #'
-#' @return A new environment (parent = calling frame) containing every element
-#'   of \code{sim_list} as a named object, plus bound references to the
-#'   following SPoRC simulation functions: \code{generate_initial_age_structure},
-#'   \code{generate_recruitment}, \code{apply_pop_dy}, \code{compute_biom_y_sim},
-#'   \code{generate_fishery_catch_comp_idx}, \code{generate_survey_comp_idx},
-#'   \code{release_conv_tags}, \code{generate_fishery_conv_tags_recap},
-#'   \code{Get_Det_Recruitment}, \code{Get_Init_NAA},
-#'   \code{predict_sim_fish_iss_fmort}, \code{rho_trans},
-#'   \code{simulate_comps}, \code{simulate_conv_tag_fish_recaptures},
-#'   \code{draw_index_obs}, \code{resolve_idx_factor}, \code{draw_at_age_sources},
-#'   \code{collapse_seas_discards}, \code{redraw_year_total_comps},
-#'   \code{seas_agg_season}. It also holds the standard normals the process
-#'   error of every replicate is scaled from, drawn here unless \code{sim_list}
-#'   gives them: \code{rec_devs_z} \code{[n_pop, n_regions, n_yrs, n_sims]},
-#'   \code{init_devs_z} \code{[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]}
-#'   without an \code{ln_InitDevs_input},
-#'   \code{naa_z} \code{[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes,
-#'   n_sims]} under a state-space numbers at age, and \code{fish_q_z} and
-#'   \code{srv_q_z}, the size of \code{fish_q} and \code{srv_q}, when a fleet
-#'   draws iid, random walk or ar1 catchability deviations.
-#'
+#' @return A new environment with every element of \code{sim_list} and the simulation
+#'   functions. It also holds the standard normals each replicate's process error is scaled
+#'   from, drawn here unless \code{sim_list} supplies them:
+#'   \describe{
+#'     \item{\code{rec_devs_z}}{\code{[n_pop x n_regions x n_yrs x n_sims]}}
+#'     \item{\code{init_devs_z}}{\code{[n_pop x n_regions x (n_ages - 1) x n_sexes x
+#'       n_sims]}, when no \code{ln_InitDevs_input} is supplied}
+#'     \item{\code{naa_z}}{\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x
+#'       n_sims]}, under state-space numbers at age}
+#'     \item{\code{fish_q_z}, \code{srv_q_z}}{Dimensioned as \code{fish_q} and
+#'       \code{srv_q}, when a fleet has iid, random walk or AR1 catchability deviations}
+#'   }
 #'
 #' @export Setup_sim_env
 #' @family Simulation Setup
@@ -228,14 +215,14 @@ Setup_sim_env <- function(sim_list) {
 
 #' Standard normals for one process, drawn once for every replicate
 #'
-#' Draws \code{sim_env[[name]]} as independent standard normals of size
-#' \code{dims} unless the simulation list already gave it, and stops on one given
-#' at another size. The draw functions scale these by the process's mean and sd,
-#' so the deviations do not depend on what the observations drew before them.
+#' Draws \code{sim_env[[name]]} as standard normals unless the simulation list already
+#' supplies it, and stops if a supplied one has other dimensions. The draw functions scale
+#' these by the process mean and sd, so process deviations do not depend on the
+#' observation draws before them.
 #'
 #' @param sim_env Simulation environment, modified in place.
 #' @param name Name the normals are stored under.
-#' @param dims Dimensions, replicate last.
+#' @param dims Dimensions, with replicates last.
 #'
 #' @return \code{invisible(NULL)}.
 #'

@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_comp_theta_mapping}
 \alias{do_comp_theta_mapping}
-\title{Map fishery composition overdispersion (theta) parameters}
+\title{Map composition overdispersion (theta) parameters}
 \usage{
 do_comp_theta_mapping(
   input_list,
@@ -13,36 +13,25 @@ do_comp_theta_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{comp_prefix}{Character, either \code{"FishAge"} or \code{"FishLen"}.}
+\item{comp_prefix}{Composition type: \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}
+or \code{"SrvLen"}.}
 
-\item{discard}{Logical. If \code{TRUE}, maps the discard variant
-(\code{..._discard_...} fields). Default \code{FALSE}.}
+\item{discard}{Whether the discard compositions are mapped (default = \code{FALSE}).}
 
-\item{has_pop}{Logical. If \code{TRUE}, maps the population-specific
-variant (\code{..._pop_...} fields, with an added population dimension
-and loop). Default \code{FALSE}.}
+\item{has_pop}{Whether the population-specific compositions are mapped
+(default = \code{FALSE}).}
 
-\item{fleet_field}{Character. Name of the \code{$data} field giving the
-number of fleets to loop over. Default \code{"n_fish_fleets"}; pass
-\code{"n_srv_fleets"} for survey composition types (\code{"SrvAge"},
-\code{"SrvLen"}), which have no \code{discard} variant.}
+\item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}
+(default = \code{"n_fish_fleets"}).}
 }
 \value{
-The input \code{input_list} with the corresponding
-  \code{$map$ln_<...>_theta} and \code{$map$ln_<...>_theta_agg} set to
-  factor vectors. Active parameters receive sequential integer indices;
-  inactive parameters are \code{NA}.
+Updated \code{input_list} with the theta mapping.
 }
 \description{
-Constructs factor maps for a composition overdispersion parameter (e.g.
-\code{ln_FishAge_theta}) and its aggregated counterpart (e.g.
-\code{ln_FishAge_theta_agg}) based on the composition type and likelihood
-specified in the corresponding \code{$data} fields. Parameters are mapped
-to \code{NA} for fleets using multinomial likelihoods (\code{LikeType ==
-0}), with no observed compositions, or (per-region/per-pop-region) with no
-active comps for that cell.
+Maps a composition overdispersion parameter (e.g., \code{ln_FishAge_theta}) and its
+aggregated form (e.g., \code{ln_FishAge_theta_agg}). Parameters are turned off for the
+multinomial likelihood and where no compositions are used.
 }
 \keyword{internal}

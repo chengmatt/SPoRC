@@ -26,186 +26,158 @@ fit_model(
 )
 }
 \arguments{
-\item{data}{Named list of model data as constructed by the
-\code{Setup_Mod_*} family of functions.}
+\item{data}{Data list from the \code{Setup_Mod_*} functions (\code{input_list$data}).}
 
-\item{parameters}{Named list of parameter starting values.}
+\item{parameters}{Parameter list of starting values (\code{input_list$par}).}
 
-\item{mapping}{Named list of factor maps controlling parameter sharing
-and fixing.}
+\item{mapping}{Mapping list of the parameters that are fixed or shared
+(\code{input_list$map}).}
 
-\item{random}{Character vector of parameter names to integrate out as
-random effects. \code{NULL} (default) fits a fixed-effects-only model.}
+\item{random}{Names of the parameters integrated out as random effects
+(default = \code{NULL}, a fixed effects model).}
 
-\item{newton_loops}{Integer. Number of Newton refinement steps applied
-after \code{nlminb} convergence to reduce gradient magnitudes. Each
-step solves \eqn{\Delta\theta = -H^{-1} g} and updates the objective.
-Default \code{3}. A step that would raise the largest absolute gradient
-is not taken and refinement stops there, as happens when the Hessian is
-not positive definite. Errors and warnings are caught silently via
-\code{tryCatch}, so a step that fails leaves the \code{nlminb} solution
-in place without a message.
-\eqn{H} comes from the AD tape (\code{obj$he}) for fixed-effects models,
-which is exact and costs a single call. Random-effects models fall back
-to \code{\link[stats]{optimHess}} differencing the gradient, since RTMB
-does not implement a tape Hessian when random effects are present.
-Refinement stops early if \eqn{H} comes back non-finite, which happens on
-models that have not converged, where second derivatives can be undefined
-at parameter values the objective and gradient still evaluate at. The
-\code{nlminb} solution is kept in that case.}
+\item{newton_loops}{Number of Newton steps taken after \code{nlminb} to bring the
+gradients down (default = \code{3}). A step that would raise the largest absolute
+gradient is not taken and the steps stop there. If a step fails, or the Hessian is
+not finite (generally in a model that has not converged), the steps also stop without
+a message, and the solution before that step is kept.}
 
-\item{newton_hessian}{Character. Where each refinement step's Hessian comes
-from. \code{"exact"} (default) is the behavior above. \code{"diff"}
-differences the exact gradient (\code{\link[stats]{optimHess}}, steps of
-1e-5), for models whose tape Hessian is too large to build, and in place of
-the Newton step reruns \code{nlminb} with each parameter in its own
-standard errors (the parameters scaled by the Cholesky factor of the
-inverse Hessian). A differenced Hessian is not accurate enough for a raw
-Newton step when the curvature spans many orders of magnitude, but it
-makes the surface round for \code{nlminb}, which then converges in a few
-iterations. The last Hessian is returned as \code{$hessian}, for
+\item{newton_hessian}{How the Hessian for each Newton step is computed
+(default = \code{"exact"}). Options:
+\itemize{
+  \item \code{"exact"}: The exact Hessian (\code{obj$he}) for a fixed effects model,
+    or \code{\link[stats]{optimHess}} on the gradient when \code{random} is set
+  \item \code{"diff"}: \code{\link[stats]{optimHess}} on the gradient, for models
+    whose exact Hessian is too large to build. In place of a Newton step,
+    \code{nlminb} is rerun with the parameters rescaled by the Cholesky factor of the
+    inverse Hessian
+}
+The last Hessian is returned as \code{$hessian}, which can be passed to
 \code{RTMB::sdreport(obj, hessian.fixed = obj$hessian)}.}
 
-\item{silent}{Logical. If \code{TRUE}, suppresses RTMB and optimizer
-console output. Default \code{FALSE}.}
+\item{silent}{Whether RTMB and optimizer output is suppressed (default = \code{FALSE}).}
 
-\item{do_optim}{Logical. If \code{TRUE} (default), runs \code{nlminb}
-and Newton refinement. If \code{FALSE}, returns the un-optimized
-\code{MakeADFun} object only.}
+\item{do_optim}{Whether the model is optimized (default = \code{TRUE}). If
+\code{FALSE}, the model is built and returned at the starting values without
+\code{nlminb} or Newton steps.}
 
-\item{nlminb_control}{Named list of control parameters passed to
-\code{stats::nlminb}. Default
-\code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12)}.}
+\item{nlminb_control}{List of controls passed to \code{stats::nlminb}
+(default = \code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12)}).}
 
-\item{lower}{Numeric vector of lower bounds for \code{obj$par} (the
-estimated parameter vector, i.e. after mapping and random-effects
-marginalization), passed to \code{stats::nlminb} and used to clamp each
-Newton refinement step. \code{NULL} (default) is unbounded
-(\code{-Inf} for every element).}
+\item{lower}{Lower bounds for the estimated parameters (\code{obj$par}, after mapping
+and without the random effects), passed to \code{nlminb} and used to bound each
+Newton step (default = \code{NULL}, no lower bounds).}
 
-\item{upper}{Numeric vector of upper bounds for \code{obj$par}, passed to
-\code{stats::nlminb} and used to clamp each Newton refinement step.
-\code{NULL} (default) is unbounded (\code{Inf} for every element).}
+\item{upper}{Upper bounds for the estimated parameters, passed to \code{nlminb} and
+used to bound each Newton step (default = \code{NULL}, no upper bounds).}
 
-\item{model}{Function with signature \code{function(pars, data)} passed to
-\code{RTMB::MakeADFun} via \code{\link{cmb}}. Default \code{\link{SPoRC_rtmb}}.
-Allows non-SPoRC RTMB models to be fit with the same optimization and
-Newton-refinement routines. A \code{data} list without the dims
-\code{\link{Setup_Mod_Dim}} writes (\code{years}, \code{n_regions},
-\code{ages}, \code{lens}, \code{n_sexes}, \code{n_fish_fleets} and
-\code{n_srv_fleets}) is taken as such a model, and the SPoRC setup steps
-are skipped: filling in movement and tagging when they were not set up,
-and refreshing the copies of the map kept in the data list. A SPoRC data
-list with a model of your own, such as an edited copy of
-\code{SPoRC_rtmb}, still takes them.}
+\item{model}{Model function of the form \code{function(pars, data)}
+(default = \code{\link{SPoRC_rtmb}}). Other RTMB models can be fit with the same
+optimization and Newton steps. A \code{data} list without the dimensions from
+\code{\link{Setup_Mod_Dim}} (\code{years}, \code{n_regions}, \code{ages},
+\code{lens}, \code{n_sexes}, \code{n_fish_fleets} and \code{n_srv_fleets}) is taken
+as such a model, and the SPoRC setup steps (filling in movement and tagging when they
+are not set up, and updating the copies of the mapping kept in \code{data}) are
+skipped.}
 
-\item{do_sdrep}{Logical. If \code{TRUE}, runs \code{RTMB::sdreport(obj)} at
-the fitted parameters, returns it as \code{$sd_rep}, and runs
-\code{\link{post_optim_sanity_checks}} on it. Default \code{FALSE}, which
-skips both. \code{sdreport} differences the gradient for its Hessian, so on
-an ill-conditioned fit it can report a Hessian that is not positive definite
-where the tape Hessian is; rerun it as
-\code{RTMB::sdreport(obj, hessian.fixed = obj$he())} before reading that
-check as a real failure.}
+\item{do_sdrep}{Whether \code{RTMB::sdreport} is run at the estimates and checked with
+\code{\link{post_optim_sanity_checks}} (default = \code{FALSE}). Note that
+\code{sdreport} differences the gradient for its Hessian, so on a poorly conditioned
+fit it can report a Hessian that is not positive definite. Rerunning it as
+\code{RTMB::sdreport(obj, hessian.fixed = obj$he())} shows whether this is a real
+failure.}
 
-\item{post_optim_sanity_checks_control}{Named list of the tolerances passed to
-\code{\link{post_optim_sanity_checks}} under \code{do_sdrep = TRUE}:
-\code{gradient_tol} (largest absolute gradient), \code{se_tol} (largest
-standard error) and \code{corr_tol} (largest absolute correlation between
-two parameters). Default
-\code{list(gradient_tol = 1e-3, se_tol = 100, corr_tol = 0.99)}. A list
-naming only some of them, such as \code{list(gradient_tol = 1e-4)}, takes
-the defaults for the rest. Any other element, named or not, stops the fit
-with an error before it starts. The checks print a message for each one
-that fails, or a single message when all pass, whatever \code{silent} is
-set to.}
-
-\item{tape_config}{Named list of how RTMB records the model, passed to
-\code{RTMB::TapeConfig()} before it is built. \code{NULL} (default)
-leaves the session's settings as they are. Elements, each a single string:
-\describe{
-  \item{\code{vectorize}}{\code{"enable"} records arithmetic, math
-    functions, sums and sparse matrix products as one operation per
-    vector rather than one per element. \code{"disable"} is RTMB's default.}
-  \item{\code{atomic}}{\code{"enable"} records each matrix product as one
-    operation. \code{"disable"} records matrix products and multivariate
-    normal densities element by element; RTMB's default records the
-    densities as one operation and the products element by element, so
-    \code{"disable"} also changes the densities.}
-  \item{\code{comparison}}{What happens when the model compares two
-    quantities it is differentiating: \code{"forbid"} (RTMB's default)
-    stops with an error, \code{"tape"} records the comparison as an
-    indicator, and \code{"allow"}, for testing only, decides it once at
-    the starting values.}
+\item{post_optim_sanity_checks_control}{List of tolerances passed to
+\code{\link{post_optim_sanity_checks}} when \code{do_sdrep = TRUE}
+(default = \code{list(gradient_tol = 1e-3, se_tol = 100, corr_tol = 0.99)}):
+\itemize{
+  \item \code{gradient_tol}: Largest absolute gradient
+  \item \code{se_tol}: Largest standard error
+  \item \code{corr_tol}: Largest absolute correlation between two parameters
 }
-\code{"NA"} leaves an element as set. Each recording gives the same
-objective and gradient, to rounding. A vectorized or atomic operation is
-taken as making every output depend on every input, so with
-\code{random} set, \code{vectorize = "enable"} makes the Hessian of the
-random effects dense, and \code{atomic = "enable"} does too when one
-product spans many random effects; each Laplace gradient is then several
-times slower. Time a fit both ways before keeping either.}
+Tolerances left out take their defaults, and any other name stops with an error. The
+checks print their messages whatever \code{silent} is set to.}
 
-\item{tmb_config}{Named list of TMB settings for the models RTMB builds,
-passed to \code{TMB::config(..., DLL = "RTMB")} before the model is
-built. \code{NULL} (default) leaves them as they are. Any name
-\code{TMB::config(DLL = "RTMB")} returns is allowed, each a single 0 or 1
-(or a count for \code{nthreads}). The ones that change a fit:
-\describe{
-  \item{\code{tmbad.sparse_hessian_compress}}{\code{1} compresses the
-    sparse Hessian of the random effects, which takes less memory and can
-    be slower. Read only when \code{random} is set. Default \code{0}.}
-  \item{\code{tmbad.atomic_sparse_log_determinant}}{\code{0} computes the
-    Laplace log determinant from the plain factorization rather than TMB's
-    single operation, which has no second derivative.
-    \code{\link{Setup_Mod_DSEM}} sets \code{0} itself when a moderated
-    arrow needs it, and setting \code{1} then gives NaN. Default \code{1}.}
-  \item{\code{optimize.instantly}}{\code{0} skips removing repeated and
-    unused operations from the recorded model, which is slower but keeps
-    the operations in the order they were recorded, so each can be traced
-    to the line that recorded it. Default \code{1}.}
+\item{tape_config}{List of settings for how RTMB records the model, passed to
+\code{RTMB::TapeConfig()} before it is built (default = \code{NULL}, the session's
+settings are left as they are). Each element is a single string, and \code{"NA"}
+leaves it as set:
+\itemize{
+  \item \code{vectorize}: \code{"enable"} records arithmetic, math functions, sums
+    and sparse matrix products once per vector rather than once per element.
+    \code{"disable"} is RTMB's default
+  \item \code{atomic}: \code{"enable"} records each matrix product as one operation.
+    \code{"disable"} records matrix products and multivariate normal densities
+    element by element (RTMB's default does this for the products only)
+  \item \code{comparison}: What happens when the model compares two quantities it is
+    differentiating. \code{"forbid"} (RTMB's default) stops with an error,
+    \code{"tape"} records the comparison, and \code{"allow"} (for testing only)
+    decides it once at the starting values
 }
-Both lists are in force for the builds, Newton steps and \code{sdreport}
-inside \code{fit_model}, and the earlier settings are restored when it
-returns or stops. The diagnostics that refit the model
-(\code{\link{do_retrospective}}, \code{\link{do_jitter}},
-\code{\link{do_likelihood_profile}}) do not record / save these settings}
+Each setting gives the same objective and gradient. With \code{random} set,
+\code{vectorize = "enable"} (and \code{atomic = "enable"} when one product spans many
+random effects) makes the random effects Hessian dense and each Laplace gradient
+several times slower, so a fit should be timed both ways before keeping either.}
 
-\item{...}{Additional arguments forwarded to \code{RTMB::MakeADFun}.}
+\item{tmb_config}{List of TMB settings passed to \code{TMB::config(..., DLL = "RTMB")}
+before the model is built (default = \code{NULL}, the settings are left as they are).
+Any name returned by \code{TMB::config(DLL = "RTMB")} is allowed, each a single 0 or
+1 (or a count for \code{nthreads}). The ones that change a fit:
+\itemize{
+  \item \code{tmbad.sparse_hessian_compress} (default \code{0}): \code{1} compresses
+    the sparse random effects Hessian, which uses less memory but can be slower. Only
+    used when \code{random} is set
+  \item \code{tmbad.atomic_sparse_log_determinant} (default \code{1}): \code{0}
+    computes the Laplace log determinant from the plain factorization, which has
+    second derivatives. \code{\link{Setup_Mod_DSEM}} sets \code{0} itself when a
+    moderated arrow needs it, and setting \code{1} then gives NaN
+  \item \code{optimize.instantly} (default \code{1}): \code{0} keeps every recorded
+    operation in order, which is slower but lets each be traced to the line that
+    recorded it
+}
+Both \code{tape_config} and \code{tmb_config} apply to the model builds, Newton steps
+and \code{sdreport} within \code{fit_model}, and the previous settings are restored
+on exit. Note that \code{\link{do_retrospective}}, \code{\link{do_jitter}} and
+\code{\link{do_likelihood_profile}} do not reuse these settings when they refit the
+model.}
+
+\item{...}{Additional arguments passed to \code{RTMB::MakeADFun}.}
 }
 \value{
-The RTMB \code{ADFun} object, a list of class \code{sporc_fit} with
-  \code{print}, \code{summary}, \code{plot} and other methods (see
-  \code{\link{sporc_fit}}), with additional fields: \code{$optim}
-  (the \code{nlminb} output list, with \code{$lower}/\code{$upper} recording
-  the bounds used and \code{$gradient} the gradient at the estimates),
-  \code{$rep} (the model report evaluated at
-  \code{obj$env$last.par.best}; with \code{random} set, \code{jnLL} is at the
-  random effect mode and \code{$rep} also has \code{marginal_nLL}, the marginal
-  the fit minimized, and \code{laplace_nLL}, the marginal minus \code{jnLL}),
-  \code{$data}, \code{$parameters},
-  \code{$mapping}, \code{$random}, \code{$provenance} (the package
-  version and commit that built the fit, see \code{\link{fit_provenance}}),
-  \code{$hessian} (the last refinement step's Hessian; \code{NULL} if
-  none was taken), and under \code{do_sdrep = TRUE} \code{$sd_rep} (the
-  \code{sdreport}) and \code{$post_optim_sanity_checks} (\code{TRUE} if
-  every check passed, \code{FALSE} otherwise). Both are \code{NULL} under
-  \code{do_sdrep = FALSE}.
+The RTMB \code{MakeADFun} object, of class \code{sporc_fit} (with \code{print},
+  \code{summary} and \code{plot} methods, see \code{\link{sporc_fit}}), with these
+  elements added:
+  \describe{
+    \item{\code{optim}}{The \code{nlminb} output, with the bounds used (\code{lower},
+      \code{upper}) and the gradient at the estimates (\code{gradient})}
+    \item{\code{rep}}{The model report at \code{obj$env$last.par.best}. With
+      \code{random} set, \code{jnLL} is at the random effects mode, and
+      \code{marginal_nLL} (the marginal negative log likelihood the fit minimized) and
+      \code{laplace_nLL} (\code{marginal_nLL} minus \code{jnLL}) are added}
+    \item{\code{data}, \code{parameters}, \code{mapping}, \code{random}}{The inputs
+      used to build the model}
+    \item{\code{provenance}}{Package version and commit that built the fit, see
+      \code{\link{fit_provenance}}}
+    \item{\code{hessian}}{Hessian from the last Newton step (\code{NULL} if none was
+      taken)}
+    \item{\code{sd_rep}}{The \code{sdreport} (only under \code{do_sdrep = TRUE})}
+    \item{\code{post_optim_sanity_checks}}{\code{TRUE} if every check passed and
+      \code{FALSE} otherwise (only under \code{do_sdrep = TRUE})}
+  }
 }
 \description{
-Constructs an RTMB automatic differentiation function via
-\code{RTMB::MakeADFun}, optimizes it with \code{stats::nlminb}, and
-optionally refines the solution with Newton steps using the analytic
-Hessian. The best parameter vector (\code{obj$env$last.par.best}),
-optimizer output, and model report are attached to the returned object.
+Builds the RTMB model with \code{RTMB::MakeADFun}, optimizes it with
+\code{stats::nlminb}, and then takes Newton steps to bring the gradients down. The
+model report is evaluated at the best parameter vector (\code{obj$env$last.par.best})
+and attached to the returned object.
 }
 \details{
-With a projection set up by \code{\link{Setup_Mod_Projection}}, the model is
-fitted with the projection off, since it adds nothing to the likelihood, then
-rebuilt at the estimates with the projection on. RTMB records a model once, at
-its starting values, and a rule or cap that compares two numbers keeps whichever
-side held then, so the rebuild is what puts the estimated stock on the right
-side. \code{do_sdrep = TRUE} then covers the projected quantities.
+When a projection is set up with \code{\link{Setup_Mod_Projection}}, the model is first
+fit with the projection turned off, since the projection adds nothing to the
+likelihood, and is then rebuilt at the estimates with the projection turned on. This
+way, any harvest control rule or catch cap in the projection is evaluated at the
+estimated stock rather than the starting values, and \code{do_sdrep = TRUE} also gives
+standard errors for the projected quantities.
 }
 \examples{
 \dontrun{

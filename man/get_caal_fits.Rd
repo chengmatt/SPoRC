@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_fits.R
 \name{get_caal_fits}
 \alias{get_caal_fits}
-\title{Conditional age-at-length fits as mean age within each length bin}
+\title{Get conditional age-at-length fits as mean age within each length bin}
 \usage{
 get_caal_fits(data, rep)
 }
@@ -12,22 +12,20 @@ get_caal_fits(data, rep)
 \item{rep}{Report list from the fitted model.}
 }
 \value{
-A data frame with one row per region, year, season, length bin, sex
-  and fleet that aged fish, holding \code{obs} and \code{pred} mean age, the
-  predicted standard deviation of age within the bin (\code{sd_pred}) and the
-  number aged (\code{ISS}). Empty when the model has no conditional
-  age-at-length data.
+A data frame with one row per region, year, season, length bin, sex and fleet
+  with aged fish, and columns \code{Region}, \code{Year}, \code{Season}, \code{Len_Bin},
+  \code{Length} (first model length bin of the row), \code{Sex}, \code{Fleet},
+  \code{Type} (\code{"Fishery"} or \code{"Survey"}), \code{obs} and \code{pred} (mean
+  age), \code{sd_pred} (predicted standard deviation of age within the bin) and
+  \code{ISS} (number aged). Empty when the model has no conditional age-at-length data.
 }
 \description{
-A conditional age-at-length observation is an age composition within one
-length bin, and a model can have thousands of them, so the composition
-itself is not something to plot row by row. The mean age within each length
-bin is the summary that reads: it is what the data say about growth, and it
-is the statistic Francis reweighting penalizes the fit against. Returned observed
-and predicted, so the same frame draws mean age over years and mean age
-against length pooled over years. Residuals come from
-\code{\link{get_osa}} with \code{comp_source = "Fish_caal"} or
-\code{"Srv_caal"}, plotted with \code{\link{plot_resids}}.
+Summarizes the conditional age-at-length fits as the observed and predicted mean age
+within each length bin, which can be plotted over years or against length. Note that
+mean ages are computed over age bin indices (1, 2, ...), not the age labels.
+One-step-ahead residuals for these data can be computed with \code{\link{get_osa}}
+(\code{comp_source = "Fish_caal"} or \code{"Srv_caal"}) and plotted with
+\code{\link{plot_resids}}.
 }
 \seealso{
 Other Model Diagnostics:

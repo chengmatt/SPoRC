@@ -2,28 +2,24 @@
 % Please edit documentation in R/utils_setup.R
 \name{parse_comp_bins}
 \alias{parse_comp_bins}
-\title{Parse and report the observed bins a composition data source is fitted over}
+\title{Parse and report the bins a composition is fit over}
 \usage{
 parse_comp_bins(bins, n_bins, n_fleets, what)
 }
 \arguments{
-\item{bins}{List, array, or \code{NULL}. Per-fleet bin selection.}
+\item{bins}{List with one element per fleet, an array, or \code{NULL}.}
 
-\item{n_bins}{Integer. Number of observed bins the data source is recorded on,
-that is after any ageing error or length bin map.}
+\item{n_bins}{Number of observed bins, after any ageing error or length bin map.}
 
-\item{n_fleets}{Integer. Number of fleets.}
+\item{n_fleets}{Number of fleets.}
 
-\item{what}{Character. Argument name, used in messages and errors.}
+\item{what}{Argument name used in messages and errors.}
 }
 \value{
 Array \code{[n_bins x n_fleets]} of 0/1 weights.
 }
 \description{
-Wraps \code{\link{parse_bin_subset}} and records which fleets ended up
-restricted, so the setup messages name the bins a data source is fitted over rather
-than leaving it implicit. Used for every \code{*_bins} argument, age and
-length, retained and discarded, marginal and conditional, so a restriction
-reads the same way whichever data source it was set on.
+Helper function used for every \code{*_bins} argument, which calls
+\code{\link{parse_bin_subset}} and reports the restricted fleets in the setup messages.
 }
 \keyword{internal}

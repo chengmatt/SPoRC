@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_caal.R
 \name{pack_caal_osa}
 \alias{pack_caal_osa}
-\title{Pack observed CAAL data into a single flat OBS vector (OSA)}
+\title{Pack observed CAAL data into one vector for OSA residuals}
 \usage{
 pack_caal_osa(
   ObsArr,
@@ -22,24 +22,24 @@ pack_caal_osa(
 )
 }
 \arguments{
-\item{ObsArr}{Observed CAAL array \eqn{[region \times year \times season
-\times len \times age \times sex \times fleet]}.}
+\item{ObsArr}{Observed CAAL
+\code{[n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]}.}
 
-\item{ISSArr}{Input sample sizes \eqn{[region \times year \times season \times
-len \times sex \times fleet]}.}
+\item{ISSArr}{Input sample sizes
+\code{[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]}.}
 
-\item{WtArr}{Multinomial weights, same shape as \code{ISSArr}.}
+\item{WtArr}{Multinomial weights, the same dimensions as \code{ISSArr}.}
 
-\item{UseArr}{Use flags \eqn{[region \times year \times season \times len
-\times fleet]}.}
+\item{UseArr}{Whether each observation is used
+\code{[n_regions x n_yrs x n_seas x n_lens x n_fleets]}.}
 
-\item{TypeMat}{Composition type matrix \eqn{[year \times fleet]}.}
+\item{TypeMat}{Composition structure \code{[n_yrs x n_fleets]}.}
 
-\item{LikeTypeVec}{Likelihood type per fleet.}
+\item{LikeTypeVec}{Likelihood type by fleet.}
 
-\item{n_yrs}{Number of model years.}
+\item{n_yrs}{Number of years.}
 
-\item{n_seas}{Number of seasons per year.}
+\item{n_seas}{Number of seasons.}
 
 \item{n_lens}{Number of length bins.}
 
@@ -47,36 +47,31 @@ len \times sex \times fleet]}.}
 
 \item{n_sexes}{Number of sexes.}
 
-\item{addtocomp}{Small constant added to proportions before normalization.}
+\item{addtocomp}{Small constant added to the proportions before normalizing.}
 
-\item{return_labels}{Logical; if \code{TRUE}, also builds a per-element label
-data.frame identifying the origin of every entry, in the same order, for
-post-hoc relabeling of \code{TMB::oneStepPredict()} residuals.}
+\item{return_labels}{Whether a data frame labeling each element (in the same order) is
+also returned, for labeling \code{TMB::oneStepPredict()} residuals afterwards
+(default = \code{FALSE}).}
 
-\item{BinsArr}{Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-observed age bins each fleet is fitted over, or \code{NULL} (default) for
-all bins. Restricted fleets pack a shorter block at every length bin.}
+\item{BinsArr}{Observed age bins each fleet is fit over, as 0 or 1
+\code{[n_obs_bins x n_fleets]} (default = \code{NULL}, all bins).}
 }
 \value{
-If \code{return_labels = FALSE} (default), the flat OBS vector, or
-  \code{NULL} when no fleet has CAAL data. If \code{return_labels = TRUE},
-  a list with \code{vec} and \code{labels}.
+The vector of observations, or \code{NULL} when no fleet has CAAL data. Under
+  \code{return_labels = TRUE}, a list with \code{vec} and \code{labels}.
 }
 \description{
-Produces the flat tracked OBS vector required by \code{RTMB::oneStepPredict}
-for conditional age-at-length data. Mirrors \code{\link{pack_comp_osa}} with a
-length-bin loop inserted inside the season loop, so each length bin becomes its
-own tracked group of age bins. Only the discrete families are handled, since
-those are the only ones the CAAL likelihood supports.
-}
-\details{
-Counts are formed the same way as for the marginal compositions:
+Builds the vector of observations that \code{RTMB::oneStepPredict} needs for
+conditional age-at-length data. This follows \code{\link{pack_comp_osa}}, with a loop
+over length bins inside the season loop, so each length bin is its own group of age
+bins. Only the multinomial and Dirichlet-multinomial are handled, since these are the
+only ones the CAAL likelihood supports. Counts are formed as for the marginal
+compositions:
 \itemize{
-  \item Multinomial (0): counts = round(prop x ISS x Wt)
-  \item Dirichlet-multinomial (1): counts = round(prop x ISS)
+  \item Multinomial (\code{0}): counts = round(prop x ISS x Wt)
+  \item Dirichlet-multinomial (\code{1}): counts = round(prop x ISS)
 }
-
-The order is year, fleet, season, length bin, then region-fastest within the
-group, and \code{\link{eval_caal_osa}} walks the vector in exactly that order.
+The order is year, fleet, season, length bin, then region fastest within the group,
+which is the order \code{\link{eval_caal_osa}} reads the vector in.
 }
 \keyword{internal}

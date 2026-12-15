@@ -2,36 +2,25 @@
 % Please edit documentation in R/utils_setup.R
 \name{check_comp_bins_min}
 \alias{check_comp_bins_min}
-\title{Reject a bin restriction that leaves a data source nothing to fit}
+\title{Check that a bin restriction leaves at least two bins}
 \usage{
 check_comp_bins_min(bins_arr, like_vals, what)
 }
 \arguments{
-\item{bins_arr}{\code{[n_obs_bins x n_fleets]} 0/1 array from
+\item{bins_arr}{Bin selection array \code{[n_obs_bins x n_fleets]} from
 \code{\link{parse_comp_bins}}.}
 
-\item{like_vals}{Integer vector of likelihood codes, one per fleet.
-\code{999} marks a fleet that is not fitted. \code{NULL} checks every fleet.}
+\item{like_vals}{Likelihood code of each fleet, where \code{999} is not fit, or
+\code{NULL} to check every fleet.}
 
-\item{what}{Character. Name of the bins argument, used in the error.}
+\item{what}{Name of the bins argument, used in the error.}
 }
 \value{
-\code{bins_arr} invisibly.
+\code{bins_arr}, invisibly.
 }
 \description{
-A composition fitted over a single bin has no information: the normalized
-proportion in that bin is identically one whatever the model says. Every
-family degenerates, and the routines around them degenerates further. The
-logistic-normal families spend one bin as the additive log-ratio reference and
-so have no free element left, which gives a zero-length packed block, a
-zero-row label frame, and a zero-length slice request in
-\code{\link{eval_comp_osa}}. The discrete families mark their one bin as the
-determined cell of the multinomial, which leaves \code{get_osa} with nothing
-to keep and it fails inside \code{RTMB::oneStepPredict}.
-}
-\details{
-Two bins is therefore the minimum, and it is checked at setup where the
-message can name the argument and the fleet. Fleets whose likelihood is
-\code{"none"} are skipped, since their bins are never read.
+Helper function that stops setup when a fleet's compositions would be fit over fewer than
+two bins, since a composition with one bin has no information and the one-step-ahead
+residuals fail on it. Fleets that are not fit are skipped.
 }
 \keyword{internal}

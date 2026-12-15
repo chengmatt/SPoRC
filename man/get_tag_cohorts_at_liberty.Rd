@@ -12,18 +12,18 @@ get_tag_cohorts_at_liberty(
 )
 }
 \arguments{
-\item{y, rseas}{Year and season.}
+\item{y, rseas}{Year and season indices.}
 
-\item{conv_tag_release_indicator}{Matrix \code{[cohort, 3]} of release region,
-year and season.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort
+\code{[n_conv_tag_cohorts x 3]}.}
 
-\item{conv_tag_max_liberty}{Integer, the most years a cohort is followed.}
+\item{conv_tag_max_liberty}{Maximum number of years a cohort is followed.}
 }
 \value{
-Integer vector of cohort indices.
+Cohort indices.
 }
 \description{
-The cohorts released at or before this season that are still within their
-years at liberty.
+Returns the cohorts released at or before this season that are still within their years
+at liberty.
 }
 \keyword{internal}

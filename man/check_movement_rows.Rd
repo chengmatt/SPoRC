@@ -7,16 +7,16 @@
 check_movement_rows(x, arg_name)
 }
 \arguments{
-\item{x}{Movement array whose second dim is the region fish leave and whose third is
-the region they arrive in.}
+\item{x}{Movement array, with the region fish move from in the second dimension and the
+region they move to in the third.}
 
-\item{arg_name}{Character. The argument \code{x} was given as, for the error message.}
+\item{arg_name}{Name of the argument \code{x} was given as, used in the error message.}
 }
 \value{
-No return value. Stops when a row does not sum to one (1e-6).
+No return value. Stops when a row is more than \code{1e-6} from one.
 }
 \description{
-A row is where the fish in one region go, so its fractions sum to one. Rows that
-do not would add or remove fish every time the matrix is applied.
+Each row gives where the fish in one region move to, so a row that does not sum to one
+would add or remove fish.
 }
 \keyword{internal}

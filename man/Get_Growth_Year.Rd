@@ -38,38 +38,42 @@ Get_Growth_Year(
 )
 }
 \arguments{
-\item{growth}{The list \code{\link{Get_Growth}} returned, with the
-output containers and the years before the propagation started.}
+\item{growth}{Output of \code{\link{Get_Growth}}, with the years before cohort growth
+starts filled.}
 
-\item{y}{Year index to evaluate.}
+\item{y}{Year index.}
 
-\item{NAA_y}{Numbers at age at the start of year \code{y}, array
-\code{[pop, region, age, sex]}, read for the plus-group blend.}
+\item{NAA_y}{Numbers at age at the start of year \code{y}
+\code{[n_pop x n_regions x n_ages x n_sexes]}, used for the plus group.}
 
 \item{ln_growth_pars, ln_growth_devs, growth_tv_model, growth_tv_link, growth_par_bounds}{As in \code{\link{Get_Growth}}.}
 
 \item{growth_A1, growth_A2, growth_L0, growth_len_lower, growth_cv_type, growth_sd_type, growth_dist, growth_plus_group}{As in \code{\link{Get_Growth}}.}
 
+\item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
+\code{\link{get_laa_curve}}.}
+
 \item{derive_waa, wt_len_pars, ages, seasdur, spawn_seas, t_spawn, n_pop, n_regions, n_seas, n_sexes}{As in \code{\link{Get_Growth}}.}
 
-\item{t_srv}{Survey timings as in \code{\link{Get_Growth}}.}
+\item{t_srv}{Survey timing, as in \code{\link{Get_Growth}}.}
+
+\item{ln_growth_semipar_devs}{Deviations on mean length at age, as in
+\code{\link{Get_Growth}} (default = \code{NULL}, none).}
+
+\item{growth_semipar}{Process error structure of those deviations, as in
+\code{\link{Get_Growth}} (default = \code{0}, none).}
 }
 \value{
-The \code{growth} list with year \code{y} filled and, when a year
-  follows, \code{L_beg[,, y + 1,,]} set to the state the next year starts
-  from.
+The \code{growth} list with year \code{y} filled and, when a year follows,
+  \code{L_beg[,, y + 1,,]} set to the start-of-year lengths of the next year.
 }
 \description{
-The year-loop companion of \code{\link{Get_Growth}} under cohort
-propagation. For year \code{y} it builds every key, length, weight and
-weight of the year from the start-of-year state, and holds the state to
-the next year with the year's parameters: each propagated age grows by the
-year's increment, the first propagated age is placed on the year's curve, the
-ages in the linear phase keep the length at \code{A1} their cohort was born
-with, and the plus group's size next year blends the cohort entering it with
-the fish already there by their numbers at the start of this year,
-\deqn{\bar L_{+,y+1} = \frac{(N_{n-1} + 0.01)\, g(L_{n-1}) + (N_{n} + 0.01)\, g(L_{+})}{N_{n-1} + N_n + 0.02}}
-with \eqn{g} the year's increment and \eqn{N} the start-of-year numbers of
-the stratum. The CV at age is kept at the first year's sizes.
+Used with \code{\link{Get_Growth}} under cohort growth (\code{growth_tv_type = 1}). For
+year \code{y}, builds every key, length and weight from the start-of-year lengths, then
+advances the lengths to the next year with that year's parameters. Propagated ages grow by
+the year's increment, the first propagated age is placed on the year's curve, ages in the
+linear phase keep the length at \code{A1} their cohort was born with, and the plus group
+length is the average of the cohort entering it and the fish already in it, weighted by
+their numbers at the start of the year. The CV at age is kept at the first year's values.
 }
 \keyword{internal}

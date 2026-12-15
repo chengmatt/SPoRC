@@ -14,12 +14,11 @@ McGilliard, C. R., Palsson, W., Haehn, R. 2024. Assessment of the northern rock 
 sgl_rg_bsai_nrs_data
 }
 \description{
-A data list containing inputs for the 2024 BSAI Northern Rock Sole Assessment
-(flatfish model, Model 24.2), together with the assessment's maximum
-likelihood estimate and its reported output. The model is two sex with sex
-specific natural mortality, free initial numbers at age estimated separately
-for each sex, time varying logistic fishery selectivity with a male curve
-offset, and a survey read as a July biomass index against January 1
-compositions.
+A data list containing inputs for the 2024 BSAI Northern Rock Sole Assessment (flatfish
+model, Model 24.2), together with the assessment's maximum likelihood estimates and
+reported outputs. The model is two sex, with sex-specific natural mortality, initial
+numbers at age estimated freely for each sex, time-varying logistic fishery selectivity
+with a male offset, and a survey biomass index timed in July with survey compositions
+timed at January 1.
 }
 \keyword{datasets}

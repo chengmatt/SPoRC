@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_internal_tag_osa}
 \alias{run_internal_tag_osa}
-\title{Run internal (model-based) OSA residuals for conventional tagging data}
+\title{Run internal OSA residuals for conventional tagging data}
 \usage{
 run_internal_tag_osa(
   model,
@@ -13,34 +13,30 @@ run_internal_tag_osa(
 )
 }
 \arguments{
-\item{model}{A fitted RTMB model object from \code{\link{fit_model}}, built
-with \code{do_internal_conv_tag_osa = TRUE}.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
-\item{data}{The model \code{data} list (e.g. \code{input_list$data}) used
-to build \code{model}.}
+\item{data}{Data list used to build \code{model}.}
 
-\item{osa_method}{Optional override for \code{RTMB::oneStepPredict}'s \code{method}.
-Must be one of \code{"oneStepGeneric"}, \code{"oneStepGaussianOffMode"}, or
-\code{"oneStepGaussian"} (the \code{"cdf"} method is not permitted). Defaults
-to \code{"oneStepGeneric"} (tag recapture data are always discrete/count-valued).}
+\item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+\code{"oneStepGeneric"}, since tag recoveries are counts). See
+\code{\link{validate_osa_method}} for the allowed values.}
 
-\item{parallel}{Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 
-\item{seed}{Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.}
+\item{seed}{Seed for the uniform draws used for discrete residuals
+(default = \code{123}).}
 }
 \value{
-A list with one element \code{res}: columns \code{fleet}, \code{region},
-  \code{pop_pool}, \code{age_pool}, \code{sex_pool}, \code{cohort},
-  \code{release_year}, \code{release_region}, \code{release_season},
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+  \code{fleet}, \code{region}, \code{pop_pool}, \code{age_pool}, \code{sex_pool},
+  \code{cohort}, \code{release_year}, \code{release_region}, \code{release_season},
   \code{recovery_year}, \code{recovery_season}, \code{years_at_liberty},
-  \code{is_tail}, \code{resid}, \code{family}, \code{comp_type = "Tag"},
-  or \code{NULL} if no tagging data is present.
+  \code{is_tail}, \code{resid}, \code{family} and \code{comp_type} (\code{"Tag"}), or
+  \code{NULL} (with a warning) if there are no tagging data.
 }
 \description{
-Internal counterpart to \code{\link{run_internal_comp_osa}} for
-conventional tag recapture data packed via \code{\link{pack_tag_osa}}
-(requires \code{do_internal_conv_tag_osa = TRUE} in
-\code{\link{Setup_Mod_Dim}}). Called by \code{\link{get_osa}} when
-\code{tag = TRUE} and a fitted \code{model} is supplied.
+Helper function used within \code{\link{get_osa}} when \code{tag = TRUE} and a fitted
+\code{model} is supplied. Requires \code{do_internal_conv_tag_osa = TRUE} in
+\code{\link{Setup_Mod_Dim}}.
 }
 \keyword{internal}

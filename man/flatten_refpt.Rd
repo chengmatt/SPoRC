@@ -7,14 +7,14 @@
 flatten_refpt(x, prefix)
 }
 \arguments{
-\item{x}{Numeric vector or array of reference point values.}
+\item{x}{Reference point values, as a vector or array.}
 
-\item{prefix}{Character. Name stem, e.g. \code{"f_ref_pt"}.}
+\item{prefix}{Name stem, e.g., \code{"f_ref_pt"}.}
 }
 \value{
-Named numeric vector. Length one input keeps the bare prefix.
+Named numeric vector. A single value is named by the prefix alone.
 }
 \description{
-Flatten a reference point array into a named vector
+Names each value by the prefix and its array indices (e.g., \code{b_ref_pt_1_2}).
 }
 \keyword{internal}

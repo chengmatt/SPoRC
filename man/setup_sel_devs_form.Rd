@@ -2,29 +2,33 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_sel_devs_form}
 \alias{setup_sel_devs_form}
-\title{Flag the selectivity parameters whose deviations are added}
+\title{Flag the selectivity parameters whose deviations are additive}
 \usage{
 setup_sel_devs_form(x, cont_tv, sel_model, n_fleets, n_bins, what)
 }
 \arguments{
-\item{x}{Character vector or list with one element per fleet. Each element is
-\code{"multiplicative"} or \code{"additive"} for every parameter of that
-fleet, or one such string per selectivity parameter.}
+\item{x}{Character vector or list with one element per fleet, each
+\code{"multiplicative"} or \code{"additive"} for every parameter, or one of those per
+parameter.}
 
-\item{cont_tv}{Integer array \code{[n_regions, n_fleets]} of time variation codes.}
+\item{cont_tv}{Time variation code of each region and fleet
+\code{[n_regions x n_fleets]}.}
 
-\item{sel_model}{Integer array \code{[n_regions, n_yrs, n_fleets]} of selectivity forms.}
+\item{sel_model}{Selectivity forms \code{[n_regions x n_years x n_fleets]}.}
 
 \item{n_fleets}{Number of fleets.}
 
-\item{n_bins}{Number of selectivity bins, the length of the deviation dim.}
+\item{n_bins}{Length of the deviation parameter dimension.}
 
-\item{what}{Argument name for messages.}
+\item{what}{Argument name used in messages.}
 }
 \value{
-0/1 matrix \code{[n_bins, n_fleets]}, 1 where a parameter's deviation is added.
+Matrix \code{[n_bins x n_fleets]}, \code{1} where a parameter's deviation is
+  additive.
 }
 \description{
-Flag the selectivity parameters whose deviations are added
+Helper function that reads whether each fleet's selectivity deviations are multiplicative
+or additive. Additive deviations are only allowed for iid or random walk deviations on
+the parameters of a parametric form.
 }
 \keyword{internal}

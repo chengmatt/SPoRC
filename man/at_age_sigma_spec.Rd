@@ -2,23 +2,22 @@
 % Please edit documentation in R/setup_mapping.R
 \name{at_age_sigma_spec}
 \alias{at_age_sigma_spec}
-\title{Should an at-age data source's observation error parameter be estimated?}
+\title{Whether an at-age observation error parameter is estimated}
 \usage{
 at_age_sigma_spec(spec, form, any_used)
 }
 \arguments{
-\item{spec}{\code{"est"} or \code{"fix"} as supplied by the caller.}
+\item{spec}{\code{"est"} or \code{"fix"}, as supplied.}
 
-\item{form}{The data source's \code{sigma_form}.}
+\item{form}{The \code{sigma_form} of the data.}
 
-\item{any_used}{\code{TRUE} when any fleet fits this data source.}
+\item{any_used}{Whether any fleet fits the data.}
 }
 \value{
 \code{"est"} or \code{"fix"}.
 }
 \description{
-A data source nobody fits has nothing to inform its standard deviation, and a
-data source taking its error from reported standard errors alone has no parameter
-to read, so both are kept fixed whatever the spec says.
+The parameter is fixed when no fleet fits the data, or when the observation error comes
+from the supplied standard errors only.
 }
 \keyword{internal}

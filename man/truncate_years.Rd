@@ -7,17 +7,17 @@
 truncate_years(arr, n_years, yr_dim = 3)
 }
 \arguments{
-\item{arr}{Array to truncate. \code{NULL} passes through.}
+\item{arr}{Array to truncate, or \code{NULL}.}
 
 \item{n_years}{Number of years to keep.}
 
-\item{yr_dim}{Position of the year dim.}
+\item{yr_dim}{Position of the year dimension (default = \code{3}).}
 }
 \value{
-\code{arr} with years truncated.
+\code{arr} with its years truncated.
 }
 \description{
-Keeps the first \code{n_years} of one dim without caring how many dims the
-array has, so arrays that have gained a dim still work.
+Helper function that keeps the first \code{n_years} of one dimension, however many
+dimensions the array has.
 }
 \keyword{internal}

@@ -18,29 +18,23 @@ dsem_rec_correction_on(
 \arguments{
 \item{rec_linked}{Whether any series is linked to \code{ln_RecDevs}.}
 
-\item{RecDevs_model}{The deviations' own form, 1 for iid. A declared dsem
-stores 1, since the arrows stand in for that penalty.}
+\item{RecDevs_model}{Form of the recruitment deviations, \code{1} for iid (a declared
+dsem stores \code{1}).}
 
-\item{RecDevs_pen_center}{1 when the penalty centers on the deviations' own
+\item{RecDevs_pen_center}{\code{1} when the penalty is centered on the deviations' own
 mean, which leaves nothing to correct.}
 
-\item{bias_correct_pe}{0 for \code{"none"}, which does the same.}
+\item{bias_correct_pe}{\code{0} for no correction.}
 }
 \value{
-\code{TRUE} when that gate is open.
+\code{TRUE} when the gate is open.
 }
 \description{
-One definition of each, read by the objective and by the operating model, so
-the two cannot decide either differently. The arrows take over an iid
-recruitment penalty: \code{dsem_rec_margvar_on} says that penalty's marginal
-variance is the one in force, which is what the initial age deviations are
-held at, and \code{dsem_rec_correction_on} says the lognormal correction is
-applied on top. They part company where a model asks for no correction but
-still takes its initial age spread from the arrows.
-}
-\details{
-The bias ramp has no part in either. A linked deviation is a random effect,
-which takes the whole correction or none, so \code{Setup_Mod_Rec} refuses a
-ramp alongside a declared dsem and \code{bias_correct_pe} decides alone.
+Helper functions read by both the objective and the operating model, so the two cannot
+decide differently. \code{dsem_rec_margvar_on} says the arrows' marginal variance stands
+in for an iid recruitment penalty (which the initial age deviations use), and
+\code{dsem_rec_correction_on} says the lognormal correction is also applied. The bias
+ramp has no part in either, since a linked deviation is a random effect that takes the
+whole correction or none.
 }
 \keyword{internal}

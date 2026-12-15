@@ -7,28 +7,25 @@
 get_steepness_prior(h_prior, h_trans, prior_jacobian = 0, jacobian_rows = NULL)
 }
 \arguments{
-\item{h_prior}{Data frame with optional columns \code{lb} and \code{ub}
-giving the beta's support (defaulting to \code{0.2} and \code{1}), and
-columns \code{pop}, \code{region}, \code{mu}
-(prior mean steepness, natural scale), \code{sd} (prior SD, natural scale)
-with one row per penalized parameter.}
+\item{h_prior}{Data frame with columns \code{pop}, \code{region}, \code{mu} (prior mean,
+natural scale) and \code{sd} (prior sd, natural scale), one row per parameter, and
+optional columns \code{lb} and \code{ub} for the bounds of the beta (\code{0.2} and
+\code{1} when not given).}
 
-\item{h_trans}{Array \code{[pop, region]} of steepness on its transformed
-(0.2, 1) scale.}
+\item{h_trans}{Steepness \code{[n_pop x n_regions]}, on its (0.2, 1) scale.}
 
-\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the scaled
-logit steepness is estimated through, see \code{\link{Setup_Mod_Dim}}.
-\code{0} (default) adds nothing.}
+\item{prior_jacobian}{Whether to add the log Jacobian of the scaled logit that steepness
+is estimated on (default = \code{0}), see \code{\link{Setup_Mod_Dim}}.}
 
-\item{jacobian_rows}{A \code{0} or \code{1} for each row, from
-\code{\link{get_prior_jacobian_rows}}, so the Jacobian is added once for
-each estimated parameter. \code{NULL} (default) adds it on every row.}
+\item{jacobian_rows}{Whether each row adds the Jacobian (\code{0} or \code{1}), from
+\code{\link{get_prior_jacobian_rows}}, so it is added once per estimated parameter
+(default = \code{NULL}, every row).}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all rows of \code{h_prior}.
+Negative log likelihood, summed over the rows of \code{h_prior}.
 }
 \description{
-Called once from the "Steepness (Prior)" section of \code{SPoRC_rtmb.R}.
+Beta prior on steepness rescaled to \code{[lb, ub]} (\code{[0.2, 1]} by default), with
+shape parameters from \code{\link{get_beta_scaled_pars}}.
 }
 \keyword{internal}

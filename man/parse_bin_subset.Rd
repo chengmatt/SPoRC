@@ -2,31 +2,27 @@
 % Please edit documentation in R/utils_setup.R
 \name{parse_bin_subset}
 \alias{parse_bin_subset}
-\title{Build a per-fleet bin-selection array}
+\title{Build a bin selection array for each fleet}
 \usage{
 parse_bin_subset(idx_bins, n_bins, n_fleets, what)
 }
 \arguments{
-\item{idx_bins}{List, array, or \code{NULL}. Per-fleet bin selection.}
+\item{idx_bins}{List with one element per fleet (bin indices, or \code{NULL} for all
+bins), an array \code{[n_bins x n_fleets]}, or \code{NULL} for all bins.}
 
-\item{n_bins}{Integer. Number of bins the selection indexes into: model ages
-for the index arguments, observed composition bins for the \code{*_bins}
-arguments.}
+\item{n_bins}{Number of bins: model ages for an index, observed bins for a composition.}
 
-\item{n_fleets}{Integer. Number of fleets.}
+\item{n_fleets}{Number of fleets.}
 
-\item{what}{Character. Name used in error messages.}
+\item{what}{Name used in error messages.}
 }
 \value{
 Array \code{[n_bins x n_fleets]} of 0/1 weights.
 }
 \description{
-Turns a per-fleet specification of which bins are used into the
-\code{[bin, fleet]} array of 0/1 weights the objective function reads. Shared
-by the ages that contribute to an index (\code{fish_idx_ages},
-\code{srv_idx_ages}) and by the observed bins a composition is fitted over
-(the \code{*_bins} arguments), so both spellings behave identically. Accepts a
-list with one element per fleet, where each element is a vector of bin indices
-or \code{NULL} for all bins, or an array already in \code{[bin, fleet]} form.
+Helper function that turns a per-fleet selection of bins into the
+\code{[n_bins x n_fleets]} array of 0/1 weights read by the objective. It is used for the
+ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}) and for the bins a
+composition is fit over (the \code{*_bins} arguments).
 }
 \keyword{internal}

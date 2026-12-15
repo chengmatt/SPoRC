@@ -2,24 +2,21 @@
 % Please edit documentation in R/utils_math.R
 \name{get_AR1_CorrMat}
 \alias{get_AR1_CorrMat}
-\title{Construct an AR(1) correlation matrix}
+\title{Build an AR(1) correlation matrix}
 \usage{
 get_AR1_CorrMat(n, rho)
 }
 \arguments{
-\item{n}{Integer. Matrix dimension (number of bins, ages, or lengths).}
+\item{n}{Matrix dimension (number of ages or length bins).}
 
-\item{rho}{Numeric. AR(1) autocorrelation parameter in \eqn{(-1, 1)}.
-Values close to 1 produce strong positive correlation between adjacent
-bins; values close to 0 approach the identity matrix.}
+\item{rho}{Correlation between neighboring bins, in \eqn{(-1, 1)}.}
 }
 \value{
-Numeric \eqn{n \times n} correlation matrix.
+An \eqn{n \times n} correlation matrix.
 }
 \description{
-Builds an \eqn{n \times n} correlation matrix whose \eqn{(i,j)} element
-equals \eqn{\rho^{|i-j|}}, corresponding to a stationary AR(1) process
-with autocorrelation parameter \eqn{\rho}.
+Returns an \eqn{n \times n} correlation matrix with element \eqn{(i,j)} equal to
+\eqn{\rho^{|i-j|}}.
 }
 \examples{
 \dontrun{

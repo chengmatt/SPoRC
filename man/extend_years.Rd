@@ -7,43 +7,31 @@
 extend_years(arr, n_years, yr_dim, fill = "zeros")
 }
 \arguments{
-\item{arr}{Array of any dimensionality to extend.}
+\item{arr}{Array to extend.}
 
-\item{n_years}{Integer. Total number of years in the extended array
-(i.e., the new size of dimension \code{yr_dim}). Must be greater than
-\code{dim(arr)[yr_dim]}.}
+\item{n_years}{Number of years to add.}
 
-\item{yr_dim}{Integer. Index of the dimension in \code{arr} corresponding
-to years.}
+\item{yr_dim}{Index of the year dimension.}
 
-\item{fill}{Character string or numeric. Fill strategy for the appended
-year slices:
-\describe{
-  \item{\code{"zeros"}}{Fill with zeros.}
-  \item{\code{"last"}}{Repeat the last year slice that contains at least
-    one non-\code{NA}, non-\code{NaN} value. If no valid slice exists,
-    fills with \code{NA}.}
-  \item{\code{"mean"}}{Fill with the per-element mean across years,
-    excluding zeros, \code{NA}, and \code{NaN} values. Elements with no
-    valid values are set to zero.}
-  \item{\code{"F_pattern"}}{Fill with zeros; signals to downstream
-    functions (e.g., \code{\link{predict_sim_fish_iss_fmort}}) that
-    sample sizes should be dynamically updated based on projected fishing
-    mortality during the closed-loop simulation.}
-  \item{Numeric scalar or array}{Fill all appended slices with the
-    supplied constant value, recycled via \code{array()}.}
+\item{fill}{How the added years are filled (default = \code{"zeros"}). Options:
+\itemize{
+  \item \code{"zeros"}: Zeros
+  \item \code{"last"}: The last year with any value that is not \code{NA}, or \code{NA}
+    when there is none
+  \item \code{"mean"}: The mean across years of each element, leaving out zeros and
+    \code{NA} (zero when nothing is left)
+  \item \code{"F_pattern"}: Zeros, which tells
+    \code{\link{predict_sim_fish_iss_fmort}} to update the sample sizes from projected
+    fishing mortality
+  \item A number or array: That value, recycled
 }}
 }
 \value{
-Array with the same dimensions as \code{arr} except that
-  \code{dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years}, with the fill
-  years after the years of \code{arr}. Dim labels on \code{arr} are kept,
+Array with \code{n_years} more years in \code{yr_dim}. Dimension labels are kept,
   and the added years get blank labels.
 }
 \description{
-Appends additional year slices to an array along a specified dimension,
-using one of several fill strategies. Used in SPoRC to extend biological,
-selectivity, and sample-size arrays from the conditioning period into
-projection years before running closed-loop MSE simulations.
+Helper function that adds years to the end of an array, such as the biological,
+selectivity and sample size arrays in closed loop simulations.
 }
 \keyword{internal}

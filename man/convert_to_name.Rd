@@ -7,19 +7,19 @@
 convert_to_name(x, lookup, option_name)
 }
 \arguments{
-\item{x}{Option value: names, integer codes, or \code{NULL}.}
+\item{x}{Option names, integer codes, or \code{NULL}.}
 
-\item{lookup}{Named vector or list of codes, e.g.
+\item{lookup}{Named vector or list of codes, such as
 \code{c(none = 0, vb_schnute = 1, richards = 2)}.}
 
-\item{option_name}{Character. Option name used in the error message.}
+\item{option_name}{Option name used in the error message.}
 }
 \value{
-\code{x} as option names, keeping its names and dims.
+\code{x} as option names, keeping its names and dimensions.
 }
 \description{
-Lets an option that is checked by name also take its integer code. Anything
-that is not a number is returned as given. A code shared by two names, such as
+Helper function that lets an option checked by name also take its integer code. Anything
+that is not numeric is returned as given, and a code shared by two names, such as
 \code{1} for \code{"iid"} and \code{"dsem"}, returns the first name.
 }
 \keyword{internal}

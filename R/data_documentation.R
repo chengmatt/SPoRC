@@ -26,13 +26,13 @@
 
 #' EBS walleye pollock data for the Rceattle case study
 #'
-#' Inputs for the September 2026 version of the eastern Bering Sea walleye pollock
-#' base model (Model 26.0), 1964 to 2024 at ages 1 to 15 with a plus group: catch,
-#' age compositions and an early CPUE from one fishery, the bottom trawl and
-#' acoustic trawl survey indices and age compositions, the acoustic vessels of
-#' opportunity index and the acoustic age 1 index (\code{inputs}), with the estimates
-#' \code{Rceattle} returns for the same inputs (\code{rceattle}), used to start and
-#' check the bridge.
+#' A data list containing inputs for the September 2026 eastern Bering Sea walleye
+#' pollock base model (Model 26.0), 1964 to 2024 at ages 1 to 15 (plus group). Data include
+#' catch, age compositions and an early CPUE index from one fishery, bottom trawl and
+#' acoustic trawl survey indices and age compositions, the acoustic vessels of opportunity
+#' index, and the acoustic age 1 index (\code{inputs}). The estimates \code{Rceattle}
+#' returns for the same inputs (\code{rceattle}) are also included, which are used to start
+#' and check the bridge.
 #'
 #' @format Data list containing inputs and outputs for the 2026 EBS Pollock Assessment
 #' @source Ianelli, J., Wassermann, S., McCarthy, A., McGilliard, C., Siddon, E.,
@@ -73,87 +73,92 @@
 #' @source Cheng et al. 2025, Fish and Fisheries; Panmictic Panacea? Demonstrating Good Practices for Developing Spatial Stock Assessments through Application to Alaska Sablefish (Anoplopoma fimbria)
 "three_rg_sable_rep"
 
-#' BSAI Blackspotted and Rougheye Rockfish data for single region case study
+#' BSAI blackspotted and rougheye rockfish data for single region case study
 #'
-#' A dataset containing the necessary elements for the BSAI blackspotted and rougheye rockfish case study,
-#' including model inputs (dimensions, biologicals, catch, indices, and compositions) and the ADMB MLE
-#' parameter estimates and derived quantities used for bridge verification.
+#' A data list containing inputs for the BSAI blackspotted and rougheye rockfish case
+#' study (dimensions, biologicals, catch, indices and compositions), together with the ADMB
+#' maximum likelihood estimates and derived quantities used to check the bridge.
 #'
-#' @format A list with components \code{inputs} (model dimensions and data), \code{mle} (ADMB maximum likelihood estimates),
-#' and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+#' @format A list with components \code{inputs} (model dimensions and data), \code{mle}
+#'   (ADMB maximum likelihood estimates), and \code{admb} (ADMB derived quantities and
+#'   likelihood components for bridge comparison)
 "sgl_rg_rebs_data"
 
-#' GOA Northern Rockfish data for single region case study
+#' GOA northern rockfish data for single region case study
 #'
-#' A dataset containing the necessary elements for the GOA northern rockfish case study,
-#' including model inputs (dimensions, biologicals, catch, indices, and compositions), the ADMB MLE
-#' parameter estimates, and the ADMB derived quantities and likelihood components used for bridge verification.
+#' A data list containing inputs for the GOA northern rockfish case study (dimensions,
+#' biologicals, catch, indices and compositions), together with the ADMB maximum likelihood
+#' estimates, derived quantities and likelihood components used to check the bridge.
 #'
-#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood estimates),
-#' and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood
+#'   estimates), and \code{admb} (ADMB derived quantities and likelihood components for
+#'   bridge comparison)
 #' @source 2024 Federal GOA Northern Rockfish Assessment
 "sgl_rg_goa_nork_data"
 
-#' BSAI Northern Rockfish data for single region case study
+#' BSAI northern rockfish data for single region case study
 #'
-#' A dataset containing the necessary elements for the BSAI northern rockfish case study,
-#' including model inputs (dimensions, biologicals, catch, indices, and compositions), the ADMB MLE
-#' parameter estimates, and the ADMB derived quantities and likelihood components used for bridge verification.
+#' A data list containing inputs for the BSAI northern rockfish case study (dimensions,
+#' biologicals, catch, indices and compositions), together with the ADMB maximum likelihood
+#' estimates, derived quantities and likelihood components used to check the bridge.
 #'
-#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood estimates),
-#' and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood
+#'   estimates), and \code{admb} (ADMB derived quantities and likelihood components for
+#'   bridge comparison)
 #' @source 2023 Federal BSAI Northern Rockfish Assessment
 "sgl_rg_bsai_nork_data"
 
-#' BSAI Pacific Ocean Perch data for single region case study
+#' BSAI Pacific ocean perch data for single region case study
 #'
-#' A dataset containing the necessary elements for the BSAI Pacific ocean perch case study,
-#' including model inputs (dimensions, biologicals, catch, two survey indices, and compositions), the ADMB MLE
-#' parameter estimates, and the ADMB derived quantities and likelihood components used for bridge verification.
+#' A data list containing inputs for the BSAI Pacific ocean perch case study (dimensions,
+#' biologicals, catch, two survey indices and compositions), together with the ADMB maximum
+#' likelihood estimates, derived quantities and likelihood components used to check the
+#' bridge.
 #'
-#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood estimates),
-#' and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+#' @format A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood
+#'   estimates), and \code{admb} (ADMB derived quantities and likelihood components for
+#'   bridge comparison)
 #' @source 2024 Federal BSAI Pacific Ocean Perch Assessment
 "sgl_rg_bsai_pop_data"
 
-#' BSAI Atka Mackerel data for single region case study
+#' BSAI Atka mackerel data for single region case study
 #'
-#' A dataset containing the necessary elements for the BSAI Atka mackerel case study,
-#' including model inputs (dimensions, biologicals, catch, survey index, and compositions), the ADMB MLE
-#' parameter estimates, and the AMAK derived quantities and likelihood components used for bridge verification.
+#' A data list containing inputs for the BSAI Atka mackerel case study (dimensions,
+#' biologicals, catch, survey index and compositions), together with the AMAK maximum
+#' likelihood estimates, derived quantities and likelihood components used to check the
+#' bridge.
 #'
-#' @format A list with model inputs at the top level, \code{mle} (AMAK maximum likelihood estimates),
-#' and \code{amak} (AMAK derived quantities and likelihood components for bridge comparison)
+#' @format A list with model inputs at the top level, \code{mle} (AMAK maximum likelihood
+#'   estimates), and \code{amak} (AMAK derived quantities and likelihood components for
+#'   bridge comparison)
 #' @source 2024 Federal BSAI Atka Mackerel Assessment, Model 16.0b
 "sgl_rg_bsai_atka_data"
 
-#' West Coast Sablefish data for single region case study
+#' West Coast sablefish data for single region case study
 #'
-#' A dataset containing the necessary elements for the 2025 West Coast sablefish case study,
-#' including model inputs (dimensions, biologicals, catch, four survey indices, a recruitment
-#' index, and sexed and unsexed compositions), the assessment's selectivity parameters and time
-#' blocks, its maximum likelihood estimates, and its derived quantities and
-#' likelihood components used for bridge verification.
+#' A data list containing inputs for the 2025 West Coast sablefish case study (dimensions,
+#' biologicals, catch, four survey indices, a recruitment index, and sexed and unsexed
+#' compositions), together with the assessment's selectivity parameters and time blocks,
+#' maximum likelihood estimates, and derived quantities and likelihood components used to
+#' check the bridge.
 #'
-#' @format A list with model inputs at the top level, \code{sel_fish}/\code{sel_srv}/\code{sel_male}
-#' (the assessment's double normal selectivity parameters, which of them it estimates, and which
-#' blocks share one), \code{mle} (the assessment's maximum likelihood estimates, read from its
-#' parameter file at twelve significant digits), and \code{ss3} (its derived
-#' quantities and likelihood components for bridge comparison)
+#' @format A list with model inputs at the top level, \code{sel_fish}, \code{sel_srv} and
+#'   \code{sel_male} (the assessment's double normal selectivity parameters, which of them
+#'   are estimated, and which blocks share one), \code{mle} (the assessment's maximum
+#'   likelihood estimates, read from its parameter file at twelve significant digits), and
+#'   \code{ss3} (derived quantities and likelihood components for bridge comparison)
 #' @source 2025 Pacific Fishery Management Council West Coast Sablefish Assessment
 "sgl_rg_wc_sablefish_data"
 
 #' GOA rex sole bridge data (Model 25.1)
 #'
-#' The 2025 Gulf of Alaska rex sole assessment (Model 25.1: two
-#' areas with growth estimated separately in each, survey conditional
-#' age-at-length, an ageing error matrix) parsed from its input files, with the
-#' assessment's report quantities attached under \code{$ss3} and its maximum
-#' likelihood estimates under \code{$mle}. Built by
-#' \code{dev/rex_bridge/R/build_rex_data.R} from Carey McGilliard's goa_rex
-#' repository. Used by \code{tests/testthat/helper-bridge_goa_rex.R} and the
-#' rex sole regression test, which evaluates SPoRC at the assessment's own
-#' estimate.
+#' A data list containing inputs for the 2025 Gulf of Alaska rex sole assessment (Model
+#' 25.1), which has two regions with growth estimated separately in each, survey conditional
+#' age-at-length, and an ageing error matrix. The assessment's report quantities
+#' (\code{$ss3}) and maximum likelihood estimates (\code{$mle}) are also included, which are
+#' used in the rex sole regression test to evaluate SPoRC at the assessment's estimates.
+#' Built by \code{dev/rex_bridge/R/build_rex_data.R} from Carey McGilliard's goa_rex
+#' repository.
 #'
 #' @format A named list of observation arrays, biological inputs, the
 #'   assessment's configuration, \code{$mle} (parameter values) and \code{$ss3} (report
@@ -166,19 +171,16 @@
 
 #' EBS Pacific cod bridge data (Model 24.1)
 #'
-#' The 2024 eastern Bering Sea Pacific cod assessment (Model 24.1: one area and
-#' one sex, Richards growth with annual deviations on the
-#' length at the young reference age and on K kept cohort by cohort,
-#' length-based double normal selectivity with two fishery blocks and annual
-#' deviations on the survey width, compositions recorded on coarser length bins
-#' than the population has, two ageing error definitions) parsed from its
-#' input files, with the assessment's report quantities attached under
-#' \code{$ss3}, its year-by-year weight and fecundity at age under
-#' \code{$wtatage}, and its maximum likelihood estimates under \code{$mle}.
-#' Built by \code{dev/pcod_bridge/R/build_pcod_data.R} from the AFSC EBS_PCOD
-#' repository. Used by \code{tests/testthat/helper-bridge_ebs_pcod.R} and the
-#' Pacific cod regression test, which evaluates SPoRC at the assessment's own
-#' estimate.
+#' A data list containing inputs for the 2024 eastern Bering Sea Pacific cod assessment
+#' (Model 24.1). The model is single region and single sex, with Richards growth (annual
+#' deviations on the length at the young reference age and on K, applied by cohort),
+#' length-based double normal selectivity with two fishery blocks and annual deviations on
+#' the survey width, compositions on coarser length bins than the population, and two
+#' ageing error definitions. The assessment's report quantities (\code{$ss3}), weight and
+#' fecundity at age by year (\code{$wtatage}), and maximum likelihood estimates
+#' (\code{$mle}) are also included, which are used in the Pacific cod regression test to
+#' evaluate SPoRC at the assessment's estimates. Built by
+#' \code{dev/pcod_bridge/R/build_pcod_data.R} from the AFSC EBS_PCOD repository.
 #'
 #' @format A named list of observation arrays, biological inputs, the
 #'   assessment's configuration, \code{$LenBinMap} (the population-to-data length bin map),
@@ -193,13 +195,12 @@
 
 #' BSAI northern rock sole data for single region assessment case study
 #'
-#' A data list containing inputs for the 2024 BSAI Northern Rock Sole Assessment
-#' (flatfish model, Model 24.2), together with the assessment's maximum
-#' likelihood estimate and its reported output. The model is two sex with sex
-#' specific natural mortality, free initial numbers at age estimated separately
-#' for each sex, time varying logistic fishery selectivity with a male curve
-#' offset, and a survey read as a July biomass index against January 1
-#' compositions.
+#' A data list containing inputs for the 2024 BSAI Northern Rock Sole Assessment (flatfish
+#' model, Model 24.2), together with the assessment's maximum likelihood estimates and
+#' reported outputs. The model is two sex, with sex-specific natural mortality, initial
+#' numbers at age estimated freely for each sex, time-varying logistic fishery selectivity
+#' with a male offset, and a survey biomass index timed in July with survey compositions
+#' timed at January 1.
 #'
 #' @format Data list for single region northern rock sole assessment
 #' @source McGilliard, C. R., Palsson, W., Haehn, R. 2024. Assessment of the northern rock sole stock in the Bering Sea and Aleutian Islands. North Pacific Fishery Management Council, Anchorage, AK.
@@ -207,20 +208,20 @@
 
 #' Northeast Arctic cod data for the SAM case study
 #'
-#' Inputs for the Northeast Arctic cod assessment fit with the State-space
-#' Assessment Model (SAM), 1946 to 2024 at ages 3 to 15 with a plus group: catch
-#' at age from one fishery and survey indices at age from five surveys, with the
-#' estimates SAM returns for the same data, used to check the bridge.
+#' A data list containing inputs for the Northeast Arctic cod assessment fit with the
+#' State-space Assessment Model (SAM), 1946 to 2024 at ages 3 to 15 (plus group). Data
+#' include catch at age from one fishery and survey indices at age from five surveys. The
+#' estimates SAM returns for the same data are also included, which are used to check the
+#' bridge.
 #'
-#' @format A list with components \code{inputs} (dimensions, weight, maturity and
-#'   natural mortality at age, the catch and survey observations at age with their
-#'   use flags, survey timing, and SAM's observation error, catchability and F
-#'   key matrices shifted to start at one), \code{sam} (SAM's estimates of log
-#'   numbers and log F at age, log catchability, the observation and process
-#'   standard deviations, the F correlation across ages, spawning biomass and the
-#'   negative log likelihood, under compound symmetry in F) and \code{fit_summary}
-#'   (SAM's negative log likelihood under independent, compound symmetric and AR1
-#'   F increments).
+#' @format A list with components \code{inputs} (dimensions, weight, maturity and natural
+#'   mortality at age, catch and survey observations at age with their use flags, survey
+#'   timing, and SAM's observation error, catchability and F key matrices, shifted to start
+#'   at one), \code{sam} (SAM's estimates of log numbers and log F at age, log
+#'   catchability, observation and process standard deviations, the F correlation across
+#'   ages, spawning biomass and the negative log-likelihood, under compound symmetry in F),
+#'   and \code{fit_summary} (SAM's negative log-likelihood under independent, compound
+#'   symmetric and AR1 F increments).
 #' @source ICES Arctic Fisheries Working Group input files for Northeast Arctic
 #'   cod, catches 1946 to 2023 and surveys to 2024, fit with \code{samjr}, the R
 #'   implementation of SAM (Nielsen, A., Berg, C. W. 2014. Estimation of
@@ -230,12 +231,12 @@
 
 #' Gulf of Alaska walleye pollock data for the Rceattle case study
 #'
-#' Inputs for the two models proposed for the 2026 Gulf of Alaska walleye pollock
-#' assessment (models 26a and 26b), 1970 to 2026 at ages 1 to 10 with a plus
-#' group: catch and age compositions from one fishery, indices and age
-#' compositions from four surveys, the covariate Shelikof Strait catchability is
-#' measured through and the ten ecosystem series of model 26b, with the estimates
-#' \code{Rceattle} returns for the same inputs, used to check the bridge.
+#' A data list containing inputs for the two models proposed for the 2026 Gulf of Alaska
+#' walleye pollock assessment (models 26a and 26b), 1970 to 2026 at ages 1 to 10 (plus
+#' group). Data include catch and age compositions from one fishery, indices and age
+#' compositions from four surveys, the covariate used for Shelikof Strait catchability, and
+#' the ten ecosystem series used in model 26b. The estimates \code{Rceattle} returns for the
+#' same inputs are also included, which are used to check the bridge.
 #'
 #' @format Data list containing inputs and outputs for the 2026 GOA Pollock Assessment
 #' @source Monnahan, C., Adams, G., Lauffenberger, N. 2026. Gulf of Alaska pollock
@@ -244,13 +245,13 @@
 
 #' Northern Southeast Inside sablefish data for the TMB case study
 #'
-#' Inputs for the 2025 Northern Southeast Inside (NSEI) sablefish assessment of the
-#' Alaska Department of Fish and Game, a sex-structured statistical catch-at-age
-#' model written in TMB, 1975 to 2025 at ages 2 to 31 with a plus group: landed
-#' catch, age and length compositions from one fishery, a longline survey index
-#' with age and length compositions, a fishery CPUE index and a mark-recapture
-#' abundance index, with the estimates the TMB model returns for the same inputs,
-#' used to check the bridge.
+#' A data list containing inputs for the 2025 Northern Southeast Inside (NSEI) sablefish
+#' assessment of the Alaska Department of Fish and Game, a sex-structured statistical
+#' catch-at-age model written in TMB, 1975 to 2025 at ages 2 to 31 (plus group). Data
+#' include landed catch, age and length compositions from one fishery, a longline survey
+#' index with age and length compositions, a fishery CPUE index, and a mark-recapture
+#' abundance index. The estimates the TMB model returns for the same inputs are also
+#' included, which are used to check the bridge.
 #'
 #' @format Data list containing inputs and outputs for the 2025 NSEI sablefish Assessment
 #' @source Lambert, A. W., Ehresmann, R. K. 2026. 2026 Northern Southeast Inside

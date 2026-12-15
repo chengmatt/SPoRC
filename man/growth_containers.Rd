@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_growth.R
 \name{growth_containers}
 \alias{growth_containers}
-\title{Empty containers for the growth module's output}
+\title{Empty arrays for the growth module output}
 \usage{
 growth_containers(
   n_pop,
@@ -17,7 +17,15 @@ growth_containers(
   derive_waa
 )
 }
+\arguments{
+\item{n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_fish_fleets, n_srv_fleets}{Model dimensions.}
+
+\item{derive_waa}{Whether to include the weight at age arrays (\code{0} or \code{1}).}
+}
+\value{
+A list of zero arrays, with the elements returned by \code{\link{Get_Growth}}.
+}
 \description{
-Empty containers for the growth module's output
+Empty arrays for the growth module output
 }
 \keyword{internal}

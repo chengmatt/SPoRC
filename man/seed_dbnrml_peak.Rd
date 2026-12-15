@@ -2,37 +2,26 @@
 % Please edit documentation in R/utils_setup.R
 \name{seed_dbnrml_peak}
 \alias{seed_dbnrml_peak}
-\title{Sensible starting values for the double normal's peak}
+\title{Set starting values for the double normal peak}
 \usage{
 seed_dbnrml_peak(pars, sel_model_arr, bin_vec, sex_offset = NULL)
 }
 \arguments{
-\item{pars}{Array \code{[region, par, block, sex, fleet]} of fixed-effect
-selectivity parameters.}
+\item{pars}{Selectivity parameters \code{[n_regions x n_pars x n_blocks x n_sexes x
+n_fleets]}.}
 
-\item{sel_model_arr}{Integer array \code{[region, year, fleet]} of functional
-forms.}
+\item{sel_model_arr}{Selectivity forms \code{[n_regions x n_years x n_fleets]}.}
 
-\item{bin_vec}{Numeric vector of the bins selectivity is evaluated over.}
+\item{bin_vec}{Bins selectivity is evaluated over.}
 
-\item{sex_offset}{Character vector \code{[n_fleets]} of sex-offset
-specifications, used to tell a peak from an offset.}
+\item{sex_offset}{Sex offset of each fleet (default = \code{NULL}).}
 }
 \value{
-\code{pars} with the peak slot of every double normal fleet set to
-  the middle of the bin range, for the sexes that have a peak there.
+Updated \code{pars}.
 }
 \description{
-The double normal holds the bin at which its plateau begins on the bin
-scale, so a parameter left at zero puts the peak at bin zero. Where the first
-bin is itself zero the ascending limb has no extent, its rescaling divides by
-zero, and the curve comes back as \code{NaN}. A starting value in the middle
-of the bin range gives a curve.
-}
-\details{
-Only a sex whose slot holds a peak is seeded. Under a par sex offset the
-slots of every sex beyond the first hold offsets on the first sex's
-parameters, where zero is the right starting value and the middle of the bin
-range would shift that sex's curve by half the bin range.
+Helper function that starts the peak of every double normal fleet in the middle of the
+bin range, since a peak left at zero gives a \code{NaN} curve when the first bin is zero.
+Under a par sex offset, the sexes after the first hold offsets and stay at zero.
 }
 \keyword{internal}

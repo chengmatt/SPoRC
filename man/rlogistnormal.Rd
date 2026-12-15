@@ -7,47 +7,39 @@
 rlogistnormal(exp, pars, comp_like, n_sexes, ISS = NULL)
 }
 \arguments{
-\item{exp}{Numeric vector of length \eqn{K}. Expected (predicted) composition
-proportions; must be positive and sum to 1. The last element is used as
-the ALR reference bin and is not directly simulated.}
+\item{exp}{Expected proportions, positive and summing to 1. The last bin is the
+reference bin.}
 
-\item{pars}{Numeric vector of parameters governing the covariance structure.
-Required elements depend on \code{comp_like}:
-\describe{
-  \item{\code{comp_like = 2} (iid)}{1 parameter: \code{pars[1]} = marginal
-    standard deviation \eqn{\sigma}.}
-  \item{\code{comp_like = 3} (AR1 by bin)}{2 parameters: \code{pars[1]} =
-    \eqn{\sigma}, \code{pars[2]} = AR1 correlation \eqn{\rho} across
-    bins. The covariance matrix is \eqn{\sigma^2 / (1 - \rho^2)} times the
-    AR1 correlation matrix, with the last row/column removed.}
-  \item{\code{comp_like = 4} (AR1 × constant sex)}{3 parameters:
-    \code{pars[1]} = \eqn{\sigma}, \code{pars[2]} = AR1 correlation across
-    bins, \code{pars[3]} = constant correlation across sexes. The
-    covariance is a Kronecker product
-    \eqn{C_{\text{sex}} \otimes C_{\text{AR1}}} scaled by
-    \eqn{\sigma^2 / ((1 - \rho_{\text{bin}}^2)(1 - \rho_{\text{sex}}^2))},
-    with the last row/column removed.}
+\item{pars}{Covariance parameters, depending on \code{comp_like}:
+\itemize{
+  \item \code{2}, \code{5}: \code{pars[1]}, the sd
+  \item \code{3}, \code{6}: \code{pars[1]}, the sd, and \code{pars[2]}, the AR1
+    correlation across bins
+  \item \code{4}, \code{7}: \code{pars[1]}, the sd, \code{pars[2]}, the AR1
+    correlation across bins, and \code{pars[3]}, the constant correlation across
+    sexes
 }}
 
-\item{comp_like}{Integer. Covariance structure: \code{2} = iid,
-\code{3} = AR1 by bin, \code{4} = AR1 by bin with constant sex
-correlation.}
+\item{comp_like}{Covariance structure. Options:
+\itemize{
+  \item \code{2}: Independent bins
+  \item \code{3}: AR1 across bins
+  \item \code{4}: AR1 across bins and a constant correlation across sexes
+  \item \code{5}, \code{6}, \code{7}: As \code{2} to \code{4}, with the variance
+    divided by \code{ISS}
+}}
 
-\item{n_sexes}{Integer. Number of sexes. Used only when
-\code{comp_like = 4} to construct the Kronecker product covariance.}
+\item{n_sexes}{Number of sexes. Only used under \code{comp_like = 4} or \code{7}.}
+
+\item{ISS}{Input sample size, which divides the variance under \code{comp_like = 5} to
+\code{7} (default = \code{NULL}). Required under those forms.}
 }
 \value{
-Numeric vector of length \eqn{K} summing to 1, representing a
-  single draw from the logistic-normal distribution with the specified mean
-  and covariance structure.
+Numeric vector of proportions summing to 1, the same length as \code{exp}.
 }
 \description{
-Draws a single composition vector of length \eqn{K} from a logistic-normal
-distribution using the additive log-ratio (ALR) parameterization. The last
-category is treated as the reference bin: the mean vector of the underlying
-multivariate normal is \eqn{\mu_k = \log(p_k / p_K)}, \eqn{k = 1, \ldots,
-K-1}. The draw is back-transformed via the additive softmax so the returned
-vector sums to 1. Four covariance structures are supported, controlled by
-\code{comp_like}.
+Draws one composition from a logistic-normal distribution, using the additive log-ratio
+with the last bin as the reference, so the mean of the underlying multivariate normal is
+\eqn{\log(p_k / p_K)}. The draw is transformed back so it sums to 1.
 }
 \keyword{internal}

@@ -7,15 +7,16 @@
 
 #' Equilibrium recruitment from spawning biomass per recruit
 #'
-#' Solves R = f(R * phi) for R, where f is the stock-recruit curve. Both forms
-#' pass through (S0, R0) and diverge away from it, so a model fitted with one and
-#' given reference points from the other is silently wrong rather than noisy.
+#' Solves \eqn{R = f(R \phi)} for \eqn{R}, where \eqn{f} is the Beverton-Holt or Ricker
+#' stock-recruitment curve. The two curves only agree at \eqn{(S_0, R_0)}, so reference
+#' points should use the curve the model was fitted with.
 #'
 #' @param phi Spawning biomass per recruit under fishing.
 #' @param phi0 Unfished spawning biomass per recruit.
 #' @param R0 Unfished recruitment.
 #' @param h Steepness.
-#' @param rec_model 1 for Beverton-Holt, 2 for Ricker.
+#' @param rec_model Stock-recruitment curve: \code{1} Beverton-Holt, \code{2} Ricker.
+#' @return Equilibrium recruitment.
 #' @keywords internal
 equil_rec_phi <- function(phi, phi0, R0, h, rec_model) {
   if(rec_model == 2) {
@@ -28,14 +29,15 @@ equil_rec_phi <- function(phi, phi0, R0, h, rec_model) {
 
 #' Equilibrium recruitment from spawning biomass
 #'
-#' The same two curves evaluated at a spawning biomass rather than a per-recruit
-#' quantity, for the spatial solvers that iterate on recruitment directly.
+#' Evaluates the Beverton-Holt or Ricker stock-recruitment curve at a spawning biomass,
+#' rather than per recruit, for the spatial solvers that solve for recruitment directly.
 #'
 #' @param S Equilibrium spawning biomass.
 #' @param S0 Unfished spawning biomass.
 #' @param R0 Unfished recruitment.
 #' @param h Steepness.
-#' @param rec_model 1 for Beverton-Holt, 2 for Ricker.
+#' @param rec_model Stock-recruitment curve: \code{1} Beverton-Holt, \code{2} Ricker.
+#' @return Recruitment at \code{S}.
 #' @keywords internal
 equil_rec_ssb <- function(S, S0, R0, h, rec_model) {
   if(rec_model == 2) {
@@ -48,9 +50,11 @@ equil_rec_ssb <- function(S, S0, R0, h, rec_model) {
 
 #' Derivative of equilibrium recruitment with respect to spawning biomass
 #'
-#' Supplies the Jacobian term for the Newton solves in the spatial cases.
+#' Derivative of \code{\link{equil_rec_ssb}} with respect to \code{S}, used in the Newton
+#' steps of the local MSY solvers.
 #'
 #' @inheritParams equil_rec_ssb
+#' @return Derivative of recruitment with respect to \code{S}.
 #' @keywords internal
 equil_rec_ssb_deriv <- function(S, S0, R0, h, rec_model) {
   if(rec_model == 2) {
@@ -63,36 +67,29 @@ equil_rec_ssb_deriv <- function(S, S0, R0, h, rec_model) {
 
 # Single Region MSY ---------------------------------------------------------
 
-#' Compute Beverton-Holt Fmsy for a single-region or non-spatial model
+#' MSY reference point objective for a single-region model
 #'
-#' Finds \eqn{F_{MSY}} by maximizing equilibrium yield under a
-#' Beverton-Holt stock-recruit relationship. Yield is computed from
-#' spawning biomass per recruit (\eqn{\phi_F}), the BH equilibrium
-#' recruitment formula, and catch-at-age integrated across all seasons.
-#' Supports multiple populations via stray rates but does not include
-#' spatial movement. Yield includes only landings from fleets where
-#' \code{is_discard_fleet == 0}; discard-only fleets contribute to total
-#' mortality but not to the yield being maximized.
+#' Computes equilibrium yield at a trial fishing mortality, from spawning biomass per
+#' recruit and equilibrium recruitment under the fitted stock-recruitment curve
+#' (Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
+#' \eqn{F_{MSY}}. Multiple populations are linked through stray rates, but there is no
+#' movement. Yield only includes landings from fleets with \code{is_discard_fleet = 0},
+#' while discard fleets still add to total mortality.
 #'
-#' @param pars Named list of RTMB parameters. Must contain:
-#'   \describe{
-#'     \item{\code{log_Fmsy}}{Log-scale trial \eqn{F_{MSY}}.}
-#'   }
-#' @param data Named list of RTMB data. Must contain all fields required by
-#'   \code{\link{single_region_SPR}} plus:
-#'   \describe{
-#'     \item{\code{h}}{Numeric vector \code{[n_pop]}. Beverton-Holt steepness.}
-#'     \item{\code{R0}}{Numeric vector \code{[n_pop]}. Unfished equilibrium
-#'       recruitment.}
-#'     \item{\code{is_discard_fleet}}{Integer vector \code{[n_fish_fleets]}.
-#'       Indicator for fleets whose catch is excluded from landed yield
-#'       (0 = landing fleet, 1 = discard-only fleet). These fleets still
-#'       contribute to total fishing mortality \code{Z} and affect population
-#'       dynamics and spawning biomass.}
+#' @param pars Parameter list with \code{log_Fmsy}, the trial fishing mortality on the log
+#'   scale.
+#' @param data Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+#'   \code{\link{single_region_SPR}} (except \code{SPR_x}), plus:
+#'   \itemize{
+#'     \item \code{h}: Steepness \code{[n_pop]}
+#'     \item \code{R0}: Unfished recruitment \code{[n_pop]}
+#'     \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+#'       Ricker
+#'     \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+#'       \code{[n_fish_fleets]}
 #'   }
 #'
-#' @return Numeric scalar. Negative total equilibrium yield (minimized to
-#'   find \eqn{F_{MSY}}).
+#' @return Negative total equilibrium yield.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -129,14 +126,14 @@ single_region_Fmsy <- function(pars,
 
 #' Quantities behind \code{\link{single_region_Fmsy}} at one trial fishing mortality
 #'
-#' The per-recruit and equilibrium calculations of \code{single_region_Fmsy}, returned as a
-#' list rather than reported, so the solve can run on the tape inside the objective.
+#' Same per-recruit and equilibrium calculations as \code{single_region_Fmsy}, returned as a
+#' list instead of reported, so they can be used inside another objective.
 #'
-#' @param log_Fmsy Log scale trial fishing mortality, as \code{single_region_Fmsy} takes it in \code{pars}.
-#' @param data Named list of RTMB data, as \code{single_region_Fmsy} takes it.
+#' @param log_Fmsy Trial fishing mortality on the log scale.
+#' @param data Data list, as for \code{single_region_Fmsy}.
 #'
-#' @return Named list: \code{obj_fun}, the value \code{single_region_Fmsy} returns, and every
-#'   quantity it reports.
+#' @return A list with \code{obj_fun} (the value \code{single_region_Fmsy} returns) and
+#'   every quantity it reports.
 #'
 #' @keywords internal
 #' @noRd
@@ -350,44 +347,30 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
 
 # Global MSY ----------------------------------------------------------------
 
-#' Compute Beverton-Holt Fmsy for a spatially explicit model
+#' MSY reference point objective for a spatial model with one fishing mortality
 #'
-#' Equilibrium yield under a Beverton-Holt stock-recruit relationship, built from
-#' spawning biomass per recruit, the equilibrium recruitment formula and catch at
-#' age integrated over regions, seasons and movement. Yield counts landings from
-#' fleets with \code{is_discard_fleet == 0} only; a discard-only fleet's F stays in
-#' the \eqn{Z} denominator, so the two mortality sources compete correctly. Covers
-#' multi-region single-population models with seasonal movement; straying needs
-#' \code{single_region_Fmsy}.
+#' Computes equilibrium yield across regions and seasons with movement, using one trial
+#' fishing mortality shared across regions (scaled by each region's fleet F fractions and
+#' selectivity) and equilibrium recruitment under the fitted stock-recruitment curve, and
+#' returns the negative yield. Used for single population models only. Yield only includes
+#' landings from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to
+#' total mortality.
 #'
-#' @details
-#' Fishing mortality at age splits into retained,
-#' \code{F_ret = F * selectivity * retention}, and dead discards,
-#' \code{F_disc = F * selectivity * (1 - retention) * dmr}, so survival runs on
-#' \code{Z = M + F_ret + F_disc}. Retained fish always die, only the fraction
-#' \code{dmr} of discards die, and the surviving \code{(1 - dmr)} keeps ageing,
-#' moving and spawning. Landed yield comes from the Baranov equation on the landed
-#' fraction alone.
+#' @param pars Parameter list with \code{log_Fmsy}, the trial fishing mortality on the log
+#'   scale.
+#' @param data Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+#'   \code{\link{global_SPR}} for one population (except \code{SPR_x} and the stray
+#'   inputs), plus:
+#'   \itemize{
+#'     \item \code{h}: Steepness, averaged across regions
+#'     \item \code{R0}: Unfished recruitment
+#'     \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+#'       Ricker
+#'     \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+#'       \code{[n_fish_fleets]}
+#'   }
 #'
-#' @param pars Named list of RTMB parameters, holding \code{log_Fmsy}, the
-#'   log-scale trial \eqn{F_{MSY}}.
-#' @param data Named list of RTMB data: the dimensions \code{n_regions},
-#'   \code{n_ages} and \code{n_seas}; \code{seasdur} \code{[n_seas]};
-#'   \code{spawn_seas} and \code{t_spawn}; \code{F_fract_flt} \code{[n_regions,
-#'   n_seas, n_fish_fleets]}, the fleet F fractions by region; \code{fish_sel} and
-#'   \code{ret_sel} \code{[1, n_regions, n_seas, n_ages, n_fish_fleets]}, the
-#'   female selectivity and the retained fraction of it; \code{dmr}
-#'   \code{[n_regions, n_seas, n_fish_fleets]}, the fraction of discards that die;
-#'   \code{natmort} \code{[n_regions, n_ages]}; \code{WAA} and \code{MatAA}
-#'   \code{[n_regions, n_seas, n_ages]}; \code{Movement} \code{[n_regions,
-#'   n_regions, n_seas, n_ages]}; \code{rec_region_prop} and \code{sex_ratio_f}
-#'   \code{[n_regions]}; \code{rec_seas_prop} \code{[n_seas]}; the steepness
-#'   \code{h} and unfished recruitment \code{R0}; and \code{is_discard_fleet}
-#'   \code{[n_fish_fleets]}, 1 for fleets whose catch is left out of landed yield
-#'   while still contributing to \eqn{Z}.
-#'
-#' @return Numeric scalar, the negative equilibrium yield, minimized to find
-#'   \eqn{F_{MSY}}.
+#' @return Negative total equilibrium yield.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -422,13 +405,13 @@ global_Fmsy <- function(pars,
 
 #' Quantities behind \code{\link{global_Fmsy}} at one trial fishing mortality
 #'
-#' The per-recruit and equilibrium calculations of \code{global_Fmsy}, returned as a
-#' list rather than reported, so the solve can run on the tape inside the objective.
+#' Same per-recruit and equilibrium calculations as \code{global_Fmsy}, returned as a list
+#' instead of reported, so they can be used inside another objective.
 #'
-#' @param log_Fmsy Log scale trial fishing mortality, as \code{global_Fmsy} takes it in \code{pars}.
-#' @param data Named list of RTMB data, as \code{global_Fmsy} takes it.
+#' @param log_Fmsy Trial fishing mortality on the log scale.
+#' @param data Data list, as for \code{global_Fmsy}.
 #'
-#' @return Named list: \code{obj_fun}, the value \code{global_Fmsy} returns, and every
+#' @return A list with \code{obj_fun} (the value \code{global_Fmsy} returns) and every
 #'   quantity it reports.
 #'
 #' @keywords internal
@@ -703,54 +686,33 @@ global_Fmsy_quantities <- function(log_Fmsy,
 
 # Local MSY, Single Population ----------------------------------------------
 
-#' Compute region-specific Beverton-Holt Fmsy for a spatially explicit
-#' single-population model
+#' MSY reference point objective for a spatial model with region-specific fishing
+#' mortality (single population)
 #'
-#' The vector of regional \eqn{F_{MSY}} values that jointly maximize total
-#' equilibrium yield, where \code{\link{global_Fmsy}} constrains every region to
-#' one fishing mortality. The objective is the negative of that yield.
+#' Computes total equilibrium yield across regions at trial region-specific fishing
+#' mortality rates, and returns the negative yield, which is minimized to find the
+#' \eqn{F_{MSY}} values that jointly maximize total yield. Cohorts from each origin region
+#' are followed through movement, and equilibrium recruitment by origin region is solved
+#' with Newton steps under the fitted stock-recruitment curve. Yield only includes landings
+#' from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to total
+#' mortality.
 #'
-#' @details
-#' Cohorts from each region are tracked separately through seasonal movement,
-#' mortality and ageing on an \code{[origin, destination]} per-recruit accounting,
-#' with spawning biomass per recruit accumulated by origin and destination and the
-#' plus group solved analytically through \code{\link{build_plus_group_T}} and
-#' \code{\link{solve_plus_group}}. Movement uses \code{Movement[origin, dest, seas,
-#' age]}, recruits move immediately or from age one depending on
-#' \code{do_recruits_move}, and spawning biomass accumulates at \code{spawn_seas}
-#' under the fractional mortality \code{t_spawn}.
+#' @param pars Parameter list with \code{log_Fmsy}, the trial fishing mortality for each
+#'   region on the log scale \code{[n_regions]}.
+#' @param data Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+#'   \code{\link{global_SPR}} for one population (except \code{SPR_x} and the stray
+#'   inputs), plus:
+#'   \itemize{
+#'     \item \code{h}: Steepness \code{[n_regions]}
+#'     \item \code{R0}: Unfished recruitment
+#'     \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+#'       Ricker
+#'     \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
+#'     \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+#'       \code{[n_fish_fleets]}
+#'   }
 #'
-#' Equilibrium recruitment by origin region is solved by Newton-Raphson on the
-#' fixed point where the recruitment each destination produces, through the curve
-#' applied to effective SSB, equals the recruitment attributed to that origin. The
-#' Jacobian is derived analytically with the quotient and chain rules through the
-#' spatial redistribution of spawning biomass.
-#'
-#' Fishing mortality splits into
-#' \deqn{F^{\mathrm{ret}}_{r,a,s,f} = F_{MSY,r} \, F_{\mathrm{fract},r,s,f} \,
-#'       \mathrm{sel}_{r,a,s,f} \, \mathrm{ret}_{r,a,s,f}}
-#' and the dead discards
-#' \deqn{F^{\mathrm{disc}}_{r,a,s,f} = F_{MSY,r} \, F_{\mathrm{fract},r,s,f} \,
-#'       \mathrm{sel}_{r,a,s,f} \, (1 - \mathrm{ret}_{r,a,s,f}) \,
-#'       \mathrm{dmr}_{r,s,f}}
-#' giving
-#' \deqn{Z_{r,a,s} = M_{r,a} \, \mathrm{seasdur}_s + F^{\mathrm{ret}}_{r,a,s} +
-#'       F^{\mathrm{disc}}_{r,a,s}}
-#' Landed yield leaves out the catch of fleets with
-#' \code{is_discard_fleet == 1}, while the Baranov equation keeps their F in the
-#' \eqn{Z} denominator, so the two mortality sources compete correctly.
-#'
-#' @param pars Named list of RTMB parameters, holding \code{log_Fmsy}
-#'   \code{[n_regions]}, the log-scale trial values.
-#' @param data Named list of RTMB data, holding every spatial field
-#'   \code{\link{global_SPR}} needs apart from \code{SPR_x}, \code{stray_rate} and
-#'   \code{natal_region}, plus \code{h} \code{[n_regions]}, the scalar \code{R0},
-#'   \code{rec_region_prop} \code{[n_regions]}, \code{newton_steps}, and
-#'   \code{is_discard_fleet} \code{[n_fish_fleets]}, 1 for fleets whose catch is
-#'   left out of landed yield while still contributing to \eqn{Z}.
-#'
-#' @return Numeric scalar, the negative total equilibrium yield across regions,
-#'   minimized to obtain the regional \eqn{F_{MSY}} vector.
+#' @return Negative total equilibrium yield across regions.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -793,13 +755,13 @@ local_Fmsy_sglpop <- function(pars,
 
 #' Quantities behind \code{\link{local_Fmsy_sglpop}} at one trial fishing mortality
 #'
-#' The per-recruit and equilibrium calculations of \code{local_Fmsy_sglpop}, returned as a
-#' list rather than reported, so the solve can run on the tape inside the objective.
+#' Same per-recruit and equilibrium calculations as \code{local_Fmsy_sglpop}, returned as a
+#' list instead of reported, so they can be used inside another objective.
 #'
-#' @param log_Fmsy Log scale trial fishing mortality, as \code{local_Fmsy_sglpop} takes it in \code{pars}.
-#' @param data Named list of RTMB data, as \code{local_Fmsy_sglpop} takes it.
+#' @param log_Fmsy Trial fishing mortality for each region on the log scale.
+#' @param data Data list, as for \code{local_Fmsy_sglpop}.
 #'
-#' @return Named list: \code{obj_fun}, the value \code{local_Fmsy_sglpop} returns, and every
+#' @return A list with \code{obj_fun} (the value \code{local_Fmsy_sglpop} returns) and every
 #'   quantity it reports.
 #'
 #' @keywords internal
@@ -1154,53 +1116,32 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
 
 # Local MSY, Multiple Populations -------------------------------------------
 
-#' Compute local Beverton-Holt Fmsy for a spatially explicit multi-population model
+#' MSY reference point objective for a spatial model with region-specific fishing
+#' mortality (multiple populations)
 #'
-#' The multi-population form of \code{\link{local_Fmsy_sglpop}}: region-specific
-#' \eqn{F_{MSY}} values that jointly maximize total equilibrium yield when
-#' populations with distinct natal regions, movement and Beverton-Holt parameters
-#' share a spatial domain. The objective is the negative of that yield.
+#' The multi-population form of \code{\link{local_Fmsy_sglpop}}. Computes total
+#' equilibrium yield at trial region-specific fishing mortality rates when populations with
+#' different natal regions, movement and stock-recruitment parameters share the same
+#' regions, and returns the negative yield. The effective spawning biomass at each natal
+#' region includes strays from the other populations, and equilibrium recruitment by
+#' population is solved with Newton steps.
 #'
-#' @details
-#' Cohorts are tracked per recruit over \code{[population x origin x destination x
-#' age x season]}, with recruitment spread by \code{rec_seas_prop},
-#' \code{rec_region_prop} and \code{sex_ratio_f}. Recruits enter in the first
-#' season at age one, with later seasonal contributions added within the first age
-#' class before movement and mortality. Movement is applied each season through
-#' region and age-specific transition matrices, fishing mortality splits into
-#' retained and discarded components, and mortality acts continuously within a
-#' season. Catch at age accumulates over fleets, seasons and regions on the landed
-#' fraction alone, while \code{Z} includes every fleet.
+#' @param pars Parameter list with \code{log_Fmsy}, the trial fishing mortality for each
+#'   region on the log scale \code{[n_regions]}.
+#' @param data Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+#'   \code{\link{global_SPR}} (except \code{SPR_x}), plus:
+#'   \itemize{
+#'     \item \code{h}: Steepness \code{[n_pop x n_regions]}, where the value at each
+#'       population's natal region is used
+#'     \item \code{R0}: Unfished recruitment \code{[n_pop]}
+#'     \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+#'       Ricker
+#'     \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
+#'     \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+#'       \code{[n_fish_fleets]}
+#'   }
 #'
-#' Spawning biomass per recruit is taken at the spawning season, after movement and
-#' partial mortality up to \code{t_spawn}; with one season and several populations,
-#' \code{sgl_seas_spawning_movement} redistributes fish to the natal regions first.
-#' The plus group is solved analytically through \code{\link{build_plus_group_T}}
-#' and \code{\link{solve_plus_group}}.
-#'
-#' Effective spawning biomass at each population's natal region takes
-#' contributions from every population through straying, scaled by
-#' \code{stray_rate} and normalized by \code{n_pop_in_region} to preserve mass
-#' balance. Equilibrium recruitment per population comes from a Newton-Raphson
-#' solve of the coupled Beverton-Holt system, whose Jacobian accounts for the
-#' cross-population dependence straying induces. Total yield is then catch at age
-#' integrated over populations, regions and seasons, scaled by equilibrium
-#' recruitment and the origin-region proportions.
-#'
-#' @param pars Named list of RTMB parameters, holding \code{log_Fmsy}, the
-#'   log-scale trial \eqn{F_{MSY}} values, one per region.
-#' @param data Named list of RTMB data, holding every field
-#'   \code{\link{global_SPR}} needs plus \code{h} \code{[n_pop, n_regions]}, the
-#'   steepness at each population's natal region; \code{R0} \code{[n_pop]};
-#'   \code{stray_rate} \code{[n_pop]}, the fraction contributing to non-natal
-#'   spawning regions; \code{natal_region} \code{[n_pop]};
-#'   \code{n_pop_in_region} \code{[n_regions]}, which normalizes the straying;
-#'   \code{newton_steps}; and \code{is_discard_fleet} \code{[n_fish_fleets]}, 1
-#'   for fleets whose catch is left out of landed yield while still contributing
-#'   to \eqn{Z}.
-#'
-#' @return Numeric scalar, the negative total equilibrium yield across regions,
-#'   minimized to obtain the regional \eqn{F_{MSY}} vector.
+#' @return Negative total equilibrium yield across regions.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1243,14 +1184,14 @@ local_Fmsy_multipop <- function(pars,
 
 #' Quantities behind \code{\link{local_Fmsy_multipop}} at one trial fishing mortality
 #'
-#' The per-recruit and equilibrium calculations of \code{local_Fmsy_multipop}, returned as a
-#' list rather than reported, so the solve can run on the tape inside the objective.
+#' Same per-recruit and equilibrium calculations as \code{local_Fmsy_multipop}, returned as
+#' a list instead of reported, so they can be used inside another objective.
 #'
-#' @param log_Fmsy Log scale trial fishing mortality, as \code{local_Fmsy_multipop} takes it in \code{pars}.
-#' @param data Named list of RTMB data, as \code{local_Fmsy_multipop} takes it.
+#' @param log_Fmsy Trial fishing mortality for each region on the log scale.
+#' @param data Data list, as for \code{local_Fmsy_multipop}.
 #'
-#' @return Named list: \code{obj_fun}, the value \code{local_Fmsy_multipop} returns, and every
-#'   quantity it reports.
+#' @return A list with \code{obj_fun} (the value \code{local_Fmsy_multipop} returns) and
+#'   every quantity it reports.
 #'
 #' @keywords internal
 #' @noRd

@@ -2,27 +2,27 @@
 % Please edit documentation in R/diag_retrospective.R
 \name{truncate_yr}
 \alias{truncate_yr}
-\title{Truncate Model Inputs for Retrospective Diagnostics}
+\title{Truncate model inputs for one retrospective peel}
 \usage{
 truncate_yr(j, data, parameters, mapping)
 }
 \arguments{
-\item{j}{Integer terminal years to remove. \code{0} returns the full dataset.}
+\item{j}{Number of years to remove from the terminal year. \code{0} returns the full
+data.}
 
-\item{data}{List of model data supplied to the RTMB model.}
+\item{data}{List of data inputs used for the RTMB model.}
 
-\item{parameters}{List of model parameters.}
+\item{parameters}{Parameter list used for the RTMB model.}
 
-\item{mapping}{List of parameter mappings used during estimation.}
+\item{mapping}{List of parameter mappings used for the RTMB model.}
 }
 \value{
 A list of \code{retro_data}, \code{retro_parameters} and
-  \code{retro_mapping}, each truncated to the shortened series.
+  \code{retro_mapping}, truncated by \code{j} years.
 }
 \description{
-Removes the last \code{j} years from the model inputs and updates the data,
-parameter arrays, maps, block structures and anything else dimensioned by
-the number of years, so the result can go straight into the model as one
-retrospective peel. Called by \code{do_retrospective()}.
+Helper function used within \code{\link{do_retrospective}}. Removes the last \code{j}
+years from the data, parameters and mapping, including block structures and anything
+else dimensioned by the number of years.
 }
 \keyword{internal}

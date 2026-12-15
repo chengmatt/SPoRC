@@ -7,41 +7,27 @@
 do_q_mapping(input_list, q_spec, prefix, fleet_field, fleet_label)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{q_spec}{Character vector of length \code{n_fish_fleets}/\code{n_srv_fleets}.
-Options:
-\describe{
-  \item{\code{"est_all"}}{Separate catchability per region × block × fleet.}
-  \item{\code{"est_shared_r"}}{Single catchability shared across regions,
-    unique per block × fleet.}
-  \item{\code{"fix"}}{All catchability parameters fixed (mapped to \code{NA}).}
+\item{q_spec}{How catchability is estimated for each fleet. Options:
+\itemize{
+  \item \code{"est_all"}: By region, block and fleet
+  \item \code{"est_shared_r"}: By block and fleet, shared across regions
+  \item \code{"fix"}: All fixed
 }}
 
-\item{prefix}{Character, either \code{"fish"} or \code{"srv"}. Derives
-the data/parameter field names: \code{ln_<prefix>_q}, \code{<prefix>_q_blocks},
-\code{Use<Fish/Srv>Idx}, \code{Use<Fish/Srv>Idx_pop}.}
+\item{prefix}{\code{"fish"} or \code{"srv"}.}
 
-\item{fleet_field}{Character. Name of the \code{$data} field giving the
-number of fleets. \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
+\item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{fleet_label}{Character. Used only in the collected setup message,
-e.g. \code{"fishery fleet"} or \code{"survey fleet"}.}
+\item{fleet_label}{Fleet name used in messages, e.g., \code{"fishery fleet"}.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_<prefix>_q} set to a
-  factor vector.
+Updated \code{input_list} with \code{$map$ln_<prefix>_q}.
 }
 \description{
-Constructs the factor map for \code{ln_fish_q} or \code{ln_srv_q},
-controlling whether catchability parameters are estimated independently
-per region and time block or shared across regions. Cells with no index
-observations (aggregated or population-specific) are automatically mapped
-to \code{NA}. Catchability scales the aggregated index alone, so an at-age
-index data source does not switch one on: its age multiplier lives in the
-selectivity. Serves both the fishery and the survey; \code{prefix} is
-\code{"fish"} or \code{"srv"} and picks which parameter and data names to
-read.
+Maps \code{ln_fish_q} or \code{ln_srv_q} by region, block and fleet. Catchability is
+turned off where no aggregated index is used, since at-age index data do not use a
+catchability.
 }
 \keyword{internal}

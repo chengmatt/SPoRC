@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_tagging.R
 \name{default_tag_release_platform}
 \alias{default_tag_release_platform}
-\title{Release platform every tag cohort takes when none is given}
+\title{Get the default release platform for tag cohorts}
 \usage{
 default_tag_release_platform(conv_tag_release_indicator)
 }
@@ -10,11 +10,12 @@ default_tag_release_platform(conv_tag_release_indicator)
 \item{conv_tag_release_indicator}{Release cohorts, one row each.}
 }
 \value{
-Character matrix \code{[n_cohorts, 2]} of platform and fleet, or
-  \code{NULL} when there are no cohorts.
+Character matrix \code{[n_cohorts x 2]} of platform and fleet, or \code{NULL}
+  when there are no cohorts.
 }
 \description{
-The survey, fleet 1, which the estimation and operating models read only when
-the attribution leaves a dim of the released fish to be spread by selectivity.
+Helper function that releases every tag cohort from the survey, fleet 1. The estimation
+and operating models only read the platform when \code{conv_fish_tag_attr} leaves a
+dimension of the released fish to be spread by selectivity.
 }
 \keyword{internal}

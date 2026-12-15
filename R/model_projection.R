@@ -1,21 +1,23 @@
 # Stage 2 of 3: objective function
 #
-#' Threshold Harvest Control Rule
+#' Threshold harvest control rule
 #'
-#' The target F above the trigger biomass \code{brp}, no fishing below \code{alpha}
-#' times it, and a straight ramp between. Status is compared on its plain numbers
-#' through \code{\link{ad_value}}, so the rule can run inside the model despite its
-#' \code{if}. The model keeps the side of the comparison that was true when it was built,
-#' and \code{\link{fit_model}} builds it at the estimates, so that side is the
-#' estimated stock's.
+#' A threshold harvest control rule, which gives the target F (\code{frp}) when spawning
+#' biomass is above the biomass reference point (\code{brp}), no fishing when it is below
+#' \code{alpha * brp}, and a linear ramp in between. This can be passed as
+#' \code{hcr_function} in \code{\link{Setup_Mod_Projection}} or as \code{HCR_function} in
+#' \code{\link{Do_Population_Projection}}. Note that stock status is compared with
+#' \code{\link{ad_value}}, so the rule can also be used inside the model, where
+#' \code{\link{fit_model}} builds the projection at the estimates so that the rule is
+#' evaluated at the estimated stock.
 #'
-#' @param x Spawning biomass the rule reads.
-#' @param frp Fishing mortality reference point.
+#' @param x Spawning biomass.
+#' @param frp Fishing mortality reference point (the target F).
 #' @param brp Biomass reference point.
-#' @param alpha Share of \code{brp} below which F is zero. Default 0.05.
+#' @param alpha Fraction of \code{brp} below which F is zero (default = \code{0.05}).
 #'
-#' @return The F to apply. Inside the model it still depends on \code{x} and
-#'   \code{frp}, so \code{sdreport} accounts for their uncertainty.
+#' @return The F to apply. Inside the model it still depends on \code{x} and \code{frp},
+#'   so \code{sdreport} includes their uncertainty.
 #' @export hcr_threshold
 #' @family Reference Points and Projections
 #' @examples
@@ -28,19 +30,18 @@ hcr_threshold <- function(x, frp, brp, alpha = 0.05) {
 }
 
 
-#' Average An Array Over Some Of Its Years
+#' Average an array over some of its years
 #'
-#' Keeps demographics at their recent average in the projection: weight, maturity, natural
-#' mortality, selectivity and movement averaged over the last \code{n_avg_yrs} years. The array
-#' can have any number of dims, so a year's slice is taken by building the index for \code{[} as
-#' a list, every dim kept whole except the year dim, which picks one year. It uses only indexing
-#' and addition, so it runs on the model's own arrays inside the objective.
+#' Used to keep demographics (weight, maturity, natural mortality, selectivity and
+#' movement) at their recent average in the projection. The array can have any number of
+#' dimensions, and only indexing and addition are used, so this works on the model's own
+#' arrays inside the objective.
 #'
-#' @param x Array with a year dim.
-#' @param yr_dim Integer. Which dim of \code{x} is years.
-#' @param yrs Integer vector. The years averaged, as positions along \code{yr_dim}.
-#' @return Array shaped as \code{x}, with the year dim kept at length one so
-#'   \code{repeat_proj_years} can spread it over the projection years.
+#' @param x Array with a year dimension.
+#' @param yr_dim Which dimension of \code{x} is years.
+#' @param yrs Years averaged over, as positions along \code{yr_dim}.
+#' @return Array with the same dimensions as \code{x}, with the year dimension kept at
+#'   length one so that \code{repeat_proj_years} can repeat it over the projection years.
 #' @keywords internal
 #' @noRd
 avg_over_years <- function(x, yr_dim, yrs) {
@@ -62,15 +63,15 @@ avg_over_years <- function(x, yr_dim, yrs) {
 }
 
 
-#' Repeat One Year's Values Over The Projection Years
+#' Repeat one year's values over the projection years
 #'
-#' Fills every projection year with the same values, the output of \code{avg_over_years} or a
-#' terminal year slice.
+#' Fills every projection year with the same values, from \code{avg_over_years} or the
+#' terminal year.
 #'
-#' @param one_yr Array whose year dim has length one.
-#' @param yr_dim Integer. Which dim is years.
-#' @param n_proj_yrs Integer. Projection years.
-#' @return Array shaped as \code{one_yr} with \code{n_proj_yrs} years.
+#' @param one_yr Array whose year dimension has length one.
+#' @param yr_dim Which dimension is years.
+#' @param n_proj_yrs Number of projection years.
+#' @return Array with the same dimensions as \code{one_yr}, with \code{n_proj_yrs} years.
 #' @keywords internal
 #' @noRd
 repeat_proj_years <- function(one_yr, yr_dim, n_proj_yrs) {
@@ -93,17 +94,18 @@ repeat_proj_years <- function(one_yr, yr_dim, n_proj_yrs) {
 }
 
 
-#' The Terminal Year Then The Years The Fit Projected
+#' Terminal year followed by the years the fit projected
 #'
-#' For a process the fit itself projected past the terminal year through \code{n_proj_yrs_devs}
-#' (time-varying selectivity, movement or growth). Projection year 1 takes the terminal year,
-#' and projection year \code{y} the fit's year \code{n_yrs + y - 1}.
+#' For a process the fit already projected past the terminal year through
+#' \code{n_proj_yrs_devs} (time-varying selectivity, movement or growth). Projection year
+#' 1 takes the terminal year, and projection year \code{y} takes the fit's year
+#' \code{n_yrs + y - 1}.
 #'
-#' @param x Array whose year dim runs past the fitted years.
-#' @param yr_dim Integer. Which dim is years.
-#' @param n_yrs Integer. Fitted years.
-#' @param n_proj_yrs Integer. Projection years, the first being the terminal year.
-#' @return Array shaped as \code{x} with \code{n_proj_yrs} years.
+#' @param x Array whose year dimension runs past the fitted years.
+#' @param yr_dim Which dimension is years.
+#' @param n_yrs Number of fitted years.
+#' @param n_proj_yrs Number of projection years, the first being the terminal year.
+#' @return Array with the same dimensions as \code{x}, with \code{n_proj_yrs} years.
 #' @keywords internal
 #' @noRd
 extended_proj_years <- function(x, yr_dim, n_yrs, n_proj_yrs) {
@@ -130,25 +132,35 @@ extended_proj_years <- function(x, yr_dim, n_yrs, n_proj_yrs) {
 }
 
 
-#' Run The Projection Inside The Objective
+#' Run the projection inside the objective
 #'
-#' Builds what \code{\link{Do_Population_Projection}} takes from the model's own arrays, the terminal
-#' numbers and F, demographics averaged over the terminal years or read from the years the fit
-#' extended, and mean recruitment over the chosen years times the fit's projected deviations, then
-#' runs it under the F option, rule and constraints \code{\link{Setup_Mod_Projection}} stored.
+#' Builds the inputs to \code{\link{Do_Population_Projection}} from the model's own arrays
+#' (the terminal numbers and F, demographics averaged over the terminal years or taken
+#' from the years the fit projected, and mean recruitment over the chosen years times the
+#' projected deviations), and runs the projection under the F option, harvest control rule
+#' and constraints stored by \code{\link{Setup_Mod_Projection}}.
 #'
-#' @param proj_n_yrs,proj_f_opt,proj_f_input,proj_catch_input,proj_f_ref_pt,proj_b_ref_pt,proj_hcr_function,proj_hcr_scope,proj_F_constraint,proj_n_avg_yrs,proj_sel_opt,proj_move_opt,proj_growth_opt,proj_calc_rec_yrs,proj_rec_opt,proj_naa_opt
-#'   The settings as \code{Setup_Mod_Projection} stores them.
-#' @param n_yrs,n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets Dimensions.
-#' @param seasdur,spawn_seas,natal_region,do_recruits_move,move_timing,expm_nsub,t_spawn Model settings.
+#' @param proj_n_yrs,proj_f_opt,proj_f_input,proj_f_ref_pt,proj_b_ref_pt,proj_hcr_function,proj_hcr_scope,proj_F_constraint,proj_catch_input
+#'   Projection settings, as stored by \code{Setup_Mod_Projection}.
+#' @param proj_refpt_type,proj_refpt_what,proj_spr_x,proj_sex_ratio_f,proj_is_discard_fleet,proj_local_bh_msy_newton_steps,proj_refpt_newton_steps,proj_refpt_log_f_start
+#'   Reference point settings, as stored by \code{Setup_Mod_Projection} and passed to
+#'   \code{get_refpts_tape} when the reference points are solved inside the model
+#'   (\code{proj_f_opt = 4}). A \code{proj_sex_ratio_f} of \code{NULL} uses the model's
+#'   own sex ratio averaged over the terminal years (\code{0.5} in a single-sex model).
+#' @param proj_n_avg_yrs,proj_sel_opt,proj_move_opt,proj_growth_opt,proj_calc_rec_yrs,proj_rec_opt,proj_naa_opt
+#'   Projection settings, as stored by \code{Setup_Mod_Projection}.
+#' @param n_yrs,n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets Model dimensions.
+#' @param seasdur,spawn_seas,natal_region,do_recruits_move,move_timing,expm_nsub,t_spawn,rec_model
+#'   Model settings.
 #' @param NAA,NAA0,Fmort,Rec,natmort,WAA,WAA_fish,MatAA,fish_sel,ret_sel,dmr,Movement,Mrate,sgl_seas_spawning_movement,sexratio,stray_rate,rec_seas_prop,rec_region_prop,R0,h_trans,ln_RecDevs
-#'   The model's arrays, on the tape.
-#' @param ln_NAA,n_est_naa_re,naa_re_ages,naa_re_seas,naa_re_where The numbers at age state and where it
-#'   runs. Cells past the fitted years hold the projected innovations, which multiply the projected numbers
-#'   where the state applies.
+#'   Model arrays.
+#' @param ln_NAA,n_est_naa_re,naa_re_ages,naa_re_seas,naa_re_where The numbers at age
+#'   state and where it applies. Values past the fitted years are the projected
+#'   deviations, which multiply the projected numbers where the state applies.
 #'
-#' @return Named list: \code{proj_SSB}, \code{proj_Catch}, \code{proj_Catch_reg} (by region and year,
-#'   populations, seasons and fleets summed), \code{proj_F}, \code{proj_F_rule} and \code{proj_Total_Biom}.
+#' @return Named list: \code{proj_SSB}, \code{proj_Catch}, \code{proj_Catch_reg} (by
+#'   region and year, summed over populations, seasons and fleets), \code{proj_F},
+#'   \code{proj_F_rule} and \code{proj_Total_Biom}.
 #' @keywords internal
 #' @noRd
 get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f_ref_pt, proj_b_ref_pt,
@@ -325,25 +337,25 @@ get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f
 } # end get_internal_projection
 
 
-#' Newton Steps From A Solved Reference Point, So It Moves With The Estimates
+#' Newton steps from a solved reference point, so it changes with the estimates
 #'
-#' \code{nlminb} finds the reference point's log F on plain numbers, which leaves it a fixed
-#' number to the model. These Newton steps start from that answer and are computed from the
-#' model's own quantities: the gradient and Hessian of the objective come from central
-#' differences, so each step is arithmetic the model can differentiate. At the minimum the
-#' gradient is zero, so a step changes nothing in value, but its derivative is the derivative of
-#' the minimizing log F in the model's parameters (the implicit function theorem). One step gives
-#' that derivative; the second covers the rounding left by the plain solve.
+#' \code{nlminb} finds the reference point's log F on plain numbers, so the model treats
+#' it as a fixed value. These Newton steps start from that solution and use the model's
+#' own quantities, with the gradient and Hessian of the objective from central
+#' differences, so the model can differentiate each step. At the minimum a step does not
+#' change the value, but its derivative is the derivative of the minimizing log F with
+#' respect to the model's parameters (the implicit function theorem). The first step gives
+#' that derivative, and the second removes the rounding left by \code{nlminb}.
 #'
-#' @param objective Function of \code{(log_F, data_list)} returning the scalar to minimize.
-#' @param log_F Numeric vector. Where the steps start, the plain solve's answer: one F per
-#'   region under local MSY, one shared F otherwise.
-#' @param data_list Data the objective reads, the model's own quantities included.
-#' @param n_steps Integer. Newton steps.
-#' @param h Numeric. Central difference step on \code{log_F}.
-#' @param log_F_floor Numeric. A component below this is at zero fishing, where the objective is
-#'   flat in log F and a step means nothing, so it is left where the plain solve put it. Default
-#'   \code{log(1e-6)}.
+#' @param objective Function of \code{(log_F, data_list)} returning the value to minimize.
+#' @param log_F Starting log F from \code{nlminb}: one F per region under local MSY, and
+#'   one shared F otherwise.
+#' @param data_list Data the objective uses, including the model's own quantities.
+#' @param n_steps Number of Newton steps.
+#' @param h Central difference step on \code{log_F}.
+#' @param log_F_floor Value below which a log F is taken as no fishing, where the
+#'   objective is flat and a step has no meaning, so it is left at the \code{nlminb}
+#'   solution (default = \code{log(1e-6)}).
 #' @return \code{log_F} after the steps.
 #' @keywords internal
 #' @noRd
@@ -402,19 +414,20 @@ refine_refpt_log_F <- function(objective, log_F, data_list, n_steps, h, log_F_fl
 } # end refine_refpt_log_F
 
 
-#' Solve A Reference Point Inside The Model
+#' Solve a reference point inside the model
 #'
 #' Finds the minimizing log F on plain numbers with \code{nlminb}, as
-#' \code{\link{Get_Reference_Points}} does, then refines it with \code{refine_refpt_log_F} on the
-#' model's own quantities, so the reference point has a derivative with respect to everything in
-#' \code{data_list}.
+#' \code{\link{Get_Reference_Points}} does, and then refines it with
+#' \code{refine_refpt_log_F} using the model's own quantities, so the reference point has
+#' a derivative with respect to everything in \code{data_list}.
 #'
-#' @param quantities One of the \code{*_quantities} cores, e.g. \code{single_region_SPR_quantities}.
-#' @param data_list Data the core reads, the model's own quantities included.
-#' @param log_F_start Numeric vector. Where the plain solve starts.
-#' @param newton_steps Integer. Newton steps after the plain solve. Default 2.
-#' @param h Numeric. Central difference step on log F. Default 1e-4.
-#' @return The core's list at the solution, plus \code{log_F}.
+#' @param quantities One of the \code{*_quantities} functions (e.g.,
+#'   \code{single_region_SPR_quantities}).
+#' @param data_list Data used by \code{quantities}, including the model's own quantities.
+#' @param log_F_start Starting log F for \code{nlminb}.
+#' @param newton_steps Number of Newton steps after \code{nlminb} (default = \code{2}).
+#' @param h Central difference step on log F (default = \code{1e-4}).
+#' @return The list from \code{quantities} at the solution, plus \code{log_F}.
 #' @keywords internal
 #' @noRd
 solve_refpt_tape <- function(quantities, data_list, log_F_start, newton_steps = 2, h = 1e-4) {
@@ -436,35 +449,40 @@ solve_refpt_tape <- function(quantities, data_list, log_F_start, newton_steps = 
 } # end solve_refpt_tape
 
 
-#' Reference Points From The Model's Own Arrays
+#' Reference points from the model's own arrays
 #'
-#' Solves the reference points inside the model, so their uncertainty reaches the projection.
-#' \code{\link{Get_Reference_Points}} builds each solver's data list from a fitted report; this
-#' builds the same list from the model's own arrays while the objective runs, and solves it with
-#' \code{solve_refpt_tape}. Demographics are the females' values averaged over \code{avg_yrs}, and a
-#' reference F is split among seasons and fleets as the terminal year's F was.
+#' Solves the reference points inside the model, so their uncertainty is included in the
+#' projection. The data list for each solver is built as in
+#' \code{\link{Get_Reference_Points}}, but from the model's arrays rather than a fitted
+#' report, and solved with \code{solve_refpt_tape}. Demographics are the female values
+#' averaged over \code{avg_yrs}, and a reference F is split among seasons and fleets as in
+#' the terminal year.
 #'
-#' A biomass reference point is spawning biomass per recruit at the solved F times a recruitment:
-#' mean recruitment over \code{rec_yrs} for the SPR options, the stock-recruit curve's equilibrium
-#' recruitment for the MSY options. The unfished (virgin) forms are the same at F = 0. The
-#' population forms add, at a population's natal region, what the other populations stray there.
+#' A biomass reference point is spawning biomass per recruit at the solved F times a
+#' recruitment: mean recruitment over \code{rec_yrs} for the SPR options, and equilibrium
+#' recruitment from the stock-recruitment relationship for the MSY options. The unfished
+#' forms use F = 0. The population forms add the fish that other populations stray into a
+#' population's natal region.
 #'
-#' @param refpt_type Integer. 1 single region, 2 multi region.
-#' @param refpt_what Integer, the \code{Get_Reference_Points} option in order: 1 SPR, 2 MSY,
-#'   3 independent_SPR, 4 independent_MSY, 5 global_SPR, 6 global_MSY, 7 local_MSY.
-#' @param SPR_x Numeric. Target spawning potential ratio.
-#' @param sex_ratio_f Array \code{[n_pop, n_regions]}. Female share of recruits.
-#' @param is_discard_fleet Integer vector \code{[n_fish_fleets]}.
-#' @param local_bh_msy_newton_steps Integer. Inner steps for \code{"local_MSY"}.
+#' @param refpt_type Reference point type: \code{1} = single region, \code{2} =
+#'   multi-region.
+#' @param refpt_what Reference point, in the order of \code{Get_Reference_Points}:
+#'   \code{1} = SPR, \code{2} = MSY, \code{3} = independent_SPR, \code{4} =
+#'   independent_MSY, \code{5} = global_SPR, \code{6} = global_MSY, \code{7} = local_MSY.
+#' @param SPR_x Target spawning potential ratio.
+#' @param sex_ratio_f Female fraction of recruits \code{[n_pop x n_regions]}.
+#' @param is_discard_fleet Whether each fleet is a discard fleet \code{[n_fish_fleets]}.
+#' @param local_bh_msy_newton_steps Number of inner Newton steps for \code{"local_MSY"}.
 #' @param newton_steps,log_F_start Passed to \code{solve_refpt_tape}.
-#' @param avg_yrs Integer vector. Terminal years averaged.
-#' @param rec_yrs Integer vector. Years mean recruitment is taken over.
+#' @param avg_yrs Terminal years averaged over.
+#' @param rec_yrs Years mean recruitment is taken over.
 #' @param n_yrs,n_pop,n_regions,n_ages,n_seas,n_fish_fleets,seasdur,spawn_seas,t_spawn,natal_region,do_recruits_move,move_timing,expm_nsub,rec_model
-#'   Dimensions and settings.
+#'   Model dimensions and settings.
 #' @param Fmort,dmr,fish_sel,ret_sel,natmort,WAA,MatAA,Movement,Mrate,sgl_seas_spawning_movement,stray_rate,rec_seas_prop,rec_region_prop,Rec,R0,h_trans
 #'   Model arrays.
-#' @return List with \code{f_ref_pt} \code{[n_regions]}, and \code{b_ref_pt}, \code{virgin_b_ref_pt},
-#'   \code{pop_b_ref_pt}, \code{virgin_pop_b_ref_pt}, each \code{[n_pop, n_regions]}.
+#' @return List with \code{f_ref_pt} \code{[n_regions]}, and \code{b_ref_pt},
+#'   \code{virgin_b_ref_pt}, \code{pop_b_ref_pt} and \code{virgin_pop_b_ref_pt}, each
+#'   \code{[n_pop x n_regions]}.
 #' @keywords internal
 #' @noRd
 get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_discard_fleet, local_bh_msy_newton_steps,

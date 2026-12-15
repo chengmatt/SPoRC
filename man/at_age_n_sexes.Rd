@@ -2,18 +2,17 @@
 % Please edit documentation in R/setup_mapping.R
 \name{at_age_n_sexes}
 \alias{at_age_n_sexes}
-\title{How many sexes an input list has}
+\title{Number of sexes in an input list}
 \usage{
 at_age_n_sexes(input_list)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}.}
+\item{input_list}{Input list with \code{$data}.}
 }
 \value{
 An integer.
 }
 \description{
-A list assembled without \code{\link{Setup_Mod_Dim}}, as the mapping unit
-tests do, has no sex dimension to read. One sex is what such a list means.
+Returns one when the input list has no number of sexes set.
 }
 \keyword{internal}

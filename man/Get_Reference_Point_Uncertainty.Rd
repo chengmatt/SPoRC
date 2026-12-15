@@ -29,92 +29,107 @@ Get_Reference_Point_Uncertainty(
 )
 }
 \arguments{
-\item{obj}{Fitted RTMB model object from \code{\link{fit_model}}.}
+\item{obj}{Fitted model from \code{\link{fit_model}}.}
 
-\item{SPR_x}{Numeric. Target spawning potential ratio fraction.}
+\item{SPR_x}{Target spawning potential ratio (default = \code{NULL}). Required for the
+SPR methods.}
 
-\item{t_spawn}{Numeric. Spawning season fraction elapsed before spawning. Default
-\code{NULL} reads the fitted model's own, as \code{\link{Get_Reference_Points}} does.}
+\item{t_spawn}{Fraction of the spawning season elapsed before spawning
+(default = \code{NULL}, which uses the value the model was fitted with).}
 
-\item{sex_ratio_f}{Numeric array \code{[n_pop, n_regions]}. Defaults to 0.5.}
+\item{sex_ratio_f}{Female sex ratio at recruitment \code{[n_pop x n_regions]}
+(default = \code{NULL}, which uses \code{0.5}).}
 
-\item{calc_rec_st_yr}{Integer. First year of the mean recruitment window. Default = 1.}
+\item{calc_rec_st_yr}{First model year of the mean recruitment (default = \code{1}).}
 
-\item{rec_age}{Integer. Recruitment lag in years. Default = 1.}
+\item{rec_age}{Age at recruitment, used as the number of most recent years left out of
+the mean recruitment (default = \code{1}).}
 
-\item{calc_rec_yrs}{Integer vector. Model years of the mean recruitment window,
-overriding \code{calc_rec_st_yr} and \code{rec_age}. Default = \code{NULL}.}
+\item{calc_rec_yrs}{Model years to average recruitment over (default = \code{NULL}).
+Overrides \code{calc_rec_st_yr} and \code{rec_age} when supplied.}
 
-\item{type}{Character. \code{"single_region"} or \code{"multi_region"}.}
+\item{type}{Spatial structure, \code{"single_region"} or \code{"multi_region"}
+(required).}
 
-\item{what}{Character. Reference point method, as in \code{\link{Get_Reference_Points}}.}
+\item{what}{Reference point method (required). See \code{\link{Get_Reference_Points}}.}
 
-\item{n_avg_yrs}{Integer. Terminal years averaged for demographic rates. Default = 1.}
+\item{n_avg_yrs}{Number of terminal years that the demographic rates are averaged over
+(default = \code{1}).}
 
-\item{local_bh_msy_newton_steps}{Integer. Newton steps for \code{"local_MSY"}. Default = 6.}
+\item{local_bh_msy_newton_steps}{Number of Newton steps under \code{what = "local_MSY"}
+(default = \code{6}).}
 
-\item{is_discard_fleet}{Integer vector \code{[n_fish_fleets]}. Defaults to all zeros.}
+\item{is_discard_fleet}{Indicator for fleets left out of the yield \code{[n_fish_fleets]}
+(default = \code{NULL}, which uses \code{0} for all fleets).}
 
-\item{sd_rep}{Optional \code{sdreport} to reuse. Default \code{NULL}.}
+\item{sd_rep}{\code{sdreport} of the fitted model to reuse (default = \code{NULL}). When
+the model has random effects, it must be made with \code{getJointPrecision = TRUE}.}
 
-\item{method}{Character. \code{"delta"}, \code{"mvn"}, or \code{"both"}. Default \code{"delta"}.}
+\item{method}{Method for the intervals (default = \code{"delta"}). Options:
+\itemize{
+  \item \code{"delta"}: Delta method
+  \item \code{"mvn"}: Draws parameter vectors from the joint covariance and solves the
+    reference points for each draw
+  \item \code{"both"}: Both of the above
+}
+\code{"mvn"} can be used to check the delta method, e.g., when a reference point is
+near \eqn{F_{crash}}.}
 
-\item{rel_step}{Numeric. Difference step as a multiple of each parameter's
-standard error. Default 1e-3. Vary it and confirm \code{d} is unchanged.}
+\item{rel_step}{Step for the central differences, as a multiple of each parameter's
+standard error (default = \code{1e-3}). Users should check that \code{d} does not
+change when this is varied.}
 
-\item{min_step}{Numeric. Floor on the absolute step. Default 1e-7.}
+\item{min_step}{Smallest absolute step for the central differences
+(default = \code{1e-7}).}
 
-\item{n_draw}{Integer. Draws for \code{"mvn"} and \code{"both"}. Default 300.}
+\item{n_draw}{Number of draws under \code{method = "mvn"} or \code{"both"}
+(default = \code{300}).}
 
-\item{seed}{Integer or \code{NULL}. Seed for the draws. Default \code{NULL}.}
+\item{seed}{Random seed for the draws (default = \code{NULL}).}
 
-\item{level}{Numeric. Confidence level. Default 0.95.}
+\item{level}{Confidence level (default = \code{0.95}).}
 
-\item{extra_quantities}{Optional \code{function(rep, refpts)} returning a named
-vector of extra positive quantities to propagate through, e.g. stock status.}
+\item{extra_quantities}{Function of \code{(rep, refpts)} returning a named vector of
+extra positive quantities to include, such as stock status (default = \code{NULL}).}
 
-\item{par_subset}{Optional character vector of parameter names to perturb. This is the lever for
-a large model if taking too long. Everything left out is asserted to have exactly zero effect,
-which is a claim about the model rather than a shortcut. Make sure to check any subset
-against \code{method = "mvn"}, whose draws perturb everything.}
+\item{par_subset}{Names of the parameters to perturb (default = \code{NULL}, which
+perturbs all). Can be used to speed up a large model, but every parameter left out is
+assumed to have no effect, so a subset should be checked against
+\code{method = "mvn"}, which perturbs every parameter.}
 }
 \value{
-A named list:
+A list containing:
   \describe{
-    \item{\code{refpts}}{Delta method estimates, log scale SE, bounds, and CV.}
-    \item{\code{mvn}}{Draw based estimates and quantiles, when requested.}
-    \item{\code{d}}{Sensitivities \code{[n_quantity, n_par]}.}
-    \item{\code{log_cov}}{Covariance of the log quantities \code{[n_quantity, n_quantity]},
-      needed for anything combining two of them.}
-    \item{\code{draws}}{Log scale draws \code{[n_draw, n_quantity]}, when requested.}
-    \item{\code{n_par}}{Parameters perturbed.}
-    \item{\code{n_zero_par}}{How many of those had no effect on any quantity.}
-    \item{\code{step}}{Absolute step used per parameter.}
+    \item{\code{refpts}}{Data frame of delta method results, with \code{quantity},
+      \code{est}, \code{log_se}, \code{lwr}, \code{upr} and \code{cv} (\code{NULL} under
+      \code{method = "mvn"}).}
+    \item{\code{mvn}}{Data frame of results from the draws, with \code{quantity},
+      \code{est}, \code{log_sd}, \code{lwr}, \code{upr} and \code{n_draw} (\code{NULL}
+      under \code{method = "delta"}).}
+    \item{\code{d}}{Sensitivities of each log quantity to each parameter
+      \code{[n_quantity x n_par]}.}
+    \item{\code{log_cov}}{Covariance of the log quantities
+      \code{[n_quantity x n_quantity]}, used when combining two of them.}
+    \item{\code{draws}}{Log scale draws that solved \code{[n_draw x n_quantity]}, when
+      requested.}
+    \item{\code{n_par}}{Number of parameters perturbed.}
+    \item{\code{n_zero_par}}{Number of parameters with no effect on any quantity
+      (including any left out by \code{par_subset}).}
+    \item{\code{step}}{Absolute step used for each parameter.}
   }
 }
 \description{
-Attaches uncertainty to \code{\link{Get_Reference_Points}}, which returns point
-estimates only.
+Computes standard errors and confidence intervals for the reference points from
+\code{\link{Get_Reference_Points}}, which only returns point estimates. Intervals use
+either the delta method or draws from the joint covariance of the fitted model.
 }
 \details{
-Write \eqn{\mathbf{p}} for everything the fit estimates and
-\eqn{x^\ast = \log F^\ast} for the reference point. The reference point has no
-closed form, so its sensitivity \eqn{d_j = \partial x^\ast / \partial p_j} is
-taken by central differences of the solved value, using a step of
-\code{rel_step} times each parameter's own standard error. The delta method then
-gives \eqn{\mathrm{Var}(x^\ast) = d \Sigma d'} with \eqn{\Sigma} the joint
-covariance of the fit. Intervals are built on the log scale and exponentiated,
-so they stay positive and are asymmetric.
-
-\code{method = "mvn"} skips the linearization and draws parameter vectors from
-\eqn{\Sigma} instead, re-solving the reference point at each. Use it to check
-the delta method when a reference point sits near \eqn{F_{crash}} or the stock
-recruit curve is depensatory.
-
-Only estimated quantities contribute. Anything the model holds fixed, including
-maturity, fixed \eqn{M}, fixed steepness, and anything turned off through
-\code{mapping}, gives exactly zero, so an interval can look tight simply because
-what drives it was fixed.
+The sensitivity of each log reference point to each parameter is taken by central
+differences, and the delta method gives its variance from the joint covariance of the
+fitted model. Intervals are built on the log scale and exponentiated, so they are
+positive and asymmetric. Note that only estimated quantities contribute. Anything that
+is fixed (e.g., maturity, natural mortality or steepness) or mapped off adds no
+uncertainty, so an interval can look tight because what drives it was fixed.
 }
 \examples{
 \dontrun{

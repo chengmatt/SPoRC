@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_internal_dsem_osa}
 \alias{run_internal_dsem_osa}
-\title{Run internal (model-based) OSA residuals for a dsem's covariate observations}
+\title{Run internal OSA residuals for dsem covariate observations}
 \usage{
 run_internal_dsem_osa(
   model,
@@ -13,30 +13,33 @@ run_internal_dsem_osa(
 )
 }
 \arguments{
-\item{model}{A fitted RTMB model object from \code{\link{fit_model}}.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
-\item{data}{The model \code{data} list (e.g. \code{input_list$data}) used to
-build \code{model}.}
+\item{data}{Data list used to build \code{model}.}
 
-\item{family}{\code{"continuous"} for the normal, gamma, fixed sd normal and
-lognormal covariates, or \code{"bernoulli"}, \code{"poisson"} or
-\code{"tweedie"}.}
+\item{family}{Covariate family to compute residuals for (default =
+\code{"continuous"}). Options:
+\itemize{
+  \item \code{"continuous"}: Normal, fixed sd normal, lognormal and gamma covariates
+  \item \code{"bernoulli"}: Bernoulli covariates
+  \item \code{"poisson"}: Poisson covariates
+  \item \code{"tweedie"}: Tweedie covariates
+}}
 
-\item{parallel}{Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 
-\item{seed}{Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.}
+\item{seed}{Seed for the uniform draws used for discrete residuals
+(default = \code{123}).}
 }
 \value{
-A list with one element \code{res}: columns \code{covariate},
-  \code{year}, \code{family}, \code{resid} and \code{idx_type} (set to
-  \code{"DsemCov"}), or \code{NULL} when the model has no dsem or no covariate
-  on the requested family.
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+  \code{covariate}, \code{year}, \code{family}, \code{resid} and \code{idx_type}
+  (\code{"DsemCov"}), or \code{NULL} (with a warning) when the model has no dsem or no
+  covariate of that family.
 }
 \description{
-Internal counterpart to \code{\link{run_internal_index_osa}} for the
-covariates a dsem observes with error, packed into a tracked vector by
-\code{\link{pack_dsem_cov_osa}}. Every family has residuals but
-\code{"fixed"}, where the covariate is the grid cell itself and there is no
-observation to peel.
+Helper function used within \code{\link{get_osa}} when \code{dsem = TRUE}. Computes
+one-step-ahead residuals for the covariates a dsem observes with error. Covariates with
+the \code{"fixed"} family have no observation error, and so no residuals.
 }
 \keyword{internal}

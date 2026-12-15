@@ -1,16 +1,17 @@
 # At-age observation likelihoods for six data sources: retained catch, discards and survey index, each
 # aggregated and population-specific. Stored region x year x season x observed age x sex x fleet.
 
-#' Decode an at-age aggregation type into its split dims
+#' Decode an at-age aggregation type into the dimensions it splits
 #'
-#' The Type codes follow the composition vocabulary: \code{"agg"} sums over both
-#' regions and sexes, \code{"spltRaggS"} keeps regions apart and sums over sexes,
-#' \code{"aggRspltS"} does the reverse, and \code{"spltRspltS"} keeps both apart.
+#' The codes follow the composition types: \code{"agg"} (\code{0}) sums over regions and
+#' sexes, \code{"spltRaggS"} (\code{1}) keeps regions apart and sums over sexes,
+#' \code{"aggRspltS"} (\code{2}) sums over regions and keeps sexes apart, and
+#' \code{"spltRspltS"} (\code{3}) keeps both apart.
 #'
-#' @param code Integer, \code{0} to \code{3} in the order above.
+#' @param code Aggregation type, \code{0} to \code{3}.
 #'
-#' @return A list with logical \code{region} and \code{sex}, \code{TRUE} where
-#'   that dim is split.
+#' @return A list with logical \code{region} and \code{sex}, \code{TRUE} where that
+#'   dimension is split.
 #'
 #' @keywords internal
 at_age_split = function(code) {
@@ -19,17 +20,16 @@ at_age_split = function(code) {
 
 #' Standard deviation for one at-age observation
 #'
-#' An at-age observation may have its own reported standard error, an estimated
-#' component, or both, matching what the aggregated index data sources allow. The
-#' parameter alone is the default and is what a data source with no reported errors
-#' means.
+#' An at-age observation can use its own reported standard error, an estimated value, or
+#' both, as for the aggregated indices.
 #'
 #' @param se Reported standard errors for the ages in one cell.
-#' @param extra Estimated component for the same ages, on the natural scale.
-#' @param form Integer. \code{0} the parameter alone, \code{1} the reported
-#'   errors alone, \code{2} additive, \code{3} in quadrature.
+#' @param extra Estimated standard deviation for the same ages, on the natural scale.
+#' @param form How the two are combined: \code{0} = the estimated value alone (the
+#'   default, used when no errors are reported), \code{1} = the reported errors alone,
+#'   \code{2} = added, \code{3} = added in quadrature.
 #'
-#' @return A vector of standard deviations the length of \code{extra}.
+#' @return Standard deviations, the length of \code{extra}.
 #'
 #' @keywords internal
 at_age_obs_sd = function(se, extra, form) {
@@ -41,22 +41,22 @@ at_age_obs_sd = function(se, extra, form) {
 
 # At-Age Observation Helpers ------------------------------------------------
 
-#' Transform at-age observations onto the scale their likelihood is written on
+#' Transform at-age observations to the scale of their likelihood
 #'
-#' A lognormal data source is fit on the log scale and a normal data source on the natural
-#' scale, and the choice is per fleet, so the transformation is applied cell by
-#' cell before \code{\link[RTMB]{OBS}} registration. Registration must happen
-#' against the name \code{getAll} supplied, so the caller does it: a vector
-#' registered under a local name does not link to the data element, and the
-#' objective then diverges from the reported likelihood.
+#' Puts each observed cell on the log scale (lognormal fleets) or the natural scale
+#' (normal fleets) before it is registered with \code{\link[RTMB]{OBS}}. The caller
+#' registers the result under the name \code{getAll} supplied, since a vector registered
+#' under a local name is not linked to the data, and the objective would then differ from
+#' the reported likelihood.
 #'
-#' @param obs Observation array, shaped like \code{use}.
-#' @param use Integer array flagging which cells are fit.
-#' @param like_type Integer per fleet. \code{0} lognormal, \code{1} normal.
-#' @param const Small constant added inside the log of a lognormal cell.
+#' @param obs Observations, with the same dimensions as \code{use}.
+#' @param use Whether each cell is fit (\code{0} or \code{1}).
+#' @param like_type Likelihood by fleet: \code{0} = lognormal, \code{1} = normal.
+#' @param const Small constant added inside the log for lognormal cells
+#'   (default = \code{0}).
 #'
-#' @return A numeric vector, one element per flagged cell in \code{which()}
-#'   order, on the scale its fleet's likelihood uses.
+#' @return One value per fit cell, in \code{which()} order, on the scale of its fleet's
+#'   likelihood.
 #'
 #' @keywords internal
 prep_at_age_obs = function(obs, use, like_type, const = 0) {
@@ -75,34 +75,27 @@ prep_at_age_obs = function(obs, use, like_type, const = 0) {
   return(x)
 }
 
-#' Predicted value for one age-disaggregated observation
+#' Predicted value for one at-age observation
 #'
-#' Catch and discards are already at age and only need their units applied. The
-#' discards are dead discards, so they are raised by the discard mortality rate
-#' to the total the observation counts, exactly as the aggregated data source does.
-#' The survey index applies an age-specific catchability to the numbers
-#' available to that fleet.
+#' Catch and discards are already at age and only need their units applied. Since the
+#' discards are dead discards, they are divided by the discard mortality rate to give the
+#' total discards the observation counts, as for the aggregated discards. The survey index
+#' applies an age-specific catchability to the numbers available to that fleet.
+#' Population, region and sex are given as index vectors: a dimension the fleet splits is
+#' a single index, and a dimension it sums over is the whole range.
 #'
-#' Population, region and sex arrive as index vectors rather than single
-#' indices. A dim the fleet splits over is a single index, and a dim it
-#' sums over is the whole extent, so one expression covers every aggregation.
+#' @param source Data source: \code{"catch"}, \code{"discard"} or \code{"srv_index"}.
+#' @param arrays Named list of the model arrays used: \code{CAA}, \code{DAA},
+#'   \code{SrvIAA}, \code{WAA_fish}, \code{dmr}, \code{catch_units} and
+#'   \code{discard_units}. The index arrays already include the fleet's selectivity,
+#'   timing and movement. A fleet fit age by age uses the \code{"nonparfree"} selectivity
+#'   form, so its selectivity gives both the shape and height of catchability at age.
+#' @param p_idx,r_idx,s_idx Population, region and sex indices, each either one index or
+#'   the whole range of that dimension.
+#' @param y,seas,a,f Year, season, model age and fleet indices. \code{seas} is one season,
+#'   or every season of the year for a data source reported as a year total.
 #'
-#' @param source Character, one of \code{"catch"}, \code{"discard"} or
-#'   \code{"srv_index"}.
-#' @param arrays Named list of the model arrays the prediction reads:
-#'   \code{CAA}, \code{DAA}, \code{SrvIAA}, \code{WAA_fish},
-#'   \code{dmr}, \code{catch_units} and \code{discard_units}. The two index
-#'   arrays already have their fleet's selectivity, timing and movement
-#'   treatment, and the age shape of catchability lives in that selectivity: a
-#'   fleet fit age by age uses the \code{"nonparfree"} selectivity form, whose
-#'   values hold the height of the curve as well as its shape.
-#' @param p_idx,r_idx,s_idx Population, region and sex indices, each either one
-#'   index or the whole extent of that dim.
-#' @param y,seas,a,f Year, season, model age and fleet indices. \code{seas} is one
-#'   season, or every season of the year for a data source reported as a season
-#'   total.
-#'
-#' @return The predicted observation, a scalar.
+#' @return The predicted observation (a single value).
 #'
 #' @keywords internal
 get_at_age_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, seas, a, f) {
@@ -126,12 +119,12 @@ get_at_age_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, seas, a
   return(sum(arrays$SrvIAA[p_idx,r_idx,y,seas,a,s_idx,f])) # survey available numbers
 }
 
-#' Is one fleet's ageing error the identity in every year?
+#' Check whether a fleet's ageing error is the identity in every year
 #'
-#' An identity matrix reads every age as itself, so a fleet with one is
-#' predicted on the model's own ages without passing through the map.
+#' A fleet whose ageing error is the identity reads every age as itself, so it is
+#' predicted on the model ages without applying the matrix.
 #'
-#' @param ageing_error Array \code{[n_years, n_ages, n_obs_ages]} for one fleet.
+#' @param ageing_error Ageing error \code{[n_years x n_ages x n_obs_ages]} for one fleet.
 #'
 #' @return \code{TRUE} when every year is the identity matrix.
 #'
@@ -149,19 +142,19 @@ is_identity_ageing_error = function(ageing_error) {
   return(TRUE)
 }
 
-#' Predicted values at the ages the observations are recorded on
+#' Predicted values at the observed ages
 #'
-#' An at-age observation counts fish by the age they were read as, so the prediction at each
-#' observed age sums the predictions at every model age read as it, weighted by the fleet's
-#' ageing error matrix, with units and discard mortality applied at the model age first.
+#' An at-age observation counts fish by the age they were read as, so the prediction at
+#' each observed age sums the predictions at every model age read as it, weighted by the
+#' fleet's ageing error. Units and discard mortality are applied at the model age first.
 #'
 #' @param source,arrays,p_idx,r_idx,s_idx,y,seas,f See
 #'   \code{\link{get_at_age_prediction}}.
-#' @param obs_ages Integer vector of the observed ages to predict.
-#' @param ageing_error Array \code{[n_years, n_ages, n_obs_ages]} for this
-#'   fleet, or \code{NULL} when the observed ages are the model ages.
+#' @param obs_ages Observed ages to predict.
+#' @param ageing_error Ageing error \code{[n_years x n_ages x n_obs_ages]} for this fleet
+#'   (default = \code{NULL}, the observed ages are the model ages).
 #'
-#' @return A vector the length of \code{obs_ages}.
+#' @return Predicted values, the length of \code{obs_ages}.
 #'
 #' @keywords internal
 get_at_age_obs_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, seas, obs_ages, f, ageing_error = NULL) {
@@ -196,59 +189,62 @@ get_at_age_obs_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, sea
   return(pred)
 }
 
-#' Evaluate age-disaggregated data source
+#' Evaluate an at-age data source
 #'
-#' Computes the at-age negative log likelihood for every fleet in one data source.
-#' Observations arrive already transformed by \code{\link{prep_at_age_obs}} and
-#' registered through \code{\link[RTMB]{OBS}}.
+#' Computes the at-age negative log-likelihood for every fleet in one data source, from
+#' observations already transformed by \code{\link{prep_at_age_obs}} and registered with
+#' \code{\link[RTMB]{OBS}}. The dimensions summed over, the error structure, the use of
+#' reported standard errors and the density (lognormal or normal) can all differ by fleet.
+#' Ages within a cell can be independent, AR(1) across ages, or have an unstructured
+#' correlation, and a fleet can instead use a separable AR(1) over age and year, which
+#' needs a complete block of ages by years.
 #'
-#' Everything that can differ between fleets does: the dims summed over, the
-#' error structure, whether reported standard errors enter, and whether the
-#' density is lognormal or normal. Ages within a cell may be independent, an
-#' AR(1) across ages, or an unstructured correlation matrix; a fleet may instead
-#' correlate over both age and year through a separable AR(1), which needs the
-#' age by year block it is given to be complete.
+#' @param obs_t Registered observations, one per cell fit in \code{use}, in \code{which()}
+#'   order, on the scale of each fleet's likelihood.
+#' @param use Whether each cell is fit (\code{0} or \code{1})
+#'   \code{[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_fleets]}, with a leading
+#'   \code{n_pop} dimension when \code{pop = TRUE}.
+#' @param ln_sigma Log observation error \code{[n_obs_ages x n_sexes x n_fleets]}, with a
+#'   leading \code{n_pop} dimension when \code{pop = TRUE}.
+#' @param source Data source, passed to \code{\link{get_at_age_prediction}}.
+#' @param pop Whether this is the population-specific data source, whose arrays have a
+#'   leading population dimension and whose observations are never summed over
+#'   populations.
+#' @param arrays Model arrays, passed to \code{\link{get_at_age_prediction}}.
+#' @param obs_se Reported standard errors, with the same dimensions as \code{use}
+#'   (default = \code{NULL}). Only used by fleets whose \code{sd_form} uses them.
+#' @param sd_form How reported and estimated errors are combined, by fleet
+#'   (default = \code{0}). See \code{\link{at_age_obs_sd}}.
+#' @param like_type Likelihood by fleet: \code{0} = lognormal, \code{1} = normal
+#'   (default = \code{0}).
+#' @param const Small constant added inside the log for lognormal cells, as for the
+#'   aggregated data (default = \code{0}).
+#' @param corr_type Correlation by fleet (default = \code{0}): \code{0} = \code{"iid"},
+#'   \code{1} = \code{"1dar1"}, \code{2} = \code{"us"}, \code{3} = \code{"2dar1"}.
+#' @param trans_rho Correlation across ages on the unconstrained scale
+#'   \code{[n_regions x n_sexes x n_fleets]}, with a leading \code{n_pop} dimension when
+#'   \code{pop = TRUE} (default = \code{0}).
+#' @param trans_rho_year Correlation across years on the unconstrained scale, with the
+#'   same dimensions as \code{trans_rho} (default = \code{0}). Only used under
+#'   \code{"2dar1"}.
+#' @param us_pars Unstructured correlation parameters on the unconstrained scale, by pair
+#'   and the dimensions of \code{trans_rho} (default = \code{NULL}). Only used under
+#'   \code{"us"}.
+#' @param aa_type Aggregation type codes, as a matrix \code{[n_yrs x n_fleets]} or one per
+#'   fleet for every year (default = \code{1}). See \code{\link{at_age_split}}.
+#' @param seas_agg Whether each fleet's observations are compared to the sum over every
+#'   season of the year (\code{1}) or to the season they are in (\code{0})
+#'   (default = \code{0}).
+#' @param ageing_error Fishery or survey ageing error from model ages to observed ages
+#'   \code{[n_years x n_ages x n_obs_ages x n_fleets]} (default = \code{NULL}, the
+#'   observed ages are the model ages). Its observed ages must match the age dimension of
+#'   \code{use}.
+#' @param bias_correct_oe Whether lognormal predictions are bias corrected, by subtracting
+#'   \eqn{\sigma^2 / 2} from the log prediction (default = \code{0}). Only used by
+#'   lognormal fleets.
 #'
-#' @param obs_t Registered observations for this data source, one element per cell
-#'   flagged in \code{use}, in \code{which()} order, on the scale its fleet's
-#'   likelihood uses.
-#' @param use Integer array flagging which cells are fit, dimensioned region by
-#'   year by season by observed age by sex by fleet, with a leading population
-#'   dimension when \code{pop} is \code{TRUE}.
-#' @param ln_sigma Log-scale observation error, over observed age by sex by
-#'   fleet, with a leading population dimension when \code{pop} is \code{TRUE}.
-#' @param source,arrays Passed to \code{\link{get_at_age_prediction}}.
-#' @param seas_agg Integer vector, one per fleet. \code{1} compares the
-#'   observation against every season of the year summed together, \code{0}
-#'   against the season it sits in.
-#' @param pop Logical. \code{TRUE} for the population-specific data source, whose
-#'   arrays have a leading population dimension and whose observations are
-#'   never summed over populations.
-#' @param obs_se Reported standard errors shaped like \code{use}, read only by
-#'   fleets whose \code{sd_form} asks for them.
-#' @param sd_form Integer per fleet, see \code{\link{at_age_obs_sd}}.
-#' @param like_type Integer per fleet. \code{0} lognormal, \code{1} normal.
-#' @param const Small constant added inside the log of a lognormal cell,
-#'   matching the aggregated data source's convention.
-#' @param corr_type Integer per fleet. \code{0} \code{"iid"}, \code{1}
-#'   \code{"1dar1"}, \code{2} \code{"us"}, \code{3} \code{"2dar1"}.
-#' @param trans_rho Unconstrained correlation across ages, over region by sex by
-#'   fleet, with a leading population dim when \code{pop} is \code{TRUE}.
-#' @param trans_rho_year Unconstrained correlation across years, shaped like
-#'   \code{trans_rho}, read under \code{"2dar1"}.
-#' @param us_pars Unconstrained correlation parameters, over pair by the dims
-#'   of \code{trans_rho}, read under \code{"us"}.
-#' @param aa_type Integer codes naming the split dims, as a matrix over year
-#'   by fleet or a vector per fleet standing for every year, see
-#'   \code{\link{at_age_split}}.
-#' @param ageing_error Array \code{[n_years, n_ages, n_obs_ages, n_fleets]}
-#'   reading model ages as observed ages, the fishery or survey ageing error, or
-#'   \code{NULL} when the observed ages are the model ages. Its observed ages
-#'   must be the age dim of \code{use}.
-#'
-#' @return A list with \code{nLL} and \code{pred}, both arrays shaped like
-#'   \code{use} and zero wherever nothing is fit. The predictions are returned so
-#'   they can be reported and plotted directly rather than reconstructed.
+#' @return A list with \code{nLL} and \code{pred}, both with the same dimensions as
+#'   \code{use} and zero wherever nothing is fit.
 #'
 #' @keywords internal
 get_at_age_source_nLL = function(

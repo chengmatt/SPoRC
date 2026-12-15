@@ -2,30 +2,27 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_beta_scaled_pars}
 \alias{get_beta_scaled_pars}
-\title{Compute shape parameters for a scaled beta distribution}
+\title{Shape parameters of a scaled beta prior}
 \usage{
 get_beta_scaled_pars(low, high, mu, sigma)
 }
 \arguments{
-\item{low}{Numeric. Lower bound of the parameter support.}
+\item{low}{Lower bound.}
 
-\item{high}{Numeric. Upper bound of the parameter support.}
+\item{high}{Upper bound.}
 
-\item{mu}{Numeric. Prior mean on the \code{[low, high]} scale.}
+\item{mu}{Prior mean, on the \code{[low, high]} scale.}
 
-\item{sigma}{Numeric. Prior standard deviation on the \code{[low, high]}
-scale. Must satisfy \eqn{\sigma^2 < \bar{\mu}(1-\bar{\mu})} where
-\eqn{\bar{\mu} = (\mu - \text{low}) / (\text{high} - \text{low})}.}
+\item{sigma}{Prior standard deviation, on the \code{[low, high]} scale. The variance
+rescaled to \code{[0, 1]} must be less than \eqn{\bar{\mu}(1 - \bar{\mu})}, where
+\eqn{\bar{\mu}} is the rescaled mean.}
 }
 \value{
-Numeric vector \code{c(alpha, beta, low, scale)} where
-  \code{scale = high - low}.
+A vector \code{c(alpha, beta, low, scale)}, where \code{scale = high - low}.
 }
 \description{
-Converts a mean and standard deviation expressed on the \code{[low, high]}
-scale to the \eqn{\alpha} and \eqn{\beta} shape parameters of a beta
-distribution defined on \code{[0, 1]} after location-scale transformation.
-Used in SPoRC to construct beta priors for steepness (\eqn{h}) bounded to
-\eqn{[0.2, 1]}.
+Converts a mean and standard deviation on \code{[low, high]} to the shape parameters of a
+beta distribution on \code{[0, 1]}. Used for the beta prior on steepness, which is
+bounded on \eqn{[0.2, 1]} by default.
 }
 \keyword{internal}

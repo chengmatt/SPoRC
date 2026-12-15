@@ -5,38 +5,24 @@
 
 # Reference Point Solver ----------------------------------------------------
 
-#' Optimize Reference Point Models
+#' Optimize a reference point model
 #'
-#' Constructs and optimizes an RTMB automatic differentiation objective function
-#' for estimating fisheries reference points (e.g., SPR-based or Fmsy-based
-#' biological reference points). After optimization, retrieves the model report
-#' and standard deviation report from the best parameter estimates.
+#' Builds the RTMB objective for a reference point model, minimizes it with
+#' \code{\link[stats]{nlminb}}, and adds the report and \code{sdreport} to the object.
 #'
-#' @param model_name Function. An RTMB-compatible model function (e.g.,
-#'   \code{global_SPR}, \code{global_Fmsy}, \code{local_Fmsy_sglpop}) that
-#'   defines the objective function for the reference point calculation.
-#' @param data_list List. A named list of data inputs passed to \code{model_name}
-#'   via \code{\link[RTMB]{MakeADFun}}. Should contain all quantities treated as
-#'   fixed data within the reference point model (e.g., biological parameters,
-#'   selectivity, movement matrices).
-#' @param pars_list List. A named list of initial parameter values passed to
-#'   \code{\link[RTMB]{MakeADFun}}. These are the parameters over which the
-#'   objective function is optimized (e.g., \code{ln_Fmsy}, \code{ln_F_spr}).
+#' @param model_name Reference point model function, such as \code{single_region_SPR},
+#'   \code{global_SPR}, \code{global_Fmsy} or \code{local_Fmsy_sglpop}.
+#' @param data_list Named list of data passed to \code{model_name} (e.g., selectivity,
+#'   natural mortality, weight-at-age, maturity and movement).
+#' @param pars_list Named list of starting values for the estimated parameters, such as
+#'   \code{log_F_x} or \code{log_Fmsy}.
 #'
-#' @returns An RTMB AD function object (list) with the following additional
-#'   elements appended after optimization:
+#' @returns The RTMB object from \code{\link[RTMB]{MakeADFun}}, with three elements added:
 #'   \describe{
-#'     \item{\code{$optim}}{Output from \code{\link[stats]{nlminb}}, including
-#'       convergence code, final objective value, and optimized parameter
-#'       estimates.}
-#'     \item{\code{$rep}}{Named list of reported quantities from the model
-#'       (e.g., equilibrium SSB, yield, reference point values), evaluated at
-#'       the best parameter estimates via \code{$env$last.par.best}.}
-#'     \item{\code{$sd_rep}}{Output from \code{\link[RTMB]{sdreport}}, containing
-#'       standard errors and summary statistics for all estimated and derived
-#'       quantities.}
+#'     \item{\code{optim}}{Output from \code{\link[stats]{nlminb}}.}
+#'     \item{\code{rep}}{Report evaluated at \code{$env$last.par.best}.}
+#'     \item{\code{sd_rep}}{Output from \code{\link[RTMB]{sdreport}}.}
 #'   }
-#'
 #'
 #' @keywords internal
 optim_ref_pts <- function(model_name, data_list, pars_list) {
@@ -49,68 +35,43 @@ optim_ref_pts <- function(model_name, data_list, pars_list) {
 
 # Plus Group Equilibrium ----------------------------------------------------
 
-#' Build annual transition matrices for the plus-group analytical solution
+#' Build annual transition matrices for the plus group
 #'
-#' Constructs the four annual transition matrices needed to solve for the
-#' equilibrium plus-group abundance analytically. Each matrix accumulates
-#' survival and movement across all seasons for either the penultimate age or
-#' the plus-group age, under either unfished or fished conditions.
+#' Builds the annual survival and movement matrices for the penultimate age and the plus
+#' group, under unfished and fished conditions, by combining each season in turn. These are
+#' used by \code{\link{solve_plus_group}} to solve for the equilibrium plus group. Inputs
+#' are for one population.
 #'
-#' The equilibrium plus-group vector \eqn{N_+} satisfies
-#' \deqn{N_+ = T_+ N_+ + T_{n-1} N_{n-1}}
-#' which rearranges to \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}}, solved in
-#' \code{\link{solve_plus_group}}.
+#' @param M_penult Natural mortality for the penultimate age, as an annual rate
+#'   \code{[n_regions x n_seas]}.
+#' @param M_plus Natural mortality for the plus group, as an annual rate
+#'   \code{[n_regions x n_seas]}.
+#' @param F_penult Fishing mortality per season for the penultimate age, summed across
+#'   fleets \code{[n_regions x n_seas]}.
+#' @param F_plus Fishing mortality per season for the plus group, summed across fleets
+#'   \code{[n_regions x n_seas]}.
+#' @param Mov_penult Movement matrices for the penultimate age, from region (rows) to region
+#'   (columns) \code{[n_regions x n_regions x n_seas]}.
+#' @param Mov_plus Movement matrices for the plus group
+#'   \code{[n_regions x n_regions x n_seas]}.
+#' @param n_regions Number of regions.
+#' @param n_seas Number of seasons.
+#' @param seasdur Duration of each season as a fraction of the year \code{[n_seas]}.
+#' @param Mrate_penult Instantaneous movement rates for the penultimate age
+#'   \code{[n_regions x n_regions x n_seas]} (default = \code{NULL}). Required when
+#'   \code{move_timing = 2}.
+#' @param Mrate_plus Instantaneous movement rates for the plus group
+#'   \code{[n_regions x n_regions x n_seas]} (default = \code{NULL}). Required when
+#'   \code{move_timing = 2}.
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}): \code{0} movement then mortality, \code{1} mortality then
+#'   movement, \code{2} continuous. See \code{\link{build_seas_operator}}.
+#' @param expm_nsub Matrix exponential method under \code{move_timing = 2}
+#'   (default = \code{0}): \code{0} uses \code{Matrix::expm}, while a value \eqn{n \ge 1}
+#'   uses \eqn{n} backward Euler substeps. See \code{\link{mat_exp}}.
 #'
-#' All arguments are sliced by the caller to remove the population dimension,
-#' so this helper works identically for the single-population spatial case
-#' (\code{global_Fmsy}, \code{local_Fmsy_sglpop}) and the
-#' multi-population case (\code{global_SPR}, \code{local_Fmsy_multipop}).
-#'
-#' @param M_penult Numeric matrix \code{[n_regions, n_seas]}. Natural mortality
-#'   for the penultimate age, a rate per year, scaled by \code{seasdur} inside.
-#' @param M_plus Numeric matrix \code{[n_regions, n_seas]}. The same for the
-#'   plus group.
-#' @param F_penult Numeric matrix \code{[n_regions, n_seas]}. Total fishing
-#'   mortality per season for the penultimate age, already summed across
-#'   fleets.
-#' @param F_plus Numeric matrix \code{[n_regions, n_seas]}. Total fishing
-#'   mortality per season for the plus-group age.
-#' @param Mov_penult Numeric array \code{[n_regions, n_regions, n_seas]}.
-#'   Movement transition matrices for the penultimate age. Entry
-#'   \code{[r1, r2, s]} is the probability of moving from region \code{r1}
-#'   to region \code{r2} in season \code{s}.
-#' @param Mov_plus Numeric array \code{[n_regions, n_regions, n_seas]}.
-#'   Movement transition matrices for the plus-group age.
-#' @param n_regions Integer. Number of spatial regions.
-#' @param n_seas Integer. Number of seasons.
-#' @param seasdur Numeric vector \code{[n_seas]}. Fractional duration of each
-#'   season (must sum to one).
-#' @param Mrate_penult Numeric array \code{[n_regions, n_regions, n_seas]}.
-#'   Instantaneous movement rate matrices (generator \eqn{Q}) for the penultimate
-#'   age, in the same \code{[from, to]} convention as \code{Mov_penult}. Required
-#'   when \code{move_timing = 2}, ignored otherwise.
-#' @param Mrate_plus Numeric array \code{[n_regions, n_regions, n_seas]}.
-#'   Instantaneous movement rate matrices for the plus-group age. Required when
-#'   \code{move_timing = 2}, ignored otherwise.
-#' @param expm_nsub Integer controlling how the matrix exponential is evaluated under
-#'   \code{move_timing = 2}: \code{0} uses \code{Matrix::expm}, \eqn{n \ge 1} uses
-#'   \eqn{n} implicit backward Euler substeps. See \code{\link{mat_exp}}.
-#' @param move_timing Integer flag for movement/mortality sequencing:
-#'   \code{0} = movement then mortality (default), \code{1} = mortality then
-#'   movement, \code{2} = continuous. See \code{\link{build_seas_operator}}.
-#'
-#' @return A named list with four transition matrices, each of dimension
-#'   \code{[n_regions, n_regions]}:
-#'   \describe{
-#'     \item{\code{T_penult_unfished}}{Annual transition for the penultimate
-#'       age under unfished conditions.}
-#'     \item{\code{T_plus_unfished}}{Annual transition for the plus-group age
-#'       under unfished conditions.}
-#'     \item{\code{T_penult_fished}}{Annual transition for the penultimate age
-#'       under fished conditions.}
-#'     \item{\code{T_plus_fished}}{Annual transition for the plus-group age
-#'       under fished conditions.}
-#'   }
+#' @return A list of four \code{[n_regions x n_regions]} matrices: \code{T_penult_unfished},
+#'   \code{T_plus_unfished}, \code{T_penult_fished} and \code{T_plus_fished}.
 #'
 #' @keywords internal
 build_plus_group_T <- function(
@@ -160,27 +121,21 @@ build_plus_group_T <- function(
 }
 
 
-#' Solve for equilibrium plus-group numbers given transition matrices
+#' Solve for the equilibrium plus group
 #'
-#' Given the annual transition matrices produced by
-#' \code{\link{build_plus_group_T}} and the penultimate-age abundance vector,
-#' solves the linear system \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}} for the
-#' equilibrium plus-group abundance under both unfished and fished conditions.
+#' Solves \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}} for the equilibrium plus group per recruit,
+#' under unfished and fished conditions, using the matrices from
+#' \code{\link{build_plus_group_T}}.
 #'
-#' @param Ts Named list returned by \code{\link{build_plus_group_T}}.
-#' @param N_penult_u Numeric vector \code{[n_regions]}. Unfished
-#'   penultimate-age abundance (per-recruit) at the start of the year.
-#' @param N_penult_f Numeric vector \code{[n_regions]}. Fished
-#'   penultimate-age abundance (per-recruit) at the start of the year.
-#' @param n_regions Integer. Number of spatial regions.
+#' @param Ts List returned by \code{\link{build_plus_group_T}}.
+#' @param N_penult_u Unfished numbers per recruit at the penultimate age, at the start of
+#'   the year \code{[n_regions]}.
+#' @param N_penult_f Fished numbers per recruit at the penultimate age, at the start of
+#'   the year \code{[n_regions]}.
+#' @param n_regions Number of regions.
 #'
-#' @return A named list:
-#'   \describe{
-#'     \item{\code{unfished}}{Numeric vector \code{[n_regions]}. Equilibrium
-#'       plus-group abundance per recruit under unfished conditions.}
-#'     \item{\code{fished}}{Numeric vector \code{[n_regions]}. Equilibrium
-#'       plus-group abundance per recruit under fished conditions.}
-#'   }
+#' @return A list with \code{unfished} and \code{fished}, the equilibrium plus group per
+#'   recruit \code{[n_regions]}.
 #'
 #' @keywords internal
 solve_plus_group <- function(Ts, N_penult_u, N_penult_f, n_regions) {
@@ -194,31 +149,23 @@ solve_plus_group <- function(Ts, N_penult_u, N_penult_f, n_regions) {
 
 # Recruitment Model Guards --------------------------------------------------
 
-#' Reject MSY reference points for a mean recruitment fit
+#' Stop MSY reference points for a mean recruitment model
 #'
-#' MSY is the maximum of equilibrium yield over a stock-recruit curve, so it is
-#' only defined when the fit estimated one. A model fitted with
-#' \code{rec_model = "mean_rec"} has \code{rec_model == 0}, and the equilibrium
-#' recruitment helpers in \code{refpts_msy.R} branch on Ricker against
-#' everything else, so a mean recruitment fit would otherwise be given
-#' Beverton-Holt reference points. Steepness is also mapped off under mean
-#' recruitment, so those reference points would sit at the default
-#' \code{h_trans = 0.6} rather than anything the model estimated. Both failures
-#' are silent, which is why this is an error and not a warning.
+#' Stops with an error when an MSY reference point is requested from a model fitted with
+#' \code{rec_model = "mean_rec"}, since no stock-recruitment curve was estimated and the
+#' result would otherwise be a Beverton-Holt reference point at the default steepness. SPR
+#' reference points can be used instead, since they scale spawning biomass per recruit by
+#' mean recruitment.
 #'
-#' SPR reference points do not go through the curve at all. They scale spawning
-#' biomass per recruit by mean recruitment taken from \code{rep$Rec}, so they
-#' stay well defined under every \code{rec_model} and are the right request here.
-#'
-#' @param what Character. The requested reference point, after the deprecated
-#'   \code{BH_} names have been mapped to their current equivalents.
-#' @param rec_model Integer. \code{0} mean recruitment, \code{1} Beverton-Holt,
+#' @param what Requested reference point, after the deprecated \code{BH_} names are mapped
+#'   to their current names.
+#' @param rec_model Recruitment model: \code{0} mean recruitment, \code{1} Beverton-Holt,
 #'   \code{2} Ricker.
-#' @param sr_penalty Integer. \code{0} none, \code{1} Beverton-Holt, \code{2}
-#'   Ricker. Only meaningful under \code{rec_model == 0}, where it adds a curve
-#'   penalized against the recruitment deviations.
+#' @param sr_penalty Stock-recruitment penalty under \code{rec_model = 0} (default =
+#'   \code{0}): \code{0} none, \code{1} Beverton-Holt, \code{2} Ricker. Only changes the
+#'   error message.
 #'
-#' @return \code{invisible(NULL)}. Called for the error.
+#' @return \code{invisible(NULL)} when the request is valid, otherwise an error.
 #'
 #' @keywords internal
 check_msy_rec_model <- function(what, rec_model, sr_penalty = 0) {
@@ -258,67 +205,88 @@ check_msy_rec_model <- function(what, rec_model, sr_penalty = 0) {
 
 # Entry Point ---------------------------------------------------------------
 
-#' Compute fishing and biological reference points from an assessment or simulation
+#' Get fishing and biological reference points
 #'
-#' Builds the data list, calls the inner objective through RTMB, and returns the
-#' fishing and biological reference points a projection or control rule needs.
-#' Covers single-region and spatially explicit models, on SPR or Beverton-Holt MSY.
+#' Computes fishing and biological reference points from a fitted model or a simulation,
+#' for single-region and spatial models, using either SPR or MSY. MSY reference points
+#' follow the stock-recruitment curve the model was fitted with (Beverton-Holt or Ricker),
+#' and are not available for a model fitted with mean recruitment.
 #'
-#' @param data SPoRC data object holding the age structure, weight-at-age,
-#'   maturity, natural mortality, seasons and spatial configuration.
-#' @param rep SPoRC report object holding \code{Fmort}, \code{fish_sel},
-#'   \code{natmort}, \code{Rec}, \code{SSB}, \code{h_trans}, \code{R0},
-#'   \code{rec_region_prop}, \code{rec_seas_prop}, \code{Movement} and
-#'   \code{stray_rate}.
-#' @param SPR_x Target spawning potential ratio, required under \code{"SPR"},
-#'   \code{"independent_SPR"} and \code{"global_SPR"}.
-#' @param t_spawn Fraction of the spawning season elapsed before spawning, for the
-#'   mid-season mortality correction. Default \code{NULL} reads \code{data$t_spawn},
-#'   the value the model was fitted with, or 0 where \code{data} has none.
-#' @param sex_ratio_f Numeric array \code{[n_pop, n_regions]} of the female sex
-#'   ratio at recruitment. Default 0.5.
-#' @param calc_rec_st_yr First model year in the mean historical recruitment the
-#'   SPR biomass reference points are scaled by. The mean runs over
-#'   \code{calc_rec_st_yr:(n_years - rec_age)}. Default 1.
-#' @param rec_age Recruitment lag in years, the number of most recent years left
-#'   out of that mean. Default 1.
-#' @param calc_rec_yrs Integer vector of model years (1 is the first model year)
-#'   to average recruitment over instead, for a mean that runs to the terminal
-#'   year or skips years. Overrides \code{calc_rec_st_yr} and \code{rec_age}
-#'   when provided Default \code{NULL}.
-#' @param type Spatial structure. \code{"single_region"} has no movement and takes
-#'   \code{"SPR"} or \code{"MSY"}; \code{"multi_region"} takes
-#'   \code{"independent_SPR"}, \code{"independent_MSY"}, \code{"global_SPR"},
-#'   \code{"global_MSY"} or \code{"local_MSY"}.
-#' @param what Reference point method. \code{"SPR"} and \code{"MSY"} are the
-#'   single-region \eqn{F_{SPR_x}} and Beverton-Holt \eqn{F_{MSY}}. The
-#'   \code{"independent_"} pair computes each region on its own without movement.
-#'   \code{"global_SPR"} gives one shared \eqn{F_{SPR_x}} with movement,
-#'   integrated across regions, and \code{"global_MSY"} the same for
-#'   \eqn{F_{MSY}}, single-population models only. \code{"local_MSY"} gives
-#'   region-specific \eqn{F_{MSY}} values that jointly maximize total yield with
-#'   movement, for single and multi-population models alike.
-#' @param n_avg_yrs Terminal years the demographic rates (selectivity, natural
-#'   mortality, weight, maturity, movement) are averaged over first. Default 1.
-#' @param local_bh_msy_newton_steps Newton-Raphson iterations used to solve
-#'   equilibrium recruitment by origin region under \code{what = "local_MSY"}.
-#'   Raise it if convergence is suspect. Default 6.
-#' @param is_discard_fleet Integer vector \code{[n_fish_fleets]}, 1 for fleets
-#'   whose catch is left out of landed yield while still contributing to \eqn{Z}
-#'   and so to the population dynamics and spawning biomass. Read by the MSY
-#'   methods only. Default all zeros.
+#' @param data Data list from the fitted model or simulation.
+#' @param rep Report list from the fitted model or simulation, with \code{Fmort},
+#'   \code{fish_sel}, \code{ret_sel}, \code{dmr}, \code{natmort}, \code{Rec},
+#'   \code{h_trans}, \code{R0}, \code{rec_region_prop}, \code{rec_seas_prop},
+#'   \code{Movement} and \code{stray_rate}.
+#' @param SPR_x Target spawning potential ratio, e.g., \code{0.4} (default = \code{NULL}).
+#'   Required when \code{what} is \code{"SPR"}, \code{"independent_SPR"} or
+#'   \code{"global_SPR"}.
+#' @param t_spawn Fraction of the spawning season elapsed before spawning
+#'   (default = \code{NULL}, which uses \code{data$t_spawn}, or \code{0} if \code{data} has
+#'   none).
+#' @param sex_ratio_f Female sex ratio at recruitment \code{[n_pop x n_regions]}
+#'   (default = \code{0.5}).
+#' @param calc_rec_st_yr First model year (index) of the mean recruitment used to scale the
+#'   SPR biomass reference points (default = \code{1}). The mean is taken over
+#'   \code{calc_rec_st_yr:(n_years - rec_age)}.
+#' @param rec_age Age at recruitment, used as the number of most recent years left out of
+#'   the mean recruitment (default = \code{1}).
+#' @param calc_rec_yrs Model years (indices, not calendar years) to average recruitment over
+#'   (default = \code{NULL}). Overrides \code{calc_rec_st_yr} and \code{rec_age} when
+#'   supplied, e.g., to include the terminal year or skip years.
+#' @param type Spatial structure (required). Options:
+#'   \itemize{
+#'     \item \code{"single_region"}: Single-region model, used with \code{what = "SPR"} or
+#'       \code{"MSY"}
+#'     \item \code{"multi_region"}: Spatial model, used with
+#'       \code{what = "independent_SPR"}, \code{"independent_MSY"}, \code{"global_SPR"},
+#'       \code{"global_MSY"} or \code{"local_MSY"}
+#'   }
+#' @param what Reference point method (required). Options:
+#'   \itemize{
+#'     \item \code{"SPR"}: Single-region \eqn{F_{SPR_x}}
+#'     \item \code{"MSY"}: Single-region \eqn{F_{MSY}}
+#'     \item \code{"independent_SPR"}: \eqn{F_{SPR_x}} for each region on its own, with no
+#'       movement
+#'     \item \code{"independent_MSY"}: \eqn{F_{MSY}} for each region on its own, with no
+#'       movement
+#'     \item \code{"global_SPR"}: One \eqn{F_{SPR_x}} shared across regions, with movement
+#'     \item \code{"global_MSY"}: One \eqn{F_{MSY}} shared across regions, with movement
+#'       (single population models only)
+#'     \item \code{"local_MSY"}: Region-specific \eqn{F_{MSY}} values that jointly maximize
+#'       total yield, with movement
+#'   }
+#'   The names \code{"BH_MSY"}, \code{"independent_BH_MSY"}, \code{"global_BH_MSY"} and
+#'   \code{"local_BH_MSY"} are deprecated, but are accepted with a warning.
+#' @param n_avg_yrs Number of terminal years that selectivity, natural mortality,
+#'   weight-at-age, maturity, stray rates and movement are averaged over
+#'   (default = \code{1}).
+#' @param local_bh_msy_newton_steps Number of Newton steps used to solve equilibrium
+#'   recruitment by origin region under \code{what = "local_MSY"} (default = \code{6}).
+#'   Increase this if a convergence warning is given.
+#' @param is_discard_fleet Indicator for fleets whose catch is left out of the yield
+#'   \code{[n_fish_fleets]} (default = \code{0} for all fleets). A discard fleet
+#'   (\code{1}) still adds to fishing mortality. Only used by the MSY methods, and at least
+#'   one fleet must be \code{0}.
 #'
-#' @return A named list holding \code{f_ref_pt} \code{[n_regions]}, one value per
-#'   region, shared across regions under the global methods; \code{b_ref_pt}
-#'   \code{[n_pop, n_regions]}, the equilibrium spawning biomass at the reference
-#'   point (\eqn{SBPR_F \times R_{eq}} or \eqn{SBPR_F \times \bar{R}});
-#'   \code{virgin_b_ref_pt}, its unfished counterpart (\eqn{SBPR_0 \times R_0} or
-#'   \eqn{SBPR_0 \times \bar{R}}); and \code{pop_b_ref_pt} and
-#'   \code{virgin_pop_b_ref_pt}, the population-specific effective spawning
-#'   biomass at each population's natal region, with the stray contributions from
-#'   the other populations. \code{mean_rec} \code{[n_pop, n_regions]} is the mean
-#'   recruitment over the averaged years, reported under every method although
-#'   only the SPR methods scale by it.
+#' @return A list containing:
+#'   \describe{
+#'     \item{\code{f_ref_pt}}{Fishing mortality reference point \code{[n_regions]}, the
+#'       same value in every region under the global methods.}
+#'     \item{\code{b_ref_pt}}{Spawning biomass at the reference point
+#'       \code{[n_pop x n_regions]}.}
+#'     \item{\code{virgin_b_ref_pt}}{Unfished spawning biomass \code{[n_pop x n_regions]}.}
+#'     \item{\code{pop_b_ref_pt}}{Spawning biomass at the reference point for each
+#'       population, including strays from the other populations
+#'       \code{[n_pop x n_regions]}.}
+#'     \item{\code{virgin_pop_b_ref_pt}}{Unfished counterpart of \code{pop_b_ref_pt}.}
+#'     \item{\code{mean_rec}}{Mean recruitment over the averaged years
+#'       \code{[n_pop x n_regions]}.}
+#'     \item{\code{obj}}{Optimized reference point model (see \code{\link{optim_ref_pts}}),
+#'       or a list of these by region under the independent methods.}
+#'   }
+#'   Under the SPR methods, the biomass reference points are spawning biomass per recruit
+#'   multiplied by \code{mean_rec}, while under the MSY methods they are multiplied by
+#'   equilibrium recruitment (or \code{R0} for the unfished values).
 #'
 #' @importFrom stats nlminb
 #' @import RTMB

@@ -2,51 +2,41 @@
 % Please edit documentation in R/model_transition.R
 \name{seas_operator_and_integral}
 \alias{seas_operator_and_integral}
-\title{Seasonal transition operator and abundance integral from one matrix exponential}
+\title{Seasonal transition and season-integrated abundance from one matrix exponential}
 \usage{
 seas_operator_and_integral(Z, Q, dur = 1, expm_nsub = 0)
 }
 \arguments{
-\item{Z}{Numeric vector of length \code{n_regions} giving total mortality for
-this season, already scaled by season duration (i.e. the same quantity
-stored in \code{ZAA}). Pass zeros for a movement-only step.}
+\item{Z}{Total mortality by region for this season, already scaled by the season
+duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Square \code{[n_regions x n_regions]} instantaneous rate matrix
-(generator) in row convention, as stored in \code{Mrate}. Required when
-\code{move_timing = 2}; ignored otherwise.}
+\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{dur}{Season duration used to scale \code{Q}. Should be
-\code{seasdur[seas]}. Only used when \code{move_timing = 2}.}
+\item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+(default = \code{1}). Only used under \code{move_timing = 2}.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-\eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+\code{\link{mat_exp}}.}
 }
 \value{
 A list with
 \describe{
-  \item{\code{T}}{The seasonal transition operator in row convention, identical to
-    \code{build_seas_operator(..., move_timing = 2)}.}
-  \item{\code{Integral}}{\eqn{\int_0^1 e^{A\tau}d\tau} in column convention;
-    \code{Integral \%*\% N} is the season-integrated abundance.}
+  \item{\code{T}}{Seasonal transition matrix indexed \code{[from, to]}, the same as
+    \code{build_seas_operator(..., move_timing = 2)}}
+  \item{\code{Integral}}{\eqn{\int_0^1 e^{A\tau}d\tau}, where \code{Integral \%*\% N}
+    is the season-integrated abundance}
 }
 }
 \description{
-Returns both the seasonal transition operator and the season-integrated abundance
-operator for \code{move_timing = 2}, at the cost of a single matrix exponential.
-}
-\details{
-The Van Loan block used to recover the integral already contains the transition
-operator in its top-left corner,
+Returns both the seasonal transition matrix and the season-integrated abundance under
+\code{move_timing = 2}, from a single matrix exponential of Van Loan's block,
 \deqn{\exp\left(\begin{bmatrix} A & I \\ 0 & 0\end{bmatrix}\right) =
-      \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix},}
-so callers that need the population step \emph{and} the catch integral for the same
-stratum, which is every fished stratum, since the dynamics advance the numbers and
-the Baranov equation integrates them over the identical \eqn{A}, should take both
-from here rather than exponentiating \eqn{A} once and the block again. Under
-reverse-mode AD the derivative of a matrix exponential is far more expensive than its
-forward evaluation, so halving the number of exponentials on the tape is worth more
-than the flop count alone suggests.
+      \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix}.}
+Every fished region and season needs both, and a matrix exponential is costly to
+differentiate, so one exponential is used rather than two.
 }
 \keyword{internal}

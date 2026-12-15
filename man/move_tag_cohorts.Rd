@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{move_tag_cohorts}
 \alias{move_tag_cohorts}
-\title{Movement for every tag cohort at liberty in a season}
+\title{Movement of every tag cohort at liberty in a season}
 \usage{
 move_tag_cohorts(
   tag_avail_cohort,
@@ -22,40 +22,39 @@ move_tag_cohorts(
 )
 }
 \arguments{
-\item{tag_avail_cohort}{List \code{[cohort]} of each cohort's tags.}
+\item{tag_avail_cohort}{List of each cohort's tags.}
 
-\item{cohort_seas_vals}{List \code{[cohort]} of \code{seas_vals} from
-\code{start_tag_cohort_season}.}
+\item{cohort_seas_vals}{List of each cohort's \code{seas_vals}, from
+\code{\link{start_tag_cohort_season}}.}
 
-\item{cohorts_at_liberty}{Integer vector of the cohorts at liberty this season.}
+\item{cohorts_at_liberty}{Cohorts at liberty this season.}
 
-\item{rseas}{Season.}
+\item{rseas}{Season index.}
 
-\item{move_seas}{Array \code{[pop, region_from, region_to, age, sex]}, the
-season's movement matrices.}
+\item{move_seas}{Movement matrices of the season
+\code{[n_pop x region from x region to x n_ages x n_sexes]}.}
 
-\item{rate_seas}{Array \code{[pop, region_from, region_to, age, sex]}, the
-season's movement rates under \code{move_timing = 2}, else \code{NULL}.}
+\item{rate_seas}{Movement rates of the season, the same dimensions as \code{move_seas},
+under \code{move_timing = 2} (otherwise \code{NULL}).}
 
-\item{tag_shed_group}{Integer vector \code{[cohort]} from
-\code{get_tag_shed_group}.}
+\item{tag_shed_group}{Shedding group of each cohort, from
+\code{\link{get_tag_shed_group}}.}
 
 \item{move_timing, do_recruits_move, expm_nsub}{Movement settings.}
 
-\item{n_pop, n_regions, n_ages, n_sexes}{Dimension sizes.}
+\item{n_pop, n_regions, n_ages, n_sexes}{Model dimensions.}
 }
 \value{
-List with \code{tag_avail_cohort} (moved under \code{move_timing = 0}),
-  and \code{tag_step_cohort} and \code{tag_int_cohort}, each cohort's tags at the
-  end of the season and integrated over it under \code{move_timing} 1 and 2.
+A list with \code{tag_avail_cohort} (moved under \code{move_timing = 0}), and
+  \code{tag_step_cohort} and \code{tag_int_cohort} (each cohort's tags at the end of the
+  season and integrated over the season, under \code{move_timing} of \code{1} or
+  \code{2}).
 }
 \description{
-Every cohort at liberty goes through the season's movement matrix, or its
-seasonal operator under \code{move_timing = 2}, through
-\code{move_tag_vectors}. Under \code{move_timing = 0} the cohorts' tags are
-moved in place, and mortality follows in \code{end_tag_cohort_season}. Under
-\code{move_timing = 1} each cohort is survived and then moved. Under
-\code{move_timing = 2} the cohorts of a shedding group with the same time at
-liberty share one seasonal operator and its integral.
+Moves each cohort at liberty with the season's movement matrix (or its seasonal operator
+under \code{move_timing = 2}). Under \code{move_timing = 0}, tags are moved first and
+mortality follows in \code{\link{end_tag_cohort_season}}. Under \code{move_timing = 1},
+each cohort is survived and then moved. Under \code{move_timing = 2}, cohorts in the same
+shedding group with the same time at liberty share one seasonal operator.
 }
 \keyword{internal}

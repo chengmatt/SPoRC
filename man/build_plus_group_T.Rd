@@ -2,7 +2,7 @@
 % Please edit documentation in R/refpts_main.R
 \name{build_plus_group_T}
 \alias{build_plus_group_T}
-\title{Build annual transition matrices for the plus-group analytical solution}
+\title{Build annual transition matrices for the plus group}
 \usage{
 build_plus_group_T(
   M_penult,
@@ -21,80 +21,54 @@ build_plus_group_T(
 )
 }
 \arguments{
-\item{M_penult}{Numeric matrix \code{[n_regions, n_seas]}. Natural mortality
-for the penultimate age, a rate per year, scaled by \code{seasdur} inside.}
+\item{M_penult}{Natural mortality for the penultimate age, as an annual rate
+\code{[n_regions x n_seas]}.}
 
-\item{M_plus}{Numeric matrix \code{[n_regions, n_seas]}. The same for the
-plus group.}
+\item{M_plus}{Natural mortality for the plus group, as an annual rate
+\code{[n_regions x n_seas]}.}
 
-\item{F_penult}{Numeric matrix \code{[n_regions, n_seas]}. Total fishing
-mortality per season for the penultimate age, already summed across
-fleets.}
+\item{F_penult}{Fishing mortality per season for the penultimate age, summed across
+fleets \code{[n_regions x n_seas]}.}
 
-\item{F_plus}{Numeric matrix \code{[n_regions, n_seas]}. Total fishing
-mortality per season for the plus-group age.}
+\item{F_plus}{Fishing mortality per season for the plus group, summed across fleets
+\code{[n_regions x n_seas]}.}
 
-\item{Mov_penult}{Numeric array \code{[n_regions, n_regions, n_seas]}.
-Movement transition matrices for the penultimate age. Entry
-\code{[r1, r2, s]} is the probability of moving from region \code{r1}
-to region \code{r2} in season \code{s}.}
+\item{Mov_penult}{Movement matrices for the penultimate age, from region (rows) to region
+(columns) \code{[n_regions x n_regions x n_seas]}.}
 
-\item{Mov_plus}{Numeric array \code{[n_regions, n_regions, n_seas]}.
-Movement transition matrices for the plus-group age.}
+\item{Mov_plus}{Movement matrices for the plus group
+\code{[n_regions x n_regions x n_seas]}.}
 
-\item{n_regions}{Integer. Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 
-\item{n_seas}{Integer. Number of seasons.}
+\item{n_seas}{Number of seasons.}
 
-\item{seasdur}{Numeric vector \code{[n_seas]}. Fractional duration of each
-season (must sum to one).}
+\item{seasdur}{Duration of each season as a fraction of the year \code{[n_seas]}.}
 
-\item{Mrate_penult}{Numeric array \code{[n_regions, n_regions, n_seas]}.
-Instantaneous movement rate matrices (generator \eqn{Q}) for the penultimate
-age, in the same \code{[from, to]} convention as \code{Mov_penult}. Required
-when \code{move_timing = 2}, ignored otherwise.}
+\item{Mrate_penult}{Instantaneous movement rates for the penultimate age
+\code{[n_regions x n_regions x n_seas]} (default = \code{NULL}). Required when
+\code{move_timing = 2}.}
 
-\item{Mrate_plus}{Numeric array \code{[n_regions, n_regions, n_seas]}.
-Instantaneous movement rate matrices for the plus-group age. Required when
-\code{move_timing = 2}, ignored otherwise.}
+\item{Mrate_plus}{Instantaneous movement rates for the plus group
+\code{[n_regions x n_regions x n_seas]} (default = \code{NULL}). Required when
+\code{move_timing = 2}.}
 
-\item{move_timing}{Integer flag for movement/mortality sequencing:
-\code{0} = movement then mortality (default), \code{1} = mortality then
-movement, \code{2} = continuous. See \code{\link{build_seas_operator}}.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} movement then mortality, \code{1} mortality then
+movement, \code{2} continuous. See \code{\link{build_seas_operator}}.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated under
-\code{move_timing = 2}: \code{0} uses \code{Matrix::expm}, \eqn{n \ge 1} uses
-\eqn{n} implicit backward Euler substeps. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{Matrix exponential method under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, while a value \eqn{n \ge 1}
+uses \eqn{n} backward Euler substeps. See \code{\link{mat_exp}}.}
 }
 \value{
-A named list with four transition matrices, each of dimension
-  \code{[n_regions, n_regions]}:
-  \describe{
-    \item{\code{T_penult_unfished}}{Annual transition for the penultimate
-      age under unfished conditions.}
-    \item{\code{T_plus_unfished}}{Annual transition for the plus-group age
-      under unfished conditions.}
-    \item{\code{T_penult_fished}}{Annual transition for the penultimate age
-      under fished conditions.}
-    \item{\code{T_plus_fished}}{Annual transition for the plus-group age
-      under fished conditions.}
-  }
+A list of four \code{[n_regions x n_regions]} matrices: \code{T_penult_unfished},
+  \code{T_plus_unfished}, \code{T_penult_fished} and \code{T_plus_fished}.
 }
 \description{
-Constructs the four annual transition matrices needed to solve for the
-equilibrium plus-group abundance analytically. Each matrix accumulates
-survival and movement across all seasons for either the penultimate age or
-the plus-group age, under either unfished or fished conditions.
-}
-\details{
-The equilibrium plus-group vector \eqn{N_+} satisfies
-\deqn{N_+ = T_+ N_+ + T_{n-1} N_{n-1}}
-which rearranges to \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}}, solved in
-\code{\link{solve_plus_group}}.
-
-All arguments are sliced by the caller to remove the population dimension,
-so this helper works identically for the single-population spatial case
-(\code{global_Fmsy}, \code{local_Fmsy_sglpop}) and the
-multi-population case (\code{global_SPR}, \code{local_Fmsy_multipop}).
+Builds the annual survival and movement matrices for the penultimate age and the plus
+group, under unfished and fished conditions, by combining each season in turn. These are
+used by \code{\link{solve_plus_group}} to solve for the equilibrium plus group. Inputs
+are for one population.
 }
 \keyword{internal}

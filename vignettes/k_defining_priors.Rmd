@@ -27,10 +27,7 @@ In `SPoRC`, priors can be placed on several parameters. These include:
 7. Recruitment Regional, Seasonal Proportions, and R0,
 8. Stray rates
 
-Two penalties are specified differently from the priors above, without a
-`Use_*_prior` toggle or a hyperparameter dataframe, and are covered here as well:
-selectivity smoothness, and a stock-recruit curve fitted against the recruitment
-series.
+Two penalties are also covered here (selectivity smoothness penalties and a stock-recruitment curve fitted to the recruitment series), which are specified without a `Use_*_prior` toggle or a dataframe of hyperparameters.
 
 
 In the following, we will demonstrate how priors can be specified for each of these parameters. For further mathematical details on the formulation of these priors, refer to the vignette describing model equations.
@@ -179,44 +176,22 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Selectivity smoothness penalties
 
-Separately from priors on selectivity parameters, `SPoRC` can penalize the shape
-of the realized selectivity curve. These act on $\log(\text{Sel})$ after every
-transformation, so they apply whatever functional form produced the curve, and
-they are specified in `Setup_Mod_Weighting` rather than in the selectivity setup.
-Passing them to `Setup_Mod_Fishsel_and_Q` or `Setup_Mod_Srvsel_and_Q` leaves them
-read as starting values and every penalty evaluates to zero.
+In addition to priors on selectivity parameters, `SPoRC` can penalize the shape of the realized selectivity curve. These penalties act on $\log(\text{Sel})$ after all transformations, such that they apply to any functional form. Note that these penalties are specified in `Setup_Mod_Weighting`, and if passed to `Setup_Mod_Fishsel_and_Q` or `Setup_Mod_Srvsel_and_Q` instead, they are read as starting values and every penalty evaluates to zero.
 
-`fish_sel_pen_wts`, `ret_sel_pen_wts` and `srv_sel_pen_wts` each take one named
-list per fleet, or a single named list shared by every fleet. Six terms are
-available and anything left out is zero, so a fleet names only what it
-constrains:
+Penalties for fishery, retention, and survey selectivity are specified with `fish_sel_pen_wts`, `ret_sel_pen_wts`, and `srv_sel_pen_wts`, which each take one named list per fleet, or a single named list shared across all fleets. Six penalty terms are available, and any term that is not specified is set to zero:
 
 | Term | Penalizes |
 |---|---|
-| `smooth_bin_curve` | second difference across bins, curvature |
-| `smooth_bin_diff` | first difference across bins, both directions |
-| `smooth_yr_diff` | first difference between years, a random walk |
-| `smooth_yr_curve` | second difference between years |
-| `smooth_dome` | decreases across bins only, so a flat or rising curve is free |
-| `smooth_mean_center` | the per-year mean of log selectivity, toward zero |
+| `smooth_bin_curve` | Second differences across bins (curvature) |
+| `smooth_bin_diff` | First differences across bins (in both directions) |
+| `smooth_yr_diff` | First differences between years (random walk) |
+| `smooth_yr_curve` | Second differences between years |
+| `smooth_dome` | Decreases across bins only (a flat or increasing curve is not penalized) |
+| `smooth_mean_center` | Mean of log selectivity in each year, toward zero |
 
-Each weight is either a scalar used in every year, or a vector with one value per
-model year, which lets a term act only in the years selectivity is allowed to
-change. Years given zero are skipped. Three further settings sit alongside the
-six. `bin_range` is a length two vector giving the first and last bin the terms
-run over, defaulting to every bin. `yr_diff_ref` is a value to hold the walk's
-first penalized year against, which anchors an otherwise free series before the
-data begin.
+Each weight can either be a scalar applied to all years, or a vector with one value per model year, which allows a penalty to only be applied in years where selectivity is allowed to change (years with a weight of zero are skipped). Three other settings can also be specified alongside these terms. Here, `bin_range` is a vector of length two giving the first and last bin the penalties are applied over (all bins by default), while `yr_diff_ref` is a reference value that the first penalized year of `smooth_yr_diff` is penalized against, which anchors an otherwise free series before the data begin. Lastly, `normalize` (`TRUE` by default) divides a penalty by the number of terms in its sum, such that it becomes a mean squared difference rather than a total, where the two bin-wise terms are divided by the number of bins in `bin_range` and the two year-wise terms are divided by the number of model years.
 
-`normalize`, `TRUE` by default, divides a penalty by the number of terms in its
-sum, so it becomes a mean squared difference rather than a total: the two
-bin-wise terms divide by the number of bins in `bin_range` and the two year-wise
-terms divide by the number of model years. A weight then means the same thing
-whatever the bin or year count, where `FALSE` makes a longer series cost
-proportionally more at the same weight. It can be a single value for all terms,
-or a list naming them individually. `smooth_dome` and `smooth_mean_center` are
-never normalized, the first because it sums only the bins that decrease and the
-second because its statistic is already a mean.
+Thus, when `normalize = TRUE`, a weight has the same meaning regardless of the number of bins or years, whereas with `normalize = FALSE`, a longer series is penalized proportionally more for the same weight. `normalize` can be specified as a single value for all terms, or as a list naming terms individually. Note that `smooth_dome` and `smooth_mean_center` are never normalized, since the first only sums across bins that decrease and the second is already a mean.
 
 ```{r}
 # curvature and dome on ages 4 to 10 for fleet 1, and a random walk that acts
@@ -242,11 +217,7 @@ input_list <- Setup_Mod_Weighting(
 )
 ```
 
-With `normalize = FALSE`, a first-difference weight of $1/(2\sigma_{y}^{2})$
-makes the year term exactly the negative log kernel of a random walk with
-standard deviation $\sigma_{y}$, written on the realized curve rather than on
-deviation parameters. The equations for all six are in
-`vignette("c_model_equations")`.
+Note that with `normalize = FALSE`, a weight of $1/(2\sigma_{y}^{2})$ on `smooth_yr_diff` makes the year term equal to the negative log density (up to a constant) of a random walk with standard deviation $\sigma_{y}$, although applied to the realized selectivity curve rather than to deviation parameters. For further details on the equations for all six penalties, users can refer to `vignette("c_model_equations")`.
 
 # Movement
 Defining priors for movement, tag reporting rates, and recruitment proportions (see sections below) is best illustrated with a spatial model. Here, we will load in data from the multi-region sablefish case study.
@@ -363,9 +334,7 @@ input_list <- Setup_Mod_Rec(
 Likewise, priors on recruitment seasonal apportionment can be applied in an analogous manner. This is done by setting `use_rec_seas_prop_prior = 1` and providing a dataframe to `rec_seas_prop_prior`. Note that seasonal recruitment proportion priors are only relevant when `n_seas > 1` and `use_fixed_rec_seas_prop = 0` (i.e., seasonal proportions are being estimated rather than fixed). Each row of the dataframe corresponds to a population and contains a list-column `alpha` specifying the Dirichlet concentration parameters for the seasonal apportionment of recruitment.
 
 ## R0
-Lognormal priors on $R_0$ can be applied per population via `use_r0_prior` and `r0_prior`.
-Each row of `r0_prior` corresponds to a population, with `mu` specifying the prior mean on
-the natural scale and `sd` the standard deviation on the log scale.
+Lognormal priors on $R_0$ can also be applied for each population by setting `use_r0_prior = 1` and providing a dataframe to `r0_prior`. Each row of the dataframe corresponds to a population, where `mu` specifies the prior mean on the natural scale and `sd` specifies the standard deviation on the log scale.
 
 ```{r}
 input_list <- Setup_Mod_Rec(
@@ -383,7 +352,14 @@ input_list <- Setup_Mod_Rec(
 
 ## Stock-Recruit Residual
 
-Under `rec_model = "mean_rec"`, a stock-recruit curve can be fitted as a penalty rather than used to generate recruitment. That penalty is a prior in the same sense as the ones above, a normal density placed on the log residual $\log R_y - \log \hat{R}_y$, but it is specified differently from everything else in this vignette: there is no `Use_*_prior` toggle and no hyperparameter dataframe. Instead, `sr_penalty` names the curve, `sr_pen_sigma` gives the residual's standard deviation, `sr_pen_yrs` gives the years it is summed over, and `sr_R0_spec` sets where the curve's scale comes from. The curve's steepness remains an ordinary parameter, so `Use_h_prior` and `h_prior` described above apply to it exactly as they do to a curve that generates recruitment.
+When `rec_model = "mean_rec"`, a stock-recruitment curve can also be fitted as a penalty, rather than used to generate recruitment. This penalty is a normal density placed on the log residual $\log R_y - \log \hat{R}_y$ (a prior in the same sense as those above), and is specified as such:
+
+1) `sr_penalty` defines the stock-recruitment curve,
+2) `sr_pen_sigma` defines the standard deviation of the log residual,
+3) `sr_pen_yrs` defines the years the penalty is summed over, and
+4) `sr_R0_spec` defines where the scale of the curve comes from.
+
+Note that steepness of the curve is still a regular parameter, such that `Use_h_prior` and `h_prior` (described above) can be applied in the same way as for a curve that generates recruitment.
 
 ```{r}
 input_list <- Setup_Mod_Rec(
@@ -396,12 +372,13 @@ input_list <- Setup_Mod_Rec(
 )
 ```
 
-`sr_R0_spec` sets where the curve takes its scale: `"shared"` reuses
-`ln_global_R0`, which under mean recruitment is the recruitment level itself,
-`"est"` gives the curve its own estimated `ln_sr_R0`, and `"rinit"` takes it from
-`ln_rinit` so one parameter sets both the unfished age structure and the curve,
-which requires `use_rinit = 1`. The fitted scale is reported as `sr_R0` and the
-curve's prediction as `SR_pred`.
+Here, `sr_R0_spec` can be specified as:
+
+1) `"shared"`, which uses `ln_global_R0` (the mean recruitment level under `rec_model = "mean_rec"`),
+2) `"est"`, which estimates a separate `ln_sr_R0` for the curve, and
+3) `"rinit"`, which uses `ln_rinit`, such that one parameter sets both the unfished age structure and the curve (requires `use_rinit = 1`).
+
+The estimated scale of the curve is reported as `sr_R0`, and the predicted recruitment from the curve as `SR_pred`.
 
 ## Stray Rates
 
@@ -473,7 +450,7 @@ Each unique block index in `stray_rate_blocks` requires a corresponding row in `
 
 # Priors when sampling the posterior
 
-Several of the priors above are specified on the natural scale of a parameter that is estimated on a log or logit scale: the `"par_normal"` selectivity prior, the beta priors on steepness, stray rates and tag reporting rates, and the Dirichlet priors on movement and recruitment proportions. For a penalized likelihood fit nothing more is needed. When the posterior is sampled with MCMC, the sampler moves the log or logit parameter, and the prior needs the log-Jacobian of that transformation to be the one specified. This is switched on with `prior_jacobian = 1` in `Setup_Mod_Dim`, and is off by default:
+Several of the priors above are specified on the natural scale of a parameter, while the parameter itself is estimated on the log or logit scale. These include the `"par_normal"` selectivity prior, the beta priors on steepness, stray rates, and tag reporting rates, and the Dirichlet priors on movement and recruitment proportions. When the posterior is sampled with MCMC, the sampler moves the log or logit parameter, such that these priors require the log-Jacobian of that transformation to be sampled as specified. The log-Jacobian is turned on with `prior_jacobian = 1` in `Setup_Mod_Dim`:
 
 ```{r, eval = FALSE}
 input_list <- Setup_Mod_Dim(years = seq_along(sgl_rg_sable_data$years),
@@ -488,6 +465,6 @@ input_list <- Setup_Mod_Dim(years = seq_along(sgl_rg_sable_data$years),
                             prior_jacobian = 1)
 ```
 
-The lognormal priors (natural mortality, catchability, R0 and the default selectivity prior) need no adjustment. They are specified as a normal density on the log of the parameter, and the log of the parameter is what is estimated, so there is no transformation between the estimated parameter and the value the prior is evaluated on. The priors that need the adjustment are the ones evaluated on a transformed value, such as a normal prior on `exp()` of a log parameter or a beta prior on the inverse logit of a logit parameter.
+Note that the lognormal priors (natural mortality, catchability, R0, and the default selectivity prior) do not need this adjustment, since they are specified as a normal density on the log of the parameter, which is the parameter being estimated. Rather, the priors that need the adjustment are those evaluated on a transformed value, such as a normal prior on `exp()` of a log parameter or a beta prior on the inverse logit of a logit parameter.
 
-The switch should be left off for a penalized likelihood fit, where it would move the estimates. The model options vignette lists what is added to each prior.
+`prior_jacobian` is turned off by default, and should be left off for a penalized likelihood fit, since it would change the estimates. For further details on what is added to each prior, users can refer to the model options vignette.

@@ -2,25 +2,23 @@
 % Please edit documentation in R/setup_tagging.R
 \name{recycle_tag_event_par}
 \alias{recycle_tag_event_par}
-\title{Recycle a per-tag-release-event scalar or vector to the full event count}
+\title{Recycle a tag release event value to every event}
 \usage{
 recycle_tag_event_par(x, n_events, what)
 }
 \arguments{
-\item{x}{Numeric scalar or vector.}
+\item{x}{Scalar or vector.}
 
-\item{n_events}{Integer. Number of tag release events (cohorts).}
+\item{n_events}{Number of tag release events.}
 
-\item{what}{Character string used in the error message to identify the
-offending argument.}
+\item{what}{Argument name used in the error message.}
 }
 \value{
-Numeric vector of length \code{n_events}.
+Vector of length \code{n_events}.
 }
 \description{
-Internal helper shared by \code{\link{Setup_Sim_Tagging}} and
-\code{\link{Setup_Mod_Tagging}}. Accepts either a scalar (recycled to all
-release events) or a vector already of length \code{n_events}, and errors
-on any other length.
+Helper function used by \code{\link{Setup_Sim_Tagging}} and
+\code{\link{Setup_Mod_Tagging}}. A scalar is recycled to every release event, a vector of
+length \code{n_events} is kept, and any other length stops setup.
 }
 \keyword{internal}

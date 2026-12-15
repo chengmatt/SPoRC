@@ -2,23 +2,23 @@
 % Please edit documentation in R/setup_checks.R
 \name{check_miss0_osa}
 \alias{check_miss0_osa}
-\title{Refuse the internal composition residuals for a zeros dropped logistic normal}
+\title{Stop when a logistic normal with zeros dropped is used with internal residuals}
 \usage{
 check_miss0_osa(input_list, like_vals, arg_name)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}.}
+\item{input_list}{Input list with \code{$data}.}
 
-\item{like_vals}{Integer likelihood codes for this data source.}
+\item{like_vals}{Likelihood codes for this data source.}
 
-\item{arg_name}{Name of the argument being checked, used in the message.}
+\item{arg_name}{Name of the argument being checked, used in the error message.}
 }
 \value{
-\code{NULL}, invisibly. Called for the error it raises.
+\code{NULL}, invisibly. Called for its error.
 }
 \description{
-Dropping the zeros leaves a different number of observations in each cell,
-while the one step ahead residuals are packed as a fixed length vector per
-cell, so the two cannot be combined.
+Dropping zeros leaves a different number of observations in each cell, which cannot be
+used with the internal one-step-ahead composition residuals
+(\code{do_internal_comp_osa = TRUE}).
 }
 \keyword{internal}

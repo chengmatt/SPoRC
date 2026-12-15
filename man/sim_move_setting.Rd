@@ -13,14 +13,13 @@ sim_move_setting(sim_env, name, sim)
 \code{"move_pop_corr_pars"}, \code{"move_seas_corr_pars"} or
 \code{"move_sex_corr_pars"}.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 }
 \value{
 The setting.
 }
 \description{
-The replicate's own under a joint self test, where \code{Setup_Sim_Movement}
-stored one per replicate, else the one every replicate shares, with
-\code{move_args} falling back on the dsem's.
+The replicate's own setting under a joint self-test, otherwise the one all replicates
+share, with \code{move_args} falling back on the dsem's.
 }
 \keyword{internal}

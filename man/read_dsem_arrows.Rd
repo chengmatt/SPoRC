@@ -13,51 +13,63 @@ read_dsem_arrows(
 )
 }
 \arguments{
-\item{dsem_arrows}{Arrow lines, one per element of a character vector or one
-per line of a string. \code{#} starts a comment.}
+\item{dsem_arrows}{Arrow lines, as a character vector with one arrow per element or a
+string with one arrow per line (required). \code{#} starts a comment.}
 
-\item{variables}{Character vector of series names the arrows may use.}
+\item{variables}{Names of the series the arrows may use (required).}
 
-\item{covs}{Character vector of series groups whose innovations are allowed
-to covary, each group written as one string, for example \code{"a, b"}.
-A covariance term is added for every pair in a group. Series with no sd line
-of their own get one added.}
+\item{covs}{Groups of series whose innovations may covary, each group one string such as
+\code{"a, b"} (default = \code{NULL}). A covariance is added for every pair in a group.}
 
-\item{mod_var_logscale}{Whether a moderated sd or covariance is the
-exponential of its series. \code{FALSE} (default) reads it on the natural
-scale.}
+\item{mod_var_logscale}{Whether a moderated sd or covariance is the exponential of its
+moderating series (default = \code{FALSE}, natural scale).}
 
-\item{variance}{What an sd line means. \code{"conditional"} (default) makes
-it the innovation sd, so a series' spread is that plus whatever its paths
-add: \eqn{s / \sqrt{1 - \rho^2}} under a self path \eqn{\rho}, which increases
-without bound under a random walk. \code{"diagonal"} and \code{"marginal"}
-make it the marginal sd of the series, with the innovation sd solved for
-year by year (\code{\link{get_dsem_matrices}}). The two are the same
-without covariance lines. With them, \code{"diagonal"} solves as if the
-innovations were independent, so a cell lands near its sd line, and
-\code{"marginal"} keeps the innovation correlations the lines imply and
-lands every cell on it exactly. These are \code{dsem}'s
-\code{constant_variance} settings. Both forms need stationary paths and
-do not allow a series with an sd of zero or a moderated sd.}
+\item{variance}{What an sd line means (default = \code{"conditional"}). Options:
+\itemize{
+  \item \code{"conditional"}: The innovation sd, so the spread of a series also
+    includes what its paths add, \eqn{s / \sqrt{1 - \rho^2}} under a self path
+    \eqn{\rho}
+  \item \code{"diagonal"}: The marginal sd of the series, with the innovation sd solved
+    each year as if the innovations were independent
+  \item \code{"marginal"}: The marginal sd of the series, keeping the innovation
+    correlations from the covariance lines, so every cell lands on its sd line exactly
+}
+The two marginal forms only differ with covariance lines, and are the
+\code{constant_variance} settings of the \code{dsem} package. They need stationary
+paths, and cannot be used with an sd of zero or a moderated sd.}
 }
 \value{
-List with \code{arrows} (one row per arrow: type, from, to, lag,
-  name, start, par, from_idx, to_idx, mod_idx), \code{variables},
-  \code{beta_names} (paths and covariances, natural scale),
-  \code{ln_sd_names} (sds, log scale), \code{mod_var_logscale} and
-  \code{series_order}, the order the series can be drawn in within a year
-  (\code{NULL} when same-year paths form a loop), and \code{project_k}, the
-  series whose sd is fixed at zero, worked out from what points into them,
-  and \code{variance}, what the sd lines mean.
+A list with:
+  \describe{
+    \item{\code{arrows}}{Data frame with one row per arrow: \code{type}, \code{from},
+      \code{to}, \code{lag}, \code{name}, \code{start}, \code{par}, \code{from_idx},
+      \code{to_idx} and \code{mod_idx}}
+    \item{\code{variables}}{Series names}
+    \item{\code{beta_names}}{Names of the estimated paths and covariances, natural scale}
+    \item{\code{ln_sd_names}}{Names of the estimated sds, log scale}
+    \item{\code{mod_var_logscale}}{As given}
+    \item{\code{series_order}}{Order the series can be drawn in within a year,
+      \code{NULL} when same-year paths form a loop}
+    \item{\code{project_k}}{Whether each series has its sd fixed at zero}
+    \item{\code{variance}}{As given}
+  }
 }
 \description{
-One arrow per line. \code{"from -> to, lag, name, start"} is a path: series
-\code{from} in year \code{t - lag} affects series \code{to} in year \code{t}.
-A lag may be negative, which reads \code{from} in a later year rather than an
-earlier one. On a time axis that says the future affects the present, so it is
-for axes that are not time, such as ages or length bins.
-\code{"a <-> a, 0, name, start"} is the innovation sd of series \code{a}, and
-\code{"a <-> b, 0, name, start"} a covariance term between two innovations.
-A name of \code{NA} fixes the arrow at \code{start},
-and a name used on several arrows is one shared parameter.
+Reads arrow lines into the paths, sds and covariances of a dynamic structural equation
+model (dsem), one arrow per line.
+}
+\details{
+Each line takes one of three forms:
+\itemize{
+  \item \code{"from -> to, lag, name, start"}: A path, where series \code{from} in year
+    \code{t - lag} affects series \code{to} in year \code{t}
+  \item \code{"a <-> a, 0, name, start"}: The innovation sd of series \code{a}
+  \item \code{"a <-> b, 0, name, start"}: A covariance between the innovations of
+    \code{a} and \code{b}
+}
+A name of \code{NA} fixes the arrow at \code{start}, a name used on several arrows is one
+shared parameter, and a name that is a series makes the arrow moderated by that series. A
+series with no sd line is given an estimated one. Note that a negative lag reads
+\code{from} in a later year, so it is meant for axes that are not time, such as ages or
+length bins.
 }

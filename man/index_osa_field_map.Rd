@@ -2,24 +2,23 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{index_osa_field_map}
 \alias{index_osa_field_map}
-\title{Map an index-type data source to its internal-OSA field names}
+\title{Get the data list names for an index or catch data source}
 \usage{
 index_osa_field_map(index_source, pop = FALSE)
 }
 \arguments{
-\item{index_source}{One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
-\code{"SrvIdx"}, or their at-age forms \code{"CatchAA"}, \code{"DiscardAA"},
-\code{"SrvIdxAA"}. At-age sources return extra
-\code{age} and \code{sex} columns.}
+\item{index_source}{Index or catch data source, one of \code{"Catch"},
+\code{"Discard"}, \code{"FishIdx"}, \code{"SrvIdx"}, or the at-age forms
+\code{"CatchAA"}, \code{"DiscardAA"} and \code{"SrvIdxAA"}.}
 
-\item{pop}{Logical; population-specific index source.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
 }
 \value{
-A named list of field names: \code{Obs}, \code{Use}.
+A named list with \code{Obs} and \code{Use}.
 }
 \description{
-Translates an index-type data source identifier into the exact field names
-used in the model \code{data} list, following the naming convention used
-throughout \code{SPoRC_rtmb.R} (e.g. \code{ObsFishIdx}, \code{UseFishIdx}).
+Helper function that returns the names of the observed and \code{Use} elements of
+\code{data} for an index or catch data source (e.g., \code{ObsFishIdx} and
+\code{UseFishIdx}).
 }
 \keyword{internal}

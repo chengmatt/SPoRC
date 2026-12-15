@@ -30,59 +30,81 @@ do_NAAstate_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{NAA_re}{\code{"none"} (default) leaves the numbers at age deterministic,
-\code{"iid"} gives every active cell an independent Gaussian innovation.}
-
-\item{NAA_re_ages}{Ages the state is active over, as ages rather than indices.
-\code{NULL} (default) uses every age from the second onward.}
-
-\item{NAA_re_years}{Calendar years the state is active over. \code{NULL}
-(default) uses every year from the second onward.}
-
-\item{NAA_sigma_spec}{\code{"est"} or \code{"fix"}, whether the process error
-standard deviations are estimated.}
-
-\item{NAA_sigma_popblk_spec_vals, NAA_sigma_regionblk_spec_vals, NAA_sigma_yearblk_spec_vals, NAA_sigma_seasblk_spec_vals, NAA_sigma_ageblk_spec_vals, NAA_sigma_sexblk_spec_vals}{Lists of integer vectors assigning indices to blocks, as the
-\code{M_*blk_spec_vals} arguments, each naming every index of its dim once.
-Blocking shares the standard deviation, and a block with no state cell in it
-is mapped off.}
-
-\item{NAA_pe_spec}{Sharing spec for \code{NAA_pe_pars}, as documented on
+\item{NAA_re}{Process error model for numbers at age, with the same options as in
 \code{\link{Setup_Mod_Biologicals}}.}
 
-\item{NAA_re_seasons}{Seasons the state is active over: \code{"annual"} (default)
-for season one alone, \code{"all"}, or an integer vector of season indices.}
+\item{NAA_re_ages}{Ages where the state is estimated (default = every age from the second
+on).}
 
-\item{NAA_re_season}{\code{"iid"} (default) or \code{"us"}, the correlation
-across the active seasons.}
+\item{NAA_re_years}{Calendar years where the state is estimated (default = every year
+from the second on).}
 
-\item{NAA_re_season_spec}{Sharing spec for the season correlations, taking the
-same values as \code{NAA_re_region_spec}.}
+\item{NAA_sigma_spec}{Whether \code{ln_sigmaNAA} is estimated. Options: \code{"est"} or
+\code{"fix"}.}
 
-\item{NAA_re_where}{Integer matrix \code{[population, region]}, \code{1} where the
-state runs and \code{0} where a population never occupies that region.
-\code{NULL} (default) gives every cell a state. Cells set to \code{0} are
-dropped from the map and the penalty, and need the region and population
-correlations off.}
+\item{NAA_re_region}{Correlation of the state across regions (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}, unstructured).}
 
-\item{naa_sigma_given}{Logical, whether the caller set \code{NAA_sigma_spec}
-itself; an explicit \code{"est"} is refused under \code{NAA_re = "dsem"}.}
+\item{NAA_re_region_spec}{How the region correlations are shared (default =
+\code{"est_all"}). Options: \code{"est_all"}, \code{"est_shared_p"},
+\code{"est_shared_s"}, \code{"est_shared_p_s"} or \code{"fix"}.}
+
+\item{NAA_re_pop}{Correlation of the state across populations (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}).}
+
+\item{NAA_re_sex}{Correlation of the state across sexes (default = \code{"iid"}).
+Options: \code{"iid"} (\code{0}) or \code{"us"} (\code{1}).}
+
+\item{starting_values}{Named list of starting values from \code{...} in
+\code{\link{Setup_Mod_Biologicals}} (default = \code{list()}).}
+
+\item{NAA_sigma_popblk_spec_vals}{List of population indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_sigma_regionblk_spec_vals}{List of region indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_sigma_yearblk_spec_vals}{List of year indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_sigma_seasblk_spec_vals}{List of season indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_sigma_ageblk_spec_vals}{List of age indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_sigma_sexblk_spec_vals}{List of sex indices in each block of
+\code{ln_sigmaNAA}.}
+
+\item{NAA_pe_spec}{How \code{NAA_pe_pars} is shared, as in
+\code{\link{Setup_Mod_Biologicals}}.}
+
+\item{NAA_re_seasons}{Seasons where the state is estimated: \code{"annual"} (season 1
+only), \code{"all"}, or a vector of season indices (default = \code{"annual"}).}
+
+\item{NAA_re_season}{Correlation across seasons. Options: \code{"iid"} or \code{"us"}
+(default = \code{"iid"}).}
+
+\item{NAA_re_season_spec}{How the season correlations are shared (default =
+\code{"est_all"}).}
+
+\item{NAA_re_where}{Where the state is estimated, \code{[n_pop x n_regions]}, with
+\code{1} where it is estimated and \code{0} where a population is never in that region
+(default = \code{NULL}, everywhere).}
+
+\item{naa_sigma_given}{Whether \code{NAA_sigma_spec} was supplied by the user;
+\code{"est"} is not allowed under \code{NAA_re = "dsem"}.}
 }
 \value{
-\code{input_list} with \code{$par$ln_NAA}, \code{$par$ln_sigmaNAA}, their
-  maps, and the data fields \code{NAA_re}, \code{n_est_naa_re},
-  \code{naa_re_ages}, \code{naa_re_yrs}, \code{naa_re_seas} and
-  \code{naa_sigma_blocks}.
+Updated \code{input_list} with the numbers at age state parameters, mapping and
+  data.
 }
 \description{
-Builds the \code{ln_NAA} parameter array and its map, the process error standard
-deviations and their blocking index, and the data fields the dynamics and the
-penalty read. The state covers ages 2 and older including the plus group, over
-years 2 and later; year 1 at those ages belongs to \code{ln_InitDevs} and age 1
-to \code{ln_RecDevs}. Ages and years must each be a contiguous run, seasons need
-not be. A cell is the log numbers at the start of its season, so season one alone
-reproduces the annual state exactly.
+Builds \code{ln_NAA}, the process error standard deviations \code{ln_sigmaNAA} and their
+blocks, and their maps. The state covers ages 2 and older (including the plus group) in
+years 2 and later, since year 1 is set by \code{ln_InitDevs} and age 1 by
+\code{ln_RecDevs}.
 }
 \keyword{internal}

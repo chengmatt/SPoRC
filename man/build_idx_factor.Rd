@@ -2,41 +2,42 @@
 % Please edit documentation in R/sim_observations.R
 \name{build_idx_factor}
 \alias{build_idx_factor}
-\title{Precompute common-factor draw parameters for multivariate normal index fleets}
+\title{Set up common-factor draws for multivariate normal index fleets}
 \usage{
 build_idx_factor(cov_list, like_type_vals, use_arr, n_fleets, what)
 }
 \arguments{
-\item{cov_list}{List with one element per fleet, each a covariance matrix or
-\code{NULL}.}
+\item{cov_list}{List of covariance matrices, one per fleet, \code{NULL} for fleets
+without one.}
 
-\item{like_type_vals}{Integer vector of index likelihood codes; only fleets
-coded \code{2} are decomposed.}
+\item{like_type_vals}{Index likelihood codes \code{[n_fleets]}. Only fleets coded
+\code{2} (multivariate normal) are decomposed.}
 
-\item{use_arr}{Array \code{[region, year, season, fleet]} of use flags. Its
-year dimension may be shorter than the simulation when projection years
-extend past the data.}
+\item{use_arr}{Use indicators \code{[n_regions x n_yrs x n_seas x n_fleets]}. The year
+dimension can be shorter than the operating model's when projection years extend past
+the data.}
 
-\item{n_fleets}{Integer. Number of fleets.}
+\item{n_fleets}{Number of fleets.}
 
-\item{what}{Character. Name used in error messages.}
+\item{what}{Name used in error messages.}
 }
 \value{
-List with one element per fleet: \code{NULL} for non-mvn fleets, and
-  otherwise \code{d} and \code{lambda} from \code{\link{cov_to_factor}}, a
-  \code{row} lookup array \code{[region, year, season]} holding each used
-  cell's covariance row (\code{NA} elsewhere), the means \code{d_mean}
-  and \code{lambda_mean} used for cells outside the covariance, and
-  \code{chol_lower}, the lower Cholesky factor of the covariance, which
-  \code{\link{draw_sim_idx_mvn}} draws the cells inside it from.
+List with one element per fleet, \code{NULL} for fleets that are not
+  multivariate normal:
+  \describe{
+    \item{\code{d}, \code{lambda}}{From \code{\link{cov_to_factor}}.}
+    \item{\code{row}}{Each cell's row in the covariance \code{[n_regions x n_yrs x
+      n_seas]}, \code{NA} elsewhere.}
+    \item{\code{d_mean}, \code{lambda_mean}}{Used for cells outside the covariance.}
+    \item{\code{chol_lower}}{Lower Cholesky factor of the covariance, used by
+      \code{\link{draw_sim_idx_mvn}}.}
+  }
 }
 \description{
-Validates each multivariate normal fleet's covariance against its use flags
-with \code{\link{parse_idx_cov}}, factor-decomposes it with
-\code{\link{cov_to_factor}}, and records where each simulated cell sits in
-the covariance. Row \code{i} of the covariance is the \code{i}-th cell with
-a use flag of 1 when scanning in array order (region varies fastest, then
-year, then season), which is the same order the estimation model collects
-the observation vector in, so the simulated and fitted series line up.
+Checks each multivariate normal fleet's covariance against its use indicators with
+\code{\link{parse_idx_cov}}, decomposes it with \code{\link{cov_to_factor}}, and
+records each cell's row in the covariance. Rows follow the cells with a use indicator
+of 1 in array order (region fastest, then year, then season), the same order the
+estimation model collects the observations in.
 }
 \keyword{internal}

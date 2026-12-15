@@ -2,23 +2,21 @@
 % Please edit documentation in R/utils_setup.R
 \name{fleet_bins_or_null}
 \alias{fleet_bins_or_null}
-\title{One fleet's fitted bins, or NULL when that fleet is fit over all of them}
+\title{Get one fleet's fitted bins, or NULL when every bin is fit}
 \usage{
 fleet_bins_or_null(bins_arr, f)
 }
 \arguments{
-\item{bins_arr}{A \code{[n_obs_bins x n_fleets]} 0/1 array.}
+\item{bins_arr}{Bin selection array \code{[n_obs_bins x n_fleets]} of 0/1 weights.}
 
 \item{f}{Fleet index.}
 }
 \value{
-Integer vector of the bins fleet \code{f} is fit over, or
-  \code{NULL} if it is fit over all of them.
+Integer vector of the bins fleet \code{f} is fit over, or \code{NULL} when every
+  bin is fit.
 }
 \description{
-The same decision \code{\link{bins_or_null}} makes, taken one fleet at a
-time and answered with the bin numbers themselves. The fitting likelihoods
-subset a single fleet's observations and need those numbers; the OSA packers
-walk every fleet, so they take the whole array.
+Helper function that makes the same decision as \code{\link{bins_or_null}} for one fleet,
+and returns the bin numbers the likelihood subsets with.
 }
 \keyword{internal}

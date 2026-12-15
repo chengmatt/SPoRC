@@ -3,17 +3,18 @@
 \docType{data}
 \name{sgl_rg_rebs_data}
 \alias{sgl_rg_rebs_data}
-\title{BSAI Blackspotted and Rougheye Rockfish data for single region case study}
+\title{BSAI blackspotted and rougheye rockfish data for single region case study}
 \format{
-A list with components \code{inputs} (model dimensions and data), \code{mle} (ADMB maximum likelihood estimates),
-and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+A list with components \code{inputs} (model dimensions and data), \code{mle}
+  (ADMB maximum likelihood estimates), and \code{admb} (ADMB derived quantities and
+  likelihood components for bridge comparison)
 }
 \usage{
 sgl_rg_rebs_data
 }
 \description{
-A dataset containing the necessary elements for the BSAI blackspotted and rougheye rockfish case study,
-including model inputs (dimensions, biologicals, catch, indices, and compositions) and the ADMB MLE
-parameter estimates and derived quantities used for bridge verification.
+A data list containing inputs for the BSAI blackspotted and rougheye rockfish case
+study (dimensions, biologicals, catch, indices and compositions), together with the ADMB
+maximum likelihood estimates and derived quantities used to check the bridge.
 }
 \keyword{datasets}

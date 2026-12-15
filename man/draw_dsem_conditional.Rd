@@ -7,12 +7,12 @@
 draw_dsem_conditional(dsem_cond, n_sims)
 }
 \arguments{
-\item{dsem_cond}{Output of \code{get_dsem_conditional}.}
+\item{dsem_cond}{Output of \code{\link{get_dsem_conditional}}.}
 
 \item{n_sims}{Number of draws.}
 }
 \value{
-Matrix \code{[unknown cell, sim]}.
+Matrix \code{[n_unknown_cells x n_sims]}.
 }
 \description{
 Draw unknown cells from their conditional distribution

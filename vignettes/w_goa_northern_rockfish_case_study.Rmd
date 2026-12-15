@@ -25,26 +25,26 @@ can be set up in `SPoRC`. It is not an official stock assessment and should not
 be used for management advice. Please refer to the assessment document for
 official results.*
 
-This case study reproduces the 2024 Gulf of Alaska northern rockfish assessment
-in `SPoRC`. Every structural choice below follows the assessment rather than
-`SPoRC`'s defaults, and the result is an exact bridge: evaluated at the
-assessment's own maximum likelihood estimate, spawning biomass agrees to
-$8\times10^{-9}$ percent and every likelihood component reproduces to six
-significant figures.
-
-The model is single region, single sex, single season, with one fishery fleet
-and one survey:
+In this vignette, we will demonstrate how the 2024 Gulf of Alaska northern
+rockfish stock assessment can be set up in `SPoRC`, and compare model outputs
+from `SPoRC` to the existing ADMB model. All model options follow the
+assessment rather than the `SPoRC` defaults, and the bridge is exact at the
+assessment's maximum likelihood estimate. The assessment is a single-region
+model with 1 sex, 1 season, 1 fishery fleet, and 1 survey fleet, and is fit to
+the following data:
 
 | Source | Years | Observations | Likelihood |
 |---|---|---|---|
-| Catch | 1961--2024 | 64 | Lognormal, weighted |
-| Bottom trawl survey biomass | 1990--2023 | 16 | Lognormal |
-| Fishery age compositions | 1998--2022 | 16 | Multinomial |
-| Fishery length compositions | 1991--2023 | 17 | Multinomial |
-| Survey age compositions | 1990--2023 | 16 | Multinomial |
+| Catch | 1961-2024 | 64 | Lognormal, weighted |
+| Bottom trawl survey biomass | 1990-2023 | 16 | Lognormal |
+| Fishery age compositions | 1998-2022 | 16 | Multinomial |
+| Fishery length compositions | 1991-2023 | 17 | Multinomial |
+| Survey age compositions | 1990-2023 | 16 | Multinomial |
 
-Model ages run 2 to 51 with a plus group, while the assessment reports over
-observed ages 2 to 45. Lengths run 15 to 45 cm.
+Ages are modeled from 2 to 51 (with a plus group), while the observed ages run
+from 2 to 45, and lengths are modeled from 15 to 45 cm.
+
+First, let us load in any necessary packages and data.
 
 ```{r setup, warning = FALSE, message = FALSE, eval = F}
 library(SPoRC)
@@ -58,10 +58,10 @@ n_yrs <- length(yrs)
 n_ages <- length(dat$ages)
 ```
 
-The object has three kinds of content: the model inputs (`ObsCatch`, `WAA`,
-`ObsSrvIdx`, and so on), the ADMB maximum likelihood estimate in `dat$mle`, used
-both as a starting point and to verify the objective before any optimization,
-and the ADMB output in `dat$admb`, which is the comparison target.
+The data object contains the model inputs (`ObsCatch`, `WAA`, and so on), the
+ADMB maximum likelihood estimate (`dat$mle`), which is used as a starting point
+and to check the objective function, and the ADMB output (`dat$admb`), which we
+compare `SPoRC` to.
 
 ```{r, eval = F}
 names(dat$mle)
@@ -70,9 +70,9 @@ names(dat$admb)
 
 ## Model dimensions
 
-Because the model is single region and single sex, the population, region,
-season and sex subscripts used in the model equations all collapse to one, and
-are dropped from the notation below.
+We first set up the model dimensions with `Setup_Mod_Dim`. Given that this is a
+single-region, single-sex model, the population, region, season, and sex indices
+in the model equations all equal 1, and are dropped from the equations below.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Dim(
@@ -91,17 +91,24 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment
 
-Recruitment is a mean with annual deviations rather than a stock recruit
-function:
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. Here, no stock recruitment
+relationship is assumed, and recruitment is estimated as a mean with annual
+deviations:
 
 $$\text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \ell^{\text{Rec}} = \sum_{y}\dfrac{\left(\epsilon_{y}^{\text{Rec}}\right)^{2}}{2\sigma_{R}^{2}}$$
 
-with $\sigma_{R} = 1.5$ fixed. There is no lognormal bias correction, so
-`do_rec_bias_ramp = 0` and the penalty is centered on zero, which is what the
-ADMB template does. Every year has a deviation, including the terminal
-years, so `dont_est_recdev_last = 0`. The first year sits in an unfished
-equilibrium age structure with its own deviations, which is `init_age_strc = 1`,
-and spawning occurs at the start of the year.
+Additionally, recruitment is parameterized as such:
+
+1) `sigmaR` is fixed at 1.5,
+2) The full lognormal bias correction is applied in every year
+   (`do_rec_bias_ramp = 0`), so the penalty is centered on $-\sigma_{R}^{2}/2$,
+   as in the ADMB template,
+3) Recruitment deviations are estimated for every year, including the terminal
+   year,
+4) The initial age structure is an unfished equilibrium with its own deviations
+   (`init_age_strc = 1`), and
+5) Spawning occurs at the start of the year.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Rec(
@@ -119,14 +126,14 @@ input_list <- Setup_Mod_Rec(
 
 ## Biological dynamics
 
-Natural mortality is estimated under a lognormal prior centered on $0.06$ with a
-coefficient of variation of $0.05$:
+Next, natural mortality is estimated in `Setup_Mod_Biologicals` with a
+lognormal prior centered on 0.06 with a coefficient of variation of 0.05:
 
 $$\ell^{M} = \dfrac{\left(\log M - \log \mu_{M}\right)^{2}}{2\,\text{CV}_{M}^{2}}$$
 
-Length compositions are fit through a size at age transition matrix, and age
-compositions pass through an ageing error matrix, so both are declared here
-rather than at the composition call.
+Length compositions are fit to through a size-age transition matrix, and age
+compositions through an ageing error matrix, so both are supplied here rather
+than when setting up the composition data.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Biologicals(
@@ -147,8 +154,8 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement and tagging
 
-The model is single region, so movement is an identity matrix and no tagging
-data are used. Both still have to be declared.
+Given that this is a single-region model, movement is an identity matrix and no
+tagging data are used, although both still need to be specified.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Movement(input_list = input_list, use_fixed_movement = 1,
@@ -159,18 +166,18 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment writes its catch and F statements as weighted sums of squares.
-A weighted sum of squares and a normal likelihood with a fixed standard
-deviation are the same statement up to a constant, related by
-$\sigma = 1/\sqrt{2w}$, so the weights enter through `ln_sigmaC` and `ln_sigmaF`
-rather than through a separate multiplier:
+The assessment fits catch and penalizes the F deviations with weighted sums of
+squares, which are equivalent to a normal likelihood with a fixed standard
+deviation (up to a constant), where $\sigma = 1/\sqrt{2w}$. Thus, the weights
+are supplied through `ln_sigmaC` and `ln_sigmaF`, rather than as a separate
+weight:
 
 $$\ell^{\text{Catch}} = \sum_{y} w_{y}^{\text{Catch}}\left(\log C_{y}^{\text{obs}} - \log C_{y}^{\text{pred}}\right)^{2},\qquad \sigma_{y}^{C} = \sqrt{1/(2w_{y}^{\text{Catch}})}$$
 
-The reconstructed catches before 1978 have a weight of $5$ and the observer era
-series a weight of $50$, which is the assessment's way of saying the early
-series is less certain. The F deviations have $\sigma_{F} = 1/\sqrt{2}$ with
-the overall weight of $0.1$ applied in the weighting section.
+Catches before 1978 are reconstructed and less certain, and are given a weight
+of 5, while catches from the observer era are given a weight of 50. The F
+deviations have a standard deviation of $1/\sqrt{2}$, and the F penalty weight
+of 0.1 is applied in `Setup_Mod_Weighting`.
 
 ```{r, eval = F}
 ln_sigmaC <- array(NA_real_, dim = c(dat$n_regions, n_yrs, dat$n_seas, dat$n_fish_fleets))
@@ -192,9 +199,9 @@ suppressWarnings(
 
 ## Fishery compositions
 
-There is no fishery index in this assessment, only compositions, so
-`fish_idx_type` is `"none"` and the index arrays are declared empty. Both age
-and length compositions are aggregated over the region and fit multinomially.
+There is no fishery index in this assessment, so `fish_idx_type = "none"` and
+the fishery index arrays are input as `NA`. Fishery age and length compositions
+are both aggregated and fit to with a multinomial likelihood.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_FishIdx_and_Comps(
@@ -218,9 +225,9 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 
 ## Survey index and compositions
 
-The bottom trawl survey supplies a biomass index and age compositions. The
-index is lognormal with year specific standard errors, and the survey is fit at
-the start of the year, which `t_srv = 0` sets in the selectivity section below.
+The bottom trawl survey provides a biomass index and age compositions. The index
+is lognormal with year-specific standard errors, and the survey occurs at the
+start of the year (`t_srv = 0` in `Setup_Mod_Srvsel_and_Q`).
 
 ```{r, eval = F}
 input_list <- Setup_Mod_SrvIdx_and_Comps(
@@ -244,13 +251,13 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Fishery selectivity and catchability
 
-Both fleets use the $a_{50}$ and $a_{95}$ parameterization of the logistic,
-which is `logist2`:
+Fishery and survey selectivity are both logistic, parameterized with $a_{50}$
+and $a_{95}$ (`logist2`):
 
 $$\text{Sel}_{a} = \dfrac{1}{1 + 19^{\left(a_{50} - a\right)/a_{95}}}$$
 
-Selectivity is time invariant, so there are no deviations and no process error.
-Fishery catchability is not used, because there is no fishery index to scale.
+Selectivity is constant through time, so there are no deviations or process
+error. Fishery catchability is fixed, since there is no fishery index.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Fishsel_and_Q(
@@ -266,9 +273,8 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 
 ## Survey selectivity and catchability
 
-Survey selectivity takes the same logistic form. Catchability is estimated under
-a lognormal prior centered on $1$ with a coefficient of variation of $0.45$,
-which is loose enough to let the data move it:
+Survey catchability is estimated with a lognormal prior centered on 1 with a
+coefficient of variation of 0.45, which is only weakly informative:
 
 $$\ell^{q} = \dfrac{\left(\log q - \log \mu_{q}\right)^{2}}{2\,\text{CV}_{q}^{2}}$$
 
@@ -290,9 +296,9 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting
 
-The survey index has a weight of $0.25$ and the F penalty a weight of
-$0.1$. Every composition source holds the assessment's own multipliers, which
-ship in the data object.
+Lastly, the survey index is given a weight of 0.25 and the F penalty a weight of
+0.1, while the composition data use the assessment's own weights, which are
+stored in the data object.
 
 ```{r, eval = F}
 input_list <- Setup_Mod_Weighting(
@@ -308,17 +314,16 @@ input_list <- Setup_Mod_Weighting(
 
 ## Starting at the ADMB estimate
 
-Before optimizing anything, check that the model is reproduced
-*at a known point*. Setting every parameter to the assessment's maximum
-likelihood estimate and evaluating there separates a specification error from an
-optimization difference: if the population and the likelihood agree at the ADMB
-solution, the two models are the same model.
+We are finally done with the setup! Before fitting the model, we check that `SPoRC`
+reproduces the ADMB model when every parameter is set to the assessment's
+maximum likelihood estimate. This separates differences in the model
+specification from differences in optimization, since if the population
+dynamics and likelihoods agree there, the two models are the same.
 
-Every parameter can be assigned directly here, because recruitment is a mean
-with deviations rather than a stock recruit function and nothing has to be
-solved by substitution. The initial age deviations were back derived from the
-ADMB numbers at age when the data object was built, so seeding them reproduces
-the ADMB starting conditions exactly.
+Every parameter can be passed in directly, since recruitment is a mean with
+deviations. The initial age deviations were derived from the ADMB numbers at
+age when the data object was built, and so reproduce the ADMB initial age
+structure exactly.
 
 ```{r, eval = F}
 mle <- dat$mle
@@ -338,8 +343,7 @@ obj <- fit_model(input_list$data, input_list$par, input_list$map,
 r <- obj$rep
 ```
 
-At that point every reported quantity agrees with the ADMB model to numerical
-precision:
+At the ADMB estimate, all reported quantities agree to numerical precision:
 
 ```
 fishery selectivity max pct diff: 5.5e-08
@@ -349,14 +353,13 @@ spawning biomass    max pct diff: 7.5e-09
 recruitment         max pct diff: 4.7e-14
 ```
 
-The likelihood is checked the same way. `SPoRC` writes each component as a
-proper density while the assessment drops normalizing constants, so a like for
-like comparison subtracts exactly the constants the assessment omits. The catch
-statement is a weighted sum of squares, so subtracting `SPoRC`'s per observation
-$\tfrac{1}{2}\log 2\pi + \log\sigma^{C}$ leaves it. The survey statement keeps
-its $\log\sigma$ term but drops $\sqrt{2\pi}$. The recruitment penalty is the
-sum of squares over the recruitment deviations and the initial age deviations
-together, with no constants at all.
+The likelihood components are compared in the same way. `SPoRC` includes the
+normalizing constants of each likelihood, while the assessment leaves these out,
+so these constants are subtracted from the `SPoRC` values below. For catch, this
+is $\tfrac{1}{2}\log 2\pi + \log\sigma^{C}$ for each observation, the survey
+index keeps its $\log\sigma$ term but leaves out $\sqrt{2\pi}$, and the
+recruitment penalty (over both the recruitment and initial age deviations) has
+no constants.
 
 | Component | `SPoRC` | Assessment |
 |---|---|---|
@@ -370,15 +373,13 @@ together, with no constants at all.
 | $M$ prior | 0.0406345 | 0.0406345 |
 | $q$ prior | 0.1734080 | 0.1734080 |
 
-Seven of the nine components are exact. The two age composition terms agree to
-about $10^{-4}$ relative, which is the two templates' different robustifying
-constants inside the multinomial and not a difference in the compositions
-themselves.
+The age composition components differ slightly because the two models add
+different small constants inside the multinomial likelihood.
 
 ## Fitting and comparison
 
-Optimizing from that point moves very little, which is the expected result when
-a model is already close to its own optimum.
+Now, we can fit the model with `fit_model`. Given that the model starts close to
+its optimum, the estimates change very little.
 
 ```{r, eval = F}
 est <- fit_model(input_list$data, input_list$par, input_list$map,
@@ -392,8 +393,8 @@ final jnLL: 293.9339   max |gradient|: 1.4e-12
 pdHess: TRUE
 ```
 
-Spawning biomass and recruitment are compared below. Because the two series
-overplot, the percent difference needs its own panel to be readable.
+Spawning biomass and recruitment from the two models are compared below, with
+the percent difference in a separate panel since the two series overlap.
 
 | Quantity | Median difference | Maximum difference |
 |---|---|---|
@@ -402,7 +403,7 @@ overplot, the percent difference needs its own panel to be readable.
 
 ![](figures/w_goa_nork_ts_comparison.png)
 
-Selectivity is time invariant in both fleets, so a single curve per gear has
-everything.
+Given that selectivity is constant through time, a single curve is shown for
+each fleet.
 
 ![](figures/w_goa_nork_sel_comparison.png)

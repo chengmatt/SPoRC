@@ -2,24 +2,22 @@
 % Please edit documentation in R/model_distributions.R
 \name{dpois_noint}
 \alias{dpois_noint}
-\title{Evaluate a Poisson log-likelihood for non-integer counts}
+\title{Poisson log likelihood for non-integer counts}
 \usage{
 dpois_noint(x, pred, give_log = TRUE)
 }
 \arguments{
-\item{x}{Numeric. Observed count (may be non-integer).}
+\item{x}{Observed count (can be non-integer).}
 
-\item{pred}{Numeric. Predicted mean \eqn{\lambda > 0}.}
+\item{pred}{Predicted mean, \eqn{\lambda > 0}.}
 
-\item{give_log}{Logical. If \code{TRUE} (default), returns the
-log-likelihood; otherwise returns the likelihood.}
+\item{give_log}{Whether to return the log likelihood (default = \code{TRUE}).}
 }
 \value{
-Numeric. Log-likelihood (or likelihood if \code{give_log = FALSE}).
+The log likelihood (or the likelihood when \code{give_log = FALSE}).
 }
 \description{
-Computes \eqn{-\lambda + x \log \lambda - \log \Gamma(x+1)}, which
-reduces to the standard Poisson log-likelihood for integer \code{x} and
-extends it continuously to non-integer values via \code{lgamma}.
+Returns \eqn{-\lambda + x \log \lambda - \log \Gamma(x+1)}, the Poisson log likelihood
+with \code{lgamma} in place of the factorial, so non-integer counts are allowed.
 }
 \keyword{internal}

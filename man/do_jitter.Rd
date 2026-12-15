@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_jitter.R
 \name{do_jitter}
 \alias{do_jitter}
-\title{Run Jitter Analysis for Model Diagnostics}
+\title{Run a jitter analysis}
 \usage{
 do_jitter(
   data,
@@ -20,71 +20,68 @@ do_jitter(
 )
 }
 \arguments{
-\item{data}{List of model data for the \code{RTMB} objective function.}
+\item{data}{List of data inputs used for the RTMB model.}
 
-\item{parameters}{Named list of parameters for \code{RTMB::MakeADFun()}.}
+\item{parameters}{Parameter list used for the RTMB model.}
 
-\item{mapping}{Named list of parameter mappings.}
+\item{mapping}{List of parameter mappings used for the RTMB model.}
 
-\item{random}{Character vector of random-effect parameters.}
+\item{random}{Character vector of random effects (default = \code{NULL}).}
 
-\item{sd}{Standard deviation of the additive normal noise.}
+\item{sd}{Standard deviation of the additive normal jitter (required).}
 
-\item{n_jitter}{Number of jittered runs.}
+\item{n_jitter}{Number of jitters to do (required).}
 
-\item{n_newton_loops}{Extra Newton steps after \code{nlminb()} converges.
-Default 0.}
+\item{n_newton_loops}{Number of Newton steps taken after \code{nlminb()}
+(default = \code{0}).}
 
-\item{do_par}{Logical, whether the iterations run in parallel.}
+\item{do_par}{Whether to run the jitters in parallel, \code{TRUE} or \code{FALSE}
+(required).}
 
-\item{n_cores}{Parallel workers used when \code{do_par = TRUE}.}
+\item{n_cores}{Number of cores to use (required when \code{do_par = TRUE}).}
 
-\item{par_vec}{Optional starting values to jitter, either the fixed-effect
-vector (\code{length(obj$par)}, such as \code{fit$optim$par}) or the joint
-fixed and random vector (\code{length(obj$env$par)}, such as
-\code{fit$env$last.par.best}). Any other length is an error, and \code{NULL}
-uses the model's own start.}
+\item{par_vec}{Starting values to jitter around (default = \code{NULL}, the model's own
+start). Either the fixed-effect vector (\code{length(obj$par)}, such as
+\code{fit$optim$par}) or the joint fixed and random vector
+(\code{length(obj$env$par)}, such as \code{fit$env$last.par.best}). If the MLE is
+supplied, the jitter is initialized at the MLE.}
 
-\item{jitter_random}{Logical, whether the random effects are perturbed
-alongside the fixed effects. Only the fixed effects are searched by
-\code{nlminb()}, so the random draws move the starting point of the inner
-Laplace solve and check whether it settles on the same modes. Either way the
-inner solve starts from the random values in \code{par_vec}, or from the
-model's own start when \code{par_vec} holds none. Default \code{FALSE}.}
+\item{jitter_random}{Whether the random effects are jittered as well
+(default = \code{FALSE}). The random effects only set the starting point of the inner
+Laplace solve, which otherwise starts from the random effects in \code{par_vec} (or
+the model's own start).}
 
-\item{return_start_values}{Logical, whether the starting values of each run
-are returned with the results. Default \code{FALSE}. \code{TRUE} returns a
-list of \code{jitter_df} and \code{start_values}, described under Value.}
+\item{return_start_values}{Whether to also return the starting values of each jitter
+(default = \code{FALSE}).}
 }
 \value{
-A data frame of the jitter results: the spawning stock biomass and
-  recruitment series of each run, with its jitter index, whether the Hessian
-  was positive definite, the objective the fit minimized as \code{jnLL} (the
-  joint negative log-likelihood, or with random effects the marginal), and
-  the maximum absolute gradient of the fixed effects. Under
-  \code{return_start_values = TRUE}, a list of two elements:
+A data frame of spawning stock biomass and recruitment from each jitter, with
+  columns:
+  \itemize{
+    \item \code{Pop}, \code{Region}, \code{Year}: Population, region and year index
+    \item \code{value}: Estimated value
+    \item \code{Type}: \code{"SSB"} or \code{"Recruitment"}
+    \item \code{jitter}: Jitter index
+    \item \code{Hessian}: Whether the Hessian is positive definite
+    \item \code{jnLL}: Objective that was minimized (the marginal negative
+      log-likelihood when there are random effects)
+    \item \code{Max_Gradient}: Maximum absolute gradient of the fixed effects
+  }
+  When \code{return_start_values = TRUE}, a list with:
   \describe{
     \item{\code{jitter_df}}{The data frame above.}
-    \item{\code{start_values}}{A matrix of the values each run started from,
-      with one row per jitter (row \code{i} is \code{jitter == i}) and one
-      column per element of the model's joint parameter vector
-      (\code{obj$env$par}), named by parameter. Random effects sit in their
-      own columns, the ones named in \code{random}, and hold the unperturbed
-      start when \code{jitter_random = FALSE}. Passing row \code{i} back as
-      \code{par_vec} with \code{sd = 0} and \code{n_jitter = 1} repeats run
-      \code{i}.}
+    \item{\code{start_values}}{Matrix of starting values, with one row per jitter and
+      one column per element of the joint parameter vector (\code{obj$env$par}).
+      Passing row \code{i} back as \code{par_vec} with \code{sd = 0} and
+      \code{n_jitter = 1} repeats jitter \code{i}.}
   }
 }
 \description{
-Tests how sensitive the optimization is to its starting values by perturbing
-the parameter vector with additive normal noise, refitting, and recording the
-resulting series and diagnostics. Each iteration perturbs the fixed effects,
-and the random effects too under \code{jitter_random = TRUE}, optimizes with
-\code{stats::nlminb()}, optionally takes extra Newton steps, and extracts the
-reported quantities. The starting values of every iteration can be returned
-alongside the results with \code{return_start_values = TRUE}, so any run can be
-inspected or repeated. Iterations run sequentially or in parallel through
-\code{future}.
+Refits the model from starting values perturbed with additive normal noise, to check
+whether the optimizer converges to the same minimum. For each jitter, the model is fit
+with \code{stats::nlminb()} (followed by optional Newton steps), and spawning stock
+biomass, recruitment and convergence diagnostics are recorded. Jitters can be run in
+sequence or in parallel.
 }
 \seealso{
 Other Model Diagnostics:

@@ -25,64 +25,52 @@ simulate_conv_tag_fish_recaptures(
 )
 }
 \arguments{
-\item{conv_fish_tag_like}{Integer likelihood: \code{0} Poisson, \code{1}
-negative binomial, \code{2} and \code{3} the release- and
-recovery-conditioned multinomial, \code{4} and \code{5} the two
-Dirichlet-multinomials.}
+\item{conv_fish_tag_like}{Likelihood code: \code{0} Poisson, \code{1} negative binomial,
+\code{2} release-conditioned multinomial, \code{3} recovery-conditioned multinomial,
+\code{4} release-conditioned Dirichlet-multinomial, \code{5} recovery-conditioned
+Dirichlet-multinomial.}
 
-\item{tag_recaptures_attr}{Which dims are attended in the recapture
-likelihood, built from \code{"p"}, \code{"a"} and \code{"s"} joined by
-underscores. Region and fleet are always kept, and the rest are summed over
-into index 1.}
+\item{tag_recaptures_attr}{Dimensions resolved in the recapture likelihood, from
+\code{"p"}, \code{"a"} and \code{"s"} joined by underscores. Region and fleet are
+always resolved.}
 
-\item{conv_tagged_fish}{Released tagged fish \code{[n_conv_tag_cohorts ×
-n_pop × n_ages × n_sexes × n_sims]}, the release sample size for the
-release-conditioned forms.}
+\item{conv_tagged_fish}{Tagged fish released \code{[n_conv_tag_cohorts x n_pop x n_ages
+x n_sexes x n_sims]}, the sample size for the release-conditioned forms.}
 
-\item{pred_conv_tag_fish_recap}{Predicted recaptures
-\code{[conv_tag_max_liberty × n_seas × n_conv_tag_cohorts × n_pop ×
-n_regions × n_ages × n_sexes × n_fish_fleets × n_sims]}.}
+\item{pred_conv_tag_fish_recap}{Predicted recaptures \code{[conv_tag_max_liberty x
+n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets x
+n_sims]}.}
 
-\item{obs_conv_tag_fish_recap}{Observed recaptures on the same dims, written
-in place at the \code{[ry, rseas, tc, ...]} slice.}
+\item{obs_conv_tag_fish_recap}{Observed recaptures, dimensioned as
+\code{pred_conv_tag_fish_recap}.}
 
-\item{ln_conv_fish_tag_theta}{Log overdispersion: the negative binomial size
-is \code{exp(ln_conv_fish_tag_theta)} and the Dirichlet-multinomial
-concentration \code{exp(ln_conv_fish_tag_theta) × N × p}. Ignored by the
-Poisson and the multinomial.}
+\item{ln_conv_fish_tag_theta}{Log overdispersion. The negative binomial size is
+\code{exp(ln_conv_fish_tag_theta)}, and the Dirichlet-multinomial concentration is
+\code{exp(ln_conv_fish_tag_theta) * N * p}. Not used by the Poisson and multinomial.}
 
-\item{ry, rseas, tc, sim}{Years at liberty, recovery season, tag cohort and
-replicate indices.}
+\item{ry, rseas, tc, sim}{Years at liberty, recovery season, tag cohort and replicate
+indices.}
 
-\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Dimension sizes.}
+\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Model dimensions.}
 
-\item{tag_pools}{List of the population, age and sex groups the estimation
-model pools recaptures over (\code{conv_tag_pop_pool} and the rest). A
-negative binomial with a group of more than one attended level is drawn once
-per group, into the group's first level. \code{NULL} (default) draws every
-cell on its own.}
+\item{tag_pools}{List of the population, age and sex groups the estimation model pools
+recaptures over (\code{conv_tag_pop_pool} and the others) (default = \code{NULL},
+each cell drawn on its own). Under the negative binomial, a group with more than one
+resolved level is drawn once, into the group's first level.}
 
 \item{tag_fleets}{Fleets whose recaptures the estimation model fits
-(\code{use_conv_fish_tagging == 1}). The recovery-conditioned forms draw their
-total over these fleets alone, as the estimation model conditions on it;
-\code{NULL} (default) is every fleet.}
+(\code{use_conv_fish_tagging = 1}) (default = \code{NULL}, all fleets). The
+recovery-conditioned forms draw their total over these fleets only.}
 }
 \value{
-\code{obs_conv_tag_fish_recap} with the draws filled in at
-  \code{[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim]},
-  the summed dims fixed at index 1.
+\code{obs_conv_tag_fish_recap} with the draws filled in at \code{[ry, rseas, tc,
+  , , , , , sim]}, with summed dimensions at index 1.
 }
 \description{
-Draws observed recapture counts for one liberty, season and cohort cell from
-the predicted recaptures, under the Poisson, negative binomial, or the
-release- and recovery-conditioned multinomial and Dirichlet-multinomial. Dims
-absent from \code{tag_recaptures_attr} are summed over and the recaptures are
-written into index 1 of each.
-}
-\details{
-The release-conditioned forms express the predictions as proportions of the
-tags released, appending a not-recaptured bin to complete the probability
-vector before the draw and removing it afterwards. The recovery-conditioned
-forms condition on the total predicted recaptures and need no such bin.
+Draws observed recaptures for one liberty, season and cohort cell from the predicted
+recaptures. Dimensions not in \code{tag_recaptures_attr} are summed and written into
+index 1. The release-conditioned forms add a not-recaptured bin before the draw and
+remove it after, and the recovery-conditioned forms condition on the total predicted
+recaptures.
 }
 \keyword{internal}

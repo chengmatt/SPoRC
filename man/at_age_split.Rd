@@ -2,20 +2,21 @@
 % Please edit documentation in R/model_lik_at_age.R
 \name{at_age_split}
 \alias{at_age_split}
-\title{Decode an at-age aggregation type into its split dims}
+\title{Decode an at-age aggregation type into the dimensions it splits}
 \usage{
 at_age_split(code)
 }
 \arguments{
-\item{code}{Integer, \code{0} to \code{3} in the order above.}
+\item{code}{Aggregation type, \code{0} to \code{3}.}
 }
 \value{
-A list with logical \code{region} and \code{sex}, \code{TRUE} where
-  that dim is split.
+A list with logical \code{region} and \code{sex}, \code{TRUE} where that
+  dimension is split.
 }
 \description{
-The Type codes follow the composition vocabulary: \code{"agg"} sums over both
-regions and sexes, \code{"spltRaggS"} keeps regions apart and sums over sexes,
-\code{"aggRspltS"} does the reverse, and \code{"spltRspltS"} keeps both apart.
+The codes follow the composition types: \code{"agg"} (\code{0}) sums over regions and
+sexes, \code{"spltRaggS"} (\code{1}) keeps regions apart and sums over sexes,
+\code{"aggRspltS"} (\code{2}) sums over regions and keeps sexes apart, and
+\code{"spltRspltS"} (\code{3}) keeps both apart.
 }
 \keyword{internal}

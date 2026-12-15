@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_at_age_data_setup}
 \alias{do_at_age_data_setup}
-\title{Store one at-age data source's observations, use flags and standard errors}
+\title{Store at-age observations, use flags and standard errors}
 \usage{
 do_at_age_data_setup(
   input_list,
@@ -15,22 +15,25 @@ do_at_age_data_setup(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}.}
+\item{input_list}{Input list with \code{$data}.}
 
-\item{obs, use, se}{Observation, use and reported standard error arrays, any of
-them \code{NULL}.}
+\item{obs}{Observations, or \code{NULL}.}
 
-\item{data_source}{Data source tag naming the data elements, e.g. \code{"CatchAA"}.}
+\item{use}{The use flags, or \code{NULL}.}
+
+\item{se}{Standard errors, or \code{NULL}.}
+
+\item{data_source}{Name of the data, e.g., \code{"CatchAA"}.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
-\code{input_list} with the data source's three data elements set.
+Updated \code{input_list} with the observations, use flags and standard errors.
 }
 \description{
-Shared by the three data sources and their population-specific forms. An absent
-data source is given a zeroed array so the objective can index it unconditionally.
+Used for catch, discards and indices at age and their population-specific forms. Data
+that are not supplied are stored as arrays of zeros.
 }
 \keyword{internal}

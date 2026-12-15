@@ -3,24 +3,22 @@
 # Constraints on the fishing mortality a control rule or input gives the projection: a catch cap and a
 # stability band, built as functions that Do_Population_Projection applies through F_constraint.
 
-#' Turn Model Quantities Into Plain Numbers
+#' Get the plain values of model quantities
 #'
-#' Inside the model, RTMB records each calculation so it can differentiate it, and a
-#' recorded (AD) quantity cannot be compared with \code{if}. A harvest rule or a constraint
-#' that switches on stock status or catch reads a plain copy through this function and
-#' compares that instead. The copy has no derivative, so the outcome of the comparison is
-#' fixed, while the quantity itself is unchanged and still differentiated wherever the rule
-#' uses it in arithmetic. RTMB records the model once, when it is built, so the record keeps
-#' whichever side of the comparison was true then. With a projection set up by
+#' Returns plain numbers in place of RTMB model quantities, so that a harvest control rule or
+#' constraint can compare stock status or catch with \code{if}. Only the comparison uses the
+#' plain values, while the quantity itself is still differentiated wherever the rule uses it
+#' in arithmetic. Lists are read element by element, and plain numbers are returned unchanged.
+#'
+#' Note that RTMB builds the model once, so the outcome of the comparison is the one at the
+#' values the model was built at. With a projection set up by
 #' \code{\link{Setup_Mod_Projection}}, \code{\link{fit_model}} builds the model again at the
-#' estimates, so that side is the estimated stock's; in a model of your own, build it again
-#' at the estimates yourself. Lists are read element by element, and plain numbers are
-#' returned unchanged.
+#' estimates. Otherwise, users will need to build the model again at the estimates
+#' themselves.
 #'
-#' @param x A model quantity (a number, vector or array), a list of them, or any plain
-#'   R object.
+#' @param x A model quantity (number, vector or array), a list of them, or any other R object.
 #'
-#' @return The same shape, names and dimnames, with plain numbers in place of model
+#' @return \code{x} with the same dimensions and names, with plain numbers in place of model
 #'   quantities.
 #' @export ad_value
 #' @examples
@@ -47,24 +45,24 @@ ad_value <- function(x) {
 }
 
 
-#' Cap The Catch A Projection Takes
+#' Cap the catch in a projection
 #'
-#' Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}.
-#' Where the retained catch the rule's F would take in a year is above the cap, F is
-#' lowered until the catch equals it; elsewhere F is left as the rule set it. The
-#' comparison is made on the plain numbers (\code{\link{ad_value}}), so the constraint
-#' also runs inside the model, which keeps the side of the comparison that was true when
-#' it was built. \code{\link{fit_model}} builds it at the estimates.
+#' Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}. In
+#' years where the retained catch from the rule's F would be above the cap, F is lowered
+#' until the catch equals the cap. Otherwise, F is left as the rule set it.
 #'
-#' @param cap Numeric. The cap on retained catch in biomass, in the units of
-#'   \code{proj_Catch}. Under \code{scope = "region"}, one value for every region and
-#'   year, a vector \code{[n_regions]}, or a matrix \code{[n_regions, n_proj_yrs]}
-#'   indexed by the year the catch is taken, as \code{catch_input} is. Under
-#'   \code{scope = "global"}, one value or a vector \code{[n_proj_yrs]}.
-#' @param scope \code{"region"} (default) caps each region's own catch. \code{"global"}
-#'   caps the catch summed over regions and shares the capped total across regions in
-#'   proportion to the catch the rule's F would have taken, so the rule's regional
-#'   pattern is kept. Pairs with \code{fmort_opt = "HCR_global"}, but runs under any rule.
+#' @param cap Upper limit on retained catch in biomass, in the units of \code{proj_Catch}
+#'   (required). Under \code{scope = "region"}, one value for every region and year, a vector
+#'   \code{[n_regions]}, or a matrix \code{[n_regions x n_proj_yrs]} indexed by the year the
+#'   catch is taken (as \code{catch_input} is). Under \code{scope = "global"}, one value or a
+#'   vector \code{[n_proj_yrs]}.
+#' @param scope Which catch is capped (default = \code{"region"}). Options:
+#'   \itemize{
+#'     \item \code{"region"}: Each region's catch
+#'     \item \code{"global"}: Catch summed across regions, with the capped total shared
+#'       across regions in proportion to the catch from the rule's F. Pairs with
+#'       \code{fmort_opt = "HCR_global"}, but can be used with any rule
+#'   }
 #'
 #' @return A function \code{(F, state)} for \code{F_constraint}.
 #' @export catch_cap
@@ -125,32 +123,31 @@ catch_cap <- function(cap, scope = "region") {
 }
 
 
-#' Keep A Projection's Catch Within some percentage of Last Year's
+#' Keep the catch in a projection within a band of last year's catch
 #'
-#' Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}.
-#' Where the retained catch the rule's F would take in a year is more than \code{down}
-#' below or \code{up} above last year's catch, F is lowered or raised until the catch sits
-#' at the nearer edge of that band; elsewhere F is left as the rule set it. The
-#' comparison is made on the plain numbers (\code{\link{ad_value}}), so the constraint
-#' also runs inside the model, which keeps the side of the comparison that was true when
-#' it was built. \code{\link{fit_model}} builds it at the estimates.
+#' Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}. In
+#' years where the retained catch from the rule's F would be more than \code{down} below or
+#' \code{up} above last year's catch, F is lowered or raised until the catch is at the
+#' nearer edge of the band. Otherwise, F is left as the rule set it.
 #'
-#' @param down Fraction between 0 and 1. The most the catch may fall below last year's.
-#'   Default 0.2, a catch no lower than 80 percent of last year's.
-#' @param up Non-negative fraction. The most the catch may rise above last year's.
-#'   Default 0.2. \code{Inf} leaves the rise unbounded, so only the floor applies.
-#' @param scope \code{"region"} (default) holds each region's own catch to the band of
-#'   its own last year's catch. \code{"global"} holds the catch summed over regions to
-#'   the band of last year's total, and shares the allowed total across regions in
-#'   proportion to the catch the rule's F would have taken.
+#' @param down Largest drop in catch from last year, as a fraction between 0 and 1
+#'   (default = \code{0.2}, so the catch is at least 80 percent of last year's).
+#' @param up Largest rise in catch from last year, as a non-negative fraction
+#'   (default = \code{0.2}). \code{Inf} allows any rise, so only the floor applies.
+#' @param scope Which catch is kept within the band (default = \code{"region"}). Options:
+#'   \itemize{
+#'     \item \code{"region"}: Each region's catch, against its own catch last year
+#'     \item \code{"global"}: Catch summed across regions, against last year's total, with
+#'       the allowed total shared across regions in proportion to the catch from the
+#'       rule's F
+#'   }
 #'
-#' @details Last year's catch is read from the projection, so in projection year 2 it is
-#'   the terminal year's replayed catch. A region (or, under \code{"global"}, a
-#'   projection) that took no catch last year has no catch to hold to, and is left at the
-#'   rule's F. Applied after \code{catch_cap} in a list, a floor can raise the catch back
-#'   above the cap, so put the cap last when nothing is to exceed it.
+#' @details Last year's catch is read from the projection, so in projection year 2 it is the
+#'   catch of the terminal year (replayed as year 1). A region (or, under \code{"global"}, a
+#'   projection) with no catch last year is left at the rule's F. Note that when used in a
+#'   list with \code{\link{catch_cap}}, a floor applied after the cap can raise the catch
+#'   back above the cap, so the cap should be placed last.
 #'
-#' @return A function \code{(F, state)} for \code{F_constraint}.
 #' @export catch_stability
 #' @family Reference Points and Projections
 #' @examples
@@ -213,13 +210,13 @@ catch_stability <- function(down = 0.2, up = 0.2, scope = "region") {
 }
 
 
-#' The Value A Constraint Reads In One Projection Year
+#' Get a constraint's value in one projection year
 #'
-#' @param x One value, a vector \code{[n_regions]}, or a matrix \code{[n_regions, n_proj_yrs]}.
-#' @param y Integer. Projection year.
-#' @param n_regions Integer. Number of regions.
-#' @param name Character. What \code{x} is, for error messages.
-#' @return Numeric \code{[n_regions]}.
+#' @param x One value, a vector \code{[n_regions]}, or a matrix \code{[n_regions x n_proj_yrs]}.
+#' @param y Projection year.
+#' @param n_regions Number of regions.
+#' @param name What \code{x} is, for error messages.
+#' @return Value for each region \code{[n_regions]}.
 #' @keywords internal
 #' @noRd
 constraint_year_value <- function(x, y, n_regions, name) {
@@ -234,24 +231,26 @@ constraint_year_value <- function(x, y, n_regions, name) {
 }
 
 
-#' Apply The Constraints To One Projection Year's Fishing Mortality
+#' Apply the constraints to one projection year's F
 #'
-#' Builds what a constraint reads: the rule's F, last year's catch and spawning biomass,
-#' this year's starting numbers, the catch this year's F would take, and the F that takes
-#' a given catch. Then applies each constraint in turn, each reading the F the one before
-#' it returned. The catch is solved on the values and the solved F then takes two Newton
-#' steps, on the tape when the projection is taped, so it has the implicit derivative.
+#' Builds the \code{state} list a constraint reads (see \code{F_constraint} in
+#' \code{\link{Do_Population_Projection}}), then applies each constraint in turn to the F
+#' the one before it returned. The F that takes a given catch is solved on plain numbers,
+#' then takes two Newton steps so that it has the derivative of the solve inside the model.
 #'
-#' @param y Integer. Projection year the F applies to, 2 or later.
-#' @param F_rule Numeric \code{[n_regions]}. Annual F from the rule or input.
+#' @param y Projection year the F applies to (2 or later).
+#' @param F_rule Annual F from the rule or input \code{[n_regions]}.
 #' @param F_constraint List of constraint functions \code{(F, state)}.
-#' @param seas_share Numeric matrix \code{[n_regions, n_seas]}. Terminal year seasonal
-#'   shares of annual F.
-#' @param state,tmp_rec,proj_args Projection state and inputs, as
-#'   \code{solve_proj_year_F} takes them.
-#' @param catch_f_max,catch_tol,catch_max_iter Solver settings.
+#' @param seas_share Split of annual F across seasons in the terminal year
+#'   \code{[n_regions x n_seas]}.
+#' @param state Named list of the projection arrays.
+#' @param tmp_rec This year's recruitment.
+#' @param proj_args Named list of the other \code{run_proj_year} arguments.
+#' @param catch_f_max Upper bound on the F searched.
+#' @param catch_tol Relative catch tolerance for the F solver.
+#' @param catch_max_iter Maximum number of solver iterations.
 #'
-#' @return Numeric \code{[n_regions]}. The constrained annual F.
+#' @return The constrained annual F \code{[n_regions]}.
 #' @keywords internal
 #' @noRd
 constrain_proj_F <- function(y, F_rule, F_constraint, seas_share, state, tmp_rec, proj_args,

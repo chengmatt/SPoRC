@@ -2,26 +2,27 @@
 % Please edit documentation in R/sim_self_test.R
 \name{beta_mode_at}
 \alias{beta_mode_at}
-\title{A mean and sd beta moved so its mode sits at a given value}
+\title{Move a mean and sd beta prior so its mode is at a given value}
 \usage{
 beta_mode_at(mu, sd, x, prior_jacobian = 0)
 }
 \arguments{
-\item{mu, sd}{The prior's mean and sd on the natural scale.}
+\item{mu}{Prior mean, natural scale.}
 
-\item{x}{Value in (0, 1) the mode is put at.}
+\item{sd}{Prior sd, natural scale.}
 
-\item{prior_jacobian}{Integer. \code{1} when the fit adds the logit's Jacobian to
-the prior, which puts its peak on the logit scale at the mean, so the mean is
-put at \code{x}. \code{0} (default) puts the mode there.}
+\item{x}{Value in (0, 1) to move the mode to.}
+
+\item{prior_jacobian}{Whether the fit adds the Jacobian of the logit to the prior
+(default = \code{0}). Under \code{1}, the mean rather than the mode is moved to
+\code{x}.}
 }
 \value{
 The moved \code{c(mu, sd)}.
 }
 \description{
-The concentration \code{mu * (1 - mu) / sd^2 - 1} is kept and the mean and sd
-are read back from the moved shape parameters, as
-\code{\link{get_tagrep_prior}} forms them. A beta whose concentration is at
-or below two has no interior mode and is returned as given.
+The concentration \code{mu * (1 - mu) / sd^2 - 1} is kept, and the mean and sd are
+recovered as in \code{\link{get_tagrep_prior}}. A beta with no interior mode
+(concentration at or below two) is returned as given.
 }
 \keyword{internal}

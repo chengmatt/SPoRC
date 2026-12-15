@@ -7,20 +7,17 @@
 collapse_natmort_annual(natmort, seasdur, seas_dim = 4)
 }
 \arguments{
-\item{natmort}{Array of rates with a season dim, either the full model grid or
-the smaller one the reference points use.}
+\item{natmort}{Natural mortality array with a season dimension.}
 
 \item{seasdur}{Season durations, summing to one.}
 
-\item{seas_dim}{Position of the season dim.}
+\item{seas_dim}{Position of the season dimension (default = \code{4}).}
 }
 \value{
-\code{natmort} with seasons summed out. A constant rate comes back
-  unchanged.
+\code{natmort} with seasons summed out.
 }
 \description{
-Mortality in a season is the rate times its duration, so the annual total is
-the duration weighted sum over seasons. Read by anything stepping a whole year
-at once: equilibrium seeds and the plus group geometric series.
+Helper function that sums the rates over seasons, weighted by season duration, for
+anything that steps a whole year at once (equilibrium and the plus group).
 }
 \keyword{internal}

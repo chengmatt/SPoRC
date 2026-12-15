@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_key_mapping}
 \alias{do_key_mapping}
-\title{Map an at-age observation error from a key matrix}
+\title{Map an at-age observation error from a key}
 \usage{
 do_key_mapping(
   input_list,
@@ -17,51 +17,34 @@ do_key_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{key}{Integer array \code{[n_obs_ages, n_sexes, n_fleets]}, or \code{NULL}
-for the default given by \code{default_shared}. Gains a leading population
-dimension when \code{pop} is \code{TRUE}. The sex dim is required: a key
-coupling the sexes says so by repeating its entries across them.}
+\item{key}{Integer array \code{[n_obs_ages x n_sexes x n_fleets]}, with \code{n_pop}
+first when \code{pop = TRUE}, or \code{NULL} for the default set by
+\code{default_shared}.}
 
 \item{spec}{\code{"est"} or \code{"fix"}.}
 
-\item{par_name}{Name of the parameter to map, e.g. \code{"ln_sigmaCAA"}.}
+\item{par_name}{Parameter name, e.g., \code{"ln_sigmaCAA"}.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{use_field}{Name of the use array informing this parameter, e.g.
-\code{"UseCatchAA"}. An age a fleet never observes is excluded whatever the
-key says.}
+\item{use_field}{Name of the use array, e.g., \code{"UseCatchAA"}. Ages a fleet never
+observes are excluded.}
 
-\item{starting_values}{Named list from the caller's \code{...}, read for
-\code{par_name}.}
+\item{starting_values}{Named list of starting values (default = \code{list()}).}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 
-\item{default_shared}{Logical. When \code{key} is \code{NULL}, \code{TRUE}
-gives one parameter per fleet shared across ages and \code{FALSE} gives one
-per age and fleet.}
+\item{default_shared}{When \code{key} is \code{NULL}, whether there is one parameter per
+fleet (\code{TRUE}) or one per age and fleet (\code{FALSE}) (default = \code{TRUE}).}
 }
 \value{
-\code{input_list} with \code{$par$<par_name>} and
-  \code{$map$<par_name>} set.
+Updated \code{input_list} with the parameter and its mapping.
 }
 \description{
-The key is an integer array \code{[n_obs_ages, n_sexes, n_fleets]} in which equal entries
-share a parameter and \code{NA} excludes one. This is the key matrix
-convention ICES age-structured assessments use for coupling. One structure
-covers every sharing pattern that would otherwise need its own spec string:
-one parameter per age, one per age group, or one for the whole fleet.
-}
-\details{
-Shared by every at-age data source: the catch, discard and survey index
-observation errors and their population-specific counterparts.
-
-Coupled parameters are checked against the observations informing them. A
-standard deviation with a single observation is not merely poorly determined:
-the likelihood is unbounded, since it collapses onto whatever residual the
-model can fit exactly and the \code{log(sigma)} term runs to negative
-infinity. The optimizer reports convergence either way.
+Maps the observation error of at-age data (catch, discards and survey indices, and their
+population-specific forms) from a key, where equal values share a parameter and \code{NA}
+excludes a cell. Each parameter must be informed by at least two observations.
 }
 \keyword{internal}

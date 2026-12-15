@@ -2,29 +2,27 @@
 % Please edit documentation in R/sim_self_test.R
 \name{om_truth}
 \alias{om_truth}
-\title{One replicate's true value of a reported quantity or parameter}
+\title{True value of a reported quantity or parameter for one replicate}
 \usage{
 om_truth(om_arr, fit_arr, sim, n_sims)
 }
 \arguments{
-\item{om_arr}{The operating model's array, or \code{NULL}.}
+\item{om_arr}{Operating model array, or \code{NULL}.}
 
-\item{fit_arr}{The fit's value, or under a joint self test the replicate's draw.}
+\item{fit_arr}{Value from the fit, or the replicate's draw under a joint self-test.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 
-\item{n_sims}{Number of replicates, which the operating model's last dim must be.}
+\item{n_sims}{Number of replicates, which must be the last dimension of \code{om_arr}.}
 }
 \value{
-\code{fit_arr} with the operating model's values in it.
+\code{fit_arr} with the operating model's values filled in.
 }
 \description{
-The operating model's own value where it holds the quantity under the same
-name with a replicate dim last, so each replicate is compared with what it
-ran on rather than with the fit. Where the fit's
-array runs longer along one dim, a projected year say, the operating model's
-cells fill the leading part and the fit's the rest; where the operating
-model's runs longer, as recruitment deviations that stop before the last year
-do, the fit's cells take its leading part. Anything else is the fit's.
+Uses the operating model's value where it holds the quantity under the same name, with
+replicates in the last dimension, so each replicate is compared with what it was
+simulated from. Otherwise the fit's value is used. If the fit's array is longer along
+one dimension (e.g., a projection year), the operating model fills the leading part and
+the fit the rest. If the operating model's is longer, it is cut to the fit's length.
 }
 \keyword{internal}

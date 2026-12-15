@@ -2,36 +2,31 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{Setup_Sim_Movement}
 \alias{Setup_Sim_Movement}
-\title{Movement deviations in the operating model}
+\title{Set up movement deviations for the operating model}
 \usage{
 Setup_Sim_Movement(sim_list, data, pars, pars_by_sim = NULL)
 }
 \arguments{
-\item{sim_list}{Simulation list with \code{n_yrs}, \code{n_sims} and
-\code{expm_nsub}.}
+\item{sim_list}{Simulation list with \code{n_yrs}, \code{n_sims} and \code{expm_nsub}.}
 
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{pars}{Parameter list at the fitted values.}
 
-\item{pars_by_sim}{Optional list of one parameter list per replicate, for
-replicates that each run on their own parameter draw (\code{sim_type =
-"joint"} in \code{\link{simulation_self_test}}). Each replicate's movement
-is then rebuilt from its own parameters, deviations and process error.
-\code{NULL} (default) gives every replicate \code{pars}.}
+\item{pars_by_sim}{List of parameter lists, one per replicate, when each replicate has
+its own parameter draw (\code{sim_type = "joint"} in
+\code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).}
 }
 \value{
-\code{sim_list} with \code{move_args} and the fields above added.
+Updated \code{sim_list} with \code{move_args} and the movement deviation
+  settings.
 }
 \description{
-Stores what each replicate needs to rebuild movement from its own deviations:
-the fit's switches, deviation map, surfaces, active years, seasons and ages,
-process error and correlation parameters, and the \code{Get_Movement}
-arguments, and the fit's own deviations. With the fit's own penalty on the
-deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over
-the simulation list's \code{n_cond_yrs} and draws the years after them in
-\code{Setup_sim_env}; with a dsem holding or linking them,
-\code{\link{Setup_Sim_DSEM}} draws them and the arguments stored here
-rebuild movement. Nothing is stored when the fit has no movement deviations
-or movement is fixed.
+Sets up what each replicate needs to rebuild movement from its own deviations: the fit's
+movement settings, deviation map, process error and correlation parameters,
+\code{\link{Get_Movement}} arguments and fitted deviations. When the fit penalizes its
+own movement deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over
+\code{n_cond_yrs} and draws the years after them in \code{\link{Setup_sim_env}}. When a
+dsem holds or links them, \code{\link{Setup_Sim_DSEM}} draws them instead. Nothing is set
+up when the fit has no movement deviations or movement is fixed.
 }

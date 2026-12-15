@@ -2,32 +2,30 @@
 % Please edit documentation in R/model_movement.R
 \name{get_movement_dp_design_matrix}
 \alias{get_movement_dp_design_matrix}
-\title{Get Design Matrices for CTMC Movement}
+\title{Get design matrices for CTMC movement}
 \usage{
 get_movement_dp_design_matrix(data, preference_formula, diffusion_formula)
 }
 \arguments{
-\item{data}{A \code{data.frame} containing the CTMC covariates. Must include all variables
-referenced in \code{diffusion_formula} and \code{preference_formula}.}
+\item{data}{A \code{data.frame} of the CTMC covariates, including every variable in
+\code{diffusion_formula} and \code{preference_formula}.}
 
-\item{preference_formula}{An R formula describing the linear predictor for movement
-preference (taxis). Variables must exist in \code{data}.}
+\item{preference_formula}{Formula for the linear predictor of movement preference
+(taxis).}
 
-\item{diffusion_formula}{An R formula describing the linear predictor for diffusion
-rates. Variables must exist in \code{data}.}
+\item{diffusion_formula}{Formula for the linear predictor of diffusion rates.}
 }
 \value{
-A \code{list} with the following components:
+A list with
 \describe{
-  \item{\code{n_theta}}{Number of diffusion parameters (columns in \code{X_zk}).}
-  \item{\code{n_gamma}}{Number of preference parameters (columns in \code{W_zk}).}
-  \item{\code{X_zk}}{Diffusion design matrix constructed from \code{diffusion_formula} and \code{data}.}
-  \item{\code{W_zk}}{Preference (taxis) design matrix constructed from \code{preference_formula} and \code{data}.}
+  \item{\code{n_theta}}{Number of diffusion parameters (columns of \code{X_zk})}
+  \item{\code{n_gamma}}{Number of preference parameters (columns of \code{W_zk})}
+  \item{\code{X_zk}}{Diffusion design matrix}
+  \item{\code{W_zk}}{Preference (taxis) design matrix}
 }
 }
 \description{
-Constructs the design matrices for the diffusion and preference components of a
-Continuous Time Markov Chain (CTMC) movement model. These matrices are used
-to parameterize movement rates in terms of covariates specified by formulas.
+Builds the design matrices for the diffusion and preference parts of a continuous time
+Markov chain (CTMC) movement model from their formulas.
 }
 \keyword{internal}

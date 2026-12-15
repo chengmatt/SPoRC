@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_recruitment_proportion_priors}
 \alias{get_recruitment_proportion_priors}
-\title{Dirichlet/beta priors on recruitment apportionment}
+\title{Priors on recruitment apportionment and stray rates}
 \usage{
 get_recruitment_proportion_priors(
   use_rec_region_prop_prior,
@@ -25,62 +25,56 @@ get_recruitment_proportion_priors(
 )
 }
 \arguments{
-\item{use_rec_region_prop_prior}{Integer (0/1) switch for the regional
-apportionment prior.}
+\item{use_rec_region_prop_prior}{Whether to use the regional apportionment prior
+(\code{0} or \code{1}).}
 
-\item{rec_region_prop_prior}{Data frame with columns \code{pop} and
-\code{alpha} (list column of Dirichlet concentration vectors).}
+\item{rec_region_prop_prior}{Data frame with columns \code{pop} and \code{alpha} (a list
+column of Dirichlet concentration vectors).}
 
-\item{rec_region_prop}{Array \code{[pop, region]} of recruitment regional
-apportionment.}
+\item{rec_region_prop}{Regional apportionment of recruitment \code{[n_pop x n_regions]}.}
 
-\item{use_rec_seas_prop_prior, use_fixed_rec_seas_prop}{Integer (0/1)
-switches; the seasonal apportionment prior is skipped when seasonal
-apportionment is fixed rather than estimated.}
+\item{use_rec_seas_prop_prior}{Whether to use the seasonal apportionment prior
+(\code{0} or \code{1}).}
 
-\item{rec_seas_prop_prior}{Data frame with columns \code{pop} and
-\code{alpha} (list column of Dirichlet concentration vectors).}
+\item{use_fixed_rec_seas_prop}{Whether seasonal apportionment is fixed (\code{0} or
+\code{1}). The seasonal prior is not used when it is fixed.}
 
-\item{rec_seas_prop}{Array \code{[pop, season]} of recruitment seasonal
-apportionment.}
+\item{rec_seas_prop_prior}{Data frame with columns \code{pop} and \code{alpha} (a list
+column of Dirichlet concentration vectors).}
 
-\item{rec_lag, spawn_seas, n_seas}{Integers controlling which seasons are
-structurally zero (age-0 recruits before the spawning event) and so
-excluded from the seasonal Dirichlet prior.}
+\item{rec_seas_prop}{Seasonal apportionment of recruitment \code{[n_pop x n_seas]}.}
 
-\item{use_stray_rate_prior}{Integer (0/1) switch for the stray rate prior.}
+\item{rec_lag, spawn_seas, n_seas}{Recruitment lag, spawning season and number of seasons,
+used to drop seasons with no recruits (age-0 recruits before spawning) from the
+seasonal prior.}
 
-\item{stray_rate_prior}{Data frame with columns \code{pop}, \code{block},
-\code{mu} (prior mean, natural scale), \code{sd} (prior SD, natural scale).}
+\item{use_stray_rate_prior}{Whether to use the stray rate prior (\code{0} or \code{1}).}
 
-\item{stray_rate_pars}{Array \code{[pop, block]} of stray rate parameters on
-the logit scale.}
+\item{stray_rate_prior}{Data frame with columns \code{pop}, \code{block}, \code{mu}
+(prior mean, natural scale) and \code{sd} (prior sd, natural scale).}
 
-\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the
-multinomial logit to each Dirichlet row and of the scaled logit to each
-stray rate row, see \code{\link{Setup_Mod_Dim}}. \code{0} (default) adds
-nothing.}
+\item{stray_rate_pars}{Stray rate parameters \code{[n_pop x n_blocks]}, logit scale.}
 
-\item{rec_region_jacobian_props}{For each regional apportionment row, a
-\code{0} or \code{1} for each region, \code{1} where its logit is
-estimated, from \code{\link{get_prior_jacobian_rows}}. \code{NULL}
-(default) takes every proportion as estimated.}
+\item{prior_jacobian}{Whether to add the log Jacobian of the multinomial logit to each
+Dirichlet row and of the scaled logit to each stray rate row (default = \code{0}), see
+\code{\link{Setup_Mod_Dim}}.}
 
-\item{rec_seas_jacobian_props}{The same for each seasonal apportionment
-row, over the seasons the prior reads.}
+\item{rec_region_jacobian_props}{For each regional apportionment row, whether the logit
+of each region is estimated (\code{0} or \code{1}), from
+\code{\link{get_prior_jacobian_rows}} (default = \code{NULL}, all estimated).}
 
-\item{stray_jacobian_rows}{A \code{0} or \code{1} for each stray rate row,
-so the Jacobian is added once for each estimated parameter. \code{NULL}
-(default) adds it on every row.}
+\item{rec_seas_jacobian_props}{The same for each seasonal apportionment row, over the
+seasons in the prior (default = \code{NULL}).}
+
+\item{stray_jacobian_rows}{Whether each stray rate row adds the Jacobian (\code{0} or
+\code{1}), so it is added once per estimated parameter (default = \code{NULL}, every
+row).}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all three prior sources.
+Negative log likelihood, summed over the three priors.
 }
 \description{
-Combines the recruitment regional apportionment prior, seasonal
-apportionment prior, and stray rate prior, since all three feed the single
-\code{rec_prop_nLL} accumulator in \code{SPoRC_rtmb.R}. Called once from the
-"Recruitment Proportions (Prior)" / "Stray Rates (Prior)" sections.
+Combines the Dirichlet priors on the regional and seasonal apportionment of recruitment
+and the beta prior on stray rates, which all go into \code{rec_prop_nLL}.
 }
 \keyword{internal}

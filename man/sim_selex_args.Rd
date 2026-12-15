@@ -9,15 +9,15 @@ sim_selex_args(type, data, pars)
 \arguments{
 \item{type}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{pars}{Parameter list.}
 }
 \value{
-Named list of \code{Get_Selex_Array} arguments.
+Named list of \code{\link{Get_Selex_Array}} arguments.
 }
 \description{
-The same call the objective makes for fishery, retention or survey
-selectivity, read off the fit's data and a parameter list.
+The same call the estimation model makes for fishery, retention or survey selectivity,
+read from the fit's data list and a parameter list.
 }
 \keyword{internal}

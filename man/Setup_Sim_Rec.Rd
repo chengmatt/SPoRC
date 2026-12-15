@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{Setup_Sim_Rec}
 \alias{Setup_Sim_Rec}
-\title{Set up recruitment dynamics for the operating model simulation}
+\title{Set up recruitment dynamics for the operating model}
 \usage{
 Setup_Sim_Rec(
   sim_list,
@@ -42,133 +42,136 @@ Setup_Sim_Rec(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list returned by \code{\link{Setup_Sim_Dim}}.}
+\item{sim_list}{Simulation list from \code{\link{Setup_Sim_Dim}}.}
 
-\item{do_recruits_move}{Integer flag. \code{0} (default) starts movement at age 2,
-\code{1} moves recruits from age 1.}
+\item{do_recruits_move}{Whether recruits move (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: Movement starts at age 2
+  \item \code{1}: Movement starts at age 1 (recruits move)
+}}
 
-\item{sexratio_input}{Proportion of recruits per sex, array \code{[n_pop x
-n_regions x n_yrs x n_sexes x n_sims]}. Default \code{1} for one sex, \code{0.5}
-each for two.}
+\item{sexratio_input}{Proportion of recruits by sex
+\code{[n_pop x n_regions x n_yrs x n_sexes x n_sims]} (default = \code{1} for one sex,
+\code{0.5} for each of two sexes).}
 
-\item{R0_input}{Unfished equilibrium recruitment array \code{[n_pop x n_regions x
-n_yrs x n_sims]}. Default \code{15}.}
+\item{R0_input}{Unfished recruitment \code{[n_pop x n_regions x n_yrs x n_sims]}
+(default = \code{15}).}
 
-\item{rinit_input}{Equilibrium recruitment used for initialization under
-\code{use_rinit = 1}, array \code{[n_pop x n_regions x n_sims]}. Default \code{15}.}
+\item{rinit_input}{Equilibrium recruitment used for the initial age structure
+\code{[n_pop x n_regions x n_sims]} (default = \code{15}). Only used when
+\code{use_rinit = 1}.}
 
-\item{h_input}{Steepness array \code{[n_pop x n_regions x n_yrs x n_sims]}, values
-in \eqn{(0.2, 1)}. Default \code{0.8}.}
+\item{h_input}{Steepness \code{[n_pop x n_regions x n_yrs x n_sims]}, between 0.2 and 1
+(default = \code{0.8}).}
 
-\item{stray_rate_input}{Natal-homing stray rate array \code{[n_pop x n_yrs x
-n_sims]}, the proportion straying from the natal region at spawning. Default
-\code{0}.}
+\item{stray_rate_input}{Proportion of fish straying from their natal region at spawning
+\code{[n_pop x n_yrs x n_sims]} (default = \code{0}).}
 
-\item{ln_sigmaR}{Log-scale sd of the recruitment deviations, array \code{[2 x n_pop
-x n_regions]}, index 1 the early period and 2 the late period. The initial age
-deviations read index 1. Default \code{log(1)}. A later \code{\link{Setup_Sim_DSEM}}
-that links recruitment overwrites both indices with that series' settled value under
-the arrows, the same number the fit's own penalty reads. A series that never settles
-falls back a step: a walk reads its own sd line, and a moderated variance, having no
-sd line, leaves what is passed here standing.}
+\item{ln_sigmaR}{Recruitment standard deviation on the log scale
+\code{[2 x n_pop x n_regions]} (default = \code{log(1)}). Index 1 is the early period
+(also used for the initial age deviations) and index 2 the late period. Note that
+\code{\link{Setup_Sim_DSEM}} replaces these values when recruitment is linked in the
+DSEM.}
 
-\item{rec_seas_prop_input}{Seasonal allocation of annual recruitment, array
-\code{[n_pop x n_seas x n_sims]} summing to 1 across seasons. Default all in
-season 1. Must be zero before \code{spawn_seas} when \code{rec_lag = 0} and
-\code{spawn_seas > 1}.}
+\item{rec_seas_prop_input}{Proportion of annual recruitment entering in each season
+\code{[n_pop x n_seas x n_sims]}, summing to one over seasons (default = all in season
+1). Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.}
 
-\item{recruitment_opt}{Recruitment model, default \code{"bh_rec"}.
-\code{0}/\code{"mean_rec"} has no stock-recruit relationship,
-\code{1}/\code{"bh_rec"} is Beverton-Holt and requires \code{rec_dd = "local"}
-when \code{n_pop > 1}, and \code{999}/\code{"resample_from_input"} resamples
-years from \code{Rec_input}, using historical years as they are and sampling
-projection years with replacement so spatial covariance within a year is kept.}
+\item{recruitment_opt}{Recruitment model (default = \code{"bh_rec"}). Options:
+\itemize{
+  \item \code{"mean_rec"} (\code{0}): Mean recruitment, no stock-recruitment
+    relationship
+  \item \code{"bh_rec"} (\code{1}): Beverton-Holt
+  \item \code{"ricker_rec"} (\code{2}): Ricker
+  \item \code{"resample_from_input"} (\code{999}): Uses \code{Rec_input} for the years
+    it covers and resamples later years from it with replacement, which keeps the
+    covariance of recruitment among regions
+}}
 
-\item{rec_dd}{Density dependence for the stock-recruit relationship, default
-\code{"global"}. \code{0}/\code{"local"} gives each region its own \eqn{R_0} and
-steepness, required when \code{n_pop > 1} under \code{"bh_rec"};
-\code{1}/\code{"global"} pools across regions.}
+\item{rec_dd}{Recruitment density dependence (default = \code{"global"}). Options:
+\itemize{
+  \item \code{"local"} (\code{0}): Region-specific
+  \item \code{"global"} (\code{1}): Shared across regions
+}
+Must be \code{"local"} when \code{n_pop > 1} under \code{"bh_rec"}.}
 
-\item{init_dd}{Density dependence for equilibrium initialization, same options as
-\code{rec_dd}. Default \code{"global"}.}
+\item{init_dd}{Density dependence for the initial age structure, same options as
+\code{rec_dd} (default = \code{"global"}).}
 
-\item{use_rinit}{Integer (0/1). Whether \code{rinit_input} initializes the
-population separately from \code{R0_input}. Under \code{0} (default)
-\code{rinit_input} is ignored.}
+\item{use_rinit}{Whether \code{rinit_input} is used for the initial age structure instead
+of \code{R0_input} (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
 
-\item{init_age_strc}{Equilibrium initialization method, default \code{2}.
-\code{0}/\code{"iterative"} iterates forward to approximate equilibrium,
-\code{1}/\code{"scalar_no_move"} is a scalar geometric series without movement,
-\code{2}/\code{"matrix"} is the matrix series with movement, and
-\code{3}/\code{"scalar_plus_only"} moves only the plus group.
-\code{4}/\code{"free"} projects no equilibrium: \code{ln_InitDevs} are the initial
-log numbers-at-age for ages 2 and above, apportioned by sex ratio, so the initial
-condition ignores \code{init_F_par} and \code{ln_rinit} and any penalty becomes a
-prior on initial abundance.}
+\item{init_age_strc}{Method for the initial age structure (default = \code{2}). Options:
+\itemize{
+  \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
+  \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
+  \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
+  \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
+    geometric series for the plus group
+  \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
+    log numbers at age for ages 2 and older, split by sex ratio
+}}
 
-\item{spawn_seas}{Integer index of the spawning season. Default \code{1}.}
+\item{spawn_seas}{Season in which spawning occurs (default = \code{1}).}
 
-\item{t_spawn}{Spawn timing as a fraction of \code{spawn_seas} elapsed before
-spawning. \code{0} (default) spawns before any mortality, \code{1} after all of it.}
+\item{t_spawn}{Fraction of \code{spawn_seas} elapsed before spawning
+(default = \code{0}). \code{0} spawns before any mortality and \code{1} after all of
+it.}
 
-\item{rec_lag}{Integer seasons between spawning and recruitment. \code{1} (default)
-uses SSB from that many seasons prior, in any season. \code{0} is age-0
-recruitment on the same year's SSB, so recruits may only enter in
-\code{spawn_seas} or later and \code{rec_seas_prop_input} must be zero before it.}
+\item{rec_lag}{Lag in years between spawning and recruitment (default = \code{1}).
+\code{0} gives age-0 recruitment from the same year's spawning biomass, so recruits can
+only enter in \code{spawn_seas} or later.}
 
-\item{SR_ref_yr}{Integer year index supplying the biological inputs to unfished
-spawning biomass per recruit, and so the curve's scale. Matches the estimation
-model's \code{SR_ref_yr}. Default \code{1}.}
+\item{SR_ref_yr}{Year index whose biological inputs are used for unfished spawning
+biomass per recruit (default = \code{1}). Should match \code{SR_ref_yr} in
+\code{\link{Setup_Mod_Rec}}.}
 
-\item{Rec_input}{External recruitment array \code{[n_pop x n_regions x n_yrs x
-n_sims]}, required under \code{recruitment_opt = "resample_from_input"}.
-Projection years beyond its length are resampled from historical years with
-replacement. Default \code{NULL}.}
+\item{Rec_input}{Recruitment \code{[n_pop x n_regions x n_input_yrs x n_sims]}
+(default = \code{NULL}). Required under \code{recruitment_opt = "resample_from_input"}.}
 
-\item{ln_InitDevs_input}{Optional log-scale initial age deviations, either
-\code{[n_pop x n_regions x (n_ages - 1) x n_sims]} for one shared curve or
-\code{[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]} for one per sex. The
-\code{n_ages - 1} dim excludes the reference age. \code{NULL} (default) draws one
-shared curve per population and region; pass zeros to start in equilibrium.}
+\item{ln_InitDevs_input}{Initial age deviations on the log scale, either
+\code{[n_pop x n_regions x (n_ages - 1) x n_sims]} for one curve shared by sex or
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]} (default = \code{NULL},
+drawn). Pass zeros to start in equilibrium.}
 
-\item{ln_RecDevs_input}{Optional log recruitment deviations \code{[n_pop x
-n_regions x n_input_yrs x n_sims]}, used as given in every year they cover
-instead of being drawn, the years after them drawn as usual. A year that
-\code{Rec_input} covers takes its recruitment from there. Default \code{NULL}.}
+\item{ln_RecDevs_input}{Recruitment deviations on the log scale
+\code{[n_pop x n_regions x n_input_yrs x n_sims]} (default = \code{NULL}, drawn). Used
+as given in the years they cover, with later years drawn as usual. Years covered by
+\code{Rec_input} use \code{Rec_input} instead.}
 
 \item{InitDevs_sex_spec}{How initial age deviations are drawn across sexes when
-\code{ln_InitDevs_input} is not supplied. \code{"est_shared_s"} (default) draws
-one curve per population or region for every sex, \code{"est_all"} draws each sex
-its own. Names match \code{\link{Setup_Mod_Rec}}.}
+\code{ln_InitDevs_input} is \code{NULL} (default = \code{"est_shared_s"}). Options:
+\itemize{
+  \item \code{"est_shared_s"}: One curve shared by all sexes
+  \item \code{"est_all"}: One curve per sex (requires \code{n_sexes > 1})
+}}
 
-\item{RecDevs_model}{Process error the deviations are drawn under. \code{"iid"}
-(default) is independent, \code{"rw"} a random walk, \code{"ar1"} reverts toward
-zero at rate \code{RecDevs_rho}. Year one is drawn at \code{ln_sigmaR} under the
-first two and from \code{ln_sigmaR / sqrt(1 - RecDevs_rho^2)} under \code{"ar1"}.
-Matches \code{\link{Setup_Mod_Rec}}.
-Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
-\code{3} = \code{"ar1"}.}
+\item{RecDevs_model}{Process error model for the recruitment deviations
+(default = \code{"iid"}). Options:
+\itemize{
+  \item \code{"iid"} (\code{1}): Independent
+  \item \code{"rw"} (\code{2}): Random walk
+  \item \code{"ar1"} (\code{3}): AR1, with the first year drawn from the stationary
+    distribution
+}
+Should match \code{RecDevs_model} in \code{\link{Setup_Mod_Rec}}.}
 
-\item{RecDevs_rho}{Matrix \code{[n_pop x n_regions]} of AR1 correlations in
-\eqn{(-1, 1)}. Only read under \code{RecDevs_model = "ar1"}. Default zero.}
+\item{RecDevs_rho}{AR1 correlation of the recruitment deviations
+\code{[n_pop x n_regions]}, inside (-1, 1) (default = \code{0}). Only used under
+\code{RecDevs_model = "ar1"}.}
 
-\item{sigmaR_switch}{Integer year index at which the recruitment deviations switch
-from index 1 of \code{ln_sigmaR} to index 2, matching \code{\link{Setup_Mod_Rec}}.
-Default \code{1}, which reads index 2 in every year.}
+\item{sigmaR_switch}{Year index where the recruitment deviations switch from the early to
+the late value of \code{ln_sigmaR} (default = \code{1}, the late value in every year).}
 }
 \value{
-\code{sim_list} with \code{$recruitment_opt}, \code{$rec_dd},
-  \code{$init_dd}, \code{$R0}, \code{$h}, \code{$sexratio}, \code{$ln_sigmaR},
-  \code{$rec_seas_prop}, \code{$spawn_seas}, \code{$t_spawn}, \code{$rec_lag},
-  \code{$init_age_strc}, \code{$do_recruits_move}, \code{$move_age},
-  \code{$stray_rate}, and optionally \code{$Rec_input},
-  \code{$ln_InitDevs_input} and \code{$ln_RecDevs_input}. Character codes are converted to integers before
-  storage.
+Updated \code{sim_list} with recruitment inputs. Character options are stored as
+  integer codes.
 }
 \description{
-Sets the stock-recruit form and density dependence, \eqn{R_0}, steepness, sex
-ratio, the recruitment and initial age deviations, seasonal allocation, spawn
-timing and the equilibrium initialization. Call after \code{\link{Setup_Sim_Dim}}.
+Sets up the stock-recruitment relationship, unfished recruitment, steepness, sex ratio,
+recruitment and initial age deviations, seasonal apportionment of recruitment, spawn
+timing and the initial age structure for simulation. Call after
+\code{\link{Setup_Sim_Dim}}.
 }
 \seealso{
 Other Simulation Setup:

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_growth.R
 \name{get_laa_curve}
 \alias{get_laa_curve}
-\title{Mean length and its spread at a set of real ages}
+\title{Mean length at age and its spread}
 \usage{
 get_laa_curve(
   x,
@@ -23,50 +23,59 @@ get_laa_curve(
 )
 }
 \arguments{
-\item{x}{Numeric vector of real ages, data rather than parameters.}
+\item{x}{Ages (can be non-integer).}
 
-\item{L0}{Length at age zero, the anchor of the linear phase.}
+\item{L0}{Length at age zero.}
 
-\item{L1, L2, K, CV1, CV2}{Growth parameters on the natural scale, possibly AD.}
+\item{L1}{Mean length at age \code{A1}, natural scale.}
 
-\item{A1, A2}{Reference ages for \code{L1} and \code{L2}. \code{A2} is ignored
-for the asymptote under \code{L2_asymptote}, but still bounds the CV
-interpolation.}
+\item{L2}{Mean length at age \code{A2} (or \eqn{L_\infty} when \code{L2_asymptote = 1}),
+natural scale.}
 
-\item{cv_type}{Integer, 0 interpolates the CV on length, 1 on age.}
+\item{K}{Growth rate, natural scale.}
 
-\item{sd_type}{Integer, 0 has the CV parameters scale the mean, 1 reads them as
+\item{CV1}{CV (or standard deviation, see \code{sd_type}) of length at young ages,
+natural scale.}
+
+\item{CV2}{CV (or standard deviation) of length at old ages, natural scale.}
+
+\item{A1}{Reference age for \code{L1}.}
+
+\item{A2}{Reference age for \code{L2}. When \code{L2_asymptote = 1},
+\code{\link{Setup_Mod_Biologicals}} sets this to the plus group age, and it only bounds
+the CV interpolation.}
+
+\item{cv_type}{How the CV is interpolated between \code{A1} and \code{A2_cv}
+(default = \code{0}). \code{0} interpolates on length and \code{1} on age.}
+
+\item{sd_type}{How \code{CV1} and \code{CV2} are read (default = \code{0}). \code{0}
+reads them as CVs (the standard deviation is the CV times mean length) and \code{1} as
 standard deviations.}
 
-\item{A2_cv}{Age at and above which \code{CV2} applies, defaulting to
-\code{A2}. Under \code{L2_asymptote} there is no second reference age, so
-\code{\link{Setup_Mod_Biologicals}} sets \code{A2} to the accumulator age and
-the interpolation runs to there.}
+\item{A2_cv}{Age at and above which \code{CV2} applies (default = \code{NULL}, which uses
+\code{A2}).}
 
-\item{rho}{Richards coefficient on the natural scale, possibly AD. One (the
-default) is the von Bertalanffy curve.}
+\item{rho}{Richards coefficient, natural scale (default = \code{1}, von Bertalanffy).}
 
-\item{cv_ref}{Optional vector of the coefficient of variation at each element
-of \code{x}, used in place of the one this curve implies. It holds the spread
-at age at a reference year's while the mean moves, which is the convention
-for a time-varying growth curve.}
+\item{cv_ref}{CV at each element of \code{x}, used in place of the CV from this curve
+(default = \code{NULL}). Used to keep the spread at age of a reference year while the
+mean changes under time-varying growth.}
 
-\item{L2_asymptote}{Integer, 0 (default) solves \eqn{L_\infty} from \code{L1}
-and \code{L2} at their reference ages, 1 reads \code{L2} as \eqn{L_\infty}
-itself. Set from \code{growth_A2 = "Linf"} in
+\item{L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}). \code{0}
+solves \eqn{L_\infty} from \code{L1} and \code{L2} at their reference ages, while
+\code{1} reads \code{L2} as \eqn{L_\infty}. Set by \code{growth_A2 = "Linf"} in
 \code{\link{Setup_Mod_Biologicals}}.}
 }
 \value{
-List with \code{L} (mean length), \code{sd} (spread), \code{Linf} and
-  \code{cv}.
+A list with \code{L} (mean length), \code{sd} (standard deviation of length),
+  \code{Linf} and \code{cv}.
 }
 \description{
-Von Bertalanffy growth in Schnute's form, with \code{L1} the mean length at
-age \code{A1}, \code{L2} the mean length at age \code{A2} and \code{K} the
-growth rate. Below \code{A1} growth is linear from \code{L0} at age zero, and a
-Richards coefficient other than one applies the same form to the lengths raised
-to that power. The coefficient of variation is \code{CV1} below \code{A1} and
-\code{CV2} at and above \code{A2}, interpolating between them. Equations are in
-the model equations vignette.
+Von Bertalanffy growth in the Schnute form, with \code{L1} the mean length at age
+\code{A1}, \code{L2} the mean length at age \code{A2} and \code{K} the growth rate. Below
+\code{A1}, growth is linear from \code{L0} at age zero, and a Richards coefficient
+(\code{rho}) other than one applies the same form to lengths raised to that power. The CV
+is \code{CV1} below \code{A1} and \code{CV2} at and above \code{A2_cv}, and is
+interpolated in between.
 }
 \keyword{internal}

@@ -18,30 +18,33 @@ eval_index_osa_nLL(
 )
 }
 \arguments{
-\item{nLL_arr}{Container, regional or population-specific.}
+\item{nLL_arr}{Likelihood array, regional or population-specific.}
 
-\item{obs_vec}{Flattened observations, log scale, as returned by \code{RTMB::OBS}.}
+\item{obs_vec}{Observations, flattened and log scale, as returned by \code{RTMB::OBS}.}
 
-\item{obs_map}{Index of each observation, from \code{arrayInd}.}
+\item{obs_map}{Array index of each observation, from \code{arrayInd}.}
 
-\item{Pred}{Predicted index \code{[pop, region, year, season, fleet]}.}
+\item{Pred}{Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
-\item{SD}{Index standard deviation.}
+\item{SD}{Index standard deviation, log scale.}
 
-\item{seas_Type}{Integer vector, whether each fleet is fit as a season total.}
+\item{seas_Type}{Whether each fleet is fit to a total over seasons.}
 
 \item{const}{Constant added inside the log.}
 
-\item{pop}{Logical, whether the data source is population-specific.}
+\item{pop}{Whether the data source is population-specific.}
 
-\item{seas_wt}{Season weights as in \code{\link{get_index_regional_nLL}}.}
+\item{bias_correct_oe}{Whether to bias-correct the lognormal by subtracting
+\eqn{\sigma^2 / 2} from the log prediction (default = \code{0}).}
+
+\item{seas_wt}{Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).}
 }
 \value{
 \code{nLL_arr} with the fitted cells filled.
 }
 \description{
-Evaluated after \code{RTMB::OBS} has substituted the observation vector, so
-the objective reads the same values the residuals are computed from. The
-observations arrive already flattened and on the log scale.
+Evaluated after \code{RTMB::OBS} has replaced the observation vector, so the likelihood
+uses the same values the residuals are computed from. Observations are flattened and on
+the log scale.
 }
 \keyword{internal}

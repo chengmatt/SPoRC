@@ -2,36 +2,28 @@
 % Please edit documentation in R/model_distributions.R
 \name{ddirmult}
 \alias{ddirmult}
-\title{Evaluate a Dirichlet-multinomial log-likelihood}
+\title{Dirichlet-multinomial log likelihood}
 \usage{
 ddirmult(obs, pred, Ntotal, ln_theta, give_log = TRUE)
 }
 \arguments{
-\item{obs}{Numeric vector of observed proportions of length \eqn{K}
-(need not sum exactly to 1 after \code{addtotag} offsets).}
+\item{obs}{Observed proportions, length \eqn{K}.}
 
-\item{pred}{Numeric vector of predicted proportions of length \eqn{K};
-must sum to 1.}
+\item{pred}{Predicted proportions, length \eqn{K}, summing to one.}
 
-\item{Ntotal}{Numeric. Total count (input sample size \eqn{N}).}
+\item{Ntotal}{Input sample size \eqn{N}.}
 
-\item{ln_theta}{Numeric. Log overdispersion parameter. The Dirichlet
-concentration is \eqn{\exp(\ln\theta) \times N \times \hat{p}_k}.}
+\item{ln_theta}{Overdispersion parameter, log scale.}
 
-\item{give_log}{Logical. If \code{TRUE} (default), returns the
-log-likelihood; otherwise returns the likelihood.}
+\item{give_log}{Whether to return the log likelihood (default = \code{TRUE}).}
 }
 \value{
-Numeric. Log-likelihood (or likelihood if \code{give_log = FALSE}).
+The log likelihood (or the likelihood when \code{give_log = FALSE}).
 }
 \description{
-Computes the Dirichlet-multinomial log-likelihood following the
-parameterization of Thorson et al. (CCSRA). The concentration parameters
-are \eqn{\alpha_k = \exp(\ln\theta) \times N \times \hat{p}_k}, so
-\eqn{\exp(\ln\theta)} is the per-observation overdispersion scalar: large
-values approach the multinomial at sample size \eqn{N}, and values near zero
-increase variance. With \eqn{\theta = \exp(\ln\theta)}, the effective sample
-size is \eqn{(1 + \theta N) / (1 + \theta)}, which never exceeds \eqn{N}.
-Non-integer observed counts are supported via \code{lgamma}.
+Dirichlet-multinomial following the parameterization of Thorson et al. (2017), with
+concentration \eqn{\alpha_k = \theta N \hat{p}_k} and \eqn{\theta = \exp(\ln\theta)}. The
+effective sample size is \eqn{(1 + \theta N) / (1 + \theta)}, which approaches \eqn{N} as
+\eqn{\theta} gets large. Non-integer counts are allowed.
 }
 \keyword{internal}

@@ -2,34 +2,38 @@
 % Please edit documentation in R/sim_self_test.R
 \name{self_test_priors}
 \alias{self_test_priors}
-\title{The priors a self test's refits read}
+\title{Set the priors for self-test refits}
 \usage{
 self_test_priors(data, prior_means, pars, rep)
 }
 \arguments{
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{prior_means}{\code{"assessment"}, \code{"truth"} or \code{"off"}.}
 
-\item{pars, rep}{The parameter list and report the replicate ran on.}
+\item{pars}{Parameter list the replicate was simulated from.}
+
+\item{rep}{Report list the replicate was simulated from.}
 }
 \value{
 \code{data} with its priors set.
 }
 \description{
-A prior's mean is data the refit reads, but a self test does not redraw it with the
-observations, so where the data pulled the fit away from a prior every replicate is pulled
-back toward it, a bias of the design rather than of the estimator. \code{"assessment"} keeps
-the priors as the assessment gives them; \code{"truth"} moves the mean of every catchability,
-natural mortality, steepness, R0 and selectivity prior to the value the replicate ran on,
-keeping its sd, so the prior keeps its information and loses its pull; \code{"off"} turns every
-prior off, which leaves a parameter only a prior identifies unidentified. A Dirichlet (on
-movement and on the recruitment apportionment) or a mean and sd beta (on the stray rate and the
-tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
-its concentration kept, so it has no gradient there (\code{\link{dirichlet_mode_at}},
-\code{\link{beta_mode_at}}); one with no interior mode is left as given, as is the symmetric
-beta on the tag reporting rate, which sits at one half by construction. Under
-\code{prior_jacobian = 1} each of these is moved so the prior together with its Jacobian has no
-gradient at that value.
+Prior means are not redrawn with the observations, so a prior the fit sits away from
+pulls every replicate back toward it. This sets the refit priors following
+\code{prior_means}:
+\itemize{
+  \item \code{"assessment"}: Priors as given in the assessment
+  \item \code{"truth"}: The mean of each catchability, natural mortality, steepness, R0
+    and selectivity prior is moved to the replicate's true value, with its sd kept. The
+    mode of each Dirichlet (movement, recruitment apportionment) and mean and sd beta
+    (stray rate, tag reporting rate) is moved there, with its concentration kept (see
+    \code{\link{dirichlet_mode_at}} and \code{\link{beta_mode_at}})
+  \item \code{"off"}: All priors turned off, which leaves a parameter that only a prior
+    identifies unidentified
+}
+A Dirichlet or beta with no interior mode is left as given, as is the symmetric beta on
+the tag reporting rate. Under \code{prior_jacobian = 1}, the prior together with its
+Jacobian has no gradient at the true value.
 }
 \keyword{internal}

@@ -2,18 +2,18 @@
 % Please edit documentation in R/model_lik_at_age.R
 \name{is_identity_ageing_error}
 \alias{is_identity_ageing_error}
-\title{Is one fleet's ageing error the identity in every year?}
+\title{Check whether a fleet's ageing error is the identity in every year}
 \usage{
 is_identity_ageing_error(ageing_error)
 }
 \arguments{
-\item{ageing_error}{Array \code{[n_years, n_ages, n_obs_ages]} for one fleet.}
+\item{ageing_error}{Ageing error \code{[n_years x n_ages x n_obs_ages]} for one fleet.}
 }
 \value{
 \code{TRUE} when every year is the identity matrix.
 }
 \description{
-An identity matrix reads every age as itself, so a fleet with one is
-predicted on the model's own ages without passing through the map.
+A fleet whose ageing error is the identity reads every age as itself, so it is
+predicted on the model ages without applying the matrix.
 }
 \keyword{internal}

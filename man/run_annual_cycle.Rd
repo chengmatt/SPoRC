@@ -2,37 +2,31 @@
 % Please edit documentation in R/sim_population.R
 \name{run_annual_cycle}
 \alias{run_annual_cycle}
-\title{Run the annual cycle for a single simulation year}
+\title{Run the annual cycle for a year}
 \usage{
 run_annual_cycle(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, passed
-by reference and modified in place by every annual-cycle helper.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place.}
 }
 \value{
 \code{invisible(NULL)}.
 }
 \description{
-Runs the operating model's processes for year \code{y} and replicate
-\code{sim} in order: initial age structure and first-year recruitment at
-\code{y = 1}, population dynamics, fishery catches, indices and compositions,
-survey indices and compositions, tag releases, fishery tag recaptures when any
-\code{use_conv_fish_tagging = 1}, and next year's recruitment when
-\code{y < n_yrs}.
+Runs the operating model for year \code{y} and replicate \code{sim}, in order: initial
+age structure and first-year recruitment at \code{y = 1}, population dynamics, fishery
+catch, indices and compositions, survey indices and compositions, tag releases and
+recaptures (when \code{use_conv_fish_tagging = 1}), and next year's recruitment.
 }
 \details{
-Those two standalone \code{generate_recruitment()} calls only run when
-\code{rec_lag != 0}. Under \code{rec_lag = 0} recruitment depends on year
-\code{y}'s own SSB, which is not known until \code{\link{apply_pop_dy}} reaches
-\code{spawn_seas}, so it is called from inside \code{apply_pop_dy()} instead.
-Its deviations are still drawn here at the end of the year before, through
-\code{draw_sim_rec_devs}, so a catch target for that year can be converted to F
-knowing its recruits.
+Note that under \code{rec_lag = 0}, recruitment depends on year \code{y}'s own spawning
+biomass, so it is generated inside \code{\link{apply_pop_dy}} instead. Its deviations are
+still drawn here at the end of the year before, so a catch target for that year can be
+converted to F knowing its recruits.
 }
 \seealso{
 Other Simulation Setup:

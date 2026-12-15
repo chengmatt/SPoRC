@@ -5,23 +5,20 @@
 
 #' Spawning biomass per recruit, by origin and destination region
 #'
-#' The age-and-region projection behind \code{\link{Get_Det_Recruitment}}'s
-#' Beverton-Holt and Ricker curves: one recruit per origin region is projected
-#' through every age, season and the plus-group, unfished and fished.
-#' This depends only on mortality, selectivity and movement, never on \code{R0},
-#' spawning biomass or the current year, so a caller that holds those fixed
-#' across years (as the annual cycle does; see \code{det_rec_args} in
-#' \code{\link{Simulate_Pop_Static}}) should build this once and pass it back
-#' into \code{Get_Det_Recruitment} as \code{sbpr_table}, rather than paying for
-#' this projection again on every year it is otherwise identical.
+#' Computes the unfished and fished spawning biomass per recruit behind the Beverton-Holt
+#' and Ricker curves in \code{\link{Get_Det_Recruitment}}, by projecting one recruit per
+#' origin region through every age, season and the plus group. This depends only on
+#' mortality, selectivity and movement (not on \code{R0}, spawning biomass or the year),
+#' so a caller that keeps these fixed across years (see \code{det_rec_args} in
+#' \code{\link{Simulate_Pop_Static}}) can build it once and pass it to
+#' \code{Get_Det_Recruitment} as \code{sbpr_table}.
 #'
 #' @inheritParams Get_Det_Recruitment
 #'
-#' @return List of \code{phi0} and \code{phiF}, the unfished and fished
-#'   spawning biomass per recruit at \code{R0 = 1}: a \code{[pop x region]}
-#'   matrix under \code{rec_dd = 0}, a scalar under \code{rec_dd = 1}.
-#'   \code{Get_Det_Recruitment} recovers \code{S0}/\code{SF} by scaling these
-#'   by \code{R0}.
+#' @return List of \code{phi0} and \code{phiF}, the unfished and fished spawning biomass
+#'   per recruit at \code{R0 = 1}: a matrix \code{[n_pop x n_regions]} under
+#'   \code{rec_dd = 0}, and a single value under \code{rec_dd = 1}.
+#'   \code{Get_Det_Recruitment} scales these by \code{R0} to give \code{S0} and \code{SF}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -452,59 +449,70 @@ Get_SBPR_Table <- function(rec_dd,
   return(list(phi0 = phi0, phiF = phiF))
 }
 
-#' Deterministic Recruitment
+#' Deterministic recruitment
 #'
-#' Recruitment by population and region under mean, Beverton-Holt or Ricker
-#' recruitment, spread over regions and seasons by the recruitment proportions.
-#' Unfished spawning biomass per recruit is computed internally by projecting one
-#' recruit through every age and season. Equations are in the model equations vignette.
+#' Recruitment by population and region under mean, Beverton-Holt or Ricker recruitment,
+#' split among regions by the recruitment proportions. Unfished spawning biomass per
+#' recruit is computed by projecting one recruit through every age and season (see
+#' \code{\link{Get_SBPR_Table}}). The equations are in the model equations vignette.
 #'
-#' @param recruitment_model Integer. 0 = mean recruitment, 1 = Beverton-Holt,
-#'   2 = Ricker.
-#' @param rec_dd Integer. 0 = density dependence within each population or region,
-#'   1 = shared across regions, valid only when \code{n_pop = 1}.
-#' @param y Current model year index.
-#' @param rec_lag Lag in seasons between spawning and recruitment. 1 uses
-#'   \code{SSB_vals} from that many seasons prior, 0 uses the same year's SSB,
-#'   which the caller must supply computed from survivors only.
-#' @param R0 Numeric vector (\code{n_pop}) of unfished recruitment by population.
-#' @param rec_region_prop Matrix (\code{n_pop × n_regions}) of the proportion of
-#'   recruitment allocated to each region.
-#' @param rec_seas_prop Matrix (\code{n_pop × n_seas}) of seasonal recruitment
-#'   proportions. Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.
-#' @param h Matrix (\code{n_pop × n_regions}) of steepness values.
+#' @param recruitment_model Recruitment model: \code{0} = mean recruitment, \code{1} =
+#'   Beverton-Holt, \code{2} = Ricker.
+#' @param rec_dd Recruitment density dependence: \code{0} = within each population or
+#'   region, \code{1} = shared across regions (only when \code{n_pop = 1}).
+#' @param y Year index.
+#' @param rec_lag Lag in years between spawning and recruitment. \code{1} uses
+#'   \code{SSB_vals} from that many years before, and \code{0} uses the same year's
+#'   spawning biomass, which the caller must compute from survivors only.
+#' @param R0 Unfished recruitment by population \code{[n_pop]}.
+#' @param rec_region_prop Proportion of recruitment in each region
+#'   \code{[n_pop x n_regions]}.
+#' @param rec_seas_prop Proportion of recruitment in each season \code{[n_pop x n_seas]}.
+#'   Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.
+#' @param h Steepness \code{[n_pop x n_regions]}.
 #' @param n_pop Number of populations.
-#' @param n_regions Number of spatial regions.
-#' @param n_ages Number of age classes (including the plus group).
-#' @param WAA Array (\code{n_pop × n_regions × n_seas × n_ages}) of weight-at-age.
-#' @param MatAA Array (\code{n_pop × n_regions × n_seas × n_ages}) of maturity-at-age.
-#' @param natmort Array (\code{n_pop × n_regions × n_seas × n_ages}) of natural
-#'   mortality, a rate per year in each season.
-#' @param SSB_vals Array (\code{n_pop × n_regions × n_years}) of spawning biomass.
-#' @param Movement Array (\code{n_pop × origin × destination × n_seas × n_ages}) of
-#'   seasonal movement probabilities.
-#' @param sgl_seas_spawning_movement Array (\code{n_pop × origin × destination ×
-#'   n_ages}) of spawning movement when a single season is used and \code{n_pop > 1}.
-#' @param stray_rate Numeric vector of stray rates by population, scaling each
-#'   other population's contribution to recruitment in a natal region.
-#' @param do_recruits_move Indicator for whether recruits move in their first year.
-#' @param t_spawn Fraction of the spawning season that occurs before spawning.
-#' @param init_F Array (\code{n_regions × n_seas × n_fish_fleets}) of initial fishing mortality.
-#' @param fish_sel Array (\code{n_pop × n_regions × n_seas × n_ages × n_fish_fleets}) of total fishery selectivity.
-#' @param n_seas Number of seasons per year.
-#' @param spawn_seas Season index in which spawning occurs.
-#' @param natal_region Integer vector (\code{n_pop}) mapping each population to its
-#'   natal region.
-#' @param seasdur Numeric vector (\code{n_seas}) of seasonal durations as fractions of a year.
-#' @param sexratio_f Matrix (\code{n_pop × n_regions}) of female recruitment proportions.
-#' @param n_fish_fleets Integer. Number of fishery fleets.
-#' @param dmr Array (\code{n_regions × n_seas × n_fish_fleets}) of initial (first year) discard mortality.
-#' @param ret_sel Array (\code{n_pop × n_regions × n_seas × n_ages × n_fish_fleets}) of retained fishery selectivity.
-#' @param sbpr_table Optional, the list returned by \link{Get_SBPR_Table}. NULL (the default)
-#'   builds the per-recruit table from the other arguments, exactly as before. A caller
-#'   invoking this repeatedly with everything but R0, SSB_vals and y held fixed, the usual
-#'   case across years in a single model run, should build the table once and pass it in
-#'   here to skip rebuilding it on every call.
+#' @param n_regions Number of regions.
+#' @param n_ages Number of ages (including the plus group).
+#' @param n_fish_fleets Number of fishery fleets.
+#' @param WAA Weight at age \code{[n_pop x n_regions x n_seas x n_ages]}.
+#' @param MatAA Maturity at age \code{[n_pop x n_regions x n_seas x n_ages]}.
+#' @param natmort Natural mortality as a rate per year in each season
+#'   \code{[n_pop x n_regions x n_seas x n_ages]}.
+#' @param SSB_vals Spawning biomass \code{[n_pop x n_regions x n_years]}.
+#' @param Movement Seasonal movement
+#'   \code{[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]}.
+#' @param sgl_seas_spawning_movement Spawning movement when a single season is used and
+#'   \code{n_pop > 1} \code{[n_pop x n_regions (from) x n_regions (to) x n_ages]}.
+#' @param stray_rate Stray rate by population, which scales each other population's
+#'   contribution to recruitment in a natal region.
+#' @param do_recruits_move Whether recruits move in their first year (\code{0} or
+#'   \code{1}).
+#' @param t_spawn Fraction of the spawning season elapsed before spawning.
+#' @param init_F Initial fishing mortality \code{[n_regions x n_seas x n_fish_fleets]}.
+#' @param dmr Discard mortality rate in the first year
+#'   \code{[n_regions x n_seas x n_fish_fleets]}.
+#' @param fish_sel Total fishery selectivity
+#'   \code{[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]}.
+#' @param ret_sel Retained fishery selectivity
+#'   \code{[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]}.
+#' @param n_seas Number of seasons.
+#' @param spawn_seas Season in which spawning occurs.
+#' @param natal_region Natal region of each population \code{[n_pop]}.
+#' @param seasdur Season durations, as fractions of a year \code{[n_seas]}.
+#' @param sexratio_f Female proportion of recruits \code{[n_pop x n_regions]}.
+#' @param Mrate Instantaneous movement rates
+#'   \code{[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]}
+#'   (default = \code{NULL}). Required under \code{move_timing = 2}.
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}). See \code{\link{build_seas_operator}}.
+#' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
+#'   (default = \code{0}). See \code{\link{mat_exp}}.
+#' @param sbpr_table The list from \code{\link{Get_SBPR_Table}} (default = \code{NULL},
+#'   built from the other arguments). A caller that runs this repeatedly with everything
+#'   but \code{R0}, \code{SSB_vals} and \code{y} kept fixed (the usual case across years)
+#'   can build the table once and pass it here.
+#'
+#' @return Recruitment \code{[n_pop x n_regions]}.
 #'
 #' @keywords internal
 Get_Det_Recruitment <- function(recruitment_model,

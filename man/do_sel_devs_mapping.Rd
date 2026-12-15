@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_sel_devs_mapping}
 \alias{do_sel_devs_mapping}
-\title{Map selectivity deviation parameters (fishery, retention, or survey)}
+\title{Map selectivity deviations (fishery, retention or survey)}
 \usage{
 do_sel_devs_mapping(
   input_list,
@@ -18,67 +18,45 @@ do_sel_devs_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sel_devs_spec}{Character vector of length \code{n_<fleet_field>}.
-Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+\item{sel_devs_spec}{How the deviations are estimated for each fleet. Options:
+\code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
 \code{"est_shared_r_s"}, \code{"est_shared_b"}, \code{"est_shared_r_b"},
-\code{"est_shared_b_s"}, \code{"est_shared_r_b_s"},
-\code{"fix"}/\code{"none"}, or \code{"est_shared_f_x"}.}
+\code{"est_shared_b_s"}, \code{"est_shared_r_b_s"}, \code{"est_shared_f_<x>"},
+\code{"fix"} or \code{"none"}.}
 
-\item{sel_devs_shared_bins}{List of integer vectors, each defining a group
-of bins that share a single estimated deviation. Required when
-\code{sel_devs_spec} includes \code{"est_shared_b"} or its variants.}
+\item{sel_devs_shared_bins}{List of bins that share one deviation, e.g.,
+\code{list(1:5, 6:10)}. Required for the \code{"est_shared_b"} options.}
 
 \item{bins}{Number of selectivity bins.}
 
-\item{dont_est_dev_first}{Integer vector \code{[n_<fleet_field>]} of 0/1, or
-\code{NULL}. Where \code{1}, the deviations of year one are dropped from
-the map so the walk starts in year two and the fixed selectivity parameters
-hold year one. Refused for the GMRF and 2D AR1 forms, whose deviations are a
-field rather than a walk anchored at year one.}
+\item{dont_est_dev_first}{Whether the deviations start in year 2 for each fleet, \code{0}
+or \code{1} (default = \code{NULL}, no). Not allowed with \code{"3dmarg"},
+\code{"3dcond"} or \code{"2dar1"}.}
 
-\item{sel_devs_pars}{List with one element per fleet naming the curve
-parameters that fleet's iid or random walk deviations apply to, or
-\code{NULL} for every parameter. \code{list(1:2)} on a double logistic lets
-the ascending limb vary by year and keeps the descending limb constant.}
+\item{sel_devs_pars}{List with one element per fleet of the parameters with \code{"iid"}
+or \code{"rw"} deviations (default = \code{NULL}, all parameters). For example,
+\code{list(1:2)} on a double logistic lets only the ascending limb vary.}
 
-\item{prefix}{Character, one of \code{"fish"}, \code{"ret"}, or \code{"srv"}.
-Drives the domain-specific field names: \code{cont_tv_<prefix>_sel},
-\code{<prefix>_sel_model}, \code{ln_<prefix>sel_devs} (par/map name, no
-underscore before "sel").}
+\item{prefix}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{fleet_field}{Character. Name of the \code{$data} field giving the
-number of fleets (\code{"n_fish_fleets"} for \code{"fish"}/\code{"ret"};
-\code{"n_srv_fleets"} for \code{"srv"}).}
+\item{fleet_field}{\code{"n_fish_fleets"} (fishery and retention) or
+\code{"n_srv_fleets"}.}
 
-\item{use_field}{Character. Stub for the usage-indicator fields read by
-\code{\link{sel_has_data}}: \code{Use<use_field>} and its at-age
-counterpart \code{Use<use_field>AA}, each with a \code{_pop} variant.
-\code{"Catch"} for \code{"fish"}/\code{"ret"}; \code{"SrvIdx"} for
-\code{"srv"}.}
+\item{use_field}{Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+(fishery and retention) or \code{"SrvIdx"}.}
 
-\item{fleet_label}{Character. Used only in the collected setup message.}
+\item{fleet_label}{Fleet name used in messages, e.g., \code{"fishery fleet"}.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_<prefix>sel_devs}
-  set to a factor vector, and \code{$data$map_ln_<prefix>sel_devs} set to
-  the equivalent integer array.
+Updated \code{input_list} with \code{$map$ln_<prefix>sel_devs} and a copy in
+  \code{$data}.
 }
 \description{
-Constructs the factor map for continuous time-varying selectivity
-deviations (\code{ln_fishsel_devs}, \code{ln_retsel_devs}, or
-\code{ln_srvsel_devs}) across region, year, bin, sex, and fleet. For
-iid/random-walk forms, active bins are governed by the fitted selectivity
-model's parameter count; for 3D GMRF/2D AR1 forms, every age bin is active.
-Bin groupings (\code{sel_devs_shared_bins}, used by \code{"est_shared_b"} and
-its combinations) apply wherever the deviations are indexed by bin: the GMRF
-and AR1 forms, and the non-parametric selectivity forms under iid or a random
-walk. Fleet sharing (\code{"est_shared_f_x"}) is handled in a second pass.
-}
-\details{
-Serves fishery, retention, and survey selectivity, selected by
-\code{prefix} exactly as in \code{\link{do_fixed_sel_pars_mapping}}.
+Maps \code{ln_fishsel_devs}, \code{ln_retsel_devs} or \code{ln_srvsel_devs} by region,
+year, bin, sex and fleet. Under \code{"iid"} and \code{"rw"} the active bins follow the
+number of selectivity parameters, and under \code{"3dmarg"}, \code{"3dcond"} and
+\code{"2dar1"} every bin is active.
 }
 \keyword{internal}

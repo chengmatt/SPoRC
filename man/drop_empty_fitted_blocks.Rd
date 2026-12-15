@@ -2,43 +2,30 @@
 % Please edit documentation in R/utils_setup.R
 \name{drop_empty_fitted_blocks}
 \alias{drop_empty_fitted_blocks}
-\title{Drop blocks a bin restriction has emptied}
+\title{Turn off compositions a bin restriction leaves empty}
 \usage{
 drop_empty_fitted_blocks(obs, use, bins_arr, bin_dim, what)
 }
 \arguments{
-\item{obs}{Observation array for the data source.}
+\item{obs}{Observed composition array.}
 
-\item{use}{Use-flag array for the data source, whose dims are \code{obs} without
-its bin and sex dimensions.}
+\item{use}{\code{Use} indicator array, with the dimensions of \code{obs} without its bin
+and sex dimensions.}
 
-\item{bins_arr}{\code{[n_obs_bins x n_fleets]} 0/1 array.}
+\item{bins_arr}{Bin selection array \code{[n_obs_bins x n_fleets]}.}
 
-\item{bin_dim}{Integer. Which dimension of \code{obs} holds the bins. The sex
-dimension is taken to be the next one, and fleets the last.}
+\item{bin_dim}{Position of the bin dimension in \code{obs}, where sex is the next
+dimension and fleet the last.}
 
-\item{what}{Character. Data source name, used in the message.}
+\item{what}{Data source name used in the message.}
 }
 \value{
-\code{use}, with emptied blocks cleared.
+Updated \code{use}.
 }
 \description{
-A restriction can leave a region, year and season with no observations at all
-in the bins being fitted, even though the full composition had plenty. The
-fitting likelihood already skips such a block, since normalizing it would
-divide by zero, but the one-step-ahead packer has no way to know: it sees the
-use flag say "there is data here", normalizes \code{(0 + addtocomp)} into a
-flat composition and fits that. The packer and the evaluator cannot agree on
-an emptiness test between themselves, because the evaluator never sees the
-observations, so the two are reconciled here instead by clearing the use flag.
-}
-\details{
-Clearing it changes nothing about the fit: the likelihood was already
-contributing zero for those blocks. It only stops the residual routines
-inventing an observation that was never there. Anything cleared is reported,
-so a restriction that guts a data source is visible rather than silent.
-
-A block counts as empty when it holds no finite values at all, exactly as when
-it sums to zero, since that is the test the likelihood's own guard applies.
+Helper function that sets the \code{Use} indicator to \code{0} where a region, year and
+season has no observations in the bins being fit. The likelihood already skips such a
+composition, so the fit is unchanged, but the one-step-ahead residuals would otherwise
+fit a flat composition there. Anything turned off is reported in the setup messages.
 }
 \keyword{internal}

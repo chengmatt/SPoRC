@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{eval_comp_source_osa}
 \alias{eval_comp_source_osa}
-\title{Evaluate one composition data source from its registered OSA observations}
+\title{Evaluate one composition data source from its OSA observation vectors}
 \usage{
 eval_comp_source_osa(
   nLL_arr,
@@ -35,67 +35,80 @@ eval_comp_source_osa(
 )
 }
 \arguments{
-\item{nLL_arr}{Container for this data source's negative log likelihood, dimensioned
-region by year by season by sex by fleet, with a leading population dimension
-when \code{pop} is \code{TRUE}.}
+\item{nLL_arr}{Negative log likelihood array
+\code{[n_regions x n_yrs x n_seas x n_sexes x n_fleets]}, with a leading population
+dimension when \code{pop = TRUE}.}
 
-\item{tracked_discrete, tracked_continuous}{Registered observation vectors, or
-\code{NULL} where no fleet uses that family.}
+\item{tracked_discrete}{Registered observation vector of the discrete likelihoods, or
+\code{NULL} when no fleet uses that family.}
+
+\item{tracked_continuous}{Registered observation vector of the continuous likelihoods, or
+\code{NULL} when no fleet uses that family.}
 
 \item{ObsArr}{Observed compositions.}
 
-\item{ExpArr}{Predicted numbers the compositions are formed from: catch at age
-or length, discards at age or length, or survey available numbers.}
+\item{ExpArr}{Predicted numbers the compositions are formed from (catch, discards or
+survey available numbers at age or length).}
 
-\item{UseArr}{Integer array flagging which cells are fit.}
+\item{UseArr}{Indicator of the cells that are fit.}
 
-\item{TypeMat}{Integer codes naming how each year and fleet's compositions are
-split, over year by fleet.}
+\item{TypeMat}{Composition type of each year and fleet \code{[n_yrs x n_fleets]}, see
+\code{\link{Get_Comp_Likelihoods}}.}
 
-\item{LikeTypeVec}{Integer likelihood per fleet.}
+\item{LikeTypeVec}{Likelihood code of each fleet.}
 
 \item{ISSArr}{Input sample size.}
 
-\item{lnThetaArr, lnThetaAggVec}{Dirichlet-multinomial dispersion, for the split
-and the aggregated compositions.}
+\item{lnThetaArr}{Overdispersion or standard deviation of split and joint compositions,
+log scale.}
 
-\item{LNcorrArr, LNcorrAggVec}{Logistic normal correlation parameters, for the
-split and the aggregated compositions.}
+\item{lnThetaAggVec}{Overdispersion or standard deviation of aggregated compositions, log
+scale.}
 
-\item{age_or_len}{\code{0} for age compositions, \code{1} for length.}
+\item{LNcorrArr}{Logistic normal correlation parameters of split and joint compositions.}
 
-\item{n_model_bins}{Number of model bins, \code{n_ages} or \code{n_lens}.}
+\item{LNcorrAggVec}{Logistic normal correlation parameters of aggregated compositions.}
 
-\item{comp_bins_spec}{Array of 0/1 flags over bin by fleet naming the bins this
-data source is fit over. All ones means the whole range.}
+\item{age_or_len}{\code{0} for age and \code{1} for length compositions.}
 
-\item{AgeingErrorArr}{Ageing error over year by model bin by observed bin by
-fleet, read only for age compositions.}
+\item{n_model_bins}{Number of model bins (\code{n_ages} or \code{n_lens}).}
 
-\item{LenBinMap_fn}{Function \code{(y, f)} returning the model bin to
-observed bin map, read only for length compositions. The map varies by
-neither year nor fleet, but takes both arguments so it is read like
-\code{AgeingErrorArr}. \code{NA} leaves the observed bins as the model bins.}
+\item{comp_bins_spec}{Bins each fleet is fit over \code{[n_obs_bins x n_fleets]},
+\code{0} or \code{1}. All ones fits every bin.}
 
-\item{n_pop, n_regions, n_yrs, n_seas, n_fleets, n_sexes}{Model dimensions.}
+\item{AgeingErrorArr}{Ageing error \code{[n_yrs x n_model_bins x n_obs_bins x n_fleets]},
+only used for age compositions (default = \code{NULL}).}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source, whose arrays
-have a leading population dimension and are never summed over populations.}
+\item{LenBinMap_fn}{Function of \code{(y, f)} that returns the map from model to observed
+length bins, only used for length compositions (default returns \code{NA}, where the
+observed bins are the model bins).}
 
-\item{addtocomp}{Small constant added to a composition.}
+\item{n_pop}{Number of populations.}
 
-\item{seas_agg}{Integer vector, one per fleet. \code{1} builds the predicted
-composition from every season of the year summed together, \code{0} from the
-season the observation sits in.}
+\item{n_regions}{Number of regions.}
+
+\item{n_yrs}{Number of years.}
+
+\item{n_seas}{Number of seasons.}
+
+\item{n_fleets}{Number of fleets.}
+
+\item{n_sexes}{Number of sexes.}
+
+\item{pop}{Whether this is a population-specific data source, with a leading population
+dimension (default = \code{FALSE}).}
+
+\item{addtocomp}{Constant added to compositions (default = \code{0}).}
+
+\item{seas_agg}{Whether each fleet is fit to a total over seasons (\code{1}) or to its
+own season (\code{0}) (default = \code{0}).}
 }
 \value{
-\code{nLL_arr}, filled in.
+\code{nLL_arr}, filled.
 }
 \description{
-Runs \code{\link{eval_comp_osa}} over the discrete fleets and then the
-continuous ones, on the vectors \code{\link{pack_comp_source_osa}} built and
-the call site registered. The discrete pass zeroes the container it fills; the
-continuous pass only does so when there were no discrete fleets, so the two
-families add rather than overwrite.
+Runs \code{\link{eval_comp_osa}} over the discrete fleets and then the continuous fleets,
+on the vectors from \code{\link{pack_comp_source_osa}}. The two families are added
+together in \code{nLL_arr}.
 }
 \keyword{internal}

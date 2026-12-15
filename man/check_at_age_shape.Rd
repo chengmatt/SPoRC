@@ -2,14 +2,14 @@
 % Please edit documentation in R/setup_mapping.R
 \name{check_at_age_shape}
 \alias{check_at_age_shape}
-\title{Refuse an at-age array or parameter that is missing a dimension}
+\title{Check the dimensions of an at-age array}
 \usage{
 check_at_age_shape(x, expected_dims, what)
 }
 \arguments{
-\item{x}{The array to check, or \code{NULL} to skip.}
+\item{x}{The array, or \code{NULL} to skip the check.}
 
-\item{expected_dims}{Integer vector of the dimensions expected.}
+\item{expected_dims}{Expected dimensions.}
 
 \item{what}{Name used in the message.}
 }
@@ -17,8 +17,7 @@ check_at_age_shape(x, expected_dims, what)
 \code{invisible(NULL)}. Called for its error.
 }
 \description{
-The at-age data sources have a sex dim, and nothing promotes an array into it:
-an array one dimension short would otherwise be indexed by position and read
-the wrong age or sex. This reports what was supplied against what is wanted.
+Gives an error when an at-age array (for example, one missing the sex dimension) does not
+have the expected dimensions.
 }
 \keyword{internal}

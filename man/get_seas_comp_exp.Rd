@@ -2,27 +2,32 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{get_seas_comp_exp}
 \alias{get_seas_comp_exp}
-\title{Predicted composition numbers for the seasons a data source is fit against}
+\title{Expected composition numbers for the seasons an observation is fit to}
 \usage{
 get_seas_comp_exp(ExpArr, y, seas, f, seas_agg, p = NULL)
 }
 \arguments{
-\item{ExpArr}{Prediction array
-\code{[pop, region, year, season, bin, sex, fleet]}.}
+\item{ExpArr}{Predicted numbers
+\code{[n_pop x n_regions x n_yrs x n_seas x n_bins x n_sexes x n_fleets]}.}
 
-\item{y, seas, f}{Year, season and fleet of the observation.}
+\item{y}{Year index of the observation.}
 
-\item{seas_agg}{Integer, \code{1} for a season total and \code{0} otherwise.}
+\item{seas}{Season index of the observation.}
 
-\item{p}{Population index, or \code{NULL} for a regional data source, which
-sums over populations.}
+\item{f}{Fleet index of the observation.}
+
+\item{seas_agg}{Whether the observation is a total over seasons (\code{1}) or not
+(\code{0}).}
+
+\item{p}{Population index (default = \code{NULL}, summed over populations for a regional
+data source).}
 }
 \value{
-Array of predicted numbers with region, bin and sex left.
+Predicted numbers \code{[n_regions x n_bins x n_sexes]}.
 }
 \description{
-A composition set to \code{"aggSeas"} has one observation for the year, so the
-numbers behind it are summed over every season before they are turned into
-proportions. One set to \code{"spltSeas"} reads its own season alone.
+A composition fit as \code{"aggSeas"} is compared to numbers summed over all seasons of
+the year before they are made into proportions, while one fit as \code{"spltSeas"} uses
+its own season.
 }
 \keyword{internal}

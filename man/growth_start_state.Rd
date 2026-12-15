@@ -16,10 +16,24 @@ growth_start_state(
   growth_L2_asymptote = 0
 )
 }
+\arguments{
+\item{growth_pars}{Growth parameters for the year, natural scale, in the order
+\code{L1}, \code{L2}, \code{K}, \code{CV1}, \code{CV2} and \code{rho} (from
+\code{\link{get_growth_pars_year}}).}
+
+\item{ages}{Model ages.}
+
+\item{growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group}{As in \code{\link{Get_Growth}}.}
+
+\item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
+\code{\link{get_laa_curve}}.}
+}
+\value{
+A list with \code{L_beg} (mean length at the start of each age) and \code{Linf}.
+}
 \description{
-Evaluates the curve a stratum starts from and the quantities that stay fixed
-over the years: the mean length at the start of every age in the first year
-(the plus group adjusted), the CV at age and timing when it is kept at the
-first year's sizes, and the asymptote.
+Returns the mean length at the start of each age from the curve (with the plus group
+adjusted by \code{\link{plus_group_size}} when \code{growth_plus_group = 1}) and the
+asymptotic length.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_setup.R
 \name{sim_at_age_corr_setup}
 \alias{sim_at_age_corr_setup}
-\title{The correlation an operating model draws one at-age data source's residuals under}
+\title{Set up the at-age residual correlation in the operating model}
 \usage{
 sim_at_age_corr_setup(
   sim_list,
@@ -19,29 +19,32 @@ sim_at_age_corr_setup(
 \item{sim_list}{Simulation list with \code{n_regions}, \code{n_sexes} and
 \code{n_obs_ages}.}
 
-\item{tag}{\code{"catch"}, \code{"discard"} or \code{"srv_idx"}.}
+\item{tag}{Data source, \code{"catch"}, \code{"discard"} or \code{"srv_idx"}.}
 
-\item{corr}{Form per fleet, \code{"iid"}, \code{"1dar1"}, \code{"us"} or
-\code{"2dar1"}, or their codes 0 to 3. \code{NULL} is \code{"iid"}.}
+\item{corr}{Correlation form of each fleet, \code{"iid"}, \code{"1dar1"}, \code{"us"} or
+\code{"2dar1"} (or codes \code{0} to \code{3}), where \code{NULL} is \code{"iid"}.}
 
-\item{rho, rho_year}{Unconstrained correlations across ages and across years,
-\code{[n_regions, n_sexes, n_fleets]}, or \code{NULL} for zero.}
+\item{rho}{Unconstrained correlation across ages \code{[n_regions x n_sexes x n_fleets]},
+or \code{NULL} for zero.}
 
-\item{us_pars}{Unconstrained unstructured correlation parameters, pair by
-region by sex by fleet, or \code{NULL} for zero.}
+\item{rho_year}{Unconstrained correlation across years \code{[n_regions x n_sexes x
+n_fleets]}, or \code{NULL} for zero.}
 
-\item{n_fleets}{Number of fleets of this data source.}
+\item{us_pars}{Unconstrained parameters of the unstructured correlation, by pair, region,
+sex and fleet, or \code{NULL} for zero.}
 
-\item{pop}{Logical. \code{TRUE} for a population-specific data source, whose
-parameters have a leading population dim.}
+\item{n_fleets}{Number of fleets.}
+
+\item{pop}{Whether the data source is population-specific, with a leading population
+dimension (default = \code{FALSE}).}
 }
 \value{
-\code{sim_list} with \code{AgeObsCorr_<tag>}, \code{trans_rho_<tag>},
+Updated \code{sim_list} with \code{AgeObsCorr_<tag>}, \code{trans_rho_<tag>},
   \code{trans_rho_<tag>_year} and \code{trans_rho_<tag>_us}.
 }
 \description{
-Stores the form and the unconstrained correlations under the names the
-estimation model holds them, so a fit's values pass straight through and both
-sides read them through \code{rho_trans} and \code{build_us_corr}.
+Helper function that stores the correlation form and the unconstrained correlations of
+one at-age data source under the names the estimation model uses, so the values from a
+fit pass straight through.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{Get_Comp_Likelihoods_OSA}
 \alias{Get_Comp_Likelihoods_OSA}
-\title{Composition Data Likelihood (OSA variant)}
+\title{Composition likelihood for one-step-ahead residuals}
 \usage{
 Get_Comp_Likelihoods_OSA(
   Exp,
@@ -26,101 +26,80 @@ Get_Comp_Likelihoods_OSA(
 )
 }
 \arguments{
-\item{Exp}{Expected proportions \code{[n_regions × n_model_bins × n_sexes]}.}
+\item{Exp}{Expected proportions \code{[n_regions x n_model_bins x n_sexes]}.}
 
-\item{Obs}{Flat tracked observation vector, already transformed for the
-logistic normal.}
+\item{Obs}{Flat observation vector, already transformed for the logistic normal.}
 
-\item{ISS}{Input sample size \code{[n_regions × n_sexes]}.}
+\item{ISS}{Input sample size \code{[n_regions x n_sexes]}.}
 
-\item{ln_theta}{Log overdispersion \code{[n_regions × n_sexes]}.}
+\item{ln_theta}{Overdispersion or standard deviation \code{[n_regions x n_sexes]}, log
+scale.}
 
-\item{ln_theta_agg}{Log overdispersion scalar for the aggregated comps.}
+\item{ln_theta_agg}{Overdispersion or standard deviation of an aggregated composition,
+log scale.}
 
-\item{LN_corr_pars}{Logistic-normal correlation parameters \code{[n_regions ×
-n_sexes × 3]}.}
+\item{LN_corr_pars}{Logistic normal correlation parameters
+\code{[n_regions x n_sexes x 3]} (default = \code{0}).}
 
-\item{LN_corr_pars_agg}{Its aggregated counterpart.}
+\item{LN_corr_pars_agg}{Logistic normal correlation parameter of an aggregated
+composition (default = \code{0}).}
 
-\item{Comp_Type}{Integer specifying the composition parameterization:
+\item{Comp_Type}{Composition type. Options:
 \itemize{
-  \item \code{0}: Aggregated compositions across sexes and regions.
-  \item \code{1}: Compositions split by sex and region (no implicit
-  sex or region ratio information).
-  \item \code{2}: Joint compositions across sexes but split by region
-  (implicit sex ratio information).
+  \item \code{0}: Aggregated across sexes and regions
+  \item \code{1}: Split by sex and region (no implicit sex or region ratio information)
+  \item \code{2}: Joint across sexes and split by region (implicit sex ratio
+    information)
 }}
 
-\item{Likelihood_Type}{Integer specifying the likelihood family:
+\item{Likelihood_Type}{Composition likelihood. Options:
 \itemize{
-  \item \code{0}: Multinomial.
-  \item \code{1}: Dirichlet-multinomial.
-  \item \code{2}: Logistic-normal with independent bins.
-  \item \code{3}: Logistic-normal with AR(1) correlation across bins.
-  \item \code{4}: Logistic-normal with AR(1) correlation across bins
-  and constant correlation across sexes.
+  \item \code{0}: Multinomial
+  \item \code{1}: Dirichlet-multinomial
+  \item \code{2}: Logistic normal, independent bins
+  \item \code{3}: Logistic normal, AR(1) across bins
+  \item \code{4}: Logistic normal, AR(1) across bins and constant correlation across
+    sexes (only with \code{Comp_Type = 2})
+  \item \code{5}: Logistic normal with zeros dropped, independent bins
+  \item \code{6}: Logistic normal with zeros dropped, AR(1) across bins
+  \item \code{7}: Logistic normal with zeros dropped, AR(1) across bins and constant
+    correlation across sexes (only with \code{Comp_Type = 2})
 }}
 
-\item{n_regions}{Number of regions modeled.}
+\item{n_regions}{Number of regions.}
 
-\item{n_model_bins}{Number of composition bins used internally in the model.}
+\item{n_model_bins}{Number of model bins (ages or lengths).}
 
-\item{n_obs_bins}{Number of observed composition bins.}
+\item{n_obs_bins}{Number of observed bins.}
 
-\item{n_sexes}{Number of sexes modeled.}
+\item{n_sexes}{Number of sexes.}
 
-\item{age_or_len}{Indicator for composition type:
-\itemize{
-  \item \code{0}: Age compositions.
-  \item \code{1}: Length compositions.
-}}
+\item{age_or_len}{Composition type: \code{0} for ages and \code{1} for lengths.}
 
-\item{AgeingError}{Ageing error matrix used to map model age bins to
-observed age bins. For length compositions, either \code{NA} (the model
-and observed bins coincide) or a matrix \code{[n_model_bins x n_obs_bins]}
-mapping the model's length bins onto the observed ones, the same way, when
-the compositions are recorded on coarser bins than the model has.}
+\item{AgeingError}{Ageing error matrix \code{[n_model_bins x n_obs_bins]} for age
+compositions. For length compositions, either \code{NA} (model and observed bins are
+the same) or a matrix of the same dimensions that maps model length bins to coarser
+observed bins.}
 
-\item{use}{Integer vector indicating which regions have observations
-(\code{1} = use data, \code{0} = ignore).}
+\item{use}{Whether each region has observations (\code{0} or \code{1}).}
 
-\item{addtocomp}{Small constant added to compositions to avoid numerical
-issues when zeros are present.}
+\item{addtocomp}{Constant added to compositions when zeros are present.}
 
-\item{comp_bins}{Integer vector of bins the composition is fitted over, or
-\code{NULL} (default) for all of them. Both the observed and expected
-compositions are restricted to these bins and renormalized within them, so
-bins outside the range are left out of the likelihood rather than being
-forced to be explained. Indices refer to observed bins, that is after any
-ageing error or length bin map has mapped model bins onto observed ones.
-The restriction applies to every composition type: for the sex-joint comps
-(\code{Comp_Type = 2}) the named bins are dropped from each sex's block of
-the joint stack, so the sex ratio the joint comps have is the ratio within
-the fitted bins. Logistic-normal covariances are built over all observed
-bins and then cut down to the fitted ones, so a gap in \code{comp_bins}
-still counts towards the AR1 lag between the bins on either side of it.}
+\item{comp_bins}{Observed bins the composition is fit over (default = \code{NULL}, all
+bins). Observed and expected compositions are restricted to these bins and renormalized
+within them. Indices refer to observed bins (after ageing error or the length bin map),
+and for joint compositions (\code{Comp_Type = 2}) the bins are dropped from each sex.
+Logistic normal correlations are built over all observed bins before the restriction,
+so a gap in \code{comp_bins} still counts toward the AR(1) lag.}
+}
+\value{
+Negative log likelihood \code{[n_regions x n_sexes]}.
 }
 \description{
-Evaluates the multinomial (0), Dirichlet-multinomial (1) and logistic-normal
-(2 iid, 3 AR1, 4 2D-AR1) composition likelihoods on one flat tracked OBS
-vector for \code{RTMB::oneStepPredict}, respecting the reduced
-logistic-normal block lengths the packer used.
-}
-\details{
-The tracked \code{Obs} vector is never reshaped. Everything on the expectation
-side (\code{Exp}, \code{ISS}, \code{ln_theta}, \code{LN_corr_pars}, the ageing
-error) is reshaped and filtered by \code{use} exactly as in fitting.
-
-Because \code{RTMB::OBS()} cannot be altered after tracking, the additive log
-ratio transform of the observation happens in the packer, so \code{Obs[idx]}
-arrives already transformed with its last bin dropped. Here only the
-expectation is transformed, \code{Sigma} is built with its last row and column
-dropped, and the multivariate normal density is evaluated. A block is
-\code{n_fit_bins - 1} long under comp type 0, the same per region and sex under
-type 1, and \code{n_fit_bins * n_sexes - 1} per region under type 2, which
-takes one joint reference. \code{n_fit_bins} is the number of bins
-\code{comp_bins} names, equal to \code{n_obs_bins} when the fleet fits every
-bin, and the packer applies the same restriction before transforming, so the
-reference is the last fitted bin rather than the last observed one.
+Same as \code{\link{Get_Comp_Likelihoods}}, but evaluated on the flat observation vector
+passed to \code{RTMB::oneStepPredict}, for the multinomial, Dirichlet-multinomial and
+logistic normal likelihoods (\code{Likelihood_Type} of \code{0} to \code{4}). For the
+logistic normal, the observations are already transformed to log ratios (last fitted bin
+dropped) by \code{\link{pack_comp_osa}}, so only the expected values are transformed here.
 }
 \keyword{internal}

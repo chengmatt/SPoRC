@@ -2,18 +2,18 @@
 % Please edit documentation in R/utils_setup.R
 \name{caal_row_lens}
 \alias{caal_row_lens}
-\title{Length labels of the conditional age-at-length rows}
+\title{Get the length labels of the conditional age-at-length rows}
 \usage{
 caal_row_lens(data)
 }
 \arguments{
-\item{data}{Data list.}
+\item{data}{List of data.}
 }
 \value{
-Numeric vector, one label per age-at-length row.
+Numeric vector with one label per age-at-length row.
 }
 \description{
-Each row is labeled by the first model length bin it covers, so without
-\code{CAAL_LenBinMap} the labels are the model's own lengths.
+Helper function that labels each row by the first model length bin it covers, so without
+\code{CAAL_LenBinMap} the labels are the model lengths.
 }
 \keyword{internal}

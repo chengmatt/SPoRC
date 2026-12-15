@@ -2,43 +2,30 @@
 % Please edit documentation in R/refpts_main.R
 \name{optim_ref_pts}
 \alias{optim_ref_pts}
-\title{Optimize Reference Point Models}
+\title{Optimize a reference point model}
 \usage{
 optim_ref_pts(model_name, data_list, pars_list)
 }
 \arguments{
-\item{model_name}{Function. An RTMB-compatible model function (e.g.,
-\code{global_SPR}, \code{global_Fmsy}, \code{local_Fmsy_sglpop}) that
-defines the objective function for the reference point calculation.}
+\item{model_name}{Reference point model function, such as \code{single_region_SPR},
+\code{global_SPR}, \code{global_Fmsy} or \code{local_Fmsy_sglpop}.}
 
-\item{data_list}{List. A named list of data inputs passed to \code{model_name}
-via \code{\link[RTMB]{MakeADFun}}. Should contain all quantities treated as
-fixed data within the reference point model (e.g., biological parameters,
-selectivity, movement matrices).}
+\item{data_list}{Named list of data passed to \code{model_name} (e.g., selectivity,
+natural mortality, weight-at-age, maturity and movement).}
 
-\item{pars_list}{List. A named list of initial parameter values passed to
-\code{\link[RTMB]{MakeADFun}}. These are the parameters over which the
-objective function is optimized (e.g., \code{ln_Fmsy}, \code{ln_F_spr}).}
+\item{pars_list}{Named list of starting values for the estimated parameters, such as
+\code{log_F_x} or \code{log_Fmsy}.}
 }
 \value{
-An RTMB AD function object (list) with the following additional
-  elements appended after optimization:
+The RTMB object from \code{\link[RTMB]{MakeADFun}}, with three elements added:
   \describe{
-    \item{\code{$optim}}{Output from \code{\link[stats]{nlminb}}, including
-      convergence code, final objective value, and optimized parameter
-      estimates.}
-    \item{\code{$rep}}{Named list of reported quantities from the model
-      (e.g., equilibrium SSB, yield, reference point values), evaluated at
-      the best parameter estimates via \code{$env$last.par.best}.}
-    \item{\code{$sd_rep}}{Output from \code{\link[RTMB]{sdreport}}, containing
-      standard errors and summary statistics for all estimated and derived
-      quantities.}
+    \item{\code{optim}}{Output from \code{\link[stats]{nlminb}}.}
+    \item{\code{rep}}{Report evaluated at \code{$env$last.par.best}.}
+    \item{\code{sd_rep}}{Output from \code{\link[RTMB]{sdreport}}.}
   }
 }
 \description{
-Constructs and optimizes an RTMB automatic differentiation objective function
-for estimating fisheries reference points (e.g., SPR-based or Fmsy-based
-biological reference points). After optimization, retrieves the model report
-and standard deviation report from the best parameter estimates.
+Builds the RTMB objective for a reference point model, minimizes it with
+\code{\link[stats]{nlminb}}, and adds the report and \code{sdreport} to the object.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_sel_pe_pars_mapping}
 \alias{do_sel_pe_pars_mapping}
-\title{Map selectivity process error hyperparameters (fishery, retention, or survey)}
+\title{Map selectivity process error parameters (fishery, retention or survey)}
 \usage{
 do_sel_pe_pars_mapping(
   input_list,
@@ -19,75 +19,48 @@ do_sel_pe_pars_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{pe_pars_spec}{Character vector, one entry per fleet: \code{"est_all"},
-\code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}, those
-four with \code{_b} added, which put one standard deviation across every bin
-the fleet reads, \code{"fix"} or \code{"none"}, or
-\code{"est_shared_f_x"}.}
+\item{pe_pars_spec}{How the process error parameters are estimated for each fleet.
+Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+\code{"est_shared_r_s"}, the same four with \code{_b} (one standard deviation across
+bins, e.g., \code{"est_shared_r_b_s"}), \code{"est_shared_f_<x>"}, \code{"fix"} or
+\code{"none"}.}
 
-\item{corr_opt_semipar}{Character vector, one entry per fleet, of which
-correlation components to suppress under the semi-parametric forms:
-\code{NA}, \code{"corr_zero_y"}, \code{"corr_zero_b"},
-\code{"corr_zero_y_b"}, \code{"corr_zero_c"}, \code{"corr_zero_y_c"},
-\code{"corr_zero_b_c"} or \code{"corr_zero_y_b_c"}. The cohort options are
-valid for the 3D GMRF forms only.}
+\item{corr_opt_semipar}{Which correlations are turned off for each fleet. Options:
+\code{NA}, \code{"corr_zero_y"}, \code{"corr_zero_b"}, \code{"corr_zero_y_b"},
+\code{"corr_zero_c"}, \code{"corr_zero_y_c"}, \code{"corr_zero_b_c"} or
+\code{"corr_zero_y_b_c"}, where \code{y} is year, \code{b} is bin and \code{c} is
+cohort (cohort options only for \code{"3dmarg"} and \code{"3dcond"}).}
 
 \item{bins}{Number of selectivity bins.}
 
-\item{sel_devs_spec}{Character vector, one entry per fleet, the deviation
-specification passed to \code{\link{do_sel_devs_mapping}}. Read only to
-recognize which dims the deviations are shared over, and
-\code{"est_shared_f_x"} resolves to the referenced fleet's.}
-
-\item{sel_devs_shared_bins}{List of integer vectors grouping the bins that
-share one estimated deviation, as passed to
+\item{sel_devs_spec}{Selectivity deviation option for each fleet, as in
 \code{\link{do_sel_devs_mapping}}.}
 
-\item{sel_devs_pars}{List with one element per fleet naming the curve
-parameters that fleet's deviations apply to, as passed to
-\code{\link{do_sel_devs_mapping}}, or \code{NULL}. Only the named
-parameters keep a standard deviation.}
+\item{sel_devs_shared_bins}{List of bins that share one deviation series.}
 
-\item{prefix}{\code{"fish"}, \code{"ret"} or \code{"srv"}, which drives the
-field names \code{cont_tv_<prefix>_sel}, \code{<prefix>_sel_model},
-\code{<prefix>_selex_type} and \code{<prefix>sel_pe_pars}.}
+\item{sel_devs_pars}{List with one element per fleet of the parameters with deviations
+(default = \code{NULL}, all parameters).}
 
-\item{fleet_field}{Name of the \code{$data} field giving the number of fleets:
-\code{"n_fish_fleets"} for \code{"fish"} and \code{"ret"},
-\code{"n_srv_fleets"} for \code{"srv"}.}
+\item{prefix}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{use_field}{Stub for the use indicator fields \code{\link{sel_has_data}}
-reads, \code{Use<use_field>} and \code{Use<use_field>AA} with their
-\code{_pop} variants: \code{"Catch"} for \code{"fish"} and \code{"ret"},
-\code{"SrvIdx"} for \code{"srv"}.}
+\item{fleet_field}{\code{"n_fish_fleets"} (fishery and retention) or
+\code{"n_srv_fleets"}.}
 
-\item{fleet_label}{Used only in the collected setup message.}
+\item{use_field}{Name of the use data read by \code{\link{sel_has_data}}: \code{"Catch"}
+(fishery and retention) or \code{"SrvIdx"}.}
+
+\item{fleet_label}{Fleet name used in messages, e.g., \code{"fishery fleet"}.}
 }
 \value{
-\code{input_list} with \code{$map$<prefix>sel_pe_pars} set to a factor
-  vector.
+Updated \code{input_list} with \code{$map$<prefix>sel_pe_pars}.
 }
 \description{
-Builds the factor map for the variance and correlation hyperparameters of
-continuous time-varying selectivity (\code{fishsel_pe_pars},
-\code{retsel_pe_pars} or \code{srvsel_pe_pars}), selected by \code{prefix}
-exactly as in \code{\link{do_fixed_sel_pars_mapping}}. Which parameters are
-active follows the time-variation form: the iid and random walk forms use up to
-two log sigmas, the 3D GMRF forms up to four (the partial correlations over
-age, year and cohort plus a log sigma), and the 2D AR1 form three (the bin and
-year correlations plus a log sigma). Fleet sharing is handled in a second pass.
-}
-\details{
-The hyperparameters have to match the deviation series the likelihood actually
-evaluates, which is one per shared group read at the group's lowest bin and
-first sex. Under iid or a random walk on a non-parametric fleet the log sigmas
-are indexed by bin, so \code{"est_shared_b"} leaves one per bin group, and
-sharing deviations across sexes leaves one set for the first sex under every
-form. The rest are fixed. Deviations shared across regions share their sigmas
-across regions, read at the fleet's first region with data, and a fleet using
-another fleet's deviations (\code{"est_shared_f_x"}) uses that fleet's sigmas,
-whatever \code{pe_pars_spec} says, since one series has one variance.
+Maps \code{fishsel_pe_pars}, \code{retsel_pe_pars} or \code{srvsel_pe_pars} under
+continuous time-varying selectivity: up to two log standard deviations under \code{"iid"}
+and \code{"rw"}, three parameters under \code{"2dar1"}, and four under \code{"3dmarg"}
+and \code{"3dcond"}. Deviations shared across regions, sexes or fleets share these
+parameters the same way.
 }
 \keyword{internal}

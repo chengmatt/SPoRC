@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_self_test.R
 \name{sim_draw_views}
 \alias{sim_draw_views}
-\title{Parameters each replicate's operating model runs on}
+\title{Parameters each replicate's operating model is run with}
 \usage{
 sim_draw_views(
   sim_type,
@@ -16,7 +16,7 @@ sim_draw_views(
 )
 }
 \arguments{
-\item{sim_type}{Either \code{"conditional"} or \code{"joint"}.}
+\item{sim_type}{\code{"conditional"} or \code{"joint"}.}
 
 \item{n_sims}{Number of replicates.}
 
@@ -24,26 +24,22 @@ sim_draw_views(
 
 \item{parameters}{Parameter list the model was built with.}
 
-\item{mapping}{Factor maps the model was built with.}
+\item{mapping}{Mapping list the model was built with.}
 
 \item{sd_rep}{\code{sdreport} object from the fitted model.}
 
-\item{random}{Character vector of random effect names.}
+\item{random}{Character vector of random effects.}
 
-\item{obj}{Fitted object, needed only under \code{"joint"}.}
+\item{obj}{Fitted model object, only needed under \code{"joint"}.}
 }
 \value{
-\code{reps} and \code{pars}, one per replicate, plus \code{fit_pars}
-  at the fit.
+List with \code{reps} and \code{pars} (one per replicate) and \code{fit_pars}
+  (the fitted parameters).
 }
 \description{
-Conditional gives every replicate the fitted parameters, so one truth covers
-them all and only the data change. Joint gives each replicate its own draw, so
-each has its own truth.
-}
-\details{
-The draw is taken at the fitted parameter vector, the order the joint precision
-is in, and \code{parList} puts the map back. A fit with no random effects has no
-joint precision, so the fixed effect covariance is inverted in its place.
+Under \code{"conditional"}, every replicate uses the fitted parameters, so only the data
+change. Under \code{"joint"}, each replicate's parameters are drawn from the joint
+precision at the fitted parameter vector, so each replicate has its own truth. A fit with
+no random effects uses the inverse of the fixed effect covariance instead.
 }
 \keyword{internal}

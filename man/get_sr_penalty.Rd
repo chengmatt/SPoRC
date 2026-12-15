@@ -2,36 +2,30 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_sr_penalty}
 \alias{get_sr_penalty}
-\title{Stock-recruit residual penalty under mean recruitment}
+\title{Stock-recruitment penalty under mean recruitment}
 \usage{
 get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL)
 }
 \arguments{
-\item{Rec}{Array \code{[pop, region, year]} of realized recruitment.}
+\item{Rec}{Recruitment \code{[n_pop x n_regions x n_years]}.}
 
-\item{SR_pred}{Array \code{[pop, region, year]} of the curve's prediction,
-computed alongside the population projection.}
+\item{SR_pred}{Recruitment predicted by the stock-recruitment curve
+\code{[n_pop x n_regions x n_years]}.}
 
-\item{sigma}{Numeric standard deviation of the residual.}
+\item{sigma}{Standard deviation of the residual.}
 
-\item{yrs}{Integer vector of years the penalty applies over, or \code{NULL}
-for every year. Years outside it contribute zero and stay free.}
+\item{yrs}{Years penalized (default = \code{NULL}, all years).}
 }
 \value{
-Array \code{[pop, region, year]} of negative log-likelihood
-  contributions, zero outside \code{yrs}.
+Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
+  \code{yrs}.
 }
 \description{
-Compares the recruitment series against a stock-recruit curve without letting
-the curve generate it. Under \code{rec_model = "mean_rec"} recruitment is
-\eqn{R_y = \exp(\mu + \varepsilon_y)} and the curve enters only here, as a
-Gaussian on the log residual \eqn{\log R_y - \log \widehat{R}_y}. That is a
-different statement from the deviation penalty applied when the curve
-generates recruitment: there the residual is the parameter, here it is a
-derived quantity and the deviations remain free.
-}
-\details{
-Several AFSC models are written this way to reflect that a weakly determined SR
-relationship should inform the recruitment series rather than completely dictate it.
+Under \code{rec_model = "mean_rec"}, recruitment is \eqn{R_y = \exp(\mu + \varepsilon_y)},
+and a stock-recruitment curve enters only as a normal penalty on the log residual
+\eqn{\log R_y - \log \widehat{R}_y}. The residual is a derived quantity and the
+recruitment deviations remain free, so a weakly determined stock-recruitment
+relationship informs the recruitment series rather than dictating it (as in several AFSC
+models).
 }
 \keyword{internal}

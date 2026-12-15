@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_extract_x}
 \alias{osa_extract_x}
-\title{Extract the (AD) values slot from an OSA observation}
+\title{Extract the values from an OSA observation}
 \usage{
 osa_extract_x(xobs)
 }
@@ -10,9 +10,9 @@ osa_extract_x(xobs)
 \item{xobs}{An \code{"osa"} object or plain numeric vector.}
 }
 \value{
-AD (or numeric) values.
+Observed values (differentiable for an \code{"osa"} object).
 }
 \description{
-Extract the (AD) values slot from an OSA observation
+Extract the values from an OSA observation
 }
 \keyword{internal}

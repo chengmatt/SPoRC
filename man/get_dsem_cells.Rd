@@ -2,38 +2,42 @@
 % Please edit documentation in R/setup_dsem.R
 \name{get_dsem_cells}
 \alias{get_dsem_cells}
-\title{Grid cells each dsem arrow lands on}
+\title{Get the grid cells each dsem arrow lands on}
 \usage{
 get_dsem_cells(dsem_model, n_grid_yrs)
 }
 \arguments{
-\item{dsem_model}{Output of \code{read_dsem_arrows}.}
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{n_grid_yrs}{Number of years in the grid.}
 }
 \value{
-List with \code{n_cells}, \code{n_grid_yrs} and, for \eqn{I - B} and
-  \eqn{\Gamma}, a numbered sparse template (\code{m}), the entry filling each
-  stored slot (\code{slot_entry}), the arrow behind each entry
-  (\code{entry_arrow}, 0 for the diagonal of \eqn{I - B}), the row and
-  column of each entry (\code{entry_row}, \code{entry_col}) and its year
-  (\code{entry_yr}), which a moderated arrow reads its value at.
-  \code{det_is_one} says whether the cells can be ordered so that everything
-  an arrow comes from is set before what it points to,
-  \code{needs_dense_logdet} whether dgmrf will hold a random effect in the
-  precision, and, for a reduced rank model, \code{project_k} with the cells
-  of a solved series, \code{obs_idx} and \code{unobs_idx} splitting the
-  cells the way dsem does, \code{solve_uu_identity} whether no arrow runs
-  between two solved cells, and \code{solve_has_ou} whether any arrow runs
-  from a solved cell into one that keeps its innovation, which
-  \code{\link{get_dsem_solve_mat}} and \code{\link{get_dsem_Q_oo}} read to
-  skip work.
+A list with:
+  \describe{
+    \item{\code{n_cells}, \code{n_grid_yrs}}{Grid size}
+    \item{\code{IminusB}, \code{Gamma}}{For each matrix, a numbered sparse template
+      (\code{m}), the entry filling each stored value (\code{slot_entry}), the arrow
+      behind each entry (\code{entry_arrow}, \code{0} for the diagonal of \eqn{I - B}),
+      and the row, column and year of each entry (\code{entry_row}, \code{entry_col},
+      \code{entry_yr})}
+    \item{\code{has_cov}, \code{has_mod}, \code{has_lead}}{Whether any arrow is a
+      covariance, is moderated, or has a negative lag}
+    \item{\code{det_is_one}}{Whether the cells can be ordered so that everything an arrow
+      comes from is set before what it points to}
+    \item{\code{project_k}, \code{obs_idx}, \code{unobs_idx}}{Cells of the series with an
+      sd of zero, and the split of cells into those that keep their innovation and those
+      that are solved}
+    \item{\code{solve_uu_identity}, \code{solve_has_ou}}{Whether no path runs between two
+      solved cells, and whether any path runs from a solved cell into one that keeps its
+      innovation, read by \code{\link{get_dsem_solve_mat}} and
+      \code{\link{get_dsem_Q_oo}}}
+    \item{\code{needs_dense_logdet}}{Whether a random effect enters the precision}
+  }
 }
 \description{
-Cells of the year by series grid are numbered series by series, years within
-a series, which is the order \code{as.vector()} lays out a \code{[year,
-series]} matrix. A path from series \code{j} to series \code{k} at lag
-\code{L} fills cell \code{(t, k)} of row and cell \code{(t - L, j)} of column
-in \eqn{B}, for every year \code{t > L}.
+Helper function that places each arrow in \eqn{I - B} and \eqn{\Gamma}. Cells of the year
+by series grid are numbered series by series, with years within a series, and a path from
+series \code{j} to series \code{k} at lag \code{L} fills row \code{(t, k)} and column
+\code{(t - L, j)} of \eqn{B} for every year \code{t > L}.
 }
 \keyword{internal}

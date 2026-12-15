@@ -5,16 +5,16 @@
 
 # Composition Likelihoods ---------------------------------------------------
 
-#' One sum of the written out multinomial
+#' One term of the multinomial log likelihood
 #'
-#' \code{sum(obs_w * log(props + const))}, with a bin observed empty adding zero
-#' rather than \code{0 * log(0)}, which is \code{NaN} under \code{addtocomp = 0}.
+#' Returns \code{sum(obs_w * log(props + const))}, where an empty observed bin adds zero
+#' (rather than \code{0 * log(0)}, which is \code{NaN} when \code{addtocomp = 0}).
 #'
-#' @param obs_w Observed proportions weighting the sum, plus \code{const} or not.
-#' @param props Expected or observed proportions the logarithm is taken of.
-#' @param const Composition constant, \code{addtocomp}.
+#' @param obs_w Observed proportions used as weights (with or without \code{const} added).
+#' @param props Expected or observed proportions inside the logarithm.
+#' @param const Composition constant (\code{addtocomp}).
 #'
-#' @return Numeric scalar.
+#' @return The sum (scalar).
 #'
 #' @keywords internal
 comp_mltnml_term = function(obs_w, props, const) {
@@ -22,97 +22,70 @@ comp_mltnml_term = function(obs_w, props, const) {
   sum(obs_w * log(props + const + empty))
 }
 
-#' Composition Data Likelihood
+#' Composition likelihood for one year and fleet
 #'
-#' Computes the negative log-likelihood contribution for composition data
-#' (age or length) for a single year and fleet. The function supports multiple
-#' composition parameterizations and likelihood families commonly used in
-#' stock assessment models, including multinomial, Dirichlet-multinomial,
-#' and logistic-normal likelihoods.
+#' Returns the negative log likelihood of age or length composition data for one year and
+#' fleet, after applying ageing error (or the length bin map) and aggregating the expected
+#' composition as \code{Comp_Type} requires.
 #'
-#' Expected and observed compositions are provided as arrays indexed by
-#' region, composition bin (age or length), and sex. The function optionally
-#' applies ageing error, aggregates compositions depending on the
-#' parameterization type, and evaluates the likelihood for each region
-#' and/or sex.
+#' @param Exp Expected composition \code{[n_regions x n_model_bins x n_sexes]} (e.g.,
+#'   predicted catch at age).
+#' @param Obs Observed composition \code{[n_regions x n_obs_bins x n_sexes]}.
+#' @param ISS Input sample size \code{[n_regions x n_sexes]}.
+#' @param Wt_Mltnml Multinomial weight on the input sample size \code{[n_regions x n_sexes]}.
+#' @param ln_theta_agg Overdispersion (Dirichlet-multinomial) or standard deviation
+#'   (logistic normal) of an aggregated composition (\code{Comp_Type = 0}), log scale.
+#' @param ln_theta Overdispersion or standard deviation of split and joint compositions
+#'   \code{[n_regions x n_sexes]}, log scale.
+#' @param LN_corr_pars Logistic normal correlation parameters
+#'   \code{[n_regions x n_sexes x 3]} (default = \code{0}).
+#' @param LN_corr_pars_agg Logistic normal correlation parameter of an aggregated
+#'   composition (default = \code{0}).
+#' @param Comp_Type Composition type. Options:
+#'   \itemize{
+#'     \item \code{0}: Aggregated across sexes and regions
+#'     \item \code{1}: Split by sex and region (no implicit sex or region ratio information)
+#'     \item \code{2}: Joint across sexes and split by region (implicit sex ratio
+#'       information)
+#'   }
+#' @param Likelihood_Type Composition likelihood. Options:
+#'   \itemize{
+#'     \item \code{0}: Multinomial
+#'     \item \code{1}: Dirichlet-multinomial
+#'     \item \code{2}: Logistic normal, independent bins
+#'     \item \code{3}: Logistic normal, AR(1) across bins
+#'     \item \code{4}: Logistic normal, AR(1) across bins and constant correlation across
+#'       sexes (only with \code{Comp_Type = 2})
+#'     \item \code{5}: Logistic normal with zeros dropped, independent bins
+#'     \item \code{6}: Logistic normal with zeros dropped, AR(1) across bins
+#'     \item \code{7}: Logistic normal with zeros dropped, AR(1) across bins and constant
+#'       correlation across sexes (only with \code{Comp_Type = 2})
+#'   }
+#' @param n_regions Number of regions.
+#' @param n_model_bins Number of model bins (ages or lengths).
+#' @param n_obs_bins Number of observed bins.
+#' @param n_sexes Number of sexes.
+#' @param age_or_len Composition type: \code{0} for ages and \code{1} for lengths.
+#' @param AgeingError Ageing error matrix \code{[n_model_bins x n_obs_bins]} for age
+#'   compositions. For length compositions, either \code{NA} (model and observed bins are
+#'   the same) or a matrix of the same dimensions that maps model length bins to coarser
+#'   observed bins.
+#' @param use Whether each region has observations (\code{0} or \code{1}).
+#' @param addtocomp Constant added to compositions when zeros are present.
+#' @param comp_bins Observed bins the composition is fit over (default = \code{NULL}, all
+#'   bins). Observed and expected compositions are restricted to these bins and renormalized
+#'   within them. Indices refer to observed bins (after ageing error or the length bin map),
+#'   and for joint compositions (\code{Comp_Type = 2}) the bins are dropped from each sex.
+#'   Logistic normal correlations are built over all observed bins before the restriction,
+#'   so a gap in \code{comp_bins} still counts toward the AR(1) lag.
+#' @param comp_const_obs Whether \code{addtocomp} is added to the observed proportions in the
+#'   multinomial and Dirichlet-multinomial (default = \code{1}). \code{1} gives a likelihood
+#'   whose maximum is at the observed proportions, while \code{0} uses the raw observed
+#'   proportions. For the Dirichlet-multinomial, \code{1} can bias \eqn{\theta} upward when
+#'   many bins are empty (e.g., conditional age at length), so \code{0} should be used there.
 #'
-#' @param Exp Expected composition values (e.g., predicted catch-at-age or
-#'   survey age compositions), structured as an array indexed by
-#'   \eqn{[region \times model\_bins \times sex]}.
-#' @param Obs Observed composition counts indexed by
-#'   \eqn{[region \times observed\_bins \times sex]}.
-#' @param ISS Input sample size for the composition data,
-#'   indexed by \eqn{[region \times sex]}.
-#' @param Wt_Mltnml Multinomial weighting applied to the effective sample
-#'   size, indexed by \eqn{[region \times sex]}.
-#' @param ln_theta_agg Log overdispersion parameter used when compositions
-#'   are aggregated (\code{Comp_Type = 0}).
-#' @param ln_theta Log overdispersion parameters used for
-#'   Dirichlet-multinomial or logistic-normal likelihoods, indexed by
-#'   \eqn{[region \times sex]}.
-#' @param LN_corr_pars Logistic-normal correlation parameters used for
-#'   correlated logistic-normal likelihoods, dimensioned by
-#'   \eqn{[region \times sex \times parameters]}.
-#' @param LN_corr_pars_agg Logistic-normal correlation parameters used
-#'   when compositions are aggregated.
-#' @param Comp_Type Integer specifying the composition parameterization:
-#'   \itemize{
-#'     \item \code{0}: Aggregated compositions across sexes and regions.
-#'     \item \code{1}: Compositions split by sex and region (no implicit
-#'     sex or region ratio information).
-#'     \item \code{2}: Joint compositions across sexes but split by region
-#'     (implicit sex ratio information).
-#'   }
-#' @param Likelihood_Type Integer specifying the likelihood family:
-#'   \itemize{
-#'     \item \code{0}: Multinomial.
-#'     \item \code{1}: Dirichlet-multinomial.
-#'     \item \code{2}: Logistic-normal with independent bins.
-#'     \item \code{3}: Logistic-normal with AR(1) correlation across bins.
-#'     \item \code{4}: Logistic-normal with AR(1) correlation across bins
-#'     and constant correlation across sexes.
-#'   }
-#' @param n_regions Number of regions modeled.
-#' @param n_model_bins Number of composition bins used internally in the model.
-#' @param n_obs_bins Number of observed composition bins.
-#' @param n_sexes Number of sexes modeled.
-#' @param age_or_len Indicator for composition type:
-#'   \itemize{
-#'     \item \code{0}: Age compositions.
-#'     \item \code{1}: Length compositions.
-#'   }
-#' @param AgeingError Ageing error matrix used to map model age bins to
-#'   observed age bins. For length compositions, either \code{NA} (the model
-#'   and observed bins coincide) or a matrix \code{[n_model_bins x n_obs_bins]}
-#'   mapping the model's length bins onto the observed ones, the same way, when
-#'   the compositions are recorded on coarser bins than the model has.
-#' @param use Integer vector indicating which regions have observations
-#'   (\code{1} = use data, \code{0} = ignore).
-#' @param comp_bins Integer vector of bins the composition is fitted over, or
-#'   \code{NULL} (default) for all of them. Both the observed and expected
-#'   compositions are restricted to these bins and renormalized within them, so
-#'   bins outside the range are left out of the likelihood rather than being
-#'   forced to be explained. Indices refer to observed bins, that is after any
-#'   ageing error or length bin map has mapped model bins onto observed ones.
-#'   The restriction applies to every composition type: for the sex-joint comps
-#'   (\code{Comp_Type = 2}) the named bins are dropped from each sex's block of
-#'   the joint stack, so the sex ratio the joint comps have is the ratio within
-#'   the fitted bins. Logistic-normal covariances are built over all observed
-#'   bins and then cut down to the fitted ones, so a gap in \code{comp_bins}
-#'   still counts towards the AR1 lag between the bins on either side of it.
-#' @param addtocomp Small constant added to compositions to avoid numerical
-#'   issues when zeros are present.
-#' @param comp_const_obs Integer (0 or 1). Whether \code{addtocomp} is added to
-#'   the observed proportions that weight the multinomial and enter the
-#'   Dirichlet-multinomial. For the Dirichlet-multinomial a constant on the
-#'   observed side is not neutral: a bin with no observed and no expected mass
-#'   contributes \eqn{\log(\theta/(1+\theta))} regardless of the constant's size,
-#'   so compositions with many structurally empty bins (conditional
-#'   age-at-length above all) potentially bias \eqn{\theta} upward under \code{1}. Use
-#'   \code{0} there. It is also added inside the
-#'   logarithms. \code{1} (default) is the unbiased choice: the stationary point
-#'   of the likelihood is exactly \code{p = obs}. \code{0} weights by the raw
-#'   observed proportions.
+#' @return Negative log likelihood \code{[n_regions x n_sexes]}. An aggregated composition is
+#'   in the first element, and a joint composition in the first sex.
 #' @keywords internal
 Get_Comp_Likelihoods = function(Exp,
                                 Obs,
@@ -515,39 +488,28 @@ Get_Comp_Likelihoods = function(Exp,
 
 } # end function
 
-#' Composition Data Likelihood (OSA variant)
+#' Composition likelihood for one-step-ahead residuals
 #'
-#' Evaluates the multinomial (0), Dirichlet-multinomial (1) and logistic-normal
-#' (2 iid, 3 AR1, 4 2D-AR1) composition likelihoods on one flat tracked OBS
-#' vector for \code{RTMB::oneStepPredict}, respecting the reduced
-#' logistic-normal block lengths the packer used.
+#' Same as \code{\link{Get_Comp_Likelihoods}}, but evaluated on the flat observation vector
+#' passed to \code{RTMB::oneStepPredict}, for the multinomial, Dirichlet-multinomial and
+#' logistic normal likelihoods (\code{Likelihood_Type} of \code{0} to \code{4}). For the
+#' logistic normal, the observations are already transformed to log ratios (last fitted bin
+#' dropped) by \code{\link{pack_comp_osa}}, so only the expected values are transformed here.
 #'
-#' The tracked \code{Obs} vector is never reshaped. Everything on the expectation
-#' side (\code{Exp}, \code{ISS}, \code{ln_theta}, \code{LN_corr_pars}, the ageing
-#' error) is reshaped and filtered by \code{use} exactly as in fitting.
-#'
-#' Because \code{RTMB::OBS()} cannot be altered after tracking, the additive log
-#' ratio transform of the observation happens in the packer, so \code{Obs[idx]}
-#' arrives already transformed with its last bin dropped. Here only the
-#' expectation is transformed, \code{Sigma} is built with its last row and column
-#' dropped, and the multivariate normal density is evaluated. A block is
-#' \code{n_fit_bins - 1} long under comp type 0, the same per region and sex under
-#' type 1, and \code{n_fit_bins * n_sexes - 1} per region under type 2, which
-#' takes one joint reference. \code{n_fit_bins} is the number of bins
-#' \code{comp_bins} names, equal to \code{n_obs_bins} when the fleet fits every
-#' bin, and the packer applies the same restriction before transforming, so the
-#' reference is the last fitted bin rather than the last observed one.
-#'
-#' @param Exp Expected proportions \code{[n_regions × n_model_bins × n_sexes]}.
-#' @param Obs Flat tracked observation vector, already transformed for the
-#'   logistic normal.
-#' @param ISS Input sample size \code{[n_regions × n_sexes]}.
-#' @param ln_theta Log overdispersion \code{[n_regions × n_sexes]}.
-#' @param ln_theta_agg Log overdispersion scalar for the aggregated comps.
-#' @param LN_corr_pars Logistic-normal correlation parameters \code{[n_regions ×
-#'   n_sexes × 3]}.
-#' @param LN_corr_pars_agg Its aggregated counterpart.
+#' @param Exp Expected proportions \code{[n_regions x n_model_bins x n_sexes]}.
+#' @param Obs Flat observation vector, already transformed for the logistic normal.
+#' @param ISS Input sample size \code{[n_regions x n_sexes]}.
+#' @param ln_theta Overdispersion or standard deviation \code{[n_regions x n_sexes]}, log
+#'   scale.
+#' @param ln_theta_agg Overdispersion or standard deviation of an aggregated composition,
+#'   log scale.
+#' @param LN_corr_pars Logistic normal correlation parameters
+#'   \code{[n_regions x n_sexes x 3]} (default = \code{0}).
+#' @param LN_corr_pars_agg Logistic normal correlation parameter of an aggregated
+#'   composition (default = \code{0}).
 #' @inheritParams Get_Comp_Likelihoods
+#'
+#' @return Negative log likelihood \code{[n_regions x n_sexes]}.
 #' @keywords internal
 Get_Comp_Likelihoods_OSA = function(Exp,
                                     Obs,
@@ -732,49 +694,40 @@ Get_Comp_Likelihoods_OSA = function(Exp,
 
 # One Step Ahead Residual Packing -------------------------------------------
 
-#' Pack observed composition data into a single flat OBS vector (OSA)
+#' Pack observed compositions into one vector for OSA residuals
 #'
-#' Builds the flat tracked OBS vector \code{RTMB::oneStepPredict} needs, ordered
-#' region-fastest with population outermost so the evaluator can use strided
-#' indexing over one continuous vector.
-#'
-#' The discrete families pack counts: the multinomial as
-#' \code{round(prop x ISS x Wt)} and the Dirichlet-multinomial as
-#' \code{round(prop x ISS)}. The logistic-normal families pack the additive log
-#' ratio of the observation, which has to happen here because a tracked OBS
-#' vector cannot be changed later: proportions take \code{+addtocomp}, are
-#' renormalized, and become \code{log(p_k / p_K)} for k = 1..K-1, with the last
-#' bin the reference and dropped. A block is then \code{n_obs_bins - 1} long under
-#' comp type 0, \code{n_ru x (n_obs_bins - 1) x n_sexes} under type 1, and
-#' \code{n_obs_bins * n_sexes - 1} under type 2, which takes one joint reference
-#' for the whole bin by sex stack.
+#' Builds the flat observation vector for \code{RTMB::oneStepPredict}, ordered with region
+#' fastest and population outermost. Discrete likelihoods are packed as counts (the
+#' multinomial as \code{round(prop * ISS * Wt)} and the Dirichlet-multinomial as
+#' \code{round(prop * ISS)}). The logistic normal is packed as additive log ratios (after
+#' adding \code{addtocomp} and renormalizing), with the last bin as the reference and
+#' dropped, since the observations cannot be changed after they are registered.
 #'
 #' @param ObsArr Observed proportions or counts.
 #' @param ISSArr Input sample sizes.
-#' @param WtArr Optional weighting for the multinomial.
-#' @param UseArr Region-use flags.
-#' @param TypeMat Composition type matrix (0, 1, 2).
-#' @param LikeTypeVec Likelihood type per fleet.
-#' @param n_yrs,n_seas,n_fleets,n_sexes,n_pop Model dimensions.
-#' @param addtocomp Small constant added to the proportions before
-#'   normalization.
-#' @param family \code{"discrete"} or \code{"continuous"}.
-#' @param pop Logical; \code{TRUE} treats the population dim as the outermost
-#'   layer.
-#' @param BinsArr Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-#'   observed bins each fleet is fitted over, or \code{NULL} (default) for all
-#'   bins. A restricted fleet packs a shorter block, so \code{eval_comp_osa} must
-#'   be given the same array.
-#' @param return_labels Logical; \code{TRUE} also builds a per-element label data
-#'   frame giving the pop, region, year, season, fleet, sex, bin, comp_type,
-#'   likelihood_type, family and last_in_group of every entry, in the same order,
-#'   for relabeling \code{TMB::oneStepPredict()} residuals afterwards (see
-#'   [get_osa()]). Left \code{FALSE} (default) inside the model to avoid the extra
-#'   tracking cost.
+#' @param WtArr Multinomial weights.
+#' @param UseArr Indicator of the regions with observations.
+#' @param TypeMat Composition type (\code{0}, \code{1} or \code{2}), see
+#'   \code{\link{Get_Comp_Likelihoods}}.
+#' @param LikeTypeVec Likelihood code of each fleet.
+#' @param n_yrs,n_seas,n_fleets,n_sexes Model dimensions.
+#' @param addtocomp Constant added to the proportions before they are normalized.
+#' @param family Likelihood family to pack (default = \code{"discrete"}).
+#'   \code{"discrete"} is the multinomial and Dirichlet-multinomial, while
+#'   \code{"continuous"} is the logistic normal.
+#' @param pop Whether the arrays have a leading population dimension
+#'   (default = \code{FALSE}).
+#' @param n_pop Number of populations (default = \code{1}).
+#' @param return_labels Whether to also return a data frame labeling each element
+#'   (population, region, year, season, fleet, sex, bin, composition type, likelihood type,
+#'   family and last in group), used to label residuals in \code{\link{get_osa}}
+#'   (default = \code{FALSE}).
+#' @param BinsArr Bins each fleet is fit over \code{[n_obs_bins x n_fleets]}, \code{0} or
+#'   \code{1} (default = \code{NULL}, all bins). Must be the same array given to
+#'   \code{\link{eval_comp_osa}}.
 #'
-#' @return The flat OBS vector, or, under \code{return_labels = TRUE}, a list of
-#'   \code{vec} and \code{labels}. \code{NULL} when no fleet of this family is
-#'   present.
+#' @return The observation vector or, when \code{return_labels = TRUE}, a list with
+#'   \code{vec} and \code{labels}. \code{NULL} when no fleet uses this family.
 #' @keywords internal
 pack_comp_osa = function(
   ObsArr,
@@ -980,50 +933,44 @@ pack_comp_osa = function(
   list(vec = vec, labels = do.call(rbind, label_rows))
 }
 
-#' Evaluate OSA composition negative log-likelihood from a flat tracked vector
+#' Composition negative log likelihood from the packed OSA vector
 #'
-#' Walks the group order \code{pack_comp_osa()} used, keeping the pointer
-#' \code{k} in step with the packed slice lengths, and evaluates the multinomial,
-#' Dirichlet-multinomial or logistic-normal likelihood for each region, sex, fleet
-#' and season block.
+#' Reads the observation vector in the order \code{\link{pack_comp_osa}} packed it, and
+#' evaluates the multinomial, Dirichlet-multinomial or logistic normal likelihood of each
+#' region, sex, fleet and season. The block lengths read here must match those packed, so
+#' \code{BinsArr} must be the same in both.
 #'
-#' The slice lengths have to match the packer exactly. A discrete family takes
-#' \code{n_fit_bins} under comp type 0 and \code{n_ru x n_fit_bins x n_sexes}
-#' under types 1 and 2. A logistic-normal family takes one fewer bin, since the
-#' tracked \code{Obs} vector arrives already transformed with its reference bin
-#' dropped: \code{n_fit_bins - 1} under type 0,
-#' \code{n_ru x (n_fit_bins - 1) x n_sexes} under type 1, and
-#' \code{n_ru x (n_fit_bins x n_sexes - 1)} under type 2. \code{n_fit_bins} comes
-#' from \code{BinsArr} and equals \code{n_obs_bins} when the fleet fits every bin.
-#'
-#' @param nLL_arr Array receiving the negative log-likelihood contributions.
-#' @param tracked Flat tracked OBS vector.
-#' @param ExpArrFn Function returning the expected proportions for
-#'   \code{(p, y, seas, f)}.
-#' @param UseArr Region-use flags.
-#' @param TypeMat Composition type matrix.
-#' @param LikeTypeVec Likelihood type per fleet.
+#' @param nLL_arr Array for the negative log likelihood.
+#' @param tracked Flat observation vector, from \code{\link{pack_comp_osa}}.
+#' @param ExpArrFn Function of \code{(p, y, seas, f)} that returns the expected composition.
+#' @param UseArr Indicator of the regions with observations.
+#' @param TypeMat Composition type, see \code{\link{Get_Comp_Likelihoods}}.
+#' @param LikeTypeVec Likelihood code of each fleet.
 #' @param ISSArr Input sample sizes.
-#' @param lnThetaArr,lnThetaAggVec Log overdispersion and its aggregated
-#'   counterpart.
-#' @param LNcorrArr,LNcorrAggVec Logistic-normal correlation parameters and their
-#'   aggregated counterpart.
-#' @param n_regions,n_yrs,n_seas,n_fleets,n_sexes,n_pop Model dimensions.
-#' @param n_model_bins,n_obs_bins Numbers of model and observed bins.
-#' @param age_or_len Flag for an age-based or length-based composition.
-#' @param AgeingErrorFn Function \code{(y, f)} returning that year and fleet's
-#'   ageing error matrix, or the length bin map, which ignores both. It is fleet
-#'   specific because a fishery and a survey need not read ages the same way.
-#' @param addtocomp Small constant added to the proportions before normalization.
-#' @param BinsArr Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-#'   observed bins each fleet is fitted over, or \code{NULL} (default) for all
-#'   bins. Must be the array given to \code{\link{pack_comp_osa}}, since the
-#'   positions read here are sized on it.
-#' @param family \code{"discrete"} or \code{"continuous"}.
-#' @param zero_init Logical; whether the nLL array is zeroed on entry.
-#' @param pop Logical; \code{TRUE} accounts for the population layer.
+#' @param lnThetaArr Overdispersion or standard deviation of split and joint compositions,
+#'   log scale.
+#' @param lnThetaAggVec Overdispersion or standard deviation of aggregated compositions, log
+#'   scale.
+#' @param LNcorrArr Logistic normal correlation parameters of split and joint compositions.
+#' @param LNcorrAggVec Logistic normal correlation parameters of aggregated compositions.
+#' @param n_regions,n_yrs,n_seas,n_fleets,n_sexes Model dimensions.
+#' @param n_model_bins Number of model bins.
+#' @param n_obs_bins Number of observed bins.
+#' @param age_or_len \code{0} for age and \code{1} for length compositions.
+#' @param AgeingErrorFn Function of \code{(y, f)} that returns the ageing error matrix of
+#'   that year and fleet, or the length bin map (which ignores both).
+#' @param addtocomp Constant added to the proportions before they are normalized.
+#' @param BinsArr Bins each fleet is fit over \code{[n_obs_bins x n_fleets]}
+#'   (default = \code{NULL}, all bins). Must be the array given to
+#'   \code{\link{pack_comp_osa}}.
+#' @param family Likelihood family, \code{"discrete"} or \code{"continuous"}
+#'   (default = \code{"discrete"}).
+#' @param zero_init Whether \code{nLL_arr} is set to zero first (default = \code{TRUE}).
+#' @param pop Whether the arrays have a leading population dimension
+#'   (default = \code{FALSE}).
+#' @param n_pop Number of populations (default = \code{1}).
 #'
-#' @return \code{nLL_arr} with the evaluated values.
+#' @return \code{nLL_arr} filled with the negative log likelihood.
 #' @keywords internal
 eval_comp_osa = function(
   nLL_arr,
@@ -1145,20 +1092,23 @@ eval_comp_osa = function(
   nLL_arr
 }
 
-#' Predicted composition numbers for the seasons a data source is fit against
+#' Expected composition numbers for the seasons an observation is fit to
 #'
-#' A composition set to \code{"aggSeas"} has one observation for the year, so the
-#' numbers behind it are summed over every season before they are turned into
-#' proportions. One set to \code{"spltSeas"} reads its own season alone.
+#' A composition fit as \code{"aggSeas"} is compared to numbers summed over all seasons of
+#' the year before they are made into proportions, while one fit as \code{"spltSeas"} uses
+#' its own season.
 #'
-#' @param ExpArr Prediction array
-#'   \code{[pop, region, year, season, bin, sex, fleet]}.
-#' @param y,seas,f Year, season and fleet of the observation.
-#' @param seas_agg Integer, \code{1} for a season total and \code{0} otherwise.
-#' @param p Population index, or \code{NULL} for a regional data source, which
-#'   sums over populations.
+#' @param ExpArr Predicted numbers
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_bins x n_sexes x n_fleets]}.
+#' @param y Year index of the observation.
+#' @param seas Season index of the observation.
+#' @param f Fleet index of the observation.
+#' @param seas_agg Whether the observation is a total over seasons (\code{1}) or not
+#'   (\code{0}).
+#' @param p Population index (default = \code{NULL}, summed over populations for a regional
+#'   data source).
 #'
-#' @return Array of predicted numbers with region, bin and sex left.
+#' @return Predicted numbers \code{[n_regions x n_bins x n_sexes]}.
 #'
 #' @keywords internal
 get_seas_comp_exp = function(ExpArr, y, seas, f, seas_agg, p = NULL) {
@@ -1175,56 +1125,61 @@ get_seas_comp_exp = function(ExpArr, y, seas, f, seas_agg, p = NULL) {
 
 # Composition Data Source Drivers -------------------------------------------
 
-#' Evaluate one composition data source through the direct likelihood
+#' Negative log likelihood of one composition data source
 #'
-#' Walks every year, season, fleet and, for a population-specific data source,
-#' every population in one composition data source, and calls
-#' \code{\link{Get_Comp_Likelihoods}} on each cell that is fit. One call serves
-#' the retained fishery, discarded fishery and survey compositions, for ages
-#' and for lengths, and the regional and population-specific data source of
-#' each.
+#' Loops over every year, season, fleet (and population, for a population-specific data
+#' source) of one composition data source, and calls \code{\link{Get_Comp_Likelihoods}} on
+#' each cell that is fit. Used for the retained, discard and survey compositions, for ages
+#' and lengths, regional and population-specific.
 #'
-#' @param nLL_arr Container for this data source's negative log likelihood, dimensioned
-#'   region by year by season by sex by fleet, with a leading population dimension
-#'   when \code{pop} is \code{TRUE}.
+#' @param nLL_arr Negative log likelihood array
+#'   \code{[n_regions x n_yrs x n_seas x n_sexes x n_fleets]}, with a leading population
+#'   dimension when \code{pop = TRUE}.
 #' @param ObsArr Observed compositions.
-#' @param ExpArr Predicted numbers the compositions are formed from: catch at age
-#'   or length, discards at age or length, or survey available numbers.
-#' @param UseArr Integer array flagging which cells are fit.
+#' @param ExpArr Predicted numbers the compositions are formed from (catch, discards or
+#'   survey available numbers at age or length).
+#' @param UseArr Indicator of the cells that are fit.
 #' @param ISSArr Input sample size.
-#' @param WtArr Likelihood weight applied to a multinomial.
-#' @param TypeMat Integer codes naming how each year and fleet's compositions are
-#'   split, over year by fleet.
-#' @param LikeTypeVec Integer likelihood per fleet.
-#' @param lnThetaArr,lnThetaAggVec Dirichlet-multinomial dispersion, for the split
-#'   and the aggregated compositions.
-#' @param LNcorrArr,LNcorrAggVec Logistic normal correlation parameters, for the
-#'   split and the aggregated compositions.
-#' @param age_or_len \code{0} for age compositions, \code{1} for length.
-#' @param n_model_bins Number of model bins, \code{n_ages} or \code{n_lens}.
-#' @param comp_bins_spec Array of 0/1 flags over bin by fleet naming the bins this
-#'   data source is fit over. All ones means the whole range.
-#' @param AgeingErrorArr Ageing error over year by model bin by observed bin by
-#'   fleet, read only for age compositions.
-#' @param n_pop,n_regions,n_yrs,n_seas,n_fleets,n_sexes Model dimensions.
-#' @param pop Logical. \code{TRUE} for the population-specific data source, whose arrays
-#'   have a leading population dimension and are never summed over populations.
-#' @param LenBinMap_fn Function \code{(y, f)} returning the model bin to
-#'   observed bin map, read only for length compositions. The map varies by
-#'   neither year nor fleet, but takes both arguments so it is read like
-#'   \code{AgeingErrorArr}. \code{NA} leaves the observed bins as the model bins.
-#' @param addtocomp Small constant added to a composition.
-#' @param comp_const_obs Constant the observations are scaled by.
-#' @param do_internal_comp_osa Logical. \code{TRUE} sends the data source to
-#'   \code{\link{eval_comp_source_osa}}, which reads the vectors
-#'   \code{\link{pack_comp_source_osa}} built.
-#' @param seas_agg Integer vector, one per fleet. \code{1} builds the predicted
-#'   composition from every season of the year summed together, \code{0} from the
-#'   season the observation sits in.
-#' @param tracked_discrete,tracked_continuous Registered observation vectors, read
-#'   only on the OSA route and \code{NULL} where no fleet uses that family.
+#' @param WtArr Multinomial weight.
+#' @param TypeMat Composition type of each year and fleet \code{[n_yrs x n_fleets]}, see
+#'   \code{\link{Get_Comp_Likelihoods}}.
+#' @param LikeTypeVec Likelihood code of each fleet.
+#' @param lnThetaArr Overdispersion or standard deviation of split and joint compositions,
+#'   log scale.
+#' @param lnThetaAggVec Overdispersion or standard deviation of aggregated compositions, log
+#'   scale.
+#' @param LNcorrArr Logistic normal correlation parameters of split and joint compositions.
+#' @param LNcorrAggVec Logistic normal correlation parameters of aggregated compositions.
+#' @param age_or_len \code{0} for age and \code{1} for length compositions.
+#' @param n_model_bins Number of model bins (\code{n_ages} or \code{n_lens}).
+#' @param comp_bins_spec Bins each fleet is fit over \code{[n_obs_bins x n_fleets]},
+#'   \code{0} or \code{1}. All ones fits every bin.
+#' @param AgeingErrorArr Ageing error \code{[n_yrs x n_model_bins x n_obs_bins x n_fleets]},
+#'   only used for age compositions (default = \code{NULL}).
+#' @param LenBinMap_fn Function of \code{(y, f)} that returns the map from model to observed
+#'   length bins, only used for length compositions (default returns \code{NA}, where the
+#'   observed bins are the model bins).
+#' @param n_pop Number of populations.
+#' @param n_regions Number of regions.
+#' @param n_yrs Number of years.
+#' @param n_seas Number of seasons.
+#' @param n_fleets Number of fleets.
+#' @param n_sexes Number of sexes.
+#' @param pop Whether this is a population-specific data source, with a leading population
+#'   dimension (default = \code{FALSE}).
+#' @param addtocomp Constant added to compositions (default = \code{0}).
+#' @param comp_const_obs Whether \code{addtocomp} is added to the observed proportions, see
+#'   \code{\link{Get_Comp_Likelihoods}} (default = \code{1}).
+#' @param do_internal_comp_osa Whether to evaluate the data source from the OSA observation
+#'   vectors with \code{\link{eval_comp_source_osa}} (default = \code{FALSE}).
+#' @param tracked_discrete Registered observation vector of the discrete likelihoods, only
+#'   used for OSA residuals (default = \code{NULL}).
+#' @param tracked_continuous Registered observation vector of the continuous likelihoods,
+#'   only used for OSA residuals (default = \code{NULL}).
+#' @param seas_agg Whether each fleet is fit to a total over seasons (\code{1}) or to its
+#'   own season (\code{0}) (default = \code{0}).
 #'
-#' @return \code{nLL_arr}, filled in.
+#' @return \code{nLL_arr}, filled.
 #' @keywords internal
 get_comp_source_nLL = function(
   nLL_arr,
@@ -1387,16 +1342,14 @@ get_comp_source_nLL = function(
   nLL_arr
 }
 
-#' Pack one composition data source's observations for OSA residuals
+#' Pack one composition data source for OSA residuals
 #'
-#' Builds the two flat observation vectors \code{\link[RTMB]{oneStepPredict}}
-#' needs, one holding the fleets on a discrete likelihood and one the fleets on a
-#' continuous one. Either is \code{NULL} when no fleet uses that family.
-#'
-#' The result is registered with \code{\link[RTMB]{OBS}} at the call site rather
-#' than here. \code{OBS} takes an observation's name from the variable it is
-#' called on, and \code{\link{get_osa}} looks each data source up under that name, so
-#' registering inside this function would give every data source the same one.
+#' Builds the two observation vectors for \code{\link[RTMB]{oneStepPredict}}, one for fleets
+#' with a discrete likelihood and one for fleets with a continuous likelihood (either is
+#' \code{NULL} when no fleet uses that family). The vectors are registered with
+#' \code{\link[RTMB]{OBS}} where this function is called, since \code{OBS} names each
+#' observation after the variable it is called on, which \code{\link{get_osa}} uses to find
+#' each data source.
 #'
 #' @inheritParams get_comp_source_nLL
 #' @return A list with \code{discrete} and \code{continuous}.
@@ -1465,18 +1418,18 @@ pack_comp_source_osa = function(
   list(discrete = tracked_discrete, continuous = tracked_continuous)
 }
 
-#' Evaluate one composition data source from its registered OSA observations
+#' Evaluate one composition data source from its OSA observation vectors
 #'
-#' Runs \code{\link{eval_comp_osa}} over the discrete fleets and then the
-#' continuous ones, on the vectors \code{\link{pack_comp_source_osa}} built and
-#' the call site registered. The discrete pass zeroes the container it fills; the
-#' continuous pass only does so when there were no discrete fleets, so the two
-#' families add rather than overwrite.
+#' Runs \code{\link{eval_comp_osa}} over the discrete fleets and then the continuous fleets,
+#' on the vectors from \code{\link{pack_comp_source_osa}}. The two families are added
+#' together in \code{nLL_arr}.
 #'
-#' @param tracked_discrete,tracked_continuous Registered observation vectors, or
-#'   \code{NULL} where no fleet uses that family.
+#' @param tracked_discrete Registered observation vector of the discrete likelihoods, or
+#'   \code{NULL} when no fleet uses that family.
+#' @param tracked_continuous Registered observation vector of the continuous likelihoods, or
+#'   \code{NULL} when no fleet uses that family.
 #' @inheritParams get_comp_source_nLL
-#' @return \code{nLL_arr}, filled in.
+#' @return \code{nLL_arr}, filled.
 #' @keywords internal
 eval_comp_source_osa = function(
   nLL_arr,

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_precision.R
 \name{get_dsem_obs_nLL}
 \alias{get_dsem_obs_nLL}
-\title{Covariate observation density by family and link}
+\title{Negative log likelihood of dsem covariate observations}
 \usage{
 get_dsem_obs_nLL(
   y,
@@ -16,37 +16,39 @@ get_dsem_obs_nLL(
 )
 }
 \arguments{
-\item{y}{Observed values, no NA. The objective reads these off the vector
-\code{\link{pack_dsem_cov_osa}} builds, so that OSA residuals are available
-for them.}
+\item{y}{Observed values (no \code{NA}).}
 
-\item{x}{Grid cells for those years, on the link scale.}
+\item{x}{Grid cells in the observed years, on the link scale.}
 
-\item{family}{Family code.}
+\item{family}{Observation family. Options:
+\itemize{
+  \item \code{0}: Fixed, no density
+  \item \code{1}: Normal, estimated sd
+  \item \code{2}: Bernoulli
+  \item \code{3}: Poisson
+  \item \code{4}: Gamma, with shape \eqn{1/CV^2}
+  \item \code{5}: Normal, known sd for each observation (\code{fixed_sd})
+  \item \code{6}: Lognormal, with the mean as its median
+  \item \code{7}: Tweedie
+}}
 
-\item{link}{Link code.}
+\item{link}{Link code, as in \code{\link{get_dsem_cov_mean}}.}
 
-\item{obs_sd}{Measurement sd (normal), CV (gamma), sd of the log
-(lognormal) or dispersion (tweedie). Unused otherwise.}
+\item{obs_sd}{Observation sd (normal), CV (gamma), log-scale sd (lognormal) or
+dispersion (Tweedie). Unused otherwise.}
 
-\item{tweedie_p}{Tweedie power in (1, 2). Unused otherwise.}
+\item{tweedie_p}{Tweedie power, in (1, 2). Unused otherwise.}
 
-\item{fixed_sd}{Known sd per observation for gaussian_fixed_sd. Unused
-otherwise.}
+\item{fixed_sd}{Known sd of each observation, for family \code{5} (default = \code{NULL}).}
 
-\item{keep}{Indicator per observation, zero for those a peel has not reached. One
-during a fit.}
+\item{keep}{OSA residual indicator for each observation (default = \code{1}, every
+observation used). Zero for observations not yet reached by one-step-ahead residuals.}
 }
 \value{
-Scalar negative log likelihood.
+Negative log likelihood (scalar).
 }
 \description{
-The observations of one covariate given its grid cells. The cell goes through the
-link to the mean (identity, exp, inverse logit or inverse cloglog), and the
-family's density is taken about that mean. Fixed (0) has no density. Normal (1) has
-an estimated sd, gaussian_fixed_sd (5) a known sd per observation, bernoulli (2) a
-coin flip at the mean, poisson (3) that mean, gamma (4) shape \eqn{1/CV^2} and that
-mean, lognormal (6) that mean as its median, tweedie (7) that mean with a
-dispersion and a power in (1, 2).
+The grid cells are passed through the inverse link to get the mean, and the family's
+density is evaluated about that mean.
 }
 \keyword{internal}

@@ -51,8 +51,13 @@
 
 #' Generalized RTMB spatial age-structured model
 #'
-#' @param pars Parameter List
-#' @param data Data List
+#' The SPoRC objective function, which \code{\link{fit_model}} passes to
+#' \code{RTMB::MakeADFun}.
+#'
+#' @param pars Parameter list.
+#' @param data Data list.
+#' @return The joint negative log-likelihood (\code{jnLL}). Model quantities are reported
+#'   with \code{RTMB::REPORT} and \code{RTMB::ADREPORT}.
 #' @import RTMB
 #' @keywords internal
 SPoRC_rtmb = function(pars, data) {

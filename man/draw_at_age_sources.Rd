@@ -11,18 +11,17 @@ draw_at_age_sources(sim_env, source, y, seas, r, f, sim, bias_correct_oe = 0)
 
 \item{source}{\code{"catch"}, \code{"discard"} or \code{"srv_idx"}.}
 
-\item{y, seas, r, f, sim}{Year, season, region, fleet and replicate.}
+\item{y, seas, r, f, sim}{Year, season, region, fleet and replicate indices.}
 
-\item{bias_correct_oe}{Whether lognormal draws sit at their mean.}
+\item{bias_correct_oe}{Whether lognormal draws are at their mean (default = \code{0}).}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The aggregated data source, then the population-specific one, each from
-\code{\link{at_age_quantity}}: the season's, or every season summed when the
-fleet's observation is a year total (\code{_seas_Type}), which is drawn in the
-last season, once every season is formed, into the season its use flags name.
-A population-specific source draws each population from its own numbers.
+Draws the aggregated data source, then the population-specific one, from
+\code{\link{at_age_quantity}}. A fleet whose observation is a year total
+(\code{_seas_Type}) is drawn in the last season from every season summed, into the
+season its use indicators name.
 }
 \keyword{internal}

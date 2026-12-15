@@ -20,46 +20,46 @@ setup_q_devs(
 )
 }
 \arguments{
-\item{input_list}{List with \code{data}, \code{par} and \code{map}. The
-catchability blocks, the index use arrays and \code{q_type} must already
-be set.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}. The
+catchability blocks and index use arrays must already be set.}
 
-\item{q_model}{Character vector \code{[n_fleets]}, one of \code{"none"}
-(default), \code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}.}
+\item{q_model}{Deviation model for each fleet, length \code{n_fleets}: \code{"none"},
+\code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}. \code{NULL} gives
+\code{"none"} for every fleet.}
 
-\item{sigma_q_spec}{Sharing string for the deviation sigma over region and
-fleet. Default \code{"est_all"}.}
+\item{sigma_q_spec}{How the deviation sigma is shared across regions and fleets, see
+\code{\link{do_q_devs_mapping}}.}
 
-\item{q_rho_spec}{Sharing string for the ar1 correlation. Default
-\code{"est_all"}.}
+\item{q_rho_spec}{How the ar1 correlation is shared across regions and fleets.}
 
-\item{q_rw_init_sigma}{Standard deviation of the first estimated year of a
-random walk. \code{NA} (default) starts the walk at zero under its own
-sigma, which keeps the block catchability as the level of the series.}
+\item{q_rw_init_sigma}{Standard deviation of the first estimated year of a random walk.
+\code{NA} starts the random walk at zero, so the block catchability stays the level of
+the series.}
 
-\item{q_type}{Character vector \code{[n_fleets]} of \code{"est"},
-\code{"arith"} or \code{"geo"}, as already validated by the caller.}
+\item{q_type}{Catchability type for each fleet: \code{"est"}, \code{"arith"} or
+\code{"geo"}. Deviations need \code{"est"}.}
 
 \item{prefix}{\code{"fish"} or \code{"srv"}.}
 
-\item{fleet_field}{Name of the fleet count in \code{data}.}
+\item{fleet_field}{Name of the fleet count in \code{$data}.}
 
-\item{use_field}{Name of the index use array in \code{data}.}
+\item{use_field}{Name of the index use array in \code{$data}.}
 
 \item{fleet_label}{Label used in messages.}
 
 \item{starting_values}{Named list of starting values.}
 
-\item{q_re_years}{As in \code{\link{do_q_devs_mapping}}.}
+\item{q_re_years}{Year indices where each fleet's deviations are estimated
+(default = \code{NULL}, all years), see \code{\link{do_q_devs_mapping}}.}
 }
 \value{
-\code{input_list} with the deviation parameters, their maps and
-  \code{<prefix>_q_model} in \code{data}.
+Updated \code{input_list} with the deviation parameters, their mapping and
+  \code{<prefix>_q_model} in \code{$data}.
 }
 \description{
-Builds the deviation array, its sigma and correlation, and refuses the
-combinations that cannot be identified. Called by
-\code{\link{Setup_Mod_Fishsel_and_Q}} and
-\code{\link{Setup_Mod_Srvsel_and_Q}}.
+Helper function used by \code{\link{Setup_Mod_Fishsel_and_Q}} and
+\code{\link{Setup_Mod_Srvsel_and_Q}} to set up the catchability deviations, their sigma
+and their correlation. Deviations cannot be used with analytical catchability or with
+more than one catchability block.
 }
 \keyword{internal}

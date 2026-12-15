@@ -2,25 +2,24 @@
 % Please edit documentation in R/sim_self_test.R
 \name{dirichlet_mode_at}
 \alias{dirichlet_mode_at}
-\title{A Dirichlet moved so its mode sits at given fractions}
+\title{Move a Dirichlet prior so its mode is at given fractions}
 \usage{
 dirichlet_mode_at(alpha, frac, prior_jacobian = 0)
 }
 \arguments{
 \item{alpha}{Concentration vector.}
 
-\item{frac}{Fractions summing to one, the same length.}
+\item{frac}{Fractions summing to one, the same length as \code{alpha}.}
 
-\item{prior_jacobian}{Integer. \code{1} when the fit adds the multinomial logit's
-Jacobian to the prior, which puts its peak on the logit scale at the mean, so
-the mean is put at \code{frac}. \code{0} (default) puts the mode there.}
+\item{prior_jacobian}{Whether the fit adds the Jacobian of the multinomial logit to the
+prior (default = \code{0}). Under \code{1}, the mean rather than the mode is moved to
+\code{frac}.}
 }
 \value{
 The moved \code{alpha}.
 }
 \description{
-The concentration (the sum of \code{alpha}) is kept, so the prior keeps its
-strength and loses its pull at \code{frac}. A Dirichlet whose concentration is
-at or below its number of cells has no interior mode and is returned as given.
+The concentration (\code{sum(alpha)}) is kept. A Dirichlet with no interior mode
+(concentration at or below the number of cells) is returned as given.
 }
 \keyword{internal}

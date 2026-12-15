@@ -3,33 +3,43 @@
 # Calculate spawning and total biomass derived from an abundance array. biom_at_spawn does the calculation and
 # the three wrappers slice their own state into it.
 
-#' Spawning-time biomass for one year and season
+#' Biomass at spawning for one year and season
 #'
-#' The calculation doing the annual cycle, the forward projection and the operating model.
+#' Computes total biomass, spawning biomass, dynamic unfished spawning biomass and
+#' effective spawning biomass at the spawning time. The same calculation is used in the
+#' model, the projection and the operating model.
 #'
-#' @param NAA_s Array \code{[pop, region, 1, 1, age, sex]} of abundance at the start of the season.
-#' @param NAA0_s Array on the same dims of unfished abundance.
-#' @param WAA_s Array on the same dims of weight at age.
-#' @param MatAA_s Array on the same dims of maturity at age.
-#' @param ZAA_s Array on the same dims of total mortality over the season.
-#' @param natmort_s Array on the same dims of the natural mortality rate.
-#' @param Movement_s Array \code{[pop, region, region, 1, 1, age, sex]} of movement fractions, or
-#'   \code{NULL} when movement does not run at spawning.
-#' @param Mrate_s Array on the same dims of the movement generator, or \code{NULL}.
-#' @param spawn_move_s Array \code{[pop, region, region, 1, age, sex]} of natal homing movement,
-#'   read only by a single-season multi-population model, \code{NULL} otherwise.
-#' @param stray_rate_y Numeric \code{[pop]} of this year's stray rates, read only by a
-#'   multi-population model, \code{NULL} otherwise.
+#' @param NAA_s Numbers at age at the start of the season
+#'   \code{[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]}.
+#' @param NAA0_s Unfished numbers at age, with the same dimensions.
+#' @param WAA_s Weight at age, with the same dimensions.
+#' @param MatAA_s Maturity at age, with the same dimensions.
+#' @param ZAA_s Total mortality over the season, with the same dimensions.
+#' @param natmort_s Natural mortality rate, with the same dimensions.
+#' @param spawn_move_s Natal homing movement
+#'   \code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, only used by a
+#'   single-season model with more than one population (\code{NULL} otherwise).
+#' @param stray_rate_y This year's stray rates \code{[n_pop]}, only used by a model with
+#'   more than one population (\code{NULL} otherwise).
 #' @param t_spawn Fraction of the season elapsed at spawning.
-#' @param seasdur_seas Duration of this season as a fraction of the year.
+#' @param seasdur_seas Duration of this season, as a fraction of the year.
 #' @param n_seas,n_pop,n_regions,n_ages,n_sexes Model dimensions.
-#' @param natal_region Integer vector of each population's natal region.
-#' @param move_timing \code{0} movement before mortality, \code{1} and \code{2} movement within the
-#'   season, which folds the mortality discount into the propagation.
-#' @param do_recruits_move Whether age one moves.
-#' @param expm_nsub Substeps for the implicit matrix exponential.
+#' @param natal_region Natal region of each population.
+#' @param Movement_s Movement
+#'   \code{[n_pop x n_regions x n_regions x 1 x 1 x n_ages x n_sexes]}
+#'   (default = \code{NULL}, when movement does not happen at spawning).
+#' @param Mrate_s Movement rates, with the same dimensions as \code{Movement_s}
+#'   (default = \code{NULL}).
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}). Under \code{0} movement has already happened, while under
+#'   \code{1} and \code{2} the fish are advanced to the spawning time with
+#'   \code{\link{spawn_state}}, which also applies the mortality up to spawning.
+#' @param do_recruits_move Whether age-1 fish move (default = \code{1}).
+#' @param expm_nsub How the matrix exponential is computed (default = \code{0}). See
+#'   \code{\link{mat_exp}}.
 #'
-#' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and \code{eff_SSB_y}.
+#' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+#'   \code{eff_SSB_y}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -148,28 +158,32 @@ biom_at_spawn = function(
   )
 }
 
-#' Compute Biomass
+#' Compute biomass
 #'
-#' Spawning-time biomass quantities for year \code{y} from the annual cycle's current state at
-#' season \code{seas}, always the spawning season. 
+#' Computes the biomass quantities at spawning for year \code{y} and season \code{seas}
+#' (always the spawning season), using \code{\link{biom_at_spawn}}.
 #'
-#' @param y Year integer
-#' @param seas Season integer
-#' @param NAA,NAA0 Abundance arrays \code{[pop, region, year, season, age, sex]}, fished and unfished.
-#' @param WAA,MatAA,ZAA,natmort Weight, maturity, total mortality and the natural mortality rate on
-#'   the same dims.
+#' @param y Year index.
+#' @param seas Season index.
+#' @param NAA,NAA0 Fished and unfished numbers at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param WAA,MatAA,ZAA,natmort Weight, maturity, total mortality and natural mortality
+#'   rate at age, with the same dimensions.
 #' @param t_spawn Fraction of the season elapsed at spawning.
-#' @param seasdur Numeric vector of season durations.
+#' @param seasdur Season durations.
 #' @param n_seas,n_pop,n_regions,n_ages,n_sexes Model dimensions.
-#' @param sgl_seas_spawning_movement Natal homing movement \code{[pop, region, region, year, age, sex]}.
-#' @param natal_region Integer vector of each population's natal region.
-#' @param stray_rate Matrix \code{[pop, year]} of stray rates.
-#' @param Movement,Mrate Movement fractions and generator
-#'   \code{[pop, region, region, year, season, age, sex]}, or \code{NULL}.
-#' @param move_timing,do_recruits_move,expm_nsub Movement timing, whether age one moves, and
-#'   substeps for the implicit matrix exponential.
+#' @param sgl_seas_spawning_movement Natal homing movement
+#'   \code{[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes]}.
+#' @param natal_region Natal region of each population.
+#' @param stray_rate Stray rates \code{[n_pop x n_yrs]}.
+#' @param Movement,Mrate Movement and movement rates
+#'   \code{[n_pop x n_regions x n_regions x n_yrs x n_seas x n_ages x n_sexes]}
+#'   (default = \code{NULL}).
+#' @param move_timing,do_recruits_move,expm_nsub Movement timing, whether age-1 fish move,
+#'   and how the matrix exponential is computed, as in \code{\link{biom_at_spawn}}.
 #'
-#' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and \code{eff_SSB_y}.
+#' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+#'   \code{eff_SSB_y}.
 #' @keywords internal
 compute_biom_y = function(
   y,

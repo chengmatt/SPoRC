@@ -2,47 +2,27 @@
 % Please edit documentation in R/utils_math.R
 \name{Get_Natural_Cubic_Spline_Weights}
 \alias{Get_Natural_Cubic_Spline_Weights}
-\title{Construct a natural cubic spline interpolation weight matrix}
+\title{Build natural cubic spline interpolation weights}
 \usage{
 Get_Natural_Cubic_Spline_Weights(x_nodes, x_out)
 }
 \arguments{
-\item{x_nodes}{Numeric vector of strictly increasing node (knot)
-positions, length \eqn{n \ge 1}. Typically bin or year positions
-rescaled to \eqn{[0,1]}.}
+\item{x_nodes}{Strictly increasing node positions (generally rescaled to \eqn{[0, 1]}).}
 
-\item{x_out}{Numeric vector of query positions at which the spline is to
-be evaluated, length \eqn{m}. Values are clamped to the innermost
-spline segment if they fall outside \code{range(x_nodes)} (no
-extrapolation).}
+\item{x_out}{Positions where the spline is evaluated. Values outside
+\code{range(x_nodes)} are set to the nearest end node (no extrapolation).}
 }
 \value{
-Numeric \eqn{m \times n} weight matrix \eqn{W}. When \eqn{n == 1}
-  (a single node), \eqn{W} is a column of ones (the interpolated curve is
-  constant, equal to the single node value). When \eqn{n == 2}, natural
-  boundary conditions force the spline to reduce to linear interpolation.
+A weight matrix dimensioned by \code{length(x_out)} and \code{length(x_nodes)}.
+  With one node this is a column of ones, and with two nodes it gives linear
+  interpolation.
 }
 \description{
-Precomputes a linear operator \eqn{W} such that \code{W \%*\% y_nodes}
-reproduces natural cubic spline interpolation (zero second derivative at
-the endpoints) of the node values \code{y_nodes} (defined at
-\code{x_nodes}) onto the query points \code{x_out}. Because natural cubic
-spline interpolation is linear in the node values for fixed node/query
-positions, \eqn{W} depends only on \code{x_nodes} and \code{x_out} (both
-treated as fixed data), never on the node values themselves. This lets
-bicubic/cubic selectivity splines (see \code{\link{Get_Selex}},
-\code{Selex_Model == 8}) be evaluated as a pair of matrix multiplications
-against AD parameter vectors, rather than re-solving a spline system on
-every function evaluation.
-}
-\details{
-Natural cubic spline second derivatives \eqn{M} at the nodes solve a
-tridiagonal linear system \eqn{A M = R y} where \eqn{A} and \eqn{R} depend
-only on the node spacing \code{diff(x_nodes)} (data), so
-\eqn{M = A^{-1} R y = \text{Mmat} \, y} is itself linear in \eqn{y}.
-Substituting into the standard piecewise-cubic evaluation formula for each
-query point yields one row of \eqn{W} per query point, each a fixed linear
-combination of the node basis vectors and rows of \code{Mmat}.
+Returns a weight matrix \eqn{W} such that \code{W \%*\% y_nodes} is the natural cubic
+spline through \code{y_nodes} at \code{x_nodes}, evaluated at \code{x_out}. \eqn{W}
+depends only on the node and query positions, so the spline selectivity in
+\code{\link{Get_Selex}} (\code{Selex_Model == 8}) is a pair of matrix products with the
+node parameters.
 }
 \examples{
 \dontrun{

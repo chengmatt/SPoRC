@@ -2,31 +2,30 @@
 % Please edit documentation in R/utils_setup.R
 \name{store_idx_sigma}
 \alias{store_idx_sigma}
-\title{Store the estimated part of an index sd}
+\title{Store the estimated part of an index sd in the operating model}
 \usage{
 store_idx_sigma(sim_list, data_name, form, ln_sigma, n_fleets)
 }
 \arguments{
 \item{sim_list}{Simulation list.}
 
-\item{data_name}{\code{"FishIdx"}, \code{"FishIdx_pop"}, \code{"SrvIdx"} or
+\item{data_name}{Index, \code{"FishIdx"}, \code{"FishIdx_pop"}, \code{"SrvIdx"} or
 \code{"SrvIdx_pop"}.}
 
-\item{form}{Code 0 to 3, see \code{\link{combine_idx_sd}}.}
+\item{form}{Sd form, code \code{0} to \code{3} (see \code{\link{combine_idx_sd}}).}
 
-\item{ln_sigma}{Log of the estimated part, one per fleet, or \code{NULL} under
-form 0.}
+\item{ln_sigma}{Estimated part of the sd for each fleet, log scale, or \code{NULL} under
+form \code{0}.}
 
 \item{n_fleets}{Number of fleets.}
 }
 \value{
-\code{sim_list} with \code{sigma<data_name>_form} and
+Updated \code{sim_list} with \code{sigma<data_name>_form} and
   \code{ln_sigma<data_name>}.
 }
 \description{
-The operating model keeps the reported errors in \code{Obs*_SE} and draws at
-their combination with the estimated part, the way the estimation model's
-\code{build_idx_sd} forms its sd, so the reported errors it hands a refit are
-the ones the fit read.
+Helper function that stores the index sd form and its estimated part, so the operating
+model draws at the same combination of reported and estimated error the estimation model
+uses, and the reported errors it passes to a refit are the ones the fit read.
 }
 \keyword{internal}

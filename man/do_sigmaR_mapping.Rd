@@ -2,31 +2,30 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{do_sigmaR_mapping}
 \alias{do_sigmaR_mapping}
-\title{Map recruitment variability (sigma_R) parameters}
+\title{Map recruitment variability (sigmaR) parameters}
 \usage{
 do_sigmaR_mapping(input_list, sigmaR_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sigmaR_spec}{Estimation structure for \code{ln_sigmaR}. \code{"est_all"}
-estimates each period, population and region separately. \code{"est_shared_r"}
-estimates per period and population, shared across regions.
-\code{"est_shared_all"} gives one value for everything.
-\code{"fix_early_est_late"} holds the initial period at its starting value and
-estimates the annual one per population and region. \code{"fix"} holds every
-value.}
+\item{sigmaR_spec}{How \code{ln_sigmaR} is estimated. Options:
+\itemize{
+  \item \code{"est_all"}: Estimated by period, population and region
+  \item \code{"est_shared_r"}: Estimated by period and population, shared across
+    regions
+  \item \code{"est_shared_all"}: One value for everything
+  \item \code{"fix_early_est_late"}: Initial period fixed, annual period estimated by
+    population and region
+  \item \code{"fix"}: All values fixed
+}}
 }
 \value{
-\code{input_list} with \code{$map$ln_sigmaR} set to a factor vector of
-  length \code{prod(dim(par$ln_sigmaR))}. Active parameters take sequential
-  integers, fixed ones are \code{NA}.
+Updated \code{input_list} with \code{$map$ln_sigmaR}.
 }
 \description{
-Builds the factor map for \code{ln_sigmaR} \code{[2 x n_pop x n_regions]}, where
-the first index is the initial deviation period and the second the annual one.
-The recruitment penalty reads each region's own slot, and a population's
-non-natal region slots are mapped off under \code{rec_region_prop_spec = 1} with
-several populations. Called by \code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{ln_sigmaR} \code{[2 x n_pop x n_regions]}, where index 1 is the
+initial period and index 2 the annual period. Non-natal regions of a population are
+turned off when \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}.
 }
 \keyword{internal}

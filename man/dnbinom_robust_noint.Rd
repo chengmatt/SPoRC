@@ -2,30 +2,25 @@
 % Please edit documentation in R/model_distributions.R
 \name{dnbinom_robust_noint}
 \alias{dnbinom_robust_noint}
-\title{Evaluate a robust negative binomial log-likelihood}
+\title{Negative binomial log likelihood for non-integer counts}
 \usage{
 dnbinom_robust_noint(x, log_mu, log_var_minus_mu, give_log = TRUE)
 }
 \arguments{
-\item{x}{Numeric. Observed count (may be non-integer).}
+\item{x}{Observed count (can be non-integer).}
 
-\item{log_mu}{Numeric. Log of the mean parameter \eqn{\mu}.}
+\item{log_mu}{Mean, log scale.}
 
-\item{log_var_minus_mu}{Numeric. Log of the excess variance
-\eqn{\sigma^2 - \mu}. Must satisfy \eqn{\sigma^2 > \mu} (i.e.,
-overdispersion); the implied size parameter is
-\eqn{k = \mu^2 / (\sigma^2 - \mu)}.}
+\item{log_var_minus_mu}{Excess variance \eqn{\sigma^2 - \mu}, log scale.}
 
-\item{give_log}{Logical. If \code{TRUE} (default), returns the
-log-likelihood; otherwise returns the likelihood.}
+\item{give_log}{Whether to return the log likelihood (default = \code{TRUE}).}
 }
 \value{
-Numeric. Log-likelihood (or likelihood if \code{give_log = FALSE}).
+The log likelihood (or the likelihood when \code{give_log = FALSE}).
 }
 \description{
-Computes the negative binomial log-likelihood using a
-\eqn{(\mu, \sigma^2 - \mu)} reparameterization that remains valid for
-non-integer observations via \code{lgamma}. The overdispersion parameter
-is recovered as \eqn{k = \mu^2 / (\sigma^2 - \mu)}.
+Negative binomial parameterized by its mean \eqn{\mu} and excess variance
+\eqn{\sigma^2 - \mu}, with size \eqn{k = \mu^2 / (\sigma^2 - \mu)}. Non-integer counts are
+allowed.
 }
 \keyword{internal}

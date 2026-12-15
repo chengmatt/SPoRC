@@ -7,17 +7,18 @@
 sel_par_dev(value, dev, additive)
 }
 \arguments{
-\item{value}{Parameter on its natural scale, for example an age at 50\% selection.}
+\item{value}{Parameter on the natural scale (e.g., the age at 50\% selection).}
 
-\item{dev}{That year's deviation.}
+\item{dev}{Deviation for that year.}
 
-\item{additive}{\code{TRUE} adds the deviation, \code{FALSE} multiplies by its exponential.}
+\item{additive}{Whether the deviation is added (\code{TRUE}) or multiplied as
+\code{exp(dev)} (\code{FALSE}).}
 }
 \value{
-The parameter's value that year.
+The parameter value in that year.
 }
 \description{
-The parameter times \code{exp(dev)}, or the parameter plus \code{dev} where
-the fleet asks for deviations added on the natural scale.
+Returns the parameter times \code{exp(dev)}, or the parameter plus \code{dev} when the
+deviations for that parameter are added on the natural scale.
 }
 \keyword{internal}

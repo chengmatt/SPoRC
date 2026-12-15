@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_transition.R
 \name{survey_state}
 \alias{survey_state}
-\title{Numbers at the survey point within a season}
+\title{Numbers at the survey time within a season}
 \usage{
 survey_state(
   N,
@@ -16,61 +16,42 @@ survey_state(
 )
 }
 \arguments{
-\item{N}{Numeric vector of length \code{n_regions} at the start of the season.}
+\item{N}{Numbers by region at the start of the season (length \code{n_regions}).}
 
-\item{Move}{Square \code{[n_regions x n_regions]} movement matrix in row
-convention (\code{Move[from, to]}), as stored in \code{Movement}. Required
-for \code{move_timing} 0 and 1; ignored for \code{move_timing = 2}.}
+\item{Move}{Movement matrix \code{[n_regions x n_regions]}, indexed \code{[from, to]}
+as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.}
 
-\item{Z}{Numeric vector of length \code{n_regions} giving total mortality for
-this season, already scaled by season duration (i.e. the same quantity
-stored in \code{ZAA}). Pass zeros for a movement-only step.}
+\item{Z}{Total mortality by region for this season, already scaled by the season
+duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Square \code{[n_regions x n_regions]} instantaneous rate matrix
-(generator) in row convention, as stored in \code{Mrate}. Required when
-\code{move_timing = 2}; ignored otherwise.}
+\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{dur}{Season duration used to scale \code{Q}. Should be
-\code{seasdur[seas]}. Only used when \code{move_timing = 2}.}
+\item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+(default = \code{1}). Only used under \code{move_timing = 2}.}
 
-\item{t_srv}{Numeric vector of length \code{n_regions} giving the fraction of
-the season elapsed before the survey, per region. A scalar is recycled.}
+\item{t_srv}{Fraction of the season elapsed before the survey, by region
+(default = \code{0}). A single value is used for every region.}
 
-\item{move_timing}{Integer flag for the movement/mortality ordering:
-\code{0} = movement then mortality (default, historical SPoRC behavior),
-\code{1} = mortality then movement, \code{2} = continuous (simultaneous)
-movement and mortality.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+movement, \code{2} = continuous (simultaneous) movement and mortality.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-\eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+\code{\link{mat_exp}}.}
 }
 \value{
-Numeric vector of length \code{n_regions}.
+Numbers by region at the survey time (length \code{n_regions}).
 }
 \description{
-Propagates a numbers-at-region vector from the start of a season to the survey
-timing \code{t_srv} within it, consistently with \code{move_timing}. A survey
-index is a snapshot at a point inside the season, not an accumulation over it,
-so this uses the same partial propagation as \code{\link{spawn_state}} rather
-than the season integral used for catch.
-}
-\details{
-Under \code{move_timing} 0 and 1 the fish occupy one region for the whole
-season (post-movement and pre-movement respectively), so the historical
-\eqn{N \exp(-t_{srv} Z)} form is exact and is used unchanged.
-
-Under \code{move_timing = 2} the population is propagated by
-\eqn{\exp(A \, t_{srv})} with
-\eqn{A = Q^\top \Delta - \mathrm{diag}(Z)}.
-
-\code{t_srv} may differ by region, which a single propagation operator cannot
-represent: fish observed in region \eqn{r} arrived from regions whose elapsed
-times differ. The convention adopted here is that the survey in region \eqn{r}
-observes the population propagated to \emph{that region's} survey time, i.e.
-element \eqn{r} of \eqn{\exp(A \, t_{srv,r}) N}. When \code{t_srv} is constant
-across regions (the usual case) this reduces to a single propagation and one
-matrix exponential.
+Advances numbers by region from the start of a season to the survey time \code{t_srv},
+in the order set by \code{move_timing}. Under \code{move_timing} 0 and 1 fish stay in
+one region for the season, so this is \eqn{N \exp(-t_{srv} Z)}. Under
+\code{move_timing = 2} it is \eqn{\exp(A \, t_{srv}) N} with
+\eqn{A = Q^\top \Delta - \mathrm{diag}(Z)}. When \code{t_srv} differs by region, region
+\eqn{r} takes element \eqn{r} of the population advanced to its own survey time.
 }
 \keyword{internal}

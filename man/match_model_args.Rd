@@ -2,25 +2,25 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{match_model_args}
 \alias{match_model_args}
-\title{Arguments of a model function read from the data and parameter lists}
+\title{Arguments of a model function from the data and parameter lists}
 \usage{
 match_model_args(fn, data, pars, ...)
 }
 \arguments{
-\item{fn}{A model function such as \code{Get_Growth}.}
+\item{fn}{A model function, such as \code{\link{Get_Growth}}.}
 
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{pars}{Parameter list at the fitted values.}
 
-\item{...}{Values for arguments the lists lack or hold under another name.}
+\item{...}{Values for arguments the lists do not have, or have under another name.}
 }
 \value{
-Named list ready for \code{do.call(fn, ...)}.
+Named list for \code{do.call(fn, ...)}.
 }
 \description{
-Matches each argument of \code{fn} by name: a value given in \code{...}
-first, then the parameter list, then the data list. Arguments found nowhere
-keep the function's own default.
+Matches each argument of \code{fn} by name, taking a value in \code{...} first, then the
+parameter list, then the data list. Arguments found nowhere keep the function's own
+default.
 }
 \keyword{internal}

@@ -16,37 +16,34 @@ do_q_devs_mapping(
 )
 }
 \arguments{
-\item{input_list}{List with \code{data}, \code{par} and \code{map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{q_model}{Integer vector \code{[n_fleets]} of process error codes.}
+\item{q_model}{Integer vector of deviation model codes, length \code{n_fleets}.}
 
-\item{sigma_q_spec}{Sharing string for the deviation sigma, one of
+\item{sigma_q_spec}{How the deviation sigma is shared across regions and fleets:
 \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_f"},
 \code{"est_shared_r_f"} or \code{"fix"}.}
 
-\item{q_rho_spec}{Sharing string for the ar1 correlation, same options.}
+\item{q_rho_spec}{How the ar1 correlation is shared, with the same options as
+\code{sigma_q_spec}.}
 
 \item{prefix}{\code{"fish"} or \code{"srv"}.}
 
-\item{fleet_field}{Name of the fleet count in \code{data}.}
+\item{fleet_field}{Name of the fleet count in \code{$data}.}
 
-\item{use_field}{Name of the index use array in \code{data}.}
+\item{use_field}{Name of the index use array in \code{$data}.}
 
-\item{q_re_years}{List \code{[n_fleets]}, each element the model years (as
-indices into \code{data$years}) that fleet's deviations are estimated
-over, or \code{NULL} for every year. \code{NULL} (default) gives every
-fleet every year. Projection years are always estimated. A year left out
-holds its deviation fixed at its starting value (zero unless set by
-\code{...}), which a random walk or ar1 then steps through like any
-other fixed cell, except at a fleet's first estimated year: see
-\code{\link{Get_q_dev_penalty}}.}
+\item{q_re_years}{List with one element per fleet, giving the year indices where that
+fleet's deviations are estimated, or \code{NULL} for all years (default = \code{NULL}).
+Projection years are always estimated. Deviations in years left out are fixed at their
+starting values (zero by default), see \code{\link{Get_q_dev_penalty}}.}
 }
 \value{
-\code{input_list} with the three maps set.
+Updated \code{input_list} with the deviation, sigma and rho mapping.
 }
 \description{
-A deviation is estimated where its fleet has a continuous catchability model
-and that region and fleet hold index observations. Sigma and rho follow the
-sharing strings over region and fleet, blanked wherever the deviations are.
+Deviations are estimated for fleets with a catchability deviation model, in regions with
+index observations. Sigma and rho are shared following their specifications, and are
+fixed wherever no deviations are estimated.
 }
 \keyword{internal}

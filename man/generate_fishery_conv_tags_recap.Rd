@@ -2,61 +2,30 @@
 % Please edit documentation in R/sim_observations.R
 \name{generate_fishery_conv_tags_recap}
 \alias{generate_fishery_conv_tags_recap}
-\title{Generate conventional tag recaptures from fisheries in simulation}
+\title{Generate conventional tag recaptures from fisheries for a year}
 \usage{
 generate_fishery_conv_tags_recap(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place. It gains \code{conv_tag_fish_avail}, the tagged fish
-available by age, region, season and fleet for each cohort;
-\code{pred_conv_tag_fish_recap} and \code{obs_conv_tag_fish_recap}, the
-predicted recaptures and the observed ones after sampling error;
-\code{conv_tag_fish_surv}, the survivors after mortality and movement; and
-\code{conv_tag_fish_reported}, the reporting-adjusted counts by fleet and
-region.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{conv_tag_fish_avail}, \code{pred_conv_tag_fish_recap},
+\code{obs_conv_tag_fish_recap}, \code{conv_tag_fish_surv} and
+\code{conv_tag_fish_reported}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-For each tag cohort and recovery season in year \code{y}, advances the
-available tagged fish through movement and mortality, applies Baranov's
-equation for the predicted recaptures, and draws the observed ones through
-\code{\link{simulate_conv_tag_fish_recaptures}}. Cohorts not yet released,
-already at \code{conv_tag_max_liberty}, or released in a future year are
-skipped.
-}
-\details{
-Total fishing mortality entering \eqn{Z} splits into retained,
-\eqn{F \cdot s_{\text{fish}} \cdot s_{\text{ret}}}, and dead discards,
-\eqn{F \cdot s_{\text{fish}} \cdot (1 - s_{\text{ret}}) \cdot \text{dmr}}, as in
-\code{\link{apply_pop_dy}}, and the Baranov numerator takes the retained
-component alone, since tags come back from retained catch.
-
-At release, tags enter \code{conv_tag_fish_avail[1, rseas, tc, ...]} discounted
-by the initial tag-induced mortality \code{ln_init_conv_tag_mort[tc]}, and when
-\code{conv_tag_t_tagging[tc] < 1} total mortality is scaled by the fraction of
-the season remaining, for that cell alone. Chronic shedding
-\code{ln_conv_tag_shed[tc]} joins natural and fishing mortality in the total
-rate. All three are vectors of length \code{n_tag_rel_events} indexed by
-release event, so timing, initial mortality and shedding may differ across
-cohorts. At the end of a season the survivors advance to the next season, or to
-the next year's first season with plus group accumulation, and the reporting
-rates in \code{conv_tag_fish_reporting} are applied by fleet and region.
-
-Each season runs through the same steps as the estimation model's
-\code{\link{get_tagging_observation_model}} (\code{get_tag_cohorts_at_liberty},
-\code{start_tag_cohort_season}, \code{move_tag_cohorts},
-\code{end_tag_cohort_season}), so the two follow tagged fish the same way: a
-mid-season release moves through the rest of its release season under
-\code{move_timing = 2}, cohorts take the state-space numbers at age factor
-(\code{exp(naa_eta)}) at each boundary, and a season with no time at liberty
-has no recaptures.
+For each tag cohort and recovery season in year \code{y}, moves and kills the tagged
+fish, computes predicted recaptures from the Baranov catch equation, and draws observed
+recaptures with \code{\link{simulate_conv_tag_fish_recaptures}}. Each season follows
+the same steps as \code{\link{get_tagging_observation_model}} in the estimation model,
+including initial tag mortality, chronic shedding, partial-season releases
+(\code{conv_tag_t_tagging}), reporting rates and the state-space numbers at age factor.
+Note that recaptures come from the retained catch only.
 }
 \keyword{internal}

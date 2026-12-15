@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_at_age_like_setup}
 \alias{do_at_age_like_setup}
-\title{Set the error scale and likelihood of one at-age data source}
+\title{Set the likelihood and observation error of at-age data}
 \usage{
 do_at_age_like_setup(
   input_list,
@@ -14,25 +14,25 @@ do_at_age_like_setup(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{like_type}{\code{"lognormal"} or \code{"normal"}, one setting for every
-fleet or one per fleet.}
+\item{like_type}{\code{"lognormal"} or \code{"normal"}, given once or once per fleet.}
 
-\item{sigma_form}{\code{"none"} for the parameter alone, \code{"data"} for the
-reported standard errors alone, \code{"est_additive"} or
-\code{"est_quadrature"} for both.}
+\item{sigma_form}{\code{"none"} (estimated parameter only), \code{"data"} (standard
+errors only), \code{"est_additive"} or \code{"est_quadrature"} (both), given once or
+once per fleet.}
 
-\item{data_source, fleet_field, pop}{See \code{\link{do_at_age_type_setup}}.}
+\item{data_source}{Name of the data, e.g., \code{"CatchAA"}.}
+
+\item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
+
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
-\code{input_list} with \code{$data$<data source>_LikeType} and
-  \code{$data$<data source>_sigma_form} set.
+Updated \code{input_list} with \code{$data$<data_source>_LikeType} and
+  \code{$data$<data_source>_sigma_form}.
 }
 \description{
-An at-age observation may be lognormal or normal, and its standard deviation
-may come from an estimated parameter, from reported standard errors, or from
-both. These are the same choices the aggregated index data sources already
-allow, stated here for each fleet.
+Stores the likelihood and the source of the observation error for each fleet.
 }
 \keyword{internal}

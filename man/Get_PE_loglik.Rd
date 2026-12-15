@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{Get_PE_loglik}
 \alias{Get_PE_loglik}
-\title{Compute Process Error Log-Likelihood for a Deviation Surface (Positive Scale)}
+\title{Process error log likelihood of a deviation surface}
 \usage{
 Get_PE_loglik(
   PE_model,
@@ -15,50 +15,46 @@ Get_PE_loglik(
 )
 }
 \arguments{
-\item{PE_model}{Integer process error structure: \code{1} iid, \code{2} random
-walk with a diffuse prior at \code{y = 1}, \code{3} and \code{4} the 3D GMRF
-on the marginal or conditional variance, \code{5} the separable 2D AR(1) over
-bins and years.}
+\item{PE_model}{Process error structure. Options:
+\itemize{
+  \item \code{1}: iid
+  \item \code{2}: Random walk
+  \item \code{3}: 3D GMRF, marginal variance
+  \item \code{4}: 3D GMRF, conditional variance
+  \item \code{5}: Separable 2D AR(1) over bins and years
+}}
 
-\item{PE_pars}{Array of process error parameters \code{[1, par_index, sex, 1]},
-whose \code{par_index} slots depend on \code{PE_model}. Models 1 and 2 hold a
-log standard deviation in slot 1, indexed by bin. Models 3 and 4 hold the
-unconstrained partial correlations by bin, year and cohort in slots 1 to 3 and
-a log variance in slot 4. Model 5 holds the unconstrained bin and year
-correlations in slots 1 and 2 and a log standard deviation in slot 4.}
+\item{PE_pars}{Process error parameters \code{[1 x n_pars x n_sexes x 1]}. Models
+\code{1} and \code{2} use a log standard deviation for each bin. Models \code{3} and
+\code{4} use the partial correlations by bin, year and cohort (indices 1 to 3, used
+untransformed) and a log variance (index 4). Model \code{5} uses the bin and year
+correlations (indices 1 and 2, back-transformed with \code{\link{rho_trans}}) and a log
+standard deviation (index 4).}
 
-\item{ln_devs}{Array of log-scale deviations \code{[1, year, bin, sex, 1]}.}
+\item{ln_devs}{Deviations \code{[1 x n_yrs x n_bins x n_sexes x 1]}, log scale.}
 
-\item{map_sel_devs}{Integer array \code{[fleet, year, bin, sex]} mapping the
-deviations to estimated parameters. Shared deviations hold the same integer,
-and \code{NA} entries are fixed and left out of the likelihood.}
+\item{map_sel_devs}{Map of the deviations of this unit, by year, bin and sex. Shared
+deviations have the same value, and \code{NA} deviations are fixed and not penalized.}
 
-\item{map_sel_devs_full}{The same map across every unit this penalty is
-evaluated over, that unit being the first dim: regions for selectivity,
-populations by region for growth. A deviation shared over those units is one
-parameter appearing in each of their slices, and this function runs one unit
-at a time, so its contribution is divided by the number holding it. Without
-the split, a series shared over \code{n} units is penalized \code{n} times, an
-implicit \eqn{\sigma / \sqrt{n}}.}
+\item{map_sel_devs_full}{The same map over every unit this penalty is evaluated for
+(regions for selectivity, populations by region for growth), with unit as the first
+dimension. A deviation shared over \code{n} units has its penalty divided by \code{n},
+so it is only penalized once.}
 
-\item{min_sel_devs_shared_bins}{Integer vector of the reference bin within each
-shared deviation group, used to subset the bin dim under process error models
-3 to 5. Defaults to \code{1:n_bins} when no bin sharing is set.}
+\item{min_sel_devs_shared_bins}{Reference bin of each shared deviation group, used by
+models \code{3} to \code{5} (\code{1:n_bins} when bins are not shared).}
 
-\item{rw_init_sigma}{Standard deviation given to the first year of a random
-walk. A number (5 by default) leaves that year effectively unconstrained;
-\code{NA} starts the walk at zero under its own sigma.}
+\item{rw_init_sigma}{Standard deviation of the first year of a random walk
+(default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
+its own sigma.}
 }
 \value{
-Numeric scalar, the positive log-likelihood, negated by the caller.
+Log likelihood (positive scale).
 }
 \description{
-The positive log-likelihood of a surface of deviations indexed by year and a
-second dim, under iid, random walk, 3D GMRF (marginal or conditional variance)
-or separable 2D AR(1) process error. Selectivity deviations use it over years
-and bins, growth's semi-parametric deviations over years and ages, and a
-time-varying growth parameter over years alone, a surface one column wide; the
-argument names read \code{bin} for that second dim throughout. The caller
-negates the result.
+Log likelihood of deviations by year and a second dimension (bins for selectivity, ages
+for semi-parametric growth, or a single column for a time-varying growth parameter) under
+iid, random walk, 3D GMRF or separable 2D AR(1) process error. Returned on the positive
+scale and negated by the caller.
 }
 \keyword{internal}

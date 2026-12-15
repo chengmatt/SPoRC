@@ -37,99 +37,102 @@ get_recruitment_penalty(
 )
 }
 \arguments{
-\item{n_pop, n_regions, n_ages}{Dimension sizes.}
+\item{n_pop, n_regions, n_ages}{Model dimensions.}
 
-\item{rec_region_prop_spec}{Integer switch; when \code{1} and \code{n_pop > 1},
-populations and regions with a fixed zero recruitment proportion are skipped.
-A single population keeps a small proportion in every region, so nothing is
-skipped.}
+\item{n_est_rec_devs}{Number of estimated recruitment deviations.}
 
-\item{rec_region_prop}{Array \code{[pop, region]} of recruitment regional
-apportionment.}
+\item{rec_region_prop_spec}{When \code{1} and \code{n_pop > 1}, populations and regions
+with a fixed recruitment proportion of zero are not penalized.}
 
-\item{equil_init_age_strc}{Integer switch naming which initial age deviations
-are penalized (\code{0}: none, \code{1}: all but the plus group, \code{2}:
-all, \code{3}: the shared subset).}
+\item{rec_region_prop}{Regional apportionment of recruitment \code{[n_pop x n_regions]}.}
 
-\item{ln_InitDevs}{Array \code{[pop, region, age, sex]} of initial age
-deviations. A 3-D \code{[pop, region, age]} array, the layout before the sex
-dim existed, is accepted and treated as one shared curve.}
+\item{equil_init_age_strc}{Which initial age deviations are penalized. Options:
+\itemize{
+  \item \code{0}: None
+  \item \code{1}: All but the plus group
+  \item \code{2}: All
+  \item \code{3}: The shared subset in \code{init_age_devs_shared}
+  \item \code{4}: None
+}}
 
-\item{init_age_devs_shared}{Integer vector of shared initial age deviation
-indices, read when \code{equil_init_age_strc == 3}.}
+\item{ln_InitDevs}{Initial age deviations
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. A 3D array without sex is treated
+as one curve shared by the sexes.}
 
-\item{ln_sigmaR}{Array \code{[early/late, pop, region]} of log sigma. Initial
-ages read the early one.}
+\item{init_age_devs_shared}{Indices of the shared initial age deviations, used when
+\code{equil_init_age_strc = 3}.}
 
-\item{bias_ramp}{Numeric vector \code{[year]} of bias ramp adjustment factors.}
+\item{ln_sigmaR}{Recruitment sigma \code{[2 x n_pop x n_regions]}, log scale. Initial
+ages use the early value (index 1).}
 
-\item{sigmaR_switch}{Integer year index the deviations switch from the early to
-the late sigma at.}
+\item{bias_ramp}{Bias ramp by year.}
 
-\item{ln_RecDevs}{Array \code{[pop, region, year]} of recruitment deviations.}
+\item{sigmaR_switch}{Year index where the deviations switch from the early to the late
+sigma.}
 
-\item{sigmaR2_early, sigmaR2_late}{Arrays \code{[pop, region]} of squared sigma,
-used for the bias-corrected mean.}
+\item{ln_RecDevs}{Recruitment deviations \code{[n_pop x n_regions x n_years]}.}
 
-\item{do_rec_bias_ramp}{Integer switch enabling the bias ramp log sigma term.}
+\item{sigmaR2_early}{Squared early sigma \code{[n_pop x n_regions]}, used for the
+bias-corrected mean.}
 
-\item{map_ln_RecDevs}{Array \code{[pop, region, year]} mirroring
-\code{map$ln_RecDevs}. \code{NA} cells are fixed rather than estimated and go
-unpenalized, and cells sharing a level split one penalty. \code{NULL}
-penalizes every cell in full.}
+\item{sigmaR2_late}{Squared late sigma \code{[n_pop x n_regions]}, used for the
+bias-corrected mean.}
 
-\item{RecDevs_model, RecDevs_rho}{Recruitment process error form and its
-unconstrained AR1 correlation. Under \code{3} the initial ages read the
-stationary sd \eqn{\sigma_R / \sqrt{1 - \rho^2}}.}
+\item{do_rec_bias_ramp}{Whether the bias ramp log sigma term is added (\code{0} or
+\code{1}).}
 
-\item{RecDevs_rw_init_sigma}{Standard deviation given to year one of a random
-walk. Default \code{5}, which leaves the level of the series effectively
-free; \code{NA} starts the walk at zero under its own sigma. Read under
-\code{RecDevs_model = 2}.}
+\item{map_ln_RecDevs}{Map of \code{ln_RecDevs} (default = \code{NULL}, every cell
+penalized in full). \code{NA} cells are fixed and not penalized, and cells sharing a
+level split one penalty.}
 
-\item{RecDevs_pen_center}{Integer. \code{1} centers on the deviations' own
-weighted mean, \code{0} on the bias-corrected mean. Read under
-\code{RecDevs_model = 1} only.}
+\item{RecDevs_model}{Recruitment process error structure (default = \code{1}). Under
+\code{3} (AR(1)), initial ages use the stationary sd \eqn{\sigma_R / \sqrt{1 - \rho^2}}.}
 
-\item{InitDevs_pen_center}{Integer. \code{1} centers on the deviations' own
-weighted mean, \code{0} on the bias-corrected mean.}
+\item{RecDevs_rho}{AR(1) correlation of the recruitment deviations, unconstrained
+(default = \code{NULL}).}
 
-\item{init_devs_pen_use}{Array of 0/1 matching \code{ln_InitDevs}, naming
-which cells are penalized. Sexes sharing one parameter keep only the first
-sex's copy flagged so the shared parameter is not penalized twice;
-sex-specific deviations flag every sex. \code{NULL} penalizes only the first
-sex's slice, which is the pre-sex-dim behavior.}
+\item{RecDevs_rw_init_sigma}{Standard deviation of the first year of a random walk
+(default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
+its own sigma. Only used when \code{RecDevs_model = 2}.}
 
-\item{Use_init_sex_pen}{Integer (0/1). Whether each later sex's deviations are
-tied to the first sex's through a Gaussian on their difference at every
-penalized age. Only meaningful when the sexes have their own curves.}
+\item{RecDevs_pen_center}{Center of the iid penalty (default = \code{0}). \code{0}
+centers on the bias-corrected mean and \code{1} on the deviations' own weighted mean.}
 
-\item{ln_sigma_init_sex}{Log standard deviation of that tie.}
+\item{InitDevs_pen_center}{Center of the penalty (default = \code{0}). \code{0} centers on
+the bias-corrected mean and \code{1} on the deviations' own weighted mean.}
 
-\item{init_bias_ramp}{Numeric vector of length \code{n_ages - 1}, the bias
-ramp read at the year each initial age was born (deviation index
-\code{1 - age}). \code{NULL} reads the first model year's ramp value at
-every age.}
+\item{init_devs_pen_use}{Which cells are penalized (\code{0} or \code{1}), the same
+dimensions as \code{ln_InitDevs} (default = \code{NULL}, only the first sex). Sexes
+sharing a parameter flag only the first sex, so it is not penalized twice.}
 
-\item{map_ln_InitDevs}{Numeric array matching \code{ln_InitDevs} of map levels
-(\code{NA} where fixed). Cells sharing a level hold one parameter and split
-one penalty between them. \code{NULL} penalizes every cell in full.}
+\item{Use_init_sex_pen}{Whether each later sex's deviations are tied to the first sex's
+with a normal penalty on their difference (default = \code{0}). Only meaningful when
+sexes have their own deviations.}
 
-\item{init_sigmaR_dsem, init_sigmaR_dsem_use}{Array \code{[pop, region]} of the
-settled marginal sd of the recruitment series under the arrows, and \code{1} where a
-cell reads it in place of \code{ln_sigmaR}. \code{NULL} without a dsem.}
+\item{ln_sigma_init_sex}{Standard deviation of that tie, log scale (default = \code{0}).}
+
+\item{init_bias_ramp}{Bias ramp in the year each initial age was born (deviation index
+\code{1 - age}), of length \code{n_ages - 1} (default = \code{NULL}, the first model
+year's value for every age).}
+
+\item{map_ln_InitDevs}{Map of \code{ln_InitDevs}, \code{NA} where fixed
+(default = \code{NULL}, every cell penalized in full). Cells sharing a level split one
+penalty.}
+
+\item{init_sigmaR_dsem}{Marginal sd of the recruitment series under the dsem
+\code{[n_pop x n_regions]} (default = \code{NULL}, no dsem).}
+
+\item{init_sigmaR_dsem_use}{Where \code{init_sigmaR_dsem} is used in place of
+\code{ln_sigmaR} (\code{1}), \code{[n_pop x n_regions]} (default = \code{NULL}).}
 }
 \value{
-List with \code{Init_Rec_nLL} and \code{Init_Sex_nLL} (arrays
-  \code{[pop, region, age, sex]}) and \code{Rec_nLL} (array \code{[pop,
-  region, year]}), each holding negative log-likelihood penalties and zero
-  where nothing is penalized.
+A list with \code{Init_Rec_nLL} and \code{Init_Sex_nLL}
+  \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}, and \code{Rec_nLL}
+  \code{[n_pop x n_regions x n_years]}, with zero where nothing is penalized.
 }
 \description{
-The two deviation penalties from the recruitment section, in one place for
-the objective: the initial age deviations from
-\code{\link{get_init_devs_penalty}} and the recruitment deviations from
-\code{\link{get_rec_devs_penalty}}. Called once from the "Recruitment
-(Penalty)" section of \code{SPoRC_rtmb.R}.
+Combines the initial age deviation penalties from \code{\link{get_init_devs_penalty}} and
+the recruitment deviation penalties from \code{\link{get_rec_devs_penalty}} for the
+objective.
 }
 \keyword{internal}

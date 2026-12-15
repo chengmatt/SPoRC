@@ -11,21 +11,20 @@ sim_sel_at_length(sim_env, type, sel_l, yrs, sim)
 
 \item{type}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{sel_l}{Selectivity at length \code{[region, year, len, sex, fleet]}.}
+\item{sel_l}{Selectivity at length \code{[n_regions x n_yrs x n_lens x n_sexes x
+n_fleets]}.}
 
 \item{yrs}{Fitted years to write.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-The curve goes wherever the operating model reads selectivity at length: the
-length compositions selected at length, and, when growth is rebuilt, the
-curve \code{take_sim_growth_years} reads through each replicate's own keys
-for its selectivity at age. Without a growth rebuild the selectivity at age
-is formed here, the curve read through the keys the operating model was
-given, as the estimation model forms it.
+Writes the curve into the length compositions selected at length and, when growth is
+rebuilt, into what \code{\link{take_sim_growth_years}} reads through each replicate's own
+size-age transition matrix. Without a growth rebuild, selectivity at age is formed here
+from the operating model's size-age transition matrix, as in the estimation model.
 }
 \keyword{internal}

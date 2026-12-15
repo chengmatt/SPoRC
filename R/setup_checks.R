@@ -3,56 +3,29 @@
 # Dimension validation for the setup chain: check_data_dimensions guards the estimation inputs,
 # check_sim_dimensions the operating model inputs. Called throughout setup_*, never from the objective.
 
-#' Validate Dimensions of Model Input Objects
+#' Check the dimensions of an estimation model input
 #'
-#' Internal utility that verifies the dimensional structure of model input
-#' objects. The function checks that the supplied object \code{x} has the
-#' expected dimensions for the specified object type \code{what}. Expected
-#' dimension ordering depends on the data structure used in the population
-#' model (e.g., population, region, year, season, age, sex, fleet).
+#' Checks that \code{x} has the dimensions expected for the input named in \code{what}
+#' (biological inputs, movement, fishery and survey observations, or tagging data), and
+#' stops with an error if it does not. The dimension arguments default to \code{NULL}, and
+#' only those used by \code{what} are needed. Dimensions that depend on the observed data,
+#' such as observed ages or length bins, are not always checked.
 #'
-#' The argument \code{what} determines which dimension template is applied.
-#' If the dimensions of \code{x} do not match the required structure, the
-#' function stops with an informative error message.
+#' @param x Array or vector to check.
+#' @param n_pop Number of populations.
+#' @param n_regions Number of regions.
+#' @param n_years Number of model years.
+#' @param n_ages Number of ages.
+#' @param n_seas Number of seasons.
+#' @param n_lens Number of length bins.
+#' @param n_sexes Number of sexes.
+#' @param n_fish_fleets Number of fishery fleets.
+#' @param n_srv_fleets Number of survey fleets.
+#' @param conv_tag_max_liberty Maximum number of seasons at liberty for conventional tags.
+#' @param n_conv_tag_cohorts Number of conventional tag cohorts.
+#' @param what Name of the input being checked, which sets the expected dimensions.
 #'
-#' @param x Object to evaluate. Typically a numeric array (or vector) whose
-#'   dimensions must match the expected structure associated with \code{what}.
-#' @param n_pop Integer. Number of populations.
-#' @param n_regions Integer. Number of spatial regions.
-#' @param n_years Integer. Number of model years.
-#' @param n_ages Integer. Number of age classes.
-#' @param n_seas Integer. Number of seasons.
-#' @param n_lens Integer. Number of length bins.
-#' @param n_sexes Integer. Number of sexes.
-#' @param n_fish_fleets Integer. Number of fishery fleets.
-#' @param n_srv_fleets Integer. Number of survey fleets.
-#' @param conv_tag_max_liberty Integer. Maximum tag liberty for conventional
-#'   tagging data (number of seasons between release and recapture).
-#' @param n_conv_tag_cohorts Integer. Number of conventional tagging cohorts.
-#' @param what Character string identifying the type of object being validated.
-#'   This determines the expected dimension ordering (e.g., biological inputs,
-#'   fishery observations, survey observations, or tagging data).
-#'
-#' @details
-#' The function supports validation of several model input classes including:
-#'
-#' \itemize{
-#'   \item Biological quantities (e.g., weight-at-age, maturity, natural mortality)
-#'   \item Movement and spatial processes
-#'   \item Fishery observations (catch, indices, composition data)
-#'   \item Survey observations (indices and compositions)
-#'   \item Conventional tagging data and recaptures
-#' }
-#'
-#' Some objects (e.g., ageing-error matrices or age compositions) may contain
-#' additional dimensions representing observed ages or length bins. These
-#' dimensions are not always validated explicitly because they depend on the
-#' structure of the observed data.
-#'
-#' @return
-#' No return value. The function is used for validation and will terminate
-#' execution with an error if the dimensions of \code{x} do not match the
-#' expected structure.
+#' @return No return value. Called for its error.
 #'
 #' @keywords internal
 check_data_dimensions <- function(x,
@@ -299,57 +272,27 @@ check_data_dimensions <- function(x,
 }
 
 
-#' Validate Dimensions of Simulation Input Objects
+#' Check the dimensions of an operating model input
 #'
-#' Internal utility that verifies the dimensional structure of simulation
-#' input objects used in the operating model. The function checks that the
-#' supplied object \code{x} has the expected dimensions for the object type
-#' specified by \code{what}. If the dimensions do not match the required
-#' structure, the function stops with an informative error.
+#' Checks that \code{x} has the dimensions expected for the simulation input named in
+#' \code{what}, and stops with an error if it does not. Simulation inputs generally have
+#' \code{n_sims} as their last dimension. The dimension arguments default to \code{NULL},
+#' and only those used by \code{what} are needed.
 #'
-#' Simulation inputs generally include an additional dimension representing
-#' the number of stochastic simulations (\code{n_sims}). The position of this
-#' dimension depends on the object type but is typically the final dimension
-#' of the array.
+#' @param x Array or vector to check.
+#' @param n_pop Number of populations.
+#' @param n_regions Number of regions.
+#' @param n_years Number of model years.
+#' @param n_ages Number of ages.
+#' @param n_lens Number of length bins.
+#' @param n_sexes Number of sexes.
+#' @param n_seas Number of seasons.
+#' @param n_fish_fleets Number of fishery fleets.
+#' @param n_srv_fleets Number of survey fleets.
+#' @param n_sims Number of simulations.
+#' @param what Name of the input being checked, which sets the expected dimensions.
 #'
-#' @param x Object to evaluate. Typically a numeric array (or vector) whose
-#'   dimensions must match the expected structure associated with
-#'   \code{what}.
-#' @param n_pop Integer. Number of populations.
-#' @param n_regions Integer. Number of spatial regions.
-#' @param n_years Integer. Number of model years.
-#' @param n_ages Integer. Number of age classes.
-#' @param n_seas Integer. Number of seasons.
-#' @param n_lens Integer. Number of length bins.
-#' @param n_sexes Integer. Number of sexes.
-#' @param n_fish_fleets Integer. Number of fishery fleets.
-#' @param n_srv_fleets Integer. Number of survey fleets.
-#' @param n_sims Integer. Number of stochastic simulations.
-#' @param what Character string identifying the type of object to validate.
-#'   This determines the expected dimension ordering and structure.
-#'
-#' @details
-#' The function validates the dimensional structure of several classes of
-#' simulation inputs used in the operating model:
-#'
-#' \itemize{
-#'   \item Biological processes (e.g., weight-at-age, maturity, natural mortality)
-#'   \item Fishery processes (e.g., fishing mortality, selectivity, catchability)
-#'   \item Survey processes (e.g., selectivity, catchability)
-#'   \item Observation models for indices and composition data
-#'   \item Recruitment and demographic processes
-#'   \item Conventional tagging parameters
-#' }
-#'
-#' Arrays generally follow the dimension ordering
-#' \preformatted{
-#' population × region × year × season × age × sex × fleet × simulation
-#' }
-#' although only the dimensions relevant to a given object are included.
-#'
-#' @return
-#' No return value. The function is used for validation and terminates with an
-#' error if the dimensions of \code{x} do not match the expected structure.
+#' @return No return value. Called for its error.
 #'
 #' @keywords internal
 check_sim_dimensions <- function(x,
@@ -600,17 +543,17 @@ check_sim_dimensions <- function(x,
 
 }
 
-#' Refuse the internal composition residuals for a zeros dropped logistic normal
+#' Stop when a logistic normal with zeros dropped is used with internal residuals
 #'
-#' Dropping the zeros leaves a different number of observations in each cell,
-#' while the one step ahead residuals are packed as a fixed length vector per
-#' cell, so the two cannot be combined.
+#' Dropping zeros leaves a different number of observations in each cell, which cannot be
+#' used with the internal one-step-ahead composition residuals
+#' (\code{do_internal_comp_osa = TRUE}).
 #'
-#' @param input_list Named list with \code{$data}.
-#' @param like_vals Integer likelihood codes for this data source.
-#' @param arg_name Name of the argument being checked, used in the message.
+#' @param input_list Input list with \code{$data}.
+#' @param like_vals Likelihood codes for this data source.
+#' @param arg_name Name of the argument being checked, used in the error message.
 #'
-#' @return \code{NULL}, invisibly. Called for the error it raises.
+#' @return \code{NULL}, invisibly. Called for its error.
 #'
 #' @keywords internal
 check_miss0_osa <- function(input_list, like_vals, arg_name) {
@@ -631,14 +574,14 @@ check_miss0_osa <- function(input_list, like_vals, arg_name) {
 
 #' Check that every row of a movement array sums to one
 #'
-#' A row is where the fish in one region go, so its fractions sum to one. Rows that
-#' do not would add or remove fish every time the matrix is applied.
+#' Each row gives where the fish in one region move to, so a row that does not sum to one
+#' would add or remove fish.
 #'
-#' @param x Movement array whose second dim is the region fish leave and whose third is
-#'   the region they arrive in.
-#' @param arg_name Character. The argument \code{x} was given as, for the error message.
+#' @param x Movement array, with the region fish move from in the second dimension and the
+#'   region they move to in the third.
+#' @param arg_name Name of the argument \code{x} was given as, used in the error message.
 #'
-#' @return No return value. Stops when a row does not sum to one (1e-6).
+#' @return No return value. Stops when a row is more than \code{1e-6} from one.
 #'
 #' @keywords internal
 check_movement_rows <- function(x, arg_name) {

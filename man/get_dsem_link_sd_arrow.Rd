@@ -2,22 +2,23 @@
 % Please edit documentation in R/setup_dsem.R
 \name{get_dsem_link_sd_arrow}
 \alias{get_dsem_link_sd_arrow}
-\title{The sd line of each linked series}
+\title{Find the sd line of each linked series}
 \usage{
 get_dsem_link_sd_arrow(dsem_model, link_col)
 }
 \arguments{
-\item{dsem_model}{From \code{\link{read_dsem_arrows}}.}
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{link_col}{Grid column of each linked series.}
 }
 \value{
-Integer vector, one arrow row per linked series, 0 where none serves.
+Integer vector with the arrow row of each linked series' sd line, \code{0} where
+  there is none.
 }
 \description{
-A series' own sd is the two-headed arrow from it to itself at lag zero. Under
-\code{RecDevs_model = "dsem"} that value stands in for \code{sigmaR}, so the
-objective needs to know which arrow it is. A moderated sd changes by year and
-cannot stand in, so that series is given a 0.
+Helper function that finds the sd line of each linked series (the two-headed arrow from
+it to itself at lag zero). Under \code{RecDevs_model = "dsem"} that value stands in for
+\code{sigmaR}, while a moderated sd changes by year and cannot, so that series gets a
+\code{0}.
 }
 \keyword{internal}

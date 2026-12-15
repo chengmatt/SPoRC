@@ -7,19 +7,18 @@
 draw_sim_idx_mvn(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding \code{fish_idx_mvn} or
-\code{srv_idx_mvn} from \code{\link{build_idx_factor}}.}
+\item{sim_env}{Simulation environment with \code{fish_idx_mvn} or \code{srv_idx_mvn}
+from \code{\link{build_idx_factor}}.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} gains \code{fish_idx_mvn_eps}
-  and \code{srv_idx_mvn_eps}, one \code{[covariance row, replicate]} matrix per
-  mvn fleet, \code{NULL} for the others.
+\code{invisible(NULL)}. \code{sim_env} gains \code{fish_idx_mvn_eps} and
+  \code{srv_idx_mvn_eps}, one matrix \code{[n_rows x n_sims]} per multivariate normal
+  fleet, \code{NULL} for the others.
 }
 \description{
-The cells a fleet's covariance covers are drawn together, one vector per
-replicate, \code{t(chol(Cov)) \%*\% z}, so the draws have the covariance the
-estimation model's \code{dmvnorm} reads exactly. Cells outside it, a closed
-loop's projection years, keep the common-factor approximation of
+The cells a fleet's covariance covers are drawn together for each replicate, as
+\code{t(chol(Cov)) \%*\% z}, so the draws have the covariance the estimation model
+uses. Cells outside it (projection years) use the common-factor approximation from
 \code{\link{cov_to_factor}}.
 }
 \keyword{internal}

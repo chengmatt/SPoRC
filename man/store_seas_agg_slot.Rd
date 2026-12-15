@@ -9,17 +9,17 @@ store_seas_agg_slot(sim_list, seas_agg_slot, n_fleets)
 \arguments{
 \item{sim_list}{Simulation list with \code{n_yrs} and \code{n_seas}.}
 
-\item{seas_agg_slot}{Named list of integer matrices \code{[n_yrs, n_fleets]},
-or \code{NULL}.}
+\item{seas_agg_slot}{Named list of season matrices \code{[n_yrs x n_fleets]}, or
+\code{NULL}.}
 
-\item{n_fleets}{Number of fleets of these data sources.}
+\item{n_fleets}{Number of fleets.}
 }
 \value{
-\code{sim_list} with \code{seas_agg_slot} updated.
+Updated \code{sim_list} with \code{seas_agg_slot}.
 }
 \description{
-Checks and stores the \code{seas_agg_slot} entries a
-\code{\link{Setup_Sim_Fishing}} or \code{\link{Setup_Sim_Survey}} call was
-given, leaving any from the other call in place.
+Helper function that checks and stores the \code{seas_agg_slot} entries given to
+\code{\link{Setup_Sim_Fishing}} or \code{\link{Setup_Sim_Survey}}, keeping any from the
+other call.
 }
 \keyword{internal}

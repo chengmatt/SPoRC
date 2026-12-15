@@ -2,29 +2,23 @@
 % Please edit documentation in R/model_distributions.R
 \name{ddirichlet}
 \alias{ddirichlet}
-\title{Evaluate a Dirichlet log-density}
+\title{Dirichlet log density}
 \usage{
 ddirichlet(x, alpha, log = TRUE)
 }
 \arguments{
-\item{x}{Numeric vector of compositional values summing to 1; all elements
-must be strictly positive.}
+\item{x}{Proportions summing to one, all strictly positive.}
 
-\item{alpha}{Numeric vector of Dirichlet concentration parameters of the
-same length as \code{x}. Larger values of \eqn{\sum \alpha} concentrate
-mass near \eqn{\alpha / \sum \alpha}.}
+\item{alpha}{Concentration parameters, the same length as \code{x}.}
 
-\item{log}{Logical. If \code{TRUE} (default), returns the log-density;
-otherwise returns the density.}
+\item{log}{Whether to return the log density (default = \code{TRUE}).}
 }
 \value{
-Numeric. Log-density (or density if \code{log = FALSE}).
+The log density (or the density when \code{log = FALSE}).
 }
 \description{
-Computes the Dirichlet log-density
-\eqn{\log \Gamma(\sum \alpha) - \sum \log \Gamma(\alpha_k) +
-\sum (\alpha_k - 1) \log x_k} for a compositional vector \code{x} and
-concentration parameter vector \code{alpha}. Used in SPoRC as a prior for
-movement rates and recruitment regional apportionment.
+Returns \eqn{\log \Gamma(\sum \alpha) - \sum \log \Gamma(\alpha_k) + \sum (\alpha_k - 1)
+\log x_k}. Used as a prior on movement rates and on the regional and seasonal
+apportionment of recruitment.
 }
 \keyword{internal}

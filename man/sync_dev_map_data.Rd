@@ -2,27 +2,22 @@
 % Please edit documentation in R/setup_mapping.R
 \name{sync_dev_map_data}
 \alias{sync_dev_map_data}
-\title{Refresh the map mirrors kept in the data list}
+\title{Update the copies of parameter maps kept in the data list}
 \usage{
 sync_dev_map_data(data, mapping)
 }
 \arguments{
-\item{data}{Named list of model data, as passed to \code{RTMB::MakeADFun}.}
+\item{data}{Model data list.}
 
-\item{mapping}{Named list of factor maps, as passed to
-\code{RTMB::MakeADFun}.}
+\item{mapping}{Named list of parameter maps.}
 }
 \value{
-\code{data} with every \code{map_<par>} element refreshed from
-  \code{mapping[[par]]}.
+Updated \code{data}.
 }
 \description{
-Several deviation penalties key on a copy of their parameter's factor map
-kept in the data list under \code{map_<par>}, since the map itself is
-applied by \code{RTMB::MakeADFun} and is invisible inside the objective.
-Those copies are written at setup, so a map edited by hand afterwards would
-otherwise leave the penalty evaluating deviations that are no longer
-estimated. Rebuilding the mirrors from the map immediately before the model
-is constructed keeps the two in sync. Anything not previously in map is left untouched.
+Several deviation penalties read a copy of their parameter map stored in the data list as
+\code{map_<par>}. This rebuilds those copies from the current maps, so maps edited by
+hand after setup are used by the penalties. Copies without a matching map are left as
+they are.
 }
 \keyword{internal}

@@ -3,14 +3,12 @@
 # Catchability deviations: each year's deviation from a fleet's block catchability, under iid,
 # random walk, ar1 or a dsem. Used by both the fishery and the survey setups.
 
-#' Deviation arrays a dsem may set from its arrows alone
+#' Catchability deviation arrays a dsem can set from its arrows alone
 #'
-#' A dsem series with an sd of zero is a function of its covariates rather than
-#' a deviation with a density, so something has to write it into the model. The
-#' density sits just before the observation models, so catchability is still
-#' ahead of it; growth, movement, recruitment and the numbers at age are all
-#' consumed before it, so a zero sd on one of those is refused. This is the one
-#' list, read by that refusal and by the objective.
+#' A dsem series with a zero sd is set by its covariates rather than estimated as a
+#' deviation. Catchability is the only process used after the dsem density is evaluated, so
+#' these are the only arrays where a zero sd is allowed (growth, movement, recruitment and
+#' the numbers at age are refused).
 #'
 #' @return Character vector of parameter array names.
 #'
@@ -20,29 +18,26 @@ q_dev_par_names <- function() c("ln_fish_q_devs", "ln_srv_q_devs")
 
 #' Map catchability deviations, their sigma and their correlation
 #'
-#' A deviation is estimated where its fleet has a continuous catchability model
-#' and that region and fleet hold index observations. Sigma and rho follow the
-#' sharing strings over region and fleet, blanked wherever the deviations are.
+#' Deviations are estimated for fleets with a catchability deviation model, in regions with
+#' index observations. Sigma and rho are shared following their specifications, and are
+#' fixed wherever no deviations are estimated.
 #'
-#' @param input_list List with \code{data}, \code{par} and \code{map}.
-#' @param q_model Integer vector \code{[n_fleets]} of process error codes.
-#' @param sigma_q_spec Sharing string for the deviation sigma, one of
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param q_model Integer vector of deviation model codes, length \code{n_fleets}.
+#' @param sigma_q_spec How the deviation sigma is shared across regions and fleets:
 #'   \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_f"},
 #'   \code{"est_shared_r_f"} or \code{"fix"}.
-#' @param q_rho_spec Sharing string for the ar1 correlation, same options.
+#' @param q_rho_spec How the ar1 correlation is shared, with the same options as
+#'   \code{sigma_q_spec}.
 #' @param prefix \code{"fish"} or \code{"srv"}.
-#' @param fleet_field Name of the fleet count in \code{data}.
-#' @param use_field Name of the index use array in \code{data}.
-#' @param q_re_years List \code{[n_fleets]}, each element the model years (as
-#'   indices into \code{data$years}) that fleet's deviations are estimated
-#'   over, or \code{NULL} for every year. \code{NULL} (default) gives every
-#'   fleet every year. Projection years are always estimated. A year left out
-#'   holds its deviation fixed at its starting value (zero unless set by
-#'   \code{...}), which a random walk or ar1 then steps through like any
-#'   other fixed cell, except at a fleet's first estimated year: see
-#'   \code{\link{Get_q_dev_penalty}}.
+#' @param fleet_field Name of the fleet count in \code{$data}.
+#' @param use_field Name of the index use array in \code{$data}.
+#' @param q_re_years List with one element per fleet, giving the year indices where that
+#'   fleet's deviations are estimated, or \code{NULL} for all years (default = \code{NULL}).
+#'   Projection years are always estimated. Deviations in years left out are fixed at their
+#'   starting values (zero by default), see \code{\link{Get_q_dev_penalty}}.
 #'
-#' @return \code{input_list} with the three maps set.
+#' @return Updated \code{input_list} with the deviation, sigma and rho mapping.
 #'
 #' @keywords internal
 do_q_devs_mapping <- function(input_list, q_model, sigma_q_spec, q_rho_spec, prefix, fleet_field, use_field, q_re_years = NULL) {
@@ -110,12 +105,12 @@ do_q_devs_mapping <- function(input_list, q_model, sigma_q_spec, q_rho_spec, pre
 
 } # end function
 
-#' Renumber a map so its levels run from one with no gaps
+#' Renumber map levels to run from one with no gaps
 #'
-#' Blanking cells of a shared map leaves holes in the level numbering, which
-#' \code{factor} keeps as unused levels.
+#' Fixing cells of a shared map leaves gaps in the level numbers, which \code{factor} would
+#' keep as unused levels.
 #'
-#' @param x Integer array holding map levels and \code{NA}.
+#' @param x Integer array of map levels and \code{NA}.
 #'
 #' @return The same array with its levels renumbered.
 #'
@@ -129,34 +124,34 @@ renumber_map_levels <- function(x) {
 
 #' Set up catchability deviations for a fishery or survey
 #'
-#' Builds the deviation array, its sigma and correlation, and refuses the
-#' combinations that cannot be identified. Called by
-#' \code{\link{Setup_Mod_Fishsel_and_Q}} and
-#' \code{\link{Setup_Mod_Srvsel_and_Q}}.
+#' Helper function used by \code{\link{Setup_Mod_Fishsel_and_Q}} and
+#' \code{\link{Setup_Mod_Srvsel_and_Q}} to set up the catchability deviations, their sigma
+#' and their correlation. Deviations cannot be used with analytical catchability or with
+#' more than one catchability block.
 #'
-#' @param input_list List with \code{data}, \code{par} and \code{map}. The
-#'   catchability blocks, the index use arrays and \code{q_type} must already
-#'   be set.
-#' @param q_model Character vector \code{[n_fleets]}, one of \code{"none"}
-#'   (default), \code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}.
-#' @param sigma_q_spec Sharing string for the deviation sigma over region and
-#'   fleet. Default \code{"est_all"}.
-#' @param q_rho_spec Sharing string for the ar1 correlation. Default
-#'   \code{"est_all"}.
-#' @param q_rw_init_sigma Standard deviation of the first estimated year of a
-#'   random walk. \code{NA} (default) starts the walk at zero under its own
-#'   sigma, which keeps the block catchability as the level of the series.
-#' @param q_type Character vector \code{[n_fleets]} of \code{"est"},
-#'   \code{"arith"} or \code{"geo"}, as already validated by the caller.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}. The
+#'   catchability blocks and index use arrays must already be set.
+#' @param q_model Deviation model for each fleet, length \code{n_fleets}: \code{"none"},
+#'   \code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}. \code{NULL} gives
+#'   \code{"none"} for every fleet.
+#' @param sigma_q_spec How the deviation sigma is shared across regions and fleets, see
+#'   \code{\link{do_q_devs_mapping}}.
+#' @param q_rho_spec How the ar1 correlation is shared across regions and fleets.
+#' @param q_rw_init_sigma Standard deviation of the first estimated year of a random walk.
+#'   \code{NA} starts the random walk at zero, so the block catchability stays the level of
+#'   the series.
+#' @param q_type Catchability type for each fleet: \code{"est"}, \code{"arith"} or
+#'   \code{"geo"}. Deviations need \code{"est"}.
 #' @param prefix \code{"fish"} or \code{"srv"}.
-#' @param fleet_field Name of the fleet count in \code{data}.
-#' @param use_field Name of the index use array in \code{data}.
+#' @param fleet_field Name of the fleet count in \code{$data}.
+#' @param use_field Name of the index use array in \code{$data}.
 #' @param fleet_label Label used in messages.
 #' @param starting_values Named list of starting values.
-#' @param q_re_years As in \code{\link{do_q_devs_mapping}}.
+#' @param q_re_years Year indices where each fleet's deviations are estimated
+#'   (default = \code{NULL}, all years), see \code{\link{do_q_devs_mapping}}.
 #'
-#' @return \code{input_list} with the deviation parameters, their maps and
-#'   \code{<prefix>_q_model} in \code{data}.
+#' @return Updated \code{input_list} with the deviation parameters, their mapping and
+#'   \code{<prefix>_q_model} in \code{$data}.
 #'
 #' @keywords internal
 setup_q_devs <- function(input_list,

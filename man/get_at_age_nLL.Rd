@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_at_age_nLL}
 \alias{get_at_age_nLL}
-\title{Evaluate an age-disaggregated observation likelihood}
+\title{Negative log likelihood of an at-age observation}
 \usage{
 get_at_age_nLL(
   obs_t,
@@ -15,46 +15,36 @@ get_at_age_nLL(
 )
 }
 \arguments{
-\item{obs_t}{Numeric vector of observations for the ages present in one cell,
-on the scale the fleet's likelihood is written on.}
+\item{obs_t}{Observations for the ages present in one cell, on the scale the fleet's
+likelihood is fit.}
 
-\item{pred_t}{Vector of predictions, matching \code{obs_t}.}
+\item{pred_t}{Predictions, matching \code{obs_t}.}
 
-\item{sigma}{Vector of standard deviations, matching \code{obs_t}.}
+\item{sigma}{Standard deviations, matching \code{obs_t}.}
 
-\item{corr_type}{Integer. \code{0} is \code{"iid"}, \code{1} is
-\code{"1dar1"}, \code{2} is \code{"us"}.}
+\item{corr_type}{Correlation across ages (default = \code{0}). Options:
+\itemize{
+  \item \code{0}: \code{"iid"}, independent ages
+  \item \code{1}: \code{"1dar1"}, AR(1) across ages
+  \item \code{2}: \code{"us"}, unstructured correlation
+}}
 
-\item{rho}{Correlation for \code{corr_type = 1}, on the natural scale.}
+\item{rho}{AR(1) correlation, natural scale (default = \code{0}). Only used when
+\code{corr_type = 1}.}
 
-\item{ages}{Integer vector of the ages present, used to space the AR(1). The
-position in the vector is assumed when this is \code{NULL}.}
+\item{ages}{Ages present, used to space the AR(1) when ages are not consecutive
+(default = \code{NULL}, spaced by position).}
 
-\item{corr_mat}{Correlation matrix for \code{corr_type = 2}, already subset to
-the ages present.}
+\item{corr_mat}{Correlation matrix, already subset to the ages present
+(default = \code{NULL}). Only used when \code{corr_type = 2}.}
 }
 \value{
-Numeric vector the length of \code{obs_t}, the negative log
-  likelihood contribution of each age.
+Negative log likelihood of each age, the same length as \code{obs_t}.
 }
 \description{
-Every at-age data source in the model routes through here: retained
-catch at age, discard catch at age, and the survey index at age, each in an
-aggregated and a population-specific form. They differ only in
-which array supplies the prediction and which parameter supplies the standard
-deviation, so the likelihood itself is written once.
-}
-\details{
-Ages within one cell may be independent, correlated as an AR(1) across ages,
-or correlated through an unstructured matrix, the three structures ICES
-age-structured assessments allow. A correlated cell contributes its whole
-density to the first age present, leaving the remaining ages at zero, so the
-returned vector still sums to the cell's contribution.
-
-An AR(1) is a statement about age distance, not about position in the
-observed vector. A fleet that observes ages 2, 3, 5 and 6 has a gap, and lag
-one across that gap is not lag one, so the covariance is built from the ages
-themselves whenever they are not consecutive. Consecutive ages take the
-autoregressive recursion instead, which is the same density at lower cost.
+Normal likelihood used by all at-age data sources (retained and discard catch at age, and
+the survey index at age, aggregated or by population). Ages within a cell can be
+independent, AR(1) across ages, or follow an unstructured correlation. For a correlated
+cell, the whole density is returned in the first age present and the other ages are zero.
 }
 \keyword{internal}

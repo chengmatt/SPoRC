@@ -7,28 +7,26 @@
 jitter_start_values(obj, par_vec, sd, jitter_random)
 }
 \arguments{
-\item{obj}{An RTMB model object from \code{\link[RTMB]{MakeADFun}}.}
+\item{obj}{RTMB model object from \code{\link[RTMB]{MakeADFun}}.}
 
-\item{par_vec}{Starting values, either the fixed-effect vector
-(\code{length(obj$par)}) or the joint fixed and random vector
-(\code{length(obj$env$par)}), or \code{NULL} for the model's own start.}
+\item{par_vec}{Starting values, either the fixed-effect vector (\code{length(obj$par)})
+or the joint fixed and random vector (\code{length(obj$env$par)}). \code{NULL} uses
+the model's own start.}
 
 \item{sd}{Standard deviation of the additive normal draws.}
 
-\item{jitter_random}{Whether the random effects are perturbed as well.}
+\item{jitter_random}{Whether the random effects are jittered as well.}
 }
 \value{
-A list with \code{fixed}, the jittered fixed-effect vector;
-  \code{random}, the random-effect starting values in \code{obj$env$random}
-  order, jittered when \code{jitter_random = TRUE} and taken straight from
-  \code{par_vec} otherwise, and of length zero when the model has no random
-  effects; and \code{joint}, the two combined into one vector in
-  \code{obj$env$par} order.
+A list with \code{fixed} (jittered fixed effects), \code{random} (random-effect
+  starting values in \code{obj$env$random} order, jittered only when
+  \code{jitter_random = TRUE} and empty when there are no random effects), and
+  \code{joint} (both combined in \code{obj$env$par} order).
 }
 \description{
-\code{nlminb()} only ever sees the fixed effects, so a jittered random effect
-has to reach the model another way. TMB starts the inner Laplace solve from
-\code{obj$env$last.par}, so the draws are returned separately and written
-there by the caller.
+Helper function used within \code{\link{do_jitter}}. Adds normal noise to the starting
+values and returns the fixed and random effects separately, since \code{nlminb()} only
+sees the fixed effects and the random effects have to be written into
+\code{obj$env$last.par} by the caller.
 }
 \keyword{internal}

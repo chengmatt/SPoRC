@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_biomass.R
 \name{biom_at_spawn}
 \alias{biom_at_spawn}
-\title{Spawning-time biomass for one year and season}
+\title{Biomass at spawning for one year and season}
 \usage{
 biom_at_spawn(
   NAA_s,
@@ -29,48 +29,58 @@ biom_at_spawn(
 )
 }
 \arguments{
-\item{NAA_s}{Array \code{[pop, region, 1, 1, age, sex]} of abundance at the start of the season.}
+\item{NAA_s}{Numbers at age at the start of the season
+\code{[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]}.}
 
-\item{NAA0_s}{Array on the same dims of unfished abundance.}
+\item{NAA0_s}{Unfished numbers at age, with the same dimensions.}
 
-\item{WAA_s}{Array on the same dims of weight at age.}
+\item{WAA_s}{Weight at age, with the same dimensions.}
 
-\item{MatAA_s}{Array on the same dims of maturity at age.}
+\item{MatAA_s}{Maturity at age, with the same dimensions.}
 
-\item{ZAA_s}{Array on the same dims of total mortality over the season.}
+\item{ZAA_s}{Total mortality over the season, with the same dimensions.}
 
-\item{natmort_s}{Array on the same dims of the natural mortality rate.}
+\item{natmort_s}{Natural mortality rate, with the same dimensions.}
 
-\item{spawn_move_s}{Array \code{[pop, region, region, 1, age, sex]} of natal homing movement,
-read only by a single-season multi-population model, \code{NULL} otherwise.}
+\item{spawn_move_s}{Natal homing movement
+\code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, only used by a
+single-season model with more than one population (\code{NULL} otherwise).}
 
-\item{stray_rate_y}{Numeric \code{[pop]} of this year's stray rates, read only by a
-multi-population model, \code{NULL} otherwise.}
+\item{stray_rate_y}{This year's stray rates \code{[n_pop]}, only used by a model with
+more than one population (\code{NULL} otherwise).}
 
 \item{t_spawn}{Fraction of the season elapsed at spawning.}
 
-\item{seasdur_seas}{Duration of this season as a fraction of the year.}
+\item{seasdur_seas}{Duration of this season, as a fraction of the year.}
 
 \item{n_seas, n_pop, n_regions, n_ages, n_sexes}{Model dimensions.}
 
-\item{natal_region}{Integer vector of each population's natal region.}
+\item{natal_region}{Natal region of each population.}
 
-\item{Movement_s}{Array \code{[pop, region, region, 1, 1, age, sex]} of movement fractions, or
-\code{NULL} when movement does not run at spawning.}
+\item{Movement_s}{Movement
+\code{[n_pop x n_regions x n_regions x 1 x 1 x n_ages x n_sexes]}
+(default = \code{NULL}, when movement does not happen at spawning).}
 
-\item{Mrate_s}{Array on the same dims of the movement generator, or \code{NULL}.}
+\item{Mrate_s}{Movement rates, with the same dimensions as \code{Movement_s}
+(default = \code{NULL}).}
 
-\item{move_timing}{\code{0} movement before mortality, \code{1} and \code{2} movement within the
-season, which folds the mortality discount into the propagation.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}). Under \code{0} movement has already happened, while under
+\code{1} and \code{2} the fish are advanced to the spawning time with
+\code{\link{spawn_state}}, which also applies the mortality up to spawning.}
 
-\item{do_recruits_move}{Whether age one moves.}
+\item{do_recruits_move}{Whether age-1 fish move (default = \code{1}).}
 
-\item{expm_nsub}{Substeps for the implicit matrix exponential.}
+\item{expm_nsub}{How the matrix exponential is computed (default = \code{0}). See
+\code{\link{mat_exp}}.}
 }
 \value{
-List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and \code{eff_SSB_y}.
+List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+  \code{eff_SSB_y}.
 }
 \description{
-The calculation doing the annual cycle, the forward projection and the operating model.
+Computes total biomass, spawning biomass, dynamic unfished spawning biomass and
+effective spawning biomass at the spawning time. The same calculation is used in the
+model, the projection and the operating model.
 }
 \keyword{internal}

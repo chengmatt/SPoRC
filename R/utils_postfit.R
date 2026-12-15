@@ -3,32 +3,24 @@
 # Helpers for working with a fitted object: convergence checks, parameter estimate tables, the
 # parameter list for a refit, marginal AIC, and pulling a report out of MCMC draws.
 
-#' Run post-optimization convergence checks on a fitted SPoRC model
+#' Run convergence checks on a fitted SPoRC model
 #'
-#' Evaluates four convergence criteria on the output of a fitted RTMB model:
-#' (1) finiteness of the joint negative log-likelihood, (2) maximum absolute
-#' gradient of fixed-effect parameters, (3) positive-definiteness of the
-#' Hessian, and (4) finiteness and magnitude of parameter standard errors and
-#' pairwise correlations. A diagnostic message is printed for each failed
-#' check identifying the offending parameter or parameter pair.
+#' Checks that the joint negative log likelihood is finite, that the largest absolute gradient
+#' is below \code{gradient_tol}, that the Hessian is positive definite, and that the standard
+#' errors and pairwise correlations of the fixed effects are finite and below \code{se_tol}
+#' and \code{corr_tol}. A message names the parameter (or parameter pair) behind each failed
+#' check.
 #'
-#' @param sd_rep \code{sdreport} object returned by \code{RTMB::sdreport}.
-#'   Must contain \code{$gradient.fixed}, \code{$par.fixed},
-#'   \code{$pdHess}, and \code{$cov.fixed}.
-#' @param rep Report list returned by \code{obj$rep} after fitting a SPoRC
-#'   model. Must contain \code{$jnLL}.
-#' @param gradient_tol Numeric. Maximum tolerated absolute gradient for any
-#'   fixed-effect parameter. Default \code{1e-3}; values above this threshold
-#'   suggest the optimizer did not reach a local minimum.
-#' @param se_tol Numeric. Maximum tolerated parameter standard error. Default
-#'   \code{100}; very large SEs indicate poorly identified parameters.
-#' @param corr_tol Numeric. Maximum tolerated absolute pairwise parameter
-#'   correlation. Default \code{0.99}; values approaching 1 indicate
-#'   near-redundant parameters.
+#' @param sd_rep Output of \code{RTMB::sdreport} for the fitted model.
+#' @param rep Report list from the fitted model, which must contain \code{$jnLL}.
+#' @param gradient_tol Largest absolute gradient allowed for any fixed effect
+#'   (default = \code{1e-3}).
+#' @param se_tol Largest standard error allowed for any fixed effect (default = \code{100}).
+#' @param corr_tol Largest absolute correlation allowed between any two fixed effects
+#'   (default = \code{0.99}).
 #'
-#' @return Logical. \code{TRUE} if all four checks pass; \code{FALSE} if any
-#'   check fails. In either case, informative messages are printed via
-#'   \code{message}.
+#' @return \code{TRUE} if every check passes and \code{FALSE} otherwise, with a message for
+#'   each failed check.
 #'
 #' @export post_optim_sanity_checks
 #' @family Utility
@@ -97,36 +89,26 @@ post_optim_sanity_checks <- function(sd_rep,
 
 }
 
-#' Extract and tabulate parameter estimates and metadata from a fitted SPoRC model
+#' Tabulate parameter estimates from a fitted SPoRC model
 #'
-#' Joins the parameter list, factor map, and \code{sdreport} to produce two
-#' tidy data frames: one for estimated parameters (with initial values,
-#' posterior estimates, standard errors, and absolute gradients) and one for
-#' fixed (non-estimated) parameters. Parameter indices are re-sequenced to
-#' match the sequential numbering used internally by RTMB's \code{sdreport},
-#' and map entries of \code{NA} (i.e., parameters fixed via \code{mapping})
-#' are labeled \code{"NE"} (not estimated).
+#' Joins the parameter list, the mapping list and the \code{sdreport} into one table of
+#' estimated parameters and one of parameters that were not estimated (mapped off with
+#' \code{NA}).
 #'
-#' @param parameters Named list of parameter starting values passed to
-#'   \code{RTMB::MakeADFun}.
-#' @param mapping Named list of factor maps passed to \code{RTMB::MakeADFun}.
-#'   Parameters absent from \code{mapping} are treated as freely estimated.
-#'   Elements with \code{NA} factor levels are treated as fixed.
-#' @param sd_rep \code{sdreport} object returned by \code{RTMB::sdreport}.
-#'   Must contain \code{$par.fixed}, \code{$par.random}, \code{$cov.fixed},
-#'   \code{$diag.cov.random}, and \code{$gradient.fixed}.
+#' @param parameters Parameter list used to build the model.
+#' @param mapping The mapping list used to build the model. Parameters not in
+#'   \code{mapping} are treated as estimated.
+#' @param sd_rep Output of \code{RTMB::sdreport} for the fitted model.
 #'
-#' @return A named list with two elements:
+#' @return A list containing:
 #'   \describe{
-#'     \item{\code{est_pars}}{Data frame of estimated parameters, with columns
-#'       \code{Par} (parameter name), \code{Est_Val} (estimated value on the
-#'       native scale), \code{SE_Val} (standard error), \code{Abs_Grad_Val}
-#'       (absolute gradient; \code{NA} for random effects), \code{Init_Val}
-#'       (starting value), and dimension columns \code{Dim1}, \code{Dim2},
-#'       \ldots indicating the array indices of each element.}
-#'     \item{\code{non_est_pars}}{Data frame of non-estimated (fixed) parameters
-#'       with the same dimension and \code{Init_Val} columns, plus \code{map =
-#'       "NE"} indicating they were excluded from estimation.}
+#'     \item{\code{est_pars}}{Data frame of estimated parameters, with \code{Par}
+#'       (parameter name), \code{Est_Val} (estimate, on the estimation scale), \code{SE_Val}
+#'       (standard error), \code{Abs_Grad_Val} (absolute gradient, \code{NA} for random
+#'       effects), \code{Init_Val} (starting value) and \code{Dim1}, \code{Dim2}, \ldots
+#'       (array indices of each value).}
+#'     \item{\code{non_est_pars}}{Data frame of parameters that were not estimated, with
+#'       the same \code{Init_Val} and dimension columns and \code{map = "NE"}.}
 #'   }
 #'
 #' @export get_par_est_info
@@ -194,31 +176,19 @@ get_par_est_info <- function(parameters, mapping, sd_rep) {
   )
 }
 
-#' Populate a parameter list with optimized values from sdreport
+#' Fill a parameter list with the optimized values
 #'
-#' Replaces starting values in \code{parameters} with the corresponding
-#' optimized estimates from \code{sd_rep}, respecting the factor-map sharing
-#' structure in \code{mapping}. For each parameter: if a map exists, factor
-#' level integers are used to index into the estimated value vector so that
-#' shared elements receive the same optimized value and \code{NA}-mapped
-#' (fixed) elements are left unchanged. Parameters absent from \code{mapping}
-#' are treated as fully estimated and filled in sequentially. Random effects
-#' are sourced from \code{sd_rep$par.random}; all other estimated parameters
-#' from \code{sd_rep$par.fixed}.
+#' Replaces the starting values in \code{parameters} with the estimates in \code{sd_rep},
+#' following the sharing in \code{mapping}. Values mapped off with \code{NA} keep their
+#' starting values.
 #'
-#' @param parameters Named list of parameter starting values passed to
-#'   \code{RTMB::MakeADFun}.
-#' @param mapping Named list of factor maps passed to \code{RTMB::MakeADFun}.
-#' @param sd_rep \code{sdreport} object returned by \code{RTMB::sdreport}.
-#'   Must contain \code{$par.fixed}, \code{$par.random}, and
-#'   \code{$cov.fixed}.
-#' @param random Character vector of parameter names declared as random
-#'   effects in \code{RTMB::MakeADFun}. Used to route extraction to
-#'   \code{sd_rep$par.random} rather than \code{sd_rep$par.fixed}.
+#' @param parameters Parameter list used to build the model.
+#' @param mapping The mapping list used to build the model.
+#' @param sd_rep Output of \code{RTMB::sdreport} for the fitted model.
+#' @param random Character vector of random effect names, which are read from
+#'   \code{sd_rep$par.random}.
 #'
-#' @return The \code{parameters} list with all estimated elements replaced by
-#'   their optimized values. Fixed (\code{NA}-mapped) elements retain their
-#'   original starting values.
+#' @return \code{parameters} with every estimated value replaced by its estimate.
 #'
 #' @keywords internal
 get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
@@ -246,29 +216,22 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
   return(parameters)
 }
 
-#' Extract model report quantities from MCMC posterior samples
+#' Get report quantities from MCMC posterior draws
 #'
-#' Discards warmup iterations, collapses all chains into a single matrix of
-#' posterior draws, evaluates the RTMB report function at each draw in
-#' parallel, and returns the requested report components as tidy data
-#' frames with a \code{posterior_sample} index column.
+#' Drops the warmup iterations, pools the chains, and evaluates the model report at each
+#' posterior draw in parallel.
 #'
-#' @param rtmb_obj An RTMB \code{ADFun} object with a \code{$report()}
-#'   method, as returned by \code{RTMB::MakeADFun}.
-#' @param mcmc_obj An \code{adnuts} or \code{SparseNUTS} posterior object containing
-#'   \code{$samples} (array \code{[n_iter × n_chain × n_param]}) and
-#'   \code{$warmup} (number of warmup iterations to discard).
-#' @param what Character vector. Names of components in the model report
-#'   (i.e., quantities passed to \code{RTMB::REPORT} inside
-#'   \code{\link{SPoRC_rtmb}}) to extract from each posterior draw.
-#' @param n_cores Integer. Number of parallel workers to use via
-#'   \code{future::multisession}.
+#' @param rtmb_obj RTMB object of the model (from \code{RTMB::MakeADFun}), with a
+#'   \code{$report()} function.
+#' @param mcmc_obj Posterior from \code{adnuts} or \code{SparseNUTS}, with \code{$samples}
+#'   \code{[n_iter x n_chain x n_param]} and \code{$warmup} (number of warmup iterations).
+#' @param what Character vector of report quantities to extract, e.g.,
+#'   \code{c("SSB", "Rec")} (required).
+#' @param n_cores Number of cores to use (required).
 #'
-#' @return Named list of data frames, one per element of \code{what}.
-#'   Each table is the row-bound result of \code{reshape2::melt} applied to
-#'   the report component across all post-warmup draws, with an additional
-#'   integer column \code{posterior_sample} identifying the draw index
-#'   (1 to \code{n_iter × n_chain}).
+#' @return A named list of data frames, one per element of \code{what}. Each is the melted
+#'   report quantity for every post-warmup draw, with a \code{posterior_sample} column
+#'   giving the draw (\code{1} to \code{n_iter x n_chain}).
 #'
 #' @export get_model_rep_from_mcmc
 #' @family Model Diagnostics
@@ -321,26 +284,20 @@ get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
   return(what_list)
 }
 
-#' Compute the corrected marginal AIC (AICc)
+#' Compute marginal AIC
 #'
-#' Calculates the corrected Akaike Information Criterion
-#' \eqn{\mathrm{AICc} = p k + 2 \ell + 2k(k+1)/(n-k-1)}, where \eqn{k} is
-#' the number of estimated parameters, \eqn{\ell} is the negative
-#' log-likelihood at the optimum, \eqn{p} is the penalty multiplier, and
-#' \eqn{n} is the sample size. When \eqn{n = \infty} the small-sample
-#' correction term vanishes and the result reduces to standard marginal AIC.
-#' Compatible with output from both \code{optim} (\code{$value}) and
-#' \code{nlminb} (\code{$objective}).
+#' Computes \eqn{\mathrm{AIC} = p k + 2 \ell + 2k(k+1)/(n-k-1)}, where \eqn{k} is the
+#' number of estimated parameters, \eqn{\ell} is the negative log likelihood at the optimum,
+#' \eqn{p} is the penalty per parameter, and \eqn{n} is the sample size. With
+#' \code{n = Inf}, the last term is zero and this is the usual marginal AIC.
 #'
-#' @param opt Named list of optimizer output. Must contain \code{$par} and
-#'   either \code{$objective} (e.g., \code{nlminb}) or \code{$value}
-#'   (e.g., \code{optim}).
-#' @param p Numeric. Penalty multiplier per parameter. Default \code{2}
-#'   (standard AIC).
-#' @param n Numeric. Sample size used for the small-sample correction.
-#'   Default \code{Inf} (no correction, equivalent to AIC).
+#' @param opt Output of \code{nlminb} (with \code{$par} and \code{$objective}) or
+#'   \code{optim} (with \code{$par} and \code{$value}).
+#' @param p Penalty per estimated parameter (default = \code{2}).
+#' @param n Sample size for the small sample correction (default = \code{Inf}, no
+#'   correction).
 #'
-#' @return Numeric. The AICc value.
+#' @return The AIC value (AICc when \code{n} is finite).
 #'
 #' @export marg_AIC
 marg_AIC <- function(opt, p = 2, n = Inf) {

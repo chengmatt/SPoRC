@@ -2,47 +2,37 @@
 % Please edit documentation in R/diag_fits.R
 \name{get_idx_fits}
 \alias{get_idx_fits}
-\title{Extract Index Fit Results}
+\title{Extract index fits}
 \usage{
 get_idx_fits(data, rep, year_labs)
 }
 \arguments{
-\item{data}{Input data used in the RTMB model, holding \code{ObsSrvIdx},
-\code{ObsSrvIdx_SE}, \code{ObsFishIdx}, \code{ObsFishIdx_SE},
-\code{Wt_SrvIdx}, \code{Wt_FishIdx}, \code{srv_q_blocks},
-\code{fish_q_blocks}, \code{UseFishIdx} and \code{UseSrvIdx}, plus the
-\code{_pop} counterparts for the population-specific indices.}
+\item{data}{Data list used to fit the model, with the observed indices, their standard
+errors, weights, \code{Use*} indicators and catchability blocks.}
 
-\item{rep}{RTMB report holding \code{PredSrvIdx} and \code{PredFishIdx}, both
-\code{[n_pop × n_regions × n_years × n_seas × n_fleets]}. The pooled indices
-are summed across populations; the population-specific ones read each slice
-directly. \code{SrvIdx_SD} and \code{FishIdx_SD}, with their \code{_pop}
-counterparts, give the total index standard deviation the intervals use.}
+\item{rep}{Report list from the fitted model, with \code{PredSrvIdx} and
+\code{PredFishIdx} \code{[n_pop x n_regions x n_years x n_seas x n_fleets]}. Pooled
+indices are summed across populations. When \code{SrvIdx_SD} or \code{FishIdx_SD} are
+reported (e.g., extra index sigma is estimated), these are used in place of the input
+standard errors.}
 
-\item{year_labs}{Year labels for the year dim of the index arrays.}
+\item{year_labs}{Vector of year labels for the year dimension of the index arrays.}
 }
 \value{
-A data frame with \code{Region}, \code{Year}, \code{Seas},
-  \code{Fleet}, \code{Type} (\code{"Survey"}, \code{"Fishery"},
-  \code{"Pop Survey"} or \code{"Pop Fishery"}), the observed value \code{obs}
-  and predicted \code{value}, the weight-adjusted total standard deviation
-  \code{se}, the 95\% lognormal interval \code{lci} and \code{uci}, the
-  \code{q_block}, the log-scale \code{resid}, and \code{Category}, which
-  combines the type, population, fleet, season and q block.
+A data frame with columns \code{Region}, \code{Year}, \code{Seas},
+  \code{Fleet}, \code{Type} (\code{"Survey"}, \code{"Fishery"}, \code{"Pop Survey"} or
+  \code{"Pop Fishery"}), \code{obs}, \code{value} (predicted), \code{se} (standard
+  error divided by the square root of the index weight), \code{lci} and \code{uci}
+  (95\% lognormal interval), \code{q_block}, \code{resid} (log observed minus log
+  predicted) and \code{Category} (type, population, fleet, season and q block).
 }
 \description{
-A tidy data frame of the observed and predicted survey and fishery indices
-from a fitted model, with standard errors, confidence intervals, a log-scale
-residual and the catchability blocks. Population-specific indices are included
-when their \code{Use*_pop} flags hold any ones.
-}
-\details{
-The \code{resid} column is the plain log-scale residual
-\eqn{\log(\text{obs}) - \log(\text{predicted})}, not a one-step-ahead
-residual. For decorrelated OSA index residuals, with the QQ plots and SDNR
-from \code{\link{plot_resids}}, use \code{\link{get_osa}} with
-\code{index_source}. The fit plot built from this output is
-\code{\link{get_idx_fits_plot}}.
+Gets the observed and predicted fishery and survey indices from a fitted model, with
+their standard errors, 95\% confidence intervals, log-scale residuals and catchability
+blocks. Population-specific indices are included when they are used. Note that
+\code{resid} is the plain log-scale residual, not a one-step-ahead residual (see
+\code{\link{get_osa}} with \code{index_source} for those). The output can be plotted
+with \code{\link{get_idx_fits_plot}}.
 }
 \examples{
 \dontrun{

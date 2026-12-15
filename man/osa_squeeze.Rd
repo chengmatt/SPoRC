@@ -7,17 +7,15 @@
 osa_squeeze(u)
 }
 \arguments{
-\item{u}{Numeric or AD scalar/vector of probabilities in \eqn{[0, 1]}.}
+\item{u}{Probabilities in \eqn{[0, 1]}.}
 }
 \value{
-The input mapped into the open interval \eqn{(eps, 1 - eps)}.
+The input mapped into \eqn{(eps, 1 - eps)}.
 }
 \description{
-Maps values in the closed interval \eqn{[0, 1]} onto the open interval to
-avoid boundary evaluations (e.g. \code{log(0)} or division by zero) inside
-the conditional composition likelihoods. Identical to TMB's
-\code{convenience.hpp} \code{squeeze()} (with \code{eps} equal to machine
-epsilon), so this implementation agrees with WHAM's OSA composition
-likelihood to the last digit.
+Maps values in \eqn{[0, 1]} onto the open interval, so the conditional composition
+likelihoods never evaluate \code{log(0)} or divide by zero. This is the same as TMB's
+\code{squeeze()} (with \code{eps} equal to machine epsilon), so the results match
+WHAM's OSA composition likelihoods.
 }
 \keyword{internal}

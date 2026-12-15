@@ -2,39 +2,32 @@
 % Please edit documentation in R/sim_population.R
 \name{generate_initial_age_structure}
 \alias{generate_initial_age_structure}
-\title{Initialize age structure for a simulation replicate}
+\title{Initialize the age structure for a replicate}
 \usage{
 generate_initial_age_structure(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index, which must be \code{1}.}
+\item{y}{Year index, which must be \code{1}.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$ln_InitDevs}, \code{$NAA[,,1,1,,,sim]} and
-\code{$NAA0[,,1,1,,,sim]}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{ln_InitDevs}, \code{NAA} and \code{NAA0}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Draws or reads the initial age deviations and calls
-\code{\link{Get_Init_NAA}} for the fished and unfished equilibrium numbers at
-age in year 1, season 1, writing them into \code{NAA} and \code{NAA0}. Called
-once per replicate at \code{y = 1} by \code{\link{run_annual_cycle}}.
+Draws (or reads) the initial age deviations and calls \code{\link{Get_Init_NAA}} for the
+fished and unfished numbers at age in year 1, season 1. Called once per replicate at
+\code{y = 1} by \code{\link{run_annual_cycle}}.
 }
 \details{
-Sharing follows the estimation model: one draw per population when
-\code{n_pop > 1}, or one per region when \code{n_pop = 1} and
-\code{init_dd = 0}. Across sexes it follows \code{InitDevs_sex_spec}, with
-\code{"est_shared_s"} (default) drawing one curve for every sex and
-\code{"est_all"} drawing each its own. An \code{ln_InitDevs_input} in the
-environment is used directly rather than drawn. Populations with \code{R0 = 0}
-get zero deviations, and the equilibrium solver runs \code{n_ages × 5}
-iterations. A drawn curve scales the standard normals
-\code{init_devs_z[p, r, , , sim]} that \code{\link{Setup_sim_env}} drew, or
-ones drawn here on an environment it did not build.
+Deviations are shared as in the estimation model: one draw per population when
+\code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
+sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
+while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from
+\code{\link{Setup_sim_env}}. An \code{ln_InitDevs_input} is used as is, and populations
+with \code{R0 = 0} get zero deviations.
 }
 \keyword{internal}

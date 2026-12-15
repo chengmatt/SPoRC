@@ -2,55 +2,33 @@
 % Please edit documentation in R/setup_tagging.R
 \name{do_conv_tag_fish_reporting_pars_mapping}
 \alias{do_conv_tag_fish_reporting_pars_mapping}
-\title{Map fishery tag reporting rate parameters}
+\title{Map the fishery tag reporting rates}
 \usage{
 do_conv_tag_fish_reporting_pars_mapping(input_list, conv_tagrep_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and
-\code{$map} sublists. Requires \code{$data$use_conv_fish_tagging},
-\code{$data$conv_fish_tag_like}, \code{$data$n_regions},
-\code{$data$n_fish_fleets}, and \code{$data$conv_tag_fish_reporting_blocks}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{conv_tagrep_spec}{Character string specifying the sharing structure
-for reporting rate parameters. One of:
-\describe{
-  \item{\code{"est_all"}}{Separate parameter per region, fleet, and
-    block.}
-  \item{\code{"est_shared_r"}}{Shared across regions within each fleet
-    and block. Requires identical block structure across regions within
-    each fleet.}
-  \item{\code{"est_shared_f"}}{Shared across active fleets within each
-    region and block. Requires identical block structure across fleets
-    within each region.}
-  \item{\code{"est_shared_r_f"}}{Shared across all regions and active
-    fleets within each block. Requires identical block structure across
-    all regions and fleets.}
-  \item{\code{"fix"}}{All reporting rate parameters fixed at starting
-    values (mapped to \code{NA}).}
-}}
+\item{conv_tagrep_spec}{How the reporting rates are shared. Options:
+\itemize{
+  \item \code{"est_all"}: One per region, fleet and block
+  \item \code{"est_shared_r"}: Shared across regions within each fleet and block
+  \item \code{"est_shared_f"}: Shared across tagging fleets within each region and
+    block
+  \item \code{"est_shared_r_f"}: Shared across regions and tagging fleets within each
+    block
+  \item \code{"fix"}: Fixed at their starting values
+}
+The shared options need the same blocks in every region or fleet that is shared.}
 }
 \value{
-The input \code{input_list} with
-  \code{$map$conv_tag_fish_reporting_pars} set to a factor vector of length
-  \code{prod(dim(par$conv_tag_fish_reporting_pars))}. Active parameters
-  receive sequential integer indices; inactive fleet slots and fixed
-  parameters are \code{NA}.
+Updated \code{input_list} with \code{$map$conv_tag_fish_reporting_pars}.
 }
 \description{
-Internal helper called by \code{\link{Setup_Mod_Tagging}} to construct the
-TMB/RTMB factor map for \code{conv_tag_fish_reporting_pars}
-\code{[n_regions × max_tagrep_blocks × n_fish_fleets]}, the logit-scale
-tag reporting rate parameters. Parameters are only active for fleets with
-\code{use_conv_fish_tagging = 1} and likelihoods that use reporting rates
-(Poisson, negative binomial, or Dirichlet-multinomial conditioned on
-releases: codes \code{0}, \code{1}, \code{2}, \code{4}).
-}
-\details{
-Sharing options that impose region- or fleet-wide pooling
-(\code{"est_shared_r"}, \code{"est_shared_f"}, \code{"est_shared_r_f"})
-require that all pooled cells share an identical block structure; a
-mismatch raises an error. When all fleets have tagging disabled, all
-parameters are mapped to \code{NA}.
+Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for
+\code{conv_tag_fish_reporting_pars}
+\code{[n_regions x max_tagrep_blocks x n_fish_fleets]}, logit scale. Reporting rates are
+estimated only for fleets with \code{use_conv_fish_tagging = 1}, and only under the
+likelihoods conditioned on releases (\code{0}, \code{1}, \code{2}, \code{4}).
 }
 \keyword{internal}

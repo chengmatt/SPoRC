@@ -2,45 +2,26 @@
 % Please edit documentation in R/setup_fishery_catch.R
 \name{do_sigmaC_mapping}
 \alias{do_sigmaC_mapping}
-\title{Map sigma_C (catch observation error SD) parameters}
+\title{Map catch observation error (sigmaC) parameters}
 \usage{
 do_sigmaC_mapping(input_list, sigmaC_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists, as constructed by upstream setup functions.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sigmaC_spec}{Character string controlling the sharing and estimation
-structure for \code{ln_sigmaC}. One of:
-\describe{
-  \item{\code{"est_all"}}{Unique parameter per region × year × season × fleet.}
-  \item{\code{"est_shared_r"}}{Shared across regions.}
-  \item{\code{"est_shared_y"}}{Shared across years.}
-  \item{\code{"est_shared_seas"}}{Shared across seasons.}
-  \item{\code{"est_shared_f"}}{Shared across fleets.}
-  \item{\code{"est_shared_r_y"}}{Shared across regions and years.}
-  \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons.}
-  \item{\code{"est_shared_r_f"}}{Shared across regions and fleets.}
-  \item{\code{"est_shared_y_seas"}}{Shared across years and seasons.}
-  \item{\code{"est_shared_y_f"}}{Shared across years and fleets.}
-  \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets.}
-  \item{\code{"est_shared_r_y_seas"}}{Shared across regions, years, and seasons.}
-  \item{\code{"est_shared_r_y_f"}}{Shared across regions, years, and fleets.}
-  \item{\code{"est_shared_r_seas_f"}}{Shared across regions, seasons, and fleets.}
-  \item{\code{"est_shared_y_seas_f"}}{Shared across years, seasons, and fleets.}
-  \item{\code{"est_shared_r_y_seas_f"}}{Single parameter shared across all dimensions.}
-  \item{\code{"fix"}}{All \code{ln_sigmaC} parameters fixed at starting values (mapped to \code{NA}).}
-}}
+\item{sigmaC_spec}{How \code{ln_sigmaC} is estimated. Options: \code{"est_all"} (by
+region, year, season and fleet), \code{"fix"}, or \code{"est_shared_"} followed by the
+dimensions shared across, from \code{r} (region), \code{y} (year), \code{seas} (season)
+and \code{f} (fleet) in that order and joined by underscores (e.g.,
+\code{"est_shared_r_y"}).}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_sigmaC} set to a factor
-  vector of length \code{prod(dim(par$ln_sigmaC))}. Each element is an integer
-  estimation index, or \code{NA} when \code{sigmaC_spec = "fix"}.
+Updated \code{input_list} with \code{$map$ln_sigmaC}.
 }
 \description{
-Constructs the \code{ln_sigmaC} factor map used by the TMB/RTMB objective
-function to share or fix the log-scale standard deviation of catch observation
-error across regions, years, seasons, and fleets. All cells within a shared
-group are assigned the same estimation index.
+Builds the map for \code{ln_sigmaC}
+\code{[n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard deviation
+of the aggregated catch observations. An error is given when a parameter is informed by
+fewer than two catch observations, and a warning when fewer than five.
 }
 \keyword{internal}

@@ -2,44 +2,34 @@
 % Please edit documentation in R/utils_postfit.R
 \name{get_par_est_info}
 \alias{get_par_est_info}
-\title{Extract and tabulate parameter estimates and metadata from a fitted SPoRC model}
+\title{Tabulate parameter estimates from a fitted SPoRC model}
 \usage{
 get_par_est_info(parameters, mapping, sd_rep)
 }
 \arguments{
-\item{parameters}{Named list of parameter starting values passed to
-\code{RTMB::MakeADFun}.}
+\item{parameters}{Parameter list used to build the model.}
 
-\item{mapping}{Named list of factor maps passed to \code{RTMB::MakeADFun}.
-Parameters absent from \code{mapping} are treated as freely estimated.
-Elements with \code{NA} factor levels are treated as fixed.}
+\item{mapping}{The mapping list used to build the model. Parameters not in
+\code{mapping} are treated as estimated.}
 
-\item{sd_rep}{\code{sdreport} object returned by \code{RTMB::sdreport}.
-Must contain \code{$par.fixed}, \code{$par.random}, \code{$cov.fixed},
-\code{$diag.cov.random}, and \code{$gradient.fixed}.}
+\item{sd_rep}{Output of \code{RTMB::sdreport} for the fitted model.}
 }
 \value{
-A named list with two elements:
+A list containing:
   \describe{
-    \item{\code{est_pars}}{Data frame of estimated parameters, with columns
-      \code{Par} (parameter name), \code{Est_Val} (estimated value on the
-      native scale), \code{SE_Val} (standard error), \code{Abs_Grad_Val}
-      (absolute gradient; \code{NA} for random effects), \code{Init_Val}
-      (starting value), and dimension columns \code{Dim1}, \code{Dim2},
-      \ldots indicating the array indices of each element.}
-    \item{\code{non_est_pars}}{Data frame of non-estimated (fixed) parameters
-      with the same dimension and \code{Init_Val} columns, plus \code{map =
-      "NE"} indicating they were excluded from estimation.}
+    \item{\code{est_pars}}{Data frame of estimated parameters, with \code{Par}
+      (parameter name), \code{Est_Val} (estimate, on the estimation scale), \code{SE_Val}
+      (standard error), \code{Abs_Grad_Val} (absolute gradient, \code{NA} for random
+      effects), \code{Init_Val} (starting value) and \code{Dim1}, \code{Dim2}, \ldots
+      (array indices of each value).}
+    \item{\code{non_est_pars}}{Data frame of parameters that were not estimated, with
+      the same \code{Init_Val} and dimension columns and \code{map = "NE"}.}
   }
 }
 \description{
-Joins the parameter list, factor map, and \code{sdreport} to produce two
-tidy data frames: one for estimated parameters (with initial values,
-posterior estimates, standard errors, and absolute gradients) and one for
-fixed (non-estimated) parameters. Parameter indices are re-sequenced to
-match the sequential numbering used internally by RTMB's \code{sdreport},
-and map entries of \code{NA} (i.e., parameters fixed via \code{mapping})
-are labeled \code{"NE"} (not estimated).
+Joins the parameter list, the mapping list and the \code{sdreport} into one table of
+estimated parameters and one of parameters that were not estimated (mapped off with
+\code{NA}).
 }
 \seealso{
 Other Utility:

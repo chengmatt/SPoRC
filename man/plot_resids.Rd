@@ -3,48 +3,32 @@
 \name{plot_resids}
 \alias{plot_resids}
 \alias{plot.sporc_osa}
-\title{Plot OSA residuals from outputs of get_osa}
+\title{Plot OSA residuals}
 \usage{
 plot_resids(osa_results)
 
 \method{plot}{sporc_osa}(x, ...)
 }
 \arguments{
-\item{osa_results}{List obtained from get_osa() containing residuals dataframe.}
+\item{osa_results}{Output of \code{\link{get_osa}}.}
 
-\item{x}{Residuals from \code{\link{get_osa}}. \code{plot(x)} draws the same
-two plots.}
+\item{x}{Residuals from \code{\link{get_osa}}. \code{plot(x)} draws the same two plots.}
 
 \item{...}{Not used.}
 }
 \value{
-List of two plots, named and also safe to index by position:
-  \code{sdnr_plot} (QQ-plot) first, then \code{bubble_plot}
-  (composition/tag residual magnitude and sign) or \code{resid_plot}
-  (index-type residual vs. year).
+A list of plots: \code{sdnr_plot} (QQ plot) first, then \code{bubble_plot}
+  (compositions) or \code{resid_plot} (index, catch and dsem covariates). Tagging
+  residuals return a list with only the QQ plot.
 }
 \description{
-Generates diagnostic plots for one-step-ahead (OSA) residuals. Includes
-QQ-plots with SDNR annotations and bubble plots showing residual magnitude
-and sign. \code{plot(osa_results)} on the results of \code{\link{get_osa}}
-draws the same plots.
-}
-\details{
-Panels are faceted by every structural dimension the residual data frame
-actually spans. Composition plots always facet by \code{region}/\code{sex} and additionally facet by \code{fleet}, \code{pop}, and \code{seas}
-whenever \code{osa_results$res} contains more than one of each (\code{seas} matters because
-\code{year} + bin alone don't uniquely place a bubble-plot point when compositions are
-collected in more than one season). Tagging plots only show QQ plots given the number of dimensions in tagging data.
-Index-type residuals (from \code{get_osa(..., index_source = ...)} or
-\code{get_osa(..., dsem = TRUE)}, with an \code{idx_type} column instead of
-\code{comp_type}) facet by \code{region},
-\code{season}, \code{fleet}, and \code{pop} whenever those span more than
-one level, a dsem's covariate residuals by \code{covariate}, and pair the
-QQ-plot with a residual-vs-year point plot instead
-of a bubble plot (there is no bin/age/length dimension to plot against).
-Note: these are one-step-ahead residuals; for the simpler raw log-scale
-(Pearson-style) index residual and the observed-vs-predicted index fit, see
-\code{\link{get_idx_fits}} / \code{\link{get_idx_fits_plot}} instead.
+Plots the one-step-ahead residuals from \code{\link{get_osa}} as QQ plots with the
+standard deviation of normalized residuals (SDNR), along with a bubble plot of residual
+size and sign for compositions, or residuals over years for index, catch and dsem
+covariate data. Tagging residuals are only shown as QQ plots. Panels are split by
+region and sex, and by fleet, population, season or covariate when the residuals have
+more than one of these. \code{plot()} on the output of \code{\link{get_osa}} gives the
+same plots.
 }
 \seealso{
 Other Model Diagnostics:

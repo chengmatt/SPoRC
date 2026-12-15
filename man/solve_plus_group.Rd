@@ -2,34 +2,28 @@
 % Please edit documentation in R/refpts_main.R
 \name{solve_plus_group}
 \alias{solve_plus_group}
-\title{Solve for equilibrium plus-group numbers given transition matrices}
+\title{Solve for the equilibrium plus group}
 \usage{
 solve_plus_group(Ts, N_penult_u, N_penult_f, n_regions)
 }
 \arguments{
-\item{Ts}{Named list returned by \code{\link{build_plus_group_T}}.}
+\item{Ts}{List returned by \code{\link{build_plus_group_T}}.}
 
-\item{N_penult_u}{Numeric vector \code{[n_regions]}. Unfished
-penultimate-age abundance (per-recruit) at the start of the year.}
+\item{N_penult_u}{Unfished numbers per recruit at the penultimate age, at the start of
+the year \code{[n_regions]}.}
 
-\item{N_penult_f}{Numeric vector \code{[n_regions]}. Fished
-penultimate-age abundance (per-recruit) at the start of the year.}
+\item{N_penult_f}{Fished numbers per recruit at the penultimate age, at the start of
+the year \code{[n_regions]}.}
 
-\item{n_regions}{Integer. Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 }
 \value{
-A named list:
-  \describe{
-    \item{\code{unfished}}{Numeric vector \code{[n_regions]}. Equilibrium
-      plus-group abundance per recruit under unfished conditions.}
-    \item{\code{fished}}{Numeric vector \code{[n_regions]}. Equilibrium
-      plus-group abundance per recruit under fished conditions.}
-  }
+A list with \code{unfished} and \code{fished}, the equilibrium plus group per
+  recruit \code{[n_regions]}.
 }
 \description{
-Given the annual transition matrices produced by
-\code{\link{build_plus_group_T}} and the penultimate-age abundance vector,
-solves the linear system \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}} for the
-equilibrium plus-group abundance under both unfished and fished conditions.
+Solves \eqn{(I - T_+) N_+ = T_{n-1} N_{n-1}} for the equilibrium plus group per recruit,
+under unfished and fished conditions, using the matrices from
+\code{\link{build_plus_group_T}}.
 }
 \keyword{internal}

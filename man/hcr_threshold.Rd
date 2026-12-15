@@ -2,30 +2,32 @@
 % Please edit documentation in R/model_projection.R
 \name{hcr_threshold}
 \alias{hcr_threshold}
-\title{Threshold Harvest Control Rule}
+\title{Threshold harvest control rule}
 \usage{
 hcr_threshold(x, frp, brp, alpha = 0.05)
 }
 \arguments{
-\item{x}{Spawning biomass the rule reads.}
+\item{x}{Spawning biomass.}
 
-\item{frp}{Fishing mortality reference point.}
+\item{frp}{Fishing mortality reference point (the target F).}
 
 \item{brp}{Biomass reference point.}
 
-\item{alpha}{Share of \code{brp} below which F is zero. Default 0.05.}
+\item{alpha}{Fraction of \code{brp} below which F is zero (default = \code{0.05}).}
 }
 \value{
-The F to apply. Inside the model it still depends on \code{x} and
-  \code{frp}, so \code{sdreport} accounts for their uncertainty.
+The F to apply. Inside the model it still depends on \code{x} and \code{frp},
+  so \code{sdreport} includes their uncertainty.
 }
 \description{
-The target F above the trigger biomass \code{brp}, no fishing below \code{alpha}
-times it, and a straight ramp between. Status is compared on its plain numbers
-through \code{\link{ad_value}}, so the rule can run inside the model despite its
-\code{if}. The model keeps the side of the comparison that was true when it was built,
-and \code{\link{fit_model}} builds it at the estimates, so that side is the
-estimated stock's.
+A threshold harvest control rule, which gives the target F (\code{frp}) when spawning
+biomass is above the biomass reference point (\code{brp}), no fishing when it is below
+\code{alpha * brp}, and a linear ramp in between. This can be passed as
+\code{hcr_function} in \code{\link{Setup_Mod_Projection}} or as \code{HCR_function} in
+\code{\link{Do_Population_Projection}}. Note that stock status is compared with
+\code{\link{ad_value}}, so the rule can also be used inside the model, where
+\code{\link{fit_model}} builds the projection at the estimates so that the rule is
+evaluated at the estimated stock.
 }
 \examples{
 hcr_threshold(x = 80, frp = 0.1, brp = 100) # on the ramp: 0.1 * (0.8 - 0.05) / 0.95

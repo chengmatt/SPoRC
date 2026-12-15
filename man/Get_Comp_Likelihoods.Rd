@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{Get_Comp_Likelihoods}
 \alias{Get_Comp_Likelihoods}
-\title{Composition Data Likelihood}
+\title{Composition likelihood for one year and fleet}
 \usage{
 Get_Comp_Likelihoods(
   Exp,
@@ -28,115 +28,88 @@ Get_Comp_Likelihoods(
 )
 }
 \arguments{
-\item{Exp}{Expected composition values (e.g., predicted catch-at-age or
-survey age compositions), structured as an array indexed by
-\eqn{[region \times model\_bins \times sex]}.}
+\item{Exp}{Expected composition \code{[n_regions x n_model_bins x n_sexes]} (e.g.,
+predicted catch at age).}
 
-\item{Obs}{Observed composition counts indexed by
-\eqn{[region \times observed\_bins \times sex]}.}
+\item{Obs}{Observed composition \code{[n_regions x n_obs_bins x n_sexes]}.}
 
-\item{ISS}{Input sample size for the composition data,
-indexed by \eqn{[region \times sex]}.}
+\item{ISS}{Input sample size \code{[n_regions x n_sexes]}.}
 
-\item{Wt_Mltnml}{Multinomial weighting applied to the effective sample
-size, indexed by \eqn{[region \times sex]}.}
+\item{Wt_Mltnml}{Multinomial weight on the input sample size \code{[n_regions x n_sexes]}.}
 
-\item{ln_theta_agg}{Log overdispersion parameter used when compositions
-are aggregated (\code{Comp_Type = 0}).}
+\item{ln_theta_agg}{Overdispersion (Dirichlet-multinomial) or standard deviation
+(logistic normal) of an aggregated composition (\code{Comp_Type = 0}), log scale.}
 
-\item{ln_theta}{Log overdispersion parameters used for
-Dirichlet-multinomial or logistic-normal likelihoods, indexed by
-\eqn{[region \times sex]}.}
+\item{ln_theta}{Overdispersion or standard deviation of split and joint compositions
+\code{[n_regions x n_sexes]}, log scale.}
 
-\item{LN_corr_pars}{Logistic-normal correlation parameters used for
-correlated logistic-normal likelihoods, dimensioned by
-\eqn{[region \times sex \times parameters]}.}
+\item{LN_corr_pars}{Logistic normal correlation parameters
+\code{[n_regions x n_sexes x 3]} (default = \code{0}).}
 
-\item{LN_corr_pars_agg}{Logistic-normal correlation parameters used
-when compositions are aggregated.}
+\item{LN_corr_pars_agg}{Logistic normal correlation parameter of an aggregated
+composition (default = \code{0}).}
 
-\item{Comp_Type}{Integer specifying the composition parameterization:
+\item{Comp_Type}{Composition type. Options:
 \itemize{
-  \item \code{0}: Aggregated compositions across sexes and regions.
-  \item \code{1}: Compositions split by sex and region (no implicit
-  sex or region ratio information).
-  \item \code{2}: Joint compositions across sexes but split by region
-  (implicit sex ratio information).
+  \item \code{0}: Aggregated across sexes and regions
+  \item \code{1}: Split by sex and region (no implicit sex or region ratio information)
+  \item \code{2}: Joint across sexes and split by region (implicit sex ratio
+    information)
 }}
 
-\item{Likelihood_Type}{Integer specifying the likelihood family:
+\item{Likelihood_Type}{Composition likelihood. Options:
 \itemize{
-  \item \code{0}: Multinomial.
-  \item \code{1}: Dirichlet-multinomial.
-  \item \code{2}: Logistic-normal with independent bins.
-  \item \code{3}: Logistic-normal with AR(1) correlation across bins.
-  \item \code{4}: Logistic-normal with AR(1) correlation across bins
-  and constant correlation across sexes.
+  \item \code{0}: Multinomial
+  \item \code{1}: Dirichlet-multinomial
+  \item \code{2}: Logistic normal, independent bins
+  \item \code{3}: Logistic normal, AR(1) across bins
+  \item \code{4}: Logistic normal, AR(1) across bins and constant correlation across
+    sexes (only with \code{Comp_Type = 2})
+  \item \code{5}: Logistic normal with zeros dropped, independent bins
+  \item \code{6}: Logistic normal with zeros dropped, AR(1) across bins
+  \item \code{7}: Logistic normal with zeros dropped, AR(1) across bins and constant
+    correlation across sexes (only with \code{Comp_Type = 2})
 }}
 
-\item{n_regions}{Number of regions modeled.}
+\item{n_regions}{Number of regions.}
 
-\item{n_model_bins}{Number of composition bins used internally in the model.}
+\item{n_model_bins}{Number of model bins (ages or lengths).}
 
-\item{n_obs_bins}{Number of observed composition bins.}
+\item{n_obs_bins}{Number of observed bins.}
 
-\item{n_sexes}{Number of sexes modeled.}
+\item{n_sexes}{Number of sexes.}
 
-\item{age_or_len}{Indicator for composition type:
-\itemize{
-  \item \code{0}: Age compositions.
-  \item \code{1}: Length compositions.
-}}
+\item{age_or_len}{Composition type: \code{0} for ages and \code{1} for lengths.}
 
-\item{AgeingError}{Ageing error matrix used to map model age bins to
-observed age bins. For length compositions, either \code{NA} (the model
-and observed bins coincide) or a matrix \code{[n_model_bins x n_obs_bins]}
-mapping the model's length bins onto the observed ones, the same way, when
-the compositions are recorded on coarser bins than the model has.}
+\item{AgeingError}{Ageing error matrix \code{[n_model_bins x n_obs_bins]} for age
+compositions. For length compositions, either \code{NA} (model and observed bins are
+the same) or a matrix of the same dimensions that maps model length bins to coarser
+observed bins.}
 
-\item{use}{Integer vector indicating which regions have observations
-(\code{1} = use data, \code{0} = ignore).}
+\item{use}{Whether each region has observations (\code{0} or \code{1}).}
 
-\item{addtocomp}{Small constant added to compositions to avoid numerical
-issues when zeros are present.}
+\item{addtocomp}{Constant added to compositions when zeros are present.}
 
-\item{comp_bins}{Integer vector of bins the composition is fitted over, or
-\code{NULL} (default) for all of them. Both the observed and expected
-compositions are restricted to these bins and renormalized within them, so
-bins outside the range are left out of the likelihood rather than being
-forced to be explained. Indices refer to observed bins, that is after any
-ageing error or length bin map has mapped model bins onto observed ones.
-The restriction applies to every composition type: for the sex-joint comps
-(\code{Comp_Type = 2}) the named bins are dropped from each sex's block of
-the joint stack, so the sex ratio the joint comps have is the ratio within
-the fitted bins. Logistic-normal covariances are built over all observed
-bins and then cut down to the fitted ones, so a gap in \code{comp_bins}
-still counts towards the AR1 lag between the bins on either side of it.}
+\item{comp_bins}{Observed bins the composition is fit over (default = \code{NULL}, all
+bins). Observed and expected compositions are restricted to these bins and renormalized
+within them. Indices refer to observed bins (after ageing error or the length bin map),
+and for joint compositions (\code{Comp_Type = 2}) the bins are dropped from each sex.
+Logistic normal correlations are built over all observed bins before the restriction,
+so a gap in \code{comp_bins} still counts toward the AR(1) lag.}
 
-\item{comp_const_obs}{Integer (0 or 1). Whether \code{addtocomp} is added to
-the observed proportions that weight the multinomial and enter the
-Dirichlet-multinomial. For the Dirichlet-multinomial a constant on the
-observed side is not neutral: a bin with no observed and no expected mass
-contributes \eqn{\log(\theta/(1+\theta))} regardless of the constant's size,
-so compositions with many structurally empty bins (conditional
-age-at-length above all) potentially bias \eqn{\theta} upward under \code{1}. Use
-\code{0} there. It is also added inside the
-logarithms. \code{1} (default) is the unbiased choice: the stationary point
-of the likelihood is exactly \code{p = obs}. \code{0} weights by the raw
-observed proportions.}
+\item{comp_const_obs}{Whether \code{addtocomp} is added to the observed proportions in the
+multinomial and Dirichlet-multinomial (default = \code{1}). \code{1} gives a likelihood
+whose maximum is at the observed proportions, while \code{0} uses the raw observed
+proportions. For the Dirichlet-multinomial, \code{1} can bias \eqn{\theta} upward when
+many bins are empty (e.g., conditional age at length), so \code{0} should be used there.}
+}
+\value{
+Negative log likelihood \code{[n_regions x n_sexes]}. An aggregated composition is
+  in the first element, and a joint composition in the first sex.
 }
 \description{
-Computes the negative log-likelihood contribution for composition data
-(age or length) for a single year and fleet. The function supports multiple
-composition parameterizations and likelihood families commonly used in
-stock assessment models, including multinomial, Dirichlet-multinomial,
-and logistic-normal likelihoods.
-}
-\details{
-Expected and observed compositions are provided as arrays indexed by
-region, composition bin (age or length), and sex. The function optionally
-applies ageing error, aggregates compositions depending on the
-parameterization type, and evaluates the likelihood for each region
-and/or sex.
+Returns the negative log likelihood of age or length composition data for one year and
+fleet, after applying ageing error (or the length bin map) and aggregating the expected
+composition as \code{Comp_Type} requires.
 }
 \keyword{internal}

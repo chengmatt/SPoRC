@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_at_age_type_setup}
 \alias{do_at_age_type_setup}
-\title{Name the split dims of one at-age data source}
+\title{Set how at-age data are reported across regions and sexes}
 \usage{
 do_at_age_type_setup(
   input_list,
@@ -14,39 +14,26 @@ do_at_age_type_setup(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{type}{Character. Either bare values, one of \code{"agg"},
-\code{"spltRaggS"}, \code{"aggRspltS"} or \code{"spltRspltS"}, given once
-for every fleet or once per fleet; or year and fleet specifications such as
-\code{"spltRaggS_Year_1-20_Fleet_1"}, in which case every year of every
-fleet needs an entry covering it.}
+\item{type}{One of \code{"agg"}, \code{"spltRaggS"}, \code{"aggRspltS"} or
+\code{"spltRspltS"}, given once or once per fleet, or year and fleet specifications
+such as \code{"spltRaggS_Year_1-20_Fleet_1"} covering every year of every fleet.}
 
-\item{data_source}{Data source tag naming the data element, e.g. \code{"CatchAA"}.}
+\item{data_source}{Name of the data, e.g., \code{"CatchAA"}.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{use_field}{Name of the use array for this data source.}
+\item{use_field}{Name of the use array of the data.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
-\code{input_list} with \code{$data$<data source>_Type} set to a numeric
-  matrix \code{[n_yrs, n_fleets]} of codes.
+Updated \code{input_list} with \code{$data$<data_source>_Type}
+  \code{[n_years x n_fleets]}.
 }
 \description{
-An at-age observation is stored over regions and sexes whether or not it is
-reported that way, and the Type code names which of those dims the fleet
-reports separately. The vocabulary is the composition one, so a model stating
-both kinds of data states them the same way.
-}
-\details{
-A dim the fleet sums over has its observation in slot one, and a use
-flag anywhere else on that dim is refused rather than quietly ignored.
-
-The setting may change part way through a series, given in the same
-\code{Value_Year_x-y_Fleet_f} form the composition data sources take. A bare value
-stands for the whole series, either one setting for every fleet or one per
-fleet.
+Stores the \code{_Type} code of at-age data by year and fleet. Aggregated observations go
+in region 1 or sex 1, and use flags elsewhere on an aggregated dimension give an error.
 }
 \keyword{internal}

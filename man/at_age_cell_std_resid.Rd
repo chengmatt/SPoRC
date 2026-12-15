@@ -2,24 +2,26 @@
 % Please edit documentation in R/sim_observations.R
 \name{at_age_cell_std_resid}
 \alias{at_age_cell_std_resid}
-\title{One cell's standardized at-age residuals, or NULL to draw them in the cycle}
+\title{One cell's standardized at-age residuals}
 \usage{
 at_age_cell_std_resid(sim_env, data_source, r, y, seas, f, sim, p = NULL)
 }
 \arguments{
 \item{sim_env}{Simulation environment.}
 
-\item{data_source}{\code{"CatchAA"}, \code{"DiscardAA"} or \code{"SrvIdxAA"}.}
+\item{data_source}{\code{"CatchAA"}, \code{"DiscardAA"} or \code{"SrvIdxAA"}, or their
+\code{_pop} versions.}
 
-\item{r, y, seas, f, sim}{Region, year, season, fleet and replicate.}
+\item{r, y, seas, f, sim}{Region, year, season, fleet and replicate indices.}
 
-\item{p}{Population, for a population-specific data source. \code{NULL}
-(default) for the aggregated one.}
+\item{p}{Population index, for a population-specific data source (default = \code{NULL},
+the aggregated one).}
 }
 \value{
-\code{[n_obs_ages, n_sexes]}, or \code{NULL} for a fleet drawn age by age.
+Residuals \code{[n_obs_ages x n_sexes]}, or \code{NULL} for a fleet whose ages
+  are drawn independently.
 }
 \description{
-One cell's standardized at-age residuals, or NULL to draw them in the cycle
+One cell's standardized at-age residuals
 }
 \keyword{internal}

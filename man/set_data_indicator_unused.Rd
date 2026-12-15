@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_setup.R
 \name{set_data_indicator_unused}
 \alias{set_data_indicator_unused}
-\title{Set data indicators to unused for specified years}
+\title{Turn off data in some years}
 \usage{
 set_data_indicator_unused(
   data,
@@ -15,55 +15,41 @@ set_data_indicator_unused(
 )
 }
 \arguments{
-\item{data}{Named list of model data as constructed by the
-\code{Setup_Mod_*} family of functions.}
+\item{data}{List of data from the \code{Setup_Mod_*} functions.}
 
-\item{unused_years}{Integer vector. Year indices (relative to
-\code{data$years}) to mark as unused. Values not present in
-\code{1:length(data$years)} are dropped.}
+\item{unused_years}{Year indices to turn off (required). Indices outside
+\code{1:length(data$years)} are ignored.}
 
-\item{what}{Character vector. Data types to modify. Any combination of:
-\describe{
-  \item{\code{"Catch"}}{Sets \code{UseCatch[, unused_years, , ] <- 0}.}
-  \item{\code{"Catch_pop"}}{Sets \code{UseCatch_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"Discard"}}{Sets \code{UseDiscard[, unused_years, , ] <- 0}.}
-  \item{\code{"Discard_pop"}}{Sets \code{UseDiscard_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"FishIdx"}}{Sets \code{UseFishIdx[, unused_years, , ] <- 0}.}
-  \item{\code{"FishIdx_pop"}}{Sets \code{UseFishIdx_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"FishAgeComps"}}{Sets \code{UseFishAgeComps[, unused_years, , ] <- 0}.}
-  \item{\code{"FishAgeComps_pop"}}{Sets \code{UseFishAgeComps_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"FishLenComps"}}{Sets \code{UseFishLenComps[, unused_years, , ] <- 0}.}
-  \item{\code{"FishLenComps_pop"}}{Sets \code{UseFishLenComps_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"FishAgeComps_discard"}}{Sets \code{UseFishAgeComps_discard[, unused_years, , ] <- 0}.}
-  \item{\code{"FishAgeComps_discard_pop"}}{Sets \code{UseFishAgeComps_discard_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"FishLenComps_discard"}}{Sets \code{UseFishLenComps_discard[, unused_years, , ] <- 0}.}
-  \item{\code{"FishLenComps_discard_pop"}}{Sets \code{UseFishLenComps_discard_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"SrvIdx"}}{Sets \code{UseSrvIdx[, unused_years, , ] <- 0}.}
-  \item{\code{"SrvIdx_pop"}}{Sets \code{UseSrvIdx_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"SrvAgeComps"}}{Sets \code{UseSrvAgeComps[, unused_years, , ] <- 0}.}
-  \item{\code{"SrvAgeComps_pop"}}{Sets \code{UseSrvAgeComps_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"SrvLenComps"}}{Sets \code{UseSrvLenComps[, unused_years, , ] <- 0}.}
-  \item{\code{"SrvLenComps_pop"}}{Sets \code{UseSrvLenComps_pop[, , unused_years, , ] <- 0}.}
-  \item{\code{"conv_tagging"}}{Removes tag cohorts whose release year
-    falls in \code{unused_years} from \code{conv_tagged_fish},
-    \code{obs_conv_tag_fish_recap}, \code{conv_tag_release_indicator},
-    and updates \code{n_conv_tag_cohorts}. Only applied when
-    \code{any(data$use_conv_fish_tagging == 1)}.}
+\item{what}{Data sources to turn off (default = all of them). Options:
+\itemize{
+  \item \code{"Catch"}, \code{"Catch_pop"}: \code{UseCatch}, \code{UseCatch_pop}
+  \item \code{"Discard"}, \code{"Discard_pop"}: \code{UseDiscard},
+    \code{UseDiscard_pop}
+  \item \code{"FishIdx"}, \code{"FishIdx_pop"}: \code{UseFishIdx},
+    \code{UseFishIdx_pop}
+  \item \code{"FishAgeComps"}, \code{"FishAgeComps_pop"}, \code{"FishLenComps"},
+    \code{"FishLenComps_pop"}: The matching fishery composition indicators
+  \item \code{"FishAgeComps_discard"}, \code{"FishAgeComps_discard_pop"},
+    \code{"FishLenComps_discard"}, \code{"FishLenComps_discard_pop"}: The matching
+    discard composition indicators
+  \item \code{"SrvIdx"}, \code{"SrvIdx_pop"}: \code{UseSrvIdx}, \code{UseSrvIdx_pop}
+  \item \code{"SrvAgeComps"}, \code{"SrvAgeComps_pop"}, \code{"SrvLenComps"},
+    \code{"SrvLenComps_pop"}: The matching survey composition indicators
+  \item \code{"conv_tagging"}: Tag cohorts released in \code{unused_years} are removed
+    from \code{conv_tagged_fish}, \code{obs_conv_tag_fish_recap} and
+    \code{conv_tag_release_indicator}, and \code{n_conv_tag_cohorts} is updated. Only
+    used when any \code{use_conv_fish_tagging = 1}
 }}
 }
 \value{
-The modified \code{data} list with \code{Use*} indicators set to
-  \code{0} for \code{unused_years} and, if applicable, tagging cohorts
-  from those years removed.
+Updated \code{data} with the chosen indicators set to \code{0} in
+  \code{unused_years}, and tag cohorts from those years removed.
 }
 \description{
-Sets \code{Use*} binary indicator arrays to \code{0} for the specified
-years across one or more data types, and optionally removes conventional
-tag cohorts released in those years. Used in MSE closed-loop simulations
-and retrospective analyses to exclude future or withheld data from the
-estimation model without modifying the underlying observation arrays.
-Only years present in \code{data$years} are affected; out-of-range values
-in \code{unused_years} are silently ignored.
+Sets the \code{Use} indicators of the chosen data sources to \code{0} in the given years,
+and removes conventional tag cohorts released in those years. This is used in a
+retrospective analysis and in closed loop simulations to leave data out of the estimation
+model without changing the observations.
 }
 \seealso{
 Other Utility:

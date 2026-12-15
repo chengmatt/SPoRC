@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_tags.R
 \name{eval_tag_osa}
 \alias{eval_tag_osa}
-\title{Evaluate conventional-tag OSA likelihood from a tracked vector}
+\title{Evaluate the conventional tag likelihood for OSA residuals}
 \usage{
 eval_tag_osa(
   nLL_arr,
@@ -33,73 +33,68 @@ eval_tag_osa(
 )
 }
 \arguments{
-\item{nLL_arr}{Array of negative log-likelihood values to update.}
+\item{nLL_arr}{Negative log-likelihood array, filled here.}
 
-\item{tracked}{Flat tracked observation vector produced by \code{pack_tag_osa()}.}
+\item{tracked}{Observation vector from \code{\link{pack_tag_osa}}.}
 
-\item{family}{Character, either \code{"count"} or \code{"comp"}.}
+\item{family}{Likelihood family, \code{"count"} or \code{"comp"}.}
 
-\item{like_type}{Integer likelihood type code (0-5).}
+\item{like_type}{Tag likelihood code (\code{0} to \code{5}, see
+\code{\link{get_conv_tag_likelihoods}}).}
 
-\item{pred_recap}{Predicted recapture array.}
+\item{pred_recap}{Predicted recaptures.}
 
-\item{obs_recap}{Observed recapture array. Used to derive the recapture total
-\eqn{N} for recapture-conditioned Dirichlet-multinomial (\code{like_type} 5).}
+\item{obs_recap}{Observed recaptures, used for the recapture total under
+\code{like_type = 5}.}
 
-\item{tagged_fish}{Array of numbers of tagged fish released.}
+\item{tagged_fish}{Numbers of tagged fish released.}
 
-\item{conv_tag_release_indicator}{Matrix giving release region, year, season for each cohort.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort.}
 
-\item{conv_tag_max_liberty}{Maximum years at liberty to evaluate.}
+\item{conv_tag_max_liberty}{Maximum years at liberty evaluated.}
 
 \item{n_conv_tag_cohorts}{Number of conventional tag cohorts.}
 
-\item{n_yrs}{Total number of modeled years.}
+\item{n_yrs}{Number of years.}
 
-\item{n_seas}{Number of seasons per year.}
+\item{n_seas}{Number of seasons.}
 
-\item{n_regions}{Number of spatial regions.}
+\item{n_regions}{Number of regions.}
 
-\item{n_fish_fleets}{Number of fishing fleets.}
+\item{n_fish_fleets}{Number of fishery fleets.}
 
-\item{n_pop_pool}{Number of population pooling groups.}
+\item{n_pop_pool}{Number of population pools.}
 
-\item{n_age_pool}{Number of age pooling groups.}
+\item{n_age_pool}{Number of age pools.}
 
-\item{n_sex_pool}{Number of sex pooling groups.}
+\item{n_sex_pool}{Number of sex pools.}
 
-\item{pop_pool}{List of population index pools.}
+\item{pop_pool}{List of the populations in each pool.}
 
-\item{age_pool}{List of age index pools.}
+\item{age_pool}{List of the ages in each pool.}
 
-\item{sex_pool}{List of sex index pools.}
+\item{sex_pool}{List of the sexes in each pool.}
 
-\item{use_fish_tagging}{Vector indicating which fleets use conventional tagging.}
+\item{use_fish_tagging}{Whether each fleet has tagging data (\code{0} or \code{1}).}
 
-\item{conv_tag_mixing_period}{Minimum seasons at liberty before tags are modeled.}
+\item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 
-\item{addtotag}{Small constant added to avoid zeros.}
+\item{addtotag}{Small constant added so that zeros can be fit.}
 
-\item{ln_theta}{Log overdispersion parameter for the Dirichlet-multinomial
-composition family.}
+\item{ln_theta}{Log overdispersion for the negative binomial and Dirichlet-multinomial
+(default = \code{0}).}
 
-\item{zero_init}{Logical; if \code{TRUE}, zero \code{nLL_arr} on entry.}
+\item{zero_init}{Whether \code{nLL_arr} is set to zero first (default = \code{TRUE}).}
 }
 \value{
-Updated \code{nLL_arr} array with OSA negative log-likelihood
-  contributions filled in loop/grid order.
+Updated \code{nLL_arr}.
 }
 \description{
-Evaluates the one-step-ahead (OSA) negative log-likelihood for a single
-conventional-tag likelihood family from a flat tracked observation vector.
-Fills \code{nLL_arr} in the same grid order used by \code{pack_tag_osa()}.
-}
-\details{
-The Dirichlet-multinomial concentration matches the fitting likelihood: the
-total \eqn{N} is the number of tags released for release-conditioned
-families (\code{like_type} 2, 4) and the total recaptures for
-recapture-conditioned families (\code{like_type} 3, 5). Both totals are taken
-from raw data (\code{tagged_fish}, \code{obs_recap}) rather than from the
-tracked observation, since summing an OSA-tagged S4 object is not permitted.
+Evaluates the negative log-likelihood of one tag likelihood family from the observation
+vector built by \code{\link{pack_tag_osa}}, in the same order. As in the fitted
+likelihood, the Dirichlet-multinomial total is the number of tags released for the
+release-conditioned forms (\code{2} and \code{4}) and the number recaptured for the
+recapture-conditioned forms (\code{3} and \code{5}). Both totals come from the data
+(\code{tagged_fish} and \code{obs_recap}) rather than the observation vector.
 }
 \keyword{internal}

@@ -16,21 +16,21 @@ check_comp_like_type(
 )
 }
 \arguments{
-\item{x}{Character vector given for the setting, one entry per fleet.}
+\item{x}{Value given for each fleet.}
 
-\item{what}{Character. The argument name, used in the message.}
+\item{what}{Argument name used in the message.}
 
-\item{allowed}{Character vector of accepted values, in the order the message
-lists them.}
+\item{allowed}{Accepted values, in the order the message lists them (default = the nine
+composition likelihoods, from \code{"none"} to \code{"2d-Logistic-Normal-miss0"}).}
 
-\item{note}{Character. Sentence appended after the accepted values, explaining
-what the less obvious ones do.}
+\item{note}{Sentence added after the accepted values (default = a note on the
+\code{miss0} forms).}
 }
 \value{
 \code{x}, invisibly.
 }
 \description{
-Names the fleets that were given something unrecognized, and suggests the accepted
-value when the entry differs only in case, spacing or punctuation.
+Helper function that names the fleets given a value that is not accepted, and suggests
+the accepted value when the entry differs only in case, spacing or punctuation.
 }
 \keyword{internal}

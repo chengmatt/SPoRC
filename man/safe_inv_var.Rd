@@ -7,15 +7,14 @@
 safe_inv_var(x)
 }
 \arguments{
-\item{x}{Numeric vector.}
+\item{x}{Numeric vector of standardized residuals.}
 }
 \value{
 Numeric scalar, \code{1 / var(x)} or \code{1} where that is undefined.
 }
 \description{
-Inverse of the sample variance of \code{x} after dropping \code{NA}, used to
-weight each year's standardized residual. A vector with fewer than two values,
-or a variance that is zero or not finite, returns \code{1} rather than
-\code{NA} or \code{Inf}.
+Helper function that returns the inverse of the sample variance of \code{x}, with
+\code{NA} values dropped. Returns \code{1} when there are fewer than two values or the
+variance is zero or not finite.
 }
 \keyword{internal}

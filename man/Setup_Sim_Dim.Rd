@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_dimensions.R
 \name{Setup_Sim_Dim}
 \alias{Setup_Sim_Dim}
-\title{Initialize simulation dimension settings}
+\title{Set up dimensions for the operating model}
 \usage{
 Setup_Sim_Dim(
   n_sims,
@@ -27,98 +27,90 @@ Setup_Sim_Dim(
 )
 }
 \arguments{
-\item{n_sims}{Positive integer. Number of simulation replicates.}
+\item{n_sims}{Number of simulations (required).}
 
-\item{n_yrs}{Positive integer. Number of projection years.}
+\item{n_yrs}{Number of years simulated (required).}
 
-\item{n_pop}{Positive integer. Number of distinct populations (default \code{1}).
-Populations share movement and selectivity schedules but can have independent
-stock-recruit relationships and natal regions.}
+\item{n_pop}{Number of populations (default = \code{1}). Populations can have their own
+stock-recruitment relationship and natal region.}
 
-\item{n_seas}{Positive integer. Number of seasons within each year (default \code{1}).}
+\item{n_seas}{Number of seasons in a year (default = \code{1}).}
 
-\item{n_regions}{Positive integer. Number of spatial regions.}
+\item{n_regions}{Number of regions (required).}
 
-\item{natal_region}{Integer vector of length \code{n_pop} mapping each population
-to its natal region (1-indexed). Defaults are applied when \code{NULL}:
+\item{natal_region}{Natal region of each population, a vector of length \code{n_pop}
+(default = \code{NULL}). When \code{NULL}:
 \itemize{
-  \item \code{n_regions == 1}: all populations assigned to region 1.
-  \item \code{n_pop == n_regions}: one-to-one mapping (\code{1:n_pop}).
-  \item \code{n_pop == 1}: assigned to region 1.
+  \item \code{n_regions = 1}: All populations are in region 1
+  \item \code{n_pop = n_regions}: One population per region (\code{1:n_pop})
+  \item \code{n_pop = 1}: The population is in region 1
 }
-Must be supplied explicitly when \code{n_pop > 1}, \code{n_pop != n_regions},
-and \code{n_regions > 1}, as multiple populations would share a natal region
-and no sensible default exists.}
+Must be supplied when \code{n_pop > 1}, \code{n_regions > 1} and
+\code{n_pop != n_regions}.}
 
-\item{n_ages}{Positive integer. Number of modeled age classes.}
+\item{n_ages}{Number of modeled ages (required).}
 
-\item{n_lens}{Positive integer. Number of length bins. Set to \code{NULL}
-(default) when length compositions are not simulated.}
+\item{n_lens}{Number of modeled length bins (default = \code{NULL}, lengths not
+simulated).}
 
-\item{n_obs_ages}{Positive integer. Number of observed age bins in composition
-and at-age data, the columns of \code{AgeingError_input}. Can differ from
-\code{n_ages} when the plus group or youngest ages are pooled differently in
-observations. Defaults to \code{n_ages}.}
+\item{n_obs_ages}{Number of observed age bins, the columns of \code{AgeingError_input}
+(default = \code{n_ages}).}
 
-\item{n_obs_lens}{Positive integer. Number of length bins the length
-compositions are recorded on, the columns of \code{LenBinMap_input} in
-\code{\link{Setup_Sim_Biologicals}}. Defaults to \code{n_lens}.}
+\item{n_obs_lens}{Number of observed length bins, the columns of \code{LenBinMap_input}
+in \code{\link{Setup_Sim_Biologicals}} (default = \code{n_lens}).}
 
-\item{n_caal_lens}{Positive integer. Number of length rows of the conditional
-age-at-length data, the columns of \code{CAAL_LenBinMap_input} in
-\code{\link{Setup_Sim_Biologicals}}. Defaults to \code{n_lens}.}
+\item{n_caal_lens}{Number of length bins for conditional age at length, the columns of
+\code{CAAL_LenBinMap_input} in \code{\link{Setup_Sim_Biologicals}}
+(default = \code{n_lens}).}
 
-\item{n_sexes}{Integer. Number of sexes; must be either \code{1}
-(sex-aggregated) or \code{2} (sex-structured).}
+\item{n_sexes}{Number of sexes, \code{1} or \code{2} (required).}
 
-\item{n_fish_fleets}{Positive integer. Number of fishery fleets.}
+\item{n_fish_fleets}{Number of fishery fleets (required).}
 
-\item{n_srv_fleets}{Positive integer. Number of survey fleets.}
+\item{n_srv_fleets}{Number of survey fleets (required).}
 
-\item{seasdur}{Numeric vector of length \code{n_seas} giving the duration of
-each season as a fraction of a year. Values must sum to 1. Defaults to
-\code{1} when \code{n_seas == 1}, or \code{rep(1 / n_seas, n_seas)} for
-equal-length seasons otherwise.}
+\item{seasdur}{Duration of each season as a fraction of a year, a vector of length
+\code{n_seas} summing to one (default = \code{1} for one season, otherwise equal
+seasons).}
 
-\item{run_feedback}{Logical. Whether to run a closed-loop feedback MSE in
-which an estimation model and harvest control rule update fishing mortality
-each year. Default \code{FALSE} (open-loop simulation).}
+\item{run_feedback}{Whether a closed-loop simulation is run, where an estimation model
+and harvest control rule set fishing mortality each year (default = \code{FALSE}).}
 
-\item{feedback_start_yr}{Integer. First year in which feedback is applied.
-Required when \code{run_feedback = TRUE}; ignored otherwise.}
+\item{feedback_start_yr}{First year of the closed-loop feedback (default = \code{NULL}).
+Required when \code{run_feedback = TRUE}.}
 
-\item{bias_correct_pe}{Which log scale process deviations the operating model centers on minus
-half their marginal variance: \code{"none"}, \code{"rec"} (default, recruitment and the initial
-ages) or \code{"all"} (those plus the numbers at age state).}
+\item{bias_correct_pe}{Which log-scale process deviations are bias corrected
+(default = \code{"rec"}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): None
+  \item \code{"rec"} (\code{1}): Recruitment and initial age deviations
+  \item \code{"all"} (\code{2}): Recruitment, initial age and numbers at age deviations
+}
+Should match \code{bias_correct_pe} in \code{\link{Setup_Mod_Dim}}.}
 
-\item{bias_correct_oe}{Whether a lognormally simulated observation is drawn at its mean rather
-than its median, \code{0} (default, the median) or \code{1}. Both switches are the same ones
-\code{\link{Setup_Mod_Dim}} takes, and a self test needs the same value on each side.}
+\item{bias_correct_oe}{Whether lognormal observations are simulated about their mean
+(\code{1}) or median (\code{0}) (default = \code{0}). Should match
+\code{bias_correct_oe} in \code{\link{Setup_Mod_Dim}}.}
 }
 \value{
-A named list (\code{sim_list}) containing:
+A \code{sim_list} containing:
   \describe{
-    \item{\code{n_sims}, \code{n_yrs}, \code{n_pop}, \code{n_regions},
-      \code{n_seas}, \code{n_ages}, \code{n_obs_ages}, \code{n_lens},
-      \code{n_obs_lens}, \code{n_caal_lens}, \code{n_sexes}, \code{n_fish_fleets},
-      \code{n_srv_fleets}}{
-      Dimension scalars supplied as inputs.}
-    \item{\code{natal_region}}{Integer vector of length \code{n_pop}
-      defining natal regions.}
-    \item{\code{seasdur}}{Season durations summing to 1.}
-    \item{\code{init_iter}}{Derived value \code{n_ages * 10} used to initialize
-      equilibrium conditions.}
-    \item{\code{run_feedback}, \code{feedback_start_yr}}{
-      Feedback control settings.}
+    \item{\code{n_sims}, \code{n_yrs}, \code{n_pop}, \code{n_regions}, \code{n_seas},
+      \code{n_ages}, \code{n_obs_ages}, \code{n_lens}, \code{n_obs_lens},
+      \code{n_caal_lens}, \code{n_sexes}, \code{n_fish_fleets},
+      \code{n_srv_fleets}}{Dimensions supplied as inputs.}
+    \item{\code{natal_region}}{Natal region of each population.}
+    \item{\code{seasdur}}{Season durations.}
+    \item{\code{init_iter}}{Number of iterations for the initial age structure,
+      \code{n_ages * 10}.}
+    \item{\code{run_feedback}, \code{feedback_start_yr}}{Closed-loop settings.}
+    \item{\code{bias_correct_pe}, \code{bias_correct_oe}}{Bias correction settings.}
   }
 }
 \description{
-Creates the foundational \code{sim_list} object used throughout a closed-loop
-simulation or static simulation. All downstream setup
-functions (\code{\link{Setup_Sim_Biologicals}}, \code{\link{Setup_Sim_Containers}},
-etc.) expect a \code{sim_list} produced by this function. Dimension scalars are
-validated on input and stored alongside derived quantities such as
-\code{init_iter} and the \code{natal_region} mapping.
+Creates the \code{sim_list} used by the other simulation setup functions (e.g.,
+\code{\link{Setup_Sim_Biologicals}}, \code{\link{Setup_Sim_Containers}}). This is the
+first function called when setting up a simulation.
 }
 \seealso{
 Other Simulation Setup:

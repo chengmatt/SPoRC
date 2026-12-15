@@ -2,43 +2,31 @@
 % Please edit documentation in R/refpts_spr.R
 \name{single_region_SPR}
 \alias{single_region_SPR}
-\title{Compute SPR reference point for a single-region or non-spatial model}
+\title{SPR reference point objective for a single-region model}
 \usage{
 single_region_SPR(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters, holding \code{log_F_x}, the
-log-scale trial fishing mortality.}
+\item{pars}{Parameter list with \code{log_F_x}, the trial fishing mortality on the log
+scale.}
 
-\item{data}{Named list of RTMB data: the dimensions \code{n_pop}, \code{n_ages}
-and \code{n_seas}; \code{seasdur} \code{[n_seas]}; \code{spawn_seas} and
-\code{t_spawn}; \code{F_fract_flt} \code{[n_seas, n_fish_fleets]};
-\code{fish_sel} and \code{ret_sel} \code{[n_pop, n_seas, n_ages,
-n_fish_fleets]}, the female selectivity and the retained fraction of it;
-\code{dmr} \code{[n_seas, n_fish_fleets]}, the fraction of discards that die;
-\code{natmort} \code{[n_pop, n_ages]}; \code{WAA} and \code{MatAA}
-\code{[n_pop, n_seas, n_ages]}; \code{sex_ratio_f} \code{[n_pop]};
-\code{rec_seas_prop} \code{[n_pop, n_seas]}; \code{stray_rate} and
-\code{natal_region} \code{[n_pop]}; \code{n_pop_in_region}
-\code{[n_regions]}; and the target \code{SPR_x}.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}} for one region, with
+the dimensions, season timing (\code{seasdur}, \code{spawn_seas}, \code{t_spawn}),
+fleet F fractions (\code{F_fract_flt}), female selectivity and retention
+(\code{fish_sel}, \code{ret_sel}), discard mortality (\code{dmr}), \code{natmort},
+\code{WAA}, \code{MatAA}, \code{sex_ratio_f}, \code{rec_seas_prop}, the stray inputs
+(\code{stray_rate}, \code{natal_region}, \code{n_pop_in_region}) and the target
+\code{SPR_x}.}
 }
 \value{
-Numeric scalar, the squared penalty \eqn{(SPR - SPR_x)^2}, zero at
-  \eqn{F = F_{SPR_x}}.
+\eqn{(SPR - SPR_x)^2}, which is zero at \eqn{F = F_{SPR_x}}.
 }
 \description{
-The spawning potential ratio at a trial fishing mortality \eqn{F_x}, returned as
-the squared penalty \eqn{100 (SPR - SPR_x)^2} the outer optimizer minimizes to
-find \eqn{F_{SPR_x}}. Several populations are covered through stray rates, but
-there is no spatial movement.
-}
-\details{
-Fishing mortality at age splits into retained,
-\code{F_ret = F * selectivity * retention}, and dead discards,
-\code{F_disc = F * selectivity * (1 - retention) * dmr}, so survival runs on
-\code{Z = M + F_ret + F_disc}. Retained fish always die, only the fraction
-\code{dmr} of discards die, and the surviving \code{(1 - dmr)} keeps ageing and
-spawning.
+Computes spawning biomass per recruit, unfished and fished at a trial fishing mortality
+\eqn{F_x}, and returns \eqn{(SPR - SPR_x)^2}, which is minimized to find
+\eqn{F_{SPR_x}}. Multiple populations are linked through stray rates, but there is no
+movement. Fishing mortality includes the retained catch and the fraction \code{dmr} of
+discards that die.
 }
 \seealso{
 \code{\link{Get_Reference_Points}}

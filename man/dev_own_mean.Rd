@@ -2,25 +2,20 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{dev_own_mean}
 \alias{dev_own_mean}
-\title{A deviation series' own weighted mean}
+\title{Weighted mean of a deviation series}
 \usage{
 dev_own_mean(devs, wt)
 }
 \arguments{
-\item{devs}{Vector of deviations, on the log scale.}
+\item{devs}{Deviations, log scale.}
 
-\item{wt}{Numeric vector the same length, zero where the cell is not
-penalized.}
+\item{wt}{Weight of each deviation, zero where it is not penalized.}
 }
 \value{
-The weighted mean, or \code{0} when fewer than two cells are
-  penalized.
+The weighted mean, or \code{0} when the weights sum to less than two.
 }
 \description{
-The center a penalty takes when the level of the series is left to the rest
-of the model rather than fixed at the bias-corrected mean. Penalizing about
-it constrains only the spread, as a sum of squares about the series' own
-mean does. Fewer than two penalized cells leaves no spread to
-measure, so the center falls back to zero.
+Used as the center of a penalty when the level of the series is left to the rest of the
+model, so only the spread of the deviations is penalized.
 }
 \keyword{internal}

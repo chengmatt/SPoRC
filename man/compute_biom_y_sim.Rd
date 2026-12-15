@@ -2,25 +2,33 @@
 % Please edit documentation in R/sim_population.R
 \name{compute_biom_y_sim}
 \alias{compute_biom_y_sim}
-\title{Compute spawning-time biomass quantities for one simulation year/season}
+\title{Spawning biomass quantities for one year}
 \usage{
 compute_biom_y_sim(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL)
 }
 \arguments{
-\item{y}{Year integer}
+\item{y}{Year index.}
 
-\item{seas}{Season integer}
+\item{seas}{Season index (the spawning season).}
 
-\item{sim}{Simulation integer}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment}
+\item{sim_env}{Simulation environment.}
 
-\item{NAA_s, ZAA_s}{Arrays \code{[n_pop, n_regions, 1, 1, n_ages, n_sexes]} of numbers and total
-mortality to use instead of the stored ones, for a trial F. \code{NULL} reads \code{sim_env}.}
+\item{NAA_s}{Numbers at age \code{[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]} to use
+in place of the stored ones, for a trial F (default = \code{NULL}, read from
+\code{sim_env}).}
+
+\item{ZAA_s}{Total mortality at age, dimensioned as \code{NAA_s}, for a trial F
+(default = \code{NULL}, read from \code{sim_env}).}
+}
+\value{
+List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+  \code{eff_SSB_y}.
 }
 \description{
-The operating model's state at year \code{y} and season \code{seas}, always the spawning
-season, sliced at replicate \code{sim} and given to \code{\link{biom_at_spawn}}, which the
-estimation model and the forward projection also run.
+Slices the operating model's state at year \code{y}, the spawning season and replicate
+\code{sim}, and passes it to \code{\link{biom_at_spawn}}, which the estimation model and
+projections also use.
 }
 \keyword{internal}

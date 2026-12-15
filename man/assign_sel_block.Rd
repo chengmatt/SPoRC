@@ -2,37 +2,27 @@
 % Please edit documentation in R/utils_setup.R
 \name{assign_sel_block}
 \alias{assign_sel_block}
-\title{Assign a value to every region x year cell of one fleet belonging to a selectivity block}
+\title{Assign a value to the cells of one selectivity block}
 \usage{
 assign_sel_block(arr, blocks_arr, fleet, block, value)
 }
 \arguments{
-\item{arr}{Array \code{[region, year, fleet]} to write into.}
+\item{arr}{Array \code{[n_regions x n_years x n_fleets]} to write into.}
 
-\item{blocks_arr}{Block array \code{[region, year, fleet]}, same first three dims as \code{arr}.}
+\item{blocks_arr}{Selectivity blocks \code{[n_regions x n_years x n_fleets]}.}
 
-\item{fleet}{Fleet index.}
+\item{fleet}{Index of the fleet.}
 
-\item{block}{Block value to match.}
+\item{block}{Selectivity block to match.}
 
-\item{value}{Scalar to assign to the matching cells.}
+\item{value}{Number to assign.}
 }
 \value{
-\code{arr} with the matching cells of \code{fleet} set to \code{value}.
+Updated \code{arr}.
 }
 \description{
-Selectivity block arrays are \code{[region, year, fleet]}, so one fleet's
-slice is a region by year matrix. \code{which(slice == block)} on it counts
-down the columns, giving positions in \code{1:(n_regions * n_years)} rather
-than years. Used as a year subscript those are wrong whenever there is more
-than one region: either the subscript is out of bounds, or, when the block
-is early enough that the positions stay below \code{n_years}, the wrong
-years are written with no error at all. With three regions and 35 years, a
-block covering years 1-5 writes years 1-15. With one region the position
-equals the year, which is why this only shows up in spatial models.
-}
-\details{
-Indexing with the logical matrix directly is correct in both cases, and stays correct if
-blocks are ever allowed to differ between regions.
+Helper function that sets every region and year cell of one fleet in a given selectivity
+block. It indexes with a logical matrix, since \code{which()} on a region by year matrix
+gives positions rather than years, which writes the wrong years in a spatial model.
 }
 \keyword{internal}

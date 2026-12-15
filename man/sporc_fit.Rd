@@ -36,95 +36,90 @@
 \method{plot}{sporc_fit}(x, type = "ts", model_name = "Model 1", ...)
 }
 \arguments{
-\item{x}{A fit returned by \code{\link{fit_model}}.}
+\item{x}{A fit from \code{\link{fit_model}}.}
 
-\item{digits}{Number of significant digits printed for the objective and
-the largest absolute gradient. Default \code{6}.}
+\item{digits}{Number of significant digits printed for the objective and the largest
+absolute gradient (default = \code{6}).}
 
-\item{...}{For \code{plot}, further arguments of the plotting function, such
-as \code{do_ci}, \code{Selex_Type}, \code{year_indx} or
-\code{data_source}. Not used by the other methods.}
+\item{...}{For \code{plot}, further arguments passed to the plotting function, such as
+\code{do_ci}, \code{Selex_Type}, \code{year_indx} or \code{data_source} (only used for
+\code{type = "ts"}, \code{"selex"} and \code{"at_age_fits"}). Not used by the other
+methods.}
 
-\item{object}{A fit returned by \code{\link{fit_model}}.}
+\item{object}{A fit from \code{\link{fit_model}}.}
 
-\item{random}{For \code{coef}, \code{TRUE} returns the random effects with
-the fixed effects, in the order RTMB stores them. Default \code{FALSE}.}
+\item{random}{For \code{coef}, whether to also return the random effects, in the order
+RTMB stores them (default = \code{FALSE}).}
 
-\item{parm}{For \code{confint}, which estimates to return: parameter names
-(every estimated value of each, e.g. \code{"ln_RecDevs"}) or positions in
-\code{coef(object)}. Default is every fixed effect.}
+\item{parm}{For \code{confint}, which estimates to return, as parameter names (e.g.,
+\code{"ln_RecDevs"}, which returns every estimated value of that parameter) or positions
+in \code{coef(object)} (default = every fixed effect).}
 
-\item{level}{Confidence level for \code{confint}. Default \code{0.95}.}
+\item{level}{Confidence level for \code{confint} (default = \code{0.95}).}
 
 \item{row.names}{Not used.}
 
 \item{optional}{Not used.}
 
-\item{what}{For \code{as.data.frame}, name of the quantity in \code{x$rep}
-to return, e.g. \code{"SSB"} or \code{"NAA"}.}
+\item{what}{For \code{as.data.frame}, name of the quantity in \code{x$rep} to return,
+e.g., \code{"SSB"} or \code{"NAA"} (required).}
 
-\item{labels}{For \code{as.data.frame}, optional named list of labels for
-populations, regions, seasons, sexes and fleets, as in
-\code{\link{label_dims}}.}
+\item{labels}{For \code{as.data.frame}, named list of labels for populations, regions,
+seasons, sexes and fleets, as in \code{\link{label_dims}} (default = \code{list()}).}
 
-\item{type}{Which plot to draw, each from the function named:
-\code{"ts"} (the default, \code{\link{get_ts_plot}}, which needs
-\code{do_sdrep = TRUE}), \code{"selex"} (\code{\link{get_selex_plot}}),
-\code{"biological"} (\code{\link{get_biological_plot}}),
-\code{"data_fitted"} (\code{\link{get_data_fitted_plot}}),
-\code{"nLL"} (\code{\link{get_nLL_plot}}), \code{"idx_fits"}
-(\code{\link{get_idx_fits_plot}}), \code{"catch_fits"}
-(\code{\link{get_catch_fits_plot}}) or \code{"at_age_fits"}
-(\code{\link{get_at_age_fits_plot}}).}
+\item{type}{Which plot to draw (default = \code{"ts"}). Options:
+\itemize{
+  \item \code{"ts"}: \code{\link{get_ts_plot}}, which requires \code{do_sdrep = TRUE}
+  \item \code{"selex"}: \code{\link{get_selex_plot}}
+  \item \code{"biological"}: \code{\link{get_biological_plot}}
+  \item \code{"data_fitted"}: \code{\link{get_data_fitted_plot}}
+  \item \code{"nLL"}: \code{\link{get_nLL_plot}}
+  \item \code{"idx_fits"}: \code{\link{get_idx_fits_plot}}
+  \item \code{"catch_fits"}: \code{\link{get_catch_fits_plot}}
+  \item \code{"at_age_fits"}: \code{\link{get_at_age_fits_plot}}
+}
+To compare several fits in one plot, call the plotting function itself with a list of
+fits.}
 
-\item{model_name}{Name the fit is given in the plot legend. Default
-\code{"Model 1"}.}
+\item{model_name}{Name of the fit in the plot legend (default = \code{"Model 1"}).}
 }
 \value{
-\code{plot} returns what the plotting function returns, a
-  \code{ggplot} or a list of them. \code{print} returns the fit invisibly. \code{summary} returns a
-  data frame with one row per parameter name: \code{Par}, \code{Type}
-  (\code{"fixed"} or \code{"random"}), \code{N} (number of estimated
-  values), \code{Est_Min} and \code{Est_Max} (range of the estimates, on
-  the scale the parameter is estimated on), \code{SE_Max} (largest standard
-  error) and \code{Abs_Grad_Max} (largest absolute gradient, \code{NA} for
-  random effects). \code{\link{get_par_est_info}} gives one row per
-  estimated value. \code{logLik} returns minus the objective the fit
-  minimized, with \code{df} the number of estimated fixed effects. That
-  objective includes every penalty and prior in the model, and with
-  \code{random} set it is the marginal. No number of observations is set,
-  so \code{BIC()} is not available. \code{coef} returns the fixed effect
-  estimates on the scale each is estimated on (mostly log), named by
-  parameter, so a name repeats once per estimated value. \code{vcov} returns
-  their covariance matrix from the sdreport, and \code{confint} a matrix of
-  lower and upper limits on that same scale, the estimate plus and minus a
-  normal quantile times its standard error. Both need
-  \code{do_sdrep = TRUE} and leave out random effects, whose standard errors
-  are in \code{fit$sd_rep}. \code{as.data.frame} returns one row per value
-  of the quantity, with a column for each dim (\code{Region}, \code{Year},
-  \code{Age}, ...) and the value in \code{value}. A fit run with
-  \code{do_optim = FALSE} has no estimates, and \code{summary},
-  \code{logLik}, \code{coef} and \code{confint} stop on it.
+Depends on the method:
+  \itemize{
+    \item \code{print}: The fit, invisibly.
+    \item \code{summary}: A data frame with one row per parameter name, with columns
+      \code{Par}, \code{Type} (\code{"fixed"} or \code{"random"}), \code{N} (number of
+      estimated values), \code{Est_Min} and \code{Est_Max} (range of the estimates, on the
+      estimation scale), \code{SE_Max} (largest standard error) and \code{Abs_Grad_Max}
+      (largest absolute gradient, \code{NA} for random effects). See
+      \code{\link{get_par_est_info}} for one row per estimated value.
+    \item \code{logLik}: Minus the minimized objective, with \code{df} the number of
+      estimated fixed effects. The objective includes every penalty and prior, and is the
+      marginal when there are random effects. No number of observations is set, so
+      \code{BIC()} is not available.
+    \item \code{coef}: Fixed effect estimates on the estimation scale (mostly log), named
+      by parameter, so a name repeats once per estimated value.
+    \item \code{vcov}: Covariance matrix of the fixed effects, from the sdreport.
+    \item \code{confint}: Matrix of lower and upper limits on the estimation scale (the
+      estimate plus and minus a normal quantile times its standard error).
+    \item \code{as.data.frame}: One row per value of the quantity, with a column for each
+      dimension (\code{Region}, \code{Year}, \code{Age}, ...) and the value in
+      \code{value}.
+    \item \code{plot}: What the plotting function returns, a \code{ggplot} or a list of
+      them.
+  }
+  \code{vcov} and \code{confint} require \code{do_sdrep = TRUE} and leave out random
+  effects (their standard errors are in \code{fit$sd_rep}). \code{summary},
+  \code{logLik}, \code{coef} and \code{confint} stop on a fit run with
+  \code{do_optim = FALSE}.
 }
 \description{
-\code{\link{fit_model}} returns a list of class \code{sporc_fit}. Typing its
-name prints a short description of the fit in place of the whole list,
-\code{summary()} tabulates the estimates by parameter, and \code{logLik()}
-returns the maximized log likelihood, so \code{AIC(fit_1, fit_2)} compares
-fits. \code{coef()}, \code{vcov()} and \code{confint()} return the fixed
-effect estimates, their covariance matrix and their confidence intervals, and
-\code{as.data.frame()} returns one reported quantity as a long data frame.
-\code{plot()} draws one of the package's plots for this fit alone; to
-compare fits, call the plotting function itself with a list of them. The fit
-is still a list: \code{fit$rep}, \code{fit$sd_rep} and
-\code{RTMB::sdreport(fit)} work as before, and \code{unclass(fit)} prints
-every element.
-}
-\details{
-\code{print} says whether \code{nlminb} converged and gives the largest
-absolute gradient at the estimates, both stored with every optimized fit.
-The Hessian check and the standard errors are read from \code{$sd_rep}, so
-they are shown only for a fit run with \code{do_sdrep = TRUE}.
+\code{\link{fit_model}} returns a list of class \code{sporc_fit}. Typing its name prints a
+short description of the fit (whether \code{nlminb} converged, the largest absolute
+gradient and, for a fit run with \code{do_sdrep = TRUE}, the Hessian check), and
+\code{logLik()} returns the maximized log likelihood, so \code{AIC(fit_1, fit_2)} can be
+used to compare fits. Note that the fit is still a list, so \code{fit$rep},
+\code{fit$sd_rep} and \code{unclass(fit)} work as before.
 }
 \examples{
 \dontrun{

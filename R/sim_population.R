@@ -5,32 +5,26 @@
 
 # Initial Age Structure and Recruitment -------------------------------------
 
-#' Initialize age structure for a simulation replicate
+#' Initialize the age structure for a replicate
 #'
-#' Draws or reads the initial age deviations and calls
-#' \code{\link{Get_Init_NAA}} for the fished and unfished equilibrium numbers at
-#' age in year 1, season 1, writing them into \code{NAA} and \code{NAA0}. Called
-#' once per replicate at \code{y = 1} by \code{\link{run_annual_cycle}}.
+#' Draws (or reads) the initial age deviations and calls \code{\link{Get_Init_NAA}} for the
+#' fished and unfished numbers at age in year 1, season 1. Called once per replicate at
+#' \code{y = 1} by \code{\link{run_annual_cycle}}.
 #'
-#' Sharing follows the estimation model: one draw per population when
-#' \code{n_pop > 1}, or one per region when \code{n_pop = 1} and
-#' \code{init_dd = 0}. Across sexes it follows \code{InitDevs_sex_spec}, with
-#' \code{"est_shared_s"} (default) drawing one curve for every sex and
-#' \code{"est_all"} drawing each its own. An \code{ln_InitDevs_input} in the
-#' environment is used directly rather than drawn. Populations with \code{R0 = 0}
-#' get zero deviations, and the equilibrium solver runs \code{n_ages × 5}
-#' iterations. A drawn curve scales the standard normals
-#' \code{init_devs_z[p, r, , , sim]} that \code{\link{Setup_sim_env}} drew, or
-#' ones drawn here on an environment it did not build.
+#' @details
+#' Deviations are shared as in the estimation model: one draw per population when
+#' \code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
+#' sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
+#' while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from
+#' \code{\link{Setup_sim_env}}. An \code{ln_InitDevs_input} is used as is, and populations
+#' with \code{R0 = 0} get zero deviations.
 #'
-#' @param y Integer. Year index, which must be \code{1}.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$ln_InitDevs}, \code{$NAA[,,1,1,,,sim]} and
-#'   \code{$NAA0[,,1,1,,,sim]}.
+#' @param y Year index, which must be \code{1}.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{ln_InitDevs}, \code{NAA} and \code{NAA0}).
 #'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 generate_initial_age_structure <- function(y,
@@ -154,35 +148,33 @@ generate_initial_age_structure <- function(y,
 
 }
 
-#' Draw the recruitment deviations for a simulation year
+#' Draw the recruitment deviations for a year
 #'
 #' Writes each population and region's log recruitment deviation into
-#' \code{sim_env$ln_RecDevs[, , y, sim]}. Deviation sharing follows
-#' \code{\link{generate_initial_age_structure}}: one draw per population when
-#' \code{n_pop > 1}, or one per region when \code{n_pop = 1} under local density
-#' dependence. Populations with \code{R0 = 0} get zero deviations, and
-#' \code{sigma_idx} picks the natal region's \code{ln_sigmaR} for the bias
-#' correction. \code{RecDevs_model} sets what the draw is centered on: zero for
-#' independent deviations, the previous year's for a random walk, and
-#' \code{RecDevs_rho} times it for an AR1. Only the independent draws are bias
-#' corrected, a walk's deviation not being mean zero. A year covered by
-#' \code{Rec_input} draws nothing, and one covered by \code{ln_RecDevs_input}
-#' reads its deviations from there. Each deviation scales the standard normal
-#' \code{rec_devs_z[p, r, y, sim]} that \code{\link{Setup_sim_env}} drew before the
-#' first year, so it does not depend on what the observations drew before it. An
-#' environment it did not build draws one here.
+#' \code{sim_env$ln_RecDevs[, , y, sim]}, scaling \code{rec_devs_z} from
+#' \code{\link{Setup_sim_env}} so the deviations do not depend on the observation draws.
+#' Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s deviations
+#' at the end of year \code{y - 1}, so catch advice for year \code{y} can be converted to F
+#' knowing its recruits.
 #'
-#' Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s
-#' deviations at the end of year \code{y - 1}, so catch advice for year \code{y}
-#' can be converted to F knowing its recruits.
+#' @details
+#' \itemize{
+#'   \item Deviations are shared as in \code{\link{generate_initial_age_structure}}, and
+#'     populations with \code{R0 = 0} get zero deviations
+#'   \item \code{RecDevs_model} sets the mean of the draw: zero for iid, the previous year's
+#'     deviation for a random walk, and \code{RecDevs_rho} times it for an AR1
+#'   \item Only iid and AR1 deviations are bias corrected, since a random walk has no
+#'     stationary variance
+#'   \item A year covered by \code{Rec_input} draws nothing, and a year covered by
+#'     \code{ln_RecDevs_input} uses those deviations
+#' }
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$ln_RecDevs}.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{ln_RecDevs}).
 #'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_sim_rec_devs <- function(y,
@@ -261,28 +253,29 @@ draw_sim_rec_devs <- function(y,
 }
 
 
-#' One replicate's recruitment deviations, the fit's first and drawn from its penalty after
+#' One replicate's recruitment deviations, drawn from the fit's penalty
 #'
-#' Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every deviation
-#' the fit penalizes is drawn from the penalty \code{\link{get_rec_devs_penalty}} puts on it:
-#' independent deviations about minus half their variance times the year's bias ramp, or about
-#' the fit's own mean under \code{RecDevs_pen_center = 1}; a random walk from the previous
-#' calendar year; or an AR1 about its centered mean. Each sd is divided by the square root of
-#' the cell's \code{Wt_Rec}, since a weighted penalty is the same density at that smaller sd.
+#' Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
+#' deviation the fit penalizes is drawn from the penalty in
+#' \code{\link{get_rec_devs_penalty}}: iid deviations about the bias-corrected mean (or the
+#' fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
+#' year, or an AR1 about its bias-corrected mean. Each sd is divided by
+#' \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 #'
-#' A deviation the fit leaves unpenalized keeps the fit's value: one mapped off, the first years
-#' under \code{dont_pen_recdev_first}, a walk's first year under its diffuse start, a zero
-#' weight, or a region with no recruits. Cells sharing a penalty level take one draw, and years
-#' past the fit's deviations take none, as in the estimation model.
+#' Deviations the fit does not penalize keep the fit's value: those mapped off, the first
+#' years under \code{dont_pen_recdev_first}, a random walk's first year under its diffuse
+#' start, a zero weight, or a region with no recruits. Cells sharing a level get one draw,
+#' and years past the fit's deviations are zero, as in the estimation model.
 #'
-#' @param data,pars,rep The fit's data list, parameter list and report, or one replicate's
-#'   view of them.
-#' @param n_cond_yrs Years whose deviations stay at the fit's.
-#' @param n_yrs Years the operating model runs.
-#' @param map_RecDevs The fit's map for \code{ln_RecDevs}, whose \code{NA} cells are fixed
-#'   values rather than a process, or \code{NULL} when every cell is estimated.
+#' @param data Data list from the fitted model, or one replicate's version of it.
+#' @param pars Parameter list from the fitted model, or one replicate's version of it.
+#' @param rep Report list from the fitted model, or one replicate's version of it.
+#' @param n_cond_yrs Number of years whose deviations stay at the fit's.
+#' @param n_yrs Number of years in the operating model.
+#' @param map_RecDevs The fit's map for \code{ln_RecDevs}, with \code{NA} for fixed cells
+#'   (default = \code{NULL}, every cell estimated).
 #'
-#' @return Array \code{[n_pop, n_regions, n_yrs]} of log recruitment deviations.
+#' @return Log recruitment deviations \code{[n_pop x n_regions x n_yrs]}.
 #'
 #' @keywords internal
 rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = NULL) {
@@ -361,25 +354,26 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
 
 } # end rec_devs_past_fit
 
-#' One replicate's initial age deviations, drawn from the penalty the fit puts on them
+#' One replicate's initial age deviations, drawn from the fit's penalty
 #'
-#' Each initial age deviation the fit penalizes is drawn from that penalty, as
-#' \code{\link{get_init_devs_penalty}} writes it: about minus half the early recruitment
-#' variance times the bias ramp at the year the age was born (no correction under a walk),
-#' or about the fit's own mean under \code{InitDevs_pen_center = 1}, at the early sigma (its
-#' stationary value under an AR1) over the square root of the cell's \code{Wt_Init_Rec}. A
-#' later sex tied to the first by \code{Use_init_sex_pen} is drawn from both penalties
-#' together, given the first sex's draw.
+#' Each initial age deviation the fit penalizes is drawn from the penalty in
+#' \code{\link{get_init_devs_penalty}}: about the bias-corrected mean at the year the age
+#' was born (no correction under a random walk), or the fit's own mean under
+#' \code{InitDevs_pen_center = 1}. The sd is the early recruitment sd (its stationary value
+#' under an AR1) divided by \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Init_Rec}.
+#' Under \code{Use_init_sex_pen}, a later sex is drawn from both penalties, given the first
+#' sex's draw.
 #'
-#' Deviations the fit leaves unpenalized keep its values, which is all of them under
-#' \code{equil_init_age_strc} 0 or 4, and cells sharing a level take one draw.
+#' Deviations the fit does not penalize keep the fit's value, which is all of them under
+#' \code{equil_init_age_strc} \code{0} or \code{4}, and cells sharing a level get one draw.
 #'
-#' @param data,pars,rep The fit's data list, parameter list and report, or one replicate's
-#'   view of them.
-#' @param map_InitDevs The fit's map for \code{ln_InitDevs}, whose \code{NA} cells are fixed,
-#'   or \code{NULL} when every cell is estimated.
+#' @param data Data list from the fitted model, or one replicate's version of it.
+#' @param pars Parameter list from the fitted model, or one replicate's version of it.
+#' @param rep Report list from the fitted model, or one replicate's version of it.
+#' @param map_InitDevs The fit's map for \code{ln_InitDevs}, with \code{NA} for fixed cells
+#'   (default = \code{NULL}, every cell estimated).
 #'
-#' @return Array \code{[n_pop, n_regions, n_ages - 1, n_sexes]} of initial age deviations.
+#' @return Initial age deviations \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}.
 #'
 #' @keywords internal
 init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
@@ -453,19 +447,19 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
 
 } # end init_devs_past_fit
 
-#' Deterministic recruitment for a simulation year
+#' Deterministic recruitment for a year
 #'
-#' Recruitment from the stock-recruit curve, before deviations, at the spawning
-#' biomass in \code{SSB_vals}, so the recruits left by a trial F's spawning
-#' biomass can be worked out without running the year.
+#' Recruitment from the stock-recruitment curve, before deviations, at the spawning biomass
+#' in \code{SSB_vals}. This lets the recruits from a trial F's spawning biomass be computed
+#' without running the year.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$sbpr_table_cache}.
-#' @param SSB_vals Array \code{[n_pop, n_regions, n_yrs]} of spawning biomass.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{sbpr_table_cache}).
+#' @param SSB_vals Spawning biomass \code{[n_pop x n_regions x n_yrs]}.
 #'
-#' @return Array \code{[n_pop, n_regions]} of deterministic recruitment.
+#' @return Deterministic recruitment \code{[n_pop x n_regions]}.
 #'
 #' @keywords internal
 sim_det_recruitment <- function(y,
@@ -574,28 +568,22 @@ sim_det_recruitment <- function(y,
 
 }
 
-#' Generate recruitment for a simulation year
+#' Generate recruitment for a year
 #'
-#' Takes deterministic recruitment from \code{sim_det_recruitment}, multiplies it
-#' by the year's lognormal deviations from \code{draw_sim_rec_devs}, apportions it
-#' across sexes and seasons, and writes it into the age-one slot of
-#' \code{sim_env$NAA}, with \code{NAA0} synchronized to match. A \code{Rec_input}
-#' covering year \code{y} overrides the draw entirely.
+#' Multiplies deterministic recruitment from \code{\link{sim_det_recruitment}} by the
+#' year's deviations from \code{\link{draw_sim_rec_devs}}, apportions it across sexes and
+#' seasons, and writes it into age 1 of \code{NAA} and \code{NAA0}. A \code{Rec_input}
+#' covering year \code{y} is used instead, with its deviation backed out.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$ln_RecDevs}, \code{$Rec}, \code{$NAA} and
-#'   \code{$NAA0}.
-#' @param seas Integer. Season this recruitment first enters in, through
-#'   \code{rec_seas_prop[p, seas, sim]}. Default \code{1}, the classic
-#'   \code{rec_lag >= 1} case where the whole year's recruitment is known before
-#'   season one. \code{rec_lag = 0} instead calls this with
-#'   \code{seas = spawn_seas}, the earliest season this year's own SSB is
-#'   knowable. See \code{\link{apply_pop_dy}}.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{ln_RecDevs}, \code{Rec}, \code{NAA} and \code{NAA0}).
+#' @param seas Season recruitment first enters (default = \code{1}). Under
+#'   \code{rec_lag = 0}, this is called with \code{seas = spawn_seas}, the first season
+#'   this year's own spawning biomass is known (see \code{\link{apply_pop_dy}}).
 #'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 generate_recruitment <- function(y,
@@ -650,18 +638,24 @@ generate_recruitment <- function(y,
 
 # Biomass -------------------------------------------------------------------
 
-#' Compute spawning-time biomass quantities for one simulation year/season
+#' Spawning biomass quantities for one year
 #'
-#' The operating model's state at year \code{y} and season \code{seas}, always the spawning
-#' season, sliced at replicate \code{sim} and given to \code{\link{biom_at_spawn}}, which the
-#' estimation model and the forward projection also run.
+#' Slices the operating model's state at year \code{y}, the spawning season and replicate
+#' \code{sim}, and passes it to \code{\link{biom_at_spawn}}, which the estimation model and
+#' projections also use.
 #'
-#' @param y Year integer
-#' @param seas Season integer
-#' @param sim Simulation integer
-#' @param sim_env Simulation environment
-#' @param NAA_s,ZAA_s Arrays \code{[n_pop, n_regions, 1, 1, n_ages, n_sexes]} of numbers and total
-#'   mortality to use instead of the stored ones, for a trial F. \code{NULL} reads \code{sim_env}.
+#' @param y Year index.
+#' @param seas Season index (the spawning season).
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment.
+#' @param NAA_s Numbers at age \code{[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]} to use
+#'   in place of the stored ones, for a trial F (default = \code{NULL}, read from
+#'   \code{sim_env}).
+#' @param ZAA_s Total mortality at age, dimensioned as \code{NAA_s}, for a trial F
+#'   (default = \code{NULL}, read from \code{sim_env}).
+#'
+#' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+#'   \code{eff_SSB_y}.
 #'
 #' @keywords internal
 compute_biom_y_sim <- function(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL) {
@@ -707,34 +701,24 @@ compute_biom_y_sim <- function(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL
 
 # Annual Cycle --------------------------------------------------------------
 
-#' Apply population dynamics within a simulation year
+#' Apply population dynamics within a year
 #'
-#' Runs the within-year loop for year \code{y}: seasonal recruitment
-#' apportionment from season two on, movement, Baranov mortality, age advancement
-#' into the following year, and the spawning-season biomass quantities (total
-#' biomass, SSB, dynamic \eqn{B_0} and effective SSB under natal homing). The
-#' fished and unfished trajectories are tracked together, with the snapshots
-#' before and after movement stored in \code{NAA_bef} and \code{NAA_aft}. Movement
-#' runs only when \code{n_regions > 1}, and recruits are left out of it when
-#' \code{do_recruits_move = 0}. With one season and several populations,
-#' \code{sgl_seas_spawning_movement} is applied to both trajectories before the
-#' biomass quantities; with one sex, SSB and \eqn{B_0} are halved to give
-#' female-only spawning biomass.
+#' Runs the season loop for year \code{y}: recruitment apportioned to later seasons,
+#' movement, mortality, ageing into the next year, and the spawning biomass quantities. The
+#' fished and unfished populations are tracked together, and numbers before and after
+#' movement are stored in \code{NAA_bef} and \code{NAA_aft}.
 #'
-#' Under \code{rec_lag == 0} this year's recruitment is not knowable until
-#' \code{spawn_seas}, since it depends on this year's own SSB, so
-#' \code{\link{generate_recruitment}} is called from inside this function at
-#' \code{seas == spawn_seas}, mirroring the estimation model.
+#' Note that under \code{rec_lag = 0}, recruitment depends on this year's own spawning
+#' biomass, so \code{\link{generate_recruitment}} is called from here at
+#' \code{spawn_seas}, as in the estimation model.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$ZAA}, \code{$NAA}, \code{$NAA0}, \code{$NAA_bef},
-#'   \code{$NAA_aft}, \code{$Total_Biom}, \code{$SSB}, \code{$Dynamic_SSB0} and
-#'   \code{$eff_SSB}.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{ZAA}, \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft},
+#'   \code{Total_Biom}, \code{SSB}, \code{Dynamic_SSB0} and \code{eff_SSB}).
 #'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 apply_pop_dy <- function(y, sim, sim_env) {
@@ -925,27 +909,21 @@ apply_pop_dy <- function(y, sim, sim_env) {
 }
 
 
-#' Run the annual cycle for a single simulation year
+#' Run the annual cycle for a year
 #'
-#' Runs the operating model's processes for year \code{y} and replicate
-#' \code{sim} in order: initial age structure and first-year recruitment at
-#' \code{y = 1}, population dynamics, fishery catches, indices and compositions,
-#' survey indices and compositions, tag releases, fishery tag recaptures when any
-#' \code{use_conv_fish_tagging = 1}, and next year's recruitment when
-#' \code{y < n_yrs}.
+#' Runs the operating model for year \code{y} and replicate \code{sim}, in order: initial
+#' age structure and first-year recruitment at \code{y = 1}, population dynamics, fishery
+#' catch, indices and compositions, survey indices and compositions, tag releases and
+#' recaptures (when \code{use_conv_fish_tagging = 1}), and next year's recruitment.
 #'
-#' Those two standalone \code{generate_recruitment()} calls only run when
-#' \code{rec_lag != 0}. Under \code{rec_lag = 0} recruitment depends on year
-#' \code{y}'s own SSB, which is not known until \code{\link{apply_pop_dy}} reaches
-#' \code{spawn_seas}, so it is called from inside \code{apply_pop_dy()} instead.
-#' Its deviations are still drawn here at the end of the year before, through
-#' \code{draw_sim_rec_devs}, so a catch target for that year can be converted to F
-#' knowing its recruits.
+#' Note that under \code{rec_lag = 0}, recruitment depends on year \code{y}'s own spawning
+#' biomass, so it is generated inside \code{\link{apply_pop_dy}} instead. Its deviations are
+#' still drawn here at the end of the year before, so a catch target for that year can be
+#' converted to F knowing its recruits.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, passed
-#'   by reference and modified in place by every annual-cycle helper.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place.
 #'
 #' @return \code{invisible(NULL)}.
 #'
@@ -1002,53 +980,41 @@ run_annual_cycle <- function(y,
 
 }
 
-#' Simulate a static (open-loop) spatial age- and sex-structured population
+#' Simulate a population without feedback
 #'
-#' Runs a complete multi-replicate operating model simulation with no
-#' feedback between the population and the harvest control rule (i.e.,
-#' fishing mortality is fixed as supplied in \code{sim_list}). Calls
-#' \code{\link{Setup_sim_env}} to create an isolated execution environment
-#' and then iterates \code{\link{run_annual_cycle}} over all years and
-#' simulation replicates. All simulation outputs are collected from the
-#' environment and returned as a named list. Optionally writes the output
-#' to an RDS file.
+#' Simulates a spatial, sex- and age-structured population with no feedback loop, so
+#' fishing mortality is fixed as supplied in \code{sim_list}. This sets up the simulation
+#' environment with \code{\link{Setup_sim_env}} and runs \code{\link{run_annual_cycle}} over
+#' all years and replicates.
 #'
-#' @param sim_list Simulation list returned by the last upstream setup
-#'   function (typically \code{\link{Setup_Sim_Rec}} or
-#'   \code{\link{Setup_Sim_Tagging}}).
-#' @param output_path Character string. File path for saving the output list
-#'   as an RDS file via \code{saveRDS}. If \code{NULL} (default), no file is
-#'   written.
+#' @param sim_list Simulation list from the \code{Setup_Sim_*} functions.
+#' @param output_path Path to save the output list as an RDS file (default = \code{NULL},
+#'   not saved).
 #'
-#' @return A named list containing all simulation outputs, including (among
-#'   others): \code{NAA}, \code{NAA0}, \code{SSB}, \code{Dynamic_SSB0},
-#'   \code{eff_SSB}, \code{Rec}, \code{ln_RecDevs}, \code{ln_InitDevs},
-#'   \code{ZAA}, \code{tot_FAA}, \code{TrueCatch}, \code{ObsCatch}, \code{TrueCatch_pop},
-#'   \code{ObsCatch_pop}, \code{CAA}, \code{CAL},
-#'   \code{ObsFishAgeComps}, \code{ObsFishAgeComps_pop},
-#'   \code{ObsFishLenComps}, \code{ObsFishLenComps_pop},
-#'   \code{ObsFishIdx}, \code{TrueFishIdx},
-#'   \code{ObsFishIdx_pop}, \code{TrueFishIdx_pop},
-#'   \code{SrvIAA}, \code{SrvIAL},
-#'   \code{ObsSrvAgeComps}, \code{ObsSrvAgeComps_pop},
-#'   \code{ObsSrvLenComps}, \code{ObsSrvLenComps_pop},
-#'   \code{ObsSrvIdx}, \code{TrueSrvIdx},
-#'   \code{ObsSrvIdx_pop}, \code{TrueSrvIdx_pop},
-#'   \code{conv_tagged_fish}, \code{conv_tagged_fish_attr},
-#'   \code{conv_tag_fish_avail}, \code{pred_conv_tag_fish_recap},
-#'   \code{obs_conv_tag_fish_recap}, \code{LenBinMap}, and key dimension scalars
-#'   (\code{n_regions}, \code{n_pop}, \code{n_yrs}, \code{n_ages}, etc.).
-#'   Note that \code{n_years} and \code{n_yrs} are both present for backwards
-#'   compatibility. The deviations each replicate ran on are returned as the
-#'   estimation model names them, the replicate dim last: \code{ln_F_devs},
-#'   \code{logit_dmr_devs}, \code{ln_fishsel_devs}, \code{ln_retsel_devs},
-#'   \code{ln_srvsel_devs} and their \code{_bin_devs}, \code{move_devs},
-#'   \code{ln_growth_devs} and \code{ln_growth_semipar_devs}, each \code{NULL}
-#'   where the operating model drew none. The at-age data sources,
-#'   \code{CatchAA}, \code{DiscardAA} and \code{SrvIdxAA} and their \code{_pop}
-#'   counterparts, come back as \code{True*} and \code{Obs*} with their
-#'   \code{Use*} flags and \code{_SE} arrays.
-#'
+#' @return List of simulated values and outputs, with replicates last:
+#'   \describe{
+#'     \item{Population}{\code{NAA}, \code{NAA0}, \code{SSB}, \code{Dynamic_SSB0},
+#'       \code{eff_SSB}, \code{Rec}, \code{ZAA}, \code{tot_FAA} and the biological inputs
+#'       the operating model ran on.}
+#'     \item{Deviations}{\code{ln_RecDevs}, \code{ln_InitDevs}, \code{naa_eta},
+#'       \code{ln_fish_q_devs}, \code{ln_srv_q_devs}, \code{ln_F_devs},
+#'       \code{logit_dmr_devs}, \code{ln_fishsel_devs}, \code{ln_retsel_devs},
+#'       \code{ln_srvsel_devs} and their \code{_bin_devs}, \code{move_devs},
+#'       \code{ln_growth_devs} and \code{ln_growth_semipar_devs}, named as in the
+#'       estimation model and \code{NULL} where none were drawn.}
+#'     \item{Fishery}{True and observed catch, discards and indices (\code{TrueCatch},
+#'       \code{ObsCatch}, \code{ObsFishIdx}, ...), compositions, and the true catch and
+#'       discards at age and length (\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}).}
+#'     \item{Survey}{True and observed indices, compositions, and the true index at age and
+#'       length (\code{SrvIAA}, \code{SrvIAL}).}
+#'     \item{At-age data}{\code{CatchAA}, \code{DiscardAA} and \code{SrvIdxAA} as
+#'       \code{True*} and \code{Obs*}, with their \code{Use*} indicators and \code{_SE}
+#'       arrays.}
+#'     \item{Tagging}{Tag releases, availability, and predicted and observed recaptures.}
+#'     \item{Dimensions}{\code{n_regions}, \code{n_pop}, \code{n_yrs}, \code{n_ages} and the
+#'       other dimensions. \code{n_years} is a copy of \code{n_yrs}.}
+#'   }
+#'   Observed data also have population-specific (\code{_pop}) versions.
 #'
 #' @export Simulate_Pop_Static
 #' @family Simulation Setup

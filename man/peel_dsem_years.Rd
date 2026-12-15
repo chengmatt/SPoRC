@@ -7,21 +7,20 @@
 peel_dsem_years(data, parameters, mapping, n_grid_yrs)
 }
 \arguments{
-\item{data}{Data list holding the dsem fields.}
+\item{data}{List of data with the dsem fields.}
 
 \item{parameters}{Parameter list, with its deviation arrays already peeled.}
 
 \item{mapping}{Map list.}
 
-\item{n_grid_yrs}{Rows the grid should keep.}
+\item{n_grid_yrs}{Number of grid years to keep.}
 }
 \value{
 List with the peeled \code{data}, \code{parameters} and \code{mapping}.
 }
 \description{
-A retrospective peel drops years from every array, and the dsem has to
-follow: the arrows do not change, but the cells they land on do. A linked
-series' cells move whenever its array has a dim after the year dim, so they
-are rebuilt from where that series sits rather than trimmed.
+Helper function used in a retrospective peel. The arrows do not change, but the cells
+they land on do, so a linked series' cells are rebuilt from where that series sits rather
+than trimmed.
 }
 \keyword{internal}

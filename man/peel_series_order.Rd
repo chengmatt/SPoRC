@@ -2,21 +2,24 @@
 % Please edit documentation in R/setup_dsem.R
 \name{peel_series_order}
 \alias{peel_series_order}
-\title{Order series so that everything needed within a year comes first}
+\title{Order dsem series within a year}
 \usage{
 peel_series_order(n_series, edge_from, edge_to)
 }
 \arguments{
 \item{n_series}{Number of series.}
 
-\item{edge_from, edge_to}{Series indices of every dependency inside one year:
-the same-year paths, and each moderated arrow's moderating series.}
+\item{edge_from}{Series each dependency within a year comes from (the same-year paths and
+each moderated arrow's moderating series).}
+
+\item{edge_to}{Series each dependency within a year points to.}
 }
 \value{
-List with \code{order}, \code{NULL} when the edges form a loop, and
+List with \code{order}, \code{NULL} when the dependencies form a loop, and
   \code{stuck}, the series left in that loop.
 }
 \description{
-Order series so that everything needed within a year comes first
+Helper function that orders the series so that everything a series needs within a year
+comes before it.
 }
 \keyword{internal}

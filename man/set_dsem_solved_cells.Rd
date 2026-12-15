@@ -2,14 +2,14 @@
 % Please edit documentation in R/model_precision.R
 \name{set_dsem_solved_cells}
 \alias{set_dsem_solved_cells}
-\title{Set the solved cells from the cells that keep an innovation}
+\title{Set the solved dsem cells from the cells with an innovation}
 \usage{
 set_dsem_solved_cells(x_grid, mu_grid, solve_mat, dsem_cells)
 }
 \arguments{
-\item{x_grid}{Matrix \code{[year, series]}, the solved cells overwritten.}
+\item{x_grid}{Grid values \code{[year x series]}.}
 
-\item{mu_grid}{Matrix \code{[year, series]} of series means.}
+\item{mu_grid}{Series means \code{[year x series]}.}
 
 \item{solve_mat}{Output of \code{\link{get_dsem_solve_mat}}.}
 
@@ -19,6 +19,6 @@ set_dsem_solved_cells(x_grid, mu_grid, solve_mat, dsem_cells)
 \code{x_grid} with every solved cell set.
 }
 \description{
-Set the solved cells from the cells that keep an innovation
+Set the solved dsem cells from the cells with an innovation
 }
 \keyword{internal}

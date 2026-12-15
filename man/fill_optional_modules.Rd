@@ -2,25 +2,26 @@
 % Please edit documentation in R/utils_setup.R
 \name{fill_optional_modules}
 \alias{fill_optional_modules}
-\title{Handle the optional modules when they were not set up}
+\title{Fill in the optional modules when they were not set up}
 \usage{
 fill_optional_modules(data, parameters, mapping)
 }
 \arguments{
-\item{data, parameters, mapping}{The three lists \code{\link{fit_model}} was given.}
+\item{data}{List of data given to \code{\link{fit_model}}.}
+
+\item{parameters}{Parameter list given to \code{\link{fit_model}}.}
+
+\item{mapping}{Map list given to \code{\link{fit_model}}.}
 }
 \value{
-List with \code{data}, \code{par} and \code{map}, unchanged where the
-  module was already set up.
+List with \code{data}, \code{par} and \code{map}, unchanged where the module was
+  already set up.
 }
 \description{
-Movement, tagging and the dsem are all optional. A model with one region has no
-movement to estimate and a model with no tagging data needs none of the tagging
-settings, so \code{\link{fit_model}} calls those two setups with their off
-settings rather than requiring the user to. Movement is only defaulted for one
-region, since more than one has no population dynamics without it. The dsem needs
-no settings when it was not set up, since the objective skips its density
-entirely, so the only case to catch is a module that declared \code{"dsem"}
-without one being given.
+Helper function used by \code{\link{fit_model}}. Movement and tagging are optional, so a
+one-region model without \code{\link{Setup_Mod_Movement}} and a model without
+\code{\link{Setup_Mod_Tagging}} get those modules turned off, while a model with more
+than one region and no movement stops. A module that declared \code{"dsem"} without a
+call to \code{\link{Setup_Mod_DSEM}} also stops.
 }
 \keyword{internal}

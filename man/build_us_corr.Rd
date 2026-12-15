@@ -2,12 +2,12 @@
 % Please edit documentation in R/utils_math.R
 \name{build_us_corr}
 \alias{build_us_corr}
-\title{Build an unstructured correlation matrix from unconstrained parameters}
+\title{Build an unstructured correlation matrix}
 \usage{
 build_us_corr(pars, n)
 }
 \arguments{
-\item{pars}{Numeric vector of length \eqn{n(n-1)/2}, unconstrained.}
+\item{pars}{Unconstrained parameters, of length \eqn{n(n-1)/2}.}
 
 \item{n}{Number of ages.}
 }
@@ -15,13 +15,8 @@ build_us_corr(pars, n)
 An \eqn{n \times n} correlation matrix.
 }
 \description{
-An unstructured correlation across ages is also somtimes desirable as a check. It
-places no shape on how ages covary, at the cost of \eqn{n(n-1)/2} parameters.
-}
-\details{
-The parameters fill the strict lower triangle of a matrix whose diagonal is
-one. Normalizing each row to unit length makes that matrix a Cholesky factor,
-so the product with its transpose is a correlation matrix with ones on the
-diagonal and is positive definite for any parameter values.
+Returns an \eqn{n \times n} correlation matrix from \eqn{n(n-1)/2} unconstrained
+parameters, formed as \eqn{L L^{T}} with \eqn{L} from \code{\link{build_us_chol}}. The
+matrix is positive definite for any parameter values.
 }
 \keyword{internal}

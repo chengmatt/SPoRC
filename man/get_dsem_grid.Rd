@@ -15,23 +15,27 @@ get_dsem_grid(
 )
 }
 \arguments{
-\item{dsem_beta, ln_dsem_sd, dsem_model}{As in \code{\link{get_dsem_arrow_values}}.}
+\item{dsem_beta}{Estimated path and covariance coefficients, one per line.}
 
-\item{x_grid}{Matrix \code{[year, series]} of the grid, needed when an arrow
-is moderated.}
+\item{ln_dsem_sd}{Estimated sds, one per sd line, log scale.}
 
-\item{mu_grid}{Matrix \code{[year, series]} of series means.}
+\item{x_grid}{Grid values \code{[year x series]}, needed when an arrow is moderated
+(default = \code{NULL}).}
+
+\item{mu_grid}{Series means \code{[year x series]}.}
+
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{dsem_cells}{Output of \code{\link{get_dsem_cells}}.}
 
-\item{delta0}{Optional numeric vector, one first-year offset per series.}
+\item{delta0}{First-year offset for each series (default = \code{NULL}).}
 }
 \value{
-List with \code{x_grid} (solved cells set), \code{mu_grid} (offsets
-  propagated), \code{parts} and \code{solve_mat}.
+A list with \code{x_grid} (solved cells set), \code{mu_grid} (offsets added),
+  \code{parts} and \code{solve_mat}.
 }
 \description{
-Builds the dsem matrices, shifts the means by a first year offset, and sets the cells
-of a series with an sd of zero from the cells that keep an innovation.
+Builds the dsem matrices, shifts the means by a first-year offset, and sets the cells of
+a series with an sd of zero from the cells with an innovation.
 }
 \keyword{internal}

@@ -3,15 +3,15 @@
 # Links any SPoRC deviation process to covariate time series using dsem arrow lag notation. Holds the
 # arrow reader, the table of processes that can be linked, and the setup function itself.
 
-#' Switch TMB's atomic sparse log determinant on or off inside RTMB
+#' Turn TMB's atomic sparse log determinant on or off
 #'
-#' A moderated arrow puts a random effect in the precision, and TMB's atomic sparse log
-#' determinant has no second derivative, so the plain taped factorization has to be used
-#' instead. \code{Setup_Mod_DSEM} switches it off for the session when the arrows need it.
+#' Helper function used by \code{\link{Setup_Mod_DSEM}}. A moderated arrow puts a random
+#' effect in the precision, and TMB's atomic sparse log determinant has no second
+#' derivative, so it is turned off for the session when the arrows need it.
 #'
-#' @param value 0 for the plain taped factorization, 1 for TMB's default.
+#' @param value \code{0} for the plain factorization, \code{1} for TMB's default.
 #'
-#' @return The previous value, invisibly, or \code{NA} if RTMB does not expose the flag.
+#' @return The previous value, invisibly, or \code{NA} if RTMB does not expose the setting.
 #'
 #' @keywords internal
 set_dsem_logdet_atomic <- function(value) {
@@ -35,16 +35,15 @@ set_dsem_logdet_atomic <- function(value) {
 
 } # end function
 
-#' Map level of every cell of a deviation array
+#' Get the map level of every cell of a deviation array
 #'
-#' The map says which cells are estimated and which are fixed, and an array
-#' with no map entry has every cell estimated. Reading it this way gives one
-#' vector either way, \code{NA} at a fixed cell, the form the dsem checks need.
+#' Helper function that reads the map of a deviation array as one vector, with \code{NA} at
+#' a fixed cell. An array with no map entry has every cell estimated.
 #'
-#' @param input_list List with \code{par} and \code{map}.
+#' @param input_list Input list with \code{$par} and \code{$map}.
 #' @param par_name Name of the deviation array.
 #'
-#' @return Integer vector, one level per cell of the array, \code{NA} where fixed.
+#' @return Integer vector with the map level of each cell, \code{NA} where fixed.
 #'
 #' @keywords internal
 dev_map_levels <- function(input_list,
@@ -55,13 +54,17 @@ dev_map_levels <- function(input_list,
 
 } # end function
 
-#' Order series so that everything needed within a year comes first
+#' Order dsem series within a year
+#'
+#' Helper function that orders the series so that everything a series needs within a year
+#' comes before it.
 #'
 #' @param n_series Number of series.
-#' @param edge_from,edge_to Series indices of every dependency inside one year:
-#'   the same-year paths, and each moderated arrow's moderating series.
+#' @param edge_from Series each dependency within a year comes from (the same-year paths and
+#'   each moderated arrow's moderating series).
+#' @param edge_to Series each dependency within a year points to.
 #'
-#' @return List with \code{order}, \code{NULL} when the edges form a loop, and
+#' @return List with \code{order}, \code{NULL} when the dependencies form a loop, and
 #'   \code{stuck}, the series left in that loop.
 #'
 #' @keywords internal
@@ -88,47 +91,58 @@ peel_series_order <- function(n_series,
 
 #' Read dsem arrow and lag notation
 #'
-#' One arrow per line. \code{"from -> to, lag, name, start"} is a path: series
-#' \code{from} in year \code{t - lag} affects series \code{to} in year \code{t}.
-#' A lag may be negative, which reads \code{from} in a later year rather than an
-#' earlier one. On a time axis that says the future affects the present, so it is
-#' for axes that are not time, such as ages or length bins.
-#' \code{"a <-> a, 0, name, start"} is the innovation sd of series \code{a}, and
-#' \code{"a <-> b, 0, name, start"} a covariance term between two innovations.
-#' A name of \code{NA} fixes the arrow at \code{start},
-#' and a name used on several arrows is one shared parameter.
+#' Reads arrow lines into the paths, sds and covariances of a dynamic structural equation
+#' model (dsem), one arrow per line.
 #'
-#' @param dsem_arrows Arrow lines, one per element of a character vector or one
-#'   per line of a string. \code{#} starts a comment.
-#' @param variables Character vector of series names the arrows may use.
-#' @param covs Character vector of series groups whose innovations are allowed
-#'   to covary, each group written as one string, for example \code{"a, b"}.
-#'   A covariance term is added for every pair in a group. Series with no sd line
-#'   of their own get one added.
-#' @param mod_var_logscale Whether a moderated sd or covariance is the
-#'   exponential of its series. \code{FALSE} (default) reads it on the natural
-#'   scale.
-#' @param variance What an sd line means. \code{"conditional"} (default) makes
-#'   it the innovation sd, so a series' spread is that plus whatever its paths
-#'   add: \eqn{s / \sqrt{1 - \rho^2}} under a self path \eqn{\rho}, which increases
-#'   without bound under a random walk. \code{"diagonal"} and \code{"marginal"}
-#'   make it the marginal sd of the series, with the innovation sd solved for
-#'   year by year (\code{\link{get_dsem_matrices}}). The two are the same
-#'   without covariance lines. With them, \code{"diagonal"} solves as if the
-#'   innovations were independent, so a cell lands near its sd line, and
-#'   \code{"marginal"} keeps the innovation correlations the lines imply and
-#'   lands every cell on it exactly. These are \code{dsem}'s
-#'   \code{constant_variance} settings. Both forms need stationary paths and
-#'   do not allow a series with an sd of zero or a moderated sd.
+#' @details Each line takes one of three forms:
+#' \itemize{
+#'   \item \code{"from -> to, lag, name, start"}: A path, where series \code{from} in year
+#'     \code{t - lag} affects series \code{to} in year \code{t}
+#'   \item \code{"a <-> a, 0, name, start"}: The innovation sd of series \code{a}
+#'   \item \code{"a <-> b, 0, name, start"}: A covariance between the innovations of
+#'     \code{a} and \code{b}
+#' }
+#' A name of \code{NA} fixes the arrow at \code{start}, a name used on several arrows is one
+#' shared parameter, and a name that is a series makes the arrow moderated by that series. A
+#' series with no sd line is given an estimated one. Note that a negative lag reads
+#' \code{from} in a later year, so it is meant for axes that are not time, such as ages or
+#' length bins.
 #'
-#' @return List with \code{arrows} (one row per arrow: type, from, to, lag,
-#'   name, start, par, from_idx, to_idx, mod_idx), \code{variables},
-#'   \code{beta_names} (paths and covariances, natural scale),
-#'   \code{ln_sd_names} (sds, log scale), \code{mod_var_logscale} and
-#'   \code{series_order}, the order the series can be drawn in within a year
-#'   (\code{NULL} when same-year paths form a loop), and \code{project_k}, the
-#'   series whose sd is fixed at zero, worked out from what points into them,
-#'   and \code{variance}, what the sd lines mean.
+#' @param dsem_arrows Arrow lines, as a character vector with one arrow per element or a
+#'   string with one arrow per line (required). \code{#} starts a comment.
+#' @param variables Names of the series the arrows may use (required).
+#' @param covs Groups of series whose innovations may covary, each group one string such as
+#'   \code{"a, b"} (default = \code{NULL}). A covariance is added for every pair in a group.
+#' @param mod_var_logscale Whether a moderated sd or covariance is the exponential of its
+#'   moderating series (default = \code{FALSE}, natural scale).
+#' @param variance What an sd line means (default = \code{"conditional"}). Options:
+#'   \itemize{
+#'     \item \code{"conditional"}: The innovation sd, so the spread of a series also
+#'       includes what its paths add, \eqn{s / \sqrt{1 - \rho^2}} under a self path
+#'       \eqn{\rho}
+#'     \item \code{"diagonal"}: The marginal sd of the series, with the innovation sd solved
+#'       each year as if the innovations were independent
+#'     \item \code{"marginal"}: The marginal sd of the series, keeping the innovation
+#'       correlations from the covariance lines, so every cell lands on its sd line exactly
+#'   }
+#'   The two marginal forms only differ with covariance lines, and are the
+#'   \code{constant_variance} settings of the \code{dsem} package. They need stationary
+#'   paths, and cannot be used with an sd of zero or a moderated sd.
+#'
+#' @return A list with:
+#'   \describe{
+#'     \item{\code{arrows}}{Data frame with one row per arrow: \code{type}, \code{from},
+#'       \code{to}, \code{lag}, \code{name}, \code{start}, \code{par}, \code{from_idx},
+#'       \code{to_idx} and \code{mod_idx}}
+#'     \item{\code{variables}}{Series names}
+#'     \item{\code{beta_names}}{Names of the estimated paths and covariances, natural scale}
+#'     \item{\code{ln_sd_names}}{Names of the estimated sds, log scale}
+#'     \item{\code{mod_var_logscale}}{As given}
+#'     \item{\code{series_order}}{Order the series can be drawn in within a year,
+#'       \code{NULL} when same-year paths form a loop}
+#'     \item{\code{project_k}}{Whether each series has its sd fixed at zero}
+#'     \item{\code{variance}}{As given}
+#'   }
 #'
 #' @export
 read_dsem_arrows <- function(dsem_arrows,
@@ -349,33 +363,37 @@ read_dsem_arrows <- function(dsem_arrows,
 
 } # end function
 
-#' Grid cells each dsem arrow lands on
+#' Get the grid cells each dsem arrow lands on
 #'
-#' Cells of the year by series grid are numbered series by series, years within
-#' a series, which is the order \code{as.vector()} lays out a \code{[year,
-#' series]} matrix. A path from series \code{j} to series \code{k} at lag
-#' \code{L} fills cell \code{(t, k)} of row and cell \code{(t - L, j)} of column
-#' in \eqn{B}, for every year \code{t > L}.
+#' Helper function that places each arrow in \eqn{I - B} and \eqn{\Gamma}. Cells of the year
+#' by series grid are numbered series by series, with years within a series, and a path from
+#' series \code{j} to series \code{k} at lag \code{L} fills row \code{(t, k)} and column
+#' \code{(t - L, j)} of \eqn{B} for every year \code{t > L}.
 #'
-#' @param dsem_model Output of \code{read_dsem_arrows}.
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #' @param n_grid_yrs Number of years in the grid.
 #'
-#' @return List with \code{n_cells}, \code{n_grid_yrs} and, for \eqn{I - B} and
-#'   \eqn{\Gamma}, a numbered sparse template (\code{m}), the entry filling each
-#'   stored slot (\code{slot_entry}), the arrow behind each entry
-#'   (\code{entry_arrow}, 0 for the diagonal of \eqn{I - B}), the row and
-#'   column of each entry (\code{entry_row}, \code{entry_col}) and its year
-#'   (\code{entry_yr}), which a moderated arrow reads its value at.
-#'   \code{det_is_one} says whether the cells can be ordered so that everything
-#'   an arrow comes from is set before what it points to,
-#'   \code{needs_dense_logdet} whether dgmrf will hold a random effect in the
-#'   precision, and, for a reduced rank model, \code{project_k} with the cells
-#'   of a solved series, \code{obs_idx} and \code{unobs_idx} splitting the
-#'   cells the way dsem does, \code{solve_uu_identity} whether no arrow runs
-#'   between two solved cells, and \code{solve_has_ou} whether any arrow runs
-#'   from a solved cell into one that keeps its innovation, which
-#'   \code{\link{get_dsem_solve_mat}} and \code{\link{get_dsem_Q_oo}} read to
-#'   skip work.
+#' @return A list with:
+#'   \describe{
+#'     \item{\code{n_cells}, \code{n_grid_yrs}}{Grid size}
+#'     \item{\code{IminusB}, \code{Gamma}}{For each matrix, a numbered sparse template
+#'       (\code{m}), the entry filling each stored value (\code{slot_entry}), the arrow
+#'       behind each entry (\code{entry_arrow}, \code{0} for the diagonal of \eqn{I - B}),
+#'       and the row, column and year of each entry (\code{entry_row}, \code{entry_col},
+#'       \code{entry_yr})}
+#'     \item{\code{has_cov}, \code{has_mod}, \code{has_lead}}{Whether any arrow is a
+#'       covariance, is moderated, or has a negative lag}
+#'     \item{\code{det_is_one}}{Whether the cells can be ordered so that everything an arrow
+#'       comes from is set before what it points to}
+#'     \item{\code{project_k}, \code{obs_idx}, \code{unobs_idx}}{Cells of the series with an
+#'       sd of zero, and the split of cells into those that keep their innovation and those
+#'       that are solved}
+#'     \item{\code{solve_uu_identity}, \code{solve_has_ou}}{Whether no path runs between two
+#'       solved cells, and whether any path runs from a solved cell into one that keeps its
+#'       innovation, read by \code{\link{get_dsem_solve_mat}} and
+#'       \code{\link{get_dsem_Q_oo}}}
+#'     \item{\code{needs_dense_logdet}}{Whether a random effect enters the precision}
+#'   }
 #'
 #' @keywords internal
 get_dsem_cells <- function(dsem_model,
@@ -487,15 +505,16 @@ get_dsem_cells <- function(dsem_model,
 
 } # end function
 
-#' Processes a dsem can link to
+#' List the processes a dsem can link to
 #'
-#' @return List, one entry per process: the \code{label} its series names start
-#'   with, the parameter array, the operating model array a drawn series is
-#'   written into (\code{sim_par}, the log state becomes the innovation
-#'   \code{naa_eta_all}), every dim of the parameter array in order (\code{"Yr"}
-#'   marks the year dim), the sigma its own penalty uses, and whether that
-#'   penalty reads the array's map mirror, which is the switch the dsem turns
-#'   off.
+#' Helper function with one entry for each deviation process a dsem can link.
+#'
+#' @return List with one entry per process, giving the \code{label} its series names start
+#'   with, the parameter array (\code{par}), the operating model array a drawn series is
+#'   written into (\code{sim_par}), every dimension of the parameter array in order
+#'   (\code{dim_names}, where \code{"Yr"} marks the year), the sigma its own penalty uses
+#'   (\code{sigma_par}), and whether that penalty reads the map mirror of the array
+#'   (\code{penalty_reads_map}), which is how the dsem turns it off.
 #'
 #' @keywords internal
 dsem_process_table <- function() {
@@ -568,23 +587,23 @@ dsem_process_table <- function() {
 
 } # end function
 
-#' Series a dsem can link, and where each one's cells sit
+#' Find the series a dsem links and where their cells sit
 #'
-#' One series per deviation array, kept at every index except the year:
-#' \code{ln_growth_devs} of a two sex model gives one series per population,
-#' region, parameter and sex. An arrow names the ones to link.
+#' Helper function used by \code{\link{Setup_Mod_DSEM}}. Each deviation array gives one
+#' series per index other than the year, so \code{ln_growth_devs} of a two sex model gives
+#' one series per population, region, parameter and sex, and the arrows name the ones to
+#' link.
 #'
-#' @param input_list List with \code{data}, \code{par} and \code{map}.
-#' @param dsem_processes Labels from \code{dsem_process_table} to offer.
-#' @param arrow_text The arrow lines as one string, comments already removed.
-#' @param n_grid_yrs Rows of the dsem grid.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param dsem_processes Labels from \code{\link{dsem_process_table}} to offer.
+#' @param arrow_text Arrow lines as one string, with comments removed.
+#' @param n_grid_yrs Number of years in the dsem grid.
 #'
 #' @return List with \code{offered} (every name the processes could give, with
-#'   \code{offered_label}, \code{offered_par} and \code{offered_cell}) and,
-#'   for the linked ones, \code{name}, \code{par}, \code{label}, \code{sigma_par},
-#'   \code{penalty_reads_map}, \code{grid_row} (the grid rows that array
-#'   reaches) and \code{cell} (where each of those rows sits in the flattened
-#'   array).
+#'   \code{offered_label}, \code{offered_par} and \code{offered_cell}) and, for the linked
+#'   series, \code{name}, \code{par}, \code{label}, \code{sigma_par},
+#'   \code{penalty_reads_map}, \code{grid_row} (the grid rows each array reaches) and
+#'   \code{cell} (where each of those rows sits in the flattened array).
 #'
 #' @keywords internal
 get_dsem_link <- function(input_list,
@@ -703,15 +722,14 @@ get_dsem_link <- function(input_list,
 
 #' Shorten a dsem to fewer grid years
 #'
-#' A retrospective peel drops years from every array, and the dsem has to
-#' follow: the arrows do not change, but the cells they land on do. A linked
-#' series' cells move whenever its array has a dim after the year dim, so they
-#' are rebuilt from where that series sits rather than trimmed.
+#' Helper function used in a retrospective peel. The arrows do not change, but the cells
+#' they land on do, so a linked series' cells are rebuilt from where that series sits rather
+#' than trimmed.
 #'
-#' @param data Data list holding the dsem fields.
+#' @param data List of data with the dsem fields.
 #' @param parameters Parameter list, with its deviation arrays already peeled.
 #' @param mapping Map list.
-#' @param n_grid_yrs Rows the grid should keep.
+#' @param n_grid_yrs Number of grid years to keep.
 #'
 #' @return List with the peeled \code{data}, \code{parameters} and \code{mapping}.
 #'
@@ -768,13 +786,13 @@ peel_dsem_years <- function(data,
 
 #' Take the linked deviations out of their own penalty
 #'
-#' Every deviation penalty reads \code{data$map_<parameter>} rather than the map
-#' itself, so zeroing out the linked cells there takes those deviations out of it.
-#' Call from \code{sync_dev_map_data}, which rebuilds it before \code{MakeADFun}.
+#' Helper function used by \code{sync_dev_map_data}. Every deviation penalty reads
+#' \code{data$map_<parameter>} rather than the map itself, so setting the linked cells to
+#' \code{NA} there takes those deviations out of their own penalty.
 #'
-#' @param data Data list holding \code{dsem_link_par} and \code{dsem_link_cell}.
+#' @param data List of data with \code{dsem_link_par} and \code{dsem_link_cell}.
 #'
-#' @return \code{data} with the linked cells blanked in each mirror.
+#' @return Updated \code{data} with the linked cells set to \code{NA} in each map mirror.
 #'
 #' @keywords internal
 apply_dsem_link_switch <- function(data) {
@@ -791,18 +809,18 @@ apply_dsem_link_switch <- function(data) {
 
 } # end function
 
-#' Whether each linked series settles on one variance
+#' Find which linked series settle on one variance
 #'
-#' The initial age deviations need a single spread, so a series is only read
-#' through its marginal variance when that variance settles. A moderated sd
-#' moves with its moderator and a lagged self path of one or more never settles;
-#' both fall back to \code{ln_sigmaR}, the prior set for exactly this.
+#' Helper function used for the initial age deviations, which need a single spread. A series
+#' is only read through its marginal variance when that variance settles, where a moderated
+#' sd or a self path with a lag of one or more never settles, and those series use
+#' \code{ln_sigmaR} instead.
 #'
 #' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
-#' @param link_col The grid column each linked series sits in.
-#' @param sd_arrow Each series' own sd line, 0 when moderated.
+#' @param link_col Grid column of each linked series.
+#' @param sd_arrow Arrow row of each series' own sd line, \code{0} when moderated.
 #'
-#' @return Integer vector, 1 where the series settles.
+#' @return Integer vector, \code{1} where the series settles.
 #'
 #' @keywords internal
 get_dsem_link_settles <- function(dsem_model,
@@ -826,17 +844,18 @@ get_dsem_link_settles <- function(dsem_model,
 
 } # end function
 
-#' The sd line of each linked series
+#' Find the sd line of each linked series
 #'
-#' A series' own sd is the two-headed arrow from it to itself at lag zero. Under
-#' \code{RecDevs_model = "dsem"} that value stands in for \code{sigmaR}, so the
-#' objective needs to know which arrow it is. A moderated sd changes by year and
-#' cannot stand in, so that series is given a 0.
+#' Helper function that finds the sd line of each linked series (the two-headed arrow from
+#' it to itself at lag zero). Under \code{RecDevs_model = "dsem"} that value stands in for
+#' \code{sigmaR}, while a moderated sd changes by year and cannot, so that series gets a
+#' \code{0}.
 #'
-#' @param dsem_model From \code{\link{read_dsem_arrows}}.
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #' @param link_col Grid column of each linked series.
 #'
-#' @return Integer vector, one arrow row per linked series, 0 where none serves.
+#' @return Integer vector with the arrow row of each linked series' sd line, \code{0} where
+#'   there is none.
 #'
 #' @keywords internal
 get_dsem_link_sd_arrow <- function(dsem_model,
@@ -854,15 +873,15 @@ get_dsem_link_sd_arrow <- function(dsem_model,
 
 } # end function
 
-#' Covariate family and link codes
+#' Get covariate family and link codes
 #'
-#' Family and link codes. Families: fixed 0, gaussian 1 (normal
-#' is the same), bernoulli 2 (binomial is the same), poisson 3, gamma 4,
-#' gaussian_fixed_sd 5, lognormal 6, tweedie 7. Links: identity
-#' 0, log 1, logit 2, cloglog 3. \code{dsem_default_link} gives each family
-#' its usual link, except the gamma, which gets the log rather than the inverse.
+#' Helper functions with the codes of the covariate families (fixed \code{0}, gaussian or
+#' normal \code{1}, bernoulli or binomial \code{2}, poisson \code{3}, gamma \code{4},
+#' gaussian_fixed_sd \code{5}, lognormal \code{6}, tweedie \code{7}) and links (identity
+#' \code{0}, log \code{1}, logit \code{2}, cloglog \code{3}). \code{dsem_default_link} gives
+#' each family its usual link, except the gamma, which gets the log rather than the inverse.
 #'
-#' @param family Family code, for \code{dsem_default_link}.
+#' @param family Code of the covariate family, for \code{dsem_default_link}.
 #'
 #' @return Named integer vector, or one link code.
 #'
@@ -874,12 +893,13 @@ dsem_family_codes <- function() {
 
 } # end function
 
-#' The setup call that puts each process on a dsem
+#' Get the setup call that puts each process on a dsem
 #'
-#' A process only has deviations for the arrows to describe once its own setup call
-#' declares them. This says which call and which argument, for the errors that need to.
+#' Helper function that names the setup function and argument that declares \code{"dsem"}
+#' for each process, for error messages.
 #'
-#' @return Named character vector, the declaration for each linkable parameter.
+#' @return Named character vector with the declaration for each parameter that can be
+#'   linked.
 #'
 #' @keywords internal
 dsem_declared_by <- function() {
@@ -910,13 +930,15 @@ dsem_default_link <- function(family) {
 
 } # end function
 
-#' Refuse covariate values outside their family's support
+#' Check covariate values against their family
 #'
-#' @param y Observations with NA for missing years.
-#' @param family Family code.
+#' Helper function that stops setup when a covariate has a value its family cannot produce.
+#'
+#' @param y Observations, with \code{NA} for missing years.
+#' @param family Code of the covariate family.
 #' @param name Covariate name for the message.
 #'
-#' @return \code{invisible(NULL)}; stops on a value the family cannot produce.
+#' @return \code{invisible(NULL)}.
 #'
 #' @keywords internal
 check_dsem_cov_support <- function(y,
@@ -941,18 +963,18 @@ check_dsem_cov_support <- function(y,
 
 } # end function
 
-#' Starting mean of a covariate on its link scale
+#' Get the starting mean of a covariate on its link scale
 #'
-#' The observed mean through the link: itself under identity, its log under
-#' the log link, its logit or complementary log-log under those (the mean kept
-#' inside 0.02 to 0.98 first). A lognormal takes the mean log instead. Zero
-#' when nothing is observed or the value is not finite.
+#' Helper function that returns the observed mean through the link (the mean itself under
+#' the identity, its log under the log link, and its logit or complementary log-log under
+#' those, after keeping the mean between 0.02 and 0.98). A lognormal uses the mean log
+#' instead.
 #'
-#' @param y Observations with NA for missing years.
-#' @param family Family code.
-#' @param link Link code.
+#' @param y Observations, with \code{NA} for missing years.
+#' @param family Code of the covariate family.
+#' @param link Code of the link.
 #'
-#' @return Scalar.
+#' @return Scalar, \code{0} when nothing is observed or the value is not finite.
 #'
 #' @keywords internal
 dsem_cov_link_mean <- function(y,
@@ -979,14 +1001,14 @@ dsem_cov_link_mean <- function(y,
 
 } # end function
 
-#' Starting log sd of a covariate's observation error
+#' Get the starting log sd of a covariate's observation error
 #'
-#' Half the observed spread on each family's own scale: the sd for normal, the
-#' CV for gamma, the sd of the log for lognormal. Zero (a dispersion of one)
-#' for the tweedie and for the families without a spread parameter.
+#' Helper function that returns half the observed spread on each family's own scale (the sd
+#' for the normal, the CV for the gamma and the sd of the log for the lognormal). The
+#' tweedie and the families without a spread parameter start at zero, a dispersion of one.
 #'
-#' @param y Observations with NA for missing years.
-#' @param family Family code.
+#' @param y Observations, with \code{NA} for missing years.
+#' @param family Code of the covariate family.
 #'
 #' @return Scalar log sd.
 #'
@@ -1010,119 +1032,119 @@ dsem_cov_sd_start <- function(y,
 } # end function
 
 
-#' Set up a dynamic structural equation model on any deviation process
+#' Set up a dynamic structural equation model on deviation processes
 #'
-#' Deviations and covariate series become the columns of one year by series grid,
-#' linked by arrow and lag lines. A linked series takes its penalty from the dsem
-#' density instead of SPoRC's own, through its map mirror. There is no separate
-#' objective: \code{\link{SPoRC_rtmb}} evaluates the density whenever a dsem is set
-#' up. Fit with \code{random = c(<linked arrays>, "dsem_x")}.
+#' Links deviation processes (recruitment, numbers at age, growth, movement and
+#' catchability) and covariate time series through a dynamic structural equation model
+#' (dsem) written as arrow and lag lines. The deviations and covariates become the columns
+#' of one year by series grid, and a linked series takes its penalty from the dsem density
+#' instead of its own. Fit with \code{random = c(<linked arrays>, "dsem_x")} in
+#' \code{\link{fit_model}}.
 #'
-#' A linked recruitment cell is a random effect and takes the full lognormal
-#' correction whenever its own penalty would take one: its mean drops by half
-#' its variance under the arrows, that variance conditional on the covariate
-#' values the model already knows (\code{\link{get_dsem_margvar}}), so
-#' \eqn{R_0} scales mean recruitment
-#' with or without the arrows. A ramp at zero means none, and a nonzero ramp on a
-#' linked year is refused.
+#' Note that a linked recruitment deviation is a random effect, and takes the full lognormal
+#' correction whenever its own penalty would, where its mean drops by half its variance
+#' under the arrows (\code{\link{get_dsem_margvar}}). A bias ramp of zero means no
+#' correction, and a nonzero ramp on a linked year is refused.
 #'
-#' @param input_list List with \code{data}, \code{par} and \code{map}.
-#' @param dsem_arrows Arrow lines, one per element of a character vector or one per
-#'   line of a string. Series are named for their process and every index dim, for
-#'   example \code{rec}, \code{rec_Pop_1_Region_2} or
-#'   \code{NAA_Pop_1_Region_1_Seas_1_Age_3_Sex_1}, with the bare label used when
-#'   every index dim has one level. Covariates are named by the columns of
-#'   \code{dsem_data}. A name of \code{NA} with a value in the fourth field fixes
-#'   that arrow, an sd on the natural scale; to fix a parameter that several arrows
-#'   share, write the value on each of them.
-#' @param dsem_data Data frame with a \code{year} column and one column per
-#'   covariate, \code{NA} where a covariate is not observed. \code{NULL} for a dsem
-#'   among deviation series alone.
-#' @param dsem_processes Processes whose series the arrows may name, from
-#'   \code{dsem_process_table}. \code{NULL} (default) takes the processes whose module
-#'   declared \code{"dsem"}: \code{RecDevs_model} in \code{\link{Setup_Mod_Rec}};
-#'   \code{NAA_re}, \code{growth_tv_model} and \code{growth_semipar} in
-#'   \code{\link{Setup_Mod_Biologicals}}; \code{move_year_re} in
-#'   \code{\link{Setup_Mod_Movement}}; \code{fish_q_model} in
-#'   \code{\link{Setup_Mod_Fishsel_and_Q}}; and \code{srv_q_model} in
-#'   \code{\link{Setup_Mod_Srvsel_and_Q}}. It is \code{"rec"} when none did.
-#'
-#'   A declared process has to have every series with an estimated cell in the arrows,
-#'   since its own penalty is off. A process linked without a declaration keeps its
-#'   penalty on the cells left out, but its sigma cannot stay estimated once every cell
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param dsem_arrows Arrow lines in the form read by \code{\link{read_dsem_arrows}}, as a
+#'   character vector with one arrow per element or a string with one arrow per line
+#'   (required). Deviation series are named for their process and every index dimension,
+#'   such as \code{rec}, \code{rec_Pop_1_Region_2} or
+#'   \code{NAA_Pop_1_Region_1_Seas_1_Age_3_Sex_1} (see \code{\link{dsem_series}}), and
+#'   covariates by the columns of \code{dsem_data}. A name of \code{NA} with a value in the
+#'   fourth field fixes an arrow (an sd on the natural scale), so a parameter shared by
+#'   several arrows is fixed by writing the value on each of them.
+#' @param dsem_data Covariate data frame with a \code{year} column and one column per
+#'   covariate, \code{NA} where a covariate is not observed (required). Use \code{NULL} for
+#'   a dsem among deviation series alone.
+#' @param dsem_processes Processes whose series the arrows may name (default = \code{NULL},
+#'   the processes whose setup function declared \code{"dsem"}, or \code{"rec"} when none
+#'   did). Options:
+#'   \itemize{
+#'     \item \code{"rec"}: \code{RecDevs_model} in \code{\link{Setup_Mod_Rec}}
+#'     \item \code{"NAA"}: \code{NAA_re} in \code{\link{Setup_Mod_Biologicals}}
+#'     \item \code{"growth"}: \code{growth_tv_model} in \code{\link{Setup_Mod_Biologicals}}
+#'     \item \code{"growth_semipar"}: \code{growth_semipar} in
+#'       \code{\link{Setup_Mod_Biologicals}}
+#'     \item \code{"move"}: \code{move_year_re} in \code{\link{Setup_Mod_Movement}}
+#'     \item \code{"fish_q"}: \code{fish_q_model} in \code{\link{Setup_Mod_Fishsel_and_Q}}
+#'     \item \code{"srv_q"}: \code{srv_q_model} in \code{\link{Setup_Mod_Srvsel_and_Q}}
+#'   }
+#'   A declared process needs every series with an estimated cell in the arrows, since its
+#'   own penalty is turned off, while a process linked without a declaration keeps its
+#'   penalty on the cells left out. A cell mapped off inside a linked series is read at its
+#'   fixed starting value (refused for recruitment), and under CTMC movement a
+#'   \code{preference_formula} term that varies over years is refused once a movement series
 #'   is linked.
+#' @param dsem_family Distribution of each covariate's observations given its grid cells, as
+#'   a named character vector with one entry per covariate (default = \code{NULL},
+#'   \code{"fixed"} for every covariate). Options:
+#'   \itemize{
+#'     \item \code{"fixed"}: An observed year is the cell itself, and a missing year is
+#'       latent
+#'     \item \code{"normal"} or \code{"gaussian"}: Normal about the cell with sd
+#'       \code{exp(ln_dsem_obs_sd)}, with every year latent
+#'     \item \code{"bernoulli"} or \code{"binomial"}: 0/1 observations, with the cell the
+#'       logit of the probability
+#'     \item \code{"poisson"}: Counts, with the cell the log mean
+#'     \item \code{"gamma"}: Positive values, with the cell the log mean and
+#'       \code{exp(ln_dsem_obs_sd)} the CV
+#'     \item \code{"gaussian_fixed_sd"}: Normal about the cell, with a known sd for each
+#'       observed year from \code{dsem_fixed_sd}
+#'     \item \code{"lognormal"}: Positive values, with the cell the log median and
+#'       \code{exp(ln_dsem_obs_sd)} the log-scale sd
+#'     \item \code{"tweedie"}: Non-negative values including zeros, with the cell the log
+#'       mean, \code{exp(ln_dsem_obs_sd)} the dispersion, and a power between 1 and 2 from
+#'       \code{logit_dsem_tweedie_p} (starting at 1.5)
+#'   }
+#'   Under a link other than the identity, the arrows, the means and the grid are all on the
+#'   link scale, and every latent cell starts at the series mean.
+#' @param dsem_link Link from each covariate's cell to the mean of its observations, as a
+#'   named character vector with one entry per covariate (default = \code{NULL}, identity
+#'   for \code{"fixed"}, \code{"normal"} and \code{"gaussian_fixed_sd"}, logit for
+#'   \code{"bernoulli"}, and log for the rest). Options are \code{"identity"}, \code{"log"},
+#'   \code{"logit"} and \code{"cloglog"}. A link applies whatever the family, so a Poisson
+#'   under the identity link can have a negative mean.
+#' @param dsem_fixed_sd Known observation sd of each \code{"gaussian_fixed_sd"} covariate,
+#'   as a data frame with a \code{year} column and one column per such covariate
+#'   (default = \code{NULL}). Needed on every observed year of those covariates.
+#' @param dsem_mu_spec How the covariate means are set (default = \code{"zero"}). Options:
+#'   \itemize{
+#'     \item \code{"zero"}: Identity-link covariates fixed at zero, and the others fixed at
+#'       their observed means
+#'     \item \code{"fix"}: Every mean fixed at its observed mean
+#'     \item \code{"est"}: Every mean estimated
+#'     \item A character vector of covariate names: Only those means estimated
+#'     \item A named numeric vector: Those means fixed at the values given, and the rest at
+#'       their observed means
+#'   }
+#'   A linked series' mean is always zero. Under \code{"zero"}, an identity-link covariate
+#'   should be centered first (or use \code{"fix"}), and a warning is given when its
+#'   observed mean is further from zero than its spread.
+#' @param covs Groups of series whose innovations may covary, passed to
+#'   \code{\link{read_dsem_arrows}} (default = \code{NULL}).
+#' @param dsem_delta0_spec Series whose first-year offset is estimated
+#'   (default = \code{"none"}). Options are \code{"none"}, \code{"est"} (every series), or a
+#'   character vector of series names.
+#' @param mod_var_logscale Whether a moderated sd is the exponential of its moderating
+#'   series, passed to \code{\link{read_dsem_arrows}} (default = \code{FALSE}).
+#' @param dsem_variance What each sd line means, passed to \code{\link{read_dsem_arrows}} as
+#'   \code{variance} (default = \code{"conditional"}). Options:
+#'   \itemize{
+#'     \item \code{"conditional"}: The innovation sd
+#'     \item \code{"diagonal"}: The marginal sd of the series, solved as if the innovations
+#'       were independent
+#'     \item \code{"marginal"}: The marginal sd of the series, keeping the innovation
+#'       correlations from the covariance lines
+#'   }
+#'   The two marginal forms only differ with covariance lines, and cannot be used with a
+#'   random walk, since its paths alone push a cell past any fixed spread after the first
+#'   year.
 #'
-#'   A linked series covers every year of its array, so a cell mapped off (\code{NA} in
-#'   the map) inside one is not left out: the dsem reads it at its fixed starting value
-#'   and still evaluates its innovation. A recruitment series with such a mix is refused;
-#'   for the other processes the mix is reported.
-#'
-#'   Under CTMC movement the deviations are the year to year part of habitat preference,
-#'   so a \code{preference_formula} term that varies over years is refused once a
-#'   movement series is linked.
-#' @param dsem_family Named character vector, one entry per covariate, the
-#'   distribution of its observations given the grid cells. \code{"fixed"}
-#'   (default) takes an observed year as the cell itself, known, and leaves a
-#'   missing year latent. \code{"normal"} leaves every year latent, each
-#'   observation normal about the cell with sd \code{exp(ln_dsem_obs_sd)}.
-#'   \code{"bernoulli"} (or \code{"binomial"}) takes 0/1 observations with the cell
-#'   the logit of the probability; \code{"poisson"} takes counts with the cell the
-#'   log mean; \code{"gamma"} takes positive values with the cell the log mean and
-#'   \code{exp(ln_dsem_obs_sd)} the CV, shape \eqn{1/CV^2}; \code{"lognormal"} takes
-#'   positive values with the cell the log median and \code{exp(ln_dsem_obs_sd)} the
-#'   log-scale sd; \code{"tweedie"} takes non-negative values including zeros with
-#'   the cell the log mean, \code{exp(ln_dsem_obs_sd)} the dispersion and
-#'   \code{logit_dsem_tweedie_p} the power as \eqn{1 + \mathrm{plogis}(\cdot)}, in
-#'   (1, 2) and starting at 1.5; and \code{"gaussian_fixed_sd"} is normal about the
-#'   cell with a known sd per observed year from \code{dsem_fixed_sd}. The name
-#'   \code{"gaussian"} is also accepted for the normal. Under a family whose
-#'   link is not the identity the arrows, the mean under \code{dsem_mu_spec} and the
-#'   grid are all on the link scale, and every latent cell starts at the series
-#'   mean. The sd and power parameters are mapped off for the families with none.
-#' @param dsem_link Optional named character vector, one entry per covariate,
-#'   the link from the cell to the observation's mean: \code{"identity"},
-#'   \code{"log"}, \code{"logit"} or \code{"cloglog"}. Defaults to each family's
-#'   own: identity for fixed, normal and the fixed-sd normal, logit for
-#'   bernoulli, log for the rest. A link applies whatever the family, so a
-#'   Poisson under the identity can end up with a negative mean.
-#' @param dsem_fixed_sd Data frame with a \code{year} column and one column per
-#'   \code{"gaussian_fixed_sd"} covariate, holding that year's known sd. Needed on
-#'   every observed year of such a covariate.
-#' @param dsem_mu_spec \code{"zero"} (default) holds an identity-link covariate at
-#'   zero and every other one at its observed mean, \code{"fix"} holds them all at
-#'   their observed means, \code{"est"} estimates them all, a character vector
-#'   estimates only those named, and a named numeric vector fixes those covariates at
-#'   the values given with the rest at the observed mean. A linked series' mean is
-#'   always fixed at zero, since its process already sits under a level parameter. The
-#'   default holds the mean because a covariate seen in few years identifies it mostly
-#'   through the path coefficient, and the two then trade off, and it holds an
-#'   identity-link covariate at zero so that a path coefficient reads against a
-#'   centered covariate, the convention the operating model draws under. Zero is a
-#'   center only on that link, so a log or logit family keeps its observed mean. An
-#'   identity-link covariate in its own units should be centered first, or given
-#'   \code{"fix"}; a warning names one whose observed mean sits further from zero than
-#'   its own spread.
-#' @param covs Passed to \code{read_dsem_arrows}: series groups whose innovations
-#'   may covary.
-#' @param dsem_delta0_spec \code{"none"} (default), \code{"est"}, or the names of
-#'   the series whose first year offset is estimated.
-#' @param mod_var_logscale Passed to \code{read_dsem_arrows}: whether a moderated
-#'   sd is the exponential of its series.
-#' @param dsem_variance Passed to \code{read_dsem_arrows} as \code{variance}.
-#'   \code{"conditional"} (default) reads each sd line as the innovation sd;
-#'   \code{"diagonal"} and \code{"marginal"} read it as the series' marginal sd,
-#'   solving the innovation sd so the series comes out at that spread, and differ
-#'   only when covariance lines are present. A linked recruitment cell's lognormal
-#'   correction is half its marginal variance under the arrows, which
-#'   \code{dsem_margvar_grid} reports and the marginal forms hold at the sd line
-#'   squared; the initial age deviations read its settled value. A random walk
-#'   cannot be written under them, since its
-#'   paths alone carry a cell past any fixed spread after year one, and setup
-#'   checks the starting values and refuses.
-#'
-#' @return \code{input_list} with the dsem data, parameters (\code{dsem_beta},
+#' @return Updated \code{input_list} with dsem data, parameters (\code{dsem_beta},
 #'   \code{ln_dsem_sd}, \code{dsem_mu}, \code{dsem_x}, \code{ln_dsem_obs_sd},
-#'   \code{logit_dsem_tweedie_p}, \code{dsem_delta0}) and their map.
+#'   \code{logit_dsem_tweedie_p} and \code{dsem_delta0}) and mapping.
 #'
 #' @export
 Setup_Mod_DSEM <- function(input_list,
@@ -1769,29 +1791,28 @@ Setup_Mod_DSEM <- function(input_list,
 
 } # end function
 
-#' Helper that defines the names of the deviation series a dsem can link
+#' Get the names of the deviation series a dsem can link
 #'
-#' A series is one time series of deviations, at fixed indices of every dim but the year:
-#' recruitment on three regions is three series, one per region, named
-#' \code{rec_Pop_1_Region_1} through \code{rec_Pop_1_Region_3}. An arrow line names the
-#' series it acts on, and this writes those names from array indices rather than by hand.
+#' Writes the names of deviation series from array indices, for use in arrow lines. A series
+#' is one time series of deviations at fixed indices of every dimension but the year, so
+#' recruitment in three regions is three series, \code{rec_Pop_1_Region_1} through
+#' \code{rec_Pop_1_Region_3}.
 #'
-#' @param input_list List with \code{data}, \code{par} and \code{map}, after the setup
-#'   function for that process has run.
-#' @param process Deviations to name: \code{"rec"}, \code{"growth"},
-#'   \code{"growth_semipar"}, \code{"NAA"}, \code{"move"}, \code{"fish_q"} or \code{"srv_q"}.
-#' @param ... Indices to keep, named by dim in any case: \code{pop}, \code{region},
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}, after the
+#'   setup function for that process.
+#' @param process Deviations to name (required). Options are \code{"rec"}, \code{"growth"},
+#'   \code{"growth_semipar"}, \code{"NAA"}, \code{"move"}, \code{"fish_q"} and
+#'   \code{"srv_q"}.
+#' @param ... Indices to keep, named by dimension in any case: \code{pop}, \code{region},
 #'   \code{from}, \code{to}, \code{seas}, \code{age}, \code{sex}, \code{par} or
-#'   \code{fleet}, whichever of those dims the process has. They are array indices and not
-#'   labels, so \code{age = 3} is the third model age. A dim left out keeps every level.
+#'   \code{fleet}, whichever the process has. These are array indices, so \code{age = 3} is
+#'   the third model age, and a dimension left out keeps every level. Under CTMC movement,
+#'   \code{to} has one level and \code{from} is the region itself.
 #' @param estimated Whether to leave out series the map fixes, which an arrow has no
-#'   parameter to link. \code{TRUE} by default.
+#'   parameter to link (default = \code{TRUE}).
 #'
-#' @return Character vector of series names, in the order \code{Setup_Mod_DSEM} reads them,
-#'   and empty when the model has no such series, as movement on one region.
-#'
-#' @details Under CTMC movement a deviation sits on a region's preference rather than on a
-#'   pair of regions, so \code{to} has one level and \code{from} is the region itself.
+#' @return Character vector of series names, in the order \code{\link{Setup_Mod_DSEM}} reads
+#'   them, and empty when the model has no such series (such as movement with one region).
 #'
 #' @seealso \code{\link{Setup_Mod_DSEM}}
 #'
@@ -1866,26 +1887,21 @@ dsem_series <- function(input_list,
 
 #' Gates on a linked recruitment series
 #'
-#' One definition of each, read by the objective and by the operating model, so
-#' the two cannot decide either differently. The arrows take over an iid
-#' recruitment penalty: \code{dsem_rec_margvar_on} says that penalty's marginal
-#' variance is the one in force, which is what the initial age deviations are
-#' held at, and \code{dsem_rec_correction_on} says the lognormal correction is
-#' applied on top. They part company where a model asks for no correction but
-#' still takes its initial age spread from the arrows.
-#'
-#' The bias ramp has no part in either. A linked deviation is a random effect,
-#' which takes the whole correction or none, so \code{Setup_Mod_Rec} refuses a
-#' ramp alongside a declared dsem and \code{bias_correct_pe} decides alone.
+#' Helper functions read by both the objective and the operating model, so the two cannot
+#' decide differently. \code{dsem_rec_margvar_on} says the arrows' marginal variance stands
+#' in for an iid recruitment penalty (which the initial age deviations use), and
+#' \code{dsem_rec_correction_on} says the lognormal correction is also applied. The bias
+#' ramp has no part in either, since a linked deviation is a random effect that takes the
+#' whole correction or none.
 #'
 #' @param rec_linked Whether any series is linked to \code{ln_RecDevs}.
-#' @param RecDevs_model The deviations' own form, 1 for iid. A declared dsem
-#'   stores 1, since the arrows stand in for that penalty.
-#' @param RecDevs_pen_center 1 when the penalty centers on the deviations' own
+#' @param RecDevs_model Form of the recruitment deviations, \code{1} for iid (a declared
+#'   dsem stores \code{1}).
+#' @param RecDevs_pen_center \code{1} when the penalty is centered on the deviations' own
 #'   mean, which leaves nothing to correct.
-#' @param bias_correct_pe 0 for \code{"none"}, which does the same.
+#' @param bias_correct_pe \code{0} for no correction.
 #'
-#' @return \code{TRUE} when that gate is open.
+#' @return \code{TRUE} when the gate is open.
 #'
 #' @name dsem_rec_gates
 #' @keywords internal

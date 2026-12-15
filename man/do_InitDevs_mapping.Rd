@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{do_InitDevs_mapping}
 \alias{do_InitDevs_mapping}
-\title{Map initial age-structure deviation parameters}
+\title{Map initial age deviation parameters}
 \usage{
 do_InitDevs_mapping(
   input_list,
@@ -13,47 +13,36 @@ do_InitDevs_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$equil_init_age_strc}, \code{$data$rec_region_prop_spec},
-\code{$data$natal_region} and \code{$data$rec_dd}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{InitDevs_spec}{Sharing structure for \code{ln_InitDevs}.
-\code{"est_shared_pop_r"} gives one set of age deviations across every
-population and region, required when \code{rec_dd = "global"} and
-\code{n_regions > 1}. \code{"est_shared_r"} gives one set per population,
-shared across its regions. \code{"fix"} holds every deviation at zero.
-\code{NULL} (default) estimates all independently, which is not permitted when
-\code{rec_region_prop_spec = 1} and \code{n_pop > 1}.}
+\item{InitDevs_spec}{How \code{ln_InitDevs} is estimated. Options:
+\itemize{
+  \item \code{NULL}: Estimated by population and region. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: One set per population, shared across its regions
+  \item \code{"est_shared_pop_r"}: One set shared across populations and regions
+  \item \code{"fix"}: All deviations fixed at zero
+}
+When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
+must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.}
 
-\item{rec_dd}{Density dependence inherited from \code{\link{Setup_Mod_Rec}}.
-\code{"global"} restricts \code{InitDevs_spec} to \code{"est_shared_r"} or
-\code{"est_shared_pop_r"} when \code{n_regions > 1}.}
+\item{rec_dd}{Recruitment density dependence from \code{\link{Setup_Mod_Rec}}.}
 
-\item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1} giving the
-factor level of each age position; positions sharing a value share one parameter.
-Read under \code{equil_init_age_strc = 3}, and respected by
-\code{InitDevs_spec = "est_shared_r"} (per population, with a population offset)
-and \code{"est_shared_pop_r"} (globally, no offset). \code{c(1:42, rep(42, 9))}
-gives 42 free parameters for a 52-age model with 43 data ages. Default
-\code{NULL}.}
+\item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1}; ages with the
+same value share one parameter. Used under \code{equil_init_age_strc = 3} and by the
+shared options of \code{InitDevs_spec}.}
 
-\item{InitDevs_sex_spec}{\code{"est_shared_s"} (default) maps every sex onto one
-age curve penalized once; \code{"est_all"} offsets the factor levels per sex so
-each has its own, each penalized. Also builds \code{data$init_devs_pen_use},
-which flags one penalized copy of every estimated parameter.}
+\item{InitDevs_sex_spec}{How initial age deviations are shared across sexes
+(default = \code{"est_shared_s"}). Options: \code{"est_shared_s"} (one curve for all
+sexes) or \code{"est_all"} (one curve per sex).}
 }
 \value{
-\code{input_list} with \code{$map$ln_InitDevs} set to a factor vector of
-  length \code{prod(dim(par$ln_InitDevs))}. Active parameters take sequential
-  integers; plus-group slots under \code{equil_init_age_strc = 1} and non-natal
-  region slots under \code{rec_region_prop_spec = 1} are \code{NA}, and their
-  starting values are reset to \code{0}.
+Updated \code{input_list} with \code{$map$ln_InitDevs}. Fixed deviations have
+  their starting values set to zero.
 }
 \description{
-Builds the factor map for \code{ln_InitDevs} \code{[n_pop x n_regions x
-(n_ages - 1) x n_sexes]}, the log-scale deviations from the equilibrium initial
-age structure. Population, region and age are resolved on a single-sex slice and
-then expanded across sexes by \code{InitDevs_sex_spec}. Called by
-\code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{ln_InitDevs}
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}, the log-scale deviations from the
+equilibrium initial age structure.
 }
 \keyword{internal}

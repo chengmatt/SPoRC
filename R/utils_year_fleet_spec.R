@@ -2,30 +2,21 @@
 #
 # The year-by-fleet specification grammar, read the same way for every composition data source.
 
-#' Parse a year-by-fleet specification into a matrix
+#' Parse a year by fleet specification into a matrix
 #'
-#' Settings that change part way through a series are given as strings of the
-#' form \code{Value_Year_x-y_Fleet_f}, where \code{x} and \code{y} are positions
-#' in the year vector rather than calendar years and \code{y} may be
-#' \code{"terminal"}. A vector of them describes a whole model, one entry per
-#' block, and every year of every fleet must be covered by some entry.
-#'
-#' Later entries overwrite earlier ones where they overlap, so a general setting
-#' can be given first and a period carved out of it afterwards.
+#' Reads strings of the form \code{Value_Year_x-y_Fleet_f}, where \code{x} and \code{y} are
+#' year indices (not calendar years) and \code{y} may be \code{"terminal"}. Every year of
+#' every fleet must be covered, and later entries overwrite earlier ones where they overlap.
 #'
 #' @param spec Character vector of specifications.
 #' @param arg_name Name of the argument being parsed, used in error messages.
-#' @param n_fleets Number of fleets the matrix must cover.
-#' @param n_yrs Number of years the matrix must cover.
-#' @param codes Named numeric vector mapping each accepted value to the code the
-#'   model reads. The names are the accepted vocabulary, so a data source with its own
-#'   set of values passes its own mapping.
-#' @param check Optional function called as \code{check(value, fleet)} for each
-#'   entry, returning a character string to stop with or \code{NULL} to accept.
-#'   Used for constraints that depend on other settings, such as a likelihood
-#'   that cannot take an aggregated observation.
+#' @param n_fleets Number of fleets.
+#' @param n_yrs Number of years.
+#' @param codes Named numeric vector of the accepted values and the code each one gives.
+#' @param check Optional function called as \code{check(value, fleet)} for each entry, which
+#'   returns an error message or \code{NULL} (default = \code{NULL}).
 #'
-#' @return Numeric matrix \code{[n_yrs, n_fleets]} of codes.
+#' @return Numeric matrix \code{[n_yrs x n_fleets]} of codes.
 #'
 #' @keywords internal
 parse_year_fleet_spec <- function(spec, arg_name, n_fleets, n_yrs, codes, check = NULL) {
@@ -100,18 +91,23 @@ parse_year_fleet_spec <- function(spec, arg_name, n_fleets, n_yrs, codes, check 
 
 #' Expand an at-age aggregation setting to a year by fleet matrix
 #'
-#' The at-age data sources accept their aggregation either as a bare value, standing
-#' for the whole series, or as year and fleet specifications in the same form the
-#' composition data sources take. Both arrive here and leave as a matrix, so
-#' everything downstream reads one shape.
+#' Takes either a bare value or \code{Value_Year_x-y_Fleet_f} specifications, and returns a
+#' year by fleet matrix of codes in both cases.
 #'
-#' @param type Character. Bare values, one for all fleets or one per fleet, or
-#'   \code{Value_Year_x-y_Fleet_f} specifications.
+#' @param type Aggregation, as one value for all fleets, one value per fleet,
+#'   \code{Value_Year_x-y_Fleet_f} specifications, or the numeric codes. Options:
+#'   \itemize{
+#'     \item \code{"agg"} (\code{0}): Aggregated by region and sex
+#'     \item \code{"spltRaggS"} (\code{1}): Split by region, aggregated by sex
+#'     \item \code{"aggRspltS"} (\code{2}): Aggregated by region, split by sex
+#'     \item \code{"spltRspltS"} (\code{3}): Split by region and sex
+#'   }
 #' @param n_fleets Number of fleets.
 #' @param n_yrs Number of years.
-#' @param arg_name Name of the argument being set, used in error messages.
+#' @param arg_name Name of the argument being set, used in error messages
+#'   (default = \code{"at-age Type"}).
 #'
-#' @return Numeric matrix \code{[n_yrs, n_fleets]} of codes.
+#' @return Numeric matrix \code{[n_yrs x n_fleets]} of codes.
 #'
 #' @keywords internal
 at_age_type_matrix <- function(type, n_fleets, n_yrs, arg_name = "at-age Type") {
@@ -154,27 +150,21 @@ at_age_type_matrix <- function(type, n_fleets, n_yrs, arg_name = "at-age Type") 
 
 #' Parse a per-fleet seasonal aggregation specification
 #'
-#' Seasonal models can report an observation once a year rather than once a
-#' season. \code{"spltSeas"} fits the observation in the season it sits in, which
-#' is what every data source did before this setting existed.
-#' \code{"aggSeas"} sums the model prediction over every season of the year and
-#' fits it against a single observation.
+#' Under \code{"spltSeas"} an observation is fit in its own season. Under \code{"aggSeas"}
+#' the prediction is summed over the seasons of the year and fit to one observation, which
+#' sits in the one season turned on in the matching \code{Use} array.
 #'
-#' Under \code{"aggSeas"} the observation still lives in the season it was placed
-#' in, so exactly one season per region and year may be turned on in the matching
-#' \code{Use} array. That season is where the likelihood, the residual and the
-#' reported negative log likelihood all land; the prediction it is compared
-#' against is the whole year.
-#'
-#' @param spec Character vector of length \code{n_fleets}, or a single value
-#'   given to every fleet. The resolved codes \code{0} and \code{1} are also
-#'   taken, so a fitted model's settings can go straight back into an operating
-#'   model. \code{NULL} leaves every fleet at \code{"spltSeas"}.
+#' @param spec Seasonal aggregation, one value per fleet or one value for all fleets
+#'   (\code{NULL} gives \code{"spltSeas"} for every fleet). Options:
+#'   \itemize{
+#'     \item \code{"spltSeas"} (\code{0}): Fit in the season of the observation
+#'     \item \code{"aggSeas"} (\code{1}): Prediction summed over seasons and fit to one
+#'       observation per year
+#'   }
 #' @param arg_name Name of the argument being parsed, used in error messages.
-#' @param n_fleets Number of fleets the vector must cover.
+#' @param n_fleets Number of fleets.
 #'
-#' @return Integer vector of length \code{n_fleets}, \code{0} for
-#'   \code{"spltSeas"} and \code{1} for \code{"aggSeas"}.
+#' @return Integer vector of codes, length \code{n_fleets}.
 #'
 #' @keywords internal
 parse_seas_agg_spec <- function(spec, arg_name, n_fleets) {
@@ -204,19 +194,17 @@ parse_seas_agg_spec <- function(spec, arg_name, n_fleets) {
 
 #' Warn when an aggregated composition is flagged outside region one
 #'
-#' An aggregated composition (\code{"agg"}) is one over every region and sex,
-#' kept in region one, where the default input sample size is written and where
-#' the operating model draws it. The likelihood reads the first region flagged, so
-#' a flag in another region is a region-resolved composition fit against the
-#' whole model's, or a second copy of the same one that is never read.
+#' An aggregated composition (\code{"agg"}) is summed over every region and sex and kept in
+#' region one. Since the likelihood reads the first region flagged, a flag in any other
+#' region gives a warning.
 #'
-#' @param use_arr Use array, region by year by season by fleet, with a leading
-#'   population dim for a population-specific data source.
-#' @param comp_type Composition type matrix \code{[n_years, n_fleets]}, 0 for
+#' @param use_arr Use array \code{[n_regions x n_years x n_seas x n_fleets]}, with a leading
+#'   \code{n_pop} dimension for a population-specific data source.
+#' @param comp_type Composition type matrix \code{[n_years x n_fleets]}, where \code{0} is
 #'   aggregated.
 #' @param arg_name Name of the \code{Use} argument, used in the warning.
 #'
-#' @return \code{NULL}, invisibly. Called for the warning it raises.
+#' @return \code{NULL}, invisibly. Called for its warning.
 #'
 #' @keywords internal
 check_agg_comp_regions <- function(use_arr, comp_type, arg_name) {
@@ -247,16 +235,17 @@ check_agg_comp_regions <- function(use_arr, comp_type, arg_name) {
 
 #' Check that a seasonally aggregated data source has one observation per year
 #'
-#' Under \code{"aggSeas"} the prediction is a year total, so more than one season
-#' turned on in a region and year would fit that same total twice.
+#' Under \code{"aggSeas"} the prediction is a year total, so only one season can be turned
+#' on in each region and year.
 #'
-#' @param use_arr Use array, region by year by season by fleet, or region by year
-#'   by season by observed age by sex by fleet for an at-age data source. A
-#'   population-specific array has a leading population dim on either.
+#' @param use_arr Use array \code{[n_regions x n_years x n_seas x n_fleets]}, or
+#'   \code{[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fleets]} for an at-age
+#'   data source, with a leading \code{n_pop} dimension for a population-specific data
+#'   source.
 #' @param seas_agg Integer vector from \code{\link{parse_seas_agg_spec}}.
 #' @param arg_name Name of the \code{Use} argument, used in error messages.
 #'
-#' @return \code{NULL}, invisibly. Called for the error it raises.
+#' @return \code{NULL}, invisibly. Called for its error.
 #'
 #' @keywords internal
 check_seas_agg_use <- function(use_arr, seas_agg, arg_name) {

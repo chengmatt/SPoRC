@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{osa_one_step_predict}
 \alias{osa_one_step_predict}
-\title{Call \code{RTMB::oneStepPredict()} with the model's TMB DLL resolved}
+\title{Call RTMB::oneStepPredict for internal OSA residuals}
 \usage{
 osa_one_step_predict(
   model,
@@ -13,37 +13,28 @@ osa_one_step_predict(
 )
 }
 \arguments{
-\item{model}{A fitted RTMB model object from \code{\link{fit_model}}.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
 \item{...}{Further arguments passed to \code{\link[RTMB]{oneStepPredict}}.}
 
-\item{discreteSupport}{Values a discrete observation can take, or \code{NULL}
-(the default) to omit the argument.}
+\item{discreteSupport}{Values a discrete observation can take (default = \code{NULL},
+not passed).}
 
-\item{range}{Interval a part discrete observation's continuous part is integrated
-over (a tweedie's is \code{c(0, Inf)}), or \code{NULL} (the default) to omit it.}
+\item{range}{Interval the continuous part of a partly discrete observation is
+integrated over, e.g., \code{c(0, Inf)} for a Tweedie (default = \code{NULL}, not
+passed).}
 
-\item{parallel}{Whether or not to parallelize OSA computation. Defaults to
-\code{FALSE}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+Runs serially with a warning if the DLL cannot be set.}
 }
 \value{
-The \code{\link[RTMB]{oneStepPredict}} result.
+The \code{\link[RTMB]{oneStepPredict}} output.
 }
 \description{
-Used by the internal OSA routines, and works around two quirks of
-\code{\link[RTMB]{oneStepPredict}}:
-\itemize{
-  \item Its \code{parallel} branch calls \code{TMB::openmp()} without a
-    \code{DLL} argument, so TMB falls back to guessing the DLL and errors
-    with "Multiple TMB models loaded" whenever a session has more than one
-    TMB DLL loaded (e.g. RTMB alongside compResidual, which
-    \code{\link{run_external_comp_osa}} loads).
-  \item \code{discreteSupport} and \code{range} are detected with
-    \code{missing()}, so giving either a \code{NULL} is not the same as
-    omitting it: a \code{NULL} support puts a continuous family on the mixed
-    discrete/continuous path, which then errors under every Gaussian method
-    and demands a \code{range} under \code{oneStepGeneric}. Both are
-    forwarded here only when they are non-\code{NULL}.
-}
+Helper function used by the internal OSA functions. Passes \code{discreteSupport} and
+\code{range} to \code{\link[RTMB]{oneStepPredict}} only when they are not \code{NULL},
+and when \code{parallel = TRUE} points \code{TMB::openmp} at the model's DLL, so that
+parallel runs do not fail when more than one TMB model is loaded (e.g., with
+\code{compResidual}).
 }
 \keyword{internal}

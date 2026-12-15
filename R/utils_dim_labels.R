@@ -5,36 +5,30 @@
 
 # Labeling ---------------------------------------------------------------------
 
-#' Name the dimensions of a report, parameter list or data list
+#' Label the dimensions of a report, parameter list or data list
 #'
-#' Returns a copy of \code{x} with every array's dims named (\code{Pop},
-#' \code{Region}, \code{Year}, \code{Seas}, \code{Age}, \code{Len}, \code{Sex},
-#' \code{Fleet}, ...) and labeled with calendar years, model ages and length
-#' bins. \code{x} can be the report (\code{obj$rep}), the parameter list
-#' (\code{input_list$par} or \code{obj$env$parList()}) or the data list
-#' (\code{input_list$data}), and \code{reshape2::melt()} on a labeled array
-#' returns those columns by name. Package functions read these arrays by
-#' position, so pass them the unlabeled lists.
+#' Returns a copy of \code{x} where the dimensions of every array are named (e.g.,
+#' \code{Pop}, \code{Region}, \code{Year}, \code{Seas}, \code{Age}, \code{Len},
+#' \code{Sex}, \code{Fleet}) and labeled with calendar years, model ages and length bins,
+#' so that \code{reshape2::melt()} returns these as named columns. Note that package
+#' functions read these arrays by position, so users should pass them the unlabeled lists.
 #'
-#' @param x Report, parameter or data list from a SPoRC model.
-#' @param data The model's data list, \code{input_list$data}, which gives the
-#'   years, ages and length bins. Defaults to \code{x}, for labeling the data
-#'   list itself.
-#' @param labels Optional named list of labels for \code{Pop}, \code{Region},
-#'   \code{Seas}, \code{Sex}, \code{Fish_Fleet} or \code{Srv_Fleet}, one label per
-#'   population, region and so on (e.g. \code{list(Sex = c("Female", "Male"))}).
-#'   Unlabeled dims are numbered from one.
+#' @param x Report (\code{obj$rep}), parameter list (\code{input_list$par} or
+#'   \code{obj$env$parList()}) or data list (\code{input_list$data}) from a SPoRC model.
+#' @param data Model data list (\code{input_list$data}), which gives the years, ages
+#'   and length bins (default = \code{x}, for labeling the data list itself).
+#' @param labels Named list of labels for \code{Pop}, \code{Region}, \code{Seas},
+#'   \code{Sex}, \code{Fish_Fleet} or \code{Srv_Fleet}, with one label per population,
+#'   region, etc. (default = \code{list()}), e.g., \code{list(Sex = c("Female", "Male"))}.
+#'   Dimensions that are not labeled are numbered from one.
 #'
-#' @return \code{x}, with \code{dimnames} on its arrays and \code{names} on its
-#'   vectors. Values are unchanged. Scalars, lists, vectors of indices and
-#'   arrays of a shape this function does not describe are returned as they
-#'   were. Dims that count blocks, parameters or selectivity bins
-#'   (\code{Block}, \code{Sel_Par}, \code{Bin}, ...) keep any names they had
-#'   and are otherwise numbered from one, as is any dim whose length differs
-#'   from its label set,
-#'   such as observed ages pooled differently from the model ages. Year dims
-#'   past the last model year continue the calendar years, so \code{NAA} ends at
-#'   the terminal year plus one.
+#' @return \code{x}, with \code{dimnames} on its arrays and \code{names} on its vectors
+#'   (values are unchanged). Scalars, lists and arrays of a shape this function does not
+#'   recognize are returned as they were. Dimensions with no label set (e.g., blocks,
+#'   parameters and selectivity bins) keep any names they had and are otherwise numbered
+#'   from one, as are dimensions whose length differs from their labels (e.g., observed
+#'   ages pooled differently from the model ages). Year dimensions past the last model year
+#'   continue the calendar years, so \code{NAA} ends at the terminal year plus one.
 #'
 #' @examples
 #' \dontrun{

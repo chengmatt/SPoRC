@@ -2,39 +2,31 @@
 % Please edit documentation in R/model_osa.R
 \name{dmultinom_osa}
 \alias{dmultinom_osa}
-\title{Keep-aware multinomial log-density for OSA residuals (cdf-capable)}
+\title{Multinomial log-density for OSA residuals}
 \usage{
 dmultinom_osa(xobs, p, log = TRUE)
 }
 \arguments{
-\item{xobs}{An \code{"osa"} object from \code{oneStepPredict}, or a plain
-numeric count vector (length \eqn{A}) during fitting.}
+\item{xobs}{An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
+vector (length \eqn{A}) during fitting.}
 
-\item{p}{Predicted proportions (length \eqn{A}); normalized internally.}
+\item{p}{Predicted proportions (length \eqn{A}), normalized here.}
 
-\item{log}{Logical; return the log-density (default) or the density.}
+\item{log}{Whether the log-density is returned (default = \code{TRUE}).}
 }
 \value{
-Scalar (log-)density contribution.
+The (log-)density.
 }
 \description{
-Conditional-binomial decomposition of an \eqn{A}-bin multinomial for
-\code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each
-of the first \eqn{A-1} bins is a binomial conditional on the running
-remainder, selected by its \code{keep} element; the final bin is fixed by the
-sum-to-\eqn{N} constraint. In addition to the density term, the analytic
-conditional binomial CDF is accumulated through the \code{cdf_lower} /
-\code{cdf_upper} indicators, so this density supports \strong{both}
-\code{method = "cdf"} and \code{method = "oneStepGeneric"}.
-}
-\details{
-The conditional trial count is the total left after the earlier bins, frozen
-at the observed counts. Given what has already been peeled it is a constant,
-so it must not move with the candidate value \code{oneStepPredict} sweeps
-over: tying it to the candidate turns the binomial into a size-weighted
-negative binomial and mis-calibrates the residuals, most visibly at a small
-sample size across many bins. RTMB's own \code{dmultinom} OSA method and
-WHAM's \code{age_comp_osa.hpp} hold it fixed the same way. Nothing after the
-peeled bin moves either, so no remaining count can be driven negative.
+Writes an \eqn{A}-bin multinomial as a sequence of conditional binomials for
+\code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
+first \eqn{A-1} bins is a binomial given the remainder, used according to its
+\code{keep} element, and the last bin is set by the total. The conditional binomial CDF
+is also added through \code{cdf_lower} and \code{cdf_upper}, so this works with both
+\code{method = "cdf"} and \code{method = "oneStepGeneric"}. The number of trials for
+each bin is the total left after the earlier bins, taken from the observed counts, so
+it does not change with the value \code{oneStepPredict} evaluates (as in RTMB's
+\code{dmultinom} OSA method and WHAM). Otherwise the residuals are poorly calibrated,
+mostly at small sample sizes over many bins.
 }
 \keyword{internal}

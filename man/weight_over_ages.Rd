@@ -2,22 +2,21 @@
 % Please edit documentation in R/diag_likelihood_profile.R
 \name{weight_over_ages}
 \alias{weight_over_ages}
-\title{Weight an at-age likelihood component down to the weight's own dimensions}
+\title{Weight an at-age likelihood component}
 \usage{
 weight_over_ages(component, weight)
 }
 \arguments{
-\item{component}{An at-age likelihood array, or \code{NULL}.}
+\item{component}{At-age likelihood array, or \code{NULL}.}
 
-\item{weight}{The data source's weight.}
+\item{weight}{Likelihood weight of the data source.}
 }
 \value{
 The weighted component with age and sex summed out, or \code{NULL}.
 }
 \description{
-An at-age component is reported over age and sex, and its weight is not, so
-both dims are summed within a cell before the weight is applied. This is
-what the objective does when it forms \code{jnLL}, and the profile has to
-match it or the components it reports will not add up to the total.
+Helper function used within \code{\link{do_likelihood_profile}}. Sums an at-age
+likelihood component over age and sex within each cell and then applies the data
+source's weight, which is how the component enters \code{jnLL} in the model.
 }
 \keyword{internal}

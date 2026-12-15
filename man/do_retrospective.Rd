@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_retrospective.R
 \name{do_retrospective}
 \alias{do_retrospective}
-\title{Run Retrospective Diagnostics for RTMB Models}
+\title{Run a retrospective analysis}
 \usage{
 do_retrospective(
   n_retro,
@@ -40,62 +40,115 @@ do_retrospective(
 )
 }
 \arguments{
-\item{n_retro}{Number of peels. \code{0} fits the full dataset only.}
+\item{n_retro}{Number of retrospective peels (required). \code{0} fits the full data
+only.}
 
-\item{data}{List of data supplied to the RTMB model.}
+\item{data}{List of data inputs used for the RTMB model.}
 
-\item{parameters}{List of model parameters.}
+\item{parameters}{Parameter list used for the RTMB model.}
 
-\item{mapping}{List of parameter mappings used during estimation.}
+\item{mapping}{List of parameter mappings used for the RTMB model.}
 
-\item{random}{Character vector of random-effect parameters. Default
-\code{NULL}.}
+\item{random}{Character vector of random effects (default = \code{NULL}).}
 
-\item{do_par}{Logical, whether the peels run in parallel. Default
-\code{FALSE}.}
+\item{do_par}{Whether to run the peels in parallel, \code{TRUE} or \code{FALSE}
+(required).}
 
-\item{n_cores}{Cores used when \code{do_par = TRUE}.}
+\item{n_cores}{Number of cores to use (required when \code{do_par = TRUE}).}
 
-\item{newton_loops}{Newton optimization loops per fit. Default \code{3}.}
+\item{newton_loops}{Number of Newton steps taken after \code{nlminb()} in each fit
+(default = \code{3}).}
 
-\item{do_francis}{Logical, whether Francis reweighting runs within each peel.
-Default \code{FALSE}.}
+\item{do_francis}{Whether to apply Francis reweighting within each peel
+(default = \code{FALSE}). See \code{\link{run_francis}}.}
 
-\item{n_francis_iter}{Francis reweighting iterations, required when
-\code{do_francis = TRUE}.}
+\item{n_francis_iter}{Number of Francis reweighting iterations (default = \code{NULL},
+required when \code{do_francis = TRUE}).}
 
-\item{nlminb_control}{Control list passed to \code{stats::nlminb}. Default
-\code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)}.}
+\item{nlminb_control}{Control list for \code{stats::nlminb()}
+(default = \code{list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)}). Not
+currently used, so each peel is fit with the \code{\link{fit_model}} defaults.}
 
-\item{do_sdrep}{Logical, whether standard errors are computed through
-\code{RTMB::sdreport}. Default \code{FALSE}.}
+\item{do_sdrep}{Whether to run \code{RTMB::sdreport()} on each peel and return
+\code{pdHess} and \code{max_grad} (default = \code{FALSE}).}
 
-\item{fishidx_datalag, fishage_datalag, fishlen_datalag, fishage_discard_datalag, fishlen_discard_datalag, srvidx_datalag, srvage_datalag, srvlen_datalag}{Integer arrays \eqn{[region \times fleet]} of the lag applied to each pooled
-data source. Default zeros.}
+\item{fishidx_datalag}{Lag in years for the fishery index
+\code{[n_regions x n_fish_fleets]} (default = zeros). A lag of \code{k} removes the
+last \code{k} years of these data from each peel, which mimics data that arrive after
+the terminal year. The other \code{_datalag} arguments work the same way.}
 
-\item{fishidx_pop_datalag, fishage_pop_datalag, fishlen_pop_datalag, fishage_discard_pop_datalag, fishlen_discard_pop_datalag, srvidx_pop_datalag, srvage_pop_datalag, srvlen_pop_datalag}{The population-specific counterparts, \eqn{[n\_pop \times region \times
-fleet]}. Default zeros.}
+\item{fishage_datalag}{Lag in years for fishery age compositions
+\code{[n_regions x n_fish_fleets]} (default = zeros).}
 
-\item{conv_tag_datalag}{Integer lag applied to the conventional tagging data.
-Default \code{0}.}
+\item{fishlen_datalag}{Lag in years for fishery length compositions
+\code{[n_regions x n_fish_fleets]} (default = zeros).}
 
-\item{return_models}{Logical, whether the fitted objects are returned per peel.
-Default \code{FALSE}. \code{TRUE} returns a list of \code{retro_df} and
-\code{retro_models}, the latter indexed \code{peel_0}, \code{peel_1} and so
-on.}
+\item{fishage_discard_datalag}{Lag in years for fishery discard age compositions
+\code{[n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{fishlen_discard_datalag}{Lag in years for fishery discard length compositions
+\code{[n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{srvidx_datalag}{Lag in years for the survey index
+\code{[n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{srvage_datalag}{Lag in years for survey age compositions
+\code{[n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{srvlen_datalag}{Lag in years for survey length compositions
+\code{[n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{fishidx_pop_datalag}{Lag in years for the fishery index by population
+\code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{fishage_pop_datalag}{Lag in years for fishery age compositions by population
+\code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{fishlen_pop_datalag}{Lag in years for fishery length compositions by population
+\code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{fishage_discard_pop_datalag}{Lag in years for fishery discard age compositions by
+population \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{fishlen_discard_pop_datalag}{Lag in years for fishery discard length compositions
+by population \code{[n_pop x n_regions x n_fish_fleets]} (default = zeros).}
+
+\item{srvidx_pop_datalag}{Lag in years for the survey index by population
+\code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{srvage_pop_datalag}{Lag in years for survey age compositions by population
+\code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{srvlen_pop_datalag}{Lag in years for survey length compositions by population
+\code{[n_pop x n_regions x n_srv_fleets]} (default = zeros).}
+
+\item{conv_tag_datalag}{Lag in years for conventional tagging data (default = \code{0}).
+Tag cohorts released in the last \code{conv_tag_datalag} years are removed from each
+peel.}
+
+\item{return_models}{Whether to also return the fitted model from each peel
+(default = \code{FALSE}).}
 }
 \value{
-A long-format data frame of retrospective spawning stock biomass and
-  recruitment, with columns \code{Pop}, \code{Region}, \code{Year},
-  \code{Type} (\code{"SSB"} or \code{"Recruitment"}), \code{peel} (0 for the
-  full data), and \code{value}. Under \code{do_sdrep = TRUE} it also holds
-  \code{pdHess} and \code{max_grad}, the maximum absolute gradient of the fixed
-  effects.
+A data frame of retrospective spawning stock biomass and recruitment, with class
+  \code{sporc_retro} so it can be passed to \code{plot()}. Columns:
+  \itemize{
+    \item \code{Pop}, \code{Region}, \code{Year}: Population, region and year index
+    \item \code{value}: Estimated value
+    \item \code{Type}: \code{"SSB"} or \code{"Recruitment"}
+    \item \code{peel}: Peel number (0 = full data, 1 = 1-year peel, etc.)
+    \item \code{pdHess}, \code{max_grad}: Whether the Hessian is positive definite, and
+      the maximum absolute gradient of the fixed effects (only when
+      \code{do_sdrep = TRUE})
+  }
+  When \code{return_models = TRUE}, a list with \code{retro_df} (the data frame above)
+  and \code{retro_models} (the fitted models, named \code{peel_0}, \code{peel_1},
+  etc.).
 }
 \description{
-Refits the model with terminal years removed one peel at a time, truncating the
-inputs, applying any data lags and Francis reweighting, and extracting spawning
-stock biomass and recruitment from each fit.
+Refits the model with the terminal years removed one peel at a time, and returns spawning
+stock biomass and recruitment from each peel. Data lags and Francis reweighting can be
+applied within each peel, and peels can be run in sequence or in parallel.
 }
 \seealso{
 Other Model Diagnostics:

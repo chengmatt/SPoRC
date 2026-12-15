@@ -2,15 +2,18 @@
 % Please edit documentation in R/utils_setup.R
 \name{obs_len_bins}
 \alias{obs_len_bins}
-\title{Number of length bins the observed compositions are recorded on}
+\title{Get the number of observed length bins}
 \usage{
 obs_len_bins(input_list)
 }
 \arguments{
 \item{input_list}{Input list after \code{\link{Setup_Mod_Biologicals}}.}
 }
+\value{
+Number of observed length bins.
+}
 \description{
-The model's own bins unless a length bin map was given, in which case the
-observed compositions sit on the map's columns.
+Helper function that returns the number of model length bins, or the number of columns of
+\code{LenBinMap} when one is given.
 }
 \keyword{internal}

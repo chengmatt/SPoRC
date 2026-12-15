@@ -2,34 +2,30 @@
 % Please edit documentation in R/model_osa.R
 \name{ddirmult_osa}
 \alias{ddirmult_osa}
-\title{Keep-aware Dirichlet-multinomial log-density for OSA residuals (cdf-capable)}
+\title{Dirichlet-multinomial log-density for OSA residuals}
 \usage{
 ddirmult_osa(xobs, alpha, log = TRUE)
 }
 \arguments{
-\item{xobs}{An \code{"osa"} object from \code{oneStepPredict}, or a plain
-numeric count vector (length \eqn{A}) during fitting.}
+\item{xobs}{An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
+vector (length \eqn{A}) during fitting.}
 
-\item{alpha}{Concentration parameters (length \eqn{A}). Typically
-\eqn{\alpha = \hat{p}\,\exp(\ln\theta)\,N_{total}}; must match the fitting
-parameterization.}
+\item{alpha}{Concentration parameters (length \eqn{A}), usually
+\eqn{\alpha = \hat{p}\,\exp(\ln\theta)\,N_{total}}. Must match the form used in
+fitting.}
 
-\item{log}{Logical; return the log-density (default) or the density.}
+\item{log}{Whether the log-density is returned (default = \code{TRUE}).}
 }
 \value{
-Scalar (log-)density contribution.
+The (log-)density.
 }
 \description{
-Conditional beta-binomial decomposition of an \eqn{A}-bin
-Dirichlet-multinomial for \code{\link[RTMB]{oneStepPredict}}, following
-Trijoulet et al. (2023). Each of the first \eqn{A-1} bins is a beta-binomial
-conditional on the running remainder, selected by its \code{keep} element; the
-analytic conditional beta-binomial CDF is accumulated through
-\code{cdf_lower} / \code{cdf_upper}, so this density supports \strong{both}
-\code{method = "cdf"} and \code{method = "oneStepGeneric"}.
-}
-\details{
-The conditional trial count is held fixed exactly as it is under
-\code{\link{dmultinom_osa}}, and for the same reason.
+Writes an \eqn{A}-bin Dirichlet-multinomial as a sequence of conditional beta-binomials
+for \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
+first \eqn{A-1} bins is a beta-binomial given the remainder, used according to its
+\code{keep} element. The conditional beta-binomial CDF is also added through
+\code{cdf_lower} and \code{cdf_upper}, so this works with both \code{method = "cdf"}
+and \code{method = "oneStepGeneric"}. The number of trials is kept fixed as in
+\code{\link{dmultinom_osa}}.
 }
 \keyword{internal}

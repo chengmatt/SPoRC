@@ -5,12 +5,11 @@
 
 #' Inverse variance for Francis reweighting
 #'
-#' Inverse of the sample variance of \code{x} after dropping \code{NA}, used to
-#' weight each year's standardized residual. A vector with fewer than two values,
-#' or a variance that is zero or not finite, returns \code{1} rather than
-#' \code{NA} or \code{Inf}.
+#' Helper function that returns the inverse of the sample variance of \code{x}, with
+#' \code{NA} values dropped. Returns \code{1} when there are fewer than two values or the
+#' variance is zero or not finite.
 #'
-#' @param x Numeric vector.
+#' @param x Numeric vector of standardized residuals.
 #'
 #' @return Numeric scalar, \code{1 / var(x)} or \code{1} where that is undefined.
 #'
@@ -23,23 +22,36 @@ safe_inv_var <- function(x) {
   1 / v
 }
 
-#' Computes Francis weights, which is used internally by do_francis_reweighting
+#' Compute Francis weights for one composition data source
 #'
-#' @param n_regions Number of regions
-#' @param n_sexes Number of sexes
-#' @param n_fleets Number of fleets (fishery or survey)
-#' @param Use Array from data list that specifies whether to use data that year
-#' @param ISS Input sample size array
-#' @param Pred_array Predicted values array dimensioned by n_regions, n_years, n_seas, n_bins, n_sexes, n_fleets
-#' @param Obs_array Observed values array dimensioned by n_regions, n_years, n_seas, n_bins, n_sexes, n_fleets
-#' @param bins Vector of bins used (age or length)
-#' @param weights Array of francis weights (NAs) to apply dimensioned by n_regions, n_years, n_seas, n_sexes, n_fleets
-#' @param comp_type Matrix of composition structure types dimensioned by year and fleet
-#' @param n_years Number of years
-#' @param n_seas Number of seasons
-#' @param n_bins Number of bins
+#' Helper function used within \code{\link{do_francis_reweighting}}. Computes one Francis
+#' weight per fleet (and per region and sex where the composition type splits them) from
+#' the standardized residuals of the mean age or length in each year and season.
 #'
-#' @returns List of values for calculated francis weight, and a dataframe of observed and expected means
+#' @param n_regions Number of regions.
+#' @param n_sexes Number of sexes.
+#' @param n_fleets Number of fleets (fishery or survey).
+#' @param n_years Number of years.
+#' @param n_seas Number of seasons.
+#' @param n_bins Number of age or length bins.
+#' @param Use Indicator for whether a composition is used
+#'   \code{[n_regions x n_years x n_seas x n_fleets]}.
+#' @param ISS Input sample sizes \code{[n_regions x n_years x n_seas x n_sexes x n_fleets]}.
+#' @param Pred_array Predicted proportions
+#'   \code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]}.
+#' @param Obs_array Observed proportions, dimensioned the same as \code{Pred_array}.
+#' @param weights Array of weights to fill (usually all \code{NA}), dimensioned the same as
+#'   \code{ISS}.
+#' @param bins Vector of age or length bins, used to compute the mean age or length.
+#' @param comp_type Integer composition type \code{[n_years x n_fleets]}. Options:
+#'   \itemize{
+#'     \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+#'     \item \code{"spltRspltS"} (\code{1}): Split by region and sex
+#'     \item \code{"spltRjntS"} (\code{2}): Split by region, joint by sex
+#'   }
+#'
+#' @returns List with the filled \code{weights} and a data frame of the observed and
+#'   expected means.
 #' @keywords internal
 get_francis_weights <- function(n_regions,
                                 n_sexes,
@@ -165,40 +177,43 @@ get_francis_weights <- function(n_regions,
   return(list(weights = weights, mean_francis = mean_francis))
 } # end function
 
-#' Get Francis Weights
+#' Get Francis weights
 #'
-#' Computes Francis composition reweighting factors for pooled and
-#' population-specific fishery and survey age and length compositions.
-#' Used inside \code{\link{run_francis}} or directly in a user-defined
-#' reweighting loop.
+#' Computes Francis weights for the fishery and survey age and length compositions (pooled
+#' and population-specific, including discards), and for conditional age-at-length
+#' compositions when \code{data$do_caal = 1}. Used inside \code{\link{run_francis}}, or can
+#' be called by users within their own reweighting loop (see example).
 #'
-#' @param data List of model data inputs containing observed compositions,
-#'   usage flags, input sample sizes, weight arrays, and composition type
-#'   matrices for both pooled and population-specific data sources.
-#' @param rep Report list from a fitted RTMB model containing predicted
-#'   compositions (\code{CAA}, \code{CAL}, \code{SrvIAA}, \code{SrvIAL})
-#'   with a leading population dimension.
-#' @param age_labels Vector of observed age bin labels.
-#' @param len_labels Vector of observed length bin labels.
-#' @param year_labels Vector of assessment year labels.
+#' @param data Data list from the fitted model, with the observed compositions, \code{Use*}
+#'   indicators, input sample sizes, weights and composition types.
+#' @param rep Report list from the fitted model (e.g.,
+#'   \code{obj$report(obj$env$last.par.best)}), with the predicted compositions.
+#' @param age_labels Vector of age bins, used to compute mean ages. Its length should match
+#'   the age dimension of \code{data$ObsFishAgeComps}.
+#' @param len_labels Vector of length bins, used to compute mean lengths.
+#' @param year_labels Vector of model years.
 #'
 #' @return A named list containing:
 #'   \describe{
 #'     \item{\code{new_fish_age_wts}, \code{new_fish_len_wts},
-#'       \code{new_srv_age_wts}, \code{new_srv_len_wts}}{Updated Francis
-#'       weight arrays for pooled compositions, same dimensions as the
-#'       corresponding \code{Wt_*} arrays in \code{data}.}
+#'       \code{new_fish_age_discard_wts}, \code{new_fish_len_discard_wts},
+#'       \code{new_srv_age_wts}, \code{new_srv_len_wts}}{Francis weights for the pooled
+#'       compositions, dimensioned the same as the matching \code{Wt_*} arrays in
+#'       \code{data}.}
 #'     \item{\code{new_fish_age_pop_wts}, \code{new_fish_len_pop_wts},
-#'       \code{new_srv_age_pop_wts}, \code{new_srv_len_pop_wts}}{Updated
-#'       Francis weight arrays for population-specific compositions, same
-#'       dimensions as the corresponding \code{Wt_*_pop} arrays in
-#'       \code{data}. Cells remain \code{NA} when the corresponding
-#'       \code{Use*_pop} flag contains no ones.}
-#'     \item{\code{mean_francis}}{Long-format dataframe of observed and
-#'       expected composition means across all data sources and populations,
-#'       with columns \code{Region}, \code{Comp_Year}, \code{Comp_Seas},
-#'       \code{Sex}, \code{Fleet}, \code{obs}, \code{pred}, \code{Type},
-#'       and \code{Pop} (pooled rows have \code{Pop = NA}).}
+#'       \code{new_fish_age_discard_pop_wts}, \code{new_fish_len_discard_pop_wts},
+#'       \code{new_srv_age_pop_wts}, \code{new_srv_len_pop_wts}}{Francis weights for the
+#'       population-specific compositions, dimensioned the same as the matching
+#'       \code{Wt_*_pop} arrays. These are \code{NA} when that data source is not used.}
+#'     \item{\code{new_fish_caal_wts}, \code{new_srv_caal_wts}}{Francis weights for the
+#'       conditional age-at-length compositions, returned unchanged from \code{data} when
+#'       \code{do_caal} is off.}
+#'     \item{\code{mean_francis}}{Data frame of observed and expected mean ages and lengths,
+#'       with columns \code{Region}, \code{Comp_Year}, \code{Comp_Seas}, \code{Sex},
+#'       \code{obs}, \code{pred}, \code{Fleet}, \code{Type} and \code{Pop} (\code{NA} for
+#'       pooled compositions).}
+#'     \item{\code{mean_francis_caal}}{Data frame of observed and expected mean ages for each
+#'       length bin of the conditional age-at-length compositions.}
 #'   }
 #'
 #' @export do_francis_reweighting
@@ -696,45 +711,39 @@ do_francis_reweighting <- function(data,
 
 } # end function
 
-#' Run Iterative Francis Reweighting Procedure
+#' Run iterative Francis reweighting
 #'
-#' Runs an iterative Francis reweighting procedure for pooled and
-#' population-specific fishery and survey age and length compositions.
-#' Repeatedly fits the model and updates composition weights until the
-#' specified number of iterations is reached.
+#' Runs an iterative Francis reweighting procedure for the fishery and survey age and
+#' length compositions (pooled and population-specific, including discards) and the
+#' conditional age-at-length compositions. Weights are reset to 1 in the first iteration,
+#' and in each iteration the model is fit and the weights are updated with
+#' \code{\link{do_francis_reweighting}}.
 #'
-#' @param data A list of model input data containing observed compositions,
-#'   usage flags, input sample sizes, and weight arrays for both pooled
-#'   (\code{Wt_FishAgeComps}, \code{Wt_FishLenComps}, \code{Wt_SrvAgeComps},
-#'   \code{Wt_SrvLenComps}, \code{Wt_FishAgeComps_discard},
-#'   \code{Wt_FishLenComps_discard}) and population-specific
-#'   (\code{Wt_FishAgeComps_pop}, \code{Wt_FishLenComps_pop},
-#'   \code{Wt_SrvAgeComps_pop}, \code{Wt_SrvLenComps_pop},
-#'   \code{Wt_FishAgeComps_discard_pop}, \code{Wt_FishLenComps_discard_pop})
-#'   data sources.
-#' @param parameters A list of model parameters passed to \code{\link{fit_model}}.
-#' @param mapping A list or mapping object passed to \code{\link{fit_model}}.
-#' @param random Character vector of random effects passed to
-#'   \code{\link{fit_model}}. Default \code{NULL}.
-#' @param n_francis_iter Integer. Number of Francis reweighting iterations.
-#'   Default \code{10}.
-#' @param newton_loops Integer. Number of Newton refinement steps passed to
-#'   \code{\link{fit_model}}. Default \code{0}.
+#' @param data Data list used to fit the model, with the composition weights
+#'   (\code{Wt_*}) that are updated.
+#' @param parameters Parameter list passed to \code{\link{fit_model}}.
+#' @param mapping Mapping list passed to \code{\link{fit_model}}.
+#' @param random Character vector of random effects passed to \code{\link{fit_model}}
+#'   (default = \code{NULL}).
+#' @param n_francis_iter Number of Francis reweighting iterations (default = \code{10}).
+#' @param newton_loops Number of Newton loops passed to \code{\link{fit_model}}
+#'   (default = \code{0}).
 #'
 #' @return A named list with:
 #'   \describe{
-#'     \item{\code{obj}}{The fitted model object from the final iteration,
-#'       augmented with \code{$data}, \code{$parameters}, \code{$mapping},
-#'       \code{$random}, and \code{$rep}.}
-#'     \item{\code{start_mean_francis}}{Mean composition fits from the first
-#'       iteration, as returned by \code{\link{do_francis_reweighting}}.}
-#'     \item{\code{end_mean_francis}}{Mean composition fits from the final
-#'       iteration.}
-#'     \item{\code{recorded_weights}}{Long-format dataframe of Francis weights
-#'       from every iteration for all pooled and population-specific data
-#'       data sources, with columns \code{Region}, \code{Year}, \code{Seas},
-#'       \code{Sex}, \code{Fleet}, \code{Weight}, \code{Type}, \code{Pop}
-#'       (pooled rows have \code{Pop = NA}), and \code{iter}.}
+#'     \item{\code{obj}}{Fitted model from the final iteration, with \code{$data},
+#'       \code{$parameters}, \code{$mapping}, \code{$random} and \code{$rep} attached.
+#'       \code{obj$data} holds the weights used in that final fit.}
+#'     \item{\code{start_mean_francis}, \code{end_mean_francis}}{Observed and expected
+#'       mean ages and lengths from the first and final iterations, as returned by
+#'       \code{\link{do_francis_reweighting}}.}
+#'     \item{\code{start_mean_francis_caal}, \code{end_mean_francis_caal}}{The same for the
+#'       conditional age-at-length compositions.}
+#'     \item{\code{recorded_weights}}{Data frame of Francis weights from every iteration
+#'       for the pooled and population-specific age and length compositions, with columns
+#'       \code{Region}, \code{Year}, \code{Seas}, \code{Sex}, \code{Fleet}, \code{Weight},
+#'       \code{Type}, \code{Pop} (\code{NA} for pooled compositions) and \code{iter}.
+#'       Conditional age-at-length weights are not recorded.}
 #'   }
 #'
 #' @family Francis Reweighting
@@ -891,32 +900,33 @@ run_francis <- function(data,
 
 
 
-#' Francis weights for conditional age-at-length compositions
+#' Compute Francis weights for conditional age-at-length compositions
 #'
-#' A conditional age-at-length row is the age composition of the fish aged from
-#' one length bin, so a fleet's samples are the (year, season, length bin) rows
-#' rather than the years alone. The Francis statistic is the same standardized
-#' mean-age residual used for the marginal compositions, pooled over every row a
-#' fleet has, which gives one weight per fleet (per region and sex where the
-#' composition type splits them). A weight per length bin would rest on far fewer
-#' samples and would not be stable.
+#' Helper function used within \code{\link{do_francis_reweighting}}. The mean ages of the
+#' length bins aged in a year and season are combined (weighted by the number aged in each
+#' bin) into one standardized residual, following Francis (2011, TA1.8). This gives one
+#' weight per fleet, and per region and sex where the composition type splits them.
 #'
-#' @param n_regions Number of regions
-#' @param n_sexes Number of sexes
-#' @param n_fleets Number of fleets (fishery or survey)
-#' @param n_years Number of years
-#' @param n_seas Number of seasons
-#' @param n_lens Number of length bins
-#' @param Use Use flags \code{[region, year, season, len, fleet]}
-#' @param ISS Input sample sizes \code{[region, year, season, len, sex, fleet]}
-#' @param Pred_array Predicted proportions \code{[region, year, season, len, bin, sex, fleet]}
-#' @param Obs_array Observed proportions, same shape as \code{Pred_array}
-#' @param weights Array of weights to fill, shaped like \code{ISS}
-#' @param bins Vector of age bins the compositions are over
-#' @param comp_type Matrix of composition types \code{[year, fleet]}
+#' @param n_regions Number of regions.
+#' @param n_sexes Number of sexes.
+#' @param n_fleets Number of fleets (fishery or survey).
+#' @param n_years Number of years.
+#' @param n_seas Number of seasons.
+#' @param n_lens Number of length bins.
+#' @param Use Indicator for whether a composition is used
+#'   \code{[n_regions x n_years x n_seas x n_lens x n_fleets]}.
+#' @param ISS Input sample sizes
+#'   \code{[n_regions x n_years x n_seas x n_lens x n_sexes x n_fleets]}.
+#' @param Pred_array Predicted proportions
+#'   \code{[n_regions x n_years x n_seas x n_lens x n_ages x n_sexes x n_fleets]}.
+#' @param Obs_array Observed proportions, dimensioned the same as \code{Pred_array}.
+#' @param weights Array of weights to fill, dimensioned the same as \code{ISS}.
+#' @param bins Vector of age bins, used to compute the mean age.
+#' @param comp_type Integer composition type \code{[n_years x n_fleets]}, with the same
+#'   options as in \code{\link{get_francis_weights}}.
 #'
-#' @returns List with the filled \code{weights} and a data frame of the observed
-#'   and expected mean ages behind them
+#' @returns List with the filled \code{weights} and a data frame of the observed and
+#'   expected mean ages for each length bin.
 #'
 #' @keywords internal
 get_francis_weights_caal <- function(n_regions,

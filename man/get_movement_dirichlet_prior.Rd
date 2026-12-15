@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_movement_dirichlet_prior}
 \alias{get_movement_dirichlet_prior}
-\title{Dirichlet prior on movement rates}
+\title{Dirichlet prior on movement}
 \usage{
 get_movement_dirichlet_prior(
   Movement_prior,
@@ -14,52 +14,36 @@ get_movement_dirichlet_prior(
 }
 \arguments{
 \item{Movement_prior}{Data frame with columns \code{pop}, \code{region_from},
-\code{year}, \code{seas}, \code{age}, \code{sex}, and \code{alpha} (list
-column of Dirichlet concentration vectors), one row per penalized
-movement-from vector. For CTMC movement, \code{seas} selects which season's
-generator supplies the annual fractions.}
+\code{year}, \code{seas}, \code{age}, \code{sex} and \code{alpha} (a list column of
+Dirichlet concentration vectors), one row per movement-from vector. For CTMC movement,
+\code{seas} selects the season whose rates give the annual fractions.}
 
-\item{Movement}{Array \code{[pop, region_from, region_to, year, season, age,
-sex]} of movement rates.}
+\item{Movement}{Movement matrices
+\code{[n_pop x region from x region to x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{Mrate}{Array of instantaneous movement rates (generator \eqn{\dot{Q}}),
-dimensioned like \code{Movement} and stored unscaled by season duration.
-\code{NULL} for unstructured movement, in which case \code{Movement} is used
-as-is.}
+\item{Mrate}{Instantaneous movement rates \eqn{\dot{Q}}, the same dimensions as
+\code{Movement} and not scaled by season duration (default = \code{NULL}, unstructured
+movement, where \code{Movement} is used).}
 
-\item{prior_jacobian}{Integer. \code{1} adds the log-Jacobian of the
-multinomial logit to each row of unstructured movement, see
-\code{\link{Setup_Mod_Dim}}. CTMC movement has no closed form and gets
-none. \code{0} (default) adds nothing.}
+\item{prior_jacobian}{Whether to add the log Jacobian of the multinomial logit to each row
+of unstructured movement (default = \code{0}), see \code{\link{Setup_Mod_Dim}}. CTMC
+movement has no closed form and gets none.}
 
-\item{jacobian_props}{For each row, a \code{0} or \code{1} for each
-destination, \code{1} where its logit is estimated, from
-\code{\link{get_prior_jacobian_rows}}. \code{NULL} (default) takes every
-fraction in every row as estimated.}
+\item{jacobian_props}{For each row, whether the logit of each destination is estimated
+(\code{0} or \code{1}), from \code{\link{get_prior_jacobian_rows}}
+(default = \code{NULL}, all estimated).}
 }
 \value{
-Numeric scalar negative log-likelihood contribution, summed across
-  all rows of \code{Movement_prior}.
+Negative log likelihood, summed over the rows of \code{Movement_prior}.
 }
 \description{
-Called once from the "Movement Rates (Prior)" section of \code{SPoRC_rtmb.R}.
-}
-\details{
-For CTMC movement (\code{move_type = 1}) the prior is placed on the
-\emph{annual} movement fractions \eqn{\exp(\dot{\mathbf{Q}})}, not on the
-seasonal fractions \eqn{\exp(\dot{\mathbf{Q}}\,\Delta t)} stored in
-\code{Movement}. Those differ once \code{ctmc_scale_by_seasdur = 1}, and the
-difference is not benign: a season's movement matrix approaches the identity as
-the season shortens, so a fixed \code{alpha} silently becomes a much stronger
-constraint as \code{n_seas} grows. On a three-region test setup the same
-\code{alpha = 3} prior cost 1.04 nLL units at \code{n_seas = 1} but 9.91 at
-\code{n_seas = 12}. Evaluating on the annual matrix makes \code{alpha} mean the
-same thing regardless of seasonal structure, and matches how such priors are
-elicited ("what fraction of fish move per year"). Under
-\code{ctmc_scale_by_seasdur = 0} the two coincide, so nothing changes there.
-
-Unstructured movement (\code{move_type = 0}) has no generator; its
-\code{Movement} entries are transition fractions in their own right and are used
-directly, unchanged.
+Dirichlet prior on the movement fractions out of each region. For CTMC movement
+(\code{move_type = 1}), the prior is on the annual fractions \eqn{\exp(\dot{Q})}, not
+the seasonal fractions \eqn{\exp(\dot{Q} \Delta t)} in \code{Movement}. These differ when
+\code{ctmc_scale_by_seasdur = 1}, and since a season's movement matrix approaches the
+identity as seasons get shorter, a prior on the seasonal fractions would get stronger as
+\code{n_seas} increases. On the annual fractions, \code{alpha} means the same thing for
+any number of seasons. For unstructured movement (\code{move_type = 0}), the prior is on
+\code{Movement} directly.
 }
 \keyword{internal}

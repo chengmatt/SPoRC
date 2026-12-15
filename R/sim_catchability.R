@@ -4,37 +4,46 @@
 
 #' Set up catchability deviations for the operating model
 #'
-#' Gives each fleet a process error on annual catchability, matching
-#' \code{srv_q_model} and \code{fish_q_model} in the estimation setup.
-#' Catchability in replicate \eqn{i} becomes
-#' \eqn{q_{r,y,f} \exp(\epsilon_{r,y,f,i})}, where \eqn{q} is the mean
-#' \code{Setup_Sim_Fishery} and \code{Setup_Sim_Survey} supplied.
+#' Sets up process error in annual catchability for each fleet, following
+#' \code{fish_q_model} and \code{srv_q_model} in the estimation model. Catchability in
+#' replicate \eqn{i} is \eqn{q_{r,y,f} \exp(\epsilon_{r,y,f,i})}, where \eqn{q} is the mean
+#' from \code{\link{Setup_Sim_Fishing}} and \code{\link{Setup_Sim_Survey}}. Conditioning
+#' years use the fit's deviations, so a random walk or AR1 in the projection continues
+#' from the fit's last deviation.
 #'
-#' Conditioning years read their deviations from the fit and draw nothing, so a
-#' random walk or ar1 in the projection continues from the fit's last
-#' deviation rather than restarting at zero.
+#' @param sim_list Simulation list, with \code{fish_q} and \code{srv_q} already set.
+#' @param fish_q_model Catchability deviation model for each fishery fleet
+#'   \code{[n_fish_fleets]} (default = \code{NULL}, \code{"none"} for all). Options:
+#'   \itemize{
+#'     \item \code{"none"}: No deviations
+#'     \item \code{"iid"}: Independent deviations
+#'     \item \code{"rw"}: Random walk
+#'     \item \code{"ar1"}: AR1
+#'     \item \code{"dsem"}: Nothing is drawn here, and the series comes from
+#'       \code{\link{Setup_Sim_DSEM}}
+#'   }
+#' @param srv_q_model Catchability deviation model for each survey fleet
+#'   \code{[n_srv_fleets]}, with the options of \code{fish_q_model}
+#'   (default = \code{NULL}, \code{"none"} for all).
+#' @param sigma_fish_q Sd of the fishery catchability deviations, log scale
+#'   \code{[n_regions x n_fish_fleets]} or \code{[n_regions x n_fish_fleets x n_sims]}, or
+#'   one value for all (default = \code{0}).
+#' @param sigma_srv_q Sd of the survey catchability deviations, log scale
+#'   \code{[n_regions x n_srv_fleets]} or \code{[n_regions x n_srv_fleets x n_sims]}, or
+#'   one value for all (default = \code{0}).
+#' @param fish_q_rho AR1 correlation of the fishery catchability deviations, natural scale,
+#'   dimensioned as \code{sigma_fish_q} (default = \code{0}). Only read under
+#'   \code{"ar1"}.
+#' @param srv_q_rho AR1 correlation of the survey catchability deviations, natural scale,
+#'   dimensioned as \code{sigma_srv_q} (default = \code{0}). Only read under \code{"ar1"}.
+#' @param fish_q_rw_init_sigma Sd the estimation model gives the first estimated year of a
+#'   fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NA}). When
+#'   supplied, that year keeps each replicate's own deviation. Under \code{NA}, it is
+#'   drawn from zero at the random walk sd.
+#' @param srv_q_rw_init_sigma Sd the estimation model gives the first estimated year of a
+#'   survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NA}).
 #'
-#' @param sim_list List of operating model inputs, with \code{fish_q} and
-#'   \code{srv_q} already set.
-#' @param fish_q_model,srv_q_model Character vectors, one per fleet, of
-#'   \code{"none"} (default), \code{"iid"}, \code{"rw"}, \code{"ar1"} or
-#'   \code{"dsem"}. A \code{"dsem"} fleet draws nothing here and takes its
-#'   series from \code{\link{Setup_Sim_DSEM}}.
-#' @param sigma_fish_q,sigma_srv_q Numeric arrays
-#'   \code{[n_regions, n_fleets]} of deviation standard deviations on the log
-#'   scale, or a single value used for every region and fleet. Default zero.
-#'   An array \code{[n_regions, n_fleets, n_sims]} gives each replicate its own.
-#' @param fish_q_rho,srv_q_rho Numeric arrays \code{[n_regions, n_fleets]} of
-#'   ar1 correlations on the natural scale, read only under \code{"ar1"}.
-#'   Default zero. An array \code{[n_regions, n_fleets, n_sims]} gives each
-#'   replicate its own.
-#' @param fish_q_rw_init_sigma,srv_q_rw_init_sigma The sd the estimation model
-#'   gives a walk's first estimated year (\code{*_q_rw_init_sigma} there). Under
-#'   a value that year keeps each replicate's own deviation, since a diffuse start
-#'   leaves the level to the data; under \code{NA} (default) it is drawn at the
-#'   walk's own sd from zero, as the penalty reads it.
-#'
-#' @return \code{sim_list} with the deviation settings stored.
+#' @return Updated \code{sim_list} with the catchability deviation settings.
 #'
 #' @export
 Setup_Sim_q_devs <- function(sim_list,
@@ -88,21 +97,21 @@ Setup_Sim_q_devs <- function(sim_list,
 
 } # end function
 
-#' Split a fit's reported catchability into its mean and its deviations
+#' Split a fit's reported catchability into its mean and deviations
 #'
-#' The reported catchability is \eqn{\exp(\ln q_{blk} + \epsilon)}. The mean is
-#' the level a process error walks from, the deviations are what the
-#' conditioning years reproduce, and an analytically solved fleet reads no
-#' \code{ln_q} so its reported value is already its mean.
+#' The reported catchability is \eqn{\exp(\ln q_{blk} + \epsilon)}. The mean is the level
+#' the process error starts from, and the deviations are what the conditioning years
+#' reproduce. A fleet with catchability solved from the index has no \code{ln_q}, so its
+#' reported value is its mean.
 #'
-#' @param rep_q Reported catchability \code{[region, year, fleet]}.
-#' @param ln_q Log block catchability \code{[region, block, fleet]}.
-#' @param q_blocks Block index \code{[region, year, fleet]}.
-#' @param q_type Integer vector \code{[fleet]}, zero where catchability is
-#'   estimated and non-zero where it is solved from the index.
+#' @param rep_q Reported catchability \code{[n_regions x n_yrs x n_fleets]}.
+#' @param ln_q Block catchability, log scale \code{[n_regions x n_blocks x n_fleets]}.
+#' @param q_blocks Block index \code{[n_regions x n_yrs x n_fleets]}.
+#' @param q_type Whether each fleet's catchability is estimated (\code{0}) or solved from
+#'   the index (nonzero) \code{[n_fleets]} (default = \code{NULL}, all estimated).
 #'
-#' @return List of \code{q_mean} and \code{devs}, both
-#'   \code{[region, year, fleet]}.
+#' @return List with \code{q_mean} and \code{devs}, both \code{[n_regions x n_yrs x
+#'   n_fleets]}.
 #'
 #' @keywords internal
 split_reported_q <- function(rep_q, ln_q, q_blocks, q_type = NULL) {
@@ -126,24 +135,18 @@ split_reported_q <- function(rep_q, ln_q, q_blocks, q_type = NULL) {
 
 } # end function
 
-#' Dont allow a catchability series the operating model cannot draw
+#' Stop on a catchability dsem series the operating model cannot draw
 #'
-#' A dsem series given an sd of zero is solved out: it has no innovation of its
-#' own, the objective works it out from its covariates, and the fitted
-#' deviation parameter stays at zero. \code{\link{draw_dsem_sim}} draws the
-#' unknown cells from the field's precision, which a series with no variance
-#' has no finite entry in, so every cell it has to draw comes back \code{NaN}.
+#' A dsem series with its sd fixed at zero has no innovation, so its cells cannot be drawn
+#' from the precision and come back \code{NaN}. Catchability is the only process allowed
+#' such a series (\code{\link{Setup_Mod_DSEM}} refuses it elsewhere), and conditioning years
+#' are read from the fit, so this stops when the operating model runs past the
+#' conditioning years.
 #'
-#' Catchability is the only process a solved series is allowed on, since
-#' \code{\link{Setup_Mod_DSEM}} refuses one everywhere else, and the
-#' conditioning years are read from the fit rather than drawn. So the one case
-#' with cells left to draw is a solved catchability series on an operating
-#' model that runs past the conditioning period, and that is what this refuses.
+#' @param sim_list Simulation list, or the environment \code{\link{Setup_sim_env}} built
+#'   from it.
 #'
-#' @param sim_list Simulation list, or the environment
-#'   \code{\link{Setup_sim_env}} built from one.
-#'
-#' @return Nothing. Called for its refusal.
+#' @return \code{NULL}, invisibly. Called for the error.
 #'
 #' @keywords internal
 check_q_dsem_drawable <- function(sim_list) {
@@ -174,28 +177,19 @@ check_q_dsem_drawable <- function(sim_list) {
 
 #' Draw one replicate's catchability deviations and apply them
 #'
-#' Called at the start of each replicate. Conditioning years keep the fit's own
-#' deviations, a cell a dsem drew keeps that value, and every other year is this
-#' replicate's own innovation, so a random walk or ar1 continues from the fit's
-#' last deviation rather than restarting at zero. Each innovation scales the
-#' standard normal \code{<prefix>_q_z[r, y, f, sim]} that \code{\link{Setup_sim_env}}
-#' drew, or one drawn here on an environment it did not build.
-#'
-#' A fleet a dsem wrote for is drawn whatever its own \code{<prefix>_q_model}
-#' says, so the series reaches catchability rather than an array nothing reads.
-#'
-#' A self test also stores \code{<prefix>_q_devs_est}, \code{[region, year,
-#' fleet]}, TRUE where the fit estimates a deviation. A cell the fit keeps fixed
-#' keeps the fit's value, and a walk or ar1 starts at the fleet's first
-#' estimated year, as the penalty does. A walk whose first year the fit gives a
-#' diffuse start (\code{<prefix>_q_rw_init_sigma}) keeps that year at the
-#' replicate's own deviation and steps on from it.
+#' Called at the start of each replicate. Conditioning years keep the fit's deviations, a
+#' cell drawn by a dsem keeps that value, and every other year is drawn from the
+#' replicate's standard normals (\code{<prefix>_q_z} from \code{\link{Setup_sim_env}}), so a
+#' random walk or AR1 continues from the fit's last deviation. A fleet with a dsem series is
+#' drawn whatever its own \code{<prefix>_q_model}. In a self-test, cells the fit keeps
+#' fixed (\code{<prefix>_q_devs_est}) keep the fit's value, and a random walk or AR1 starts
+#' at the fleet's first estimated year.
 #'
 #' @param sim Replicate index.
 #' @param sim_env Simulation environment.
 #'
-#' @return Nothing. \code{sim_env$fish_q} and \code{sim_env$srv_q} are scaled by
-#'   the deviations and the deviations themselves are stored.
+#' @return Nothing. \code{sim_env$fish_q} and \code{sim_env$srv_q} are scaled by the
+#'   deviations, which are also stored.
 #'
 #' @keywords internal
 draw_sim_q_devs <- function(sim, sim_env) {

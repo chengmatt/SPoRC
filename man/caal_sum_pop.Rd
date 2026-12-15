@@ -18,24 +18,22 @@ caal_sum_pop(
 )
 }
 \arguments{
-\item{arr}{Array indexed population, region, year, season, length, age, sex, fleet.}
+\item{arr}{Array \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes
+x n_fleets]}.}
 
 \item{y, seas, f}{Year, season and fleet to extract.}
 
 \item{n_pop, n_regions, n_lens, n_ages, n_sexes}{Model dimensions.}
 
-\item{caal_len_bin_map}{Optional 0/1 matrix \code{[n_lens x n_caal_lens]}, the
-model length bins each age-at-length row covers. \code{NULL} (default)
-keeps one row per model bin.}
+\item{caal_len_bin_map}{Model length bins each age-at-length row covers, as 0 or 1
+\code{[n_lens x n_caal_lens]} (default = \code{NULL}, one row per model bin).}
 }
 \value{
-An array indexed region, length row, age, sex.
+Array \code{[n_regions x n_length_rows x n_ages x n_sexes]}.
 }
 \description{
-The conditional age-at-length arrays have a population dimension the
-likelihood does not use, so it is summed away before the comparison. A single
-population needs only a reshape, which avoids an apply over a degenerate
-dim. With \code{caal_len_bin_map}, each age-at-length row then sums the model
+Sums the population dimension, which the likelihood does not use, for one year, season
+and fleet. With \code{caal_len_bin_map}, each age-at-length row then sums the model
 length bins it covers.
 }
 \keyword{internal}

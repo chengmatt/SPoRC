@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_tags.R
 \name{tag_grid}
 \alias{tag_grid}
-\title{Enumerate valid conventional-tag recovery events}
+\title{List the conventional tag recovery events that are fit}
 \usage{
 tag_grid(
   n_conv_tag_cohorts,
@@ -16,24 +16,23 @@ tag_grid(
 \arguments{
 \item{n_conv_tag_cohorts}{Number of conventional tag cohorts.}
 
-\item{conv_tag_release_indicator}{Matrix giving release region, year, season for each cohort.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort.}
 
-\item{conv_tag_max_liberty}{Maximum years at liberty to evaluate.}
+\item{conv_tag_max_liberty}{Maximum years at liberty evaluated.}
 
-\item{n_yrs}{Total number of modeled years.}
+\item{n_yrs}{Number of years.}
 
-\item{n_seas}{Number of seasons per year.}
+\item{n_seas}{Number of seasons.}
 
-\item{conv_tag_mixing_period}{Minimum seasons at liberty before tags are modeled.}
+\item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 }
 \value{
-A \code{data.frame} with columns \code{tc}, \code{ry}, \code{rseas},
-  \code{tr}, \code{ty}, and \code{tseas}, in the same order the fitting loop
-  would visit them. If no valid events exist, returns an empty data.frame.
+A \code{data.frame} with columns \code{tc}, \code{ry}, \code{rseas}, \code{tr},
+  \code{ty} and \code{tseas}, one row per event in the order the fitting loop visits
+  them (empty if there are none).
 }
 \description{
-Enumerates all valid \code{(tc, ry, rseas)} recovery events applying the
-exact skip logic used in the fitting loop (release season and mixing
-period). Returns a \code{data.frame} with one row per event, in loop order.
+Lists every \code{(tc, ry, rseas)} recovery event that the likelihood fits, skipping
+the same events as the fitting loop (the release season and the mixing period).
 }
 \keyword{internal}

@@ -2,45 +2,30 @@
 % Please edit documentation in R/sim_observations.R
 \name{generate_fishery_catch_comp_idx}
 \alias{generate_fishery_catch_comp_idx}
-\title{Generate fishery catches, compositions, and indices in simulation}
+\title{Generate fishery catch, compositions and indices for a year}
 \usage{
 generate_fishery_catch_comp_idx(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place. It gains the retained and dead discard catch at age
-\code{CAA} and \code{DAA}, their at-length counterparts \code{CAL} and
-\code{DAL} when a size-age key is present, the true and observed regional
-catch, discard and fishery indices with their population-specific
-counterparts, the observed retained and discard age and length compositions
-with theirs, and the input sample sizes of all eight composition data
-sources.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{CAA}, \code{DAA}, \code{CAL}, \code{DAL}, the true and observed catch,
+discards, indices and compositions, and their input sample sizes).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Takes retained and dead discard catch at age from Baranov's equation for every
-population, region, season and fleet, converts them to catch at length when a
-size-age key is available, and draws the observed catch, discard and fishery
-indices under lognormal error together with the age and length compositions of
-both retained and discarded catch. The composition draws go through
-\code{\link{simulate_comps}} and follow the likelihood and aggregation type set
-in \code{sim_env}.
-}
-\details{
-Composition draws are skipped where \code{Fmort = 0}, and the discard ones also
-where retention selectivity is fully 1, so nothing is discarded. Discard
-indices come in four units: abundance, biomass, abundance fraction and biomass
-fraction. Under an \code{"F_pattern"} fill on a fishery input sample size
-(see \code{\link{condition_closed_loop_simulations}}) with feedback active,
-the current year's sample size is predicted from that year's F by
-\code{\link{predict_sim_fish_iss_fmort}} before sampling, and earlier years
-are left unchanged.
+Computes retained and dead discard catch at age (and at length when there is a
+size-age transition matrix) for every population, region, season and fleet. Then draws
+observed catch and discards with lognormal error, fishery indices under their index
+likelihood, and retained and discard compositions with \code{\link{simulate_comps}}.
+Composition draws are skipped where \code{Fmort = 0}, and discard compositions also
+where retention is 1 at every age. Under an \code{"F_pattern"} fill of fishery input
+sample sizes (see \code{\link{condition_closed_loop_simulations}}), the year's input
+sample size is predicted from its F with \code{\link{predict_sim_fish_iss_fmort}}.
 }
 \keyword{internal}

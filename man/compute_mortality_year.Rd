@@ -47,68 +47,70 @@ compute_mortality_year(
 \arguments{
 \item{y}{Year index.}
 
-\item{state}{Named list with \code{Fmort}, \code{dmr}, \code{fish_sel},
-\code{ret_sel}, \code{ret_FAA}, \code{disc_FAA}, \code{tot_FAA},
-\code{ZAA}, \code{WAA_fish}, \code{WAA_srv}, \code{SizeAgeTrans_fish} and
-\code{SizeAgeTrans_srv}, returned with year \code{y} updated. The last
-two may be \code{NULL}, in which case the shared \code{SizeAgeTrans} key
-is used instead.}
+\item{state}{Named list with \code{Fmort}, \code{dmr}, \code{fish_sel}, \code{ret_sel},
+\code{ret_FAA}, \code{disc_FAA}, \code{tot_FAA}, \code{ZAA}, \code{WAA_fish},
+\code{WAA_srv}, \code{SizeAgeTrans_fish} and \code{SizeAgeTrans_srv}. The last two
+can be \code{NULL}, in which case the shared \code{SizeAgeTrans} is used.}
 
-\item{growth_model, derive_waa}{Growth module switches.}
+\item{growth_model, derive_waa}{Growth model and whether weight at age is derived from
+growth.}
 
-\item{fish_selex_type, ret_selex_type, srv_selex_type}{Integer (0/1);
-\code{1} for length-based selectivity.}
+\item{fish_selex_type, ret_selex_type, srv_selex_type}{Whether selectivity is by age
+(\code{0}) or length (\code{1}).}
 
-\item{fish_waa_selected, srv_waa_selected}{Integer vectors \code{[fleet]}
-(0/1) for which fleets get a selection-weighted weight at age.}
+\item{fish_waa_selected, srv_waa_selected}{Whether each fleet uses a
+selectivity-weighted weight at age (\code{0} or \code{1}), by fleet.}
 
-\item{fish_sel_l, ret_sel_l, srv_sel_l}{Arrays \code{[region, year, len,
-sex, fleet]} of selectivity at length.}
+\item{fish_sel_l, ret_sel_l, srv_sel_l}{Selectivity at length
+\code{[n_regions x n_yrs x n_lens x n_sexes x n_fleets]}.}
 
-\item{wt_len_pars}{Array \code{[pop, region, sex, 2]} of weight-length
-parameters.}
+\item{wt_len_pars}{Weight-length parameters \code{[n_pop x n_regions x n_sexes x 2]}.}
 
-\item{growth_len_mid_vals}{Length bin midpoints the weight-length
-relationship is read at.}
+\item{growth_len_mid_vals}{Length bin midpoints used in the weight-length relationship.}
 
-\item{UseCatch, UseCatch_pop}{Arrays flagging which cells fit an
-aggregate/pop-specific catch observation.}
+\item{UseCatch, UseCatch_pop}{Whether each cell fits an aggregated or
+population-specific catch observation.}
 
-\item{missing_catch}{Logical array, \code{TRUE} where the aggregate catch
-observation is missing (not a true recorded zero).}
+\item{missing_catch}{Logical array, \code{TRUE} where the aggregated catch observation
+is missing (rather than a recorded zero).}
 
-\item{UseCatchAA, UseCatchAA_pop}{Integer arrays \code{[n_regions, n_years,
-n_seas, n_ages, n_sexes, n_fish_fleets]}, with a leading population
-dimension for the second, non-zero where a catch at age observation is fit.
-A fleet fitting catch at age is fished in any cell where at least one age is
-fit, in either data source.}
+\item{UseCatchAA, UseCatchAA_pop}{Whether each catch at age cell is fit (non-zero)
+\code{[n_regions x n_years x n_seas x n_ages x n_sexes x n_fish_fleets]}, with a
+leading population dimension for the second. A fleet fitting catch at age is fished
+in any cell where at least one age is fit, in either data source.}
 
-\item{use_catch_aa}{Integer vector \code{[n_fish_fleets]}, non-zero for fleets
-fitting catch at age rather than aggregated catch.}
+\item{use_catch_aa}{Whether each fleet fits catch at age rather than aggregated catch
+(non-zero) \code{[n_fish_fleets]}.}
 
 \item{ln_F_mean, ln_F_devs}{Log fishing mortality mean and deviations.}
 
-\item{logit_dmr_mean, logit_dmr_devs}{Logit discard mortality rate mean and
-deviations.}
+\item{logit_dmr_mean, logit_dmr_devs}{Discard mortality rate mean and deviations, on the
+logit scale.}
 
-\item{SizeAgeTrans}{Shared size-age key, used when no growth-derived
-per-fleet key is supplied in \code{state}.}
+\item{SizeAgeTrans}{Shared size-age transition matrix, used when \code{state} has no
+fleet-specific one from growth.}
 
-\item{natmort, seasdur}{Natural mortality at age, \code{[pop, region, year,
-season, age, sex]} and a rate per year, and season duration.}
+\item{natmort, seasdur}{Natural mortality at age as a rate per year
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, and season duration.}
 
-\item{n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets}{Dimensions.}
+\item{n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets}{Model dimensions.}
+
+\item{catch_seas_agg, catch_pop_seas_agg}{Whether each fleet's aggregated and
+population-specific catch are fit as a year total (\code{1}) or by season (\code{0})
+\code{[n_fish_fleets]} (default = \code{NULL}, all by season). A fleet fit as a year
+total is fished in every season of a year with an observation.}
+
+\item{catch_aa_seas_agg, catch_aa_pop_seas_agg}{The same, for catch at age and
+population-specific catch at age (default = \code{NULL}, all by season).}
 }
 \value{
 \code{state} with year \code{y} updated.
 }
 \description{
-Also derives the selection-weighted weight at age where a fleet asks for it.
-Both are done a year at a time because under cohort growth the key a
-length-based selectivity acts through is only known once the population loop
-reaches that year; every other model runs them for all years before the loop
-starts. Under cohort growth this runs inside the population loop, so the
-year's state is taken as an argument and returned rather than written
-outside.
+Computes fishing and total mortality for one year, and the selectivity-weighted weight
+at age for the fleets that use it. This is done a year at a time because under cohort
+growth, the size-age key that length-based selectivity acts through is only known once
+the population loop reaches that year (other growth models run it for every year before
+the loop). The year's values are passed in and returned through \code{state}.
 }
 \keyword{internal}

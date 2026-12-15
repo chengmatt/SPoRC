@@ -10,8 +10,8 @@ theme_sablefish()
 A \code{ggplot2} theme object.
 }
 \description{
-A clean \code{theme_bw}-based ggplot2 theme with enlarged text elements
-suitable for publication-quality SPoRC diagnostic and results figures.
+The \code{ggplot2} theme used by the SPoRC plotting functions, which is
+\code{theme_bw()} with larger text and the legend at the top.
 }
 \seealso{
 Other Plotting:

@@ -17,42 +17,54 @@ Setup_Sim_q_devs(
 )
 }
 \arguments{
-\item{sim_list}{List of operating model inputs, with \code{fish_q} and
-\code{srv_q} already set.}
+\item{sim_list}{Simulation list, with \code{fish_q} and \code{srv_q} already set.}
 
-\item{fish_q_model, srv_q_model}{Character vectors, one per fleet, of
-\code{"none"} (default), \code{"iid"}, \code{"rw"}, \code{"ar1"} or
-\code{"dsem"}. A \code{"dsem"} fleet draws nothing here and takes its
-series from \code{\link{Setup_Sim_DSEM}}.}
+\item{fish_q_model}{Catchability deviation model for each fishery fleet
+\code{[n_fish_fleets]} (default = \code{NULL}, \code{"none"} for all). Options:
+\itemize{
+  \item \code{"none"}: No deviations
+  \item \code{"iid"}: Independent deviations
+  \item \code{"rw"}: Random walk
+  \item \code{"ar1"}: AR1
+  \item \code{"dsem"}: Nothing is drawn here, and the series comes from
+    \code{\link{Setup_Sim_DSEM}}
+}}
 
-\item{sigma_fish_q, sigma_srv_q}{Numeric arrays
-\code{[n_regions, n_fleets]} of deviation standard deviations on the log
-scale, or a single value used for every region and fleet. Default zero.
-An array \code{[n_regions, n_fleets, n_sims]} gives each replicate its own.}
+\item{srv_q_model}{Catchability deviation model for each survey fleet
+\code{[n_srv_fleets]}, with the options of \code{fish_q_model}
+(default = \code{NULL}, \code{"none"} for all).}
 
-\item{fish_q_rho, srv_q_rho}{Numeric arrays \code{[n_regions, n_fleets]} of
-ar1 correlations on the natural scale, read only under \code{"ar1"}.
-Default zero. An array \code{[n_regions, n_fleets, n_sims]} gives each
-replicate its own.}
+\item{sigma_fish_q}{Sd of the fishery catchability deviations, log scale
+\code{[n_regions x n_fish_fleets]} or \code{[n_regions x n_fish_fleets x n_sims]}, or
+one value for all (default = \code{0}).}
 
-\item{fish_q_rw_init_sigma, srv_q_rw_init_sigma}{The sd the estimation model
-gives a walk's first estimated year (\code{*_q_rw_init_sigma} there). Under
-a value that year keeps each replicate's own deviation, since a diffuse start
-leaves the level to the data; under \code{NA} (default) it is drawn at the
-walk's own sd from zero, as the penalty reads it.}
+\item{sigma_srv_q}{Sd of the survey catchability deviations, log scale
+\code{[n_regions x n_srv_fleets]} or \code{[n_regions x n_srv_fleets x n_sims]}, or
+one value for all (default = \code{0}).}
+
+\item{fish_q_rho}{AR1 correlation of the fishery catchability deviations, natural scale,
+dimensioned as \code{sigma_fish_q} (default = \code{0}). Only read under
+\code{"ar1"}.}
+
+\item{srv_q_rho}{AR1 correlation of the survey catchability deviations, natural scale,
+dimensioned as \code{sigma_srv_q} (default = \code{0}). Only read under \code{"ar1"}.}
+
+\item{fish_q_rw_init_sigma}{Sd the estimation model gives the first estimated year of a
+fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NA}). When
+supplied, that year keeps each replicate's own deviation. Under \code{NA}, it is
+drawn from zero at the random walk sd.}
+
+\item{srv_q_rw_init_sigma}{Sd the estimation model gives the first estimated year of a
+survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NA}).}
 }
 \value{
-\code{sim_list} with the deviation settings stored.
+Updated \code{sim_list} with the catchability deviation settings.
 }
 \description{
-Gives each fleet a process error on annual catchability, matching
-\code{srv_q_model} and \code{fish_q_model} in the estimation setup.
-Catchability in replicate \eqn{i} becomes
-\eqn{q_{r,y,f} \exp(\epsilon_{r,y,f,i})}, where \eqn{q} is the mean
-\code{Setup_Sim_Fishery} and \code{Setup_Sim_Survey} supplied.
-}
-\details{
-Conditioning years read their deviations from the fit and draw nothing, so a
-random walk or ar1 in the projection continues from the fit's last
-deviation rather than restarting at zero.
+Sets up process error in annual catchability for each fleet, following
+\code{fish_q_model} and \code{srv_q_model} in the estimation model. Catchability in
+replicate \eqn{i} is \eqn{q_{r,y,f} \exp(\epsilon_{r,y,f,i})}, where \eqn{q} is the mean
+from \code{\link{Setup_Sim_Fishing}} and \code{\link{Setup_Sim_Survey}}. Conditioning
+years use the fit's deviations, so a random walk or AR1 in the projection continues
+from the fit's last deviation.
 }

@@ -2,36 +2,23 @@
 % Please edit documentation in R/setup_mapping.R
 \name{build_pe_map}
 \alias{build_pe_map}
-\title{Build a generic sharing/process-error parameter map}
+\title{Build a parameter map that shares over some dimensions}
 \usage{
 build_pe_map(dims, share_over = character(0))
 }
 \arguments{
-\item{dims}{Named integer vector of array dimensions, e.g.
-\code{c(region = 3, season = 4, fleet = 2)}. Names must be unique and
-non-empty.}
+\item{dims}{Named integer vector of array dimensions, e.g.,
+\code{c(region = 3, season = 4, fleet = 2)}.}
 
-\item{share_over}{Character vector, subset of \code{names(dims)}, giving
-the dimensions across which a single parameter is shared. Use
-\code{character(0)} (default) to estimate a unique parameter per cell
-(equivalent to \code{"est_all"}), or \code{names(dims)} to share one
-value across everything.}
+\item{share_over}{Names of the dimensions shared across (default = \code{character(0)},
+one parameter per cell).}
 }
 \value{
-Integer array with \code{dim = dims} and \code{names(dim(.))
-  = names(dims)}, containing sequential estimation IDs from 1 to the
-  number of unique groups. No \code{NA} handling is done here; apply
-  fixing (e.g. \code{"fix"} or use-flags) to the result afterwards.
+Integer array with dimensions \code{dims}, numbering the parameters from 1.
 }
 \description{
-Assigns a unique estimation ID to every combination of the "key"
-dimensions (those \emph{not} listed in \code{share_over}), so cells that
-agree on the key dimensions get the same ID regardless of their value
-along the \code{share_over} dimensions. This is the general form behind
-every \code{"est_shared_<dims>"} spec used throughout SPoRC's
-\code{Setup_*} mapping functions (e.g. \code{est_shared_r},
-\code{est_shared_r_seas}, ...): rather than hand-enumerating one branch
-per combination of dimensions, callers just say which dimensions to
-collapse.
+Gives one parameter to each combination of the dimensions not in \code{share_over}, so
+cells that differ only along \code{share_over} share a parameter. This is used by the
+\code{"est_shared_<dims>"} options across the setup functions.
 }
 \keyword{internal}

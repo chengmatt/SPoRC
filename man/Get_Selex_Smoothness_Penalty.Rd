@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{Get_Selex_Smoothness_Penalty}
 \alias{Get_Selex_Smoothness_Penalty}
-\title{Compute a model-agnostic selectivity smoothness / dome-shape penalty (Positive Scale)}
+\title{Selectivity smoothness and shape penalty}
 \usage{
 Get_Selex_Smoothness_Penalty(
   sel_vals,
@@ -18,70 +18,51 @@ Get_Selex_Smoothness_Penalty(
 )
 }
 \arguments{
-\item{sel_vals}{Array of selectivity values dimensioned \code{[1, year, bin, sex, 1]}.
-Evaluated on the log scale internally.}
+\item{sel_vals}{Selectivity \code{[1 x n_yrs x n_bins x n_sexes x 1]}.}
 
-\item{wt_bin_curve}{Non-negative weight on the age/bin curvature penalty: the
-sum of squared second differences of log-selectivity across bins, within each
-year, normalized by the number of bins. Penalizes jagged (non-smooth)
-selectivity-at-age curves. \code{0} (default) disables this term. Requires at
-least 3 bins to have any effect.}
+\item{wt_bin_curve}{Weight on the squared second differences across bins within each
+year, which penalizes jagged curves (default = \code{0}, off). Needs at least 3 bins.}
 
-\item{wt_bin_diff}{Non-negative weight on the unconditional bin first-difference
-penalty: the sum of squared first differences of log-selectivity across bins,
-within each year, normalized by the number of bins. Unlike \code{wt_dome}
-(which only penalizes decreases), both increases and decreases contribute. Requires at least 2 bins to have any
-effect.}
+\item{wt_bin_diff}{Weight on the squared first differences across bins within each year,
+for both increases and decreases (default = \code{0}, off). Needs at least 2 bins.}
 
-\item{wt_yr_diff}{Non-negative weight on the inter-annual first-difference
-penalty: the sum of squared first differences of log-selectivity across years,
-within each bin, normalized by the number of years. Penalizes abrupt year-to-year jumps in
-selectivity-at-bin. \code{0} (default) disables this term. Requires at least 2
-years to have any effect.}
+\item{wt_yr_diff}{Weight on the squared first differences across years within each bin,
+which penalizes jumps between years (default = \code{0}, off). Needs at least 2 years.}
 
-\item{wt_yr_curve}{Non-negative weight on the inter-annual second-difference
-(smoothness) penalty: the sum of squared second differences of log-selectivity
-across years, within each bin, normalized by the number of years. Penalizes jagged (non-smooth) year-to-year
-selectivity trajectories. \code{0} (default) disables this term. Requires at
-least 3 years to have any effect.}
+\item{wt_yr_curve}{Weight on the squared second differences across years within each bin
+(default = \code{0}, off). Needs at least 3 years.}
 
-\item{wt_dome}{Non-negative weight on the dome-shape (non-monotonicity) penalty:
-for each year, penalizes any decrease in log-selectivity moving from one bin to
-the next (i.e. discourages, but does not forbid, dome shaped dynamics. \code{0} (default) disables this term.}
+\item{wt_dome}{Weight on decreases from one bin to the next within each year, which
+discourages (but does not forbid) dome shapes (default = \code{0}, off).}
 
-\item{wt_mean_center}{Non-negative weight on a per-year mean-centering
-(sum-to-zero) regularization: for each year, penalizes the squared mean of
-log-selectivity across bins. \code{0} (default) disables this term;
-set to \code{10000}.}
+\item{wt_mean_center}{Weight on the squared mean of log selectivity across bins in each
+year, a sum-to-zero constraint (default = \code{0}, off), for example \code{10000}.}
 
-\item{normalize}{Logical. If \code{TRUE} (default), \code{wt_bin_curve} is
-divided by the number of bins the penalties act over and
-\code{wt_yr_diff}/\code{wt_yr_curve} are divided by the number of years.
-\code{SPoRC_rtmb.R} always calls this with \code{normalize = TRUE}.}
+\item{normalize}{Whether the bin terms (\code{wt_bin_curve}, \code{wt_bin_diff}) are
+divided by the number of bins and the year terms (\code{wt_yr_diff}, \code{wt_yr_curve})
+by the number of years (default = \code{TRUE}). Either one setting for all terms or a
+named list by term (\code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
+\code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}).}
 
-\item{bin_range}{Length-two vector giving the first and last bin the
-penalties act over, or \code{NULL} (default) for every bin. Restricting the
-range is how a shape penalty is confined to the older ages where a curve is
-expected to flatten, without constraining the ascending limb.}
+\item{bin_range}{First and last bin the penalties act over (default = \code{NULL}, all
+bins). Either one setting for all terms or a named list by term (as in
+\code{normalize}, plus \code{"smooth_dome"} and \code{"smooth_mean_center"}). For
+example, a shape penalty can be kept to the older ages without constraining the
+ascending limb.}
+
+\item{yr_diff_ref}{Reference log selectivity for each bin (recycled to \code{n_bins})
+that the first year penalized by \code{wt_yr_diff} is pulled toward
+(default = \code{NULL}, where the first year is not penalized).}
 }
 \value{
-Numeric scalar: the positive log-likelihood contribution from the
-  requested penalty terms. Negated externally to form the negative log-likelihood.
+Log likelihood of the penalty terms (positive scale, negated by the caller).
 }
 \description{
-Regularization penalty operating directly on a realized selectivity-at-bin-at-year
-surface, rather than on any particular parameterization's deviations. Because it
-only ever looks at the resulting selectivity values, it applies uniformly to any
-selectivity functional form and any fleet, called once per fleet from the
-"Selectivity Smoothness Penalty" section of \code{SPoRC_rtmb.R}.
-}
-\details{
-Every \code{wt_} argument accepts either a single number applied to
-  all years, or a vector with one value per year. A per-year vector lets a
-  penalty act only in the years where selectivity is allowed to change, or
-  act with a different strength in each year, which is how a random walk with
-  a year-specific standard deviation is expressed: set the year's weight to
-  \code{1 / (2 * sigma^2)} and pass \code{normalize = FALSE}. Years whose
-  weight is zero are skipped entirely.
+Penalty on the realized selectivity at bin and year rather than on the deviations of any
+one parameterization, so it can be used with any selectivity form and fleet. All terms are
+on log selectivity. Each \code{wt_} argument is one value for all years or one value per
+year (years with a weight of zero are skipped), so a per-year weight of
+\code{1 / (2 * sigma^2)} with \code{normalize = FALSE} gives a random walk with a
+year-specific standard deviation.
 }
 \keyword{internal}

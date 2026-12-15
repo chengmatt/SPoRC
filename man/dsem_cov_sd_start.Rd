@@ -2,21 +2,21 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dsem_cov_sd_start}
 \alias{dsem_cov_sd_start}
-\title{Starting log sd of a covariate's observation error}
+\title{Get the starting log sd of a covariate's observation error}
 \usage{
 dsem_cov_sd_start(y, family)
 }
 \arguments{
-\item{y}{Observations with NA for missing years.}
+\item{y}{Observations, with \code{NA} for missing years.}
 
-\item{family}{Family code.}
+\item{family}{Code of the covariate family.}
 }
 \value{
 Scalar log sd.
 }
 \description{
-Half the observed spread on each family's own scale: the sd for normal, the
-CV for gamma, the sd of the log for lognormal. Zero (a dispersion of one)
-for the tweedie and for the families without a spread parameter.
+Helper function that returns half the observed spread on each family's own scale (the sd
+for the normal, the CV for the gamma and the sd of the log for the lognormal). The
+tweedie and the families without a spread parameter start at zero, a dispersion of one.
 }
 \keyword{internal}

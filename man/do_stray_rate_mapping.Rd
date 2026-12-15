@@ -7,26 +7,22 @@
 do_stray_rate_mapping(input_list, stray_rate_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$n_pop}, \code{$data$stray_rate_blocks} and
-\code{$data$use_fixed_stray_rate}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{stray_rate_spec}{Estimation structure. \code{"fix"} holds every parameter
-at its starting value, \code{"est_all"} estimates per population and block, and
-\code{"est_shared_pop"} gives one parameter per block shared across
-populations, which requires identical block structures and errors otherwise.}
+\item{stray_rate_spec}{How \code{stray_rate_pars} is estimated. Options:
+\itemize{
+  \item \code{"fix"}: All values fixed
+  \item \code{"est_all"}: By population and block
+  \item \code{"est_shared_pop"}: By block, shared across populations (requires the same
+    blocks for every population)
+}}
 }
 \value{
-\code{input_list} with \code{$map$stray_rate_pars} set to a factor vector
-  of length \code{prod(dim(par$stray_rate_pars))}. Active parameters take
-  sequential integers, fixed ones are \code{NA}.
+Updated \code{input_list} with \code{$map$stray_rate_pars}.
 }
 \description{
-Builds the factor map for \code{stray_rate_pars} \code{[n_pop x
-max_stray_blocks]}, the logit-scale stray rates, where \code{max_stray_blocks} is
-the largest number of time blocks across populations in
-\code{$data$stray_rate_blocks}. Every parameter is fixed when \code{n_pop = 1} or
-\code{use_fixed_stray_rate = 1}, whatever \code{stray_rate_spec} asks for. Called
-by \code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{stray_rate_pars} \code{[n_pop x max_stray_blocks]}, the stray
+rates on the logit scale. All values are fixed when \code{n_pop = 1} or
+\code{use_fixed_stray_rate = 1}.
 }
 \keyword{internal}

@@ -2,26 +2,24 @@
 % Please edit documentation in R/utils_math.R
 \name{mat_exp}
 \alias{mat_exp}
-\title{Matrix exponential of a movement generator, exactly or by implicit solve}
+\title{Matrix exponential of a movement rate matrix}
 \usage{
 mat_exp(A, expm_nsub = 0)
 }
 \arguments{
-\item{A}{Square matrix, dense or sparse, numeric or \code{advector}. The
-generator whose exponential is wanted, already scaled by whatever time step
-the caller intends (i.e. this returns \eqn{e^{A}}, not \eqn{e^{A\Delta}}).}
+\item{A}{Square rate matrix, dense or sparse, already scaled by the time step (this
+returns \eqn{e^{A}}, not \eqn{e^{A \Delta}}).}
 
-\item{expm_nsub}{Integer. \code{0} (default) evaluates \eqn{e^{A}} with
-\code{Matrix::expm}. A power of two \eqn{n \ge 1} uses the implicit (backward
-Euler) scheme with \eqn{n} substeps (faster but loses acurracy).}
+\item{expm_nsub}{How the exponential is evaluated (default = \code{0}). \code{0} uses
+\code{Matrix::expm}, while a power of two \eqn{n \ge 1} uses backward Euler with
+\eqn{n} substeps, which is faster but less accurate.}
 }
 \value{
-A plain dense matrix of the same dimension as \code{A}.
+A dense matrix with the same dimensions as \code{A}.
 }
 \description{
-Turns an instantaneous rate matrix into transition fractions. This is the single
-point where \code{SPoRC} decides how a matrix exponential is evaluated, so that
-\code{\link{Get_Movement}} and every \code{move_timing = 2} operator in
-\code{model_transition.R} share one convention.
+Returns \eqn{e^{A}} for an instantaneous rate matrix \eqn{A}, either exactly or with an
+implicit (backward Euler) approximation. Used by \code{\link{Get_Movement}} and the
+\code{move_timing = 2} movement steps.
 }
 \keyword{internal}

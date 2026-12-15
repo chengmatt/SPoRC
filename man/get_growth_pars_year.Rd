@@ -2,37 +2,41 @@
 % Please edit documentation in R/model_growth.R
 \name{get_growth_pars_year}
 \alias{get_growth_pars_year}
-\title{Growth parameters in effect in one year}
+\title{Growth parameters in one year}
 \usage{
 get_growth_pars_year(ln_pars, ln_devs, tv_model, tv_link, bounds, y)
 }
 \arguments{
-\item{ln_pars}{Log-scale base parameters of the stratum, length
-\code{n_growth_pars} (five for the von Bertalanffy form, six with the Richards
-coefficient last).}
+\item{ln_pars}{Base growth parameters, log scale, of length \code{n_growth_pars} (five for
+von Bertalanffy, six with the Richards coefficient last).}
 
-\item{ln_devs}{Matrix \code{[n_yrs x n_growth_pars]} of the stratum's deviations.}
+\item{ln_devs}{Deviations \code{[n_yrs x n_growth_pars]}.}
 
-\item{tv_model}{Integer vector \code{[n_growth_pars]}, 0 constant, 1 iid
-deviations, 2 random walk.}
+\item{tv_model}{Time variation of each parameter, of length \code{n_growth_pars}. Options:
+\itemize{
+  \item \code{0}: Constant
+  \item \code{1}: iid deviations
+  \item \code{2}: Random walk
+}}
 
-\item{tv_link}{Integer, 0 log link, 1 logit link within \code{bounds}.}
+\item{tv_link}{Link for the deviations. \code{0} is the log link, and \code{1} is the
+logit link within \code{bounds}.}
 
-\item{bounds}{Matrix \code{[n_growth_pars x 2]} of lower and upper bounds, read
-under the logit link.}
+\item{bounds}{Lower and upper bounds \code{[n_growth_pars x 2]}. Only used under the
+logit link.}
 
 \item{y}{Year index.}
 }
 \value{
-Natural-scale parameter vector for the year, with a seventh element
-  \code{rho} of one when the base has five parameters.
+Growth parameters for the year, natural scale, of length six (\code{rho = 1} is
+  added when the base has five parameters).
 }
 \description{
-Applies the time-varying deviations of one stratum to its base parameters.
-Under the log link a parameter in year \eqn{y} is \eqn{P \exp(\delta_y)};
-under the logit link it is kept inside its bounds,
-\deqn{P_y = lo + (hi - lo)\,\mathrm{logit}^{-1}\!\left(\log\frac{P - lo}{hi - P} + \delta_y\right)}
-A random walk's deviation array holds the walk's position, so both
-structures read the same way here and differ only in their penalty.
+Applies the time-varying deviations to the base growth parameters of one population,
+region and sex. Under the log link, a parameter in year \eqn{y} is \eqn{P \exp(\delta_y)},
+while under the logit link it is kept within its bounds:
+\deqn{P_y = lo + (hi - lo)\,\mathrm{logit}^{-1}\left(\log\frac{P - lo}{hi - P} + \delta_y\right)}
+Random walk deviations are stored as the position of the walk, so iid and random walk
+deviations are applied the same way here (they differ only in their penalty).
 }
 \keyword{internal}

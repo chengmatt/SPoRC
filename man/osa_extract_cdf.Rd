@@ -2,23 +2,21 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_extract_cdf}
 \alias{osa_extract_cdf}
-\title{Extract the lower/upper CDF indicators from an OSA observation}
+\title{Extract the lower and upper CDF indicators from an OSA observation}
 \usage{
 osa_extract_cdf(xobs, n)
 }
 \arguments{
 \item{xobs}{An \code{"osa"} object or plain numeric vector.}
 
-\item{n}{Length for the default all-zero indicators.}
+\item{n}{Length of the indicators when they are all zero (plain numeric \code{xobs}).}
 }
 \value{
-A list with numeric/AD vectors \code{lower} and \code{upper}.
+A list with vectors \code{lower} and \code{upper}.
 }
 \description{
-Returns the \code{cdf_lower} / \code{cdf_upper} data indicators that the
-\code{"cdf"} method of \code{\link[RTMB]{oneStepPredict}} toggles. When
-\code{xobs} is a plain numeric vector (ordinary fitting) these are all zero,
-so the CDF terms contribute nothing and the density reduces to the ordinary
-likelihood.
+Returns the \code{cdf_lower} and \code{cdf_upper} indicators that the \code{"cdf"}
+method of \code{\link[RTMB]{oneStepPredict}} switches on. For a plain numeric vector
+(during fitting) these are all zero, so the density is the ordinary likelihood.
 }
 \keyword{internal}

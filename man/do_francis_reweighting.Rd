@@ -2,50 +2,53 @@
 % Please edit documentation in R/diag_francis.R
 \name{do_francis_reweighting}
 \alias{do_francis_reweighting}
-\title{Get Francis Weights}
+\title{Get Francis weights}
 \usage{
 do_francis_reweighting(data, rep, age_labels, len_labels, year_labels)
 }
 \arguments{
-\item{data}{List of model data inputs containing observed compositions,
-usage flags, input sample sizes, weight arrays, and composition type
-matrices for both pooled and population-specific data sources.}
+\item{data}{Data list from the fitted model, with the observed compositions, \code{Use*}
+indicators, input sample sizes, weights and composition types.}
 
-\item{rep}{Report list from a fitted RTMB model containing predicted
-compositions (\code{CAA}, \code{CAL}, \code{SrvIAA}, \code{SrvIAL})
-with a leading population dimension.}
+\item{rep}{Report list from the fitted model (e.g.,
+\code{obj$report(obj$env$last.par.best)}), with the predicted compositions.}
 
-\item{age_labels}{Vector of observed age bin labels.}
+\item{age_labels}{Vector of age bins, used to compute mean ages. Its length should match
+the age dimension of \code{data$ObsFishAgeComps}.}
 
-\item{len_labels}{Vector of observed length bin labels.}
+\item{len_labels}{Vector of length bins, used to compute mean lengths.}
 
-\item{year_labels}{Vector of assessment year labels.}
+\item{year_labels}{Vector of model years.}
 }
 \value{
 A named list containing:
   \describe{
     \item{\code{new_fish_age_wts}, \code{new_fish_len_wts},
-      \code{new_srv_age_wts}, \code{new_srv_len_wts}}{Updated Francis
-      weight arrays for pooled compositions, same dimensions as the
-      corresponding \code{Wt_*} arrays in \code{data}.}
+      \code{new_fish_age_discard_wts}, \code{new_fish_len_discard_wts},
+      \code{new_srv_age_wts}, \code{new_srv_len_wts}}{Francis weights for the pooled
+      compositions, dimensioned the same as the matching \code{Wt_*} arrays in
+      \code{data}.}
     \item{\code{new_fish_age_pop_wts}, \code{new_fish_len_pop_wts},
-      \code{new_srv_age_pop_wts}, \code{new_srv_len_pop_wts}}{Updated
-      Francis weight arrays for population-specific compositions, same
-      dimensions as the corresponding \code{Wt_*_pop} arrays in
-      \code{data}. Cells remain \code{NA} when the corresponding
-      \code{Use*_pop} flag contains no ones.}
-    \item{\code{mean_francis}}{Long-format dataframe of observed and
-      expected composition means across all data sources and populations,
-      with columns \code{Region}, \code{Comp_Year}, \code{Comp_Seas},
-      \code{Sex}, \code{Fleet}, \code{obs}, \code{pred}, \code{Type},
-      and \code{Pop} (pooled rows have \code{Pop = NA}).}
+      \code{new_fish_age_discard_pop_wts}, \code{new_fish_len_discard_pop_wts},
+      \code{new_srv_age_pop_wts}, \code{new_srv_len_pop_wts}}{Francis weights for the
+      population-specific compositions, dimensioned the same as the matching
+      \code{Wt_*_pop} arrays. These are \code{NA} when that data source is not used.}
+    \item{\code{new_fish_caal_wts}, \code{new_srv_caal_wts}}{Francis weights for the
+      conditional age-at-length compositions, returned unchanged from \code{data} when
+      \code{do_caal} is off.}
+    \item{\code{mean_francis}}{Data frame of observed and expected mean ages and lengths,
+      with columns \code{Region}, \code{Comp_Year}, \code{Comp_Seas}, \code{Sex},
+      \code{obs}, \code{pred}, \code{Fleet}, \code{Type} and \code{Pop} (\code{NA} for
+      pooled compositions).}
+    \item{\code{mean_francis_caal}}{Data frame of observed and expected mean ages for each
+      length bin of the conditional age-at-length compositions.}
   }
 }
 \description{
-Computes Francis composition reweighting factors for pooled and
-population-specific fishery and survey age and length compositions.
-Used inside \code{\link{run_francis}} or directly in a user-defined
-reweighting loop.
+Computes Francis weights for the fishery and survey age and length compositions (pooled
+and population-specific, including discards), and for conditional age-at-length
+compositions when \code{data$do_caal = 1}. Used inside \code{\link{run_francis}}, or can
+be called by users within their own reweighting loop (see example).
 }
 \examples{
 \dontrun{

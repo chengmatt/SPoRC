@@ -7,23 +7,21 @@
 expand_natmort_seasons(x, n_seas, seas_dim = 4, n_dim = 6)
 }
 \arguments{
-\item{x}{Natural mortality array, with or without seasons. \code{NULL} passes
-through.}
+\item{x}{Natural mortality array, with or without seasons, or \code{NULL}.}
 
 \item{n_seas}{Number of seasons.}
 
-\item{seas_dim}{Where the season dim sits. 4 is the model's layout; the
-recruitment routines use a smaller grid with seasons third.}
+\item{seas_dim}{Position of the season dimension (default = \code{4}). The recruitment
+functions use a smaller array with seasons third.}
 
-\item{n_dim}{Number of dims once seasons are there.}
+\item{n_dim}{Number of dimensions with seasons (default = \code{6}).}
 }
 \value{
-An \code{n_dim} array with seasons in \code{seas_dim}.
+Array with \code{n_dim} dimensions and seasons in \code{seas_dim}.
 }
 \description{
-M is an instantaneous rate per year on a
-\code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]} grid. An
-array without the season dim holds one rate for the year, repeated into every
-season here. An array that already has it passes through.
+Helper function that repeats an annual natural mortality rate into every season, giving
+\code{[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]} by default. An array
+that already has seasons is returned as given.
 }
 \keyword{internal}

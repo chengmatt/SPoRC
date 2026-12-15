@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_internal_index_osa}
 \alias{run_internal_index_osa}
-\title{Run internal (model-based) OSA residuals for an index-type data source}
+\title{Run internal OSA residuals for an index or catch data source}
 \usage{
 run_internal_index_osa(
   model,
@@ -15,40 +15,34 @@ run_internal_index_osa(
 )
 }
 \arguments{
-\item{model}{A fitted RTMB model object from \code{\link{fit_model}}.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
-\item{data}{The model \code{data} list (e.g. \code{input_list$data}) used
-to build \code{model}.}
+\item{data}{Data list used to build \code{model}.}
 
-\item{index_source}{One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
-\code{"SrvIdx"}, or their at-age forms \code{"CatchAA"}, \code{"DiscardAA"},
-\code{"SrvIdxAA"}. At-age sources return extra
-\code{age} and \code{sex} columns.}
+\item{index_source}{Index or catch data source, as in
+\code{\link{index_osa_field_map}}.}
 
-\item{pop}{Logical; population-specific index source. Default \code{FALSE}.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
 
-\item{osa_method}{Optional override for \code{RTMB::oneStepPredict}'s
-\code{method}. Must be one of \code{"oneStepGeneric"},
-\code{"oneStepGaussianOffMode"}, or \code{"oneStepGaussian"} (the
-\code{"cdf"} method is not permitted). Defaults to \code{"oneStepGeneric"}.}
+\item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+\code{"oneStepGeneric"}). See \code{\link{validate_osa_method}} for the allowed
+values.}
 
-\item{parallel}{Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 
-\item{seed}{Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.}
+\item{seed}{Seed passed to \code{RTMB::oneStepPredict} (default = \code{123}).}
 }
 \value{
-A list with one element \code{res}: columns \code{fleet},
-  \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
-  \code{sex}, \code{resid}, and \code{idx_type} (set to
-  \code{index_source}; named \code{idx_type} rather than \code{comp_type}
-  because index-type sources are not compositions), or \code{NULL} if no data
-  of the requested source is present. \code{age} and \code{sex} are
-  \code{NA} for the aggregated sources.
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+  \code{fleet}, \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
+  \code{sex}, \code{resid} and \code{idx_type} (the \code{index_source}), or
+  \code{NULL} (with a warning) if there are no data. \code{age} and \code{sex} are
+  \code{NA} for sources that are not at age, and \code{region} or \code{sex} is
+  \code{"summed"} for at-age data summed over regions or sexes.
 }
 \description{
-Internal counterpart to \code{\link{run_internal_comp_osa}} for
-catch/discard/index data (\code{ObsCatch}, \code{ObsDiscard},
-\code{ObsFishIdx}, \code{ObsSrvIdx}, and their \code{_pop} variants). These
-are always continuous observations.
+Helper function used within \code{\link{get_osa}} for catch, discard, fishery index
+and survey index data (and their at-age and population-specific forms), which are
+always continuous observations.
 }
 \keyword{internal}

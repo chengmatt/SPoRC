@@ -3,64 +3,93 @@
 # Closed loop simulation: condition an operating model on a fitted assessment, then run the assessment
 # and a control rule forward against it. catch_to_F_om inverts catch advice to the operating model's F.
 
-#' Construct and Condition Closed-Loop Simulation Inputs
+#' Set up the simulation list for closed-loop simulations
 #'
-#' Builds the simulation object a closed-loop projection runs on. Historical years
-#' are conditioned on the fitted model's report, and projection years are extended
-#' by the \code{*_fill} rules or by inputs supplied through \code{...}, which
-#' replace any internally generated component.
-#'
-#' @param closed_loop_yrs Integer projection years beyond the fitted data period.
-#' @param n_sims Integer number of stochastic replicates.
-#' @param data List. Data object used to fit the assessment model.
-#' @param parameters List. Parameter vector from the fitted model.
-#' @param mapping List. Parameter mapping used during estimation.
-#' @param sd_rep List. Standard deviation report from the fitted model.
-#' @param rep List. Report object from the fitted model.
-#' @param random Character vector of estimated random effects.
-#' @param FishIdx_SE_fill,SrvIdx_SE_fill,FishIdx_SE_pop_fill,SrvIdx_SE_pop_fill How
-#'   the pooled and population-specific index standard errors are extended into the
-#'   projection years. The population ones default to \code{"mean"}.
-#' @param ISS_FishAgeComps_fill,ISS_FishLenComps_fill,ISS_SrvAgeComps_fill,ISS_SrvLenComps_fill,ISS_FishAgeComps_discard_fill,ISS_FishLenComps_discard_fill
-#'   How the pooled input sample sizes are extended into the projection years.
-#' @param ISS_FishAgeComps_pop_fill,ISS_FishLenComps_pop_fill,ISS_SrvAgeComps_pop_fill,ISS_SrvLenComps_pop_fill,ISS_FishAgeComps_discard_pop_fill,ISS_FishLenComps_discard_pop_fill
-#'   The population-specific counterparts, each defaulting to \code{"mean"}.
-#'
-#'   Every \code{*_fill} argument takes \code{"zeros"}, \code{"last"} (repeat the
-#'   final observed year), \code{"mean"}, \code{"F_pattern"} (scale the sample
-#'   sizes with the simulated fishing mortality pattern; fishery input sample
-#'   sizes only, pooled and population-specific, retained and discarded), or a
-#'   constant. An array passed instead is taken as the fully specified input and
-#'   the fill rule is ignored.
-#' @param ... Optional named simulation inputs overriding what is generated
-#'   internally. Any argument of \code{\link{Setup_Sim_Fishing}},
-#'   \code{\link{Setup_Sim_Survey}}, \code{\link{Setup_Sim_Biologicals}},
-#'   \code{\link{Setup_Sim_Rec}} or \code{\link{Setup_Sim_Tagging}} may be given;
-#'   the common ones are \code{Fmort_input}, \code{fish_sel_input},
-#'   \code{fish_q_input}, \code{srv_sel_input}, \code{srv_q_input},
-#'   \code{WAA_input}, \code{MatAA_input}, \code{natmort_input}, \code{R0_input},
-#'   \code{rinit_input}, \code{h_input}, \code{Rec_input},
-#'   \code{conv_tag_fish_reporting_input} and \code{Movement}. Dimensions must
-#'   match the model structure, \code{length(data$years) + closed_loop_yrs} years
-#'   and \code{n_sims} simulations. \code{bias_correct_pe} and
-#'   \code{bias_correct_oe} of \code{\link{Setup_Sim_Dim}} may be given as well;
-#'   without them the operating model takes the fit's, as it does
-#'   \code{sigmaR_switch}.
+#' Creates and conditions a simulation list for closed-loop simulations from a fitted
+#' assessment. Historical years are conditioned on the fitted model's report, while
+#' projection years are extended with the \code{*_fill} options or with inputs supplied
+#' through \code{...}, which replace what is built from the fit.
 #'
 #' @details
-#' The conditioning years are the fitted model's own, reconstructed from its report
-#' objects; the projection years are simulated under closed-loop management and
-#' extended by the fill rules or the supplied inputs. By default the biological
-#' inputs, selectivity and catchability are extended at the final estimated year's
-#' values, fishing mortality starts at zero in the projection years, recruitment is
-#' simulated forward unless \code{Rec_input} specifies it, and the
-#' population-specific data sources fall back to uninformative defaults when their
-#' \code{Use*_pop} flags hold no ones. Feedback begins in the first projection
-#' year.
+#' By default, the biological inputs, selectivity and catchability are extended at the
+#' final estimated year's values, fishing mortality is zero in the projection years (and
+#' can be filled in during the closed loop), and recruitment is simulated forward unless
+#' \code{Rec_input} is supplied. Population-specific data sources are given uninformative
+#' defaults when their \code{Use*_pop} indicators are all zero. Feedback begins in the
+#' first projection year.
 #'
-#' @return A \code{sim_list} holding the model dimensions and simulation
-#'   containers, the biological inputs, the pooled and population-specific fishing
-#'   and survey processes, recruitment, tagging and movement, each replicated
+#' @param closed_loop_yrs Number of projection years beyond the fitted years (required).
+#' @param n_sims Number of simulation replicates (required).
+#' @param data Data list from the fitted model.
+#' @param parameters Parameter list from the fitted model.
+#' @param mapping Mapping list from the fitted model.
+#' @param sd_rep \code{sdreport} object from the fitted model.
+#' @param rep Report list from the fitted model.
+#' @param random Character vector of random effects estimated (required).
+#' @param FishIdx_SE_fill How the fishery index standard errors are extended into the
+#'   projection years (default = \code{"mean"}). Options:
+#'   \itemize{
+#'     \item \code{"zeros"}: Filled with zeros
+#'     \item \code{"last"}: The last year with observations is repeated
+#'     \item \code{"mean"}: Mean across years, excluding zeros and \code{NA}
+#'     \item A number: Filled with that constant
+#'   }
+#'   An array is taken as the full \code{ObsFishIdx_SE}, and no fill is applied.
+#' @param SrvIdx_SE_fill How the survey index standard errors are extended, with the
+#'   options of \code{FishIdx_SE_fill} (default = \code{"mean"}).
+#' @param FishIdx_SE_pop_fill How the population-specific fishery index standard errors
+#'   are extended, with the options of \code{FishIdx_SE_fill} (default = \code{"mean"}).
+#' @param SrvIdx_SE_pop_fill How the population-specific survey index standard errors are
+#'   extended, with the options of \code{FishIdx_SE_fill} (default = \code{"mean"}).
+#' @param ISS_FishAgeComps_fill How the fishery age composition input sample sizes are
+#'   extended (default = \code{"mean"}). Options are those of \code{FishIdx_SE_fill}, or
+#'   \code{"F_pattern"}, which scales the sample sizes with the fishing mortality simulated
+#'   in the closed loop (see \code{\link{predict_sim_fish_iss_fmort}}).
+#' @param ISS_FishLenComps_fill How the fishery length composition input sample sizes are
+#'   extended, with the options of \code{ISS_FishAgeComps_fill} (default = \code{"mean"}).
+#' @param ISS_FishAgeComps_discard_fill How the discard age composition input sample sizes
+#'   are extended, with the options of \code{ISS_FishAgeComps_fill}
+#'   (default = \code{"mean"}).
+#' @param ISS_FishLenComps_discard_fill How the discard length composition input sample
+#'   sizes are extended, with the options of \code{ISS_FishAgeComps_fill}
+#'   (default = \code{"mean"}).
+#' @param ISS_SrvAgeComps_fill How the survey age composition input sample sizes are
+#'   extended, with the options of \code{FishIdx_SE_fill} (default = \code{"mean"}).
+#' @param ISS_SrvLenComps_fill How the survey length composition input sample sizes are
+#'   extended, with the options of \code{FishIdx_SE_fill} (default = \code{"mean"}).
+#' @param ISS_FishAgeComps_pop_fill How the population-specific fishery age composition
+#'   input sample sizes are extended, with the options of \code{ISS_FishAgeComps_fill}
+#'   (default = \code{"mean"}).
+#' @param ISS_FishLenComps_pop_fill How the population-specific fishery length composition
+#'   input sample sizes are extended, with the options of \code{ISS_FishAgeComps_fill}
+#'   (default = \code{"mean"}).
+#' @param ISS_FishAgeComps_discard_pop_fill How the population-specific discard age
+#'   composition input sample sizes are extended, with the options of
+#'   \code{ISS_FishAgeComps_fill} (default = \code{"mean"}).
+#' @param ISS_FishLenComps_discard_pop_fill How the population-specific discard length
+#'   composition input sample sizes are extended, with the options of
+#'   \code{ISS_FishAgeComps_fill} (default = \code{"mean"}).
+#' @param ISS_SrvAgeComps_pop_fill How the population-specific survey age composition input
+#'   sample sizes are extended, with the options of \code{FishIdx_SE_fill}
+#'   (default = \code{"mean"}).
+#' @param ISS_SrvLenComps_pop_fill How the population-specific survey length composition
+#'   input sample sizes are extended, with the options of \code{FishIdx_SE_fill}
+#'   (default = \code{"mean"}).
+#' @param ... Optional named inputs that replace what is built from the fit. Any argument of
+#'   \code{\link{Setup_Sim_Fishing}}, \code{\link{Setup_Sim_Survey}},
+#'   \code{\link{Setup_Sim_Biologicals}}, \code{\link{Setup_Sim_Rec}} or
+#'   \code{\link{Setup_Sim_Tagging}} may be supplied, for example \code{Fmort_input},
+#'   \code{fish_sel_input}, \code{fish_q_input}, \code{srv_sel_input}, \code{srv_q_input},
+#'   \code{WAA_input}, \code{MatAA_input}, \code{natmort_input}, \code{R0_input},
+#'   \code{rinit_input}, \code{h_input}, \code{Rec_input},
+#'   \code{conv_tag_fish_reporting_input} and \code{Movement}. These need to be
+#'   dimensioned with \code{length(data$years) + closed_loop_yrs} years and \code{n_sims}
+#'   replicates. \code{bias_correct_pe} and \code{bias_correct_oe} (see
+#'   \code{\link{Setup_Sim_Dim}}) may also be supplied; otherwise the fit's values are
+#'   used, as they are for \code{sigmaR_switch}.
+#'
+#' @return A \code{sim_list} with the model dimensions, containers, biological inputs,
+#'   fishery and survey processes, recruitment, tagging and movement, each replicated
 #'   across \code{n_sims}.
 #'
 #' @export condition_closed_loop_simulations
@@ -1033,47 +1062,61 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   return(sim_list)
 }
 
-#' Get Closed Loop Reference Points
+#' Get reference points in a closed-loop simulation
 #'
-#' Computes fishery and biological reference points either using "true" simulated values
-#' from the operating model or using assessment-derived data and report objects. Supports
-#' single-region and multi-region reference points.
+#' Computes fishery and biological reference points from either the true values in the
+#' operating model or the assessment's data and report, using
+#' \code{\link{Get_Reference_Points}}. Supports single-region and multi-region reference
+#' points.
 #'
-#' @param use_true_values Logical. If TRUE, uses values from the simulation environment
-#'   (`sim_env`) for calculating reference points. If FALSE, uses `asmt_data` and `asmt_rep`.
-#' @param asmt_data Optional list. Assessment data object (from RTMB) if not using true values.
-#' @param asmt_rep Optional list. Assessment report object (from RTMB) if not using true values.
-#' @param y Integer. Number of years to include in calculations (usually the last year of the assessment or simulation).
-#' @param sim Integer. Index of the simulation replicate in `sim_env`.
-#' @param reference_points_opt List. Options for reference point calculations:
+#' @param use_true_values Whether reference points are computed from the operating model
+#'   in \code{sim_env} (\code{TRUE}) or from \code{asmt_data} and \code{asmt_rep}
+#'   (\code{FALSE}) (required).
+#' @param sim_env Simulation environment.
+#' @param asmt_data Data list from the assessment (default = \code{NULL}). Required when
+#'   \code{use_true_values = FALSE}.
+#' @param asmt_rep Report list from the assessment (default = \code{NULL}). Required when
+#'   \code{use_true_values = FALSE}.
+#' @param t_spawn Fraction of the spawning season elapsed before spawning
+#'   (default = \code{sim_env$t_spawn}, the operating model's value).
+#' @param y Last year used in the calculations, usually the last year of the assessment or
+#'   simulation (required).
+#' @param sim Simulation replicate in \code{sim_env} (required).
+#' @param reference_points_opt List of reference point options:
 #'   \describe{
-#'     \item{n_avg_yrs}{Number of years to average over demographic rates. Default is 1.}
-#'     \item{SPR_x}{Target SPR fraction for reference point calculations. Default is 0.4.}
-#'     \item{calc_rec_st_yr}{Year to start calculating mean recruitment. Default is 1.}
-#'     \item{rec_age}{Age at recruitment. Default is 1.}
-#'     \item{calc_rec_yrs}{Optional model years to average recruitment over,
-#'       overriding \code{calc_rec_st_yr} and \code{rec_age}. These stay fixed as
-#'       the loop adds years. Default is \code{NULL}.}
-#'     \item{type}{Reference point type: "single_region" or "multi_region". Default is "single_region".}
-#'     \item{what}{Method for reference point calculation. Options include "SPR", "MSY",
-#'       "independent_SPR", "independent_MSY", "global_SPR", "global_MSY". Default is "SPR".}
-#'     \item{is_discard_fleet}{Integer vector \code{[n_fish_fleets]}. Indicator for
-#'       fleets whose catch should be excluded from landed yield in reference point
-#'       calculations (0 = landing fleet, 1 = discard-only fleet). These fleets still
-#'       contribute to total fishing mortality and population dynamics. Default is
-#'       \code{NULL}, which treats all fleets as landing fleets.}
+#'     \item{\code{n_avg_yrs}}{Number of years to average demographic rates over
+#'       (default = \code{1}).}
+#'     \item{\code{SPR_x}}{Target SPR fraction (default = \code{0.4}).}
+#'     \item{\code{calc_rec_st_yr}}{Year to start calculating mean recruitment
+#'       (default = \code{1}).}
+#'     \item{\code{rec_age}}{Age at recruitment (default = \code{1}).}
+#'     \item{\code{calc_rec_yrs}}{Model years to average recruitment over, in place of
+#'       \code{calc_rec_st_yr} and \code{rec_age}. These stay fixed as the loop adds years
+#'       (default = \code{NULL}).}
+#'     \item{\code{type}}{\code{"single_region"} or \code{"multi_region"}
+#'       (default = \code{"single_region"}).}
+#'     \item{\code{what}}{Reference point method: \code{"SPR"} or \code{"MSY"} for a
+#'       single region, and \code{"independent_SPR"}, \code{"independent_MSY"},
+#'       \code{"global_SPR"}, \code{"global_MSY"} or \code{"local_MSY"} for multiple
+#'       regions (default = \code{"SPR"}).}
+#'     \item{\code{is_discard_fleet}}{Indicator for fleets whose catch is left out of the
+#'       landed yield (\code{1}) or not (\code{0}) \code{[n_fish_fleets]}. These fleets
+#'       still contribute to fishing mortality (default = \code{NULL}, all landing
+#'       fleets).}
 #'   }
-#' @param sim_env Simulation environment
-#' @param n_proj_yrs Number of projection years
-#' @param t_spawn Spawn timing within a given season / year, default uses sim_env true values
+#' @param n_proj_yrs Number of projection years (required).
 #'
-#' @return A list with elements:
+#' @return A list with:
 #'   \describe{
-#'     \item{f_ref_pt}{Array of fishing reference points by region and projection year.}
-#'     \item{b_ref_pt}{Array of biological reference points by region and projection year.}
-#'     \item{virgin_b_ref_pt}{Array of unfished biological reference points by region and projection year.}
-#'     \item{pop_b_ref_pt}{Array of population-level biological reference points by population, region, and projection year.}
-#'     \item{virgin_pop_b_ref_pt}{Array of unfished population-level biological reference points by population, region, and projection year.}
+#'     \item{\code{f_ref_pt}}{Fishery reference points \code{[n_regions x n_proj_yrs]}.}
+#'     \item{\code{b_ref_pt}}{Biological reference points \code{[n_pop x n_regions x
+#'       n_proj_yrs]}.}
+#'     \item{\code{virgin_b_ref_pt}}{Unfished biological reference points \code{[n_pop x
+#'       n_regions x n_proj_yrs]}.}
+#'     \item{\code{pop_b_ref_pt}}{Population-level biological reference points
+#'       \code{[n_pop x n_regions x n_proj_yrs]}.}
+#'     \item{\code{virgin_pop_b_ref_pt}}{Unfished population-level biological reference
+#'       points \code{[n_pop x n_regions x n_proj_yrs]}.}
 #'   }
 #'
 #' @export get_closed_loop_reference_points
@@ -1217,27 +1260,27 @@ get_closed_loop_reference_points <- function(use_true_values,
 # Regions are solved one at a time, except where one region's F changes another's catch: under
 # move_timing 2, and in the spawning season under rec_lag 0, where recruits come from every region.
 
-#' Operating Model Catch Over One Season At A Trial F
+#' Operating model catch over one season at a trial F
 #'
-#' Runs one season of the operating model from the numbers at its start, with
-#' the same mortality, movement and catch equation as \code{apply_pop_dy} and
-#' \code{generate_fishery_catch_comp_idx}. Only the rec_lag 0 recruitment step
-#' writes into \code{sim_env}, values the annual cycle sets again before reading.
+#' Runs one season of the operating model from the numbers at the start of the season,
+#' with the same mortality, movement and catch equation as \code{\link{apply_pop_dy}} and
+#' \code{\link{generate_fishery_catch_comp_idx}}. Only the \code{rec_lag = 0} recruitment
+#' step writes into \code{sim_env}, and the annual cycle sets those values again.
 #'
-#' @param N Numeric array \code{[n_pop, n_regions, n_ages, n_sexes]}. Numbers at
-#'   age at the start of the season, with recruits already known added.
-#' @param F_seas Numeric matrix \code{[n_regions, n_fish_fleets]}. Trial F.
+#' @param N Numbers at age at the start of the season, with known recruits added
+#'   \code{[n_pop x n_regions x n_ages x n_sexes]}.
+#' @param F_seas Trial F \code{[n_regions x n_fish_fleets]}.
 #' @param y,seas,sim Year, season and replicate.
 #' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}.
-#' @param target_units Numeric \code{[n_fish_fleets]}. 1 sums catch in biomass
-#'   through \code{WAA_fish}, 0 in numbers.
-#' @param spawn_recruits Logical. Whether this year's recruits arrive in this
-#'   season from its own spawning biomass (\code{rec_lag = 0} at \code{spawn_seas}).
+#' @param target_units Catch units for each fleet \code{[n_fish_fleets]}: \code{1} for
+#'   biomass (through \code{WAA_fish}), \code{0} for numbers.
+#' @param spawn_recruits Whether this year's recruits enter this season from its own
+#'   spawning biomass (\code{rec_lag = 0} in \code{spawn_seas}) (default = \code{FALSE}).
 #'
-#' @return Named list with \code{catch} \code{[n_regions, n_fish_fleets]} in
-#'   \code{target_units}, \code{N_end}, the survivors at the end of the season
-#'   before ageing, shaped like \code{N}, and \code{Rec_y} \code{[n_pop, n_regions]},
-#'   this year's recruitment when \code{spawn_recruits}, \code{NULL} otherwise.
+#' @return List with \code{catch} \code{[n_regions x n_fish_fleets]} in
+#'   \code{target_units}, \code{N_end} (survivors at the end of the season before ageing,
+#'   dimensioned as \code{N}) and \code{Rec_y} \code{[n_pop x n_regions]} (this year's
+#'   recruitment under \code{spawn_recruits}, \code{NULL} otherwise).
 #' @keywords internal
 om_season_catch <- function(N, F_seas, y, seas, sim, sim_env, target_units, spawn_recruits = FALSE) {
 
@@ -1379,22 +1422,23 @@ om_season_catch <- function(N, F_seas, y, seas, sim, sim_env, target_units, spaw
 } # end function
 
 
-#' Solve One Season's F For A Block Of Regions
+#' Solve one season's F for a set of regions
 #'
-#' Tapes log catch in the cells being solved as a function of their log F with
-#' \code{RTMB::MakeTape} and solves them jointly with \code{solve_log_catch_newton},
-#' since catch in a cell falls as other fleets in the same region fish harder.
+#' Solves for log F in the cells being solved jointly with
+#' \code{solve_log_catch_newton}, since catch in one cell falls as other fleets in
+#' the same region fish harder.
 #'
-#' @param F_seas Numeric matrix \code{[n_regions, n_fish_fleets]}. This season's
-#'   F so far; cells outside \code{free} are kept fixed.
-#' @param free Integer vector. Cells to solve, counted down regions first.
-#' @param target_seas Numeric matrix \code{[n_regions, n_fish_fleets]}.
-#' @param N,y,seas,sim,sim_env,target_units,spawn_recruits Passed to \code{om_season_catch}.
-#' @param catch_f_max,catch_tol,catch_max_iter Solver settings.
+#' @param F_seas This season's F so far \code{[n_regions x n_fish_fleets]}. Cells outside
+#'   \code{free} are kept fixed.
+#' @param free Cells to solve, counted down regions first.
+#' @param target_seas Catch target \code{[n_regions x n_fish_fleets]}.
+#' @param N,y,seas,sim,sim_env,target_units,spawn_recruits Passed to
+#'   \code{\link{om_season_catch}}.
+#' @param catch_f_max,catch_tol,catch_max_iter Solver settings, as in
+#'   \code{\link{catch_to_F_om}}.
 #'
-#' @return Named list with \code{F_seas}, solved in the \code{free} cells, and
-#'   \code{capped}, the cells left at \code{catch_f_max} because the target is
-#'   not reachable there.
+#' @return List with \code{F_seas}, solved in the \code{free} cells, and \code{capped}, the
+#'   cells left at \code{catch_f_max} because the target cannot be reached.
 #' @keywords internal
 solve_om_season_F <- function(F_seas, free, target_seas, N, y, seas, sim, sim_env, target_units, spawn_recruits,
                               catch_f_max, catch_tol, catch_max_iter) {
@@ -1431,33 +1475,38 @@ solve_om_season_F <- function(F_seas, free, target_seas, N, y, seas, sim, sim_en
 } # end function
 
 
-#' Convert Catch Advice To Fishing Mortality In The Operating Model
+#' Convert catch advice to fishing mortality in the operating model
 #'
-#' Finds the F by region, season and fleet that makes the operating model's
-#' retained catch in year \code{y} equal \code{target}, replaying the year one
-#' season at a time with the operating model's own dynamics. Fleets fishing the
-#' same region share total mortality, what earlier seasons caught is gone before
-#' later ones are fished, fish move between regions as the operating model moves
-#' them, and under \code{rec_lag = 0} this year's recruits come from the
-#' spawning biomass the trial F leaves.
+#' Finds the F by region, season and fleet that gives a retained catch in year \code{y}
+#' equal to \code{target}, running the operating model one season at a time. Fleets in the
+#' same region share total mortality, catch taken in earlier seasons is removed before
+#' later seasons are fished, fish move as the operating model moves them, and under
+#' \code{rec_lag = 0} this year's recruits come from the spawning biomass the trial F
+#' leaves.
 #'
-#' @param target Numeric array \code{[n_regions, n_seas, n_fish_fleets]}. Retained
-#'   catch for year \code{y}, in \code{target_units}. Zero means no fishing.
-#' @param y Integer. Year being fished. Its start of year numbers at age must
+#' @param target Retained catch for year \code{y} in \code{target_units} \code{[n_regions x
+#'   n_seas x n_fish_fleets]} (required). Zero means no fishing.
+#' @param y Year being fished (required). Its numbers at age at the start of the year must
 #'   exist, so call after \code{run_annual_cycle(y - 1, ...)}.
-#' @param sim Integer. Simulation replicate.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}. Under
-#'   cohort growth, year \code{y}'s growth is formed here, from the same numbers
-#'   the annual cycle forms it from at the start of the year.
-#' @param target_units Units of \code{target} by fleet, \code{"biom"} (default,
-#'   through \code{WAA_fish}) or \code{"abd"} for numbers, or 1 and 0. One value
-#'   is used for every fleet. Independent of the fleet's \code{catch_units}.
-#' @param catch_f_max,catch_tol,catch_max_iter Upper bound on F, relative catch
-#'   tolerance and iterations per solve, as in \code{\link{Do_Population_Projection}}.
+#' @param sim Simulation replicate (required).
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}} (required). Under
+#'   cohort growth, year \code{y}'s growth is set up here, from the same numbers the annual
+#'   cycle uses.
+#' @param target_units Units of \code{target}, one value for all fleets or one per fleet
+#'   (default = \code{"biom"}). Options:
+#'   \itemize{
+#'     \item \code{"abd"} (\code{0}): Numbers
+#'     \item \code{"biom"} (\code{1}): Biomass, through \code{WAA_fish}
+#'   }
+#'   This is separate from each fleet's \code{catch_units}.
+#' @param catch_f_max Upper bound on F (default = \code{5}), as in
+#'   \code{\link{Do_Population_Projection}}.
+#' @param catch_tol Relative catch tolerance (default = \code{1e-6}).
+#' @param catch_max_iter Maximum number of iterations per solve (default = \code{100}).
 #'
-#' @return Named list with \code{Fmort} \code{[n_regions, n_seas, n_fish_fleets]},
-#'   to write into \code{sim_env$Fmort[, y, , , sim]}, and \code{resid}, the
-#'   relative catch miss in each cell.
+#' @return List with \code{Fmort} \code{[n_regions x n_seas x n_fish_fleets]}, to write
+#'   into \code{sim_env$Fmort[, y, , , sim]}, and \code{resid}, the relative catch miss in
+#'   each cell.
 #'
 #' @export catch_to_F_om
 #' @family Closed Loop Simulations

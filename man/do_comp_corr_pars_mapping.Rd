@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{do_comp_corr_pars_mapping}
 \alias{do_comp_corr_pars_mapping}
-\title{Map fishery composition correlation parameters}
+\title{Map composition correlation parameters}
 \usage{
 do_comp_corr_pars_mapping(
   input_list,
@@ -13,45 +13,26 @@ do_comp_corr_pars_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{comp_prefix}{Character, either \code{"FishAge"} or \code{"FishLen"}.}
+\item{comp_prefix}{Composition type: \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}
+or \code{"SrvLen"}.}
 
-\item{discard}{Logical. If \code{TRUE}, maps the discard variant. Default
-\code{FALSE}.}
+\item{discard}{Whether the discard compositions are mapped (default = \code{FALSE}).}
 
-\item{has_pop}{Logical. If \code{TRUE}, maps the population-specific
-variant. Default \code{FALSE}.}
+\item{has_pop}{Whether the population-specific compositions are mapped
+(default = \code{FALSE}).}
 
-\item{fleet_field}{Character. Name of the \code{$data} field giving the
-number of fleets to loop over. Default \code{"n_fish_fleets"}; pass
-\code{"n_srv_fleets"} for survey composition types (\code{"SrvAge"},
-\code{"SrvLen"}), which have no \code{discard} variant.}
+\item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}
+(default = \code{"n_fish_fleets"}).}
 }
 \value{
-The input \code{input_list} with the corresponding
-  \code{$map$<...>_corr_pars} and \code{$map$<...>_corr_pars_agg} set to
-  factor vectors.
+Updated \code{input_list} with the correlation parameter mapping.
 }
 \description{
-Constructs factor maps for a composition correlation-parameter array (e.g.
-\code{FishAge_corr_pars}, region- and sex-specific AR1/sex correlation) and
-its aggregated counterpart (e.g. \code{FishAge_corr_pars_agg}) for 1D and
-2D logistic-normal composition likelihoods. Parameters are activated only
-when the corresponding \code{LikeType} is in \code{c(3, 4, 6, 7)} (1D and 2D
-logistic-normal, and the same two with the zeros dropped); all other
-likelihoods, or fleets with no observed
-compositions, map correlation parameters to \code{NA}. For the 2D
-logistic-normal (\code{LikeType == 4} or \code{7}), both trailing elements of the
-\code{[...,2]} slice are activated: element 1 for the AR1 coefficient and
-element 2 for the sex correlation (skipped when \code{n_sexes == 1}).
-}
-\details{
-One function serves every composition block. \code{comp_prefix} selects age
-versus length and fishery versus survey, \code{discard} selects the retained
-or discarded data source, \code{has_pop} selects the aggregated or population
-specific data source, and \code{fleet_field} names the fleet count to size the map
-by. Same parameterization as \code{\link{do_comp_theta_mapping}}.
+Maps the correlation parameters of a logistic normal composition likelihood (e.g.,
+\code{FishAge_corr_pars}) and its aggregated form. Parameters are used under the 1D
+(\code{LikeType} 3 or 6) and 2D (\code{LikeType} 4 or 7) logistic normal, where the 2D
+form adds a sex correlation when \code{n_sexes > 1}. Otherwise they are turned off.
 }
 \keyword{internal}

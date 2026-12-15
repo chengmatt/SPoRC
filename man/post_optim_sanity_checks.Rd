@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_postfit.R
 \name{post_optim_sanity_checks}
 \alias{post_optim_sanity_checks}
-\title{Run post-optimization convergence checks on a fitted SPoRC model}
+\title{Run convergence checks on a fitted SPoRC model}
 \usage{
 post_optim_sanity_checks(
   sd_rep,
@@ -13,36 +13,28 @@ post_optim_sanity_checks(
 )
 }
 \arguments{
-\item{sd_rep}{\code{sdreport} object returned by \code{RTMB::sdreport}.
-Must contain \code{$gradient.fixed}, \code{$par.fixed},
-\code{$pdHess}, and \code{$cov.fixed}.}
+\item{sd_rep}{Output of \code{RTMB::sdreport} for the fitted model.}
 
-\item{rep}{Report list returned by \code{obj$rep} after fitting a SPoRC
-model. Must contain \code{$jnLL}.}
+\item{rep}{Report list from the fitted model, which must contain \code{$jnLL}.}
 
-\item{gradient_tol}{Numeric. Maximum tolerated absolute gradient for any
-fixed-effect parameter. Default \code{1e-3}; values above this threshold
-suggest the optimizer did not reach a local minimum.}
+\item{gradient_tol}{Largest absolute gradient allowed for any fixed effect
+(default = \code{1e-3}).}
 
-\item{se_tol}{Numeric. Maximum tolerated parameter standard error. Default
-\code{100}; very large SEs indicate poorly identified parameters.}
+\item{se_tol}{Largest standard error allowed for any fixed effect (default = \code{100}).}
 
-\item{corr_tol}{Numeric. Maximum tolerated absolute pairwise parameter
-correlation. Default \code{0.99}; values approaching 1 indicate
-near-redundant parameters.}
+\item{corr_tol}{Largest absolute correlation allowed between any two fixed effects
+(default = \code{0.99}).}
 }
 \value{
-Logical. \code{TRUE} if all four checks pass; \code{FALSE} if any
-  check fails. In either case, informative messages are printed via
-  \code{message}.
+\code{TRUE} if every check passes and \code{FALSE} otherwise, with a message for
+  each failed check.
 }
 \description{
-Evaluates four convergence criteria on the output of a fitted RTMB model:
-(1) finiteness of the joint negative log-likelihood, (2) maximum absolute
-gradient of fixed-effect parameters, (3) positive-definiteness of the
-Hessian, and (4) finiteness and magnitude of parameter standard errors and
-pairwise correlations. A diagnostic message is printed for each failed
-check identifying the offending parameter or parameter pair.
+Checks that the joint negative log likelihood is finite, that the largest absolute gradient
+is below \code{gradient_tol}, that the Hessian is positive definite, and that the standard
+errors and pairwise correlations of the fixed effects are finite and below \code{se_tol}
+and \code{corr_tol}. A message names the parameter (or parameter pair) behind each failed
+check.
 }
 \seealso{
 Other Utility:

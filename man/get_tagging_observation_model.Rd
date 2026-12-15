@@ -45,113 +45,109 @@ get_tagging_observation_model(
 )
 }
 \arguments{
-\item{n_fish_fleets, n_regions, n_conv_tag_cohorts, n_yrs, n_seas, n_pop, n_ages, n_sexes}{Dimension sizes.}
+\item{n_fish_fleets, n_regions, n_conv_tag_cohorts, n_yrs, n_seas, n_pop, n_ages, n_sexes}{Model dimensions.}
 
-\item{conv_tag_fish_reporting_blocks}{Array \code{[region, block, fish_fleet]}
-mapping years to reporting-rate blocks.}
+\item{conv_tag_fish_reporting_blocks}{Reporting rate block of each year
+\code{[n_regions x n_yrs x n_fish_fleets]}.}
 
-\item{conv_tag_fish_reporting_pars}{Array \code{[region, block, fish_fleet]}
-of tag reporting rate parameters on the logit scale.}
+\item{conv_tag_fish_reporting_pars}{Tag reporting rates
+\code{[n_regions x n_blocks x n_fish_fleets]}, logit scale.}
 
-\item{conv_tag_fish_reporting}{Array \code{[region, year, fish_fleet]},
-output container for reporting rate on the natural scale.}
+\item{conv_tag_fish_reporting}{Empty array for the reporting rates
+\code{[n_regions x n_yrs x n_fish_fleets]}, returned filled on the natural scale.}
 
-\item{conv_tag_release_indicator}{Matrix \code{[cohort, 3]} of
-release region/year/season per tag cohort.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort
+\code{[n_conv_tag_cohorts x 3]}.}
 
-\item{conv_tag_max_liberty}{Integer maximum years at liberty tracked.}
+\item{conv_tag_max_liberty}{Maximum number of years a cohort is followed.}
 
-\item{use_conv_fish_tagging}{Integer vector \code{[fish_fleet]} (0/1)
-flagging fleets with tagging data.}
+\item{use_conv_fish_tagging}{Whether each fishery fleet has tagging data (\code{0} or
+\code{1}), of length \code{n_fish_fleets}.}
 
-\item{Fmort}{Array \code{[region, year, season, fish_fleet]} of fishing
-mortality.}
+\item{Fmort}{Fishing mortality \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{fish_sel, ret_sel}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} of total/retained fishery selectivity.}
+\item{fish_sel}{Fishery selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{dmr}{Array \code{[region, year, season, fish_fleet]} of discard
-mortality rate.}
+\item{ret_sel}{Retention, the same dimensions as \code{fish_sel}.}
 
-\item{natmort}{Array \code{[pop, region, year, season, age, sex]} of natural
-mortality at age.}
+\item{dmr}{Discard mortality rate \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{seasdur}{Numeric vector \code{[season]} of season duration (fraction
-of year).}
+\item{natmort}{Natural mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{ln_conv_tag_shed}{Numeric vector \code{[cohort]} of log tag shedding
-rate.}
+\item{seasdur}{Season durations, as fractions of a year.}
 
-\item{conv_tag_t_tagging}{Numeric vector \code{[cohort]} of within-season
-timing of tag release (1 = start of season).}
+\item{ln_conv_tag_shed}{Tag shedding rate of each cohort, log scale.}
 
-\item{conv_tagged_fish}{Array \code{[cohort, age, sex, ...]} of raw tag
-release numbers, passed through to \code{release_conv_tag_attr}.}
+\item{conv_tag_t_tagging}{Fraction of the release season remaining at release for each
+cohort (\code{1} is released at the start of the season).}
 
-\item{conv_fish_tag_attr, conv_tag_release_platform}{Arguments passed
-through to \code{release_conv_tag_attr} controlling how releases are
-apportioned across dimensions.}
+\item{conv_tagged_fish}{Tag releases of each cohort, passed to
+\code{\link{release_conv_tag_attr}}.}
 
-\item{srv_sel}{Array \code{[pop, region, year, season, age, sex,
-srv_fleet]} of survey selectivity, used by \code{release_conv_tag_attr}
-when releases are platform-apportioned via survey gear.}
+\item{conv_fish_tag_attr}{Which dimensions are recorded at release for each cohort, see
+\code{\link{release_conv_tag_attr}}.}
 
-\item{NAA_bef}{Array \code{[pop, region, year, season, age, sex]} of
-numbers at age before movement, used by \code{release_conv_tag_attr} to
-apportion releases.}
+\item{conv_tag_release_platform}{Release platform of each cohort, see
+\code{\link{release_conv_tag_attr}}.}
 
-\item{ln_init_conv_tag_mort}{Numeric vector \code{[cohort]} of log initial
-tag-induced mortality rate.}
+\item{srv_sel}{Survey selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}, used
+when releases are apportioned by a survey.}
 
-\item{do_recruits_move}{Integer (0/1) switch for whether age-1 fish are
-subject to movement.}
+\item{NAA_bef}{Numbers at age before movement
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, used to apportion
+releases.}
 
-\item{Movement}{Array \code{[pop, region_from, region_to, year, season,
-age, sex]} of movement rates.}
+\item{ln_init_conv_tag_mort}{Initial tag-induced mortality of each cohort, log scale.}
 
-\item{conv_tag_fish_avail}{Array \code{[liberty+1, season, cohort, pop,
-region, age, sex]}, output container for tags available for recapture.}
+\item{do_recruits_move}{Whether recruits move (\code{0} or \code{1}).}
 
-\item{pred_conv_tag_fish_recap}{Array \code{[liberty, season, cohort, pop,
-region, age, sex, fish_fleet]}, output container for predicted
-recaptures.}
+\item{Movement}{Movement matrices
+\code{[n_pop x region from x region to x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{NAA_scalar}{Array \code{[pop, region, year, season, age, sex]} of the
-factor the state-space numbers at age applied to the deterministic
-prediction, one wherever it did not apply. Tagged fish are part of the same
-population, and the innovation acts as mortality the model does not
-otherwise account for, so every cohort takes the same factor at each
-boundary, within a year as well as between years. \code{NULL} (the default)
-leaves them on the
-deterministic trajectory, which is correct only when the state is off.}
+\item{conv_tag_fish_avail}{Empty array for tags available for recapture
+\code{[liberty + 1 x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x
+n_sexes]}.}
 
-\item{conv_tag_shed_map}{Numeric vector \code{[cohort]}, the map of
-\code{ln_conv_tag_shed} (\code{NA} where it is fixed). Under
-\code{move_timing = 2}, cohorts with the same map level, or the same fixed
-value, share one seasonal operator. \code{NULL} gives every cohort its own.}
+\item{pred_conv_tag_fish_recap}{Empty array for predicted recaptures
+\code{[liberty x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x
+n_fish_fleets]}.}
+
+\item{Mrate}{Instantaneous movement rates, the same dimensions as \code{Movement}
+(default = \code{NULL}). Only used when \code{move_timing = 2}.}
+
+\item{move_timing}{Order of movement and mortality within a season (default = \code{0}).
+Options:
+\itemize{
+  \item \code{0}: Movement, then mortality
+  \item \code{1}: Mortality, then movement
+  \item \code{2}: Both together, through the matrix exponential
+}}
+
+\item{expm_nsub}{How the matrix exponential is evaluated under \code{move_timing = 2},
+see \code{\link{mat_exp}} (default = \code{0}, exact).}
+
+\item{NAA_scalar}{Scalar the state-space numbers at age applied to the deterministic
+prediction \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, one where it
+did not apply (default = \code{NULL}). Tagged fish are part of the population, so every
+cohort takes the same scalar. \code{NULL} keeps tags on the deterministic trajectory,
+which is only correct when the state is turned off.}
+
+\item{conv_tag_shed_map}{Map of \code{ln_conv_tag_shed} for each cohort (\code{NA} where
+fixed), see \code{\link{get_tag_shed_group}} (default = \code{NULL}, every cohort in its
+own group).}
 }
 \value{
-List with elements \code{conv_tag_fish_reporting},
-  \code{conv_tag_fish_avail}, \code{pred_conv_tag_fish_recap}.
+A list with \code{conv_tag_fish_reporting}, \code{conv_tag_fish_avail} and
+  \code{pred_conv_tag_fish_recap}.
 }
 \description{
-Forward-simulates conventional tag cohort availability (release, movement,
-mortality/ageing) and predicted recaptures across all recapture years,
-seasons, and cohorts. Called once from the "Tagging Observation Model"
-section of \code{SPoRC_rtmb.R}, guarded by \code{any(use_conv_fish_tagging
-== 1)}. Depends on population state (\code{fish_sel}, \code{ret_sel},
-\code{srv_sel}, \code{NAA_bef}, \code{Movement}, \code{natmort},
-\code{Fmort}, \code{dmr}) already computed upstream by the population
-projection and selectivity sections.
-}
-\details{
-\code{conv_tag_fish_reporting}, \code{conv_tag_fish_avail}, and
-\code{pred_conv_tag_fish_recap} are passed in already dimensioned
-(typically all-zero) and returned fully populated.
-
-Cohorts are followed calendar year by calendar year, so the cohorts at
-liberty in a season share that season's movement matrix, and under
-\code{move_timing = 2} a shedding group's seasonal operator is worked out
-once for all of its cohorts with the same time at liberty.
+Follows each conventional tag cohort through release, movement, mortality and ageing, and
+predicts recaptures in every recapture year and season. Called from the objective when any
+fleet has tagging data, after selectivity, movement, mortality and numbers at age have
+been computed. Cohorts are followed by calendar year, so cohorts at liberty in a season
+share that season's movement matrix.
 }
 \keyword{internal}

@@ -15,47 +15,36 @@ setup_caal_source(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{ObsCAAL}{Observed CAAL array \code{[n_regions x n_years x n_seas x
-n_caal_lens x n_ages x n_sexes x n_fleets]}, or \code{NULL} for none. The
-length rows are the model's length bins, or the columns of \code{CAAL_LenBinMap}.}
+\item{ObsCAAL}{Observed CAAL \code{[n_regions x n_years x n_seas x n_caal_lens x
+n_obs_ages x n_sexes x n_fleets]}, or \code{NULL} for none. The length rows are the
+model length bins, or the columns of \code{CAAL_LenBinMap}.}
 
-\item{UseCAAL}{Use flags \code{[n_regions x n_years x n_seas x n_caal_lens x
-n_fleets]}. A length bin with no aged fish has a zero and is skipped.}
+\item{UseCAAL}{Indicator for whether to fit each length bin \code{[n_regions x n_years x
+n_seas x n_caal_lens x n_fleets]}, or \code{NULL} for none.}
 
-\item{ISS_CAAL}{Input sample sizes \code{[n_regions x n_years x n_seas x
-n_caal_lens x n_sexes x n_fleets]}, the number aged within each length bin. When
-\code{NULL} it is summed from \code{ObsCAAL}.}
+\item{ISS_CAAL}{Input sample sizes, the number aged in each length bin \code{[n_regions x
+n_years x n_seas x n_caal_lens x n_sexes x n_fleets]}. When \code{NULL}, it is summed
+from \code{ObsCAAL}.}
 
-\item{CAAL_LikeType}{Character vector of length \code{n_fleets}. One of
-\code{"none"}, \code{"Multinomial"} or \code{"Dirichlet-Multinomial"}.}
+\item{CAAL_LikeType}{Likelihood for each fleet, length \code{n_fleets}: \code{"none"},
+\code{"Multinomial"} or \code{"Dirichlet-Multinomial"}.}
 
-\item{CAAL_Type}{Character vector of composition type specifications, using
-the same \code{"CompType_Year_x-y_Fleet_z"} convention as the marginal
-compositions.}
+\item{CAAL_Type}{Composition type specifications, in the same
+\code{"CompType_Year_x-y_Fleet_z"} form as the age and length compositions.}
 
-\item{fleet_type}{Character, either \code{"Fish"} or \code{"Srv"}.}
+\item{fleet_type}{Fleet type, \code{"Fish"} or \code{"Srv"}.}
 }
 \value{
-The updated \code{input_list}.
+Updated \code{input_list} with CAAL data, parameters and mapping.
 }
 \description{
-Shared by \code{\link{Setup_Mod_FishIdx_and_Comps}} and
-\code{\link{Setup_Mod_SrvIdx_and_Comps}}. Validates the CAAL arrays, converts
-the likelihood and composition type specifications, fills in a default input
-sample size when none is supplied, and creates the Dirichlet-multinomial
-overdispersion parameters together with their maps. The likelihood weights
-(\code{Wt_Fish_caal}, \code{Wt_Srv_caal}) belong to
-\code{\link{Setup_Mod_Weighting}} with every other weight.
-}
-\details{
-Only the multinomial and Dirichlet-multinomial families are available. A CAAL
-row is the age composition of the otoliths taken from one length bin, so it is
-usually a small sample that is mostly zeros, and the logistic-normal forms need
-an additive log-ratio transform that such a row cannot support.
-
-Supplying any CAAL data switches on \code{do_caal}, since the likelihood reads
-the joint arrays at length and age that flag builds.
+Helper function used by \code{\link{Setup_Mod_FishIdx_and_Comps}} and
+\code{\link{Setup_Mod_SrvIdx_and_Comps}} to check the CAAL arrays, convert the likelihood
+and composition types, and set up the Dirichlet-multinomial overdispersion parameters and
+their mapping. Only the multinomial and Dirichlet-multinomial are available, since a CAAL
+row is generally a small sample with many zeros. Supplying any CAAL data turns on
+\code{do_caal}, and the CAAL weights are set in \code{\link{Setup_Mod_Weighting}}.
 }
 \keyword{internal}

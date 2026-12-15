@@ -3,38 +3,29 @@
 # Builds the precision matrix for correlated deviations over age, year and cohort. Used by the
 # process error likelihoods in model_priors_penalties.R.
 
-#' Construct a 3D sparse precision matrix over ages, years, and cohorts
+#' Build the 3D precision matrix over ages, years and cohorts
 #'
-#' Builds a sparse \eqn{(n_{\text{ages}} \times n_{\text{yrs}}) \times
-#' (n_{\text{ages}} \times n_{\text{yrs}})} precision matrix \eqn{Q} for a
-#' Gaussian Markov random field (GMRF) with simultaneous autoregressive (SAR)
-#' structure across three biological dimensions: age, year, and cohort
-#' (age-year diagonal). The matrix is constructed via the path-matrix
-#' factorization \eqn{Q = (I - B)^\top \Omega^{-1} (I - B)}, where \eqn{B}
-#' encodes the partial correlations and \eqn{\Omega} is a diagonal variance
-#' matrix. Two variance parameterizations are supported: marginal (stationary)
-#' and conditional (non-stationary).
+#' Returns the sparse precision matrix \eqn{Q = (I - B)^{T} \Omega^{-1} (I - B)} of a
+#' Gaussian Markov random field over ages and years, where \eqn{B} holds the partial
+#' correlations between neighboring ages, years and cohorts, and \eqn{\Omega} is a diagonal
+#' variance matrix.
 #'
-#' @param n_ages Integer. Number of age classes.
-#' @param n_yrs Integer. Number of years.
-#' @param pcorr_age Numeric. Partial correlation along the age dimension
-#'   (i.e., between adjacent ages within the same year).
-#' @param pcorr_year Numeric. Partial correlation along the year dimension
-#'   (i.e., between adjacent years within the same age).
-#' @param pcorr_cohort Numeric. Partial correlation along the cohort diagonal
-#'   (i.e., between the \eqn{(a-1, y-1)} and \eqn{(a, y)} cell).
-#' @param ln_var_value Numeric. Log of the target variance. Exponentiated
-#'   internally to \eqn{\sigma^2 = \exp(\text{ln\_var\_value})}.
-#' @param Var_Type Integer. Variance parameterization: \code{0} = marginal
-#'   (stationary) variance, where diagonal elements of \eqn{\Omega} are
-#'   solved recursively via the accumulator \eqn{(I - B)^{-1}} to achieve a
-#'   constant marginal variance \eqn{\sigma^2} at every node (slower);
-#'   \code{1} = conditional (non-stationary) variance, where all diagonal
-#'   elements of \eqn{\Omega} are set to \eqn{\sigma^2} directly (faster).
+#' @param n_ages Number of ages (or bins).
+#' @param n_yrs Number of years.
+#' @param pcorr_age Partial correlation between neighboring ages in the same year.
+#' @param pcorr_year Partial correlation between neighboring years at the same age.
+#' @param pcorr_cohort Partial correlation along the cohort, between cells \eqn{(a-1, y-1)}
+#'   and \eqn{(a, y)}.
+#' @param ln_var_value Variance, log scale.
+#' @param Var_Type Variance parameterization. Options:
+#'   \itemize{
+#'     \item \code{0}: Marginal (stationary) variance, the same variance in every cell
+#'       (slower)
+#'     \item \code{1}: Conditional (non-stationary) variance, where every diagonal element
+#'       of \eqn{\Omega} is the variance (faster)
+#'   }
 #'
-#' @return A sparse \code{Matrix::sparseMatrix} precision matrix \eqn{Q} of
-#'   dimension \eqn{(n_{\text{ages}} \times n_{\text{yrs}}) \times
-#'   (n_{\text{ages}} \times n_{\text{yrs}})}, compatible with
+#' @return A sparse precision matrix dimensioned by \code{n_ages * n_yrs}, used in
 #'   \code{RTMB::dgmrf}.
 #'
 #' @importFrom Matrix sparseMatrix
@@ -100,23 +91,18 @@ Get_3d_precision <- function(n_ages, n_yrs, pcorr_age, pcorr_year, pcorr_cohort,
   return(Q)
 }
 
-#' Values of the arrows from the parameter vectors
+#' Get the value of each dsem arrow from the parameter vectors
 #'
-#' Each arrow line becomes one number here. A path or covariance line reads its
-#' coefficient from \code{dsem_beta}, an sd line reads \code{exp(ln_dsem_sd)}, a line
-#' written with \code{NA} for a name keeps the value it was given, and a line named
-#' after a series is left at zero because its value changes year to year and is read
-#' off the grid where the matrices are filled.
+#' A path or covariance line takes its coefficient from \code{dsem_beta}, an sd line takes
+#' \code{exp(ln_dsem_sd)}, a line with \code{NA} for its name keeps the value given, and a
+#' line named after a series is set to zero (its value changes by year and is read from
+#' the grid when the matrices are filled).
 #'
-#' The lines \code{env -> rec, 0, b} (\code{dsem_beta[1] = 0.4}),
-#' \code{env <-> env, 0, s} (\code{ln_dsem_sd[1] = log(0.9)}) and
-#' \code{rec <-> rec, 0, NA, 1} give the values 0.4, 0.9 and 1.
-#'
-#' @param dsem_beta Numeric vector, one entry per estimated path or covariance.
-#' @param ln_dsem_sd Numeric vector, one entry per estimated sd line, log scale.
+#' @param dsem_beta Estimated path and covariance coefficients, one per line.
+#' @param ln_dsem_sd Estimated sds, one per sd line, log scale.
 #' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #'
-#' @return Numeric vector with one value per arrow, in the arrows' order.
+#' @return A vector with one value per arrow, in the order of the arrows.
 #'
 #' @keywords internal
 get_dsem_arrow_values = function(dsem_beta,
@@ -141,38 +127,28 @@ get_dsem_arrow_values = function(dsem_beta,
 
 } # end function
 
-#' Get DSEM matrices
+#' Get the dsem path and innovation matrices
 #'
-#' Stack the grid into one single vector, years within series. Every path arrow
-#' puts its coefficient into \eqn{B} at the cell it points to (row) and the
-#' cell it reads (column, the same series \code{lag} rows earlier), so
-#' \eqn{(I - B)(x - \mu)} turns the grid into its innovations. Every sd line
-#' puts its value on the diagonal of \eqn{\Gamma} and every covariance line off
-#' it, so \eqn{V = \Gamma^{\top}\Gamma} is the covariance of the innovations in
-#' one year. The positions are worked out once, outside of the tape, by
-#' \code{\link{get_dsem_cells}}; this function only writes the numbers into
-#' those positions, so the matrices can be built on the tape.
+#' Fills \eqn{I - B}, where each path arrow puts its coefficient in \eqn{B}, and the
+#' innovation covariance \eqn{V = \Gamma^{T}\Gamma}, where sd lines fill the diagonal of
+#' \eqn{\Gamma} and covariance lines fill the off-diagonal. The cells are found once in
+#' \code{\link{get_dsem_cells}}, so this function only writes the values. A moderated arrow
+#' takes its coefficient in each year from the moderating series in \code{x_grid}.
 #'
-#' A moderated arrow has no single value: its coefficient in year \eqn{t} is
-#' the moderating series' value in that year, read from \code{x_grid}, and a
-#' moderated sd is that value or its exponential (\code{mod_var_logscale}).
-#' Also, under \code{variance = "diagonal"} or \code{"marginal"} (set in
-#' \code{\link{read_dsem_arrows}}) an sd line is the marginal sd of its series
-#' rather than the innovation sd.
-#'
-#' @param dsem_beta,ln_dsem_sd,dsem_model As in \code{\link{get_dsem_arrow_values}}.
+#' @param dsem_beta Estimated path and covariance coefficients, one per line.
+#' @param ln_dsem_sd Estimated sds, one per sd line, log scale.
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
-#' @param x_grid Matrix \code{[year, series]} of the grid, needed when an arrow
-#'   is moderated.
-#' @param need_Vinv Whether to form \eqn{V^{-1}}. A series with an sd of zero
-#'   makes \eqn{V} singular, so if so should be FALSE.
-#' @param need_V Whether to return \eqn{V} itself, which the same route inverts
-#'   one block of when a covariance line couples the innovations.
+#' @param x_grid Grid values \code{[year x series]}, needed when an arrow is moderated
+#'   (default = \code{NULL}).
+#' @param need_Vinv Whether to form \eqn{V^{-1}} (default = \code{TRUE}). Should be
+#'   \code{FALSE} when a series has an sd of zero, since \eqn{V} is then singular.
+#' @param need_V Whether to return \eqn{V} (default = \code{FALSE}).
 #'
-#' @return List with \code{IminusB} (sparse, \eqn{I - B}), \code{Vinv} (sparse
-#'   \eqn{V^{-1}}, or \code{NULL} when not asked for), \code{V} (sparse, only
-#'   when asked for and a covariance line is present) and \code{sd_cell} (each
-#'   cell's innovation sd, or \code{NULL} when a covariance line couples them).
+#' @return A list with \code{IminusB} (sparse \eqn{I - B}), \code{Vinv} (sparse
+#'   \eqn{V^{-1}}, or \code{NULL} when not asked for), \code{V} (sparse, only when asked for
+#'   and a covariance line is present) and \code{sd_cell} (the innovation sd of each cell, or
+#'   \code{NULL} when a covariance line is present).
 #'
 #' @keywords internal
 get_dsem_matrices <- function(dsem_beta,
@@ -288,19 +264,14 @@ get_dsem_matrices <- function(dsem_beta,
 
 } # end function
 
-#' The precision of the whole grid
+#' Get the precision matrix of the dsem grid
 #'
-#' \eqn{Q = (I - B)^{\top} V^{-1} (I - B)}, the inverse covariance of the
-#' stacked grid: if the innovations have covariance \eqn{V} and the grid is
-#' \eqn{x - \mu = (I - B)^{-1}\varepsilon}, then the grid's covariance is
-#' \eqn{(I - B)^{-1} V (I - B)^{-\top}} and its inverse is this product. It is
-#' the same form \code{\link{Get_3d_precision}} builds for the numbers at age
-#' field. \code{RTMB::dgmrf} evaluates the density from it without forming the
-#' covariance.
+#' Returns \eqn{Q = (I - B)^{T} V^{-1} (I - B)}, the inverse covariance of the grid (the
+#' same form as \code{\link{Get_3d_precision}}).
 #'
 #' @inheritParams get_dsem_matrices
 #'
-#' @return Sparse precision matrix over the \code{n_grid_yrs * n_series} cells.
+#' @return A sparse precision matrix dimensioned by \code{n_grid_yrs * n_series}.
 #'
 #' @keywords internal
 get_dsem_precision <- function(dsem_beta,
@@ -319,30 +290,17 @@ get_dsem_precision <- function(dsem_beta,
 
 } # end function
 
-#' The variance of each grid cell given the cells the model already knows
+#' Get the conditional variance of each dsem grid cell
 #'
-#' A lognormal deviation with variance \eqn{v} has
-#' \eqn{E[\exp(x)] = \exp(\mu + v/2)}, so recruitment keeps its mean at
-#' \eqn{R_0} only if the cell's mean drops by \eqn{v/2}. The \eqn{v} that does
-#' it is the cell's variance conditional on what the model already knows (the
-#' observed covariate values, and the years before a series starts), not the sd
-#' line's square: under a self path \eqn{\rho} a settled year has
-#' \eqn{\sigma^2 / (1 - \rho^2)}, and every lagged path adds to it. For unknown
-#' cells \eqn{U} and known cells \eqn{K},
-#' \eqn{\mathrm{Var}(x_U \mid x_K) = (Q_{UU})^{-1}}, the inverse of the unknown
-#' block of the precision, so each cell's variance is a diagonal entry of that
-#' inverse.
-#'
-#' A solved series (an sd of zero) has no row of its own in the precision. Its
-#' cells move with whatever sets them, and \code{\link{get_dsem_Q_oo}} folds
-#' that into the rows that keep an innovation, so the correction and the
-#' density use the same precision.
+#' Returns the variance of each unknown cell given the known cells (observed covariates and
+#' years before a series starts), which is the diagonal of \eqn{(Q_{UU})^{-1}}. This is the
+#' \eqn{v} in the \eqn{v/2} lognormal bias correction that keeps recruitment at its mean.
 #'
 #' @inheritParams get_dsem_matrices
-#' @param known_cell Logical over the \code{n_grid_yrs * n_series} cells (years
-#'   within series), \code{TRUE} where the model already knows the value.
+#' @param known_cell Logical vector over the \code{n_grid_yrs * n_series} cells (years
+#'   within series), \code{TRUE} where the value is known.
 #'
-#' @return Matrix \code{[year, series]} of variances, zero on the known cells.
+#' @return A matrix of variances \code{[year x series]}, zero in the known cells.
 #'
 #' @keywords internal
 get_dsem_margvar = function(dsem_beta,
@@ -379,23 +337,17 @@ get_dsem_margvar = function(dsem_beta,
 
 } # end function
 
-#' Solve the cells with no innovation out of the ones that keep it
+#' Get the matrix that solves the cells with no innovation
 #'
-#' A series with an sd of zero has no innovation, so its rows of
-#' \eqn{(I - B)(x - \mu) = \varepsilon} read zero. Writing \eqn{u} for its cells
-#' (\code{unobs_idx}) and \eqn{o} for the rest (\code{obs_idx}), those rows
-#' give every one of those cells from the others,
-#' \deqn{x_u - \mu_u = -(I - B)_{uu}^{-1}(I - B)_{uo}(x_o - \mu_o),}
-#' and this returns the matrix in the middle. It is kept sparse: a solved cell
-#' is set only by the cells an arrow reaches it from, so most entries are zero.
-#' When no arrow runs between two solved cells, \eqn{(I - B)_{uu}} is the
-#' identity and the matrix is \eqn{(I - B)_{uo}} itself.
+#' A series with an sd of zero has no innovation, so its cells \eqn{u} are set by the
+#' other cells \eqn{o} through \eqn{x_u - \mu_u = -(I - B)_{uu}^{-1}(I - B)_{uo}(x_o - \mu_o)}.
+#' This returns \eqn{(I - B)_{uu}^{-1}(I - B)_{uo}}, kept sparse.
 #'
 #' @param IminusB Sparse \eqn{I - B}, from \code{\link{get_dsem_matrices}}.
 #' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
 #'
-#' @return Sparse matrix, one row per solved cell and one column per cell that
-#'   keeps an innovation, or \code{NULL} when nothing is solved out.
+#' @return A sparse matrix with one row per solved cell and one column per cell with an
+#'   innovation, or \code{NULL} when no cells are solved.
 #'
 #' @keywords internal
 get_dsem_solve_mat = function(IminusB,
@@ -413,10 +365,10 @@ get_dsem_solve_mat = function(IminusB,
 
 } # end function
 
-#' Set the solved cells from the cells that keep an innovation
+#' Set the solved dsem cells from the cells with an innovation
 #'
-#' @param x_grid Matrix \code{[year, series]}, the solved cells overwritten.
-#' @param mu_grid Matrix \code{[year, series]} of series means.
+#' @param x_grid Grid values \code{[year x series]}.
+#' @param mu_grid Series means \code{[year x series]}.
 #' @param solve_mat Output of \code{\link{get_dsem_solve_mat}}.
 #' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
 #'
@@ -435,36 +387,20 @@ set_dsem_solved_cells = function(x_grid,
 
 } # end function
 
-#' The precision of the cells that have an innovation (i.e., not fully deterministic)
+#' Get the precision matrix of the dsem cells with an innovation
 #'
-#' With nothing solved out this is \eqn{(I - B)^{\top}V^{-1}(I - B)} over every
-#' cell. Once a series has an sd of zero
-#' \eqn{V} is singular and that product does not exist. Substituting the solved
-#' cells into the remaining rows leaves \eqn{S(x_o - \mu_o) = \varepsilon_o} with
-#' \deqn{S = (I - B)_{oo} - (I - B)_{ou}(I - B)_{uu}^{-1}(I - B)_{uo},}
-#' so those cells are normal with precision \eqn{S^{\top}V_{oo}^{-1}S}.
-#' Building it rather than reading the density off the
-#' innovations is what accounts for the determinant of \eqn{S}, which is not one
-#' once the arrows loop within a year.
-#'
-#' The middle term is
-#' \eqn{\tilde{V}_{oo} = V_{oo} + C V_{uo} + V_{ou}C^{\top}} with
-#' \eqn{C = M_{ou}M_{uu}^{-1}}, the two cross terms covering a covariance line
-#' between a solved cell and one that keeps its innovation. That line is
-#' refused by \code{\link{read_dsem_arrows}}, so both terms are always zero and
-#' only \eqn{V_{oo}} is formed.
-#'
-#' Every step is a sparse product, so the cost grows with the number of arrows
-#' and not with the square of the number of cells. \eqn{S} has an entry only
-#' where an arrow, or a chain of arrows through solved cells, joins two cells,
-#' and \eqn{V_{oo}^{-1}} only within a group of series tied by covariance lines.
+#' With no solved cells this is \eqn{(I - B)^{T} V^{-1} (I - B)}. When a series has an sd
+#' of zero, the solved cells are substituted into the other rows, giving
+#' \eqn{S^{T} V_{oo}^{-1} S} with
+#' \eqn{S = (I - B)_{oo} - (I - B)_{ou}(I - B)_{uu}^{-1}(I - B)_{uo}}.
 #'
 #' @param IminusB Sparse \eqn{I - B}, from \code{\link{get_dsem_matrices}}.
-#' @param parts The rest of that output, read for \eqn{V^{-1}}, \eqn{V} or the sds.
+#' @param parts The rest of the output of \code{\link{get_dsem_matrices}} (\eqn{V^{-1}},
+#'   \eqn{V} or the sds).
 #' @param solve_mat Output of \code{\link{get_dsem_solve_mat}}.
 #' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
 #'
-#' @return Sparse precision over the cells that keep an innovation.
+#' @return A sparse precision matrix over the cells with an innovation.
 #'
 #' @keywords internal
 get_dsem_Q_oo = function(IminusB,
@@ -506,15 +442,15 @@ get_dsem_Q_oo = function(IminusB,
 
 #' Assemble the dsem grid
 #'
-#' Builds the dsem matrices, shifts the means by a first year offset, and sets the cells
-#' of a series with an sd of zero from the cells that keep an innovation.
+#' Builds the dsem matrices, shifts the means by a first-year offset, and sets the cells of
+#' a series with an sd of zero from the cells with an innovation.
 #'
 #' @inheritParams get_dsem_matrices
-#' @param mu_grid Matrix \code{[year, series]} of series means.
-#' @param delta0 Optional numeric vector, one first-year offset per series.
+#' @param mu_grid Series means \code{[year x series]}.
+#' @param delta0 First-year offset for each series (default = \code{NULL}).
 #'
-#' @return List with \code{x_grid} (solved cells set), \code{mu_grid} (offsets
-#'   propagated), \code{parts} and \code{solve_mat}.
+#' @return A list with \code{x_grid} (solved cells set), \code{mu_grid} (offsets added),
+#'   \code{parts} and \code{solve_mat}.
 #'
 #' @keywords internal
 get_dsem_grid = function(dsem_beta,
@@ -555,31 +491,23 @@ get_dsem_grid = function(dsem_beta,
 
 #' Negative log density of the dsem grid
 #'
-#' The grid is a multivariate normal with mean \eqn{\mu} and precision
-#' \eqn{Q = (I - B)^{\top} V^{-1} (I - B)}:
-#' \deqn{-\ell = -\tfrac{1}{2}\log|Q| + \tfrac{1}{2}(x - \mu)^{\top} Q (x - \mu) + \tfrac{n}{2}\log 2\pi,}
-#' evaluated by \code{RTMB::dgmrf}.
+#' The grid is multivariate normal with mean \eqn{\mu} and precision
+#' \eqn{Q = (I - B)^{T} V^{-1} (I - B)}, evaluated with \code{RTMB::dgmrf}. When a series
+#' has an sd of zero, its cells are solved from the others and the density is on the
+#' remaining cells, with the precision from \code{\link{get_dsem_Q_oo}}.
 #'
-#' A first-year offset \eqn{\delta_0} shifts year one of each series and is
-#' propagated through the paths by \eqn{(I - B)^{-1}}, which is how an AR1
-#' started off its mean decays back at \eqn{\rho^{t-1}}.
+#' @param dsem_beta Estimated path and covariance coefficients, one per line.
+#' @param ln_dsem_sd Estimated sds, one per sd line, log scale.
+#' @param x_grid Grid values \code{[year x series]}.
+#' @param mu_grid Series means \code{[year x series]}: the covariate mean, zero for a
+#'   deviation series, and the log deterministic prediction for a numbers at age series.
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
+#' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
+#' @param delta0 First-year offset for each series (default = \code{NULL}).
+#' @param grid Output of \code{\link{get_dsem_grid}} for this call, if already computed
+#'   (default = \code{NULL}).
 #'
-#' A series whose sd is fixed at zero makes \eqn{V} singular, so that \eqn{Q}
-#' does not exist and the model is reduced rank. Its cells are solved out of the
-#' others instead and the density is on what is left, with the precision
-#' \code{\link{get_dsem_Q_oo}} builds.
-#'
-#' @param dsem_beta,ln_dsem_sd,dsem_model,dsem_cells,x_grid As in
-#'   \code{\link{get_dsem_matrices}}.
-#' @param mu_grid Matrix \code{[year, series]} of series means: a covariate's
-#'   mean, zero for a deviation series, and the log deterministic prediction for
-#'   a numbers at age series. The density reads \code{x_grid - mu_grid}, so for
-#'   numbers at age that difference is the innovation, which is stored nowhere.
-#' @param delta0 Optional numeric vector, one first-year offset per series.
-#' @param grid Optional output of \code{\link{get_dsem_grid}} for this call,
-#'   which the objective already holds, so the projection is not repeated.
-#'
-#' @return Scalar negative log density.
+#' @return Negative log density (scalar).
 #'
 #' @keywords internal
 get_dsem_nLL = function(dsem_beta,
@@ -606,14 +534,20 @@ get_dsem_nLL = function(dsem_beta,
 
 } # end function
 
-#' Mean of a covariate observation, the grid cell through its link
+#' Mean of a dsem covariate observation
 #'
-#' Identity, exp, inverse logit or inverse cloglog, by link code.
+#' Applies the inverse link to the grid cells.
 #'
 #' @param x Grid cells, on the link scale.
-#' @param link Link code: 0 identity, 1 log, 2 logit, 3 cloglog.
+#' @param link Link function. Options:
+#'   \itemize{
+#'     \item \code{0}: Identity
+#'     \item \code{1}: Log
+#'     \item \code{2}: Logit
+#'     \item \code{3}: Complementary log-log
+#'   }
 #'
-#' @return The mean of the observation, on the scale it is observed.
+#' @return The mean of the observation, on the observed scale.
 #'
 #' @keywords internal
 get_dsem_cov_mean = function(x,
@@ -627,22 +561,26 @@ get_dsem_cov_mean = function(x,
 
 } # end function
 
-#' Pack the covariate observations that OSA residuals are available for
+#' Pack dsem covariate observations for OSA residuals
 #'
-#' The observed cells of every covariate a dsem observes with error, in one vector per
-#' kind that the objective registers with \code{\link[RTMB]{OBS}}. Each keeps its own
-#' family's density, weighted by the peel's indicator. The kinds are packed apart because
-#' \code{oneStepPredict}'s support and range apply to every observation in a call.
+#' Collects the observed cells of every covariate observed with error into one vector per
+#' family type, so they can be passed to \code{\link[RTMB]{OBS}}. Families are packed
+#' separately because \code{oneStepPredict} uses one support and range for all observations
+#' in a call.
 #'
-#' @param dsem_cov_obs Matrix \code{[grid year, covariate]} of observations, NA
-#'   in a year a covariate is not observed.
+#' @param dsem_cov_obs Covariate observations \code{[grid year x covariate]}, \code{NA} in
+#'   years a covariate is not observed.
 #' @param dsem_cov_family Family code of each covariate.
-#' @param family \code{"continuous"} for normal, gamma, the fixed sd normal and
-#'   lognormal, or \code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}.
+#' @param family Family type to pack (default = \code{"continuous"}). Options:
+#'   \itemize{
+#'     \item \code{"continuous"}: Normal, gamma, normal with a fixed sd, and lognormal
+#'     \item \code{"bernoulli"}: Bernoulli
+#'     \item \code{"poisson"}: Poisson
+#'     \item \code{"tweedie"}: Tweedie
+#'   }
 #'
-#' @return List with \code{vec}, the observations, and \code{map}, the grid year
-#'   and covariate behind each one. \code{NULL} when no covariate is on a family
-#'   of the requested kind.
+#' @return A list with \code{vec} (the observations) and \code{map} (the grid year and
+#'   covariate of each), or \code{NULL} when no covariate is in the requested family type.
 #'
 #' @keywords internal
 pack_dsem_cov_osa = function(dsem_cov_obs,
@@ -670,31 +608,33 @@ pack_dsem_cov_osa = function(dsem_cov_obs,
 
 } # end function
 
-#' Covariate observation density by family and link
+#' Negative log likelihood of dsem covariate observations
 #'
-#' The observations of one covariate given its grid cells. The cell goes through the
-#' link to the mean (identity, exp, inverse logit or inverse cloglog), and the
-#' family's density is taken about that mean. Fixed (0) has no density. Normal (1) has
-#' an estimated sd, gaussian_fixed_sd (5) a known sd per observation, bernoulli (2) a
-#' coin flip at the mean, poisson (3) that mean, gamma (4) shape \eqn{1/CV^2} and that
-#' mean, lognormal (6) that mean as its median, tweedie (7) that mean with a
-#' dispersion and a power in (1, 2).
+#' The grid cells are passed through the inverse link to get the mean, and the family's
+#' density is evaluated about that mean.
 #'
-#' @param y Observed values, no NA. The objective reads these off the vector
-#'   \code{\link{pack_dsem_cov_osa}} builds, so that OSA residuals are available
-#'   for them.
-#' @param x Grid cells for those years, on the link scale.
-#' @param family Family code.
-#' @param link Link code.
-#' @param obs_sd Measurement sd (normal), CV (gamma), sd of the log
-#'   (lognormal) or dispersion (tweedie). Unused otherwise.
-#' @param tweedie_p Tweedie power in (1, 2). Unused otherwise.
-#' @param fixed_sd Known sd per observation for gaussian_fixed_sd. Unused
-#'   otherwise.
-#' @param keep Indicator per observation, zero for those a peel has not reached. One
-#'   during a fit.
+#' @param y Observed values (no \code{NA}).
+#' @param x Grid cells in the observed years, on the link scale.
+#' @param family Observation family. Options:
+#'   \itemize{
+#'     \item \code{0}: Fixed, no density
+#'     \item \code{1}: Normal, estimated sd
+#'     \item \code{2}: Bernoulli
+#'     \item \code{3}: Poisson
+#'     \item \code{4}: Gamma, with shape \eqn{1/CV^2}
+#'     \item \code{5}: Normal, known sd for each observation (\code{fixed_sd})
+#'     \item \code{6}: Lognormal, with the mean as its median
+#'     \item \code{7}: Tweedie
+#'   }
+#' @param link Link code, as in \code{\link{get_dsem_cov_mean}}.
+#' @param obs_sd Observation sd (normal), CV (gamma), log-scale sd (lognormal) or
+#'   dispersion (Tweedie). Unused otherwise.
+#' @param tweedie_p Tweedie power, in (1, 2). Unused otherwise.
+#' @param fixed_sd Known sd of each observation, for family \code{5} (default = \code{NULL}).
+#' @param keep OSA residual indicator for each observation (default = \code{1}, every
+#'   observation used). Zero for observations not yet reached by one-step-ahead residuals.
 #'
-#' @return Scalar negative log likelihood.
+#' @return Negative log likelihood (scalar).
 #'
 #' @keywords internal
 get_dsem_obs_nLL = function(y,

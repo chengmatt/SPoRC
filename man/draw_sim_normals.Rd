@@ -11,15 +11,15 @@ draw_sim_normals(sim_env, name, dims)
 
 \item{name}{Name the normals are stored under.}
 
-\item{dims}{Dimensions, replicate last.}
+\item{dims}{Dimensions, with replicates last.}
 }
 \value{
 \code{invisible(NULL)}.
 }
 \description{
-Draws \code{sim_env[[name]]} as independent standard normals of size
-\code{dims} unless the simulation list already gave it, and stops on one given
-at another size. The draw functions scale these by the process's mean and sd,
-so the deviations do not depend on what the observations drew before them.
+Draws \code{sim_env[[name]]} as standard normals unless the simulation list already
+supplies it, and stops if a supplied one has other dimensions. The draw functions scale
+these by the process mean and sd, so process deviations do not depend on the
+observation draws before them.
 }
 \keyword{internal}

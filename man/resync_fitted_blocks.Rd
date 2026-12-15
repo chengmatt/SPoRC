@@ -2,25 +2,21 @@
 % Please edit documentation in R/utils_setup.R
 \name{resync_fitted_blocks}
 \alias{resync_fitted_blocks}
-\title{Re-reconcile use flags against freshly simulated observations}
+\title{Turn off empty compositions again after new observations are simulated}
 \usage{
 resync_fitted_blocks(data)
 }
 \arguments{
-\item{data}{A data list whose \code{Obs*} arrays have just been replaced.}
+\item{data}{List of data whose observation arrays have just been replaced.}
 }
 \value{
-\code{data}, with its use flags reconciled.
+Updated \code{data}.
 }
 \description{
-\code{\link{drop_empty_fitted_blocks}} runs once at setup, against the
-observations the model was built with. A self test or closed loop replaces
-those observations replicate by replicate while with the setup's use flags
-forward, so under a bin restriction a simulated replicate can hold nothing in
-the fitted bins of a block the flags still call used. This walks the marginal
-composition data sources of a data list and reconciles them again.
-}
-\details{
-A no-op when no data source is restricted, which is the usual case.
+Helper function used in self tests and closed loop simulations, where the observations
+are replaced but the \code{Use} indicators from setup are kept. Under a bin restriction,
+a simulated composition can be empty in the fitted bins, so
+\code{\link{drop_empty_fitted_blocks}} is run again on each composition data source.
+Nothing changes when no data source is restricted.
 }
 \keyword{internal}

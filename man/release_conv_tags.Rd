@@ -2,35 +2,27 @@
 % Please edit documentation in R/sim_observations.R
 \name{release_conv_tags}
 \alias{release_conv_tags}
-\title{Release conventional tags in the simulation}
+\title{Release conventional tags for a year}
 \usage{
 release_conv_tags(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$conv_tagged_fish} and
-\code{$conv_tagged_fish_attr} for each cohort released in year \code{y}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{conv_tagged_fish} and \code{conv_tagged_fish_attr} for each cohort released in
+year \code{y}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Spreads each cohort's \code{n_tags}, or \code{n_tags_rel_input} when supplied,
-across populations, ages and sexes in proportion to the selectivity-weighted
-abundance \code{NAA_bef} of the release platform, rounding to integers.
-\code{conv_fish_tag_attr} is then applied through
-\code{\link{marginalize_conv_fish_tags}} to give the observation-level release
-array \code{conv_tagged_fish_attr}, at the resolution the recapture likelihood
-reads.
-}
-\details{
-Without \code{n_tags_rel_input}, a survey or fishery platform scales the
-region's total against the selectivity-weighted global abundance, and a
-population platform against the region's share of total abundance.
+Spreads each cohort's \code{n_tags} (or \code{n_tags_rel_input}) across populations,
+ages and sexes in proportion to the numbers at age in the release region
+(\code{NAA_bef}), times the fleet's selectivity for a fishery or survey platform, rounded
+to integers. The releases are then summed to the resolution of the recapture likelihood
+with \code{\link{marginalize_conv_fish_tags}}.
 }
 \keyword{internal}

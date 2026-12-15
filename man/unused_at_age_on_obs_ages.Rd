@@ -2,28 +2,28 @@
 % Please edit documentation in R/utils_setup.R
 \name{unused_at_age_on_obs_ages}
 \alias{unused_at_age_on_obs_ages}
-\title{An unused at-age input moved onto the observed ages}
+\title{Move an unused at-age input onto the observed ages}
 \usage{
 unused_at_age_on_obs_ages(x, used, age_dim, n_obs_ages, fill = 0)
 }
 \arguments{
 \item{x}{The array, or \code{NULL}.}
 
-\item{used}{Logical. \code{TRUE} when the fitted model observes this data source.}
+\item{used}{Whether the fitted model uses this data source.}
 
-\item{age_dim}{Integer. Position of the age dim in \code{x}.}
+\item{age_dim}{Position of the age dimension in \code{x}.}
 
-\item{n_obs_ages}{Integer. Number of observed ages the operating model draws on.}
+\item{n_obs_ages}{Number of observed ages.}
 
-\item{fill}{Value the placeholder holds.}
+\item{fill}{Value of the placeholder (default = \code{0}).}
 }
 \value{
-\code{x}, or an array of \code{fill} shaped like \code{x} but on \code{n_obs_ages} ages.
+\code{x}, or an array of \code{fill} shaped like \code{x} on \code{n_obs_ages}
+  ages.
 }
 \description{
-Fits made before the at-age data sources sat on the observed ages hold their
-unused ones on the model ages. Nothing is observed there, so a placeholder
-on the observed ages replaces it. A data source the fit does observe is
-returned unchanged, for the shape checks.
+Helper function for fits made before the at-age data sources were on the observed ages,
+which hold their unused inputs on the model ages. An unused input is replaced by a
+placeholder on the observed ages, while a data source the fit uses is returned as given.
 }
 \keyword{internal}

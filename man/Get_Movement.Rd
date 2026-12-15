@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_movement.R
 \name{Get_Movement}
 \alias{Get_Movement}
-\title{Construct Movement Matrices for Unstructured or CTMC Movement}
+\title{Construct movement matrices for unstructured or CTMC movement}
 \usage{
 Get_Movement(
   move_type,
@@ -33,129 +33,121 @@ Get_Movement(
 )
 }
 \arguments{
-\item{move_type}{Integer: 0 unstructured Markov, 1 CTMC.}
+\item{move_type}{Movement type: \code{0} = unstructured, \code{1} = CTMC.}
 
-\item{do_recruits_move}{Integer: 0 keeps recruits (age 1) in place, 1 moves them.}
+\item{do_recruits_move}{Whether recruits (age 1) move: \code{0} = no, \code{1} = yes.}
 
-\item{n_regions, n_ages, n_sexes, n_seas, n_pop}{Model dimensions.}
+\item{n_pop, n_regions, n_ages, n_sexes, n_seas}{Model dimensions.}
 
-\item{n_yrs}{Number of observed (historical) years.}
+\item{n_yrs}{Number of historical years.}
 
-\item{n_proj_yrs_devs}{Number of projected years, extending the year dim of the
-movement array beyond \code{n_yrs}. CTMC covariate lookups stay capped at
-\code{n_yrs} unless \code{ctmc_move_dat} holds projection-year rows.}
+\item{n_proj_yrs_devs}{Number of projected years, which extend the year dimension of
+the movement array past \code{n_yrs}.}
 
-\item{move_pars}{Unstructured movement parameters \code{[pop, from_region,
-counter, year, seas, age, sex]}, \code{counter} indexing the
-\code{n_regions - 1} non-reference destinations. Ignored when
-\code{move_type == 1} or \code{use_fixed_movement == 1}.}
+\item{move_pars}{Unstructured movement parameters \code{[n_pop x n_regions (from) x
+(n_regions - 1) x n_yrs x n_seas x n_ages x n_sexes]}, where the third dimension is
+the destinations other than the reference region. Not used under CTMC or fixed
+movement.}
 
-\item{move_devs}{Movement deviations \code{[pop, region, counter, year, seas,
-age, sex]}, always indexed on the actual (possibly projected) year. Under
-unstructured movement \code{counter} indexes the non-reference destinations
-and the deviations are additive on the logit scale. Under CTMC movement they
-sit on each region's preference instead, so \code{counter} has length one and
-\code{region} is the region whose preference is shifted.}
+\item{move_devs}{Movement deviations
+\code{[n_pop x n_regions x n_dest x n_yrs x n_seas x n_ages x n_sexes]}, indexed on
+the actual (possibly projected) year. Under unstructured movement, \code{n_dest} is
+the destinations other than the reference region and the deviations are added on the
+logit scale. Under CTMC movement, \code{n_dest} is one and the deviations are added
+to each region's preference.}
 
-\item{use_fixed_movement}{Integer: 0 estimates movement, 1 uses
-\code{Fixed_Movement}.}
+\item{use_fixed_movement}{Whether movement is estimated (\code{0}) or taken from
+\code{Fixed_Movement} (\code{1}).}
 
-\item{Fixed_Movement}{Fixed movement matrix \code{[pop, from_region, to_region,
-year, seas, age, sex]}, read when \code{use_fixed_movement == 1}.}
+\item{Fixed_Movement}{Fixed movement \code{[n_pop x n_regions (from) x n_regions (to) x
+n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Used when
+\code{use_fixed_movement = 1}.}
 
-\item{ctmc_move_dat}{Data frame of CTMC covariates, required when
-\code{move_type == 1}, with columns \code{pop}, \code{regions},
-\code{years}, \code{seas}, \code{ages}, \code{sexes} and any covariate the
-formulas name.}
+\item{ctmc_move_dat}{Data frame of CTMC covariates, with columns \code{pop},
+\code{regions}, \code{years}, \code{seas}, \code{ages}, \code{sexes} and any
+covariate in the formulas (default = \code{NULL}). Required under
+\code{move_type = 1}.}
 
-\item{preference_formula, diffusion_formula}{Formulas for the preference (taxis)
-and diffusion covariates. Required when \code{move_type == 1}.}
+\item{preference_formula, diffusion_formula}{Formulas for the preference (taxis) and
+diffusion covariates (default = \code{NULL}). Required under \code{move_type = 1}.}
 
-\item{log_move_diffusion_pars}{Log-scale diffusion parameters
-(\eqn{\theta_k}), exponentiated and squared internally as
-\code{exp(2 * log_theta)}. Required when \code{move_type == 1}.}
+\item{log_move_diffusion_pars}{Diffusion parameters (\eqn{\theta_k}) on the log scale,
+used as \code{exp(2 * log_theta)}. Required under \code{move_type = 1}.}
 
-\item{move_preference_pars}{Preference (taxis) parameters (\eqn{\gamma_k}) on
-the natural scale. Required when \code{move_type == 1}.}
+\item{move_preference_pars}{Preference (taxis) parameters (\eqn{\gamma_k}) on the
+natural scale. Required under \code{move_type = 1}.}
 
-\item{area_r}{Numeric vector \code{[n_regions]} of region areas, scaling the
-diffusion rates. Required when \code{move_type == 1}.}
+\item{area_r}{Region areas \code{[n_regions]}, which scale the diffusion rates.
+Required under \code{move_type = 1}.}
 
-\item{adjacency_mat}{Square \code{[n_regions x n_regions]} connectivity matrix,
-1 for adjacent and 0 for not. Required when \code{move_type == 1}.}
+\item{adjacency_mat}{Adjacency matrix \code{[n_regions x n_regions]}, \code{1} for
+adjacent regions and \code{0} otherwise. Required under \code{move_type = 1}.}
 
 \item{ctmc_diffusion_bounds}{How the off-diagonal generator entries are kept
-non-negative. Every form is evaluated on the adjacency edges only, so
-non-edges stay exactly zero. With \eqn{d} the preference gradient
-\eqn{\gamma_i - \gamma_j} along the edge from \eqn{j} to \eqn{i} and
-\eqn{\theta_j} the diffusion rate out of \eqn{j}: \code{"none"} (or \code{0})
-is \eqn{q = \theta_j + d}, valid only where diffusion outweighs taxis
-everywhere; \code{"softplus"} (or \code{1}) is a softplus of that of width
-\code{ctmc_diffusion_eps}, smooth, but an edge where taxis cancels diffusion
-has a floor of \code{eps * log(2)}, so the width is a minimum exchange rate
-and not only a smoothing constant; \code{"upwind"} (or \code{2}) is the
-finite volume upwind flux \eqn{q = \theta_j + \max(d, 0)}, which keeps
-diffusion whole and adds only the down-gradient half of the taxis flux, so
-positivity never depends on the two canceling; \code{"sg"} (or \code{3}) is
-the Scharfetter-Gummel flux \eqn{q = \theta_j B(-d / \theta_j)} with
-\eqn{B(x) = x / (e^x - 1)}, which is positive and smooth everywhere, the
-central difference \eqn{\theta_j + d / 2} at small \eqn{d / \theta_j} and
-upwind at large, with no hinge, floor or width, and a net flow along the
-edge of exactly \eqn{d} when the diffusion rates of its two ends are equal.}
+non-negative, with \eqn{d = \gamma_i - \gamma_j} the preference gradient along the
+edge from \eqn{j} to \eqn{i} and \eqn{\theta_j} the diffusion rate out of \eqn{j}.
+Options:
+\itemize{
+  \item \code{"none"} (\code{0}): \eqn{q = \theta_j + d}, only valid where diffusion
+    is larger than taxis everywhere
+  \item \code{"softplus"} (\code{1}): A softplus of \eqn{\theta_j + d} with width
+    \code{ctmc_diffusion_eps}. An edge where taxis cancels diffusion has a floor of
+    \code{eps * log(2)}, so the width is also a minimum exchange rate
+  \item \code{"upwind"} (\code{2}): \eqn{q = \theta_j + \max(d, 0)}, which keeps all
+    of the diffusion and adds only the downhill half of the taxis
+  \item \code{"sg"} (\code{3}): Scharfetter-Gummel,
+    \eqn{q = \theta_j B(-d / \theta_j)} with \eqn{B(x) = x / (e^x - 1)}, which is
+    positive and smooth everywhere, close to \eqn{\theta_j + d / 2} when
+    \eqn{d / \theta_j} is small and to upwind when it is large
+}
+Every form is only evaluated on adjacent regions, so non-adjacent entries stay zero.}
 
-\item{ctmc_diffusion_eps}{Positive width of the softplus under
-\code{ctmc_diffusion_bounds = "softplus"}. Default 0.1.}
+\item{ctmc_diffusion_eps}{Width of the softplus under
+\code{ctmc_diffusion_bounds = "softplus"} (default = \code{0.1}).}
 
-\item{seasdur}{Numeric vector \code{[n_seas]} of season durations summing to 1,
-used to scale the generator when \code{ctmc_scale_by_seasdur == 1}. Defaults
-to \code{rep(1, n_seas)}, the unscaled behavior.}
+\item{seasdur}{Season durations \code{[n_seas]}, summing to 1, used to scale the
+generator when \code{ctmc_scale_by_seasdur = 1} (default = \code{rep(1, n_seas)}).}
 
-\item{ctmc_scale_by_seasdur}{Integer flag for the generator's time units.
-\code{1} treats \eqn{Q} as an annual rate and exponentiates
-\eqn{Q \cdot \mathrm{seasdur}[s]} each season; \code{0} treats it as a per
-season rate and exponentiates it once per season. Only matters under
-\code{move_type == 1} with \code{n_seas > 1}. Defaults to \code{0} here so a
-caller passing an unscaled generator gets the arithmetic it expects; the user
-facing default is \code{1}, set by \code{Setup_Mod_Movement}.}
+\item{ctmc_scale_by_seasdur}{Whether the generator is an annual rate scaled by
+\code{seasdur[s]} each season (\code{1}) or a rate per season (\code{0})
+(default = \code{0}). Only matters under \code{move_type = 1} with \code{n_seas > 1}.
+Note that \code{\link{Setup_Mod_Movement}} sets \code{1} by default.}
 
-\item{expm_nsub}{How the generator is exponentiated into movement fractions.
-\code{0} (default) uses \code{Matrix::expm}; \eqn{n \ge 1} uses the implicit
-backward Euler scheme \eqn{(I - Q\Delta/n)^{-n}}, cheaper to differentiate but
-first order. Read when \code{move_type == 1} and
-\code{use_fixed_movement == 0}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the generator is exponentiated (default = \code{0}): \code{0} uses
+\code{Matrix::expm}, and \eqn{n \ge 1} uses the implicit backward Euler form
+\eqn{(I - Q\Delta/n)^{-n}}, which is cheaper to differentiate but first order. See
+\code{\link{mat_exp}}.}
 }
 \value{
-A list with \code{Movement}, the movement fractions \code{[pop,
-  from_region, to_region, year, seas, age, sex]}, populated under every
-  configuration; \code{Mrate}, the generator \eqn{Q} on the same dims, populated
-  only when \code{move_type == 1} and \code{use_fixed_movement == 0} and stored
-  unscaled by season duration, so a consumer combining it with mortality applies
-  \code{seasdur[seas]} itself (see \code{build_seas_operator}); and
-  \code{move_pen}, the penalty, which under CTMC movement is
-  \eqn{\sum_k \gamma_k^2}, a ridge on the preference coefficients applied once
-  rather than per stratum that pins the otherwise unidentified level and spread,
-  and is zero for unstructured or fixed movement.
+A list with
+\describe{
+  \item{\code{Movement}}{Movement \code{[n_pop x n_regions (from) x n_regions (to) x
+    n_yrs x n_seas x n_ages x n_sexes]}}
+  \item{\code{Mrate}}{The generator \eqn{Q} with the same dimensions, only filled under
+    estimated CTMC movement. It is not scaled by season duration, so
+    \code{seasdur[seas]} is applied where it is combined with mortality (see
+    \code{build_seas_operator})}
+  \item{\code{move_pen}}{The movement penalty. Under CTMC movement this is
+    \eqn{\sum_k \gamma_k^2}, a ridge penalty on the preference parameters, which fixes
+    their otherwise unidentified level and spread. Zero otherwise}
+}
 }
 \description{
-Movement fractions under unstructured multinomial logit movement, a CTMC
-generator, or a fixed matrix, plus the movement penalty. Under CTMC movement
-the covariate lookups are capped at \code{n_yrs}, so the parameters are frozen
-at their last historical values through the projection unless
-\code{ctmc_move_dat} holds projection-year rows.
+Computes movement under unstructured (multinomial logit) movement, a continuous time
+Markov chain (CTMC), or a fixed matrix, and the movement penalty. Fixed movement uses
+\code{Fixed_Movement} as given, unstructured movement takes a softmax of
+\code{move_pars + move_devs}, and CTMC movement builds a generator \eqn{Q} from its
+diffusion and taxis parts and exponentiates it with \code{\link{mat_exp}}. Under CTMC
+movement, the covariates are taken from year \code{n_yrs} at most, so movement stays at
+its last historical value through the projection unless \code{ctmc_move_dat} has rows
+for the projection years.
 }
 \details{
-Fixed movement (\code{use_fixed_movement == 1}) uses \code{Fixed_Movement}
-directly. Unstructured movement (\code{move_type == 0}) takes a softmax of
-\code{move_pars + move_devs}. CTMC movement (\code{move_type == 1}) builds a
-generator \eqn{Q = D + Z} from its diffusion and taxis components and
-exponentiates it through \code{\link{mat_exp}}.
-
-Under CTMC movement a deviation is added to its own region's preference,
-\eqn{h_r + \epsilon_r}, before the gradient \eqn{d = h_i - h_j} is taken along
-each edge. One deviation therefore moves every edge that touches that region,
-raising the rates into it and lowering the rates out of it, and the perturbed
-taxis is still the gradient of a surface. Only differences reach the generator,
-so a constant added to every region's deviation leaves movement unchanged and
-the level of the field is held only by the process error penalty.
+Under CTMC movement, a deviation is added to its own region's preference,
+\eqn{h_r + \epsilon_r}, before the gradient \eqn{d = h_i - h_j} is taken along each
+edge. One deviation then changes every edge of that region, raising the rates into it
+and lowering the rates out of it. Since only differences enter the generator, adding a
+constant to every region's deviation leaves movement unchanged, and the level is set
+only by the process error penalty.
 }
 \keyword{internal}

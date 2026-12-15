@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{Get_Fdev_PE_loglik}
 \alias{Get_Fdev_PE_loglik}
-\title{Compute Fishing Mortality Deviation Process Error Log-Likelihood (Negative Scale)}
+\title{Process error penalty on fishing mortality deviations}
 \usage{
 Get_Fdev_PE_loglik(
   PE_model,
@@ -14,50 +14,39 @@ Get_Fdev_PE_loglik(
 )
 }
 \arguments{
-\item{PE_model}{Integer process error structure: \code{1} iid, \code{2} random
-walk with the first active year on a diffuse \eqn{N(0, 5)}, \code{3} AR1 with
-the first active year drawn from its stationary marginal.}
+\item{PE_model}{Process error structure. Options:
+\itemize{
+  \item \code{1}: iid
+  \item \code{2}: Random walk, with the first estimated year on a diffuse \eqn{N(0, 5)}
+  \item \code{3}: AR(1), with the first estimated year from its stationary distribution
+}}
 
-\item{ln_sigmaF}{Array \code{[n_regions x n_seas x n_fish_fleets]} of log-scale
-process error sd.}
+\item{ln_sigmaF}{Process error sd \code{[n_regions x n_seas x n_fish_fleets]}, log scale.}
 
-\item{Fdev_rho}{Array \code{[n_regions x n_seas x n_fish_fleets]} of
-unconstrained AR1 partial correlation, transformed to \eqn{(-1, 1)} here and
-read under \code{PE_model == 3} only.}
+\item{Fdev_rho}{AR(1) correlation \code{[n_regions x n_seas x n_fish_fleets]},
+unconstrained (back-transformed with \code{\link{rho_trans}}). Only used when
+\code{PE_model = 3}.}
 
-\item{ln_F_devs}{Array \code{[n_regions x n_years x n_seas x n_fish_fleets]} of
-log-scale fishing mortality deviations.}
+\item{ln_F_devs}{Fishing mortality deviations
+\code{[n_regions x n_years x n_seas x n_fish_fleets]}, log scale.}
 
-\item{map_ln_F_devs}{Array shaped like \code{ln_F_devs} mirroring
-\code{$map$ln_F_devs}: an estimation index where a deviation is estimated and
-\code{NA} where it is fixed. Only estimated deviations are penalized and they
-alone form the active sequence, so a fixed cell is skipped and widens the gap
-between the deviations either side of it. \code{\link{do_Fmort_mapping}}
-builds it from the catch use indicators, estimating a deviation wherever
-aggregated or population-specific catch is used, or where \code{ObsCatch} is
-\code{NA}, which is a missing value rather than a real closure; a recorded
-zero is a closure and is excluded.}
+\item{map_ln_F_devs}{Map of \code{ln_F_devs} from \code{\link{do_Fmort_mapping}},
+\code{NA} where a deviation is fixed. A deviation is estimated wherever catch is used or
+\code{ObsCatch} is \code{NA} (missing), while a recorded zero catch is a closure and is
+not estimated.}
 
-\item{Fdev_pen_center}{Integer. \code{1} centers on the deviations' own mean,
-\code{0} on zero.}
+\item{Fdev_pen_center}{Center of the iid penalty (default = \code{0}). \code{0} centers on
+zero and \code{1} on the deviations' own mean.}
 }
 \value{
-Array shaped like \code{ln_F_devs} of the negative log-likelihood per
-  cell.
+Negative log likelihood of each deviation, the same dimensions as
+  \code{ln_F_devs}.
 }
 \description{
-The negative log-likelihood of \code{ln_F_devs} under an iid, random walk or
-AR1 process. Unlike \code{\link{Get_PE_loglik}} and
-\code{\link{Get_move_PE_loglik}}, which return one positive scalar for the
-caller to negate, this returns an already-negated array shaped like
-\code{ln_F_devs}, zero where catch is not used, matching the
-\code{Fmort_nLL} reporting.
-}
-\details{
-The walk and the AR1 do not need catch-active years to be contiguous: the
-transition between two active years is taken over the elapsed gap between
-them, which is the same marginal as estimating deviations for the closed years
-and integrating them out, and reduces to the single-step transition when the
-gap is one year.
+Negative log likelihood of \code{ln_F_devs} under an iid, random walk or AR(1) process,
+returned with the same dimensions as \code{ln_F_devs} (zero where a deviation is not
+estimated). Only estimated deviations are penalized. For the random walk and AR(1), the
+step between two estimated years is taken over the years between them, so estimated years
+need not be contiguous (e.g., around years with no catch).
 }
 \keyword{internal}

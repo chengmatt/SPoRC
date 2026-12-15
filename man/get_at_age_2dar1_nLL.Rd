@@ -2,26 +2,26 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_at_age_2dar1_nLL}
 \alias{get_at_age_2dar1_nLL}
-\title{Evaluate an at-age observation block correlated over both age and year}
+\title{Negative log likelihood of at-age observations correlated over age and year}
 \usage{
 get_at_age_2dar1_nLL(resid, sigma, trans_rho_age, trans_rho_year)
 }
 \arguments{
-\item{resid}{Matrix of residuals, years by ages.}
+\item{resid}{Residuals \code{[year x age]}.}
 
-\item{sigma}{Matrix of standard deviations, shaped like \code{resid}.}
+\item{sigma}{Standard deviations, the same dimensions as \code{resid}.}
 
-\item{trans_rho_age}{Unconstrained correlation between adjacent ages.}
+\item{trans_rho_age}{Correlation between neighboring ages, unconstrained (back-transformed
+with \code{\link{rho_trans}}).}
 
-\item{trans_rho_year}{Unconstrained correlation between adjacent years.}
+\item{trans_rho_year}{Correlation between neighboring years, unconstrained
+(back-transformed with \code{\link{rho_trans}}).}
 }
 \value{
-The negative log likelihood of the whole block, a scalar.
+Negative log likelihood of the block (scalar).
 }
 \description{
-A separable first-order autoregression treats the residual surface as an
-AR(1) across ages and an AR(1) across years, with the covariance the Kronecker
-product of the two. It is defined over a complete grid, so the caller supplies
-a rectangular block and the whole block's density is returned as one number.
+Evaluates a separable AR(1) across ages and AR(1) across years (the covariance is the
+Kronecker product of the two) on a complete block of standardized residuals.
 }
 \keyword{internal}

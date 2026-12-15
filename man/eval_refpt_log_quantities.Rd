@@ -13,21 +13,22 @@ eval_refpt_log_quantities(
 )
 }
 \arguments{
-\item{obj}{Fitted RTMB model object.}
+\item{obj}{Fitted model from \code{\link{fit_model}}.}
 
-\item{p}{Numeric vector ordered as \code{obj$env$last.par.best}.}
+\item{p}{Parameter vector, ordered as \code{obj$env$last.par.best}.}
 
-\item{refpt_args}{List forwarded to \code{\link{Get_Reference_Points}}.}
+\item{refpt_args}{List of arguments passed to \code{\link{Get_Reference_Points}}.}
 
-\item{extra_quantities}{Optional \code{function(rep, refpts)} returning a named
-vector of extra positive quantities.}
+\item{extra_quantities}{Function of \code{(rep, refpts)} returning a named vector of
+extra positive quantities (default = \code{NULL}).}
 
-\item{keep}{Optional character vector of quantity names to retain.}
+\item{keep}{Names of the quantities to keep (default = \code{NULL}, which keeps all).}
 }
 \value{
 Named numeric vector on the log scale.
 }
 \description{
-Evaluate reference point quantities at a trial parameter vector
+Rebuilds the report at \code{p}, calls \code{\link{Get_Reference_Points}}, and returns
+the reference points (and any extra quantities) on the log scale.
 }
 \keyword{internal}

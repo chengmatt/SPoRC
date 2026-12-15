@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{Get_move_PE_loglik}
 \alias{Get_move_PE_loglik}
-\title{Compute Movement Process Error Log-Likelihood (Positive Scale)}
+\title{Process error log likelihood of movement deviations}
 \usage{
 Get_move_PE_loglik(
   move_year_re,
@@ -27,53 +27,56 @@ Get_move_PE_loglik(
 )
 }
 \arguments{
-\item{move_year_re, move_age_re}{Integer codes, \code{0} none, \code{1} iid,
-\code{2} ar1.}
+\item{move_year_re}{Structure over years: \code{0} none, \code{1} iid, \code{2} AR(1).}
 
-\item{move_pop_re, move_seas_re, move_sex_re}{Integer codes, \code{0} none,
-\code{1} iid or blocks, \code{2} unstructured.}
+\item{move_age_re}{Structure over ages: \code{0} none, \code{1} iid, \code{2} AR(1).}
 
-\item{PE_pars}{Array \code{[n_regions x n_regions_to x 3]} of log
-conditional sd, unconstrained age correlation and unconstrained year
-correlation, shared within each process error block.}
+\item{move_pop_re}{Structure over populations: \code{0} none, \code{1} iid or blocks,
+\code{2} unstructured.}
 
-\item{move_pop_corr_pars, move_seas_corr_pars, move_sex_corr_pars}{Unconstrained
-parameters of the unstructured correlations, read under \code{"us"}.}
+\item{move_seas_re}{Structure over seasons, with the same options as
+\code{move_pop_re}.}
 
-\item{move_devs}{Array \code{[n_pop x n_regions x n_regions_to x n_years x
-n_seas x n_ages x n_sexes]} of movement deviations.}
+\item{move_sex_re}{Structure over sexes, with the same options as \code{move_pop_re}.}
 
-\item{map_move_devs}{Integer mirror of the deviation map, \code{NA} where a
-cell is fixed or a dsem holds it.}
+\item{PE_pars}{Log conditional sd, age correlation and year correlation (unconstrained)
+\code{[n_regions x n_regions_to x 3]}, shared within each process error block.}
 
-\item{move_pairs}{Integer matrix, one row per pair, giving its origin and
-destination.}
+\item{move_pop_corr_pars}{Unconstrained parameters of the unstructured correlation over
+populations.}
 
-\item{move_pe_block}{Process error block of every pair.}
+\item{move_seas_corr_pars}{Unconstrained parameters of the unstructured correlation over
+seasons.}
 
-\item{move_pop_block, move_year_block, move_seas_block, move_age_block, move_sex_block}{Block of every level of the dim, \code{NA} where inactive.}
+\item{move_sex_corr_pars}{Unconstrained parameters of the unstructured correlation over
+sexes.}
 
-\item{move_dsem}{Integer flag; \code{1} when the dsem holds the density.}
+\item{move_devs}{Movement deviations
+\code{[n_pop x n_regions x n_regions_to x n_years x n_seas x n_ages x n_sexes]}.}
+
+\item{map_move_devs}{Map of the deviations, \code{NA} where a cell is fixed or the dsem
+has it.}
+
+\item{move_pairs}{Origin and destination of each pair, one row per pair.}
+
+\item{move_pe_block}{Process error block of each pair.}
+
+\item{move_pop_block, move_year_block, move_seas_block, move_age_block, move_sex_block}{Block of each level of that dimension, \code{NA} where inactive.}
+
+\item{move_dsem}{Whether the dsem has the density (\code{0} or \code{1}).}
 }
 \value{
-Scalar log likelihood (positive scale).
+Log likelihood (positive scale).
 }
 \description{
-The log likelihood of \code{move_devs}, a field over origin-destination
-pair, population, year, season, age and sex (see
-\code{\link{do_move_re_mapping}}). Each process error block of pairs is one
-separable Gaussian density, \code{dseparable} with a factor per dim built
-from that dim's first level in the block: \code{dautoreg} where the dim is
-\code{"ar1"}, \code{dmvnorm} with the unstructured correlation where the
-dim is \code{"us"}, and a standard normal otherwise. The sd in
-\code{PE_pars} is the conditional one, as \code{ln_sigmaNAA} is for the
-numbers-at-age state, so for each \code{"ar1"} dim the field is scaled by
-that sd divided by \code{sqrt(1 - rho^2)}, which gives the marginal sd.
-With no correlation on any dim, each cell is penalized on its own, and a
-cell left \code{NA} in \code{map_move_devs} is skipped -- this is how a
-dsem takes over a single series. With a correlation, a block is evaluated
-as a whole: skipped when every cell is \code{NA}, refused when only some
-are. Returns zero when the dsem holds the density (\code{move_dsem = 1})
-or no deviation is estimated.
+Log likelihood of \code{move_devs} (see \code{\link{do_move_re_mapping}}). Each process
+error block of origin-destination pairs is one separable normal density over population,
+year, season, age and sex, with an AR(1) (\code{"ar1"}), an unstructured correlation
+(\code{"us"}) or independence along each dimension. The sd in \code{PE_pars} is the
+conditional sd (as \code{ln_sigmaNAA} is for the state). With no correlation, each cell is
+penalized on its own, and cells that are \code{NA} in \code{map_move_devs} are skipped
+(this is how a dsem takes over a single series). With a correlation, a block is skipped
+when all its cells are \code{NA}, and an error is given when only some are. Returns zero
+when the dsem has the density (\code{move_dsem = 1}) or no deviations are estimated.
 }
 \keyword{internal}

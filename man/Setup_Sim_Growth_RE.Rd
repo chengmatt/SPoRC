@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{Setup_Sim_Growth_RE}
 \alias{Setup_Sim_Growth_RE}
-\title{Growth deviations in the operating model}
+\title{Set up growth deviations for the operating model}
 \usage{
 Setup_Sim_Growth_RE(
   sim_list,
@@ -16,32 +16,31 @@ Setup_Sim_Growth_RE(
 \arguments{
 \item{sim_list}{Simulation list with \code{n_yrs} and \code{n_sims}.}
 
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
 \item{pars}{Parameter list at the fitted values.}
 
-\item{rep}{Report of the fit, needed under selectivity at length.}
+\item{rep}{Report list from the fitted model (default = \code{NULL}). Required under
+selectivity at length.}
 
-\item{pars_by_sim, rep_by_sim}{Optional lists of one parameter list and one
-report per replicate, for replicates that each run on their own parameter
-draw (\code{sim_type = "joint"} in \code{\link{simulation_self_test}}).
-Each replicate's growth is then rebuilt from its own parameters and
-deviations. \code{NULL} (default) gives every replicate \code{pars} and
-\code{rep}.}
+\item{pars_by_sim}{List of parameter lists, one per replicate, when each replicate has
+its own parameter draw (\code{sim_type = "joint"} in
+\code{\link{simulation_self_test}}) (default = \code{NULL}, \code{pars} for all).}
+
+\item{rep_by_sim}{List of report lists, one per replicate, used with
+\code{pars_by_sim} (default = \code{NULL}, \code{rep} for all).}
 }
 \value{
-\code{sim_list} with \code{growth_args} and the fields above added.
+Updated \code{sim_list} with \code{growth_args} and the growth deviation
+  settings.
 }
 \description{
-Stores what each replicate needs to rebuild growth from its own deviations:
-the fit's time variation codes, the semi-parametric form and its ages, the
-deviation maps, the process error parameters, the \code{Get_Growth}
-arguments and, under selectivity at length, the report's selectivity at
-length the rebuilt keys are read through. With the fit's own penalty on the
-deviations, \code{\link{draw_sim_growth_devs}} keeps the fit's values over
-the simulation list's \code{n_cond_yrs} and draws the years after them in
-\code{Setup_sim_env}. With a dsem holding or linking any growth deviation,
-\code{\link{Setup_Sim_DSEM}} builds both arrays itself and nothing is stored
-here, so the deviations of a parameter outside the arrows keep the fit's
-values. Nothing is stored either when growth is data or has no deviations.
+Sets up what each replicate needs to rebuild growth from its own deviations: the fit's
+time-varying and semi-parametric growth settings, deviation maps, process error
+parameters, \code{\link{Get_Growth}} arguments and, under selectivity at length, the
+reported selectivity at length. When the fit penalizes its own growth deviations,
+\code{\link{draw_sim_growth_devs}} keeps the fit's values over \code{n_cond_yrs} and
+draws the years after them in \code{\link{Setup_sim_env}}. Nothing is set up when a dsem
+holds or links a growth deviation (\code{\link{Setup_Sim_DSEM}} does this instead), when
+growth is supplied as data, or when growth has no deviations.
 }

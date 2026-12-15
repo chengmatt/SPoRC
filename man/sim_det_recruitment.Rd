@@ -2,26 +2,26 @@
 % Please edit documentation in R/sim_population.R
 \name{sim_det_recruitment}
 \alias{sim_det_recruitment}
-\title{Deterministic recruitment for a simulation year}
+\title{Deterministic recruitment for a year}
 \usage{
 sim_det_recruitment(y, sim, sim_env, SSB_vals)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$sbpr_table_cache}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{sbpr_table_cache}).}
 
-\item{SSB_vals}{Array \code{[n_pop, n_regions, n_yrs]} of spawning biomass.}
+\item{SSB_vals}{Spawning biomass \code{[n_pop x n_regions x n_yrs]}.}
 }
 \value{
-Array \code{[n_pop, n_regions]} of deterministic recruitment.
+Deterministic recruitment \code{[n_pop x n_regions]}.
 }
 \description{
-Recruitment from the stock-recruit curve, before deviations, at the spawning
-biomass in \code{SSB_vals}, so the recruits left by a trial F's spawning
-biomass can be worked out without running the year.
+Recruitment from the stock-recruitment curve, before deviations, at the spawning biomass
+in \code{SSB_vals}. This lets the recruits from a trial F's spawning biomass be computed
+without running the year.
 }
 \keyword{internal}

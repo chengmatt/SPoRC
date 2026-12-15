@@ -2,25 +2,26 @@
 % Please edit documentation in R/setup_mapping.R
 \name{at_age_block_complete}
 \alias{at_age_block_complete}
-\title{Do a fleet's at-age observations fill a complete age by year grid?}
+\title{Whether at-age observations form a complete age by year grid}
 \usage{
 at_age_block_complete(use_arr, f, nd, i_y, i_a)
 }
 \arguments{
-\item{use_arr}{Use array for the data source.}
+\item{use_arr}{Use array of the data.}
 
 \item{f}{Fleet index.}
 
 \item{nd}{Number of dimensions of \code{use_arr}.}
 
-\item{i_y, i_a}{Positions of the year and age dimensions.}
+\item{i_y}{Position of the year dimension.}
+
+\item{i_a}{Position of the age dimension.}
 }
 \value{
-\code{TRUE} when every block is complete.
+\code{TRUE} when the grid is complete.
 }
 \description{
-A separable correlation over ages and years is a statement about a rectangle.
-This reports whether every combination of the years and ages a fleet observes
-is present, within each population, region, season and sex.
+Checks that every combination of the observed years and ages of a fleet is used, within
+each population, region, season and sex.
 }
 \keyword{internal}

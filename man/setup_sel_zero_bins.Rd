@@ -7,19 +7,20 @@
 setup_sel_zero_bins(x, n_fleets, n_bins, what)
 }
 \arguments{
-\item{x}{\code{NULL} or a list with one element per fleet, each the bins whose
-selectivity is zero, or \code{NULL} for none.}
+\item{x}{List with one element per fleet (bins with zero selectivity, or \code{NULL} for
+none), or \code{NULL}.}
 
 \item{n_fleets}{Number of fleets.}
 
 \item{n_bins}{Number of selectivity bins.}
 
-\item{what}{Argument name for messages.}
+\item{what}{Argument name used in messages.}
 }
 \value{
-0/1 matrix \code{[n_bins, n_fleets]}, or \code{NULL} when \code{x} is \code{NULL}.
+Matrix \code{[n_bins x n_fleets]} of 0/1 flags, or \code{NULL} when \code{x} is
+  \code{NULL}.
 }
 \description{
-Flag the bins a fleet does not select
+Helper function that turns the bins each fleet does not select into a 0/1 matrix.
 }
 \keyword{internal}

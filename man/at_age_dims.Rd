@@ -2,25 +2,22 @@
 % Please edit documentation in R/setup_mapping.R
 \name{at_age_dims}
 \alias{at_age_dims}
-\title{Dimensions of one at-age observation array}
+\title{Dimensions of an at-age observation array}
 \usage{
 at_age_dims(input_list, fleet_field, pop = FALSE)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}.}
+\item{input_list}{Input list with \code{$data}.}
 
 \item{fleet_field}{\code{"n_fish_fleets"} or \code{"n_srv_fleets"}.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source.}
+\item{pop}{Whether the data are population-specific (default = \code{FALSE}).}
 }
 \value{
-An integer vector of dimensions.
+Integer vector of dimensions.
 }
 \description{
-Every at-age data source is stored region by year by season by observed age by
-sex by fleet, with a leading population dimension for the population-specific
-form. The observed ages are the columns of the ageing error matrix, which the
-likelihood reads the model's predictions through, and the other dims line up
-with the prediction arrays dim for dim.
+At-age observations are dimensioned by region, year, season, observed age, sex and fleet,
+with population first for the population-specific data.
 }
 \keyword{internal}

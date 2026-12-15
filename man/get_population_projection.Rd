@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_population_dynamics.R
 \name{get_population_projection}
 \alias{get_population_projection}
-\title{Population projection (numbers-at-age dynamics)}
+\title{Population dynamics (numbers at age)}
 \usage{
 get_population_projection(
   n_pop,
@@ -64,115 +64,130 @@ get_population_projection(
 )
 }
 \arguments{
-\item{n_pop, n_regions, n_seas, n_ages, n_sexes, n_yrs, n_fish_fleets}{Dimension sizes.}
+\item{n_pop, n_regions, n_seas, n_ages, n_sexes, n_yrs, n_fish_fleets}{Model dimensions.}
 
 \item{n_est_rec_devs}{Number of estimated recruitment deviations.}
 
-\item{rec_lag}{Integer. \code{0} inserts recruitment inside the spawning-season
-biomass computation; non-zero inserts it once a year ahead of the seasonal
-loop.}
+\item{rec_lag}{Recruitment lag. \code{0} adds recruitment within the spawning season's
+biomass calculation, while a non-zero value adds it once a year before the seasons.}
 
-\item{rec_model, rec_dd, R0, rec_region_prop, rec_seas_prop, h_trans, natal_region, t_spawn, spawn_seas, seasdur, init_F}{Recruitment and timing arguments passed through to
-\code{Get_Det_Recruitment}.}
+\item{rec_model, rec_dd, R0, rec_region_prop, rec_seas_prop, h_trans}{Recruitment arguments
+passed to \code{Get_Det_Recruitment}.}
 
-\item{R0_yr}{Matrix \code{[n_pop x n_yrs]} of R0 by year when R0 has time blocks,
-or \code{NULL} for the single \code{R0}. Only the recruitment computed each
-year reads it; everything needing one value still uses \code{R0}.}
+\item{R0_yr}{R0 by year when R0 has time blocks \code{[n_pop x n_yrs]}
+(default = \code{NULL}, a single \code{R0}). Only used for the recruitment computed
+each year; everything that needs one value still uses \code{R0}.}
 
-\item{ln_RecDevs}{Array \code{[pop, region, year]} of log recruitment deviations,
-applied multiplicatively to deterministic recruitment for
-\code{y <= n_est_rec_devs}.}
+\item{natal_region, t_spawn, spawn_seas, seasdur, init_F}{Timing and initial F arguments
+passed to \code{Get_Det_Recruitment}.}
 
-\item{sexratio}{Array \code{[pop, region, year, sex]} of the recruitment sex
-ratio.}
+\item{ln_RecDevs}{Log recruitment deviations \code{[n_pop x n_regions x n_yrs]},
+multiplying deterministic recruitment for \code{y <= n_est_rec_devs}.}
 
-\item{WAA, MatAA, natmort}{Arrays \code{[pop, region, year, season, age, sex]} of
-weight at age, maturity at age and natural mortality.}
+\item{sexratio}{Recruitment sex ratio \code{[n_pop x n_regions x n_yrs x n_sexes]}.}
 
-\item{Movement}{Array \code{[pop, region_from, region_to, year, season, age,
-sex]} of movement rates.}
+\item{WAA, MatAA, natmort}{Weight, maturity and natural mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{stray_rate}{Array \code{[pop, year]} of stray rate.}
+\item{Movement}{Movement \code{[n_pop x n_regions (from) x n_regions (to) x n_yrs x
+n_seas x n_ages x n_sexes]}.}
 
-\item{sgl_seas_spawning_movement}{Array \code{[pop, region_from, region_to, year,
-age, sex]} of single-season spawning movement.}
+\item{stray_rate}{Stray rate \code{[n_pop x n_yrs]}.}
 
-\item{do_recruits_move}{Integer (0/1) for whether age-1 recruits move.}
+\item{sgl_seas_spawning_movement}{Single-season spawning movement
+\code{[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_ages x n_sexes]}.}
 
-\item{fish_sel, ret_sel}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} of total and retained fishery selectivity.}
+\item{do_recruits_move}{Whether age-1 recruits move (\code{0} or \code{1}).}
 
-\item{dmr}{Array \code{[region, year, season, fish_fleet]} of discard mortality
-rate.}
+\item{fish_sel, ret_sel}{Total and retained fishery selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{ZAA}{Array \code{[pop, region, year, season, age, sex]} of total mortality
-at age, precomputed.}
+\item{dmr}{Discard mortality rate \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{NAA, NAA0, NAA_bef, NAA_aft}{Arrays \code{[pop, region, year+1, season, age,
-sex]}, the output containers for the fished and unfished numbers at age and for
-the numbers immediately before and after movement.}
+\item{ZAA}{Total mortality at age, already computed
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{Rec}{Array \code{[pop, region, year]}, the output container for total
-recruitment before seasonal apportionment.}
+\item{NAA, NAA0, NAA_bef, NAA_aft}{Fished and unfished numbers at age, and numbers just
+before and after movement
+\code{[n_pop x n_regions x (n_yrs + 1) x n_seas x n_ages x n_sexes]}, filled here.}
 
-\item{SSB, Total_Biom, Dynamic_SSB0}{Arrays \code{[pop, region, year]}, output
-containers.}
+\item{Rec}{Total recruitment before it is split among seasons
+\code{[n_pop x n_regions x n_yrs]}, filled here.}
 
-\item{eff_SSB}{Array \code{[pop, year]}, the output container for effective
-(natal-homing-adjusted) SSB.}
+\item{SSB, Total_Biom, Dynamic_SSB0}{Spawning, total and dynamic unfished spawning
+biomass \code{[n_pop x n_regions x n_yrs]}, filled here.}
 
-\item{SR_ref_yr}{Integer year index supplying the biological inputs (weight at
-age, maturity, natural mortality and movement) to unfished spawning biomass per
-recruit, and so to \code{S0} and the curve's scale. Default \code{1}. Set it to
-\code{n_yrs} to condition the curve on terminal weight at age, as several ADMB
-assessments do. It is an index, not a calendar year, so a caller that truncates
-the year dim must clamp it.}
+\item{eff_SSB}{Effective spawning biomass, adjusted for natal homing
+\code{[n_pop x n_yrs]}, filled here.}
 
-\item{growth_mortality_year_fn}{Optional function of \code{(y, NAA_y,
-growth_mortality_state)} called at the top of every year with the numbers at
-age at the start of that year, array \code{[pop, region, age, sex]}, and the
-state kept from the previous year. It returns a list with \code{state},
-advanced to the next call and returned to the caller, and \code{ZAA_y},
-\code{WAA_y} and \code{MatAA_y}, which replace that year's slices. Passing the
-state in and out keeps the per-year step a function of its arguments.}
+\item{Mrate}{Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
+(to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{growth_mortality_state}{Initial state for
-\code{growth_mortality_year_fn}, passed through the year loop and returned.
-\code{NULL} (default) uses the arrays as given. This is how cohort growth,
-whose plus group blends by numbers, is evaluated inside the year loop.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+movement, \code{2} = continuous (simultaneous) movement and mortality. See
+\code{\link{build_seas_operator}}.}
 
-\item{n_est_naa_re}{Number of estimated state-space numbers at age. Zero leaves
-the numbers deterministic. Never inferred from \code{dim(ln_NAA)}, which is
-non-zero once the setup function has run at all.}
+\item{SR_ref_yr}{Year index for the weight, maturity, natural mortality and movement
+used in unfished spawning biomass per recruit, and so in \code{S0}
+(default = \code{1}). \code{n_yrs} uses the terminal year's weight at age. A caller
+that truncates the years must keep it within range.}
 
-\item{ln_NAA}{Array \code{[pop, region, year, season, age, sex]} of log numbers
-at the start of a season, overwriting the deterministic prediction wherever the
-state is active. Season one is the year boundary, after ageing and the plus
-group; later seasons are states on the within-year survival step.}
+\item{sr_penalty}{Stock-recruitment curve fit as a penalty under mean recruitment
+(default = \code{0}): \code{0} = none, \code{1} = Beverton-Holt, \code{2} = Ricker.
+The curve's predicted recruitment is returned as \code{SR_pred}.}
 
-\item{naa_re_ages, naa_re_yrs, naa_re_seas}{Integer index vectors the state is
-active over.}
+\item{sr_R0}{Unfished recruitment the penalty curve is built at \code{[n_pop]}
+(default = \code{NULL}). Used when \code{sr_penalty > 0}.}
+
+\item{growth_mortality_year_fn}{Function of \code{(y, NAA_y, growth_mortality_state)}
+called at the start of every year with that year's numbers at age
+\code{[n_pop x n_regions x n_ages x n_sexes]} and the state from the previous year
+(default = \code{NULL}). It returns a list with \code{state}, passed to the next
+call, and \code{ZAA_y}, \code{WAA_y} and \code{MatAA_y}, which replace that year's
+values.}
+
+\item{growth_mortality_state}{Starting state for \code{growth_mortality_year_fn},
+passed through the year loop and returned (default = \code{NULL}, the arrays are used
+as given). This is how cohort growth, whose plus group is averaged by numbers, is
+computed within the year loop.}
+
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}). See \code{\link{mat_exp}}.}
+
+\item{n_est_naa_re}{Number of estimated numbers at age random effects
+(default = \code{0}, deterministic numbers at age). Not taken from
+\code{dim(ln_NAA)}, which is non-zero whenever the setup function has run.}
+
+\item{ln_NAA}{Log numbers at the start of a season
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, which replace the
+deterministic prediction wherever the state is turned on (default = \code{NULL}).
+Season one is the start of the year (after ageing and the plus group), and later
+seasons are states on the survival within the year.}
+
+\item{naa_re_ages, naa_re_yrs, naa_re_seas}{Ages, years and seasons where the state is
+turned on (default = \code{NULL}).}
 }
 \value{
-List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft},
-  \code{Rec}, \code{SSB}, \code{Total_Biom}, \code{Dynamic_SSB0},
-  \code{eff_SSB}, \code{Aggregated_SSB} and \code{Dynamic_Aggregated_SSB0}
-  (arrays \code{[year]}, summed across population and region), and
-  \code{NAA_int} \code{[pop, region, year, season, age, sex]}, the
-  season-integrated abundance the spatial Baranov equation needs, populated only
-  under \code{move_timing = 2} and all zeros otherwise.
+List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft}, \code{Rec},
+  \code{SSB}, \code{Total_Biom}, \code{Dynamic_SSB0}, \code{eff_SSB},
+  \code{Aggregated_SSB} and \code{Dynamic_Aggregated_SSB0} (by year, summed over
+  populations and regions), and \code{NAA_int}
+  \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, the season-integrated
+  abundance for the spatial Baranov equation (filled only under \code{move_timing = 2},
+  zero otherwise). Also returned are \code{NAA_pred} (the deterministic numbers at age
+  before the state replaces them), \code{NAA_scalar} (the ratio of the state to that
+  prediction, one where the state is turned off), \code{SR_pred} (recruitment predicted
+  by the \code{sr_penalty} curve, one when it is not used) and
+  \code{growth_mortality_state} (the last state from \code{growth_mortality_year_fn}).
 }
 \description{
-Advances numbers at age through every modeled year and season: inserts
-recruitment at the timing \code{rec_lag} sets, applies movement, computes the
-biomass quantities through \code{compute_biom_y}, and applies mortality and
-ageing. \code{ZAA} is an input here, not derived from \code{NAA}, so it must
-already be computed. Called once from the population projection section of
-\code{SPoRC_rtmb.R}.
-}
-\details{
-Every array argument matching an output name is passed in already dimensioned,
-usually all zero aside from any initial-year values inserted upstream, and comes
-back filled over \code{1:n_yrs}.
+Advances numbers at age through every year and season: recruitment enters at the timing
+set by \code{rec_lag}, then movement, the biomass quantities (from
+\code{compute_biom_y}), and mortality and ageing are applied. \code{ZAA} must already
+be computed. Arrays named as outputs are passed in with their dimensions set (usually
+zero, aside from any initial year values) and returned filled over \code{1:n_yrs}.
+Called from \code{\link{SPoRC_rtmb}}.
 }
 \keyword{internal}

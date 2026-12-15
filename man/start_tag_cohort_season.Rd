@@ -23,36 +23,37 @@ start_tag_cohort_season(
 )
 }
 \arguments{
-\item{avail_tc}{Array \code{[liberty + 1, season, pop, region, age, sex]} of
-the cohort's tags.}
+\item{avail_tc}{Tags of the cohort \code{[liberty + 1 x n_seas x n_pop x n_regions x
+n_ages x n_sexes]}.}
 
-\item{tagged_fish}{Array \code{[pop, age, sex]} of fish released, read in the
-release season only.}
+\item{tagged_fish}{Fish released \code{[n_pop x n_ages x n_sexes]}, only used in the
+release season.}
 
-\item{mort}{Output of \code{get_tag_mort} for this year and season.}
+\item{mort}{Output of \code{\link{get_tag_mort}} for this year and season.}
 
 \item{ry, rseas}{Years at liberty and season.}
 
 \item{tr, tseas}{Release region and season.}
 
-\item{ln_conv_tag_shed_tc, conv_tag_t_tagging_tc, ln_init_conv_tag_mort_tc}{The
-cohort's log shedding rate, share of the release season remaining at release,
-and log tag-induced mortality.}
+\item{ln_conv_tag_shed_tc, conv_tag_t_tagging_tc, ln_init_conv_tag_mort_tc}{The cohort's
+tag shedding rate (log scale), fraction of the release season remaining at release, and
+initial tag-induced mortality (log scale).}
 
-\item{seasdur}{Numeric vector \code{[season]} of season durations.}
+\item{seasdur}{Season durations, as fractions of a year.}
 
-\item{move_timing}{Where movement sits relative to mortality (0, 1 or 2).}
+\item{move_timing}{Order of movement and mortality within a season (\code{0}, \code{1}
+or \code{2}), see \code{\link{get_tagging_observation_model}}.}
 
-\item{n_pop, n_ages, n_sexes}{Dimension sizes.}
+\item{n_pop, n_ages, n_sexes}{Model dimensions.}
 }
 \value{
-List with \code{avail_tc}, the cohort's tags with this season's
-  release in, and \code{seas_vals}, what the rest of the season reads:
-  \code{ry}, \code{tmp_ZAA}, \code{tmp_ret_FAA}, \code{tmp_SAA},
-  \code{tag_frac}, \code{tag_dur}, \code{tag_moves} and \code{tag_moves_seas}.
+A list with \code{avail_tc} (the cohort's tags with this season's release added)
+  and \code{seas_vals} (\code{ry}, \code{tmp_ZAA}, \code{tmp_ret_FAA}, \code{tmp_SAA},
+  \code{tag_frac}, \code{tag_dur}, \code{tag_moves} and \code{tag_moves_seas}), which are
+  used for the rest of the season.
 }
 \description{
-Total mortality with the cohort's shedding, the share of the season it is at
-liberty for, the release in its release season, and survival.
+Computes total mortality with the cohort's shedding, the fraction of the season the cohort
+is at liberty, the release in its release season, and survival.
 }
 \keyword{internal}

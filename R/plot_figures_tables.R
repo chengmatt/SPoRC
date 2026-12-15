@@ -5,39 +5,33 @@
 
 # Time Series and Selectivity -----------------------------------------------
 
-#' Get Time Series Plots
+#' Plot time series across models
 #'
-#' Generates a suite of time series plots for key population dynamics quantities
-#' (spawning stock biomass, dynamic unfished SSB, total biomass, recruitment, and
-#' fishing mortality) across one or more SPoRC model runs. Optionally overlays
-#' approximate 95% confidence intervals derived from the delta method via the
-#' sdreport.
+#' Plots spawning biomass, dynamic unfished spawning biomass, total biomass, recruitment and
+#' fishing mortality time series across one or more SPoRC models, with optional 95\%
+#' confidence intervals from the \code{sdreport}.
 #'
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#' @param sd_rep List of length \code{n_models}, where each element is a SPoRC
-#'   sdreport list (i.e. the output of \code{sdreport(obj)}). Used to extract
-#'   delta-method standard errors on log-scale quantities (\code{log_SSB},
-#'   \code{log_Dynamic_SSB0}, \code{log_Total_Biom}, \code{log_Rec}).
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as legend labels across all plots.
-#' @param do_ci Logical. If \code{TRUE} (default), approximate 95% confidence
-#'   ribbons are added to SSB, total biomass, dynamic SSB0, and recruitment
-#'   plots. Ribbons are computed on the natural scale as
-#'   \code{exp(log(value) ± 1.96 * se)}.
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).
+#' @param sd_rep List of length \code{n_models} of SPoRC sdreport objects
+#'   (\code{RTMB::sdreport(obj)}), used for the standard errors of \code{log_SSB},
+#'   \code{log_Dynamic_SSB0}, \code{log_Total_Biom} and \code{log_Rec}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used in the legend.
+#' @param do_ci Whether to plot 95\% confidence intervals (default = \code{TRUE}). These are
+#'   computed on the log scale, as \code{exp(log(value) +/- 1.96 * se)}, and are not shown
+#'   for fishing mortality or in plot 7.
 #'
-#' @return A named list of seven \code{ggplot} objects:
-#' \describe{
-#'   \item{[[1]] comb_ts_plot}{All quantities faceted by Type × Region.}
-#'   \item{[[2]] f_ts_plot}{Fishing mortality by fleet and season, faceted by Region.}
-#'   \item{[[3]] rec_ts_plot}{Recruitment by population, faceted by Region.}
-#'   \item{[[4]] ssb_ts_plot}{Spawning stock biomass by population, faceted by Region.
-#'     Dynamic SSB0 is excluded from this panel.}
-#'   \item{[[5]] total_biom_plot}{Total biomass by population, faceted by Region.}
-#'   \item{[[6]] ssb0_plot}{Dynamic unfished SSB (B0) by population, faceted by Region.}
-#'   \item{[[7]] ssb_ssb0_plot}{SSB and dynamic SSB0 overlaid on the same panel,
-#'     distinguished by linetype, faceted by Region. Useful for visualizing depletion.}
-#' }
+#' @return An unnamed list of seven \code{ggplot} objects:
+#'   \enumerate{
+#'     \item All quantities, faceted by quantity and region
+#'     \item Fishing mortality by season and fleet
+#'     \item Recruitment
+#'     \item Spawning biomass
+#'     \item Total biomass
+#'     \item Dynamic unfished spawning biomass
+#'     \item Spawning biomass and dynamic unfished spawning biomass on the same panel
+#'   }
+#'   Each plot is faceted by region, and plots 3 to 6 by population.
 #'
 #' @export get_ts_plot
 #' @family Plotting
@@ -200,38 +194,29 @@ get_ts_plot <- function(rep,
   return(list(comb_ts_plot, f_ts_plot, rec_ts_plot, ssb_ts_plot, total_biom_plot, ssb0_plot, ssb_ssb0_plot))
 }
 
-#' Get Fishery and Survey Selectivity Plots
+#' Plot fishery and survey selectivity across models
 #'
-#' Generates age- or length-based selectivity plots for all fishery and survey
-#' fleets across one or more SPoRC model runs. Selectivity curves are faceted by
-#' sex, region, and fleet, and colored by year when multiple years are requested,
-#' allowing visualization of time-varying selectivity alongside model comparisons.
+#' Plots age- or length-based selectivity for all fishery and survey fleets across one or
+#' more SPoRC models. When several years are plotted, curves are colored by year, so that
+#' time-varying selectivity can be compared across models.
 #'
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#'   Must contain \code{fish_sel} and \code{srv_sel} (age-based) and/or
-#'   \code{fish_sel_l} and \code{srv_sel_l} (length-based) depending on
-#'   \code{Selex_Type}.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as the linetype legend label.
-#' @param Selex_Type Character string specifying whether to plot age- or
-#'   length-based selectivity. One of \code{"age"} (default) or \code{"length"}.
-#'   Must match the \code{Selex_Type} used when fitting the model (i.e.
-#'   \code{fish_sel_l} / \code{srv_sel_l} are only populated when
-#'   \code{Selex_Type = 1} in the model).
-#' @param year_indx Integer or integer vector of year indices to include in the
-#'   plot. When multiple years are supplied, curves are colored by year on a
-#'   continuous viridis scale, making time-variation in selectivity visible.
-#'   If \code{NULL} (default), only the terminal year is plotted.
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used for the linetype legend.
+#' @param Selex_Type Whether to plot age- or length-based selectivity (default =
+#'   \code{"age"}). Options:
+#'   \itemize{
+#'     \item \code{"age"}: Age-based selectivity (\code{fish_sel}, \code{srv_sel}), faceted
+#'       by population and sex, and by region, fleet and season
+#'     \item \code{"length"}: Length-based selectivity (\code{fish_sel_l},
+#'       \code{srv_sel_l}), faceted by sex, and by region and fleet. Requires a model with
+#'       length-based selectivity
+#'   }
+#' @param year_indx Year index, or vector of year indices, to plot (default = \code{NULL},
+#'   the terminal year).
 #'
-#' @return A list of two \code{ggplot} objects:
-#' \describe{
-#'   \item{[[1]] fish_sel_plot}{Fishery selectivity curves faceted by
-#'     Sex × (Region + Fleet). Lines are colored by year and distinguished
-#'     by linetype across models.}
-#'   \item{[[2]] srv_sel_plot}{Survey selectivity curves with identical
-#'     faceting and aesthetic structure as the fishery plot.}
-#' }
+#' @return An unnamed list of two \code{ggplot} objects: fishery selectivity, then survey
+#'   selectivity.
 #'
 #' @export get_selex_plot
 #' @family Plotting
@@ -331,40 +316,30 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
 
 # Biology and Data ----------------------------------------------------------
 
-#' Get Plots of Biological Quantities
+#' Plot biological inputs across models
 #'
-#' Generates plots of movement probabilities, natural mortality, weight-at-age,
-#' and maturity-at-age across one or more SPoRC model runs. All plots use a
-#' user-specified year index; movement plots additionally show all seasons and
-#' are returned as a separate plot per population.
+#' Plots movement, natural mortality, spawning weight-at-age and maturity-at-age in the
+#' terminal year across one or more SPoRC models.
 #'
-#' @param data List of length \code{n_models}, where each element is a SPoRC
-#'   data list. Used to extract \code{WAA}, \code{MatAA}, \code{ages},
-#'   \code{n_pop}, and \code{do_recruits_move}.
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#'   Must contain \code{Movement} and \code{natmort}.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as color legend labels across all plots.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+#'   used for \code{WAA}, \code{MatAA}, \code{ages}, \code{n_pop} and
+#'   \code{do_recruits_move}.
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}), used
+#'   for \code{Movement} and \code{natmort}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used in the legend.
 #'
-#' @return A list of four elements:
-#' \describe{
-#'   \item{[[1]] move_plot}{A list of \code{n_pop} \code{ggplot} objects, one
-#'     per population. Each plot shows age-specific movement probabilities for
-#'     all seasons at \code{year_indx}, faceted by Region_To × (Region_From +
-#'     Season), with lines colored by model and distinguished by sex linetype.
-#'     If \code{do_recruits_move = 0}, age-1 fish are excluded. Y-axis is fixed
-#'     to [0, 1].}
-#'   \item{[[2]] natmort_plot}{Natural mortality at age at \code{year_indx},
-#'     faceted by Region × Sex. Lines colored by model and distinguished by
-#'     population linetype.}
-#'   \item{[[3]] waa_plot}{Spawning weight-at-age at \code{year_indx}, faceted
-#'     by Region × (Sex + Season). Lines colored by model and distinguished by
-#'     population linetype.}
-#'   \item{[[4]] mataa_plot}{Maturity-at-age at \code{year_indx}, faceted by
-#'     Region × (Sex + Season). Lines colored by model and distinguished by
-#'     population linetype.}
-#' }
+#' @return An unnamed list of four elements:
+#'   \enumerate{
+#'     \item A list of \code{n_pop} movement plots (one per population), faceted by the
+#'       region moved to, and by the region moved from and season. The first age is left out
+#'       when \code{do_recruits_move = 0}
+#'     \item Natural mortality at age
+#'     \item Spawning weight-at-age
+#'     \item Maturity-at-age
+#'   }
+#'   Plots 2 to 4 are faceted by region, and by sex and season, with one line type per
+#'   population.
 #'
 #' @export get_biological_plot
 #' @family Plotting
@@ -374,8 +349,7 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
 #'   plots <- get_biological_plot(
 #'     data        = list(data1, data2),
 #'     rep         = list(rep1, rep2),
-#'     model_names = c("Base", "Sensitivity"),
-#'     year_indx   = 40
+#'     model_names = c("Base", "Sensitivity")
 #'   )
 #'
 #'   plots[[1]][[1]]  # movement plot for population 1
@@ -504,37 +478,28 @@ get_biological_plot <- function(data,
 
 }
 
-#' Get Data Fitted to Plot
+#' Plot the data fitted to across models
 #'
-#' Produces a dot-plot showing which data types were fitted to in each year,
-#' region, and model. Each point represents a year in which a given data source
-#' was active (i.e. the corresponding \code{Use*} indicator equals 1). This is
-#' useful for quickly auditing data availability and comparing data structures
-#' across model configurations.
+#' Plots which data sources were fitted to in each year, region and model, with one point
+#' for each year where a source is used (its \code{Use*} indicator equals 1). This can be
+#' used to check data availability and compare data structures across models.
 #'
-#' @param data List of length \code{n_models}, where each element is a SPoRC
-#'   data list. Pooled \code{Use*} indicator arrays are extracted with
-#'   dimensions \code{[n_regions × n_years × n_seas × n_fleets]}:
-#'   \code{UseSrvLenComps}, \code{UseSrvAgeComps}, \code{UseFishLenComps},
-#'   \code{UseFishAgeComps}, \code{UseCatch}, \code{UseFishIdx},
-#'   \code{UseSrvIdx}. Population-specific \code{Use*_pop} indicator arrays
-#'   with dimensions \code{[n_pop × n_regions × n_years × n_seas × n_fleets]}
-#'   are included when any element equals 1:
-#'   \code{UseFishAgeComps_pop}, \code{UseFishLenComps_pop},
-#'   \code{UseFishIdx_pop}, \code{UseSrvAgeComps_pop},
-#'   \code{UseSrvLenComps_pop}, \code{UseSrvIdx_pop}. If
-#'   \code{use_conv_fish_tagging} contains any 1s,
-#'   \code{conv_tag_release_indicator} is also used to construct a tagging
-#'   activity indicator array.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as row facet labels.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).
+#'   The following indicators are read:
+#'   \itemize{
+#'     \item \code{UseCatch}, \code{UseFishIdx}, \code{UseSrvIdx}, \code{UseFishAgeComps},
+#'       \code{UseFishLenComps}, \code{UseSrvAgeComps} and \code{UseSrvLenComps}
+#'       \code{[n_regions x n_years x n_seas x n_fleets]}
+#'     \item Their population-specific forms (\code{UseFishIdx_pop},
+#'       \code{UseFishAgeComps_pop}, etc.), included when any element equals 1
+#'     \item \code{conv_tag_release_indicator}, included when \code{use_conv_fish_tagging}
+#'       has any 1s
+#'   }
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used for the row facets.
 #'
-#' @return A single \code{ggplot} object: a dot-plot with Year on the x-axis
-#'   and data type (labeled by source, population where applicable, season,
-#'   and fleet) on the y-axis, faceted by Model × Region. Points appear only
-#'   in years where the corresponding \code{Use*} indicator is 1. The legend
-#'   is suppressed; data types are distinguished by y-axis position and fill
-#'   color.
+#' @return A \code{ggplot} object with year on the x-axis and data source (by population,
+#'   season and fleet) on the y-axis, faceted by model and region.
 #'
 #' @export get_data_fitted_plot
 #' @family Plotting
@@ -672,56 +637,33 @@ get_data_fitted_plot <- function(data,
 
 # Fit Diagnostics -----------------------------------------------------------
 
-#' Get Plot of Negative Log Likelihood Values
+#' Plot negative log likelihood components across models
 #'
-#' Extracts, weights, and visualizes all negative log-likelihood (nLL)
-#' components from one or more SPoRC model runs. Likelihood weights stored in
-#' the data list are applied to the relevant components (catch, indices,
-#' recruitment, tagging, fishing mortality) before plotting, so reported values
-#' reflect the actual contribution of each component to the joint nLL. Components
-#' with a value of zero are silently excluded from both the plot and table. For
-#' a model fit with random effects, the total shown is the marginal the fit
-#' minimized (\code{Marginal nLL}) rather than \code{jnLL} at the random effect
-#' mode, and the Laplace term (the marginal minus \code{jnLL}) is shown with the
-#' components.
+#' Plots and tabulates the negative log likelihood (nLL) components of one or more SPoRC
+#' models. Likelihood weights in the data list are applied first, so values are each
+#' component's contribution to the joint nLL, and components equal to zero are left out.
+#' For a model with random effects, the total shown is the marginal nLL (\code{Marginal
+#' nLL}) rather than \code{jnLL}, and the Laplace term (marginal minus \code{jnLL}) is shown
+#' with the other components.
 #'
-#' @param data List of length \code{n_models}, where each element is a SPoRC
-#'   data list. Likelihood weights are extracted from \code{Wt_Catch},
-#'   \code{Wt_F}, \code{Wt_Rec}, \code{Wt_Tagging}, \code{Wt_SrvIdx}, and
-#'   \code{Wt_FishIdx}.
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#'   The following nLL components are extracted: \code{jnLL}, \code{h_nLL},
-#'   \code{M_nLL}, \code{rec_region_prop_nLL}, \code{Rec_nLL},
-#'   \code{Init_Rec_nLL}, \code{Init_Sex_nLL}, \code{Rec_level_nLL},
-#'   \code{SR_pen_nLL}, \code{sel_nLL}, \code{conv_fish_tag_nLL},
-#'   \code{Catch_nLL}, \code{Fmort_nLL}, \code{srv_q_nLL}, \code{fish_q_nLL},
-#'   \code{SrvIdx_nLL}, \code{FishIdx_nLL}, \code{TagRep_nLL},
-#'   \code{Movement_nLL}, \code{SrvAgeComps_nLL}, \code{FishAgeComps_nLL},
-#'   \code{SrvLenComps_nLL}, \code{FishLenComps_nLL}, and the
-#'   population-specific counterparts \code{Catch_pop_nLL},
-#'   \code{FishIdx_pop_nLL}, \code{SrvIdx_pop_nLL},
-#'   \code{FishAgeComps_pop_nLL}, \code{FishLenComps_pop_nLL},
-#'   \code{SrvAgeComps_pop_nLL}, \code{SrvLenComps_pop_nLL}. Missing
-#'   components are handled via \code{safe_extract}. Pass \code{obj$rep} from
-#'   \code{\link{fit_model}} to get the marginal under random effects, since
-#'   \code{marginal_nLL} and \code{laplace_nLL} are added there and are not in
-#'   \code{obj$report()}.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as facet labels on the bar chart.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+#'   used for the likelihood weights (\code{Wt_Catch}, \code{Wt_F}, \code{Wt_Rec},
+#'   \code{Wt_Init_Rec}, \code{Wt_Tagging}, \code{Wt_SrvIdx}, \code{Wt_FishIdx}, and the
+#'   population-specific catch and index weights).
+#' @param rep List of length \code{n_models} of SPoRC report lists. Use \code{obj$rep} from
+#'   \code{\link{fit_model}}, since the marginal nLL and Laplace term are added there and
+#'   are not in \code{obj$report()}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used for the facets.
 #'
-#' @return A list of two objects:
-#' \describe{
-#'   \item{[[1]] nLL_plot}{A stacked bar chart (\code{ggplot}) with one facet
-#'     per model. Bars show the weighted nLL contribution of each component,
-#'     colored by component type (Prior, Penalty, Catch, Index, Age, Length,
-#'     Tagging, jnLL, or Marginal and Laplace under random effects). Components
-#'     with value 0 are excluded.}
-#'   \item{[[2]] table_plot}{A \code{ggdraw} table (via \code{gridExtra} and
-#'     \code{cowplot}) showing weighted nLL values in wide format, with one
-#'     column per non-zero component and one row per model. \code{NULL} when
-#'     either package is not installed.}
-#' }
+#' @return An unnamed list of two elements:
+#'   \enumerate{
+#'     \item A bar chart (\code{ggplot}) of each nLL component, faceted by model and colored
+#'       by type (prior, penalty, catch, index, age, length, tagging, and the total)
+#'     \item A table (\code{ggdraw}) of the same values, with one row per model and one
+#'       column per component. \code{NULL} when \code{gridExtra} or \code{cowplot} is not
+#'       installed
+#'   }
 #'
 #' @export get_nLL_plot
 #' @family Model Diagnostics
@@ -842,28 +784,19 @@ get_nLL_plot <- function(data,
   return(list(nLL_plot, table_plot1))
 }
 
-#' Get Index Fits Plot
+#' Plot index fits across models
 #'
-#' Plots observed survey and fishery indices alongside model-predicted values
-#' for one or more SPoRC model runs. Observed values are shown as points with
-#' approximate 95% confidence intervals; predicted trajectories are overlaid as
-#' lines colored by model. Years where the observed index is zero (i.e.
-#' \code{Use*Idx = 0}) are excluded from both the points and lines.
+#' Plots observed survey and fishery indices (points with 95\% confidence intervals)
+#' against the predicted indices of one or more SPoRC models (lines colored by model).
+#' Years where the observed index is zero are left out.
 #'
-#' @param data List of length \code{n_models}, where each element is a SPoRC
-#'   data list. Passed to \code{get_idx_fits} along with \code{rep[[i]]}; year
-#'   labels are taken from \code{data[[i]]$years}.
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#'   Predicted index values are extracted internally via \code{get_idx_fits}.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Used as the color legend label on predicted
-#'   trajectories.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}). The
+#'   observed and predicted indices are extracted with \code{\link{get_idx_fits}}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used in the legend.
 #'
-#' @return A single \code{ggplot} object. Observed indices are shown as
-#'   \code{geom_pointrange} (black) with lower and upper confidence interval
-#'   bounds from \code{get_idx_fits}. Predicted indices are shown as
-#'   \code{geom_line} colored by model.
+#' @return A \code{ggplot} object faceted by index and region.
 #'
 #' @export get_idx_fits_plot
 #' @family Model Diagnostics
@@ -903,22 +836,27 @@ get_idx_fits_plot <- function(data,
   return(idx_fit_plot)
 }
 
-#' Plot observed and predicted age-disaggregated observations
+#' Plot at-age observation fits across models
 #'
-#' Companion to \code{\link{get_catch_fits_plot}} for the at-age data sources:
-#' retained catch, discards, and the fishery and survey indices at age. Each is
-#' a lognormal observation with its own standard deviation, so intervals are
-#' built the same way, and the panel is faceted by age.
+#' Plots observed at-age data (points with 95\% intervals) against the predicted values of
+#' one or more SPoRC models (lines colored by model), faceted by age, and by fleet, region
+#' and sex. Intervals use the standard deviation each fleet was fit with, and are lognormal
+#' or normal following the fleet's likelihood.
 #'
-#' @param data List of length \code{n_models} of SPoRC data lists, read for the
-#'   at-age observation and use arrays.
-#' @param rep List of length \code{n_models} of SPoRC model reports, read for the
-#'   predicted at-age values and their standard deviations.
-#' @param model_names Character vector naming each model run.
-#' @param data_source Which data source to plot: \code{"CatchAA"} (default),
-#'   \code{"DiscardAA"} or \code{"SrvIdxAA"}.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+#'   used for the at-age observations and their \code{Use*} indicators.
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}), used
+#'   for the predicted at-age values and their standard deviations.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used in the legend.
+#' @param data_source At-age data source to plot (default = \code{"CatchAA"}). Options:
+#'   \itemize{
+#'     \item \code{"CatchAA"}: Retained catch at age
+#'     \item \code{"DiscardAA"}: Discards at age
+#'     \item \code{"SrvIdxAA"}: Survey index at age
+#'   }
 #'
-#' @return A \code{ggplot}, or \code{NULL} when no model fits that data source.
+#' @return A \code{ggplot} object, or \code{NULL} when no model fits that data source.
 #'
 #' @export
 #' @family Plotting
@@ -1003,36 +941,35 @@ get_at_age_fits_plot <- function(data, rep, model_names, data_source = "CatchAA"
     ggplot2::theme_bw(base_size = 11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
 }
 
-#' Get Catch and Discard Fits Plot
+#' Plot catch and discard fits across models
 #'
-#' Plots the observed catch and discard series against the predictions of one or
-#' more SPoRC runs, pooled and population-specific. Pooled predictions are summed
-#' across populations first, and years with a zero observation are dropped from
-#' both layers so the lognormal intervals can be built.
+#' Plots observed catch and discards (points with 95\% lognormal intervals) against the
+#' predicted values of one or more SPoRC models (lines colored by model), for both the
+#' pooled and population-specific series. Pooled predictions are summed across populations,
+#' and years where the observation is zero are left out.
 #'
-#' @param data List of length \code{n_models}, each a SPoRC data list.
-#'   \code{ObsCatch} \code{[n_regions × n_yrs × n_seas × n_fish_fleets]} and
-#'   \code{ObsDiscard} hold the pooled observations, and \code{Wt_Catch},
-#'   \code{Wt_Discard} and \code{ln_sigmaC} rebuild the observation error standard
-#'   deviations for the intervals. \code{ObsCatch_pop} and \code{ObsDiscard_pop}
-#'   with their weights are read when \code{UseCatch_pop} or
-#'   \code{UseDiscard_pop} hold active elements.
-#' @param rep List of length \code{n_models}, each a SPoRC report from
-#'   \code{obj$report()}. \code{PredCatch} and \code{PredDiscard} \code{[n_pop ×
-#'   n_regions × n_yrs × n_seas × n_fish_fleets]} are summed across populations for
-#'   the pooled series and read directly for the population-specific ones, with
-#'   \code{ln_sigmaC} and \code{ln_sigmaC_pop} for the intervals.
-#' @param model_names Character vector of length \code{n_models} of display names,
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+#'   used for the observed catch and discards (\code{ObsCatch}, \code{ObsDiscard} and their
+#'   \code{_pop} forms) and their weights (\code{Wt_Catch}, \code{Wt_Discard}, etc.), which
+#'   scale the interval widths.
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}), used
+#'   for \code{PredCatch}, \code{PredDiscard} and their \code{_pop} forms
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]}, and for
+#'   \code{ln_sigmaC} and \code{ln_sigmaC_pop}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
 #'   used in the legend.
 #'
-#' @return A list of four \code{ggplot} objects: the pooled catch fits, produced
-#'   when \code{UseCatch == 1} and faceted by season and fleet against region with
-#'   free y-scales; the population-specific catch fits, produced when
-#'   \code{UseCatch_pop == 1} and faceted by population, season and fleet against
-#'   region; and the two discard counterparts, produced when \code{UseDiscard} and
-#'   \code{UseDiscard_pop} are \code{1}. Observations are drawn as
-#'   \code{geom_pointrange} with 95\% lognormal intervals and predictions as lines
-#'   colored by model. An element is \code{NULL} when its data source is unused.
+#' @return An unnamed list of four \code{ggplot} objects:
+#'   \enumerate{
+#'     \item Pooled catch fits, faceted by season and fleet, and by region
+#'     \item Population-specific catch fits, faceted by population, season and fleet, and
+#'       by region
+#'     \item Pooled discard fits
+#'     \item Population-specific discard fits
+#'   }
+#'   An element is \code{NULL} when its data source is not used (\code{UseCatch},
+#'   \code{UseCatch_pop}, \code{UseDiscard} or \code{UseDiscard_pop} has no 1s in the first
+#'   model).
 #'
 #' @export get_catch_fits_plot
 #' @family Model Diagnostics
@@ -1215,45 +1152,31 @@ get_catch_fits_plot <- function(data,
 
 # Retrospective -------------------------------------------------------------
 
-#' Get Retrospective Plot
+#' Plot a retrospective analysis
 #'
-#' Generates three retrospective diagnostic plots from a set of peeled model
-#' runs: a relative-difference plot with Mohn's rho, an absolute-scale
-#' trajectory plot, and a cohort-tracking squid plot for recruitment. Together
-#' these plots diagnose systematic retrospective patterns in SSB and recruitment
-#' estimates across sequential data removals. \code{plot(retro_output, Rec_Age)}
-#' on the results of \code{\link{do_retrospective}} draws the same plots.
+#' Plots the relative difference of each peel from the full-data model (with Mohn's
+#' rho), the SSB and recruitment estimates of each peel, and a squid plot of recruitment by
+#' cohort. Calling \code{plot()} on the output of \code{\link{do_retrospective}} gives the
+#' same plots.
 #'
-#' @param retro_output Data frame produced by \code{do_retrospective}, containing
-#'   columns \code{Year}, \code{value}, \code{peel}, \code{Type} (e.g.
-#'   \code{"SSB"}, \code{"Recruitment"}), \code{Pop}, and \code{Region}. Rows
-#'   with \code{peel = 0} represent the full-data terminal run; rows with
-#'   \code{peel > 0} represent sequential data removals. Rows with
-#'   \code{value = 0} are excluded before plotting.
-#' @param Rec_Age Integer giving the age at recruitment (e.g. \code{2} for
-#'   age-2 recruitment). Used to convert model year to cohort year in the squid
-#'   plot (\code{cohort = Year - Rec_Age}).
+#' @param retro_output Data frame from \code{\link{do_retrospective}}, with columns
+#'   \code{Year}, \code{value}, \code{peel}, \code{Type} (\code{"SSB"} or
+#'   \code{"Recruitment"}), \code{Pop} and \code{Region}. \code{peel = 0} is the full-data
+#'   model, and rows with \code{value = 0} are left out.
+#' @param Rec_Age Age at recruitment (required), used to get the cohort of each recruitment
+#'   estimate (\code{Year - Rec_Age}) for the squid plot.
 #'
-#' @return A list of three \code{ggplot} objects:
-#' \describe{
-#'   \item{[[1]] retro_plot}{Relative-difference plot. Each line shows the
-#'     proportional deviation of a peeled run from the terminal-year estimate
-#'     at each year, computed via \code{get_retrospective_relative_difference}.
-#'     Terminal-year points (where \code{peel = max(Year) - Year}) are
-#'     highlighted. Mohn's rho (mean relative difference across terminal-year
-#'     points) is annotated on each facet panel. Faceted by Region ×
-#'     (Type + Population); lines and points colored by peel year on a
-#'     continuous viridis scale.}
-#'   \item{[[2]] abs_retro_plot}{Absolute-scale trajectory plot. Peeled runs
-#'     (\code{peel > 0}) are drawn as solid lines colored by peel; the
-#'     full-data run (\code{peel = 0}) is overlaid as a dashed black line.
-#'     Faceted by Region × (Type + Population) with free y-scales.}
-#'   \item{[[3]] squid_plot}{Cohort-tracking (squid) plot for recruitment.
-#'     Restricted to the 10 most recent cohorts. X-axis shows years since the
-#'     cohort was last estimated (\code{terminal - Year - 1}), y-axis shows
-#'     recruitment value, and lines are grouped and colored by cohort year.
-#'     Faceted by Population × Region with free y-scales.}
-#' }
+#' @return An unnamed list of three \code{ggplot} objects:
+#'   \enumerate{
+#'     \item Relative difference of each peel from the full-data model (from
+#'       \code{\link{get_retrospective_relative_difference}}), with the terminal year of
+#'       each peel shown as a point and Mohn's rho (the mean relative difference in those
+#'       terminal years) written on each panel
+#'     \item SSB and recruitment of each peel, with the full-data model as a dashed black
+#'       line
+#'     \item Squid plot of recruitment for the 10 most recent cohorts, against the years
+#'       since each cohort was last estimated
+#'   }
 #'
 #' @export get_retrospective_plot
 #' @family Model Diagnostics
@@ -1369,32 +1292,23 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
 
 # Convenience Wrappers ------------------------------------------------------
 
-#' Plotting Function for All Basic Quantities
+#' Plot all basic quantities to a PDF
 #'
-#' Calls all core SPoRC plotting functions and writes their output to a single
-#' PDF file. Equivalent to calling
-#' \code{get_biological_plot}, \code{get_data_fitted_plot}, \code{get_ts_plot},
-#' \code{get_selex_plot}, and \code{get_nLL_plot} in sequence and printing each
-#' to the same device.
+#' Runs \code{\link{get_biological_plot}}, \code{\link{get_data_fitted_plot}},
+#' \code{\link{get_ts_plot}}, \code{\link{get_selex_plot}} and
+#' \code{\link{get_nLL_plot}} with their defaults, and writes every plot to a single PDF
+#' (\code{plot_results.pdf}, 25 by 13 inches per page).
 #'
-#' @param data List of length \code{n_models}, where each element is a SPoRC
-#'   data list. Passed to \code{get_biological_plot}, \code{get_data_fitted_plot},
-#'   and \code{get_nLL_plot}.
-#' @param rep List of length \code{n_models}, where each element is a SPoRC
-#'   report list (i.e. the output of \code{obj$report()} after optimization).
-#'   Passed to \code{get_biological_plot}, \code{get_ts_plot},
-#'   \code{get_selex_plot}, and \code{get_nLL_plot}.
-#' @param sd_rep List of length \code{n_models}, where each element is a SPoRC
-#'   sdreport list (i.e. the output of \code{sdreport(obj)}). Passed to
-#'   \code{get_ts_plot} for delta-method confidence intervals.
-#' @param model_names Character vector of length \code{n_models} giving display
-#'   names for each model run. Passed to all sub-functions as legend and facet
-#'   labels.
-#' @param out_path Path to the output directory. The PDF is written to
-#'   \code{file.path(out_path, "plot_results.pdf")} at 25 × 13 inches per page.
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).
+#' @param sd_rep List of length \code{n_models} of SPoRC sdreport objects
+#'   (\code{RTMB::sdreport(obj)}), used for the confidence intervals in
+#'   \code{\link{get_ts_plot}}.
+#' @param model_names Character vector of length \code{n_models} with a name for each model,
+#'   used in the legends and facets.
+#' @param out_path Folder that \code{plot_results.pdf} is written to (required).
 #'
-#' @return Called for its side effect. Writes \code{plot_results.pdf} to
-#'   \code{out_path} and returns \code{NULL} invisibly.
+#' @return Called for its side effect of writing \code{plot_results.pdf} to \code{out_path}.
 #'
 #' @export plot_all_basic
 #' @family Plotting
@@ -1431,93 +1345,72 @@ plot_all_basic <- function(data,
 
 }
 
-#' Generate Key Projection Quantities and Table Plot
+#' Get key quantities from a short projection
 #'
-#' Computes reference points and runs a short deterministic projection to give
-#' terminal spawning biomass, catch advice and status ratios by model and region,
-#' returned as a tidy data frame and a formatted table plot.
+#' Computes reference points and runs a short deterministic projection for each model,
+#' giving terminal spawning biomass, catch advice and stock status by model and region, as
+#' a data frame and a table plot. Note that these quantities are approximate and are not
+#' catch advice. Stochastic projections should use \code{\link{Do_Population_Projection}}
+#' directly.
 #'
-#' @note These quantities are approximate and are not catch advice. This is a
-#'   simplified projection interface for rapid model comparison and diagnostic
-#'   screening; stochastic recruitment, closed-loop feedback and fleet-specific
-#'   control rules need \code{\link{Do_Population_Projection}} directly.
-#'
-#' @param data List of length \code{n_models}, each a SPoRC data list holding the
-#'   region, year, age, fleet and biological inputs.
-#' @param rep List of length \code{n_models}, each a SPoRC report list from
-#'   \code{obj$report()} after optimization, holding recruitment, selectivity,
-#'   fishing mortality and numbers at age.
-#' @param reference_points_opt Named list passed to
-#'   \code{\link{Get_Reference_Points}}, holding \code{SPR_x} (the target spawning
-#'   potential ratio, which may be \code{NULL} under \code{type = "bh_msy"}),
-#'   \code{sex_ratio_f} \code{(n_pop, n_regions)}, \code{calc_rec_st_yr} (the first
-#'   model year averaged over for recruitment), \code{rec_age}, \code{type} (e.g.
-#'   \code{"multi_region"}) and \code{what} (e.g. \code{"global_SPR"}), and
-#'   optionally \code{calc_rec_yrs}, the model years recruitment is averaged and
-#'   projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}, and
-#'   \code{t_spawn}, the fraction of the year elapsed before spawning, which
-#'   otherwise reads \code{data$t_spawn} as the projection does.
-#' @param proj_model_opt Named list passed to
-#'   \code{\link{Do_Population_Projection}}, holding \code{n_proj_yrs},
-#'   \code{n_avg_yrs} (terminal years the demographic inputs are averaged over
-#'   before being kept constant across the projection), \code{HCR_function} with
-#'   signature \code{function(x, frp, brp, ...)}, \code{recruitment_opt}
-#'   (\code{"mean_rec"}, \code{"bh_rec"}, \code{"zero_rec"} or
-#'   \code{"inv_gauss"}), and \code{fmort_opt} (\code{"HCR"} to apply the control
-#'   rule to each region's SSB, \code{"HCR_global"} to apply it to SSB summed
-#'   across regions as global reference points need, or \code{"Input"} to fish at
-#'   the F reference point every year without the control rule). It can also hold
-#'   the choices \code{\link{Setup_Mod_Projection}} offers, so the advice here
-#'   matches a projection inside the model:
-#'   \describe{
-#'     \item{\code{rec_opt}}{Recruitment deviations in the projection years.
-#'       \code{"mean"} (the default here) applies none, \code{"propagate"} applies
-#'       the fit's projected deviations, and \code{"terminal"} repeats the terminal
-#'       year's deviation. The last two need \code{pars}.}
-#'     \item{\code{sel_opt}}{Fishery and retention selectivity. \code{"average"}
-#'       (default) averages the last \code{n_avg_yrs} years, and
-#'       \code{"propagate"} uses the years the fit projected selectivity, set by
-#'       \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}.}
-#'     \item{\code{move_opt}}{Movement. \code{"average"} (default) averages the
-#'       last \code{n_avg_yrs} years, and \code{"propagate"} uses the years the fit
-#'       projected movement.}
-#'     \item{\code{growth_opt}}{Weight at age. \code{"average"} (default) averages
-#'       the last \code{n_avg_yrs} years, and \code{"propagate"} uses the years the
-#'       fit projected growth, which needs weight at age derived by a growth model.}
-#'     \item{\code{naa_opt}}{Numbers at age under a state-space fit.
-#'       \code{"terminal"} (default) projects from the terminal numbers with no
-#'       innovations, and \code{"propagate"} applies the fit's projected
-#'       innovations, which needs \code{pars}.}
-#'     \item{\code{F_constraint}}{A catch cap or stability limit from
-#'       \code{\link{catch_cap}} or \code{\link{catch_stability}}, or a list of them
-#'       applied in order. Default none.}
+#' @param data List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).
+#' @param rep List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).
+#' @param reference_points_opt Named list of arguments passed to
+#'   \code{\link{Get_Reference_Points}} (required). Must include \code{SPR_x} (which can be
+#'   \code{NULL} for MSY reference points), \code{sex_ratio_f}, \code{calc_rec_st_yr},
+#'   \code{rec_age}, \code{type} and \code{what}, and can include \code{calc_rec_yrs} and
+#'   \code{t_spawn}. Mean recruitment in the projection uses the same recruitment years.
+#' @param proj_model_opt Named list of projection settings (required). Must include:
+#'   \itemize{
+#'     \item \code{n_proj_yrs}: Number of projection years
+#'     \item \code{n_avg_yrs}: Number of terminal years that demographic inputs are averaged
+#'       over, which are then kept constant in the projection
+#'     \item \code{HCR_function}: Harvest control rule, a function with arguments \code{x},
+#'       \code{frp} and \code{brp} (see \code{\link{Do_Population_Projection}})
+#'     \item \code{recruitment_opt}: \code{"mean_rec"}, \code{"bh_rec"},
+#'       \code{"ricker_rec"}, \code{"zero"} or \code{"inv_gauss"}. \code{"inv_gauss"} gives
+#'       a warning, since only one projection is run
+#'     \item \code{fmort_opt}: \code{"HCR"} (control rule applied to SSB in each region),
+#'       \code{"HCR_global"} (applied to SSB summed across regions, for global reference
+#'       points) or \code{"Input"} (F reference point in every year, without the control
+#'       rule)
 #'   }
-#' @param model_names Character vector of length \code{n_models} of display names.
-#' @param pars List of length \code{n_models}, each the fitted parameter list from
-#'   \code{fit$env$parList()}. Needed only when \code{rec_opt} is
-#'   \code{"propagate"} or \code{"terminal"}, or \code{naa_opt} is
-#'   \code{"propagate"}, since those read the fit's deviations. Default
-#'   \code{NULL}.
+#'   It can also include the options of \code{\link{Setup_Mod_Projection}}, so that these
+#'   quantities match a projection inside the model:
+#'   \itemize{
+#'     \item \code{rec_opt}: Recruitment deviations in the projection (default =
+#'       \code{"mean"}, none). \code{"propagate"} uses the projected deviations of the fit,
+#'       and \code{"terminal"} repeats the terminal year deviation. Both require \code{pars}
+#'     \item \code{sel_opt}: Fishery and retention selectivity (default = \code{"average"},
+#'       the mean of the last \code{n_avg_yrs} years). \code{"propagate"} uses the projected
+#'       selectivity of the fit (\code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}})
+#'     \item \code{move_opt}: Movement (default = \code{"average"}). \code{"propagate"} uses
+#'       the projected movement of the fit
+#'     \item \code{growth_opt}: Weight-at-age (default = \code{"average"}).
+#'       \code{"propagate"} uses the projected growth of the fit, and requires weight-at-age
+#'       from a growth model
+#'     \item \code{naa_opt}: Numbers at age under a state-space model (default =
+#'       \code{"terminal"}, no process error in the projection). \code{"propagate"} uses the
+#'       projected process errors of the fit, and requires \code{pars}
+#'     \item \code{F_constraint}: Catch cap or stability limit from
+#'       \code{\link{catch_cap}} or \code{\link{catch_stability}}, or a list of these
+#'       applied in order (default = none)
+#'   }
+#' @param model_names Character vector of length \code{n_models} with a name for each model.
+#' @param pars List of length \code{n_models} of fitted parameter lists
+#'   (\code{obj$env$parList()}) (default = \code{NULL}). Required when \code{rec_opt} is
+#'   \code{"propagate"} or \code{"terminal"}, or \code{naa_opt = "propagate"}.
 #'
-#' @return A list of two. The first is a data frame of key quantities by model and
-#'   region with columns \code{Model}, \code{Region}, \code{Terminal_SSB},
-#'   \code{Terminal_SSB0}, \code{Terminal_F}, \code{Catch_Advice},
-#'   \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref},
-#'   \code{B_over_DynB_Ref} and \code{F_over_F_Ref}. The second is a
-#'   \code{cowplot} \code{ggdraw} object rendering the same quantities as a table,
-#'   or \code{NULL} when \code{gridExtra} or \code{cowplot} is not installed.
-#'
-#' @details
-#' Each model has its reference points computed, its demographic inputs averaged
-#' over the last \code{n_avg_yrs} years, the population projected forward
-#' \code{n_proj_yrs} years, and terminal SSB, dynamic unfished SSB, catch advice
-#' (year 2 of the projection) and the status ratios extracted.
-#'
-#' Under \code{recruitment_opt = "bh_rec"} the stock-recruit parameters reach the
-#' projection through an internal \code{srr_opt} list built from year-1
-#' demographics to approximate unfished SSB. Under \code{"inv_gauss"} a warning is
-#' issued, since only one deterministic simulation is run and stochastic
-#' recruitment belongs in a full MSE loop.
+#' @return An unnamed list of two elements:
+#'   \enumerate{
+#'     \item A data frame with one row per model and region, and columns \code{Model},
+#'       \code{Region}, \code{Terminal_SSB}, \code{Terminal_SSB0} (dynamic unfished SSB),
+#'       \code{Terminal_F}, \code{Catch_Advice} (catch in the second projection year),
+#'       \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref}, \code{B_over_DynB_Ref} and
+#'       \code{F_over_F_Ref}
+#'     \item A table (\code{ggdraw}) of the same values, or \code{NULL} when
+#'       \code{gridExtra} or \code{cowplot} is not installed
+#'   }
 #'
 #' @seealso \code{\link{Get_Reference_Points}},
 #'   \code{\link{Do_Population_Projection}}
@@ -1596,7 +1489,7 @@ get_key_quants <- function(data,
   }
 
   if(proj_model_opt$recruitment_opt == 'inv_gauss') {
-    warning("Recruitment during the projection period is set to 'inv_gauss', but only a single simulation will be run. This is likely inappropriate. Consider using an alternative recruitment option such as zero_rec, mean_rec, or bh_rec.")
+    warning("Recruitment during the projection period is set to 'inv_gauss', but only a single simulation will be run. This is likely inappropriate. Consider using an alternative recruitment option such as zero, mean_rec, or bh_rec.")
   }
 
   # choices for what the fit projected itself, named as in Setup_Mod_Projection. the defaults are what this
@@ -1921,8 +1814,8 @@ get_key_quants <- function(data,
 } # end function
 #' ggplot2 theme for SPoRC plots
 #'
-#' A clean \code{theme_bw}-based ggplot2 theme with enlarged text elements
-#' suitable for publication-quality SPoRC diagnostic and results figures.
+#' The \code{ggplot2} theme used by the SPoRC plotting functions, which is
+#' \code{theme_bw()} with larger text and the legend at the top.
 #'
 #' @return A \code{ggplot2} theme object.
 #'

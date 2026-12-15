@@ -4,7 +4,7 @@
 \alias{dsem_family_codes}
 \alias{dsem_link_codes}
 \alias{dsem_default_link}
-\title{Covariate family and link codes}
+\title{Get covariate family and link codes}
 \usage{
 dsem_family_codes()
 
@@ -13,16 +13,16 @@ dsem_link_codes()
 dsem_default_link(family)
 }
 \arguments{
-\item{family}{Family code, for \code{dsem_default_link}.}
+\item{family}{Code of the covariate family, for \code{dsem_default_link}.}
 }
 \value{
 Named integer vector, or one link code.
 }
 \description{
-Family and link codes. Families: fixed 0, gaussian 1 (normal
-is the same), bernoulli 2 (binomial is the same), poisson 3, gamma 4,
-gaussian_fixed_sd 5, lognormal 6, tweedie 7. Links: identity
-0, log 1, logit 2, cloglog 3. \code{dsem_default_link} gives each family
-its usual link, except the gamma, which gets the log rather than the inverse.
+Helper functions with the codes of the covariate families (fixed \code{0}, gaussian or
+normal \code{1}, bernoulli or binomial \code{2}, poisson \code{3}, gamma \code{4},
+gaussian_fixed_sd \code{5}, lognormal \code{6}, tweedie \code{7}) and links (identity
+\code{0}, log \code{1}, logit \code{2}, cloglog \code{3}). \code{dsem_default_link} gives
+each family its usual link, except the gamma, which gets the log rather than the inverse.
 }
 \keyword{internal}

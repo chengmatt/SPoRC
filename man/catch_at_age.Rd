@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_transition.R
 \name{catch_at_age}
 \alias{catch_at_age}
-\title{Catch-at-age over one season, consistent with the movement timing}
+\title{Catch at age over one season, by movement timing}
 \usage{
 catch_at_age(
   N,
@@ -16,47 +16,40 @@ catch_at_age(
 )
 }
 \arguments{
-\item{N}{Numeric vector of length \code{n_regions} at the start of the season.}
+\item{N}{Numbers by region at the start of the season (length \code{n_regions}).}
 
-\item{Move}{Square \code{[n_regions x n_regions]} movement matrix in row
-convention (\code{Move[from, to]}), as stored in \code{Movement}. Required
-for \code{move_timing} 0 and 1; ignored for \code{move_timing = 2}.}
+\item{Move}{Movement matrix \code{[n_regions x n_regions]}, indexed \code{[from, to]}
+as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.}
 
-\item{Z}{Numeric vector of length \code{n_regions} giving total mortality for
-this season, already scaled by season duration (i.e. the same quantity
-stored in \code{ZAA}). Pass zeros for a movement-only step.}
+\item{Z}{Total mortality by region for this season, already scaled by the season
+duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Square \code{[n_regions x n_regions]} instantaneous rate matrix
-(generator) in row convention, as stored in \code{Mrate}. Required when
-\code{move_timing = 2}; ignored otherwise.}
+\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{dur}{Season duration used to scale \code{Q}. Should be
-\code{seasdur[seas]}. Only used when \code{move_timing = 2}.}
+\item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+(default = \code{1}). Only used under \code{move_timing = 2}.}
 
-\item{F_landed}{Numeric vector of length \code{n_regions} giving the seasonal
-fishing mortality to apply (retained, discarded or landed, per the caller).}
+\item{F_landed}{Fishing mortality by region for this season (retained, discarded or
+landed, depending on the caller).}
 
-\item{move_timing}{Integer flag for the movement/mortality ordering:
-\code{0} = movement then mortality (default, historical SPoRC behavior),
-\code{1} = mortality then movement, \code{2} = continuous (simultaneous)
-movement and mortality.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+movement, \code{2} = continuous (simultaneous) movement and mortality.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-\eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+\code{\link{mat_exp}}.}
 }
 \value{
-Numeric vector of length \code{n_regions} giving catch by region.
+Catch by region (length \code{n_regions}).
 }
 \description{
-Applies the catch equation to a numbers-at-region vector in the way each
-\code{move_timing} requires. Catch is taken where the fish actually are during the
-season: at their post-movement locations under \code{move_timing = 0} (movement
-happens at the start of the season), at their pre-movement locations under
-\code{move_timing = 1} (movement happens at the end). Under \code{move_timing = 2}
-fish redistribute among regions while they are being caught, so the region-local
-\eqn{F/Z\,(1 - e^{-Z})\,N} form is invalid and the season-integrated (spatial
-Baranov) abundance is used instead.
+Applies the catch equation where the fish are during the season: after movement under
+\code{move_timing = 0}, before movement under \code{move_timing = 1}, and with the
+season-integrated abundance from \code{\link{integrate_seas_abundance}} under
+\code{move_timing = 2}.
 }
 \keyword{internal}

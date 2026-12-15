@@ -2,29 +2,26 @@
 % Please edit documentation in R/sim_observations.R
 \name{draw_sim_at_age_corr}
 \alias{draw_sim_at_age_corr}
-\title{Standardized at-age residuals for the fleets whose ages are correlated}
+\title{Standardized at-age residuals for fleets with correlated ages}
 \usage{
 draw_sim_at_age_corr(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding the at-age use flags and what
+\item{sim_env}{Simulation environment with the at-age use indicators and what
 \code{\link{sim_at_age_corr_setup}} stored.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} gains
-  \code{<data source>_std_resid}, shaped like the use flags with the replicate
-  dim last, for each data source with a correlated fleet.
+\code{invisible(NULL)}. \code{sim_env} gains \code{<data source>_std_resid},
+  dimensioned as the use indicators with replicates last, for each data source with a
+  correlated fleet.
 }
 \description{
-A correlated fleet cannot draw each age on its own in the annual cycle, so its
-standardized residuals, each age's log-scale residual over that age's sd,
-are drawn here for every replicate under the form the estimation model
-evaluates (\code{get_at_age_nLL}, \code{get_at_age_2dar1_nLL}). Under
-\code{"1dar1"} and \code{"us"} the ages a year observes are drawn together,
-at a correlation of \code{rho^|age gap|} or the unstructured matrix subset to
-those ages. Under \code{"2dar1"} the region, season and sex's whole block of
-observed years by observed ages is one draw, an AR1 over the sequence of
-observed years by an AR1 over ages. The residuals do not depend on the
-population, so drawing them before the first year changes nothing else.
+Draws the standardized residuals of fleets with correlated ages for every replicate
+before the first year, from the form the estimation model uses
+(\code{\link{get_at_age_nLL}}, \code{\link{get_at_age_2dar1_nLL}}). Under
+\code{"1dar1"} and \code{"us"}, the ages a year observes are drawn together. Under
+\code{"2dar1"}, each region, season and sex's observed years by observed ages is one
+draw. The residuals do not depend on the population, so drawing them first changes
+nothing else.
 }
 \keyword{internal}

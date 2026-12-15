@@ -2,21 +2,21 @@
 % Please edit documentation in R/setup_dsem.R
 \name{check_dsem_cov_support}
 \alias{check_dsem_cov_support}
-\title{Refuse covariate values outside their family's support}
+\title{Check covariate values against their family}
 \usage{
 check_dsem_cov_support(y, family, name)
 }
 \arguments{
-\item{y}{Observations with NA for missing years.}
+\item{y}{Observations, with \code{NA} for missing years.}
 
-\item{family}{Family code.}
+\item{family}{Code of the covariate family.}
 
 \item{name}{Covariate name for the message.}
 }
 \value{
-\code{invisible(NULL)}; stops on a value the family cannot produce.
+\code{invisible(NULL)}.
 }
 \description{
-Refuse covariate values outside their family's support
+Helper function that stops setup when a covariate has a value its family cannot produce.
 }
 \keyword{internal}

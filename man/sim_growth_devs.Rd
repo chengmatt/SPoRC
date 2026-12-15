@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{sim_growth_devs}
 \alias{sim_growth_devs}
-\title{One replicate's growth deviations without the replicate dim}
+\title{One replicate's growth deviations}
 \usage{
 sim_growth_devs(sim_env, par_name, sim)
 }
@@ -11,13 +11,13 @@ sim_growth_devs(sim_env, par_name, sim)
 
 \item{par_name}{\code{"ln_growth_devs"} or \code{"ln_growth_semipar_devs"}.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 }
 \value{
-The five-dim array \code{Get_Growth} takes, or \code{NULL} when the
-  operating model holds no such array.
+The five-dimensional array \code{\link{Get_Growth}} takes, or \code{NULL} when
+  the operating model has no such array.
 }
 \description{
-One replicate's growth deviations without the replicate dim
+One replicate's growth deviations
 }
 \keyword{internal}

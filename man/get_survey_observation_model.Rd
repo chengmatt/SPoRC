@@ -44,105 +44,117 @@ get_survey_observation_model(
 )
 }
 \arguments{
-\item{n_pop, n_regions, n_yrs, n_seas, n_srv_fleets, n_sexes}{Dimension sizes.}
+\item{n_pop, n_regions, n_yrs, n_seas, n_srv_fleets, n_sexes}{Model dimensions.}
 
-\item{srv_q_blocks}{Array \code{[region, year, srv_fleet]} of time-block
-catchability indices.}
+\item{srv_q_blocks}{Catchability time block \code{[n_regions x n_yrs x n_srv_fleets]}.}
 
-\item{ln_srv_q}{Array \code{[region, block, srv_fleet]} of log survey
-catchability.}
+\item{ln_srv_q}{Log survey catchability \code{[n_regions x n_blocks x n_srv_fleets]}.}
 
-\item{srv_q}{Array \code{[region, year, srv_fleet]}, output container.}
+\item{srv_q}{Survey catchability \code{[n_regions x n_yrs x n_srv_fleets]}, filled
+here.}
 
-\item{ln_srv_q_devs}{Array \code{[region, year, srv_fleet]} of log-scale
-annual catchability deviations, or \code{NULL} for none.}
+\item{ln_srv_q_devs}{Log-scale annual catchability deviations
+\code{[n_regions x n_yrs x n_srv_fleets]}, or \code{NULL} for none.}
 
-\item{srv_selex_type}{Integer (0 = age-based, 1 = length-based) switch.}
+\item{srv_selex_type}{Whether survey selectivity is by age (\code{0}) or length
+(\code{1}).}
 
-\item{srv_sel}{Array \code{[pop, region, year, season, age, sex,
-srv_fleet]} of survey selectivity at age; when \code{srv_selex_type == 1}
-this is derived here from \code{srv_sel_l} via \code{SizeAgeTrans} for
-\code{1:n_yrs}.}
+\item{srv_sel}{Survey selectivity at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}. When
+\code{srv_selex_type = 1}, it is computed here from \code{srv_sel_l} through the
+size-age transition matrix.}
 
-\item{srv_sel_l}{Array \code{[region, year, len, sex, srv_fleet]} of survey
-selectivity at length.}
+\item{srv_sel_l}{Survey selectivity at length
+\code{[n_regions x n_yrs x n_lens x n_sexes x n_srv_fleets]}.}
 
-\item{SizeAgeTrans}{Array \code{[pop, region, year, season, len, age, sex]}
-age-to-length transition matrix.}
+\item{SizeAgeTrans}{Size-age transition matrix
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]}.}
 
-\item{NAA}{Array \code{[pop, region, year, season, age, sex]} of numbers at
-age.}
+\item{NAA}{Numbers at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{ZAA}{Array \code{[pop, region, year, season, age, sex]} of total
-mortality at age.}
+\item{ZAA}{Total mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{t_srv}{Array \code{[region, season, srv_fleet]} of survey timing
-(fraction of season elapsed).}
+\item{t_srv}{Survey timing, as the fraction of the season elapsed
+\code{[n_regions x n_seas x n_srv_fleets]}.}
 
-\item{SrvIAA}{Array \code{[pop, region, year, season, age, sex, srv_fleet]},
-output container for survey index at age.}
+\item{SrvIAA}{Survey index at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}, filled
+here.}
 
-\item{fit_lengths}{Integer (0/1) switch for computing length compositions.}
+\item{fit_lengths}{Whether length compositions are computed (\code{0} or \code{1}).}
 
-\item{SrvIAL}{Array \code{[pop, region, year, season, len, sex, srv_fleet]},
-output container for survey index at length.}
+\item{SrvIAL}{Survey index at length
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_sexes x n_srv_fleets]}, filled
+here.}
 
-\item{srv_idx_type}{Integer vector \code{[srv_fleet]} selecting
-abundance/biomass survey index type.}
+\item{srv_idx_type}{Survey index type by fleet \code{[n_srv_fleets]}: \code{0} =
+abundance, \code{1} = biomass.}
 
-\item{WAA_srv}{Array \code{[pop, region, year, season, age, sex,
-srv_fleet]} of survey weight at age.}
+\item{WAA_srv}{Survey weight at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}.}
 
-\item{PredSrvIdx}{Array \code{[pop, region, year, season, srv_fleet]},
-output container.}
+\item{PredSrvIdx}{Predicted survey index
+\code{[n_pop x n_regions x n_yrs x n_seas x n_srv_fleets]}, filled here.}
 
-\item{srv_idx_ages}{Array \code{[age, srv_fleet]} of 0/1 weights selecting
-which ages contribute to each fleet's index total, or \code{NULL} for all
-ages. Restricting to a single age turns that fleet into an index of that
-age alone, and the compositions keep using the full age range because the
-restriction is applied to the index sum rather than to selectivity.}
+\item{Mrate}{Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
+(to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{srv_q_type}{Integer vector \code{[srv_fleet]} selecting how
-catchability is obtained: \code{0} estimated as \code{exp(ln_srv_q)},
-\code{1} solved analytically as the ratio of mean observed to mean
-predicted, \code{2} solved analytically on the log scale as
-\code{exp(mean(log(obs) - log(pred)))}. \code{NULL} means all estimated.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, the
+numbers are advanced to the survey time with \code{\link{survey_state}}.}
 
-\item{ObsSrvIdx, UseSrvIdx}{Arrays \code{[region, year, season, srv_fleet]}
-of observed index values and their use flags. Required only when a fleet
-solves catchability analytically.}
+\item{seasdur}{Season durations \code{[n_seas]} (default = \code{rep(1, n_seas)}), used
+to scale \code{Mrate} under \code{move_timing = 2}.}
 
-\item{SrvIdx_seas_Type}{Integer vector \code{[srv_fleet]}, \code{1} where a
-fleet's index is fit as a year total, so the analytic catchability is
-solved against that total. \code{NULL} means every fleet is fit by season.}
+\item{srv_idx_ages}{Ages summed in each fleet's index, as 0 or 1 weights
+\code{[n_ages x n_srv_fleets]} (default = \code{NULL}, all ages). A single age gives
+an index of that age alone, while the compositions still use every age.}
 
-\item{do_caal}{Integer (0/1) switch for building the joint survey index at
-length and age array. Off by default.}
+\item{srv_q_type}{How catchability is obtained by fleet \code{[n_srv_fleets]}
+(default = \code{NULL}, all estimated): \code{0} = estimated as \code{exp(ln_srv_q)},
+\code{1} = solved analytically as the ratio of mean observed to mean predicted,
+\code{2} = solved analytically on the log scale as
+\code{exp(mean(log(obs) - log(pred)))}.}
 
-\item{Srv_caal}{Array \code{[pop, region, year, season, len, age, sex,
-srv_fleet]}, output container for the survey index at length and age. Only
-written when \code{do_caal == 1} and \code{fit_lengths == 1}.}
+\item{ObsSrvIdx, UseSrvIdx}{Observed survey index and whether each value is used
+\code{[n_regions x n_yrs x n_seas x n_srv_fleets]} (default = \code{NULL}). Only
+needed when a fleet solves catchability analytically.}
 
-\item{SizeAgeTrans_srv}{Array \code{[pop, region, year, season, len, age,
-sex, srv_fleet]}, each survey's own key from the growth module, or
-\code{NULL} to read the shared data key.}
+\item{SrvIdx_seas_Type}{Whether each fleet's index is fit by season (\code{0}) or as a
+year total (\code{1}), in which case an analytic catchability is solved against that
+total, \code{[n_srv_fleets]} (default = \code{NULL}, all by season).}
 
-\item{srv_len_comp_sel}{Integer vector \code{[srv_fleet]}. \code{0}
-(default) expands the index at age through the key; \code{1} applies the
-length selectivity at length to the numbers spread over the composition
-own key, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. Needs
-\code{srv_selex_type == 1}.}
+\item{do_caal}{Whether the survey index at length and age array is built
+(default = \code{0}).}
+
+\item{Srv_caal}{Survey index at length and age \code{[n_pop x n_regions x n_yrs x
+n_seas x n_lens x n_ages x n_sexes x n_srv_fleets]} (default = \code{NULL}). Only
+filled when \code{do_caal = 1} and \code{fit_lengths = 1}.}
+
+\item{SizeAgeTrans_srv}{Each survey's own size-age transition matrix from the growth
+module \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+n_srv_fleets]} (default = \code{NULL}, the shared \code{SizeAgeTrans} is used).}
+
+\item{srv_len_comp_sel}{How the survey index at length is formed, by fleet
+\code{[n_srv_fleets]} (default = \code{NULL}, all \code{0}): \code{0} = the index at
+age spread over lengths, \code{1} = the numbers spread over lengths and then selected
+at length, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. \code{1} requires
+\code{srv_selex_type = 1}.}
+
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}). See \code{\link{mat_exp}}.}
 }
 \value{
-List with elements \code{srv_q}, \code{srv_sel}, \code{SrvIAA},
-  \code{SrvIAL}, \code{Srv_caal}, \code{PredSrvIdx}.
+List of \code{srv_q}, \code{srv_sel}, \code{SrvIAA}, \code{SrvIAL},
+  \code{Srv_caal} and \code{PredSrvIdx}.
 }
 \description{
-Converts population state into predicted survey index-at-age/length and
-survey indices. Called once from the "Survey Observation Model" section of
-\code{SPoRC_rtmb.R}. All array arguments matching an output name (e.g.
-\code{srv_q}, \code{SrvIAA}) are passed in already dimensioned and returned
-fully populated (or, for \code{srv_sel}, further updated) over
-\code{1:n_yrs}.
+Computes the predicted survey index at age and length and the survey indices from the
+population. Arrays named as outputs (e.g., \code{srv_q}, \code{SrvIAA}) are passed in
+with their dimensions set and returned filled over \code{1:n_yrs} (\code{srv_sel} is
+updated when selectivity is by length). Called from \code{\link{SPoRC_rtmb}}.
 }
 \keyword{internal}

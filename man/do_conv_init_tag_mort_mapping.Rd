@@ -2,46 +2,28 @@
 % Please edit documentation in R/setup_tagging.R
 \name{do_conv_init_tag_mort_mapping}
 \alias{do_conv_init_tag_mort_mapping}
-\title{Map initial tag-induced mortality parameter}
+\title{Map the initial tag-induced mortality}
 \usage{
 do_conv_init_tag_mort_mapping(input_list, init_conv_tag_mort_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and
-\code{$map} sublists. Requires \code{$data$use_conv_fish_tagging} and
-\code{$par$ln_init_conv_tag_mort}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{init_conv_tag_mort_spec}{Character string. One of:
-\describe{
-  \item{\code{"fix"}}{Fix \code{ln_init_conv_tag_mort} at its starting
-    values for every release event (mapped to \code{NA}).}
-  \item{\code{"est_shared"}}{Estimate a single value of
-    \code{ln_init_conv_tag_mort} shared across all release events
-    (mapped to factor level \code{1} for every event).}
-  \item{\code{"est_all"}}{Estimate an independent value of
-    \code{ln_init_conv_tag_mort} for every release event (mapped to
-    distinct factor levels \code{1:n_conv_tag_cohorts}). Issues a
-    warning, as per-event initial tag mortality is frequently
-    non-identifiable.}
+\item{init_conv_tag_mort_spec}{How the initial tag-induced mortality is estimated.
+Options:
+\itemize{
+  \item \code{"fix"}: Fixed at its starting values
+  \item \code{"est_shared"}: One value shared across release events
+  \item \code{"est_all"}: One value per release event, which warns since it is often
+    not identifiable
 }}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_init_conv_tag_mort}
-  set to a factor vector the same length as
-  \code{$par$ln_init_conv_tag_mort}. Fixed: all \code{NA}; shared: all
-  factor level \code{1}; independent: distinct levels per event.
+Updated \code{input_list} with \code{$map$ln_init_conv_tag_mort}.
 }
 \description{
-Internal helper called by \code{\link{Setup_Mod_Tagging}} to construct the
-TMB/RTMB factor map for \code{ln_init_conv_tag_mort}, the log-scale
-mortality applied to fish at the moment of tag release. This parameter is
-a vector of length \code{n_conv_tag_cohorts} (one element per tag release
-event / row of \code{conv_tag_release_indicator}); when tagging is
-inactive it is a length-1 placeholder.
-}
-\details{
-When no fishery fleet uses conventional tagging
-(\code{all(use_conv_fish_tagging == 0)}), the parameter is automatically
-mapped to \code{NA} regardless of \code{init_conv_tag_mort_spec}.
+Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for
+\code{ln_init_conv_tag_mort}, one value per release event. The parameter is mapped off
+when no fleet uses conventional tagging.
 }
 \keyword{internal}

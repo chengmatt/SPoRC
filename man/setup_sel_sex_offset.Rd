@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_sel_sex_offset}
 \alias{setup_sel_sex_offset}
-\title{Set up sex offsets on selectivity for one selectivity data source}
+\title{Set up selectivity sex offsets for one selectivity type}
 \usage{
 setup_sel_sex_offset(
   input_list,
@@ -19,52 +19,42 @@ setup_sel_sex_offset(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sex_offset}{Character vector \code{[n_fleets]}: \code{"none"},
-\code{"par"}, \code{"scale"}, \code{"par_scale"}, \code{"apical"}, or
-\code{"par_apical"}.}
+\item{sex_offset}{Sex offset of each fleet, \code{"none"}, \code{"par"}, \code{"scale"},
+\code{"par_scale"}, \code{"apical"} or \code{"par_apical"}.}
 
-\item{prefix}{One of \code{"fish"}, \code{"ret"}, or \code{"srv"}.}
+\item{prefix}{Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{n_fleets}{Integer. Number of fleets in this data source.}
+\item{n_fleets}{Number of fleets.}
 
-\item{fleet_label}{Character used in messages.}
+\item{fleet_label}{Fleet label used in messages.}
 
-\item{sel_model_arr}{Integer array \code{[region, year, fleet]} of functional
-forms, used to refuse a scale offset on forms whose standardization would
-cancel it (non-parametric forms 5 and 9).}
+\item{sel_model_arr}{Selectivity forms \code{[n_regions x n_years x n_fleets]}, used to
+refuse a scale offset on the mean-standardized forms (\code{5} and \code{9}) and an
+apical offset on any form but the double normal.}
 
-\item{cont_tv_mat}{Integer matrix \code{[region, fleet]} of continuous
-time-varying structures, used to refuse a scale offset under the
-semi-parametric structures (3-5) for the same reason.}
+\item{cont_tv_mat}{Time variation of each region and fleet \code{[n_regions x n_fleets]},
+used to refuse a scale offset under the semi-parametric forms (\code{3} to \code{5}).}
 
-\item{max_blks}{Integer. Maximum number of selectivity blocks, sizing the
-scale parameter array.}
+\item{max_blks}{Maximum number of selectivity blocks.}
 
-\item{sel_blocks}{Integer array \code{[region, year, fleet]} of selectivity
-block indices, so a scale offset is only estimated for the blocks a fleet
-actually has (the array is padded to \code{max_blks}).}
+\item{sel_blocks}{Selectivity blocks \code{[n_regions x n_years x n_fleets]}, so offsets
+are only estimated for the blocks a fleet has (default = \code{NULL}).}
 
-\item{fixed_spec}{Character vector \code{[n_fleets]} of fixed-parameter
-sharing specifications, or \code{NULL}. A \code{"par"} offset reads the
-later sexes' slots as offsets on the first sex's, so a specification that
-shares those slots across sexes (\code{"est_shared_s"},
-\code{"est_shared_r_s"}) would silently double the first sex's
-parameters and is refused.}
+\item{fixed_spec}{Fixed parameter specification of each fleet (default = \code{NULL}),
+used to refuse a par offset with \code{"est_shared_s"} or \code{"est_shared_r_s"}.}
 
-\item{starting_values}{Named list of user-supplied starting values.}
+\item{starting_values}{List of user starting values (default = \code{list()}).}
 }
 \value{
-\code{input_list} with the flags, scale parameters, and map added.
+Updated \code{input_list} with the offset flags, scale parameters and map.
 }
 \description{
-Parses the per-fleet sex-offset specification, stores the model flags, and
-creates the curve scale-offset parameters with their factor map. Under a
-\code{"par"} offset the sexes beyond the first store additive offsets on the
-first sex's transformed-scale fixed-effect parameters, which needs no new
-parameters, only the flag. Under a \code{"scale"} offset each sex beyond the
-first has a constant log-scale offset on its whole realized curve,
-estimated per region and block.
+Helper function that reads each fleet's sex offset, stores the flags, and builds the
+scale offset parameters and their map. A \code{"par"} offset makes the parameters of the
+later sexes offsets on the first sex's parameters, a \code{"scale"} offset is a constant
+log-scale offset on a later sex's whole curve, and an \code{"apical"} offset is an offset
+on the height of the double normal, each estimated by region and block.
 }
 \keyword{internal}

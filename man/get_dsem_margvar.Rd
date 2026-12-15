@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_precision.R
 \name{get_dsem_margvar}
 \alias{get_dsem_margvar}
-\title{The variance of each grid cell given the cells the model already knows}
+\title{Get the conditional variance of each dsem grid cell}
 \usage{
 get_dsem_margvar(
   dsem_beta,
@@ -14,36 +14,26 @@ get_dsem_margvar(
 )
 }
 \arguments{
-\item{dsem_beta, ln_dsem_sd, dsem_model}{As in \code{\link{get_dsem_arrow_values}}.}
+\item{dsem_beta}{Estimated path and covariance coefficients, one per line.}
 
-\item{x_grid}{Matrix \code{[year, series]} of the grid, needed when an arrow
-is moderated.}
+\item{ln_dsem_sd}{Estimated sds, one per sd line, log scale.}
+
+\item{x_grid}{Grid values \code{[year x series]}, needed when an arrow is moderated
+(default = \code{NULL}).}
+
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{dsem_cells}{Output of \code{\link{get_dsem_cells}}.}
 
-\item{known_cell}{Logical over the \code{n_grid_yrs * n_series} cells (years
-within series), \code{TRUE} where the model already knows the value.}
+\item{known_cell}{Logical vector over the \code{n_grid_yrs * n_series} cells (years
+within series), \code{TRUE} where the value is known.}
 }
 \value{
-Matrix \code{[year, series]} of variances, zero on the known cells.
+A matrix of variances \code{[year x series]}, zero in the known cells.
 }
 \description{
-A lognormal deviation with variance \eqn{v} has
-\eqn{E[\exp(x)] = \exp(\mu + v/2)}, so recruitment keeps its mean at
-\eqn{R_0} only if the cell's mean drops by \eqn{v/2}. The \eqn{v} that does
-it is the cell's variance conditional on what the model already knows (the
-observed covariate values, and the years before a series starts), not the sd
-line's square: under a self path \eqn{\rho} a settled year has
-\eqn{\sigma^2 / (1 - \rho^2)}, and every lagged path adds to it. For unknown
-cells \eqn{U} and known cells \eqn{K},
-\eqn{\mathrm{Var}(x_U \mid x_K) = (Q_{UU})^{-1}}, the inverse of the unknown
-block of the precision, so each cell's variance is a diagonal entry of that
-inverse.
-}
-\details{
-A solved series (an sd of zero) has no row of its own in the precision. Its
-cells move with whatever sets them, and \code{\link{get_dsem_Q_oo}} folds
-that into the rows that keep an innovation, so the correction and the
-density use the same precision.
+Returns the variance of each unknown cell given the known cells (observed covariates and
+years before a series starts), which is the diagonal of \eqn{(Q_{UU})^{-1}}. This is the
+\eqn{v} in the \eqn{v/2} lognormal bias correction that keeps recruitment at its mean.
 }
 \keyword{internal}

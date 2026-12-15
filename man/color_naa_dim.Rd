@@ -2,24 +2,22 @@
 % Please edit documentation in R/sim_naa_state.R
 \name{color_naa_dim}
 \alias{color_naa_dim}
-\title{Apply a correlation factor along one dim of an array}
+\title{Apply a correlation factor along one dimension of an array}
 \usage{
 color_naa_dim(x, L, dim_idx)
 }
 \arguments{
 \item{x}{Numeric array.}
 
-\item{L}{Lower triangular factor of the dim's correlation matrix.}
+\item{L}{Lower triangular factor of the dimension's correlation matrix.}
 
-\item{dim_idx}{Integer dim to apply it along.}
+\item{dim_idx}{Dimension to apply it along.}
 }
 \value{
-An array of the same shape.
+An array dimensioned as \code{x}.
 }
 \description{
-Colors an array of independent normals so that one dim has a given
-correlation, the reverse of the whitening the penalty uses. Operating on plain
-doubles rather than on the AD tape, so the dim can simply be permuted to the
-front rather than being reached by index arithmetic.
+Turns independent normals into normals correlated along one dimension, the reverse of
+what the penalty does.
 }
 \keyword{internal}

@@ -7,22 +7,20 @@
 check_agg_comp_regions(use_arr, comp_type, arg_name)
 }
 \arguments{
-\item{use_arr}{Use array, region by year by season by fleet, with a leading
-population dim for a population-specific data source.}
+\item{use_arr}{Use array \code{[n_regions x n_years x n_seas x n_fleets]}, with a leading
+\code{n_pop} dimension for a population-specific data source.}
 
-\item{comp_type}{Composition type matrix \code{[n_years, n_fleets]}, 0 for
+\item{comp_type}{Composition type matrix \code{[n_years x n_fleets]}, where \code{0} is
 aggregated.}
 
 \item{arg_name}{Name of the \code{Use} argument, used in the warning.}
 }
 \value{
-\code{NULL}, invisibly. Called for the warning it raises.
+\code{NULL}, invisibly. Called for its warning.
 }
 \description{
-An aggregated composition (\code{"agg"}) is one over every region and sex,
-kept in region one, where the default input sample size is written and where
-the operating model draws it. The likelihood reads the first region flagged, so
-a flag in another region is a region-resolved composition fit against the
-whole model's, or a second copy of the same one that is never read.
+An aggregated composition (\code{"agg"}) is summed over every region and sex and kept in
+region one. Since the likelihood reads the first region flagged, a flag in any other
+region gives a warning.
 }
 \keyword{internal}

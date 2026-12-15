@@ -16,36 +16,31 @@ get_dsem_nLL(
 )
 }
 \arguments{
-\item{dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid}{As in
-\code{\link{get_dsem_matrices}}.}
+\item{dsem_beta}{Estimated path and covariance coefficients, one per line.}
 
-\item{mu_grid}{Matrix \code{[year, series]} of series means: a covariate's
-mean, zero for a deviation series, and the log deterministic prediction for
-a numbers at age series. The density reads \code{x_grid - mu_grid}, so for
-numbers at age that difference is the innovation, which is stored nowhere.}
+\item{ln_dsem_sd}{Estimated sds, one per sd line, log scale.}
 
-\item{delta0}{Optional numeric vector, one first-year offset per series.}
+\item{x_grid}{Grid values \code{[year x series]}.}
 
-\item{grid}{Optional output of \code{\link{get_dsem_grid}} for this call,
-which the objective already holds, so the projection is not repeated.}
+\item{mu_grid}{Series means \code{[year x series]}: the covariate mean, zero for a
+deviation series, and the log deterministic prediction for a numbers at age series.}
+
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
+
+\item{dsem_cells}{Output of \code{\link{get_dsem_cells}}.}
+
+\item{delta0}{First-year offset for each series (default = \code{NULL}).}
+
+\item{grid}{Output of \code{\link{get_dsem_grid}} for this call, if already computed
+(default = \code{NULL}).}
 }
 \value{
-Scalar negative log density.
+Negative log density (scalar).
 }
 \description{
-The grid is a multivariate normal with mean \eqn{\mu} and precision
-\eqn{Q = (I - B)^{\top} V^{-1} (I - B)}:
-\deqn{-\ell = -\tfrac{1}{2}\log|Q| + \tfrac{1}{2}(x - \mu)^{\top} Q (x - \mu) + \tfrac{n}{2}\log 2\pi,}
-evaluated by \code{RTMB::dgmrf}.
-}
-\details{
-A first-year offset \eqn{\delta_0} shifts year one of each series and is
-propagated through the paths by \eqn{(I - B)^{-1}}, which is how an AR1
-started off its mean decays back at \eqn{\rho^{t-1}}.
-
-A series whose sd is fixed at zero makes \eqn{V} singular, so that \eqn{Q}
-does not exist and the model is reduced rank. Its cells are solved out of the
-others instead and the density is on what is left, with the precision
-\code{\link{get_dsem_Q_oo}} builds.
+The grid is multivariate normal with mean \eqn{\mu} and precision
+\eqn{Q = (I - B)^{T} V^{-1} (I - B)}, evaluated with \code{RTMB::dgmrf}. When a series
+has an sd of zero, its cells are solved from the others and the density is on the
+remaining cells, with the precision from \code{\link{get_dsem_Q_oo}}.
 }
 \keyword{internal}

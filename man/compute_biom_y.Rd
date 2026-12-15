@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_biomass.R
 \name{compute_biom_y}
 \alias{compute_biom_y}
-\title{Compute Biomass}
+\title{Compute biomass}
 \usage{
 compute_biom_y(
   y,
@@ -31,38 +31,42 @@ compute_biom_y(
 )
 }
 \arguments{
-\item{y}{Year integer}
+\item{y}{Year index.}
 
-\item{seas}{Season integer}
+\item{seas}{Season index.}
 
-\item{NAA, NAA0}{Abundance arrays \code{[pop, region, year, season, age, sex]}, fished and unfished.}
+\item{NAA, NAA0}{Fished and unfished numbers at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{WAA, MatAA, ZAA, natmort}{Weight, maturity, total mortality and the natural mortality rate on
-the same dims.}
+\item{WAA, MatAA, ZAA, natmort}{Weight, maturity, total mortality and natural mortality
+rate at age, with the same dimensions.}
 
 \item{t_spawn}{Fraction of the season elapsed at spawning.}
 
-\item{seasdur}{Numeric vector of season durations.}
+\item{seasdur}{Season durations.}
 
 \item{n_seas, n_pop, n_regions, n_ages, n_sexes}{Model dimensions.}
 
-\item{sgl_seas_spawning_movement}{Natal homing movement \code{[pop, region, region, year, age, sex]}.}
+\item{sgl_seas_spawning_movement}{Natal homing movement
+\code{[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes]}.}
 
-\item{natal_region}{Integer vector of each population's natal region.}
+\item{natal_region}{Natal region of each population.}
 
-\item{stray_rate}{Matrix \code{[pop, year]} of stray rates.}
+\item{stray_rate}{Stray rates \code{[n_pop x n_yrs]}.}
 
-\item{Movement, Mrate}{Movement fractions and generator
-\code{[pop, region, region, year, season, age, sex]}, or \code{NULL}.}
+\item{Movement, Mrate}{Movement and movement rates
+\code{[n_pop x n_regions x n_regions x n_yrs x n_seas x n_ages x n_sexes]}
+(default = \code{NULL}).}
 
-\item{move_timing, do_recruits_move, expm_nsub}{Movement timing, whether age one moves, and
-substeps for the implicit matrix exponential.}
+\item{move_timing, do_recruits_move, expm_nsub}{Movement timing, whether age-1 fish move,
+and how the matrix exponential is computed, as in \code{\link{biom_at_spawn}}.}
 }
 \value{
-List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and \code{eff_SSB_y}.
+List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
+  \code{eff_SSB_y}.
 }
 \description{
-Spawning-time biomass quantities for year \code{y} from the annual cycle's current state at
-season \code{seas}, always the spawning season.
+Computes the biomass quantities at spawning for year \code{y} and season \code{seas}
+(always the spawning season), using \code{\link{biom_at_spawn}}.
 }
 \keyword{internal}

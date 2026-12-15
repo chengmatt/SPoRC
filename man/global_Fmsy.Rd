@@ -2,49 +2,35 @@
 % Please edit documentation in R/refpts_msy.R
 \name{global_Fmsy}
 \alias{global_Fmsy}
-\title{Compute Beverton-Holt Fmsy for a spatially explicit model}
+\title{MSY reference point objective for a spatial model with one fishing mortality}
 \usage{
 global_Fmsy(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters, holding \code{log_Fmsy}, the
-log-scale trial \eqn{F_{MSY}}.}
+\item{pars}{Parameter list with \code{log_Fmsy}, the trial fishing mortality on the log
+scale.}
 
-\item{data}{Named list of RTMB data: the dimensions \code{n_regions},
-\code{n_ages} and \code{n_seas}; \code{seasdur} \code{[n_seas]};
-\code{spawn_seas} and \code{t_spawn}; \code{F_fract_flt} \code{[n_regions,
-n_seas, n_fish_fleets]}, the fleet F fractions by region; \code{fish_sel} and
-\code{ret_sel} \code{[1, n_regions, n_seas, n_ages, n_fish_fleets]}, the
-female selectivity and the retained fraction of it; \code{dmr}
-\code{[n_regions, n_seas, n_fish_fleets]}, the fraction of discards that die;
-\code{natmort} \code{[n_regions, n_ages]}; \code{WAA} and \code{MatAA}
-\code{[n_regions, n_seas, n_ages]}; \code{Movement} \code{[n_regions,
-n_regions, n_seas, n_ages]}; \code{rec_region_prop} and \code{sex_ratio_f}
-\code{[n_regions]}; \code{rec_seas_prop} \code{[n_seas]}; the steepness
-\code{h} and unfished recruitment \code{R0}; and \code{is_discard_fleet}
-\code{[n_fish_fleets]}, 1 for fleets whose catch is left out of landed yield
-while still contributing to \eqn{Z}.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+\code{\link{global_SPR}} for one population (except \code{SPR_x} and the stray
+inputs), plus:
+\itemize{
+  \item \code{h}: Steepness, averaged across regions
+  \item \code{R0}: Unfished recruitment
+  \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+    Ricker
+  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+    \code{[n_fish_fleets]}
+}}
 }
 \value{
-Numeric scalar, the negative equilibrium yield, minimized to find
-  \eqn{F_{MSY}}.
+Negative total equilibrium yield.
 }
 \description{
-Equilibrium yield under a Beverton-Holt stock-recruit relationship, built from
-spawning biomass per recruit, the equilibrium recruitment formula and catch at
-age integrated over regions, seasons and movement. Yield counts landings from
-fleets with \code{is_discard_fleet == 0} only; a discard-only fleet's F stays in
-the \eqn{Z} denominator, so the two mortality sources compete correctly. Covers
-multi-region single-population models with seasonal movement; straying needs
-\code{single_region_Fmsy}.
-}
-\details{
-Fishing mortality at age splits into retained,
-\code{F_ret = F * selectivity * retention}, and dead discards,
-\code{F_disc = F * selectivity * (1 - retention) * dmr}, so survival runs on
-\code{Z = M + F_ret + F_disc}. Retained fish always die, only the fraction
-\code{dmr} of discards die, and the surviving \code{(1 - dmr)} keeps ageing,
-moving and spawning. Landed yield comes from the Baranov equation on the landed
-fraction alone.
+Computes equilibrium yield across regions and seasons with movement, using one trial
+fishing mortality shared across regions (scaled by each region's fleet F fractions and
+selectivity) and equilibrium recruitment under the fitted stock-recruitment curve, and
+returns the negative yield. Used for single population models only. Yield only includes
+landings from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to
+total mortality.
 }
 \keyword{internal}

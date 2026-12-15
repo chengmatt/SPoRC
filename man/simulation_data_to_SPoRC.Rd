@@ -2,71 +2,57 @@
 % Please edit documentation in R/sim_self_test.R
 \name{simulation_data_to_SPoRC}
 \alias{simulation_data_to_SPoRC}
-\title{Extract simulation outputs into SPoRC estimation model format}
+\title{Extract simulated data into SPoRC estimation model format}
 \usage{
 simulation_data_to_SPoRC(sim_env, y, sim)
 }
 \arguments{
-\item{sim_env}{Simulation environment or list, from
-\code{\link{Simulate_Pop_Static}} or \code{\link{Setup_sim_env}}, holding the
-operating model arrays.}
+\item{sim_env}{Simulation environment or list from \code{\link{Simulate_Pop_Static}} or
+\code{\link{Setup_sim_env}}.}
 
-\item{y}{Integer. Last year to include; years \code{1:y} are kept.}
+\item{y}{Last year to extract, so years \code{1:y} are kept.}
 
-\item{sim}{Integer. Simulation replicate to extract.}
+\item{sim}{Simulation replicate to extract.}
 }
 \value{
-Named list, every array with \code{y} in its year dim. The
-  biological elements are \code{WAA} \code{[n_pop x n_regions x y x n_seas x
-  n_ages x n_sexes]}, \code{WAA_fish} and \code{WAA_srv} with a trailing fleet
-  dim, \code{MatAA}, \code{SizeAgeTrans}, \code{AgeingError} \code{[y x n_ages x
-  n_obs_ages]}, whose columns are the observed ages the model ages are read
-  onto, and \code{AgeingError_fish} and \code{AgeingError_srv}, \code{NULL} when
-  the fleets share one matrix. \code{LenBinMap} is the map onto the length bins
-  the length compositions are recorded on, \code{NULL} when those are the
-  model's bins, and goes to \code{\link{Setup_Mod_Biologicals}} with the rest,
-  as does \code{CAAL_LenBinMap}, the model bins each age-at-length row covers.
-  The tagging elements are
-  \code{use_conv_fish_tagging}, \code{conv_tag_release_indicator},
-  \code{obs_conv_tag_fish_recap}, \code{conv_tagged_fish},
-  \code{conv_tagged_fish_attr} and \code{n_tag_cohorts}.
-
-  Each fishery and survey data source contributes its observations, its
-  observation error or input sample sizes, and its use flag: \code{ObsCatch}
-  with \code{ln_sigmaC} and \code{UseCatch}, \code{ObsDiscard} with
-  \code{ln_sigmaD} and \code{UseDiscard}, \code{ObsFishIdx} and
-  \code{ObsSrvIdx} with their \code{_SE} and use arrays, and the four
-  composition streams (fishery and survey age and length) with their
-  \code{ISS_*} and \code{Use*} arrays. Each has a \code{_pop} counterpart, and
-  the fishery compositions also have \code{_discard} and \code{_discard_pop}
-  ones. The length composition elements and their input sample sizes are
-  \code{NULL} when no size-age transition matrix is present.
-
-  The at-age data sources, \code{ObsCatchAA}, \code{ObsDiscardAA} and
-  \code{ObsSrvIdxAA} and their \code{_pop} counterparts, come with their
-  \code{_SE} arrays and the operating model's own use flags, since a normal
-  likelihood can draw a value at or below zero. Each is \code{NULL} when the
-  operating model draws none of it.
+A named list, with \code{y} years in every year dimension:
+  \describe{
+    \item{Biologicals}{\code{WAA} \code{[n_pop x n_regions x y x n_seas x n_ages x
+      n_sexes]}, \code{WAA_fish} and \code{WAA_srv} (with a fleet dimension),
+      \code{MatAA}, \code{SizeAgeTrans}, \code{AgeingError} \code{[y x n_ages x
+      n_obs_ages]}, \code{AgeingError_fish} and \code{AgeingError_srv} (\code{NULL} when
+      fleets share one matrix), \code{LenBinMap} and \code{CAAL_LenBinMap}.}
+    \item{Tagging}{\code{use_conv_fish_tagging}, \code{conv_tag_release_indicator},
+      \code{obs_conv_tag_fish_recap}, \code{conv_tagged_fish},
+      \code{conv_tagged_fish_attr} and \code{n_tag_cohorts}, for cohorts released in
+      \code{1:y} (\code{NULL} under \code{use_conv_fish_tagging = 0}).}
+    \item{Catch, discards and indices}{\code{ObsCatch}, \code{ObsDiscard},
+      \code{ObsFishIdx} and \code{ObsSrvIdx}, with their observation error
+      (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays.}
+    \item{Compositions}{Fishery and survey age and length compositions
+      (\code{ObsFishAgeComps}, \code{ObsSrvLenComps}, and so on), with their
+      \code{ISS_*} and \code{Use*} arrays. Fishery compositions also have
+      \code{_discard} versions. Length compositions are \code{NULL} when there is no
+      size-age transition matrix.}
+    \item{Conditional age-at-length}{\code{ObsFish_caal} and \code{ObsSrv_caal}, with
+      their \code{ISS_*} and \code{Use*} arrays.}
+    \item{At-age data}{\code{ObsCatchAA}, \code{ObsDiscardAA} and \code{ObsSrvIdxAA},
+      with their \code{_SE} arrays and the operating model's own \code{Use} arrays,
+      since a normal draw can be at or below zero. \code{NULL} when none are
+      simulated.}
+  }
+  Each fishery and survey data source also has a population-specific (\code{_pop})
+  version.
 }
 \description{
-Subsets and reshapes the biological, tagging, fishery and survey arrays of a
-simulation environment to years \code{1:y} and replicate \code{sim}, giving a
-list ready for \code{\link{Setup_Mod_Biologicals}},
-\code{\link{Setup_Mod_Catch_and_F}}, \code{\link{Setup_Mod_SrvIdx_and_Comps}}
-and \code{\link{Setup_Mod_Tagging}}. The \code{Use*} flags are derived from the
-extracted observations, 1 where a value is present and positive.
-}
-\details{
-Population-specific arrays are extracted when \code{sim_env} holds them, with
-their own flags derived the same way. The length composition outputs and
-\code{SizeAgeTrans} are \code{NULL} when the environment holds no size-age
-transition matrix, and the tagging outputs are \code{NULL} under
-\code{use_conv_fish_tagging = 0}; otherwise only cohorts released in
-\code{1:y} are kept.
+Subsets the biological, tagging, fishery and survey arrays of a simulation environment
+to years \code{1:y} and replicate \code{sim}, for use in
+\code{\link{Setup_Mod_Biologicals}}, \code{\link{Setup_Mod_Catch_and_F}},
+\code{\link{Setup_Mod_SrvIdx_and_Comps}} and \code{\link{Setup_Mod_Tagging}}. The
+\code{Use*} indicators are set to 1 where an observation is present and positive.
 }
 \seealso{
-\code{\link{Setup_Mod_Biologicals}},
-  \code{\link{Setup_Mod_Catch_and_F}},
+\code{\link{Setup_Mod_Biologicals}}, \code{\link{Setup_Mod_Catch_and_F}},
   \code{\link{Setup_Mod_SrvIdx_and_Comps}}, \code{\link{Setup_Mod_Tagging}},
   \code{\link{Simulate_Pop_Static}}, \code{\link{Setup_sim_env}}
 

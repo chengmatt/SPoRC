@@ -2,26 +2,26 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{comp_osa_field_map}
 \alias{comp_osa_field_map}
-\title{Map a composition data source to its internal-OSA field names}
+\title{Get the data list names for a composition data source}
 \usage{
 comp_osa_field_map(comp_source, pop = FALSE, discard = FALSE)
 }
 \arguments{
-\item{comp_source}{One of \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}, \code{"SrvLen"}.}
+\item{comp_source}{Composition data source, one of \code{"FishAge"}, \code{"FishLen"},
+\code{"SrvAge"} or \code{"SrvLen"}.}
 
-\item{pop}{Logical; population-specific composition source.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
 
-\item{discard}{Logical; discard composition source (only valid for Fish* sources).}
+\item{discard}{Whether the data source is discards (default = \code{FALSE}). Only valid
+for \code{"FishAge"} and \code{"FishLen"}.}
 }
 \value{
-A named list of field names: \code{Obs}, \code{ISS}, \code{Wt}, \code{Use},
-  \code{Type}, \code{LikeType}, \code{n_fleets_field}.
+A named list of names: \code{Obs}, \code{ISS}, \code{Wt}, \code{Use},
+  \code{Type}, \code{LikeType}, \code{Bins} and \code{n_fleets_field}.
 }
 \description{
-Translates a composition data source identifier into the exact field names
-used in the model \code{data} list and the RTMB-tracked OSA vector name,
-following the naming convention used throughout \code{SPoRC_rtmb.R} (e.g.
-\code{ObsFishAgeComps}, \code{ISS_FishAgeComps}, \code{FishAgeComps_Type},
-\code{ObsFishAgeComps_osa_discrete}).
+Helper function that returns the names of the \code{data} elements for a composition
+data source (e.g., \code{ObsFishAgeComps}, \code{ISS_FishAgeComps},
+\code{FishAgeComps_Type}).
 }
 \keyword{internal}

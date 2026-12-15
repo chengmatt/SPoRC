@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_fits.R
 \name{get_caal_prop}
 \alias{get_caal_prop}
-\title{Observed and predicted conditional age-at-length proportions}
+\title{Get observed and predicted conditional age-at-length proportions}
 \usage{
 get_caal_prop(data, rep)
 }
@@ -12,17 +12,15 @@ get_caal_prop(data, rep)
 \item{rep}{Report list from the fitted model.}
 }
 \value{
-A list with \code{Obs_Fish_caal}, \code{Pred_Fish_caal},
-  \code{Obs_Srv_caal} and \code{Pred_Srv_caal}, each dimensioned by
-  \code{n_regions, n_years, n_seas, n_lens, n_obs_ages, n_sexes, n_fleets},
-  or \code{NULL} for a fleet type with no conditional age-at-length data.
+A list with \code{Obs_Fish_caal}, \code{Pred_Fish_caal}, \code{Obs_Srv_caal}
+  and \code{Pred_Srv_caal}, each
+  \code{[n_regions x n_years x n_seas x n_lens x n_obs_ages x n_sexes x n_fleets]}, or
+  \code{NULL} when that fleet type has no conditional age-at-length data.
 }
 \description{
-A conditional age-at-length observation is an age composition within one
-length bin, so each (year, season, length bin) row is normalized on its own
-through the same \code{\link{Restrc_Comps}} the marginal compositions use.
-The predicted rows come from the report's joint arrays summed over
-populations, with the year's ageing error applied, so the proportions here
-are the ones the likelihood fits.
+Helper function used within \code{\link{get_caal_fits}} and
+\code{\link{do_francis_reweighting}}. Each year, season and length bin is normalized
+with \code{\link{Restrc_Comps}}, with predicted values summed across populations and
+ageing error applied, so these are the proportions the likelihood fits.
 }
 \keyword{internal}

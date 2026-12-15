@@ -1,57 +1,75 @@
 # State Setup ---------------------------------------------------------------
 
-#' Specify the state-space numbers-at-age process for simulation
+#' Set up state-space numbers at age in the operating model
 #'
-#' Turns on process error in the numbers at age for a simulated population. The
-#' operating model applies the same centered state the estimation model does:
-#' the deterministic mortality and ageing step is computed, then the numbers are
-#' multiplied by \eqn{\exp(\eta)} with \eqn{\eta} drawn from the covariance the
-#' arguments here describe.
-#'
-#' Arguments mirror \code{Setup_Mod_Biologicals}'s state-space options so a
-#' simulated population and the model fitted to it are written the same way, so
-#' a self test compares like with like rather than one translation against
-#' another.
+#' Turns on process error in the numbers at age (the state) for a simulated population.
+#' The deterministic mortality and ageing step is computed first, and the numbers are then
+#' multiplied by \eqn{\exp(\eta)}, with \eqn{\eta} drawn from the process described here.
+#' The arguments follow the state-space options in \code{\link{Setup_Mod_Biologicals}}, so
+#' a simulated population and the model fit to it are set up the same way.
 #'
 #' @param sim_list Simulation list from \code{\link{Setup_Sim_Dim}}.
-#' @param NAA_re Character. \code{"none"} (default) leaves the numbers at age
-#'   deterministic past recruitment and the initial age structure. Otherwise one
-#'   of \code{"iid"}, \code{"1dar1_a"}, \code{"1dar1_y"}, \code{"2dar1"},
-#'   \code{"3dcond"} or \code{"3dmarg"}.
-#'   Integer codes also work: \code{0} = \code{"none"}, \code{1} = \code{"iid"},
-#'   \code{2} = \code{"1dar1_a"}, \code{3} = \code{"1dar1_y"}, \code{4} =
-#'   \code{"2dar1"}, \code{5} = \code{"3dcond"}, \code{6} = \code{"3dmarg"}.
-#' @param sigmaNAA Numeric. Conditional standard deviation of the innovations,
-#'   the same quantity \code{ln_sigmaNAA} holds in the estimation model. Under an
-#'   autoregressive form the marginal standard deviation is larger by
-#'   \eqn{1/\sqrt{1 - \rho^2}} per correlated dim.
-#' @param rho_age,rho_year,rho_cohort Numeric correlations in \eqn{(-1, 1)} over
-#'   the age, year and cohort dims. Only the ones the chosen form reads are
-#'   used.
-#' @param NAA_re_pop,NAA_re_region,NAA_re_sex,NAA_re_season Character,
-#'   \code{"iid"} (default) or \code{"us"}, an unstructured correlation across
-#'   that dim.
-#'   Integer codes also work: \code{0} = \code{"iid"}, \code{1} = \code{"us"}.
-#' @param pop_corr,region_corr,sex_corr,season_corr Numeric vectors of length
-#'   \eqn{n(n-1)/2} giving the correlations for those dims, ordered as the
-#'   strict lower triangle is filled by column. A single value is recycled.
-#' @param NAA_re_ages,NAA_re_years Ages and year indices the state covers.
-#'   \code{NULL} (default) uses everything from the second onward.
-#' @param naa_eta_input Array
-#'   \code{[n_pop, n_regions, n_cond_yrs, n_seas, n_ages, n_sexes, n_sims]} of
-#'   log-scale state innovations, or \code{NULL} (default) to draw every year.
-#'   Supplying a fit's own innovations, \eqn{\ln N - \ln \hat{N}}, makes the
-#'   operating model reproduce that fit's numbers at age rather than a fresh
-#'   realization of the same process. The year extent says how many leading years
-#'   are held: give the fitted years and any year beyond them is still drawn, as
-#'   a closed loop running past the data
-#' needs.
-#' @param NAA_re_seasons Seasons the state covers. \code{"annual"} (default) puts
-#'   a state at season one only, leaving the numbers deterministic between
-#'   seasons; \code{"all"} puts one at the start of every season, and an integer
-#'   vector selects specific seasons.
+#' @param NAA_re State-space process for the numbers at age (default = \code{"none"}).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{0}): Deterministic numbers at age (state turned off)
+#'     \item \code{"iid"} (\code{1}): Independent innovations
+#'     \item \code{"1dar1_a"} (\code{2}): AR1 across ages
+#'     \item \code{"1dar1_y"} (\code{3}): AR1 across years
+#'     \item \code{"2dar1"} (\code{4}): Separable AR1 across ages and years
+#'     \item \code{"3dcond"} (\code{5}): Correlated across age, year and cohort, with
+#'       \code{sigmaNAA} the conditional sd
+#'     \item \code{"3dmarg"} (\code{6}): Correlated across age, year and cohort, with
+#'       \code{sigmaNAA} the marginal sd
+#'   }
+#' @param sigmaNAA Sd of the innovations, as \code{exp(ln_sigmaNAA)} in the estimation
+#'   model (default = \code{0.3}). This is the conditional sd, except under
+#'   \code{"3dmarg"}. Under the AR1 forms, the marginal sd is larger by
+#'   \eqn{1/\sqrt{1 - \rho^2}} for each correlated dimension.
+#' @param rho_age Correlation across ages, between -1 and 1 (default = \code{0}). Only read
+#'   by the forms that correlate ages.
+#' @param rho_year Correlation across years, between -1 and 1 (default = \code{0}). Only
+#'   read by the forms that correlate years.
+#' @param rho_cohort Correlation across cohorts, between -1 and 1 (default = \code{0}).
+#'   Only read by \code{"3dcond"} and \code{"3dmarg"}.
+#' @param NAA_re_pop Correlation of the innovations across populations
+#'   (default = \code{"iid"}). Options:
+#'   \itemize{
+#'     \item \code{"iid"} (\code{0}): Independent
+#'     \item \code{"us"} (\code{1}): Unstructured correlation, from \code{pop_corr}
+#'   }
+#' @param NAA_re_region Correlation of the innovations across regions, with the options of
+#'   \code{NAA_re_pop} (default = \code{"iid"}).
+#' @param NAA_re_sex Correlation of the innovations across sexes, with the options of
+#'   \code{NAA_re_pop} (default = \code{"iid"}).
+#' @param NAA_re_season Correlation of the innovations across seasons, with the options of
+#'   \code{NAA_re_pop} (default = \code{"iid"}).
+#' @param pop_corr Correlations across populations under \code{NAA_re_pop = "us"}, a vector
+#'   of length \eqn{n(n-1)/2} filling the lower triangle by column (default = \code{0}). A
+#'   single value is recycled.
+#' @param region_corr Correlations across regions under \code{NAA_re_region = "us"}, as
+#'   \code{pop_corr} (default = \code{0}).
+#' @param sex_corr Correlations across sexes under \code{NAA_re_sex = "us"}, as
+#'   \code{pop_corr} (default = \code{0}).
+#' @param season_corr Correlations across seasons under \code{NAA_re_season = "us"}, as
+#'   \code{pop_corr} (default = \code{0}).
+#' @param NAA_re_ages Age indices the state covers (default = \code{NULL}, the second age
+#'   onward).
+#' @param NAA_re_years Year indices the state covers (default = \code{NULL}, the second
+#'   year onward).
+#' @param NAA_re_seasons Seasons the state covers (default = \code{"annual"}). Options:
+#'   \itemize{
+#'     \item \code{"annual"}: Season 1 only, with deterministic numbers between seasons
+#'     \item \code{"all"}: The start of every season
+#'     \item An integer vector: Those seasons
+#'   }
+#' @param naa_eta_input Log-scale state innovations \code{[n_pop x n_regions x n_cond_yrs x
+#'   n_seas x n_ages x n_sexes x n_sims]} (default = \code{NULL}, every year drawn).
+#'   Supplying a fit's own innovations (\eqn{\ln N - \ln \hat{N}}) makes the operating
+#'   model reproduce that fit's numbers at age. Years beyond \code{n_cond_yrs} are still
+#'   drawn, as a closed loop past the data needs.
 #'
-#' @return \code{sim_list} with the state-space settings attached.
+#' @return Updated \code{sim_list} with the state-space settings.
 #'
 #' @export Setup_Sim_NAA_state
 #' @family Simulation Setup
@@ -139,22 +157,21 @@ Setup_Sim_NAA_state <- function(sim_list,
 }
 
 
-#' The fit's numbers-at-age process, as the operating model draws it
+#' The fit's numbers at age process, for the operating model
 #'
-#' The sd by cell, read through the fit's sigma blocks; one correlation per dim
-#' of the age-year field, a per-cell parameter averaged before it is transformed;
-#' and the unstructured correlations across populations, regions, sexes and
-#' seasons in the lower-triangle order \code{draw_naa_innovations} reads.
-#' \code{simulation_self_test} draws the years after \code{n_cond_yrs} from it
-#' and \code{condition_closed_loop_simulations} the projection years.
+#' Gets the sd of each cell from the fit's sigma blocks, one correlation per dimension of
+#' the age-year field (cell parameters averaged before being transformed), and the
+#' unstructured correlations across populations, regions, sexes and seasons in the order
+#' \code{\link{draw_naa_innovations}} reads them. \code{\link{simulation_self_test}} draws
+#' the years after \code{n_cond_yrs} from it, and
+#' \code{\link{condition_closed_loop_simulations}} the projection years.
 #'
-#' @param data Data list of the fit.
+#' @param data Data list from the fitted model.
 #' @param pars Parameter list at the fitted values.
 #'
-#' @return List of \code{sigmaNAA} \code{[n_pop, n_regions, n_yrs, n_seas,
-#'   n_ages, n_sexes]} over the fitted years, \code{naa_rho}, the four margin
-#'   switches \code{NAA_re_pop}, \code{NAA_re_region}, \code{NAA_re_sex} and
-#'   \code{NAA_re_season}, and their correlations \code{naa_pop_corr},
+#' @return List with \code{sigmaNAA} \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+#'   n_sexes]} over the fitted years, \code{naa_rho}, \code{NAA_re_pop},
+#'   \code{NAA_re_region}, \code{NAA_re_sex}, \code{NAA_re_season}, \code{naa_pop_corr},
 #'   \code{naa_region_corr}, \code{naa_sex_corr} and \code{naa_season_corr}.
 #'
 #' @keywords internal
@@ -191,21 +208,22 @@ naa_process_from_fit <- function(data, pars) {
 
 } # end naa_process_from_fit
 
-#' Read a fit's numbers-at-age innovations for the operating model
+#' The fit's numbers at age innovations, for the operating model
 #'
-#' The innovation of a state cell is the fitted state over its prediction on the
-#' log scale, \eqn{\ln N - \ln \hat{N}}. Only the years, seasons and ages the fit
-#' applies the state to are read. Every other cell is zero, since \code{ln_NAA}
-#' holds its starting value there and the estimation model leaves those numbers
-#' on their prediction.
+#' The innovation of a state cell is the fitted state over its prediction on the log scale,
+#' \eqn{\ln N - \ln \hat{N}}. Only the years, seasons and ages the fit applies the state to
+#' are read, and every other cell is zero.
 #'
-#' @param ln_NAA Fitted \code{ln_NAA}, \code{[pop, region, year, season, age, sex]}.
-#' @param NAA_pred Reported prediction of the numbers at age, same shape.
-#' @param data Data list of the fit, read for \code{naa_re_yrs},
+#' @param ln_NAA Fitted \code{ln_NAA} \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+#'   n_sexes]}.
+#' @param NAA_pred Reported prediction of the numbers at age, dimensioned as
+#'   \code{ln_NAA}.
+#' @param data Data list from the fitted model, read for \code{naa_re_yrs},
 #'   \code{naa_re_seas} and \code{naa_re_ages}.
 #' @param n_yrs Number of leading years to read.
 #'
-#' @return Array \code{[pop, region, n_yrs, season, age, sex]} of innovations.
+#' @return Array of innovations \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+#'   n_sexes]}.
 #'
 #' @keywords internal
 naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
@@ -226,18 +244,16 @@ naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
 
 # Innovation Draws ----------------------------------------------------------
 
-#' Apply a correlation factor along one dim of an array
+#' Apply a correlation factor along one dimension of an array
 #'
-#' Colors an array of independent normals so that one dim has a given
-#' correlation, the reverse of the whitening the penalty uses. Operating on plain
-#' doubles rather than on the AD tape, so the dim can simply be permuted to the
-#' front rather than being reached by index arithmetic.
+#' Turns independent normals into normals correlated along one dimension, the reverse of
+#' what the penalty does.
 #'
 #' @param x Numeric array.
-#' @param L Lower triangular factor of the dim's correlation matrix.
-#' @param dim_idx Integer dim to apply it along.
+#' @param L Lower triangular factor of the dimension's correlation matrix.
+#' @param dim_idx Dimension to apply it along.
 #'
-#' @return An array of the same shape.
+#' @return An array dimensioned as \code{x}.
 #'
 #' @keywords internal
 color_naa_dim <- function(x, L, dim_idx) {
@@ -249,27 +265,22 @@ color_naa_dim <- function(x, L, dim_idx) {
 }
 
 
-#' Draw state-space numbers-at-age innovations
+#' Draw state-space numbers at age innovations
 #'
-#' Draws \eqn{\eta} for a whole replicate at once. Drawing year by year would only
-#' work when the year dim is independent or Markov; a separable autoregression
-#' or a three-dimensional field correlates the whole span, so the array is built
-#' up front and applied as the year loop reaches each boundary.
-#'
-#' Correlation is imposed dim by dim on independent normals, applying each
-#' dim's Cholesky factor in turn, which is the reverse of how the penalty
-#' whitens them. The three-dimensional field is the exception: its cohort term
-#' couples age and year, so those two dims are drawn together from the sparse
-#' precision rather than separately.
+#' Draws \eqn{\eta} for a whole replicate at once, since a separable AR1 or a
+#' three-dimensional field correlates the whole span of years. Correlation is applied one
+#' dimension at a time with each dimension's Cholesky factor, except under the
+#' three-dimensional forms, where age and year are drawn together from the sparse
+#' precision.
 #'
 #' @param sim_env Simulation environment with the settings from
-#'   \code{\link{Setup_Sim_NAA_state}} and the dimensions.
-#' @param sim Replicate whose standard normals, \code{naa_z[,,,,,,sim]} from
-#'   \code{\link{Setup_sim_env}}, are colored and scaled. \code{NULL}, or an
+#'   \code{\link{Setup_Sim_NAA_state}}.
+#' @param sim Replicate whose standard normals (\code{naa_z[,,,,,,sim]} from
+#'   \code{\link{Setup_sim_env}}) are used (default = \code{NULL}). \code{NULL}, or an
 #'   environment without \code{naa_z}, draws new ones.
 #'
-#' @return Array \code{[pop, region, year, season, age, sex]} of innovations, zero
-#'   outside the active ages, years and seasons.
+#' @return Array of innovations \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+#'   n_sexes]}, zero outside the ages, years and seasons the state covers.
 #'
 #' @keywords internal
 draw_naa_innovations <- function(sim_env, sim = NULL) {

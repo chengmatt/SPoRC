@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_internal_caal_osa}
 \alias{run_internal_caal_osa}
-\title{Run internal (model-based) OSA residuals for conditional age-at-length data}
+\title{Run internal OSA residuals for conditional age-at-length data}
 \usage{
 run_internal_caal_osa(
   model,
@@ -16,33 +16,35 @@ run_internal_caal_osa(
 )
 }
 \arguments{
-\item{model}{Fitted model object.}
+\item{model}{Fitted model from \code{\link{fit_model}}.}
 
-\item{data}{The data list the model was built from.}
+\item{data}{Data list used to build \code{model}.}
 
-\item{comp_source}{Either \code{"Fish_caal"} or \code{"Srv_caal"}.}
+\item{comp_source}{Conditional age-at-length data source, \code{"Fish_caal"} or
+\code{"Srv_caal"}.}
 
-\item{bins}{Age bins, used to label the residuals. Must span every observed bin of the data source, not just
-the ones a \code{*_bins} restriction fits: residuals are labeled by true
-observed bin number, so a subset here shifts every label.}
+\item{bins}{Vector of age bins used to label the residuals. Must cover every observed
+bin, not only those fit under a \code{*_bins} restriction.}
 
-\item{bin_label}{Label for the bin axis, typically \code{"Age"}.}
+\item{bin_label}{Label for the bins, usually \code{"Age"}.}
 
-\item{osa_method}{Optional override for the \code{oneStepPredict} method.}
+\item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+\code{"oneStepGeneric"}).}
 
-\item{parallel}{Logical, passed to \code{oneStepPredict}.}
+\item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
+
+\item{seed}{Seed for the uniform draws used for discrete residuals
+(default = \code{123}).}
 }
 \value{
-A list with one element \code{res}, matching
-  \code{\link{run_internal_comp_osa}}'s columns plus a \code{len} column.
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame with the same
+  columns as \code{\link{run_internal_comp_osa}} plus \code{len} (the first model length
+  bin of each row), or \code{NULL} (with a warning) if there are no data.
 }
 \description{
-Internal counterpart to \code{\link{run_internal_comp_osa}} for CAAL data
-packed via \code{\link{pack_caal_osa}} (requires
-\code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}). Called by
-\code{\link{get_osa}} when \code{comp_source} is \code{"Fish_caal"} or
-\code{"Srv_caal"}. CAAL has only the discrete families, so there is no
-family argument; the residuals come back with an extra \code{len} column
-giving the length bin each age composition was conditioned on.
+Helper function used within \code{\link{get_osa}} when \code{comp_source} is
+\code{"Fish_caal"} or \code{"Srv_caal"}. Conditional age-at-length data only use
+discrete likelihoods, and require \code{do_internal_comp_osa = TRUE} in
+\code{\link{Setup_Mod_Dim}}.
 }
 \keyword{internal}

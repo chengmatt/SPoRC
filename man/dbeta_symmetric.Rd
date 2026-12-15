@@ -2,34 +2,27 @@
 % Please edit documentation in R/model_distributions.R
 \name{dbeta_symmetric}
 \alias{dbeta_symmetric}
-\title{Evaluate a symmetric beta log-density}
+\title{Symmetric beta log density}
 \usage{
 dbeta_symmetric(p_val, p_ub, p_lb, p_prsd, log = TRUE)
 }
 \arguments{
-\item{p_val}{Numeric. Parameter value to evaluate; must lie in
-\code{(p_lb, p_ub)}.}
+\item{p_val}{Parameter value, inside \code{(p_lb, p_ub)}.}
 
-\item{p_ub}{Numeric. Upper bound of the parameter support.}
+\item{p_ub}{Upper bound.}
 
-\item{p_lb}{Numeric. Lower bound of the parameter support.}
+\item{p_lb}{Lower bound.}
 
-\item{p_prsd}{Numeric. Pseudo-standard-deviation controlling prior
-concentration. Larger values produce a stronger penalty toward the
-midpoint \eqn{(p_{ub} + p_{lb}) / 2}; smaller values produce a more
-diffuse prior.}
+\item{p_prsd}{Concentration of the prior. Larger values give a stronger penalty toward
+the midpoint, while smaller values give a more diffuse prior.}
 
-\item{log}{Logical. If \code{TRUE} (default), returns the log-density;
-otherwise returns the density on the probability scale.}
+\item{log}{Whether to return the log density (default = \code{TRUE}).}
 }
 \value{
-Numeric. Log-density (or density if \code{log = FALSE}).
+The log density (or the density when \code{log = FALSE}).
 }
 \description{
-Computes a log-density that penalizes a parameter value toward the midpoint
-of \code{[p_lb, p_ub]} using a symmetric beta-like kernel. The penalty
-strengthens as \code{p_prsd} increases and diffuses as \code{p_prsd}
-decreases. Used in SPoRC as a prior for tag reporting rates to discourage
-values near the boundaries of the unit interval.
+Returns a symmetric beta log density on \code{[p_lb, p_ub]}, centered on the midpoint.
+Used as a prior on tag reporting rates to keep them away from the bounds.
 }
 \keyword{internal}

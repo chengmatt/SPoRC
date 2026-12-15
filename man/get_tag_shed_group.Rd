@@ -7,18 +7,17 @@
 get_tag_shed_group(conv_tag_shed_map, ln_conv_tag_shed)
 }
 \arguments{
-\item{conv_tag_shed_map}{Numeric vector \code{[cohort]}, the map of
-\code{ln_conv_tag_shed} (\code{NA} where it is fixed), or \code{NULL}, which
-makes every cohort its own group.}
+\item{conv_tag_shed_map}{Map of \code{ln_conv_tag_shed} for each cohort (\code{NA} where
+fixed), or \code{NULL}, which puts every cohort in its own group.}
 
-\item{ln_conv_tag_shed}{Vector \code{[cohort]} of log shedding rates.}
+\item{ln_conv_tag_shed}{Tag shedding rate of each cohort, log scale.}
 }
 \value{
-Integer vector \code{[cohort]} of group numbers.
+Group number of each cohort.
 }
 \description{
-Cohorts mapped to the same estimated shedding parameter, or fixed at the same
-shedding value, are in one group, numbered by the first cohort in it. Under
-\code{move_timing = 2} the cohorts of a group share one seasonal operator.
+Cohorts mapped to the same estimated shedding parameter, or fixed at the same shedding
+value, are in one group, numbered by the first cohort in the group. Under
+\code{move_timing = 2}, the cohorts in a group share one seasonal movement operator.
 }
 \keyword{internal}

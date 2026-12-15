@@ -2,36 +2,39 @@
 % Please edit documentation in R/sim_population.R
 \name{rec_devs_past_fit}
 \alias{rec_devs_past_fit}
-\title{One replicate's recruitment deviations, the fit's first and drawn from its penalty after}
+\title{One replicate's recruitment deviations, drawn from the fit's penalty}
 \usage{
 rec_devs_past_fit(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = NULL)
 }
 \arguments{
-\item{data, pars, rep}{The fit's data list, parameter list and report, or one replicate's
-view of them.}
+\item{data}{Data list from the fitted model, or one replicate's version of it.}
 
-\item{n_cond_yrs}{Years whose deviations stay at the fit's.}
+\item{pars}{Parameter list from the fitted model, or one replicate's version of it.}
 
-\item{n_yrs}{Years the operating model runs.}
+\item{rep}{Report list from the fitted model, or one replicate's version of it.}
 
-\item{map_RecDevs}{The fit's map for \code{ln_RecDevs}, whose \code{NA} cells are fixed
-values rather than a process, or \code{NULL} when every cell is estimated.}
+\item{n_cond_yrs}{Number of years whose deviations stay at the fit's.}
+
+\item{n_yrs}{Number of years in the operating model.}
+
+\item{map_RecDevs}{The fit's map for \code{ln_RecDevs}, with \code{NA} for fixed cells
+(default = \code{NULL}, every cell estimated).}
 }
 \value{
-Array \code{[n_pop, n_regions, n_yrs]} of log recruitment deviations.
+Log recruitment deviations \code{[n_pop x n_regions x n_yrs]}.
 }
 \description{
-Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every deviation
-the fit penalizes is drawn from the penalty \code{\link{get_rec_devs_penalty}} puts on it:
-independent deviations about minus half their variance times the year's bias ramp, or about
-the fit's own mean under \code{RecDevs_pen_center = 1}; a random walk from the previous
-calendar year; or an AR1 about its centered mean. Each sd is divided by the square root of
-the cell's \code{Wt_Rec}, since a weighted penalty is the same density at that smaller sd.
+Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
+deviation the fit penalizes is drawn from the penalty in
+\code{\link{get_rec_devs_penalty}}: iid deviations about the bias-corrected mean (or the
+fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
+year, or an AR1 about its bias-corrected mean. Each sd is divided by
+\eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 }
 \details{
-A deviation the fit leaves unpenalized keeps the fit's value: one mapped off, the first years
-under \code{dont_pen_recdev_first}, a walk's first year under its diffuse start, a zero
-weight, or a region with no recruits. Cells sharing a penalty level take one draw, and years
-past the fit's deviations take none, as in the estimation model.
+Deviations the fit does not penalize keep the fit's value: those mapped off, the first
+years under \code{dont_pen_recdev_first}, a random walk's first year under its diffuse
+start, a zero weight, or a region with no recruits. Cells sharing a level get one draw,
+and years past the fit's deviations are zero, as in the estimation model.
 }
 \keyword{internal}

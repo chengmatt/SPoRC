@@ -2,42 +2,34 @@
 % Please edit documentation in R/model_lik_at_age.R
 \name{get_at_age_prediction}
 \alias{get_at_age_prediction}
-\title{Predicted value for one age-disaggregated observation}
+\title{Predicted value for one at-age observation}
 \usage{
 get_at_age_prediction(source, arrays, p_idx, r_idx, s_idx, y, seas, a, f)
 }
 \arguments{
-\item{source}{Character, one of \code{"catch"}, \code{"discard"} or
-\code{"srv_index"}.}
+\item{source}{Data source: \code{"catch"}, \code{"discard"} or \code{"srv_index"}.}
 
-\item{arrays}{Named list of the model arrays the prediction reads:
-\code{CAA}, \code{DAA}, \code{SrvIAA}, \code{WAA_fish},
-\code{dmr}, \code{catch_units} and \code{discard_units}. The two index
-arrays already have their fleet's selectivity, timing and movement
-treatment, and the age shape of catchability lives in that selectivity: a
-fleet fit age by age uses the \code{"nonparfree"} selectivity form, whose
-values hold the height of the curve as well as its shape.}
+\item{arrays}{Named list of the model arrays used: \code{CAA}, \code{DAA},
+\code{SrvIAA}, \code{WAA_fish}, \code{dmr}, \code{catch_units} and
+\code{discard_units}. The index arrays already include the fleet's selectivity,
+timing and movement. A fleet fit age by age uses the \code{"nonparfree"} selectivity
+form, so its selectivity gives both the shape and height of catchability at age.}
 
-\item{p_idx, r_idx, s_idx}{Population, region and sex indices, each either one
-index or the whole extent of that dim.}
+\item{p_idx, r_idx, s_idx}{Population, region and sex indices, each either one index or
+the whole range of that dimension.}
 
-\item{y, seas, a, f}{Year, season, model age and fleet indices. \code{seas} is one
-season, or every season of the year for a data source reported as a season
-total.}
+\item{y, seas, a, f}{Year, season, model age and fleet indices. \code{seas} is one season,
+or every season of the year for a data source reported as a year total.}
 }
 \value{
-The predicted observation, a scalar.
+The predicted observation (a single value).
 }
 \description{
-Catch and discards are already at age and only need their units applied. The
-discards are dead discards, so they are raised by the discard mortality rate
-to the total the observation counts, exactly as the aggregated data source does.
-The survey index applies an age-specific catchability to the numbers
-available to that fleet.
-}
-\details{
-Population, region and sex arrive as index vectors rather than single
-indices. A dim the fleet splits over is a single index, and a dim it
-sums over is the whole extent, so one expression covers every aggregation.
+Catch and discards are already at age and only need their units applied. Since the
+discards are dead discards, they are divided by the discard mortality rate to give the
+total discards the observation counts, as for the aggregated discards. The survey index
+applies an age-specific catchability to the numbers available to that fleet.
+Population, region and sex are given as index vectors: a dimension the fleet splits is
+a single index, and a dimension it sums over is the whole range.
 }
 \keyword{internal}

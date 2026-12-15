@@ -2,23 +2,22 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{sim_map_over_years}
 \alias{sim_map_over_years}
-\title{A deviation map run map_out over the operating model's years}
+\title{Extend a deviation map over the operating model's years}
 \usage{
 sim_map_over_years(map, n_yrs)
 }
 \arguments{
-\item{map}{Integer array \code{[pop, region, year, bin, sex]}, \code{NA}
-where a cell is fixed.}
+\item{map}{Deviation levels \code{[n_pop x n_regions x n_yrs x n_bins x n_sexes]},
+\code{NA} where fixed.}
 
-\item{n_yrs}{Years the operating model runs.}
+\item{n_yrs}{Number of years in the operating model.}
 }
 \value{
 The map with \code{n_yrs} years.
 }
 \description{
-Years past the fit are active in every column the fit varies, under fresh
-levels that share what that column's last active fitted year shares, as
-projection years are always active for movement. Years the operating model
-does not run are cut.
+Years past the fit are active in every column the fit varies, under new levels that
+follow the sharing of that column's last active fitted year. Years the operating model
+does not run are dropped.
 }
 \keyword{internal}

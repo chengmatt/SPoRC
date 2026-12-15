@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{Get_NAA_state_penalty}
 \alias{Get_NAA_state_penalty}
-\title{State-space numbers at age}
+\title{State-space numbers at age penalty}
 \usage{
 Get_NAA_state_penalty(
   ln_NAA,
@@ -27,83 +27,83 @@ Get_NAA_state_penalty(
 )
 }
 \arguments{
-\item{ln_NAA}{Array \code{[pop, region, year, season, age, sex]} of log numbers
-at the start of each season.}
+\item{ln_NAA}{Numbers at the start of each season
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}, log scale.}
 
-\item{NAA_pred}{Array of the same shape holding the deterministic prediction.}
+\item{NAA_pred}{Deterministic prediction, the same dimensions as \code{ln_NAA}.}
 
-\item{sigmaNAA}{Array of the same shape holding the process error standard
-deviation for each cell, already expanded from its blocking structure.}
+\item{sigmaNAA}{Process error sd of each cell, the same dimensions as \code{ln_NAA}.}
 
-\item{naa_re_ages}{Integer vector of age indices the state is active over.}
+\item{naa_re_ages}{Ages where the state is turned on.}
 
-\item{naa_re_yrs}{Integer vector of year indices the state is active over.
-Indices past \code{dim(NAA_pred)[3]} are projection years from
-\code{n_proj_yrs_devs}, whose cells hold the innovation itself.}
+\item{naa_re_yrs}{Years where the state is turned on. Indices past
+\code{dim(NAA_pred)[3]} are projection years (\code{n_proj_yrs_devs}), whose cells hold
+the innovation itself.}
 
-\item{naa_re_seas}{Integer vector of season indices the state is active over.
-Season one alone is the annual state, with the numbers deterministic between
-seasons.}
+\item{naa_re_seas}{Seasons where the state is turned on. Season one alone is the annual
+state, with numbers deterministic between seasons.}
 
-\item{NAA_re}{Integer code for the structure over the age-year grid.
-\code{1} independent, \code{2} AR(1)
-over ages, \code{3} AR(1) over years with ages independent, \code{4}
-separable AR(1) over ages and years, \code{5} and \code{6} the
-three-dimensional Gaussian Markov random field on the conditional and the
-marginal variance respectively.}
+\item{NAA_re}{Structure over ages and years (default = \code{1}). Options:
+\itemize{
+  \item \code{1}: iid
+  \item \code{2}: AR(1) over ages
+  \item \code{3}: AR(1) over years, with ages independent
+  \item \code{4}: Separable AR(1) over ages and years
+  \item \code{5}: 3D GMRF, conditional variance
+  \item \code{6}: 3D GMRF, marginal variance
+}}
 
-\item{NAA_pe_pars}{Array \code{[pop, region, 3, sex]} of correlation
-parameters on the unconstrained scale, read as age, year and cohort. Unused
-under \code{NAA_re = 1}.}
+\item{NAA_pe_pars}{Correlation parameters by age, year and cohort
+\code{[n_pop x n_regions x 3 x n_sexes]}, unconstrained (default = \code{NULL}). Not
+used when \code{NAA_re = 1}.}
 
-\item{map_ln_NAA}{Mirror of \code{map$ln_NAA}, \code{NA} where a cell is
-estimated but left out of this penalty. \code{NULL} penalizes every cell.}
+\item{bias_correct}{Whether to bias-correct the innovations by half their marginal
+variance, so the expected numbers at age match the deterministic prediction
+(default = \code{0}).}
 
-\item{NAA_re_region}{Integer code for the structure across regions. \code{0}
+\item{map_ln_NAA}{Map of \code{ln_NAA}, \code{NA} where a cell is left out of this
+penalty (default = \code{NULL}, every cell penalized).}
+
+\item{NAA_re_region}{Structure across regions (default = \code{0}): \code{0} independent,
+\code{1} unstructured.}
+
+\item{NAA_region_corr_pars}{Unstructured region correlation parameters
+\code{[n_pop x n_regions(n_regions - 1)/2 x n_sexes]} (default = \code{NULL}).}
+
+\item{NAA_re_pop}{Structure across populations (default = \code{0}): \code{0}
 independent, \code{1} unstructured.}
 
-\item{NAA_region_corr_pars}{Array \code{[pop, n_regions(n_regions-1)/2, sex]}
-of unconstrained parameters for the region correlation.}
+\item{NAA_pop_corr_pars}{Unstructured population correlation parameters, one per pair
+(default = \code{NULL}).}
 
-\item{NAA_re_pop, NAA_re_sex}{Integer codes for the structure across populations
-and across sexes. \code{0} independent, \code{1} unstructured.}
+\item{NAA_re_sex}{Structure across sexes (default = \code{0}): \code{0} independent,
+\code{1} unstructured.}
 
-\item{NAA_pop_corr_pars, NAA_sex_corr_pars}{Numeric vectors of unconstrained
-parameters for those correlations, one per pair. Both are global to the
-model rather than varying over the other dims, so a two-level dim has
-exactly one parameter.}
+\item{NAA_sex_corr_pars}{Unstructured sex correlation parameters, one per pair
+(default = \code{NULL}).}
 
-\item{NAA_re_season}{Integer code for the structure across the active seasons.
-\code{0} independent, \code{1} unstructured.}
+\item{NAA_re_season}{Structure across the seasons where the state is turned on
+(default = \code{0}): \code{0} independent, \code{1} unstructured.}
 
-\item{NAA_season_corr_pars}{Array \code{[pop, n_k(n_k-1)/2, sex]} of
-unconstrained parameters for the season correlation, over the \eqn{n_k}
-active seasons.}
+\item{NAA_season_corr_pars}{Unstructured season correlation parameters
+\code{[n_pop x n_k(n_k - 1)/2 x n_sexes]}, over the \eqn{n_k} seasons where the state is
+turned on (default = \code{NULL}).}
+
+\item{naa_re_where}{Whether the state is turned on in each population and region
+(\code{0} or \code{1}) \code{[n_pop x n_regions]} (default = \code{NULL}, everywhere).
+A cell cannot be turned off when the state is correlated across regions or
+populations.}
 }
 \value{
-Scalar negative log likelihood.
+Negative log likelihood (scalar).
 }
 \description{
-Penalizes the realized innovation of the centered numbers-at-age state,
-\eqn{\eta = \log N - \log \hat{N}}, where \eqn{\hat{N}} is the deterministic
-mortality and ageing prediction the dynamics computed into \code{NAA_pred}
-before the state overwrote \code{NAA}.
-}
-\details{
-The state is a level rather than a deviation, so the prediction is subtracted
-here instead of multiplying a deviation onto a value the dynamics still
-computes, which makes the random-effects Hessian block-tridiagonal in
-year: every term is supported on a two-year block, because \eqn{\eta_y}
-depends on the states in years \eqn{y} and \eqn{y-1} and on nothing earlier.
-
-
-Only the independent form admits a standard deviation that varies cell by
-cell. Every other structure is separable or Markov in a dim, and a
-per-cell variance is neither, so the setup function holds the year and age
-standard deviation blocks to one apiece whenever a correlated form is chosen
-and this function reads one standard deviation per population, region, season
-and sex. The season dim is whitened before the age and year density is
-reached, so it keeps its own standard deviation under every form, and gives it
-up only under \code{NAA_re_season = 1}.
+Penalizes the innovations of the numbers at age state,
+\eqn{\eta = \log N - \log \hat{N}}, where \eqn{\hat{N}} is the deterministic prediction
+(mortality and ageing) in \code{NAA_pred}. Only the iid form (\code{NAA_re = 1}) allows
+a standard deviation that varies by cell. Under the correlated forms, setup keeps one year
+and one age sd block, so one sd is used for each population, region, season and sex. The
+season dimension keeps its own sd under every form, except when
+\code{NAA_re_season = 1}.
 }
 \keyword{internal}

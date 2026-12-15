@@ -9,12 +9,13 @@ refpt_draw_devs(cov_obj, n_draw)
 \arguments{
 \item{cov_obj}{Output of \code{\link{refpt_par_cov}}.}
 
-\item{n_draw}{Integer. Number of draws.}
+\item{n_draw}{Number of draws.}
 }
 \value{
-Numeric matrix \code{[n_draw, n_par]} of mean zero deviations.
+Matrix of deviations \code{[n_draw x n_par]}.
 }
 \description{
-Draw parameter deviations from the joint covariance
+Draws multivariate normal deviations with mean zero from the covariance or precision in
+\code{cov_obj}.
 }
 \keyword{internal}

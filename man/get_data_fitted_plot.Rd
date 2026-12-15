@@ -2,43 +2,34 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_data_fitted_plot}
 \alias{get_data_fitted_plot}
-\title{Get Data Fitted to Plot}
+\title{Plot the data fitted to across models}
 \usage{
 get_data_fitted_plot(data, model_names)
 }
 \arguments{
-\item{data}{List of length \code{n_models}, where each element is a SPoRC
-data list. Pooled \code{Use*} indicator arrays are extracted with
-dimensions \code{[n_regions × n_years × n_seas × n_fleets]}:
-\code{UseSrvLenComps}, \code{UseSrvAgeComps}, \code{UseFishLenComps},
-\code{UseFishAgeComps}, \code{UseCatch}, \code{UseFishIdx},
-\code{UseSrvIdx}. Population-specific \code{Use*_pop} indicator arrays
-with dimensions \code{[n_pop × n_regions × n_years × n_seas × n_fleets]}
-are included when any element equals 1:
-\code{UseFishAgeComps_pop}, \code{UseFishLenComps_pop},
-\code{UseFishIdx_pop}, \code{UseSrvAgeComps_pop},
-\code{UseSrvLenComps_pop}, \code{UseSrvIdx_pop}. If
-\code{use_conv_fish_tagging} contains any 1s,
-\code{conv_tag_release_indicator} is also used to construct a tagging
-activity indicator array.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).
+The following indicators are read:
+\itemize{
+  \item \code{UseCatch}, \code{UseFishIdx}, \code{UseSrvIdx}, \code{UseFishAgeComps},
+    \code{UseFishLenComps}, \code{UseSrvAgeComps} and \code{UseSrvLenComps}
+    \code{[n_regions x n_years x n_seas x n_fleets]}
+  \item Their population-specific forms (\code{UseFishIdx_pop},
+    \code{UseFishAgeComps_pop}, etc.), included when any element equals 1
+  \item \code{conv_tag_release_indicator}, included when \code{use_conv_fish_tagging}
+    has any 1s
+}}
 
-\item{model_names}{Character vector of length \code{n_models} giving display
-names for each model run. Used as row facet labels.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used for the row facets.}
 }
 \value{
-A single \code{ggplot} object: a dot-plot with Year on the x-axis
-  and data type (labeled by source, population where applicable, season,
-  and fleet) on the y-axis, faceted by Model × Region. Points appear only
-  in years where the corresponding \code{Use*} indicator is 1. The legend
-  is suppressed; data types are distinguished by y-axis position and fill
-  color.
+A \code{ggplot} object with year on the x-axis and data source (by population,
+  season and fleet) on the y-axis, faceted by model and region.
 }
 \description{
-Produces a dot-plot showing which data types were fitted to in each year,
-region, and model. Each point represents a year in which a given data source
-was active (i.e. the corresponding \code{Use*} indicator equals 1). This is
-useful for quickly auditing data availability and comparing data structures
-across model configurations.
+Plots which data sources were fitted to in each year, region and model, with one point
+for each year where a source is used (its \code{Use*} indicator equals 1). This can be
+used to check data availability and compare data structures across models.
 }
 \examples{
 \dontrun{

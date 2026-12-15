@@ -2,41 +2,34 @@
 % Please edit documentation in R/refpts_msy.R
 \name{single_region_Fmsy}
 \alias{single_region_Fmsy}
-\title{Compute Beverton-Holt Fmsy for a single-region or non-spatial model}
+\title{MSY reference point objective for a single-region model}
 \usage{
 single_region_Fmsy(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters. Must contain:
-\describe{
-  \item{\code{log_Fmsy}}{Log-scale trial \eqn{F_{MSY}}.}
-}}
+\item{pars}{Parameter list with \code{log_Fmsy}, the trial fishing mortality on the log
+scale.}
 
-\item{data}{Named list of RTMB data. Must contain all fields required by
-\code{\link{single_region_SPR}} plus:
-\describe{
-  \item{\code{h}}{Numeric vector \code{[n_pop]}. Beverton-Holt steepness.}
-  \item{\code{R0}}{Numeric vector \code{[n_pop]}. Unfished equilibrium
-    recruitment.}
-  \item{\code{is_discard_fleet}}{Integer vector \code{[n_fish_fleets]}.
-    Indicator for fleets whose catch is excluded from landed yield
-    (0 = landing fleet, 1 = discard-only fleet). These fleets still
-    contribute to total fishing mortality \code{Z} and affect population
-    dynamics and spawning biomass.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+\code{\link{single_region_SPR}} (except \code{SPR_x}), plus:
+\itemize{
+  \item \code{h}: Steepness \code{[n_pop]}
+  \item \code{R0}: Unfished recruitment \code{[n_pop]}
+  \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+    Ricker
+  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+    \code{[n_fish_fleets]}
 }}
 }
 \value{
-Numeric scalar. Negative total equilibrium yield (minimized to
-  find \eqn{F_{MSY}}).
+Negative total equilibrium yield.
 }
 \description{
-Finds \eqn{F_{MSY}} by maximizing equilibrium yield under a
-Beverton-Holt stock-recruit relationship. Yield is computed from
-spawning biomass per recruit (\eqn{\phi_F}), the BH equilibrium
-recruitment formula, and catch-at-age integrated across all seasons.
-Supports multiple populations via stray rates but does not include
-spatial movement. Yield includes only landings from fleets where
-\code{is_discard_fleet == 0}; discard-only fleets contribute to total
-mortality but not to the yield being maximized.
+Computes equilibrium yield at a trial fishing mortality, from spawning biomass per
+recruit and equilibrium recruitment under the fitted stock-recruitment curve
+(Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
+\eqn{F_{MSY}}. Multiple populations are linked through stray rates, but there is no
+movement. Yield only includes landings from fleets with \code{is_discard_fleet = 0},
+while discard fleets still add to total mortality.
 }
 \keyword{internal}

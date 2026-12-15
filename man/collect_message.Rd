@@ -2,20 +2,19 @@
 % Please edit documentation in R/utils_setup.R
 \name{collect_message}
 \alias{collect_message}
-\title{Append a message to the global messages list}
+\title{Add a message to the setup messages}
 \usage{
 collect_message(...)
 }
 \arguments{
-\item{...}{Character strings passed to \code{paste(..., sep = "")}.}
+\item{...}{Character strings, pasted with \code{sep = ""}.}
 }
 \value{
-\code{NULL} invisibly. Side effect: \code{messages_list} is
-  updated in the parent environment.
+The updated \code{messages_list}, invisibly.
 }
 \description{
-Concatenates its arguments into a single string and appends the result to
-\code{messages_list} in the calling environment via \code{<<-}. Used
-internally to accumulate validation and setup messages for deferred display.
+Helper function that pastes its arguments into one string and adds it to
+\code{messages_list}, which the setup functions print at the end when \code{verbose} is
+on.
 }
 \keyword{internal}

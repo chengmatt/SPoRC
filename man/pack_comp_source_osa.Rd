@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{pack_comp_source_osa}
 \alias{pack_comp_source_osa}
-\title{Pack one composition data source's observations for OSA residuals}
+\title{Pack one composition data source for OSA residuals}
 \usage{
 pack_comp_source_osa(
   ObsArr,
@@ -27,39 +27,45 @@ pack_comp_source_osa(
 
 \item{ISSArr}{Input sample size.}
 
-\item{WtArr}{Likelihood weight applied to a multinomial.}
+\item{WtArr}{Multinomial weight.}
 
-\item{UseArr}{Integer array flagging which cells are fit.}
+\item{UseArr}{Indicator of the cells that are fit.}
 
-\item{TypeMat}{Integer codes naming how each year and fleet's compositions are
-split, over year by fleet.}
+\item{TypeMat}{Composition type of each year and fleet \code{[n_yrs x n_fleets]}, see
+\code{\link{Get_Comp_Likelihoods}}.}
 
-\item{LikeTypeVec}{Integer likelihood per fleet.}
+\item{LikeTypeVec}{Likelihood code of each fleet.}
 
-\item{comp_bins_spec}{Array of 0/1 flags over bin by fleet naming the bins this
-data source is fit over. All ones means the whole range.}
+\item{comp_bins_spec}{Bins each fleet is fit over \code{[n_obs_bins x n_fleets]},
+\code{0} or \code{1}. All ones fits every bin.}
 
-\item{pop}{Logical. \code{TRUE} for the population-specific data source, whose arrays
-have a leading population dimension and are never summed over populations.}
+\item{n_yrs}{Number of years.}
 
-\item{addtocomp}{Small constant added to a composition.}
+\item{n_seas}{Number of seasons.}
 
-\item{do_internal_comp_osa}{Logical. \code{TRUE} sends the data source to
-\code{\link{eval_comp_source_osa}}, which reads the vectors
-\code{\link{pack_comp_source_osa}} built.}
+\item{n_fleets}{Number of fleets.}
+
+\item{n_sexes}{Number of sexes.}
+
+\item{n_pop}{Number of populations.}
+
+\item{pop}{Whether this is a population-specific data source, with a leading population
+dimension (default = \code{FALSE}).}
+
+\item{addtocomp}{Constant added to compositions (default = \code{0}).}
+
+\item{do_internal_comp_osa}{Whether to evaluate the data source from the OSA observation
+vectors with \code{\link{eval_comp_source_osa}} (default = \code{FALSE}).}
 }
 \value{
 A list with \code{discrete} and \code{continuous}.
 }
 \description{
-Builds the two flat observation vectors \code{\link[RTMB]{oneStepPredict}}
-needs, one holding the fleets on a discrete likelihood and one the fleets on a
-continuous one. Either is \code{NULL} when no fleet uses that family.
-}
-\details{
-The result is registered with \code{\link[RTMB]{OBS}} at the call site rather
-than here. \code{OBS} takes an observation's name from the variable it is
-called on, and \code{\link{get_osa}} looks each data source up under that name, so
-registering inside this function would give every data source the same one.
+Builds the two observation vectors for \code{\link[RTMB]{oneStepPredict}}, one for fleets
+with a discrete likelihood and one for fleets with a continuous likelihood (either is
+\code{NULL} when no fleet uses that family). The vectors are registered with
+\code{\link[RTMB]{OBS}} where this function is called, since \code{OBS} names each
+observation after the variable it is called on, which \code{\link{get_osa}} uses to find
+each data source.
 }
 \keyword{internal}

@@ -2,37 +2,30 @@
 % Please edit documentation in R/utils_postfit.R
 \name{get_model_rep_from_mcmc}
 \alias{get_model_rep_from_mcmc}
-\title{Extract model report quantities from MCMC posterior samples}
+\title{Get report quantities from MCMC posterior draws}
 \usage{
 get_model_rep_from_mcmc(rtmb_obj, mcmc_obj, what, n_cores)
 }
 \arguments{
-\item{rtmb_obj}{An RTMB \code{ADFun} object with a \code{$report()}
-method, as returned by \code{RTMB::MakeADFun}.}
+\item{rtmb_obj}{RTMB object of the model (from \code{RTMB::MakeADFun}), with a
+\code{$report()} function.}
 
-\item{mcmc_obj}{An \code{adnuts} or \code{SparseNUTS} posterior object containing
-\code{$samples} (array \code{[n_iter × n_chain × n_param]}) and
-\code{$warmup} (number of warmup iterations to discard).}
+\item{mcmc_obj}{Posterior from \code{adnuts} or \code{SparseNUTS}, with \code{$samples}
+\code{[n_iter x n_chain x n_param]} and \code{$warmup} (number of warmup iterations).}
 
-\item{what}{Character vector. Names of components in the model report
-(i.e., quantities passed to \code{RTMB::REPORT} inside
-\code{\link{SPoRC_rtmb}}) to extract from each posterior draw.}
+\item{what}{Character vector of report quantities to extract, e.g.,
+\code{c("SSB", "Rec")} (required).}
 
-\item{n_cores}{Integer. Number of parallel workers to use via
-\code{future::multisession}.}
+\item{n_cores}{Number of cores to use (required).}
 }
 \value{
-Named list of data frames, one per element of \code{what}.
-  Each table is the row-bound result of \code{reshape2::melt} applied to
-  the report component across all post-warmup draws, with an additional
-  integer column \code{posterior_sample} identifying the draw index
-  (1 to \code{n_iter × n_chain}).
+A named list of data frames, one per element of \code{what}. Each is the melted
+  report quantity for every post-warmup draw, with a \code{posterior_sample} column
+  giving the draw (\code{1} to \code{n_iter x n_chain}).
 }
 \description{
-Discards warmup iterations, collapses all chains into a single matrix of
-posterior draws, evaluates the RTMB report function at each draw in
-parallel, and returns the requested report components as tidy data
-frames with a \code{posterior_sample} index column.
+Drops the warmup iterations, pools the chains, and evaluates the model report at each
+posterior draw in parallel.
 }
 \examples{
 \dontrun{

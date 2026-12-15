@@ -2,30 +2,21 @@
 % Please edit documentation in R/setup_fishery_catch.R
 \name{do_Fdev_rho_mapping}
 \alias{do_Fdev_rho_mapping}
-\title{Map AR1 correlation parameter for fishing mortality deviations}
+\title{Map the AR1 correlation of fishing mortality deviations}
 \usage{
 do_Fdev_rho_mapping(input_list, Fdev_rho_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists, as constructed by upstream setup functions.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{Fdev_rho_spec}{Character string controlling the sharing and
-estimation structure for \code{Fdev_rho}, following the same convention
-as \code{\link{do_sigmaF_mapping}}'s \code{sigmaF_spec}: one of
-\code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_seas"},
-\code{"est_shared_f"}, \code{"est_shared_r_seas"}, \code{"est_shared_r_f"},
-\code{"est_shared_seas_f"}, \code{"est_shared_r_seas_f"}, or \code{"fix"}.}
+\item{Fdev_rho_spec}{How \code{Fdev_rho} is estimated, with the same options as
+\code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.}
 }
 \value{
-The input \code{input_list} with \code{$map$Fdev_rho} set to a
-  factor vector of length \code{prod(dim(par$Fdev_rho))}.
+Updated \code{input_list} with \code{$map$Fdev_rho}.
 }
 \description{
-Constructs the \code{Fdev_rho} factor map. \code{Fdev_rho} is only
-meaningful when \code{Fdev_model = "ar1"} (see
-\code{\link{Setup_Mod_Catch_and_F}}); for any other \code{Fdev_model}, all
-\code{Fdev_rho} parameters are mapped to \code{NA} regardless of
-\code{Fdev_rho_spec}, since they are unused by \code{\link{Get_Fdev_PE_loglik}}.
+Builds the map for \code{Fdev_rho} \code{[n_regions x n_seas x n_fish_fleets]}. All
+values are turned off unless \code{Fdev_model = "ar1"}.
 }
 \keyword{internal}

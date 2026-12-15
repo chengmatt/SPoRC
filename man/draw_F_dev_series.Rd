@@ -2,32 +2,30 @@
 % Please edit documentation in R/sim_fleet_devs.R
 \name{draw_F_dev_series}
 \alias{draw_F_dev_series}
-\title{One draw of an F deviation series from the process the estimation model penalizes}
+\title{Draw an F deviation series from the estimation model's process}
 \usage{
 draw_F_dev_series(devs, is_est, PE_model, sigma, rho, n_cond)
 }
 \arguments{
-\item{devs}{Numeric vector over years, the fit's deviations.}
+\item{devs}{The fit's deviations over years.}
 
-\item{is_est}{Logical vector over years, where a deviation is estimated.}
+\item{is_est}{Whether each year's deviation is estimated.}
 
-\item{PE_model}{\code{1} iid, \code{2} random walk, \code{3} AR1.}
+\item{PE_model}{Process: \code{1} iid, \code{2} random walk, \code{3} AR1.}
 
 \item{sigma}{Process sd.}
 
-\item{rho}{AR1 correlation on the natural scale.}
+\item{rho}{AR1 correlation, natural scale.}
 
-\item{n_cond}{Leading years that keep the fit's deviations.}
+\item{n_cond}{Number of leading years that keep the fit's deviations.}
 }
 \value{
 \code{devs} with the estimated years after \code{n_cond} drawn.
 }
 \description{
-The reverse of \code{\link{Get_Fdev_PE_loglik}} for one region, season and
-fleet. Only estimated years are stepped through, and a gap between two of
-them is bridged at the elapsed number of years. A random walk's first year
-keeps the replicate's own value, since the estimation model gives it a
-diffuse \eqn{N(0, 5)} and leaves the F level to the data, as the recruitment
-walk does in the operating model; an AR1's starts at its stationary sd.
+The reverse of \code{\link{Get_Fdev_PE_loglik}} for one region, season and fleet. Only
+estimated years are drawn, and a gap between them is bridged over the years elapsed. A
+random walk's first year keeps the replicate's own value, since the estimation model
+gives it a diffuse \eqn{N(0, 5)}, while an AR1 starts at its stationary sd.
 }
 \keyword{internal}

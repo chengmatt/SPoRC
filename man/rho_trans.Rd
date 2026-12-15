@@ -2,23 +2,19 @@
 % Please edit documentation in R/utils_math.R
 \name{rho_trans}
 \alias{rho_trans}
-\title{Transform a real-valued parameter to the interval (-1, 1)}
+\title{Transform a real value to a correlation in (-1, 1)}
 \usage{
 rho_trans(x)
 }
 \arguments{
-\item{x}{Numeric. Unconstrained real-valued parameter.}
+\item{x}{Unconstrained parameter value (required).}
 }
 \value{
-Numeric. Transformed value in \eqn{(-1, 1)}.
+The transformed value, in \eqn{(-1, 1)}.
 }
 \description{
-Applies the scaled logistic transformation
-\eqn{2 / (1 + e^{-2x}) - 1} to map an unconstrained real value to
-\eqn{(-1, 1)}, suitable for parameterizing correlation coefficients.
-Used in SPoRC to back-transform raw correlation parameters before
-constructing AR(1) and constant covariance matrices for logistic-normal
-composition likelihoods.
+Returns \eqn{2 / (1 + e^{-2x}) - 1}, which is used to back-transform correlation
+parameters (for example, those of the logistic normal composition likelihoods).
 }
 \seealso{
 Other Utility:

@@ -5,39 +5,30 @@
 
 # Index Fits ----------------------------------------------------------------
 
-#' Extract Index Fit Results
+#' Extract index fits
 #'
-#' A tidy data frame of the observed and predicted survey and fishery indices
-#' from a fitted model, with standard errors, confidence intervals, a log-scale
-#' residual and the catchability blocks. Population-specific indices are included
-#' when their \code{Use*_pop} flags hold any ones.
+#' Gets the observed and predicted fishery and survey indices from a fitted model, with
+#' their standard errors, 95\% confidence intervals, log-scale residuals and catchability
+#' blocks. Population-specific indices are included when they are used. Note that
+#' \code{resid} is the plain log-scale residual, not a one-step-ahead residual (see
+#' \code{\link{get_osa}} with \code{index_source} for those). The output can be plotted
+#' with \code{\link{get_idx_fits_plot}}.
 #'
-#' The \code{resid} column is the plain log-scale residual
-#' \eqn{\log(\text{obs}) - \log(\text{predicted})}, not a one-step-ahead
-#' residual. For decorrelated OSA index residuals, with the QQ plots and SDNR
-#' from \code{\link{plot_resids}}, use \code{\link{get_osa}} with
-#' \code{index_source}. The fit plot built from this output is
-#' \code{\link{get_idx_fits_plot}}.
+#' @param data Data list used to fit the model, with the observed indices, their standard
+#'   errors, weights, \code{Use*} indicators and catchability blocks.
+#' @param rep Report list from the fitted model, with \code{PredSrvIdx} and
+#'   \code{PredFishIdx} \code{[n_pop x n_regions x n_years x n_seas x n_fleets]}. Pooled
+#'   indices are summed across populations. When \code{SrvIdx_SD} or \code{FishIdx_SD} are
+#'   reported (e.g., extra index sigma is estimated), these are used in place of the input
+#'   standard errors.
+#' @param year_labs Vector of year labels for the year dimension of the index arrays.
 #'
-#' @param data Input data used in the RTMB model, holding \code{ObsSrvIdx},
-#'   \code{ObsSrvIdx_SE}, \code{ObsFishIdx}, \code{ObsFishIdx_SE},
-#'   \code{Wt_SrvIdx}, \code{Wt_FishIdx}, \code{srv_q_blocks},
-#'   \code{fish_q_blocks}, \code{UseFishIdx} and \code{UseSrvIdx}, plus the
-#'   \code{_pop} counterparts for the population-specific indices.
-#' @param rep RTMB report holding \code{PredSrvIdx} and \code{PredFishIdx}, both
-#'   \code{[n_pop × n_regions × n_years × n_seas × n_fleets]}. The pooled indices
-#'   are summed across populations; the population-specific ones read each slice
-#'   directly. \code{SrvIdx_SD} and \code{FishIdx_SD}, with their \code{_pop}
-#'   counterparts, give the total index standard deviation the intervals use.
-#' @param year_labs Year labels for the year dim of the index arrays.
-#'
-#' @return A data frame with \code{Region}, \code{Year}, \code{Seas},
-#'   \code{Fleet}, \code{Type} (\code{"Survey"}, \code{"Fishery"},
-#'   \code{"Pop Survey"} or \code{"Pop Fishery"}), the observed value \code{obs}
-#'   and predicted \code{value}, the weight-adjusted total standard deviation
-#'   \code{se}, the 95\% lognormal interval \code{lci} and \code{uci}, the
-#'   \code{q_block}, the log-scale \code{resid}, and \code{Category}, which
-#'   combines the type, population, fleet, season and q block.
+#' @return A data frame with columns \code{Region}, \code{Year}, \code{Seas},
+#'   \code{Fleet}, \code{Type} (\code{"Survey"}, \code{"Fishery"}, \code{"Pop Survey"} or
+#'   \code{"Pop Fishery"}), \code{obs}, \code{value} (predicted), \code{se} (standard
+#'   error divided by the square root of the index weight), \code{lci} and \code{uci}
+#'   (95\% lognormal interval), \code{q_block}, \code{resid} (log observed minus log
+#'   predicted) and \code{Category} (type, population, fleet, season and q block).
 #'
 #' @examples
 #' \dontrun{
@@ -232,30 +223,31 @@ get_idx_fits <- function(data,
 
 # Composition Fits ----------------------------------------------------------
 
-#' Restructure Composition Values
+#' Restructure composition values
 #'
-#' Restructures observed and expected composition values (catch-at-age or survey
-#' index-at-age) for use in Francis reweighting or other composition-based analyses.
-#' The function can handle aggregated, split, or joint sex composition parameterizations
-#' and can apply ageing error if provided.
+#' Helper function used within \code{\link{get_comp_prop}}. Normalizes the observed and
+#' expected compositions for one year, season and fleet by composition type, as the
+#' likelihood fits them, and applies ageing error to expected age compositions.
 #'
-#' @param Exp Array; expected composition values indexed by
-#'   \code{[region, pop, year, age/length bins, sex, fleet]}.
-#' @param Obs Array; observed composition values indexed similarly to \code{Exp}.
-#' @param Comp_Type Integer; composition parameterization type:
+#' @param Exp Expected compositions
+#'   \code{[n_regions x 1 x 1 x n_model_bins x n_sexes x 1]} (one year, season and
+#'   fleet).
+#' @param Obs Observed compositions
+#'   \code{[n_regions x 1 x 1 x n_obs_bins x n_sexes x 1]}.
+#' @param Comp_Type Integer composition type. Options:
 #'   \itemize{
-#'     \item 0 = aggregated across regions and sexes
-#'     \item 1 = split by sex (no implicit sex ratio information)
-#'     \item 2 = joint across sexes (implicit sex ratio information)
+#'     \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+#'     \item \code{"spltRspltS"} (\code{1}): Split by region and sex (no implicit sex ratio
+#'       information)
+#'     \item \code{"spltRjntS"} (\code{2}): Split by region, joint by sex (implicit sex
+#'       ratio information)
 #'   }
-#' @param age_or_len Integer; 0 for age compositions, 1 for length compositions.
-#' @param AgeingError Matrix; ageing error transition matrix (applied to age compositions only).
+#' @param age_or_len Indicator for age (\code{0}) or length (\code{1}) compositions.
+#' @param AgeingError Ageing error matrix \code{[n_model_ages x n_obs_ages]}, applied to
+#'   age compositions only.
 #'
-#' @return A list with elements:
-#' \itemize{
-#'   \item \code{Exp}: array of expected composition values in observed bins
-#'   \item \code{Obs}: array of observed composition values in observed bins
-#' }
+#' @return A list with \code{Exp} and \code{Obs}, each
+#'   \code{[n_regions x n_obs_bins x n_sexes]}.
 #'
 #' @keywords internal
 Restrc_Comps <- function(Exp,
@@ -344,57 +336,38 @@ Restrc_Comps <- function(Exp,
 } # end function
 
 
-#' Get Composition Proportions from RTMB Output
+#' Get observed and predicted composition proportions
 #'
-#' Extracts and standardizes age and length composition data for fishery and
-#' survey fleets from RTMB model output. The function processes both observed
-#' and expected compositions for pooled (all populations combined) and
-#' population-specific data sources, returning results in both long-format
-#' data frames and array formats suitable for diagnostics and likelihood
-#' evaluation.
+#' Gets the observed and predicted fishery (retained and discarded) and survey age and
+#' length compositions from a fitted model, for both pooled and population-specific data.
+#' Compositions are normalized by composition type with ageing error applied, as the
+#' likelihood fits them, and only years and fleets that are used are filled in.
 #'
-#' Compositions include retained catch, discard catch, and survey observations,
-#' and are aligned across regions, years, seasons, fleets, sexes, and age/length
-#' bins. Observed compositions are optionally filtered by usage flags defined in
-#' the input data object.
-#'
-#' @param data List. RTMB input data containing observed compositions, usage
-#'   flags, composition types, ageing error matrices, and fleet/region/season/
-#'   population dimensions.
-#'
-#' @param rep List. RTMB model output containing predicted compositions
-#'   (\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}, \code{SrvIAA}, \code{SrvIAL})
-#'   with a leading population dimension that is summed to produce pooled outputs.
-#'
-#' @param year_labels Vector. Labels for model years corresponding to projection
-#'   or estimation periods.
-#'
-#' @param age_labels Vector. Age bin labels used in composition data.
-#'
-#' @param len_labels Vector. Length bin labels used in composition data.
+#' @param data Data list used to fit the model, with the observed compositions,
+#'   \code{Use*} indicators, composition types and ageing error.
+#' @param rep Report list from the fitted model, with the predicted compositions
+#'   (\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}, \code{SrvIAA}, \code{SrvIAL}).
+#'   Pooled compositions are summed across populations.
+#' @param age_labels Vector of age bins. Its length should match the age dimension of the
+#'   observed age compositions.
+#' @param len_labels Vector of length bins.
+#' @param year_labels Vector of model years.
 #'
 #' @return A named list containing:
-#'
-#' \describe{
-#'   \item{Fishery_Ages, Fishery_Lens}{Long-format data frames of observed and
-#'   predicted pooled fishery age and length compositions, including metadata
-#'   (Region, Year, Season, Age/Len, Sex, Fleet, Type).}
-#'
-#'   \item{Fishery_Discard_Ages, Fishery_Discard_Lens}{Long-format data frames
-#'   for discard compositions.}
-#'
-#'   \item{Survey_Ages, Survey_Lens}{Long-format data frames for survey-based
-#'   compositions.}
-#'
-#'   \item{Pop_Fishery_Ages, Pop_Fishery_Lens, Pop_Survey_Ages, Pop_Survey_Lens}{Population-specific
-#'   long-format composition outputs with an additional Pop column.}
-#'
-#'   \item{Obs_*_mat}{Arrays of observed compositions indexed by
-#'   Region × Year × Season × Bin × Sex × Fleet (and Pop where applicable).}
-#'
-#'   \item{Pred_*_mat}{Arrays of model-predicted compositions with matching
-#'   dimensions to observed arrays.}
-#' }
+#'   \describe{
+#'     \item{\code{Fishery_Ages}, \code{Fishery_Lens}, \code{Fishery_Discard_Ages},
+#'       \code{Fishery_Discard_Lens}, \code{Survey_Ages}, \code{Survey_Lens}}{Data frames
+#'       of the pooled compositions, with columns \code{Region}, \code{Year}, \code{Seas},
+#'       \code{Age} or \code{Len}, \code{Sex}, \code{Fleet}, \code{obs}, \code{pred},
+#'       \code{Type} and \code{Pop} (\code{NA}).}
+#'     \item{\code{Pop_Fishery_Ages}, \code{Pop_Fishery_Lens},
+#'       \code{Pop_Fishery_Discard_Ages}, \code{Pop_Fishery_Discard_Lens},
+#'       \code{Pop_Survey_Ages}, \code{Pop_Survey_Lens}}{The same for the
+#'       population-specific compositions, with \code{Pop} filled in.}
+#'     \item{\code{Obs_*_mat}, \code{Pred_*_mat}}{Arrays of observed and predicted
+#'       proportions \code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]},
+#'       with a leading \code{n_pop} dimension for the \code{_pop_mat} arrays.}
+#'   }
 #'
 #' @import dplyr
 #' @importFrom tidyr drop_na
@@ -1056,22 +1029,20 @@ get_comp_prop <- function(data,
 
 # Conditional Age-at-Length Fits --------------------------------------------
 
-#' Observed and predicted conditional age-at-length proportions
+#' Get observed and predicted conditional age-at-length proportions
 #'
-#' A conditional age-at-length observation is an age composition within one
-#' length bin, so each (year, season, length bin) row is normalized on its own
-#' through the same \code{\link{Restrc_Comps}} the marginal compositions use.
-#' The predicted rows come from the report's joint arrays summed over
-#' populations, with the year's ageing error applied, so the proportions here
-#' are the ones the likelihood fits.
+#' Helper function used within \code{\link{get_caal_fits}} and
+#' \code{\link{do_francis_reweighting}}. Each year, season and length bin is normalized
+#' with \code{\link{Restrc_Comps}}, with predicted values summed across populations and
+#' ageing error applied, so these are the proportions the likelihood fits.
 #'
 #' @param data Data list from the fitted model.
 #' @param rep Report list from the fitted model.
 #'
-#' @returns A list with \code{Obs_Fish_caal}, \code{Pred_Fish_caal},
-#'   \code{Obs_Srv_caal} and \code{Pred_Srv_caal}, each dimensioned by
-#'   \code{n_regions, n_years, n_seas, n_lens, n_obs_ages, n_sexes, n_fleets},
-#'   or \code{NULL} for a fleet type with no conditional age-at-length data.
+#' @returns A list with \code{Obs_Fish_caal}, \code{Pred_Fish_caal}, \code{Obs_Srv_caal}
+#'   and \code{Pred_Srv_caal}, each
+#'   \code{[n_regions x n_years x n_seas x n_lens x n_obs_ages x n_sexes x n_fleets]}, or
+#'   \code{NULL} when that fleet type has no conditional age-at-length data.
 #'
 #' @keywords internal
 get_caal_prop <- function(data, rep) {
@@ -1153,26 +1124,24 @@ get_caal_prop <- function(data, rep) {
 }
 
 
-#' Conditional age-at-length fits as mean age within each length bin
+#' Get conditional age-at-length fits as mean age within each length bin
 #'
-#' A conditional age-at-length observation is an age composition within one
-#' length bin, and a model can have thousands of them, so the composition
-#' itself is not something to plot row by row. The mean age within each length
-#' bin is the summary that reads: it is what the data say about growth, and it
-#' is the statistic Francis reweighting penalizes the fit against. Returned observed
-#' and predicted, so the same frame draws mean age over years and mean age
-#' against length pooled over years. Residuals come from
-#' \code{\link{get_osa}} with \code{comp_source = "Fish_caal"} or
-#' \code{"Srv_caal"}, plotted with \code{\link{plot_resids}}.
+#' Summarizes the conditional age-at-length fits as the observed and predicted mean age
+#' within each length bin, which can be plotted over years or against length. Note that
+#' mean ages are computed over age bin indices (1, 2, ...), not the age labels.
+#' One-step-ahead residuals for these data can be computed with \code{\link{get_osa}}
+#' (\code{comp_source = "Fish_caal"} or \code{"Srv_caal"}) and plotted with
+#' \code{\link{plot_resids}}.
 #'
 #' @param data Data list from the fitted model.
 #' @param rep Report list from the fitted model.
 #'
-#' @returns A data frame with one row per region, year, season, length bin, sex
-#'   and fleet that aged fish, holding \code{obs} and \code{pred} mean age, the
-#'   predicted standard deviation of age within the bin (\code{sd_pred}) and the
-#'   number aged (\code{ISS}). Empty when the model has no conditional
-#'   age-at-length data.
+#' @returns A data frame with one row per region, year, season, length bin, sex and fleet
+#'   with aged fish, and columns \code{Region}, \code{Year}, \code{Season}, \code{Len_Bin},
+#'   \code{Length} (first model length bin of the row), \code{Sex}, \code{Fleet},
+#'   \code{Type} (\code{"Fishery"} or \code{"Survey"}), \code{obs} and \code{pred} (mean
+#'   age), \code{sd_pred} (predicted standard deviation of age within the bin) and
+#'   \code{ISS} (number aged). Empty when the model has no conditional age-at-length data.
 #'
 #' @export get_caal_fits
 #' @family Model Diagnostics

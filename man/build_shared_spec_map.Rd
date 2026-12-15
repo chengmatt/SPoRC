@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_mapping.R
 \name{build_shared_spec_map}
 \alias{build_shared_spec_map}
-\title{Build a factor map from an "est_all"/"fix"/"est_shared_..." spec string}
+\title{Build a parameter map from an "est_all", "fix" or "est_shared_..." option}
 \usage{
 build_shared_spec_map(
   dims,
@@ -15,43 +15,32 @@ build_shared_spec_map(
 )
 }
 \arguments{
-\item{dims}{Named integer vector of array dimensions (see
-\code{\link{build_pe_map}}).}
+\item{dims}{Named integer vector of array dimensions.}
 
-\item{spec}{Character scalar: \code{"est_all"}, \code{"fix"}, or
-\code{"est_shared_<abbrev>[_<abbrev>...]"}.}
+\item{spec}{\code{"est_all"}, \code{"fix"}, or \code{"est_shared_"} followed by
+abbreviations of the dimensions shared across, in the order of \code{dim_abbrev} and
+joined by underscores.}
 
-\item{dim_abbrev}{Named character vector mapping abbreviation to
-dimension name, given in canonical order, e.g.
-\code{c(r = "region", y = "year", seas = "season", f = "fleet")}.
-Values must match \code{names(dims)} exactly.}
+\item{dim_abbrev}{Named character vector of dimension abbreviations and names, in order,
+e.g., \code{c(r = "region", y = "year", seas = "season", f = "fleet")}.}
 
-\item{use}{Optional array of the same dimensions as \code{dims}, non-zero
-where an observation informs that cell (e.g. \code{UseCatch},
-\code{UseSrvIdx}). When supplied, the resulting map is checked for
-observation-error parameters that no data can identify. See
-\code{\link{check_spec_map_identifiable}}. Defaults to \code{NULL}, which
-skips the check and leaves behavior unchanged.}
+\item{use}{Array with the dimensions of \code{dims}, non-zero where an observation is
+used (default = \code{NULL}, no check). See \code{\link{check_spec_map_identifiable}}.}
 
-\item{what}{Character label for the parameter, used in the check's messages.}
+\item{what}{Parameter name, used in messages (default = \code{"parameter"}).}
 
-\item{min_obs}{Integer. A group informed by fewer than this many
-observations raises an error. Default \code{2}.}
+\item{min_obs}{Parameters informed by fewer observations give an error
+(default = \code{2}).}
 
-\item{warn_obs}{Integer. A group informed by fewer than this many
-observations raises a warning. Default \code{5}.}
+\item{warn_obs}{Parameters informed by fewer observations give a warning
+(default = \code{5}).}
 }
 \value{
-Factor vector of length \code{prod(dims)}, suitable for direct
-  assignment to \code{input_list$map$<par>}.
+Factor map of length \code{prod(dims)}.
 }
 \description{
-Calls \code{\link{build_pe_map}} for the common case of a single spec string
-(as used by e.g. \code{sigmaC_spec},
-\code{sigmaF_spec}) governing a fixed-effect array with no additional
-use/fix masking. Validates \code{spec} against every dimension
-combination implied by \code{dim_abbrev} before building the map, so
-invalid specs still fail with the same style of error message as the
-hand-written mapping functions.
+Checks \code{spec} against every allowed option and builds the map with
+\code{\link{build_pe_map}}. When \code{use} is supplied, also checks that each parameter
+is informed by enough observations.
 }
 \keyword{internal}

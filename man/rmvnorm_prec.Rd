@@ -2,22 +2,22 @@
 % Please edit documentation in R/utils_math.R
 \name{rmvnorm_prec}
 \alias{rmvnorm_prec}
-\title{Simulate from a precision matrix}
+\title{Simulate from a multivariate normal given its precision matrix}
 \usage{
 rmvnorm_prec(mu, prec, n_sims)
 }
 \arguments{
-\item{mu}{Vector of mean parameters}
+\item{mu}{Mean vector, of length \code{n_pars} (required).}
 
-\item{prec}{Precision matrix, dense or sparse}
+\item{prec}{Precision matrix \code{[n_pars x n_pars]}, dense or sparse (required).}
 
-\item{n_sims}{Number of simulations}
+\item{n_sims}{Number of draws (required).}
 }
 \value{
-A matrix dimensioned by n_pars x n_sims
+A matrix of draws dimensioned by \code{n_pars} and \code{n_sims}.
 }
 \description{
-Draws from a multivariate normal given its mean and precision. The precision
-can be a base matrix or a Matrix object, dense or sparse, and is factored as a
-sparse matrix either way.
+Draws from a multivariate normal with mean \code{mu} and precision \code{prec}. The
+precision can be dense or sparse, and is converted to a sparse matrix before it is
+factored.
 }

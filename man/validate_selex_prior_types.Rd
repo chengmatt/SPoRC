@@ -2,36 +2,30 @@
 % Please edit documentation in R/utils_setup.R
 \name{validate_selex_prior_types}
 \alias{validate_selex_prior_types}
-\title{Validate the type column of a selectivity prior table}
+\title{Check the type column of a selectivity prior table}
 \usage{
 validate_selex_prior_types(selex_prior, use_flag, what, sel_blocks, n_bins)
 }
 \arguments{
-\item{selex_prior}{Data frame with columns \code{region}, \code{fleet},
-\code{block}, \code{sex}, \code{par}, \code{mu}, \code{sd}, and optionally
-\code{type}, or \code{NULL}.}
+\item{selex_prior}{Data frame with columns \code{region}, \code{fleet}, \code{block},
+\code{sex}, \code{par}, \code{mu}, \code{sd} and, optionally, \code{type}, or
+\code{NULL}.}
 
-\item{use_flag}{Integer (0/1). When \code{0} the table is returned unchanged
-and never validated, matching how the prior tables are guarded.}
+\item{use_flag}{Whether the prior is used, where \code{0} returns the table unchecked.}
 
-\item{what}{Character. Name used in error messages.}
+\item{what}{Name used in error messages.}
 
-\item{sel_blocks}{Integer array \code{[region, year, fleet]} mapping model
-years to selectivity blocks.}
+\item{sel_blocks}{Selectivity blocks \code{[n_regions x n_years x n_fleets]}.}
 
-\item{n_bins}{Integer. Size of the grid the data source's selectivity is
-parameterized on (ages or lengths per its selectivity type).}
+\item{n_bins}{Number of ages or lengths the selectivity is on.}
 }
 \value{
-The validated table, or the input unchanged when \code{use_flag} is
-  \code{0}.
+The checked table, or the input when \code{use_flag = 0}.
 }
 \description{
-Checks the optional \code{type} column consumed by
-\code{\link{get_selex_prior}}. A table without the column is all
-\code{"par"} rows (the original behavior) and passes untouched.
-\code{"value"} rows are range-checked here because their \code{par} column
-indexes the selectivity grid rather than the parameter vector, and their
-\code{block} must exist in the fleet's block map to resolve to a year.
+Helper function that checks the optional \code{type} column read by
+\code{\link{get_selex_prior}}, which takes \code{"par"} (the default with no column),
+\code{"par_normal"} or \code{"value"}. On \code{"value"} rows, \code{par} indexes the
+selectivity bins and \code{block} must be one of the fleet's blocks.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_dimensions.R
 \name{Setup_Mod_Dim}
 \alias{Setup_Mod_Dim}
-\title{Initialize model dimension settings}
+\title{Set up dimensions for the estimation model}
 \usage{
 Setup_Mod_Dim(
   years,
@@ -27,113 +27,95 @@ Setup_Mod_Dim(
 )
 }
 \arguments{
-\item{years}{Numeric vector of calendar years included in the model (e.g.,
-\code{1990:2024}). The length of this vector determines \code{n_years}
-throughout the model.}
+\item{years}{Model years (required), e.g., \code{1960:2024}.}
 
-\item{ages}{Numeric vector of modeled age classes (e.g., \code{2:31} for a
-model spanning ages 2-31). The final element is treated as a plus-group.}
+\item{ages}{Modeled ages (required), e.g., \code{2:31}. The last age is a plus group.}
 
-\item{lens}{Numeric vector of length bin midpoints. Set to \code{NULL} when
-length data are not modeled; a scalar placeholder of \code{1} is stored
-internally in that case.}
+\item{lens}{Length bins (required). \code{NULL} when lengths are not modeled.}
 
-\item{n_pop}{Positive integer. Number of distinct populations (default \code{1}).
-Populations can have independent stock-recruit relationships and natal regions
-but share the spatial domain defined by \code{n_regions}.}
+\item{n_pop}{Number of populations (default = \code{1}). Populations can have their own
+stock-recruitment relationship and natal region.}
 
-\item{natal_region}{Integer vector of length \code{n_pop} mapping each population
-to its natal region (1-indexed). Defaults are applied when \code{NULL}:
+\item{natal_region}{Natal region of each population, a vector of length \code{n_pop}
+(default = \code{NULL}). When \code{NULL}:
 \itemize{
-  \item \code{n_regions == 1}: all populations assigned to region 1.
-  \item \code{n_pop == n_regions}: one-to-one mapping (\code{1:n_pop}).
-  \item \code{n_pop == 1}: assigned to region 1.
+  \item \code{n_regions = 1}: All populations are in region 1
+  \item \code{n_pop = n_regions}: One population per region (\code{1:n_pop})
+  \item \code{n_pop = 1}: The population is in region 1
 }
-Must be supplied explicitly when \code{n_pop > 1}, \code{n_pop != n_regions},
-and \code{n_regions > 1}, as no sensible default exists when populations
-must share a natal region.}
+Must be supplied when \code{n_pop > 1}, \code{n_regions > 1} and
+\code{n_pop != n_regions}.}
 
-\item{n_seas}{Positive integer. Number of seasons within each year (default
-\code{1}).}
+\item{n_seas}{Number of seasons in a year (default = \code{1}).}
 
-\item{seasdur}{Numeric vector of length \code{n_seas} giving the duration of
-each season as a fraction of a year (values should sum to 1). Defaults to
-\code{1} for a single season or \code{rep(1 / n_seas, n_seas)} for
-equal-length seasons when \code{n_seas > 1}.}
+\item{seasdur}{Duration of each season as a fraction of a year, a vector of length
+\code{n_seas} summing to one (default = \code{1} for one season, otherwise equal
+seasons).}
 
-\item{n_regions}{Positive integer. Number of spatial regions.}
+\item{n_regions}{Number of regions (required).}
 
-\item{n_sexes}{Integer. Number of sexes; must be \code{1} (sex-aggregated) or
-\code{2} (sex-structured).}
+\item{n_sexes}{Number of sexes, \code{1} or \code{2} (required).}
 
-\item{n_fish_fleets}{Positive integer. Number of fishery fleets.}
+\item{n_fish_fleets}{Number of fishery fleets (required).}
 
-\item{n_srv_fleets}{Positive integer. Number of survey fleets.}
+\item{n_srv_fleets}{Number of survey fleets (required).}
 
-\item{n_proj_yrs_devs}{Non-negative integer. Number of projection years for
-which deviation parameters (\code{ln_RecDevs}, \code{move_devs},
-\code{ln_fishsel_devs}, \code{ln_srvsel_devs}) are allocated. Set to
-\code{0} (default) when projections beyond the assessment period are not
-required.}
+\item{n_proj_yrs_devs}{Number of projection years for which deviations (e.g.,
+\code{ln_RecDevs}, \code{move_devs}, \code{ln_fishsel_devs}, \code{ln_srvsel_devs}) are
+estimated (default = \code{0}).}
 
-\item{do_internal_comp_osa}{Logical. If \code{TRUE}, allows OSA residuals for composition datasets.
-Default \code{FALSE}.}
+\item{do_internal_comp_osa}{Whether OSA residuals can be computed for composition data
+(default = \code{FALSE}).}
 
-\item{do_internal_conv_tag_osa}{Logical. If \code{TRUE}, allows OSA residuals for tagging datasets.
-Default \code{FALSE}.}
+\item{do_internal_conv_tag_osa}{Whether OSA residuals can be computed for conventional
+tagging data (default = \code{FALSE}).}
 
-\item{bias_correct_pe}{Which log scale process deviations are centered on minus half their
-marginal variance, so the process they act on keeps its mean. \code{"rec"} (default) the
-recruitment and initial age deviations, which is every model's behavior before this existed;
-\code{"all"} those plus the numbers at age state; \code{"none"} nothing. The bias ramp
-(\code{do_rec_bias_ramp}, \code{bias_year}) still scales the recruitment part.}
+\item{bias_correct_pe}{Which log-scale process deviations are bias corrected, by
+centering them on minus half their variance (default = \code{"rec"}). Options:
+\itemize{
+  \item \code{"none"} (\code{0}): None
+  \item \code{"rec"} (\code{1}): Recruitment and initial age deviations
+  \item \code{"all"} (\code{2}): Recruitment, initial age and numbers at age deviations
+}
+The recruitment bias ramp (\code{do_rec_bias_ramp} in \code{\link{Setup_Mod_Rec}})
+still applies to recruitment.}
 
-\item{bias_correct_oe}{Whether a lognormally fit observation is predicted at its mean
-rather than its median, by subtracting sigma^2/2 from the log prediction. \code{0} (default)
-predicts the median, every model's behavior before this existed.}
+\item{bias_correct_oe}{Whether lognormal observations are predicted at their mean
+(\code{1}) or median (\code{0}), by subtracting \eqn{\sigma^2/2} from the log
+prediction (default = \code{0}).}
 
-\item{prior_jacobian}{Whether a prior stated on the natural scale of a parameter estimated on a
-log or logit scale adds the log-Jacobian of that transformation. \code{0} (default) adds
-nothing, every model's behavior before this existed, and is what a penalized likelihood fit
-should use. \code{1} adds it, which sampling the posterior (MCMC) needs for the prior to be the
-one stated: the \code{"par_normal"} selectivity prior, the beta priors on steepness, stray rate
-and tag reporting rate, and the Dirichlet priors on recruitment apportionment and unstructured
-movement. The lognormal priors (catchability, natural mortality, R0, \code{"par"} selectivity
-rows) need none. A \code{"value"} selectivity row and the Dirichlet prior on continuous-time
-movement have no closed form and get none. The term is added once for each parameter the map
-leaves estimated: a row on a fixed parameter, or on one an earlier row reads, adds none, and a
-Dirichlet row leaves out the proportions whose logits the map fixes.}
+\item{prior_jacobian}{Whether a prior on the natural scale of a parameter estimated on
+the log or logit scale adds the log-Jacobian of that transformation
+(default = \code{0}). Options:
+\itemize{
+  \item \code{0}: No, for penalized likelihood fits
+  \item \code{1}: Yes, for MCMC
+}
+This applies to the \code{"par_normal"} selectivity prior, the beta priors on
+steepness, stray rate and tag reporting rate, and the Dirichlet priors on recruitment
+apportionment and unstructured movement.}
 
-\item{verbose}{Logical. If \code{TRUE}, prints a summary of all dimension
-settings to the console via \code{message()} after setup. Default
-\code{FALSE}.}
+\item{verbose}{Whether setup messages are printed (default = \code{FALSE}).}
 
-\item{store_config}{Logical. If \code{TRUE}, stores configuration of the model. Default is \code{FALSE}}
+\item{store_config}{Whether the setup options are stored in \code{input_list$config}
+(default = \code{FALSE}).}
 }
 \value{
-A named list (\code{input_list}) with three sublists:
+An \code{input_list} containing:
   \describe{
-    \item{\code{$data}}{Dimension scalars and vectors stored for use by the
-      TMB/RTMB objective function: \code{years}, \code{ages}, \code{lens},
-      \code{n_pop}, \code{n_regions}, \code{natal_region}, \code{n_seas},
-      \code{seasdur}, \code{n_sexes}, \code{n_fish_fleets},
-      \code{n_srv_fleets}, \code{n_proj_yrs_devs}.}
-    \item{\code{$par}}{Empty list to be populated with parameter starting
-      values by downstream setup functions.}
-    \item{\code{$map}}{Empty list to be populated with TMB/RTMB factor maps
-      by downstream setup functions.}
+    \item{\code{$data}}{Model dimensions (\code{years}, \code{ages}, \code{lens},
+      \code{n_pop}, \code{n_regions}, \code{natal_region}, \code{n_seas}, \code{seasdur},
+      \code{n_sexes}, \code{n_fish_fleets}, \code{n_srv_fleets}, \code{n_proj_yrs_devs})
+      and the bias correction and prior Jacobian settings.}
+    \item{\code{$par}}{Empty list for parameter starting values.}
+    \item{\code{$map}}{Empty list for parameter mapping.}
   }
-  The top-level \code{$verbose} flag is also set and respected by all
-  subsequent setup functions.
+  \code{$verbose} and \code{$store_config} are also stored.
 }
 \description{
-Creates the foundational \code{input_list} object used throughout the estimation
-model setup. All downstream configuration functions
-(\code{\link{Setup_Mod_Biologicals}}, etc.) expect an \code{input_list} produced by
-this function. Dimension vectors and scalars are stored in \code{$data}, with
-empty \code{$par} and \code{$map} sublists ready to be populated by subsequent
-setup calls. Optionally, a \code{$config} sublist can be stored to retain
-model configuration options.
+Creates the \code{input_list} used by the other model setup functions, with model
+dimensions in \code{$data} and empty \code{$par} and \code{$map} lists. This is the first
+function called when setting up a model, followed by \code{\link{Setup_Mod_Biologicals}}.
 }
 \seealso{
 Other Model Setup:

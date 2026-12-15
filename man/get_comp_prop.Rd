@@ -2,63 +2,47 @@
 % Please edit documentation in R/diag_fits.R
 \name{get_comp_prop}
 \alias{get_comp_prop}
-\title{Get Composition Proportions from RTMB Output}
+\title{Get observed and predicted composition proportions}
 \usage{
 get_comp_prop(data, rep, age_labels, len_labels, year_labels)
 }
 \arguments{
-\item{data}{List. RTMB input data containing observed compositions, usage
-flags, composition types, ageing error matrices, and fleet/region/season/
-population dimensions.}
+\item{data}{Data list used to fit the model, with the observed compositions,
+\code{Use*} indicators, composition types and ageing error.}
 
-\item{rep}{List. RTMB model output containing predicted compositions
-(\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}, \code{SrvIAA}, \code{SrvIAL})
-with a leading population dimension that is summed to produce pooled outputs.}
+\item{rep}{Report list from the fitted model, with the predicted compositions
+(\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}, \code{SrvIAA}, \code{SrvIAL}).
+Pooled compositions are summed across populations.}
 
-\item{age_labels}{Vector. Age bin labels used in composition data.}
+\item{age_labels}{Vector of age bins. Its length should match the age dimension of the
+observed age compositions.}
 
-\item{len_labels}{Vector. Length bin labels used in composition data.}
+\item{len_labels}{Vector of length bins.}
 
-\item{year_labels}{Vector. Labels for model years corresponding to projection
-or estimation periods.}
+\item{year_labels}{Vector of model years.}
 }
 \value{
 A named list containing:
-
-\describe{
-  \item{Fishery_Ages, Fishery_Lens}{Long-format data frames of observed and
-  predicted pooled fishery age and length compositions, including metadata
-  (Region, Year, Season, Age/Len, Sex, Fleet, Type).}
-
-  \item{Fishery_Discard_Ages, Fishery_Discard_Lens}{Long-format data frames
-  for discard compositions.}
-
-  \item{Survey_Ages, Survey_Lens}{Long-format data frames for survey-based
-  compositions.}
-
-  \item{Pop_Fishery_Ages, Pop_Fishery_Lens, Pop_Survey_Ages, Pop_Survey_Lens}{Population-specific
-  long-format composition outputs with an additional Pop column.}
-
-  \item{Obs_*_mat}{Arrays of observed compositions indexed by
-  Region × Year × Season × Bin × Sex × Fleet (and Pop where applicable).}
-
-  \item{Pred_*_mat}{Arrays of model-predicted compositions with matching
-  dimensions to observed arrays.}
-}
+  \describe{
+    \item{\code{Fishery_Ages}, \code{Fishery_Lens}, \code{Fishery_Discard_Ages},
+      \code{Fishery_Discard_Lens}, \code{Survey_Ages}, \code{Survey_Lens}}{Data frames
+      of the pooled compositions, with columns \code{Region}, \code{Year}, \code{Seas},
+      \code{Age} or \code{Len}, \code{Sex}, \code{Fleet}, \code{obs}, \code{pred},
+      \code{Type} and \code{Pop} (\code{NA}).}
+    \item{\code{Pop_Fishery_Ages}, \code{Pop_Fishery_Lens},
+      \code{Pop_Fishery_Discard_Ages}, \code{Pop_Fishery_Discard_Lens},
+      \code{Pop_Survey_Ages}, \code{Pop_Survey_Lens}}{The same for the
+      population-specific compositions, with \code{Pop} filled in.}
+    \item{\code{Obs_*_mat}, \code{Pred_*_mat}}{Arrays of observed and predicted
+      proportions \code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]},
+      with a leading \code{n_pop} dimension for the \code{_pop_mat} arrays.}
+  }
 }
 \description{
-Extracts and standardizes age and length composition data for fishery and
-survey fleets from RTMB model output. The function processes both observed
-and expected compositions for pooled (all populations combined) and
-population-specific data sources, returning results in both long-format
-data frames and array formats suitable for diagnostics and likelihood
-evaluation.
-}
-\details{
-Compositions include retained catch, discard catch, and survey observations,
-and are aligned across regions, years, seasons, fleets, sexes, and age/length
-bins. Observed compositions are optionally filtered by usage flags defined in
-the input data object.
+Gets the observed and predicted fishery (retained and discarded) and survey age and
+length compositions from a fitted model, for both pooled and population-specific data.
+Compositions are normalized by composition type with ageing error applied, as the
+likelihood fits them, and only years and fleets that are used are filled in.
 }
 \examples{
 \dontrun{

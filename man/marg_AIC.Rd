@@ -2,31 +2,25 @@
 % Please edit documentation in R/utils_postfit.R
 \name{marg_AIC}
 \alias{marg_AIC}
-\title{Compute the corrected marginal AIC (AICc)}
+\title{Compute marginal AIC}
 \usage{
 marg_AIC(opt, p = 2, n = Inf)
 }
 \arguments{
-\item{opt}{Named list of optimizer output. Must contain \code{$par} and
-either \code{$objective} (e.g., \code{nlminb}) or \code{$value}
-(e.g., \code{optim}).}
+\item{opt}{Output of \code{nlminb} (with \code{$par} and \code{$objective}) or
+\code{optim} (with \code{$par} and \code{$value}).}
 
-\item{p}{Numeric. Penalty multiplier per parameter. Default \code{2}
-(standard AIC).}
+\item{p}{Penalty per estimated parameter (default = \code{2}).}
 
-\item{n}{Numeric. Sample size used for the small-sample correction.
-Default \code{Inf} (no correction, equivalent to AIC).}
+\item{n}{Sample size for the small sample correction (default = \code{Inf}, no
+correction).}
 }
 \value{
-Numeric. The AICc value.
+The AIC value (AICc when \code{n} is finite).
 }
 \description{
-Calculates the corrected Akaike Information Criterion
-\eqn{\mathrm{AICc} = p k + 2 \ell + 2k(k+1)/(n-k-1)}, where \eqn{k} is
-the number of estimated parameters, \eqn{\ell} is the negative
-log-likelihood at the optimum, \eqn{p} is the penalty multiplier, and
-\eqn{n} is the sample size. When \eqn{n = \infty} the small-sample
-correction term vanishes and the result reduces to standard marginal AIC.
-Compatible with output from both \code{optim} (\code{$value}) and
-\code{nlminb} (\code{$objective}).
+Computes \eqn{\mathrm{AIC} = p k + 2 \ell + 2k(k+1)/(n-k-1)}, where \eqn{k} is the
+number of estimated parameters, \eqn{\ell} is the negative log likelihood at the optimum,
+\eqn{p} is the penalty per parameter, and \eqn{n} is the sample size. With
+\code{n = Inf}, the last term is zero and this is the usual marginal AIC.
 }

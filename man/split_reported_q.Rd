@@ -2,28 +2,28 @@
 % Please edit documentation in R/sim_catchability.R
 \name{split_reported_q}
 \alias{split_reported_q}
-\title{Split a fit's reported catchability into its mean and its deviations}
+\title{Split a fit's reported catchability into its mean and deviations}
 \usage{
 split_reported_q(rep_q, ln_q, q_blocks, q_type = NULL)
 }
 \arguments{
-\item{rep_q}{Reported catchability \code{[region, year, fleet]}.}
+\item{rep_q}{Reported catchability \code{[n_regions x n_yrs x n_fleets]}.}
 
-\item{ln_q}{Log block catchability \code{[region, block, fleet]}.}
+\item{ln_q}{Block catchability, log scale \code{[n_regions x n_blocks x n_fleets]}.}
 
-\item{q_blocks}{Block index \code{[region, year, fleet]}.}
+\item{q_blocks}{Block index \code{[n_regions x n_yrs x n_fleets]}.}
 
-\item{q_type}{Integer vector \code{[fleet]}, zero where catchability is
-estimated and non-zero where it is solved from the index.}
+\item{q_type}{Whether each fleet's catchability is estimated (\code{0}) or solved from
+the index (nonzero) \code{[n_fleets]} (default = \code{NULL}, all estimated).}
 }
 \value{
-List of \code{q_mean} and \code{devs}, both
-  \code{[region, year, fleet]}.
+List with \code{q_mean} and \code{devs}, both \code{[n_regions x n_yrs x
+  n_fleets]}.
 }
 \description{
-The reported catchability is \eqn{\exp(\ln q_{blk} + \epsilon)}. The mean is
-the level a process error walks from, the deviations are what the
-conditioning years reproduce, and an analytically solved fleet reads no
-\code{ln_q} so its reported value is already its mean.
+The reported catchability is \eqn{\exp(\ln q_{blk} + \epsilon)}. The mean is the level
+the process error starts from, and the deviations are what the conditioning years
+reproduce. A fleet with catchability solved from the index has no \code{ln_q}, so its
+reported value is its mean.
 }
 \keyword{internal}

@@ -25,67 +25,61 @@ get_rec_devs_penalty(
 )
 }
 \arguments{
-\item{n_pop, n_regions, n_est_rec_devs}{Dimension sizes.}
+\item{n_pop, n_regions}{Model dimensions.}
 
-\item{rec_region_prop_spec}{Integer switch; \code{1} with \code{n_pop > 1} skips
-populations and regions with a fixed zero recruitment proportion. A single
-population keeps a small proportion in every region, so nothing is skipped.}
+\item{n_est_rec_devs}{Number of estimated recruitment deviations.}
 
-\item{rec_region_prop}{Array \code{[pop, region]} of the regional
-apportionment.}
+\item{rec_region_prop_spec}{When \code{1} and \code{n_pop > 1}, populations and regions
+with a fixed recruitment proportion of zero are not penalized.}
 
-\item{ln_sigmaR}{Array \code{[early/late, pop, region]} of log sigma.}
+\item{rec_region_prop}{Regional apportionment of recruitment \code{[n_pop x n_regions]}.}
 
-\item{bias_ramp}{Numeric vector \code{[year]} of bias ramp factors, between 0
-and 1.}
+\item{ln_sigmaR}{Recruitment sigma \code{[2 x n_pop x n_regions]} (early and late), log
+scale.}
 
-\item{sigmaR_switch}{Integer year index the deviations switch from the early to
-the late sigma at.}
+\item{bias_ramp}{Bias ramp by year, between 0 and 1.}
 
-\item{ln_RecDevs}{Array \code{[pop, region, year]} of recruitment deviations.}
+\item{sigmaR_switch}{Year index where the deviations switch from the early to the late
+sigma.}
 
-\item{sigmaR2_early, sigmaR2_late}{Arrays \code{[pop, region]} of squared sigma,
-used for the bias-corrected mean.}
+\item{ln_RecDevs}{Recruitment deviations \code{[n_pop x n_regions x n_years]}.}
 
-\item{do_rec_bias_ramp}{Integer switch enabling the bias ramp log sigma term.}
+\item{sigmaR2_early}{Squared early sigma \code{[n_pop x n_regions]}, used for the
+bias-corrected mean.}
 
-\item{map_ln_RecDevs}{Array \code{[pop, region, year]} mirroring
-\code{map$ln_RecDevs}. \code{NA} cells are fixed rather than estimated and go
-unpenalized, and cells sharing a level split one penalty. \code{NULL}
-penalizes every cell in full.}
+\item{sigmaR2_late}{Squared late sigma \code{[n_pop x n_regions]}, used for the
+bias-corrected mean.}
 
-\item{RecDevs_model}{Integer process error structure: \code{1} independent,
-\code{2} random walk, \code{3} AR1.}
+\item{do_rec_bias_ramp}{Whether the bias ramp log sigma term is added (\code{0} or
+\code{1}).}
 
-\item{RecDevs_rho}{Array \code{[pop, region]} of unconstrained AR1
-correlations, transformed to \eqn{(-1, 1)} here. Read under
-\code{RecDevs_model = 3}.}
+\item{map_ln_RecDevs}{Map of \code{ln_RecDevs} (default = \code{NULL}, every cell
+penalized in full). \code{NA} cells are fixed and not penalized, and cells sharing a
+level split one penalty.}
 
-\item{RecDevs_rw_init_sigma}{Standard deviation given to year one of a random
-walk. Default \code{5}, which leaves the level of the series effectively
-free; \code{NA} starts the walk at zero under its own sigma. Read under
-\code{RecDevs_model = 2}.}
+\item{RecDevs_model}{Recruitment process error structure (default = \code{1}): \code{1}
+iid, \code{2} random walk, \code{3} AR(1).}
 
-\item{RecDevs_pen_center}{Integer. \code{1} centers on the deviations' own
-weighted mean, \code{0} on the bias-corrected mean. Read under
-\code{RecDevs_model = 1} only.}
+\item{RecDevs_rho}{AR(1) correlation \code{[n_pop x n_regions]}, unconstrained
+(default = \code{NULL}). Only used when \code{RecDevs_model = 3}.}
+
+\item{RecDevs_rw_init_sigma}{Standard deviation of the first year of a random walk
+(default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
+its own sigma. Only used when \code{RecDevs_model = 2}.}
+
+\item{RecDevs_pen_center}{Center of the iid penalty (default = \code{0}). \code{0}
+centers on the bias-corrected mean and \code{1} on the deviations' own weighted mean.}
 }
 \value{
-Array \code{[pop, region, year]} of negative log-likelihood penalties,
-  zero where nothing is penalized.
+Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero where nothing
+  is penalized.
 }
 \description{
-Penalties on \code{ln_RecDevs} by population and region, independent or as a
-process over time. Called from \code{\link{get_recruitment_penalty}}.
-}
-\details{
-Under \code{RecDevs_model = 1} the deviations are independent, on an early and
-a late sigma either side of \code{sigmaR_switch}. Both regimes are the same
-normal penalty read at a different sigma over different years, with an extra
-log sigma term when the bias ramp is on; that term is what makes the sigma
-estimable, since without it a larger sigma always reduces the penalty. Under
-\code{RecDevs_model = 2} or \code{3} each year is centered on the one before
-it, so neither the bias ramp nor the own-mean center applies. The equations are
-in the model equations vignette.
+Penalties on \code{ln_RecDevs} by population and region. Under \code{RecDevs_model = 1},
+deviations are iid with an early and a late sigma (before and after
+\code{sigmaR_switch}), with an added log sigma term when the bias ramp is used, which
+makes sigma estimable. Under \code{RecDevs_model} of \code{2} or \code{3}, each year is
+centered on the previous year, so the bias ramp and own-mean centering are not used.
+Called from \code{\link{get_recruitment_penalty}}.
 }
 \keyword{internal}

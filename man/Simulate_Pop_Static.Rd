@@ -2,58 +2,47 @@
 % Please edit documentation in R/sim_population.R
 \name{Simulate_Pop_Static}
 \alias{Simulate_Pop_Static}
-\title{Simulate a static (open-loop) spatial age- and sex-structured population}
+\title{Simulate a population without feedback}
 \usage{
 Simulate_Pop_Static(sim_list, output_path = NULL)
 }
 \arguments{
-\item{sim_list}{Simulation list returned by the last upstream setup
-function (typically \code{\link{Setup_Sim_Rec}} or
-\code{\link{Setup_Sim_Tagging}}).}
+\item{sim_list}{Simulation list from the \code{Setup_Sim_*} functions.}
 
-\item{output_path}{Character string. File path for saving the output list
-as an RDS file via \code{saveRDS}. If \code{NULL} (default), no file is
-written.}
+\item{output_path}{Path to save the output list as an RDS file (default = \code{NULL},
+not saved).}
 }
 \value{
-A named list containing all simulation outputs, including (among
-  others): \code{NAA}, \code{NAA0}, \code{SSB}, \code{Dynamic_SSB0},
-  \code{eff_SSB}, \code{Rec}, \code{ln_RecDevs}, \code{ln_InitDevs},
-  \code{ZAA}, \code{tot_FAA}, \code{TrueCatch}, \code{ObsCatch}, \code{TrueCatch_pop},
-  \code{ObsCatch_pop}, \code{CAA}, \code{CAL},
-  \code{ObsFishAgeComps}, \code{ObsFishAgeComps_pop},
-  \code{ObsFishLenComps}, \code{ObsFishLenComps_pop},
-  \code{ObsFishIdx}, \code{TrueFishIdx},
-  \code{ObsFishIdx_pop}, \code{TrueFishIdx_pop},
-  \code{SrvIAA}, \code{SrvIAL},
-  \code{ObsSrvAgeComps}, \code{ObsSrvAgeComps_pop},
-  \code{ObsSrvLenComps}, \code{ObsSrvLenComps_pop},
-  \code{ObsSrvIdx}, \code{TrueSrvIdx},
-  \code{ObsSrvIdx_pop}, \code{TrueSrvIdx_pop},
-  \code{conv_tagged_fish}, \code{conv_tagged_fish_attr},
-  \code{conv_tag_fish_avail}, \code{pred_conv_tag_fish_recap},
-  \code{obs_conv_tag_fish_recap}, \code{LenBinMap}, and key dimension scalars
-  (\code{n_regions}, \code{n_pop}, \code{n_yrs}, \code{n_ages}, etc.).
-  Note that \code{n_years} and \code{n_yrs} are both present for backwards
-  compatibility. The deviations each replicate ran on are returned as the
-  estimation model names them, the replicate dim last: \code{ln_F_devs},
-  \code{logit_dmr_devs}, \code{ln_fishsel_devs}, \code{ln_retsel_devs},
-  \code{ln_srvsel_devs} and their \code{_bin_devs}, \code{move_devs},
-  \code{ln_growth_devs} and \code{ln_growth_semipar_devs}, each \code{NULL}
-  where the operating model drew none. The at-age data sources,
-  \code{CatchAA}, \code{DiscardAA} and \code{SrvIdxAA} and their \code{_pop}
-  counterparts, come back as \code{True*} and \code{Obs*} with their
-  \code{Use*} flags and \code{_SE} arrays.
+List of simulated values and outputs, with replicates last:
+  \describe{
+    \item{Population}{\code{NAA}, \code{NAA0}, \code{SSB}, \code{Dynamic_SSB0},
+      \code{eff_SSB}, \code{Rec}, \code{ZAA}, \code{tot_FAA} and the biological inputs
+      the operating model ran on.}
+    \item{Deviations}{\code{ln_RecDevs}, \code{ln_InitDevs}, \code{naa_eta},
+      \code{ln_fish_q_devs}, \code{ln_srv_q_devs}, \code{ln_F_devs},
+      \code{logit_dmr_devs}, \code{ln_fishsel_devs}, \code{ln_retsel_devs},
+      \code{ln_srvsel_devs} and their \code{_bin_devs}, \code{move_devs},
+      \code{ln_growth_devs} and \code{ln_growth_semipar_devs}, named as in the
+      estimation model and \code{NULL} where none were drawn.}
+    \item{Fishery}{True and observed catch, discards and indices (\code{TrueCatch},
+      \code{ObsCatch}, \code{ObsFishIdx}, ...), compositions, and the true catch and
+      discards at age and length (\code{CAA}, \code{CAL}, \code{DAA}, \code{DAL}).}
+    \item{Survey}{True and observed indices, compositions, and the true index at age and
+      length (\code{SrvIAA}, \code{SrvIAL}).}
+    \item{At-age data}{\code{CatchAA}, \code{DiscardAA} and \code{SrvIdxAA} as
+      \code{True*} and \code{Obs*}, with their \code{Use*} indicators and \code{_SE}
+      arrays.}
+    \item{Tagging}{Tag releases, availability, and predicted and observed recaptures.}
+    \item{Dimensions}{\code{n_regions}, \code{n_pop}, \code{n_yrs}, \code{n_ages} and the
+      other dimensions. \code{n_years} is a copy of \code{n_yrs}.}
+  }
+  Observed data also have population-specific (\code{_pop}) versions.
 }
 \description{
-Runs a complete multi-replicate operating model simulation with no
-feedback between the population and the harvest control rule (i.e.,
-fishing mortality is fixed as supplied in \code{sim_list}). Calls
-\code{\link{Setup_sim_env}} to create an isolated execution environment
-and then iterates \code{\link{run_annual_cycle}} over all years and
-simulation replicates. All simulation outputs are collected from the
-environment and returned as a named list. Optionally writes the output
-to an RDS file.
+Simulates a spatial, sex- and age-structured population with no feedback loop, so
+fishing mortality is fixed as supplied in \code{sim_list}. This sets up the simulation
+environment with \code{\link{Setup_sim_env}} and runs \code{\link{run_annual_cycle}} over
+all years and replicates.
 }
 \seealso{
 Other Simulation Setup:

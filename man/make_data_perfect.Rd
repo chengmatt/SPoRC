@@ -2,26 +2,25 @@
 % Please edit documentation in R/sim_self_test.R
 \name{make_data_perfect}
 \alias{make_data_perfect}
-\title{Make the data effectively exact}
+\title{Make the simulated data near perfect}
 \usage{
 make_data_perfect(sim_list, obs_sd = 0.001, iss = 1e+06)
 }
 \arguments{
-\item{sim_list}{The simulation list, once the setup routines have filled it.}
+\item{sim_list}{Simulation list after the \code{Setup_Sim_*} functions.}
 
-\item{obs_sd}{Observation standard deviation to impose. Default \code{1e-3}.}
+\item{obs_sd}{Observation sd to use (default = \code{1e-3}).}
 
-\item{iss}{Input sample size to impose on every composition. Default \code{1e6}.}
+\item{iss}{Input sample size to use for every composition (default = \code{1e6}).}
 }
 \value{
 \code{sim_list} with its observation error replaced.
 }
 \description{
-Every observation gets a standard deviation of \code{obs_sd} and every composition
-a sample size of \code{iss}. Process error is left alone, being part of the truth.
-That covers the population-specific at-age sources, the estimated part of an
-index sd, and a multivariate normal index, whose covariance keeps its
-correlations at a marginal sd of \code{obs_sd}. Tag recaptures are counts and
-keep their error.
+Sets every observation sd to \code{obs_sd} and every nonzero input sample size to
+\code{iss}, including the population-specific and at-age data sources and the
+estimated part of an index sd. Process error is left as is. A multivariate normal index
+keeps its correlations at a marginal sd of \code{obs_sd}, and tag recaptures keep their
+error.
 }
 \keyword{internal}

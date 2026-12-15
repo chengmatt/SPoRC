@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_biologicals.R
 \name{Setup_Sim_Biologicals}
 \alias{Setup_Sim_Biologicals}
-\title{Set up biological parameter inputs for closed-loop simulation}
+\title{Set up biological inputs for the operating model}
 \usage{
 Setup_Sim_Biologicals(
   sim_list,
@@ -22,71 +22,67 @@ Setup_Sim_Biologicals(
 )
 }
 \arguments{
-\item{sim_list}{Simulation list returned by \code{\link{Setup_Sim_Dim}}.}
+\item{sim_list}{Simulation list from \code{\link{Setup_Sim_Dim}}.}
 
-\item{natmort_input}{Natural mortality array, either \code{[n_pop × n_regions ×
-n_yrs × n_ages × n_sexes × n_sims]} or with \code{n_seas} between years and
-ages. Values are rates per year in both forms, so mortality within a season is
-the rate times \code{seasdur}.}
+\item{natmort_input}{Natural mortality
+\code{[n_pop x n_regions x n_yrs x n_ages x n_sexes x n_sims]}, or with \code{n_seas}
+between years and ages (required). Values are annual rates, so mortality within a
+season is the rate times \code{seasdur}.}
 
-\item{WAA_input}{Spawning weight-at-age array \code{[n_pop × n_regions × n_yrs ×
-n_seas × n_ages × n_sexes × n_sims]}.}
+\item{WAA_input}{Spawning weight at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_sims]} (required).}
 
-\item{WAA_fish_input}{Fishery weight-at-age array, \code{WAA_input} with an
-\code{n_fish_fleets} dim before the simulations.}
+\item{WAA_fish_input}{Fishery weight at age, dimensioned as \code{WAA_input} with
+\code{n_fish_fleets} before \code{n_sims} (required).}
 
-\item{WAA_srv_input}{Survey weight-at-age array, \code{WAA_input} with an
-\code{n_srv_fleets} dim before the simulations.}
+\item{WAA_srv_input}{Survey weight at age, dimensioned as \code{WAA_input} with
+\code{n_srv_fleets} before \code{n_sims} (required).}
 
-\item{MatAA_input}{Maturity-at-age array dimensioned like \code{WAA_input}. Only
-the product \code{WAA_input * MatAA_input} is used for SSB, so fecundity-at-age
-can be supplied as \code{MatAA_input = fecundity / WAA_input}, in which case SSB
-is in units of fecundity. Maturity at the first age must be exactly \code{0}
-under \code{rec_lag = 0}, set through \code{\link{Setup_Sim_Rec}}.}
+\item{MatAA_input}{Maturity at age, same dimensions as \code{WAA_input} (required). Only
+\code{WAA_input * MatAA_input} is used for spawning biomass, so fecundity at age can be
+supplied as \code{MatAA_input = fecundity / WAA_input}. Maturity at the first age must
+be \code{0} under \code{rec_lag = 0} in \code{\link{Setup_Sim_Rec}}.}
 
-\item{AgeingError_input}{Ageing error array \code{[n_yrs × n_model_ages ×
-n_obs_ages × n_sims]}, each slice row-stochastic. \code{NULL} (default) builds
-an identity matrix per year and simulation. For observed bins that are a subset
-of the model ages, supply a shifted identity such as
-\code{diag(1, n_model_ages)[, obs_age_index]} instead.}
+\item{AgeingError_input}{Ageing error \code{[n_yrs x n_ages x n_obs_ages x n_sims]},
+where rows sum to one (default = \code{NULL}, identity matrix). When the observed ages
+are a subset of the modeled ages, use a shifted identity such as
+\code{diag(1, n_ages)[, obs_age_index]}.}
 
-\item{AgeingError_fish_input}{Optional per-fleet ageing error for the fishery
-fleets, \code{[n_yrs × n_ages × n_obs_ages × n_fish_fleets × n_sims]}, or
-\code{NULL} (default) to read \code{AgeingError_input}.}
+\item{AgeingError_fish_input}{Fleet-specific ageing error for fishery fleets
+\code{[n_yrs x n_ages x n_obs_ages x n_fish_fleets x n_sims]} (default = \code{NULL},
+\code{AgeingError_input} is used).}
 
-\item{AgeingError_srv_input}{As \code{AgeingError_fish_input} with
-\code{n_srv_fleets} in place of \code{n_fish_fleets}.}
+\item{AgeingError_srv_input}{Fleet-specific ageing error for survey fleets
+\code{[n_yrs x n_ages x n_obs_ages x n_srv_fleets x n_sims]} (default = \code{NULL},
+\code{AgeingError_input} is used).}
 
-\item{LenBinMap_input}{Matrix \code{[n_lens × n_obs_lens]} mapping the model's
-length bins onto the bins the length compositions are recorded on, the
-\code{LenBinMap} of \code{\link{Setup_Mod_Biologicals}}. \code{NULL} (default)
-when the two coincide.}
+\item{LenBinMap_input}{Mapping of modeled length bins to observed length bins
+\code{[n_lens x n_obs_lens]}, as \code{LenBinMap} in
+\code{\link{Setup_Mod_Biologicals}} (default = \code{NULL}, the bins are the same).}
 
-\item{CAAL_LenBinMap_input}{0/1 matrix \code{[n_lens × n_caal_lens]} of the model
-length bins each conditional age-at-length row covers, the \code{CAAL_LenBinMap}
-of \code{\link{Setup_Mod_Biologicals}}. \code{NULL} (default) gives one row per
-model bin.}
+\item{CAAL_LenBinMap_input}{Which modeled length bins each conditional age at length row
+covers, a 0/1 matrix \code{[n_lens x n_caal_lens]}, as \code{CAAL_LenBinMap} in
+\code{\link{Setup_Mod_Biologicals}} (default = \code{NULL}, one row per length bin).}
 
-\item{SizeAgeTrans_input}{Size-age transition array \code{[n_pop × n_regions ×
-n_yrs × n_seas × n_lens × n_ages × n_sexes × n_sims]}, column-stochastic over
-ages. Only needed when fitting length compositions. Default \code{NULL}.}
+\item{SizeAgeTrans_input}{Size-age transition
+\code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_sims]}, which
+sums to one over lengths for each age (default = \code{NULL}). Only needed when length
+compositions are simulated.}
 
-\item{SizeAgeTrans_fish_input, SizeAgeTrans_srv_input}{Optional per-fleet size-age
-arrays \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
-n_fleets x n_sims]}, each read at that fleet's own timing and used in place of
-\code{SizeAgeTrans_input}. The self-test passes the fitted model's own keys
-here when growth was estimated.}
+\item{SizeAgeTrans_fish_input}{Fleet-specific size-age transition for fishery fleets,
+dimensioned as \code{SizeAgeTrans_input} with \code{n_fish_fleets} before \code{n_sims}
+(default = \code{NULL}, \code{SizeAgeTrans_input} is used).}
+
+\item{SizeAgeTrans_srv_input}{Fleet-specific size-age transition for survey fleets,
+dimensioned as \code{SizeAgeTrans_input} with \code{n_srv_fleets} before \code{n_sims}
+(default = \code{NULL}, \code{SizeAgeTrans_input} is used).}
 }
 \value{
-\code{sim_list} with \code{$natmort}, \code{$WAA}, \code{$WAA_fish},
-  \code{$WAA_srv}, \code{$MatAA}, \code{$AgeingError} (an identity matrix when
-  none was supplied) and, when supplied, \code{$LenBinMap} and
-  \code{$SizeAgeTrans}.
+Updated \code{sim_list} with biological inputs.
 }
 \description{
-Sets natural mortality, weight-at-age, maturity-at-age, ageing error and an
-optional size-age transition for the operating model. All arrays are validated
-against the dimensions in \code{sim_list}. Call after \code{\link{Setup_Sim_Dim}}.
+Sets up natural mortality, weight at age, maturity at age, ageing error and the size-age
+transition for simulation. Call after \code{\link{Setup_Sim_Dim}}.
 }
 \seealso{
 Other Simulation Setup:

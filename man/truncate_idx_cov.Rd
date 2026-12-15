@@ -2,29 +2,24 @@
 % Please edit documentation in R/diag_retrospective.R
 \name{truncate_idx_cov}
 \alias{truncate_idx_cov}
-\title{Cut Fixed Index Covariances and Index Weights to a Retrospective Peel}
+\title{Truncate index covariances and index weights for one retrospective peel}
 \usage{
 truncate_idx_cov(retro_data, data)
 }
 \arguments{
-\item{retro_data}{Truncated data list from \code{\link{truncate_yr}}, with any
-data lags already applied to its use flags.}
+\item{retro_data}{Truncated data list from \code{\link{truncate_yr}}, with any data lags
+already applied.}
 
 \item{data}{Full data list the peel was taken from.}
 }
 \value{
-\code{retro_data} with its index covariances and index weights
-  matching the observations the peel kept.
+\code{retro_data} with its index covariances and index weights matching the
+  observations the peel kept.
 }
 \description{
-A multivariate normal index likelihood reads one covariance row per fitted
-observation, ordered the way the fleet's use flags are scanned (region
-fastest, then year, then season). A peel removes observations, so the
-covariance is cut to the rows and columns those cells pick out, the marginal
-over what the peel kept. Year-indexed index weights are cut the same way.
-}
-\details{
-Call this once every use flag has settled, so a lagged data source is peeled
-the same way a terminal year is.
+Helper function used within \code{\link{do_retrospective}}. A multivariate normal index
+likelihood uses one covariance row per observation used (ordered by region, then year,
+then season), so the covariance is cut to the observations a peel keeps. Index weights
+supplied by year are truncated as well. Called after any data lags are applied.
 }
 \keyword{internal}

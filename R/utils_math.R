@@ -3,19 +3,15 @@
 # Numerical helpers used inside the objective and the operating model: correlation matrices, natural
 # cubic spline weights, the correlation transform, and the logistic normal covariance.
 
-#' Construct an AR(1) correlation matrix
+#' Build an AR(1) correlation matrix
 #'
-#' Builds an \eqn{n \times n} correlation matrix whose \eqn{(i,j)} element
-#' equals \eqn{\rho^{|i-j|}}, corresponding to a stationary AR(1) process
-#' with autocorrelation parameter \eqn{\rho}.
+#' Returns an \eqn{n \times n} correlation matrix with element \eqn{(i,j)} equal to
+#' \eqn{\rho^{|i-j|}}.
 #'
-#' @param n Integer. Matrix dimension (number of bins, ages, or lengths).
-#' @param rho Numeric. AR(1) autocorrelation parameter in \eqn{(-1, 1)}.
-#'   Values close to 1 produce strong positive correlation between adjacent
-#'   bins; values close to 0 approach the identity matrix.
+#' @param n Matrix dimension (number of ages or length bins).
+#' @param rho Correlation between neighboring bins, in \eqn{(-1, 1)}.
 #'
-#' @return Numeric \eqn{n \times n} correlation matrix.
-#'
+#' @return An \eqn{n \times n} correlation matrix.
 #'
 #' @keywords internal
 #'
@@ -34,21 +30,16 @@ get_AR1_CorrMat <- function(n, rho) {
   return(corrMatrix)
 }
 
-#' Construct a constant (exchangeable) correlation matrix
+#' Build a constant correlation matrix
 #'
-#' Builds an \eqn{n \times n} correlation matrix with 1 on the diagonal and
-#' \eqn{\rho} on all off-diagonal elements, corresponding to a compound
-#' symmetry (exchangeable) covariance structure. Used in SPoRC to model
-#' constant correlation across sexes in the 2D logistic-normal composition
-#' likelihood (\code{comp_like = 4}).
+#' Returns an \eqn{n \times n} correlation matrix with ones on the diagonal and \eqn{\rho}
+#' everywhere else. Used for the correlation across sexes in the 2D logistic normal
+#' composition likelihood (\code{comp_like = 4}).
 #'
-#' @param n Integer. Matrix dimension (typically \code{n_sexes}).
-#' @param rho Numeric. Off-diagonal correlation in \eqn{(-1, 1)}. A value
-#'   of 0 produces the identity matrix; a value approaching 1 produces
-#'   near-perfect correlation across sexes.
+#' @param n Matrix dimension (generally \code{n_sexes}).
+#' @param rho Correlation between any two elements, in \eqn{(-1, 1)}.
 #'
-#' @return Numeric \eqn{n \times n} correlation matrix.
-#'
+#' @return An \eqn{n \times n} correlation matrix.
 #'
 #' @keywords internal
 #'
@@ -67,41 +58,21 @@ get_Constant_CorrMat <- function(n, rho) {
   return(corrMatrix)
 }
 
-#' Construct a natural cubic spline interpolation weight matrix
+#' Build natural cubic spline interpolation weights
 #'
-#' Precomputes a linear operator \eqn{W} such that \code{W \%*\% y_nodes}
-#' reproduces natural cubic spline interpolation (zero second derivative at
-#' the endpoints) of the node values \code{y_nodes} (defined at
-#' \code{x_nodes}) onto the query points \code{x_out}. Because natural cubic
-#' spline interpolation is linear in the node values for fixed node/query
-#' positions, \eqn{W} depends only on \code{x_nodes} and \code{x_out} (both
-#' treated as fixed data), never on the node values themselves. This lets
-#' bicubic/cubic selectivity splines (see \code{\link{Get_Selex}},
-#' \code{Selex_Model == 8}) be evaluated as a pair of matrix multiplications
-#' against AD parameter vectors, rather than re-solving a spline system on
-#' every function evaluation.
+#' Returns a weight matrix \eqn{W} such that \code{W \%*\% y_nodes} is the natural cubic
+#' spline through \code{y_nodes} at \code{x_nodes}, evaluated at \code{x_out}. \eqn{W}
+#' depends only on the node and query positions, so the spline selectivity in
+#' \code{\link{Get_Selex}} (\code{Selex_Model == 8}) is a pair of matrix products with the
+#' node parameters.
 #'
-#' @param x_nodes Numeric vector of strictly increasing node (knot)
-#'   positions, length \eqn{n \ge 1}. Typically bin or year positions
-#'   rescaled to \eqn{[0,1]}.
-#' @param x_out Numeric vector of query positions at which the spline is to
-#'   be evaluated, length \eqn{m}. Values are clamped to the innermost
-#'   spline segment if they fall outside \code{range(x_nodes)} (no
-#'   extrapolation).
+#' @param x_nodes Strictly increasing node positions (generally rescaled to \eqn{[0, 1]}).
+#' @param x_out Positions where the spline is evaluated. Values outside
+#'   \code{range(x_nodes)} are set to the nearest end node (no extrapolation).
 #'
-#' @return Numeric \eqn{m \times n} weight matrix \eqn{W}. When \eqn{n == 1}
-#'   (a single node), \eqn{W} is a column of ones (the interpolated curve is
-#'   constant, equal to the single node value). When \eqn{n == 2}, natural
-#'   boundary conditions force the spline to reduce to linear interpolation.
-#'
-#' @details
-#' Natural cubic spline second derivatives \eqn{M} at the nodes solve a
-#' tridiagonal linear system \eqn{A M = R y} where \eqn{A} and \eqn{R} depend
-#' only on the node spacing \code{diff(x_nodes)} (data), so
-#' \eqn{M = A^{-1} R y = \text{Mmat} \, y} is itself linear in \eqn{y}.
-#' Substituting into the standard piecewise-cubic evaluation formula for each
-#' query point yields one row of \eqn{W} per query point, each a fixed linear
-#' combination of the node basis vectors and rows of \code{Mmat}.
+#' @return A weight matrix dimensioned by \code{length(x_out)} and \code{length(x_nodes)}.
+#'   With one node this is a column of ones, and with two nodes it gives linear
+#'   interpolation.
 #'
 #' @keywords internal
 #'
@@ -161,19 +132,14 @@ Get_Natural_Cubic_Spline_Weights <- function(x_nodes, x_out) {
   return(W)
 }
 
-#' Transform a real-valued parameter to the interval (-1, 1)
+#' Transform a real value to a correlation in (-1, 1)
 #'
-#' Applies the scaled logistic transformation
-#' \eqn{2 / (1 + e^{-2x}) - 1} to map an unconstrained real value to
-#' \eqn{(-1, 1)}, suitable for parameterizing correlation coefficients.
-#' Used in SPoRC to back-transform raw correlation parameters before
-#' constructing AR(1) and constant covariance matrices for logistic-normal
-#' composition likelihoods.
+#' Returns \eqn{2 / (1 + e^{-2x}) - 1}, which is used to back-transform correlation
+#' parameters (for example, those of the logistic normal composition likelihoods).
 #'
-#' @param x Numeric. Unconstrained real-valued parameter.
+#' @param x Unconstrained parameter value (required).
 #'
-#' @return Numeric. Transformed value in \eqn{(-1, 1)}.
-#'
+#' @return The transformed value, in \eqn{(-1, 1)}.
 #'
 #' @export rho_trans
 #' @family Utility
@@ -181,17 +147,13 @@ rho_trans <- function(x) {
   2 / (1 + exp(-2 * x)) - 1 # constraint between -1 and 1
 }
 
-#' Build an unstructured correlation matrix from unconstrained parameters
+#' Build an unstructured correlation matrix
 #'
-#' An unstructured correlation across ages is also somtimes desirable as a check. It
-#' places no shape on how ages covary, at the cost of \eqn{n(n-1)/2} parameters.
+#' Returns an \eqn{n \times n} correlation matrix from \eqn{n(n-1)/2} unconstrained
+#' parameters, formed as \eqn{L L^{T}} with \eqn{L} from \code{\link{build_us_chol}}. The
+#' matrix is positive definite for any parameter values.
 #'
-#' The parameters fill the strict lower triangle of a matrix whose diagonal is
-#' one. Normalizing each row to unit length makes that matrix a Cholesky factor,
-#' so the product with its transpose is a correlation matrix with ones on the
-#' diagonal and is positive definite for any parameter values.
-#'
-#' @param pars Numeric vector of length \eqn{n(n-1)/2}, unconstrained.
+#' @param pars Unconstrained parameters, of length \eqn{n(n-1)/2}.
 #' @param n Number of ages.
 #'
 #' @return An \eqn{n \times n} correlation matrix.
@@ -202,23 +164,17 @@ build_us_corr <- function(pars, n) {
   return(L %*% t(L))
 }
 
-#' Cholesky factor of an unstructured correlation matrix
+#' Build the Cholesky factor of an unstructured correlation matrix
 #'
-#' The factor behind \code{\link{build_us_corr}}, returned in its own right for
-#' callers that need to whiten rather than to form the correlation. Whitening a
-#' dim, \eqn{z = L^{-1} x}, is what lets a correlation over one dim compose
-#' with an arbitrary structure over the others: the transformed dim is
-#' independent, so each slice can then be evaluated by whatever density the
-#' remaining dims call for, separable or not.
+#' Fills the lower triangle of a matrix (ones on the diagonal) with \code{pars} and scales
+#' each row to unit length, which gives the Cholesky factor of a correlation matrix for any
+#' parameter values. Used directly where a dimension is decorrelated
+#' (\eqn{z = L^{-1} x}) rather than the correlation matrix being formed.
 #'
-#' Rows are normalized to unit length, which makes the lower triangular matrix a
-#' Cholesky factor of a correlation matrix for any parameter values, so no
-#' positive-definiteness constraint is needed on the parameters themselves.
+#' @param pars Unconstrained parameters, of length \eqn{n(n-1)/2}.
+#' @param n Matrix dimension.
 #'
-#' @param pars Numeric vector of length \eqn{n(n-1)/2}, unconstrained.
-#' @param n Dimension of the dim.
-#'
-#' @return An \eqn{n 	imes n} lower triangular matrix with unit-length rows.
+#' @return An \eqn{n \times n} lower triangular matrix with unit-length rows.
 #'
 #' @keywords internal
 build_us_chol <- function(pars, n) {
@@ -243,37 +199,29 @@ build_us_chol <- function(pars, n) {
   return(L)
 }
 
-#' Construct a logistic-normal covariance matrix
+#' Build the logistic normal covariance matrix
 #'
-#' Builds the covariance matrix \eqn{\Sigma} used in logistic-normal
-#' composition likelihoods for a given correlation structure. Three structures
-#' are supported, matching the \code{comp_like} codes used throughout SPoRC:
-#' iid (\code{2}), AR(1) across bins (\code{3}), and AR(1) across bins with
-#' constant correlation across sexes via a Kronecker product (\code{4}).
+#' Returns the covariance matrix \eqn{\Sigma} of a logistic normal composition likelihood,
+#' for the correlation structure given by \code{comp_like}.
 #'
-#' @param comp_like Integer. Covariance structure: \code{2} = iid (diagonal
-#'   \eqn{\theta^2 I}), \code{3} = AR(1) across bins
-#'   (\eqn{\theta^2 C_{\text{AR1}}}), \code{4} = Kronecker product of
-#'   constant sex correlation and AR(1) bin correlation
-#'   (\eqn{\theta^2 (C_{\text{sex}} \otimes C_{\text{AR1}})}).
-#' @param n_bins Integer. Number of composition categories (ages or lengths).
-#'   The resulting matrix has dimension \code{n_bins} for \code{comp_like}
-#'   \code{2} and \code{3}, or \code{n_bins × n_sexes} for \code{comp_like
-#'   = 4}.
-#' @param n_sexes Integer. Number of sexes. Required for \code{comp_like = 4};
-#'   ignored otherwise.
-#' @param theta Numeric. Marginal standard deviation \eqn{\theta > 0}
-#'   controlling the overall scale of \eqn{\Sigma}.
-#' @param corr_b Numeric. AR(1) correlation across bins in \eqn{(-1, 1)}.
-#'   Required for \code{comp_like} \code{3} and \code{4}; ignored for
-#'   \code{comp_like = 2}.
-#' @param corr_s Numeric. Constant (exchangeable) correlation across sexes in
-#'   \eqn{(-1, 1)}. Required for \code{comp_like = 4}; ignored otherwise.
+#' @param comp_like Covariance structure (required). Options:
+#'   \itemize{
+#'     \item \code{2}: iid, \eqn{\theta^2 I}
+#'     \item \code{3}: AR(1) across bins, \eqn{\theta^2 C_{AR1}}
+#'     \item \code{4}: Constant correlation across sexes and AR(1) across bins,
+#'       \eqn{\theta^2 (C_{sex} \otimes C_{AR1})}
+#'   }
+#' @param n_bins Number of composition bins, ages or lengths (required).
+#' @param n_sexes Number of sexes (required). Only used when \code{comp_like = 4}.
+#' @param theta Marginal standard deviation, \eqn{\theta > 0} (required).
+#' @param corr_b AR(1) correlation across bins, in \eqn{(-1, 1)} (default = \code{NULL}).
+#'   Used when \code{comp_like} is \code{3} or \code{4}.
+#' @param corr_s Constant correlation across sexes, in \eqn{(-1, 1)}
+#'   (default = \code{NULL}). Used when \code{comp_like = 4}.
 #'
-#' @return Numeric covariance matrix \eqn{\Sigma} of dimension
-#'   \code{n_bins × n_bins} (\code{comp_like} \code{2}, \code{3}) or
-#'   \code{(n_bins × n_sexes) × (n_bins × n_sexes)} (\code{comp_like = 4}).
-#'
+#' @return Covariance matrix dimensioned \code{[n_bins x n_bins]} (\code{comp_like} of
+#'   \code{2} or \code{3}) or \code{[(n_bins * n_sexes) x (n_bins * n_sexes)]}
+#'   (\code{comp_like = 4}).
 #'
 #' @export get_logistN_Sigma
 #' @family Utility
@@ -322,21 +270,19 @@ get_logistN_Sigma <- function(comp_like,
   return(Sigma)
 }
 
-#' Matrix exponential of a movement generator, exactly or by implicit solve
+#' Matrix exponential of a movement rate matrix
 #'
-#' Turns an instantaneous rate matrix into transition fractions. This is the single
-#' point where \code{SPoRC} decides how a matrix exponential is evaluated, so that
-#' \code{\link{Get_Movement}} and every \code{move_timing = 2} operator in
-#' \code{model_transition.R} share one convention.
+#' Returns \eqn{e^{A}} for an instantaneous rate matrix \eqn{A}, either exactly or with an
+#' implicit (backward Euler) approximation. Used by \code{\link{Get_Movement}} and the
+#' \code{move_timing = 2} movement steps.
 #'
-#' @param A Square matrix, dense or sparse, numeric or \code{advector}. The
-#'   generator whose exponential is wanted, already scaled by whatever time step
-#'   the caller intends (i.e. this returns \eqn{e^{A}}, not \eqn{e^{A\Delta}}).
-#' @param expm_nsub Integer. \code{0} (default) evaluates \eqn{e^{A}} with
-#'   \code{Matrix::expm}. A power of two \eqn{n \ge 1} uses the implicit (backward
-#'   Euler) scheme with \eqn{n} substeps (faster but loses acurracy).
+#' @param A Square rate matrix, dense or sparse, already scaled by the time step (this
+#'   returns \eqn{e^{A}}, not \eqn{e^{A \Delta}}).
+#' @param expm_nsub How the exponential is evaluated (default = \code{0}). \code{0} uses
+#'   \code{Matrix::expm}, while a power of two \eqn{n \ge 1} uses backward Euler with
+#'   \eqn{n} substeps, which is faster but less accurate.
 #'
-#' @return A plain dense matrix of the same dimension as \code{A}.
+#' @return A dense matrix with the same dimensions as \code{A}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -363,17 +309,17 @@ mat_exp <- function(A, expm_nsub = 0) {
   out
 }
 
-#' Simulate from a precision matrix
+#' Simulate from a multivariate normal given its precision matrix
 #'
-#' Draws from a multivariate normal given its mean and precision. The precision
-#' can be a base matrix or a Matrix object, dense or sparse, and is factored as a
-#' sparse matrix either way.
+#' Draws from a multivariate normal with mean \code{mu} and precision \code{prec}. The
+#' precision can be dense or sparse, and is converted to a sparse matrix before it is
+#' factored.
 #'
-#' @param mu Vector of mean parameters
-#' @param prec Precision matrix, dense or sparse
-#' @param n_sims Number of simulations
+#' @param mu Mean vector, of length \code{n_pars} (required).
+#' @param prec Precision matrix \code{[n_pars x n_pars]}, dense or sparse (required).
+#' @param n_sims Number of draws (required).
 #'
-#' @returns A matrix dimensioned by n_pars x n_sims
+#' @return A matrix of draws dimensioned by \code{n_pars} and \code{n_sims}.
 #' @export rmvnorm_prec
 rmvnorm_prec <- function(mu, prec, n_sims) {
   # the "Lt" and "Pt" solves need a sparse factor so need to force ...  a dense one gives wrong draws without an error
@@ -385,13 +331,15 @@ rmvnorm_prec <- function(mu, prec, n_sims) {
   as.matrix(mu + z)
 }
 
-#' Precision of a stationary AR1 with unit marginal variance
+#' Precision matrix of a stationary AR(1) with unit marginal variance
+#'
+#' Returns the inverse of the AR(1) correlation matrix \eqn{\rho^{|i-j|}}, which is
+#' tridiagonal.
 #'
 #' @param n Length of the series.
-#' @param rho Correlation between neighbors.
+#' @param rho Correlation between neighboring elements.
 #'
-#' @return Tridiagonal \code{n} by \code{n} matrix, the inverse of
-#'   \code{rho^abs(i - j)}.
+#' @return An \eqn{n \times n} tridiagonal precision matrix.
 #'
 #' @keywords internal
 ar1_precision <- function(n, rho) {

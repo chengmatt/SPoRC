@@ -9,18 +9,17 @@ at_age_obs_sd(se, extra, form)
 \arguments{
 \item{se}{Reported standard errors for the ages in one cell.}
 
-\item{extra}{Estimated component for the same ages, on the natural scale.}
+\item{extra}{Estimated standard deviation for the same ages, on the natural scale.}
 
-\item{form}{Integer. \code{0} the parameter alone, \code{1} the reported
-errors alone, \code{2} additive, \code{3} in quadrature.}
+\item{form}{How the two are combined: \code{0} = the estimated value alone (the
+default, used when no errors are reported), \code{1} = the reported errors alone,
+\code{2} = added, \code{3} = added in quadrature.}
 }
 \value{
-A vector of standard deviations the length of \code{extra}.
+Standard deviations, the length of \code{extra}.
 }
 \description{
-An at-age observation may have its own reported standard error, an estimated
-component, or both, matching what the aggregated index data sources allow. The
-parameter alone is the default and is what a data source with no reported errors
-means.
+An at-age observation can use its own reported standard error, an estimated value, or
+both, as for the aggregated indices.
 }
 \keyword{internal}

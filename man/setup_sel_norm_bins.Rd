@@ -2,24 +2,28 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_sel_norm_bins}
 \alias{setup_sel_norm_bins}
-\title{Build the selectivity standardization window}
+\title{Set up the bins selectivity is standardized over}
 \usage{
 setup_sel_norm_bins(input_list, sel_norm_bins, prefix, n_fleets, bins)
 }
 \arguments{
-\item{input_list}{Input list to append to}
+\item{input_list}{Input list with \code{$data}.}
 
-\item{sel_norm_bins}{List with one element per fleet, or NULL for every bin}
+\item{sel_norm_bins}{List with one element per fleet (bin indices, or \code{NULL} for all
+bins), or \code{NULL} for all bins.}
 
-\item{prefix}{One of "fish", "ret" or "srv"}
+\item{prefix}{Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{n_fleets}{Number of fleets}
+\item{n_fleets}{Number of fleets.}
 
-\item{bins}{Number of bins}
+\item{bins}{Number of bins.}
+}
+\value{
+Updated \code{input_list} with \code{$data$<prefix>_sel_norm_bins}.
 }
 \description{
-Records which bins the mean-one standardization averages over for each fleet.
-Every bin is the default; a fleet whose catchability is defined against only
-part of the bin range standardizes over that part instead.
+Helper function that records which bins the mean-one standardization of selectivity
+averages over for each fleet. Every bin is the default, while a fleet whose catchability
+is defined against part of the bin range is standardized over that part.
 }
 \keyword{internal}

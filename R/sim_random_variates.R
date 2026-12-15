@@ -6,13 +6,12 @@
 # Composition Variates ------------------------------------------------------
 #' Put a composition correlation parameter on its natural scale
 #'
-#' The logistic normal forms that keep every bin take a correlation anywhere in
-#' \eqn{(-1, 1)}; the forms that drop the zeros take a positive one, matching the
-#' autoregression they mirror. One place decides which, so an operating model
-#' draws on the same scale the estimation model fits on.
+#' The logistic-normal forms that keep every bin take a correlation between -1 and 1,
+#' while the forms that drop empty bins take a positive one, so the operating model draws
+#' on the same scale the estimation model fits on.
 #'
-#' @param pars Unconstrained correlation parameters.
-#' @param comp_like Integer likelihood code for the fleet.
+#' @param pars Correlation parameters, unconstrained.
+#' @param comp_like Composition likelihood code for the fleet.
 #'
 #' @return The correlations on the natural scale.
 #'
@@ -24,43 +23,34 @@ comp_corr_natural <- function(pars, comp_like) {
 
 #' Simulate from a logistic-normal distribution
 #'
-#' Draws a single composition vector of length \eqn{K} from a logistic-normal
-#' distribution using the additive log-ratio (ALR) parameterization. The last
-#' category is treated as the reference bin: the mean vector of the underlying
-#' multivariate normal is \eqn{\mu_k = \log(p_k / p_K)}, \eqn{k = 1, \ldots,
-#' K-1}. The draw is back-transformed via the additive softmax so the returned
-#' vector sums to 1. Four covariance structures are supported, controlled by
-#' \code{comp_like}.
+#' Draws one composition from a logistic-normal distribution, using the additive log-ratio
+#' with the last bin as the reference, so the mean of the underlying multivariate normal is
+#' \eqn{\log(p_k / p_K)}. The draw is transformed back so it sums to 1.
 #'
-#' @param exp Numeric vector of length \eqn{K}. Expected (predicted) composition
-#'   proportions; must be positive and sum to 1. The last element is used as
-#'   the ALR reference bin and is not directly simulated.
-#' @param pars Numeric vector of parameters governing the covariance structure.
-#'   Required elements depend on \code{comp_like}:
-#'   \describe{
-#'     \item{\code{comp_like = 2} (iid)}{1 parameter: \code{pars[1]} = marginal
-#'       standard deviation \eqn{\sigma}.}
-#'     \item{\code{comp_like = 3} (AR1 by bin)}{2 parameters: \code{pars[1]} =
-#'       \eqn{\sigma}, \code{pars[2]} = AR1 correlation \eqn{\rho} across
-#'       bins. The covariance matrix is \eqn{\sigma^2 / (1 - \rho^2)} times the
-#'       AR1 correlation matrix, with the last row/column removed.}
-#'     \item{\code{comp_like = 4} (AR1 × constant sex)}{3 parameters:
-#'       \code{pars[1]} = \eqn{\sigma}, \code{pars[2]} = AR1 correlation across
-#'       bins, \code{pars[3]} = constant correlation across sexes. The
-#'       covariance is a Kronecker product
-#'       \eqn{C_{\text{sex}} \otimes C_{\text{AR1}}} scaled by
-#'       \eqn{\sigma^2 / ((1 - \rho_{\text{bin}}^2)(1 - \rho_{\text{sex}}^2))},
-#'       with the last row/column removed.}
+#' @param exp Expected proportions, positive and summing to 1. The last bin is the
+#'   reference bin.
+#' @param pars Covariance parameters, depending on \code{comp_like}:
+#'   \itemize{
+#'     \item \code{2}, \code{5}: \code{pars[1]}, the sd
+#'     \item \code{3}, \code{6}: \code{pars[1]}, the sd, and \code{pars[2]}, the AR1
+#'       correlation across bins
+#'     \item \code{4}, \code{7}: \code{pars[1]}, the sd, \code{pars[2]}, the AR1
+#'       correlation across bins, and \code{pars[3]}, the constant correlation across
+#'       sexes
 #'   }
-#' @param comp_like Integer. Covariance structure: \code{2} = iid,
-#'   \code{3} = AR1 by bin, \code{4} = AR1 by bin with constant sex
-#'   correlation.
-#' @param n_sexes Integer. Number of sexes. Used only when
-#'   \code{comp_like = 4} to construct the Kronecker product covariance.
+#' @param comp_like Covariance structure. Options:
+#'   \itemize{
+#'     \item \code{2}: Independent bins
+#'     \item \code{3}: AR1 across bins
+#'     \item \code{4}: AR1 across bins and a constant correlation across sexes
+#'     \item \code{5}, \code{6}, \code{7}: As \code{2} to \code{4}, with the variance
+#'       divided by \code{ISS}
+#'   }
+#' @param n_sexes Number of sexes. Only used under \code{comp_like = 4} or \code{7}.
+#' @param ISS Input sample size, which divides the variance under \code{comp_like = 5} to
+#'   \code{7} (default = \code{NULL}). Required under those forms.
 #'
-#' @return Numeric vector of length \eqn{K} summing to 1, representing a
-#'   single draw from the logistic-normal distribution with the specified mean
-#'   and covariance structure.
+#' @return Numeric vector of proportions summing to 1, the same length as \code{exp}.
 #'
 #' @importFrom MASS mvrnorm
 #' @keywords internal
@@ -113,32 +103,18 @@ rlogistnormal <- function(exp,
 }
 
 
-#' Draw samples from a Dirichlet-multinomial distribution
+#' Draw from a Dirichlet-multinomial distribution
 #'
-#' Generates \code{n} independent draws from a Dirichlet-multinomial
-#' distribution with total count \code{N} and concentration parameter vector
-#' \code{alpha}. Each draw is produced by first sampling a Dirichlet-
-#' distributed probability vector from \code{Gamma(alpha)} variates and then
-#' drawing multinomial counts conditioned on that probability vector.
+#' Each draw samples proportions from a Dirichlet (through gamma variates), then counts from
+#' a multinomial with those proportions. In SPoRC, \code{alpha} is generally
+#' \eqn{\theta N \hat{p}}, so \eqn{\theta} is the overdispersion.
 #'
-#' The Dirichlet-multinomial arises naturally as an overdispersed alternative
-#' to the multinomial: the marginal variance of each category count is
-#' \eqn{N \bar{p}_k (1 - \bar{p}_k) (N + \theta) / (1 + \theta)}, where
-#' \eqn{\theta = \sum \alpha_k} controls overdispersion. In SPoRC,
-#' \code{alpha} is typically supplied as
-#' \eqn{\exp(\ln\theta) \times N \times \hat{p}} so that
-#' \eqn{\exp(\ln\theta)} is the per-observation overdispersion scalar.
+#' @param n Number of draws.
+#' @param N Sample size of each draw. Zero (a year with no sample) returns zeros.
+#' @param alpha Dirichlet concentration parameters, none negative. A bin at zero is never
+#'   drawn, and all zeros returns zeros.
 #'
-#' @param n Integer. Number of independent draws to generate.
-#' @param N Integer. Total count per draw (multinomial sample size). Zero, a year
-#'   with no sample, returns zeros.
-#' @param alpha Numeric vector of length \eqn{K}. Dirichlet concentration
-#'   parameters, none negative. A category at zero is never drawn, and a vector
-#'   of zeros returns zeros. Larger values relative to \eqn{N} produce draws
-#'   closer to the expected proportions \eqn{\alpha / \sum \alpha}.
-#'
-#' @return Integer matrix of dimensions \eqn{K \times n}. Each column is one
-#'   draw: a vector of category counts summing to \code{N}.
+#' @return Matrix of counts \code{[n_bins x n]}, each column summing to \code{N}.
 #'
 #' @importFrom stats rgamma rmultinom
 #' @keywords internal
@@ -165,29 +141,16 @@ rdirM <- function(n, N, alpha) {
 
 # Recruitment Variates ------------------------------------------------------
 
-#' Sample recruitment from an inverse-Gaussian distribution
+#' Draw recruitment from an inverse Gaussian distribution
 #'
-#' Generates \code{sims} random recruitment values from an inverse-Gaussian
-#' distribution whose parameters are estimated from a historical recruitment
-#' vector using the method of moments. The arithmetic mean \eqn{\bar{R}_a}
-#' and harmonic mean \eqn{\bar{R}_h} of \code{recruitment} are used to derive
-#' the shape parameter \eqn{\delta = 1 / (\bar{R}_a / \bar{R}_h - 1)} and
-#' scale parameter \eqn{\beta = \bar{R}_a}. Random draws are generated via
-#' the Michael-Schucany-Haas (1976) acceptance-mixture algorithm: a squared
-#' standard normal variate \eqn{\psi} yields two candidate roots \eqn{\omega}
-#' and \eqn{\zeta}, and a uniform draw selects between them with probability
-#' \eqn{\beta / (\beta + \omega)}.
+#' Draws recruitment from an inverse Gaussian distribution whose parameters come from the
+#' arithmetic and harmonic means of a recruitment series (method of moments). Used under
+#' \code{recruitment_opt = "inv_gauss"} in \code{\link{Do_Population_Projection}}.
 #'
-#' The inverse-Gaussian is appropriate for recruitment time series that are
-#' right-skewed and strictly positive, and is used in SPoRC's resampling
-#' recruitment option (\code{recruitment_opt = 999}) during projection years.
+#' @param sims Number of draws.
+#' @param recruitment Recruitment series, all positive.
 #'
-#' @param sims Integer. Number of random recruitment values to generate.
-#' @param recruitment Numeric vector of historical recruitment values (must be
-#'   strictly positive). Used to estimate \eqn{\bar{R}_a} and \eqn{\bar{R}_h}.
-#'
-#' @return Numeric vector of length \code{sims} of positive random variates
-#'   drawn from the fitted inverse-Gaussian distribution.
+#' @return Numeric vector of \code{sims} recruitment draws.
 #'
 #' @importFrom stats rnorm runif
 #' @keywords internal

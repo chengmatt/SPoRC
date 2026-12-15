@@ -2,38 +2,36 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dsem_series}
 \alias{dsem_series}
-\title{Helper that defines the names of the deviation series a dsem can link}
+\title{Get the names of the deviation series a dsem can link}
 \usage{
 dsem_series(input_list, process, ..., estimated = TRUE)
 }
 \arguments{
-\item{input_list}{List with \code{data}, \code{par} and \code{map}, after the setup
-function for that process has run.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}, after the
+setup function for that process.}
 
-\item{process}{Deviations to name: \code{"rec"}, \code{"growth"},
-\code{"growth_semipar"}, \code{"NAA"}, \code{"move"}, \code{"fish_q"} or \code{"srv_q"}.}
+\item{process}{Deviations to name (required). Options are \code{"rec"}, \code{"growth"},
+\code{"growth_semipar"}, \code{"NAA"}, \code{"move"}, \code{"fish_q"} and
+\code{"srv_q"}.}
 
-\item{...}{Indices to keep, named by dim in any case: \code{pop}, \code{region},
+\item{...}{Indices to keep, named by dimension in any case: \code{pop}, \code{region},
 \code{from}, \code{to}, \code{seas}, \code{age}, \code{sex}, \code{par} or
-\code{fleet}, whichever of those dims the process has. They are array indices and not
-labels, so \code{age = 3} is the third model age. A dim left out keeps every level.}
+\code{fleet}, whichever the process has. These are array indices, so \code{age = 3} is
+the third model age, and a dimension left out keeps every level. Under CTMC movement,
+\code{to} has one level and \code{from} is the region itself.}
 
 \item{estimated}{Whether to leave out series the map fixes, which an arrow has no
-parameter to link. \code{TRUE} by default.}
+parameter to link (default = \code{TRUE}).}
 }
 \value{
-Character vector of series names, in the order \code{Setup_Mod_DSEM} reads them,
-  and empty when the model has no such series, as movement on one region.
+Character vector of series names, in the order \code{\link{Setup_Mod_DSEM}} reads
+  them, and empty when the model has no such series (such as movement with one region).
 }
 \description{
-A series is one time series of deviations, at fixed indices of every dim but the year:
-recruitment on three regions is three series, one per region, named
-\code{rec_Pop_1_Region_1} through \code{rec_Pop_1_Region_3}. An arrow line names the
-series it acts on, and this writes those names from array indices rather than by hand.
-}
-\details{
-Under CTMC movement a deviation sits on a region's preference rather than on a
-  pair of regions, so \code{to} has one level and \code{from} is the region itself.
+Writes the names of deviation series from array indices, for use in arrow lines. A series
+is one time series of deviations at fixed indices of every dimension but the year, so
+recruitment in three regions is three series, \code{rec_Pop_1_Region_1} through
+\code{rec_Pop_1_Region_3}.
 }
 \examples{
 \dontrun{

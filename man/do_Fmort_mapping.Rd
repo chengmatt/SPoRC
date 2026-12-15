@@ -7,23 +7,17 @@
 do_Fmort_mapping(input_list)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists. Requires \code{$data$UseCatch} and \code{$data$UseCatch_pop} to be populated by
-\code{\link{Setup_Mod_Catch_and_F}}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_F_devs} and
-  \code{$map$ln_F_mean} set to factor vectors. Cells with catch are assigned
-  sequential integer indices; cells without catch are \code{NA}.
+Updated \code{input_list} with \code{$map$ln_F_devs} and \code{$map$ln_F_mean}.
 }
 \description{
-Constructs the \code{ln_F_devs} and \code{ln_F_mean} factor maps, assigning
-unique estimation indices to cells where catch data are used
-(\code{UseCatch == 1}) and mapping cells without catch data to \code{NA}.
-This ensures that fishing mortality parameters are only estimated for
-dimensions with observed catch. \code{ln_F_devs} is resolved per
-region-year-season-fleet cell, while \code{ln_F_mean} is resolved per
-region-season-fleet cell and is estimated whenever that cell is fished in
-at least one year.
+Builds the maps for \code{ln_F_devs}
+\code{[n_regions x n_years x n_seas x n_fish_fleets]} and \code{ln_F_mean}
+\code{[n_regions x n_seas x n_fish_fleets]}. Fishing mortality is estimated where catch
+or catch at age is used, or where the catch observation is missing (\code{NA}) rather
+than zero. \code{ln_F_mean} is estimated when a region, season and fleet is fished in at
+least one year.
 }
 \keyword{internal}

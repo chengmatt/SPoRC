@@ -5,15 +5,14 @@
 \alias{sgl_rg_neacod_data}
 \title{Northeast Arctic cod data for the SAM case study}
 \format{
-A list with components \code{inputs} (dimensions, weight, maturity and
-  natural mortality at age, the catch and survey observations at age with their
-  use flags, survey timing, and SAM's observation error, catchability and F
-  key matrices shifted to start at one), \code{sam} (SAM's estimates of log
-  numbers and log F at age, log catchability, the observation and process
-  standard deviations, the F correlation across ages, spawning biomass and the
-  negative log likelihood, under compound symmetry in F) and \code{fit_summary}
-  (SAM's negative log likelihood under independent, compound symmetric and AR1
-  F increments).
+A list with components \code{inputs} (dimensions, weight, maturity and natural
+  mortality at age, catch and survey observations at age with their use flags, survey
+  timing, and SAM's observation error, catchability and F key matrices, shifted to start
+  at one), \code{sam} (SAM's estimates of log numbers and log F at age, log
+  catchability, observation and process standard deviations, the F correlation across
+  ages, spawning biomass and the negative log-likelihood, under compound symmetry in F),
+  and \code{fit_summary} (SAM's negative log-likelihood under independent, compound
+  symmetric and AR1 F increments).
 }
 \source{
 ICES Arctic Fisheries Working Group input files for Northeast Arctic
@@ -26,9 +25,10 @@ ICES Arctic Fisheries Working Group input files for Northeast Arctic
 sgl_rg_neacod_data
 }
 \description{
-Inputs for the Northeast Arctic cod assessment fit with the State-space
-Assessment Model (SAM), 1946 to 2024 at ages 3 to 15 with a plus group: catch
-at age from one fishery and survey indices at age from five surveys, with the
-estimates SAM returns for the same data, used to check the bridge.
+A data list containing inputs for the Northeast Arctic cod assessment fit with the
+State-space Assessment Model (SAM), 1946 to 2024 at ages 3 to 15 (plus group). Data
+include catch at age from one fishery and survey indices at age from five surveys. The
+estimates SAM returns for the same data are also included, which are used to check the
+bridge.
 }
 \keyword{datasets}

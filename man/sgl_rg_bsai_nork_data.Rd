@@ -3,10 +3,11 @@
 \docType{data}
 \name{sgl_rg_bsai_nork_data}
 \alias{sgl_rg_bsai_nork_data}
-\title{BSAI Northern Rockfish data for single region case study}
+\title{BSAI northern rockfish data for single region case study}
 \format{
-A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood estimates),
-and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood
+  estimates), and \code{admb} (ADMB derived quantities and likelihood components for
+  bridge comparison)
 }
 \source{
 2023 Federal BSAI Northern Rockfish Assessment
@@ -15,8 +16,8 @@ and \code{admb} (ADMB derived quantities and likelihood components for bridge co
 sgl_rg_bsai_nork_data
 }
 \description{
-A dataset containing the necessary elements for the BSAI northern rockfish case study,
-including model inputs (dimensions, biologicals, catch, indices, and compositions), the ADMB MLE
-parameter estimates, and the ADMB derived quantities and likelihood components used for bridge verification.
+A data list containing inputs for the BSAI northern rockfish case study (dimensions,
+biologicals, catch, indices and compositions), together with the ADMB maximum likelihood
+estimates, derived quantities and likelihood components used to check the bridge.
 }
 \keyword{datasets}

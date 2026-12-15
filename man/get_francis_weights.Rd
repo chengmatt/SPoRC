@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_francis.R
 \name{get_francis_weights}
 \alias{get_francis_weights}
-\title{Computes Francis weights, which is used internally by do_francis_reweighting}
+\title{Compute Francis weights for one composition data source}
 \usage{
 get_francis_weights(
   n_regions,
@@ -21,36 +21,47 @@ get_francis_weights(
 )
 }
 \arguments{
-\item{n_regions}{Number of regions}
+\item{n_regions}{Number of regions.}
 
-\item{n_sexes}{Number of sexes}
+\item{n_sexes}{Number of sexes.}
 
-\item{n_fleets}{Number of fleets (fishery or survey)}
+\item{n_fleets}{Number of fleets (fishery or survey).}
 
-\item{n_years}{Number of years}
+\item{n_years}{Number of years.}
 
-\item{n_seas}{Number of seasons}
+\item{n_seas}{Number of seasons.}
 
-\item{n_bins}{Number of bins}
+\item{n_bins}{Number of age or length bins.}
 
-\item{Use}{Array from data list that specifies whether to use data that year}
+\item{Use}{Indicator for whether a composition is used
+\code{[n_regions x n_years x n_seas x n_fleets]}.}
 
-\item{ISS}{Input sample size array}
+\item{ISS}{Input sample sizes \code{[n_regions x n_years x n_seas x n_sexes x n_fleets]}.}
 
-\item{Pred_array}{Predicted values array dimensioned by n_regions, n_years, n_seas, n_bins, n_sexes, n_fleets}
+\item{Pred_array}{Predicted proportions
+\code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]}.}
 
-\item{Obs_array}{Observed values array dimensioned by n_regions, n_years, n_seas, n_bins, n_sexes, n_fleets}
+\item{Obs_array}{Observed proportions, dimensioned the same as \code{Pred_array}.}
 
-\item{weights}{Array of francis weights (NAs) to apply dimensioned by n_regions, n_years, n_seas, n_sexes, n_fleets}
+\item{weights}{Array of weights to fill (usually all \code{NA}), dimensioned the same as
+\code{ISS}.}
 
-\item{bins}{Vector of bins used (age or length)}
+\item{bins}{Vector of age or length bins, used to compute the mean age or length.}
 
-\item{comp_type}{Matrix of composition structure types dimensioned by year and fleet}
+\item{comp_type}{Integer composition type \code{[n_years x n_fleets]}. Options:
+\itemize{
+  \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+  \item \code{"spltRspltS"} (\code{1}): Split by region and sex
+  \item \code{"spltRjntS"} (\code{2}): Split by region, joint by sex
+}}
 }
 \value{
-List of values for calculated francis weight, and a dataframe of observed and expected means
+List with the filled \code{weights} and a data frame of the observed and
+  expected means.
 }
 \description{
-Computes Francis weights, which is used internally by do_francis_reweighting
+Helper function used within \code{\link{do_francis_reweighting}}. Computes one Francis
+weight per fleet (and per region and sex where the composition type splits them) from
+the standardized residuals of the mean age or length in each year and season.
 }
 \keyword{internal}

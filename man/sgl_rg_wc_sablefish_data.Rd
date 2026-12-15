@@ -3,13 +3,13 @@
 \docType{data}
 \name{sgl_rg_wc_sablefish_data}
 \alias{sgl_rg_wc_sablefish_data}
-\title{West Coast Sablefish data for single region case study}
+\title{West Coast sablefish data for single region case study}
 \format{
-A list with model inputs at the top level, \code{sel_fish}/\code{sel_srv}/\code{sel_male}
-(the assessment's double normal selectivity parameters, which of them it estimates, and which
-blocks share one), \code{mle} (the assessment's maximum likelihood estimates, read from its
-parameter file at twelve significant digits), and \code{ss3} (its derived
-quantities and likelihood components for bridge comparison)
+A list with model inputs at the top level, \code{sel_fish}, \code{sel_srv} and
+  \code{sel_male} (the assessment's double normal selectivity parameters, which of them
+  are estimated, and which blocks share one), \code{mle} (the assessment's maximum
+  likelihood estimates, read from its parameter file at twelve significant digits), and
+  \code{ss3} (derived quantities and likelihood components for bridge comparison)
 }
 \source{
 2025 Pacific Fishery Management Council West Coast Sablefish Assessment
@@ -18,10 +18,10 @@ quantities and likelihood components for bridge comparison)
 sgl_rg_wc_sablefish_data
 }
 \description{
-A dataset containing the necessary elements for the 2025 West Coast sablefish case study,
-including model inputs (dimensions, biologicals, catch, four survey indices, a recruitment
-index, and sexed and unsexed compositions), the assessment's selectivity parameters and time
-blocks, its maximum likelihood estimates, and its derived quantities and
-likelihood components used for bridge verification.
+A data list containing inputs for the 2025 West Coast sablefish case study (dimensions,
+biologicals, catch, four survey indices, a recruitment index, and sexed and unsexed
+compositions), together with the assessment's selectivity parameters and time blocks,
+maximum likelihood estimates, and derived quantities and likelihood components used to
+check the bridge.
 }
 \keyword{datasets}

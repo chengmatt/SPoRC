@@ -2,12 +2,12 @@
 % Please edit documentation in R/model_osa.R
 \name{osa_pbetabinom}
 \alias{osa_pbetabinom}
-\title{Beta-binomial CDF, P(X <= x), by summation}
+\title{Beta-binomial CDF by summation}
 \usage{
 osa_pbetabinom(x, N, alpha, beta)
 }
 \arguments{
-\item{x}{Count (upper summation limit; taken from frozen observed values).}
+\item{x}{Count (the upper limit of the sum, from the observed values).}
 
 \item{N}{Number of trials.}
 
@@ -19,8 +19,7 @@ osa_pbetabinom(x, N, alpha, beta)
 Lower-tail CDF value.
 }
 \description{
-Sums two-category Dirichlet-multinomial (beta-binomial) probabilities over
-\eqn{0, \ldots, x}, matching Trijoulet et al. (2023) \code{pbetabinom}.
-Clamped at 1 to guard against floating-point overshoot.
+Sums beta-binomial probabilities over \eqn{0, \ldots, x}, as in \code{pbetabinom} of
+Trijoulet et al. (2023). The result is capped at 1 for rounding error.
 }
 \keyword{internal}

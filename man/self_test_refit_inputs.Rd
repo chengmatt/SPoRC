@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_self_test.R
 \name{self_test_refit_inputs}
 \alias{self_test_refit_inputs}
-\title{One replicate's data and parameters for its refit}
+\title{Data and parameters for one replicate's refit}
 \usage{
 self_test_refit_inputs(
   i,
@@ -15,28 +15,28 @@ self_test_refit_inputs(
 )
 }
 \arguments{
-\item{i}{Replicate.}
+\item{i}{Replicate index.}
 
-\item{data, parameters}{The fit's data and parameter lists.}
+\item{data}{Data list from the fitted model.}
+
+\item{parameters}{Parameter list from the fitted model.}
 
 \item{prior_means}{Where the refit's priors are centered, as in
 \code{\link{simulation_self_test}}.}
 
-\item{views}{Each replicate's report and parameters, from
-\code{\link{sim_draw_views}}.}
+\item{views}{Each replicate's report and parameters, from \code{\link{sim_draw_views}}.}
 
-\item{sim_obj}{Simulated data, from \code{\link{Simulate_Pop_Static}}.}
+\item{sim_obj}{Simulated data from \code{\link{Simulate_Pop_Static}}.}
 
-\item{sim_list}{The simulation list the operating model ran from.}
+\item{sim_list}{Simulation list the operating model was run from.}
 }
 \value{
 List with \code{data} and \code{pars} for \code{\link{fit_model}}.
 }
 \description{
-The fit's data with replicate \code{i}'s simulated observations in place of
-the real ones, its priors set by \code{\link{self_test_priors}}, its data
-weights at one and its observation error at what the operating model drew
-with. The sequential and parallel paths of \code{\link{simulation_self_test}}
-both build each refit from it.
+The fit's data with replicate \code{i}'s simulated observations, priors set by
+\code{\link{self_test_priors}}, data weights set to 1 and observation error set to what
+the operating model used. Used by both the sequential and parallel runs of
+\code{\link{simulation_self_test}}.
 }
 \keyword{internal}

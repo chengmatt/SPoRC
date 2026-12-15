@@ -21,46 +21,49 @@ sim_at_age_cell(
 )
 }
 \arguments{
-\item{numbers}{Array \code{[n_pop, n_regions, n_ages, n_sexes]} of the
-quantity at model age for this year, season and fleet.}
+\item{numbers}{Quantity at model age for this year, season and fleet \code{[n_pop x
+n_regions x n_ages x n_sexes]}.}
 
-\item{weight}{Array shaped like \code{numbers}, read when \code{use_weight}.}
+\item{weight}{Weight at age, dimensioned as \code{numbers}. Only read when
+\code{use_weight = TRUE}.}
 
-\item{use}{Integer array \code{[n_regions, n_obs_ages, n_sexes]} of use flags.}
+\item{use}{Use indicators \code{[n_regions x n_obs_ages x n_sexes]}.}
 
-\item{se}{Reported standard errors shaped like \code{use}.}
+\item{se}{Reported standard errors, dimensioned as \code{use}.}
 
-\item{ln_sigma}{Log-scale observation error, \code{[n_obs_ages, n_sexes]}.}
+\item{ln_sigma}{Observation error sd, log scale \code{[n_obs_ages x n_sexes]}.}
 
-\item{type_code, like_code, form_code}{The fleet's aggregation, density and
-error-source codes.}
+\item{type_code}{Aggregation code: \code{0} aggregated, \code{1} split by region,
+\code{2} split by sex, \code{3} split by region and sex.}
 
-\item{use_weight}{Logical, \code{TRUE} for an observation in weight.}
+\item{like_code}{Likelihood code: \code{0} lognormal, \code{1} normal.}
 
-\item{r}{Region the loop is on.}
+\item{form_code}{Observation error code: \code{0} the estimated sd alone, \code{1} the
+reported SE alone, \code{2} additive, \code{3} in quadrature.}
 
-\item{ageing_error}{Matrix \code{[n_ages, n_obs_ages]} reading model ages as
-observed ages for this year and fleet, or \code{NULL} for the identity.}
+\item{use_weight}{Whether the observation is in weight.}
 
-\item{bias_correct_oe}{\code{1} draws a lognormal observation at its mean, as
-the estimation model reads it under the same setting; \code{0} (default) at
-its median.}
+\item{r}{Region index.}
 
-\item{std_resid}{Standardized residuals \code{[n_obs_ages, n_sexes]} drawn up
-front by \code{\link{draw_sim_at_age_corr}} for a fleet whose ages are
-correlated, each scaled here by its age's sd. \code{NULL} (default) draws
-each age on its own.}
+\item{ageing_error}{Ageing error matrix for this year and fleet \code{[n_ages x
+n_obs_ages]} (default = \code{NULL}, the identity).}
+
+\item{bias_correct_oe}{Whether a lognormal observation is drawn at its mean
+(\code{1}) or median (\code{0}), matching the same setting in the estimation model
+(default = \code{0}).}
+
+\item{std_resid}{Standardized residuals \code{[n_obs_ages x n_sexes]} from
+\code{\link{draw_sim_at_age_corr}} for a fleet with correlated ages, scaled here by
+each age's sd (default = \code{NULL}, each age drawn independently).}
 }
 \value{
-A list with \code{true} and \code{obs}, both \code{[n_obs_ages, n_sexes]}
-  and \code{NA} wherever nothing was drawn.
+List with \code{true} and \code{obs}, both \code{[n_obs_ages x n_sexes]}, with
+  \code{NA} where nothing was drawn.
 }
 \description{
-The operating model states an at-age observation the way the estimation model
-reads it: summed over whichever of regions and sexes the fleet reports
-together, read through the fleet's ageing error onto the observed ages, with
-the fleet's own density and its own standard deviation. A data source summed
-over regions is one number, so it is drawn once, when the region loop reaches
-region one.
+Draws an at-age observation as the estimation model reads it: summed over the regions
+and sexes the fleet reports together, read through the fleet's ageing error onto the
+observed ages, with the fleet's own likelihood and sd. A data source summed over regions
+is one value, so it is only drawn at region 1.
 }
 \keyword{internal}

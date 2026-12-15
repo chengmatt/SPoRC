@@ -2,36 +2,29 @@
 % Please edit documentation in R/sim_observations.R
 \name{marginalize_conv_fish_tags}
 \alias{marginalize_conv_fish_tags}
-\title{Marginalize conventional fishery tag arrays across unattended dimensions}
+\title{Sum tag counts over the dimensions the recapture likelihood does not resolve}
 \usage{
 marginalize_conv_fish_tags(vals, tag_recaptures_attr, n_pop, n_ages, n_sexes)
 }
 \arguments{
-\item{vals}{Numeric vector or array of tag counts, interpreted as a
-\code{[n_pop × n_ages × n_sexes]} array.}
+\item{vals}{Tag counts, read as \code{[n_pop x n_ages x n_sexes]}.}
 
-\item{tag_recaptures_attr}{Character string specifying attended dimensions.
-Same format as \code{conv_fish_tag_attr} in
-\code{\link{Setup_Sim_Tagging}}: any combination of \code{"p"},
-\code{"a"}, \code{"s"} joined by underscores.}
+\item{tag_recaptures_attr}{Dimensions resolved, from \code{"p"}, \code{"a"} and
+\code{"s"} joined by underscores, as \code{conv_fish_tag_attr} in
+\code{\link{Setup_Sim_Tagging}}.}
 
-\item{n_pop}{Integer. Number of populations.}
+\item{n_pop}{Number of populations.}
 
-\item{n_ages}{Integer. Number of age classes.}
+\item{n_ages}{Number of ages.}
 
-\item{n_sexes}{Integer. Number of sexes.}
+\item{n_sexes}{Number of sexes.}
 }
 \value{
-Array \code{[n_pop × n_ages × n_sexes]} with unattended dimensions
-  summed into index 1 and all other indices set to zero.
+Array \code{[n_pop x n_ages x n_sexes]} with the summed dimensions at index 1.
 }
 \description{
-Collapses population, age, and/or sex dimensions of a tag count array
-\code{[n_pop × n_ages × n_sexes]} by summing over dimensions absent from
-\code{tag_recaptures_attr}, placing the result into index 1 of the
-corresponding dimension and zeroing all other indices. Region and fleet are
-not handled here (they are managed at the calling level). The function is
-used to align the release array \code{conv_tagged_fish} with the attended
-resolution of the recapture likelihood.
+Sums population, age and sex dimensions not in \code{tag_recaptures_attr} into index 1
+and zeros the other indices. Used to match the released tags \code{conv_tagged_fish}
+to the resolution of the recapture likelihood.
 }
 \keyword{internal}

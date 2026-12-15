@@ -2,59 +2,38 @@
 % Please edit documentation in R/refpts_msy.R
 \name{local_Fmsy_sglpop}
 \alias{local_Fmsy_sglpop}
-\title{Compute region-specific Beverton-Holt Fmsy for a spatially explicit
-single-population model}
+\title{MSY reference point objective for a spatial model with region-specific fishing
+mortality (single population)}
 \usage{
 local_Fmsy_sglpop(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters, holding \code{log_Fmsy}
-\code{[n_regions]}, the log-scale trial values.}
+\item{pars}{Parameter list with \code{log_Fmsy}, the trial fishing mortality for each
+region on the log scale \code{[n_regions]}.}
 
-\item{data}{Named list of RTMB data, holding every spatial field
-\code{\link{global_SPR}} needs apart from \code{SPR_x}, \code{stray_rate} and
-\code{natal_region}, plus \code{h} \code{[n_regions]}, the scalar \code{R0},
-\code{rec_region_prop} \code{[n_regions]}, \code{newton_steps}, and
-\code{is_discard_fleet} \code{[n_fish_fleets]}, 1 for fleets whose catch is
-left out of landed yield while still contributing to \eqn{Z}.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the inputs of
+\code{\link{global_SPR}} for one population (except \code{SPR_x} and the stray
+inputs), plus:
+\itemize{
+  \item \code{h}: Steepness \code{[n_regions]}
+  \item \code{R0}: Unfished recruitment
+  \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
+    Ricker
+  \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
+  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
+    \code{[n_fish_fleets]}
+}}
 }
 \value{
-Numeric scalar, the negative total equilibrium yield across regions,
-  minimized to obtain the regional \eqn{F_{MSY}} vector.
+Negative total equilibrium yield across regions.
 }
 \description{
-The vector of regional \eqn{F_{MSY}} values that jointly maximize total
-equilibrium yield, where \code{\link{global_Fmsy}} constrains every region to
-one fishing mortality. The objective is the negative of that yield.
-}
-\details{
-Cohorts from each region are tracked separately through seasonal movement,
-mortality and ageing on an \code{[origin, destination]} per-recruit accounting,
-with spawning biomass per recruit accumulated by origin and destination and the
-plus group solved analytically through \code{\link{build_plus_group_T}} and
-\code{\link{solve_plus_group}}. Movement uses \code{Movement[origin, dest, seas,
-age]}, recruits move immediately or from age one depending on
-\code{do_recruits_move}, and spawning biomass accumulates at \code{spawn_seas}
-under the fractional mortality \code{t_spawn}.
-
-Equilibrium recruitment by origin region is solved by Newton-Raphson on the
-fixed point where the recruitment each destination produces, through the curve
-applied to effective SSB, equals the recruitment attributed to that origin. The
-Jacobian is derived analytically with the quotient and chain rules through the
-spatial redistribution of spawning biomass.
-
-Fishing mortality splits into
-\deqn{F^{\mathrm{ret}}_{r,a,s,f} = F_{MSY,r} \, F_{\mathrm{fract},r,s,f} \,
-      \mathrm{sel}_{r,a,s,f} \, \mathrm{ret}_{r,a,s,f}}
-and the dead discards
-\deqn{F^{\mathrm{disc}}_{r,a,s,f} = F_{MSY,r} \, F_{\mathrm{fract},r,s,f} \,
-      \mathrm{sel}_{r,a,s,f} \, (1 - \mathrm{ret}_{r,a,s,f}) \,
-      \mathrm{dmr}_{r,s,f}}
-giving
-\deqn{Z_{r,a,s} = M_{r,a} \, \mathrm{seasdur}_s + F^{\mathrm{ret}}_{r,a,s} +
-      F^{\mathrm{disc}}_{r,a,s}}
-Landed yield leaves out the catch of fleets with
-\code{is_discard_fleet == 1}, while the Baranov equation keeps their F in the
-\eqn{Z} denominator, so the two mortality sources compete correctly.
+Computes total equilibrium yield across regions at trial region-specific fishing
+mortality rates, and returns the negative yield, which is minimized to find the
+\eqn{F_{MSY}} values that jointly maximize total yield. Cohorts from each origin region
+are followed through movement, and equilibrium recruitment by origin region is solved
+with Newton steps under the fitted stock-recruitment curve. Yield only includes landings
+from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to total
+mortality.
 }
 \keyword{internal}

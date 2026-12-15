@@ -2,42 +2,39 @@
 % Please edit documentation in R/sim_population.R
 \name{draw_sim_rec_devs}
 \alias{draw_sim_rec_devs}
-\title{Draw the recruitment deviations for a simulation year}
+\title{Draw the recruitment deviations for a year}
 \usage{
 draw_sim_rec_devs(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$ln_RecDevs}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{ln_RecDevs}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
 Writes each population and region's log recruitment deviation into
-\code{sim_env$ln_RecDevs[, , y, sim]}. Deviation sharing follows
-\code{\link{generate_initial_age_structure}}: one draw per population when
-\code{n_pop > 1}, or one per region when \code{n_pop = 1} under local density
-dependence. Populations with \code{R0 = 0} get zero deviations, and
-\code{sigma_idx} picks the natal region's \code{ln_sigmaR} for the bias
-correction. \code{RecDevs_model} sets what the draw is centered on: zero for
-independent deviations, the previous year's for a random walk, and
-\code{RecDevs_rho} times it for an AR1. Only the independent draws are bias
-corrected, a walk's deviation not being mean zero. A year covered by
-\code{Rec_input} draws nothing, and one covered by \code{ln_RecDevs_input}
-reads its deviations from there. Each deviation scales the standard normal
-\code{rec_devs_z[p, r, y, sim]} that \code{\link{Setup_sim_env}} drew before the
-first year, so it does not depend on what the observations drew before it. An
-environment it did not build draws one here.
+\code{sim_env$ln_RecDevs[, , y, sim]}, scaling \code{rec_devs_z} from
+\code{\link{Setup_sim_env}} so the deviations do not depend on the observation draws.
+Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s deviations
+at the end of year \code{y - 1}, so catch advice for year \code{y} can be converted to F
+knowing its recruits.
 }
 \details{
-Under \code{rec_lag = 0}, \code{\link{run_annual_cycle}} draws year \code{y}'s
-deviations at the end of year \code{y - 1}, so catch advice for year \code{y}
-can be converted to F knowing its recruits.
+\itemize{
+  \item Deviations are shared as in \code{\link{generate_initial_age_structure}}, and
+    populations with \code{R0 = 0} get zero deviations
+  \item \code{RecDevs_model} sets the mean of the draw: zero for iid, the previous year's
+    deviation for a random walk, and \code{RecDevs_rho} times it for an AR1
+  \item Only iid and AR1 deviations are bias corrected, since a random walk has no
+    stationary variance
+  \item A year covered by \code{Rec_input} draws nothing, and a year covered by
+    \code{ln_RecDevs_input} uses those deviations
+}
 }
 \keyword{internal}

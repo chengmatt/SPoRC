@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_selectivity.R
 \name{Get_Selex_Array}
 \alias{Get_Selex_Array}
-\title{Build the full selectivity array for one selectivity type (retention, fishery, survey)}
+\title{Build the selectivity array for one selectivity type}
 \usage{
 Get_Selex_Array(
   selex_type,
@@ -42,103 +42,105 @@ Get_Selex_Array(
 )
 }
 \arguments{
-\item{selex_type}{Integer switch (0 = age-based, 1 = length-based).}
+\item{selex_type}{Whether selectivity is by age (\code{0}) or length (\code{1}).}
 
-\item{bins}{Numeric vector of bins; \code{ages} when \code{selex_type == 0}
-and \code{lens} when \code{selex_type == 1}.}
+\item{bins}{Bins, \code{ages} when \code{selex_type = 0} and \code{lens} when
+\code{selex_type = 1}.}
 
-\item{sel_blocks}{Integer array \code{n_regions x n_yrs x n_fleets} of
-selectivity block indices.}
+\item{sel_blocks}{Selectivity block index \code{[n_regions x n_yrs x n_fleets]}.}
 
-\item{sel_model}{Integer array \code{n_regions x n_yrs x n_fleets} of
-selectivity functional forms (see \code{\link{Get_Selex}}).}
+\item{sel_model}{Selectivity form \code{[n_regions x n_yrs x n_fleets]}, as integer
+codes (see \code{\link{Get_Selex}}).}
 
-\item{fixed_sel_pars}{Array \code{n_regions x n_pars x n_blocks x n_sexes x
-n_fleets} of fixed-effect selectivity parameters.}
+\item{fixed_sel_pars}{Fixed effect selectivity parameters
+\code{[n_regions x n_pars x n_blocks x n_sexes x n_fleets]}.}
 
-\item{cont_tv_sel}{Integer matrix \code{n_regions x n_fleets} of continuous
-time-varying forms.}
+\item{cont_tv_sel}{Time variation \code{[n_regions x n_fleets]}, as integer codes (see
+\code{\link{Get_Selex}}).}
 
-\item{ln_seldevs}{Array \code{n_regions x n_yrs_total x n_bins x n_sexes x
-n_fleets} of selectivity deviations; sliced per fleet internally.}
+\item{ln_seldevs}{Selectivity deviations
+\code{[n_regions x n_yrs_total x n_bins x n_sexes x n_fleets]}.}
 
-\item{use_fixed_sel}{Integer vector of length \code{n_fleets} (0 = estimate,
-1 = use \code{sel_input}).}
+\item{use_fixed_sel}{Whether each fleet's selectivity is estimated (\code{0}) or taken
+from \code{sel_input} (\code{1}), length \code{n_fleets}.}
 
-\item{sel_input}{Array \code{n_pop x n_regions x n_yrs x n_seas x n_bins x
-n_sexes x n_fleets} of fixed selectivity values.}
+\item{sel_input}{Fixed selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_bins x n_sexes x n_fleets]}.}
 
-\item{bicubic_Wbin, bicubic_Wyr}{Bicubic spline bin-node and year-node weight
-arrays (\code{Selex_Model == 8} only).}
+\item{bicubic_Wbin, bicubic_Wyr}{Bicubic spline weights for the bin and year nodes
+(\code{Selex_Model = 8} only).}
 
-\item{bicubic_binnodes, bicubic_yrnodes}{Integer arrays \code{n_regions x
-n_yrs x n_fleets} giving each block's true node counts
-(\code{Selex_Model == 8} only).}
+\item{bicubic_binnodes, bicubic_yrnodes}{Number of bin and year nodes in each block
+\code{[n_regions x n_yrs x n_fleets]} (\code{Selex_Model = 8} only).}
 
 \item{n_pop, n_regions, n_yrs, n_proj_yrs_devs, n_seas, n_ages, n_lens, n_sexes, n_fleets}{Model dimensions.}
 
-\item{sex_par_offset}{Integer vector of length \code{n_fleets} (0/1), or
-\code{NULL} for all zero. For a fleet flagged 1, the stored fixed-effect
-selectivity parameters of every sex beyond the first are additive offsets
-on the first sex's stored parameters, evaluated as
-\code{pars[sex 1] + pars[sex s]} on the transformed (usually log) scale.
-Because most forms exponentiate their parameters, an offset of \eqn{\delta}
-makes the sex-\eqn{s} natural-scale parameter the first sex's value times
-\eqn{e^{\delta}}, which is the male-offset convention several existing
-assessments use. An offset kept at zero reproduces sex-shared parameters.}
+\item{bin_devs}{Log-scale deviations that replace selectivity at the bins in
+\code{bin_dev_bins} \code{[n_regions x n_yrs_total x n_bins x n_sexes x n_fleets]}
+(default = \code{NULL}). See \code{\link{Get_Selex}}.}
 
-\item{sex_scale_offset}{Integer vector of length \code{n_fleets} (0/1), or
-\code{NULL} for all zero. For a fleet flagged 1, the realized selectivity
-curve of every sex beyond the first is multiplied by
-\code{exp(sex_scale[region, block, sex, fleet])}, a constant log-scale
-offset on the whole curve. The scaled curve may exceed one, matching the
-convention of a male selectivity offset applied in log space. Not
-meaningful for forms whose scale is standardized away downstream
-(non-parametric forms and the semi-parametric time-varying structures);
-setup refuses those combinations.}
+\item{bin_dev_bins}{Bins whose selectivity is taken from \code{bin_devs}, as 0 or 1
+\code{[n_bins x n_fleets]} (default = \code{NULL}, none).}
 
-\item{sex_apical_offset}{Integer vector of length \code{n_fleets} (0/1), or
-\code{NULL}. Where it is 1, every sex beyond the first builds its double
-normal up to \code{exp(sex_scale[region, block, sex, fleet])} rather than
-to one, leaving the first and last bins where their own parameters put
-them. Mutually exclusive with a scale offset on the same fleet.}
+\item{sel_norm_bins}{Bins averaged over when standardizing under
+\code{Selex_Model = 9}, as 0 or 1 \code{[n_bins x n_fleets]} (default = \code{NULL},
+all bins).}
 
-\item{sex_scale}{Array \code{n_regions x n_blocks x n_sexes x n_fleets} of
-log-scale curve offsets read when \code{sex_scale_offset} or
-\code{sex_apical_offset} flags a fleet, or \code{NULL} when no fleet is
-flagged.}
+\item{sex_par_offset}{Whether each fleet's parameters for sexes beyond the first are
+offsets added to the first sex's parameters on the transformed (usually log) scale,
+\code{0} or \code{1} by fleet (default = \code{NULL}, all \code{0}). An offset of
+\eqn{\delta} then multiplies the first sex's natural-scale value by \eqn{e^{\delta}},
+and an offset of zero gives parameters shared across sexes.}
 
-\item{nselbins}{Integer array \code{n_regions x n_yrs x n_fleets} naming
-each cell's plateau bin (\code{0} = none), or \code{NULL}. Bins beyond it
-are kept at its value for the parametric forms (see \code{n_sel_bins} in
-\code{\link{Get_Selex}}); the bicubic form's own setup-built plateau is
-unaffected.}
+\item{sex_scale_offset}{Whether each fleet's curve for sexes beyond the first is
+multiplied by \code{exp(sex_scale[region, block, sex, fleet])}, \code{0} or \code{1}
+by fleet (default = \code{NULL}, all \code{0}). The scaled curve can exceed one. Not
+allowed with the non-parametric forms or semi-parametric time variation, which
+standardize the scale away.}
 
-\item{dbnrml_startbin}{Integer vector \code{[n_fleets]} or \code{NULL}, the
-bin each fleet's double normal anchors its ascending limb at; see
+\item{sex_apical_offset}{Whether each fleet's double normal for sexes beyond the first
+builds up to \code{exp(sex_scale[region, block, sex, fleet])} rather than one,
+\code{0} or \code{1} by fleet (default = \code{NULL}). The first and last bins stay
+where their own parameters put them. Cannot be used with \code{sex_scale_offset} on
+the same fleet.}
+
+\item{sex_scale}{Log-scale curve offsets
+\code{[n_regions x n_blocks x n_sexes x n_fleets]}, used when \code{sex_scale_offset}
+or \code{sex_apical_offset} is set for a fleet (default = \code{NULL}).}
+
+\item{nselbins}{Plateau bin \code{[n_regions x n_yrs x n_fleets]} (\code{0} = none),
+beyond which selectivity is kept at that bin's value for the parametric forms
+(default = \code{NULL}). See \code{n_sel_bins} in \code{\link{Get_Selex}}.}
+
+\item{dbnrml_raw}{Whether each fleet's double normal limbs are left as raw Gaussians
+rather than anchored to \code{p5} and \code{p6}, as 0 or 1 \code{[n_fleets x 2]}
+(ascending, descending) (default = \code{NULL}, both anchored). See
 \code{\link{Get_Selex}}.}
 
-\item{devs_additive}{Integer matrix \code{n_slots x n_fleets} (0/1) or
-\code{NULL}, flagging the parameters whose deviations are added on the
-natural scale for each fleet; see \code{\link{Get_Selex}}.}
+\item{dbnrml_startbin}{Bin each fleet's double normal anchors its ascending limb at,
+length \code{n_fleets} (default = \code{NULL}, the first bin). See
+\code{\link{Get_Selex}}.}
 
-\item{zero_bins}{Integer matrix \code{n_bins x n_fleets} (0/1) or \code{NULL},
-flagging the bins each fleet does not select. Their selectivity is set to
-zero after everything else, for fleets whose selectivity is estimated.}
+\item{devs_additive}{Whether each parameter's deviations are added on the natural scale
+(\code{1}) or multiplied (\code{0}), \code{[n_pars x n_fleets]}
+(default = \code{NULL}, all multiplied). See \code{\link{Get_Selex}}.}
+
+\item{zero_bins}{Bins each fleet does not select (\code{1}), \code{[n_bins x n_fleets]}
+(default = \code{NULL}). These are set to zero last, for fleets whose selectivity is
+estimated.}
 }
 \value{
-List with \code{sel}, the age-based array (\code{n_pop x n_regions x
-  n_yrs_total x n_seas x n_ages x n_sexes x n_fleets}), and \code{sel_l}, the
-  length-based array (\code{n_regions x n_yrs_total x n_lens x n_sexes x
-  n_fleets}). Only the array matching \code{selex_type} is populated; when
-  \code{selex_type == 1}, \code{sel} is filled downstream by multiplying
-  \code{sel_l} through the size-age transition matrix.
+List with \code{sel}, selectivity at age
+  \code{[n_pop x n_regions x n_yrs_total x n_seas x n_ages x n_sexes x n_fleets]}, and
+  \code{sel_l}, selectivity at length
+  \code{[n_regions x n_yrs_total x n_lens x n_sexes x n_fleets]}. Only the array
+  matching \code{selex_type} is filled. For length-based selectivity, \code{sel} is
+  filled later through the size-age transition matrix.
 }
 \description{
-Evaluates \code{\link{Get_Selex}} across regions, years, fleets, and sexes
-for a single selectivity type, and mean standardizes the result where the
-time-varying or non-parametric form calls for it. Total fishery, retention,
-and survey selectivity all share this code path and differ only in which
-data arrays are passed in.
+Calls \code{\link{Get_Selex}} over regions, years, fleets and sexes for one selectivity
+type (retention, fishery or survey), and standardizes the result to a mean of one where
+the form needs it (\code{Selex_Model = 5} or semi-parametric time variation). Fishery,
+retention and survey selectivity differ only in the data arrays passed in.
 }
 \keyword{internal}

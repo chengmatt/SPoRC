@@ -2,24 +2,24 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dsem_cov_link_mean}
 \alias{dsem_cov_link_mean}
-\title{Starting mean of a covariate on its link scale}
+\title{Get the starting mean of a covariate on its link scale}
 \usage{
 dsem_cov_link_mean(y, family, link)
 }
 \arguments{
-\item{y}{Observations with NA for missing years.}
+\item{y}{Observations, with \code{NA} for missing years.}
 
-\item{family}{Family code.}
+\item{family}{Code of the covariate family.}
 
-\item{link}{Link code.}
+\item{link}{Code of the link.}
 }
 \value{
-Scalar.
+Scalar, \code{0} when nothing is observed or the value is not finite.
 }
 \description{
-The observed mean through the link: itself under identity, its log under
-the log link, its logit or complementary log-log under those (the mean kept
-inside 0.02 to 0.98 first). A lognormal takes the mean log instead. Zero
-when nothing is observed or the value is not finite.
+Helper function that returns the observed mean through the link (the mean itself under
+the identity, its log under the log link, and its logit or complementary log-log under
+those, after keeping the mean between 0.02 and 0.98). A lognormal uses the mean log
+instead.
 }
 \keyword{internal}

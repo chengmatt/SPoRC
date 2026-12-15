@@ -4,21 +4,20 @@
 
 # Profile Guards ------------------------------------------------------------
 
-#' Refuse a catchability profile when the model solves q analytically
+#' Stop a catchability profile when catchability is solved analytically
 #'
-#' Analytic catchability is solved from the index data inside the model and
-#' never reads \code{ln_fish_q}/\code{ln_srv_q}, so profiling those parameters
-#' refits the same model at every grid value. The flat surface that comes back
-#' looks like an index with nothing to say about catchability, when the
-#' parameter was never in the model at all.
+#' Analytic catchability (\code{fish_q_type} or \code{srv_q_type} other than \code{"est"})
+#' is solved from the index data and does not use \code{ln_fish_q} or \code{ln_srv_q}, so
+#' profiling those parameters would return the same fit at every profile value.
 #'
-#' @param data Data list from the fitted model.
+#' @param data List of data inputs from the fitted model.
 #' @param parameters Parameter list from the fitted model.
-#' @param what Character string. Name of the parameter being profiled.
-#' @param idx Vector of linear indices into \code{parameters[[what]]}, or \code{NULL}
-#'   to treat every fleet as targeted.
+#' @param what Name of the parameter being profiled.
+#' @param idx Linear indices into \code{parameters[[what]]}, or \code{NULL} to check every
+#'   fleet.
 #'
-#' @return \code{NULL}, invisibly. Called for the error it raises.
+#' @return \code{NULL}, invisibly. Stops with an error if any profiled fleet uses analytic
+#'   catchability.
 #'
 #' @keywords internal
 #' @noRd
@@ -51,21 +50,18 @@ check_analytic_q <- function(data, parameters, what, idx) {
   invisible(NULL)
 }
 
-#' Build the map for a profiled parameter, but keep the fitted map structure
+#' Build the map for a profiled parameter
 #'
-#' A profile fixes the targeted positions and leaves every other position with the role it
-#' kept in the fitted model: positions the fitted map fixed stay fixed, and positions that
-#' shared a level keep sharing it. Renumbering every position uniquely instead would give
-#' the profile more free parameters than the model being profiled, which lowers the
-#' likelihood at every grid value and leaves the difference from the MLE uncomparable.
+#' Fixes the profiled elements and keeps the fitted map for every other element, so elements
+#' that were fixed stay fixed and elements that shared a parameter keep sharing it. The
+#' profile then has the same free parameters as the fitted model and can be compared to the
+#' MLE.
 #'
-#' @param par The parameter array being profiled.
-#' @param map The fitted model's map entry for \code{par}, or \code{NULL} when the
-#'   parameter was estimated without one.
-#' @param idx Vector of linear indices into \code{par} to fix at the profile value.
+#' @param par Parameter array being profiled.
+#' @param map Fitted map for \code{par}, or \code{NULL} if it was estimated without one.
+#' @param idx Linear indices into \code{par} to fix at the profile value.
 #'
-#' @return A factor the length of \code{par}, with the \code{idx} positions set to
-#'   \code{NA}.
+#' @return A factor the length of \code{par}, with the \code{idx} elements set to \code{NA}.
 #'
 #' @keywords internal
 #' @noRd
@@ -83,17 +79,17 @@ build_profile_map <- function(par, map, idx) {
   factor(map_parameter)
 }
 
-#' Flag profile targets that the fitted map ties to positions outside the profile
+#' Warn when profiled elements share a map level with elements outside the profile
 #'
-#' A targeted position sharing a map level with an untargeted one stays estimated through
-#' the shared level, so the grid value never holds and the profile comes back flat.
+#' A profiled element that shares a map level with an element outside \code{idx} stays
+#' estimated through the shared level, so the profile value does not hold.
 #'
-#' @param par The parameter array being profiled.
-#' @param map The fitted model's map entry for \code{par}, or \code{NULL}.
-#' @param what Character string. Name of the parameter being profiled.
-#' @param idx Vector of linear indices into \code{par} to fix at the profile value.
+#' @param par Parameter array being profiled.
+#' @param map Fitted map for \code{par}, or \code{NULL}.
+#' @param what Name of the parameter being profiled.
+#' @param idx Linear indices into \code{par} to fix at the profile value.
 #'
-#' @return \code{NULL}, invisibly. Called for the warning it raises.
+#' @return \code{NULL}, invisibly. Gives a warning if any shared levels are found.
 #'
 #' @keywords internal
 #' @noRd
@@ -119,14 +115,14 @@ check_profile_mirrors <- function(par, map, what, idx) {
   invisible(NULL)
 }
 
-#' Warn that the data components of a profile cannot be read one by one under random effects
+#' Warn that profile data components are not separable under random effects
 #'
-#' At every grid value the random effects are refit to all the data at once, so they couple the
-#' data sources and a component no longer tells you that data source's contribution on its own.
+#' At every profile value the random effects are refit to all of the data, so the data
+#' components no longer show the contribution of each data source on its own.
 #'
 #' @param random Character vector of random effects, or \code{NULL}.
 #'
-#' @return \code{NULL}, invisibly. Called for the warning it raises.
+#' @return \code{NULL}, invisibly. Gives a warning when \code{random} is set.
 #'
 #' @keywords internal
 #' @noRd
@@ -144,15 +140,14 @@ check_profile_random <- function(random) {
 
 # Component Weighting -------------------------------------------------------
 
-#' Weight an at-age likelihood component down to the weight's own dimensions
+#' Weight an at-age likelihood component
 #'
-#' An at-age component is reported over age and sex, and its weight is not, so
-#' both dims are summed within a cell before the weight is applied. This is
-#' what the objective does when it forms \code{jnLL}, and the profile has to
-#' match it or the components it reports will not add up to the total.
+#' Helper function used within \code{\link{do_likelihood_profile}}. Sums an at-age
+#' likelihood component over age and sex within each cell and then applies the data
+#' source's weight, which is how the component enters \code{jnLL} in the model.
 #'
-#' @param component An at-age likelihood array, or \code{NULL}.
-#' @param weight The data source's weight.
+#' @param component At-age likelihood array, or \code{NULL}.
+#' @param weight Likelihood weight of the data source.
 #'
 #' @return The weighted component with age and sex summed out, or \code{NULL}.
 #'
@@ -165,74 +160,68 @@ weight_over_ages <- function(component, weight) {
 
 # Profile Driver ------------------------------------------------------------
 
-#' Run Likelihood Profile
+#' Run a likelihood profile
 #'
-#' Profiles the joint negative log-likelihood and all individual likelihood
-#' components across a range of fixed values for a single parameter. Supports
-#' both sequential and parallel execution.
+#' Fixes one parameter (or a set of its elements) at a sequence of values, refits the model
+#' at each value, and records the joint negative log-likelihood and every likelihood
+#' component. Profile values can be run in sequence or in parallel.
 #'
-#' @param data Data list from the fitted model.
-#' @param parameters Parameter list from the fitted model.
-#' @param mapping Mapping list from the fitted model. The profile keeps this map for
-#'   every position other than the ones it fixes, so positions the fitted model kept
-#'   fixed stay fixed and positions it estimated as one shared parameter stay shared,
-#'   leaving the profile with the same free parameters as the model being profiled.
-#' @param random Character vector of random effects to estimate. Default
-#'   \code{NULL}. With random effects, \code{jnLL_df} holds the marginal and the
-#'   profile warns that it can be looked at but not the data components, since
-#'   the random effects couple the data sources and a component no longer tells
-#'   you that data source's contribution on its own.
-#' @param what Character string. Name of the parameter to profile. Profiling
-#'   \code{ln_fish_q} or \code{ln_srv_q} requires the matching \code{fish_q_type}
-#'   or \code{srv_q_type} to be \code{"est"} for the fleets being profiled, since
-#'   the analytic forms overwrite catchability before it reaches the likelihood.
-#' @param idx Vector pointing to the
-#'   specific elements to fix when \code{parameters[[what]]} is an array.
-#'   \code{NULL} for scalar parameters.
-#' @param min_val Numeric. Minimum value of the profile range.
-#' @param max_val Numeric. Maximum value of the profile range.
-#' @param inc Numeric. Increment between profile values. Default \code{0.05}.
-#' @param do_par Logical. Whether to use parallel processing. Default
-#'   \code{FALSE}.
-#' @param n_cores Integer. Number of parallel workers. If \code{NULL}
-#'   (default), \code{parallel::detectCores() - 1} is used.
+#' @param data List of data inputs used for the RTMB model.
+#' @param parameters Parameter list used for the RTMB model.
+#' @param mapping List of parameter mappings used for the RTMB model. Elements of
+#'   \code{what} that are not profiled keep their fitted map, so the profile has the same
+#'   free parameters as the fitted model.
+#' @param random Character vector of random effects (default = \code{NULL}). With random
+#'   effects, \code{jnLL_df} is the marginal negative log-likelihood, and the data
+#'   components should not be interpreted one by one (a warning is given).
+#' @param what Name of the parameter to profile (required). Profiling \code{ln_fish_q} or
+#'   \code{ln_srv_q} requires \code{fish_q_type} or \code{srv_q_type} to be \code{"est"}
+#'   for the profiled fleets.
+#' @param idx Elements of \code{parameters[[what]]} to fix at each profile value, as linear
+#'   indices into the flattened array (default = \code{NULL}, for a scalar parameter). A
+#'   warning is given if these share a map level with elements outside \code{idx}.
+#' @param min_val Minimum value of the profile (required).
+#' @param max_val Maximum value of the profile (required). Must not be less than
+#'   \code{min_val}, which can happen when profiling a log-transformed parameter.
+#' @param inc Increment between profile values (default = \code{0.05}).
+#' @param do_par Whether to run the profile values in parallel (default = \code{FALSE}).
+#' @param n_cores Number of cores to use when \code{do_par = TRUE}
+#'   (default = \code{NULL}).
 #'
-#' @return A named list containing one dataframe per likelihood component,
-#'   each with a \code{prof_val} column indicating the profiled parameter
-#'   value, plus \code{agg_nLL} which aggregates all components across their
-#'   respective dimensions. \code{jnLL_df} is the objective the fit minimizes:
-#'   the joint negative log-likelihood, or with random effects the marginal,
-#'   which is the joint at the random effect mode plus the Laplace term.
-#'   \code{laplace_nLL_df} is that Laplace term, zero without random effects,
-#'   and is added to \code{agg_nLL} only when \code{random} is set.
-#'   Components include:
+#' @return A named list of data frames, each with a \code{prof_val} column giving the
+#'   profile value. Data likelihoods are weighted as they enter \code{jnLL} in the model.
 #'   \describe{
-#'     \item{Scalar penalties and priors}{\code{jnLL_df}, \code{rec_nLL_df}
-#'       (the recruitment, initial age, initial-age sex tie, recruitment
-#'       level, and stock-recruit penalties together, each with its weight),
-#'       \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df}, \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df}, \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df},
-#'       \code{Movement_nLL_df}, \code{h_nLL_df}, \code{R0_nLL_df}, \code{TagRep_nLL_df},
-#'       \code{NAA_state_nLL_df},
-#'       \code{Fmort_nLL_df}, \code{fish_q_nLL_df}, \code{srv_q_nLL_df}.}
-#'     \item{Pooled data likelihoods}{\code{Catch_nLL_df}
-#'       \code{[Region × Year × Seas × Fleet]},
-#'       \code{FishIdx_nLL_df} and \code{SrvIdx_nLL_df}, and their
-#'       age-disaggregated counterparts \code{CatchAA_nLL_df},
-#'       \code{DiscardAA_nLL_df} and \code{SrvIdxAA_nLL_df} with
-#'       \code{_pop} variants, each summed over
-#'       ages within a cell before its weight is applied
-#'       \code{[Region × Year × Seas × Fleet]},
-#'       \code{FishAge_nLL_df}, \code{FishLen_nLL_df},
-#'       \code{SrvAge_nLL_df}, \code{SrvLen_nLL_df}
-#'       \code{[Region × Year × Seas × Sex × Fleet]},
-#'       \code{conv_fish_tag_nLL_df}
-#'       \code{[Recap_Year × Recap_Seas × Tag_Cohort × Region × Fleet]}.}
+#'     \item{\code{jnLL_df}}{Objective that was minimized (the joint negative
+#'       log-likelihood, or the marginal when there are random effects).}
+#'     \item{\code{laplace_nLL_df}}{Laplace term of the marginal (zero without random
+#'       effects).}
+#'     \item{\code{agg_nLL}}{Every component summed across its dimensions. Includes
+#'       \code{laplace_nLL_df} only when \code{random} is set.}
+#'     \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age, initial sex
+#'       ratio, recruitment level and stock-recruitment penalties together),
+#'       \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df},
+#'       \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df},
+#'       \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df}, \code{Movement_nLL_df},
+#'       \code{h_nLL_df}, \code{NAA_state_nLL_df}, \code{R0_nLL_df},
+#'       \code{TagRep_nLL_df}, \code{Fmort_nLL_df}, \code{dmr_nLL_df},
+#'       \code{fish_q_nLL_df} and \code{srv_q_nLL_df}, with one value per profile value.}
+#'     \item{Data likelihoods}{\code{Catch_nLL_df}, \code{Discard_nLL_df},
+#'       \code{FishIdx_nLL_df} and \code{SrvIdx_nLL_df} by region, year, season and fleet;
+#'       \code{FishAge_nLL_df}, \code{FishAgeComps_discard_nLL_df}, \code{FishLen_nLL_df},
+#'       \code{FishLenComps_discard_nLL_df}, \code{SrvAge_nLL_df} and
+#'       \code{SrvLen_nLL_df} by region, year, season, sex and fleet; and
+#'       \code{conv_fish_tag_nLL_df} by recapture year, recapture season, tag cohort,
+#'       region and fleet.}
+#'     \item{At-age data likelihoods}{\code{CatchAA_nLL_df}, \code{DiscardAA_nLL_df},
+#'       \code{SrvIdxAA_nLL_df} and their \code{_pop} variants, summed over age and sex
+#'       before the weight is applied.}
 #'     \item{Population-specific data likelihoods}{\code{Catch_pop_nLL_df},
-#'       \code{FishIdx_pop_nLL_df}, \code{SrvIdx_pop_nLL_df}
-#'       \code{[Pop × Region × Year × Seas × Fleet]},
-#'       \code{FishAge_pop_nLL_df}, \code{FishLen_pop_nLL_df},
-#'       \code{SrvAge_pop_nLL_df}, \code{SrvLen_pop_nLL_df}
-#'       \code{[Pop × Region × Year × Seas × Sex × Fleet]}.}
+#'       \code{Discard_pop_nLL_df}, \code{FishIdx_pop_nLL_df} and
+#'       \code{SrvIdx_pop_nLL_df} by population, region, year, season and fleet; and
+#'       \code{FishAge_pop_nLL_df}, \code{FishAge_discard_pop_nLL_df},
+#'       \code{FishLen_pop_nLL_df}, \code{FishLen_discard_pop_nLL_df},
+#'       \code{SrvAge_pop_nLL_df} and \code{SrvLen_pop_nLL_df} by population, region,
+#'       year, season, sex and fleet.}
 #'   }
 #'
 #' @import dplyr

@@ -2,38 +2,22 @@
 % Please edit documentation in R/setup_fishery_catch.R
 \name{do_sigma_dmr_mapping}
 \alias{do_sigma_dmr_mapping}
-\title{Map sigma_dmr (discard mortality process error SD) parameters}
+\title{Map discard mortality process error (sigma_dmr) parameters}
 \usage{
 do_sigma_dmr_mapping(input_list, sigma_dmr_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}
-sublists, as constructed by upstream setup functions.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sigma_dmr_spec}{Character string controlling the sharing and estimation
-structure for \code{ln_sigma_dmr}. One of:
-\describe{
-  \item{\code{"est_all"}}{Unique parameter per region × season × fleet combination.}
-  \item{\code{"est_shared_r"}}{Shared across regions; unique per season × fleet.}
-  \item{\code{"est_shared_seas"}}{Shared across seasons; unique per region × fleet.}
-  \item{\code{"est_shared_f"}}{Shared across fleets; unique per region × season.}
-  \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons; unique per fleet.}
-  \item{\code{"est_shared_r_f"}}{Shared across regions and fleets; unique per season.}
-  \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets; unique per region.}
-  \item{\code{"est_shared_r_seas_f"}}{Single parameter shared across all dimensions.}
-  \item{\code{"fix"}}{All \code{ln_sigma_dmr} parameters fixed at starting values (mapped to \code{NA}).}
-}}
+\item{sigma_dmr_spec}{How \code{ln_sigma_dmr} is estimated, with the same options as
+\code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_sigma_dmr} set to a factor
-  vector of length \code{prod(dim(par$ln_sigma_dmr))}. Each element is an integer
-  estimation index for shared or estimated configurations, or \code{NA} when
-  \code{sigma_dmr_spec = "fix"}.
+Updated \code{input_list} with \code{$map$ln_sigma_dmr}.
 }
 \description{
-Constructs the \code{ln_sigma_dmr} factor map used by the TMB/RTMB objective
-function to share or fix the logit-scale standard deviation of discard mortality
-process error across regions, seasons, and fleets. All cells within a shared
-group are assigned the same estimation index.
+Builds the map for \code{ln_sigma_dmr} \code{[n_regions x n_seas x n_fish_fleets]}, the
+log-scale standard deviation of the discard mortality deviations (which are on the logit
+scale).
 }
 \keyword{internal}

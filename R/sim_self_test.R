@@ -5,25 +5,14 @@
 
 #' Warn when the estimation and operating models start from different R0
 #'
-#' The operating model takes \code{R0_input} by year, and year one of it does
-#' two jobs: it is the equilibrium \code{\link{generate_initial_age_structure}}
-#' solves from, and it is the R0 that generates year one's recruitment. So the
-#' operating model necessarily starts from the block in force at year one.
+#' The operating model builds its initial age structure from the \code{R0} block in force
+#' in year one, while the estimation model uses \code{R0_ref_block}. If the two differ, the
+#' estimation model cannot reproduce the operating model's initial numbers at age, and a
+#' self-test measures that gap rather than the feature being tested. Not needed under
+#' \code{use_rinit = 1}.
 #'
-#' The estimation model instead builds its initial age structure from
-#' \code{R0[R0_ref_block]}. The two agree whenever \code{R0_ref_block} is the
-#' block covering year one, which is the default and the case that makes
-#' physical sense, since the equilibrium the series starts from is the one the
-#' first block describes. Under any other \code{R0_ref_block} the estimation
-#' model cannot reproduce the operating model's initial numbers no matter how
-#' well it fits, so a self-test would be measuring that gap rather than the
-#' feature under test.
-#'
-#' Only matters under \code{use_rinit = 0}; with \code{use_rinit = 1} both
-#' sides initialize from \code{rinit} and the blocks never enter.
-#'
-#' @param data The model data list.
-#' @param where Name of the calling routine, for the message.
+#' @param data Data list from the estimation model.
+#' @param where Name of the calling function, for the message.
 #'
 #' @return \code{NULL}, invisibly. Called for the warning.
 #'
@@ -44,11 +33,9 @@ warn_R0_ref_block_om <- function(data, where) {
 
 #' Stack one array per replicate
 #'
-#' The operating model reads every input with the replicates on the last dim.
+#' @param parts List of arrays of the same shape, one per replicate.
 #'
-#' @param parts List of arrays, one per replicate, all the same shape.
-#'
-#' @return One array, replicates on the last dim.
+#' @return One array with replicates in the last dimension.
 #'
 #' @keywords internal
 bind_sims <- function(parts) {
@@ -57,18 +44,17 @@ bind_sims <- function(parts) {
   array(unlist(parts), dim = c(d, length(parts)))
 }
 
-#' Make the data effectively exact
+#' Make the simulated data near perfect
 #'
-#' Every observation gets a standard deviation of \code{obs_sd} and every composition
-#' a sample size of \code{iss}. Process error is left alone, being part of the truth.
-#' That covers the population-specific at-age sources, the estimated part of an
-#' index sd, and a multivariate normal index, whose covariance keeps its
-#' correlations at a marginal sd of \code{obs_sd}. Tag recaptures are counts and
-#' keep their error.
+#' Sets every observation sd to \code{obs_sd} and every nonzero input sample size to
+#' \code{iss}, including the population-specific and at-age data sources and the
+#' estimated part of an index sd. Process error is left as is. A multivariate normal index
+#' keeps its correlations at a marginal sd of \code{obs_sd}, and tag recaptures keep their
+#' error.
 #'
-#' @param sim_list The simulation list, once the setup routines have filled it.
-#' @param obs_sd Observation standard deviation to impose. Default \code{1e-3}.
-#' @param iss Input sample size to impose on every composition. Default \code{1e6}.
+#' @param sim_list Simulation list after the \code{Setup_Sim_*} functions.
+#' @param obs_sd Observation sd to use (default = \code{1e-3}).
+#' @param iss Input sample size to use for every composition (default = \code{1e6}).
 #'
 #' @return \code{sim_list} with its observation error replaced.
 #'
@@ -122,17 +108,14 @@ make_data_perfect <- function(sim_list, obs_sd = 1e-3, iss = 1e6) {
 
 }
 
-#' Give failed replicates the shape of the ones that refit
+#' Fill failed replicates with NA
 #'
-#' A replicate whose refit fails is left empty or a single \code{NA}, and
-#' \code{simplify2array} returns a list rather than an array as soon as one
-#' replicate does. Each failed replicate becomes \code{NA} in the shape of a
-#' replicate that refit, so the results keep their replicate dim and arithmetic
-#' against the truth runs, \code{NA} where a refit failed.
+#' A replicate that fails to refit becomes an \code{NA} array shaped like one that refit,
+#' so the results keep their replicate dimension.
 #'
-#' @param x List of one result per replicate.
+#' @param x List with one result per replicate.
 #'
-#' @return \code{x}, failed replicates filled.
+#' @return \code{x} with failed replicates filled.
 #'
 #' @keywords internal
 fill_failed_replicates <- function(x) {
@@ -145,26 +128,29 @@ fill_failed_replicates <- function(x) {
 
 } # end fill_failed_replicates
 
-#' The priors a self test's refits read
+#' Set the priors for self-test refits
 #'
-#' A prior's mean is data the refit reads, but a self test does not redraw it with the
-#' observations, so where the data pulled the fit away from a prior every replicate is pulled
-#' back toward it, a bias of the design rather than of the estimator. \code{"assessment"} keeps
-#' the priors as the assessment gives them; \code{"truth"} moves the mean of every catchability,
-#' natural mortality, steepness, R0 and selectivity prior to the value the replicate ran on,
-#' keeping its sd, so the prior keeps its information and loses its pull; \code{"off"} turns every
-#' prior off, which leaves a parameter only a prior identifies unidentified. A Dirichlet (on
-#' movement and on the recruitment apportionment) or a mean and sd beta (on the stray rate and the
-#' tag reporting rate) is moved the same way, its mode put on the value the replicate ran on and
-#' its concentration kept, so it has no gradient there (\code{\link{dirichlet_mode_at}},
-#' \code{\link{beta_mode_at}}); one with no interior mode is left as given, as is the symmetric
-#' beta on the tag reporting rate, which sits at one half by construction. Under
-#' \code{prior_jacobian = 1} each of these is moved so the prior together with its Jacobian has no
-#' gradient at that value.
+#' Prior means are not redrawn with the observations, so a prior the fit sits away from
+#' pulls every replicate back toward it. This sets the refit priors following
+#' \code{prior_means}:
+#' \itemize{
+#'   \item \code{"assessment"}: Priors as given in the assessment
+#'   \item \code{"truth"}: The mean of each catchability, natural mortality, steepness, R0
+#'     and selectivity prior is moved to the replicate's true value, with its sd kept. The
+#'     mode of each Dirichlet (movement, recruitment apportionment) and mean and sd beta
+#'     (stray rate, tag reporting rate) is moved there, with its concentration kept (see
+#'     \code{\link{dirichlet_mode_at}} and \code{\link{beta_mode_at}})
+#'   \item \code{"off"}: All priors turned off, which leaves a parameter that only a prior
+#'     identifies unidentified
+#' }
+#' A Dirichlet or beta with no interior mode is left as given, as is the symmetric beta on
+#' the tag reporting rate. Under \code{prior_jacobian = 1}, the prior together with its
+#' Jacobian has no gradient at the true value.
 #'
-#' @param data Data list of the fit.
+#' @param data Data list from the fitted model.
 #' @param prior_means \code{"assessment"}, \code{"truth"} or \code{"off"}.
-#' @param pars,rep The parameter list and report the replicate ran on.
+#' @param pars Parameter list the replicate was simulated from.
+#' @param rep Report list the replicate was simulated from.
 #'
 #' @return \code{data} with its priors set.
 #'
@@ -304,17 +290,16 @@ self_test_priors <- function(data, prior_means, pars, rep) {
 
 } # end self_test_priors
 
-#' A Dirichlet moved so its mode sits at given fractions
+#' Move a Dirichlet prior so its mode is at given fractions
 #'
-#' The concentration (the sum of \code{alpha}) is kept, so the prior keeps its
-#' strength and loses its pull at \code{frac}. A Dirichlet whose concentration is
-#' at or below its number of cells has no interior mode and is returned as given.
+#' The concentration (\code{sum(alpha)}) is kept. A Dirichlet with no interior mode
+#' (concentration at or below the number of cells) is returned as given.
 #'
 #' @param alpha Concentration vector.
-#' @param frac Fractions summing to one, the same length.
-#' @param prior_jacobian Integer. \code{1} when the fit adds the multinomial logit's
-#'   Jacobian to the prior, which puts its peak on the logit scale at the mean, so
-#'   the mean is put at \code{frac}. \code{0} (default) puts the mode there.
+#' @param frac Fractions summing to one, the same length as \code{alpha}.
+#' @param prior_jacobian Whether the fit adds the Jacobian of the multinomial logit to the
+#'   prior (default = \code{0}). Under \code{1}, the mean rather than the mode is moved to
+#'   \code{frac}.
 #'
 #' @return The moved \code{alpha}.
 #'
@@ -325,18 +310,18 @@ dirichlet_mode_at <- function(alpha, frac, prior_jacobian = 0) {
   1 + (sum(alpha) - length(alpha)) * frac
 }
 
-#' A mean and sd beta moved so its mode sits at a given value
+#' Move a mean and sd beta prior so its mode is at a given value
 #'
-#' The concentration \code{mu * (1 - mu) / sd^2 - 1} is kept and the mean and sd
-#' are read back from the moved shape parameters, as
-#' \code{\link{get_tagrep_prior}} forms them. A beta whose concentration is at
-#' or below two has no interior mode and is returned as given.
+#' The concentration \code{mu * (1 - mu) / sd^2 - 1} is kept, and the mean and sd are
+#' recovered as in \code{\link{get_tagrep_prior}}. A beta with no interior mode
+#' (concentration at or below two) is returned as given.
 #'
-#' @param mu,sd The prior's mean and sd on the natural scale.
-#' @param x Value in (0, 1) the mode is put at.
-#' @param prior_jacobian Integer. \code{1} when the fit adds the logit's Jacobian to
-#'   the prior, which puts its peak on the logit scale at the mean, so the mean is
-#'   put at \code{x}. \code{0} (default) puts the mode there.
+#' @param mu Prior mean, natural scale.
+#' @param sd Prior sd, natural scale.
+#' @param x Value in (0, 1) to move the mode to.
+#' @param prior_jacobian Whether the fit adds the Jacobian of the logit to the prior
+#'   (default = \code{0}). Under \code{1}, the mean rather than the mode is moved to
+#'   \code{x}.
 #'
 #' @return The moved \code{c(mu, sd)}.
 #'
@@ -349,22 +334,20 @@ beta_mode_at <- function(mu, sd, x, prior_jacobian = 0) {
   c(mu_new, sqrt(mu_new * (1 - mu_new) / (conc + 1)))
 }
 
-#' One replicate's true value of a reported quantity or parameter
+#' True value of a reported quantity or parameter for one replicate
 #'
-#' The operating model's own value where it holds the quantity under the same
-#' name with a replicate dim last, so each replicate is compared with what it
-#' ran on rather than with the fit. Where the fit's
-#' array runs longer along one dim, a projected year say, the operating model's
-#' cells fill the leading part and the fit's the rest; where the operating
-#' model's runs longer, as recruitment deviations that stop before the last year
-#' do, the fit's cells take its leading part. Anything else is the fit's.
+#' Uses the operating model's value where it holds the quantity under the same name, with
+#' replicates in the last dimension, so each replicate is compared with what it was
+#' simulated from. Otherwise the fit's value is used. If the fit's array is longer along
+#' one dimension (e.g., a projection year), the operating model fills the leading part and
+#' the fit the rest. If the operating model's is longer, it is cut to the fit's length.
 #'
-#' @param om_arr The operating model's array, or \code{NULL}.
-#' @param fit_arr The fit's value, or under a joint self test the replicate's draw.
-#' @param sim Replicate.
-#' @param n_sims Number of replicates, which the operating model's last dim must be.
+#' @param om_arr Operating model array, or \code{NULL}.
+#' @param fit_arr Value from the fit, or the replicate's draw under a joint self-test.
+#' @param sim Replicate index.
+#' @param n_sims Number of replicates, which must be the last dimension of \code{om_arr}.
 #'
-#' @return \code{fit_arr} with the operating model's values in it.
+#' @return \code{fit_arr} with the operating model's values filled in.
 #'
 #' @keywords internal
 om_truth <- function(om_arr, fit_arr, sim, n_sims) {
@@ -393,20 +376,20 @@ om_truth <- function(om_arr, fit_arr, sim, n_sims) {
 
 } # end om_truth
 
-#' Seasons a fit holds its year totals in
+#' Seasons the fit holds its year totals in
 #'
-#' For each data source a fleet reports once a year, the season its \code{Use}
-#' array turns on in each year, which is where the operating model draws that
-#' year's total (\code{seas_agg_slot} in \code{\link{Setup_Sim_Fishing}} and
-#' \code{\link{Setup_Sim_Survey}}). A year with no observation takes season one,
-#' and years past the fit repeat the last fitted year.
+#' For each data source reported once a year, gets the season flagged in the fit's
+#' \code{Use} array in each year, which is where the operating model draws that year's
+#' total (\code{seas_agg_slot} in \code{\link{Setup_Sim_Fishing}} and
+#' \code{\link{Setup_Sim_Survey}}). Years with no observation use season 1, and years past
+#' the fit repeat the last fitted year.
 #'
-#' @param data Data list of the fitted model.
-#' @param n_yrs Number of years the operating model runs.
+#' @param data Data list from the fitted model.
+#' @param n_yrs Number of years in the operating model.
 #' @param platform \code{"fish"} or \code{"srv"}.
 #'
-#' @return Named list of integer matrices \code{[n_yrs, n_fleets]}, one for each
-#'   data source with a fleet reporting once a year.
+#' @return Named list of integer matrices \code{[n_yrs x n_fleets]}, one per data source
+#'   with a fleet reported once a year.
 #'
 #' @keywords internal
 seas_agg_slot_list <- function(data, n_yrs, platform) {
@@ -452,27 +435,24 @@ seas_agg_slot_list <- function(data, n_yrs, platform) {
 
 } # end seas_agg_slot_list
 
-#' Parameters each replicate's operating model runs on
+#' Parameters each replicate's operating model is run with
 #'
-#' Conditional gives every replicate the fitted parameters, so one truth covers
-#' them all and only the data change. Joint gives each replicate its own draw, so
-#' each has its own truth.
+#' Under \code{"conditional"}, every replicate uses the fitted parameters, so only the data
+#' change. Under \code{"joint"}, each replicate's parameters are drawn from the joint
+#' precision at the fitted parameter vector, so each replicate has its own truth. A fit with
+#' no random effects uses the inverse of the fixed effect covariance instead.
 #'
-#' The draw is taken at the fitted parameter vector, the order the joint precision
-#' is in, and \code{parList} puts the map back. A fit with no random effects has no
-#' joint precision, so the fixed effect covariance is inverted in its place.
-#'
-#' @param sim_type Either \code{"conditional"} or \code{"joint"}.
+#' @param sim_type \code{"conditional"} or \code{"joint"}.
 #' @param n_sims Number of replicates.
 #' @param fit_rep Report list from the fitted model.
 #' @param parameters Parameter list the model was built with.
-#' @param mapping Factor maps the model was built with.
+#' @param mapping Mapping list the model was built with.
 #' @param sd_rep \code{sdreport} object from the fitted model.
-#' @param random Character vector of random effect names.
-#' @param obj Fitted object, needed only under \code{"joint"}.
+#' @param random Character vector of random effects.
+#' @param obj Fitted model object, only needed under \code{"joint"}.
 #'
-#' @return \code{reps} and \code{pars}, one per replicate, plus \code{fit_pars}
-#'   at the fit.
+#' @return List with \code{reps} and \code{pars} (one per replicate) and \code{fit_pars}
+#'   (the fitted parameters).
 #'
 #' @keywords internal
 sim_draw_views <- function(sim_type, n_sims, fit_rep, parameters, mapping, sd_rep, random, obj) {
@@ -504,22 +484,21 @@ sim_draw_views <- function(sim_type, n_sims, fit_rep, parameters, mapping, sd_re
        fit_pars = fit_pars)
 }
 
-#' One replicate's data and parameters for its refit
+#' Data and parameters for one replicate's refit
 #'
-#' The fit's data with replicate \code{i}'s simulated observations in place of
-#' the real ones, its priors set by \code{\link{self_test_priors}}, its data
-#' weights at one and its observation error at what the operating model drew
-#' with. The sequential and parallel paths of \code{\link{simulation_self_test}}
-#' both build each refit from it.
+#' The fit's data with replicate \code{i}'s simulated observations, priors set by
+#' \code{\link{self_test_priors}}, data weights set to 1 and observation error set to what
+#' the operating model used. Used by both the sequential and parallel runs of
+#' \code{\link{simulation_self_test}}.
 #'
-#' @param i Replicate.
-#' @param data,parameters The fit's data and parameter lists.
+#' @param i Replicate index.
+#' @param data Data list from the fitted model.
+#' @param parameters Parameter list from the fitted model.
 #' @param prior_means Where the refit's priors are centered, as in
 #'   \code{\link{simulation_self_test}}.
-#' @param views Each replicate's report and parameters, from
-#'   \code{\link{sim_draw_views}}.
-#' @param sim_obj Simulated data, from \code{\link{Simulate_Pop_Static}}.
-#' @param sim_list The simulation list the operating model ran from.
+#' @param views Each replicate's report and parameters, from \code{\link{sim_draw_views}}.
+#' @param sim_obj Simulated data from \code{\link{Simulate_Pop_Static}}.
+#' @param sim_list Simulation list the operating model was run from.
 #'
 #' @return List with \code{data} and \code{pars} for \code{\link{fit_model}}.
 #'
@@ -692,116 +671,96 @@ self_test_refit_inputs <- function(i, data, parameters, prior_means, views, sim_
 
 } # end self_test_refit_inputs
 
-#' Run a simulation self-test of a fitted RTMB estimation model
+#' Conduct a simulation self-test
 #'
-#' Validates model performance by: (1) generating \code{n_sims} new datasets
-#' from the fitted model parameters using \code{\link{Simulate_Pop_Static}},
-#' (2) re-fitting the estimation model to each simulated dataset, and (3)
-#' storing user-specified report quantities for comparison against true values.
-#' Supports sequential or parallel execution via
-#' \code{future}/\code{future.apply}. Likelihood weights from the original fit
-#' are propagated into the simulation (e.g., ISS scaled by
-#' \code{Wt_FishAgeComps}; \code{ObsSrvIdx_SE} divided by
-#' \code{sqrt(Wt_SrvIdx)}), and the data weights are reset to 1 when refitting.
-#' A penalty weight (\code{Wt_Rec}, \code{Wt_Init_Rec}, \code{Wt_F},
-#' \code{Wt_D}, \code{*_pe_wt}) is kept, the operating model drawing that
-#' process at its sd over the root of the weight, so each refit is the fit's
-#' own estimator. A weighted penalty whose sd is estimated comes back at the
-#' sd over the root of the weight, a weighted penalty being a density only up
-#' to its normalizing constant.
-#' Failed replicates are silently stored as \code{NA}. The operating model takes
-#' the fit's \code{bias_correct_pe}, \code{bias_correct_oe} and
-#' \code{sigmaR_switch}, so both sides center process and observation error alike.
+#' Runs a self-test of a fitted RTMB model by simulating new datasets from the fitted model
+#' (the operating model) with \code{\link{Simulate_Pop_Static}}, refitting the estimation
+#' model to each dataset, and comparing the estimates to the true values used for
+#' simulation. It can be run sequentially or in parallel.
 #'
-#' @param data Named list of model data from a fitted RTMB object
-#'   (\code{$data}).
-#' @param parameters Named list of fitted parameter values (\code{$par} or
-#'   equivalent).
-#' @param mapping Named list of parameter factor maps (\code{$map}).
-#' @param random Character vector of random effect names passed to RTMB.
-#' @param rep Named list of report values from the fitted model
-#'   (\code{obj$rep}).
-#' @param sd_rep \code{sdreport} object from the fitted model, used to
-#'   extract optimized parameter values in list format via
-#'   \code{get_optim_param_list}.
-#' @param n_sims Integer. Number of simulation replicates.
-#' @param newton_loops Integer. Number of Newton refinement steps applied
-#'   during re-fitting. Default \code{3}.
-#' @param do_sdrep Logical. Whether to compute \code{sdreport} for each
-#'   fitted replicate. Results stored as \code{$sd_rep} in the output list;
-#'   failed \code{sdreport} calls stored as \code{NA}. Default \code{FALSE}.
-#' @param do_par Logical. Whether to run replicates in parallel via
-#'   \code{future::multisession}. Default \code{FALSE}.
-#' @param n_cores Integer. Number of parallel workers. If \code{NULL}
-#'   (default), \code{parallel::detectCores() - 1} is used.
-#' @param output_path Character string. Path to save the simulated dataset
-#'   RDS file. Passed to \code{\link{Simulate_Pop_Static}}. Default
-#'   \code{NULL}.
-#' @param obj Fitted object the self test is run from. Needed under
-#'   \code{sim_type = "joint"}, which draws at its parameter vector and reports
-#'   through it. Default \code{NULL}.
-#' @param what Character vector. Names of report elements (keys of
-#'   \code{rep}) to extract and store from each replicate. An error is raised
-#'   if any name is not found in \code{rep}. Default \code{c("SSB", "Rec")}.
-#' @param what_par Character vector. Names of parameters (keys of
-#'   \code{parameters}) to extract and store from each replicate, read off the
-#'   refit's own parameter list so that mapped elements come back at the values
-#'   the map gave them. An error is raised if any name is not found in
-#'   \code{parameters}. Default \code{NULL}, which stores none.
-#' @param perfect_data Logical. Whether to shrink the observation error before
-#'   simulating, sds to 0.001 and sample sizes to 1e6, leaving process error alone.
-#'   A correct model whose data identify the population then returns the
-#'   operating model to several decimals. A state-space model need not: exact
-#'   catch and survey indices at age still leave each age's scale to cohort
-#'   continuity under process error, so recovery there is to a few percent. A
-#'   process error sd conditioned on the fit comes back low, since the fitted
-#'   value includes the posterior variance of its own deviations and data this
-#'   clean remove it; on NEA cod the numbers at age sd returns 0.12 against 0.19.
-#'   The truth for an estimated observation sd is the 0.001 the data were drawn at.
-#'   Default \code{FALSE}.
-#' @param prior_means Where each refit's priors are centered (see
-#'   \code{\link{self_test_priors}}). \code{"assessment"} (default) keeps them as
-#'   the assessment gives them, so every replicate is pulled toward a prior the fit
-#'   sits away from; \code{"truth"} centers each catchability, natural mortality,
-#'   steepness, R0 and selectivity prior on the value the replicate ran on,
-#'   keeping its sd, and puts the mode of each Dirichlet (movement, recruitment
-#'   apportionment) and mean and sd beta (stray rate, tag reporting) there,
-#'   keeping its concentration; \code{"off"} turns every prior off.
-#' @param sim_type Character. Which self test to run. \code{"conditional"}
-#'   (default) runs every replicate at the fitted parameters and every process
-#'   deviation at the fit's estimate, so one population covers every replicate
-#'   and only the observations are new. It measures how well the data determine
-#'   this history; a process sd comes back low, since the fit's deviations are
-#'   shrunk estimates that vary less than the sd describes. \code{"joint"} draws
-#'   each replicate's parameters from the fit's uncertainty
-#'   (\code{sd_rep$jointPrecision}) and then every process fresh at them:
-#'   recruitment and the initial ages from their penalty
-#'   (\code{\link{rec_devs_past_fit}}, \code{\link{init_devs_past_fit}}), the
-#'   numbers at age, selectivity, catchability, movement, growth and a linked
-#'   dsem from their processes, and F and discard mortality deviations when the
-#'   fit integrates them out (fixed effect F deviations come from the parameter
-#'   draw). Each replicate is a new population with its own truth, so the self
-#'   test measures bias in every estimate, process sds included, and with
-#'   \code{do_sdrep = TRUE} whether the standard errors cover the truth. A fit
-#'   with no random effects has no joint precision, and the fixed effect
-#'   covariance is inverted in its place.
+#' @details
+#' \itemize{
+#'   \item Data weights from the fit are applied to the simulated data (e.g.,
+#'     \code{ISS_FishAgeComps} scaled by \code{Wt_FishAgeComps} and \code{ObsSrvIdx_SE}
+#'     divided by \code{sqrt(Wt_SrvIdx)}), and are set to 1 when refitting.
+#'   \item Penalty weights (\code{Wt_Rec}, \code{Wt_Init_Rec}, \code{Wt_F}, \code{Wt_D},
+#'     \code{*_pe_wt}) are kept, and the operating model draws that process at its sd over
+#'     the square root of the weight. An estimated sd under a weighted penalty comes back at
+#'     that value.
+#'   \item The operating model uses the fit's \code{bias_correct_pe},
+#'     \code{bias_correct_oe} and \code{sigmaR_switch}.
+#'   \item Replicates that fail to refit are stored as \code{NA}.
+#' }
 #'
-#'   Joint moves F, both selectivities, catchability, natural mortality, weight and
-#'   size at age, movement, steepness, sex ratio, recruitment, the initial
-#'   deviations, the numbers at age and a linked dsem. Observation error and the
-#'   composition parameters stay at the fit, having no replicate dim.
+#' @param data Data list from the fitted model (\code{$data}).
+#' @param parameters Parameter list from the fitted model (\code{$par}).
+#' @param mapping Mapping list from the fitted model (\code{$map}).
+#' @param random Character vector of random effects.
+#' @param rep Report list from the fitted model (\code{$rep}).
+#' @param sd_rep \code{sdreport} object from the fitted model, used to get the fitted
+#'   parameters with \code{get_optim_param_list}.
+#' @param n_sims Number of simulation replicates (required).
+#' @param newton_loops Number of Newton loops used when refitting (default = \code{3}).
+#' @param do_sdrep Whether to run \code{sdreport} for each refit (default = \code{FALSE}).
+#'   Stored in \code{$sd_rep}, with \code{NA} where it fails.
+#' @param do_par Whether to run replicates in parallel with \code{future::multisession}
+#'   (default = \code{FALSE}).
+#' @param obj Fitted model object (default = \code{NULL}). Required under
+#'   \code{sim_type = "joint"}, which draws parameters at its parameter vector and reports
+#'   through it.
+#' @param n_cores Number of cores for parallel runs (default = \code{NULL}, which uses
+#'   \code{parallel::detectCores() - 1}).
+#' @param output_path Path to save the simulated datasets as an RDS file, passed to
+#'   \code{\link{Simulate_Pop_Static}} (default = \code{NULL}, not saved).
+#' @param what Names of report quantities in \code{rep} to store from each refit
+#'   (default = \code{c("SSB", "Rec")}).
+#' @param what_par Names of parameters in \code{parameters} to store from each refit
+#'   (default = \code{NULL}, none). Mapped parameters come back at the values the map gave
+#'   them.
+#' @param perfect_data Whether to simulate near-perfect data, with observation sds set to
+#'   0.001 and input sample sizes to 1e6 (default = \code{FALSE}). Process error is left as
+#'   is. A correct model should then recover the operating model closely, although a
+#'   state-space model generally recovers it only to a few percent, and a process error sd
+#'   conditioned on the fit comes back low. The truth for an estimated observation sd is
+#'   then 0.001.
+#' @param sim_type Type of self-test (default = \code{"conditional"}). Options:
+#'   \itemize{
+#'     \item \code{"conditional"}: Every replicate is simulated at the fitted parameters and
+#'       process deviations, so only the observations are new. This tests how well the data
+#'       determine this history, and process error sds generally come back low
+#'     \item \code{"joint"}: Each replicate's parameters are drawn from the fit's
+#'       uncertainty (\code{sd_rep$jointPrecision}), and process deviations are drawn fresh
+#'       at them, so each replicate is a new population with its own truth. This tests bias
+#'       in every estimate, including process error sds, and with \code{do_sdrep = TRUE}
+#'       whether the standard errors cover the truth
+#'   }
+#'   Under \code{"joint"}, recruitment and initial deviations are drawn from their penalty
+#'   (\code{\link{rec_devs_past_fit}}, \code{\link{init_devs_past_fit}}); numbers at age,
+#'   selectivity, catchability, movement, growth and a linked dsem from their processes;
+#'   and F and discard mortality deviations when they are random effects. Observation
+#'   error and composition parameters stay at the fit. A fit with no random effects uses
+#'   the inverse of the fixed effect covariance in place of the joint precision.
+#' @param prior_means Where each refit's priors are centered, see
+#'   \code{\link{self_test_priors}} (default = \code{"assessment"}). Options:
+#'   \itemize{
+#'     \item \code{"assessment"}: Priors as given in the assessment, so every replicate is
+#'       pulled toward a prior the fit sits away from
+#'     \item \code{"truth"}: Catchability, natural mortality, steepness, R0 and selectivity
+#'       priors are centered on the replicate's true value with their sd kept, and the mode
+#'       of each Dirichlet and beta prior is moved there
+#'     \item \code{"off"}: All priors turned off
+#'   }
 #'
-#' @return Named list with one element per entry in \code{what} and then one per
-#'   entry in \code{what_par}, each an array with the last dimension indexing
-#'   simulation replicates (via \code{simplify2array}). If \code{do_sdrep = TRUE},
-#'   an additional element \code{"sd_rep"} contains a list of \code{sdreport}
-#'   objects (or \code{NA} for failed replicates). A final element \code{"truth"}
-#'   holds each replicate's true values for the same names, the operating model's
-#'   own wherever it holds the quantity (\code{\link{om_truth}}), so replicates
-#'   drawn under \code{sim_type = "joint"} are each compared with what they ran on.
-#'   Observation error, composition, at-age correlation and tag loss parameters
-#'   take the fit's values, which every replicate runs at.
-#'
+#' @return A list with:
+#'   \describe{
+#'     \item{one element per name in \code{what}, then \code{what_par}}{Arrays with
+#'       replicates in the last dimension.}
+#'     \item{\code{sd_rep}}{List of \code{sdreport} objects (\code{NA} for failed
+#'       replicates), when \code{do_sdrep = TRUE}.}
+#'     \item{\code{truth}}{Each replicate's true values for the same names, from the
+#'       operating model where it holds the quantity (\code{\link{om_truth}}) and from the
+#'       fit otherwise, e.g., observation error and composition parameters.}
+#'   }
 #'
 #' @export
 #' @family Simulation Setup
@@ -1759,62 +1718,49 @@ simulation_self_test <- function(
 
 }
 
-#' Extract simulation outputs into SPoRC estimation model format
+#' Extract simulated data into SPoRC estimation model format
 #'
-#' Subsets and reshapes the biological, tagging, fishery and survey arrays of a
-#' simulation environment to years \code{1:y} and replicate \code{sim}, giving a
-#' list ready for \code{\link{Setup_Mod_Biologicals}},
-#' \code{\link{Setup_Mod_Catch_and_F}}, \code{\link{Setup_Mod_SrvIdx_and_Comps}}
-#' and \code{\link{Setup_Mod_Tagging}}. The \code{Use*} flags are derived from the
-#' extracted observations, 1 where a value is present and positive.
+#' Subsets the biological, tagging, fishery and survey arrays of a simulation environment
+#' to years \code{1:y} and replicate \code{sim}, for use in
+#' \code{\link{Setup_Mod_Biologicals}}, \code{\link{Setup_Mod_Catch_and_F}},
+#' \code{\link{Setup_Mod_SrvIdx_and_Comps}} and \code{\link{Setup_Mod_Tagging}}. The
+#' \code{Use*} indicators are set to 1 where an observation is present and positive.
 #'
-#' Population-specific arrays are extracted when \code{sim_env} holds them, with
-#' their own flags derived the same way. The length composition outputs and
-#' \code{SizeAgeTrans} are \code{NULL} when the environment holds no size-age
-#' transition matrix, and the tagging outputs are \code{NULL} under
-#' \code{use_conv_fish_tagging = 0}; otherwise only cohorts released in
-#' \code{1:y} are kept.
+#' @param sim_env Simulation environment or list from \code{\link{Simulate_Pop_Static}} or
+#'   \code{\link{Setup_sim_env}}.
+#' @param y Last year to extract, so years \code{1:y} are kept.
+#' @param sim Simulation replicate to extract.
 #'
-#' @param sim_env Simulation environment or list, from
-#'   \code{\link{Simulate_Pop_Static}} or \code{\link{Setup_sim_env}}, holding the
-#'   operating model arrays.
-#' @param y Integer. Last year to include; years \code{1:y} are kept.
-#' @param sim Integer. Simulation replicate to extract.
+#' @return A named list, with \code{y} years in every year dimension:
+#'   \describe{
+#'     \item{Biologicals}{\code{WAA} \code{[n_pop x n_regions x y x n_seas x n_ages x
+#'       n_sexes]}, \code{WAA_fish} and \code{WAA_srv} (with a fleet dimension),
+#'       \code{MatAA}, \code{SizeAgeTrans}, \code{AgeingError} \code{[y x n_ages x
+#'       n_obs_ages]}, \code{AgeingError_fish} and \code{AgeingError_srv} (\code{NULL} when
+#'       fleets share one matrix), \code{LenBinMap} and \code{CAAL_LenBinMap}.}
+#'     \item{Tagging}{\code{use_conv_fish_tagging}, \code{conv_tag_release_indicator},
+#'       \code{obs_conv_tag_fish_recap}, \code{conv_tagged_fish},
+#'       \code{conv_tagged_fish_attr} and \code{n_tag_cohorts}, for cohorts released in
+#'       \code{1:y} (\code{NULL} under \code{use_conv_fish_tagging = 0}).}
+#'     \item{Catch, discards and indices}{\code{ObsCatch}, \code{ObsDiscard},
+#'       \code{ObsFishIdx} and \code{ObsSrvIdx}, with their observation error
+#'       (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays.}
+#'     \item{Compositions}{Fishery and survey age and length compositions
+#'       (\code{ObsFishAgeComps}, \code{ObsSrvLenComps}, and so on), with their
+#'       \code{ISS_*} and \code{Use*} arrays. Fishery compositions also have
+#'       \code{_discard} versions. Length compositions are \code{NULL} when there is no
+#'       size-age transition matrix.}
+#'     \item{Conditional age-at-length}{\code{ObsFish_caal} and \code{ObsSrv_caal}, with
+#'       their \code{ISS_*} and \code{Use*} arrays.}
+#'     \item{At-age data}{\code{ObsCatchAA}, \code{ObsDiscardAA} and \code{ObsSrvIdxAA},
+#'       with their \code{_SE} arrays and the operating model's own \code{Use} arrays,
+#'       since a normal draw can be at or below zero. \code{NULL} when none are
+#'       simulated.}
+#'   }
+#'   Each fishery and survey data source also has a population-specific (\code{_pop})
+#'   version.
 #'
-#' @return Named list, every array with \code{y} in its year dim. The
-#'   biological elements are \code{WAA} \code{[n_pop x n_regions x y x n_seas x
-#'   n_ages x n_sexes]}, \code{WAA_fish} and \code{WAA_srv} with a trailing fleet
-#'   dim, \code{MatAA}, \code{SizeAgeTrans}, \code{AgeingError} \code{[y x n_ages x
-#'   n_obs_ages]}, whose columns are the observed ages the model ages are read
-#'   onto, and \code{AgeingError_fish} and \code{AgeingError_srv}, \code{NULL} when
-#'   the fleets share one matrix. \code{LenBinMap} is the map onto the length bins
-#'   the length compositions are recorded on, \code{NULL} when those are the
-#'   model's bins, and goes to \code{\link{Setup_Mod_Biologicals}} with the rest,
-#'   as does \code{CAAL_LenBinMap}, the model bins each age-at-length row covers.
-#'   The tagging elements are
-#'   \code{use_conv_fish_tagging}, \code{conv_tag_release_indicator},
-#'   \code{obs_conv_tag_fish_recap}, \code{conv_tagged_fish},
-#'   \code{conv_tagged_fish_attr} and \code{n_tag_cohorts}.
-#'
-#'   Each fishery and survey data source contributes its observations, its
-#'   observation error or input sample sizes, and its use flag: \code{ObsCatch}
-#'   with \code{ln_sigmaC} and \code{UseCatch}, \code{ObsDiscard} with
-#'   \code{ln_sigmaD} and \code{UseDiscard}, \code{ObsFishIdx} and
-#'   \code{ObsSrvIdx} with their \code{_SE} and use arrays, and the four
-#'   composition streams (fishery and survey age and length) with their
-#'   \code{ISS_*} and \code{Use*} arrays. Each has a \code{_pop} counterpart, and
-#'   the fishery compositions also have \code{_discard} and \code{_discard_pop}
-#'   ones. The length composition elements and their input sample sizes are
-#'   \code{NULL} when no size-age transition matrix is present.
-#'
-#'   The at-age data sources, \code{ObsCatchAA}, \code{ObsDiscardAA} and
-#'   \code{ObsSrvIdxAA} and their \code{_pop} counterparts, come with their
-#'   \code{_SE} arrays and the operating model's own use flags, since a normal
-#'   likelihood can draw a value at or below zero. Each is \code{NULL} when the
-#'   operating model draws none of it.
-#'
-#' @seealso \code{\link{Setup_Mod_Biologicals}},
-#'   \code{\link{Setup_Mod_Catch_and_F}},
+#' @seealso \code{\link{Setup_Mod_Biologicals}}, \code{\link{Setup_Mod_Catch_and_F}},
 #'   \code{\link{Setup_Mod_SrvIdx_and_Comps}}, \code{\link{Setup_Mod_Tagging}},
 #'   \code{\link{Simulate_Pop_Static}}, \code{\link{Setup_sim_env}}
 #'

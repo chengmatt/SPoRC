@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{release_conv_tag_attr}
 \alias{release_conv_tag_attr}
-\title{Distribute Tagged Fish Releases to Full Population Dimensions}
+\title{Apportion tag releases to population, age and sex}
 \usage{
 release_conv_tag_attr(
   tagged_fish,
@@ -20,43 +20,43 @@ release_conv_tag_attr(
 )
 }
 \arguments{
-\item{tagged_fish}{Released tagged fish for one cohort, with the unattended
-dims collapsed to index 1 and reshaped internally to \code{[n_pop, n_ages,
-n_sexes]}.}
+\item{tagged_fish}{Tag releases of one cohort, with dimensions that are not recorded
+collapsed to index 1.}
 
-\item{tag_attr}{Which dims are attended, built from \code{"p"}, \code{"a"} and
-\code{"s"} joined by underscores. See \code{\link{Setup_Mod_Tagging}}.}
+\item{tag_attr}{Which dimensions are recorded at release, built from \code{"p"}
+(population), \code{"a"} (age) and \code{"s"} (sex) joined by underscores, or
+\code{"none"}. See \code{\link{Setup_Mod_Tagging}}.}
 
-\item{tag_release_platform}{Character vector of length 2: the platform,
-\code{"population"}, \code{"fishery"} or \code{"survey"}, and the fleet index
-as a string, or \code{NA} under \code{"population"}.}
+\item{tag_release_platform}{Release platform and fleet, a character vector of length 2.
+The platform is \code{"population"}, \code{"fishery"} or \code{"survey"}, and the fleet
+index is a string (\code{NA} under \code{"population"}).}
 
-\item{srv_sel, fish_sel}{Survey and fishery selectivity \code{[n_regions,
-n_yrs, n_ages, n_sexes, n_fleets]}, used as the age and sex weight under
-their own platform.}
+\item{srv_sel}{Survey selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}, used
+under \code{"survey"}.}
 
-\item{NAA}{Numbers at age before movement \code{[n_pop, n_regions, n_yrs,
-n_seas, n_ages, n_sexes]}, the weights themselves under
-\code{"population"} and multiplied by selectivity otherwise.}
+\item{fish_sel}{Fishery selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}, used
+under \code{"fishery"}.}
 
-\item{ty, tseas, tr}{Year, season and region indices of the release cohort.}
+\item{NAA}{Numbers at age before movement
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
 
-\item{n_pop, n_ages, n_sexes}{Dimension sizes.}
+\item{ty, tseas, tr}{Release year, season and region indices of the cohort.}
+
+\item{n_pop, n_ages, n_sexes}{Model dimensions.}
+}
+\value{
+Tag releases \code{[n_pop x n_ages x n_sexes]}.
 }
 \description{
-Spreads tag totals recorded at less than full resolution out to
-\code{[n_pop, n_ages, n_sexes]}, using weights from the release platform.
-\code{tagged_fish} comes back unchanged when every dim is attended
-(\code{tag_attr = "p_a_s"}).
-}
-\details{
-The weights are the numbers at age under \code{"population"}, or the numbers
-at age times fishery or survey selectivity under the other two platforms, all
-read at the release region, year and season. They are normalized conditionally
-on the attended dims: the denominator for cell \code{[p, a, s]} sums the raw
-weights over every cell sharing its indices in those dims, so the marginal
-totals of \code{tagged_fish} are preserved exactly along each of them. With
-only age attended, for instance, the age totals are kept and the tags are
-spread over population and sex in proportion to the weights.
+Tag releases recorded at less than full resolution are spread to
+\code{[n_pop x n_ages x n_sexes]} with weights from the release platform: numbers at age
+under \code{"population"}, or numbers at age times fishery or survey selectivity, all at
+the release region, year and season. The weights are normalized within the recorded
+dimensions, so the totals of \code{tagged_fish} along each recorded dimension are kept.
+For example, with only age recorded, the totals by age are kept and tags are spread over
+population and sex. \code{tagged_fish} is returned unchanged when all dimensions are
+recorded (\code{tag_attr = "p_a_s"}).
 }
 \keyword{internal}

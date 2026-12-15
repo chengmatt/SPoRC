@@ -2,29 +2,25 @@
 % Please edit documentation in R/utils_setup.R
 \name{obs_bin_count}
 \alias{obs_bin_count}
-\title{Number of observed bins a composition data source is recorded on}
+\title{Get the number of observed bins of a composition data source}
 \usage{
 obs_bin_count(input_list, obs, dim_i, axis)
 }
 \arguments{
-\item{input_list}{Input list, used for the fallback.}
+\item{input_list}{Input list, used when \code{obs} has no dimensions.}
 
-\item{obs}{The observation array for the data source, possibly dimensionless.}
+\item{obs}{Observation array of the data source.}
 
-\item{dim_i}{Integer. Which dimension of \code{obs} holds the bins.}
+\item{dim_i}{Position of the bin dimension in \code{obs}.}
 
-\item{axis}{Either \code{"age"} or \code{"len"}.}
+\item{axis}{\code{"age"} or \code{"len"}.}
 }
 \value{
-A single positive integer.
+Number of observed bins.
 }
 \description{
-The \code{*_bins} arguments index into observed bins, so they need the bin
-count of the array they will be applied to. That is normally read straight
-off the supplied observation array, but a model with no data for a data
-source can supply an array with no dims at all, so the model's own observed
-bin count is used instead: the ageing error's observed-age dimension for
-ages, and
-\code{\link{obs_len_bins}} for lengths.
+Helper function that reads the number of bins off the observation array, or, when the
+array has no dimensions (a data source with no data), uses the observed ages of the
+ageing error or \code{\link{obs_len_bins}}.
 }
 \keyword{internal}

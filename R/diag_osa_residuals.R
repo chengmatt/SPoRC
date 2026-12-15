@@ -3,31 +3,33 @@
 # One step ahead residuals for compositions, indices and tags. The internal routines read what the objective
 # stored; run_external_comp_osa recomputes them for compositions the objective did not have.
 
-#' Internal function to compute OSA residuals for a single composition slice
+#' Compute external OSA residuals for one set of compositions
 #'
-#' Backend function used by [get_osa()] to calculate one-step-ahead (OSA) residuals
-#' from observed and expected composition data.
+#' Helper function used within \code{\link{get_osa}} when observed and expected
+#' compositions are supplied directly. Computes one-step-ahead residuals with the
+#' \code{compResidual} package, which must be installed.
 #'
-#' @param obs Matrix of observed compositions (rows = years, columns = bins)
-#' @param exp Matrix of expected compositions (same shape as obs)
-#' @param N Sample size for multinomial/Dirichlet-multinomial
-#' @param DM_theta Dirichlet-multinomial overdispersion parameter(s)
-#' @param LN_Sigma Logistic-normal covariance matrix
-#' @param fleet Fleet identifier
-#' @param index Vector of composition bins (last entry dropped for logistic-normal)
-#' @param years Vector of years corresponding to rows of obs/exp
-#' @param index_label Character describing ages or lengths
-#' @param comp_like Integer specifying likelihood:
-#'   \describe{
-#'     \item{0}{multinomial}
-#'     \item{1}{Dirichlet-multinomial}
-#'     \item{2-4}{logistic-normal variants}
+#' @param obs Observed compositions \code{[n_years x n_bins]}.
+#' @param exp Expected compositions, dimensioned the same as \code{obs}.
+#' @param N Input sample sizes, required for the multinomial and Dirichlet-multinomial
+#'   (default = \code{NULL}).
+#' @param DM_theta Dirichlet-multinomial overdispersion parameter, required for the
+#'   Dirichlet-multinomial (default = \code{NULL}).
+#' @param LN_Sigma Logistic-normal covariance matrix \code{[n_bins x n_bins]}, required for
+#'   the logistic-normal (default = \code{NULL}).
+#' @param fleet Fleet label.
+#' @param index Vector of age or length bins. The last bin is dropped from the residuals.
+#' @param years Vector of years, one for each row of \code{obs}.
+#' @param index_label Label for the bins, e.g., \code{"Age"} or \code{"Length"}.
+#' @param comp_like Composition likelihood. Options:
+#'   \itemize{
+#'     \item \code{0}: Multinomial
+#'     \item \code{1}: Dirichlet-multinomial
+#'     \item \code{2}, \code{3}, \code{4}: Logistic-normal
 #'   }
 #'
-#' @return A list containing:
-#' \describe{
-#'   \item{res}{Data frame of OSA residuals with columns fleet, index_label, year, index, resid}
-#' }
+#' @return A list with \code{res}, a data frame of residuals with columns \code{fleet},
+#'   \code{index_label}, \code{year}, \code{index} and \code{resid}.
 #'
 #' @keywords internal
 run_external_comp_osa <- function(obs,
@@ -146,20 +148,20 @@ run_external_comp_osa <- function(obs,
 
 }
 
-#' Map a composition data source to its internal-OSA field names
+#' Get the data list names for a composition data source
 #'
-#' Translates a composition data source identifier into the exact field names
-#' used in the model \code{data} list and the RTMB-tracked OSA vector name,
-#' following the naming convention used throughout \code{SPoRC_rtmb.R} (e.g.
-#' \code{ObsFishAgeComps}, \code{ISS_FishAgeComps}, \code{FishAgeComps_Type},
-#' \code{ObsFishAgeComps_osa_discrete}).
+#' Helper function that returns the names of the \code{data} elements for a composition
+#' data source (e.g., \code{ObsFishAgeComps}, \code{ISS_FishAgeComps},
+#' \code{FishAgeComps_Type}).
 #'
-#' @param comp_source One of \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}, \code{"SrvLen"}.
-#' @param pop Logical; population-specific composition source.
-#' @param discard Logical; discard composition source (only valid for Fish* sources).
+#' @param comp_source Composition data source, one of \code{"FishAge"}, \code{"FishLen"},
+#'   \code{"SrvAge"} or \code{"SrvLen"}.
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
+#' @param discard Whether the data source is discards (default = \code{FALSE}). Only valid
+#'   for \code{"FishAge"} and \code{"FishLen"}.
 #'
-#' @return A named list of field names: \code{Obs}, \code{ISS}, \code{Wt}, \code{Use},
-#'   \code{Type}, \code{LikeType}, \code{n_fleets_field}.
+#' @return A named list of names: \code{Obs}, \code{ISS}, \code{Wt}, \code{Use},
+#'   \code{Type}, \code{LikeType}, \code{Bins} and \code{n_fleets_field}.
 #' @keywords internal
 comp_osa_field_map <- function(comp_source, pop = FALSE, discard = FALSE) {
   valid_sources <- c("FishAge", "FishLen", "SrvAge", "SrvLen")
@@ -182,22 +184,20 @@ comp_osa_field_map <- function(comp_source, pop = FALSE, discard = FALSE) {
   )
 }
 
-#' Default bin labels for an internal OSA call
+#' Get default bin labels for internal OSA residuals
 #'
-#' \code{bins} and \code{bin_label} label the residual's bin axis, and
-#' \code{\link{plot_resids}} draws its second panel against them. Left empty
-#' the label columns never reach the residual frame and that panel errors when it
-#' is printed, so they are filled from the data here: the observed age bins for
-#' an age or conditional age-at-length source and the length bins for a length
-#' source. The observed bins are read off the observation array, since ageing
-#' error can leave fewer of them than the model has.
+#' Helper function that fills in \code{bins} and \code{bin_label} from the data when they
+#' are not supplied to \code{\link{get_osa}}. Uses the model ages (or length bins) when
+#' the observations have all of them, and the observed bin index otherwise (e.g., when
+#' ageing error gives fewer observed ages than model ages).
 #'
 #' @param data Data list from the fitted model.
-#' @param comp_source Composition source name, as \code{\link{get_osa}} takes it.
-#' @param pop,discard Whether the source is population-specific or the discard
-#'   data source, as \code{\link{get_osa}} takes them.
+#' @param comp_source Composition data source, as in \code{\link{get_osa}}.
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
+#' @param discard Whether the data source is discards (default = \code{FALSE}).
 #'
-#' @returns List with \code{bins} and \code{bin_label}.
+#' @returns List with \code{bins} and \code{bin_label} (\code{"Age"} or
+#'   \code{"Length"}).
 #'
 #' @keywords internal
 osa_default_bins <- function(data, comp_source, pop = FALSE, discard = FALSE) {
@@ -225,32 +225,29 @@ osa_default_bins <- function(data, comp_source, pop = FALSE, discard = FALSE) {
   return(list(bins = bins, bin_label = "Age"))
 }
 
-#' Keep-subset for internal OSA residuals
+#' Get the observations kept for internal OSA residuals
 #'
-#' Elements flagged \code{last_in_group == TRUE} are the statistically
-#' determined/reference cell of their group (excluded from the discrete OSA
-#' evaluation).
+#' Helper function that drops the last bin of each composition, which is determined by
+#' the others and so has no residual.
 #'
-#' @param last_in_group Logical vector (with possible NAs), as produced by
-#'   \code{pack_comp_osa(..., return_labels = TRUE)} or
-#'   \code{pack_tag_osa(..., return_labels = TRUE)}.
+#' @param last_in_group Logical vector (may contain \code{NA}) flagging the last bin of
+#'   each composition, from \code{pack_comp_osa} or \code{pack_tag_osa} with
+#'   \code{return_labels = TRUE}.
 #' @return Integer vector of positions to keep.
 #' @keywords internal
 osa_keep_subset <- function(last_in_group) {
   which(is.na(last_in_group) | !last_in_group)
 }
 
-#' Validate an internal-OSA \code{method}
+#' Check the method for internal OSA residuals
 #'
-#' The internal OSA path deliberately restricts \code{RTMB::oneStepPredict()}'s
-#' \code{method} to the generic/Gaussian family. In particular the \code{"cdf"}
-#' method is disallowed: it is numerically fragile for the discrete
-#' (multinomial / count) likelihoods used here and can silently return
-#' mis-calibrated residuals, so only \code{"oneStepGeneric"},
-#' \code{"oneStepGaussian"}, and \code{"oneStepGaussianOffMode"} are accepted.
+#' Helper function that stops with an error unless \code{method} is
+#' \code{"oneStepGeneric"}, \code{"oneStepGaussian"} or \code{"oneStepGaussianOffMode"}.
+#' The \code{"cdf"} method is not allowed, since it can give poorly calibrated residuals
+#' for the discrete likelihoods used here.
 #'
-#' @param method Character scalar method name.
-#' @return \code{method} invisibly, if valid; otherwise an error is raised.
+#' @param method Name of the \code{RTMB::oneStepPredict} method.
+#' @return \code{method}, invisibly.
 #' @keywords internal
 validate_osa_method <- function(method) {
   allowed <- c("oneStepGeneric", "oneStepGaussianOffMode", "oneStepGaussian")
@@ -262,34 +259,25 @@ validate_osa_method <- function(method) {
   invisible(method)
 }
 
-#' Call \code{RTMB::oneStepPredict()} with the model's TMB DLL resolved
+#' Call RTMB::oneStepPredict for internal OSA residuals
 #'
-#' Used by the internal OSA routines, and works around two quirks of
-#' \code{\link[RTMB]{oneStepPredict}}:
-#' \itemize{
-#'   \item Its \code{parallel} branch calls \code{TMB::openmp()} without a
-#'     \code{DLL} argument, so TMB falls back to guessing the DLL and errors
-#'     with "Multiple TMB models loaded" whenever a session has more than one
-#'     TMB DLL loaded (e.g. RTMB alongside compResidual, which
-#'     \code{\link{run_external_comp_osa}} loads).
-#'   \item \code{discreteSupport} and \code{range} are detected with
-#'     \code{missing()}, so giving either a \code{NULL} is not the same as
-#'     omitting it: a \code{NULL} support puts a continuous family on the mixed
-#'     discrete/continuous path, which then errors under every Gaussian method
-#'     and demands a \code{range} under \code{oneStepGeneric}. Both are
-#'     forwarded here only when they are non-\code{NULL}.
-#' }
+#' Helper function used by the internal OSA functions. Passes \code{discreteSupport} and
+#' \code{range} to \code{\link[RTMB]{oneStepPredict}} only when they are not \code{NULL},
+#' and when \code{parallel = TRUE} points \code{TMB::openmp} at the model's DLL, so that
+#' parallel runs do not fail when more than one TMB model is loaded (e.g., with
+#' \code{compResidual}).
 #'
-#' @param model A fitted RTMB model object from \code{\link{fit_model}}.
+#' @param model Fitted model from \code{\link{fit_model}}.
 #' @param ... Further arguments passed to \code{\link[RTMB]{oneStepPredict}}.
-#' @param discreteSupport Values a discrete observation can take, or \code{NULL}
-#'   (the default) to omit the argument.
-#' @param range Interval a part discrete observation's continuous part is integrated
-#'   over (a tweedie's is \code{c(0, Inf)}), or \code{NULL} (the default) to omit it.
-#' @param parallel Whether or not to parallelize OSA computation. Defaults to
-#'   \code{FALSE}.
+#' @param discreteSupport Values a discrete observation can take (default = \code{NULL},
+#'   not passed).
+#' @param range Interval the continuous part of a partly discrete observation is
+#'   integrated over, e.g., \code{c(0, Inf)} for a Tweedie (default = \code{NULL}, not
+#'   passed).
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#'   Runs serially with a warning if the DLL cannot be set.
 #'
-#' @return The \code{\link[RTMB]{oneStepPredict}} result.
+#' @return The \code{\link[RTMB]{oneStepPredict}} output.
 #' @keywords internal
 osa_one_step_predict <- function(model, ..., discreteSupport = NULL, range = NULL, parallel = FALSE) {
 
@@ -325,50 +313,38 @@ osa_one_step_predict <- function(model, ..., discreteSupport = NULL, range = NUL
   run_osa(TRUE)
 }
 
-#' Run internal (model-based) OSA residuals for a composition data source
+#' Run internal OSA residuals for a composition data source
 #'
-#' Internal counterpart to \code{\link{run_external_comp_osa}}'s external (post-hoc,
-#' compResidual-based) path, called by \code{\link{get_osa}} when a fitted
-#' \code{model} is supplied. Calls \code{RTMB::oneStepPredict()} directly on
-#' the model's internally tracked OSA vector (built via
-#' \code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}), and
-#' relabels the resulting residuals using \code{\link{pack_comp_osa}}'s
-#' \code{return_labels = TRUE} output so the result matches the same
-#' \code{res} columns produced by the external path.
+#' Helper function used within \code{\link{get_osa}} when a fitted \code{model} is
+#' supplied. Computes one-step-ahead residuals with \code{RTMB::oneStepPredict} on the
+#' compositions tracked inside the model, which requires
+#' \code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}.
 #'
-#' @param model A fitted RTMB model object from \code{\link{fit_model}}, built
-#'   with \code{do_internal_comp_osa = TRUE}.
-#' @param data The model \code{data} list (e.g. \code{input_list$data}) used
-#'   to build \code{model}.
-#' @param comp_source One of \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"}, \code{"SrvLen"}.
-#' @param family \code{"discrete"} or \code{"continuous"}, which tracked vector to read for
-#'   \code{comp_source}. Under \code{dsem = TRUE} the covariate kind: \code{"continuous"},
-#'   \code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}.
-#' @param pop Logical; population-specific composition source. Default \code{FALSE}.
-#' @param discard Logical; discard composition source. Default \code{FALSE}.
-#' @param bins Vector of age or length bin labels for display. Must span every observed bin of the data source, not just
-#'   the ones a \code{*_bins} restriction fits: residuals are labeled by true
-#'   observed bin number, so a subset here shifts every label.
-#' @param bin_label Character label describing whether bins represent ages or lengths.
-#' @param parallel Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.
-#' @param seed Seed for the uniform draw that places a discrete residual in its CDF
-#'   step, \code{RTMB::oneStepPredict}'s 123 by default. Vary it across simulation
-#'   replicates, or they all take the same draws.
-#' @param osa_method Optional override for \code{RTMB::oneStepPredict}'s \code{method}.
-#'   Must be one of \code{"oneStepGeneric"}, \code{"oneStepGaussianOffMode"}, or
-#'   \code{"oneStepGaussian"}; the \code{"cdf"} method is not permitted (it is
-#'   numerically fragile for the discrete likelihoods used here). Defaults to
-#'   \code{"oneStepGeneric"} for discrete data and \code{"oneStepGaussianOffMode"}
-#'   for continuous (logistic-normal) data. See
-#'   \code{\link[TMB:oneStepPredict]{TMB::oneStepPredict}} for further details.
-#'   Note that if data are discrete, the only valid option is \code{"oneStepGeneric"}.
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param data Data list used to build \code{model}.
+#' @param comp_source Composition data source, one of \code{"FishAge"}, \code{"FishLen"},
+#'   \code{"SrvAge"} or \code{"SrvLen"}.
+#' @param family Which compositions to compute residuals for. Options:
+#'   \itemize{
+#'     \item \code{"discrete"}: Multinomial and Dirichlet-multinomial
+#'     \item \code{"continuous"}: Logistic-normal
+#'   }
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
+#' @param discard Whether the data source is discards (default = \code{FALSE}).
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#' @param bins Vector of age or length bins used to label the residuals. Must cover every
+#'   observed bin, not only those fit under a \code{*_bins} restriction.
+#' @param bin_label Label for the bins, \code{"Age"} or \code{"Length"}.
+#' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+#'   \code{"oneStepGeneric"} for discrete and \code{"oneStepGaussianOffMode"} for
+#'   continuous data). See \code{\link{validate_osa_method}} for the allowed values.
+#' @param seed Seed for the uniform draws used for discrete residuals
+#'   (default = \code{123}).
 #'
-#' @return A list with one element \code{res}, matching \code{\link{get_osa}}'s
-#'   external-mode columns (\code{fleet}, \code{index_label}, \code{year},
-#'   \code{index}, \code{resid}, \code{region}, \code{sex}, \code{seas},
-#'   \code{comp_type}) plus a \code{pop} column (population index; always 1 for
-#'   \code{pop = FALSE} sources), or \code{NULL} if no data of the requested
-#'   family/source is present.
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+#'   \code{fleet}, \code{index_label}, \code{year}, \code{index}, \code{resid},
+#'   \code{region}, \code{sex}, \code{seas}, \code{pop} and \code{comp_type}, or
+#'   \code{NULL} (with a warning) if there are no data of that family.
 #' @keywords internal
 run_internal_comp_osa <- function(
   model,
@@ -446,28 +422,29 @@ run_internal_comp_osa <- function(
   osa_out
 }
 
-#' Run internal (model-based) OSA residuals for conditional age-at-length data
+#' Run internal OSA residuals for conditional age-at-length data
 #'
-#' Internal counterpart to \code{\link{run_internal_comp_osa}} for CAAL data
-#' packed via \code{\link{pack_caal_osa}} (requires
-#' \code{do_internal_comp_osa = TRUE} in \code{\link{Setup_Mod_Dim}}). Called by
-#' \code{\link{get_osa}} when \code{comp_source} is \code{"Fish_caal"} or
-#' \code{"Srv_caal"}. CAAL has only the discrete families, so there is no
-#' family argument; the residuals come back with an extra \code{len} column
-#' giving the length bin each age composition was conditioned on.
+#' Helper function used within \code{\link{get_osa}} when \code{comp_source} is
+#' \code{"Fish_caal"} or \code{"Srv_caal"}. Conditional age-at-length data only use
+#' discrete likelihoods, and require \code{do_internal_comp_osa = TRUE} in
+#' \code{\link{Setup_Mod_Dim}}.
 #'
-#' @param model Fitted model object.
-#' @param data The data list the model was built from.
-#' @param comp_source Either \code{"Fish_caal"} or \code{"Srv_caal"}.
-#' @param bins Age bins, used to label the residuals. Must span every observed bin of the data source, not just
-#'   the ones a \code{*_bins} restriction fits: residuals are labeled by true
-#'   observed bin number, so a subset here shifts every label.
-#' @param bin_label Label for the bin axis, typically \code{"Age"}.
-#' @param osa_method Optional override for the \code{oneStepPredict} method.
-#' @param parallel Logical, passed to \code{oneStepPredict}.
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param data Data list used to build \code{model}.
+#' @param comp_source Conditional age-at-length data source, \code{"Fish_caal"} or
+#'   \code{"Srv_caal"}.
+#' @param bins Vector of age bins used to label the residuals. Must cover every observed
+#'   bin, not only those fit under a \code{*_bins} restriction.
+#' @param bin_label Label for the bins, usually \code{"Age"}.
+#' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+#'   \code{"oneStepGeneric"}).
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#' @param seed Seed for the uniform draws used for discrete residuals
+#'   (default = \code{123}).
 #'
-#' @return A list with one element \code{res}, matching
-#'   \code{\link{run_internal_comp_osa}}'s columns plus a \code{len} column.
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with the same
+#'   columns as \code{\link{run_internal_comp_osa}} plus \code{len} (the first model length
+#'   bin of each row), or \code{NULL} (with a warning) if there are no data.
 #'
 #' @keywords internal
 run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
@@ -538,31 +515,27 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
   osa_out
 }
 
-#' Run internal (model-based) OSA residuals for conventional tagging data
+#' Run internal OSA residuals for conventional tagging data
 #'
-#' Internal counterpart to \code{\link{run_internal_comp_osa}} for
-#' conventional tag recapture data packed via \code{\link{pack_tag_osa}}
-#' (requires \code{do_internal_conv_tag_osa = TRUE} in
-#' \code{\link{Setup_Mod_Dim}}). Called by \code{\link{get_osa}} when
-#' \code{tag = TRUE} and a fitted \code{model} is supplied.
+#' Helper function used within \code{\link{get_osa}} when \code{tag = TRUE} and a fitted
+#' \code{model} is supplied. Requires \code{do_internal_conv_tag_osa = TRUE} in
+#' \code{\link{Setup_Mod_Dim}}.
 #'
-#' @param model A fitted RTMB model object from \code{\link{fit_model}}, built
-#'   with \code{do_internal_conv_tag_osa = TRUE}.
-#' @param data The model \code{data} list (e.g. \code{input_list$data}) used
-#'   to build \code{model}.
-#' @param osa_method Optional override for \code{RTMB::oneStepPredict}'s \code{method}.
-#'   Must be one of \code{"oneStepGeneric"}, \code{"oneStepGaussianOffMode"}, or
-#'   \code{"oneStepGaussian"} (the \code{"cdf"} method is not permitted). Defaults
-#'   to \code{"oneStepGeneric"} (tag recapture data are always discrete/count-valued).
-#' @param parallel Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.
-#' @param seed Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param data Data list used to build \code{model}.
+#' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+#'   \code{"oneStepGeneric"}, since tag recoveries are counts). See
+#'   \code{\link{validate_osa_method}} for the allowed values.
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#' @param seed Seed for the uniform draws used for discrete residuals
+#'   (default = \code{123}).
 #'
-#' @return A list with one element \code{res}: columns \code{fleet}, \code{region},
-#'   \code{pop_pool}, \code{age_pool}, \code{sex_pool}, \code{cohort},
-#'   \code{release_year}, \code{release_region}, \code{release_season},
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+#'   \code{fleet}, \code{region}, \code{pop_pool}, \code{age_pool}, \code{sex_pool},
+#'   \code{cohort}, \code{release_year}, \code{release_region}, \code{release_season},
 #'   \code{recovery_year}, \code{recovery_season}, \code{years_at_liberty},
-#'   \code{is_tail}, \code{resid}, \code{family}, \code{comp_type = "Tag"},
-#'   or \code{NULL} if no tagging data is present.
+#'   \code{is_tail}, \code{resid}, \code{family} and \code{comp_type} (\code{"Tag"}), or
+#'   \code{NULL} (with a warning) if there are no tagging data.
 #' @keywords internal
 run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALSE, seed = 123) {
 
@@ -644,19 +617,18 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
   osa_out
 }
 
-#' Map an index-type data source to its internal-OSA field names
+#' Get the data list names for an index or catch data source
 #'
-#' Translates an index-type data source identifier into the exact field names
-#' used in the model \code{data} list, following the naming convention used
-#' throughout \code{SPoRC_rtmb.R} (e.g. \code{ObsFishIdx}, \code{UseFishIdx}).
+#' Helper function that returns the names of the observed and \code{Use} elements of
+#' \code{data} for an index or catch data source (e.g., \code{ObsFishIdx} and
+#' \code{UseFishIdx}).
 #'
-#' @param index_source One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
-#'   \code{"SrvIdx"}, or their at-age forms \code{"CatchAA"}, \code{"DiscardAA"},
-#'   \code{"SrvIdxAA"}. At-age sources return extra
-#'   \code{age} and \code{sex} columns.
-#' @param pop Logical; population-specific index source.
+#' @param index_source Index or catch data source, one of \code{"Catch"},
+#'   \code{"Discard"}, \code{"FishIdx"}, \code{"SrvIdx"}, or the at-age forms
+#'   \code{"CatchAA"}, \code{"DiscardAA"} and \code{"SrvIdxAA"}.
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
 #'
-#' @return A named list of field names: \code{Obs}, \code{Use}.
+#' @return A named list with \code{Obs} and \code{Use}.
 #' @keywords internal
 index_osa_field_map <- function(index_source, pop = FALSE) {
   valid_sources <- c("Catch", "Discard", "FishIdx", "SrvIdx",
@@ -671,35 +643,29 @@ index_osa_field_map <- function(index_source, pop = FALSE) {
   )
 }
 
-#' Run internal (model-based) OSA residuals for an index-type data source
+#' Run internal OSA residuals for an index or catch data source
 #'
-#' Internal counterpart to \code{\link{run_internal_comp_osa}} for
-#' catch/discard/index data (\code{ObsCatch}, \code{ObsDiscard},
-#' \code{ObsFishIdx}, \code{ObsSrvIdx}, and their \code{_pop} variants). These
-#' are always continuous observations.
+#' Helper function used within \code{\link{get_osa}} for catch, discard, fishery index
+#' and survey index data (and their at-age and population-specific forms), which are
+#' always continuous observations.
 #'
-#' @param model A fitted RTMB model object from \code{\link{fit_model}}.
-#' @param data The model \code{data} list (e.g. \code{input_list$data}) used
-#'   to build \code{model}.
-#' @param index_source One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
-#'   \code{"SrvIdx"}, or their at-age forms \code{"CatchAA"}, \code{"DiscardAA"},
-#'   \code{"SrvIdxAA"}. At-age sources return extra
-#'   \code{age} and \code{sex} columns.
-#' @param pop Logical; population-specific index source. Default \code{FALSE}.
-#' @param osa_method Optional override for \code{RTMB::oneStepPredict}'s
-#'   \code{method}. Must be one of \code{"oneStepGeneric"},
-#'   \code{"oneStepGaussianOffMode"}, or \code{"oneStepGaussian"} (the
-#'   \code{"cdf"} method is not permitted). Defaults to \code{"oneStepGeneric"}.
-#' @param parallel Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.
-#' @param seed Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param data Data list used to build \code{model}.
+#' @param index_source Index or catch data source, as in
+#'   \code{\link{index_osa_field_map}}.
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
+#' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
+#'   \code{"oneStepGeneric"}). See \code{\link{validate_osa_method}} for the allowed
+#'   values.
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#' @param seed Seed passed to \code{RTMB::oneStepPredict} (default = \code{123}).
 #'
-#' @return A list with one element \code{res}: columns \code{fleet},
-#'   \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
-#'   \code{sex}, \code{resid}, and \code{idx_type} (set to
-#'   \code{index_source}; named \code{idx_type} rather than \code{comp_type}
-#'   because index-type sources are not compositions), or \code{NULL} if no data
-#'   of the requested source is present. \code{age} and \code{sex} are
-#'   \code{NA} for the aggregated sources.
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+#'   \code{fleet}, \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
+#'   \code{sex}, \code{resid} and \code{idx_type} (the \code{index_source}), or
+#'   \code{NULL} (with a warning) if there are no data. \code{age} and \code{sex} are
+#'   \code{NA} for sources that are not at age, and \code{region} or \code{sex} is
+#'   \code{"summed"} for at-age data summed over regions or sexes.
 #' @keywords internal
 run_internal_index_osa <- function(
   model,
@@ -774,27 +740,30 @@ run_internal_index_osa <- function(
   osa_out
 }
 
-#' Run internal (model-based) OSA residuals for a dsem's covariate observations
+#' Run internal OSA residuals for dsem covariate observations
 #'
-#' Internal counterpart to \code{\link{run_internal_index_osa}} for the
-#' covariates a dsem observes with error, packed into a tracked vector by
-#' \code{\link{pack_dsem_cov_osa}}. Every family has residuals but
-#' \code{"fixed"}, where the covariate is the grid cell itself and there is no
-#' observation to peel.
+#' Helper function used within \code{\link{get_osa}} when \code{dsem = TRUE}. Computes
+#' one-step-ahead residuals for the covariates a dsem observes with error. Covariates with
+#' the \code{"fixed"} family have no observation error, and so no residuals.
 #'
-#' @param model A fitted RTMB model object from \code{\link{fit_model}}.
-#' @param data The model \code{data} list (e.g. \code{input_list$data}) used to
-#'   build \code{model}.
-#' @param family \code{"continuous"} for the normal, gamma, fixed sd normal and
-#'   lognormal covariates, or \code{"bernoulli"}, \code{"poisson"} or
-#'   \code{"tweedie"}.
-#' @param parallel Whether or not to parallelize OSA computation. Defaults to \code{FALSE}.
-#' @param seed Seed for the discrete residuals' uniform draw, as \code{\link{get_osa}} takes it.
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param data Data list used to build \code{model}.
+#' @param family Covariate family to compute residuals for (default =
+#'   \code{"continuous"}). Options:
+#'   \itemize{
+#'     \item \code{"continuous"}: Normal, fixed sd normal, lognormal and gamma covariates
+#'     \item \code{"bernoulli"}: Bernoulli covariates
+#'     \item \code{"poisson"}: Poisson covariates
+#'     \item \code{"tweedie"}: Tweedie covariates
+#'   }
+#' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
+#' @param seed Seed for the uniform draws used for discrete residuals
+#'   (default = \code{123}).
 #'
-#' @return A list with one element \code{res}: columns \code{covariate},
-#'   \code{year}, \code{family}, \code{resid} and \code{idx_type} (set to
-#'   \code{"DsemCov"}), or \code{NULL} when the model has no dsem or no covariate
-#'   on the requested family.
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
+#'   \code{covariate}, \code{year}, \code{family}, \code{resid} and \code{idx_type}
+#'   (\code{"DsemCov"}), or \code{NULL} (with a warning) when the model has no dsem or no
+#'   covariate of that family.
 #' @keywords internal
 run_internal_dsem_osa <- function(model,
                                   data,
@@ -858,97 +827,116 @@ run_internal_dsem_osa <- function(model,
   osa_out
 }
 
-#' Compute OSA residuals for composition data
+#' Compute one-step-ahead residuals
 #'
-#' One-step-ahead residuals under the multinomial, Dirichlet-multinomial or
-#' logistic-normal likelihoods. The external path formats the observed and
-#' expected compositions and calls [run_external_comp_osa()]; supplying
-#' \code{model} switches to the internal path, which calls
-#' \code{RTMB::oneStepPredict()} on the model's own tracked OSA vector.
+#' Computes one-step-ahead (OSA) residuals for composition, index, catch, tagging and
+#' dsem covariate data. There are two ways to use this function:
+#' \itemize{
+#'   \item External: users supply observed and expected compositions (\code{obs_mat},
+#'     \code{exp_mat} and the arguments up to \code{addtocomp}), and residuals are
+#'     computed with the \code{compResidual} package, which must be installed.
+#'   \item Internal: users supply a fitted \code{model} and its \code{data}, and residuals
+#'     are computed with \code{RTMB::oneStepPredict} on the data tracked inside the model.
+#'     This requires \code{do_internal_comp_osa = TRUE} or
+#'     \code{do_internal_conv_tag_osa = TRUE} in \code{\link{Setup_Mod_Dim}}.
+#' }
 #'
-#' @param obs_mat,exp_mat Observed and expected composition arrays \code{[region,
-#'   year, bin, sex, fleet]}. \code{NA}s are removed when filtering by
-#'   \code{years}.
-#' @param N Input sample size, or the effective one under the multinomial, always
-#'   at the model's full year dim: \code{years} selects the years used, the same
-#'   way it selects them from \code{obs_mat}, so \code{N} is never pre-filtered.
-#'   It is a vector of length \code{n_years} under \code{comp_type = 0}, an array
-#'   \code{[n_regions, n_years, n_sexes]} under \code{1}, and a matrix
-#'   \code{[n_regions, n_years]} under \code{2}. Years without data may hold
-#'   \code{NA} or anything else, since they are filtered out. This is the
-#'   \code{ISS_*Comps} array from the model's data list, so it usually passes
-#'   straight through.
-#' @param years Years with composition data, either a plain vector used for every
-#'   region or a list with one vector per region. Both forms work for every
-#'   composition type, and a region with no years is skipped.
-#' @param fleet Fleet identifier, character or numeric, to filter to.
-#' @param bins Age or length bin labels for the composition categories.
-#' @param comp_type Integer: 0 aggregated across regions and sexes, 1 split by
-#'   region and sex, 2 split by region and joint by sex.
-#' @param bin_label Character label saying whether the bins are ages or lengths.
-#' @param comp_like Integer likelihood: 0 multinomial (default), 1
-#'   Dirichlet-multinomial, 2-4 the logistic-normal forms.
-#' @param DM_theta Dirichlet-multinomial overdispersion, dimensioned to match
-#'   \code{N}: a scalar when aggregated, a matrix \code{[n_regions, n_sexes]} when
-#'   split by sex, and a vector of length \code{n_regions} when joint by sex.
-#' @param LN_Sigma Logistic-normal covariance: a matrix \code{[n_bins, n_bins]}
-#'   when aggregated, an array \code{[n_regions, n_bins, n_bins, n_sexes]} when
-#'   split by region and sex, and \code{[n_regions, n_bins, n_bins]} when joint by
-#'   sex. Use [get_logistN_Sigma()] to build it.
-#' @param addtocomp Constant added to the compositions.
-#' @param seas Season index.
-#' @param model A fitted RTMB model from \code{\link{fit_model}}, built with
-#'   \code{do_internal_comp_osa = TRUE} or \code{do_internal_conv_tag_osa = TRUE}.
-#'   Supplying it switches to the internal path and every argument above is
-#'   ignored.
-#' @param data The model \code{data} list used to build \code{model}. Required when
-#'   \code{model} is supplied.
-#' @param comp_source Which composition data source to pull internal residuals for:
-#'   \code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"} or \code{"SrvLen"}.
-#'   Conditional age-at-length takes \code{"Fish_caal"} or \code{"Srv_caal"}, which
-#'   return an extra \code{len} column giving the length bin each age composition
-#'   was conditioned on and ignore \code{family}, CAAL having only the discrete
-#'   likelihoods. Required when \code{model} is supplied, \code{index_source} is
-#'   \code{NULL} and \code{tag = FALSE}.
-#' @param index_source Which continuous index-type data source to pull internal
-#'   residuals for: \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or
-#'   \code{"SrvIdx"}. A call returns one data source, and this one is read ahead of
-#'   \code{dsem}, \code{tag} and \code{comp_source}.
-#' @param family \code{"discrete"} or \code{"continuous"}, which of the two tracked
-#'   OSA vectors to read for \code{comp_source}, since a source can have both. Under
-#'   \code{dsem = TRUE} it says which covariates to read and takes \code{"continuous"},
-#'   \code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}. Read when \code{model} is
-#'   supplied, \code{tag = FALSE} and \code{index_source} is \code{NULL}.
-#' @param pop Logical, whether the source is population-specific. Read when
-#'   \code{model} is supplied and \code{tag = FALSE}. Default \code{FALSE}.
-#' @param discard Logical, whether the source is the discard compositions, valid
-#'   for \code{comp_source \%in\% c("FishAge","FishLen")} only. Default
-#'   \code{FALSE}.
-#' @param tag Logical, \code{TRUE} to compute internal residuals for conventional
-#'   tag recaptures instead of compositions. Default \code{FALSE}.
-#' @param dsem Logical, \code{TRUE} for the covariates a dsem observes with error,
-#'   \code{family} picking \code{"continuous"}, \code{"bernoulli"}, \code{"poisson"} or
-#'   \code{"tweedie"}. A \code{"fixed"} covariate has no observation. Default \code{FALSE}.
-#' @param osa_method Optional override for \code{RTMB::oneStepPredict}'s
-#'   \code{method} in internal mode: \code{"oneStepGeneric"},
-#'   \code{"oneStepGaussianOffMode"} or \code{"oneStepGaussian"}. The \code{"cdf"}
-#'   method is not permitted, being numerically fragile for the discrete
-#'   likelihoods. Defaults to \code{"oneStepGeneric"} for the discrete families
-#'   and tags, and \code{"oneStepGaussianOffMode"} for the continuous ones.
-#' @param parallel Whether to parallelize the internal computation. Default
-#'   \code{FALSE}.
-#' @param seed Seed for the uniform draw that places a discrete residual inside its
-#'   step of the CDF, passed to \code{RTMB::oneStepPredict}. Its default is that
-#'   function's own, so one call on one data set is reproducible. A simulation
-#'   study must vary it: left at one value, every replicate takes the same draws,
-#'   and whatever they average shows up as a bias that is not there.
+#' @param obs_mat Observed compositions
+#'   \code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]} (default =
+#'   \code{NULL}). External only.
+#' @param exp_mat Expected compositions, dimensioned the same as \code{obs_mat} (default =
+#'   \code{NULL}). External only.
+#' @param N Input sample sizes, required for the multinomial and Dirichlet-multinomial
+#'   (default = \code{NULL}). Dimensioned by all model years, since \code{years} selects
+#'   from it: a vector of length \code{n_years} when \code{comp_type = 0},
+#'   \code{[n_regions x n_years x n_sexes]} when \code{comp_type = 1}, and
+#'   \code{[n_regions x n_years]} when \code{comp_type = 2}. Usually taken from the
+#'   \code{ISS_*Comps} array in the data list.
+#' @param DM_theta Dirichlet-multinomial overdispersion parameter, required when
+#'   \code{comp_like = 1} (default = \code{NULL}). A scalar when \code{comp_type = 0},
+#'   \code{[n_regions x n_sexes]} when \code{comp_type = 1}, and a vector of length
+#'   \code{n_regions} when \code{comp_type = 2}.
+#' @param LN_Sigma Logistic-normal covariance matrix, required when \code{comp_like} is
+#'   \code{2}, \code{3} or \code{4} (default = \code{NULL}). \code{[n_bins x n_bins]}
+#'   when \code{comp_type = 0}, \code{[n_regions x n_bins x n_bins x n_sexes]} when
+#'   \code{comp_type = 1}, and
+#'   \code{[n_regions x (n_bins * n_sexes) x (n_bins * n_sexes)]} when
+#'   \code{comp_type = 2}. Can be built with \code{\link{get_logistN_Sigma}}.
+#' @param years Year indices with composition data, also used to label the residuals
+#'   (default = \code{NULL}). External only. Either a vector used for every region, or a
+#'   list with one vector per region (a region with no years is skipped).
+#' @param seas Season index (default = \code{NULL}). External only.
+#' @param fleet Fleet index (default = \code{NULL}). External only.
+#' @param bins Vector of age or length bins used to label the residuals (default =
+#'   \code{NULL}). In internal mode, these are filled in from \code{data} when not
+#'   supplied, and must cover every observed bin, not only those fit under a
+#'   \code{*_bins} restriction.
+#' @param comp_type Composition type (default = \code{NULL}, required in external mode).
+#'   Options:
+#'   \itemize{
+#'     \item \code{0}: Aggregated across regions and sexes
+#'     \item \code{1}: Split by region and sex
+#'     \item \code{2}: Split by region, joint by sex
+#'   }
+#' @param bin_label Label for the bins, \code{"Age"} or \code{"Length"} (default =
+#'   \code{NULL}). Filled in from \code{data} in internal mode when not supplied.
+#' @param comp_like Composition likelihood (default = \code{0}). External only. Options:
+#'   \itemize{
+#'     \item \code{0}: Multinomial
+#'     \item \code{1}: Dirichlet-multinomial
+#'     \item \code{2}: iid logistic-normal
+#'     \item \code{3}: 1d logistic-normal
+#'     \item \code{4}: 2d logistic-normal
+#'   }
+#' @param addtocomp Constant added to the observed and expected compositions before they
+#'   are normalized (default = \code{0}). External only.
+#' @param model Fitted model from \code{\link{fit_model}} (default = \code{NULL}).
+#'   Supplying it switches to internal mode, where \code{obs_mat} through
+#'   \code{addtocomp} are not used.
+#' @param data Data list used to build \code{model} (default = \code{NULL}, required in
+#'   internal mode).
+#' @param comp_source Composition data source for internal residuals (default =
+#'   \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"FishAge"}, \code{"FishLen"}: Fishery age or length compositions
+#'     \item \code{"SrvAge"}, \code{"SrvLen"}: Survey age or length compositions
+#'     \item \code{"Fish_caal"}, \code{"Srv_caal"}: Fishery or survey conditional
+#'       age-at-length, which adds a \code{len} column and ignores \code{family}
+#'   }
+#' @param index_source Index or catch data source for internal residuals (default =
+#'   \code{NULL}). One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
+#'   \code{"SrvIdx"}, or the at-age forms \code{"CatchAA"}, \code{"DiscardAA"} and
+#'   \code{"SrvIdxAA"}. Only one data source is returned per call, and
+#'   \code{index_source} is read first, then \code{dsem}, \code{tag} and
+#'   \code{comp_source}.
+#' @param family Which observations to compute internal residuals for (default =
+#'   \code{"discrete"}). For \code{comp_source}, \code{"discrete"} (multinomial and
+#'   Dirichlet-multinomial) or \code{"continuous"} (logistic-normal). When
+#'   \code{dsem = TRUE}, \code{"continuous"} (the default there), \code{"bernoulli"},
+#'   \code{"poisson"} or \code{"tweedie"}.
+#' @param pop Whether the data source is population-specific (default = \code{FALSE}).
+#'   For external residuals on population-specific compositions, see Details.
+#' @param discard Whether the data source is discard compositions (default =
+#'   \code{FALSE}). Only valid for \code{"FishAge"} and \code{"FishLen"}.
+#' @param tag Whether to compute internal residuals for conventional tag recoveries
+#'   (default = \code{FALSE}).
+#' @param dsem Whether to compute internal residuals for the covariates a dsem observes
+#'   with error (default = \code{FALSE}). Covariates with the \code{"fixed"} family have no
+#'   residuals.
+#' @param osa_method \code{RTMB::oneStepPredict} method in internal mode (default =
+#'   \code{NULL}). Options are \code{"oneStepGeneric"} (default for discrete data and
+#'   tags), \code{"oneStepGaussianOffMode"} (default for continuous data) and
+#'   \code{"oneStepGaussian"}. The \code{"cdf"} method is not allowed, and discrete data
+#'   should use \code{"oneStepGeneric"}. Must be \code{NULL} when \code{dsem = TRUE}.
+#' @param parallel Whether to compute internal residuals in parallel (default =
+#'   \code{FALSE}).
+#' @param seed Seed for the uniform draws used for discrete residuals (default =
+#'   \code{123}). Should be varied across simulation replicates, otherwise every
+#'   replicate uses the same draws.
 #'
 #' @details
-#' For population-specific compositions, slice the leading population dim off
-#' \code{obs_mat} and \code{exp_mat} first. The arrays
-#' \code{\link{get_comp_prop}} returns are \code{[n_pop × n_regions × n_years ×
-#' n_seas × n_bins × n_sexes × n_fleets]}, so slicing on \code{p} gives the 6D
-#' array this function expects:
+#' For external residuals on population-specific compositions, users should first take
+#' one population from the arrays returned by \code{\link{get_comp_prop}}:
 #'
 #' \preformatted{
 #' get_osa(obs_mat = Obs_FishAge_pop_mat[p,,,,,,],
@@ -956,8 +944,7 @@ run_internal_dsem_osa <- function(model,
 #'         ...)
 #' }
 #'
-#' For internal residuals, fit with \code{do_internal_comp_osa = TRUE} or
-#' \code{do_internal_conv_tag_osa = TRUE}, set in \code{\link{Setup_Mod_Dim}}:
+#' Internal residuals can be computed as follows:
 #'
 #' \preformatted{
 #' get_osa(model = fitted_obj, data = input_list$data, comp_source = "FishAge",
@@ -967,16 +954,21 @@ run_internal_dsem_osa <- function(model,
 #' get_osa(model = fitted_obj, data = input_list$data, dsem = TRUE)
 #' }
 #'
-#' @return A list with one element, \code{res}, a data frame of residuals. A
-#'   composition source gives \code{fleet}, \code{index_label}, \code{year},
-#'   \code{index}, \code{resid}, \code{region}, \code{seas}, \code{sex} and
-#'   \code{comp_type}. \code{tag = TRUE} gives \code{fleet}, \code{region},
-#'   \code{cohort}, the release and recovery year, region and season,
-#'   \code{years_at_liberty}, \code{resid} and \code{comp_type = "Tag"}. An
-#'   \code{index_source} gives \code{fleet}, \code{region}, \code{year},
-#'   \code{season}, \code{pop}, \code{resid} and \code{idx_type}.
-#'   \code{dsem = TRUE} gives \code{covariate}, \code{year}, \code{family},
-#'   \code{resid} and \code{idx_type = "DsemCov"}.
+#' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame of residuals,
+#'   which can be plotted with \code{\link{plot_resids}} or \code{plot()}. Columns
+#'   depend on the data source:
+#'   \itemize{
+#'     \item Compositions: \code{fleet}, \code{index_label}, \code{year}, \code{index},
+#'       \code{resid}, \code{region}, \code{sex}, \code{seas}, \code{comp_type}, and
+#'       \code{pop} in internal mode
+#'     \item Tags: \code{fleet}, \code{region}, the pooled population, age and sex,
+#'       \code{cohort}, release and recovery year, region and season,
+#'       \code{years_at_liberty}, \code{resid} and \code{comp_type} (\code{"Tag"})
+#'     \item Index or catch: \code{fleet}, \code{region}, \code{year}, \code{season},
+#'       \code{pop}, \code{age}, \code{sex}, \code{resid} and \code{idx_type}
+#'     \item dsem covariates: \code{covariate}, \code{year}, \code{family}, \code{resid}
+#'       and \code{idx_type} (\code{"DsemCov"})
+#'   }
 #'
 #' @family Model Diagnostics
 #' @import dplyr
@@ -1238,35 +1230,21 @@ get_osa <- function(obs_mat = NULL,
 
 }
 
-#' Plot OSA residuals from outputs of get_osa
+#' Plot OSA residuals
 #'
-#' Generates diagnostic plots for one-step-ahead (OSA) residuals. Includes
-#' QQ-plots with SDNR annotations and bubble plots showing residual magnitude
-#' and sign. \code{plot(osa_results)} on the results of \code{\link{get_osa}}
-#' draws the same plots.
+#' Plots the one-step-ahead residuals from \code{\link{get_osa}} as QQ plots with the
+#' standard deviation of normalized residuals (SDNR), along with a bubble plot of residual
+#' size and sign for compositions, or residuals over years for index, catch and dsem
+#' covariate data. Tagging residuals are only shown as QQ plots. Panels are split by
+#' region and sex, and by fleet, population, season or covariate when the residuals have
+#' more than one of these. \code{plot()} on the output of \code{\link{get_osa}} gives the
+#' same plots.
 #'
-#' Panels are faceted by every structural dimension the residual data frame
-#' actually spans. Composition plots always facet by \code{region}/\code{sex} and additionally facet by \code{fleet}, \code{pop}, and \code{seas}
-#' whenever \code{osa_results$res} contains more than one of each (\code{seas} matters because
-#' \code{year} + bin alone don't uniquely place a bubble-plot point when compositions are
-#' collected in more than one season). Tagging plots only show QQ plots given the number of dimensions in tagging data.
-#' Index-type residuals (from \code{get_osa(..., index_source = ...)} or
-#' \code{get_osa(..., dsem = TRUE)}, with an \code{idx_type} column instead of
-#' \code{comp_type}) facet by \code{region},
-#' \code{season}, \code{fleet}, and \code{pop} whenever those span more than
-#' one level, a dsem's covariate residuals by \code{covariate}, and pair the
-#' QQ-plot with a residual-vs-year point plot instead
-#' of a bubble plot (there is no bin/age/length dimension to plot against).
-#' Note: these are one-step-ahead residuals; for the simpler raw log-scale
-#' (Pearson-style) index residual and the observed-vs-predicted index fit, see
-#' \code{\link{get_idx_fits}} / \code{\link{get_idx_fits_plot}} instead.
+#' @param osa_results Output of \code{\link{get_osa}}.
 #'
-#' @param osa_results List obtained from get_osa() containing residuals dataframe.
-#'
-#' @return List of two plots, named and also safe to index by position:
-#'   \code{sdnr_plot} (QQ-plot) first, then \code{bubble_plot}
-#'   (composition/tag residual magnitude and sign) or \code{resid_plot}
-#'   (index-type residual vs. year).
+#' @return A list of plots: \code{sdnr_plot} (QQ plot) first, then \code{bubble_plot}
+#'   (compositions) or \code{resid_plot} (index, catch and dsem covariates). Tagging
+#'   residuals return a list with only the QQ plot.
 #' @export plot_resids
 #' @family Model Diagnostics
 #' @import dplyr

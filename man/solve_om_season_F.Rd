@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_closed_loop.R
 \name{solve_om_season_F}
 \alias{solve_om_season_F}
-\title{Solve One Season's F For A Block Of Regions}
+\title{Solve one season's F for a set of regions}
 \usage{
 solve_om_season_F(
   F_seas,
@@ -21,25 +21,26 @@ solve_om_season_F(
 )
 }
 \arguments{
-\item{F_seas}{Numeric matrix \code{[n_regions, n_fish_fleets]}. This season's
-F so far; cells outside \code{free} are kept fixed.}
+\item{F_seas}{This season's F so far \code{[n_regions x n_fish_fleets]}. Cells outside
+\code{free} are kept fixed.}
 
-\item{free}{Integer vector. Cells to solve, counted down regions first.}
+\item{free}{Cells to solve, counted down regions first.}
 
-\item{target_seas}{Numeric matrix \code{[n_regions, n_fish_fleets]}.}
+\item{target_seas}{Catch target \code{[n_regions x n_fish_fleets]}.}
 
-\item{N, y, seas, sim, sim_env, target_units, spawn_recruits}{Passed to \code{om_season_catch}.}
+\item{N, y, seas, sim, sim_env, target_units, spawn_recruits}{Passed to
+\code{\link{om_season_catch}}.}
 
-\item{catch_f_max, catch_tol, catch_max_iter}{Solver settings.}
+\item{catch_f_max, catch_tol, catch_max_iter}{Solver settings, as in
+\code{\link{catch_to_F_om}}.}
 }
 \value{
-Named list with \code{F_seas}, solved in the \code{free} cells, and
-  \code{capped}, the cells left at \code{catch_f_max} because the target is
-  not reachable there.
+List with \code{F_seas}, solved in the \code{free} cells, and \code{capped}, the
+  cells left at \code{catch_f_max} because the target cannot be reached.
 }
 \description{
-Tapes log catch in the cells being solved as a function of their log F with
-\code{RTMB::MakeTape} and solves them jointly with \code{solve_log_catch_newton},
-since catch in a cell falls as other fleets in the same region fish harder.
+Solves for log F in the cells being solved jointly with
+\code{solve_log_catch_newton}, since catch in one cell falls as other fleets in
+the same region fish harder.
 }
 \keyword{internal}

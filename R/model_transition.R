@@ -3,50 +3,37 @@
 # What happens to a vector of abundance over one season, and the only route by which fish move
 # through time, so movement timing stays the same in the model, reference points and the OM.
 
-#' Build a seasonal transition operator combining movement and survival
+#' Build the seasonal transition matrix for movement and mortality
 #'
-#' Returns the linear operator that advances a numbers-at-age vector across one
-#' season, folding together movement and total mortality according to
-#' \code{move_timing}. The operator is returned in the package's row-vector
-#' convention, i.e. \code{N_new = t(N) \%*\% T} where \code{T[from, to]}, matching
-#' the storage convention of \code{Movement}.
+#' Returns the matrix that advances numbers by region across one season, combining
+#' movement and total mortality in the order set by \code{move_timing}. The matrix is
+#' indexed \code{[from, to]}, as in \code{Movement}, so that \code{N_new = t(N) \%*\% T}.
 #'
-#' @param Move Square \code{[n_regions x n_regions]} movement matrix in row
-#'   convention (\code{Move[from, to]}), as stored in \code{Movement}. Required
-#'   for \code{move_timing} 0 and 1; ignored for \code{move_timing = 2}.
-#' @param Z Numeric vector of length \code{n_regions} giving total mortality for
-#'   this season, already scaled by season duration (i.e. the same quantity
-#'   stored in \code{ZAA}). Pass zeros for a movement-only step.
-#' @param Q Square \code{[n_regions x n_regions]} instantaneous rate matrix
-#'   (generator) in row convention, as stored in \code{Mrate}. Required when
-#'   \code{move_timing = 2}; ignored otherwise.
-#' @param dur Season duration used to scale \code{Q}. Should be
-#'   \code{seasdur[seas]}. Only used when \code{move_timing = 2}.
-#' @param move_timing Integer flag for the movement/mortality ordering:
-#'   \code{0} = movement then mortality (default, historical SPoRC behavior),
-#'   \code{1} = mortality then movement, \code{2} = continuous (simultaneous)
-#'   movement and mortality.
-#' @param expm_nsub Integer controlling how the matrix exponential is evaluated
-#'   under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-#'   a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-#'   \eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.
+#' @param Move Movement matrix \code{[n_regions x n_regions]}, indexed \code{[from, to]}
+#'   as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.
+#' @param Z Total mortality by region for this season, already scaled by the season
+#'   duration (as in \code{ZAA}). Zeros give a movement-only step.
+#' @param Q Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+#'   \code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+#'   \code{move_timing = 2}.
+#' @param dur Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+#'   (default = \code{1}). Only used under \code{move_timing = 2}.
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+#'   movement, \code{2} = continuous (simultaneous) movement and mortality.
+#' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
+#'   (default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+#'   uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+#'   \code{\link{mat_exp}}.
 #'
-#' @return A square \code{[n_regions x n_regions]} matrix in row convention.
+#' @return Matrix \code{[n_regions x n_regions]}, indexed \code{[from, to]}.
 #'
 #' @details
-#' Writing \eqn{s = \exp(-Z)} and letting \eqn{M} be the row-convention movement
-#' matrix, the three operators are
+#' With \eqn{s = \exp(-Z)} and movement matrix \eqn{M}, the three forms are
 #' \deqn{T_0 = M \, \mathrm{diag}(s), \qquad T_1 = \mathrm{diag}(s) \, M, \qquad
 #'       T_2 = \left[\exp\left(Q^\top \Delta - \mathrm{diag}(Z)\right)\right]^\top}
-#' where \eqn{\Delta} is \code{dur}. \eqn{Q^\top} converts the stored row-convention
-#' generator back to the column convention the exponential is taken in, which is
-#' \code{Matrix::expm} or the implicit solve of \code{\link{mat_exp}} according to
-#' \code{expm_nsub}.
-#'
-#' The three agree exactly when \code{Z} is constant across regions, because a
-#' scalar multiple of the identity commutes with the generator. They also agree
-#' when \code{Z} is all zero (movement only) and when movement is absent
-#' (\code{Move} the identity, \code{Q} all zero).
+#' where \eqn{\Delta} is \code{dur}. The three give the same result when \code{Z} is the
+#' same in every region, when \code{Z} is zero, and when there is no movement.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -71,17 +58,16 @@ build_seas_operator <- function(Move, Z, Q = NULL, dur = 1, move_timing = 0, exp
   } else stop("move_timing must be 0 (movement then mortality), 1 (mortality then movement), or 2 (continuous).")
 }
 
-#' Advance a numbers-at-region vector across one season
+#' Advance numbers by region across one season
 #'
-#' Applies \code{build_seas_operator}'s seasonal transition to a single
-#' numbers-at-region vector. For
-#' \code{move_timing} 0 and 1 the operator is never formed explicitly, which
-#' keeps the AD tape smaller than the equivalent matrix product.
+#' Applies the seasonal transition from \code{\link{build_seas_operator}} to a vector of
+#' numbers by region. Under \code{move_timing} 0 and 1 the transition matrix is never
+#' formed, which keeps the model smaller.
 #'
 #' @inheritParams build_seas_operator
-#' @param N Numeric vector of length \code{n_regions}.
+#' @param N Numbers by region at the start of the season (length \code{n_regions}).
 #'
-#' @return Numeric vector of length \code{n_regions}.
+#' @return Numbers by region at the end of the season (length \code{n_regions}).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -99,33 +85,29 @@ advance_seas <- function(N, Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_ns
   }
 }
 
-#' Numbers at the spawning point within a season
+#' Numbers at spawning within a season
 #'
-#' Propagates a numbers-at-region vector from the start of a season to the
-#' spawning point \code{t_spawn} within it, consistently with \code{move_timing}.
-#' Each timing has its own natural spawning state, so no additional convention is
-#' imposed:
-#' \describe{
-#'   \item{\code{move_timing = 0}}{Fish move at the start of the season and then
-#'     experience \code{t_spawn} worth of mortality, so spawning happens at the
-#'     post-movement location. This reproduces the historical SPoRC calculation.}
-#'   \item{\code{move_timing = 1}}{Movement occurs at the end of the season, so
-#'     spawning happens at the pre-movement location after \code{t_spawn} worth of
-#'     mortality.}
-#'   \item{\code{move_timing = 2}}{The population is propagated a fraction
-#'     \code{t_spawn} of the way through the season under the combined
-#'     movement-mortality generator, so spawners are partially redistributed.}
+#' Advances numbers by region from the start of a season to the spawning time
+#' \code{t_spawn}, in the order set by \code{move_timing}:
+#' \itemize{
+#'   \item \code{0}: Fish move at the start of the season and spawn where they moved to,
+#'     after \code{t_spawn} of the season's mortality
+#'   \item \code{1}: Fish spawn where they started, after \code{t_spawn} of the season's
+#'     mortality, and move at the end of the season
+#'   \item \code{2}: Movement and mortality are applied together up to \code{t_spawn}, so
+#'     spawners are partly redistributed
 #' }
 #'
 #' @inheritParams build_seas_operator
-#' @param N Numeric vector of length \code{n_regions} at the start of the season.
-#' @param t_spawn Fraction of the season elapsed before spawning, in \code{[0, 1]}.
-#' @param spawn_move Matrix \code{[region_from, region_to]} of natal homing at spawning, or
-#'   \code{NULL} (default) for none. Under \code{move_timing = 0} the fish home after they
-#'   move and then take the mortality up to spawning where they spawn; under 1 and 2 they
-#'   home after that mortality. This is the order \code{\link{biom_at_spawn}} uses.
+#' @param N Numbers by region at the start of the season (length \code{n_regions}).
+#' @param t_spawn Fraction of the season elapsed before spawning, between 0 and 1
+#'   (default = \code{0}).
+#' @param spawn_move Natal homing matrix at spawning \code{[region_from, region_to]}
+#'   (default = \code{NULL}, no homing). Under \code{move_timing = 0} fish home after they
+#'   move and before the mortality up to spawning, while under 1 and 2 they home after
+#'   that mortality. This is the same order as in \code{\link{biom_at_spawn}}.
 #'
-#' @return Numeric vector of length \code{n_regions}.
+#' @return Numbers by region at spawning (length \code{n_regions}).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -151,36 +133,21 @@ spawn_state <- function(N, Move, Z, Q = NULL, dur = 1, t_spawn = 0, move_timing 
   }
 }
 
-#' Integrate abundance over a season under continuous movement
+#' Season-integrated abundance under continuous movement
 #'
-#' Computes \eqn{\int_0^1 e^{A\tau} d\tau \, N(0)}, the season-integrated
-#' abundance required for the spatial Baranov catch equation when movement and
-#' mortality act simultaneously. Under \code{move_timing = 2} the usual
-#' \eqn{F/Z \, (1 - e^{-Z}) N} form is not valid, because fish redistribute among
-#' regions while they are dying.
-#'
-#' The integral runs over the unit interval, not over \eqn{[0, \Delta]}, because
-#' \eqn{A = Q^\top \Delta - \mathrm{diag}(Z)} already holds the season duration in
-#' both of its terms. The integration variable is elapsed \emph{fraction} of the
-#' season, so a full season is \eqn{\tau = 1}.
+#' Computes \eqn{\int_0^1 e^{A\tau} d\tau \, N(0)}, the abundance integrated over the
+#' season, which the spatial Baranov catch equation needs under \code{move_timing = 2}.
+#' Since fish move among regions while they are dying, the usual
+#' \eqn{F/Z \, (1 - e^{-Z}) N} form does not hold. The integral runs over the fraction of
+#' the season elapsed, since \eqn{A = Q^\top \Delta - \mathrm{diag}(Z)} already includes
+#' the season duration. It is taken from one matrix exponential (see
+#' \code{\link{seas_operator_and_integral}}).
 #'
 #' @inheritParams build_seas_operator
-#' @param N Numeric vector of length \code{n_regions} at the start of the season.
+#' @param N Numbers by region at the start of the season (length \code{n_regions}).
 #'
-#' @return Numeric vector of length \code{n_regions} giving season-integrated
-#'   abundance by region. Multiplying elementwise by a fishing mortality vector
-#'   gives catch.
-#'
-#' @details
-#' Van Loan's block identity
-#' \deqn{\exp\left(\begin{bmatrix} A & I \\ 0 & 0\end{bmatrix}\right) =
-#'       \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix}}
-#' which recovers the integral from a single matrix exponential of twice the
-#' dimension. This is preferred over \eqn{A^{-1}(e^{A} - I)} because it avoids an
-#' explicit inverse and stays well conditioned as \eqn{A} approaches singularity.
-#' That is not an edge case here: the generator has a zero eigenvalue (its rows sum
-#' to zero), so \eqn{A} becomes exactly singular as total mortality approaches zero,
-#' precisely where the integral itself remains perfectly well behaved.
+#' @return Season-integrated abundance by region (length \code{n_regions}). Multiplying by
+#'   fishing mortality by region gives catch.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -192,23 +159,19 @@ integrate_seas_abundance <- function(N, Z, Q, dur = 1, expm_nsub = 0) {
   as.vector(seas_operator_and_integral(Z, Q, dur, expm_nsub)$Integral %*% N)
 }
 
-#' Catch-at-age over one season, consistent with the movement timing
+#' Catch at age over one season, by movement timing
 #'
-#' Applies the catch equation to a numbers-at-region vector in the way each
-#' \code{move_timing} requires. Catch is taken where the fish actually are during the
-#' season: at their post-movement locations under \code{move_timing = 0} (movement
-#' happens at the start of the season), at their pre-movement locations under
-#' \code{move_timing = 1} (movement happens at the end). Under \code{move_timing = 2}
-#' fish redistribute among regions while they are being caught, so the region-local
-#' \eqn{F/Z\,(1 - e^{-Z})\,N} form is invalid and the season-integrated (spatial
-#' Baranov) abundance is used instead.
+#' Applies the catch equation where the fish are during the season: after movement under
+#' \code{move_timing = 0}, before movement under \code{move_timing = 1}, and with the
+#' season-integrated abundance from \code{\link{integrate_seas_abundance}} under
+#' \code{move_timing = 2}.
 #'
 #' @inheritParams build_seas_operator
-#' @param N Numeric vector of length \code{n_regions} at the start of the season.
-#' @param F_landed Numeric vector of length \code{n_regions} giving the seasonal
-#'   fishing mortality to apply (retained, discarded or landed, per the caller).
+#' @param N Numbers by region at the start of the season (length \code{n_regions}).
+#' @param F_landed Fishing mortality by region for this season (retained, discarded or
+#'   landed, depending on the caller).
 #'
-#' @return Numeric vector of length \code{n_regions} giving catch by region.
+#' @return Catch by region (length \code{n_regions}).
 #'
 #' @keywords internal
 #' @import RTMB
@@ -226,31 +189,23 @@ catch_at_age <- function(N, Move, Z, Q = NULL, dur = 1, F_landed, move_timing = 
   }
 }
 
-#' Seasonal transition operator and abundance integral from one matrix exponential
+#' Seasonal transition and season-integrated abundance from one matrix exponential
 #'
-#' Returns both the seasonal transition operator and the season-integrated abundance
-#' operator for \code{move_timing = 2}, at the cost of a single matrix exponential.
-#'
-#' The Van Loan block used to recover the integral already contains the transition
-#' operator in its top-left corner,
+#' Returns both the seasonal transition matrix and the season-integrated abundance under
+#' \code{move_timing = 2}, from a single matrix exponential of Van Loan's block,
 #' \deqn{\exp\left(\begin{bmatrix} A & I \\ 0 & 0\end{bmatrix}\right) =
-#'       \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix},}
-#' so callers that need the population step \emph{and} the catch integral for the same
-#' stratum, which is every fished stratum, since the dynamics advance the numbers and
-#' the Baranov equation integrates them over the identical \eqn{A}, should take both
-#' from here rather than exponentiating \eqn{A} once and the block again. Under
-#' reverse-mode AD the derivative of a matrix exponential is far more expensive than its
-#' forward evaluation, so halving the number of exponentials on the tape is worth more
-#' than the flop count alone suggests.
+#'       \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix}.}
+#' Every fished region and season needs both, and a matrix exponential is costly to
+#' differentiate, so one exponential is used rather than two.
 #'
 #' @inheritParams build_seas_operator
 #'
 #' @return A list with
 #' \describe{
-#'   \item{\code{T}}{The seasonal transition operator in row convention, identical to
-#'     \code{build_seas_operator(..., move_timing = 2)}.}
-#'   \item{\code{Integral}}{\eqn{\int_0^1 e^{A\tau}d\tau} in column convention;
-#'     \code{Integral \%*\% N} is the season-integrated abundance.}
+#'   \item{\code{T}}{Seasonal transition matrix indexed \code{[from, to]}, the same as
+#'     \code{build_seas_operator(..., move_timing = 2)}}
+#'   \item{\code{Integral}}{\eqn{\int_0^1 e^{A\tau}d\tau}, where \code{Integral \%*\% N}
+#'     is the season-integrated abundance}
 #' }
 #'
 #' @keywords internal
@@ -273,37 +228,21 @@ seas_operator_and_integral <- function(Z, Q, dur = 1, expm_nsub = 0) {
        Integral = E[1:n_regions, (n_regions + 1):(2 * n_regions)])  # top-right block
 }
 
-#' Numbers at the survey point within a season
+#' Numbers at the survey time within a season
 #'
-#' Propagates a numbers-at-region vector from the start of a season to the survey
-#' timing \code{t_srv} within it, consistently with \code{move_timing}. A survey
-#' index is a snapshot at a point inside the season, not an accumulation over it,
-#' so this uses the same partial propagation as \code{\link{spawn_state}} rather
-#' than the season integral used for catch.
+#' Advances numbers by region from the start of a season to the survey time \code{t_srv},
+#' in the order set by \code{move_timing}. Under \code{move_timing} 0 and 1 fish stay in
+#' one region for the season, so this is \eqn{N \exp(-t_{srv} Z)}. Under
+#' \code{move_timing = 2} it is \eqn{\exp(A \, t_{srv}) N} with
+#' \eqn{A = Q^\top \Delta - \mathrm{diag}(Z)}. When \code{t_srv} differs by region, region
+#' \eqn{r} takes element \eqn{r} of the population advanced to its own survey time.
 #'
 #' @inheritParams build_seas_operator
-#' @param N Numeric vector of length \code{n_regions} at the start of the season.
-#' @param t_srv Numeric vector of length \code{n_regions} giving the fraction of
-#'   the season elapsed before the survey, per region. A scalar is recycled.
+#' @param N Numbers by region at the start of the season (length \code{n_regions}).
+#' @param t_srv Fraction of the season elapsed before the survey, by region
+#'   (default = \code{0}). A single value is used for every region.
 #'
-#' @return Numeric vector of length \code{n_regions}.
-#'
-#' @details
-#' Under \code{move_timing} 0 and 1 the fish occupy one region for the whole
-#' season (post-movement and pre-movement respectively), so the historical
-#' \eqn{N \exp(-t_{srv} Z)} form is exact and is used unchanged.
-#'
-#' Under \code{move_timing = 2} the population is propagated by
-#' \eqn{\exp(A \, t_{srv})} with
-#' \eqn{A = Q^\top \Delta - \mathrm{diag}(Z)}.
-#'
-#' \code{t_srv} may differ by region, which a single propagation operator cannot
-#' represent: fish observed in region \eqn{r} arrived from regions whose elapsed
-#' times differ. The convention adopted here is that the survey in region \eqn{r}
-#' observes the population propagated to \emph{that region's} survey time, i.e.
-#' element \eqn{r} of \eqn{\exp(A \, t_{srv,r}) N}. When \code{t_srv} is constant
-#' across regions (the usual case) this reduces to a single propagation and one
-#' matrix exponential.
+#' @return Numbers by region at the survey time (length \code{n_regions}).
 #'
 #' @keywords internal
 #' @import RTMB

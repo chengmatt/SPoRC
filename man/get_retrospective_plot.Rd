@@ -3,59 +3,45 @@
 \name{get_retrospective_plot}
 \alias{get_retrospective_plot}
 \alias{plot.sporc_retro}
-\title{Get Retrospective Plot}
+\title{Plot a retrospective analysis}
 \usage{
 get_retrospective_plot(retro_output, Rec_Age)
 
 \method{plot}{sporc_retro}(x, Rec_Age, ...)
 }
 \arguments{
-\item{retro_output}{Data frame produced by \code{do_retrospective}, containing
-columns \code{Year}, \code{value}, \code{peel}, \code{Type} (e.g.
-\code{"SSB"}, \code{"Recruitment"}), \code{Pop}, and \code{Region}. Rows
-with \code{peel = 0} represent the full-data terminal run; rows with
-\code{peel > 0} represent sequential data removals. Rows with
-\code{value = 0} are excluded before plotting.}
+\item{retro_output}{Data frame from \code{\link{do_retrospective}}, with columns
+\code{Year}, \code{value}, \code{peel}, \code{Type} (\code{"SSB"} or
+\code{"Recruitment"}), \code{Pop} and \code{Region}. \code{peel = 0} is the full-data
+model, and rows with \code{value = 0} are left out.}
 
-\item{Rec_Age}{Integer giving the age at recruitment (e.g. \code{2} for
-age-2 recruitment). Used to convert model year to cohort year in the squid
-plot (\code{cohort = Year - Rec_Age}).}
+\item{Rec_Age}{Age at recruitment (required), used to get the cohort of each recruitment
+estimate (\code{Year - Rec_Age}) for the squid plot.}
 
-\item{x}{Retrospective results from \code{\link{do_retrospective}}, the
-data frame itself or \code{$retro_df} under \code{return_models = TRUE}.
-\code{plot(x, Rec_Age)} draws the same three plots.}
+\item{x}{Retrospective results from \code{\link{do_retrospective}} (the data frame, or
+\code{$retro_df} when \code{return_models = TRUE}). \code{plot(x, Rec_Age)} draws the
+same three plots.}
 
 \item{...}{Not used.}
 }
 \value{
-A list of three \code{ggplot} objects:
-\describe{
-  \item{[[1]] retro_plot}{Relative-difference plot. Each line shows the
-    proportional deviation of a peeled run from the terminal-year estimate
-    at each year, computed via \code{get_retrospective_relative_difference}.
-    Terminal-year points (where \code{peel = max(Year) - Year}) are
-    highlighted. Mohn's rho (mean relative difference across terminal-year
-    points) is annotated on each facet panel. Faceted by Region ×
-    (Type + Population); lines and points colored by peel year on a
-    continuous viridis scale.}
-  \item{[[2]] abs_retro_plot}{Absolute-scale trajectory plot. Peeled runs
-    (\code{peel > 0}) are drawn as solid lines colored by peel; the
-    full-data run (\code{peel = 0}) is overlaid as a dashed black line.
-    Faceted by Region × (Type + Population) with free y-scales.}
-  \item{[[3]] squid_plot}{Cohort-tracking (squid) plot for recruitment.
-    Restricted to the 10 most recent cohorts. X-axis shows years since the
-    cohort was last estimated (\code{terminal - Year - 1}), y-axis shows
-    recruitment value, and lines are grouped and colored by cohort year.
-    Faceted by Population × Region with free y-scales.}
-}
+An unnamed list of three \code{ggplot} objects:
+  \enumerate{
+    \item Relative difference of each peel from the full-data model (from
+      \code{\link{get_retrospective_relative_difference}}), with the terminal year of
+      each peel shown as a point and Mohn's rho (the mean relative difference in those
+      terminal years) written on each panel
+    \item SSB and recruitment of each peel, with the full-data model as a dashed black
+      line
+    \item Squid plot of recruitment for the 10 most recent cohorts, against the years
+      since each cohort was last estimated
+  }
 }
 \description{
-Generates three retrospective diagnostic plots from a set of peeled model
-runs: a relative-difference plot with Mohn's rho, an absolute-scale
-trajectory plot, and a cohort-tracking squid plot for recruitment. Together
-these plots diagnose systematic retrospective patterns in SSB and recruitment
-estimates across sequential data removals. \code{plot(retro_output, Rec_Age)}
-on the results of \code{\link{do_retrospective}} draws the same plots.
+Plots the relative difference of each peel from the full-data model (with Mohn's
+rho), the SSB and recruitment estimates of each peel, and a squid plot of recruitment by
+cohort. Calling \code{plot()} on the output of \code{\link{do_retrospective}} gives the
+same plots.
 }
 \examples{
 \dontrun{

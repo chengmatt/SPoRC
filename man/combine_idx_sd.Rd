@@ -7,24 +7,22 @@
 combine_idx_sd(se, extra, form)
 }
 \arguments{
-\item{se}{Reported standard errors, any shape.}
+\item{se}{Reported standard errors.}
 
-\item{extra}{Estimated component on the natural scale, conformable with
-\code{se}.}
+\item{extra}{Estimated component, natural scale, conformable with \code{se}.}
 
-\item{form}{Integer. \code{0} returns \code{se} unchanged, \code{1} additive,
-\code{2} in quadrature, \code{3} replacement.}
+\item{form}{How the two are combined. Options:
+\itemize{
+  \item \code{0}: \code{se} unchanged
+  \item \code{1}: Additive, \code{se + extra}
+  \item \code{2}: Quadrature, \code{sqrt(se^2 + extra^2)}
+  \item \code{3}: Replacement, \code{extra} replaces \code{se}
+}}
 }
 \value{
-The total standard deviation, shaped like \code{se}.
+Total standard deviation, the same dimensions as \code{se}.
 }
 \description{
-An index observation has a standard error from its own survey design, and
-an assessment may additionally estimate a component covering everything that
-design does not. This returns the total standard deviation the index likelihood should use.
-}
-\details{
-Additive represents a parameter added to an existing estiamte of the standard error. Quadrature treats the two as independent
-variances. Replacement discards the reported errors and estimates a rate.
+Returns the total standard deviation used in the index likelihood.
 }
 \keyword{internal}

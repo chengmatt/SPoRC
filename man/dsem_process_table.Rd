@@ -2,20 +2,19 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dsem_process_table}
 \alias{dsem_process_table}
-\title{Processes a dsem can link to}
+\title{List the processes a dsem can link to}
 \usage{
 dsem_process_table()
 }
 \value{
-List, one entry per process: the \code{label} its series names start
-  with, the parameter array, the operating model array a drawn series is
-  written into (\code{sim_par}, the log state becomes the innovation
-  \code{naa_eta_all}), every dim of the parameter array in order (\code{"Yr"}
-  marks the year dim), the sigma its own penalty uses, and whether that
-  penalty reads the array's map mirror, which is the switch the dsem turns
-  off.
+List with one entry per process, giving the \code{label} its series names start
+  with, the parameter array (\code{par}), the operating model array a drawn series is
+  written into (\code{sim_par}), every dimension of the parameter array in order
+  (\code{dim_names}, where \code{"Yr"} marks the year), the sigma its own penalty uses
+  (\code{sigma_par}), and whether that penalty reads the map mirror of the array
+  (\code{penalty_reads_map}), which is how the dsem turns it off.
 }
 \description{
-Processes a dsem can link to
+Helper function with one entry for each deviation process a dsem can link.
 }
 \keyword{internal}

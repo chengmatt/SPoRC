@@ -2,40 +2,37 @@
 % Please edit documentation in R/projection_constraints.R
 \name{catch_stability}
 \alias{catch_stability}
-\title{Keep A Projection's Catch Within some percentage of Last Year's}
+\title{Keep the catch in a projection within a band of last year's catch}
 \usage{
 catch_stability(down = 0.2, up = 0.2, scope = "region")
 }
 \arguments{
-\item{down}{Fraction between 0 and 1. The most the catch may fall below last year's.
-Default 0.2, a catch no lower than 80 percent of last year's.}
+\item{down}{Largest drop in catch from last year, as a fraction between 0 and 1
+(default = \code{0.2}, so the catch is at least 80 percent of last year's).}
 
-\item{up}{Non-negative fraction. The most the catch may rise above last year's.
-Default 0.2. \code{Inf} leaves the rise unbounded, so only the floor applies.}
+\item{up}{Largest rise in catch from last year, as a non-negative fraction
+(default = \code{0.2}). \code{Inf} allows any rise, so only the floor applies.}
 
-\item{scope}{\code{"region"} (default) holds each region's own catch to the band of
-its own last year's catch. \code{"global"} holds the catch summed over regions to
-the band of last year's total, and shares the allowed total across regions in
-proportion to the catch the rule's F would have taken.}
-}
-\value{
-A function \code{(F, state)} for \code{F_constraint}.
+\item{scope}{Which catch is kept within the band (default = \code{"region"}). Options:
+\itemize{
+  \item \code{"region"}: Each region's catch, against its own catch last year
+  \item \code{"global"}: Catch summed across regions, against last year's total, with
+    the allowed total shared across regions in proportion to the catch from the
+    rule's F
+}}
 }
 \description{
-Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}.
-Where the retained catch the rule's F would take in a year is more than \code{down}
-below or \code{up} above last year's catch, F is lowered or raised until the catch sits
-at the nearer edge of that band; elsewhere F is left as the rule set it. The
-comparison is made on the plain numbers (\code{\link{ad_value}}), so the constraint
-also runs inside the model, which keeps the side of the comparison that was true when
-it was built. \code{\link{fit_model}} builds it at the estimates.
+Builds a constraint for \code{F_constraint} in \code{\link{Do_Population_Projection}}. In
+years where the retained catch from the rule's F would be more than \code{down} below or
+\code{up} above last year's catch, F is lowered or raised until the catch is at the
+nearer edge of the band. Otherwise, F is left as the rule set it.
 }
 \details{
-Last year's catch is read from the projection, so in projection year 2 it is
-  the terminal year's replayed catch. A region (or, under \code{"global"}, a
-  projection) that took no catch last year has no catch to hold to, and is left at the
-  rule's F. Applied after \code{catch_cap} in a list, a floor can raise the catch back
-  above the cap, so put the cap last when nothing is to exceed it.
+Last year's catch is read from the projection, so in projection year 2 it is the
+  catch of the terminal year (replayed as year 1). A region (or, under \code{"global"}, a
+  projection) with no catch last year is left at the rule's F. Note that when used in a
+  list with \code{\link{catch_cap}}, a floor applied after the cap can raise the catch
+  back above the cap, so the cap should be placed last.
 }
 \examples{
 \dontrun{

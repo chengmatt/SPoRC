@@ -2,38 +2,26 @@
 % Please edit documentation in R/utils_postfit.R
 \name{get_optim_param_list}
 \alias{get_optim_param_list}
-\title{Populate a parameter list with optimized values from sdreport}
+\title{Fill a parameter list with the optimized values}
 \usage{
 get_optim_param_list(parameters, mapping, sd_rep, random)
 }
 \arguments{
-\item{parameters}{Named list of parameter starting values passed to
-\code{RTMB::MakeADFun}.}
+\item{parameters}{Parameter list used to build the model.}
 
-\item{mapping}{Named list of factor maps passed to \code{RTMB::MakeADFun}.}
+\item{mapping}{The mapping list used to build the model.}
 
-\item{sd_rep}{\code{sdreport} object returned by \code{RTMB::sdreport}.
-Must contain \code{$par.fixed}, \code{$par.random}, and
-\code{$cov.fixed}.}
+\item{sd_rep}{Output of \code{RTMB::sdreport} for the fitted model.}
 
-\item{random}{Character vector of parameter names declared as random
-effects in \code{RTMB::MakeADFun}. Used to route extraction to
-\code{sd_rep$par.random} rather than \code{sd_rep$par.fixed}.}
+\item{random}{Character vector of random effect names, which are read from
+\code{sd_rep$par.random}.}
 }
 \value{
-The \code{parameters} list with all estimated elements replaced by
-  their optimized values. Fixed (\code{NA}-mapped) elements retain their
-  original starting values.
+\code{parameters} with every estimated value replaced by its estimate.
 }
 \description{
-Replaces starting values in \code{parameters} with the corresponding
-optimized estimates from \code{sd_rep}, respecting the factor-map sharing
-structure in \code{mapping}. For each parameter: if a map exists, factor
-level integers are used to index into the estimated value vector so that
-shared elements receive the same optimized value and \code{NA}-mapped
-(fixed) elements are left unchanged. Parameters absent from \code{mapping}
-are treated as fully estimated and filled in sequentially. Random effects
-are sourced from \code{sd_rep$par.random}; all other estimated parameters
-from \code{sd_rep$par.fixed}.
+Replaces the starting values in \code{parameters} with the estimates in \code{sd_rep},
+following the sharing in \code{mapping}. Values mapped off with \code{NA} keep their
+starting values.
 }
 \keyword{internal}

@@ -2,47 +2,37 @@
 % Please edit documentation in R/diag_runs_test.R
 \name{do_runs_test}
 \alias{do_runs_test}
-\title{Runs Test for Residual Randomness}
+\title{Runs test for residual randomness}
 \usage{
 do_runs_test(x, type = NULL, mixing = "two.sided")
 }
 \arguments{
 \item{x}{Numeric vector of residuals.}
 
-\item{type}{Character string specifying the assumed mean of the residuals.
-If \code{"resid"} (default), the residual mean is assumed to be zero.
-Otherwise, the empirical mean of \code{x} is used.}
+\item{type}{Center of the three-sigma control limits (default = \code{NULL}, treated as
+\code{"resid"}). \code{"resid"} assumes a mean of zero, while any other value uses the
+mean of \code{x}. The runs test itself always counts runs of signs around zero.}
 
-\item{mixing}{Character string specifying the alternative hypothesis for
-the runs test:
+\item{mixing}{Alternative hypothesis for the runs test (default = \code{"two.sided"}).
+Options:
 \itemize{
-  \item \code{"two.sided"}: tests for both positive and negative
-  autocorrelation (default).
-  \item \code{"less"}: left-tailed test detecting positive
-  autocorrelation.
+  \item \code{"two.sided"}: Tests for both positive and negative autocorrelation
+  \item \code{"less"}: Left-tailed test for positive autocorrelation
 }}
 }
 \value{
 A list containing:
-\itemize{
-  \item \code{sig3lim}: Numeric vector of length two giving the lower and
-  upper three-sigma control limits for the residuals.
-  \item \code{p.runs}: P-value from the runs test for randomness.
-}
-
-A small p-value (e.g., \code{< 0.05}) indicates evidence that the residual
-sequence is not random and may exhibit autocorrelation or other systematic
-patterns.
+  \describe{
+    \item{\code{sig3lim}}{Lower and upper three-sigma control limits.}
+    \item{\code{p.runs}}{P value from the runs test, rounded to three digits. Set to
+      0.001 when the residuals all have the same sign or there are too few runs.}
+  }
 }
 \description{
-Performs a nonparametric runs test to evaluate whether a sequence of
-residuals is randomly distributed around a reference mean. The function
-also computes three-sigma control limits used to identify potential
-residual outliers.
-}
-\details{
-The runs test evaluates whether residuals exhibit non-random structure
-(e.g., positive or negative autocorrelation).
+Runs a Wald-Wolfowitz runs test on the signs of a residual series, and computes
+three-sigma control limits that can be used to identify residual outliers. A small p
+value (e.g., below 0.05) suggests that the residuals are not random and may be
+autocorrelated.
 }
 \seealso{
 Other Model Diagnostics:

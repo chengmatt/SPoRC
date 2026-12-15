@@ -2,26 +2,25 @@
 % Please edit documentation in R/model_growth.R
 \name{growth_take_year}
 \alias{growth_take_year}
-\title{Copy one year of the growth module's output into the model's own arrays}
+\title{Copy one year of growth output into the model arrays}
 \usage{
 growth_take_year(dest, g, y, derive_waa)
 }
 \arguments{
-\item{dest}{Named list of the model's growth arrays, as
-\code{\link{growth_take_year}} returns them.}
+\item{dest}{Named list of the model's growth arrays.}
 
-\item{g}{The growth module's output, from \code{\link{Get_Growth_Year}}.}
+\item{g}{Growth output, from \code{\link{Get_Growth_Year}}.}
 
 \item{y}{Year index to copy.}
 
-\item{derive_waa}{Integer (0/1); whether the weight arrays are present.}
+\item{derive_waa}{Whether the weight at age arrays are present (\code{0} or \code{1}).}
 }
 \value{
 \code{dest} with year \code{y} filled.
 }
 \description{
-Under cohort growth a year's size-age transition, lengths, weights and growth parameters are
-only known once the population loop reaches that year, so they are written
-into the arrays the rest of the model reads one year at a time.
+Under cohort growth, a year's keys, lengths, weights and growth parameters are only known
+once the population dynamics reach that year, so they are copied into the model arrays one
+year at a time.
 }
 \keyword{internal}

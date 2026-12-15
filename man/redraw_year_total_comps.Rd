@@ -11,17 +11,15 @@ redraw_year_total_comps(sim_env, platform, y, sim)
 
 \item{platform}{\code{"fish"} or \code{"srv"}.}
 
-\item{y, sim}{Year and replicate.}
+\item{y, sim}{Year and replicate indices.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-A composition set to \code{"aggSeas"} is one draw a year from the
-expected numbers summed over every season, so a season landing more fish counts
-for more, the way the estimation model builds the prediction. The draw goes in
-the season the fit holds it in (\code{\link{seas_agg_season}}), read at that
-season's sample size, and the seasonal draws the cycle made for the fleet are
-cleared.
+A composition set to \code{"aggSeas"} is one draw a year from the expected numbers summed
+over seasons, as in the estimation model. The draw goes in the season from
+\code{\link{seas_agg_season}}, at that season's sample size, and the fleet's seasonal
+draws are cleared.
 }
 \keyword{internal}

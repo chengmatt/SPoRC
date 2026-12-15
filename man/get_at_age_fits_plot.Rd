@@ -2,30 +2,35 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_at_age_fits_plot}
 \alias{get_at_age_fits_plot}
-\title{Plot observed and predicted age-disaggregated observations}
+\title{Plot at-age observation fits across models}
 \usage{
 get_at_age_fits_plot(data, rep, model_names, data_source = "CatchAA")
 }
 \arguments{
-\item{data}{List of length \code{n_models} of SPoRC data lists, read for the
-at-age observation and use arrays.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+used for the at-age observations and their \code{Use*} indicators.}
 
-\item{rep}{List of length \code{n_models} of SPoRC model reports, read for the
-predicted at-age values and their standard deviations.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}), used
+for the predicted at-age values and their standard deviations.}
 
-\item{model_names}{Character vector naming each model run.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used in the legend.}
 
-\item{data_source}{Which data source to plot: \code{"CatchAA"} (default),
-\code{"DiscardAA"} or \code{"SrvIdxAA"}.}
+\item{data_source}{At-age data source to plot (default = \code{"CatchAA"}). Options:
+\itemize{
+  \item \code{"CatchAA"}: Retained catch at age
+  \item \code{"DiscardAA"}: Discards at age
+  \item \code{"SrvIdxAA"}: Survey index at age
+}}
 }
 \value{
-A \code{ggplot}, or \code{NULL} when no model fits that data source.
+A \code{ggplot} object, or \code{NULL} when no model fits that data source.
 }
 \description{
-Companion to \code{\link{get_catch_fits_plot}} for the at-age data sources:
-retained catch, discards, and the fishery and survey indices at age. Each is
-a lognormal observation with its own standard deviation, so intervals are
-built the same way, and the panel is faceted by age.
+Plots observed at-age data (points with 95\% intervals) against the predicted values of
+one or more SPoRC models (lines colored by model), faceted by age, and by fleet, region
+and sex. Intervals use the standard deviation each fleet was fit with, and are lognormal
+or normal following the fleet's likelihood.
 }
 \seealso{
 Other Plotting:

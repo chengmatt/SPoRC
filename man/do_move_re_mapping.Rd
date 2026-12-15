@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_movement.R
 \name{do_move_re_mapping}
 \alias{do_move_re_mapping}
-\title{Map movement deviations and their process error parameters}
+\title{Map the movement deviations and their process error parameters}
 \usage{
 do_move_re_mapping(
   input_list,
@@ -15,33 +15,42 @@ do_move_re_mapping(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map},
-with the \code{move_re_*} active sets already in \code{$data}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}, with the
+\code{move_re_*} levels already in \code{$data}.}
 
-\item{move_year_re, move_age_re, move_pop_re, move_seas_re, move_sex_re, move_pe_spec}{As in \code{\link{Setup_Mod_Movement}}.}
+\item{move_year_re}{How the deviations vary across years, as in
+\code{\link{Setup_Mod_Movement}}.}
+
+\item{move_age_re}{How the deviations vary across ages, as in
+\code{\link{Setup_Mod_Movement}}.}
+
+\item{move_pop_re}{How the deviations vary across populations, as in
+\code{\link{Setup_Mod_Movement}}.}
+
+\item{move_seas_re}{How the deviations vary across seasons, as in
+\code{\link{Setup_Mod_Movement}}.}
+
+\item{move_sex_re}{How the deviations vary across sexes, as in
+\code{\link{Setup_Mod_Movement}}.}
+
+\item{move_pe_spec}{How the process error parameters are shared across pairs, as in
+\code{\link{Setup_Mod_Movement}}.}
 }
 \value{
-The input \code{input_list} with the factor maps of
-  \code{move_devs}, \code{move_pe_pars} and the three correlation vectors,
-  the integer mirror \code{$data$map_move_devs}, the pair table
-  \code{$data$move_pairs}, the block of every population, year, season,
-  age and sex in \code{$data$move_*_block} and the process error block of
-  every pair in \code{$data$move_pe_block}.
+Updated \code{input_list} with the maps of \code{move_devs}, \code{move_pe_pars}
+  and the three correlation vectors, and with \code{$data$map_move_devs}, the pair table
+  \code{$data$move_pairs}, the block of every population, year, season, age and sex
+  (\code{$data$move_*_block}) and the process error block of every pair
+  (\code{$data$move_pe_block}).
 }
 \description{
-Internal helper called by \code{\link{Setup_Mod_Movement}}. The deviations
-are a field over origin-destination pair, population, year, season, age and
-sex, every pair with its own, and every other dim is cut into blocks by its switch
-(\code{\link{move_dim_blocks}}): cells whose blocks agree on every dim share
-one deviation, and a cell with an inactive level on any dim, or a pair with
-no edge, holds none. The process error parameters are one log sd and two
-AR1 correlations per process error block of pairs, from
-\code{move_pe_spec}, with a correlation mapped off unless its dim is
-\code{"ar1"}, all three mapped off under a dsem, and all three mapped off
-under \code{"fix"} (held at their starting value; any deviations are then
-estimated against that fixed sd); the unstructured correlations are
-estimated only under \code{"us"}. Nothing is built when
-movement is fixed, the model has one region, or every switch is
-\code{"none"}.
+Helper function used by \code{\link{Setup_Mod_Movement}}. Each origin and destination
+pair (region under CTMC movement) has its own deviations, and the other dimensions are
+split into blocks by their switch (\code{\link{move_dim_blocks}}), where cells in the
+same blocks share one deviation. The process error parameters are a log sd and two AR1
+correlations for each block of pairs in \code{move_pe_spec}, where a correlation is
+mapped off unless its dimension is \code{"ar1"}, and all three are mapped off under a
+dsem or \code{"fix"}. Nothing is estimated when movement is fixed, the model has one
+region, or every switch is \code{"none"}.
 }
 \keyword{internal}

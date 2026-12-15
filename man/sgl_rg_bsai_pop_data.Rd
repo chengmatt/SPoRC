@@ -3,10 +3,11 @@
 \docType{data}
 \name{sgl_rg_bsai_pop_data}
 \alias{sgl_rg_bsai_pop_data}
-\title{BSAI Pacific Ocean Perch data for single region case study}
+\title{BSAI Pacific ocean perch data for single region case study}
 \format{
-A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood estimates),
-and \code{admb} (ADMB derived quantities and likelihood components for bridge comparison)
+A list with model inputs at the top level, \code{mle} (ADMB maximum likelihood
+  estimates), and \code{admb} (ADMB derived quantities and likelihood components for
+  bridge comparison)
 }
 \source{
 2024 Federal BSAI Pacific Ocean Perch Assessment
@@ -15,8 +16,9 @@ and \code{admb} (ADMB derived quantities and likelihood components for bridge co
 sgl_rg_bsai_pop_data
 }
 \description{
-A dataset containing the necessary elements for the BSAI Pacific ocean perch case study,
-including model inputs (dimensions, biologicals, catch, two survey indices, and compositions), the ADMB MLE
-parameter estimates, and the ADMB derived quantities and likelihood components used for bridge verification.
+A data list containing inputs for the BSAI Pacific ocean perch case study (dimensions,
+biologicals, catch, two survey indices and compositions), together with the ADMB maximum
+likelihood estimates, derived quantities and likelihood components used to check the
+bridge.
 }
 \keyword{datasets}

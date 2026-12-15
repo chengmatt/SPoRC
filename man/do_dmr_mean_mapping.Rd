@@ -2,30 +2,21 @@
 % Please edit documentation in R/setup_fishery_catch.R
 \name{do_dmr_mean_mapping}
 \alias{do_dmr_mean_mapping}
-\title{Map discard mortality process error SD parameters}
+\title{Map mean discard mortality parameters}
 \usage{
 do_dmr_mean_mapping(input_list, dmr_mean_spec)
 }
 \arguments{
-\item{input_list}{Named list containing \code{$data}, \code{$par}, and
-\code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{dmr_mean_spec}{Character string specifying sharing structure.
-Options include \code{"est_all"}, \code{"est_shared_r"},
-\code{"est_shared_seas"}, \code{"est_shared_f"}, and combinations thereof,
-or \code{"fix"}.}
+\item{dmr_mean_spec}{How \code{logit_dmr_mean} is estimated, with the same options as
+\code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.}
 }
 \value{
-Updated \code{input_list} with \code{$map$ln_sigma_dmr}.
+Updated \code{input_list} with \code{$map$logit_dmr_mean}.
 }
 \description{
-Constructs the \code{ln_sigma_dmr} factor map used in the TMB/RTMB
-objective function to share or fix log-scale standard deviations of
-discard mortality process error across regions, seasons, and fleets.
-}
-\details{
-The mapping assigns integer indices to parameter groups defined by
-\code{dmr_mean_spec}. Cells within the same group share a single
-estimated parameter.
+Builds the map for \code{logit_dmr_mean} \code{[n_regions x n_seas x n_fish_fleets]}, the
+mean discard mortality rate on the logit scale.
 }
 \keyword{internal}

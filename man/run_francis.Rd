@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_francis.R
 \name{run_francis}
 \alias{run_francis}
-\title{Run Iterative Francis Reweighting Procedure}
+\title{Run iterative Francis reweighting}
 \usage{
 run_francis(
   data,
@@ -14,51 +14,45 @@ run_francis(
 )
 }
 \arguments{
-\item{data}{A list of model input data containing observed compositions,
-usage flags, input sample sizes, and weight arrays for both pooled
-(\code{Wt_FishAgeComps}, \code{Wt_FishLenComps}, \code{Wt_SrvAgeComps},
-\code{Wt_SrvLenComps}, \code{Wt_FishAgeComps_discard},
-\code{Wt_FishLenComps_discard}) and population-specific
-(\code{Wt_FishAgeComps_pop}, \code{Wt_FishLenComps_pop},
-\code{Wt_SrvAgeComps_pop}, \code{Wt_SrvLenComps_pop},
-\code{Wt_FishAgeComps_discard_pop}, \code{Wt_FishLenComps_discard_pop})
-data sources.}
+\item{data}{Data list used to fit the model, with the composition weights
+(\code{Wt_*}) that are updated.}
 
-\item{parameters}{A list of model parameters passed to \code{\link{fit_model}}.}
+\item{parameters}{Parameter list passed to \code{\link{fit_model}}.}
 
-\item{mapping}{A list or mapping object passed to \code{\link{fit_model}}.}
+\item{mapping}{Mapping list passed to \code{\link{fit_model}}.}
 
-\item{random}{Character vector of random effects passed to
-\code{\link{fit_model}}. Default \code{NULL}.}
+\item{random}{Character vector of random effects passed to \code{\link{fit_model}}
+(default = \code{NULL}).}
 
-\item{n_francis_iter}{Integer. Number of Francis reweighting iterations.
-Default \code{10}.}
+\item{n_francis_iter}{Number of Francis reweighting iterations (default = \code{10}).}
 
-\item{newton_loops}{Integer. Number of Newton refinement steps passed to
-\code{\link{fit_model}}. Default \code{0}.}
+\item{newton_loops}{Number of Newton loops passed to \code{\link{fit_model}}
+(default = \code{0}).}
 }
 \value{
 A named list with:
   \describe{
-    \item{\code{obj}}{The fitted model object from the final iteration,
-      augmented with \code{$data}, \code{$parameters}, \code{$mapping},
-      \code{$random}, and \code{$rep}.}
-    \item{\code{start_mean_francis}}{Mean composition fits from the first
-      iteration, as returned by \code{\link{do_francis_reweighting}}.}
-    \item{\code{end_mean_francis}}{Mean composition fits from the final
-      iteration.}
-    \item{\code{recorded_weights}}{Long-format dataframe of Francis weights
-      from every iteration for all pooled and population-specific data
-      data sources, with columns \code{Region}, \code{Year}, \code{Seas},
-      \code{Sex}, \code{Fleet}, \code{Weight}, \code{Type}, \code{Pop}
-      (pooled rows have \code{Pop = NA}), and \code{iter}.}
+    \item{\code{obj}}{Fitted model from the final iteration, with \code{$data},
+      \code{$parameters}, \code{$mapping}, \code{$random} and \code{$rep} attached.
+      \code{obj$data} holds the weights used in that final fit.}
+    \item{\code{start_mean_francis}, \code{end_mean_francis}}{Observed and expected
+      mean ages and lengths from the first and final iterations, as returned by
+      \code{\link{do_francis_reweighting}}.}
+    \item{\code{start_mean_francis_caal}, \code{end_mean_francis_caal}}{The same for the
+      conditional age-at-length compositions.}
+    \item{\code{recorded_weights}}{Data frame of Francis weights from every iteration
+      for the pooled and population-specific age and length compositions, with columns
+      \code{Region}, \code{Year}, \code{Seas}, \code{Sex}, \code{Fleet}, \code{Weight},
+      \code{Type}, \code{Pop} (\code{NA} for pooled compositions) and \code{iter}.
+      Conditional age-at-length weights are not recorded.}
   }
 }
 \description{
-Runs an iterative Francis reweighting procedure for pooled and
-population-specific fishery and survey age and length compositions.
-Repeatedly fits the model and updates composition weights until the
-specified number of iterations is reached.
+Runs an iterative Francis reweighting procedure for the fishery and survey age and
+length compositions (pooled and population-specific, including discards) and the
+conditional age-at-length compositions. Weights are reset to 1 in the first iteration,
+and in each iteration the model is fit and the weights are updated with
+\code{\link{do_francis_reweighting}}.
 }
 \examples{
 \dontrun{

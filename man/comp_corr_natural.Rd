@@ -7,17 +7,16 @@
 comp_corr_natural(pars, comp_like)
 }
 \arguments{
-\item{pars}{Unconstrained correlation parameters.}
+\item{pars}{Correlation parameters, unconstrained.}
 
-\item{comp_like}{Integer likelihood code for the fleet.}
+\item{comp_like}{Composition likelihood code for the fleet.}
 }
 \value{
 The correlations on the natural scale.
 }
 \description{
-The logistic normal forms that keep every bin take a correlation anywhere in
-\eqn{(-1, 1)}; the forms that drop the zeros take a positive one, matching the
-autoregression they mirror. One place decides which, so an operating model
-draws on the same scale the estimation model fits on.
+The logistic-normal forms that keep every bin take a correlation between -1 and 1,
+while the forms that drop empty bins take a positive one, so the operating model draws
+on the same scale the estimation model fits on.
 }
 \keyword{internal}

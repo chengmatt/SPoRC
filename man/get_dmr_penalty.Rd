@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_priors_penalties.R
 \name{get_dmr_penalty}
 \alias{get_dmr_penalty}
-\title{Discard mortality rate deviation penalty}
+\title{Penalty on discard mortality rate deviations}
 \usage{
 get_dmr_penalty(
   logit_dmr_devs,
@@ -15,34 +15,26 @@ get_dmr_penalty(
 )
 }
 \arguments{
-\item{logit_dmr_devs}{Array \code{[region, year, season, fish_fleet]} of
-discard mortality rate deviations on the logit scale.}
+\item{logit_dmr_devs}{Discard mortality rate deviations
+\code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, logit scale.}
 
-\item{ln_sigma_dmr}{Array \code{[region, season, fish_fleet]} of log-sigma
-for the deviation penalty.}
+\item{ln_sigma_dmr}{Penalty sd \code{[n_regions x n_seas x n_fish_fleets]}, log scale.}
 
-\item{map_logit_dmr_devs}{Array \code{[region, year, season, fish_fleet]}
-mirroring \code{$map$logit_dmr_devs}: an estimation index where a deviation
-is estimated, \code{NA} where it is fixed.}
+\item{map_logit_dmr_devs}{Map of \code{logit_dmr_devs}, \code{NA} where a deviation is
+fixed.}
 
-\item{n_fish_fleets, n_yrs, n_regions, n_seas}{Dimension sizes.}
+\item{n_fish_fleets, n_yrs, n_regions, n_seas}{Model dimensions.}
 }
 \value{
-Array \code{[region, year, season, fish_fleet]} of negative
-  log-likelihood penalties (0 where the deviation is not estimated).
+Negative log likelihood \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, zero
+  where a deviation is not estimated.
 }
 \description{
-IID penalty on every estimated discard mortality rate deviation, called once
-from the "Discard Mortality Rate (Penalty)" section of \code{SPoRC_rtmb.R}.
-}
-\details{
-The penalized set is read off \code{map_logit_dmr_devs} rather than
-recomputed, so it always matches what is estimated, including deviations
-mapped off by hand after setup. By default
-\code{\link{do_dmr_dev_mapping}} estimates a deviation in every cell the
-objective does not treat as a true closure. Discard observations are not the
-boundary: \code{dmr} is identified through total mortality (\code{ZAA})
-wherever a cell is fished and retention is less than one, and it cancels out
-of \code{PredDiscard} itself.
+iid normal penalty on every estimated discard mortality rate deviation. The estimated set
+is read from \code{map_logit_dmr_devs}, so it always matches what is estimated (including
+deviations turned off by hand after setup). By default, \code{\link{do_dmr_dev_mapping}}
+estimates a deviation in every cell that is not a true closure, since the discard
+mortality rate is informed through total mortality wherever a fleet fishes with retention
+below one.
 }
 \keyword{internal}

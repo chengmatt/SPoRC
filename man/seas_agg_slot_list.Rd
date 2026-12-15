@@ -2,26 +2,26 @@
 % Please edit documentation in R/sim_self_test.R
 \name{seas_agg_slot_list}
 \alias{seas_agg_slot_list}
-\title{Seasons a fit holds its year totals in}
+\title{Seasons the fit holds its year totals in}
 \usage{
 seas_agg_slot_list(data, n_yrs, platform)
 }
 \arguments{
-\item{data}{Data list of the fitted model.}
+\item{data}{Data list from the fitted model.}
 
-\item{n_yrs}{Number of years the operating model runs.}
+\item{n_yrs}{Number of years in the operating model.}
 
 \item{platform}{\code{"fish"} or \code{"srv"}.}
 }
 \value{
-Named list of integer matrices \code{[n_yrs, n_fleets]}, one for each
-  data source with a fleet reporting once a year.
+Named list of integer matrices \code{[n_yrs x n_fleets]}, one per data source
+  with a fleet reported once a year.
 }
 \description{
-For each data source a fleet reports once a year, the season its \code{Use}
-array turns on in each year, which is where the operating model draws that
-year's total (\code{seas_agg_slot} in \code{\link{Setup_Sim_Fishing}} and
-\code{\link{Setup_Sim_Survey}}). A year with no observation takes season one,
-and years past the fit repeat the last fitted year.
+For each data source reported once a year, gets the season flagged in the fit's
+\code{Use} array in each year, which is where the operating model draws that year's
+total (\code{seas_agg_slot} in \code{\link{Setup_Sim_Fishing}} and
+\code{\link{Setup_Sim_Survey}}). Years with no observation use season 1, and years past
+the fit repeat the last fitted year.
 }
 \keyword{internal}

@@ -2,24 +2,21 @@
 % Please edit documentation in R/model_fit.R
 \name{cmb}
 \alias{cmb}
-\title{Combine a parameter function and a data list for RTMB}
+\title{Combine a model function and a data list for RTMB}
 \usage{
 cmb(f, d)
 }
 \arguments{
-\item{f}{Function with signature \code{function(pars, data)}, typically
+\item{f}{Model function of the form \code{function(pars, data)}, usually
 \code{\link{SPoRC_rtmb}}.}
 
-\item{d}{Named list of model data passed as the second argument to
-\code{f} on every call.}
+\item{d}{Data list passed to \code{f} on every call.}
 }
 \value{
-A single-argument function \code{function(p)} equivalent to
-  \code{f(p, d)}.
+A function of the parameters, \code{function(p)}, equal to \code{f(p, d)}.
 }
 \description{
-Returns a closure that calls \code{f(p, d)}, allowing the data list to be
-fixed at construction time so that \code{RTMB::MakeADFun} receives a
-single-argument objective function of the form \code{function(p)}.
+Returns a function of the parameters alone, \code{function(p) f(p, d)}, which is the
+form \code{RTMB::MakeADFun} takes.
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_discard_pred}
 \alias{get_discard_pred}
-\title{Predicted discards over the populations and seasons an observation covers}
+\title{Predicted discards for an observation}
 \usage{
 get_discard_pred(
   PredDiscard,
@@ -19,37 +19,46 @@ get_discard_pred(
 )
 }
 \arguments{
-\item{PredDiscard}{Prediction array \code{[pop, region, year, season, fleet]}.}
+\item{PredDiscard}{Predicted discards
+\code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
-\item{CAA, DAA}{Retained and dead discarded catch at age \code{[pop, region,
-year, season, age, sex, fleet]}.}
+\item{CAA}{Retained catch at age
+\code{[n_pop x n_regions x n_years x n_seasons x n_ages x n_sexes x n_fleets]}.}
 
-\item{dmr}{Discard mortality rate \code{[region, year, season, fleet]}, which
-raises dead discards to all discards.}
+\item{DAA}{Dead discards at age, the same dimensions as \code{CAA}.}
 
-\item{WAA_fish}{Fishery weight at age, shaped like \code{CAA}, read for a
+\item{dmr}{Discard mortality rate \code{[n_regions x n_years x n_seasons x n_fleets]},
+used to raise dead discards to total discards.}
+
+\item{WAA_fish}{Fishery weight at age, the same dimensions as \code{CAA}. Only used for a
 fraction of weight.}
 
-\item{units}{The fleet's \code{discard_units}: 0 numbers, 1 weight, 2 fraction
-of numbers, 3 fraction of weight.}
+\item{units}{Discard units of the fleet (\code{discard_units}). Options:
+\itemize{
+  \item \code{0}: Numbers
+  \item \code{1}: Weight
+  \item \code{2}: Fraction of numbers
+  \item \code{3}: Fraction of weight
+}}
 
-\item{pops}{Populations summed: every one for a regional observation, one for a
-population-specific one.}
+\item{pops}{Populations summed: all populations for a regional observation, or one for a
+population-specific observation.}
 
-\item{r, y, f}{Region, year and fleet of the observation.}
+\item{r}{Region index of the observation.}
 
-\item{seasons}{Seasons summed: the observation's own, or every season for a
-year total.}
+\item{y}{Year index of the observation.}
+
+\item{seasons}{Seasons summed: the observation's season, or every season for a yearly
+total.}
+
+\item{f}{Fleet index of the observation.}
 }
 \value{
-Scalar prediction.
+Predicted value (scalar).
 }
 \description{
-Discards in numbers or weight add up, so the prediction is the sum of
-\code{PredDiscard} over the populations and seasons the observation covers, as
-\code{\link{get_seas_pred}} gives. A discard fraction does not add up: two
-populations each discarding 30 percent of their catch discard 30 percent
-together, not 60. So a fraction is the discards over the total catch, each
-summed over those populations and seasons first.
+Discards in numbers or weight are summed from \code{PredDiscard} over the populations and
+seasons the observation covers. A discard fraction is the total discards over the total
+catch, each summed over those populations and seasons first, since fractions do not add.
 }
 \keyword{internal}

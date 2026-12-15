@@ -2,35 +2,29 @@
 % Please edit documentation in R/sim_population.R
 \name{generate_recruitment}
 \alias{generate_recruitment}
-\title{Generate recruitment for a simulation year}
+\title{Generate recruitment for a year}
 \usage{
 generate_recruitment(y, sim, sim_env, seas = 1)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}},
-modified in place: \code{$ln_RecDevs}, \code{$Rec}, \code{$NAA} and
-\code{$NAA0}.}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{ln_RecDevs}, \code{Rec}, \code{NAA} and \code{NAA0}).}
 
-\item{seas}{Integer. Season this recruitment first enters in, through
-\code{rec_seas_prop[p, seas, sim]}. Default \code{1}, the classic
-\code{rec_lag >= 1} case where the whole year's recruitment is known before
-season one. \code{rec_lag = 0} instead calls this with
-\code{seas = spawn_seas}, the earliest season this year's own SSB is
-knowable. See \code{\link{apply_pop_dy}}.}
+\item{seas}{Season recruitment first enters (default = \code{1}). Under
+\code{rec_lag = 0}, this is called with \code{seas = spawn_seas}, the first season
+this year's own spawning biomass is known (see \code{\link{apply_pop_dy}}).}
 }
 \value{
-\code{invisible(NULL)}; everything is modified by reference within
-  \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Takes deterministic recruitment from \code{sim_det_recruitment}, multiplies it
-by the year's lognormal deviations from \code{draw_sim_rec_devs}, apportions it
-across sexes and seasons, and writes it into the age-one slot of
-\code{sim_env$NAA}, with \code{NAA0} synchronized to match. A \code{Rec_input}
-covering year \code{y} overrides the draw entirely.
+Multiplies deterministic recruitment from \code{\link{sim_det_recruitment}} by the
+year's deviations from \code{\link{draw_sim_rec_devs}}, apportions it across sexes and
+seasons, and writes it into age 1 of \code{NAA} and \code{NAA0}. A \code{Rec_input}
+covering year \code{y} is used instead, with its deviation backed out.
 }
 \keyword{internal}

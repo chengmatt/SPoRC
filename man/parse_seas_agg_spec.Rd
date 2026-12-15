@@ -7,31 +7,24 @@
 parse_seas_agg_spec(spec, arg_name, n_fleets)
 }
 \arguments{
-\item{spec}{Character vector of length \code{n_fleets}, or a single value
-given to every fleet. The resolved codes \code{0} and \code{1} are also
-taken, so a fitted model's settings can go straight back into an operating
-model. \code{NULL} leaves every fleet at \code{"spltSeas"}.}
+\item{spec}{Seasonal aggregation, one value per fleet or one value for all fleets
+(\code{NULL} gives \code{"spltSeas"} for every fleet). Options:
+\itemize{
+  \item \code{"spltSeas"} (\code{0}): Fit in the season of the observation
+  \item \code{"aggSeas"} (\code{1}): Prediction summed over seasons and fit to one
+    observation per year
+}}
 
 \item{arg_name}{Name of the argument being parsed, used in error messages.}
 
-\item{n_fleets}{Number of fleets the vector must cover.}
+\item{n_fleets}{Number of fleets.}
 }
 \value{
-Integer vector of length \code{n_fleets}, \code{0} for
-  \code{"spltSeas"} and \code{1} for \code{"aggSeas"}.
+Integer vector of codes, length \code{n_fleets}.
 }
 \description{
-Seasonal models can report an observation once a year rather than once a
-season. \code{"spltSeas"} fits the observation in the season it sits in, which
-is what every data source did before this setting existed.
-\code{"aggSeas"} sums the model prediction over every season of the year and
-fits it against a single observation.
-}
-\details{
-Under \code{"aggSeas"} the observation still lives in the season it was placed
-in, so exactly one season per region and year may be turned on in the matching
-\code{Use} array. That season is where the likelihood, the residual and the
-reported negative log likelihood all land; the prediction it is compared
-against is the whole year.
+Under \code{"spltSeas"} an observation is fit in its own season. Under \code{"aggSeas"}
+the prediction is summed over the seasons of the year and fit to one observation, which
+sits in the one season turned on in the matching \code{Use} array.
 }
 \keyword{internal}

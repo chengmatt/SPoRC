@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_option_reference.R
 \name{rd_argument_text}
 \alias{rd_argument_text}
-\title{Argument descriptions from a function's own help page}
+\title{Read argument descriptions from a help page}
 \usage{
 rd_argument_text(topic, db)
 }
@@ -12,11 +12,10 @@ rd_argument_text(topic, db)
 \item{db}{Rd database, from \code{\link[tools]{Rd_db}}.}
 }
 \value{
-Named character vector of descriptions, empty when the topic is absent.
+Named character vector of descriptions, empty when the topic is not found.
 }
 \description{
-Reads the \code{\\arguments} section of the installed (or source) Rd, so the
-reference and \code{?Setup_Mod_Rec} cannot disagree. One Rd item may document
-several arguments at once (\code{"a,b,c"}), and each gets the shared text.
+Reads the arguments section of a function's Rd page. An item that documents several
+arguments at once (e.g., \code{"a,b,c"}) gives the same text to each argument.
 }
 \keyword{internal}

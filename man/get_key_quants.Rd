@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_key_quants}
 \alias{get_key_quants}
-\title{Generate Key Projection Quantities and Table Plot}
+\title{Get key quantities from a short projection}
 \usage{
 get_key_quants(
   data,
@@ -14,99 +14,77 @@ get_key_quants(
 )
 }
 \arguments{
-\item{data}{List of length \code{n_models}, each a SPoRC data list holding the
-region, year, age, fleet and biological inputs.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}).}
 
-\item{rep}{List of length \code{n_models}, each a SPoRC report list from
-\code{obj$report()} after optimization, holding recruitment, selectivity,
-fishing mortality and numbers at age.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists (\code{obj$rep}).}
 
-\item{reference_points_opt}{Named list passed to
-\code{\link{Get_Reference_Points}}, holding \code{SPR_x} (the target spawning
-potential ratio, which may be \code{NULL} under \code{type = "bh_msy"}),
-\code{sex_ratio_f} \code{(n_pop, n_regions)}, \code{calc_rec_st_yr} (the first
-model year averaged over for recruitment), \code{rec_age}, \code{type} (e.g.
-\code{"multi_region"}) and \code{what} (e.g. \code{"global_SPR"}), and
-optionally \code{calc_rec_yrs}, the model years recruitment is averaged and
-projected from, which overrides \code{calc_rec_st_yr} and \code{rec_age}, and
-\code{t_spawn}, the fraction of the year elapsed before spawning, which
-otherwise reads \code{data$t_spawn} as the projection does.}
+\item{reference_points_opt}{Named list of arguments passed to
+\code{\link{Get_Reference_Points}} (required). Must include \code{SPR_x} (which can be
+\code{NULL} for MSY reference points), \code{sex_ratio_f}, \code{calc_rec_st_yr},
+\code{rec_age}, \code{type} and \code{what}, and can include \code{calc_rec_yrs} and
+\code{t_spawn}. Mean recruitment in the projection uses the same recruitment years.}
 
-\item{proj_model_opt}{Named list passed to
-\code{\link{Do_Population_Projection}}, holding \code{n_proj_yrs},
-\code{n_avg_yrs} (terminal years the demographic inputs are averaged over
-before being kept constant across the projection), \code{HCR_function} with
-signature \code{function(x, frp, brp, ...)}, \code{recruitment_opt}
-(\code{"mean_rec"}, \code{"bh_rec"}, \code{"zero_rec"} or
-\code{"inv_gauss"}), and \code{fmort_opt} (\code{"HCR"} to apply the control
-rule to each region's SSB, \code{"HCR_global"} to apply it to SSB summed
-across regions as global reference points need, or \code{"Input"} to fish at
-the F reference point every year without the control rule). It can also hold
-the choices \code{\link{Setup_Mod_Projection}} offers, so the advice here
-matches a projection inside the model:
-\describe{
-  \item{\code{rec_opt}}{Recruitment deviations in the projection years.
-    \code{"mean"} (the default here) applies none, \code{"propagate"} applies
-    the fit's projected deviations, and \code{"terminal"} repeats the terminal
-    year's deviation. The last two need \code{pars}.}
-  \item{\code{sel_opt}}{Fishery and retention selectivity. \code{"average"}
-    (default) averages the last \code{n_avg_yrs} years, and
-    \code{"propagate"} uses the years the fit projected selectivity, set by
-    \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}.}
-  \item{\code{move_opt}}{Movement. \code{"average"} (default) averages the
-    last \code{n_avg_yrs} years, and \code{"propagate"} uses the years the fit
-    projected movement.}
-  \item{\code{growth_opt}}{Weight at age. \code{"average"} (default) averages
-    the last \code{n_avg_yrs} years, and \code{"propagate"} uses the years the
-    fit projected growth, which needs weight at age derived by a growth model.}
-  \item{\code{naa_opt}}{Numbers at age under a state-space fit.
-    \code{"terminal"} (default) projects from the terminal numbers with no
-    innovations, and \code{"propagate"} applies the fit's projected
-    innovations, which needs \code{pars}.}
-  \item{\code{F_constraint}}{A catch cap or stability limit from
-    \code{\link{catch_cap}} or \code{\link{catch_stability}}, or a list of them
-    applied in order. Default none.}
+\item{proj_model_opt}{Named list of projection settings (required). Must include:
+\itemize{
+  \item \code{n_proj_yrs}: Number of projection years
+  \item \code{n_avg_yrs}: Number of terminal years that demographic inputs are averaged
+    over, which are then kept constant in the projection
+  \item \code{HCR_function}: Harvest control rule, a function with arguments \code{x},
+    \code{frp} and \code{brp} (see \code{\link{Do_Population_Projection}})
+  \item \code{recruitment_opt}: \code{"mean_rec"}, \code{"bh_rec"},
+    \code{"ricker_rec"}, \code{"zero"} or \code{"inv_gauss"}. \code{"inv_gauss"} gives
+    a warning, since only one projection is run
+  \item \code{fmort_opt}: \code{"HCR"} (control rule applied to SSB in each region),
+    \code{"HCR_global"} (applied to SSB summed across regions, for global reference
+    points) or \code{"Input"} (F reference point in every year, without the control
+    rule)
+}
+It can also include the options of \code{\link{Setup_Mod_Projection}}, so that these
+quantities match a projection inside the model:
+\itemize{
+  \item \code{rec_opt}: Recruitment deviations in the projection (default =
+    \code{"mean"}, none). \code{"propagate"} uses the projected deviations of the fit,
+    and \code{"terminal"} repeats the terminal year deviation. Both require \code{pars}
+  \item \code{sel_opt}: Fishery and retention selectivity (default = \code{"average"},
+    the mean of the last \code{n_avg_yrs} years). \code{"propagate"} uses the projected
+    selectivity of the fit (\code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}})
+  \item \code{move_opt}: Movement (default = \code{"average"}). \code{"propagate"} uses
+    the projected movement of the fit
+  \item \code{growth_opt}: Weight-at-age (default = \code{"average"}).
+    \code{"propagate"} uses the projected growth of the fit, and requires weight-at-age
+    from a growth model
+  \item \code{naa_opt}: Numbers at age under a state-space model (default =
+    \code{"terminal"}, no process error in the projection). \code{"propagate"} uses the
+    projected process errors of the fit, and requires \code{pars}
+  \item \code{F_constraint}: Catch cap or stability limit from
+    \code{\link{catch_cap}} or \code{\link{catch_stability}}, or a list of these
+    applied in order (default = none)
 }}
 
-\item{model_names}{Character vector of length \code{n_models} of display names.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model.}
 
-\item{pars}{List of length \code{n_models}, each the fitted parameter list from
-\code{fit$env$parList()}. Needed only when \code{rec_opt} is
-\code{"propagate"} or \code{"terminal"}, or \code{naa_opt} is
-\code{"propagate"}, since those read the fit's deviations. Default
-\code{NULL}.}
+\item{pars}{List of length \code{n_models} of fitted parameter lists
+(\code{obj$env$parList()}) (default = \code{NULL}). Required when \code{rec_opt} is
+\code{"propagate"} or \code{"terminal"}, or \code{naa_opt = "propagate"}.}
 }
 \value{
-A list of two. The first is a data frame of key quantities by model and
-  region with columns \code{Model}, \code{Region}, \code{Terminal_SSB},
-  \code{Terminal_SSB0}, \code{Terminal_F}, \code{Catch_Advice},
-  \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref},
-  \code{B_over_DynB_Ref} and \code{F_over_F_Ref}. The second is a
-  \code{cowplot} \code{ggdraw} object rendering the same quantities as a table,
-  or \code{NULL} when \code{gridExtra} or \code{cowplot} is not installed.
+An unnamed list of two elements:
+  \enumerate{
+    \item A data frame with one row per model and region, and columns \code{Model},
+      \code{Region}, \code{Terminal_SSB}, \code{Terminal_SSB0} (dynamic unfished SSB),
+      \code{Terminal_F}, \code{Catch_Advice} (catch in the second projection year),
+      \code{B_Ref_Pt}, \code{F_Ref_Pt}, \code{B_over_B_Ref}, \code{B_over_DynB_Ref} and
+      \code{F_over_F_Ref}
+    \item A table (\code{ggdraw}) of the same values, or \code{NULL} when
+      \code{gridExtra} or \code{cowplot} is not installed
+  }
 }
 \description{
-Computes reference points and runs a short deterministic projection to give
-terminal spawning biomass, catch advice and status ratios by model and region,
-returned as a tidy data frame and a formatted table plot.
-}
-\details{
-Each model has its reference points computed, its demographic inputs averaged
-over the last \code{n_avg_yrs} years, the population projected forward
-\code{n_proj_yrs} years, and terminal SSB, dynamic unfished SSB, catch advice
-(year 2 of the projection) and the status ratios extracted.
-
-Under \code{recruitment_opt = "bh_rec"} the stock-recruit parameters reach the
-projection through an internal \code{srr_opt} list built from year-1
-demographics to approximate unfished SSB. Under \code{"inv_gauss"} a warning is
-issued, since only one deterministic simulation is run and stochastic
-recruitment belongs in a full MSE loop.
-}
-\note{
-These quantities are approximate and are not catch advice. This is a
-  simplified projection interface for rapid model comparison and diagnostic
-  screening; stochastic recruitment, closed-loop feedback and fleet-specific
-  control rules need \code{\link{Do_Population_Projection}} directly.
+Computes reference points and runs a short deterministic projection for each model,
+giving terminal spawning biomass, catch advice and stock status by model and region, as
+a data frame and a table plot. Note that these quantities are approximate and are not
+catch advice. Stochastic projections should use \code{\link{Do_Population_Projection}}
+directly.
 }
 \examples{
 \dontrun{

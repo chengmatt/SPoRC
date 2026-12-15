@@ -7,17 +7,14 @@
 fit_provenance()
 }
 \value{
-Named list: \code{package_version}, \code{commit_sha} (40 character
-  hash or \code{NA}), \code{commit_source} (\code{"github"},
-  \code{"local_git"}, or \code{"unknown"}), \code{r_version},
-  \code{rtmb_version}, and \code{fit_time}.
+Named list: \code{package_version}, \code{commit_sha} (40 character hash or
+  \code{NA}), \code{commit_source} (\code{"github"}, \code{"local_git"} or
+  \code{"unknown"}), \code{r_version}, \code{rtmb_version} and \code{fit_time}.
 }
 \description{
-Reads the package version and, when the install came from GitHub through
-remotes or pak, the commit it was built from. A package loaded with
-\code{devtools::load_all} from a git checkout reports that checkout's HEAD
-instead, and a plain local install has neither, so the commit is \code{NA}.
-A saved fit then says which code made it, so a later package version can
-tell which report names to expect.
+Reads the package version and, for an install from GitHub (through remotes or pak), the
+commit it was built from. Under \code{devtools::load_all} from a git checkout, the
+commit is that checkout's current commit, and a plain local install gives \code{NA}. A
+saved fit then shows which code made it.
 }
 \keyword{internal}

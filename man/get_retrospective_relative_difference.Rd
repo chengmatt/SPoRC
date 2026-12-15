@@ -2,18 +2,24 @@
 % Please edit documentation in R/diag_retrospective.R
 \name{get_retrospective_relative_difference}
 \alias{get_retrospective_relative_difference}
-\title{Derive relative difference from terminal year from a retrospective analysis.}
+\title{Get relative differences from the terminal year of a retrospective analysis}
 \usage{
 get_retrospective_relative_difference(retro_data)
 }
 \arguments{
-\item{retro_data}{Dataframe outputted from do_retrospective function}
+\item{retro_data}{Data frame from \code{\link{do_retrospective}} (the \code{retro_df}
+element when \code{return_models = TRUE}).}
 }
 \value{
-Returns a data frame with relative difference of SSB and recruitment from the terminal year
+A data frame with columns \code{Pop} and \code{Region} (as labels such as
+  \code{"Region 1"}), \code{Year}, \code{Type} (\code{"SSB"} or
+  \code{"Recruitment"}), \code{peel} (peel number, as character), and \code{rd}
+  (relative difference from the full-data model, \code{NA} for years a peel removed).
 }
 \description{
-Derive relative difference from terminal year from a retrospective analysis.
+Computes the relative difference of each peel from the full-data model (the peel's
+estimate minus the full-data estimate, divided by the full-data estimate) for spawning
+stock biomass and recruitment.
 }
 \seealso{
 Other Model Diagnostics:

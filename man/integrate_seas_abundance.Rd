@@ -2,56 +2,39 @@
 % Please edit documentation in R/model_transition.R
 \name{integrate_seas_abundance}
 \alias{integrate_seas_abundance}
-\title{Integrate abundance over a season under continuous movement}
+\title{Season-integrated abundance under continuous movement}
 \usage{
 integrate_seas_abundance(N, Z, Q, dur = 1, expm_nsub = 0)
 }
 \arguments{
-\item{N}{Numeric vector of length \code{n_regions} at the start of the season.}
+\item{N}{Numbers by region at the start of the season (length \code{n_regions}).}
 
-\item{Z}{Numeric vector of length \code{n_regions} giving total mortality for
-this season, already scaled by season duration (i.e. the same quantity
-stored in \code{ZAA}). Pass zeros for a movement-only step.}
+\item{Z}{Total mortality by region for this season, already scaled by the season
+duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Square \code{[n_regions x n_regions]} instantaneous rate matrix
-(generator) in row convention, as stored in \code{Mrate}. Required when
-\code{move_timing = 2}; ignored otherwise.}
+\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
+\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
+\code{move_timing = 2}.}
 
-\item{dur}{Season duration used to scale \code{Q}. Should be
-\code{seasdur[seas]}. Only used when \code{move_timing = 2}.}
+\item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
+(default = \code{1}). Only used under \code{move_timing = 2}.}
 
-\item{expm_nsub}{Integer controlling how the matrix exponential is evaluated
-under \code{move_timing = 2}: \code{0} (default) uses \code{Matrix::expm},
-a value \eqn{n \ge 1} uses the implicit backward Euler scheme
-\eqn{(I - A/n)^{-n}}. See \code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
+uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
+\code{\link{mat_exp}}.}
 }
 \value{
-Numeric vector of length \code{n_regions} giving season-integrated
-  abundance by region. Multiplying elementwise by a fishing mortality vector
-  gives catch.
+Season-integrated abundance by region (length \code{n_regions}). Multiplying by
+  fishing mortality by region gives catch.
 }
 \description{
-Computes \eqn{\int_0^1 e^{A\tau} d\tau \, N(0)}, the season-integrated
-abundance required for the spatial Baranov catch equation when movement and
-mortality act simultaneously. Under \code{move_timing = 2} the usual
-\eqn{F/Z \, (1 - e^{-Z}) N} form is not valid, because fish redistribute among
-regions while they are dying.
-}
-\details{
-The integral runs over the unit interval, not over \eqn{[0, \Delta]}, because
-\eqn{A = Q^\top \Delta - \mathrm{diag}(Z)} already holds the season duration in
-both of its terms. The integration variable is elapsed \emph{fraction} of the
-season, so a full season is \eqn{\tau = 1}.
-
-
-Van Loan's block identity
-\deqn{\exp\left(\begin{bmatrix} A & I \\ 0 & 0\end{bmatrix}\right) =
-      \begin{bmatrix} e^{A} & \int_0^1 e^{A\tau}d\tau \\ 0 & I\end{bmatrix}}
-which recovers the integral from a single matrix exponential of twice the
-dimension. This is preferred over \eqn{A^{-1}(e^{A} - I)} because it avoids an
-explicit inverse and stays well conditioned as \eqn{A} approaches singularity.
-That is not an edge case here: the generator has a zero eigenvalue (its rows sum
-to zero), so \eqn{A} becomes exactly singular as total mortality approaches zero,
-precisely where the integral itself remains perfectly well behaved.
+Computes \eqn{\int_0^1 e^{A\tau} d\tau \, N(0)}, the abundance integrated over the
+season, which the spatial Baranov catch equation needs under \code{move_timing = 2}.
+Since fish move among regions while they are dying, the usual
+\eqn{F/Z \, (1 - e^{-Z}) N} form does not hold. The integral runs over the fraction of
+the season elapsed, since \eqn{A = Q^\top \Delta - \mathrm{diag}(Z)} already includes
+the season duration. It is taken from one matrix exponential (see
+\code{\link{seas_operator_and_integral}}).
 }
 \keyword{internal}

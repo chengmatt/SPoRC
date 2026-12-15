@@ -15,11 +15,14 @@ equil_rec_phi(phi, phi0, R0, h, rec_model)
 
 \item{h}{Steepness.}
 
-\item{rec_model}{1 for Beverton-Holt, 2 for Ricker.}
+\item{rec_model}{Stock-recruitment curve: \code{1} Beverton-Holt, \code{2} Ricker.}
+}
+\value{
+Equilibrium recruitment.
 }
 \description{
-Solves R = f(R * phi) for R, where f is the stock-recruit curve. Both forms
-pass through (S0, R0) and diverge away from it, so a model fitted with one and
-given reference points from the other is silently wrong rather than noisy.
+Solves \eqn{R = f(R \phi)} for \eqn{R}, where \eqn{f} is the Beverton-Holt or Ricker
+stock-recruitment curve. The two curves only agree at \eqn{(S_0, R_0)}, so reference
+points should use the curve the model was fitted with.
 }
 \keyword{internal}

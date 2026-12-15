@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_option_reference.R
 \name{option_reference}
 \alias{option_reference}
-\title{Every argument the setup stages accept}
+\title{List every argument of the model setup functions}
 \usage{
 option_reference(
   stages = c("Setup_Mod_Dim", "Setup_Mod_Rec", "Setup_Mod_Biologicals",
@@ -14,20 +14,22 @@ option_reference(
 )
 }
 \arguments{
-\item{stages}{Function names to document. Defaults to every setup stage, in
-the order a model is built.}
+\item{stages}{Character vector of setup functions to include (default = every
+\code{Setup_Mod_*} function, in the order a model is set up).}
 
-\item{guide}{Path to the hand-written options guide, checked so the reference
-can report which settings it also discusses. \code{NULL} skips the check.}
+\item{guide}{Path to the options vignette (e.g., \code{"t_model_options.Rmd"}), used to
+flag which arguments it mentions (default = \code{NULL}, no check).}
 }
 \value{
-A data frame with one row per argument: \code{stage}, \code{argument},
-  \code{default}, \code{description}, and \code{in_guide}.
+A data frame with one row per argument and columns \code{stage},
+  \code{argument}, \code{default} (\code{"required"} when there is none),
+  \code{description} and \code{in_guide} (\code{NA} when \code{guide} is not given).
 }
 \description{
-Assembled from \code{formals()} and the package's own Rd, so it covers every
-argument as the package currently defines them, not as someone last wrote
-them down. Regenerating the vignette regenerates this.
+Builds a table of every argument of the \code{Setup_Mod_*} functions (except
+\code{input_list} and \code{verbose}), with its default and the description from its
+help page. This table is used to generate the option reference vignette
+(\code{ta_option_reference}).
 }
 \examples{
 \dontrun{

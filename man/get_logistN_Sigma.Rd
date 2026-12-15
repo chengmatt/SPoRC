@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_math.R
 \name{get_logistN_Sigma}
 \alias{get_logistN_Sigma}
-\title{Construct a logistic-normal covariance matrix}
+\title{Build the logistic normal covariance matrix}
 \usage{
 get_logistN_Sigma(
   comp_like,
@@ -14,41 +14,34 @@ get_logistN_Sigma(
 )
 }
 \arguments{
-\item{comp_like}{Integer. Covariance structure: \code{2} = iid (diagonal
-\eqn{\theta^2 I}), \code{3} = AR(1) across bins
-(\eqn{\theta^2 C_{\text{AR1}}}), \code{4} = Kronecker product of
-constant sex correlation and AR(1) bin correlation
-(\eqn{\theta^2 (C_{\text{sex}} \otimes C_{\text{AR1}})}).}
+\item{comp_like}{Covariance structure (required). Options:
+\itemize{
+  \item \code{2}: iid, \eqn{\theta^2 I}
+  \item \code{3}: AR(1) across bins, \eqn{\theta^2 C_{AR1}}
+  \item \code{4}: Constant correlation across sexes and AR(1) across bins,
+    \eqn{\theta^2 (C_{sex} \otimes C_{AR1})}
+}}
 
-\item{n_bins}{Integer. Number of composition categories (ages or lengths).
-The resulting matrix has dimension \code{n_bins} for \code{comp_like}
-\code{2} and \code{3}, or \code{n_bins × n_sexes} for \code{comp_like
-= 4}.}
+\item{n_bins}{Number of composition bins, ages or lengths (required).}
 
-\item{n_sexes}{Integer. Number of sexes. Required for \code{comp_like = 4};
-ignored otherwise.}
+\item{n_sexes}{Number of sexes (required). Only used when \code{comp_like = 4}.}
 
-\item{theta}{Numeric. Marginal standard deviation \eqn{\theta > 0}
-controlling the overall scale of \eqn{\Sigma}.}
+\item{theta}{Marginal standard deviation, \eqn{\theta > 0} (required).}
 
-\item{corr_b}{Numeric. AR(1) correlation across bins in \eqn{(-1, 1)}.
-Required for \code{comp_like} \code{3} and \code{4}; ignored for
-\code{comp_like = 2}.}
+\item{corr_b}{AR(1) correlation across bins, in \eqn{(-1, 1)} (default = \code{NULL}).
+Used when \code{comp_like} is \code{3} or \code{4}.}
 
-\item{corr_s}{Numeric. Constant (exchangeable) correlation across sexes in
-\eqn{(-1, 1)}. Required for \code{comp_like = 4}; ignored otherwise.}
+\item{corr_s}{Constant correlation across sexes, in \eqn{(-1, 1)}
+(default = \code{NULL}). Used when \code{comp_like = 4}.}
 }
 \value{
-Numeric covariance matrix \eqn{\Sigma} of dimension
-  \code{n_bins × n_bins} (\code{comp_like} \code{2}, \code{3}) or
-  \code{(n_bins × n_sexes) × (n_bins × n_sexes)} (\code{comp_like = 4}).
+Covariance matrix dimensioned \code{[n_bins x n_bins]} (\code{comp_like} of
+  \code{2} or \code{3}) or \code{[(n_bins * n_sexes) x (n_bins * n_sexes)]}
+  (\code{comp_like = 4}).
 }
 \description{
-Builds the covariance matrix \eqn{\Sigma} used in logistic-normal
-composition likelihoods for a given correlation structure. Three structures
-are supported, matching the \code{comp_like} codes used throughout SPoRC:
-iid (\code{2}), AR(1) across bins (\code{3}), and AR(1) across bins with
-constant correlation across sexes via a Kronecker product (\code{4}).
+Returns the covariance matrix \eqn{\Sigma} of a logistic normal composition likelihood,
+for the correlation structure given by \code{comp_like}.
 }
 \examples{
 \dontrun{

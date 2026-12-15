@@ -2,28 +2,25 @@
 % Please edit documentation in R/setup_mapping.R
 \name{get_prior_jacobian_rows}
 \alias{get_prior_jacobian_rows}
-\title{Which prior rows add a Jacobian, read from the map}
+\title{Prior rows that add a Jacobian}
 \usage{
 get_prior_jacobian_rows(data, parameters, mapping)
 }
 \arguments{
-\item{data}{Named list of model data.}
+\item{data}{Model data list.}
 
-\item{parameters}{Named list of parameters, read for their dims.}
+\item{parameters}{Named list of parameters.}
 
-\item{mapping}{Named list of factor maps.}
+\item{mapping}{Named list of parameter maps.}
 }
 \value{
-\code{NULL} unless \code{data$prior_jacobian} is \code{1}. Otherwise
-  a list with a \code{0} or \code{1} for each row of \code{fish_selex},
-  \code{ret_selex}, \code{srv_selex}, \code{h}, \code{stray_rate} and
-  \code{tagrep}, and for each row of \code{movement},
-  \code{rec_region_prop} and \code{rec_seas_prop} a \code{0} or \code{1}
-  for each proportion, \code{1} where its logit adds to the Jacobian.
+\code{NULL} unless \code{prior_jacobian = 1}. Otherwise a list with \code{0} or
+  \code{1} for each row of the \code{fish_selex}, \code{ret_selex}, \code{srv_selex},
+  \code{h}, \code{stray_rate} and \code{tagrep} priors, and for each proportion of each
+  row of the \code{movement}, \code{rec_region_prop} and \code{rec_seas_prop} priors.
 }
 \description{
-Under \code{prior_jacobian = 1} only the first row on each estimated
-parameter adds the log-Jacobian, and a Dirichlet row leaves out the
-proportions whose logits the map fixes.
+Under \code{prior_jacobian = 1}, only the first prior row on each estimated parameter
+adds the log-Jacobian, and Dirichlet priors leave out proportions that are fixed.
 }
 \keyword{internal}

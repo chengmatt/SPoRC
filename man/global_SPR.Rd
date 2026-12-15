@@ -2,54 +2,29 @@
 % Please edit documentation in R/refpts_spr.R
 \name{global_SPR}
 \alias{global_SPR}
-\title{Compute global SPR reference point for a spatially explicit model}
+\title{SPR reference point objective for a spatial model}
 \usage{
 global_SPR(pars, data)
 }
 \arguments{
-\item{pars}{Named list of RTMB parameters, holding \code{log_F_x}, the
-log-scale trial fishing mortality.}
+\item{pars}{Parameter list with \code{log_F_x}, the trial fishing mortality on the log
+scale.}
 
-\item{data}{Named list of RTMB data: the dimensions \code{n_pop},
-\code{n_regions}, \code{n_ages} and \code{n_seas}; \code{seasdur}
-\code{[n_seas]}; \code{spawn_seas} and \code{t_spawn}; \code{F_fract_flt}
-\code{[n_regions, n_seas, n_fish_fleets]}, the fleet F fractions by region;
-\code{fish_sel} and \code{ret_sel} \code{[n_pop, n_regions, n_seas, n_ages,
-n_fish_fleets]}, the female selectivity and the retained fraction of it;
-\code{dmr} \code{[n_regions, n_seas, n_fish_fleets]}, the fraction of discards
-that die; \code{natmort} \code{[n_pop, n_regions, n_ages]}; \code{WAA} and
-\code{MatAA} \code{[n_pop, n_regions, n_seas, n_ages]}; \code{Movement}
-\code{[n_pop, n_regions, n_regions, n_seas, n_ages]} and
-\code{sgl_seas_spawning_movement} \code{[n_pop, n_regions, n_regions,
-n_ages]}; \code{do_recruits_move}; \code{rec_region_prop} and
-\code{sex_ratio_f} \code{[n_pop, n_regions]}; \code{rec_seas_prop}
-\code{[n_pop, n_seas]}; \code{stray_rate} and \code{natal_region}
-\code{[n_pop]}; \code{n_pop_in_region} \code{[n_regions]}; and the target
-\code{SPR_x}.}
+\item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the same inputs
+as \code{\link{single_region_SPR}} but by region, plus \code{Movement}, \code{Mrate},
+\code{move_timing}, \code{expm_nsub}, \code{do_recruits_move}, \code{rec_region_prop}
+and \code{sgl_seas_spawning_movement} (used when \code{n_pop > 1} and
+\code{n_seas = 1}).}
 }
 \value{
-Numeric scalar, the squared penalty \eqn{(SPR - SPR_x)^2}.
+\eqn{(SPR - SPR_x)^2}, which is zero at \eqn{F = F_{SPR_x}}.
 }
 \description{
-Spatially integrated SPR from a per-recruit cohort tracked across every region
-and season under movement, with one scalar \eqn{F_x} applied across regions and
-scaled by the region's fleet fractions and selectivity. Returns the squared
-penalty \eqn{100 (SPR - SPR_x)^2} for the optimizer.
-}
-\details{
-Single and multi-population models are both covered. When \code{n_pop > 1},
-effective SSB at each population's natal region accumulates straying
-contributions from the others, and when \code{n_seas = 1} as well,
-\code{sgl_seas_spawning_movement} redistributes fish to the natal grounds
-before SSB is computed. The plus group is solved analytically through
-\code{\link{build_plus_group_T}} and \code{\link{solve_plus_group}}.
-
-
-Fishing mortality at age splits into retained,
-\code{F_ret = F * selectivity * retention}, and dead discards,
-\code{F_disc = F * selectivity * (1 - retention) * dmr}, so survival runs on
-\code{Z = M + F_ret + F_disc}. Retained fish always die, only the fraction
-\code{dmr} of discards die, and the surviving \code{(1 - dmr)} keeps ageing,
-moving and spawning.
+Computes spawning biomass per recruit across regions and seasons with movement, using one
+trial fishing mortality \eqn{F_x} shared across regions (scaled by each region's fleet F
+fractions and selectivity), and returns \eqn{(SPR - SPR_x)^2}. When \code{n_pop > 1},
+the effective spawning biomass at each natal region includes strays from the other
+populations. The plus group is solved with \code{\link{build_plus_group_T}} and
+\code{\link{solve_plus_group}}.
 }
 \keyword{internal}

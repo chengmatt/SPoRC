@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_comps.R
 \name{pack_comp_osa}
 \alias{pack_comp_osa}
-\title{Pack observed composition data into a single flat OBS vector (OSA)}
+\title{Pack observed compositions into one vector for OSA residuals}
 \usage{
 pack_comp_osa(
   ObsArr,
@@ -28,56 +28,47 @@ pack_comp_osa(
 
 \item{ISSArr}{Input sample sizes.}
 
-\item{WtArr}{Optional weighting for the multinomial.}
+\item{WtArr}{Multinomial weights.}
 
-\item{UseArr}{Region-use flags.}
+\item{UseArr}{Indicator of the regions with observations.}
 
-\item{TypeMat}{Composition type matrix (0, 1, 2).}
+\item{TypeMat}{Composition type (\code{0}, \code{1} or \code{2}), see
+\code{\link{Get_Comp_Likelihoods}}.}
 
-\item{LikeTypeVec}{Likelihood type per fleet.}
+\item{LikeTypeVec}{Likelihood code of each fleet.}
 
-\item{n_yrs, n_seas, n_fleets, n_sexes, n_pop}{Model dimensions.}
+\item{n_yrs, n_seas, n_fleets, n_sexes}{Model dimensions.}
 
-\item{addtocomp}{Small constant added to the proportions before
-normalization.}
+\item{addtocomp}{Constant added to the proportions before they are normalized.}
 
-\item{family}{\code{"discrete"} or \code{"continuous"}.}
+\item{family}{Likelihood family to pack (default = \code{"discrete"}).
+\code{"discrete"} is the multinomial and Dirichlet-multinomial, while
+\code{"continuous"} is the logistic normal.}
 
-\item{pop}{Logical; \code{TRUE} treats the population dim as the outermost
-layer.}
+\item{pop}{Whether the arrays have a leading population dimension
+(default = \code{FALSE}).}
 
-\item{return_labels}{Logical; \code{TRUE} also builds a per-element label data
-frame giving the pop, region, year, season, fleet, sex, bin, comp_type,
-likelihood_type, family and last_in_group of every entry, in the same order,
-for relabeling \code{TMB::oneStepPredict()} residuals afterwards (see
-[get_osa()]). Left \code{FALSE} (default) inside the model to avoid the extra
-tracking cost.}
+\item{n_pop}{Number of populations (default = \code{1}).}
 
-\item{BinsArr}{Optional \code{[n_obs_bins x n_fleets]} 0/1 array naming the
-observed bins each fleet is fitted over, or \code{NULL} (default) for all
-bins. A restricted fleet packs a shorter block, so \code{eval_comp_osa} must
-be given the same array.}
+\item{return_labels}{Whether to also return a data frame labeling each element
+(population, region, year, season, fleet, sex, bin, composition type, likelihood type,
+family and last in group), used to label residuals in \code{\link{get_osa}}
+(default = \code{FALSE}).}
+
+\item{BinsArr}{Bins each fleet is fit over \code{[n_obs_bins x n_fleets]}, \code{0} or
+\code{1} (default = \code{NULL}, all bins). Must be the same array given to
+\code{\link{eval_comp_osa}}.}
 }
 \value{
-The flat OBS vector, or, under \code{return_labels = TRUE}, a list of
-  \code{vec} and \code{labels}. \code{NULL} when no fleet of this family is
-  present.
+The observation vector or, when \code{return_labels = TRUE}, a list with
+  \code{vec} and \code{labels}. \code{NULL} when no fleet uses this family.
 }
 \description{
-Builds the flat tracked OBS vector \code{RTMB::oneStepPredict} needs, ordered
-region-fastest with population outermost so the evaluator can use strided
-indexing over one continuous vector.
-}
-\details{
-The discrete families pack counts: the multinomial as
-\code{round(prop x ISS x Wt)} and the Dirichlet-multinomial as
-\code{round(prop x ISS)}. The logistic-normal families pack the additive log
-ratio of the observation, which has to happen here because a tracked OBS
-vector cannot be changed later: proportions take \code{+addtocomp}, are
-renormalized, and become \code{log(p_k / p_K)} for k = 1..K-1, with the last
-bin the reference and dropped. A block is then \code{n_obs_bins - 1} long under
-comp type 0, \code{n_ru x (n_obs_bins - 1) x n_sexes} under type 1, and
-\code{n_obs_bins * n_sexes - 1} under type 2, which takes one joint reference
-for the whole bin by sex stack.
+Builds the flat observation vector for \code{RTMB::oneStepPredict}, ordered with region
+fastest and population outermost. Discrete likelihoods are packed as counts (the
+multinomial as \code{round(prop * ISS * Wt)} and the Dirichlet-multinomial as
+\code{round(prop * ISS)}). The logistic normal is packed as additive log ratios (after
+adding \code{addtocomp} and renormalizing), with the last bin as the reference and
+dropped, since the observations cannot be changed after they are registered.
 }
 \keyword{internal}

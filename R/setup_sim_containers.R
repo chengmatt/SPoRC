@@ -3,48 +3,42 @@
 # Allocates the arrays the operating model fills in. Called early in the Setup_Sim_* chain so the
 # later stages have somewhere to write.
 
-#' Initialize output containers for the operating model simulation
+#' Set up containers for the operating model
 #'
-#' Allocates the zero-filled arrays the simulation writes into, sized off the
-#' dimensions in \code{sim_list}. Call after \code{\link{Setup_Sim_Dim}} and before
-#' any operating model dynamics.
+#' Sets up the zero-filled arrays the operating model writes into, dimensioned from
+#' \code{sim_list}. Call after \code{\link{Setup_Sim_Dim}} and before running the
+#' operating model.
 #'
-#' @param sim_list A simulation list returned by \code{\link{Setup_Sim_Dim}}, whose
-#'   \code{n_pop}, \code{n_regions}, \code{n_yrs}, \code{n_seas}, \code{n_ages},
-#'   \code{n_sexes}, \code{n_sims}, \code{n_fish_fleets}, \code{n_srv_fleets},
-#'   \code{n_obs_ages}, \code{n_lens} and \code{n_obs_lens} size every container.
+#' @param sim_list Simulation list from \code{\link{Setup_Sim_Dim}}.
 #'
-#' @return \code{sim_list} with the containers added.
-#'
-#'   Biological: \code{$NAA} \code{[n_pop × n_regions × (n_yrs+1) × n_seas × n_ages
-#'   × n_sexes × n_sims]}, whose extra year holds the initial conditions and
-#'   advances the population through the final year; \code{$NAA_bef} and
-#'   \code{$NAA_aft}, the numbers before and after fishing mortality; \code{$NAA0},
-#'   the unfished numbers, for dynamic \eqn{B_0}; \code{$ZAA}, total mortality at
-#'   age over \code{n_yrs}; and \code{$Rec}, \code{$SSB}, \code{$Dynamic_SSB0} and
-#'   \code{$Total_Biom} \code{[n_pop × n_regions × n_yrs × n_sims]}, with
-#'   \code{$eff_SSB} \code{[n_pop × n_yrs × n_sims]}, \code{$ln_RecDevs} on the SSB
-#'   dims and \code{$ln_InitDevs} \code{[n_pop × n_regions × (n_ages - 1) × n_sexes
-#'   × n_sims]}.
-#'
-#'   Fishery: \code{$ObsCatch} and \code{$TrueCatch} \code{[n_regions × n_yrs ×
-#'   n_seas × n_fish_fleets × n_sims]}, with \code{$ObsFishIdx},
-#'   \code{$TrueFishIdx}, \code{$ObsDiscard} and \code{$TrueDiscard} on the same
-#'   dims; \code{$ObsFishAgeComps} and \code{$ObsFishAgeComps_discard} with
-#'   \code{n_obs_ages × n_sexes} before the fleet dim, and
-#'   \code{$ObsFishLenComps} and \code{$ObsFishLenComps_discard} with
-#'   \code{n_obs_lens × n_sexes}. Each has a \code{_pop} counterpart with a leading
-#'   \code{n_pop}. The true catch and discards at age and length are \code{$CAA},
-#'   \code{$DAA} \code{[n_pop × n_regions × n_yrs × n_seas × n_ages × n_sexes ×
-#'   n_fish_fleets × n_sims]} and \code{$CAL}, \code{$DAL} with \code{n_lens} in
-#'   place of \code{n_ages}.
-#'
-#'   Survey: \code{$ObsSrvIdx} and \code{$TrueSrvIdx} \code{[n_regions × n_yrs ×
-#'   n_seas × n_srv_fleets × n_sims]}, \code{$ObsSrvAgeComps} and
-#'   \code{$ObsSrvLenComps} with the observed bin and sex dims before the fleet
-#'   dim, each with a \code{_pop} counterpart, and the true \code{$SrvIAA} \code{[n_pop ×
-#'   n_regions × n_yrs × n_seas × n_ages × n_sexes × n_srv_fleets × n_sims]} and
-#'   \code{$SrvIAL} with \code{n_lens} in place of \code{n_ages}.
+#' @return Updated \code{sim_list} with the containers:
+#'   \describe{
+#'     \item{Biological}{\code{NAA}, \code{NAA_bef}, \code{NAA_aft} (before and after
+#'       fishing) and \code{NAA0} (unfished, for dynamic \eqn{B_0}) \code{[n_pop x n_regions
+#'       x (n_yrs + 1) x n_seas x n_ages x n_sexes x n_sims]}, where the extra year holds
+#'       the numbers after the final year; \code{ZAA} over \code{n_yrs}; \code{Rec},
+#'       \code{SSB}, \code{Dynamic_SSB0}, \code{Total_Biom} and \code{ln_RecDevs}
+#'       \code{[n_pop x n_regions x n_yrs x n_sims]}; \code{eff_SSB} \code{[n_pop x n_yrs x
+#'       n_sims]}; and \code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes
+#'       x n_sims]}.}
+#'     \item{Fishery}{\code{ObsCatch}, \code{TrueCatch}, \code{ObsFishIdx},
+#'       \code{TrueFishIdx}, \code{ObsDiscard} and \code{TrueDiscard} \code{[n_regions x
+#'       n_yrs x n_seas x n_fish_fleets x n_sims]}; the age and length compositions
+#'       (\code{ObsFishAgeComps}, \code{ObsFishLenComps} and their \code{_discard}
+#'       versions) and conditional age-at-length (\code{ObsFish_caal}); the at-age data
+#'       (\code{TrueCatchAA}, \code{ObsCatchAA}, \code{TrueDiscardAA},
+#'       \code{ObsDiscardAA}); and the true catch and discards at age and length
+#'       (\code{CAA}, \code{DAA}, \code{CAL}, \code{DAL}) \code{[n_pop x n_regions x n_yrs x
+#'       n_seas x n_ages x n_sexes x n_fish_fleets x n_sims]}, with \code{n_lens} in place
+#'       of \code{n_ages} for length.}
+#'     \item{Survey}{\code{ObsSrvIdx} and \code{TrueSrvIdx} \code{[n_regions x n_yrs x
+#'       n_seas x n_srv_fleets x n_sims]}; \code{ObsSrvAgeComps}, \code{ObsSrvLenComps},
+#'       \code{ObsSrv_caal}, \code{TrueSrvIdxAA} and \code{ObsSrvIdxAA}; and the true index
+#'       at age and length (\code{SrvIAA}, \code{SrvIAL}) \code{[n_pop x n_regions x n_yrs x
+#'       n_seas x n_ages x n_sexes x n_srv_fleets x n_sims]}.}
+#'   }
+#'   The catch, discard, index, composition and at-age containers also have a
+#'   population-specific (\code{_pop}) version with a leading \code{n_pop} dimension.
 #'
 #' @export Setup_Sim_Containers
 #' @family Simulation Setup

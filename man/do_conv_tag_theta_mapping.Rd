@@ -2,31 +2,20 @@
 % Please edit documentation in R/setup_tagging.R
 \name{do_conv_tag_theta_mapping}
 \alias{do_conv_tag_theta_mapping}
-\title{Map tag recapture overdispersion parameter}
+\title{Map the tag recapture overdispersion}
 \usage{
 do_conv_tag_theta_mapping(input_list)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and
-\code{$map} sublists. Requires \code{$data$use_conv_fish_tagging} and
-\code{$data$conv_fish_tag_like}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 }
 \value{
-The input \code{input_list} with \code{$map$ln_conv_fish_tag_theta}
-  set to a length-1 factor. Active: factor level \code{1}; fixed: \code{NA}.
+Updated \code{input_list} with \code{$map$ln_conv_fish_tag_theta}.
 }
 \description{
-Internal helper called by \code{\link{Setup_Mod_Tagging}} to construct the
-TMB/RTMB factor map for \code{ln_conv_fish_tag_theta}, the log-scale
-overdispersion parameter for the tag recapture likelihood. This is a scalar
-parameter active only for negative-binomial and Dirichlet-multinomial
-likelihoods.
-}
-\details{
-When no fishery fleet uses conventional tagging, the parameter is mapped to
-\code{NA}. When tagging is active, activation depends on
-\code{conv_fish_tag_like}: \code{NA} for Poisson (\code{0}) and multinomial
-(\code{2}, \code{3}); factor level \code{1} for negative binomial
-(\code{1}) and Dirichlet-multinomial (\code{4}, \code{5}).
+Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for
+\code{ln_conv_fish_tag_theta}. It is estimated under the negative binomial and
+Dirichlet-multinomial likelihoods (\code{1}, \code{4}, \code{5}), and mapped off under
+the Poisson and multinomial likelihoods or when no fleet uses conventional tagging.
 }
 \keyword{internal}

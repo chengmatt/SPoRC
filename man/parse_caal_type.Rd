@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_caal.R
 \name{parse_caal_type}
 \alias{parse_caal_type}
-\title{Translate a CAAL composition type specification into a year by fleet matrix}
+\title{Convert a CAAL composition type specification to a year by fleet matrix}
 \usage{
 parse_caal_type(CAAL_Type, n_yrs, n_fleets, what)
 }
@@ -16,14 +16,13 @@ parse_caal_type(CAAL_Type, n_yrs, n_fleets, what)
 \item{what}{Name used in error messages.}
 }
 \value{
-Integer matrix \code{[year x fleet]} of composition type codes
-  (0 aggregated, 1 split by region and sex, 2 joint by sex and split by
-  region, 999 none).
+Integer matrix \code{[n_yrs x n_fleets]} of composition type codes (\code{0}
+  aggregated, \code{1} split by region and sex, \code{2} joint by sex and split by
+  region, \code{999} none).
 }
 \description{
-Uses the same \code{"CompType_Year_x-y_Fleet_z"} string convention as the
-marginal compositions, so a CAAL type is specified exactly the way an age or
-length composition type is. \code{"terminal"} in place of the upper year runs
-the block to the last model year.
+Reads the same \code{"CompType_Year_x-y_Fleet_z"} strings used for the age and length
+compositions, where \code{"terminal"} in place of the last year runs the block to the
+last model year.
 }
 \keyword{internal}

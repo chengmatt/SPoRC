@@ -2,29 +2,22 @@
 % Please edit documentation in R/utils_math.R
 \name{build_us_chol}
 \alias{build_us_chol}
-\title{Cholesky factor of an unstructured correlation matrix}
+\title{Build the Cholesky factor of an unstructured correlation matrix}
 \usage{
 build_us_chol(pars, n)
 }
 \arguments{
-\item{pars}{Numeric vector of length \eqn{n(n-1)/2}, unconstrained.}
+\item{pars}{Unconstrained parameters, of length \eqn{n(n-1)/2}.}
 
-\item{n}{Dimension of the dim.}
+\item{n}{Matrix dimension.}
 }
 \value{
-An \eqn{n 	imes n} lower triangular matrix with unit-length rows.
+An \eqn{n \times n} lower triangular matrix with unit-length rows.
 }
 \description{
-The factor behind \code{\link{build_us_corr}}, returned in its own right for
-callers that need to whiten rather than to form the correlation. Whitening a
-dim, \eqn{z = L^{-1} x}, is what lets a correlation over one dim compose
-with an arbitrary structure over the others: the transformed dim is
-independent, so each slice can then be evaluated by whatever density the
-remaining dims call for, separable or not.
-}
-\details{
-Rows are normalized to unit length, which makes the lower triangular matrix a
-Cholesky factor of a correlation matrix for any parameter values, so no
-positive-definiteness constraint is needed on the parameters themselves.
+Fills the lower triangle of a matrix (ones on the diagonal) with \code{pars} and scales
+each row to unit length, which gives the Cholesky factor of a correlation matrix for any
+parameter values. Used directly where a dimension is decorrelated
+(\eqn{z = L^{-1} x}) rather than the correlation matrix being formed.
 }
 \keyword{internal}

@@ -3,33 +3,18 @@
 # Catch and fishing mortality inputs, plus discard mortality rate. Setup_Mod_Catch_and_F builds the
 # maps for F, its deviations, the catch and discard observation error, and the discard mortality rate.
 
-#' Map sigmaF (fishing mortality process error SD) parameters
+#' Map fishing mortality process error (sigmaF) parameters
 #'
-#' Constructs the \code{ln_sigmaF} factor map used by the TMB/RTMB objective
-#' function to share or fix the log-scale standard deviation of fishing mortality
-#' process error across regions, seasons, and fleets. All cells within a shared
-#' group are assigned the same estimation index.
+#' Builds the map for \code{ln_sigmaF} \code{[n_regions x n_seas x n_fish_fleets]}, the
+#' log-scale standard deviation of the fishing mortality deviations.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions.
-#' @param sigmaF_spec Character string controlling the sharing and estimation
-#'   structure for \code{ln_sigmaF}. One of:
-#'   \describe{
-#'     \item{\code{"est_all"}}{Unique parameter per region × season × fleet combination.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions; unique per season × fleet.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons; unique per region × fleet.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets; unique per region × season.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons; unique per fleet.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets; unique per season.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets; unique per region.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Single parameter shared across all dimensions.}
-#'     \item{\code{"fix"}}{All \code{ln_sigmaF} parameters fixed at starting values (mapped to \code{NA}).}
-#'   }
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigmaF_spec How \code{ln_sigmaF} is estimated. Options: \code{"est_all"} (by
+#'   region, season and fleet), \code{"fix"}, or \code{"est_shared_"} followed by the
+#'   dimensions shared across, from \code{r} (region), \code{seas} (season) and \code{f}
+#'   (fleet) in that order and joined by underscores (e.g., \code{"est_shared_r_seas"}).
 #'
-#' @return The input \code{input_list} with \code{$map$ln_sigmaF} set to a factor
-#'   vector of length \code{prod(dim(par$ln_sigmaF))}. Each element is an integer
-#'   estimation index for shared or estimated configurations, or \code{NA} when
-#'   \code{sigmaF_spec = "fix"}.
+#' @return Updated \code{input_list} with \code{$map$ln_sigmaF}.
 #'
 #' @keywords internal
 do_sigmaF_mapping <- function(input_list, sigmaF_spec) {
@@ -51,25 +36,16 @@ do_sigmaF_mapping <- function(input_list, sigmaF_spec) {
   return(input_list)
 }
 
-#' Map AR1 correlation parameter for fishing mortality deviations
+#' Map the AR1 correlation of fishing mortality deviations
 #'
-#' Constructs the \code{Fdev_rho} factor map. \code{Fdev_rho} is only
-#' meaningful when \code{Fdev_model = "ar1"} (see
-#' \code{\link{Setup_Mod_Catch_and_F}}); for any other \code{Fdev_model}, all
-#' \code{Fdev_rho} parameters are mapped to \code{NA} regardless of
-#' \code{Fdev_rho_spec}, since they are unused by \code{\link{Get_Fdev_PE_loglik}}.
+#' Builds the map for \code{Fdev_rho} \code{[n_regions x n_seas x n_fish_fleets]}. All
+#' values are turned off unless \code{Fdev_model = "ar1"}.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions.
-#' @param Fdev_rho_spec Character string controlling the sharing and
-#'   estimation structure for \code{Fdev_rho}, following the same convention
-#'   as \code{\link{do_sigmaF_mapping}}'s \code{sigmaF_spec}: one of
-#'   \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_seas"},
-#'   \code{"est_shared_f"}, \code{"est_shared_r_seas"}, \code{"est_shared_r_f"},
-#'   \code{"est_shared_seas_f"}, \code{"est_shared_r_seas_f"}, or \code{"fix"}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param Fdev_rho_spec How \code{Fdev_rho} is estimated, with the same options as
+#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
 #'
-#' @return The input \code{input_list} with \code{$map$Fdev_rho} set to a
-#'   factor vector of length \code{prod(dim(par$Fdev_rho))}.
+#' @return Updated \code{input_list} with \code{$map$Fdev_rho}.
 #'
 #' @keywords internal
 do_Fdev_rho_mapping <- function(input_list, Fdev_rho_spec) {
@@ -93,40 +69,21 @@ do_Fdev_rho_mapping <- function(input_list, Fdev_rho_spec) {
   return(input_list)
 }
 
-#' Map sigma_C (catch observation error SD) parameters
+#' Map catch observation error (sigmaC) parameters
 #'
-#' Constructs the \code{ln_sigmaC} factor map used by the TMB/RTMB objective
-#' function to share or fix the log-scale standard deviation of catch observation
-#' error across regions, years, seasons, and fleets. All cells within a shared
-#' group are assigned the same estimation index.
+#' Builds the map for \code{ln_sigmaC}
+#' \code{[n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard deviation
+#' of the aggregated catch observations. An error is given when a parameter is informed by
+#' fewer than two catch observations, and a warning when fewer than five.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions.
-#' @param sigmaC_spec Character string controlling the sharing and estimation
-#'   structure for \code{ln_sigmaC}. One of:
-#'   \describe{
-#'     \item{\code{"est_all"}}{Unique parameter per region × year × season × fleet.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions.}
-#'     \item{\code{"est_shared_y"}}{Shared across years.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets.}
-#'     \item{\code{"est_shared_r_y"}}{Shared across regions and years.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets.}
-#'     \item{\code{"est_shared_y_seas"}}{Shared across years and seasons.}
-#'     \item{\code{"est_shared_y_f"}}{Shared across years and fleets.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets.}
-#'     \item{\code{"est_shared_r_y_seas"}}{Shared across regions, years, and seasons.}
-#'     \item{\code{"est_shared_r_y_f"}}{Shared across regions, years, and fleets.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Shared across regions, seasons, and fleets.}
-#'     \item{\code{"est_shared_y_seas_f"}}{Shared across years, seasons, and fleets.}
-#'     \item{\code{"est_shared_r_y_seas_f"}}{Single parameter shared across all dimensions.}
-#'     \item{\code{"fix"}}{All \code{ln_sigmaC} parameters fixed at starting values (mapped to \code{NA}).}
-#'   }
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigmaC_spec How \code{ln_sigmaC} is estimated. Options: \code{"est_all"} (by
+#'   region, year, season and fleet), \code{"fix"}, or \code{"est_shared_"} followed by the
+#'   dimensions shared across, from \code{r} (region), \code{y} (year), \code{seas} (season)
+#'   and \code{f} (fleet) in that order and joined by underscores (e.g.,
+#'   \code{"est_shared_r_y"}).
 #'
-#' @return The input \code{input_list} with \code{$map$ln_sigmaC} set to a factor
-#'   vector of length \code{prod(dim(par$ln_sigmaC))}. Each element is an integer
-#'   estimation index, or \code{NA} when \code{sigmaC_spec = "fix"}.
+#' @return Updated \code{input_list} with \code{$map$ln_sigmaC}.
 #'
 #' @keywords internal
 do_sigmaC_mapping <- function(input_list, sigmaC_spec) {
@@ -153,22 +110,16 @@ do_sigmaC_mapping <- function(input_list, sigmaC_spec) {
 
 #' Map fishing mortality parameters
 #'
-#' Constructs the \code{ln_F_devs} and \code{ln_F_mean} factor maps, assigning
-#' unique estimation indices to cells where catch data are used
-#' (\code{UseCatch == 1}) and mapping cells without catch data to \code{NA}.
-#' This ensures that fishing mortality parameters are only estimated for
-#' dimensions with observed catch. \code{ln_F_devs} is resolved per
-#' region-year-season-fleet cell, while \code{ln_F_mean} is resolved per
-#' region-season-fleet cell and is estimated whenever that cell is fished in
-#' at least one year.
+#' Builds the maps for \code{ln_F_devs}
+#' \code{[n_regions x n_years x n_seas x n_fish_fleets]} and \code{ln_F_mean}
+#' \code{[n_regions x n_seas x n_fish_fleets]}. Fishing mortality is estimated where catch
+#' or catch at age is used, or where the catch observation is missing (\code{NA}) rather
+#' than zero. \code{ln_F_mean} is estimated when a region, season and fleet is fished in at
+#' least one year.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists. Requires \code{$data$UseCatch} and \code{$data$UseCatch_pop} to be populated by
-#'   \code{\link{Setup_Mod_Catch_and_F}}.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
 #'
-#' @return The input \code{input_list} with \code{$map$ln_F_devs} and
-#'   \code{$map$ln_F_mean} set to factor vectors. Cells with catch are assigned
-#'   sequential integer indices; cells without catch are \code{NA}.
+#' @return Updated \code{input_list} with \code{$map$ln_F_devs} and \code{$map$ln_F_mean}.
 #'
 #' @keywords internal
 do_Fmort_mapping <- function(input_list) {
@@ -228,87 +179,20 @@ do_Fmort_mapping <- function(input_list) {
   return(input_list)
 }
 
-#' Map population-specific catch observation error SD parameters
+#' Map population-specific catch observation error parameters
 #'
-#' Constructs the \code{ln_sigmaC_pop} factor map used by the TMB/RTMB
-#' objective function to share or fix the log-scale standard deviation of
-#' population-specific catch observation error across populations, regions,
-#' years, seasons, and fleets. All cells within a shared group are assigned
-#' the same estimation index.
+#' Builds the map for \code{ln_sigmaC_pop}
+#' \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard
+#' deviation of the population-specific catch observations.
 #'
-#' The sharing specification encodes which dimensions are collapsed into a
-#' single parameter via underscore-separated tokens. For example,
-#' \code{"est_shared_pop_r"} shares across populations and regions (one
-#' parameter per year × season × fleet combination), while
-#' \code{"est_shared_r_f"} shares across regions and fleets (one parameter
-#' per population × year × season combination).
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigmaC_pop_spec How \code{ln_sigmaC_pop} is estimated. Options: \code{"est_all"},
+#'   \code{"fix"}, or \code{"est_shared_"} followed by the dimensions shared across, from
+#'   \code{pop} (population), \code{r} (region), \code{y} (year), \code{seas} (season) and
+#'   \code{f} (fleet) in that order and joined by underscores (e.g.,
+#'   \code{"est_shared_pop_r"}).
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions. Requires
-#'   \code{$data$n_pop}, \code{$data$n_regions}, \code{$data$years},
-#'   \code{$data$n_seas}, \code{$data$n_fish_fleets}, and
-#'   \code{$par$ln_sigmaC_pop} to be populated before calling.
-#' @param sigmaC_pop_spec Character string controlling the sharing and
-#'   estimation structure for \code{ln_sigmaC_pop}. One of:
-#'   \describe{
-#'     \item{\code{"fix"}}{All parameters fixed at starting values
-#'       (mapped to \code{NA}).}
-#'     \item{\code{"est_all"}}{Unique parameter per population × region ×
-#'       year × season × fleet cell.}
-#'     \item{\code{"est_shared_pop"}}{Shared across populations; unique per
-#'       region × year × season × fleet.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions; unique per
-#'       population × year × season × fleet.}
-#'     \item{\code{"est_shared_y"}}{Shared across years; unique per
-#'       population × region × season × fleet.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons; unique per
-#'       population × region × year × fleet.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets; unique per
-#'       population × region × year × season.}
-#'     \item{\code{"est_shared_pop_r"}}{Shared across populations and regions.}
-#'     \item{\code{"est_shared_pop_y"}}{Shared across populations and years.}
-#'     \item{\code{"est_shared_pop_seas"}}{Shared across populations and seasons.}
-#'     \item{\code{"est_shared_pop_f"}}{Shared across populations and fleets.}
-#'     \item{\code{"est_shared_r_y"}}{Shared across regions and years.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets.}
-#'     \item{\code{"est_shared_y_seas"}}{Shared across years and seasons.}
-#'     \item{\code{"est_shared_y_f"}}{Shared across years and fleets.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets.}
-#'     \item{\code{"est_shared_pop_r_y"}}{Shared across populations, regions,
-#'       and years.}
-#'     \item{\code{"est_shared_pop_r_seas"}}{Shared across populations, regions,
-#'       and seasons.}
-#'     \item{\code{"est_shared_pop_r_f"}}{Shared across populations, regions,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_y_seas"}}{Shared across populations, years,
-#'       and seasons.}
-#'     \item{\code{"est_shared_pop_y_f"}}{Shared across populations, years,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_seas_f"}}{Shared across populations, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_r_y_seas"}}{Shared across regions, years,
-#'       and seasons.}
-#'     \item{\code{"est_shared_r_y_f"}}{Shared across regions, years,
-#'       and fleets.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Shared across regions, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_y_seas_f"}}{Shared across years, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_r_y_seas"}}{Shared across populations,
-#'       regions, years, and seasons.}
-#'     \item{\code{"est_shared_pop_r_y_f"}}{Shared across populations, regions,
-#'       years, and fleets.}
-#'     \item{\code{"est_shared_pop_r_seas_f"}}{Shared across populations,
-#'       regions, seasons, and fleets.}
-#'     \item{\code{"est_shared_pop_y_seas_f"}}{Shared across populations, years,
-#'       seasons, and fleets.}
-#'     \item{\code{"est_shared_r_y_seas_f"}}{Shared across regions, years,
-#'       seasons, and fleets.}
-#'     \item{\code{"est_shared_pop_r_y_seas_f"}}{Single parameter shared across
-#'       all dimensions.}
-#'   }
-#'
+#' @return Updated \code{input_list} with \code{$map$ln_sigmaC_pop}.
 #'
 #' @keywords internal
 do_sigmaC_pop_mapping <- function(input_list, sigmaC_pop_spec) {
@@ -329,33 +213,17 @@ do_sigmaC_pop_mapping <- function(input_list, sigmaC_pop_spec) {
   return(input_list)
 }
 
-#' Map sigma_dmr (discard mortality process error SD) parameters
+#' Map discard mortality process error (sigma_dmr) parameters
 #'
-#' Constructs the \code{ln_sigma_dmr} factor map used by the TMB/RTMB objective
-#' function to share or fix the logit-scale standard deviation of discard mortality
-#' process error across regions, seasons, and fleets. All cells within a shared
-#' group are assigned the same estimation index.
+#' Builds the map for \code{ln_sigma_dmr} \code{[n_regions x n_seas x n_fish_fleets]}, the
+#' log-scale standard deviation of the discard mortality deviations (which are on the logit
+#' scale).
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions.
-#' @param sigma_dmr_spec Character string controlling the sharing and estimation
-#'   structure for \code{ln_sigma_dmr}. One of:
-#'   \describe{
-#'     \item{\code{"est_all"}}{Unique parameter per region × season × fleet combination.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions; unique per season × fleet.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons; unique per region × fleet.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets; unique per region × season.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons; unique per fleet.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets; unique per season.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets; unique per region.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Single parameter shared across all dimensions.}
-#'     \item{\code{"fix"}}{All \code{ln_sigma_dmr} parameters fixed at starting values (mapped to \code{NA}).}
-#'   }
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigma_dmr_spec How \code{ln_sigma_dmr} is estimated, with the same options as
+#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
 #'
-#' @return The input \code{input_list} with \code{$map$ln_sigma_dmr} set to a factor
-#'   vector of length \code{prod(dim(par$ln_sigma_dmr))}. Each element is an integer
-#'   estimation index for shared or estimated configurations, or \code{NA} when
-#'   \code{sigma_dmr_spec = "fix"}.
+#' @return Updated \code{input_list} with \code{$map$ln_sigma_dmr}.
 #'
 #' @keywords internal
 do_sigma_dmr_mapping <- function(input_list, sigma_dmr_spec) {
@@ -376,40 +244,17 @@ do_sigma_dmr_mapping <- function(input_list, sigma_dmr_spec) {
   return(input_list)
 }
 
-#' Map sigmaD (discard mortality rate observation error SD) parameters
+#' Map discard observation error (sigmaD) parameters
 #'
-#' Constructs the \code{ln_sigmaD} factor map used by the TMB/RTMB objective
-#' function to share or fix the log-scale standard deviation of discard mrotality observation
-#' error across regions, years, seasons, and fleets. All cells within a shared
-#' group are assigned the same estimation index.
+#' Builds the map for \code{ln_sigmaD}
+#' \code{[n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard deviation
+#' of the aggregated discard observations.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions.
-#' @param sigmaD_spec Character string controlling the sharing and estimation
-#'   structure for \code{ln_sigmaD}. One of:
-#'   \describe{
-#'     \item{\code{"est_all"}}{Unique parameter per region × year × season × fleet.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions.}
-#'     \item{\code{"est_shared_y"}}{Shared across years.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets.}
-#'     \item{\code{"est_shared_r_y"}}{Shared across regions and years.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets.}
-#'     \item{\code{"est_shared_y_seas"}}{Shared across years and seasons.}
-#'     \item{\code{"est_shared_y_f"}}{Shared across years and fleets.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets.}
-#'     \item{\code{"est_shared_r_y_seas"}}{Shared across regions, years, and seasons.}
-#'     \item{\code{"est_shared_r_y_f"}}{Shared across regions, years, and fleets.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Shared across regions, seasons, and fleets.}
-#'     \item{\code{"est_shared_y_seas_f"}}{Shared across years, seasons, and fleets.}
-#'     \item{\code{"est_shared_r_y_seas_f"}}{Single parameter shared across all dimensions.}
-#'     \item{\code{"fix"}}{All \code{ln_sigmaD} parameters fixed at starting values (mapped to \code{NA}).}
-#'   }
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigmaD_spec How \code{ln_sigmaD} is estimated, with the same options as
+#'   \code{sigmaC_spec} in \code{\link{do_sigmaC_mapping}}.
 #'
-#' @return The input \code{input_list} with \code{$map$ln_sigmaD} set to a factor
-#'   vector of length \code{prod(dim(par$ln_sigmaD))}. Each element is an integer
-#'   estimation index, or \code{NA} when \code{sigmaD_spec = "fix"}.
+#' @return Updated \code{input_list} with \code{$map$ln_sigmaD}.
 #'
 #' @keywords internal
 do_sigmaD_mapping <- function(input_list, sigmaD_spec) {
@@ -433,29 +278,16 @@ do_sigmaD_mapping <- function(input_list, sigmaD_spec) {
 
 #' Map discard mortality deviation parameters
 #'
-#' Constructs the \code{logit_dmr_devs} factor map, assigning unique estimation
-#' indices to region-year-season-fleet cells that are fished and mapping true
-#' closures to \code{NA}. A cell is fished when aggregated or any
-#' population-specific catch is used, or when the aggregate catch observation is
-#' missing (\code{NA}) rather than a recorded zero, which is the same condition
-#' under which the objective computes a non-zero \code{dmr}.
+#' Builds the map for \code{logit_dmr_devs}
+#' \code{[n_regions x n_years x n_seas x n_fish_fleets]}. Deviations are estimated where a
+#' fleet is fished (catch is used, or the catch observation is missing rather than zero),
+#' with or without discard observations.
 #'
-#' Discard observations are not required for a deviation to be estimable.
-#' \code{dmr} enters the likelihood through total mortality (\code{ZAA}), so it
-#' is informed by retained catch, indices, and compositions in any fished cell
-#' where retention is less than one. \code{\link{get_dmr_penalty}} keys on the
-#' same condition, so the estimated and penalized sets coincide.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param dmr_dev_spec Whether discard mortality deviations are estimated. Options:
+#'   \code{"est_all"} or \code{"fix"}.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists. Requires \code{$data$UseCatch}, \code{$data$UseCatch_pop}, and
-#'   \code{$data$ObsCatch} to be populated by
-#'   \code{\link{Setup_Mod_Catch_and_F}}.
-#' @param dmr_dev_spec Character string specifying whether to estimate or fix
-#'   deviations. Currently supports \code{"est_all"} and \code{"fix"}.
-#'
-#' @return The input \code{input_list} with \code{$map$logit_dmr_devs} set to a
-#'   factor vector. Fished cells are assigned unique integer indices; true
-#'   closures are \code{NA}.
+#' @return Updated \code{input_list} with \code{$map$logit_dmr_devs}.
 #'
 #' @keywords internal
 do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
@@ -496,87 +328,17 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
   return(input_list)
 }
 
-#' Map population-specific discard observation error SD parameters
+#' Map population-specific discard observation error parameters
 #'
-#' Constructs the \code{ln_sigmaD_pop} factor map used by the TMB/RTMB
-#' objective function to share or fix the log-scale standard deviation of
-#' population-specific discard observation error across populations, regions,
-#' years, seasons, and fleets. All cells within a shared group are assigned
-#' the same estimation index.
+#' Builds the map for \code{ln_sigmaD_pop}
+#' \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard
+#' deviation of the population-specific discard observations.
 #'
-#' The sharing specification encodes which dimensions are collapsed into a
-#' single parameter via underscore-separated tokens. For example,
-#' \code{"est_shared_pop_r"} shares across populations and regions (one
-#' parameter per year × season × fleet combination), while
-#' \code{"est_shared_r_f"} shares across regions and fleets (one parameter
-#' per population × year × season combination).
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param sigmaD_pop_spec How \code{ln_sigmaD_pop} is estimated, with the same options as
+#'   \code{sigmaC_pop_spec} in \code{\link{do_sigmaC_pop_mapping}}.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, and \code{$map}
-#'   sublists, as constructed by upstream setup functions. Requires
-#'   \code{$data$n_pop}, \code{$data$n_regions}, \code{$data$years},
-#'   \code{$data$n_seas}, \code{$data$n_fish_fleets}, and
-#'   \code{$par$ln_sigmaD_pop} to be populated before calling.
-#' @param sigmaD_pop_spec Character string controlling the sharing and
-#'   estimation structure for \code{ln_sigmaD_pop}. One of:
-#'   \describe{
-#'     \item{\code{"fix"}}{All parameters fixed at starting values
-#'       (mapped to \code{NA}).}
-#'     \item{\code{"est_all"}}{Unique parameter per population × region ×
-#'       year × season × fleet cell.}
-#'     \item{\code{"est_shared_pop"}}{Shared across populations; unique per
-#'       region × year × season × fleet.}
-#'     \item{\code{"est_shared_r"}}{Shared across regions; unique per
-#'       population × year × season × fleet.}
-#'     \item{\code{"est_shared_y"}}{Shared across years; unique per
-#'       population × region × season × fleet.}
-#'     \item{\code{"est_shared_seas"}}{Shared across seasons; unique per
-#'       population × region × year × fleet.}
-#'     \item{\code{"est_shared_f"}}{Shared across fleets; unique per
-#'       population × region × year × season.}
-#'     \item{\code{"est_shared_pop_r"}}{Shared across populations and regions.}
-#'     \item{\code{"est_shared_pop_y"}}{Shared across populations and years.}
-#'     \item{\code{"est_shared_pop_seas"}}{Shared across populations and seasons.}
-#'     \item{\code{"est_shared_pop_f"}}{Shared across populations and fleets.}
-#'     \item{\code{"est_shared_r_y"}}{Shared across regions and years.}
-#'     \item{\code{"est_shared_r_seas"}}{Shared across regions and seasons.}
-#'     \item{\code{"est_shared_r_f"}}{Shared across regions and fleets.}
-#'     \item{\code{"est_shared_y_seas"}}{Shared across years and seasons.}
-#'     \item{\code{"est_shared_y_f"}}{Shared across years and fleets.}
-#'     \item{\code{"est_shared_seas_f"}}{Shared across seasons and fleets.}
-#'     \item{\code{"est_shared_pop_r_y"}}{Shared across populations, regions,
-#'       and years.}
-#'     \item{\code{"est_shared_pop_r_seas"}}{Shared across populations, regions,
-#'       and seasons.}
-#'     \item{\code{"est_shared_pop_r_f"}}{Shared across populations, regions,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_y_seas"}}{Shared across populations, years,
-#'       and seasons.}
-#'     \item{\code{"est_shared_pop_y_f"}}{Shared across populations, years,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_seas_f"}}{Shared across populations, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_r_y_seas"}}{Shared across regions, years,
-#'       and seasons.}
-#'     \item{\code{"est_shared_r_y_f"}}{Shared across regions, years,
-#'       and fleets.}
-#'     \item{\code{"est_shared_r_seas_f"}}{Shared across regions, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_y_seas_f"}}{Shared across years, seasons,
-#'       and fleets.}
-#'     \item{\code{"est_shared_pop_r_y_seas"}}{Shared across populations,
-#'       regions, years, and seasons.}
-#'     \item{\code{"est_shared_pop_r_y_f"}}{Shared across populations, regions,
-#'       years, and fleets.}
-#'     \item{\code{"est_shared_pop_r_seas_f"}}{Shared across populations,
-#'       regions, seasons, and fleets.}
-#'     \item{\code{"est_shared_pop_y_seas_f"}}{Shared across populations, years,
-#'       seasons, and fleets.}
-#'     \item{\code{"est_shared_r_y_seas_f"}}{Shared across regions, years,
-#'       seasons, and fleets.}
-#'     \item{\code{"est_shared_pop_r_y_seas_f"}}{Single parameter shared across
-#'       all dimensions.}
-#'   }
-#'
+#' @return Updated \code{input_list} with \code{$map$ln_sigmaD_pop}.
 #'
 #' @keywords internal
 do_sigmaD_pop_mapping <- function(input_list, sigmaD_pop_spec) {
@@ -597,25 +359,16 @@ do_sigmaD_pop_mapping <- function(input_list, sigmaD_pop_spec) {
   return(input_list)
 }
 
-#' Map discard mortality process error SD parameters
+#' Map mean discard mortality parameters
 #'
-#' Constructs the \code{ln_sigma_dmr} factor map used in the TMB/RTMB
-#' objective function to share or fix log-scale standard deviations of
-#' discard mortality process error across regions, seasons, and fleets.
+#' Builds the map for \code{logit_dmr_mean} \code{[n_regions x n_seas x n_fish_fleets]}, the
+#' mean discard mortality rate on the logit scale.
 #'
-#' The mapping assigns integer indices to parameter groups defined by
-#' \code{dmr_mean_spec}. Cells within the same group share a single
-#' estimated parameter.
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param dmr_mean_spec How \code{logit_dmr_mean} is estimated, with the same options as
+#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
 #'
-#' @param input_list Named list containing \code{$data}, \code{$par}, and
-#'   \code{$map}.
-#'
-#' @param dmr_mean_spec Character string specifying sharing structure.
-#'   Options include \code{"est_all"}, \code{"est_shared_r"},
-#'   \code{"est_shared_seas"}, \code{"est_shared_f"}, and combinations thereof,
-#'   or \code{"fix"}.
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigma_dmr}.
+#' @return Updated \code{input_list} with \code{$map$logit_dmr_mean}.
 #'
 #' @keywords internal
 do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
@@ -634,207 +387,257 @@ do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
   return(input_list)
 }
 
-#' Set up fishing mortality, discard mortality, and catch observation inputs
+#' Set up catch, discards and fishing mortality for the estimation model
 #'
-#' Sets the observed catch and discards with their use flags, the fishing
-#' mortality parameters (\code{ln_F_mean}, \code{ln_F_devs}) and their observation
-#' and process error, the catch and discard at age data sources, and the discard
-#' mortality rate parameters. Call after \code{\link{Setup_Mod_Biologicals}}.
+#' Sets up the observed catch and discards (aggregated or at age), fishing mortality and its
+#' deviations, catch and discard observation error, and discard mortality. Call after
+#' \code{\link{Setup_Mod_Biologicals}}.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, \code{$map} and
-#'   \code{$verbose}.
-#' @param ObsCatch Observed aggregated catch array \code{[n_regions x n_years x
-#'   n_seas x n_fish_fleets]} in the units \code{catch_units} names. Where
-#'   \code{UseCatch == 0} and no population-specific catch is used, an \code{NA}
-#'   here is a missing observation: fishing is assumed to have continued and
-#'   \code{Fmort} and \code{ln_F_devs} are estimated as usual. A recorded value,
-#'   typically \code{0}, is a real closure: \code{Fmort} is forced to zero and no
-#'   deviation is estimated. See \code{\link{Get_Fdev_PE_loglik}}.
-#' @param ObsCatch_pop Observed population-specific catch array \code{[n_pop x
-#'   n_regions x n_years x n_seas x n_fish_fleets]}, in \code{catch_units}.
-#' @param UseCatch Binary array dimensioned like \code{ObsCatch} controlling which
-#'   aggregated catch observations enter the likelihood and whether
-#'   \code{ln_F_devs} is estimated in each cell. \code{0} excludes the
-#'   observation, unless \code{ObsCatch} is \code{NA} there, in which case the
-#'   deviation is still estimated.
-#' @param UseCatch_pop Binary array dimensioned like \code{ObsCatch_pop}.
-#' @param catch_units Character array \code{[n_fish_fleets]}: \code{"biom"}
-#'   (default) or \code{"abd"}, stored as \code{0}/\code{1}.
-#' @param Use_F_pen Integer flag for the fishing mortality penalty on
-#'   \code{ln_F_devs}. \code{1} (default) applies it.
-#' @param sigmaC_spec Sharing structure for \code{ln_sigmaC}, the aggregated catch
-#'   observation error sd. \code{"fix"} (default) holds it at its starting value,
-#'   \code{log(0.01)} unless supplied through \code{...}, and warns when no
-#'   starting value was given. Estimated options are
-#'   \code{"est_shared_<dims>"} over any of \code{"r"} (regions), \code{"y"}
-#'   (years), \code{"seas"} and \code{"f"} (fleets), e.g.
-#'   \code{"est_shared_r_y_seas_f"}, or \code{"est_all"} for one parameter per
-#'   cell.
-#' @param sigmaC_pop_spec Sharing structure for \code{ln_sigmaC_pop}, as
-#'   \code{sigmaC_spec} with an added population dim, e.g.
-#'   \code{"est_shared_pop_r"} or \code{"est_shared_pop_r_y_seas_f"}.
-#' @param sigmaF_spec Sharing structure for \code{ln_sigmaF}, the fishing mortality
-#'   process error sd, following \code{sigmaC_spec}. \code{"fix"} (default) holds
-#'   it at \code{log(1)} unless supplied through \code{...}, and warns.
-#' @param Fdev_pen_center Where the fishing mortality deviation penalty is
-#'   centered. \code{"fixed"} (default) centers on zero, constraining the level
-#'   and the spread. \code{"own_mean"} centers on the deviations' own mean,
-#'   penalizing only their spread; the level is then already set by
-#'   \code{ln_F_mean}, so it is not penalized twice, but the two are mutually
-#'   unidentified unless one is fixed, which \code{ln_F_mean_spec = "fix"} does.
-#' @param ln_F_mean_spec \code{"est"} (default) or \code{"fix"}, matched by exact
-#'   name only because it sits after \code{...}. \code{"fix"} maps
-#'   \code{ln_F_mean} off at its starting value, \code{0} unless supplied through
-#'   \code{...}, so the deviations hold all of log fishing mortality,
-#'   \code{F = exp(ln_F_devs)}. It must be paired with
-#'   \code{Fdev_pen_center = "own_mean"}, \code{Fdev_model = "rw"} or
-#'   \code{Use_F_pen = 0}: an \code{"iid"} or \code{"ar1"} penalty centered on a
-#'   fixed zero would shrink the deviations toward \code{F = 1}, so that
-#'   combination is rejected at setup.
-#' @param Fdev_model Process error on \code{ln_F_devs}: \code{"iid"} (default),
-#'   \code{"rw"} (the first catch-active year per region, season and fleet takes a
-#'   diffuse \eqn{N(0,5)}), or \code{"ar1"} (that year is drawn from the
-#'   stationary marginal, with \code{Fdev_rho_spec} setting the correlation).
-#'   Catch-active years need not be contiguous under \code{"rw"} or \code{"ar1"}:
-#'   the transition across a gap of \eqn{d} closed years is taken over the elapsed
-#'   gap, the same marginal as estimating the closed years and integrating them
-#'   out. See \code{\link{Get_Fdev_PE_loglik}}. Warns under \code{Use_F_pen = 0}
-#'   (the penalty is never evaluated), \code{sigmaF_spec = "fix"}, or, for
-#'   \code{"ar1"}, \code{Fdev_rho_spec = "fix"}.
-#'   Integer codes also work: \code{1} = \code{"iid"}, \code{2} = \code{"rw"},
-#'   \code{3} = \code{"ar1"}.
-#' @param Fdev_rho_spec Sharing structure for \code{Fdev_rho}, following
-#'   \code{sigmaF_spec}. Only read under \code{Fdev_model = "ar1"} and mapped
-#'   entirely to \code{NA} otherwise.
-#' @param ObsDiscard Observed aggregated discard array \code{[n_regions x n_years x
-#'   n_seas x n_fish_fleets]} in \code{discard_units}. Default \code{NULL}.
-#' @param UseDiscard Binary array dimensioned like \code{ObsDiscard}. Default all
-#'   zeros.
-#' @param discard_units Character array \code{[n_fish_fleets]}: \code{"abd"}
-#'   (\code{0}), \code{"biom"} (\code{1}), \code{"abd_frac"} (\code{2}) or
-#'   \code{"biom_frac"} (\code{3}, default).
-#' @param UseDiscard_pop Binary array \code{[n_pop x n_regions x n_years x n_seas x
-#'   n_fish_fleets]}. Default all zeros.
-#' @param ObsDiscard_pop Observed population-specific discard array, same dims, in
-#'   \code{discard_units}. Default \code{NULL}.
-#' @param Use_dmr_pen Integer flag for the penalty on \code{logit_dmr_devs}.
-#'   Default \code{0}. Must be \code{1} under \code{dmr_dev_spec = "est_all"} and
-#'   \code{0} under \code{"fix"}.
-#' @param sigmaD_spec,sigmaD_pop_spec Sharing structures for \code{ln_sigmaD} and
-#'   \code{ln_sigmaD_pop}, the discard observation error sds, following
-#'   \code{sigmaC_spec} and \code{sigmaC_pop_spec}. \code{"fix"} (default) holds
-#'   them at \code{log(0.01)} and warns when no starting value was given.
-#' @param sigma_dmr_spec Sharing structure for \code{ln_sigma_dmr}, the discard
-#'   mortality rate process error sd, following \code{sigmaF_spec}. \code{"fix"}
-#'   (default) holds it at \code{log(1)} and warns.
-#' @param dmr_mean_spec Sharing structure for \code{logit_dmr_mean}. \code{"fix"}
-#'   (default) holds it at \code{0}, a rate of 0.5 on the natural scale. See
-#'   \code{\link{do_dmr_mean_mapping}}.
-#' @param dmr_dev_spec Sharing structure for \code{logit_dmr_devs}. \code{"fix"}
-#'   (default) holds the deviations at zero; \code{"est_all"} estimates one in
-#'   every fished cell and requires \code{Use_dmr_pen = 1}. See
+#' @param input_list Input list from \code{\link{Setup_Mod_Biologicals}}, with \code{$data},
+#'   \code{$par} and \code{$map}.
+#' @param ObsCatch Observed aggregated catch
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, in \code{catch_units}
+#'   (required). Where catch is not used, \code{NA} is a missing observation and fishing
+#'   mortality is still estimated, while a recorded value (typically \code{0}) is a closure
+#'   and fishing mortality is set to zero.
+#' @param ObsCatchAA Observed catch at age
+#'   \code{[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]}
+#'   (default = \code{NULL}). Fits catch at age directly, with each age a lognormal
+#'   observation, instead of aggregated catch and compositions. A fleet cannot use both.
+#'   Ages are the columns of the fishery ageing error matrix, and catch summed over sexes
+#'   goes in sex 1.
+#' @param UseCatchAA Whether each catch at age observation is fit, same dimensions as
+#'   \code{ObsCatchAA} (default = \code{NULL}). Cells that are not fit are treated as
+#'   closures, as in \code{UseCatch}.
+#' @param ObsCatchAA_SE Standard errors of \code{ObsCatchAA}, same dimensions
+#'   (default = \code{NULL}). Only used when \code{CatchAA_sigma_form} is not \code{"none"}.
+#' @param sigmaCAA_key Which ages, sexes and fleets share a catch at age observation error
+#'   parameter \code{[n_obs_ages x n_sexes x n_fish_fleets]} (default = \code{NULL}, one per
+#'   fleet). Equal values share a parameter and \code{NA} excludes a cell. For example,
+#'   across five ages \code{1 2 3 4 5} gives one per age, \code{1 1 2 2 2} gives two age
+#'   groups, and \code{1 1 1 1 1} gives one for the fleet. Each parameter needs at least two
+#'   observations.
+#' @param sigmaCAA_spec Whether \code{ln_sigmaCAA} is estimated (default = \code{"est"}).
+#'   Options: \code{"est"} or \code{"fix"}.
+#' @param ObsDiscardAA Observed discards at age, same dimensions as \code{ObsCatchAA}
+#'   (default = \code{NULL}).
+#' @param UseDiscardAA Whether each discard at age observation is fit, same dimensions as
+#'   \code{ObsDiscardAA} (default = \code{NULL}).
+#' @param ObsDiscardAA_SE Standard errors of \code{ObsDiscardAA} (default = \code{NULL}).
+#'   Only used when \code{DiscardAA_sigma_form} is not \code{"none"}.
+#' @param ObsDiscardAA_pop Observed population-specific discards at age
+#'   \code{[n_pop x n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]}
+#'   (default = \code{NULL}).
+#' @param UseDiscardAA_pop Whether each population-specific discard at age observation is
+#'   fit, same dimensions as \code{ObsDiscardAA_pop} (default = \code{NULL}).
+#' @param ObsDiscardAA_pop_SE Standard errors of \code{ObsDiscardAA_pop}
+#'   (default = \code{NULL}). Only used when \code{DiscardAA_pop_sigma_form} is not
+#'   \code{"none"}.
+#' @param ObsCatchAA_pop Observed population-specific catch at age
+#'   \code{[n_pop x n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]}
+#'   (default = \code{NULL}).
+#' @param UseCatchAA_pop Whether each population-specific catch at age observation is fit,
+#'   same dimensions as \code{ObsCatchAA_pop} (default = \code{NULL}).
+#' @param ObsCatchAA_pop_SE Standard errors of \code{ObsCatchAA_pop}
+#'   (default = \code{NULL}). Only used when \code{CatchAA_pop_sigma_form} is not
+#'   \code{"none"}.
+#' @param sigmaCAA_pop_key Sharing of the population-specific catch at age observation error
+#'   \code{[n_pop x n_obs_ages x n_sexes x n_fish_fleets]}, as in \code{sigmaCAA_key}
+#'   (default = \code{NULL}).
+#' @param sigmaCAA_pop_spec Whether \code{ln_sigmaCAA_pop} is estimated
+#'   (default = \code{"est"}). Options: \code{"est"} or \code{"fix"}.
+#' @param sigmaDAA_key Sharing of the discard at age observation error
+#'   \code{[n_obs_ages x n_sexes x n_fish_fleets]}, as in \code{sigmaCAA_key}
+#'   (default = \code{NULL}).
+#' @param sigmaDAA_spec Whether \code{ln_sigmaDAA} is estimated (default = \code{"est"}).
+#'   Options: \code{"est"} or \code{"fix"}.
+#' @param sigmaDAA_pop_key Sharing of the population-specific discard at age observation
+#'   error \code{[n_pop x n_obs_ages x n_sexes x n_fish_fleets]}, as in \code{sigmaCAA_key}
+#'   (default = \code{NULL}).
+#' @param sigmaDAA_pop_spec Whether \code{ln_sigmaDAA_pop} is estimated
+#'   (default = \code{"est"}). Options: \code{"est"} or \code{"fix"}.
+#' @param CatchAA_Type How catch at age is reported across regions and sexes
+#'   (default = \code{"spltRaggS"}). Options:
+#'   \itemize{
+#'     \item \code{"agg"} (\code{0}): Aggregated across regions and sexes
+#'     \item \code{"spltRaggS"} (\code{1}): Split by region, aggregated across sexes
+#'     \item \code{"aggRspltS"} (\code{2}): Aggregated across regions, split by sex
+#'     \item \code{"spltRspltS"} (\code{3}): Split by region and sex
+#'   }
+#'   Specified as one value for all fleets, one per fleet, or by year and fleet (e.g.,
+#'   \code{"spltRaggS_Year_1-20_Fleet_1"}). Aggregated observations go in region 1 or sex 1.
+#' @param CatchAA_pop_Type How population-specific catch at age is reported, same options as
+#'   \code{CatchAA_Type} (default = \code{"spltRaggS"}).
+#' @param DiscardAA_Type How discards at age are reported, same options as
+#'   \code{CatchAA_Type} (default = \code{"spltRaggS"}).
+#' @param DiscardAA_pop_Type How population-specific discards at age are reported, same
+#'   options as \code{CatchAA_Type} (default = \code{"spltRaggS"}).
+#' @param Catch_seas_Type Whether aggregated catch is reported by season or as an annual
+#'   total, one value for all fleets or one per fleet (default = \code{NULL}, by season).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"spltSeas"} (\code{0}): Fit to the prediction in the season it is in
+#'     \item \code{"aggSeas"} (\code{1}): Fit to the prediction summed over seasons
+#'   }
+#'   Under \code{"aggSeas"}, only one season per region and year can be used. Note that
+#'   fishing mortality is still estimated by season, so the seasonal deviations should be
+#'   shared or fixed.
+#' @param Catch_pop_seas_Type Whether population-specific catch is reported by season or as
+#'   an annual total, same options as \code{Catch_seas_Type} (default = \code{NULL}).
+#' @param Discard_seas_Type Whether aggregated discards are reported by season or as an
+#'   annual total, same options as \code{Catch_seas_Type} (default = \code{NULL}).
+#' @param Discard_pop_seas_Type Whether population-specific discards are reported by season
+#'   or as an annual total, same options as \code{Catch_seas_Type} (default = \code{NULL}).
+#' @param CatchAA_seas_Type Whether catch at age is reported by season or as an annual
+#'   total, same options as \code{Catch_seas_Type} (default = \code{NULL}).
+#' @param CatchAA_pop_seas_Type Whether population-specific catch at age is reported by
+#'   season or as an annual total, same options as \code{Catch_seas_Type}
+#'   (default = \code{NULL}).
+#' @param DiscardAA_seas_Type Whether discards at age are reported by season or as an annual
+#'   total, same options as \code{Catch_seas_Type} (default = \code{NULL}).
+#' @param DiscardAA_pop_seas_Type Whether population-specific discards at age are reported
+#'   by season or as an annual total, same options as \code{Catch_seas_Type}
+#'   (default = \code{NULL}).
+#' @param CatchAA_LikeType Likelihood for catch at age, one value for all fleets or one per
+#'   fleet (default = \code{"lognormal"}). Options: \code{"lognormal"} or \code{"normal"}.
+#' @param CatchAA_pop_LikeType Likelihood for population-specific catch at age, same options
+#'   as \code{CatchAA_LikeType} (default = \code{"lognormal"}).
+#' @param DiscardAA_LikeType Likelihood for discards at age, same options as
+#'   \code{CatchAA_LikeType} (default = \code{"lognormal"}).
+#' @param DiscardAA_pop_LikeType Likelihood for population-specific discards at age, same
+#'   options as \code{CatchAA_LikeType} (default = \code{"lognormal"}).
+#' @param CatchAA_sigma_form Observation error for catch at age, one value for all fleets or
+#'   one per fleet (default = \code{"none"}). Options:
+#'   \itemize{
+#'     \item \code{"none"}: Estimated parameter only
+#'     \item \code{"data"}: Supplied standard errors only (the parameter is fixed)
+#'     \item \code{"est_additive"}: Standard error plus the estimated parameter
+#'     \item \code{"est_quadrature"}: Standard error and estimated parameter added in
+#'       quadrature
+#'   }
+#' @param CatchAA_pop_sigma_form Observation error for population-specific catch at age,
+#'   same options as \code{CatchAA_sigma_form} (default = \code{"none"}).
+#' @param DiscardAA_sigma_form Observation error for discards at age, same options as
+#'   \code{CatchAA_sigma_form} (default = \code{"none"}).
+#' @param DiscardAA_pop_sigma_form Observation error for population-specific discards at
+#'   age, same options as \code{CatchAA_sigma_form} (default = \code{"none"}).
+#' @param AgeObsCorr_catch Correlation of catch at age observations across ages, one value
+#'   for all fleets or one per fleet (default = \code{"iid"}). Options:
+#'   \itemize{
+#'     \item \code{"iid"}: Independent
+#'     \item \code{"1dar1"}: AR1 across ages
+#'     \item \code{"us"}: Unstructured correlation across ages
+#'     \item \code{"2dar1"}: AR1 across ages and years (requires the observed ages and years
+#'       of the fleet to form a complete grid)
+#'   }
+#' @param AgeObsCorr_catch_pop Correlation of population-specific catch at age observations,
+#'   same options as \code{AgeObsCorr_catch} (default = \code{"iid"}).
+#' @param AgeObsCorr_discard Correlation of discard at age observations, same options as
+#'   \code{AgeObsCorr_catch} (default = \code{"iid"}).
+#' @param AgeObsCorr_discard_pop Correlation of population-specific discard at age
+#'   observations, same options as \code{AgeObsCorr_catch} (default = \code{"iid"}).
+#' @param rho_catch_spec How the catch at age correlation parameters
+#'   \code{[n_regions x n_sexes x n_fish_fleets]} are estimated (default = \code{NULL},
+#'   which is \code{"est_shared_r_s"}, one per fleet). Options: \code{"est_all"},
+#'   \code{"fix"}, or \code{"est_shared_"} followed by the dimensions shared across, from
+#'   \code{r} (region), \code{s} (sex) and \code{f} (fleet) in that order and joined by
+#'   underscores.
+#' @param rho_catch_pop_spec How the population-specific catch at age correlation parameters
+#'   are estimated, as in \code{rho_catch_spec} with a leading population dimension (token
+#'   \code{p}) (default = \code{NULL}, which is \code{"est_shared_p_r_s"}).
+#' @param rho_discard_spec How the discard at age correlation parameters are estimated, same
+#'   options as \code{rho_catch_spec} (default = \code{NULL}, which is
+#'   \code{"est_shared_r_s"}).
+#' @param rho_discard_pop_spec How the population-specific discard at age correlation
+#'   parameters are estimated, same options as \code{rho_catch_pop_spec}
+#'   (default = \code{NULL}, which is \code{"est_shared_p_r_s"}).
+#' @param UseCatch Whether each aggregated catch observation is fit, same dimensions as
+#'   \code{ObsCatch} (required). Fishing mortality is estimated where catch is used, or
+#'   where \code{ObsCatch} is \code{NA}.
+#' @param catch_units Units of catch for each fleet \code{[n_fish_fleets]}
+#'   (default = \code{"biom"}). Options: \code{"abd"} (\code{0}, numbers) or \code{"biom"}
+#'   (\code{1}, biomass).
+#' @param UseCatch_pop Whether each population-specific catch observation is fit, same
+#'   dimensions as \code{ObsCatch_pop} (default = \code{0}).
+#' @param ObsCatch_pop Observed population-specific catch
+#'   \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, in \code{catch_units}
+#'   (default = \code{NULL}).
+#' @param Use_F_pen Whether the penalty on the fishing mortality deviations is used
+#'   (default = \code{1}). Options: \code{0} (no) or \code{1} (yes).
+#' @param sigmaC_spec How \code{ln_sigmaC}, the aggregated catch observation error, is
+#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaC_mapping}}. When fixed,
+#'   the value is \code{log(0.01)} unless supplied through \code{...}.
+#' @param sigmaC_pop_spec How \code{ln_sigmaC_pop}, the population-specific catch
+#'   observation error, is estimated (default = \code{"fix"}). See
+#'   \code{\link{do_sigmaC_pop_mapping}}.
+#' @param sigmaF_spec How \code{ln_sigmaF}, the fishing mortality process error, is
+#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaF_mapping}}. When fixed,
+#'   the value is \code{log(1)} unless supplied through \code{...}.
+#' @param Fdev_model Process error model for the fishing mortality deviations
+#'   (default = \code{"iid"}). Options:
+#'   \itemize{
+#'     \item \code{"iid"} (\code{1}): Independent
+#'     \item \code{"rw"} (\code{2}): Random walk, with a diffuse first year
+#'     \item \code{"ar1"} (\code{3}): AR1 with correlation \code{Fdev_rho}
+#'   }
+#'   Under \code{"rw"} and \code{"ar1"}, years without catch can be skipped. See
+#'   \code{\link{Get_Fdev_PE_loglik}}.
+#' @param Fdev_pen_center Center of the fishing mortality deviation penalty
+#'   (default = \code{"fixed"}). Options: \code{"fixed"} (zero) or \code{"own_mean"} (the
+#'   mean of the deviations). With \code{"own_mean"}, \code{ln_F_mean} should generally be
+#'   fixed (\code{ln_F_mean_spec = "fix"}).
+#' @param Fdev_rho_spec How \code{Fdev_rho} is estimated (default = \code{"fix"}). Only used
+#'   under \code{Fdev_model = "ar1"}. See \code{\link{do_Fdev_rho_mapping}}.
+#' @param ObsDiscard Observed aggregated discards
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, in \code{discard_units}
+#'   (default = \code{NULL}).
+#' @param UseDiscard Whether each aggregated discard observation is fit, same dimensions as
+#'   \code{ObsDiscard} (default = \code{0}).
+#' @param discard_units Units of discards for each fleet \code{[n_fish_fleets]}
+#'   (default = \code{"biom_frac"}). Options:
+#'   \itemize{
+#'     \item \code{"abd"} (\code{0}): Numbers
+#'     \item \code{"biom"} (\code{1}): Biomass
+#'     \item \code{"abd_frac"} (\code{2}): Fraction of catch in numbers
+#'     \item \code{"biom_frac"} (\code{3}): Fraction of catch in biomass
+#'   }
+#'   Discards at age require \code{"abd"} or \code{"biom"}.
+#' @param UseDiscard_pop Whether each population-specific discard observation is fit
+#'   \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]} (default = \code{0}).
+#' @param ObsDiscard_pop Observed population-specific discards, same dimensions as
+#'   \code{UseDiscard_pop}, in \code{discard_units} (default = \code{NULL}).
+#' @param Use_dmr_pen Whether the penalty on the discard mortality deviations is used
+#'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes). Should be \code{1}
+#'   under \code{dmr_dev_spec = "est_all"} (a warning is given otherwise), and must be
+#'   \code{0} under \code{dmr_dev_spec = "fix"}.
+#' @param sigmaD_spec How \code{ln_sigmaD}, the aggregated discard observation error, is
+#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaD_mapping}}. When fixed,
+#'   the value is \code{log(0.01)} unless supplied through \code{...}.
+#' @param sigmaD_pop_spec How \code{ln_sigmaD_pop}, the population-specific discard
+#'   observation error, is estimated (default = \code{"fix"}). See
+#'   \code{\link{do_sigmaD_pop_mapping}}.
+#' @param sigma_dmr_spec How \code{ln_sigma_dmr}, the discard mortality process error, is
+#'   estimated (default = \code{"fix"}). See \code{\link{do_sigma_dmr_mapping}}. When fixed,
+#'   the value is \code{log(1)} unless supplied through \code{...}.
+#' @param dmr_mean_spec How \code{logit_dmr_mean}, the mean discard mortality rate, is
+#'   estimated (default = \code{"fix"}). See \code{\link{do_dmr_mean_mapping}}. When fixed,
+#'   the value is \code{0} (a rate of 0.5) unless supplied through \code{...}.
+#' @param dmr_dev_spec Whether \code{logit_dmr_devs}, the discard mortality deviations, are
+#'   estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est_all"}. See
 #'   \code{\link{do_dmr_dev_mapping}}.
-#' @param ObsCatchAA Observed catch at age \code{[n_regions, n_years, n_seas,
-#'   n_obs_ages, n_sexes, n_fish_fleets]}, the ages being the columns of the
-#'   fleet's ageing error matrix, through which the predicted catch at each model
-#'   age is read before it is compared. The sex dim is required whatever the fleet
-#'   reports: a data source summed over sexes has its observation in sex slot one.
-#'   Supplying this fits the catch at age directly, every age its own lognormal
-#'   observation, in place of an aggregated catch with compositions, which is the
-#'   native form for ICES age-structured assessments. The exact factorization of an
-#'   at-age observation into a total and a composition holds for Poisson and
-#'   multinomial but not lognormal, so a fleet must use one or the other and
-#'   supplying both is an error. \code{NULL} (default) keeps the fleet on
-#'   aggregated catch.
-#' @param UseCatchAA Integer array shaped like \code{ObsCatchAA}, \code{1} where an
-#'   observation is fit. A cell that is not fit is also not fished, so this governs
-#'   closures the way \code{UseCatch} does.
-#' @param sigmaCAA_key Integer array \code{[n_obs_ages, n_sexes, n_fish_fleets]}
-#'   coupling the catch at age observation error, the key matrix ICES assessments
-#'   use. Equal entries share a parameter and \code{NA} excludes one. The sex dim
-#'   is required; a key coupling the sexes repeats its entries across them. Along
-#'   ages, \code{1 2 3 4 5} gives one sd per age, \code{1 1 2 2 2} gives sds by age
-#'   group, and \code{1 1 1 1 1} gives one for the fleet. Defaults to one parameter
-#'   per fleet. A parameter informed by fewer than two observations is refused,
-#'   since an sd with a single observation drives the likelihood to negative
-#'   infinity rather than failing outright.
-#' @param sigmaCAA_spec \code{"est"} (default) or \code{"fix"}. Starting values go
-#'   through \code{...} as \code{ln_sigmaCAA}.
-#' @param ObsDiscardAA,UseDiscardAA Observed discard at age and its use flags,
-#'   shaped like \code{ObsCatchAA} and read through the same fishery ageing error.
-#' @param ObsDiscardAA_pop,UseDiscardAA_pop,ObsCatchAA_pop,UseCatchAA_pop
-#'   Population-specific counterparts, with a leading population dim.
-#' @param sigmaCAA_pop_key,sigmaDAA_key,sigmaDAA_pop_key Integer arrays coupling
-#'   the observation error for the population-specific catch, the discards and the
-#'   population-specific discards, following \code{sigmaCAA_key}.
-#'   \code{sigmaDAA_key} is \code{[n_obs_ages, n_sexes, n_fish_fleets]}; the two
-#'   population-specific keys take a leading population dim.
-#' @param sigmaCAA_pop_spec,sigmaDAA_spec,sigmaDAA_pop_spec \code{"est"} or
-#'   \code{"fix"}.
-#' @param AgeObsCorr_catch,AgeObsCorr_discard,AgeObsCorr_catch_pop,AgeObsCorr_discard_pop
-#'   Correlation across ages within a cell, one setting for every fleet or one per
-#'   fleet. \code{"iid"} (default) treats ages as independent, \code{"1dar1"}
-#'   correlates them as an AR(1) in age distance, \code{"us"} estimates an
-#'   unstructured correlation, and \code{"2dar1"} correlates over ages and years
-#'   jointly through a separable AR(1), which needs the fleet's observed ages and
-#'   years to form a complete grid. A cell with one observed age falls back to
-#'   independent. The population-specific data sources have their own settings. The
-#'   index data sources are set in \code{\link{Setup_Mod_FishIdx_and_Comps}} and
-#'   \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
-#' @param rho_catch_spec,rho_discard_spec,rho_catch_pop_spec,rho_discard_pop_spec
-#'   How each data source's correlation parameters are shared, in the spec strings
-#'   \code{sigmaF_spec} uses. The correlations sit over region, sex and fleet, with
-#'   a leading population dim for the population-specific data sources, so
-#'   \code{"est_shared_r_s"} gives one per fleet, \code{"est_shared_s"} one per
-#'   region and fleet, \code{"est_shared_r_s_f"} a single value, \code{"est_all"}
-#'   one per cell, and \code{"fix"} holds them. \code{NULL} (default) takes
-#'   \code{"est_shared_r_s"}, or \code{"est_shared_p_r_s"} for the population data
-#'   sources. The spec governs the across-age correlation, the across-year
-#'   correlation and the unstructured matrix together, so fleets sharing under
-#'   \code{"us"} share a whole matrix. A region, sex or population a fleet never
-#'   observes has no parameter.
-#' @param ObsCatchAA_SE,ObsDiscardAA_SE,ObsCatchAA_pop_SE,ObsDiscardAA_pop_SE
-#'   Reported standard errors shaped like their observation array, read only when
-#'   that data source's \code{sigma_form} asks for them.
-#' @param Catch_seas_Type,Catch_pop_seas_Type,Discard_seas_Type,Discard_pop_seas_Type,CatchAA_seas_Type,CatchAA_pop_seas_Type,DiscardAA_seas_Type,DiscardAA_pop_seas_Type
-#'   Whether a seasonal model reports this data source once a season or once a
-#'   year, one value for every fleet or one per fleet. \code{"spltSeas"} (default)
-#'   fits the observation against the prediction for the season it sits in;
-#'   \code{"aggSeas"} sums the prediction over the year's seasons and fits one
-#'   observation, which is how a fleet that lands catch all year but reports one
-#'   annual total is usually recorded. Under \code{"aggSeas"} the observation stays
-#'   in the season it was placed in and exactly one season per region and year may
-#'   be on in the matching \code{Use} array, since more than one would be fit
-#'   against the same year total. Fishing mortality is still estimated season by
-#'   season, so a fleet with one annual observation and free seasonal deviations
-#'   leaves the split between seasons unidentified: share the deviations or fix the
-#'   seasonal pattern.
-#' @param CatchAA_Type,DiscardAA_Type,CatchAA_pop_Type,DiscardAA_pop_Type Which
-#'   dims the fleet reports separately, in the composition vocabulary, as one
-#'   setting for every fleet, one per fleet, or year and fleet specifications such
-#'   as \code{"spltRaggS_Year_1-20_Fleet_1"}. \code{"agg"} sums over regions and
-#'   sexes, \code{"spltRaggS"} (default) splits regions and sums over sexes,
-#'   \code{"aggRspltS"} does the reverse, and \code{"spltRspltS"} splits both. An
-#'   observation summed over a dim belongs in slot one of it.
-#' @param CatchAA_LikeType,DiscardAA_LikeType,CatchAA_pop_LikeType,DiscardAA_pop_LikeType
-#'   \code{"lognormal"} (default) or \code{"normal"}, one setting for every fleet
-#'   or one per fleet.
-#' @param CatchAA_sigma_form,DiscardAA_sigma_form,CatchAA_pop_sigma_form,DiscardAA_pop_sigma_form
-#'   Where the observation error comes from. \code{"none"} (default) uses the
-#'   estimated parameter alone, \code{"data"} the reported standard errors alone,
-#'   and \code{"est_additive"} or \code{"est_quadrature"} both. Naming
-#'   \code{"data"} holds the parameter fixed, since nothing reads it.
-#' @param ... Optional starting values for the catch and discard parameters.
+#' @param ... Optional starting values: \code{ln_sigmaC}, \code{ln_sigmaC_pop},
+#'   \code{ln_sigmaF}, \code{Fdev_rho}, \code{ln_F_mean}, \code{ln_F_devs},
+#'   \code{ln_sigmaD}, \code{ln_sigmaD_pop}, \code{ln_sigma_dmr}, \code{logit_dmr_mean},
+#'   \code{logit_dmr_devs}, and the at-age parameters \code{ln_sigmaCAA},
+#'   \code{ln_sigmaCAA_pop}, \code{ln_sigmaDAA} and \code{ln_sigmaDAA_pop}.
+#' @param ln_F_mean_spec Whether \code{ln_F_mean} is estimated (default = \code{"est"}).
+#'   Options: \code{"est"} or \code{"fix"}. Must be named in full, since it comes after
+#'   \code{...}. When fixed, \code{ln_F_mean} is \code{0} unless supplied, so
+#'   \code{F = exp(ln_F_devs)}, and it must be used with
+#'   \code{Fdev_pen_center = "own_mean"}, \code{Fdev_model = "rw"} or \code{Use_F_pen = 0}.
 #'
-#' @return \code{input_list} with \code{$data}, \code{$par} and \code{$map}
-#'   updated. \code{$data} gains \code{ObsCatch}, \code{ObsCatch_pop},
-#'   \code{UseCatch}, \code{UseCatch_pop}, \code{Use_F_pen}, \code{catch_units},
-#'   \code{Fdev_model}, \code{ObsDiscard}, \code{ObsDiscard_pop},
-#'   \code{UseDiscard}, \code{UseDiscard_pop}, \code{Use_dmr_pen} and
-#'   \code{discard_units}. \code{$par} and \code{$map} both gain
-#'   \code{ln_sigmaC}, \code{ln_sigmaC_pop}, \code{ln_sigmaF}, \code{Fdev_rho},
-#'   \code{ln_F_mean}, \code{ln_F_devs}, \code{ln_sigmaD}, \code{ln_sigmaD_pop},
-#'   \code{ln_sigma_dmr}, \code{logit_dmr_mean} and \code{logit_dmr_devs}.
+#' @return Updated \code{input_list} with catch, discard and fishing mortality data,
+#'   parameters and mapping.
 #'
 #' @export Setup_Mod_Catch_and_F
 #' @family Model Setup

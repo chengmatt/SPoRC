@@ -2,35 +2,31 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{do_h_mapping}
 \alias{do_h_mapping}
-\title{Map Beverton-Holt steepness parameters}
+\title{Map steepness parameters}
 \usage{
 do_h_mapping(input_list, h_spec, rec_dd)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$rec_model}, \code{$data$n_pop}, \code{$data$n_regions} and
-\code{$data$rec_dd}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{h_spec}{Sharing structure for \code{steepness_h}.
-\code{"est_shared_pop_r"} gives one value across every population and region,
-required when \code{rec_dd = "global"} and \code{n_regions > 1}.
-\code{"est_shared_r"} gives one per population. \code{"fix"} holds every value
-at its starting value. \code{NULL} estimates by population when
-\code{n_pop > 1} and by region when \code{n_pop = 1}, and is not permitted
-under global density dependence with \code{n_regions > 1}.}
+\item{h_spec}{How \code{steepness_h} is estimated. Options:
+\itemize{
+  \item \code{NULL}: Estimated by population when \code{n_pop > 1}, or by region when
+    \code{n_pop = 1}
+  \item \code{"est_shared_r"}: One value per population, shared across regions
+  \item \code{"est_shared_pop_r"}: One value shared across populations and regions
+  \item \code{"fix"}: All values fixed
+}
+\code{NULL} is not allowed under \code{rec_dd = "global"}.}
 
-\item{rec_dd}{Density dependence inherited from \code{\link{Setup_Mod_Rec}}.
-\code{"global"} restricts \code{h_spec} to \code{"est_shared_r"},
-\code{"est_shared_pop_r"} or \code{"fix"}.}
+\item{rec_dd}{Recruitment density dependence from \code{\link{Setup_Mod_Rec}}.}
 }
 \value{
-\code{input_list} with \code{$map$steepness_h} set to a factor vector of
-  length \code{prod(dim(par$steepness_h))}. Active parameters take sequential
-  integers, unused ones are \code{NA}.
+Updated \code{input_list} with \code{$map$steepness_h}.
 }
 \description{
-Builds the factor map for \code{steepness_h} \code{[n_pop x n_regions]}. Every
-element is \code{NA} under \code{rec_model = 0}, where steepness has no role.
-Called by \code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{steepness_h} \code{[n_pop x n_regions]} under a Beverton-Holt or
+Ricker stock-recruitment relationship. All values are turned off under
+\code{rec_model = "mean_rec"} unless \code{sr_penalty} is used.
 }
 \keyword{internal}

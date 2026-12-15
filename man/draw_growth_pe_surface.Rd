@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{draw_growth_pe_surface}
 \alias{draw_growth_pe_surface}
-\title{One draw of a deviation surface from the process the estimation model penalizes}
+\title{Draw a deviation surface from the estimation model's process}
 \usage{
 draw_growth_pe_surface(
   PE_model,
@@ -15,45 +15,36 @@ draw_growth_pe_surface(
 )
 }
 \arguments{
-\item{PE_model}{Integer process error code, as \code{Get_PE_loglik} reads it.}
+\item{PE_model}{Process error code, as in \code{\link{Get_PE_loglik}}.}
 
-\item{map}{Integer array \code{[pop, region, year, bin, sex]} of the levels,
-\code{NA} where a cell is fixed.}
+\item{map}{Deviation levels \code{[n_pop x n_regions x n_yrs x n_bins x n_sexes]},
+\code{NA} where fixed.}
 
-\item{pe_pars}{Array \code{[pop, region, slot, sex]}, the half of
-\code{growth_pe_pars} the form reads.}
+\item{pe_pars}{Process error parameters \code{[n_pop x n_regions x n_pars x n_sexes]},
+the half of \code{growth_pe_pars} the form reads.}
 
 \item{bins}{Bins the correlated forms run over.}
 
-\item{fit_devs}{The fit's deviations, shaped as \code{map}, read in the first
-\code{n_cond} years only.}
+\item{fit_devs}{The fit's deviations, dimensioned as \code{map}, only read in the first
+\code{n_cond} years (default = \code{NULL}).}
 
-\item{n_cond}{Integer. Years that keep the fit's deviations. Default \code{0}
-draws every year.}
+\item{n_cond}{Number of leading years that keep the fit's deviations
+(default = \code{0}, every year drawn).}
 
-\item{rw_init_sigma}{The sd the estimation model gives a walk's first year, or
-\code{NA} (default) for the walk's own.}
+\item{rw_init_sigma}{Sd the estimation model gives a random walk's first year
+(default = \code{NA}, the random walk's own sd). When supplied, that year keeps the
+replicate's own value.}
 }
 \value{
-Array shaped as \code{map}. A cell the map fixes keeps the fit's
-  value, as the penalty reads it, zero when no fit is given.
+Array dimensioned as \code{map}. Fixed cells keep the fit's value, or zero when
+  no fit is given.
 }
 \description{
-The reverse of \code{\link{Get_PE_loglik}}. A shared level is drawn once and
-written wherever it appears, at the sd of the slot the penalty reads it at.
-Under iid every level is its own normal. Under the random walk each level
-steps from the year before. A first year the estimation model gives a diffuse
-start (\code{rw_init_sigma}) keeps the replicate's own value, since that start
-leaves the level to the data, as the recruitment and F walks do; under
-\code{NA} it starts at the walk's own sd, as the penalty does. The 3D GMRF and
-the separable AR1 draw each population, region and sex's whole surface over
-years and \code{bins} from the form's precision, conditional on the cells
-the map fixes at zero, which is the density the penalty evaluates at them.
-}
-\details{
-The first \code{n_cond} years keep the fit's deviations, and the years after
-them are drawn given those: a random walk steps on from the fit's last value,
-and the correlated forms draw from the precision conditional on the fit's
-cells as well as the fixed ones.
+The reverse of \code{\link{Get_PE_loglik}}. A shared level is drawn once, at the sd the
+penalty reads it at. Under iid, every level is drawn independently, and under a random
+walk, each level steps from the year before. The 3D GMRF and separable AR1 draw each
+population, region and sex's surface over years and \code{bins} from the precision,
+conditional on the fixed cells. The first \code{n_cond} years keep the fit's deviations,
+and later years are drawn given them.
 }
 \keyword{internal}

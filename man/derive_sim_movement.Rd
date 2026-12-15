@@ -2,21 +2,20 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{derive_sim_movement}
 \alias{derive_sim_movement}
-\title{Rebuild movement for every replicate from its deviation array}
+\title{Rebuild movement for every replicate from its deviations}
 \usage{
 derive_sim_movement(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding \code{move_args} from
-\code{Setup_Sim_Movement} or \code{dsem_move_args} from
-\code{Setup_Sim_DSEM}, and \code{move_devs} with the replicate dim last.}
+\item{sim_env}{Simulation environment with \code{move_args} from
+\code{\link{Setup_Sim_Movement}} or \code{dsem_move_args} from
+\code{\link{Setup_Sim_DSEM}}, and \code{move_devs} with replicates last.}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Runs the fit's own \code{Get_Movement} at each replicate's \code{move_devs}
-and writes the movement matrix (and the rate matrix under continuous
-movement) over that replicate's slice.
+Runs the fit's \code{\link{Get_Movement}} at each replicate's \code{move_devs} and writes
+the movement matrix (and the rate matrix under continuous movement).
 }
 \keyword{internal}

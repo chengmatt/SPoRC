@@ -2,7 +2,7 @@
 % Please edit documentation in R/setup_fishery_selectivity.R
 \name{Setup_Mod_Retsel}
 \alias{Setup_Mod_Retsel}
-\title{Set up retained fishery selectivity}
+\title{Set up fishery retention}
 \usage{
 Setup_Mod_Retsel(
   input_list,
@@ -30,95 +30,77 @@ Setup_Mod_Retsel(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, \code{$map} and
-\code{$verbose}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{cont_tv_ret_sel}{Character vector of continuous time variation per fleet,
-each \code{"<type>_Fleet_<f>"}: \code{"none"}, \code{"iid"}, \code{"rw"},
-\code{"3dmarg"}, \code{"3dcond"} or \code{"2dar1"}. Stored as integer codes.}
+\item{cont_tv_ret_sel}{Continuous time variation in retention for each fleet, specified
+as \code{"<type>_Fleet_<f>"}. Options: \code{"none"}, \code{"iid"}, \code{"rw"},
+\code{"3dmarg"}, \code{"3dcond"} or \code{"2dar1"}.}
 
-\item{ret_sel_blocks}{Character vector of discrete blocks, either
-\code{"none_Fleet_<f>"} or \code{"Block_<b>_Year_<start>-<end>_Fleet_<f>"} with
-\code{"terminal"} allowed as the end year. Expanded into an \code{[n_regions ×
-n_years × n_fish_fleets]} array.}
+\item{ret_sel_blocks}{Retention time blocks for each fleet, specified as
+\code{"none_Fleet_<f>"} or \code{"Block_<b>_Year_<start>-<end>_Fleet_<f>"}.}
 
-\item{ret_sel_model}{Character vector of the retention form per fleet, and
-optionally per block: \code{"<type>_Fleet_<f>"} or
-\code{"<type>_Fleet_<f>_Block_<b>"}. The forms and their syntax are those of
+\item{ret_sel_model}{Retention form for each fleet (and block), with the same options as
 \code{fish_sel_model} in \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
-\item{retsel_pe_pars_spec}{Process error parameters for time-varying retention,
-one entry per fishery fleet.}
+\item{retsel_pe_pars_spec}{How the retention process error parameters are estimated for
+each fleet.}
 
-\item{ret_fixed_sel_pars_spec}{Which fixed retention parameters are estimated.}
+\item{ret_fixed_sel_pars_spec}{How the retention parameters are estimated for each fleet.}
 
-\item{ret_sel_devs_spec}{Structure of the annual retention deviations per fleet.}
+\item{ret_sel_devs_spec}{How the retention deviations are estimated for each fleet.}
 
-\item{ret_sel_corr_opt_semipar}{Optional correlation structure for
-semi-parametric retention deviations, one entry per fishery fleet.}
+\item{ret_sel_corr_opt_semipar}{Which retention correlations are turned off under
+semi-parametric time variation, one per fleet.}
 
-\item{Use_ret_selex_prior}{Integer flag (0/1) for retention selectivity priors.}
+\item{Use_ret_selex_prior}{Whether priors are used on the retention parameters, \code{0}
+or \code{1}.}
 
-\item{ret_selex_prior}{Data frame with columns \code{region}, \code{fleet},
-\code{block}, \code{sex}, \code{par}, \code{mu}, \code{sd} and an optional
-\code{type} (\code{"par"}, \code{"par_normal"} or \code{"value"}), as \code{fish_selex_prior} in
+\item{ret_selex_prior}{Data frame of retention priors, as \code{fish_selex_prior} in
 \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
-\item{retsel_devs_shared_bins}{Bins sharing one retention deviation series.}
+\item{retsel_devs_shared_bins}{List of bins that share one retention deviation series.}
 
-\item{ret_selex_type}{Character scalar, \code{"age"} or \code{"length"}.}
+\item{ret_selex_type}{Whether retention is age or length based. Options: \code{"age"}
+(\code{0}) or \code{"length"} (\code{1}).}
 
-\item{use_fixed_ret_sel}{Binary array \code{[n_pop × n_regions × n_years ×
-n_seas × n_fish_fleets]}, \code{1} to use \code{ret_sel_input}.}
+\item{use_fixed_ret_sel}{Whether retention is fixed at \code{ret_sel_input} for each
+fleet, \code{0} or \code{1}.}
 
-\item{ret_sel_input}{Fixed retention array \code{[n_pop × n_regions × n_years ×
-n_seas × n_bins × n_sexes × n_fish_fleets]}.}
+\item{ret_sel_input}{Fixed retention
+\code{[n_pop x n_regions x n_years x n_seas x n_bins x n_sexes x n_fish_fleets]}.}
 
-\item{ret_sel_bin_dev_bins}{List with one element per fleet naming the bins that
-fleet overrides, or \code{NULL} for none. An overridden bin takes a freely
-estimated annual value in place of what the functional form produced, applied
-after every other transformation including standardization. Default
-\code{NULL}.}
+\item{ret_sel_bin_dev_bins}{List with one element per fleet of the bins that take a
+freely estimated value each year, or \code{NULL} for none (default = \code{NULL}).}
 
-\item{cont_tv_retsel_bin_devs}{Character vector \code{[n_fish_fleets]} of the
-process error on the bin-override deviations: \code{"none"} (default),
+\item{cont_tv_retsel_bin_devs}{Process error for the \code{ret_sel_bin_dev_bins}
+deviations for each fleet (default = \code{"none"}). Options: \code{"none"},
 \code{"iid"} or \code{"rw"}.}
 
-\item{retsel_pe_wt}{Numeric vector \code{[n_fish_fleets]} multiplying the
-retention process error likelihood. Default \code{1}. \code{0} skips that
-fleet's process error, so the deviations stay estimated but enter the objective
-only through the data and any smoothness or centering penalties. Values other
-than 0 or 1 make an estimated process error sigma reinterpretable. Applies to
-\code{ln_retsel_devs} only.}
+\item{retsel_pe_wt}{Weight on the retention process error likelihood for each fleet
+(default = \code{1}).}
 
-\item{retsel_rw_init_sigma}{Numeric vector \code{[n_fish_fleets]} giving the
-standard deviation of the first year of an \code{"rw"} deviation series.
-Default \code{5}, which leaves that year effectively free. \code{NA} instead
-starts the walk at zero under the walk's own estimated sigma.}
+\item{retsel_rw_init_sigma}{Standard deviation for the first year of a random walk on
+retention for each fleet (default = \code{5}). \code{NA} starts the walk at zero.}
 
-\item{ret_sel_nonpar_est_bins}{Estimated bins for non-parametric retention.}
+\item{retsel_dont_est_dev_first}{Whether the retention deviations start in year 2 for
+each fleet (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
 
-\item{ret_sel_sex_offset}{Character vector \code{[n_fish_fleets]} linking the
-sexes of a fleet's retention curve: \code{"none"} (default), \code{"par"},
-\code{"scale"} or \code{"par_scale"}, as \code{fish_sel_sex_offset} in
-\code{\link{Setup_Mod_Fishsel_and_Q}}. Retention is a fraction, so a scale
-offset only makes sense where the scaled curve stays at or below one, and
-nothing enforces that.}
+\item{ret_sel_nonpar_est_bins}{Bins that share a parameter in non-parametric retention,
+by fleet and block.}
 
-\item{...}{Optional starting values for the selectivity parameters and
-deviations.}
+\item{ret_sel_sex_offset}{How retention is linked across sexes for each fleet
+(default = \code{"none"}), as \code{fish_sel_sex_offset} in
+\code{\link{Setup_Mod_Fishsel_and_Q}}.}
+
+\item{...}{Optional starting values for the retention parameters and deviations.}
 }
 \value{
-\code{input_list} with the parsed retention structure arrays in
-  \code{$data}, the starting values in \code{$par} and the factor maps in
-  \code{$map}.
+Updated \code{input_list} with retention data, parameters and mapping.
 }
 \description{
-Sets the retention selectivity forms, time blocks, continuous time variation,
-process error, annual deviations and fixed or estimated parameters. Time
-variation through \code{cont_tv_ret_sel} and blocks through
-\code{ret_sel_blocks} are mutually exclusive within a fleet. Call after
-\code{\link{Setup_Mod_FishIdx_and_Comps}}.
+Sets up the retention forms, time blocks, continuous time variation, deviations and
+parameters. Called by \code{\link{Setup_Mod_Fishsel_and_Q}}, where the arguments are
+described in more detail.
 }
 \seealso{
 Other Model Setup:

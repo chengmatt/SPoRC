@@ -3,99 +3,110 @@
 # dsem series in the operating model: covariates and linked deviations drawn jointly for every
 # replicate in Setup_sim_env, then written into the arrays the population loop reads.
 
-#' Set up dsem series in a simulation list
+#' Set up dsem series in the operating model
 #'
-#' Two ways in. From a fit: pass \code{data} and \code{pars} and the operating model draws
-#' from the fitted arrows at their estimates, either every year or with the fitted years kept
-#' and only later years drawn. From scratch: pass \code{dsem_arrows} and \code{dsem_values}
-#' and it draws from arrows you wrote at values you chose, which is how a self test states its
-#' truth.
+#' Sets up dynamic structural equation model (dsem) series in a simulation list, either from
+#' a fit or from scratch. From a fit, users supply \code{data} and \code{pars}, and the
+#' operating model draws from the fitted arrows at their estimates, either for every year or
+#' with the fitted years kept at their estimates (\code{condition_on_fit = TRUE}). From
+#' scratch, users supply \code{dsem_arrows} and \code{dsem_values}, and the operating model
+#' draws from those arrows at those values, which is how a self-test sets its truth.
 #'
-#' @section What a drawn series feeds:
-#' Each linked series is written into the array the operating model reads, at the cells the
-#' fit linked, so those cells are never copied from the report:
+#' @details
+#' Each linked series is written into the array the operating model reads:
 #' \itemize{
-#'   \item recruitment into \code{ln_RecDevs}, which \code{generate_recruitment} reads. Linking
-#'     recruitment also replaces both rows of the operating model's \code{ln_sigmaR} with the
-#'     series' settled marginal sd under the arrows, since that is what the fit's initial age
-#'     deviation penalty reads: whatever \code{\link{Setup_Sim_Rec}} was given is overwritten,
-#'     and the initial age deviations are then drawn at the same spread the fit assumes. A moderated
-#'     variance arrow on recruitment leaves \code{ln_sigmaR} as given, since the initial ages need one
-#'     number and a series whose variance is driven by another never settles on one. Only the hand off
-#'     is skipped: every deviation is still bias corrected, the initial ages at whatever
-#'     \code{ln_sigmaR} holds and the recruitment cells year by year off the marginal variance. Both
-#'     sides read the same gate, so a moderated series still has the operating model and the fit
-#'     agreeing, on the supplied \code{ln_sigmaR} rather than on an arrow derived value.
-#'   \item catchability into \code{ln_fish_q_devs} or \code{ln_srv_q_devs}, and
-#'     \code{\link{draw_sim_q_devs}} scales that fleet's catchability by them whatever the
-#'     operating model's own \code{fish_q_model} or \code{srv_q_model} says. The catchability
-#'     the deviations scale is the block mean, so the series drives the conditioning years and
-#'     every year past them alike.
-#'   \item the numbers at age into \code{naa_eta_all}, as the log state less its deterministic
-#'     prediction, replacing those cells of the replicate's own innovations.
-#'   \item growth and movement into arrays built here, since the operating model has none of
-#'     its own: fitted years at their estimates and later years at zero. The fit's own
-#'     \code{Get_Growth} or \code{Get_Movement} is then rerun per replicate to rebuild weight
-#'     at age, the size-age keys and the movement matrix, reading every argument from
-#'     \code{data} and \code{pars} by name. Under selectivity at length a fleet's selectivity
-#'     at age is its curve read through the rebuilt key, as in the fit.
+#'   \item Recruitment into \code{ln_RecDevs}. Linking recruitment also replaces
+#'     \code{ln_sigmaR} with the series' marginal sd under the arrows, so the initial age
+#'     deviations are drawn at the same sd the fit assumes. A moderated variance arrow on
+#'     recruitment leaves \code{ln_sigmaR} as given
+#'   \item Catchability into \code{ln_fish_q_devs} or \code{ln_srv_q_devs}, which scale the
+#'     block mean catchability in \code{\link{draw_sim_q_devs}}
+#'   \item Numbers at age into \code{naa_eta_all}, as the log state minus its deterministic
+#'     prediction
+#'   \item Growth and movement into arrays built here (fitted years at their estimates and
+#'     later years at zero), after which the fit's \code{Get_Growth} or
+#'     \code{Get_Movement} is rerun for each replicate. Cohort growth
+#'     (\code{growth_tv_type = 1}) is advanced one year at a time in
+#'     \code{\link{run_annual_cycle}}
 #' }
-#' Growth propagated cohort by cohort (\code{growth_tv_type = 1}) runs the way the fit runs
-#' it: the years before \code{growth_cohort_styr} are built up front, and from there
-#' \code{run_annual_cycle} advances each replicate one year at a time from its own start of
-#' year numbers. From scratch recruitment, the numbers at age and catchability can be linked,
-#' since those are the arrays the operating model has itself, and a catchability series there
-#' needs its fleet set to \code{"dsem"} in \code{\link{Setup_Sim_q_devs}} to be read.
+#' From scratch, only recruitment, numbers at age and catchability can be linked. A numbers
+#' at age series needs \code{\link{Setup_Sim_NAA_state}} called first, and a catchability
+#' series needs its fleet set to \code{"dsem"} in \code{\link{Setup_Sim_q_devs}}.
 #'
-#' @param sim_list Simulation list, for example from
-#'   \code{condition_closed_loop_simulations} or the \code{Setup_Sim_*} calls.
-#' @param data Data list of the fitted model, set up by \code{Setup_Mod_DSEM}.
-#'   \code{NULL} from scratch.
-#' @param pars Parameter list at the fitted values, as \code{get_optim_param_list}
-#'   or \code{obj$env$parList()} returns it. \code{NULL} from scratch.
-#' @param rep Report of the fit. Needed for a numbers at age series, whose \code{NAA_pred}
-#'   turns the fitted log state into innovations, and for a growth series linked under
-#'   selectivity at length, which the rebuilt keys are read through.
-#' @param dsem_cov_use Optional matrix \code{[year, covariate]} of 0/1 flags for the years
-#'   each covariate is observed in the simulation. Defaults to the fitted pattern for fitted
-#'   years and every year after, or every year from scratch.
-#' @param condition_on_fit \code{TRUE} keeps every fitted year at its estimate and draws
-#'   later years given them. \code{FALSE} (default) draws every year.
-#' @param dsem_arrows From scratch: the arrow lines, one per element or one per line of a
-#'   string, naming covariates and deviation series.
-#' @param dsem_values From scratch: named vector giving every arrow parameter its value, sds
-#'   on the natural scale, for example
-#'   \code{c(b_env = 0.5, rho_env = 0.6, sd_env = 1, sd_rec = 0.8)}.
-#' @param dsem_processes From scratch: processes the arrows may name, \code{"rec"} (default),
-#'   \code{"NAA"}, \code{"fish_q"} or \code{"srv_q"}, in any combination.
-#' @param dsem_cov_mu From scratch: named vector of covariate means, one per covariate the
-#'   arrows name. Default zero for each.
-#' @param dsem_cov_obs_sd From scratch: named vector, one per covariate, of the spread of its
-#'   observations on its family's own scale: the sd for \code{"normal"}, the CV for
-#'   \code{"gamma"}, the sd of the log for \code{"lognormal"}, the dispersion for
-#'   \code{"tweedie"}; \code{NA} for a covariate observed without error. Default \code{NA}.
-#' @param dsem_cov_family From scratch: named character vector, one per covariate, of the
-#'   family the replicates' observations are drawn from, as in \code{\link{Setup_Mod_DSEM}}.
-#'   Default \code{"normal"} where \code{dsem_cov_obs_sd} is given and \code{"fixed"}
-#'   otherwise. A link-scale family reads \code{dsem_cov_mu} and the arrows on that scale.
-#' @param dsem_cov_tweedie_p From scratch: named vector of tweedie powers, strictly between
-#'   1 and 2. Default 1.5.
-#' @param dsem_cov_link From scratch: named character vector of links, as in
-#'   \code{\link{Setup_Mod_DSEM}}. Default each family's own. A \code{"gaussian_fixed_sd"}
-#'   covariate from scratch takes its one sd from \code{dsem_cov_obs_sd} for every year.
-#' @param pars_by_sim List of one parameter list per replicate, as \code{parList} returns them, used
-#'   when every replicate has its own draw so the conditioning years read that replicate's values
-#'   rather than the fit's. \code{NULL} (default) uses \code{pars} for all of them.
-#' @param rep_by_sim List of one report per replicate, alongside \code{pars_by_sim}. \code{NULL}
-#'   (default) uses \code{rep} for all of them.
-#' @param mod_var_logscale From scratch: passed to \code{read_dsem_arrows}.
-#' @param dsem_variance From scratch: passed to \code{read_dsem_arrows} as \code{variance},
-#'   \code{"conditional"} (default) or \code{"diagonal"}. From a fit the data list's own
-#'   setting is used.
+#' @param sim_list Simulation list from the \code{Setup_Sim_*} functions or
+#'   \code{\link{condition_closed_loop_simulations}}.
+#' @param data Data list from the fitted model, set up with \code{\link{Setup_Mod_DSEM}}
+#'   (default = \code{NULL}, from scratch).
+#' @param pars Parameter list at the fitted values, from \code{\link{get_optim_param_list}}
+#'   or \code{obj$env$parList()} (default = \code{NULL}, from scratch).
+#' @param rep Report list from the fitted model (default = \code{NULL}). Required for a
+#'   numbers at age series, whose innovations are taken from \code{NAA_pred}, and for a
+#'   growth series under selectivity at length.
+#' @param dsem_cov_use Indicator for the years each covariate is observed in the simulation
+#'   \code{[n_yrs x n_covariates]} (default = \code{NULL}). By default, fitted years follow
+#'   the fitted pattern and later years are all observed, or every year is observed from
+#'   scratch.
+#' @param condition_on_fit Whether fitted years are kept at their estimates and only later
+#'   years are drawn (\code{TRUE}), or every year is drawn (\code{FALSE})
+#'   (default = \code{FALSE}).
+#' @param dsem_arrows From scratch, the arrow lines naming covariates and deviation series,
+#'   one per element or one per line of a string (default = \code{NULL}).
+#' @param dsem_values From scratch, a named vector with the value of every arrow parameter,
+#'   sds on the natural scale, e.g., \code{c(b_env = 0.5, rho_env = 0.6, sd_env = 1,
+#'   sd_rec = 0.8)} (default = \code{NULL}).
+#' @param pars_by_sim List of parameter lists, one per replicate, so the fitted years use
+#'   each replicate's own draw (default = \code{NULL}, \code{pars} for all).
+#' @param rep_by_sim List of report lists, one per replicate, used with \code{pars_by_sim}
+#'   (default = \code{NULL}, \code{rep} for all).
+#' @param dsem_processes From scratch, the processes the arrows can name, in any combination
+#'   (default = \code{"rec"}). Options:
+#'   \itemize{
+#'     \item \code{"rec"}: Recruitment deviations
+#'     \item \code{"NAA"}: Numbers at age
+#'     \item \code{"fish_q"}: Fishery catchability
+#'     \item \code{"srv_q"}: Survey catchability
+#'   }
+#' @param dsem_cov_mu From scratch, a named vector of covariate means, one per covariate
+#'   (default = \code{NULL}, zero).
+#' @param dsem_cov_obs_sd From scratch, a named vector of each covariate's observation error
+#'   on its family's scale: the sd for \code{"normal"}, the CV for \code{"gamma"}, the
+#'   log-scale sd for \code{"lognormal"} and the dispersion for \code{"tweedie"}
+#'   (default = \code{NULL}, \code{NA}, observed without error).
+#' @param dsem_cov_family From scratch, a named vector of the family each covariate's
+#'   observations are drawn from, as \code{dsem_family} in \code{\link{Setup_Mod_DSEM}}
+#'   (default = \code{NULL}, \code{"normal"} where \code{dsem_cov_obs_sd} is given and
+#'   \code{"fixed"} otherwise). Options:
+#'   \itemize{
+#'     \item \code{"fixed"}: Observed without error
+#'     \item \code{"normal"}: Normal
+#'     \item \code{"bernoulli"}: 0/1 observations
+#'     \item \code{"poisson"}: Counts
+#'     \item \code{"gamma"}: Positive values
+#'     \item \code{"lognormal"}: Positive values
+#'     \item \code{"tweedie"}: Non-negative values with zeros
+#'     \item \code{"gaussian_fixed_sd"}: Normal, with one known sd from
+#'       \code{dsem_cov_obs_sd} for every year
+#'   }
+#'   Under a link other than the identity, \code{dsem_cov_mu} and the arrows are on the
+#'   link scale.
+#' @param dsem_cov_tweedie_p From scratch, a named vector of tweedie powers between 1 and 2
+#'   (default = \code{NULL}, \code{1.5}).
+#' @param dsem_cov_link From scratch, a named vector of links, \code{"identity"},
+#'   \code{"log"}, \code{"logit"} or \code{"cloglog"}, as \code{dsem_link} in
+#'   \code{\link{Setup_Mod_DSEM}} (default = \code{NULL}, each family's own).
+#' @param mod_var_logscale From scratch, whether a moderated sd is the exponential of its
+#'   series, passed to \code{\link{read_dsem_arrows}} (default = \code{FALSE}).
+#' @param dsem_variance From scratch, what an sd line means, passed to
+#'   \code{\link{read_dsem_arrows}} as \code{variance} (default = \code{"conditional"}).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"conditional"}: The innovation sd
+#'     \item \code{"diagonal"}, \code{"marginal"}: The series' marginal sd
+#'   }
+#'   From a fit, the data list's setting is used.
 #'
-#' @return \code{sim_list} with the dsem arrows, values and observation pattern added, plus
-#'   the deviation arrays and the growth or movement arguments the operating model needs to
-#'   consume a drawn series.
+#' @return Updated \code{sim_list} with the dsem arrows, values and observation pattern,
+#'   and the deviation arrays and growth or movement arguments the operating model needs.
 #'
 #' @seealso \code{\link{Setup_Mod_DSEM}}
 #'
@@ -380,19 +391,18 @@ Setup_Sim_DSEM <- function(sim_list,
 
 } # end function
 
-#' A data list and parameter list for a dsem written from scratch
+#' Data and parameter lists for a dsem written from scratch
 #'
-#' Stands in for a fit when an operating model states its own dsem: the arrows are read
-#' against the operating model's arrays (every cell estimated, no map), and the values given
-#' become the parameters. Only recruitment and the numbers at age can be named, since those
-#' are the arrays the operating model has.
+#' Stands in for a fit when the operating model sets its own dsem. The arrows are read
+#' against the operating model's arrays, with every cell estimated, and the values given
+#' become the parameters. Only recruitment, numbers at age and catchability can be named.
 #'
-#' @param sim_list Simulation list holding the dims and the arrays.
+#' @param sim_list Simulation list with the dimensions and arrays.
 #' @param dsem_arrows,dsem_values,dsem_processes,dsem_cov_mu,dsem_cov_obs_sd,mod_var_logscale,dsem_variance,dsem_cov_family,dsem_cov_tweedie_p,dsem_cov_link
 #'   As in \code{\link{Setup_Sim_DSEM}}.
 #'
 #' @return List with \code{data} and \code{pars} holding the dsem fields
-#'   \code{Setup_Sim_DSEM} reads from a fit.
+#'   \code{\link{Setup_Sim_DSEM}} reads from a fit.
 #'
 #' @keywords internal
 scratch_dsem_fit <- function(sim_list,
@@ -582,19 +592,19 @@ scratch_dsem_fit <- function(sim_list,
 
 #' Draw the dsem grid year by year
 #'
-#' A moderated arrow puts the grid's own values inside \eqn{B}, so there is no one covariance
-#' to draw from. Each year is drawn instead in the order \code{series_order} gives, every cell
-#' from what points into it and an innovation, which is the model the density evaluates. Years
-#' already known are held as is.
+#' Used under a moderated arrow, where there is no single covariance to draw from. Each year
+#' is drawn in the order of \code{series_order}, each cell from the cells pointing into it
+#' plus an innovation. Known years are kept as they are.
 #'
-#' @param dsem_model Output of \code{read_dsem_arrows}.
-#' @param arrow_value Values of the arrows, from \code{get_dsem_arrow_values}.
-#' @param mu_grid Matrix \code{[year, series]} of series means.
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
+#' @param arrow_value Arrow values, from \code{\link{get_dsem_arrow_values}}.
+#' @param mu_grid Series means \code{[n_yrs x n_series]}.
 #' @param n_sims Number of replicates.
-#' @param n_cond Leading years kept at \code{x_known} rather than drawn.
-#' @param x_known Matrix \code{[year, series]} read for those years.
+#' @param n_cond Number of leading years kept at \code{x_known} (default = \code{0}).
+#' @param x_known Values for the known years \code{[n_yrs x n_series]}
+#'   (default = \code{NULL}).
 #'
-#' @return Array \code{[year, series, sim]}.
+#' @return Array \code{[n_yrs x n_series x n_sims]}.
 #'
 #' @keywords internal
 draw_dsem_recursive <- function(dsem_model,
@@ -648,22 +658,19 @@ draw_dsem_recursive <- function(dsem_model,
 
 #' Draw dsem series for every replicate
 #'
-#' Draws the year by series grid for all replicates up front, which is the same in
-#' distribution as drawing year by year because the series do not depend on the harvest, and
-#' keeps the same draws across management procedures. A linked recruitment cell is drawn about
-#' minus half its variance given the known cells (\code{\link{get_dsem_margvar}}, with a
-#' moderating series at its mean) when \code{bias_correct_pe} is on.
+#' Draws the year by series grid for all replicates up front, which gives the same draws
+#' across management procedures since the series do not depend on the harvest. When
+#' \code{bias_correct_pe} is on, a linked recruitment cell is drawn about minus half its
+#' variance given the known cells (\code{\link{get_dsem_margvar}}). Fills
+#' \code{dsem_x_sim} \code{[n_yrs x n_series x n_sims]}, every linked array (with
+#' \code{dsem_drawn} marking the cells) and \code{dsem_cov_obs_sim} \code{[n_yrs x
+#' n_covariates x n_sims]} (\code{NA} where not observed), then rebuilds growth and
+#' movement.
 #'
-#' @section What it fills:
-#' \code{dsem_x_sim} \code{[year, series, sim]}, every linked cell of every linked array from
-#' it with \code{dsem_drawn} marking those cells, and \code{dsem_cov_obs_sim} \code{[year,
-#' covariate, sim]} (\code{NA} where not observed). Growth and movement are then rebuilt from
-#' the arrays a drawn series went into.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, built from a list
+#'   set up by \code{\link{Setup_Sim_DSEM}}.
 #'
-#' @param sim_env Simulation environment from \code{Setup_sim_env}, built from a list set up
-#'   by \code{Setup_Sim_DSEM}.
-#'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_dsem_sim <- function(sim_env) {
@@ -897,8 +904,7 @@ draw_dsem_sim <- function(sim_env) {
 #' Conditional distribution of unknown cells in a Gaussian Markov random field
 #'
 #' For \eqn{x \sim N(\mu, Q^{-1})} split into unknown cells \eqn{u} and known cells \eqn{k},
-#' \eqn{x_u \mid x_k \sim N(\mu_u - Q_{uu}^{-1} Q_{uk} (x_k - \mu_k), Q_{uu}^{-1})}. Only the
-#' unknown block of the precision is factored.
+#' \eqn{x_u \mid x_k \sim N(\mu_u - Q_{uu}^{-1} Q_{uk} (x_k - \mu_k), Q_{uu}^{-1})}.
 #'
 #' @param Q Sparse precision matrix.
 #' @param mu_cell Mean of every cell.
@@ -931,10 +937,10 @@ get_dsem_conditional <- function(Q,
 
 #' Draw unknown cells from their conditional distribution
 #'
-#' @param dsem_cond Output of \code{get_dsem_conditional}.
+#' @param dsem_cond Output of \code{\link{get_dsem_conditional}}.
 #' @param n_sims Number of draws.
 #'
-#' @return Matrix \code{[unknown cell, sim]}.
+#' @return Matrix \code{[n_unknown_cells x n_sims]}.
 #'
 #' @keywords internal
 draw_dsem_conditional <- function(dsem_cond,
@@ -951,18 +957,18 @@ draw_dsem_conditional <- function(dsem_cond,
 
 #' Draw covariate observations from their family and link
 #'
-#' One draw per cell: the state through the link is the mean, and the family draws about it, as
-#' \code{\link{get_dsem_obs_nLL}} evaluates it. Fixed returns the state itself.
+#' One draw per cell, with the state through the link as the mean, as
+#' \code{\link{get_dsem_obs_nLL}} evaluates it. The \code{"fixed"} family returns the state.
 #'
-#' @param state Array \code{[year, 1, sim]} of link-scale cells.
-#' @param family Family code as in \code{\link{Setup_Mod_DSEM}}.
+#' @param state Link-scale cells \code{[n_yrs x 1 x n_sims]}.
+#' @param family Family code, as in \code{\link{Setup_Mod_DSEM}}.
 #' @param link Link code.
-#' @param obs_sd Spread parameter on the family's own scale.
-#' @param tweedie_p Tweedie power in (1, 2).
-#' @param fixed_sd Known sd per year for gaussian_fixed_sd, recycled over replicates;
-#'   NULL otherwise.
+#' @param obs_sd Observation error on the family's scale.
+#' @param tweedie_p Tweedie power between 1 and 2.
+#' @param fixed_sd Known sd for each year under \code{"gaussian_fixed_sd"}
+#'   (default = \code{NULL}).
 #'
-#' @return Array shaped like \code{state}.
+#' @return Array dimensioned as \code{state}.
 #'
 #' @keywords internal
 draw_dsem_cov_obs <- function(state,
@@ -996,18 +1002,16 @@ draw_dsem_cov_obs <- function(state,
 
 } # end function
 
-#' Draw from a tweedie as a poisson sum of gammas
+#' Draw from a tweedie distribution
 #'
-#' A tweedie with power between 1 and 2 is a poisson number of gamma jumps: the count has rate
-#' \eqn{\mu^{2-p} / (\phi (2-p))}, each jump shape \eqn{(2-p)/(p-1)} and scale
-#' \eqn{\phi (p-1) \mu^{p-1}}, and no jumps is a zero. Mean \eqn{\mu}, variance
-#' \eqn{\phi \mu^p}.
+#' A tweedie with power between 1 and 2 is drawn as a poisson number of gamma jumps, with
+#' mean \eqn{\mu} and variance \eqn{\phi \mu^p}. No jumps gives a zero.
 #'
 #' @param mu Means, one per draw.
 #' @param phi Dispersion.
-#' @param p Power in (1, 2).
+#' @param p Power between 1 and 2.
 #'
-#' @return Numeric vector, one draw per mean.
+#' @return Numeric vector with one draw per mean.
 #'
 #' @keywords internal
 draw_tweedie <- function(mu,

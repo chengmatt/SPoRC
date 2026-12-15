@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_lik_tags.R
 \name{pack_tag_osa}
 \alias{pack_tag_osa}
-\title{Pack conventional-tag observations for OSA}
+\title{Pack conventional tag observations for OSA residuals}
 \usage{
 pack_tag_osa(
   family,
@@ -30,67 +30,58 @@ pack_tag_osa(
 )
 }
 \arguments{
-\item{family}{Character, \code{"count"} or \code{"comp"}.}
+\item{family}{Likelihood family, \code{"count"} or \code{"comp"}.}
 
-\item{like_type}{Integer likelihood type code (0-5).}
+\item{like_type}{Tag likelihood code (\code{0} to \code{5}, see
+\code{\link{get_conv_tag_likelihoods}}).}
 
-\item{obs_recap, pred_recap}{Observed and predicted recapture arrays, the
-second used for scaling.}
+\item{obs_recap, pred_recap}{Observed and predicted recaptures (the predicted are used
+for scaling).}
 
 \item{tagged_fish}{Numbers of tagged fish released.}
 
-\item{conv_tag_release_indicator}{Matrix of the release region, year and
-season of each cohort.}
+\item{conv_tag_release_indicator}{Release region, year and season of each cohort.}
 
-\item{conv_tag_max_liberty}{Maximum years at liberty to evaluate.}
+\item{conv_tag_max_liberty}{Maximum years at liberty evaluated.}
 
-\item{n_conv_tag_cohorts, n_yrs, n_seas, n_regions, n_fish_fleets}{Model
-dimensions.}
+\item{n_conv_tag_cohorts, n_yrs, n_seas, n_regions, n_fish_fleets}{Model dimensions.}
 
-\item{n_pop_pool, n_age_pool, n_sex_pool}{Numbers of pooling groups.}
+\item{n_pop_pool, n_age_pool, n_sex_pool}{Number of population, age and sex pools.}
 
-\item{pop_pool, age_pool, sex_pool}{Lists of the index pools themselves.}
+\item{pop_pool, age_pool, sex_pool}{Lists of the populations, ages and sexes in each
+pool.}
 
-\item{use_fish_tagging}{Vector flagging the fleets with tagging data.}
+\item{use_fish_tagging}{Whether each fleet has tagging data (\code{0} or \code{1}).}
 
-\item{conv_tag_mixing_period}{Minimum seasons at liberty before tags are
-modeled.}
+\item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 
-\item{addtotag}{Small constant added to avoid zeros.}
+\item{addtotag}{Small constant added so that zeros can be fit.}
 
-\item{return_labels}{Logical; \code{TRUE} also builds a per-element label data
-frame giving the family, like_type, cohort release region, year and season,
-recovery year and season, fleet, region, pools, is_tail and last_in_group of
-every entry, in the same order, for relabeling
-\code{TMB::oneStepPredict()} residuals afterwards (see [get_osa()]). Left
-\code{FALSE} (default) inside the model to avoid the extra tracking cost.}
+\item{return_labels}{Whether a data frame labeling each element (family, likelihood,
+release and recovery time, fleet, region, pools, \code{is_tail} and
+\code{last_in_group}) is also returned, for labeling \code{TMB::oneStepPredict()}
+residuals afterwards (see \code{\link{get_osa}}) (default = \code{FALSE}).}
 }
 \value{
-A list with \code{vec}, the flat vector of packed observations or
-  \code{NULL} when there are no events; \code{grp_end}, the end index of each
-  composition group, empty under \code{family == "count"}; \code{lengths}, the
-  per-group lengths; and \code{labels}, \code{NULL} unless
-  \code{return_labels = TRUE}.
+A list with \code{vec} (the observations, or \code{NULL} when there are no
+  events), \code{grp_end} (the last index of each composition, empty for
+  \code{"count"}), \code{lengths} (the length of each group) and \code{labels}
+  (\code{NULL} unless \code{return_labels = TRUE}).
 }
 \description{
-Packs the conventional tag observations of one likelihood family into a flat
-vector for one-step-ahead analysis.
+Packs the tag observations of one likelihood family into one vector for one-step-ahead
+residuals:
+\itemize{
+  \item \code{"count"}: Each event gives one count per fleet (with tagging data),
+    population pool, region, age pool and sex pool, in \code{(f, p, r, a, s)} order.
+    This matches \code{\link{get_conv_tag_likelihoods}}, which fits each pool
+    separately
+  \item \code{"comp"}: Each event gives one composition. The release-conditioned forms
+    (\code{2} and \code{4}) take the recapture cells in \code{(f, p, a, s, r)} order
+    plus a not-recaptured cell, with counts \code{round(prop * n_tags_released)}, and
+    the recapture-conditioned forms (\code{3} and \code{5}) take the recapture cells
+    alone, with counts \code{round(prop * n_tags_recap)}
 }
-\details{
-Under \code{family == "count"} each valid event contributes one integer per
-\code{[fleet, pop_pool, region, age_pool, sex_pool]} cell with
-\code{use_fish_tagging[f] == 1}, in \code{(f, p, r, a, s)} order within an
-event and events in \code{tag_grid} order. That mirrors how
-\code{get_conv_tag_likelihoods()} accumulates, a separate Poisson or negative
-binomial term per cell summed afterwards, so packing one count per region and
-fleet pre-summed across pools would evaluate a different likelihood whenever
-more than one pool is used.
-
-Under \code{family == "comp"} each valid event contributes one composition
-vector. The release-conditioned forms (\code{like_type} 2 and 4) take the
-recapture cells in \code{(f, p, a, s, r)} order plus a non-recapture tail, with
-counts \code{round(prop * n_tags_released)}; the recapture-conditioned forms (3
-and 5) take the recapture cells alone, with counts
-\code{round(prop * n_tags_recap)}.
+Events are in \code{\link{tag_grid}} order.
 }
 \keyword{internal}

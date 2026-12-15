@@ -2,21 +2,20 @@
 % Please edit documentation in R/setup_mapping.R
 \name{get_par_map_numbers}
 \alias{get_par_map_numbers}
-\title{Parameter number of every value of a parameter array, read from its map}
+\title{Parameter number of each value of a parameter array}
 \usage{
 get_par_map_numbers(par_array, par_map)
 }
 \arguments{
 \item{par_array}{Parameter array.}
 
-\item{par_map}{Its factor map, \code{NULL} when every value is its own
-parameter.}
+\item{par_map}{Its map, or \code{NULL} when every value is estimated separately.}
 }
 \value{
-An array the shape of \code{par_array}, \code{NA} where the map
-  fixes a value. \code{NULL} when \code{par_array} is.
+Array with the dimensions of \code{par_array}, \code{NA} where a value is fixed.
+  \code{NULL} when \code{par_array} is \code{NULL}.
 }
 \description{
-Parameter number of every value of a parameter array, read from its map
+Parameter number of each value of a parameter array
 }
 \keyword{internal}

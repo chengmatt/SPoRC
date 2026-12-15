@@ -2,23 +2,25 @@
 % Please edit documentation in R/refpts_uncertainty.R
 \name{refpt_par_cov}
 \alias{refpt_par_cov}
-\title{Joint covariance of the fitted parameters and states}
+\title{Joint covariance of the fitted parameters and random effects}
 \usage{
 refpt_par_cov(obj, sd_rep = NULL)
 }
 \arguments{
-\item{obj}{Fitted RTMB model object from \code{\link{fit_model}}.}
+\item{obj}{Fitted model from \code{\link{fit_model}}.}
 
-\item{sd_rep}{Optional \code{sdreport} to reuse. Needs \code{jointPrecision}
-when the fit has random effects.}
+\item{sd_rep}{\code{sdreport} to reuse (default = \code{NULL}, which uses
+\code{obj$sdrep} or computes one). Must include \code{jointPrecision} when the model
+has random effects.}
 }
 \value{
-List with \code{kind} (\code{"cov"} or \code{"prec"}), \code{mat}, and
-  \code{n}.
+A list with \code{kind} (\code{"cov"} or \code{"prec"}), \code{mat} (the
+  matrix) and \code{n} (its dimension).
 }
 \description{
-Selectivity is read from the terminal year, so a fit with random effects needs
-the joint precision rather than the fixed effect block. The precision is left
-sparse and never inverted.
+Returns the covariance of the fixed effects for a model without random effects, or the
+joint precision of the fixed and random effects otherwise, since the reference points
+use terminal year quantities that can depend on random effects. The precision is left
+sparse and is not inverted.
 }
 \keyword{internal}

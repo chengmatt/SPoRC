@@ -2,27 +2,29 @@
 % Please edit documentation in R/model_growth.R
 \name{grow_increment}
 \alias{grow_increment}
-\title{Grow a mean length forward by a fraction of a year}
+\title{Grow mean length forward by a fraction of a year}
 \usage{
 grow_increment(L, e, K, Linf, rho = 1)
 }
 \arguments{
-\item{L}{Mean length(s) at the start, possibly AD.}
+\item{L}{Mean length at the start.}
 
-\item{e}{Elapsed time in years (data).}
+\item{e}{Elapsed time, in years.}
 
-\item{K, Linf, rho}{Growth rate, asymptote and Richards coefficient in effect.}
+\item{K}{Growth rate.}
+
+\item{Linf}{Asymptotic length.}
+
+\item{rho}{Richards coefficient (default = \code{1}, von Bertalanffy).}
 }
 \value{
-Mean length(s) after the increment.
+Mean length after the elapsed time.
 }
 \description{
-The increment of the Richards (or von Bertalanffy, \code{rho = 1}) curve
-over an elapsed time \code{e} from a current mean length \code{L}:
+Returns the mean length after an elapsed time \eqn{e} from a current mean length
+\eqn{L}, along the Richards curve (von Bertalanffy when \code{rho = 1}):
 \deqn{L(t + e)^\rho = L_\infty^\rho + (L^\rho - L_\infty^\rho) e^{-K e}}
-Applied to a length that sits on the curve it returns the curve's value
-\code{e} later, so splitting a year into seasons changes nothing; applied to a
-length kept from an earlier year's parameters it is how a cohort keeps its
-own history.
+For a length on the curve, this gives the curve's value \eqn{e} later, so splitting a year
+into seasons does not change mean length.
 }
 \keyword{internal}

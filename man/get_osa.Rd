@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{get_osa}
 \alias{get_osa}
-\title{Compute OSA residuals for composition data}
+\title{Compute one-step-ahead residuals}
 \usage{
 get_osa(
   obs_mat = NULL,
@@ -33,131 +33,156 @@ get_osa(
 )
 }
 \arguments{
-\item{obs_mat, exp_mat}{Observed and expected composition arrays \code{[region,
-year, bin, sex, fleet]}. \code{NA}s are removed when filtering by
-\code{years}.}
+\item{obs_mat}{Observed compositions
+\code{[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]} (default =
+\code{NULL}). External only.}
 
-\item{N}{Input sample size, or the effective one under the multinomial, always
-at the model's full year dim: \code{years} selects the years used, the same
-way it selects them from \code{obs_mat}, so \code{N} is never pre-filtered.
-It is a vector of length \code{n_years} under \code{comp_type = 0}, an array
-\code{[n_regions, n_years, n_sexes]} under \code{1}, and a matrix
-\code{[n_regions, n_years]} under \code{2}. Years without data may hold
-\code{NA} or anything else, since they are filtered out. This is the
-\code{ISS_*Comps} array from the model's data list, so it usually passes
-straight through.}
+\item{exp_mat}{Expected compositions, dimensioned the same as \code{obs_mat} (default =
+\code{NULL}). External only.}
 
-\item{DM_theta}{Dirichlet-multinomial overdispersion, dimensioned to match
-\code{N}: a scalar when aggregated, a matrix \code{[n_regions, n_sexes]} when
-split by sex, and a vector of length \code{n_regions} when joint by sex.}
+\item{N}{Input sample sizes, required for the multinomial and Dirichlet-multinomial
+(default = \code{NULL}). Dimensioned by all model years, since \code{years} selects
+from it: a vector of length \code{n_years} when \code{comp_type = 0},
+\code{[n_regions x n_years x n_sexes]} when \code{comp_type = 1}, and
+\code{[n_regions x n_years]} when \code{comp_type = 2}. Usually taken from the
+\code{ISS_*Comps} array in the data list.}
 
-\item{LN_Sigma}{Logistic-normal covariance: a matrix \code{[n_bins, n_bins]}
-when aggregated, an array \code{[n_regions, n_bins, n_bins, n_sexes]} when
-split by region and sex, and \code{[n_regions, n_bins, n_bins]} when joint by
-sex. Use [get_logistN_Sigma()] to build it.}
+\item{DM_theta}{Dirichlet-multinomial overdispersion parameter, required when
+\code{comp_like = 1} (default = \code{NULL}). A scalar when \code{comp_type = 0},
+\code{[n_regions x n_sexes]} when \code{comp_type = 1}, and a vector of length
+\code{n_regions} when \code{comp_type = 2}.}
 
-\item{years}{Years with composition data, either a plain vector used for every
-region or a list with one vector per region. Both forms work for every
-composition type, and a region with no years is skipped.}
+\item{LN_Sigma}{Logistic-normal covariance matrix, required when \code{comp_like} is
+\code{2}, \code{3} or \code{4} (default = \code{NULL}). \code{[n_bins x n_bins]}
+when \code{comp_type = 0}, \code{[n_regions x n_bins x n_bins x n_sexes]} when
+\code{comp_type = 1}, and
+\code{[n_regions x (n_bins * n_sexes) x (n_bins * n_sexes)]} when
+\code{comp_type = 2}. Can be built with \code{\link{get_logistN_Sigma}}.}
 
-\item{seas}{Season index.}
+\item{years}{Year indices with composition data, also used to label the residuals
+(default = \code{NULL}). External only. Either a vector used for every region, or a
+list with one vector per region (a region with no years is skipped).}
 
-\item{fleet}{Fleet identifier, character or numeric, to filter to.}
+\item{seas}{Season index (default = \code{NULL}). External only.}
 
-\item{bins}{Age or length bin labels for the composition categories.}
+\item{fleet}{Fleet index (default = \code{NULL}). External only.}
 
-\item{comp_type}{Integer: 0 aggregated across regions and sexes, 1 split by
-region and sex, 2 split by region and joint by sex.}
+\item{bins}{Vector of age or length bins used to label the residuals (default =
+\code{NULL}). In internal mode, these are filled in from \code{data} when not
+supplied, and must cover every observed bin, not only those fit under a
+\code{*_bins} restriction.}
 
-\item{bin_label}{Character label saying whether the bins are ages or lengths.}
+\item{comp_type}{Composition type (default = \code{NULL}, required in external mode).
+Options:
+\itemize{
+  \item \code{0}: Aggregated across regions and sexes
+  \item \code{1}: Split by region and sex
+  \item \code{2}: Split by region, joint by sex
+}}
 
-\item{comp_like}{Integer likelihood: 0 multinomial (default), 1
-Dirichlet-multinomial, 2-4 the logistic-normal forms.}
+\item{bin_label}{Label for the bins, \code{"Age"} or \code{"Length"} (default =
+\code{NULL}). Filled in from \code{data} in internal mode when not supplied.}
 
-\item{addtocomp}{Constant added to the compositions.}
+\item{comp_like}{Composition likelihood (default = \code{0}). External only. Options:
+\itemize{
+  \item \code{0}: Multinomial
+  \item \code{1}: Dirichlet-multinomial
+  \item \code{2}: iid logistic-normal
+  \item \code{3}: 1d logistic-normal
+  \item \code{4}: 2d logistic-normal
+}}
 
-\item{model}{A fitted RTMB model from \code{\link{fit_model}}, built with
-\code{do_internal_comp_osa = TRUE} or \code{do_internal_conv_tag_osa = TRUE}.
-Supplying it switches to the internal path and every argument above is
-ignored.}
+\item{addtocomp}{Constant added to the observed and expected compositions before they
+are normalized (default = \code{0}). External only.}
 
-\item{data}{The model \code{data} list used to build \code{model}. Required when
-\code{model} is supplied.}
+\item{model}{Fitted model from \code{\link{fit_model}} (default = \code{NULL}).
+Supplying it switches to internal mode, where \code{obs_mat} through
+\code{addtocomp} are not used.}
 
-\item{comp_source}{Which composition data source to pull internal residuals for:
-\code{"FishAge"}, \code{"FishLen"}, \code{"SrvAge"} or \code{"SrvLen"}.
-Conditional age-at-length takes \code{"Fish_caal"} or \code{"Srv_caal"}, which
-return an extra \code{len} column giving the length bin each age composition
-was conditioned on and ignore \code{family}, CAAL having only the discrete
-likelihoods. Required when \code{model} is supplied, \code{index_source} is
-\code{NULL} and \code{tag = FALSE}.}
+\item{data}{Data list used to build \code{model} (default = \code{NULL}, required in
+internal mode).}
 
-\item{index_source}{Which continuous index-type data source to pull internal
-residuals for: \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"} or
-\code{"SrvIdx"}. A call returns one data source, and this one is read ahead of
-\code{dsem}, \code{tag} and \code{comp_source}.}
+\item{comp_source}{Composition data source for internal residuals (default =
+\code{NULL}). Options:
+\itemize{
+  \item \code{"FishAge"}, \code{"FishLen"}: Fishery age or length compositions
+  \item \code{"SrvAge"}, \code{"SrvLen"}: Survey age or length compositions
+  \item \code{"Fish_caal"}, \code{"Srv_caal"}: Fishery or survey conditional
+    age-at-length, which adds a \code{len} column and ignores \code{family}
+}}
 
-\item{family}{\code{"discrete"} or \code{"continuous"}, which of the two tracked
-OSA vectors to read for \code{comp_source}, since a source can have both. Under
-\code{dsem = TRUE} it says which covariates to read and takes \code{"continuous"},
-\code{"bernoulli"}, \code{"poisson"} or \code{"tweedie"}. Read when \code{model} is
-supplied, \code{tag = FALSE} and \code{index_source} is \code{NULL}.}
+\item{index_source}{Index or catch data source for internal residuals (default =
+\code{NULL}). One of \code{"Catch"}, \code{"Discard"}, \code{"FishIdx"},
+\code{"SrvIdx"}, or the at-age forms \code{"CatchAA"}, \code{"DiscardAA"} and
+\code{"SrvIdxAA"}. Only one data source is returned per call, and
+\code{index_source} is read first, then \code{dsem}, \code{tag} and
+\code{comp_source}.}
 
-\item{pop}{Logical, whether the source is population-specific. Read when
-\code{model} is supplied and \code{tag = FALSE}. Default \code{FALSE}.}
+\item{family}{Which observations to compute internal residuals for (default =
+\code{"discrete"}). For \code{comp_source}, \code{"discrete"} (multinomial and
+Dirichlet-multinomial) or \code{"continuous"} (logistic-normal). When
+\code{dsem = TRUE}, \code{"continuous"} (the default there), \code{"bernoulli"},
+\code{"poisson"} or \code{"tweedie"}.}
 
-\item{discard}{Logical, whether the source is the discard compositions, valid
-for \code{comp_source \%in\% c("FishAge","FishLen")} only. Default
-\code{FALSE}.}
+\item{pop}{Whether the data source is population-specific (default = \code{FALSE}).
+For external residuals on population-specific compositions, see Details.}
 
-\item{tag}{Logical, \code{TRUE} to compute internal residuals for conventional
-tag recaptures instead of compositions. Default \code{FALSE}.}
+\item{discard}{Whether the data source is discard compositions (default =
+\code{FALSE}). Only valid for \code{"FishAge"} and \code{"FishLen"}.}
 
-\item{dsem}{Logical, \code{TRUE} for the covariates a dsem observes with error,
-\code{family} picking \code{"continuous"}, \code{"bernoulli"}, \code{"poisson"} or
-\code{"tweedie"}. A \code{"fixed"} covariate has no observation. Default \code{FALSE}.}
+\item{tag}{Whether to compute internal residuals for conventional tag recoveries
+(default = \code{FALSE}).}
 
-\item{osa_method}{Optional override for \code{RTMB::oneStepPredict}'s
-\code{method} in internal mode: \code{"oneStepGeneric"},
-\code{"oneStepGaussianOffMode"} or \code{"oneStepGaussian"}. The \code{"cdf"}
-method is not permitted, being numerically fragile for the discrete
-likelihoods. Defaults to \code{"oneStepGeneric"} for the discrete families
-and tags, and \code{"oneStepGaussianOffMode"} for the continuous ones.}
+\item{dsem}{Whether to compute internal residuals for the covariates a dsem observes
+with error (default = \code{FALSE}). Covariates with the \code{"fixed"} family have no
+residuals.}
 
-\item{parallel}{Whether to parallelize the internal computation. Default
-\code{FALSE}.}
+\item{osa_method}{\code{RTMB::oneStepPredict} method in internal mode (default =
+\code{NULL}). Options are \code{"oneStepGeneric"} (default for discrete data and
+tags), \code{"oneStepGaussianOffMode"} (default for continuous data) and
+\code{"oneStepGaussian"}. The \code{"cdf"} method is not allowed, and discrete data
+should use \code{"oneStepGeneric"}. Must be \code{NULL} when \code{dsem = TRUE}.}
 
-\item{seed}{Seed for the uniform draw that places a discrete residual inside its
-step of the CDF, passed to \code{RTMB::oneStepPredict}. Its default is that
-function's own, so one call on one data set is reproducible. A simulation
-study must vary it: left at one value, every replicate takes the same draws,
-and whatever they average shows up as a bias that is not there.}
+\item{parallel}{Whether to compute internal residuals in parallel (default =
+\code{FALSE}).}
+
+\item{seed}{Seed for the uniform draws used for discrete residuals (default =
+\code{123}). Should be varied across simulation replicates, otherwise every
+replicate uses the same draws.}
 }
 \value{
-A list with one element, \code{res}, a data frame of residuals. A
-  composition source gives \code{fleet}, \code{index_label}, \code{year},
-  \code{index}, \code{resid}, \code{region}, \code{seas}, \code{sex} and
-  \code{comp_type}. \code{tag = TRUE} gives \code{fleet}, \code{region},
-  \code{cohort}, the release and recovery year, region and season,
-  \code{years_at_liberty}, \code{resid} and \code{comp_type = "Tag"}. An
-  \code{index_source} gives \code{fleet}, \code{region}, \code{year},
-  \code{season}, \code{pop}, \code{resid} and \code{idx_type}.
-  \code{dsem = TRUE} gives \code{covariate}, \code{year}, \code{family},
-  \code{resid} and \code{idx_type = "DsemCov"}.
+A list (class \code{"sporc_osa"}) with \code{res}, a data frame of residuals,
+  which can be plotted with \code{\link{plot_resids}} or \code{plot()}. Columns
+  depend on the data source:
+  \itemize{
+    \item Compositions: \code{fleet}, \code{index_label}, \code{year}, \code{index},
+      \code{resid}, \code{region}, \code{sex}, \code{seas}, \code{comp_type}, and
+      \code{pop} in internal mode
+    \item Tags: \code{fleet}, \code{region}, the pooled population, age and sex,
+      \code{cohort}, release and recovery year, region and season,
+      \code{years_at_liberty}, \code{resid} and \code{comp_type} (\code{"Tag"})
+    \item Index or catch: \code{fleet}, \code{region}, \code{year}, \code{season},
+      \code{pop}, \code{age}, \code{sex}, \code{resid} and \code{idx_type}
+    \item dsem covariates: \code{covariate}, \code{year}, \code{family}, \code{resid}
+      and \code{idx_type} (\code{"DsemCov"})
+  }
 }
 \description{
-One-step-ahead residuals under the multinomial, Dirichlet-multinomial or
-logistic-normal likelihoods. The external path formats the observed and
-expected compositions and calls [run_external_comp_osa()]; supplying
-\code{model} switches to the internal path, which calls
-\code{RTMB::oneStepPredict()} on the model's own tracked OSA vector.
+Computes one-step-ahead (OSA) residuals for composition, index, catch, tagging and
+dsem covariate data. There are two ways to use this function:
+\itemize{
+  \item External: users supply observed and expected compositions (\code{obs_mat},
+    \code{exp_mat} and the arguments up to \code{addtocomp}), and residuals are
+    computed with the \code{compResidual} package, which must be installed.
+  \item Internal: users supply a fitted \code{model} and its \code{data}, and residuals
+    are computed with \code{RTMB::oneStepPredict} on the data tracked inside the model.
+    This requires \code{do_internal_comp_osa = TRUE} or
+    \code{do_internal_conv_tag_osa = TRUE} in \code{\link{Setup_Mod_Dim}}.
+}
 }
 \details{
-For population-specific compositions, slice the leading population dim off
-\code{obs_mat} and \code{exp_mat} first. The arrays
-\code{\link{get_comp_prop}} returns are \code{[n_pop × n_regions × n_years ×
-n_seas × n_bins × n_sexes × n_fleets]}, so slicing on \code{p} gives the 6D
-array this function expects:
+For external residuals on population-specific compositions, users should first take
+one population from the arrays returned by \code{\link{get_comp_prop}}:
 
 \preformatted{
 get_osa(obs_mat = Obs_FishAge_pop_mat[p,,,,,,],
@@ -165,8 +190,7 @@ get_osa(obs_mat = Obs_FishAge_pop_mat[p,,,,,,],
         ...)
 }
 
-For internal residuals, fit with \code{do_internal_comp_osa = TRUE} or
-\code{do_internal_conv_tag_osa = TRUE}, set in \code{\link{Setup_Mod_Dim}}:
+Internal residuals can be computed as follows:
 
 \preformatted{
 get_osa(model = fitted_obj, data = input_list$data, comp_source = "FishAge",

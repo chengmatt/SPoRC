@@ -2,21 +2,20 @@
 % Please edit documentation in R/setup_dsem.R
 \name{dev_map_levels}
 \alias{dev_map_levels}
-\title{Map level of every cell of a deviation array}
+\title{Get the map level of every cell of a deviation array}
 \usage{
 dev_map_levels(input_list, par_name)
 }
 \arguments{
-\item{input_list}{List with \code{par} and \code{map}.}
+\item{input_list}{Input list with \code{$par} and \code{$map}.}
 
 \item{par_name}{Name of the deviation array.}
 }
 \value{
-Integer vector, one level per cell of the array, \code{NA} where fixed.
+Integer vector with the map level of each cell, \code{NA} where fixed.
 }
 \description{
-The map says which cells are estimated and which are fixed, and an array
-with no map entry has every cell estimated. Reading it this way gives one
-vector either way, \code{NA} at a fixed cell, the form the dsem checks need.
+Helper function that reads the map of a deviation array as one vector, with \code{NA} at
+a fixed cell. An array with no map entry has every cell estimated.
 }
 \keyword{internal}

@@ -7,30 +7,22 @@
 draw_sim_fleet_devs(sim_env)
 }
 \arguments{
-\item{sim_env}{Simulation environment holding what
-\code{\link{Setup_Sim_Fleet_Devs}} stored, \code{n_yrs}, \code{n_sims} and
-\code{n_cond_yrs} (\code{NULL} or \code{0} draws every fitted year).}
+\item{sim_env}{Simulation environment with what \code{\link{Setup_Sim_Fleet_Devs}}
+stored, \code{n_yrs}, \code{n_sims} and \code{n_cond_yrs} (\code{NULL} or \code{0}
+draws every fitted year).}
 }
 \value{
-\code{invisible(NULL)}; \code{sim_env} is modified in place.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-F deviations under \code{Get_Fdev_PE_loglik}'s process, discard mortality
-deviations iid, and selectivity deviations under \code{Get_PE_loglik}'s, each
-kept at the fit over \code{n_cond_yrs} and drawn in the fitted years after
-them. F and discard mortality are rebuilt in the cells whose deviation was
-drawn, as \code{exp(ln_F_mean + ln_F_devs)} and
-\code{plogis(logit_dmr_mean + logit_dmr_devs)}, and selectivity through
-\code{Get_Selex_Array} over every fitted year. The draws are kept as
-\code{ln_F_devs}, \code{logit_dmr_devs} and \code{ln_<type>sel_devs} with
-\code{ln_<type>sel_bin_devs}, the replicate dim last.
-}
-\details{
-Years past the fit, a closed loop's projection, draw selectivity deviations on
-from the last fitted year under the same process (\code{\link{extend_devs_past_fit}}),
-and the projection years' selectivity is rebuilt over the longer span and
-scaled so the fitted years keep the fit's standardization. Those draws are
-kept as \code{ln_<type>sel_devs_proj}. A bicubic surface has no year weights
-past the fit and keeps its last fitted year's selectivity.
+Draws F deviations from the process in \code{\link{Get_Fdev_PE_loglik}}, discard
+mortality deviations as iid, and selectivity deviations from the process in
+\code{\link{Get_PE_loglik}}, each kept at the fit over \code{n_cond_yrs}. F and discard
+mortality are rebuilt in the drawn cells as \code{exp(ln_F_mean + ln_F_devs)} and
+\code{plogis(logit_dmr_mean + logit_dmr_devs)}, and selectivity with
+\code{\link{Get_Selex_Array}}. Years past the fit draw selectivity deviations on from the
+last fitted year (\code{\link{extend_devs_past_fit}}), stored as
+\code{ln_<type>sel_devs_proj}. A bicubic surface keeps its last fitted year's
+selectivity past the fit.
 }
 \keyword{internal}

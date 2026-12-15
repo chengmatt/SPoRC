@@ -2,23 +2,23 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_dbnrml_startbin}
 \alias{setup_dbnrml_startbin}
-\title{Validate the double normal start bin per fleet}
+\title{Check the double normal start bin of each fleet}
 \usage{
 setup_dbnrml_startbin(x, n_fleets, n_bins, what)
 }
 \arguments{
-\item{x}{\code{NULL} or an integer vector of start bins, one per fleet.}
+\item{x}{Start bin of each fleet, or \code{NULL}.}
 
 \item{n_fleets}{Number of fleets.}
 
 \item{n_bins}{Number of selectivity bins.}
 
-\item{what}{Argument name for messages.}
+\item{what}{Argument name used in messages.}
 }
 \value{
-Integer vector \code{[n_fleets]}, ones when \code{x} is \code{NULL}.
+Integer vector \code{[n_fleets]}, all \code{1} for \code{NULL}.
 }
 \description{
-Validate the double normal start bin per fleet
+Helper function that checks the bin each fleet's double normal starts from.
 }
 \keyword{internal}

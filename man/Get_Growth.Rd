@@ -41,118 +41,127 @@ Get_Growth(
 )
 }
 \arguments{
-\item{ln_growth_pars}{Array \code{[pop, region, sex, n_growth_pars]} of log growth
-parameters in the order L1, L2, K, CV1, CV2 and, for the Richards form, rho.}
+\item{ln_growth_pars}{Growth parameters
+\code{[n_pop x n_regions x n_sexes x n_growth_pars]}, log scale, in the order \code{L1},
+\code{L2}, \code{K}, \code{CV1}, \code{CV2} and, for the Richards form, \code{rho}.}
 
-\item{growth_A1, growth_A2}{Reference ages; see \code{\link{get_laa_curve}}.}
+\item{growth_A1}{Reference age for \code{L1}, see \code{\link{get_laa_curve}}.}
+
+\item{growth_A2}{Reference age for \code{L2}, see \code{\link{get_laa_curve}}.}
 
 \item{growth_L0}{Length at age zero.}
 
 \item{growth_len_lower}{Lower edges of the length bins.}
 
-\item{growth_cv_type, growth_sd_type, growth_dist}{Integer switches passed to
-\code{\link{get_laa_curve}} and \code{\link{get_alk}}.}
+\item{growth_cv_type}{How the CV is interpolated, see \code{\link{get_laa_curve}}.}
 
-\item{growth_plus_group}{Integer (0/1); apply \code{\link{plus_group_size}}.}
+\item{growth_sd_type}{Whether the CV parameters are CVs or standard deviations, see
+\code{\link{get_laa_curve}}.}
 
-\item{derive_waa}{Integer (0/1); build weight at age from the key.}
+\item{growth_dist}{Distribution of length at age, see \code{\link{get_alk}}.}
 
-\item{wt_len_pars}{Array \code{[pop, region, sex, 2]} of weight-length
-parameters \eqn{a, b} in \eqn{W = a L^b}, read when \code{derive_waa = 1}.}
+\item{growth_plus_group}{Whether to adjust the plus group length with
+\code{\link{plus_group_size}} (\code{0} or \code{1}).}
 
-\item{ages}{Numeric vector of model ages.}
+\item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
+\code{\link{get_laa_curve}}.}
 
-\item{seasdur}{Season durations as fractions of a year.}
+\item{derive_waa}{Whether to build weight at age from the key (\code{0} or \code{1}).}
 
-\item{spawn_seas, t_spawn}{Spawning season and fraction of it elapsed at spawning.}
+\item{wt_len_pars}{Weight-length parameters \eqn{a} and \eqn{b} in \eqn{W = a L^b}
+\code{[n_pop x n_regions x n_sexes x 2]}. Only used when \code{derive_waa = 1}.}
 
-\item{n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_srv_fleets}{Dimensions.}
+\item{ages}{Model ages.}
 
-\item{t_srv}{Array \code{[region, season, srv_fleet]} of survey timings, the
-fraction of the season elapsed when each survey is taken, at which that
-survey's key and weight at age are read.}
+\item{seasdur}{Season durations, as fractions of a year.}
 
-\item{ln_growth_devs}{Array \code{[pop, region, year, n_growth_pars, sex]} of
-time-varying deviations, or \code{NULL} for none.}
+\item{spawn_seas}{Spawning season.}
 
-\item{growth_tv_model}{Integer vector \code{[n_growth_pars]}, 0 constant, 1 iid,
-2 random walk, per parameter.}
+\item{t_spawn}{Fraction of the spawning season elapsed at spawning.}
 
-\item{growth_tv_link}{Integer, 0 log link, 1 logit link within
-\code{growth_par_bounds}.}
+\item{n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_srv_fleets}{Model dimensions.}
 
-\item{growth_par_bounds}{Matrix \code{[n_growth_pars x 2]} of bounds for the logit
-link.}
+\item{t_srv}{Survey timing \code{[n_regions x n_seas x n_srv_fleets]}, the fraction of
+the season elapsed when each survey is taken.}
 
-\item{growth_tv_type}{Integer, 0 each year on its own curve, 1 cohort
-propagation.}
+\item{ln_growth_devs}{Time-varying deviations
+\code{[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]} (default = \code{NULL},
+none).}
 
-\item{growth_cohort_styr}{Year index the cohort propagation starts from.}
+\item{growth_tv_model}{Time variation of each parameter, see
+\code{\link{get_growth_pars_year}} (default = \code{NULL}, all constant).}
 
-\item{years_eval}{Integer vector of the years to evaluate; the default is
-every year.}
+\item{growth_tv_link}{Link for the deviations (default = \code{0}). \code{0} is the log
+link and \code{1} is the logit link within \code{growth_par_bounds}.}
 
-\item{ln_growth_semipar_devs}{Array \code{[pop, region, year, age, sex]} of
-log deviations on mean length at age, or \code{NULL} for none. Multiplies
-the parametric mean at age, so the curve stays the parametric part and the
-deviations move mean length around it; the spread at age follows the
-deviated mean, leaving the coefficient of variation at age alone.}
+\item{growth_par_bounds}{Bounds \code{[n_growth_pars x 2]} for the logit link
+(default = \code{NULL}).}
 
-\item{growth_semipar}{Integer process error code for those deviations,
-\code{0} for none. Only its being nonzero is read here; the structure is
-penalized in the objective.}
+\item{growth_tv_type}{How time-varying growth is applied (default = \code{0}). \code{0}
+("curve") puts each year on its own curve, while \code{1} ("cohort") advances lengths
+by cohort.}
+
+\item{growth_cohort_styr}{Year index where cohort growth starts (default = \code{1}).}
+
+\item{years_eval}{Years to evaluate (default = \code{NULL}, every year, or the years up
+to \code{growth_cohort_styr} under cohort growth).}
+
+\item{ln_growth_semipar_devs}{Deviations on mean length at age
+\code{[n_pop x n_regions x n_yrs x n_ages x n_sexes]}, log scale (default = \code{NULL},
+none). These multiply the parametric mean length at age, while the CV at age is
+unchanged.}
+
+\item{growth_semipar}{Process error structure of those deviations (default = \code{0},
+none). Only whether it is nonzero is used here, since the penalty is in the objective.}
 }
 \value{
-List with \code{SizeAgeTrans_fish} and \code{SizeAgeTrans_srv}
-  \code{[pop, region, year, season, len, age, sex, fleet]}, one key per fleet
-  at that fleet's timing, the spawning key \code{SizeAgeTrans_spawn} \code{[pop, region, year, len, age, sex]},
-  \code{mean_LAA_fish}, \code{sd_LAA_fish}, \code{mean_LAA_srv},
-  \code{sd_LAA_srv} \code{[pop, region, year, season, age, sex, fleet]},
-  \code{mean_LAA_spawn} and \code{sd_LAA_spawn} \code{[pop, region, year,
-  season, age, sex]}, \code{L_beg} \code{[pop, region, year, age, sex]} (the
-  start-of-year mean length), \code{Linf} \code{[pop, region, year, sex]},
-  \code{growth_pars_y} \code{[pop, region, year, 6, sex]}, and when
-  \code{derive_waa = 1} also \code{WAA}, \code{WAA_fish} and \code{WAA_srv}.
+A list with:
+  \describe{
+    \item{\code{SizeAgeTrans_fish}, \code{SizeAgeTrans_srv}}{Age-length key of each
+      fleet \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+      n_fleets]}}
+    \item{\code{SizeAgeTrans_spawn}}{Age-length key at spawning
+      \code{[n_pop x n_regions x n_yrs x n_lens x n_ages x n_sexes]}}
+    \item{\code{mean_LAA_fish}, \code{sd_LAA_fish}, \code{mean_LAA_srv},
+      \code{sd_LAA_srv}}{Mean and standard deviation of length at age of each fleet
+      \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]}}
+    \item{\code{mean_LAA_spawn}, \code{sd_LAA_spawn}}{Mean and standard deviation of
+      length at age at spawning \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
+      n_sexes]}}
+    \item{\code{L_beg}}{Mean length at the start of the year
+      \code{[n_pop x n_regions x n_yrs x n_ages x n_sexes]}}
+    \item{\code{Linf}}{Asymptotic length \code{[n_pop x n_regions x n_yrs x n_sexes]}}
+    \item{\code{growth_pars_y}}{Growth parameters in each year
+      \code{[n_pop x n_regions x n_yrs x 6 x n_sexes]}}
+    \item{\code{WAA}, \code{WAA_fish}, \code{WAA_srv}}{Weight at age at spawning, and of
+      each fishery and survey fleet (only when \code{derive_waa = 1})}
+  }
 }
 \description{
-Builds the size-age transition arrays and, when asked, weight at age and
-maturity at age from the growth parameters, for every year. Every fleet gets
-its own key and weight, read at that fleet's timing within the season: each
-fishery fleet's at mid season, each survey's at \code{t_srv}, and the
-spawning weight at \code{t_spawn}.
+Builds the size-age transition (age-length key) arrays and, when \code{derive_waa = 1},
+weight at age from the growth parameters, for every year. Each fleet has its own key and
+weight at age, evaluated at that fleet's timing in the season: fishery fleets at mid
+season, surveys at \code{t_srv}, and spawning at \code{t_spawn}.
 }
 \section{Time variation}{
 
-With no deviations the key is built once and broadcast over the years. With
-deviations on any parameter and \code{growth_tv_type = 0} ("curve") every
-year's sizes are read from that year's own curve. Under
-\code{growth_tv_type = 1} ("cohort") the sizes are advanced cohort by
-cohort from \code{growth_cohort_styr} on, which needs the numbers at age of
-each year to blend the plus group; that form is run one year at a time from
-the population dynamics through \code{\link{Get_Growth_Year}}, and this
-function only evaluates the years before the propagation starts, which all
-sit on the first year's curve.
+With no deviations, the key is built once and used for all years. With deviations and
+\code{growth_tv_type = 0} ("curve"), each year's lengths are read from that year's curve.
+Under \code{growth_tv_type = 1} ("cohort"), lengths are advanced cohort by cohort from
+\code{growth_cohort_styr}, which needs each year's numbers at age for the plus group. Those
+years are filled one at a time within the population dynamics by
+\code{\link{Get_Growth_Year}}, so only the years up to \code{growth_cohort_styr} are
+evaluated here (all on the first year's curve).
 }
 
 \section{Timing within the year}{
 
-A season starts at the cumulative
-duration of the seasons before it , and a point inside
-a season is that start plus the fraction of the season elapsed times the
-season's duration , so every evaluation is anchored at
-the season start rather than compounded from the previous evaluation. Mean
-length is the curve read at the real age, the integer age plus that elapsed
-fraction of a year, and the plus group grows from its adjusted size by the
-curve's increment over the same elapsed time. Under constant growth
-the increment over a season is exactly the curve's difference between the two
-real ages, so splitting the year into seasons of any durations changes no mean
-length. The spawning
-weight is read at the spawning fraction of the season, and each survey's key
-and weight at its own \code{t_srv}, so a survey composition and the weight
-behind a survey index are formed at the point in the season the survey is
-taken. A fishery fleet's key and weight are read at mid season, since its
-catch is taken across the whole season. Fleets that share a timing share one
-evaluation. Seasonal multipliers on \eqn{K} are not kept.
+Each point in a season is the season's start (the summed durations of earlier seasons)
+plus the elapsed fraction of the season times its duration. Mean length is read from the
+curve at the integer age plus that elapsed time, and the plus group grows from its
+adjusted size over the same elapsed time. Thus, under constant growth, splitting the year
+into seasons does not change mean length. Fleets with the same timing share one
+evaluation. Seasonal multipliers on \eqn{K} are not used.
 }
 
 \keyword{internal}

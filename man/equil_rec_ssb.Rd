@@ -15,10 +15,13 @@ equil_rec_ssb(S, S0, R0, h, rec_model)
 
 \item{h}{Steepness.}
 
-\item{rec_model}{1 for Beverton-Holt, 2 for Ricker.}
+\item{rec_model}{Stock-recruitment curve: \code{1} Beverton-Holt, \code{2} Ricker.}
+}
+\value{
+Recruitment at \code{S}.
 }
 \description{
-The same two curves evaluated at a spawning biomass rather than a per-recruit
-quantity, for the spatial solvers that iterate on recruitment directly.
+Evaluates the Beverton-Holt or Ricker stock-recruitment curve at a spawning biomass,
+rather than per recruit, for the spatial solvers that solve for recruitment directly.
 }
 \keyword{internal}

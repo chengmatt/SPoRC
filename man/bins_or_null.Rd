@@ -2,21 +2,19 @@
 % Please edit documentation in R/utils_setup.R
 \name{bins_or_null}
 \alias{bins_or_null}
-\title{A bin selection array, or NULL when it restricts nothing}
+\title{Get a bin selection array, or NULL when every bin is fit}
 \usage{
 bins_or_null(x)
 }
 \arguments{
-\item{x}{A \code{[n_obs_bins x n_fleets]} 0/1 array, or \code{NULL}.}
+\item{x}{Bin selection array \code{[n_obs_bins x n_fleets]} of 0/1 weights, or
+\code{NULL}.}
 }
 \value{
-\code{x}, or \code{NULL} if it is absent or selects every bin.
+\code{x}, or \code{NULL} when it is missing or selects every bin.
 }
 \description{
-The composition routines treats \code{NULL} as "fit every bin", which lets
-the likelihood and the OSA packers skip the restriction entirely and lets a
-backwards-compatible all-ones array of the wrong length never be indexed
-into. Both the objective and \code{\link{get_osa}} decide that here, so they
-cannot disagree about which bins were fitted.
+Helper function used by both the objective and \code{\link{get_osa}}, so the two agree on
+which bins are fit. \code{NULL} means every bin is fit, so the restriction is skipped.
 }
 \keyword{internal}

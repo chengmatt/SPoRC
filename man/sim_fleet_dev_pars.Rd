@@ -9,10 +9,11 @@ sim_fleet_dev_pars(sim_env, sim)
 \arguments{
 \item{sim_env}{Simulation environment.}
 
-\item{sim}{Replicate.}
+\item{sim}{Replicate index.}
 }
 \value{
-The replicate's own under a joint self test, else the one every replicate shares.
+The replicate's own parameter list under a joint self-test, otherwise the one
+  all replicates share.
 }
 \description{
 One replicate's parameter list for the fleet deviations

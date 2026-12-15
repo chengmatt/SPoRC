@@ -2,26 +2,22 @@
 % Please edit documentation in R/utils_math.R
 \name{get_Constant_CorrMat}
 \alias{get_Constant_CorrMat}
-\title{Construct a constant (exchangeable) correlation matrix}
+\title{Build a constant correlation matrix}
 \usage{
 get_Constant_CorrMat(n, rho)
 }
 \arguments{
-\item{n}{Integer. Matrix dimension (typically \code{n_sexes}).}
+\item{n}{Matrix dimension (generally \code{n_sexes}).}
 
-\item{rho}{Numeric. Off-diagonal correlation in \eqn{(-1, 1)}. A value
-of 0 produces the identity matrix; a value approaching 1 produces
-near-perfect correlation across sexes.}
+\item{rho}{Correlation between any two elements, in \eqn{(-1, 1)}.}
 }
 \value{
-Numeric \eqn{n \times n} correlation matrix.
+An \eqn{n \times n} correlation matrix.
 }
 \description{
-Builds an \eqn{n \times n} correlation matrix with 1 on the diagonal and
-\eqn{\rho} on all off-diagonal elements, corresponding to a compound
-symmetry (exchangeable) covariance structure. Used in SPoRC to model
-constant correlation across sexes in the 2D logistic-normal composition
-likelihood (\code{comp_like = 4}).
+Returns an \eqn{n \times n} correlation matrix with ones on the diagonal and \eqn{\rho}
+everywhere else. Used for the correlation across sexes in the 2D logistic normal
+composition likelihood (\code{comp_like = 4}).
 }
 \examples{
 \dontrun{

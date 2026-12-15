@@ -39,88 +39,89 @@ simulate_comps(
 \arguments{
 \item{r, y, f, seas, sim}{Region, year, fleet, season and replicate indices.}
 
-\item{Exp}{Expected compositions \code{[n_pop × n_regions × n_yrs × n_seas ×
-n_cat × n_sexes × n_fleets × n_sims]}.}
+\item{Exp}{Expected compositions \code{[n_pop x n_regions x n_yrs x n_seas x n_cat x
+n_sexes x n_fleets x n_sims]}.}
 
-\item{ISS}{Integer sample sizes \code{[n_regions × n_yrs × n_seas × n_sexes ×
-n_fleets × n_sims]}, read when \code{pop_specific = FALSE}.}
+\item{ISS}{Input sample sizes \code{[n_regions x n_yrs x n_seas x n_sexes x n_fleets x
+n_sims]} (default = \code{NULL}). Read when \code{pop_specific = FALSE}.}
 
-\item{AgeingError}{Ageing error matrices \code{[n_yrs × n_ages × n_obs_ages ×
-n_sims]}. For length compositions, the length bin map \code{[n_lens ×
-n_obs_lens]}, or \code{NULL} when the lengths are recorded on the model's bins.}
+\item{AgeingError}{Ageing error \code{[n_yrs x n_ages x n_obs_ages x n_sims]}. For length
+compositions, the length bin map \code{[n_lens x n_obs_lens]}, or \code{NULL} when
+lengths are recorded on the model's bins.}
 
-\item{comp_like}{Integer vector \code{[n_fleets]} of the likelihood per fleet:
-\code{0} multinomial, \code{1} Dirichlet-multinomial, \code{2}-\code{4} the
-logistic-normal forms.}
+\item{comp_like}{Composition likelihood for each fleet \code{[n_fleets]}
+(default = \code{NULL}). Options:
+\itemize{
+  \item \code{0}: Multinomial
+  \item \code{1}: Dirichlet-multinomial
+  \item \code{2}, \code{3}, \code{4}: Logistic-normal (iid, 1d AR1, 2d AR1)
+  \item \code{5}, \code{6}, \code{7}: Logistic-normal with empty bins dropped, with the
+    variance divided by \code{ISS}
+  \item \code{999}: None
+}}
 
-\item{ln_theta}{Log overdispersion \code{[n_regions × n_sexes × n_fleets]},
-read when \code{pop_specific = FALSE}.}
+\item{ln_theta}{Log overdispersion (Dirichlet-multinomial) or log sd (logistic-normal)
+\code{[n_regions x n_sexes x n_fleets]} (default = \code{NULL}).}
 
-\item{corr_pars}{Logistic-normal correlation parameters \code{[n_regions ×
-n_sexes × n_fleets × n_corr_pars]}.}
+\item{corr_pars}{Logistic-normal correlation parameters, unconstrained \code{[n_regions x
+n_sexes x n_fleets x n_corr_pars]} (default = \code{NULL}).}
 
-\item{ln_theta_agg, corr_pars_agg}{Their counterparts for the aggregated
-compositions, each of length \code{n_fleets}.}
+\item{ln_theta_agg}{\code{ln_theta} for aggregated compositions \code{[n_fleets]}
+(default = \code{NULL}).}
 
-\item{comp_type}{Integer matrix \code{[n_yrs × n_fleets]}: \code{0} aggregated
-across regions, \code{1} split by sex, \code{2} joint across sexes,
-\code{999} no data.}
+\item{corr_pars_agg}{\code{corr_pars} for aggregated compositions \code{[n_fleets]}
+(default = \code{NULL}).}
 
-\item{n_sexes, n_pop, n_regions, n_cat}{Model dimensions, \code{n_cat} being the
-number of ages or lengths.}
+\item{comp_type}{Composition type \code{[n_yrs x n_fleets]}: \code{0} aggregated,
+\code{1} split by region and sex, \code{2} split by region and joint by sex,
+\code{999} none (default = \code{NULL}).}
 
-\item{Obs}{Observed composition container, dimensioned like \code{Exp} with
-the observed bins in place of \code{n_cat}, written in place.}
+\item{n_sexes, n_pop, n_regions, n_cat}{Model dimensions, where \code{n_cat} is the number
+of ages or lengths.}
 
-\item{pop_specific}{Logical. \code{TRUE} simulates each population separately
-from population-specific inputs.}
+\item{Obs}{Observed compositions, dimensioned as \code{Exp} with the observed bins in
+place of \code{n_cat}.}
 
-\item{ISS_pop}{Population-specific sample sizes \code{[n_pop × n_regions ×
-n_yrs × n_seas × n_sexes × n_fleets × n_sims]}, read when
+\item{pop_specific}{Whether each population is drawn from its own inputs
+(default = \code{FALSE}).}
+
+\item{ISS_pop}{Population-specific input sample sizes \code{[n_pop x n_regions x n_yrs x
+n_seas x n_sexes x n_fleets x n_sims]} (default = \code{NULL}). Read when
 \code{pop_specific = TRUE}.}
 
-\item{pop_comp_like, pop_comp_type}{The likelihood and aggregation structure for
-the population-specific compositions, shaped as their aggregate
-counterparts.}
+\item{pop_comp_like}{\code{comp_like} for population-specific compositions
+(default = \code{NULL}).}
 
-\item{ln_pop_theta}{Log overdispersion \code{[n_pop × n_regions × n_sexes ×
-n_fleets]}.}
+\item{pop_comp_type}{\code{comp_type} for population-specific compositions
+(default = \code{NULL}).}
 
-\item{pop_corr_pars}{Logistic-normal correlation parameters \code{[n_pop ×
-n_regions × n_sexes × n_fleets × n_corr_pars]}.}
+\item{ln_pop_theta}{\code{ln_theta} for population-specific compositions \code{[n_pop x
+n_regions x n_sexes x n_fleets]} (default = \code{NULL}).}
 
-\item{ln_pop_theta_agg, pop_corr_pars_agg}{Their counterparts for the
-population-specific aggregated compositions, each \code{[n_pop ×
-n_fleets]}.}
+\item{pop_corr_pars}{\code{corr_pars} for population-specific compositions \code{[n_pop x
+n_regions x n_sexes x n_fleets x n_corr_pars]} (default = \code{NULL}).}
 
-\item{age_or_len}{Integer. \code{0} for age compositions, which take ageing
-error, \code{1} for length compositions, which take the length bin map.}
+\item{ln_pop_theta_agg}{\code{ln_theta_agg} for population-specific compositions
+\code{[n_pop x n_fleets]} (default = \code{NULL}).}
 
-\item{exp_seas}{Seasons whose expected numbers are summed into the
-composition drawn in \code{seas}. The drawn season alone by default; every
-season for a data source reported as a year total.}
+\item{pop_corr_pars_agg}{\code{corr_pars_agg} for population-specific compositions
+\code{[n_pop x n_fleets]} (default = \code{NULL}).}
+
+\item{age_or_len}{\code{0} for age compositions (ageing error) or \code{1} for length
+compositions (length bin map) (default = \code{0}).}
+
+\item{exp_seas}{Seasons whose expected numbers are summed into the composition drawn in
+\code{seas} (default = \code{seas}). Every season for a data source reported as a
+year total.}
 }
 \value{
-\code{Obs} with the draws filled in at \code{[r, y, seas, , , f, sim]},
-  or \code{[p, r, y, seas, , , f, sim]} under \code{pop_specific = TRUE}. Every
-  other slice is unchanged.
+\code{Obs} with the draws at \code{[r, y, seas, , , f, sim]}, or
+  \code{[p, r, y, seas, , , f, sim]} under \code{pop_specific = TRUE}.
 }
 \description{
-Draws composition samples for one region, year, fleet, season and replicate
-under the multinomial, Dirichlet-multinomial or logistic-normal likelihoods.
-The expected composition is mapped onto the bins the data are recorded on
-before the draw, through the ageing error for ages and the length bin map for
-lengths, so the draw comes from the distribution the fit evaluates. A
-\code{comp_type} or \code{comp_like} of \code{999} returns \code{Obs}
-unchanged.
-}
-\details{
-Joint compositions (\code{comp_type = 2}) map each sex's ages or lengths on
-their own before one draw across the stack. Aggregated compositions
-(\code{comp_type = 0}) are drawn only on the final region pass, from expected
-proportions marginalized over regions and sexes. Under
-\code{pop_specific = TRUE} each population is drawn separately from its own
-sample sizes, dispersion and correlations, and that aggregation happens within
-a population.
+Draws compositions for one region, year, fleet, season and replicate. The expected
+composition is mapped onto the observed bins first (through ageing error for ages and
+the length bin map for lengths), so the draw comes from the distribution the estimation
+model fits. Aggregated compositions are drawn once, at the last region.
 }
 \keyword{internal}

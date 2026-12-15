@@ -2,21 +2,18 @@
 % Please edit documentation in R/sim_self_test.R
 \name{fill_failed_replicates}
 \alias{fill_failed_replicates}
-\title{Give failed replicates the shape of the ones that refit}
+\title{Fill failed replicates with NA}
 \usage{
 fill_failed_replicates(x)
 }
 \arguments{
-\item{x}{List of one result per replicate.}
+\item{x}{List with one result per replicate.}
 }
 \value{
-\code{x}, failed replicates filled.
+\code{x} with failed replicates filled.
 }
 \description{
-A replicate whose refit fails is left empty or a single \code{NA}, and
-\code{simplify2array} returns a list rather than an array as soon as one
-replicate does. Each failed replicate becomes \code{NA} in the shape of a
-replicate that refit, so the results keep their replicate dim and arithmetic
-against the truth runs, \code{NA} where a refit failed.
+A replicate that fails to refit becomes an \code{NA} array shaped like one that refit,
+so the results keep their replicate dimension.
 }
 \keyword{internal}

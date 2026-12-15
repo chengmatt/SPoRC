@@ -2,24 +2,26 @@
 % Please edit documentation in R/utils_setup.R
 \name{check_sim_2d_comp}
 \alias{check_sim_2d_comp}
-\title{Refuse a 2d logistic normal composition that is not joint by sex}
+\title{Check that a 2d logistic normal composition is joint by sex}
 \usage{
 check_sim_2d_comp(comp_like, comp_type, like_name, type_name)
 }
 \arguments{
-\item{comp_like}{Likelihood code per fleet, 4 and 7 the 2d forms.}
+\item{comp_like}{Likelihood code of each fleet, where \code{4} and \code{7} are the 2d
+forms.}
 
-\item{comp_type}{Composition type per year and fleet, or per fleet.}
+\item{comp_type}{Composition type by year and fleet, or by fleet.}
 
-\item{like_name, type_name}{Argument names, for the message.}
+\item{like_name}{Name of the likelihood argument, for the message.}
+
+\item{type_name}{Name of the composition type argument, for the message.}
 }
 \value{
-\code{NULL}, invisibly. Called for the error it raises.
+\code{NULL}, invisibly.
 }
 \description{
-The 2d logistic normal correlates bins within and across sexes, so it reads one
-composition stacked over sexes. Aggregated or split by sex, the operating model
-would cut the bins in half as if they were two sexes, or fail inside the draw.
-The estimation model refuses the same pairing.
+Helper function that stops operating model setup when a 2d logistic normal composition is
+not joint across sexes, since the 2d form correlates bins within and across sexes. The
+estimation model refuses the same pairing.
 }
 \keyword{internal}

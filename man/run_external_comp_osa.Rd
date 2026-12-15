@@ -2,7 +2,7 @@
 % Please edit documentation in R/diag_osa_residuals.R
 \name{run_external_comp_osa}
 \alias{run_external_comp_osa}
-\title{Internal function to compute OSA residuals for a single composition slice}
+\title{Compute external OSA residuals for one set of compositions}
 \usage{
 run_external_comp_osa(
   obs,
@@ -18,39 +18,41 @@ run_external_comp_osa(
 )
 }
 \arguments{
-\item{obs}{Matrix of observed compositions (rows = years, columns = bins)}
+\item{obs}{Observed compositions \code{[n_years x n_bins]}.}
 
-\item{exp}{Matrix of expected compositions (same shape as obs)}
+\item{exp}{Expected compositions, dimensioned the same as \code{obs}.}
 
-\item{N}{Sample size for multinomial/Dirichlet-multinomial}
+\item{N}{Input sample sizes, required for the multinomial and Dirichlet-multinomial
+(default = \code{NULL}).}
 
-\item{DM_theta}{Dirichlet-multinomial overdispersion parameter(s)}
+\item{DM_theta}{Dirichlet-multinomial overdispersion parameter, required for the
+Dirichlet-multinomial (default = \code{NULL}).}
 
-\item{LN_Sigma}{Logistic-normal covariance matrix}
+\item{LN_Sigma}{Logistic-normal covariance matrix \code{[n_bins x n_bins]}, required for
+the logistic-normal (default = \code{NULL}).}
 
-\item{fleet}{Fleet identifier}
+\item{fleet}{Fleet label.}
 
-\item{index}{Vector of composition bins (last entry dropped for logistic-normal)}
+\item{index}{Vector of age or length bins. The last bin is dropped from the residuals.}
 
-\item{years}{Vector of years corresponding to rows of obs/exp}
+\item{years}{Vector of years, one for each row of \code{obs}.}
 
-\item{index_label}{Character describing ages or lengths}
+\item{index_label}{Label for the bins, e.g., \code{"Age"} or \code{"Length"}.}
 
-\item{comp_like}{Integer specifying likelihood:
-\describe{
-  \item{0}{multinomial}
-  \item{1}{Dirichlet-multinomial}
-  \item{2-4}{logistic-normal variants}
+\item{comp_like}{Composition likelihood. Options:
+\itemize{
+  \item \code{0}: Multinomial
+  \item \code{1}: Dirichlet-multinomial
+  \item \code{2}, \code{3}, \code{4}: Logistic-normal
 }}
 }
 \value{
-A list containing:
-\describe{
-  \item{res}{Data frame of OSA residuals with columns fleet, index_label, year, index, resid}
-}
+A list with \code{res}, a data frame of residuals with columns \code{fleet},
+  \code{index_label}, \code{year}, \code{index} and \code{resid}.
 }
 \description{
-Backend function used by [get_osa()] to calculate one-step-ahead (OSA) residuals
-from observed and expected composition data.
+Helper function used within \code{\link{get_osa}} when observed and expected
+compositions are supplied directly. Computes one-step-ahead residuals with the
+\code{compResidual} package, which must be installed.
 }
 \keyword{internal}

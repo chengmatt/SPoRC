@@ -2,63 +2,40 @@
 % Please edit documentation in R/plot_figures_tables.R
 \name{get_nLL_plot}
 \alias{get_nLL_plot}
-\title{Get Plot of Negative Log Likelihood Values}
+\title{Plot negative log likelihood components across models}
 \usage{
 get_nLL_plot(data, rep, model_names)
 }
 \arguments{
-\item{data}{List of length \code{n_models}, where each element is a SPoRC
-data list. Likelihood weights are extracted from \code{Wt_Catch},
-\code{Wt_F}, \code{Wt_Rec}, \code{Wt_Tagging}, \code{Wt_SrvIdx}, and
-\code{Wt_FishIdx}.}
+\item{data}{List of length \code{n_models} of SPoRC data lists (\code{input_list$data}),
+used for the likelihood weights (\code{Wt_Catch}, \code{Wt_F}, \code{Wt_Rec},
+\code{Wt_Init_Rec}, \code{Wt_Tagging}, \code{Wt_SrvIdx}, \code{Wt_FishIdx}, and the
+population-specific catch and index weights).}
 
-\item{rep}{List of length \code{n_models}, where each element is a SPoRC
-report list (i.e. the output of \code{obj$report()} after optimization).
-The following nLL components are extracted: \code{jnLL}, \code{h_nLL},
-\code{M_nLL}, \code{rec_region_prop_nLL}, \code{Rec_nLL},
-\code{Init_Rec_nLL}, \code{Init_Sex_nLL}, \code{Rec_level_nLL},
-\code{SR_pen_nLL}, \code{sel_nLL}, \code{conv_fish_tag_nLL},
-\code{Catch_nLL}, \code{Fmort_nLL}, \code{srv_q_nLL}, \code{fish_q_nLL},
-\code{SrvIdx_nLL}, \code{FishIdx_nLL}, \code{TagRep_nLL},
-\code{Movement_nLL}, \code{SrvAgeComps_nLL}, \code{FishAgeComps_nLL},
-\code{SrvLenComps_nLL}, \code{FishLenComps_nLL}, and the
-population-specific counterparts \code{Catch_pop_nLL},
-\code{FishIdx_pop_nLL}, \code{SrvIdx_pop_nLL},
-\code{FishAgeComps_pop_nLL}, \code{FishLenComps_pop_nLL},
-\code{SrvAgeComps_pop_nLL}, \code{SrvLenComps_pop_nLL}. Missing
-components are handled via \code{safe_extract}. Pass \code{obj$rep} from
-\code{\link{fit_model}} to get the marginal under random effects, since
-\code{marginal_nLL} and \code{laplace_nLL} are added there and are not in
-\code{obj$report()}.}
+\item{rep}{List of length \code{n_models} of SPoRC report lists. Use \code{obj$rep} from
+\code{\link{fit_model}}, since the marginal nLL and Laplace term are added there and
+are not in \code{obj$report()}.}
 
-\item{model_names}{Character vector of length \code{n_models} giving display
-names for each model run. Used as facet labels on the bar chart.}
+\item{model_names}{Character vector of length \code{n_models} with a name for each model,
+used for the facets.}
 }
 \value{
-A list of two objects:
-\describe{
-  \item{[[1]] nLL_plot}{A stacked bar chart (\code{ggplot}) with one facet
-    per model. Bars show the weighted nLL contribution of each component,
-    colored by component type (Prior, Penalty, Catch, Index, Age, Length,
-    Tagging, jnLL, or Marginal and Laplace under random effects). Components
-    with value 0 are excluded.}
-  \item{[[2]] table_plot}{A \code{ggdraw} table (via \code{gridExtra} and
-    \code{cowplot}) showing weighted nLL values in wide format, with one
-    column per non-zero component and one row per model. \code{NULL} when
-    either package is not installed.}
-}
+An unnamed list of two elements:
+  \enumerate{
+    \item A bar chart (\code{ggplot}) of each nLL component, faceted by model and colored
+      by type (prior, penalty, catch, index, age, length, tagging, and the total)
+    \item A table (\code{ggdraw}) of the same values, with one row per model and one
+      column per component. \code{NULL} when \code{gridExtra} or \code{cowplot} is not
+      installed
+  }
 }
 \description{
-Extracts, weights, and visualizes all negative log-likelihood (nLL)
-components from one or more SPoRC model runs. Likelihood weights stored in
-the data list are applied to the relevant components (catch, indices,
-recruitment, tagging, fishing mortality) before plotting, so reported values
-reflect the actual contribution of each component to the joint nLL. Components
-with a value of zero are silently excluded from both the plot and table. For
-a model fit with random effects, the total shown is the marginal the fit
-minimized (\code{Marginal nLL}) rather than \code{jnLL} at the random effect
-mode, and the Laplace term (the marginal minus \code{jnLL}) is shown with the
-components.
+Plots and tabulates the negative log likelihood (nLL) components of one or more SPoRC
+models. Likelihood weights in the data list are applied first, so values are each
+component's contribution to the joint nLL, and components equal to zero are left out.
+For a model with random effects, the total shown is the marginal nLL (\code{Marginal
+nLL}) rather than \code{jnLL}, and the Laplace term (marginal minus \code{jnLL}) is shown
+with the other components.
 }
 \examples{
 \dontrun{

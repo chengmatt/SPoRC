@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{get_tag_mort}
 \alias{get_tag_mort}
-\title{Fishing and natural mortality by tagged fish in one year and season}
+\title{Mortality of tagged fish in one year and season}
 \usage{
 get_tag_mort(
   y,
@@ -22,51 +22,40 @@ get_tag_mort(
 )
 }
 \arguments{
-\item{y}{Integer year index.}
+\item{y}{Year index.}
 
-\item{rseas}{Integer season index.}
+\item{rseas}{Season index.}
 
-\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Dimension sizes.}
+\item{n_pop, n_regions, n_ages, n_sexes, n_fish_fleets}{Model dimensions.}
 
-\item{use_conv_fish_tagging}{Integer vector \code{[fish_fleet]} (0/1)
-flagging fleets with tagging data.}
+\item{use_conv_fish_tagging}{Whether each fishery fleet has tagging data (\code{0} or
+\code{1}), of length \code{n_fish_fleets}.}
 
-\item{Fmort}{Array \code{[region, year, season, fish_fleet]} of fishing
-mortality.}
+\item{Fmort}{Fishing mortality \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{fish_sel, ret_sel}{Arrays \code{[pop, region, year, season, age, sex,
-fish_fleet]} of total/retained fishery selectivity.}
+\item{fish_sel}{Fishery selectivity
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{dmr}{Array \code{[region, year, season, fish_fleet]} of discard
-mortality rate.}
+\item{ret_sel}{Retention, the same dimensions as \code{fish_sel}.}
 
-\item{natmort}{Array \code{[pop, region, year, season, age, sex]} of natural
-mortality at age.}
+\item{dmr}{Discard mortality rate \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.}
 
-\item{seasdur}{Numeric vector \code{[season]} of season duration (fraction
-of year).}
+\item{natmort}{Natural mortality at age
+\code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.}
+
+\item{seasdur}{Season durations, as fractions of a year.}
 }
 \value{
-List with elements \code{FAA}, \code{ret_FAA}, \code{disc_DAA}, each
-  \code{[pop, region, 1, age, sex, fish_fleet]}, and \code{Z_before_shed},
-  \code{[pop, region, 1, age, sex]}.
+A list with \code{FAA}, \code{ret_FAA} and \code{disc_DAA} (total, retained and
+  dead discard fishing mortality) \code{[n_pop x n_regions x 1 x n_ages x n_sexes x
+  n_fish_fleets]}, and \code{Z_before_shed} (total mortality without shedding)
+  \code{[n_pop x n_regions x 1 x n_ages x n_sexes]}.
 }
 \description{
-Builds the mortality-at-age components a tag cohort experiences over a single
-season. These depend only on the year and season, not on which cohort is at
-liberty, so both \code{\link{get_tagging_observation_model}} and the
-simulation's \code{generate_fishery_conv_tags_recap} work them out once per
-year and season and read them back for every cohort.
-}
-\details{
-Only fleets flagged in \code{use_conv_fish_tagging} contribute; the others are
-left at zero, since tags are only ever returned by fleets that report them.
-
-\code{Z_before_shed} excludes tag shedding, which is a property of the release
-cohort rather than of the year and season. Callers add
-\code{exp(ln_conv_tag_shed[tc]) * seasdur[rseas]} to it.
-
-Every array argument is expected without a trailing simulation dimension, so
-the operating model slices by \code{sim} before calling.
+Returns the fishing and natural mortality at age a tag cohort experiences in one season.
+These do not depend on the cohort, so \code{\link{get_tagging_observation_model}} and the
+simulation compute them once per year and season. Only fleets with tagging data
+(\code{use_conv_fish_tagging = 1}) are filled, and the rest are zero. Tag shedding is not
+included in \code{Z_before_shed}, since it depends on the release cohort.
 }
 \keyword{internal}

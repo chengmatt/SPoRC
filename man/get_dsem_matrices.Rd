@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_precision.R
 \name{get_dsem_matrices}
 \alias{get_dsem_matrices}
-\title{Get DSEM matrices}
+\title{Get the dsem path and innovation matrices}
 \usage{
 get_dsem_matrices(
   dsem_beta,
@@ -15,42 +15,33 @@ get_dsem_matrices(
 )
 }
 \arguments{
-\item{dsem_beta, ln_dsem_sd, dsem_model}{As in \code{\link{get_dsem_arrow_values}}.}
+\item{dsem_beta}{Estimated path and covariance coefficients, one per line.}
+
+\item{ln_dsem_sd}{Estimated sds, one per sd line, log scale.}
+
+\item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}
 
 \item{dsem_cells}{Output of \code{\link{get_dsem_cells}}.}
 
-\item{x_grid}{Matrix \code{[year, series]} of the grid, needed when an arrow
-is moderated.}
+\item{x_grid}{Grid values \code{[year x series]}, needed when an arrow is moderated
+(default = \code{NULL}).}
 
-\item{need_Vinv}{Whether to form \eqn{V^{-1}}. A series with an sd of zero
-makes \eqn{V} singular, so if so should be FALSE.}
+\item{need_Vinv}{Whether to form \eqn{V^{-1}} (default = \code{TRUE}). Should be
+\code{FALSE} when a series has an sd of zero, since \eqn{V} is then singular.}
 
-\item{need_V}{Whether to return \eqn{V} itself, which the same route inverts
-one block of when a covariance line couples the innovations.}
+\item{need_V}{Whether to return \eqn{V} (default = \code{FALSE}).}
 }
 \value{
-List with \code{IminusB} (sparse, \eqn{I - B}), \code{Vinv} (sparse
-  \eqn{V^{-1}}, or \code{NULL} when not asked for), \code{V} (sparse, only
-  when asked for and a covariance line is present) and \code{sd_cell} (each
-  cell's innovation sd, or \code{NULL} when a covariance line couples them).
+A list with \code{IminusB} (sparse \eqn{I - B}), \code{Vinv} (sparse
+  \eqn{V^{-1}}, or \code{NULL} when not asked for), \code{V} (sparse, only when asked for
+  and a covariance line is present) and \code{sd_cell} (the innovation sd of each cell, or
+  \code{NULL} when a covariance line is present).
 }
 \description{
-Stack the grid into one single vector, years within series. Every path arrow
-puts its coefficient into \eqn{B} at the cell it points to (row) and the
-cell it reads (column, the same series \code{lag} rows earlier), so
-\eqn{(I - B)(x - \mu)} turns the grid into its innovations. Every sd line
-puts its value on the diagonal of \eqn{\Gamma} and every covariance line off
-it, so \eqn{V = \Gamma^{\top}\Gamma} is the covariance of the innovations in
-one year. The positions are worked out once, outside of the tape, by
-\code{\link{get_dsem_cells}}; this function only writes the numbers into
-those positions, so the matrices can be built on the tape.
-}
-\details{
-A moderated arrow has no single value: its coefficient in year \eqn{t} is
-the moderating series' value in that year, read from \code{x_grid}, and a
-moderated sd is that value or its exponential (\code{mod_var_logscale}).
-Also, under \code{variance = "diagonal"} or \code{"marginal"} (set in
-\code{\link{read_dsem_arrows}}) an sd line is the marginal sd of its series
-rather than the innovation sd.
+Fills \eqn{I - B}, where each path arrow puts its coefficient in \eqn{B}, and the
+innovation covariance \eqn{V = \Gamma^{T}\Gamma}, where sd lines fill the diagonal of
+\eqn{\Gamma} and covariance lines fill the off-diagonal. The cells are found once in
+\code{\link{get_dsem_cells}}, so this function only writes the values. A moderated arrow
+takes its coefficient in each year from the moderating series in \code{x_grid}.
 }
 \keyword{internal}

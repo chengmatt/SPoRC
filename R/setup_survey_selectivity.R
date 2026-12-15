@@ -3,206 +3,269 @@
 # Survey selectivity and catchability inputs. Mirrors setup_fishery_selectivity.R but has no
 # retention, and delegates its parameter maps to the shared builders in setup_mapping.R.
 
-#' Set up survey selectivity and catchability specifications
+#' Set up survey selectivity and catchability
 #'
-#' Sets the survey selectivity forms, time blocks, continuous time variation,
-#' process error and deviations, the catchability blocks and estimation structure,
-#' and the selectivity and catchability priors. Call after
-#' \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
+#' Sets up survey selectivity (functional forms, time blocks, continuous time variation and
+#' deviations), survey catchability (time blocks, how it is estimated, and deviations), and
+#' their priors. Call after \code{\link{Setup_Mod_SrvIdx_and_Comps}}.
 #'
-#' @param input_list Named list with \code{$data}, \code{$par}, \code{$map} and
-#'   \code{$verbose}. \code{$data$srv_selex_type} must already be set by
-#'   \code{\link{Setup_Mod_Biologicals}}.
-#' @param srv_sel_model Character vector of the selectivity form per fleet, and
-#'   optionally per block: \code{"<model>_Fleet_x"} or
-#'   \code{"<model>_Fleet_x_Block_k"}, the latter required when a fleet has several
-#'   blocks. The forms and their syntax, including the \code{"bicubic"} suffixes,
-#'   are those of \code{fish_sel_model} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
-#'   No default.
-#' @param srv_fixed_sel_pars_spec Character vector \code{[n_srv_fleets]} of the
-#'   sharing structure for the fixed-effect selectivity parameters. No default. See
-#'   \code{\link{do_fixed_sel_pars_mapping}}.
-#' @param srv_sel_blocks Character vector of discrete selectivity time blocks, each
-#'   \code{"Block_k_Year_a-b_Fleet_x"} with \code{"terminal"} allowed as the end
-#'   year, or \code{"none_Fleet_x"} (default) for constant selectivity. Parsed into
-#'   an \code{[n_regions × n_years × n_srv_fleets]} array. Mutually exclusive with
-#'   continuous time variation for the same fleet.
-#' @param cont_tv_srv_sel Character vector of continuous time variation per fleet,
-#'   each \code{"<type>_Fleet_x"}: \code{"none"} (default), \code{"iid"},
-#'   \code{"rw"}, \code{"3dmarg"}, \code{"3dcond"} (3D GMRF over age, year and
-#'   cohort) or \code{"2dar1"} (separable over bin and year). Any fleet other than
-#'   \code{"none"} also needs \code{srvsel_pe_pars_spec} and
-#'   \code{srv_sel_devs_spec}.
-#' @param srvsel_pe_pars_spec Character vector \code{[n_srv_fleets]} or \code{NULL}
-#'   (default) of the sharing structure for the process error hyperparameters. See
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param cont_tv_srv_sel Continuous time variation in selectivity for each fleet, given as
+#'   \code{"<type>_Fleet_x"} (default = \code{"none_Fleet_x"} for every fleet). Options:
+#'   \itemize{
+#'     \item \code{"none"}: No continuous time variation
+#'     \item \code{"iid"}: iid deviations on the selectivity parameters
+#'     \item \code{"rw"}: Random walk deviations on the selectivity parameters
+#'     \item \code{"3dmarg"}: 3D GMRF over age, year and cohort (marginal variance)
+#'     \item \code{"3dcond"}: 3D GMRF over age, year and cohort (conditional variance)
+#'     \item \code{"2dar1"}: 2D AR1 over bin and year
+#'   }
+#'   Any option other than \code{"none"} also needs \code{srvsel_pe_pars_spec} and
+#'   \code{srv_sel_devs_spec}, and cannot be used with \code{srv_sel_blocks} for that fleet.
+#' @param srv_sel_blocks Selectivity time blocks for each fleet, given as
+#'   \code{"Block_k_Year_a-b_Fleet_x"} (where \code{a} and \code{b} are year indices and
+#'   \code{b} may be \code{"terminal"}), or \code{"none_Fleet_x"} for one block
+#'   (default = \code{"none_Fleet_x"} for every fleet). Cannot be used with continuous time
+#'   variation for the same fleet.
+#' @param srv_sel_model Selectivity form for each fleet, given as \code{"<form>_Fleet_x"},
+#'   or \code{"<form>_Fleet_x_Block_k"} when a fleet has several blocks (required). Options:
+#'   \itemize{
+#'     \item \code{"logist1"}: Logistic, with \eqn{a_{50}} and slope
+#'     \item \code{"logist2"}: Logistic, with \eqn{a_{50}} and \eqn{a_{95}}
+#'     \item \code{"gamma"}: Gamma (dome-shaped), with \eqn{a_{max}} and \eqn{\delta}
+#'     \item \code{"exponential"}: Exponential, with one power parameter
+#'     \item \code{"dbnrml"}: Double normal, with six parameters
+#'     \item \code{"asymplogist1"}: \code{"logist1"} with an asymptote
+#'     \item \code{"asymplogist2"}: \code{"logist2"} with an asymptote
+#'     \item \code{"desclogist1"}: Descending logistic, with \eqn{a_{50}} and slope
+#'     \item \code{"dbllogist1"}: Double logistic, an ascending times a descending logistic
+#'     \item \code{"nonpar"}: Non-parametric on the logit scale, standardized to a mean of
+#'       one over years and bins
+#'     \item \code{"nonparlog"}: Non-parametric on the log scale, standardized to a mean of
+#'       one in each year over \code{srv_sel_norm_bins}
+#'     \item \code{"nonparfree"}: Non-parametric on the log scale, not standardized
+#'     \item \code{"bicubic"}: Bicubic spline over bin and year nodes, given as
+#'       \code{"bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_x"}
+#'   }
+#'   The optional \code{_SelStyr_<year>} and \code{_NSelBins_<n>} suffixes are as in
+#'   \code{fish_sel_model} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param Use_srv_q_prior Indicator for whether lognormal priors are used on survey
+#'   catchability (default = \code{0}). \code{1} uses the priors in \code{srv_q_prior}.
+#' @param srv_q_prior Catchability priors, as a data frame with columns \code{region},
+#'   \code{fleet}, \code{block}, \code{mu} (natural scale) and \code{sd} (log scale), with
+#'   one row per prior (default = \code{NA}). Used when \code{Use_srv_q_prior = 1}.
+#' @param srv_q_blocks Catchability time blocks for each fleet, in the same form as
+#'   \code{srv_sel_blocks} (default = \code{"none_Fleet_x"} for every fleet).
+#' @param srvsel_pe_pars_spec How the selectivity process error parameters are estimated,
+#'   one value per fleet (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_b"}, \code{"est_shared_r_b"}, \code{"est_shared_b_s"},
+#'       \code{"est_shared_r_b_s"}: As above, with one sd across bins
+#'     \item \code{"est_shared_f_x"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}, \code{"none"}: Fixed
+#'   }
+#'   Required with continuous time variation. Deviations shared across regions or fleets in
+#'   \code{srv_sel_devs_spec} share these in the same way. See
 #'   \code{\link{do_sel_pe_pars_mapping}}.
-#'   Deviations shared over regions or fleets in \code{srv_sel_devs_spec} share
-#'   these the same way, whatever this says.
-#' @param srv_sel_devs_spec Character vector \code{[n_srv_fleets]} or \code{NULL}
-#'   (default) of the sharing structure for the deviation series. See
-#'   \code{\link{do_sel_devs_mapping}}.
-#' @param Use_srv_selex_penalty Integer (0/1). Whether a centering penalty is
-#'   applied to sets of survey selectivity fixed-effect parameters. Default
-#'   \code{0}.
-#' @param srv_selex_penalty Data frame of centering penalties with columns
-#'   \code{region}, \code{fleet}, \code{block}, \code{sex}, \code{par} and
-#'   \code{wt}, required when \code{Use_srv_selex_penalty = 1}. Each row penalizes
-#'   \code{wt * (log(mean(exp(pars))))^2} over the parameters named in \code{par},
-#'   a single index or a list column of integer vectors. This pins the scalar of a
-#'   non-parametric curve that catchability would otherwise absorb, and is softer
-#'   than fixing a bin. Meant for parameter sets on the log scale. Default
-#'   \code{NULL}.
-#' @param srvsel_devs_shared_bins List of integer vectors grouping the bins that
-#'   share one deviation series, e.g. \code{list(1:5, 6:10, 11:30)}. Required when
-#'   \code{srv_sel_devs_spec} names an \code{"est_shared_b"} variant. Default
-#'   \code{NULL}.
-#' @param srv_sel_devs_pars List with one element per fleet naming the
-#'   selectivity parameters that fleet's \code{"iid"} or \code{"rw"} deviations
-#'   apply to, in the order the form lists them, or \code{NULL} for every
-#'   parameter. A parameter left out has no deviations and no process error
-#'   standard deviation. Default \code{NULL}.
-#' @param srv_sel_zero_bins List with one element per fleet naming the bins that
-#'   fleet does not select, or \code{NULL} for none, as \code{fish_sel_zero_bins}
-#'   in \code{\link{Setup_Mod_Fishsel_and_Q}}. Default \code{NULL}.
-#' @param srv_sel_devs_form Character vector \code{[n_srv_fleets]} of how
-#'   \code{"iid"} or \code{"rw"} deviations enter the selectivity parameters,
-#'   \code{"multiplicative"} (default) or \code{"additive"}, or a list with one
-#'   string per parameter for a fleet, as \code{fish_sel_devs_form} in
-#'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
-#' @param corr_opt_semipar Character vector \code{[n_srv_fleets]} or \code{NULL}
-#'   (default) of which correlation components to suppress under the 3D GMRF or 2D
-#'   AR1 forms. See \code{\link{do_sel_pe_pars_mapping}}.
-#' @param srvsel_pe_wt Numeric vector \code{[n_srv_fleets]} multiplying the survey
-#'   selectivity process error likelihood. Default \code{1}. \code{0} skips that
-#'   fleet's process error, so the deviations stay estimated but enter the objective
-#'   only through the data and any smoothness or centering penalties. Values other
-#'   than 0 or 1 make an estimated process error sigma reinterpretable. Applies to
-#'   \code{ln_srvsel_devs} only; the bin-override deviations have their own process
-#'   error.
-#' @param srvsel_rw_init_sigma Numeric vector \code{[n_srv_fleets]} giving the
-#'   standard deviation of the first year of an \code{"rw"} deviation series.
-#'   Default \code{5}, which leaves that year effectively free. \code{NA} instead
-#'   starts the walk at zero under the walk's own estimated sigma, which suits a
-#'   base curve that already describes the first year well.
-#' @param srv_sel_norm_bins List with one element per fleet naming the bins the
-#'   mean-one standardization averages over, or \code{NULL} for fleets
-#'   standardizing over every bin. Read under \code{"nonparlog"} only. A gear whose
-#'   catchability is defined against part of the bin range standardizes over that
-#'   part, and catchability absorbs the difference in scale. Default \code{NULL}.
-#' @param srv_sel_bin_dev_bins List with one element per fleet naming the bins that
-#'   fleet overrides, or \code{NULL} for none, e.g. \code{list(1, NULL)}. An
-#'   overridden bin takes a freely estimated annual value
-#'   \eqn{\exp(\epsilon_{y,b})} in place of what the functional form produced,
-#'   applied after every other transformation including standardization, while the
-#'   rest of the curve keeps its parametric shape. Default \code{NULL}.
-#' @param cont_tv_srvsel_bin_devs Character vector \code{[n_srv_fleets]} of the
-#'   process error on the bin-override deviations: \code{"none"} (default),
-#'   \code{"iid"} or \code{"rw"}. A walk has its own estimated sigma per bin.
-#' @param srv_q_blocks Character vector of discrete catchability time blocks, in
-#'   the format of \code{srv_sel_blocks}. Parsed into an \code{[n_regions × n_years
-#'   × n_srv_fleets]} array. Default \code{"none_Fleet_x"}.
-#' @param srv_q_spec Character vector \code{[n_srv_fleets]} or \code{NULL}
-#'   (default) of the sharing structure for catchability. See
-#'   \code{\link{do_q_mapping}}.
-#' @param srv_q_type Character vector \code{[n_srv_fleets]} of how catchability is
-#'   obtained. \code{"est"} (default) estimates \code{ln_srv_q}, \code{"arith"}
-#'   concentrates it out as the ratio of mean observed to mean predicted index, and
-#'   \code{"geo"} does the same on the log scale as
-#'   \code{exp(mean(log(obs) - log(pred)))}. Both analytic forms use the years with
-#'   observations only and fix that fleet's \code{ln_srv_q} whatever
-#'   \code{srv_q_spec} says. The solve runs within each \code{srv_q_blocks} block.
-#' @param Use_srv_q_prior Integer (0/1) for lognormal priors on survey
-#'   catchability. Default \code{0}.
-#' @param srv_q_prior Data frame with columns \code{region}, \code{fleet},
-#'   \code{block}, \code{mu} on the natural scale and \code{sd} on the log scale,
-#'   one row per \eqn{\log\text{N}(\log(\mu), \text{sd})} prior. Default \code{NA}.
-#' @param srv_q_model Character vector \code{[n_srv_fleets]} of the process
-#' error on annual catchability deviations: \code{"none"} (default),
-#' \code{"iid"}, \code{"rw"}, \code{"ar1"} or \code{"dsem"}, which passes the
-#' series to \code{\link{Setup_Mod_DSEM}}. Catchability is then
-#' \eqn{\exp(\ln q_{r,b,f} + \epsilon_{r,y,f})}. A fleet with deviations cannot
-#' also have \code{srv_q_blocks} or an analytically solved \code{srv_q_type}.
-#' @param sigma_srv_q_spec Sharing string for the deviation standard deviation over
-#'   region and fleet: \code{"est_all"} (default), \code{"est_shared_r"},
-#'   \code{"est_shared_f"}, \code{"est_shared_r_f"} or \code{"fix"}.
-#' @param srv_q_rho_spec Sharing string for the AR1 correlation, with the same
-#'   options as \code{sigma_srv_q_spec}. Default \code{"est_all"}. Only read under
-#'   \code{srv_q_model = "ar1"}.
-#' @param srv_q_rw_init_sigma Standard deviation of the first estimated year of a
-#'   random walk. \code{NA} (default) starts the walk at zero under its own sigma,
-#'   which keeps \code{ln_srv_q} as the level of the series; a wide value leaves
-#'   the level free and confounds it with \code{ln_srv_q}.
-#' @param srv_q_re_years List \code{[n_srv_fleets]}, each element the model
-#'   years (as indices into \code{data$years}, not calendar years) that
-#'   fleet's catchability deviations are estimated over, or \code{NULL} for
-#'   every year. \code{NULL} (default) gives every fleet every year.
-#'   Projection years are always estimated regardless. A year left out of a
-#'   fleet's vector holds that fleet's deviation fixed at zero, which a
-#'   random walk or ar1 then steps through like any other fixed cell, except
-#'   at that fleet's first estimated year: there a random walk gets the
-#'   diffuse \code{srv_q_rw_init_sigma} start and an ar1 its stationary
-#'   marginal sd, the same treatment year one gets when nothing is fixed
-#'   ahead of it. Read only for a fleet whose \code{srv_q_model} is not
-#'   \code{"none"}.
-#' @param t_srv Survey timing as a fraction of the year (annual models) or the
-#'   season (seasonal models), array \code{[n_regions × n_seas × n_srv_fleets]}.
-#'   Default \code{1}, the end of the period.
-#' @param Use_srv_selex_prior Integer (0/1) for priors on the survey selectivity
-#'   parameters. Default \code{0}.
-#' @param srv_selex_prior Data frame with columns \code{region}, \code{fleet},
-#'   \code{block}, \code{sex}, \code{par}, \code{mu}, \code{sd} and an optional
-#'   \code{type}. \code{"par"} (the default) is a lognormal prior on one fixed
-#'   selectivity parameter, with \code{mu} on the natural scale and \code{sd} on
-#'   the log scale. \code{"par_normal"} is a normal prior on that parameter's
-#'   natural scale, \code{dnorm(exp(par), mu, sd)}, with \code{mu} and \code{sd}
-#'   both on the natural scale. \code{"value"} is a normal prior on the realized selectivity at
-#'   one bin, both on the natural scale, where \code{par} names the bin and the
-#'   value is read at the first model year of \code{block}; that is the ADMB
-#'   convention of pinning survey selectivity at a reference age near one, which no
-#'   set of independent parameter priors can express. Default \code{NULL}.
-#' @param srv_selex_type Character scalar, \code{"age"} (default) or
-#'   \code{"length"}.
-#'   Integer codes also work: \code{0} = \code{"age"}, \code{1} = \code{"length"}.
-#' @param use_fixed_srv_sel Integer vector \code{[n_srv_fleets]}, \code{1} to fix
-#'   survey selectivity and \code{0} to estimate it.
-#' @param srv_sel_input Array of fixed survey selectivity values \code{[n_pop ×
-#'   n_regions × n_years × n_seas × n_bins × n_sexes × n_srv_fleets]}, required
-#'   whenever any survey has fixed selectivity.
-#' @param srv_sel_nonpar_est_bins Optional bin groupings for non-parametric survey
-#'   selectivity, structured \code{[[survey]][[block]]}, each element a list of
-#'   integer vectors naming the bins that share one estimated parameter. Indices
-#'   are on the bin dim the survey selectivity type names.
-#' @param srvsel_dont_est_dev_first Integer vector \code{[n_srv_fleets]} of 0/1,
-#'   default \code{0}. Where \code{1}, that fleet's deviations start in year two and
-#'   the fixed parameters hold year one. A non-parametric form has one free base
-#'   parameter per bin, so year one's deviation is that same value written twice
-#'   with only \code{srvsel_rw_init_sigma} between them, a prior on a level usually
-#'   meant to be free. Refused for the GMRF and 2D AR1 forms, whose deviations are a
-#'   field over years and bins rather than a walk anchored at year one.
-#' @param srv_sel_dbnrml_startbin \code{NULL} (default) or an integer vector
-#'   \code{[n_srv_fleets]}, the bin each survey's double normal anchors its
-#'   ascending limb at. See \code{fish_sel_dbnrml_startbin} in
-#'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
-#' @param srv_sel_dbnrml_raw \code{NULL} (default) or a 0/1 matrix
-#'   \code{[n_srv_fleets x 2]} for fleets on the double normal: column one leaves
-#'   the ascending limb a raw Gaussian instead of anchoring it to \code{p5} at the
-#'   first bin, column two does the same for the descending limb and \code{p6}.
-#' @param srv_sel_sex_offset Character vector \code{[n_srv_fleets]} linking the
-#'   sexes of a fleet's selectivity when \code{n_sexes > 1}: \code{"none"}
-#'   (default), \code{"par"}, \code{"scale"}, \code{"par_scale"}, \code{"apical"}
-#'   or \code{"par_apical"}. See \code{fish_sel_sex_offset} in
-#'   \code{\link{Setup_Mod_Fishsel_and_Q}} for what each one does.
-#' @param ... Optional starting values for the selectivity and catchability
-#'   parameters.
+#' @param srv_fixed_sel_pars_spec How the fixed-effect selectivity parameters are
+#'   estimated, one value per fleet (required). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_f_x"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}: Fixed at the starting values
+#'     \item \code{"fix_srv_sel_input"}: Fixed at \code{srv_sel_input}, used with
+#'       \code{use_fixed_srv_sel = 1}
+#'   }
+#'   See \code{\link{do_fixed_sel_pars_mapping}}.
+#' @param srv_q_spec How catchability is estimated, one value per fleet
+#'   (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region
+#'     \item \code{"est_shared_r"}: Shared across regions
+#'     \item \code{"fix"}: Fixed at the starting value
+#'   }
+#'   Required when a survey index is fit. Fleets with an analytical \code{srv_q_type} are
+#'   set to \code{"fix"}. See \code{\link{do_q_mapping}}.
+#' @param srv_q_type How catchability is obtained for each fleet
+#'   (default = \code{"est"} for every fleet). Options:
+#'   \itemize{
+#'     \item \code{"est"}: Estimated as \code{ln_srv_q}
+#'     \item \code{"arith"}: Solved analytically as the ratio of the mean observed to the
+#'       mean predicted index
+#'     \item \code{"geo"}: Solved analytically on the log scale, as
+#'       \code{exp(mean(log(obs) - log(pred)))}
+#'   }
+#'   The analytical options only use years with observations, are solved within each
+#'   \code{srv_q_blocks} block, and fix \code{ln_srv_q}.
+#' @param srv_sel_devs_spec How the selectivity deviations are estimated, one value per
+#'   fleet (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region, bin and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_b"}, \code{"est_shared_r_b"}, \code{"est_shared_b_s"},
+#'       \code{"est_shared_r_b_s"}: As above, and shared within the bin groups in
+#'       \code{srvsel_devs_shared_bins}
+#'     \item \code{"est_shared_f_x"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}, \code{"none"}: Not estimated
+#'   }
+#'   Required with continuous time variation. See \code{\link{do_sel_devs_mapping}}.
+#' @param corr_opt_semipar Which correlations are set to zero under the 3D GMRF and 2D AR1
+#'   forms, one value per fleet (default = \code{NULL}). Options are \code{NA} (none),
+#'   \code{"corr_zero_y"}, \code{"corr_zero_b"}, \code{"corr_zero_y_b"},
+#'   \code{"corr_zero_c"}, \code{"corr_zero_y_c"}, \code{"corr_zero_b_c"} and
+#'   \code{"corr_zero_y_b_c"}, where \code{y}, \code{b} and \code{c} are year, bin and
+#'   cohort. The cohort options are for the 3D GMRF forms only.
+#' @param srv_q_model Catchability deviations for each fleet (default = \code{NULL}, none).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"none"}: No deviations
+#'     \item \code{"iid"}: iid deviations
+#'     \item \code{"rw"}: Random walk
+#'     \item \code{"ar1"}: AR1
+#'     \item \code{"dsem"}: Set up in \code{\link{Setup_Mod_DSEM}}
+#'   }
+#'   Catchability is then \eqn{\exp(\ln q_{r,b,f} + \epsilon_{r,y,f})}. A fleet with
+#'   deviations cannot also have \code{srv_q_blocks} or an analytical \code{srv_q_type}.
+#' @param sigma_srv_q_spec How the sd of the catchability deviations is shared across
+#'   regions and fleets (default = \code{"est_all"}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region and fleet
+#'     \item \code{"est_shared_r"}, \code{"est_shared_f"}, \code{"est_shared_r_f"}: Shared
+#'       across regions, fleets, or both
+#'     \item \code{"fix"}: Fixed at the starting value
+#'   }
+#' @param srv_q_rho_spec How the AR1 correlation of the catchability deviations is shared,
+#'   with the same options as \code{sigma_srv_q_spec} (default = \code{"est_all"}). Only
+#'   used under \code{srv_q_model = "ar1"}.
+#' @param srv_q_rw_init_sigma Standard deviation of the first estimated year of a random
+#'   walk in catchability (default = \code{NA}). \code{NA} starts the random walk at zero,
+#'   so \code{ln_srv_q} stays the level of the series, while a wide value leaves the level
+#'   free and confounded with \code{ln_srv_q}.
+#' @param srv_q_re_years List with one element per fleet, giving the year indices (not
+#'   calendar years) where that fleet's catchability deviations are estimated, or
+#'   \code{NULL} for all years (default = \code{NULL}, all years for every fleet).
+#'   Projection years are always estimated, and years left out are fixed at zero. At a
+#'   fleet's first estimated year, a random walk starts from \code{srv_q_rw_init_sigma} and
+#'   an AR1 from its stationary sd.
+#' @param Use_srv_selex_prior Indicator for whether priors are used on the survey
+#'   selectivity parameters (default = \code{0}). \code{1} uses the priors in
+#'   \code{srv_selex_prior}.
+#' @param srv_selex_prior Selectivity priors, as a data frame with columns \code{region},
+#'   \code{fleet}, \code{block}, \code{sex}, \code{par}, \code{mu}, \code{sd} and an
+#'   optional \code{type} (default = \code{NULL}). Options for \code{type}:
+#'   \itemize{
+#'     \item \code{"par"} (default): Lognormal prior on one selectivity parameter, with
+#'       \code{mu} on the natural scale and \code{sd} on the log scale
+#'     \item \code{"par_normal"}: Normal prior on one selectivity parameter on its natural
+#'       scale, \code{dnorm(exp(par), mu, sd)}
+#'     \item \code{"value"}: Normal prior on selectivity at one bin (named in \code{par}) in
+#'       the first year of \code{block}, on the natural scale
+#'   }
+#'   Used when \code{Use_srv_selex_prior = 1}.
+#' @param Use_srv_selex_penalty Indicator for whether a centering penalty is used on sets of
+#'   survey selectivity parameters (default = \code{0}). \code{1} uses the penalties in
+#'   \code{srv_selex_penalty}.
+#' @param srv_sel_norm_bins List with one element per fleet giving the bins that
+#'   selectivity is standardized to a mean of one over, or \code{NULL} for all bins
+#'   (default = \code{NULL}). Only used by \code{"nonparlog"}.
+#' @param srv_sel_bin_dev_bins List with one element per fleet giving the bins whose
+#'   selectivity is replaced by a freely estimated annual value, \eqn{\exp(\epsilon_{y,b})},
+#'   or \code{NULL} for none, e.g. \code{list(1, NULL)} (default = \code{NULL}). The rest of
+#'   the curve keeps its functional form.
+#' @param srvsel_pe_wt Weight on the selectivity process error likelihood for each fleet
+#'   (default = \code{1} for every fleet). With \code{0}, the deviations are still estimated
+#'   but are only informed by the data and any penalties, and values other than \code{0} or
+#'   \code{1} change the meaning of an estimated process error sigma. Only applies to
+#'   \code{ln_srvsel_devs}.
+#' @param srvsel_rw_init_sigma Standard deviation of the first year of a random walk in
+#'   selectivity, for each fleet (default = \code{5} for every fleet, so the first year is
+#'   effectively free). \code{NA} starts the random walk at zero under its own estimated
+#'   sigma.
+#' @param cont_tv_srvsel_bin_devs Process error on the \code{srv_sel_bin_dev_bins}
+#'   deviations, for each fleet (default = \code{"none"} for every fleet). Options are
+#'   \code{"none"}, \code{"iid"} and \code{"rw"} (with an estimated sigma for each bin).
+#' @param srv_selex_penalty Centering penalties, as a data frame with columns
+#'   \code{region}, \code{fleet}, \code{block}, \code{sex}, \code{par} and \code{wt}
+#'   (default = \code{NULL}). Each row adds \code{wt * (log(mean(exp(pars))))^2} over the
+#'   parameters in \code{par} (one index, or a list column of index vectors). This sets the
+#'   scale of a non-parametric curve that would otherwise be confounded with catchability,
+#'   and is meant for parameters on the log scale. Required when
+#'   \code{Use_srv_selex_penalty = 1}.
+#' @param t_srv Survey timing as a fraction of the year (annual models) or season (seasonal
+#'   models) \code{[n_regions x n_seas x n_srv_fleets]} (default = all \code{1}, the end of
+#'   the period).
+#' @param srvsel_devs_shared_bins List of bin groups that share one deviation series, e.g.
+#'   \code{list(1:5, 6:10, 11:30)} (default = \code{NULL}). Required when
+#'   \code{srv_sel_devs_spec} uses an \code{"est_shared_b"} option.
+#' @param srv_sel_devs_pars List with one element per fleet giving the selectivity
+#'   parameters (in the order the form lists them) that \code{"iid"} or \code{"rw"}
+#'   deviations apply to, or \code{NULL} for all parameters (default = \code{NULL}).
+#'   Parameters left out have no deviations and no process error sd.
+#' @param srv_sel_devs_form How \code{"iid"} or \code{"rw"} deviations enter the selectivity
+#'   parameters, for each fleet (default = \code{"multiplicative"} for every fleet).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"multiplicative"}: \eqn{\theta_y = \theta \exp(\epsilon_y)}
+#'     \item \code{"additive"}: \eqn{\theta_y = \theta + \epsilon_y}, for parametric forms
+#'       only
+#'   }
+#'   A list element with one value per parameter mixes the two within a fleet, as in
+#'   \code{fish_sel_devs_form} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param srv_sel_zero_bins List with one element per fleet giving the bins with zero
+#'   selectivity in every year, or \code{NULL} for none (default = \code{NULL}). The rest of
+#'   the curve keeps its shape. Ignored for a fleet with fixed selectivity.
+#' @param srv_selex_type Whether survey selectivity is age or length based
+#'   (default = \code{"age"}). Options:
+#'   \itemize{
+#'     \item \code{"age"} (\code{0}): Age-based
+#'     \item \code{"length"} (\code{1}): Length-based, which requires \code{fit_lengths = 1}
+#'       in \code{\link{Setup_Mod_Biologicals}}
+#'   }
+#' @param use_fixed_srv_sel Indicator for whether each fleet's selectivity is fixed
+#'   (\code{1}) or estimated (\code{0}) (default = \code{0} for every fleet).
+#' @param srv_sel_input Fixed survey selectivity \code{[n_pop x n_regions x n_years x n_seas
+#'   x n_bins x n_sexes x n_srv_fleets]} (default = \code{NULL}). Required when any
+#'   \code{use_fixed_srv_sel = 1}.
+#' @param srv_sel_nonpar_est_bins Bin groups for non-parametric selectivity, as
+#'   \code{[[fleet]][[block]]}, where each element is a list of bin vectors that share one
+#'   estimated parameter (default = \code{NULL}). Bins are ages or lengths, following
+#'   \code{srv_selex_type}.
+#' @param srvsel_dont_est_dev_first Indicator for whether each fleet's selectivity
+#'   deviations start in the second year, so the fixed-effect parameters set the first year
+#'   (default = \code{0} for every fleet). Useful for non-parametric forms, where the first
+#'   year's deviation and the base parameters are otherwise confounded. Not allowed for the
+#'   3D GMRF and 2D AR1 forms.
+#' @param srv_sel_sex_offset How selectivity is linked across sexes for each fleet when
+#'   \code{n_sexes > 1} (default = \code{"none"} for every fleet). Options:
+#'   \itemize{
+#'     \item \code{"none"}: Each sex has its own parameters
+#'     \item \code{"par"}: Sexes after the first have additive offsets on the first sex's
+#'       parameters
+#'     \item \code{"scale"}: A constant log-scale offset on the curve of each later sex, by
+#'       region and block
+#'     \item \code{"apical"}: The double normal builds its limbs up to the offset rather
+#'       than one (double normal only)
+#'     \item \code{"par_scale"}, \code{"par_apical"}: A par offset together with a scale or
+#'       apical offset
+#'   }
+#'   See \code{fish_sel_sex_offset} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param srv_sel_dbnrml_raw Indicator matrix \code{[n_srv_fleets x 2]} for double normal
+#'   fleets (default = \code{NULL}, all \code{0}). A \code{1} in column one leaves the
+#'   ascending limb a raw Gaussian rather than anchoring it to \code{p5} at the first bin,
+#'   and column two does the same for the descending limb and \code{p6}.
+#' @param srv_sel_dbnrml_startbin Bin where each survey's double normal anchors its
+#'   ascending limb, length \code{n_srv_fleets} (default = \code{NULL}, the first bin). See
+#'   \code{fish_sel_dbnrml_startbin} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param ... Starting values for the selectivity and catchability parameters.
 #'
-#' @return \code{input_list} with the selectivity and catchability configuration in
-#'   \code{$data} (\code{cont_tv_srv_sel}, \code{srv_sel_blocks},
-#'   \code{srv_sel_model}, \code{srv_q_blocks}, \code{srv_q_prior},
-#'   \code{Use_srv_q_prior}, \code{srv_q_model}, \code{Use_srv_selex_prior},
-#'   \code{srv_selex_prior}, \code{t_srv}), the starting values in \code{$par} for
-#'   \code{srv_fixed_sel_pars}, \code{ln_srv_q}, \code{srvsel_pe_pars},
-#'   \code{ln_srvsel_devs}, \code{ln_srv_q_devs}, \code{ln_sigma_srv_q} and
-#'   \code{srv_q_rho}, and their factor maps in \code{$map}.
+#' @return Updated \code{input_list} with survey selectivity and catchability data,
+#'   parameters and mapping.
 #'
 #' @export Setup_Mod_Srvsel_and_Q
 #' @importFrom stringr str_detect

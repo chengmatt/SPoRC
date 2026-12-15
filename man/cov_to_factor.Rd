@@ -7,20 +7,17 @@
 cov_to_factor(S)
 }
 \arguments{
-\item{S}{Covariance matrix over a fleet's observation vector.}
+\item{S}{Covariance matrix over a fleet's observations.}
 }
 \value{
-List with \code{d} (marginal sd by observation) and \code{lambda}
-  (factor loading by observation, in (-1, 1)).
+List with \code{d} (marginal sd of each observation) and \code{lambda} (factor
+  loading of each observation, between -1 and 1).
 }
 \description{
-A multivariate normal index likelihood is supplied as a full covariance over
-the observation vector, which cannot be drawn from one year at a time and does
-not extend past the years it covers, so it is unusable for closed loop as
-given. This decomposes it into a marginal scale and a single common factor,
-\code{obs_t = pred_t + d_t (lambda_t u + sqrt(1 - lambda_t^2) e_t)}, with
-\code{u} shared across years and \code{e_t} independent. Both are then drawn
-per year, and a projection year past the end of the covariance simply reuses
-the mean loading and scale with the same \code{u}.
+A multivariate normal index covariance cannot be drawn one year at a time and does not
+extend past the years it covers. This decomposes it into a marginal sd and one common
+factor, \eqn{obs_t = pred_t + d_t (\lambda_t u + \sqrt{1 - \lambda_t^2} e_t)}, with
+\eqn{u} shared across years and \eqn{e_t} independent. Projection years past the
+covariance use the mean \eqn{d} and \eqn{\lambda} with the same \eqn{u}.
 }
 \keyword{internal}

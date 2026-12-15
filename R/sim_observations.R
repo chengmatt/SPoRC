@@ -2,35 +2,36 @@
 
 #' Draw one at-age data source for one region, year, season and fleet
 #'
-#' The operating model states an at-age observation the way the estimation model
-#' reads it: summed over whichever of regions and sexes the fleet reports
-#' together, read through the fleet's ageing error onto the observed ages, with
-#' the fleet's own density and its own standard deviation. A data source summed
-#' over regions is one number, so it is drawn once, when the region loop reaches
-#' region one.
+#' Draws an at-age observation as the estimation model reads it: summed over the regions
+#' and sexes the fleet reports together, read through the fleet's ageing error onto the
+#' observed ages, with the fleet's own likelihood and sd. A data source summed over regions
+#' is one value, so it is only drawn at region 1.
 #'
-#' @param numbers Array \code{[n_pop, n_regions, n_ages, n_sexes]} of the
-#'   quantity at model age for this year, season and fleet.
-#' @param weight Array shaped like \code{numbers}, read when \code{use_weight}.
-#' @param use Integer array \code{[n_regions, n_obs_ages, n_sexes]} of use flags.
-#' @param se Reported standard errors shaped like \code{use}.
-#' @param ln_sigma Log-scale observation error, \code{[n_obs_ages, n_sexes]}.
-#' @param type_code,like_code,form_code The fleet's aggregation, density and
-#'   error-source codes.
-#' @param use_weight Logical, \code{TRUE} for an observation in weight.
-#' @param r Region the loop is on.
-#' @param ageing_error Matrix \code{[n_ages, n_obs_ages]} reading model ages as
-#'   observed ages for this year and fleet, or \code{NULL} for the identity.
-#' @param bias_correct_oe \code{1} draws a lognormal observation at its mean, as
-#'   the estimation model reads it under the same setting; \code{0} (default) at
-#'   its median.
-#' @param std_resid Standardized residuals \code{[n_obs_ages, n_sexes]} drawn up
-#'   front by \code{\link{draw_sim_at_age_corr}} for a fleet whose ages are
-#'   correlated, each scaled here by its age's sd. \code{NULL} (default) draws
-#'   each age on its own.
+#' @param numbers Quantity at model age for this year, season and fleet \code{[n_pop x
+#'   n_regions x n_ages x n_sexes]}.
+#' @param weight Weight at age, dimensioned as \code{numbers}. Only read when
+#'   \code{use_weight = TRUE}.
+#' @param use Use indicators \code{[n_regions x n_obs_ages x n_sexes]}.
+#' @param se Reported standard errors, dimensioned as \code{use}.
+#' @param ln_sigma Observation error sd, log scale \code{[n_obs_ages x n_sexes]}.
+#' @param type_code Aggregation code: \code{0} aggregated, \code{1} split by region,
+#'   \code{2} split by sex, \code{3} split by region and sex.
+#' @param like_code Likelihood code: \code{0} lognormal, \code{1} normal.
+#' @param form_code Observation error code: \code{0} the estimated sd alone, \code{1} the
+#'   reported SE alone, \code{2} additive, \code{3} in quadrature.
+#' @param use_weight Whether the observation is in weight.
+#' @param r Region index.
+#' @param ageing_error Ageing error matrix for this year and fleet \code{[n_ages x
+#'   n_obs_ages]} (default = \code{NULL}, the identity).
+#' @param bias_correct_oe Whether a lognormal observation is drawn at its mean
+#'   (\code{1}) or median (\code{0}), matching the same setting in the estimation model
+#'   (default = \code{0}).
+#' @param std_resid Standardized residuals \code{[n_obs_ages x n_sexes]} from
+#'   \code{\link{draw_sim_at_age_corr}} for a fleet with correlated ages, scaled here by
+#'   each age's sd (default = \code{NULL}, each age drawn independently).
 #'
-#' @return A list with \code{true} and \code{obs}, both \code{[n_obs_ages, n_sexes]}
-#'   and \code{NA} wherever nothing was drawn.
+#' @return List with \code{true} and \code{obs}, both \code{[n_obs_ages x n_sexes]}, with
+#'   \code{NA} where nothing was drawn.
 #'
 #' @keywords internal
 sim_at_age_cell <- function(numbers, weight, use, se, ln_sigma, type_code, like_code,
@@ -86,14 +87,14 @@ sim_at_age_cell <- function(numbers, weight, use, se, ln_sigma, type_code, like_
 
 #' Write a simulated at-age cell into its true and observed containers
 #'
-#' @param sim_env Environment holding the simulation containers.
-#' @param data_source Data source tag, e.g. \code{"CatchAA"}.
-#' @param drawn List returned by \code{\link{sim_at_age_cell}}.
-#' @param r,y,seas,f,sim Region, year, season, fleet and replicate.
-#' @param p Population, for a population-specific data source, whose containers
-#'   have a leading population dim. \code{NULL} (default) for the aggregated one.
+#' @param sim_env Simulation environment.
+#' @param data_source Data source, such as \code{"CatchAA"}.
+#' @param drawn List from \code{\link{sim_at_age_cell}}.
+#' @param r,y,seas,f,sim Region, year, season, fleet and replicate indices.
+#' @param p Population index, for a population-specific data source (default = \code{NULL},
+#'   the aggregated one).
 #'
-#' @return \code{invisible(NULL)}, called for its side effect.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 store_at_age_cell <- function(sim_env, data_source, drawn, r, y, seas, f, sim, p = NULL) {
@@ -116,17 +117,19 @@ store_at_age_cell <- function(sim_env, data_source, drawn, r, y, seas, f, sim, p
 
 #' Quantity at model age an at-age data source is drawn from
 #'
-#' What the estimation model's prediction reads (\code{get_at_age_prediction}):
-#' catch at age, dead discards raised by the discard mortality rate, or the
-#' survey's available numbers, in weight where the fleet reports weight, for
-#' the season given, or summed over every season for a year total.
+#' The same quantity the estimation model predicts in \code{\link{get_at_age_prediction}}:
+#' catch at age, discards at age (dead discards divided by the discard mortality rate), or
+#' survey index at age, in weight when the fleet reports weight. Seasons in
+#' \code{seasons} are summed.
 #'
 #' @param sim_env Simulation environment, after the year's dynamics.
 #' @param source \code{"catch"}, \code{"discard"} or \code{"srv_idx"}.
-#' @param y,f,sim Year, fleet and replicate.
-#' @param seasons Seasons summed, one for a seasonal data source.
+#' @param y Year index.
+#' @param seasons Seasons to sum, one for a seasonal data source.
+#' @param f Fleet index.
+#' @param sim Replicate index.
 #'
-#' @return Array \code{[n_pop, n_regions, n_ages, n_sexes]}.
+#' @return Array \code{[n_pop x n_regions x n_ages x n_sexes]}.
 #'
 #' @keywords internal
 at_age_quantity <- function(sim_env, source, y, seasons, f, sim) {
@@ -150,18 +153,17 @@ at_age_quantity <- function(sim_env, source, y, seasons, f, sim) {
 
 #' Draw one fleet's at-age data sources for a region, year and season
 #'
-#' The aggregated data source, then the population-specific one, each from
-#' \code{\link{at_age_quantity}}: the season's, or every season summed when the
-#' fleet's observation is a year total (\code{_seas_Type}), which is drawn in the
-#' last season, once every season is formed, into the season its use flags name.
-#' A population-specific source draws each population from its own numbers.
+#' Draws the aggregated data source, then the population-specific one, from
+#' \code{\link{at_age_quantity}}. A fleet whose observation is a year total
+#' (\code{_seas_Type}) is drawn in the last season from every season summed, into the
+#' season its use indicators name.
 #'
 #' @param sim_env Simulation environment.
 #' @param source \code{"catch"}, \code{"discard"} or \code{"srv_idx"}.
-#' @param y,seas,r,f,sim Year, season, region, fleet and replicate.
-#' @param bias_correct_oe Whether lognormal draws sit at their mean.
+#' @param y,seas,r,f,sim Year, season, region, fleet and replicate indices.
+#' @param bias_correct_oe Whether lognormal draws are at their mean (default = \code{0}).
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 draw_at_age_sources <- function(sim_env, source, y, seas, r, f, sim, bias_correct_oe = 0) {
@@ -218,25 +220,22 @@ draw_at_age_sources <- function(sim_env, source, y, seas, r, f, sim, bias_correc
 
 } # end function
 
-#' Standardized at-age residuals for the fleets whose ages are correlated
+#' Standardized at-age residuals for fleets with correlated ages
 #'
-#' A correlated fleet cannot draw each age on its own in the annual cycle, so its
-#' standardized residuals, each age's log-scale residual over that age's sd,
-#' are drawn here for every replicate under the form the estimation model
-#' evaluates (\code{get_at_age_nLL}, \code{get_at_age_2dar1_nLL}). Under
-#' \code{"1dar1"} and \code{"us"} the ages a year observes are drawn together,
-#' at a correlation of \code{rho^|age gap|} or the unstructured matrix subset to
-#' those ages. Under \code{"2dar1"} the region, season and sex's whole block of
-#' observed years by observed ages is one draw, an AR1 over the sequence of
-#' observed years by an AR1 over ages. The residuals do not depend on the
-#' population, so drawing them before the first year changes nothing else.
+#' Draws the standardized residuals of fleets with correlated ages for every replicate
+#' before the first year, from the form the estimation model uses
+#' (\code{\link{get_at_age_nLL}}, \code{\link{get_at_age_2dar1_nLL}}). Under
+#' \code{"1dar1"} and \code{"us"}, the ages a year observes are drawn together. Under
+#' \code{"2dar1"}, each region, season and sex's observed years by observed ages is one
+#' draw. The residuals do not depend on the population, so drawing them first changes
+#' nothing else.
 #'
-#' @param sim_env Simulation environment holding the at-age use flags and what
+#' @param sim_env Simulation environment with the at-age use indicators and what
 #'   \code{\link{sim_at_age_corr_setup}} stored.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} gains
-#'   \code{<data source>_std_resid}, shaped like the use flags with the replicate
-#'   dim last, for each data source with a correlated fleet.
+#' @return \code{invisible(NULL)}. \code{sim_env} gains \code{<data source>_std_resid},
+#'   dimensioned as the use indicators with replicates last, for each data source with a
+#'   correlated fleet.
 #'
 #' @keywords internal
 draw_sim_at_age_corr <- function(sim_env) {
@@ -305,15 +304,17 @@ draw_sim_at_age_corr <- function(sim_env) {
 
 } # end function
 
-#' One cell's standardized at-age residuals, or NULL to draw them in the cycle
+#' One cell's standardized at-age residuals
 #'
 #' @param sim_env Simulation environment.
-#' @param data_source \code{"CatchAA"}, \code{"DiscardAA"} or \code{"SrvIdxAA"}.
-#' @param r,y,seas,f,sim Region, year, season, fleet and replicate.
-#' @param p Population, for a population-specific data source. \code{NULL}
-#'   (default) for the aggregated one.
+#' @param data_source \code{"CatchAA"}, \code{"DiscardAA"} or \code{"SrvIdxAA"}, or their
+#'   \code{_pop} versions.
+#' @param r,y,seas,f,sim Region, year, season, fleet and replicate indices.
+#' @param p Population index, for a population-specific data source (default = \code{NULL},
+#'   the aggregated one).
 #'
-#' @return \code{[n_obs_ages, n_sexes]}, or \code{NULL} for a fleet drawn age by age.
+#' @return Residuals \code{[n_obs_ages x n_sexes]}, or \code{NULL} for a fleet whose ages
+#'   are drawn independently.
 #'
 #' @keywords internal
 at_age_cell_std_resid <- function(sim_env, data_source, r, y, seas, f, sim, p = NULL) {
@@ -330,19 +331,17 @@ at_age_cell_std_resid <- function(sim_env, data_source, r, y, seas, f, sim, p = 
 
 #' Convert an index covariance matrix to common-factor parameters
 #'
-#' A multivariate normal index likelihood is supplied as a full covariance over
-#' the observation vector, which cannot be drawn from one year at a time and does
-#' not extend past the years it covers, so it is unusable for closed loop as
-#' given. This decomposes it into a marginal scale and a single common factor,
-#' \code{obs_t = pred_t + d_t (lambda_t u + sqrt(1 - lambda_t^2) e_t)}, with
-#' \code{u} shared across years and \code{e_t} independent. Both are then drawn
-#' per year, and a projection year past the end of the covariance simply reuses
-#' the mean loading and scale with the same \code{u}.
+#' A multivariate normal index covariance cannot be drawn one year at a time and does not
+#' extend past the years it covers. This decomposes it into a marginal sd and one common
+#' factor, \eqn{obs_t = pred_t + d_t (\lambda_t u + \sqrt{1 - \lambda_t^2} e_t)}, with
+#' \eqn{u} shared across years and \eqn{e_t} independent. Projection years past the
+#' covariance use the mean \eqn{d} and \eqn{\lambda} with the same \eqn{u}.
 #'
+#' @param S Covariance matrix over a fleet's observations.
 #'
-#' @param S Covariance matrix over a fleet's observation vector.
-#' @return List with \code{d} (marginal sd by observation) and \code{lambda}
-#'   (factor loading by observation, in (-1, 1)).
+#' @return List with \code{d} (marginal sd of each observation) and \code{lambda} (factor
+#'   loading of each observation, between -1 and 1).
+#'
 #' @keywords internal
 cov_to_factor <- function(S) {
   d <- sqrt(diag(S))
@@ -354,33 +353,35 @@ cov_to_factor <- function(S) {
   list(d = as.vector(d), lambda = as.vector(lam))
 }
 
-#' Precompute common-factor draw parameters for multivariate normal index fleets
+#' Set up common-factor draws for multivariate normal index fleets
 #'
-#' Validates each multivariate normal fleet's covariance against its use flags
-#' with \code{\link{parse_idx_cov}}, factor-decomposes it with
-#' \code{\link{cov_to_factor}}, and records where each simulated cell sits in
-#' the covariance. Row \code{i} of the covariance is the \code{i}-th cell with
-#' a use flag of 1 when scanning in array order (region varies fastest, then
-#' year, then season), which is the same order the estimation model collects
-#' the observation vector in, so the simulated and fitted series line up.
+#' Checks each multivariate normal fleet's covariance against its use indicators with
+#' \code{\link{parse_idx_cov}}, decomposes it with \code{\link{cov_to_factor}}, and
+#' records each cell's row in the covariance. Rows follow the cells with a use indicator
+#' of 1 in array order (region fastest, then year, then season), the same order the
+#' estimation model collects the observations in.
 #'
-#' @param cov_list List with one element per fleet, each a covariance matrix or
-#'   \code{NULL}.
-#' @param like_type_vals Integer vector of index likelihood codes; only fleets
-#'   coded \code{2} are decomposed.
-#' @param use_arr Array \code{[region, year, season, fleet]} of use flags. Its
-#'   year dimension may be shorter than the simulation when projection years
-#'   extend past the data.
-#' @param n_fleets Integer. Number of fleets.
-#' @param what Character. Name used in error messages.
+#' @param cov_list List of covariance matrices, one per fleet, \code{NULL} for fleets
+#'   without one.
+#' @param like_type_vals Index likelihood codes \code{[n_fleets]}. Only fleets coded
+#'   \code{2} (multivariate normal) are decomposed.
+#' @param use_arr Use indicators \code{[n_regions x n_yrs x n_seas x n_fleets]}. The year
+#'   dimension can be shorter than the operating model's when projection years extend past
+#'   the data.
+#' @param n_fleets Number of fleets.
+#' @param what Name used in error messages.
 #'
-#' @return List with one element per fleet: \code{NULL} for non-mvn fleets, and
-#'   otherwise \code{d} and \code{lambda} from \code{\link{cov_to_factor}}, a
-#'   \code{row} lookup array \code{[region, year, season]} holding each used
-#'   cell's covariance row (\code{NA} elsewhere), the means \code{d_mean}
-#'   and \code{lambda_mean} used for cells outside the covariance, and
-#'   \code{chol_lower}, the lower Cholesky factor of the covariance, which
-#'   \code{\link{draw_sim_idx_mvn}} draws the cells inside it from.
+#' @return List with one element per fleet, \code{NULL} for fleets that are not
+#'   multivariate normal:
+#'   \describe{
+#'     \item{\code{d}, \code{lambda}}{From \code{\link{cov_to_factor}}.}
+#'     \item{\code{row}}{Each cell's row in the covariance \code{[n_regions x n_yrs x
+#'       n_seas]}, \code{NA} elsewhere.}
+#'     \item{\code{d_mean}, \code{lambda_mean}}{Used for cells outside the covariance.}
+#'     \item{\code{chol_lower}}{Lower Cholesky factor of the covariance, used by
+#'       \code{\link{draw_sim_idx_mvn}}.}
+#'   }
+#'
 #' @keywords internal
 build_idx_factor <- function(cov_list, like_type_vals, use_arr, n_fleets, what) {
   cov_parsed <- parse_idx_cov(cov_list, like_type_vals, use_arr, n_fleets, what)
@@ -403,18 +404,18 @@ build_idx_factor <- function(cov_list, like_type_vals, use_arr, n_fleets, what) 
   return(out)
 }
 
-#' Resolve the factor scale and loading for one simulated index cell
+#' Factor sd and loading for one simulated index cell
 #'
-#' Looks a cell up in a fleet's factor decomposition from
-#' \code{\link{build_idx_factor}}. A cell inside the covariance gets its own
-#' marginal scale and loading; a cell outside it (a projection year, or a cell
-#' the fleet never fit) gets the mean scale and loading, so closed loop can
-#' keep drawing the series past the end of the data.
+#' A cell inside the covariance gets its own sd and loading. A cell outside it (a
+#' projection year, or a cell the fleet was not fit to) gets the mean sd and loading, so
+#' the series can be drawn past the end of the data.
 #'
 #' @param mvn One fleet's element from \code{\link{build_idx_factor}}.
-#' @param r,y,seas Integer indices of the simulated cell.
-#' @return List with scalars \code{d} and \code{lambda}, and \code{row}, the
-#'   cell's row in the covariance, \code{NA} outside it.
+#' @param r,y,seas Region, year and season indices.
+#'
+#' @return List with \code{d}, \code{lambda}, and \code{row}, the cell's row in the
+#'   covariance (\code{NA} outside it).
+#'
 #' @keywords internal
 resolve_idx_factor <- function(mvn, r, y, seas) {
   if(y <= dim(mvn$row)[2]) {
@@ -426,18 +427,17 @@ resolve_idx_factor <- function(mvn, r, y, seas) {
 
 #' Draw each multivariate normal index fleet's errors over its covariance
 #'
-#' The cells a fleet's covariance covers are drawn together, one vector per
-#' replicate, \code{t(chol(Cov)) \%*\% z}, so the draws have the covariance the
-#' estimation model's \code{dmvnorm} reads exactly. Cells outside it, a closed
-#' loop's projection years, keep the common-factor approximation of
+#' The cells a fleet's covariance covers are drawn together for each replicate, as
+#' \code{t(chol(Cov)) \%*\% z}, so the draws have the covariance the estimation model
+#' uses. Cells outside it (projection years) use the common-factor approximation from
 #' \code{\link{cov_to_factor}}.
 #'
-#' @param sim_env Simulation environment holding \code{fish_idx_mvn} or
-#'   \code{srv_idx_mvn} from \code{\link{build_idx_factor}}.
+#' @param sim_env Simulation environment with \code{fish_idx_mvn} or \code{srv_idx_mvn}
+#'   from \code{\link{build_idx_factor}}.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} gains \code{fish_idx_mvn_eps}
-#'   and \code{srv_idx_mvn_eps}, one \code{[covariance row, replicate]} matrix per
-#'   mvn fleet, \code{NULL} for the others.
+#' @return \code{invisible(NULL)}. \code{sim_env} gains \code{fish_idx_mvn_eps} and
+#'   \code{srv_idx_mvn_eps}, one matrix \code{[n_rows x n_sims]} per multivariate normal
+#'   fleet, \code{NULL} for the others.
 #'
 #' @keywords internal
 draw_sim_idx_mvn <- function(sim_env) {
@@ -462,23 +462,30 @@ draw_sim_idx_mvn <- function(sim_env) {
 
 } # end draw_sim_idx_mvn
 
-#' Draw an observed index given its likelihood family
+#' Draw an observed index under its likelihood
 #'
-#' The estimation model supports lognormal, arithmetic-scale normal, and
-#' multivariate normal index likelihoods. The simulator drew lognormal error
-#' unconditionally, so a self-test of a normal or MVN index generated data under
-#' the wrong error structure and then reported the mismatch as estimation bias.
+#' Draws an observed index under the same likelihood the estimation model uses for it, so
+#' a self-test of a normal or multivariate normal index is not simulated with lognormal
+#' error.
 #'
-#' @param true True (error-free) index value(s).
-#' @param se Observation standard deviation, on the log scale for lognormal and
-#'   the arithmetic scale for normal. Unused for MVN, which takes its scale from
-#'   the covariance instead; note the two are not interchangeable, the pollock
-#'   trawl covariance has a diagonal about twice the reported SEs.
-#' @param like_type 0 lognormal, 1 normal, 2 multivariate normal.
-#' @param d,lambda Common-factor scale and loading for this observation, from
-#'   \code{\link{cov_to_factor}}. MVN only.
-#' @param u Shared factor draw for this fleet and replicate, kept constant across
-#'   years. MVN only.
+#' @param true True index values.
+#' @param se Observation error sd, on the log scale for lognormal and the arithmetic scale
+#'   for normal. Not used for multivariate normal, which takes its scale from the
+#'   covariance.
+#' @param like_type Likelihood code: \code{0} lognormal, \code{1} normal, \code{2}
+#'   multivariate normal (default = \code{0}).
+#' @param d Common-factor sd for this observation, from \code{\link{cov_to_factor}}
+#'   (default = \code{NULL}). Required under multivariate normal.
+#' @param lambda Common-factor loading for this observation, from
+#'   \code{\link{cov_to_factor}} (default = \code{NULL}). Required under multivariate
+#'   normal.
+#' @param u Shared factor draw for this fleet and replicate, constant across years
+#'   (default = \code{NULL}). Required under multivariate normal.
+#' @param bias_correct_oe Whether a lognormal observation is drawn at its mean (\code{1})
+#'   or median (\code{0}) (default = \code{0}).
+#'
+#' @return Observed index values, the same length as \code{true}.
+#'
 #' @keywords internal
 draw_index_obs <- function(true, se, like_type = 0, d = NULL, lambda = NULL, u = NULL, bias_correct_oe = 0) {
   n <- length(true)
@@ -508,70 +515,69 @@ draw_index_obs <- function(true, se, like_type = 0, d = NULL, lambda = NULL, u =
 
 #' Simulate age or length compositions
 #'
-#' Draws composition samples for one region, year, fleet, season and replicate
-#' under the multinomial, Dirichlet-multinomial or logistic-normal likelihoods.
-#' The expected composition is mapped onto the bins the data are recorded on
-#' before the draw, through the ageing error for ages and the length bin map for
-#' lengths, so the draw comes from the distribution the fit evaluates. A
-#' \code{comp_type} or \code{comp_like} of \code{999} returns \code{Obs}
-#' unchanged.
-#'
-#' Joint compositions (\code{comp_type = 2}) map each sex's ages or lengths on
-#' their own before one draw across the stack. Aggregated compositions
-#' (\code{comp_type = 0}) are drawn only on the final region pass, from expected
-#' proportions marginalized over regions and sexes. Under
-#' \code{pop_specific = TRUE} each population is drawn separately from its own
-#' sample sizes, dispersion and correlations, and that aggregation happens within
-#' a population.
+#' Draws compositions for one region, year, fleet, season and replicate. The expected
+#' composition is mapped onto the observed bins first (through ageing error for ages and
+#' the length bin map for lengths), so the draw comes from the distribution the estimation
+#' model fits. Aggregated compositions are drawn once, at the last region.
 #'
 #' @param r,y,f,seas,sim Region, year, fleet, season and replicate indices.
-#' @param Exp Expected compositions \code{[n_pop × n_regions × n_yrs × n_seas ×
-#'   n_cat × n_sexes × n_fleets × n_sims]}.
-#' @param ISS Integer sample sizes \code{[n_regions × n_yrs × n_seas × n_sexes ×
-#'   n_fleets × n_sims]}, read when \code{pop_specific = FALSE}.
-#' @param AgeingError Ageing error matrices \code{[n_yrs × n_ages × n_obs_ages ×
-#'   n_sims]}. For length compositions, the length bin map \code{[n_lens ×
-#'   n_obs_lens]}, or \code{NULL} when the lengths are recorded on the model's bins.
-#' @param comp_like Integer vector \code{[n_fleets]} of the likelihood per fleet:
-#'   \code{0} multinomial, \code{1} Dirichlet-multinomial, \code{2}-\code{4} the
-#'   logistic-normal forms.
-#' @param ln_theta Log overdispersion \code{[n_regions × n_sexes × n_fleets]},
-#'   read when \code{pop_specific = FALSE}.
-#' @param corr_pars Logistic-normal correlation parameters \code{[n_regions ×
-#'   n_sexes × n_fleets × n_corr_pars]}.
-#' @param ln_theta_agg,corr_pars_agg Their counterparts for the aggregated
-#'   compositions, each of length \code{n_fleets}.
-#' @param comp_type Integer matrix \code{[n_yrs × n_fleets]}: \code{0} aggregated
-#'   across regions, \code{1} split by sex, \code{2} joint across sexes,
-#'   \code{999} no data.
-#' @param n_sexes,n_pop,n_regions,n_cat Model dimensions, \code{n_cat} being the
-#'   number of ages or lengths.
-#' @param Obs Observed composition container, dimensioned like \code{Exp} with
-#'   the observed bins in place of \code{n_cat}, written in place.
-#' @param pop_specific Logical. \code{TRUE} simulates each population separately
-#'   from population-specific inputs.
-#' @param age_or_len Integer. \code{0} for age compositions, which take ageing
-#'   error, \code{1} for length compositions, which take the length bin map.
-#' @param exp_seas Seasons whose expected numbers are summed into the
-#'   composition drawn in \code{seas}. The drawn season alone by default; every
-#'   season for a data source reported as a year total.
-#' @param ISS_pop Population-specific sample sizes \code{[n_pop × n_regions ×
-#'   n_yrs × n_seas × n_sexes × n_fleets × n_sims]}, read when
+#' @param Exp Expected compositions \code{[n_pop x n_regions x n_yrs x n_seas x n_cat x
+#'   n_sexes x n_fleets x n_sims]}.
+#' @param ISS Input sample sizes \code{[n_regions x n_yrs x n_seas x n_sexes x n_fleets x
+#'   n_sims]} (default = \code{NULL}). Read when \code{pop_specific = FALSE}.
+#' @param AgeingError Ageing error \code{[n_yrs x n_ages x n_obs_ages x n_sims]}. For length
+#'   compositions, the length bin map \code{[n_lens x n_obs_lens]}, or \code{NULL} when
+#'   lengths are recorded on the model's bins.
+#' @param comp_like Composition likelihood for each fleet \code{[n_fleets]}
+#'   (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{0}: Multinomial
+#'     \item \code{1}: Dirichlet-multinomial
+#'     \item \code{2}, \code{3}, \code{4}: Logistic-normal (iid, 1d AR1, 2d AR1)
+#'     \item \code{5}, \code{6}, \code{7}: Logistic-normal with empty bins dropped, with the
+#'       variance divided by \code{ISS}
+#'     \item \code{999}: None
+#'   }
+#' @param ln_theta Log overdispersion (Dirichlet-multinomial) or log sd (logistic-normal)
+#'   \code{[n_regions x n_sexes x n_fleets]} (default = \code{NULL}).
+#' @param corr_pars Logistic-normal correlation parameters, unconstrained \code{[n_regions x
+#'   n_sexes x n_fleets x n_corr_pars]} (default = \code{NULL}).
+#' @param ln_theta_agg \code{ln_theta} for aggregated compositions \code{[n_fleets]}
+#'   (default = \code{NULL}).
+#' @param corr_pars_agg \code{corr_pars} for aggregated compositions \code{[n_fleets]}
+#'   (default = \code{NULL}).
+#' @param comp_type Composition type \code{[n_yrs x n_fleets]}: \code{0} aggregated,
+#'   \code{1} split by region and sex, \code{2} split by region and joint by sex,
+#'   \code{999} none (default = \code{NULL}).
+#' @param n_sexes,n_pop,n_regions,n_cat Model dimensions, where \code{n_cat} is the number
+#'   of ages or lengths.
+#' @param Obs Observed compositions, dimensioned as \code{Exp} with the observed bins in
+#'   place of \code{n_cat}.
+#' @param pop_specific Whether each population is drawn from its own inputs
+#'   (default = \code{FALSE}).
+#' @param ISS_pop Population-specific input sample sizes \code{[n_pop x n_regions x n_yrs x
+#'   n_seas x n_sexes x n_fleets x n_sims]} (default = \code{NULL}). Read when
 #'   \code{pop_specific = TRUE}.
-#' @param pop_comp_like,pop_comp_type The likelihood and aggregation structure for
-#'   the population-specific compositions, shaped as their aggregate
-#'   counterparts.
-#' @param ln_pop_theta Log overdispersion \code{[n_pop × n_regions × n_sexes ×
-#'   n_fleets]}.
-#' @param pop_corr_pars Logistic-normal correlation parameters \code{[n_pop ×
-#'   n_regions × n_sexes × n_fleets × n_corr_pars]}.
-#' @param ln_pop_theta_agg,pop_corr_pars_agg Their counterparts for the
-#'   population-specific aggregated compositions, each \code{[n_pop ×
-#'   n_fleets]}.
+#' @param pop_comp_like \code{comp_like} for population-specific compositions
+#'   (default = \code{NULL}).
+#' @param pop_comp_type \code{comp_type} for population-specific compositions
+#'   (default = \code{NULL}).
+#' @param ln_pop_theta \code{ln_theta} for population-specific compositions \code{[n_pop x
+#'   n_regions x n_sexes x n_fleets]} (default = \code{NULL}).
+#' @param pop_corr_pars \code{corr_pars} for population-specific compositions \code{[n_pop x
+#'   n_regions x n_sexes x n_fleets x n_corr_pars]} (default = \code{NULL}).
+#' @param ln_pop_theta_agg \code{ln_theta_agg} for population-specific compositions
+#'   \code{[n_pop x n_fleets]} (default = \code{NULL}).
+#' @param pop_corr_pars_agg \code{corr_pars_agg} for population-specific compositions
+#'   \code{[n_pop x n_fleets]} (default = \code{NULL}).
+#' @param age_or_len \code{0} for age compositions (ageing error) or \code{1} for length
+#'   compositions (length bin map) (default = \code{0}).
+#' @param exp_seas Seasons whose expected numbers are summed into the composition drawn in
+#'   \code{seas} (default = \code{seas}). Every season for a data source reported as a
+#'   year total.
 #'
-#' @return \code{Obs} with the draws filled in at \code{[r, y, seas, , , f, sim]},
-#'   or \code{[p, r, y, seas, , , f, sim]} under \code{pop_specific = TRUE}. Every
-#'   other slice is unchanged.
+#' @return \code{Obs} with the draws at \code{[r, y, seas, , , f, sim]}, or
+#'   \code{[p, r, y, seas, , , f, sim]} under \code{pop_specific = TRUE}.
 #'
 #' @keywords internal
 simulate_comps <- function(r,
@@ -703,40 +709,32 @@ simulate_comps <- function(r,
 
 #' Simulate conditional age-at-length observations
 #'
-#' Draws one age composition per length bin from the joint numbers at length
-#' and age the fit builds for the same fleet: the catch or index at each age
-#' spread over length by the size-age key, or under selectivity at length the
-#' fish available at each age spread over length and selected length by length.
-#' The row for a region, length bin and sex is summed over populations and read
-#' through the fleet's ageing error onto the observed ages, and the draw for bin
-#' \eqn{l} is a multinomial (or Dirichlet-multinomial) of \code{ISS[l]} fish
-#' across observed ages with that row as the probability, which is the
-#' conditional \eqn{P(a \mid l)} the fit evaluates.
-#'
-#' Composition types follow \code{simulate_comps}: split by region and sex (1)
-#' draws each sex separately, joint by sex (2) draws one sample across the age
-#' by sex stack, and aggregated (0) pools regions and sexes and is drawn once
-#' when the last region is reached. Only the multinomial and Dirichlet
-#' multinomial families exist for CAAL.
+#' Draws one age composition per length bin from the fleet's numbers at length and age,
+#' summed over populations and read through the fleet's ageing error. The draw for length
+#' bin \eqn{l} is a multinomial (or Dirichlet-multinomial) of \code{ISS[l]} fish across
+#' observed ages, which is the conditional \eqn{P(a \mid l)} the estimation model fits.
+#' Composition types follow \code{\link{simulate_comps}}.
 #'
 #' @param r,y,f,seas,sim Region, year, fleet, season and replicate indices.
-#' @param Joint Array \code{[pop, region, len, age, sex]} of the fleet's numbers
-#'   at length and age in this year, season and replicate.
-#' @param ISS Array \code{[region, year, season, length row, sex, fleet, sim]} of
-#'   fish aged per length row. A zero skips the row.
-#' @param AgeingError Array \code{[year, model_age, obs_age, sim]}.
-#' @param comp_like Likelihood code per fleet (0 multinomial, 1 DM, 999 none).
-#' @param ln_theta Array \code{[region, sex, fleet]} of DM log overdispersion.
-#' @param ln_theta_agg Vector of aggregated DM log overdispersion per fleet.
-#' @param comp_type Matrix \code{[year, fleet]} of composition type codes.
-#' @param n_sexes,n_regions,n_lens Dimension sizes.
-#' @param Obs Array \code{[region, year, season, length row, obs_age, sex, fleet,
-#'   sim]} the draws are written into.
-#' @param CAAL_LenBinMap Optional 0/1 matrix \code{[n_lens x n_caal_lens]} of the model
-#'   length bins each length row covers. \code{NULL} (default) gives one row per
-#'   model bin.
+#' @param Joint Numbers at length and age for this year, season and replicate \code{[n_pop
+#'   x n_regions x n_lens x n_ages x n_sexes]}.
+#' @param ISS Number of fish aged in each length row \code{[n_regions x n_yrs x n_seas x
+#'   n_caal_lens x n_sexes x n_fleets x n_sims]}. A zero skips the row.
+#' @param AgeingError Ageing error \code{[n_yrs x n_ages x n_obs_ages x n_sims]}.
+#' @param comp_like Likelihood for each fleet: \code{0} multinomial, \code{1}
+#'   Dirichlet-multinomial, \code{999} none.
+#' @param ln_theta Dirichlet-multinomial log overdispersion \code{[n_regions x n_sexes x
+#'   n_fleets]}.
+#' @param ln_theta_agg \code{ln_theta} for aggregated compositions \code{[n_fleets]}.
+#' @param comp_type Composition type \code{[n_yrs x n_fleets]}, as in
+#'   \code{\link{simulate_comps}}.
+#' @param n_sexes,n_regions,n_lens Model dimensions.
+#' @param Obs Observed conditional age-at-length \code{[n_regions x n_yrs x n_seas x
+#'   n_caal_lens x n_obs_ages x n_sexes x n_fleets x n_sims]}.
+#' @param CAAL_LenBinMap Indicator matrix \code{[n_lens x n_caal_lens]} of the model length
+#'   bins each length row covers (default = \code{NULL}, one row per model bin).
 #'
-#' @return The updated \code{Obs} array.
+#' @return The updated \code{Obs}.
 #'
 #' @keywords internal
 simulate_caal <- function(r, y, f, seas, sim, Joint, ISS, AgeingError,
@@ -799,53 +797,42 @@ simulate_caal <- function(r, y, f, seas, sim, Joint, ISS, AgeingError,
 
 #' Simulate conventional tag recaptures for fishery fleets
 #'
-#' Draws observed recapture counts for one liberty, season and cohort cell from
-#' the predicted recaptures, under the Poisson, negative binomial, or the
-#' release- and recovery-conditioned multinomial and Dirichlet-multinomial. Dims
-#' absent from \code{tag_recaptures_attr} are summed over and the recaptures are
-#' written into index 1 of each.
+#' Draws observed recaptures for one liberty, season and cohort cell from the predicted
+#' recaptures. Dimensions not in \code{tag_recaptures_attr} are summed and written into
+#' index 1. The release-conditioned forms add a not-recaptured bin before the draw and
+#' remove it after, and the recovery-conditioned forms condition on the total predicted
+#' recaptures.
 #'
-#' The release-conditioned forms express the predictions as proportions of the
-#' tags released, appending a not-recaptured bin to complete the probability
-#' vector before the draw and removing it afterwards. The recovery-conditioned
-#' forms condition on the total predicted recaptures and need no such bin.
-#'
-#' @param conv_fish_tag_like Integer likelihood: \code{0} Poisson, \code{1}
-#'   negative binomial, \code{2} and \code{3} the release- and
-#'   recovery-conditioned multinomial, \code{4} and \code{5} the two
-#'   Dirichlet-multinomials.
-#' @param tag_recaptures_attr Which dims are attended in the recapture
-#'   likelihood, built from \code{"p"}, \code{"a"} and \code{"s"} joined by
-#'   underscores. Region and fleet are always kept, and the rest are summed over
-#'   into index 1.
-#' @param conv_tagged_fish Released tagged fish \code{[n_conv_tag_cohorts ×
-#'   n_pop × n_ages × n_sexes × n_sims]}, the release sample size for the
-#'   release-conditioned forms.
-#' @param pred_conv_tag_fish_recap Predicted recaptures
-#'   \code{[conv_tag_max_liberty × n_seas × n_conv_tag_cohorts × n_pop ×
-#'   n_regions × n_ages × n_sexes × n_fish_fleets × n_sims]}.
-#' @param obs_conv_tag_fish_recap Observed recaptures on the same dims, written
-#'   in place at the \code{[ry, rseas, tc, ...]} slice.
-#' @param ln_conv_fish_tag_theta Log overdispersion: the negative binomial size
-#'   is \code{exp(ln_conv_fish_tag_theta)} and the Dirichlet-multinomial
-#'   concentration \code{exp(ln_conv_fish_tag_theta) × N × p}. Ignored by the
-#'   Poisson and the multinomial.
-#' @param ry,rseas,tc,sim Years at liberty, recovery season, tag cohort and
-#'   replicate indices.
-#' @param n_pop,n_regions,n_ages,n_sexes,n_fish_fleets Dimension sizes.
+#' @param conv_fish_tag_like Likelihood code: \code{0} Poisson, \code{1} negative binomial,
+#'   \code{2} release-conditioned multinomial, \code{3} recovery-conditioned multinomial,
+#'   \code{4} release-conditioned Dirichlet-multinomial, \code{5} recovery-conditioned
+#'   Dirichlet-multinomial.
+#' @param tag_recaptures_attr Dimensions resolved in the recapture likelihood, from
+#'   \code{"p"}, \code{"a"} and \code{"s"} joined by underscores. Region and fleet are
+#'   always resolved.
+#' @param conv_tagged_fish Tagged fish released \code{[n_conv_tag_cohorts x n_pop x n_ages
+#'   x n_sexes x n_sims]}, the sample size for the release-conditioned forms.
+#' @param pred_conv_tag_fish_recap Predicted recaptures \code{[conv_tag_max_liberty x
+#'   n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets x
+#'   n_sims]}.
+#' @param obs_conv_tag_fish_recap Observed recaptures, dimensioned as
+#'   \code{pred_conv_tag_fish_recap}.
+#' @param ln_conv_fish_tag_theta Log overdispersion. The negative binomial size is
+#'   \code{exp(ln_conv_fish_tag_theta)}, and the Dirichlet-multinomial concentration is
+#'   \code{exp(ln_conv_fish_tag_theta) * N * p}. Not used by the Poisson and multinomial.
+#' @param ry,rseas,tc,sim Years at liberty, recovery season, tag cohort and replicate
+#'   indices.
+#' @param n_pop,n_regions,n_ages,n_sexes,n_fish_fleets Model dimensions.
+#' @param tag_pools List of the population, age and sex groups the estimation model pools
+#'   recaptures over (\code{conv_tag_pop_pool} and the others) (default = \code{NULL},
+#'   each cell drawn on its own). Under the negative binomial, a group with more than one
+#'   resolved level is drawn once, into the group's first level.
 #' @param tag_fleets Fleets whose recaptures the estimation model fits
-#'   (\code{use_conv_fish_tagging == 1}). The recovery-conditioned forms draw their
-#'   total over these fleets alone, as the estimation model conditions on it;
-#'   \code{NULL} (default) is every fleet.
-#' @param tag_pools List of the population, age and sex groups the estimation
-#'   model pools recaptures over (\code{conv_tag_pop_pool} and the rest). A
-#'   negative binomial with a group of more than one attended level is drawn once
-#'   per group, into the group's first level. \code{NULL} (default) draws every
-#'   cell on its own.
+#'   (\code{use_conv_fish_tagging = 1}) (default = \code{NULL}, all fleets). The
+#'   recovery-conditioned forms draw their total over these fleets only.
 #'
-#' @return \code{obs_conv_tag_fish_recap} with the draws filled in at
-#'   \code{[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim]},
-#'   the summed dims fixed at index 1.
+#' @return \code{obs_conv_tag_fish_recap} with the draws filled in at \code{[ry, rseas, tc,
+#'   , , , , , sim]}, with summed dimensions at index 1.
 #'
 #' @keywords internal
 simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
@@ -982,29 +969,21 @@ simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
 
 }
 
-#' Marginalize conventional fishery tag arrays across unattended dimensions
+#' Sum tag counts over the dimensions the recapture likelihood does not resolve
 #'
-#' Collapses population, age, and/or sex dimensions of a tag count array
-#' \code{[n_pop × n_ages × n_sexes]} by summing over dimensions absent from
-#' \code{tag_recaptures_attr}, placing the result into index 1 of the
-#' corresponding dimension and zeroing all other indices. Region and fleet are
-#' not handled here (they are managed at the calling level). The function is
-#' used to align the release array \code{conv_tagged_fish} with the attended
-#' resolution of the recapture likelihood.
+#' Sums population, age and sex dimensions not in \code{tag_recaptures_attr} into index 1
+#' and zeros the other indices. Used to match the released tags \code{conv_tagged_fish}
+#' to the resolution of the recapture likelihood.
 #'
-#' @param vals Numeric vector or array of tag counts, interpreted as a
-#'   \code{[n_pop × n_ages × n_sexes]} array.
-#' @param tag_recaptures_attr Character string specifying attended dimensions.
-#'   Same format as \code{conv_fish_tag_attr} in
-#'   \code{\link{Setup_Sim_Tagging}}: any combination of \code{"p"},
-#'   \code{"a"}, \code{"s"} joined by underscores.
-#' @param n_pop Integer. Number of populations.
-#' @param n_ages Integer. Number of age classes.
-#' @param n_sexes Integer. Number of sexes.
+#' @param vals Tag counts, read as \code{[n_pop x n_ages x n_sexes]}.
+#' @param tag_recaptures_attr Dimensions resolved, from \code{"p"}, \code{"a"} and
+#'   \code{"s"} joined by underscores, as \code{conv_fish_tag_attr} in
+#'   \code{\link{Setup_Sim_Tagging}}.
+#' @param n_pop Number of populations.
+#' @param n_ages Number of ages.
+#' @param n_sexes Number of sexes.
 #'
-#' @return Array \code{[n_pop × n_ages × n_sexes]} with unattended dimensions
-#'   summed into index 1 and all other indices set to zero.
-#'
+#' @return Array \code{[n_pop x n_ages x n_sexes]} with the summed dimensions at index 1.
 #'
 #' @keywords internal
 marginalize_conv_fish_tags <- function(vals,
@@ -1038,38 +1017,24 @@ marginalize_conv_fish_tags <- function(vals,
 
 # Annual Observation Generators ---------------------------------------------
 
-#' Generate fishery catches, compositions, and indices in simulation
+#' Generate fishery catch, compositions and indices for a year
 #'
-#' Takes retained and dead discard catch at age from Baranov's equation for every
-#' population, region, season and fleet, converts them to catch at length when a
-#' size-age key is available, and draws the observed catch, discard and fishery
-#' indices under lognormal error together with the age and length compositions of
-#' both retained and discarded catch. The composition draws go through
-#' \code{\link{simulate_comps}} and follow the likelihood and aggregation type set
-#' in \code{sim_env}.
+#' Computes retained and dead discard catch at age (and at length when there is a
+#' size-age transition matrix) for every population, region, season and fleet. Then draws
+#' observed catch and discards with lognormal error, fishery indices under their index
+#' likelihood, and retained and discard compositions with \code{\link{simulate_comps}}.
+#' Composition draws are skipped where \code{Fmort = 0}, and discard compositions also
+#' where retention is 1 at every age. Under an \code{"F_pattern"} fill of fishery input
+#' sample sizes (see \code{\link{condition_closed_loop_simulations}}), the year's input
+#' sample size is predicted from its F with \code{\link{predict_sim_fish_iss_fmort}}.
 #'
-#' Composition draws are skipped where \code{Fmort = 0}, and the discard ones also
-#' where retention selectivity is fully 1, so nothing is discarded. Discard
-#' indices come in four units: abundance, biomass, abundance fraction and biomass
-#' fraction. Under an \code{"F_pattern"} fill on a fishery input sample size
-#' (see \code{\link{condition_closed_loop_simulations}}) with feedback active,
-#' the current year's sample size is predicted from that year's F by
-#' \code{\link{predict_sim_fish_iss_fmort}} before sampling, and earlier years
-#' are left unchanged.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{CAA}, \code{DAA}, \code{CAL}, \code{DAL}, the true and observed catch,
+#'   discards, indices and compositions, and their input sample sizes).
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place. It gains the retained and dead discard catch at age
-#'   \code{CAA} and \code{DAA}, their at-length counterparts \code{CAL} and
-#'   \code{DAL} when a size-age key is present, the true and observed regional
-#'   catch, discard and fishery indices with their population-specific
-#'   counterparts, the observed retained and discard age and length compositions
-#'   with theirs, and the input sample sizes of all eight composition data
-#'   sources.
-#'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
@@ -1583,21 +1548,19 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
 }
 
 
-#' Season each fleet's year total of a data source is drawn into
+#' Season a fleet's year total is drawn into
 #'
-#' The fit keeps a year total in whichever season its \code{Use} array names,
-#' and \code{\link{simulation_self_test}} and
-#' \code{\link{condition_closed_loop_simulations}} hand that season to the
-#' operating model as \code{seas_agg_slot}. Without it the total goes in season
-#' one.
+#' A year total is kept in the season its use indicators name in the fit, which
+#' \code{\link{simulation_self_test}} and \code{\link{condition_closed_loop_simulations}}
+#' pass to the operating model as \code{seas_agg_slot}. Without it, the total goes in
+#' season 1.
 #'
 #' @param sim_env Simulation environment.
-#' @param data_name Data source, such as \code{"Catch"} or
-#'   \code{"FishAgeComps_pop"}.
-#' @param y Year.
-#' @param n_fleets Number of fleets of the data source.
+#' @param data_name Data source, such as \code{"Catch"} or \code{"FishAgeComps_pop"}.
+#' @param y Year index.
+#' @param n_fleets Number of fleets for the data source.
 #'
-#' @return Integer vector, one season per fleet.
+#' @return Season for each fleet \code{[n_fleets]}.
 #'
 #' @keywords internal
 seas_agg_season <- function(sim_env, data_name, y, n_fleets) {
@@ -1608,35 +1571,30 @@ seas_agg_season <- function(sim_env, data_name, y, n_fleets) {
 
 #' Collapse a year's seasonal observations into one annual observation
 #'
-#' A data source set to \code{"aggSeas"} reports once a year rather than once a
-#' season, so the operating model has to draw one observation from the year's
-#' total rather than eleven from its parts. The total is written into the season
-#' the fit holds it in, season one unless \code{slot} says otherwise, and the
-#' other seasons are left at zero.
+#' A data source set to \code{"aggSeas"} is reported once a year, so the true values are
+#' summed over seasons and the observation error is applied once to the total. The total
+#' is written into the season in \code{slot}, and the other seasons are set to zero.
 #'
-#' The true quantity is summed first and the observation error is applied once to
-#' that sum, so the error is on the annual total the way the observation is
-#' reported, rather than on each season and then added up.
-#'
-#' @param true_arr,obs_arr Arrays \code{[region, year, season, fleet, sim]}, or
-#'   with a leading population dim, of the true quantity and the observation.
-#' @param se_arr Standard deviation array matching \code{true_arr} without the
-#'   simulation dim, read in the season the total is drawn into.
-#' @param seas_agg Integer vector, one per fleet.
-#' @param like_type Integer vector, one per fleet, passed to
+#' @param true_arr True values \code{[n_regions x n_yrs x n_seas x n_fleets x n_sims]}, or
+#'   with a leading \code{n_pop} dimension.
+#' @param obs_arr Observed values, dimensioned as \code{true_arr}.
+#' @param se_arr Observation error sd, dimensioned as \code{true_arr} without replicates,
+#'   read in the season the total is drawn into.
+#' @param seas_agg Whether each fleet's observation is a year total \code{[n_fleets]}.
+#' @param like_type Index likelihood for each fleet \code{[n_fleets]}, passed to
 #'   \code{\link{draw_index_obs}}.
-#' @param y,sim Year and replicate being drawn.
-#' @param n_seas,n_regions,n_fleets Dimension sizes.
-#' @param pop Logical, whether the arrays have a leading population dim.
-#' @param bias_correct_oe Whether lognormal draws sit at their mean.
-#' @param slot Integer vector, one per fleet, of the season the total is drawn
-#'   into. From \code{\link{seas_agg_season}}.
-#' @param seas_wt Array \code{[region, season, fleet]} each season is multiplied
-#'   by before the seasons are added, or \code{NULL} to add them unweighted. A
-#'   fishery index takes them from \code{\link{get_fish_idx_seas_wt}}, as the
-#'   estimation model does.
+#' @param y,sim Year and replicate indices.
+#' @param n_seas,n_regions,n_fleets Model dimensions.
+#' @param pop Whether the arrays have a leading \code{n_pop} dimension
+#'   (default = \code{FALSE}).
+#' @param bias_correct_oe Whether lognormal draws are at their mean (default = \code{0}).
+#' @param slot Season each fleet's total is drawn into, from
+#'   \code{\link{seas_agg_season}} (default = season 1 for all).
+#' @param seas_wt Weights each season is multiplied by before summing \code{[n_regions x
+#'   n_seas x n_fleets]} (default = \code{NULL}, unweighted). A fishery index uses
+#'   \code{\link{get_fish_idx_seas_wt}}, as in the estimation model.
 #'
-#' @return A list with the updated \code{true} and \code{obs} arrays.
+#' @return List with the updated \code{true} and \code{obs} arrays.
 #'
 #' @keywords internal
 collapse_seas_obs <- function(true_arr, obs_arr, se_arr, seas_agg, like_type,
@@ -1673,19 +1631,18 @@ collapse_seas_obs <- function(true_arr, obs_arr, se_arr, seas_agg, like_type,
 
 } # end collapse_seas_obs
 
-#' Year's discards of a fleet in one region
+#' A fleet's discards for the year in one region
 #'
-#' Total discards, or the discarded fraction of the total catch, summed over every
-#' season and the populations given before any ratio is taken, so a fraction is
-#' the year's discards over the year's catch rather than a sum of seasonal
-#' fractions. Mirrors \code{get_discard_pred} in the estimation model.
+#' Total discards, or the discarded fraction of the total catch, summed over seasons and
+#' populations before any fraction is taken, as \code{\link{get_discard_pred}} in the
+#' estimation model.
 #'
 #' @param sim_env Simulation environment, after the year's dynamics.
-#' @param r,y,f,sim Region, year, fleet and replicate.
-#' @param pops Populations summed: all of them for the regional data source, one
-#'   for the population-specific one.
+#' @param r,y,f,sim Region, year, fleet and replicate indices.
+#' @param pops Populations to sum: all of them for the regional data source, one for the
+#'   population-specific one.
 #'
-#' @return Scalar, in the fleet's \code{discard_units}.
+#' @return Discards in the fleet's \code{discard_units}.
 #'
 #' @keywords internal
 year_discard_total <- function(sim_env, r, y, f, sim, pops) {
@@ -1711,16 +1668,15 @@ year_discard_total <- function(sim_env, r, y, f, sim, pops) {
 
 #' Collapse a year's seasonal discards into one annual observation
 #'
-#' The discard counterpart of \code{\link{collapse_seas_obs}}: a fleet set to
-#' \code{"aggSeas"} gets one lognormal draw a year, from
-#' \code{\link{year_discard_total}}, written into the season the fit holds it in.
+#' The discard version of \code{\link{collapse_seas_obs}}. A fleet set to \code{"aggSeas"}
+#' gets one lognormal draw a year, from \code{\link{year_discard_total}}, written into the
+#' season the fit keeps it in.
 #'
-#' @param sim_env Simulation environment, after the year's discards are drawn
-#'   season by season.
-#' @param y,sim Year and replicate.
-#' @param bias_correct_oe Whether lognormal draws sit at their mean.
+#' @param sim_env Simulation environment, after the year's seasonal discards are drawn.
+#' @param y,sim Year and replicate indices.
+#' @param bias_correct_oe Whether lognormal draws are at their mean (default = \code{0}).
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 collapse_seas_discards <- function(sim_env, y, sim, bias_correct_oe = 0) {
@@ -1769,18 +1725,16 @@ collapse_seas_discards <- function(sim_env, y, sim, bias_correct_oe = 0) {
 
 #' Redraw the compositions a fleet reports once a year
 #'
-#' A composition set to \code{"aggSeas"} is one draw a year from the
-#' expected numbers summed over every season, so a season landing more fish counts
-#' for more, the way the estimation model builds the prediction. The draw goes in
-#' the season the fit holds it in (\code{\link{seas_agg_season}}), read at that
-#' season's sample size, and the seasonal draws the cycle made for the fleet are
-#' cleared.
+#' A composition set to \code{"aggSeas"} is one draw a year from the expected numbers summed
+#' over seasons, as in the estimation model. The draw goes in the season from
+#' \code{\link{seas_agg_season}}, at that season's sample size, and the fleet's seasonal
+#' draws are cleared.
 #'
 #' @param sim_env Simulation environment, after the year's seasonal draws.
 #' @param platform \code{"fish"} or \code{"srv"}.
-#' @param y,sim Year and replicate.
+#' @param y,sim Year and replicate indices.
 #'
-#' @return \code{invisible(NULL)}; \code{sim_env} is modified in place.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 redraw_year_total_comps <- function(sim_env, platform, y, sim) {
@@ -1908,37 +1862,20 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
 
 } # end redraw_year_total_comps
 
-#' Generate survey indices and compositions in a simulation
+#' Generate survey indices and compositions for a year
 #'
-#' Computes survey index-at-age (\code{SrvIAA}) for all populations using
-#' the mid-survey abundance formula \eqn{N \cdot s \cdot e^{-t_{\text{srv}} Z}},
-#' derives index-at-length (\code{SrvIAL}) when a size-age transition matrix
-#' is available, generates observed survey indices (with lognormal error) as
-#' abundance, biomass, or the recruitment deviations depending on
-#' \code{srv_idx_type}, and draws age and
-#' length composition samples via \code{\link{simulate_comps}}.
+#' Computes survey index at age (\code{SrvIAA}) as \eqn{N s e^{-t_{srv} Z}}, and index at
+#' length (\code{SrvIAL}) when there is a size-age transition matrix. Then draws observed
+#' survey indices (abundance or biomass, by \code{srv_idx_type}) under their index
+#' likelihood, and age and length compositions with \code{\link{simulate_comps}}.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment created by \code{\link{Setup_sim_env}}.
-#'   Modified in place. The following elements are updated:
-#'   \describe{
-#'     \item{\code{SrvIAA}}{Survey index-at-age for all populations.}
-#'     \item{\code{SrvIAL}}{Survey index-at-length if \code{SizeAgeTrans} is present.}
-#'     \item{\code{TrueSrvIdx}, \code{ObsSrvIdx}}{Aggregated survey index values.}
-#'     \item{\code{TrueSrvIdx_pop}, \code{ObsSrvIdx_pop}}{Population-specific survey index values.}
-#'     \item{\code{ObsSrvAgeComps}, \code{ObsSrvAgeComps_pop}}{Observed survey age compositions.}
-#'     \item{\code{ObsSrvLenComps}, \code{ObsSrvLenComps_pop}}{Observed survey length compositions if \code{SizeAgeTrans} is available.}
-#'   }
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{SrvIAA}, \code{SrvIAL}, \code{TrueSrvIdx}, \code{ObsSrvIdx},
+#'   \code{ObsSrvAgeComps}, \code{ObsSrvLenComps} and their \code{_pop} versions).
 #'
-#' @details This function loops over seasons, regions, and survey fleets for all
-#' populations and replicates. It computes mid-period abundance, applies survey
-#' selectivity, calculates true survey indices (abundance or biomass), applies
-#' lognormal observation error, and simulates age and length composition samples.
-#' Population-specific compositions are also generated if requested.
-#'
-#' @return \code{invisible(NULL)}. All modifications are performed by reference
-#'   within \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 #' @seealso \code{\link{simulate_comps}}, \code{\link{Setup_sim_env}}
@@ -2203,28 +2140,21 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
   })
 }
 
-#' Release conventional tags in the simulation
+#' Release conventional tags for a year
 #'
-#' Spreads each cohort's \code{n_tags}, or \code{n_tags_rel_input} when supplied,
-#' across populations, ages and sexes in proportion to the selectivity-weighted
-#' abundance \code{NAA_bef} of the release platform, rounding to integers.
-#' \code{conv_fish_tag_attr} is then applied through
-#' \code{\link{marginalize_conv_fish_tags}} to give the observation-level release
-#' array \code{conv_tagged_fish_attr}, at the resolution the recapture likelihood
-#' reads.
+#' Spreads each cohort's \code{n_tags} (or \code{n_tags_rel_input}) across populations,
+#' ages and sexes in proportion to the numbers at age in the release region
+#' (\code{NAA_bef}), times the fleet's selectivity for a fishery or survey platform, rounded
+#' to integers. The releases are then summed to the resolution of the recapture likelihood
+#' with \code{\link{marginalize_conv_fish_tags}}.
 #'
-#' Without \code{n_tags_rel_input}, a survey or fishery platform scales the
-#' region's total against the selectivity-weighted global abundance, and a
-#' population platform against the region's share of total abundance.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{conv_tagged_fish} and \code{conv_tagged_fish_attr} for each cohort released in
+#'   year \code{y}).
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place: \code{$conv_tagged_fish} and
-#'   \code{$conv_tagged_fish_attr} for each cohort released in year \code{y}.
-#'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 release_conv_tags <- function(y, sim, sim_env) {
@@ -2305,55 +2235,24 @@ release_conv_tags <- function(y, sim, sim_env) {
   })
 }
 
-#' Generate conventional tag recaptures from fisheries in simulation
+#' Generate conventional tag recaptures from fisheries for a year
 #'
-#' For each tag cohort and recovery season in year \code{y}, advances the
-#' available tagged fish through movement and mortality, applies Baranov's
-#' equation for the predicted recaptures, and draws the observed ones through
-#' \code{\link{simulate_conv_tag_fish_recaptures}}. Cohorts not yet released,
-#' already at \code{conv_tag_max_liberty}, or released in a future year are
-#' skipped.
+#' For each tag cohort and recovery season in year \code{y}, moves and kills the tagged
+#' fish, computes predicted recaptures from the Baranov catch equation, and draws observed
+#' recaptures with \code{\link{simulate_conv_tag_fish_recaptures}}. Each season follows
+#' the same steps as \code{\link{get_tagging_observation_model}} in the estimation model,
+#' including initial tag mortality, chronic shedding, partial-season releases
+#' (\code{conv_tag_t_tagging}), reporting rates and the state-space numbers at age factor.
+#' Note that recaptures come from the retained catch only.
 #'
-#' @param y Integer. Year index.
-#' @param sim Integer. Simulation replicate index.
-#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}},
-#'   modified in place. It gains \code{conv_tag_fish_avail}, the tagged fish
-#'   available by age, region, season and fleet for each cohort;
-#'   \code{pred_conv_tag_fish_recap} and \code{obs_conv_tag_fish_recap}, the
-#'   predicted recaptures and the observed ones after sampling error;
-#'   \code{conv_tag_fish_surv}, the survivors after mortality and movement; and
-#'   \code{conv_tag_fish_reported}, the reporting-adjusted counts by fleet and
-#'   region.
+#' @param y Year index.
+#' @param sim Replicate index.
+#' @param sim_env Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+#'   (\code{conv_tag_fish_avail}, \code{pred_conv_tag_fish_recap},
+#'   \code{obs_conv_tag_fish_recap}, \code{conv_tag_fish_surv} and
+#'   \code{conv_tag_fish_reported}).
 #'
-#' @return \code{invisible(NULL)}; everything is modified by reference within
-#'   \code{sim_env}.
-#'
-#' @details
-#' Total fishing mortality entering \eqn{Z} splits into retained,
-#' \eqn{F \cdot s_{\text{fish}} \cdot s_{\text{ret}}}, and dead discards,
-#' \eqn{F \cdot s_{\text{fish}} \cdot (1 - s_{\text{ret}}) \cdot \text{dmr}}, as in
-#' \code{\link{apply_pop_dy}}, and the Baranov numerator takes the retained
-#' component alone, since tags come back from retained catch.
-#'
-#' At release, tags enter \code{conv_tag_fish_avail[1, rseas, tc, ...]} discounted
-#' by the initial tag-induced mortality \code{ln_init_conv_tag_mort[tc]}, and when
-#' \code{conv_tag_t_tagging[tc] < 1} total mortality is scaled by the fraction of
-#' the season remaining, for that cell alone. Chronic shedding
-#' \code{ln_conv_tag_shed[tc]} joins natural and fishing mortality in the total
-#' rate. All three are vectors of length \code{n_tag_rel_events} indexed by
-#' release event, so timing, initial mortality and shedding may differ across
-#' cohorts. At the end of a season the survivors advance to the next season, or to
-#' the next year's first season with plus group accumulation, and the reporting
-#' rates in \code{conv_tag_fish_reporting} are applied by fleet and region.
-#'
-#' Each season runs through the same steps as the estimation model's
-#' \code{\link{get_tagging_observation_model}} (\code{get_tag_cohorts_at_liberty},
-#' \code{start_tag_cohort_season}, \code{move_tag_cohorts},
-#' \code{end_tag_cohort_season}), so the two follow tagged fish the same way: a
-#' mid-season release moves through the rest of its release season under
-#' \code{move_timing = 2}, cohorts take the state-space numbers at age factor
-#' (\code{exp(naa_eta)}) at each boundary, and a season with no time at liberty
-#' has no recaptures.
+#' @return \code{invisible(NULL)}. \code{sim_env} is modified in place.
 #'
 #' @keywords internal
 generate_fishery_conv_tags_recap <- function(y, sim, sim_env) {
@@ -2515,32 +2414,24 @@ generate_fishery_conv_tags_recap <- function(y, sim, sim_env) {
 
 # Sample Size Prediction ----------------------------------------------------
 
-#' Predict fishery and discarded ISS under projected fishing mortality
+#' Predict fishery input sample sizes from fishing mortality
 #'
-#' Scales fishery input sample sizes for the projection year \code{y} based
-#' on the relationship between fishing mortality and historical ISS values.
-#' For each region-sex-fleet cell, the minimum and maximum ISS from the
-#' conditioning period (\code{1:(y-1)}) are identified from years with
-#' positive, non-NA values, and the projected ISS is obtained by linear
-#' interpolation between those bounds using the ratio of projected
-#' \eqn{F_y} to the historical maximum \eqn{F} (capped at 1). If no valid
-#' historical observations exist for a cell, ISS is set to zero. If
-#' conditions for scaling are not met (e.g., maximum historical \eqn{F = 0}),
-#' the mean historical ISS is used as a fallback. All prior years
-#' (\code{1:(y-1)}) are reused unchanged from \code{ISS_FishComps}.
+#' Predicts a year's fishery input sample size from its F. For each region, sex and fleet,
+#' the input sample size is interpolated between the smallest and largest positive values
+#' in years \code{1:(y - 1)}, by the ratio of \eqn{F_y} to the largest past \eqn{F} (capped
+#' at 1). The mean past value is used when the largest past \eqn{F} is zero, and zero when
+#' there are no past values.
 #'
-#' @param ISS_FishComps Array of fishery ISS values
-#'   \code{[n_regions × n_yrs × n_seas × n_sexes × n_fish_fleets × n_sims]}.
-#' @param Fmort Array of fishing mortality rates
-#'   \code{[n_regions × n_yrs × n_seas × n_fish_fleets × n_sims]}.
-#' @param y Integer. Projection year index for which ISS is predicted.
-#' @param sim Integer. Simulation replicate index.
-#' @param seas Integer. Season index.
+#' @param ISS_FishComps Fishery input sample sizes \code{[n_regions x n_yrs x n_seas x
+#'   n_sexes x n_fish_fleets x n_sims]}.
+#' @param Fmort Fishing mortality \code{[n_regions x n_yrs x n_seas x n_fish_fleets x
+#'   n_sims]}.
+#' @param y Year index to predict.
+#' @param seas Season index.
+#' @param sim Replicate index.
 #'
-#' @return Array \code{[n_regions × y × 1 × n_sexes × n_fish_fleets]} with
-#'   historical ISS values filled in for years \code{1:(y-1)} and the
-#'   predicted ISS in year \code{y}.
-#'
+#' @return Input sample sizes \code{[n_regions x y x 1 x n_sexes x n_fish_fleets]}, with
+#'   past values in years \code{1:(y - 1)} and the prediction in year \code{y}.
 #'
 #' @keywords internal
 predict_sim_fish_iss_fmort <- function(ISS_FishComps,

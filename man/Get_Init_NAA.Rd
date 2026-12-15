@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_init_naa.R
 \name{Get_Init_NAA}
 \alias{Get_Init_NAA}
-\title{Initial Numbers-at-Age (NAA)}
+\title{Initial numbers at age}
 \usage{
 Get_Init_NAA(
   init_age_strc,
@@ -32,75 +32,78 @@ Get_Init_NAA(
 )
 }
 \arguments{
-\item{init_age_strc}{Integer, how the initial age structure is solved: \code{0} iterates
-the annual cycle \code{init_iter} times, \code{1} scalar geometric series with no
-movement at any age, \code{2} matrix geometric series with movement at every age,
-\code{3} movement below the plus group and a scalar series for the plus group,
-\code{4} no equilibrium at all, ages 2 and older are \code{exp(ln_InitDevs)}
-apportioned by sex ratio.}
+\item{init_age_strc}{How the initial age structure is solved:
+\itemize{
+  \item \code{"iterative"} (\code{0}): The annual cycle is run \code{init_iter} times
+  \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, with no movement
+    at any age
+  \item \code{"matrix"} (\code{2}): Matrix geometric series, with movement at every
+    age
+  \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, and a
+    scalar series for the plus group
+  \item \code{"free"} (\code{4}): No equilibrium. Ages 2 and older are
+    \code{exp(ln_InitDevs)}, split by sex ratio
+}}
 
-\item{init_iter}{Integer, annual cycles run when \code{init_age_strc = 0}.}
+\item{init_iter}{Number of annual cycles run when \code{init_age_strc = 0}.}
 
-\item{n_regions, n_pop, n_sexes, n_ages, n_seas, n_fish_fleets}{Integer dimensions.
-\code{n_ages} includes the plus group.}
+\item{n_regions, n_pop, n_sexes, n_ages, n_seas, n_fish_fleets}{Model dimensions
+(\code{n_ages} includes the plus group).}
 
-\item{seasdur}{Numeric vector (\code{n_seas}) of each season's fraction of a year.}
+\item{seasdur}{Season durations, as fractions of a year \code{[n_seas]}.}
 
-\item{rec_seas_prop}{Matrix (\code{n_pop x n_seas}) of the share of annual recruitment
-entering in each season.}
+\item{rec_seas_prop}{Proportion of annual recruitment entering in each season
+\code{[n_pop x n_seas]}.}
 
-\item{natmort}{Array (\code{n_pop x n_regions x n_seas x n_ages x n_sexes}) of natural
-mortality, a rate per year applied within each season.}
+\item{natmort}{Natural mortality as a rate per year within each season
+\code{[n_pop x n_regions x n_seas x n_ages x n_sexes]}.}
 
-\item{natmort_annual}{Array (\code{n_pop x n_regions x n_ages x n_sexes}) of the annual
-total, the duration weighted sum over seasons, read by the steps that advance a whole
-year at once. Defaults to that sum.}
+\item{natmort_annual}{Annual natural mortality, the sum over seasons weighted by
+duration \code{[n_pop x n_regions x n_ages x n_sexes]}, used by the steps that
+advance a whole year at once (default = that sum from \code{natmort}).}
 
-\item{init_F}{Numeric array (\code{n_regions x n_seas x n_fish_fleets}) of fully selected
-fishing mortality during initialization. Zero for an unfished population.}
+\item{init_F}{Fully selected fishing mortality during initialization
+\code{[n_regions x n_seas x n_fish_fleets]}. Zero gives an unfished population.}
 
-\item{dmr}{Numeric array (\code{n_regions x n_seas x n_fish_fleets}) of the discard
-mortality rate during initialization.}
+\item{dmr}{Discard mortality rate during initialization
+\code{[n_regions x n_seas x n_fish_fleets]}.}
 
-\item{fish_sel, ret_sel}{Arrays
-(\code{n_pop x n_regions x n_seas x n_ages x n_sexes x n_fish_fleets}) of total fishery
-selectivity at age and of the proportion of those fish retained.}
+\item{fish_sel, ret_sel}{Total fishery selectivity at age and the proportion of those
+fish retained \code{[n_pop x n_regions x n_seas x n_ages x n_sexes x n_fish_fleets]}.}
 
-\item{R0_r}{Matrix (\code{n_pop x n_regions}) of unfished recruitment allocated to each region.}
+\item{R0_r}{Unfished recruitment in each region \code{[n_pop x n_regions]}.}
 
-\item{sexratio}{Array (\code{n_pop x n_regions x n_sexes}) of the proportion of recruits by sex.}
+\item{sexratio}{Proportion of recruits by sex \code{[n_pop x n_regions x n_sexes]}.}
 
-\item{Movement}{Array
-(\code{n_pop x n_regions x n_regions x n_seas x n_ages x n_sexes}) of seasonal movement
-probabilities, where \code{Movement[p,r,r2,,,]} is the fraction of the fish in region
-\code{r} that move to region \code{r2}.}
+\item{Movement}{Seasonal movement
+\code{[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages x n_sexes]}.}
 
-\item{do_recruits_move}{Integer, \code{0} recruits stay in their region for their first
-year, \code{1} recruits move with every other age.}
+\item{do_recruits_move}{Whether recruits move in their first year: \code{0} = no (they
+stay in their region), \code{1} = yes (they move with every other age).}
 
-\item{ln_InitDevs}{Array (\code{n_pop x n_regions x (n_ages - 1) x n_sexes}) of log scale
-deviations for ages 2 and older. A 3-D array without the sex dimension is expanded
-across sexes as one shared curve. Under \code{init_age_strc = 4} these are the numbers
-themselves rather than multipliers on an equilibrium.}
+\item{ln_InitDevs}{Log deviations for ages 2 and older
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. A 3D array without the sex
+dimension is shared across sexes. Under \code{init_age_strc = 4} these are the
+numbers themselves rather than deviations from an equilibrium.}
 
-\item{Mrate}{Array dimensioned like \code{Movement} of instantaneous movement rates.
-Required when \code{move_timing = 2}, ignored otherwise.}
+\item{Mrate}{Instantaneous movement rates, with the same dimensions as \code{Movement}
+(default = \code{NULL}). Required under \code{move_timing = 2}.}
 
-\item{move_timing}{Integer ordering of movement and mortality within a season: \code{0}
-movement then mortality, \code{1} mortality then movement, \code{2} both at once. See
-\code{\link{build_seas_operator}}.}
+\item{move_timing}{Order of movement and mortality within a season
+(default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
+movement, \code{2} = both at once. See \code{\link{build_seas_operator}}.}
 
-\item{expm_nsub}{Integer, how the matrix exponential is taken under \code{move_timing = 2}:
-\code{0} uses \code{Matrix::expm}, \eqn{n \ge 1} the implicit backward Euler scheme. See
-\code{\link{mat_exp}}.}
+\item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
+(default = \code{0}): \code{0} uses \code{Matrix::expm}, and \eqn{n \ge 1} uses the
+implicit backward Euler form. See \code{\link{mat_exp}}.}
 }
 \value{
-Array (\code{n_pop x n_regions x n_ages x n_sexes}) of initial numbers at age.
+Initial numbers at age \code{[n_pop x n_regions x n_ages x n_sexes]}.
 }
 \description{
 Numbers at age in the first model year, by population, region, age and sex, at the
-equilibrium implied by constant recruitment, mortality and movement.
-\code{init_age_strc} chooses how that equilibrium is solved, and \code{ln_InitDevs}
-then deviates each age away from it.
+equilibrium given by constant recruitment, mortality and movement. \code{init_age_strc}
+sets how this equilibrium is solved, and \code{ln_InitDevs} then deviates each age from
+it.
 }
 \keyword{internal}

@@ -2,24 +2,33 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_seas_pred_pop}
 \alias{get_seas_pred_pop}
-\title{Sum a population-specific prediction over the seasons a data source is fit against}
+\title{Sum a population-specific prediction over the seasons an observation is fit to}
 \usage{
 get_seas_pred_pop(pred, p, r, y, seas, f, seas_agg, wt = NULL)
 }
 \arguments{
-\item{pred}{Prediction array \code{[pop, region, year, season, fleet]}.}
+\item{pred}{Prediction array \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
-\item{p, r, y, seas, f}{Population, region, year, season and fleet of the observation.}
+\item{p}{Population index of the observation.}
 
-\item{seas_agg}{Integer, \code{1} for a season total and \code{0} otherwise.}
+\item{r}{Region index of the observation.}
 
-\item{wt}{Season weights as in \code{\link{get_seas_pred}}, or \code{NULL}.}
+\item{y}{Year index of the observation.}
+
+\item{seas}{Season index of the observation.}
+
+\item{f}{Fleet index of the observation.}
+
+\item{seas_agg}{Whether the observation is a total over seasons (\code{1}) or not
+(\code{0}).}
+
+\item{wt}{Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).}
 }
 \value{
-Scalar prediction.
+Predicted value (scalar).
 }
 \description{
-The population-specific counterpart of \code{\link{get_seas_pred}}, which
-keeps the population it is given rather than summing over them.
+Same as \code{\link{get_seas_pred}}, but for one population rather than summed over
+populations.
 }
 \keyword{internal}

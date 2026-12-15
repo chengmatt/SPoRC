@@ -2,45 +2,27 @@
 % Please edit documentation in R/sim_observations.R
 \name{generate_survey_comp_idx}
 \alias{generate_survey_comp_idx}
-\title{Generate survey indices and compositions in a simulation}
+\title{Generate survey indices and compositions for a year}
 \usage{
 generate_survey_comp_idx(y, sim, sim_env)
 }
 \arguments{
-\item{y}{Integer. Year index.}
+\item{y}{Year index.}
 
-\item{sim}{Integer. Simulation replicate index.}
+\item{sim}{Replicate index.}
 
-\item{sim_env}{Simulation environment created by \code{\link{Setup_sim_env}}.
-Modified in place. The following elements are updated:
-\describe{
-  \item{\code{SrvIAA}}{Survey index-at-age for all populations.}
-  \item{\code{SrvIAL}}{Survey index-at-length if \code{SizeAgeTrans} is present.}
-  \item{\code{TrueSrvIdx}, \code{ObsSrvIdx}}{Aggregated survey index values.}
-  \item{\code{TrueSrvIdx_pop}, \code{ObsSrvIdx_pop}}{Population-specific survey index values.}
-  \item{\code{ObsSrvAgeComps}, \code{ObsSrvAgeComps_pop}}{Observed survey age compositions.}
-  \item{\code{ObsSrvLenComps}, \code{ObsSrvLenComps_pop}}{Observed survey length compositions if \code{SizeAgeTrans} is available.}
-}}
+\item{sim_env}{Simulation environment from \code{\link{Setup_sim_env}}, modified in place
+(\code{SrvIAA}, \code{SrvIAL}, \code{TrueSrvIdx}, \code{ObsSrvIdx},
+\code{ObsSrvAgeComps}, \code{ObsSrvLenComps} and their \code{_pop} versions).}
 }
 \value{
-\code{invisible(NULL)}. All modifications are performed by reference
-  within \code{sim_env}.
+\code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Computes survey index-at-age (\code{SrvIAA}) for all populations using
-the mid-survey abundance formula \eqn{N \cdot s \cdot e^{-t_{\text{srv}} Z}},
-derives index-at-length (\code{SrvIAL}) when a size-age transition matrix
-is available, generates observed survey indices (with lognormal error) as
-abundance, biomass, or the recruitment deviations depending on
-\code{srv_idx_type}, and draws age and
-length composition samples via \code{\link{simulate_comps}}.
-}
-\details{
-This function loops over seasons, regions, and survey fleets for all
-populations and replicates. It computes mid-period abundance, applies survey
-selectivity, calculates true survey indices (abundance or biomass), applies
-lognormal observation error, and simulates age and length composition samples.
-Population-specific compositions are also generated if requested.
+Computes survey index at age (\code{SrvIAA}) as \eqn{N s e^{-t_{srv} Z}}, and index at
+length (\code{SrvIAL}) when there is a size-age transition matrix. Then draws observed
+survey indices (abundance or biomass, by \code{srv_idx_type}) under their index
+likelihood, and age and length compositions with \code{\link{simulate_comps}}.
 }
 \seealso{
 \code{\link{simulate_comps}}, \code{\link{Setup_sim_env}}

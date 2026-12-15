@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils_setup.R
 \name{setup_sel_bin_devs}
 \alias{setup_sel_bin_devs}
-\title{Set up bin-override selectivity deviations for one selectivity data source}
+\title{Set up selectivity bin deviations for one selectivity type}
 \usage{
 setup_sel_bin_devs(
   input_list,
@@ -15,31 +15,28 @@ setup_sel_bin_devs(
 )
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par}, and \code{$map}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{bin_dev_bins}{List with one element per fleet, each a vector of bins to
-override or \code{NULL} for none, or \code{NULL} for no overrides anywhere.}
+\item{bin_dev_bins}{List with one element per fleet (bins to replace, or \code{NULL} for
+none), or \code{NULL} for none.}
 
-\item{pe_model}{Character vector \code{[n_fleets]} giving the process-error
-structure of the override deviations: \code{"none"}, \code{"iid"}, or
-\code{"rw"}.}
+\item{pe_model}{Process error of the bin deviations for each fleet, \code{"none"},
+\code{"iid"} or \code{"rw"}.}
 
-\item{prefix}{One of \code{"fish"}, \code{"ret"}, \code{"srv"}.}
+\item{prefix}{Selectivity type, \code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
-\item{n_fleets}{Integer. Number of fleets in this data source.}
+\item{n_fleets}{Number of fleets.}
 
-\item{bins}{Integer. Number of age or length bins.}
+\item{bins}{Number of age or length bins.}
 
-\item{starting_values}{Named list of user-supplied starting values.}
+\item{starting_values}{List of user starting values (default = \code{list()}).}
 }
 \value{
-\code{input_list} with the parameter, map, and data entries added.
+Updated \code{input_list} with the bin deviation parameters, map and data.
 }
 \description{
-Creates the bin-override deviation parameter array, its factor map, and its
-process-error hyperparameters, and records which bins each fleet overrides.
-Bins named here take a free annual selectivity value in place of the one the
-fleet's functional form gives, so an otherwise parametric curve can have a
-few freely estimated bins.
+Helper function that builds the bin deviation parameters, their map and their process
+error parameters. A bin named here gets a freely estimated selectivity value each year in
+place of the value from the fleet's functional form.
 }
 \keyword{internal}

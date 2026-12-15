@@ -7,27 +7,23 @@
 do_sexratio_pars_mapping(input_list, sexratio_spec)
 }
 \arguments{
-\item{input_list}{Named list with \code{$data}, \code{$par} and \code{$map}.
-Requires \code{$data$n_sexes}, \code{$data$n_pop}, \code{$data$n_regions},
-\code{$data$sexratio_blocks} and \code{$data$rec_region_prop_spec}.}
+\item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
-\item{sexratio_spec}{Estimation structure for \code{sexratio_pars}.
-\code{"est_all"} gives one parameter per population, region and block, and is
-not permitted when \code{rec_region_prop_spec = 1} and \code{n_pop > 1}.
-\code{"est_shared_r"} gives one per population and block, shared across its
-regions. \code{"est_shared_pop_r"} gives one per block across every population
-and region, and requires identical block structures. \code{"fix"} holds every
-parameter at its starting value and is required when \code{n_sexes = 1}.}
+\item{sexratio_spec}{How \code{sexratio_pars} is estimated. Options:
+\itemize{
+  \item \code{"est_all"}: By population, region and block. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: By population and block, shared across regions
+  \item \code{"est_shared_pop_r"}: By block, shared across populations and regions
+    (requires the same blocks for every population and region)
+  \item \code{"fix"}: All values fixed (required when \code{n_sexes = 1})
+}}
 }
 \value{
-\code{input_list} with \code{$map$sexratio_pars} set to a factor vector
-  of length \code{prod(dim(par$sexratio_pars))}. Active parameters take
-  sequential integers, fixed or invalid cells are \code{NA}.
+Updated \code{input_list} with \code{$map$sexratio_pars}.
 }
 \description{
-Builds the factor map for \code{sexratio_pars} \code{[n_pop x n_regions x
-n_sexratio_blocks]}, the proportion of recruits assigned to the first sex, where
-\code{n_sexratio_blocks} is the largest number of time blocks across population
-and region in \code{$data$sexratio_blocks}. Called by \code{\link{Setup_Mod_Rec}}.
+Builds the map for \code{sexratio_pars} \code{[n_pop x n_regions x n_sexratio_blocks]},
+the proportion of recruits that are female, on the logit scale.
 }
 \keyword{internal}

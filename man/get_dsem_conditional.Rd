@@ -21,7 +21,6 @@ List with \code{unknown_cell}, \code{cond_mean} and \code{chol_uu}, the sparse
 }
 \description{
 For \eqn{x \sim N(\mu, Q^{-1})} split into unknown cells \eqn{u} and known cells \eqn{k},
-\eqn{x_u \mid x_k \sim N(\mu_u - Q_{uu}^{-1} Q_{uk} (x_k - \mu_k), Q_{uu}^{-1})}. Only the
-unknown block of the precision is factored.
+\eqn{x_u \mid x_k \sim N(\mu_u - Q_{uu}^{-1} Q_{uk} (x_k - \mu_k), Q_{uu}^{-1})}.
 }
 \keyword{internal}

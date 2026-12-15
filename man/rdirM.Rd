@@ -2,39 +2,24 @@
 % Please edit documentation in R/sim_random_variates.R
 \name{rdirM}
 \alias{rdirM}
-\title{Draw samples from a Dirichlet-multinomial distribution}
+\title{Draw from a Dirichlet-multinomial distribution}
 \usage{
 rdirM(n, N, alpha)
 }
 \arguments{
-\item{n}{Integer. Number of independent draws to generate.}
+\item{n}{Number of draws.}
 
-\item{N}{Integer. Total count per draw (multinomial sample size). Zero, a year
-with no sample, returns zeros.}
+\item{N}{Sample size of each draw. Zero (a year with no sample) returns zeros.}
 
-\item{alpha}{Numeric vector of length \eqn{K}. Dirichlet concentration
-parameters, none negative. A category at zero is never drawn, and a vector
-of zeros returns zeros. Larger values relative to \eqn{N} produce draws
-closer to the expected proportions \eqn{\alpha / \sum \alpha}.}
+\item{alpha}{Dirichlet concentration parameters, none negative. A bin at zero is never
+drawn, and all zeros returns zeros.}
 }
 \value{
-Integer matrix of dimensions \eqn{K \times n}. Each column is one
-  draw: a vector of category counts summing to \code{N}.
+Matrix of counts \code{[n_bins x n]}, each column summing to \code{N}.
 }
 \description{
-Generates \code{n} independent draws from a Dirichlet-multinomial
-distribution with total count \code{N} and concentration parameter vector
-\code{alpha}. Each draw is produced by first sampling a Dirichlet-
-distributed probability vector from \code{Gamma(alpha)} variates and then
-drawing multinomial counts conditioned on that probability vector.
-}
-\details{
-The Dirichlet-multinomial arises naturally as an overdispersed alternative
-to the multinomial: the marginal variance of each category count is
-\eqn{N \bar{p}_k (1 - \bar{p}_k) (N + \theta) / (1 + \theta)}, where
-\eqn{\theta = \sum \alpha_k} controls overdispersion. In SPoRC,
-\code{alpha} is typically supplied as
-\eqn{\exp(\ln\theta) \times N \times \hat{p}} so that
-\eqn{\exp(\ln\theta)} is the per-observation overdispersion scalar.
+Each draw samples proportions from a Dirichlet (through gamma variates), then counts from
+a multinomial with those proportions. In SPoRC, \code{alpha} is generally
+\eqn{\theta N \hat{p}}, so \eqn{\theta} is the overdispersion.
 }
 \keyword{internal}

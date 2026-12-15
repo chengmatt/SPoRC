@@ -7,14 +7,15 @@
 
 #' A selectivity parameter in one year
 #'
-#' The parameter times \code{exp(dev)}, or the parameter plus \code{dev} where
-#' the fleet asks for deviations added on the natural scale.
+#' Returns the parameter times \code{exp(dev)}, or the parameter plus \code{dev} when the
+#' deviations for that parameter are added on the natural scale.
 #'
-#' @param value Parameter on its natural scale, for example an age at 50\% selection.
-#' @param dev That year's deviation.
-#' @param additive \code{TRUE} adds the deviation, \code{FALSE} multiplies by its exponential.
+#' @param value Parameter on the natural scale (e.g., the age at 50\% selection).
+#' @param dev Deviation for that year.
+#' @param additive Whether the deviation is added (\code{TRUE}) or multiplied as
+#'   \code{exp(dev)} (\code{FALSE}).
 #'
-#' @return The parameter's value that year.
+#' @return The parameter value in that year.
 #'
 #' @keywords internal
 sel_par_dev = function(value, dev, additive) {
@@ -22,105 +23,115 @@ sel_par_dev = function(value, dev, additive) {
   value * exp(dev)
 } # end function
 
-#' Calculate Selectivity
+#' Calculate selectivity
 #'
-#' Selectivity-at-bin under any of the parametric, semi-parametric and
-#' non-parametric forms, constant or time-varying. Equations are in the model
-#' equations vignette.
+#' Computes selectivity at age or length for one region, year and sex, under any of the
+#' parametric, semi-parametric and non-parametric forms, with or without time variation.
+#' The equations are in the model equations vignette.
 #'
-#' @param Selex_Model Integer selectivity form. \code{0} logistic (b50, slope),
-#'   \code{1} gamma dome (bin-at-peak, curvature), \code{2} power
-#'   \eqn{1/\text{bin}^{p}}, \code{3} logistic (b50, b95), \code{4} double normal
-#'   with plateau and flexible tails (six parameters, \eqn{p_1} the bin the plateau
-#'   starts at on the bin scale, \eqn{p_5} and \eqn{p_6} the selectivity at the
-#'   first and last bins), \code{6} and \code{7} the two logistics scaled by an
-#'   asymptote \eqn{\alpha \in (0,1)}, \code{5} non-parametric on the logit scale
-#'   through \code{plogis}, standardized over years and bins jointly, \code{9}
-#'   non-parametric on the log scale with the level free and each year centered
-#'   over \code{sel_norm_bins}, and \code{8} a bicubic spline over a bin-node by
-#'   year-node grid, which takes no \code{TimeVary_Model} deviations. \code{11} is
-#'   a descending logistic (b50, slope) and \code{12} a double logistic, an
-#'   ascending logistic times a descending one, not rescaled to peak at one.
-#' @param TimeVary_Model Integer temporal structure. \code{0} none, \code{1} iid
-#'   and \code{2} random walk deviations on the model parameters, \code{3} and
-#'   \code{4} a 3D GMRF on the marginal or conditional variance and \code{5} a
-#'   separable 2D AR(1), all three applied at bin level.
-#' @param pars Numeric vector of selectivity parameters on the transformed scale,
-#'   in the order the form expects: \code{c(ln_b50, ln_slope)} for model 0,
-#'   \code{c(ln_bmax, ln_delta)} for 1, \code{c(ln_power)} for 2,
-#'   \code{c(ln_b50, ln_b95)} for 3, \code{c(p1, ..., p6)} for 4, one logit value
-#'   per bin for 5, \code{c(logit_alpha, ln_b50, ln_k)} for 6,
-#'   \code{c(logit_alpha, ln_b50, ln_b95)} for 7, one log value per bin for 9, and
-#'   for 8 the flattened bin-node by year-node grid, filled column-major into a
-#'   \code{n_yr_nodes} by \code{n_bin_nodes} matrix. Model 11 takes
-#'   \code{c(ln_b50, ln_slope)} and model 12
-#'   \code{c(ln_b50_asc, ln_slope_asc, ln_b50_desc, ln_slope_desc)}.
-#' @param ln_seldevs Array of log-scale deviations \code{[n_regions, n_years,
-#'   n_parameters_or_bins, n_sexes, 1]}. Under \code{TimeVary_Model} 1 and 2 they
-#'   apply to the parameters after exponentiation; under 3 to 5 they apply
-#'   multiplicatively at bin level to the constructed curve; under
-#'   \code{Selex_Model = 5} they act on the bin-level logit parameters before the
-#'   transformation.
-#' @param bin_devs Array of log-scale bin-override deviations \code{[n_regions,
-#'   n_years, n_bins, n_sexes, 1]}, or \code{NULL}. Supplies the value for every
-#'   bin named in \code{bin_dev_bins}.
-#' @param sel_norm_bins Integer vector of the bins the mean-one standardization
-#'   averages over under \code{Selex_Model = 9}, or \code{NULL} for every bin. A
-#'   gear whose catchability is defined against part of the age range standardizes
-#'   over that part, which shifts the scale absorbed by q.
-#' @param bin_dev_bins Integer vector of the bins whose selectivity is replaced by
-#'   \code{exp(bin_devs[...])} rather than taken from the functional form, or
-#'   \code{NULL} for none. Applied after everything else, including any
-#'   standardization, so the named bins are governed by their own deviations while
-#'   the rest of the curve keeps its parametric shape.
-#' @param dbnrml_raw Integer vector of length two (0/1) for the double normal:
-#'   whether the ascending and descending limbs are left as raw Gaussians,
-#'   \eqn{\exp(-(x - peak)^2 / width)} built up to the apical value, rather than
-#'   anchored to \code{p5} and \code{p6} at the first and last bins. Default
-#'   \code{c(0, 0)}.
-#' @param dbnrml_startbin Integer, the bin the double normal's ascending limb is
-#'   anchored at and built up from. \code{1} (default) anchors at the first bin.
-#'   Anchor later when the compositions start above the population's first length
-#'   bin: \code{p5} is then the selectivity at that bin, and every bin below takes
-#'   \eqn{(b / b_{start})^2} times the selectivity there.
-#' @param devs_additive Logical vector with one entry per selectivity parameter, in
-#'   the order of \code{pars}: \code{TRUE} where that parameter's \code{TimeVary_Model}
-#'   1 or 2 deviation is added, \code{par + dev}, and \code{FALSE} where it multiplies,
-#'   \code{par * exp(dev)}. \code{NULL} (default) multiplies every one.
-#' @param apical Numeric, the height the double normal's limbs are built up to and
-#'   the plateau sits at. \code{1} (default) is the ordinary curve; a sex with an
-#'   apical offset takes \code{exp(ln_*sel_sex_scale)} here, which moves the middle
-#'   of its curve and leaves the first and last bins where their own parameters put
-#'   them. Ignored by every other form.
-#' @param n_sel_bins Integer, or \code{NULL}/\code{0} for none. Bins beyond this
-#'   one are kept at its computed value rather than evaluated through the
-#'   functional form, the \code{NSelBins} plateau convention several assessments
-#'   apply. Applied after the form and its parameter deviations, but before the
-#'   bin-level semi-parametric deviations and the bin overrides.
-#' @param Region Integer region index.
-#' @param Year Integer absolute year index, a row index into \code{Wyr_bicubic}.
-#'   Read directly by \code{Selex_Model == 8}, and otherwise only to index
-#'   \code{ln_seldevs}.
-#' @param Bin Numeric vector of bins (ages or lengths).
-#' @param Sex Integer sex index.
-#' @param Wbin_bicubic Numeric \code{length(Bin) x n_bin_nodes} natural cubic
-#'   spline weight matrix (see \code{\link{Get_Natural_Cubic_Spline_Weights}})
-#'   mapping bin-node log-selectivity onto \code{Bin}. Read under
-#'   \code{Selex_Model == 8} only, and may be \code{NULL} otherwise. Zero padding
-#'   in unused columns contributes nothing.
-#' @param Wyr_bicubic Numeric \code{n_yrs_total x n_yr_nodes} weight matrix mapping
-#'   year-node log-selectivity onto every absolute model year; row \code{Year} is
-#'   used for this call. Read under \code{Selex_Model == 8} only. A single column
-#'   of ones gives a time-invariant bin-only spline.
-#' @param n_bin_nodes_bicubic,n_yr_nodes_bicubic Integer, this fleet and block's
-#'   own node counts. Supply them whenever \code{Wbin_bicubic} or
-#'   \code{Wyr_bicubic} may have been zero-padded wider than this block's grid,
-#'   because another block shares the storage array: the padded width would
-#'   misassign which flattened parameter lands in which cell. \code{NULL} (default)
-#'   falls back to \code{ncol()}, which is right when no padding is possible.
+#' @param Selex_Model Selectivity form, as an integer code:
+#'   \itemize{
+#'     \item \code{"logist1"} (\code{0}): Logistic with b50 and slope
+#'     \item \code{"gamma"} (\code{1}): Gamma dome with bin at peak and curvature
+#'     \item \code{"exponential"} (\code{2}): Power function, \eqn{1/\text{bin}^{p}}
+#'     \item \code{"logist2"} (\code{3}): Logistic with b50 and b95
+#'     \item \code{"dbnrml"} (\code{4}): Double normal with a plateau (six parameters)
+#'     \item \code{"nonpar"} (\code{5}): Non-parametric on the logit scale, standardized
+#'       over years and bins together
+#'     \item \code{"asymplogist1"} (\code{6}): Logistic with b50 and slope, scaled by an
+#'       asymptote \eqn{\alpha \in (0,1)}
+#'     \item \code{"asymplogist2"} (\code{7}): Logistic with b50 and b95, scaled by an
+#'       asymptote \eqn{\alpha \in (0,1)}
+#'     \item \code{"bicubic"} (\code{8}): Bicubic spline over a grid of bin and year
+#'       nodes, with no parameter deviations (\code{TimeVary_Model} 1 or 2)
+#'     \item \code{"nonparlog"} (\code{9}): Non-parametric on the log scale, with each
+#'       year standardized to a mean of one over \code{sel_norm_bins}
+#'     \item \code{"nonparfree"} (\code{10}): Non-parametric on the log scale, not
+#'       standardized
+#'     \item \code{"desclogist1"} (\code{11}): Descending logistic with b50 and slope
+#'     \item \code{"dbllogist1"} (\code{12}): Double logistic, an ascending logistic times
+#'       a descending one (not rescaled to peak at one)
+#'   }
+#' @param TimeVary_Model Time variation, as an integer code:
+#'   \itemize{
+#'     \item \code{"none"} (\code{0}): None
+#'     \item \code{"iid"} (\code{1}): iid deviations on the parameters
+#'     \item \code{"rw"} (\code{2}): Random walk deviations on the parameters
+#'     \item \code{"3dmarg"} (\code{3}): 3D GMRF deviations (marginal variance) at each
+#'       bin
+#'     \item \code{"3dcond"} (\code{4}): 3D GMRF deviations (conditional variance) at each
+#'       bin
+#'     \item \code{"2dar1"} (\code{5}): Separable 2D AR(1) deviations at each bin
+#'   }
+#' @param pars Selectivity parameters on the transformed scale, in the order each form
+#'   takes:
+#'   \itemize{
+#'     \item \code{0} and \code{11}: \code{c(ln_b50, ln_slope)}
+#'     \item \code{1}: \code{c(ln_bmax, ln_delta)}
+#'     \item \code{2}: \code{c(ln_power)}
+#'     \item \code{3}: \code{c(ln_b50, ln_b95)}
+#'     \item \code{4}: \code{c(p1, ..., p6)}, where \code{p1} is the bin the plateau
+#'       starts at (on the bin scale), and \code{p5} and \code{p6} give the selectivity at
+#'       the first and last bins
+#'     \item \code{5}: One logit value per bin
+#'     \item \code{6}: \code{c(logit_alpha, ln_b50, ln_k)}
+#'     \item \code{7}: \code{c(logit_alpha, ln_b50, ln_b95)}
+#'     \item \code{8}: The grid of bin and year nodes, filled by column into an
+#'       \code{n_yr_nodes} by \code{n_bin_nodes} matrix
+#'     \item \code{9} and \code{10}: One log value per bin
+#'     \item \code{12}: \code{c(ln_b50_asc, ln_slope_asc, ln_b50_desc, ln_slope_desc)}
+#'   }
+#' @param ln_seldevs Log-scale deviations
+#'   \code{[n_regions x n_years x n_parameters_or_bins x n_sexes x 1]}. Under
+#'   \code{TimeVary_Model} 1 and 2 they apply to the parameters (after exponentiating),
+#'   and under 3 to 5 they multiply the curve at each bin. Under \code{Selex_Model} 5, 9
+#'   and 10 they are added to the logit or log values at each bin.
+#' @param Region Region index.
+#' @param Year Year index (absolute), also the row of \code{Wyr_bicubic} used under
+#'   \code{Selex_Model = 8}.
+#' @param Bin Bins (ages or lengths).
+#' @param Sex Sex index.
+#' @param Wbin_bicubic Natural cubic spline weights \code{[length(Bin) x n_bin_nodes]}
+#'   from \code{\link{Get_Natural_Cubic_Spline_Weights}}, which map the bin nodes to
+#'   \code{Bin} (default = \code{NULL}). Only used under \code{Selex_Model = 8}.
+#' @param Wyr_bicubic Spline weights \code{[n_yrs_total x n_yr_nodes]}, which map the year
+#'   nodes to each model year (default = \code{NULL}). Only used under
+#'   \code{Selex_Model = 8}. A single column of ones gives a spline over bins only.
+#' @param n_bin_nodes_bicubic,n_yr_nodes_bicubic Number of bin and year nodes for this
+#'   fleet and block (default = \code{NULL}, the number of columns of \code{Wbin_bicubic}
+#'   and \code{Wyr_bicubic}). Needed when the weight matrices are padded with zeros
+#'   because another block shares the array.
+#' @param bin_devs Log-scale deviations
+#'   \code{[n_regions x n_years x n_bins x n_sexes x 1]} used for the bins in
+#'   \code{bin_dev_bins} (default = \code{NULL}).
+#' @param bin_dev_bins Bins whose selectivity is \code{exp(bin_devs)} rather than the
+#'   functional form (default = \code{NULL}, none). Applied last, after any
+#'   standardization.
+#' @param sel_norm_bins Bins averaged over when standardizing under \code{Selex_Model = 9}
+#'   (default = \code{NULL}, all bins).
+#' @param n_sel_bins Bin beyond which selectivity is kept at that bin's value
+#'   (default = \code{NULL}, none, as is \code{0}). Applied after the form and its
+#'   parameter deviations, and before the bin-level deviations and \code{bin_dev_bins}.
+#'   Not used under \code{Selex_Model = 8}.
+#' @param apical Height the double normal builds up to and plateaus at
+#'   (default = \code{1}). A sex with an apical offset passes
+#'   \code{exp(ln_*sel_sex_scale)} here, which leaves the first and last bins in place.
+#'   Only used under \code{Selex_Model = 4}.
+#' @param dbnrml_raw Whether the double normal's ascending and descending limbs are left
+#'   as raw Gaussians built up to \code{apical}, rather than anchored to \code{p5} and
+#'   \code{p6} at the first and last bins, as 0 or 1 for each limb
+#'   (default = \code{c(0, 0)}).
+#' @param dbnrml_startbin Bin the double normal's ascending limb is anchored at
+#'   (default = \code{1}, the first bin). With a later bin, \code{p5} is the selectivity
+#'   at that bin and each bin \eqn{b} below it takes \eqn{(b / b_{start})^2} times that
+#'   value.
+#' @param devs_additive Whether each parameter's deviation is added (\code{TRUE},
+#'   \code{par + dev}) or multiplied (\code{FALSE}, \code{par * exp(dev)}), one per
+#'   parameter in the order of \code{pars} (default = \code{NULL}, all multiplied). Only
+#'   used under \code{TimeVary_Model} 1 and 2.
 #'
-#' @return Numeric vector of selectivity at \code{Bin}, on the natural scale and
-#'   not normalized unless a downstream component says so.
+#' @return Selectivity at \code{Bin} on the natural scale. Any standardization across
+#'   years is done in \code{\link{Get_Selex_Array}}.
 #'
 #' @keywords internal
 Get_Selex = function(
@@ -378,86 +389,84 @@ Get_Selex = function(
 
 # Selectivity Arrays --------------------------------------------------------
 
-#' Build the full selectivity array for one selectivity type (retention, fishery, survey)
+#' Build the selectivity array for one selectivity type
 #'
-#' Evaluates \code{\link{Get_Selex}} across regions, years, fleets, and sexes
-#' for a single selectivity type, and mean standardizes the result where the
-#' time-varying or non-parametric form calls for it. Total fishery, retention,
-#' and survey selectivity all share this code path and differ only in which
-#' data arrays are passed in.
+#' Calls \code{\link{Get_Selex}} over regions, years, fleets and sexes for one selectivity
+#' type (retention, fishery or survey), and standardizes the result to a mean of one where
+#' the form needs it (\code{Selex_Model = 5} or semi-parametric time variation). Fishery,
+#' retention and survey selectivity differ only in the data arrays passed in.
 #'
-#' @param selex_type Integer switch (0 = age-based, 1 = length-based).
-#' @param bins Numeric vector of bins; \code{ages} when \code{selex_type == 0}
-#'   and \code{lens} when \code{selex_type == 1}.
-#' @param sel_blocks Integer array \code{n_regions x n_yrs x n_fleets} of
-#'   selectivity block indices.
-#' @param dbnrml_startbin Integer vector \code{[n_fleets]} or \code{NULL}, the
-#'   bin each fleet's double normal anchors its ascending limb at; see
-#'   \code{\link{Get_Selex}}.
-#' @param zero_bins Integer matrix \code{n_bins x n_fleets} (0/1) or \code{NULL},
-#'   flagging the bins each fleet does not select. Their selectivity is set to
-#'   zero after everything else, for fleets whose selectivity is estimated.
-#' @param devs_additive Integer matrix \code{n_slots x n_fleets} (0/1) or
-#'   \code{NULL}, flagging the parameters whose deviations are added on the
-#'   natural scale for each fleet; see \code{\link{Get_Selex}}.
-#' @param sel_model Integer array \code{n_regions x n_yrs x n_fleets} of
-#'   selectivity functional forms (see \code{\link{Get_Selex}}).
-#' @param fixed_sel_pars Array \code{n_regions x n_pars x n_blocks x n_sexes x
-#'   n_fleets} of fixed-effect selectivity parameters.
-#' @param cont_tv_sel Integer matrix \code{n_regions x n_fleets} of continuous
-#'   time-varying forms.
-#' @param ln_seldevs Array \code{n_regions x n_yrs_total x n_bins x n_sexes x
-#'   n_fleets} of selectivity deviations; sliced per fleet internally.
-#' @param use_fixed_sel Integer vector of length \code{n_fleets} (0 = estimate,
-#'   1 = use \code{sel_input}).
-#' @param sel_input Array \code{n_pop x n_regions x n_yrs x n_seas x n_bins x
-#'   n_sexes x n_fleets} of fixed selectivity values.
-#' @param bicubic_Wbin,bicubic_Wyr Bicubic spline bin-node and year-node weight
-#'   arrays (\code{Selex_Model == 8} only).
-#' @param bicubic_binnodes,bicubic_yrnodes Integer arrays \code{n_regions x
-#'   n_yrs x n_fleets} giving each block's true node counts
-#'   (\code{Selex_Model == 8} only).
+#' @param selex_type Whether selectivity is by age (\code{0}) or length (\code{1}).
+#' @param bins Bins, \code{ages} when \code{selex_type = 0} and \code{lens} when
+#'   \code{selex_type = 1}.
+#' @param sel_blocks Selectivity block index \code{[n_regions x n_yrs x n_fleets]}.
+#' @param sel_model Selectivity form \code{[n_regions x n_yrs x n_fleets]}, as integer
+#'   codes (see \code{\link{Get_Selex}}).
+#' @param fixed_sel_pars Fixed effect selectivity parameters
+#'   \code{[n_regions x n_pars x n_blocks x n_sexes x n_fleets]}.
+#' @param cont_tv_sel Time variation \code{[n_regions x n_fleets]}, as integer codes (see
+#'   \code{\link{Get_Selex}}).
+#' @param ln_seldevs Selectivity deviations
+#'   \code{[n_regions x n_yrs_total x n_bins x n_sexes x n_fleets]}.
+#' @param use_fixed_sel Whether each fleet's selectivity is estimated (\code{0}) or taken
+#'   from \code{sel_input} (\code{1}), length \code{n_fleets}.
+#' @param sel_input Fixed selectivity
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_bins x n_sexes x n_fleets]}.
+#' @param bicubic_Wbin,bicubic_Wyr Bicubic spline weights for the bin and year nodes
+#'   (\code{Selex_Model = 8} only).
+#' @param bicubic_binnodes,bicubic_yrnodes Number of bin and year nodes in each block
+#'   \code{[n_regions x n_yrs x n_fleets]} (\code{Selex_Model = 8} only).
 #' @param n_pop,n_regions,n_yrs,n_proj_yrs_devs,n_seas,n_ages,n_lens,n_sexes,n_fleets
 #'   Model dimensions.
-#' @param sex_par_offset Integer vector of length \code{n_fleets} (0/1), or
-#'   \code{NULL} for all zero. For a fleet flagged 1, the stored fixed-effect
-#'   selectivity parameters of every sex beyond the first are additive offsets
-#'   on the first sex's stored parameters, evaluated as
-#'   \code{pars[sex 1] + pars[sex s]} on the transformed (usually log) scale.
-#'   Because most forms exponentiate their parameters, an offset of \eqn{\delta}
-#'   makes the sex-\eqn{s} natural-scale parameter the first sex's value times
-#'   \eqn{e^{\delta}}, which is the male-offset convention several existing
-#'   assessments use. An offset kept at zero reproduces sex-shared parameters.
-#' @param sex_scale_offset Integer vector of length \code{n_fleets} (0/1), or
-#'   \code{NULL} for all zero. For a fleet flagged 1, the realized selectivity
-#'   curve of every sex beyond the first is multiplied by
-#'   \code{exp(sex_scale[region, block, sex, fleet])}, a constant log-scale
-#'   offset on the whole curve. The scaled curve may exceed one, matching the
-#'   convention of a male selectivity offset applied in log space. Not
-#'   meaningful for forms whose scale is standardized away downstream
-#'   (non-parametric forms and the semi-parametric time-varying structures);
-#'   setup refuses those combinations.
-#' @param sex_apical_offset Integer vector of length \code{n_fleets} (0/1), or
-#'   \code{NULL}. Where it is 1, every sex beyond the first builds its double
-#'   normal up to \code{exp(sex_scale[region, block, sex, fleet])} rather than
-#'   to one, leaving the first and last bins where their own parameters put
-#'   them. Mutually exclusive with a scale offset on the same fleet.
-#' @param sex_scale Array \code{n_regions x n_blocks x n_sexes x n_fleets} of
-#'   log-scale curve offsets read when \code{sex_scale_offset} or
-#'   \code{sex_apical_offset} flags a fleet, or \code{NULL} when no fleet is
-#'   flagged.
-#' @param nselbins Integer array \code{n_regions x n_yrs x n_fleets} naming
-#'   each cell's plateau bin (\code{0} = none), or \code{NULL}. Bins beyond it
-#'   are kept at its value for the parametric forms (see \code{n_sel_bins} in
-#'   \code{\link{Get_Selex}}); the bicubic form's own setup-built plateau is
-#'   unaffected.
+#' @param bin_devs Log-scale deviations that replace selectivity at the bins in
+#'   \code{bin_dev_bins} \code{[n_regions x n_yrs_total x n_bins x n_sexes x n_fleets]}
+#'   (default = \code{NULL}). See \code{\link{Get_Selex}}.
+#' @param bin_dev_bins Bins whose selectivity is taken from \code{bin_devs}, as 0 or 1
+#'   \code{[n_bins x n_fleets]} (default = \code{NULL}, none).
+#' @param sel_norm_bins Bins averaged over when standardizing under
+#'   \code{Selex_Model = 9}, as 0 or 1 \code{[n_bins x n_fleets]} (default = \code{NULL},
+#'   all bins).
+#' @param sex_par_offset Whether each fleet's parameters for sexes beyond the first are
+#'   offsets added to the first sex's parameters on the transformed (usually log) scale,
+#'   \code{0} or \code{1} by fleet (default = \code{NULL}, all \code{0}). An offset of
+#'   \eqn{\delta} then multiplies the first sex's natural-scale value by \eqn{e^{\delta}},
+#'   and an offset of zero gives parameters shared across sexes.
+#' @param sex_scale_offset Whether each fleet's curve for sexes beyond the first is
+#'   multiplied by \code{exp(sex_scale[region, block, sex, fleet])}, \code{0} or \code{1}
+#'   by fleet (default = \code{NULL}, all \code{0}). The scaled curve can exceed one. Not
+#'   allowed with the non-parametric forms or semi-parametric time variation, which
+#'   standardize the scale away.
+#' @param sex_apical_offset Whether each fleet's double normal for sexes beyond the first
+#'   builds up to \code{exp(sex_scale[region, block, sex, fleet])} rather than one,
+#'   \code{0} or \code{1} by fleet (default = \code{NULL}). The first and last bins stay
+#'   where their own parameters put them. Cannot be used with \code{sex_scale_offset} on
+#'   the same fleet.
+#' @param sex_scale Log-scale curve offsets
+#'   \code{[n_regions x n_blocks x n_sexes x n_fleets]}, used when \code{sex_scale_offset}
+#'   or \code{sex_apical_offset} is set for a fleet (default = \code{NULL}).
+#' @param nselbins Plateau bin \code{[n_regions x n_yrs x n_fleets]} (\code{0} = none),
+#'   beyond which selectivity is kept at that bin's value for the parametric forms
+#'   (default = \code{NULL}). See \code{n_sel_bins} in \code{\link{Get_Selex}}.
+#' @param dbnrml_raw Whether each fleet's double normal limbs are left as raw Gaussians
+#'   rather than anchored to \code{p5} and \code{p6}, as 0 or 1 \code{[n_fleets x 2]}
+#'   (ascending, descending) (default = \code{NULL}, both anchored). See
+#'   \code{\link{Get_Selex}}.
+#' @param dbnrml_startbin Bin each fleet's double normal anchors its ascending limb at,
+#'   length \code{n_fleets} (default = \code{NULL}, the first bin). See
+#'   \code{\link{Get_Selex}}.
+#' @param devs_additive Whether each parameter's deviations are added on the natural scale
+#'   (\code{1}) or multiplied (\code{0}), \code{[n_pars x n_fleets]}
+#'   (default = \code{NULL}, all multiplied). See \code{\link{Get_Selex}}.
+#' @param zero_bins Bins each fleet does not select (\code{1}), \code{[n_bins x n_fleets]}
+#'   (default = \code{NULL}). These are set to zero last, for fleets whose selectivity is
+#'   estimated.
 #'
-#' @return List with \code{sel}, the age-based array (\code{n_pop x n_regions x
-#'   n_yrs_total x n_seas x n_ages x n_sexes x n_fleets}), and \code{sel_l}, the
-#'   length-based array (\code{n_regions x n_yrs_total x n_lens x n_sexes x
-#'   n_fleets}). Only the array matching \code{selex_type} is populated; when
-#'   \code{selex_type == 1}, \code{sel} is filled downstream by multiplying
-#'   \code{sel_l} through the size-age transition matrix.
+#' @return List with \code{sel}, selectivity at age
+#'   \code{[n_pop x n_regions x n_yrs_total x n_seas x n_ages x n_sexes x n_fleets]}, and
+#'   \code{sel_l}, selectivity at length
+#'   \code{[n_regions x n_yrs_total x n_lens x n_sexes x n_fleets]}. Only the array
+#'   matching \code{selex_type} is filled. For length-based selectivity, \code{sel} is
+#'   filled later through the size-age transition matrix.
 #'
 #' @keywords internal
 Get_Selex_Array = function(selex_type,
@@ -538,7 +547,7 @@ Get_Selex_Array = function(selex_type,
                                 Wyr_bicubic = tmp_Wyr, # bicubic spline year-node weight matrix (Selex_Model == 8 only)
                                 n_bin_nodes_bicubic = tmp_n_bin_nodes, # true bin-node count for this block (Selex_Model == 8 only)
                                 n_yr_nodes_bicubic = tmp_n_yr_nodes, # true year-node count for this block (Selex_Model == 8 only)
-                                bin_devs = bin_devs, # bin-override deviations
+                                bin_devs = if(is.null(bin_devs)) NULL else bin_devs[,,,,f, drop = FALSE], # this fleet's bin-override deviations
                                 bin_dev_bins = if(is.null(bin_dev_bins)) NULL else which(bin_dev_bins[,f] == 1), # bins this fleet overrides
                                 sel_norm_bins = if(is.null(sel_norm_bins)) NULL else which(sel_norm_bins[,f] == 1), # bins this fleet standardizes over
                                 n_sel_bins = if(is.null(nselbins)) NULL else nselbins[r,y_idx,f], # plateau bin for parametric forms (0 = none)

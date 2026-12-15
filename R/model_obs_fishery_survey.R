@@ -3,36 +3,30 @@
 # Predicted catch, discards, and index and composition at age or length, for fishery and survey. Reads
 # the within season averages from model_transition.R so predictions land at the right point in the season.
 
-#' Solve a catchability analytically within each time block
+#' Solve catchability analytically within each time block
 #'
-#' A catchability that is a pure scaling nuisance can be concentrated out of
-#' the likelihood instead of estimated. The solve is done separately within
-#' each
-#' catchability time block, so a blocked catchability gets one solved value per
-#' block. A single block, which is the default, reduces to one value for the
-#' whole series.
-#'
-#' Two forms, matching \code{q_type}:
-#' \describe{
-#'   \item{arithmetic (1)}{\eqn{\hat q_b = \sum_{i \in b} o_i / \sum_{i \in b} p_i},
-#'     the ratio of the block's mean observed to its mean predicted. The
-#'     observation counts cancel, so only the two sums are needed.}
-#'   \item{geometric (2)}{\eqn{\log \hat q_b = \sum_{i \in b}(\log o_i - \log p_i) / n_b},
-#'     the block's mean log ratio, which is the lognormal maximum likelihood
-#'     value of \eqn{q}.}
+#' Solves catchability from the observed and predicted index rather than estimating it,
+#' separately within each catchability time block (a single block, the default, gives one
+#' value for the whole series). The two forms follow \code{q_type}:
+#' \itemize{
+#'   \item Arithmetic (\code{1}):
+#'     \eqn{\hat q_b = \sum_{i \in b} o_i / \sum_{i \in b} p_i}, the ratio of the block's
+#'     mean observed to mean predicted value
+#'   \item Geometric (\code{2}):
+#'     \eqn{\log \hat q_b = \sum_{i \in b}(\log o_i - \log p_i) / n_b}, the block's mean
+#'     log ratio, which is the lognormal maximum likelihood estimate
 #' }
+#' A block with no observations takes the value pooled over every observation.
 #'
-#' A block with no observations has nothing to solve from and is given the
-#' pooled value over every observation instead.
+#' @param q_type Scaling, \code{1} = arithmetic, \code{2} = geometric.
+#' @param obs_vec Observed index values.
+#' @param pred_vec Predicted index values before scaling, the same length as
+#'   \code{obs_vec}.
+#' @param yr_obs Year index of each observation.
+#' @param blk_yr Block of each year \code{[n_yrs]}.
+#' @param n_blk Number of blocks for this fleet and region.
 #'
-#' @param q_type 1 for arithmetic scaling, 2 for geometric.
-#' @param obs_vec Numeric vector of observed index values.
-#' @param pred_vec Vector of predicted index values before scaling, same length.
-#' @param yr_obs Integer vector of the year each observation belongs to.
-#' @param blk_yr Integer vector \code{[n_yrs]} of each year's block.
-#' @param n_blk Number of blocks this fleet and region use.
-#'
-#' @return Vector \code{[n_yrs]} of the solved catchability by year.
+#' @return Solved catchability by year \code{[n_yrs]}.
 #'
 #' @keywords internal
 get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_blk) {
@@ -88,85 +82,109 @@ get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_b
 
 #' Fishery observation model
 #'
-#' Converts realized fishing mortality and population state into predicted
-#' catch-at-age/length, discards, and fishery indices. A fishery index is
-#' formed from the mean numbers available over the season,
-#' \eqn{N (1 - e^{-Z}) / Z} with \eqn{Z} the season's total mortality (the
-#' season integral under \code{move_timing = 2}), which are the numbers the
-#' catch equation applies fishing mortality to. Called once from the
-#' "Fishery Observation Model" section of \code{SPoRC_rtmb.R}. All array
-#' arguments matching an output name (e.g. \code{fish_q}, \code{CAA}) are
-#' passed in already dimensioned (typically all-zero) and returned fully
-#' populated over \code{1:n_yrs}.
+#' Computes predicted catch and discards (at age, at length and in total) and fishery
+#' indices from fishing mortality and the population. A fishery index is taken from the
+#' mean numbers available over the season, \eqn{N (1 - e^{-Z}) / Z} (the season integral
+#' under \code{move_timing = 2}), which are the numbers fishing mortality is applied to in
+#' the catch equation. Arrays named as outputs (e.g., \code{fish_q}, \code{CAA}) are
+#' passed in with their dimensions set and returned filled over \code{1:n_yrs}. Called
+#' from \code{\link{SPoRC_rtmb}}.
 #'
-#' @param n_pop,n_regions,n_yrs,n_seas,n_fish_fleets,n_sexes Dimension sizes.
-#' @param fish_q_blocks Array \code{[region, year, fish_fleet]} of time-block
-#'   catchability indices.
-#' @param ln_fish_q Array \code{[region, block, fish_fleet]} of log fishery
-#'   catchability.
-#' @param fish_q Array \code{[region, year, fish_fleet]}, output container.
-#' @param ln_fish_q_devs Array \code{[region, year, fish_fleet]} of log-scale
-#'   annual catchability deviations, or \code{NULL} for none.
-#' @param ret_FAA,disc_FAA Arrays \code{[pop, region, year, season, age, sex,
-#'   fish_fleet]} of retained/discarded fishing mortality at age.
-#' @param ZAA Array \code{[pop, region, year, season, age, sex]} of total
-#'   mortality at age.
-#' @param NAA Array \code{[pop, region, year, season, age, sex]} of numbers at
-#'   age.
-#' @param CAA,DAA Arrays \code{[pop, region, year, season, age, sex,
-#'   fish_fleet]} for retained/discarded catch at age, replaced whole by
-#'   \code{ret_FAA}/\code{disc_FAA} times the abundance available.
-#' @param CAL,DAL Arrays \code{[pop, region, year, season, len, sex,
-#'   fish_fleet]}, output containers for retained/discarded catch at length.
-#' @param PredCatch,PredDiscard,PredFishIdx Arrays \code{[pop, region, year,
-#'   season, fish_fleet]}, output containers.
-#' @param fit_lengths Integer (0/1) switch for computing length compositions.
-#' @param SizeAgeTrans Array \code{[pop, region, year, season, len, age, sex]}
-#'   age-to-length transition matrix.
-#' @param catch_units,discard_units Integer vectors \code{[fish_fleet]}
-#'   selecting abundance/biomass/fraction units.
-#' @param WAA_fish Array \code{[pop, region, year, season, age, sex,
-#'   fish_fleet]} of fishery weight at age.
-#' @param dmr Array \code{[region, year, season, fish_fleet]} of discard
-#'   mortality rate.
-#' @param fish_idx_type Integer vector \code{[fish_fleet]} selecting
-#'   abundance/biomass fishery index type.
-#' @param fish_sel,ret_sel Arrays \code{[pop, region, year, season, age, sex,
-#'   fish_fleet]} of total/retained fishery selectivity.
-#' @param FishIdx_seas_Type Integer vector \code{[fish_fleet]}, \code{1} where a
-#'   fleet's index is fit as a year total, so an analytic catchability is solved
-#'   against that total. \code{NULL} means every fleet is fit by season.
-#' @param fish_idx_seas_wt Array \code{[region, year, season, fish_fleet]} of
-#'   each season's weight in a year total, from
-#'   \code{\link{get_fish_idx_seas_wt}}, or \code{NULL} when no fleet is fit as
-#'   one.
-#' @param do_caal Integer (0/1) switch for building the joint catch at length
-#'   and age arrays. Off by default.
-#' @param Fish_caal,Fish_caal_discard Arrays \code{[pop, region, year, season, len, age, sex,
-#'   fish_fleet]}, output containers for retained/discarded catch at length and
-#'   age. Only written when \code{do_caal == 1} and \code{fit_lengths == 1}.
-#' @param SizeAgeTrans_fish Array \code{[pop, region, year, season, len, age,
-#'   sex, fish_fleet]}, each fleet's own key from the growth module, or
-#'   \code{NULL} to read the shared data key.
-#' @param fish_len_comp_sel Integer vector \code{[fish_fleet]}. \code{0}
-#'   (default) selects the catch at age and spreads it over lengths afterwards,
-#'   so every fish of an age is equally catchable. \code{1} selects at length
-#'   instead: the fish at each age are spread over the lengths of the
-#'   composition key and then selected length by length,
-#'   \eqn{C_l = s(l) \sum_a P(l \mid a)\, N_a (1 - e^{-Z_a}) F / Z_a}, so the
-#'   long fish of an age are taken more often. Requires
-#'   \code{fish_selex_type == 1}.
-#' @param fish_selex_type,ret_selex_type Integer (0 age, 1 length), the scale
-#'   total and retention selectivity are defined on.
-#' @param fish_sel_l,ret_sel_l Arrays \code{[region, year, len, sex,
-#'   fish_fleet]} of selectivity at length, read under
-#'   \code{fish_len_comp_sel == 1}.
-#' @param Fmort Array \code{[region, year, season, fish_fleet]} of fishing
-#'   mortality, read under \code{fish_len_comp_sel == 1}.
+#' @param n_pop,n_regions,n_yrs,n_seas,n_fish_fleets,n_sexes Model dimensions.
+#' @param fish_q_blocks Catchability time block
+#'   \code{[n_regions x n_yrs x n_fish_fleets]}.
+#' @param ln_fish_q Log fishery catchability
+#'   \code{[n_regions x n_blocks x n_fish_fleets]}.
+#' @param fish_q Fishery catchability \code{[n_regions x n_yrs x n_fish_fleets]}, filled
+#'   here.
+#' @param ret_FAA,disc_FAA Retained and discarded fishing mortality at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.
+#' @param ZAA Total mortality at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param NAA Numbers at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param CAA,DAA Retained and discarded catch at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]},
+#'   replaced here by \code{ret_FAA} and \code{disc_FAA} times the numbers available.
+#' @param CAL,DAL Retained and discarded catch at length
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fish_fleets]},
+#'   filled here.
+#' @param PredCatch,PredDiscard,PredFishIdx Predicted catch, discards and fishery index
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]}, filled here.
+#' @param fit_lengths Whether length compositions are computed (\code{0} or \code{1}).
+#' @param SizeAgeTrans Size-age transition matrix
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]}.
+#' @param catch_units Units of catch by fleet \code{[n_fish_fleets]}: \code{0} =
+#'   abundance, \code{1} = biomass.
+#' @param discard_units Units of discards by fleet \code{[n_fish_fleets]}: \code{0} =
+#'   abundance, \code{1} = biomass, \code{2} = fraction of the total catch discarded, in
+#'   abundance, \code{3} = fraction of the total catch discarded, in biomass.
+#' @param WAA_fish Fishery weight at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.
+#' @param dmr Discard mortality rate \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}.
+#' @param fish_idx_type Fishery index type by fleet \code{[n_fish_fleets]}: \code{0} =
+#'   abundance, \code{1} = biomass.
+#' @param fish_sel,ret_sel Total and retained fishery selectivity at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]}.
+#' @param Mrate Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
+#'   (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Used under
+#'   \code{move_timing = 2} when \code{NAA_int} is not given.
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, catch is
+#'   taken from the season-integrated abundance (\code{NAA_int}).
+#' @param seasdur Season durations \code{[n_seas]} (default = \code{rep(1, n_seas)}), used
+#'   to scale \code{Mrate} under \code{move_timing = 2}.
+#' @param NAA_int Season-integrated abundance
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]} from
+#'   \code{\link{get_population_projection}} (default = \code{NULL}, computed here under
+#'   \code{move_timing = 2}).
+#' @param fish_idx_ages Ages summed in each fleet's index, as 0 or 1 weights
+#'   \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, all ages).
+#' @param fish_q_type How catchability is obtained by fleet \code{[n_fish_fleets]}
+#'   (default = \code{NULL}, all estimated): \code{0} = estimated as
+#'   \code{exp(ln_fish_q)}, \code{1} = solved analytically as the ratio of mean observed
+#'   to mean predicted, \code{2} = solved analytically on the log scale (see
+#'   \code{\link{get_blocked_analytic_q}}).
+#' @param ln_fish_q_devs Log-scale annual catchability deviations
+#'   \code{[n_regions x n_yrs x n_fish_fleets]} (default = \code{NULL}, none).
+#' @param ObsFishIdx,UseFishIdx Observed fishery index and whether each value is used
+#'   \code{[n_regions x n_yrs x n_seas x n_fish_fleets]} (default = \code{NULL}). Only
+#'   needed when a fleet solves catchability analytically.
+#' @param FishIdx_seas_Type Whether each fleet's index is fit by season (\code{0}) or as a
+#'   year total (\code{1}), in which case an analytic catchability is solved against that
+#'   total, \code{[n_fish_fleets]} (default = \code{NULL}, all by season).
+#' @param fish_idx_seas_wt Weight of each season in a year total
+#'   \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}, from
+#'   \code{\link{get_fish_idx_seas_wt}} (default = \code{NULL}, when no fleet is fit as a
+#'   year total).
+#' @param do_caal Whether the catch at length and age arrays are built
+#'   (default = \code{0}).
+#' @param Fish_caal,Fish_caal_discard Retained and discarded catch at length and age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+#'   n_fish_fleets]} (default = \code{NULL}). Only filled when \code{do_caal = 1} and
+#'   \code{fit_lengths = 1}.
+#' @param SizeAgeTrans_fish Each fleet's own size-age transition matrix from the growth
+#'   module \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+#'   n_fish_fleets]} (default = \code{NULL}, the shared \code{SizeAgeTrans} is used).
+#' @param fish_len_comp_sel How catch at length is selected, by fleet
+#'   \code{[n_fish_fleets]} (default = \code{NULL}, all \code{0}): \code{0} = selected at
+#'   age and then spread over lengths, so every fish of an age is equally catchable,
+#'   \code{1} = spread over lengths and then selected at length,
+#'   \eqn{C_l = s(l) \sum_a P(l \mid a)\, N_a (1 - e^{-Z_a}) F / Z_a}, so longer fish of
+#'   an age are caught more often. \code{1} requires \code{fish_selex_type = 1}.
+#' @param fish_selex_type,ret_selex_type Whether total and retention selectivity are by
+#'   age (\code{0}) or length (\code{1}) (default = \code{0}).
+#' @param fish_sel_l,ret_sel_l Total and retained selectivity at length
+#'   \code{[n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets]}
+#'   (default = \code{NULL}). Used under \code{fish_len_comp_sel = 1}.
+#' @param Fmort Fishing mortality \code{[n_regions x n_yrs x n_seas x n_fish_fleets]}
+#'   (default = \code{NULL}). Used under \code{fish_len_comp_sel = 1}.
+#' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
+#'   (default = \code{0}). See \code{\link{mat_exp}}.
 #'
-#' @return List with elements \code{fish_q}, \code{CAA}, \code{DAA},
-#'   \code{CAL}, \code{DAL}, \code{Fish_caal}, \code{Fish_caal_discard},
-#'   \code{PredCatch}, \code{PredDiscard}, \code{PredFishIdx}.
+#' @return List of \code{fish_q}, \code{CAA}, \code{DAA}, \code{CAL}, \code{DAL},
+#'   \code{Fish_caal}, \code{Fish_caal_discard}, \code{PredCatch}, \code{PredDiscard} and
+#'   \code{PredFishIdx}.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -414,80 +432,87 @@ get_fishery_observation_model <- function(
 
 #' Survey observation model
 #'
-#' Converts population state into predicted survey index-at-age/length and
-#' survey indices. Called once from the "Survey Observation Model" section of
-#' \code{SPoRC_rtmb.R}. All array arguments matching an output name (e.g.
-#' \code{srv_q}, \code{SrvIAA}) are passed in already dimensioned and returned
-#' fully populated (or, for \code{srv_sel}, further updated) over
-#' \code{1:n_yrs}.
+#' Computes the predicted survey index at age and length and the survey indices from the
+#' population. Arrays named as outputs (e.g., \code{srv_q}, \code{SrvIAA}) are passed in
+#' with their dimensions set and returned filled over \code{1:n_yrs} (\code{srv_sel} is
+#' updated when selectivity is by length). Called from \code{\link{SPoRC_rtmb}}.
 #'
-#' @param n_pop,n_regions,n_yrs,n_seas,n_srv_fleets,n_sexes Dimension sizes.
-#' @param srv_q_blocks Array \code{[region, year, srv_fleet]} of time-block
-#'   catchability indices.
-#' @param ln_srv_q Array \code{[region, block, srv_fleet]} of log survey
-#'   catchability.
-#' @param srv_q Array \code{[region, year, srv_fleet]}, output container.
-#' @param ln_srv_q_devs Array \code{[region, year, srv_fleet]} of log-scale
-#'   annual catchability deviations, or \code{NULL} for none.
-#' @param srv_selex_type Integer (0 = age-based, 1 = length-based) switch.
-#' @param srv_sel Array \code{[pop, region, year, season, age, sex,
-#'   srv_fleet]} of survey selectivity at age; when \code{srv_selex_type == 1}
-#'   this is derived here from \code{srv_sel_l} via \code{SizeAgeTrans} for
-#'   \code{1:n_yrs}.
-#' @param SizeAgeTrans_srv Array \code{[pop, region, year, season, len, age,
-#'   sex, srv_fleet]}, each survey's own key from the growth module, or
-#'   \code{NULL} to read the shared data key.
-#' @param srv_len_comp_sel Integer vector \code{[srv_fleet]}. \code{0}
-#'   (default) expands the index at age through the key; \code{1} applies the
-#'   length selectivity at length to the numbers spread over the composition
-#'   own key, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. Needs
-#'   \code{srv_selex_type == 1}.
-#' @param srv_sel_l Array \code{[region, year, len, sex, srv_fleet]} of survey
-#'   selectivity at length.
-#' @param SizeAgeTrans Array \code{[pop, region, year, season, len, age, sex]}
-#'   age-to-length transition matrix.
-#' @param NAA Array \code{[pop, region, year, season, age, sex]} of numbers at
-#'   age.
-#' @param ZAA Array \code{[pop, region, year, season, age, sex]} of total
-#'   mortality at age.
-#' @param t_srv Array \code{[region, season, srv_fleet]} of survey timing
-#'   (fraction of season elapsed).
-#' @param SrvIAA Array \code{[pop, region, year, season, age, sex, srv_fleet]},
-#'   output container for survey index at age.
-#' @param fit_lengths Integer (0/1) switch for computing length compositions.
-#' @param SrvIAL Array \code{[pop, region, year, season, len, sex, srv_fleet]},
-#'   output container for survey index at length.
-#' @param srv_idx_type Integer vector \code{[srv_fleet]} selecting
-#'   abundance/biomass survey index type.
-#' @param WAA_srv Array \code{[pop, region, year, season, age, sex,
-#'   srv_fleet]} of survey weight at age.
-#' @param PredSrvIdx Array \code{[pop, region, year, season, srv_fleet]},
-#'   output container.
-#' @param srv_idx_ages Array \code{[age, srv_fleet]} of 0/1 weights selecting
-#'   which ages contribute to each fleet's index total, or \code{NULL} for all
-#'   ages. Restricting to a single age turns that fleet into an index of that
-#'   age alone, and the compositions keep using the full age range because the
-#'   restriction is applied to the index sum rather than to selectivity.
-#' @param srv_q_type Integer vector \code{[srv_fleet]} selecting how
-#'   catchability is obtained: \code{0} estimated as \code{exp(ln_srv_q)},
-#'   \code{1} solved analytically as the ratio of mean observed to mean
-#'   predicted, \code{2} solved analytically on the log scale as
-#'   \code{exp(mean(log(obs) - log(pred)))}. \code{NULL} means all estimated.
-#' @param ObsSrvIdx,UseSrvIdx Arrays \code{[region, year, season, srv_fleet]}
-#'   of observed index values and their use flags. Required only when a fleet
-#'   solves catchability analytically.
-#' @param SrvIdx_seas_Type Integer vector \code{[srv_fleet]}, \code{1} where a
-#'   fleet's index is fit as a year total, so the analytic catchability is
-#'   solved against that total. \code{NULL} means every fleet is fit by season.
+#' @param n_pop,n_regions,n_yrs,n_seas,n_srv_fleets,n_sexes Model dimensions.
+#' @param srv_q_blocks Catchability time block \code{[n_regions x n_yrs x n_srv_fleets]}.
+#' @param ln_srv_q Log survey catchability \code{[n_regions x n_blocks x n_srv_fleets]}.
+#' @param srv_q Survey catchability \code{[n_regions x n_yrs x n_srv_fleets]}, filled
+#'   here.
+#' @param ln_srv_q_devs Log-scale annual catchability deviations
+#'   \code{[n_regions x n_yrs x n_srv_fleets]}, or \code{NULL} for none.
+#' @param srv_selex_type Whether survey selectivity is by age (\code{0}) or length
+#'   (\code{1}).
+#' @param srv_sel Survey selectivity at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}. When
+#'   \code{srv_selex_type = 1}, it is computed here from \code{srv_sel_l} through the
+#'   size-age transition matrix.
+#' @param srv_sel_l Survey selectivity at length
+#'   \code{[n_regions x n_yrs x n_lens x n_sexes x n_srv_fleets]}.
+#' @param SizeAgeTrans Size-age transition matrix
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]}.
+#' @param NAA Numbers at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param ZAA Total mortality at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]}.
+#' @param t_srv Survey timing, as the fraction of the season elapsed
+#'   \code{[n_regions x n_seas x n_srv_fleets]}.
+#' @param SrvIAA Survey index at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}, filled
+#'   here.
+#' @param fit_lengths Whether length compositions are computed (\code{0} or \code{1}).
+#' @param SrvIAL Survey index at length
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_sexes x n_srv_fleets]}, filled
+#'   here.
+#' @param srv_idx_type Survey index type by fleet \code{[n_srv_fleets]}: \code{0} =
+#'   abundance, \code{1} = biomass.
+#' @param WAA_srv Survey weight at age
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]}.
+#' @param PredSrvIdx Predicted survey index
+#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_srv_fleets]}, filled here.
+#' @param Mrate Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
+#'   (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Required under
+#'   \code{move_timing = 2}.
+#' @param move_timing Order of movement and mortality within a season
+#'   (default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, the
+#'   numbers are advanced to the survey time with \code{\link{survey_state}}.
+#' @param seasdur Season durations \code{[n_seas]} (default = \code{rep(1, n_seas)}), used
+#'   to scale \code{Mrate} under \code{move_timing = 2}.
+#' @param srv_idx_ages Ages summed in each fleet's index, as 0 or 1 weights
+#'   \code{[n_ages x n_srv_fleets]} (default = \code{NULL}, all ages). A single age gives
+#'   an index of that age alone, while the compositions still use every age.
+#' @param srv_q_type How catchability is obtained by fleet \code{[n_srv_fleets]}
+#'   (default = \code{NULL}, all estimated): \code{0} = estimated as \code{exp(ln_srv_q)},
+#'   \code{1} = solved analytically as the ratio of mean observed to mean predicted,
+#'   \code{2} = solved analytically on the log scale as
+#'   \code{exp(mean(log(obs) - log(pred)))}.
+#' @param ObsSrvIdx,UseSrvIdx Observed survey index and whether each value is used
+#'   \code{[n_regions x n_yrs x n_seas x n_srv_fleets]} (default = \code{NULL}). Only
+#'   needed when a fleet solves catchability analytically.
+#' @param SrvIdx_seas_Type Whether each fleet's index is fit by season (\code{0}) or as a
+#'   year total (\code{1}), in which case an analytic catchability is solved against that
+#'   total, \code{[n_srv_fleets]} (default = \code{NULL}, all by season).
+#' @param do_caal Whether the survey index at length and age array is built
+#'   (default = \code{0}).
+#' @param Srv_caal Survey index at length and age \code{[n_pop x n_regions x n_yrs x
+#'   n_seas x n_lens x n_ages x n_sexes x n_srv_fleets]} (default = \code{NULL}). Only
+#'   filled when \code{do_caal = 1} and \code{fit_lengths = 1}.
+#' @param SizeAgeTrans_srv Each survey's own size-age transition matrix from the growth
+#'   module \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x
+#'   n_srv_fleets]} (default = \code{NULL}, the shared \code{SizeAgeTrans} is used).
+#' @param srv_len_comp_sel How the survey index at length is formed, by fleet
+#'   \code{[n_srv_fleets]} (default = \code{NULL}, all \code{0}): \code{0} = the index at
+#'   age spread over lengths, \code{1} = the numbers spread over lengths and then selected
+#'   at length, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. \code{1} requires
+#'   \code{srv_selex_type = 1}.
+#' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
+#'   (default = \code{0}). See \code{\link{mat_exp}}.
 #'
-#' @param do_caal Integer (0/1) switch for building the joint survey index at
-#'   length and age array. Off by default.
-#' @param Srv_caal Array \code{[pop, region, year, season, len, age, sex,
-#'   srv_fleet]}, output container for the survey index at length and age. Only
-#'   written when \code{do_caal == 1} and \code{fit_lengths == 1}.
-#'
-#' @return List with elements \code{srv_q}, \code{srv_sel}, \code{SrvIAA},
-#'   \code{SrvIAL}, \code{Srv_caal}, \code{PredSrvIdx}.
+#' @return List of \code{srv_q}, \code{srv_sel}, \code{SrvIAA}, \code{SrvIAL},
+#'   \code{Srv_caal} and \code{PredSrvIdx}.
 #'
 #' @keywords internal
 #' @import RTMB

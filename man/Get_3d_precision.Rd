@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_precision.R
 \name{Get_3d_precision}
 \alias{Get_3d_precision}
-\title{Construct a 3D sparse precision matrix over ages, years, and cohorts}
+\title{Build the 3D precision matrix over ages, years and cohorts}
 \usage{
 Get_3d_precision(
   n_ages,
@@ -15,44 +15,35 @@ Get_3d_precision(
 )
 }
 \arguments{
-\item{n_ages}{Integer. Number of age classes.}
+\item{n_ages}{Number of ages (or bins).}
 
-\item{n_yrs}{Integer. Number of years.}
+\item{n_yrs}{Number of years.}
 
-\item{pcorr_age}{Numeric. Partial correlation along the age dimension
-(i.e., between adjacent ages within the same year).}
+\item{pcorr_age}{Partial correlation between neighboring ages in the same year.}
 
-\item{pcorr_year}{Numeric. Partial correlation along the year dimension
-(i.e., between adjacent years within the same age).}
+\item{pcorr_year}{Partial correlation between neighboring years at the same age.}
 
-\item{pcorr_cohort}{Numeric. Partial correlation along the cohort diagonal
-(i.e., between the \eqn{(a-1, y-1)} and \eqn{(a, y)} cell).}
+\item{pcorr_cohort}{Partial correlation along the cohort, between cells \eqn{(a-1, y-1)}
+and \eqn{(a, y)}.}
 
-\item{ln_var_value}{Numeric. Log of the target variance. Exponentiated
-internally to \eqn{\sigma^2 = \exp(\text{ln\_var\_value})}.}
+\item{ln_var_value}{Variance, log scale.}
 
-\item{Var_Type}{Integer. Variance parameterization: \code{0} = marginal
-(stationary) variance, where diagonal elements of \eqn{\Omega} are
-solved recursively via the accumulator \eqn{(I - B)^{-1}} to achieve a
-constant marginal variance \eqn{\sigma^2} at every node (slower);
-\code{1} = conditional (non-stationary) variance, where all diagonal
-elements of \eqn{\Omega} are set to \eqn{\sigma^2} directly (faster).}
+\item{Var_Type}{Variance parameterization. Options:
+\itemize{
+  \item \code{0}: Marginal (stationary) variance, the same variance in every cell
+    (slower)
+  \item \code{1}: Conditional (non-stationary) variance, where every diagonal element
+    of \eqn{\Omega} is the variance (faster)
+}}
 }
 \value{
-A sparse \code{Matrix::sparseMatrix} precision matrix \eqn{Q} of
-  dimension \eqn{(n_{\text{ages}} \times n_{\text{yrs}}) \times
-  (n_{\text{ages}} \times n_{\text{yrs}})}, compatible with
+A sparse precision matrix dimensioned by \code{n_ages * n_yrs}, used in
   \code{RTMB::dgmrf}.
 }
 \description{
-Builds a sparse \eqn{(n_{\text{ages}} \times n_{\text{yrs}}) \times
-(n_{\text{ages}} \times n_{\text{yrs}})} precision matrix \eqn{Q} for a
-Gaussian Markov random field (GMRF) with simultaneous autoregressive (SAR)
-structure across three biological dimensions: age, year, and cohort
-(age-year diagonal). The matrix is constructed via the path-matrix
-factorization \eqn{Q = (I - B)^\top \Omega^{-1} (I - B)}, where \eqn{B}
-encodes the partial correlations and \eqn{\Omega} is a diagonal variance
-matrix. Two variance parameterizations are supported: marginal (stationary)
-and conditional (non-stationary).
+Returns the sparse precision matrix \eqn{Q = (I - B)^{T} \Omega^{-1} (I - B)} of a
+Gaussian Markov random field over ages and years, where \eqn{B} holds the partial
+correlations between neighboring ages, years and cohorts, and \eqn{\Omega} is a diagonal
+variance matrix.
 }
 \keyword{internal}

@@ -9,10 +9,10 @@ osa_extract_keep(xobs, n)
 \arguments{
 \item{xobs}{An \code{"osa"} object or plain numeric vector.}
 
-\item{n}{Length for the default all-ones indicator.}
+\item{n}{Length of the indicator when it is all ones (plain numeric \code{xobs}).}
 }
 \value{
-Numeric/AD keep vector.
+Keep indicator vector.
 }
 \description{
 Extract the keep indicator from an OSA observation

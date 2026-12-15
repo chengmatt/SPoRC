@@ -2,26 +2,27 @@
 % Please edit documentation in R/model_growth.R
 \name{get_alk}
 \alias{get_alk}
-\title{Binned age-length key}
+\title{Build an age-length key}
 \usage{
 get_alk(len_lower, mu, sd, dist = 0)
 }
 \arguments{
-\item{len_lower}{Numeric vector of lower bin edges.}
+\item{len_lower}{Lower edges of the length bins.}
 
-\item{mu}{Mean length at age, possibly AD.}
+\item{mu}{Mean length at age.}
 
-\item{sd}{Spread of length at age, possibly AD.}
+\item{sd}{Standard deviation of length at age.}
 
-\item{dist}{Integer, 0 normal, 1 lognormal (\code{sd} on the log scale, mean
-corrected so the arithmetic mean stays \code{mu}).}
+\item{dist}{Distribution of length at age (default = \code{0}). \code{0} is normal, while
+\code{1} is lognormal (\code{sd} on the log scale, with the mean bias-corrected so the
+arithmetic mean is \code{mu}).}
 }
 \value{
-Matrix \code{[n_lens x n_ages]}.
+Age-length key \code{[n_lens x n_ages]}.
 }
 \description{
-\eqn{P(l \mid a)} on the length bins given by their lower edges: the normal (or lognormal) CDF is taken at every lower edge,
-differenced, and the tails below the first edge and above the last are
-accumulated into the end bins, so every column sums to one.
+Returns \eqn{P(l \mid a)}, the probability of each length bin given age, from a normal (or
+lognormal) distribution of length at age. Lengths below the first bin and above the last
+are added to the first and last bins, so every column sums to one.
 }
 \keyword{internal}

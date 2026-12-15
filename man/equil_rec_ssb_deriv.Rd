@@ -15,9 +15,13 @@ equil_rec_ssb_deriv(S, S0, R0, h, rec_model)
 
 \item{h}{Steepness.}
 
-\item{rec_model}{1 for Beverton-Holt, 2 for Ricker.}
+\item{rec_model}{Stock-recruitment curve: \code{1} Beverton-Holt, \code{2} Ricker.}
+}
+\value{
+Derivative of recruitment with respect to \code{S}.
 }
 \description{
-Supplies the Jacobian term for the Newton solves in the spatial cases.
+Derivative of \code{\link{equil_rec_ssb}} with respect to \code{S}, used in the Newton
+steps of the local MSY solvers.
 }
 \keyword{internal}

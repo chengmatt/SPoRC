@@ -2,24 +2,23 @@
 % Please edit documentation in R/sim_biologicals.R
 \name{sim_growth_length_sel}
 \alias{sim_growth_length_sel}
-\title{Selectivity at length the operating model reads the rebuilt keys through}
+\title{Selectivity at length for the rebuilt size-age transition matrices}
 \usage{
 sim_growth_length_sel(data, rep, n_sim_yrs)
 }
 \arguments{
-\item{data}{Data list of the fit.}
+\item{data}{Data list from the fitted model.}
 
-\item{rep}{Report of the fit, needed only under selectivity at length.}
+\item{rep}{Report list from the fitted model, only needed under selectivity at length.}
 
-\item{n_sim_yrs}{Years the operating model runs.}
+\item{n_sim_yrs}{Number of years in the operating model.}
 }
 \value{
-List with the three selectivity type flags, the selected weight
-  flags and the fishery, retention and survey selectivity at length.
+List with the three selectivity type indicators, the selected weight indicators
+  and the fishery, retention and survey selectivity at length.
 }
 \description{
-What the fit forms after growth needs the selectivity at length the report
-holds, run out to the operating model's years the way the closed loop extends
-its other inputs, and which fleets weigh their catch by what they select.
+Gets the reported selectivity at length, extended to the operating model's years, and
+which fleets weight their catch by what they select.
 }
 \keyword{internal}

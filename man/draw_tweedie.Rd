@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_dsem.R
 \name{draw_tweedie}
 \alias{draw_tweedie}
-\title{Draw from a tweedie as a poisson sum of gammas}
+\title{Draw from a tweedie distribution}
 \usage{
 draw_tweedie(mu, phi, p)
 }
@@ -11,15 +11,13 @@ draw_tweedie(mu, phi, p)
 
 \item{phi}{Dispersion.}
 
-\item{p}{Power in (1, 2).}
+\item{p}{Power between 1 and 2.}
 }
 \value{
-Numeric vector, one draw per mean.
+Numeric vector with one draw per mean.
 }
 \description{
-A tweedie with power between 1 and 2 is a poisson number of gamma jumps: the count has rate
-\eqn{\mu^{2-p} / (\phi (2-p))}, each jump shape \eqn{(2-p)/(p-1)} and scale
-\eqn{\phi (p-1) \mu^{p-1}}, and no jumps is a zero. Mean \eqn{\mu}, variance
-\eqn{\phi \mu^p}.
+A tweedie with power between 1 and 2 is drawn as a poisson number of gamma jumps, with
+mean \eqn{\mu} and variance \eqn{\phi \mu^p}. No jumps gives a zero.
 }
 \keyword{internal}

@@ -2,20 +2,20 @@
 % Please edit documentation in R/utils_math.R
 \name{ar1_precision}
 \alias{ar1_precision}
-\title{Precision of a stationary AR1 with unit marginal variance}
+\title{Precision matrix of a stationary AR(1) with unit marginal variance}
 \usage{
 ar1_precision(n, rho)
 }
 \arguments{
 \item{n}{Length of the series.}
 
-\item{rho}{Correlation between neighbors.}
+\item{rho}{Correlation between neighboring elements.}
 }
 \value{
-Tridiagonal \code{n} by \code{n} matrix, the inverse of
-  \code{rho^abs(i - j)}.
+An \eqn{n \times n} tridiagonal precision matrix.
 }
 \description{
-Precision of a stationary AR1 with unit marginal variance
+Returns the inverse of the AR(1) correlation matrix \eqn{\rho^{|i-j|}}, which is
+tridiagonal.
 }
 \keyword{internal}

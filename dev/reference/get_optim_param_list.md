@@ -1,14 +1,8 @@
-# Populate a parameter list with optimized values from sdreport
+# Fill a parameter list with the optimized values
 
-Replaces starting values in `parameters` with the corresponding
-optimized estimates from `sd_rep`, respecting the factor-map sharing
-structure in `mapping`. For each parameter: if a map exists, factor
-level integers are used to index into the estimated value vector so that
-shared elements receive the same optimized value and `NA`-mapped (fixed)
-elements are left unchanged. Parameters absent from `mapping` are
-treated as fully estimated and filled in sequentially. Random effects
-are sourced from `sd_rep$par.random`; all other estimated parameters
-from `sd_rep$par.fixed`.
+Replaces the starting values in `parameters` with the estimates in
+`sd_rep`, following the sharing in `mapping`. Values mapped off with
+`NA` keep their starting values.
 
 ## Usage
 
@@ -20,25 +14,21 @@ get_optim_param_list(parameters, mapping, sd_rep, random)
 
 - parameters:
 
-  Named list of parameter starting values passed to `RTMB::MakeADFun`.
+  Parameter list used to build the model.
 
 - mapping:
 
-  Named list of factor maps passed to `RTMB::MakeADFun`.
+  The mapping list used to build the model.
 
 - sd_rep:
 
-  `sdreport` object returned by `RTMB::sdreport`. Must contain
-  `$par.fixed`, `$par.random`, and `$cov.fixed`.
+  Output of `RTMB::sdreport` for the fitted model.
 
 - random:
 
-  Character vector of parameter names declared as random effects in
-  `RTMB::MakeADFun`. Used to route extraction to `sd_rep$par.random`
-  rather than `sd_rep$par.fixed`.
+  Character vector of random effect names, which are read from
+  `sd_rep$par.random`.
 
 ## Value
 
-The `parameters` list with all estimated elements replaced by their
-optimized values. Fixed (`NA`-mapped) elements retain their original
-starting values.
+`parameters` with every estimated value replaced by its estimate.

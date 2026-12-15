@@ -1,8 +1,8 @@
-# Map an index-type data source to its internal-OSA field names
+# Get the data list names for an index or catch data source
 
-Translates an index-type data source identifier into the exact field
-names used in the model `data` list, following the naming convention
-used throughout `SPoRC_rtmb.R` (e.g. `ObsFishIdx`, `UseFishIdx`).
+Helper function that returns the names of the observed and `Use`
+elements of `data` for an index or catch data source (e.g., `ObsFishIdx`
+and `UseFishIdx`).
 
 ## Usage
 
@@ -14,14 +14,14 @@ index_osa_field_map(index_source, pop = FALSE)
 
 - index_source:
 
-  One of `"Catch"`, `"Discard"`, `"FishIdx"`, `"SrvIdx"`, or their
-  at-age forms `"CatchAA"`, `"DiscardAA"`, `"SrvIdxAA"`. At-age sources
-  return extra `age` and `sex` columns.
+  Index or catch data source, one of `"Catch"`, `"Discard"`,
+  `"FishIdx"`, `"SrvIdx"`, or the at-age forms `"CatchAA"`,
+  `"DiscardAA"` and `"SrvIdxAA"`.
 
 - pop:
 
-  Logical; population-specific index source.
+  Whether the data source is population-specific (default = `FALSE`).
 
 ## Value
 
-A named list of field names: `Obs`, `Use`.
+A named list with `Obs` and `Use`.

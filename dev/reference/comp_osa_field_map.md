@@ -1,10 +1,8 @@
-# Map a composition data source to its internal-OSA field names
+# Get the data list names for a composition data source
 
-Translates a composition data source identifier into the exact field
-names used in the model `data` list and the RTMB-tracked OSA vector
-name, following the naming convention used throughout `SPoRC_rtmb.R`
-(e.g. `ObsFishAgeComps`, `ISS_FishAgeComps`, `FishAgeComps_Type`,
-`ObsFishAgeComps_osa_discrete`).
+Helper function that returns the names of the `data` elements for a
+composition data source (e.g., `ObsFishAgeComps`, `ISS_FishAgeComps`,
+`FishAgeComps_Type`).
 
 ## Usage
 
@@ -16,17 +14,19 @@ comp_osa_field_map(comp_source, pop = FALSE, discard = FALSE)
 
 - comp_source:
 
-  One of `"FishAge"`, `"FishLen"`, `"SrvAge"`, `"SrvLen"`.
+  Composition data source, one of `"FishAge"`, `"FishLen"`, `"SrvAge"`
+  or `"SrvLen"`.
 
 - pop:
 
-  Logical; population-specific composition source.
+  Whether the data source is population-specific (default = `FALSE`).
 
 - discard:
 
-  Logical; discard composition source (only valid for Fish\* sources).
+  Whether the data source is discards (default = `FALSE`). Only valid
+  for `"FishAge"` and `"FishLen"`.
 
 ## Value
 
-A named list of field names: `Obs`, `ISS`, `Wt`, `Use`, `Type`,
-`LikeType`, `n_fleets_field`.
+A named list of names: `Obs`, `ISS`, `Wt`, `Use`, `Type`, `LikeType`,
+`Bins` and `n_fleets_field`.

@@ -1,9 +1,12 @@
-# State-space numbers at age
+# State-space numbers at age penalty
 
-Penalizes the realized innovation of the centered numbers-at-age state,
-\\\eta = \log N - \log \hat{N}\\, where \\\hat{N}\\ is the deterministic
-mortality and ageing prediction the dynamics computed into `NAA_pred`
-before the state overwrote `NAA`.
+Penalizes the innovations of the numbers at age state, \\\eta = \log N -
+\log \hat{N}\\, where \\\hat{N}\\ is the deterministic prediction
+(mortality and ageing) in `NAA_pred`. Only the iid form (`NAA_re = 1`)
+allows a standard deviation that varies by cell. Under the correlated
+forms, setup keeps one year and one age sd block, so one sd is used for
+each population, region, season and sex. The season dimension keeps its
+own sd under every form, except when `NAA_re_season = 1`.
 
 ## Usage
 
@@ -35,102 +38,113 @@ Get_NAA_state_penalty(
 
 - ln_NAA:
 
-  Array `[pop, region, year, season, age, sex]` of log numbers at the
-  start of each season.
+  Numbers at the start of each season
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, log scale.
 
 - NAA_pred:
 
-  Array of the same shape holding the deterministic prediction.
+  Deterministic prediction, the same dimensions as `ln_NAA`.
 
 - sigmaNAA:
 
-  Array of the same shape holding the process error standard deviation
-  for each cell, already expanded from its blocking structure.
+  Process error sd of each cell, the same dimensions as `ln_NAA`.
 
 - naa_re_ages:
 
-  Integer vector of age indices the state is active over.
+  Ages where the state is turned on.
 
 - naa_re_yrs:
 
-  Integer vector of year indices the state is active over. Indices past
-  `dim(NAA_pred)[3]` are projection years from `n_proj_yrs_devs`, whose
-  cells hold the innovation itself.
+  Years where the state is turned on. Indices past `dim(NAA_pred)[3]`
+  are projection years (`n_proj_yrs_devs`), whose cells hold the
+  innovation itself.
 
 - naa_re_seas:
 
-  Integer vector of season indices the state is active over. Season one
-  alone is the annual state, with the numbers deterministic between
-  seasons.
+  Seasons where the state is turned on. Season one alone is the annual
+  state, with numbers deterministic between seasons.
 
 - NAA_re:
 
-  Integer code for the structure over the age-year grid. `1`
-  independent, `2` AR(1) over ages, `3` AR(1) over years with ages
-  independent, `4` separable AR(1) over ages and years, `5` and `6` the
-  three-dimensional Gaussian Markov random field on the conditional and
-  the marginal variance respectively.
+  Structure over ages and years (default = `1`). Options:
+
+  - `1`: iid
+
+  - `2`: AR(1) over ages
+
+  - `3`: AR(1) over years, with ages independent
+
+  - `4`: Separable AR(1) over ages and years
+
+  - `5`: 3D GMRF, conditional variance
+
+  - `6`: 3D GMRF, marginal variance
 
 - NAA_pe_pars:
 
-  Array `[pop, region, 3, sex]` of correlation parameters on the
-  unconstrained scale, read as age, year and cohort. Unused under
-  `NAA_re = 1`.
+  Correlation parameters by age, year and cohort
+  `[n_pop x n_regions x 3 x n_sexes]`, unconstrained (default = `NULL`).
+  Not used when `NAA_re = 1`.
+
+- bias_correct:
+
+  Whether to bias-correct the innovations by half their marginal
+  variance, so the expected numbers at age match the deterministic
+  prediction (default = `0`).
 
 - map_ln_NAA:
 
-  Mirror of `map$ln_NAA`, `NA` where a cell is estimated but left out of
-  this penalty. `NULL` penalizes every cell.
+  Map of `ln_NAA`, `NA` where a cell is left out of this penalty
+  (default = `NULL`, every cell penalized).
 
 - NAA_re_region:
 
-  Integer code for the structure across regions. `0` independent, `1`
+  Structure across regions (default = `0`): `0` independent, `1`
   unstructured.
 
 - NAA_region_corr_pars:
 
-  Array `[pop, n_regions(n_regions-1)/2, sex]` of unconstrained
-  parameters for the region correlation.
+  Unstructured region correlation parameters
+  `[n_pop x n_regions(n_regions - 1)/2 x n_sexes]` (default = `NULL`).
 
-- NAA_re_pop, NAA_re_sex:
+- NAA_re_pop:
 
-  Integer codes for the structure across populations and across sexes.
-  `0` independent, `1` unstructured.
+  Structure across populations (default = `0`): `0` independent, `1`
+  unstructured.
 
-- NAA_pop_corr_pars, NAA_sex_corr_pars:
+- NAA_pop_corr_pars:
 
-  Numeric vectors of unconstrained parameters for those correlations,
-  one per pair. Both are global to the model rather than varying over
-  the other dims, so a two-level dim has exactly one parameter.
+  Unstructured population correlation parameters, one per pair (default
+  = `NULL`).
+
+- NAA_re_sex:
+
+  Structure across sexes (default = `0`): `0` independent, `1`
+  unstructured.
+
+- NAA_sex_corr_pars:
+
+  Unstructured sex correlation parameters, one per pair (default =
+  `NULL`).
 
 - NAA_re_season:
 
-  Integer code for the structure across the active seasons. `0`
-  independent, `1` unstructured.
+  Structure across the seasons where the state is turned on (default =
+  `0`): `0` independent, `1` unstructured.
 
 - NAA_season_corr_pars:
 
-  Array `[pop, n_k(n_k-1)/2, sex]` of unconstrained parameters for the
-  season correlation, over the \\n_k\\ active seasons.
+  Unstructured season correlation parameters
+  `[n_pop x n_k(n_k - 1)/2 x n_sexes]`, over the \\n_k\\ seasons where
+  the state is turned on (default = `NULL`).
+
+- naa_re_where:
+
+  Whether the state is turned on in each population and region (`0` or
+  `1`) `[n_pop x n_regions]` (default = `NULL`, everywhere). A cell
+  cannot be turned off when the state is correlated across regions or
+  populations.
 
 ## Value
 
-Scalar negative log likelihood.
-
-## Details
-
-The state is a level rather than a deviation, so the prediction is
-subtracted here instead of multiplying a deviation onto a value the
-dynamics still computes, which makes the random-effects Hessian
-block-tridiagonal in year: every term is supported on a two-year block,
-because \\\eta_y\\ depends on the states in years \\y\\ and \\y-1\\ and
-on nothing earlier.
-
-Only the independent form admits a standard deviation that varies cell
-by cell. Every other structure is separable or Markov in a dim, and a
-per-cell variance is neither, so the setup function holds the year and
-age standard deviation blocks to one apiece whenever a correlated form
-is chosen and this function reads one standard deviation per population,
-region, season and sex. The season dim is whitened before the age and
-year density is reached, so it keeps its own standard deviation under
-every form, and gives it up only under `NAA_re_season = 1`.
+Negative log likelihood (scalar).

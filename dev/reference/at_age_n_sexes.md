@@ -1,9 +1,6 @@
-# How many sexes an input list has
+# Number of sexes in an input list
 
-A list assembled without
-[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md),
-as the mapping unit tests do, has no sex dimension to read. One sex is
-what such a list means.
+Returns one when the input list has no number of sexes set.
 
 ## Usage
 
@@ -15,7 +12,7 @@ at_age_n_sexes(input_list)
 
 - input_list:
 
-  Named list with `$data`.
+  Input list with `$data`.
 
 ## Value
 

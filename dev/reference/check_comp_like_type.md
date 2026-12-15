@@ -1,8 +1,8 @@
 # Check a composition likelihood setting
 
-Names the fleets that were given something unrecognized, and suggests
-the accepted value when the entry differs only in case, spacing or
-punctuation.
+Helper function that names the fleets given a value that is not
+accepted, and suggests the accepted value when the entry differs only in
+case, spacing or punctuation.
 
 ## Usage
 
@@ -23,21 +23,22 @@ check_comp_like_type(
 
 - x:
 
-  Character vector given for the setting, one entry per fleet.
+  Value given for each fleet.
 
 - what:
 
-  Character. The argument name, used in the message.
+  Argument name used in the message.
 
 - allowed:
 
-  Character vector of accepted values, in the order the message lists
-  them.
+  Accepted values, in the order the message lists them (default = the
+  nine composition likelihoods, from `"none"` to
+  `"2d-Logistic-Normal-miss0"`).
 
 - note:
 
-  Character. Sentence appended after the accepted values, explaining
-  what the less obvious ones do.
+  Sentence added after the accepted values (default = a note on the
+  `miss0` forms).
 
 ## Value
 

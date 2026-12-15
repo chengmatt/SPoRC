@@ -90,26 +90,30 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study bridges the State-space Assessment Model (SAM), the
-model ICES uses for many of its age-structured assessments, into
-<code>SPoRC</code> for Northeast Arctic cod. We use the stock’s input
-files from the ICES Arctic Fisheries Working Group, 1946 to 2024 at ages
-3 to 15 with a plus group, fit through <code>samjr</code>, an R
-implementation of SAM that returns the same fits as SAM itself, so that
-every number we compare against is SAM’s own.</p>
+<p>In this vignette, we will demonstrate how the State-space Assessment
+Model (SAM), which ICES uses for many of its age-structured assessments,
+can be bridged into <code>SPoRC</code> for Northeast Arctic cod. We use
+the stock’s input files from the ICES Arctic Fisheries Working Group
+(1946 to 2024, ages 3 to 15 with a plus group), fit through
+<code>samjr</code>, an R implementation of SAM that returns the same
+fits as SAM, so every number we compare against is SAM’s own.</p>
 <p>SAM differs from the other assessments bridged in these case studies
-in three ways, and each shapes a part of the specification below. There
-are no composition data: catch at age and survey indices at age enter
-directly as lognormal observations, each age with its own catchability
-in the surveys. Fishing mortality is not a product of an annual level
-and a selectivity curve but a separate log F for each age, and these
-follow correlated random walks through time. Finally, numbers at age are
-themselves a state, so that survival from one age to the next is subject
-to process error rather than being a deterministic consequence of
-mortality. <code>SPoRC</code> fits catch and survey indices at age
-directly, and holds the numbers at age, recruitment, fishing mortality
-and selectivity as random effects, so the specification reads as an
-ordinary one rather than a translation.</p>
+in three ways:</p>
+<ol style="list-style-type: decimal">
+<li>There are no composition data, and catch at age and survey indices
+at age enter directly as lognormal observations, with each age having
+its own catchability in the surveys,</li>
+<li>Fishing mortality is not an annual level times a selectivity curve,
+but a separate log F for each age, which follow correlated random walks
+through time, and</li>
+<li>Numbers at age are a state, so survival from one age to the next has
+process error rather than following deterministically from
+mortality.</li>
+</ol>
+<p><code>SPoRC</code> fits catch and survey indices at age directly, and
+treats numbers at age, recruitment, fishing mortality and selectivity as
+random effects, so the specification reads as an ordinary one rather
+than a translation.</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -171,12 +175,13 @@ ordinary one rather than a translation.</p>
 </tbody>
 </table>
 <p>SAM integrates out the 293 observations that are missing inside an
-otherwise observed year and age range, so that they contribute nothing
-to its likelihood, and we therefore leave them out of the fit rather
-than treating them as zeros. In the following, we first walk through the
-specification in the order of the setup calls, then compare the fit with
-SAM’s, and finally use a self test to ask whether the model recovers
-what it estimates when it is given data it generated itself.</p>
+otherwise observed year and age range, so they contribute nothing to its
+likelihood, and we leave them out of the fit rather than treating them
+as zeros. In the following, we first walk through the setup calls in
+order, then compare the fit with SAM’s, and finally use a self test to
+check whether the model recovers what it estimates when given data it
+generated itself.</p>
+<p>First, let us load in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span></span>
@@ -191,9 +196,10 @@ what it estimates when it is given data it generated itself.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
-<p>The stock is a single population in a single region, with one sex and
-one season, since SAM fits the year as one time step. The five surveys
-are each their own fleet, and the catch is one fleet.</p>
+<p>We first set up the model dimensions with <code>Setup_Mod_Dim</code>.
+The stock is a single population in a single region, with one sex and
+one season, since SAM fits the year as one time step. Each of the five
+surveys is its own fleet, and the catch is one fleet.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  n_pop <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -211,16 +217,28 @@ are each their own fleet, and the catch is one fleet.</p>
 <div class="section level2">
 <h2 id="recruitment">Recruitment<a class="anchor" aria-label="anchor" href="#recruitment"></a>
 </h2>
-<p>SAM has no stock-recruitment relationship. Recruitment at age 3
-follows a random walk on the log scale, the first year is free of any
-penalty, and there is no bias correction. We therefore fit recruitment
-deviations as a random walk with the first deviation unpenalized, keep
-the mean recruitment fixed so that the deviations hold recruitment
-outright, and read the walk’s standard deviation from the second of the
-two recruitment variability parameters. The initial numbers at age are
-free parameters in SAM, so they are estimated here without a penalty,
-and spawning is on January 1, since SAM’s proportions of fishing and
-natural mortality before spawning are zero for this stock.</p>
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+SAM has no stock-recruitment relationship, and recruitment at age 3
+follows a random walk on the log scale, with the first year free of any
+penalty and no bias correction. Thus, recruitment is parameterized as
+such:</p>
+<ol style="list-style-type: decimal">
+<li>Recruitment deviations follow a random walk
+(<code>RecDevs_model = "rw"</code>), with the first deviation
+unpenalized (<code>dont_pen_recdev_first = 1</code>),</li>
+<li>Mean recruitment is fixed (<code>ln_global_R0_spec = "fix"</code>),
+so the deviations hold recruitment outright,</li>
+<li>The random walk standard deviation is the second of the two
+recruitment variability parameters
+(<code>sigmaR_spec = "fix_early_est_late"</code>),</li>
+<li>The initial numbers at age are estimated without a penalty, since
+they are free parameters in SAM
+(<code>equil_init_age_strc = "stoch_all_no_pen"</code>), and</li>
+<li>Spawning is on January 1 (<code>t_spawn = 0</code>), since SAM’s
+proportions of fishing and natural mortality before spawning are zero
+for this stock.</li>
+</ol>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -240,15 +258,17 @@ natural mortality before spawning are zero for this stock.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Weight, maturity and natural mortality at age come directly from the
-ICES files and are fixed. The survival process is where SAM differs most
-from a conventional assessment: the log numbers at age in each year are
-the previous year’s survivors plus an independent normal deviation with
-one standard deviation shared across ages, so a cohort can gain or lose
-fish beyond what natural and fishing mortality account for. In
-<code>SPoRC</code> this is the state-space numbers at age, applied to
-every age above the first and every year after the first, with a single
-process standard deviation across ages.</p>
+<p>Next, we parameterize the biological dynamics with
+<code>Setup_Mod_Biologicals</code>. Weight, maturity and natural
+mortality at age come directly from the ICES files and are fixed. The
+survival process is where SAM differs most from other assessments: the
+log numbers at age in each year are the previous year’s survivors plus
+an independent normal deviation, with one standard deviation shared
+across ages, so a cohort can gain or lose fish beyond what natural and
+fishing mortality account for. In <code>SPoRC</code>, this is the
+state-space treatment of numbers at age (<code>NAA_re = "iid"</code>),
+applied to every age above the first and every year after the first,
+with a single process standard deviation across ages.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -277,21 +297,21 @@ process standard deviation across ages.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The catch at age is the whole of the fishery likelihood, so the
-aggregate catch is left out. We supply it as missing rather than as
-zero, which is what keeps the fleet fishing in every year: a zero would
-be read as a closure. Each age is a lognormal observation about the
-predicted catch at age, and the observation error key gives the catch
-one standard deviation across all ages, as SAM’s key does for this
-stock.</p>
-<p>Fishing mortality is where the two models are written differently.
-SAM estimates a log F for each age and year, and the year to year
-changes are correlated across ages with compound symmetry, meaning every
-pair of ages shares the same correlation. <code>SPoRC</code> writes log
-F at age as an annual level plus a selectivity at age, and when both
-follow random walks the change in log F at an age is the sum of a change
-shared by every age and a change of its own. The changes then have
-variance
+<p>Fishery dynamics are then set up with
+<code>Setup_Mod_Catch_and_F</code>. The catch at age is the whole of the
+fishery likelihood, so the aggregate catch is left out. We supply it as
+missing (<code>NA</code>) rather than as zero, which keeps the fleet
+fishing in every year (a zero would be read as a closure). Each age is a
+lognormal observation about the predicted catch at age, and the
+observation error key gives the catch one standard deviation across all
+ages, as SAM’s key does for this stock.</p>
+<p>Fishing mortality is written differently in the two models. SAM
+estimates a log F for each age and year, and the year to year changes
+are correlated across ages with compound symmetry (every pair of ages
+has the same correlation). <code>SPoRC</code> writes log F at age as an
+annual level plus a selectivity at age, and when both follow random
+walks, the change in log F at an age is the sum of a change shared by
+every age and a change of its own. The changes then have variance
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>F</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>s</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_F^2 + \sigma_s^2</annotation></semantics></math>
 and covariance
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>F</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_F^2</annotation></semantics></math>
@@ -301,12 +321,12 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><msubsup><mi>σ</mi><mi>F</mi><mn>2</mn></msubsup><mi>/</mi><msubsup><mtext mathvariant="normal">sd</mtext><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\rho = \sigma_F^2 / \text{sd}_F^2</annotation></semantics></math>,
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>F</mi></msub><annotation encoding="application/x-tex">\sigma_F</annotation></semantics></math>
-is the standard deviation of the annual level’s walk and
+is the standard deviation of the annual level’s random walk and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>s</mi></msub><annotation encoding="application/x-tex">\sigma_s</annotation></semantics></math>
-that of each age’s own walk. We therefore fix the mean of the annual
-level at zero and let the two walks hold log F at age between them. The
-identity holds for the likelihood once the random effects are integrated
-out, which is the quantity both models maximize.</p>
+is that of each age’s own random walk. Thus, we fix the mean of the
+annual level at zero and let the two random walks hold log F at age
+between them. This holds for the likelihood once the random effects are
+integrated out, which is what both models maximize.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -325,8 +345,8 @@ out, which is the quantity both models maximize.</p>
 <span>  sigmaF_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
 <span>  Use_F_pen <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>There is no fishery index or fishery composition, so those are
-switched off.</p>
+<p>There is no fishery index or fishery composition, so these are turned
+off.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -351,13 +371,13 @@ switched off.</p>
 </h2>
 <p>Each survey index at age is a lognormal observation about the
 survey’s catchability at that age times the numbers available at the
-time of the survey, which is the fraction of the year elapsed when the
-survey takes place, so the Russian swept area survey late in the year
-sees cohorts after most of a year’s mortality while the Norwegian
-surveys in the first quarter see them early. The observation error key
-gives each survey one standard deviation across its ages. As for the
-catch, the aggregate index is switched off, since the observations at
-age are the whole of the survey likelihood.</p>
+time of the survey (the fraction of the year elapsed when the survey
+occurs). Thus, the Russian swept area survey late in the year observes
+cohorts after most of a year’s mortality, while the Norwegian surveys in
+the first quarter observe them early. The observation error key gives
+each survey one standard deviation across its ages. As for the catch,
+the aggregate index is turned off, since the observations at age are the
+whole of the survey likelihood.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -388,14 +408,14 @@ age are the whole of the survey likelihood.</p>
 <div class="section level2">
 <h2 id="fishery-selectivity">Fishery selectivity<a class="anchor" aria-label="anchor" href="#fishery-selectivity"></a>
 </h2>
-<p>The selectivity is free at each age on the log scale, so together
-with the annual level it holds log F at age outright, and it walks
-through time as described above. SAM couples the F states of ages 14 and
-15, which we reproduce by sharing both the selectivity value and its
-walk between those two ages; sharing one without the other would let the
-coupled ages walk apart. The first year’s log F at age sits in the base
-selectivity values rather than in the walk, which matches SAM’s first F
-state.</p>
+<p>Selectivity is free at each age on the log scale, so together with
+the annual level it holds log F at age outright, and follows a random
+walk through time as described above. SAM couples the F states of ages
+14 and 15, which we reproduce by sharing both the selectivity value and
+its random walk between those two ages (sharing one without the other
+would let the coupled ages diverge). The first year’s log F at age is in
+the base selectivity values rather than in the random walk, which
+matches SAM’s first F state.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fish_bin_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">7</span>, <span class="fl">8</span>, <span class="fl">9</span>, <span class="fl">10</span>, <span class="fl">11</span>, <span class="fl">12</span><span class="op">:</span><span class="fl">13</span><span class="op">)</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></span><span class="op">(</span></span>
@@ -417,11 +437,11 @@ state.</p>
 <h2 id="survey-selectivity">Survey selectivity<a class="anchor" aria-label="anchor" href="#survey-selectivity"></a>
 </h2>
 <p>SAM gives each survey its own catchability at each age, with ages 11
-and 12 sharing one value. In <code>SPoRC</code> this is a free
-selectivity at age with catchability fixed at one, so that the
-selectivity value at an age is that age’s log catchability. Ages 13 to
-15 are never observed by the surveys and share the value of the oldest
-observed ages, which leaves them without any influence on the fit.</p>
+and 12 sharing one value. In <code>SPoRC</code>, this is a free
+selectivity at age with catchability fixed at one, so the selectivity
+value at an age is that age’s log catchability. Ages 13 to 15 are never
+observed by the surveys and share the value of the oldest observed ages,
+so they have no influence on the fit.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">srv_bin_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">7</span>, <span class="fl">8</span>, <span class="fl">9</span><span class="op">:</span><span class="fl">13</span><span class="op">)</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Srvsel_and_Q.html">Setup_Mod_Srvsel_and_Q</a></span><span class="op">(</span></span>
@@ -440,10 +460,11 @@ observed ages, which leaves them without any influence on the fit.</p>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
-<p>Every likelihood component enters with a weight of one. By default
+<p>The last helper function is <code>Setup_Mod_Weighting</code>, where
+every likelihood component has a weight of one. By default,
 <code>SPoRC</code> adds a small constant inside the logarithm of an
 index to protect against zeros, but SAM adds nothing, and the smallest
-survey indices for this stock are small enough that the constant moves
+survey indices for this stock are small enough that the constant changes
 the likelihood in the sixth decimal place, so we set it to zero.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
@@ -467,11 +488,12 @@ the likelihood in the sixth decimal place, so we set it to zero.</p>
 </h2>
 <p>We start the fit at SAM’s estimate, which shortens the fit
 considerably but does not change where it ends. The first year’s log F
-at age goes in the base selectivity values and later years enter as
+at age goes in the base selectivity values, and later years enter as
 their difference from it. SAM’s F standard deviation and correlation are
-split into the two walk standard deviations through the identity above,
-the survey catchabilities at age become the survey selectivity values,
-and the states are seeded at SAM’s numbers at age and recruitment.</p>
+split into the two random walk standard deviations through the identity
+above, the survey catchabilities at age become the survey selectivity
+values, and the states start at SAM’s numbers at age and
+recruitment.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_F_mean</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_F_devs</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
@@ -504,22 +526,23 @@ and the states are seeded at SAM’s numbers at age and recruitment.</p>
 <p>SAM treats its first year of log F at age as a random effect with a
 flat prior, so we integrate the base selectivity values out along with
 the numbers at age, the recruitment deviations, the initial numbers at
-age and both F walks. Left as fixed effects instead, these twelve values
-cost 3.99 negative log likelihood units, although spawning biomass,
-recruitment and mean F move by less than 0.02 percent.</p>
+age and both F random walks. If these twelve values are left as fixed
+effects instead, they cost 3.99 negative log likelihood units, although
+spawning biomass, recruitment and mean F change by less than 0.02
+percent.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">re_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ln_NAA"</span>, <span class="st">"ln_RecDevs"</span>, <span class="st">"ln_InitDevs"</span>, <span class="st">"ln_fishsel_devs"</span>, <span class="st">"ln_F_devs"</span>, <span class="st">"fish_fixed_sel_pars"</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>, random <span class="op">=</span> <span class="va">re_names</span>,</span>
 <span>                 do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">sd_rep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">fit</span>, getJointPrecision <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># the joint self test draws its parameters from this</span></span></code></pre></div>
-<p>The fit reproduces SAM’s marginal negative log likelihood,
-1859.782559 in both, with a maximum gradient of about
+<p>The fit matches SAM’s marginal negative log likelihood (1859.782559
+in both), with a maximum gradient of about
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>9</mn></mrow></msup><annotation encoding="application/x-tex">10^{-9}</annotation></semantics></math>
 and a positive definite Hessian over 55 fixed effects and 2,054 random
 effects. Spawning biomass, recruitment and fishing mortality at age
 agree with SAM’s to the precision of either optimizer. Note that
 <code>SPoRC</code> reports female spawning biomass, which with one sex
-and an even sex ratio is half of the spawning biomass SAM reports, and
+and an even sex ratio is half of the spawning biomass SAM reports, so
 the SAM series below is halved to match.</p>
 <div class="float">
 <img src="figures/ai_neacod_ts.png" alt="Spawning biomass and recruitment from SPoRC and SAM, left, and the percent difference, right."><div class="figcaption">Spawning biomass and recruitment from SPoRC and
@@ -533,21 +556,20 @@ SAM.</div>
 <div class="section level2">
 <h2 id="self-test">Self test<a class="anchor" aria-label="anchor" href="#self-test"></a>
 </h2>
-<p>A bridge shows that the two models compute the same thing; a self
-test asks a different question, namely whether the fitted model, given
-data generated by itself, returns the quantities it estimates. We
-simulate from the fitted model, refit each simulated data set, and
-compare the estimates with the values the simulation ran on.
-Specifically, we use two designs. In the conditional simulation design,
-the parameters and the numbers at age, recruitment and fishing mortality
-are kept at the fit’s estimates, so only the observations are new, and
-the self test measures how well the observations determine the
-population. In the joint simulation design, each replicate first draws
-its parameters from the fit’s joint uncertainty (the precision of the
-fixed and random effects together) and then draws every new processes at
-those parameters, so each replicate is a new population history with
-parameters of its own, and the self test also measures whether the
-process standard deviations are recovered.</p>
+<p>A bridge shows that the two models compute the same thing, while a
+self test checks whether the fitted model, given data generated by
+itself, returns the quantities it estimates. We simulate from the fitted
+model, refit each simulated data set, and compare the estimates with the
+values the simulation used. Specifically, we use two designs. In the
+conditional simulation design, the parameters and the numbers at age,
+recruitment and fishing mortality are kept at the fit’s estimates, so
+only the observations are new, and the self test measures how well the
+observations determine the population. In the joint simulation design,
+each replicate first draws its parameters from the fit’s joint
+uncertainty (the precision of the fixed and random effects together) and
+then draws new processes at those parameters, so each replicate is a new
+population history with parameters of its own, and the self test also
+measures whether the process standard deviations are recovered.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">what</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SSB"</span>, <span class="st">"Rec"</span>, <span class="st">"tot_FAA"</span><span class="op">)</span></span>
 <span><span class="va">what_par</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ln_sigmaCAA"</span>, <span class="st">"ln_sigmaSrvIdxAA"</span>, <span class="st">"ln_sigmaNAA"</span>, <span class="st">"ln_sigmaR"</span>, <span class="st">"ln_sigmaF"</span>, <span class="st">"fishsel_pe_pars"</span><span class="op">)</span></span>
@@ -587,7 +609,7 @@ small-sample bias of a MLE variance, and spawning biomass a little low
 because it is reported at the mode of the log numbers at age, which sits
 below their mean, most of all for the plus group, whose fish are the
 least observed and make up most of the spawning biomass; an epsilon bias
-corrected estimate removes it (in theory). Nonetheless, neither biases
+corrected estimate removes it (in theory). Nonetheless, neither bias
 comes from a disagreement between the operating and estimation models.
 With the observation error made negligible the process standard
 deviations return to their true values under the joint design and

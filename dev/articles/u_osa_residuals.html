@@ -92,13 +92,13 @@ shared state variables (abundance, selectivity) that predict them.
 One-step-ahead (OSA) residuals remove these correlations by computing,
 for each observation, the residual of its predictive distribution
 conditional on all previous observations. Thus, this conditioning should
-theoretically remove all associated correlaitons and the result should
+theoretically remove all associated correlations and the result should
 behave like iid standard normal deviates if the model is correctly
 specified, making standard diagnostics (QQ-plots, SDNR, autocorrelation)
 meaningful.</p>
-<p><code>SPoRC</code> computes OSA residuals through a single entry
-point, <code><a href="../reference/get_osa.html">get_osa()</a></code>, which supports two independent
-computation modes and every major data type in the package:</p>
+<p>In <code>SPoRC</code>, OSA residuals are computed with
+<code><a href="../reference/get_osa.html">get_osa()</a></code>, which supports two computation modes and every
+major data type in the package:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -162,56 +162,57 @@ computation modes and every major data type in the package:</p>
 </tr>
 </tbody>
 </table>
-<p>Every <code><a href="../reference/get_osa.html">get_osa()</a></code> call returns a list with a single
-element, <code>res</code>, a data frame of residuals that can be passed
-directly to <code><a href="../reference/plot_resids.html">plot_resids()</a></code>, which produces a QQ-plot (with
-an SDNR annotation) and a second diagnostic plot (a bubble plot for
-compositions/tags, or a residual-vs-year plot for index-type data).</p>
+<p>Each <code><a href="../reference/get_osa.html">get_osa()</a></code> call returns a list with a single element
+(<code>res</code>), which is a data frame of residuals that can be
+passed directly to <code><a href="../reference/plot_resids.html">plot_resids()</a></code>. This produces a QQ-plot
+(with SDNR annotated) and a second diagnostic plot (a bubble plot for
+compositions and tags, or residuals by year for index data).</p>
 <div class="section level2">
 <h2 id="two-computation-modes">Two computation modes<a class="anchor" aria-label="anchor" href="#two-computation-modes"></a>
 </h2>
-<p>External (post-hoc),
-<code>get_osa(obs_mat = , exp_mat = , N = , ...)</code>. Works with any
-fitted model, no special setup required. Observed/expected arrays
-(typically pulled from <code><a href="../reference/get_comp_prop.html">get_comp_prop()</a></code>) are handed to the
-<code>compResidual</code> package, which builds a small TMB model and
-computes OSA residuals independently of how the main model was fit.</p>
-<p>Internal (model-based), <code>get_osa(model = , data = , ...)</code>.
-Internal OSA is only required for composition data and conventional
-tagging data. Catch and abundance index observations
+<p>The first mode is external (post-hoc),
+<code>get_osa(obs_mat = , exp_mat = , N = , ...)</code>, which works
+with any fitted model and requires no special setup. Here, observed and
+expected arrays (generally extracted with <code><a href="../reference/get_comp_prop.html">get_comp_prop()</a></code>)
+are passed to the <code>compResidual</code> package, which builds a
+small TMB model and computes OSA residuals independently of how the main
+model was fit.</p>
+<p>The second mode is internal (model-based),
+<code>get_osa(model = , data = , ...)</code>. Note that additional setup
+for internal OSA is only required for composition and conventional
+tagging data, while catch and index observations
 (Catch/Discard/FishIdx/SrvIdx) are handled automatically through the
-model likelihood and do not require any additional setup. To obtain
-internal OSA residuals for composition and/or tagging data, the model
-must be re-fit with <code>do_internal_comp_osa = TRUE</code> and/or
+model likelihood. To obtain internal OSA residuals for composition
+and/or tagging data, the model must be refit with
+<code>do_internal_comp_osa = TRUE</code> and/or
 <code>do_internal_conv_tag_osa = TRUE</code> in
-<code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>. These options wrap the relevant
-observations in <code><a href="https://rdrr.io/pkg/RTMB/man/TMB-interface.html" class="external-link">RTMB::OBS()</a></code> at the point they enter the
-model likelihood, allowing <code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code> to
-operate directly on the fitted model object.</p>
+<code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>. These options pass the relevant
+observations through <code><a href="https://rdrr.io/pkg/RTMB/man/TMB-interface.html" class="external-link">RTMB::OBS()</a></code> where they enter the model
+likelihood, which allows <code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code> to operate
+directly on the fitted model object.</p>
 <p>When <code>do_internal_comp_osa = TRUE</code>, the observed
-composition proportions (<code>Obs</code>) are internally converted to
-integer counts (e.g., <code>ISS × Wt × Obs</code>) before entering the
-multinomial or Dirichlet-multinomial likelihood, since these likelihoods
-are defined on count data. The resulting counts are rounded to the
-nearest integer. This generally has negligible impact when the effective
-sample size (e.g., <code>ISS × Wt</code>) is large, but users should be
-aware that it can alter the likelihood relative to using continuous
-proportions. This is particularly relevant when applying Francis or
-other composition reweighting methods, since the weighted effective
-sample size determines the counts supplied to the likelihood.</p>
-<p>It is strongly recommended that the composition weighting factors
+composition proportions (<code>Obs</code>) are converted to counts
+(e.g., <code>ISS × Wt × Obs</code>) and rounded to the nearest integer
+before entering the multinomial or Dirichlet-multinomial likelihood,
+since these likelihoods are defined on count data. This generally has a
+negligible impact when the effective sample size (e.g.,
+<code>ISS × Wt</code>) is large, but users should be aware that it can
+alter the likelihood relative to using continuous proportions,
+particularly when Francis or other composition reweighting methods are
+applied.</p>
+<p>Additionally, it is strongly recommended that the composition weights
 (<code>Wt_*</code>) remain at their default values when using internal
-OSA. These weights are applied after the likelihood contribution has
-been calculated rather than being passed directly into
-<code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm()</a></code>, <code><a href="https://rdrr.io/r/stats/Multinom.html" class="external-link">dmultinom()</a></code>, <code><a href="../reference/ddirmult.html">ddirmult()</a></code>,
-or other likelihood functions. Consequently, they are not incorporated
-into the one-step-ahead predictive distribution and can produce OSA
-diagnostics that are difficult to interpret or inconsistent with the
-fitted objective function.</p>
-<p>Both modes are demonstrated below on the same real dataset
-(single-region GOA Dusky Rockfish) so the two can be compared directly,
-plus a simulated multi-population, tagging-enabled model for the
-internal-only data types.</p>
+OSA. These weights are applied after the likelihood has been calculated
+(rather than being passed into <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm()</a></code>,
+<code><a href="https://rdrr.io/r/stats/Multinom.html" class="external-link">dmultinom()</a></code>, <code><a href="../reference/ddirmult.html">ddirmult()</a></code>, or other likelihood
+functions), and thus are not incorporated into the one-step-ahead
+predictive distribution, which can produce OSA diagnostics that are
+difficult to interpret or inconsistent with the fitted objective
+function.</p>
+<p>In the following, both modes are demonstrated on the same dataset
+(single-region GOA Dusky Rockfish) so that the two can be compared
+directly, along with a simulated multi-population model with tagging for
+the data types that are only available internally.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org" class="external-link">tidyverse</a></span><span class="op">)</span></span>
@@ -220,10 +221,11 @@ internal-only data types.</p>
 <div class="section level2">
 <h2 id="external-osa-residuals">External OSA residuals<a class="anchor" aria-label="anchor" href="#external-osa-residuals"></a>
 </h2>
-<p>Any already-fitted model works. <code><a href="../reference/get_comp_prop.html">get_comp_prop()</a></code> extracts
-observed/expected proportions from the model report, and
-<code><a href="../reference/get_osa.html">get_osa()</a></code> (no <code>model=</code> argument) computes OSA
-residuals from those arrays via <code>compResidual</code>.</p>
+<p>External OSA residuals can be computed for any fitted model. Here,
+<code><a href="../reference/get_comp_prop.html">get_comp_prop()</a></code> extracts the observed and expected
+proportions from the model report, and <code><a href="../reference/get_osa.html">get_osa()</a></code> (without
+the <code>model</code> argument) computes OSA residuals from those
+arrays using <code>compResidual</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  years <span class="op">=</span> <span class="va">sgl_rg_dusky_data</span><span class="op">$</span><span class="va">years</span>,</span>
@@ -387,14 +389,11 @@ residuals from those arrays via <code>compResidual</code>.</p>
 <div class="section level3">
 <h3 id="composition-and-index-data">Composition and index data<a class="anchor" aria-label="anchor" href="#composition-and-index-data"></a>
 </h3>
-<p>Refitting the same Dusky Rockfish model with
-<code>do_internal_comp_osa = TRUE</code> switches on
-<code><a href="https://rdrr.io/pkg/RTMB/man/TMB-interface.html" class="external-link">RTMB::OBS()</a></code> tracking for every composition source, plus
-(unconditionally, no extra flag needed) <code>Catch</code>,
-<code>Discard</code>, <code>FishIdx</code>, and <code>SrvIdx</code>.
-<code><a href="../reference/get_osa.html">get_osa()</a></code> is then called with
-<code>model =</code>/<code>data =</code> instead of
-<code>obs_mat =</code>/<code>exp_mat =</code>.</p>
+<p>Next, we refit the same Dusky Rockfish model with
+<code>do_internal_comp_osa = TRUE</code>, which turns on
+<code><a href="https://rdrr.io/pkg/RTMB/man/TMB-interface.html" class="external-link">RTMB::OBS()</a></code> for every composition source, and call
+<code><a href="../reference/get_osa.html">get_osa()</a></code> with <code>model</code> and <code>data</code>
+instead of <code>obs_mat</code> and <code>exp_mat</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  years <span class="op">=</span> <span class="va">sgl_rg_dusky_data</span><span class="op">$</span><span class="va">years</span>,</span>
@@ -530,17 +529,16 @@ residuals from those arrays via <code>compResidual</code>.</p>
 <span>                        bins <span class="op">=</span> <span class="va">obs_age_bins</span>, bin_label <span class="op">=</span> <span class="st">"Ages"</span><span class="op">)</span></span>
 <span><span class="va">resid_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">fishages_int</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/u_internal_comp.png"></p>
-<p>Index-type sources use <code>index_source</code> instead of
-<code>comp_source</code>/<code>family</code>, there is no
-likelihood-family choice to make, since these are always continuous
-log-normal observations (currently), and no
-<code>bins</code>/<code>bin_label</code> since there’s no bin dimension.
-<code><a href="../reference/plot_resids.html">plot_resids()</a></code> returns a QQ-plot paired with a
-residual-vs-year plot instead of a bubble plot. The residuals for catch
+<p>For index data, <code>index_source</code> is used instead of
+<code>comp_source</code> and <code>family</code>, given that these are
+(currently) always continuous log-normal observations, and no
+<code>bins</code> or <code>bin_label</code> are needed since there is no
+bin dimension. Here, <code><a href="../reference/plot_resids.html">plot_resids()</a></code> pairs the QQ-plot with
+residuals by year instead of a bubble plot. The residuals for catch
 appear visually ‘odd’ likely due to a change in the variance of the
 distribution between early and late periods, reflecting a change in
 catch observations for Dusky rockfish during these periods (i.e.,
-catches were recorded a a mix of different rockfish species earlier in
+catches were recorded as a mix of different rockfish species earlier in
 the time series, and the variance is adjusted to reflect increased
 uncertainty in the catch observation).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -557,27 +555,28 @@ uncertainty in the catch observation).</p>
 <div class="section level3">
 <h3 id="age-disaggregated-observations">Age-disaggregated observations<a class="anchor" aria-label="anchor" href="#age-disaggregated-observations"></a>
 </h3>
-<p>Catch at age, discards at age, and the survey index at age all
-support one-step-ahead residuals. Pass the at-age name as
-<code>index_source</code>. This case study fits aggregated catch, so the
-call below is for a model that fits catch at age:</p>
+<p>OSA residuals are also available for catch at age, discards at age,
+and the survey index at age, where the at-age name is passed to
+<code>index_source</code>. Note that this case study fits to aggregated
+catch, so the call below is for a model that fits to catch at age:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">osa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model</span>, data <span class="op">=</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, index_source <span class="op">=</span> <span class="st">"CatchAA"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">osa</span><span class="op">)</span></span></code></pre></div>
 <p>Valid at-age sources are <code>"CatchAA"</code>,
-<code>"DiscardAA"</code> and <code>"SrvIdxAA"</code>, each with a
-<code>pop = TRUE</code> variant. The returned data frame has an extra
-<code>age</code> column, which the residual plots facet on.</p>
+<code>"DiscardAA"</code>, and <code>"SrvIdxAA"</code>, each of which can
+also be used with <code>pop = TRUE</code>. The returned data frame has
+an additional <code>age</code> column, which the residual plots are
+faceted by.</p>
 </div>
 <div class="section level3">
 <h3 id="population-specific-and-tagging-data">Population-specific and tagging data<a class="anchor" aria-label="anchor" href="#population-specific-and-tagging-data"></a>
 </h3>
-<p>Population-specific composition/index residuals
+<p>Population-specific composition and index residuals
 (<code>pop = TRUE</code>) and conventional tag recovery residuals
-(<code>tag = TRUE</code>) require the model to actually have
-population-specific and/or tagging data, so this section switches to a
-simulated 3-population, 2-region, 2-season model with natal homing
-movement and conventional tagging, fit with both
+(<code>tag = TRUE</code>) require a model with population-specific
+and/or tagging data. Thus, we switch to a simulated model with 3
+populations, 2 regions, 2 seasons, natal homing movement, and
+conventional tagging, which is fit with both
 <code>do_internal_comp_osa = TRUE</code> and
 <code>do_internal_conv_tag_osa = TRUE</code>. The following code chunk
 is purely for demonstration purposes.</p>
@@ -594,25 +593,25 @@ is purely for demonstration purposes.</p>
 <span></span>
 <span><span class="va">model_pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_pop</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_pop</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                       random <span class="op">=</span> <span class="cn">NULL</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>Population-specific composition OSA (<code>pop = TRUE</code>,
-joint-sex in this example):</p>
+<p>Population-specific composition residuals are obtained with
+<code>pop = TRUE</code> (joint-sex in this example):</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">comp_pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_pop</span>, data <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, comp_source <span class="op">=</span> <span class="st">"FishAge"</span>,</span>
 <span>                    pop <span class="op">=</span> <span class="cn">TRUE</span>, family <span class="op">=</span> <span class="st">"discrete"</span>, bins <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">ages</span>, bin_label <span class="op">=</span> <span class="st">"Ages"</span><span class="op">)</span></span>
 <span><span class="va">resid_comp_pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">comp_pop</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/u_internal_comp_pop.png"></p>
-<p>Conventional tag recovery OSA (<code>tag = TRUE</code>), faceted by
-region, recovery season, fleet, and movement/tag pooling group whenever
-the residual data span more than one level of each. This is a bit
-unwieldy to inspect given the number of dimensions (release cohort,
-recapture region, age, year at liberty etc) and so only qqplot’s are
-shown for tagging data.</p>
+<p>Conventional tag recovery residuals are obtained with
+<code>tag = TRUE</code>, and are faceted by region, recovery season,
+fleet, and movement/tag pooling group whenever the residuals span more
+than one level of each. This is a bit unwieldy to inspect given the
+number of dimensions (release cohort, recapture region, age, year at
+liberty, etc.), and so only QQ-plots are shown for tagging data.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tag_osa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_pop</span>, data <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, tag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">resid_tag</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">tag_osa</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/u_internal_tag.png"></p>
-<p>Population-specific index OSA (<code>index_source =</code> +
-<code>pop = TRUE</code>):</p>
+<p>Population-specific index residuals are obtained by supplying
+<code>index_source</code> along with <code>pop = TRUE</code>:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">catch_pop_osa</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_pop</span>, data <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, index_source <span class="op">=</span> <span class="st">"Catch"</span>, pop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">srvidx_pop_osa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_pop</span>, data <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, index_source <span class="op">=</span> <span class="st">"SrvIdx"</span>, pop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -622,14 +621,14 @@ shown for tagging data.</p>
 <p><img src="figures/u_internal_index_pop.png"></p>
 </div>
 <div class="section level3">
-<h3 id="covariates-a-dsem-observes-with-error">Covariates a dsem observes with error<a class="anchor" aria-label="anchor" href="#covariates-a-dsem-observes-with-error"></a>
+<h3 id="dsem-covariates-observed-with-error">dsem covariates observed with error<a class="anchor" aria-label="anchor" href="#dsem-covariates-observed-with-error"></a>
 </h3>
-<p>A dsem whose covariates are observed with error fits those
-observations, so they have one-step-ahead residuals of their own, and
-<code>dsem = TRUE</code> returns them. A covariate left on
+<p>When dsem covariates are observed with error, those observations are
+fit to, and their OSA residuals can be obtained with
+<code>dsem = TRUE</code>. A covariate left at
 <code>dsem_family = "fixed"</code> has no residual (since fixed) and
 hence doesn’t return anything here. We provide a contrived example below
-of how to call osa residuals below.</p>
+of how to call OSA residuals for dsem covariates.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">years</span>, env <span class="op">=</span> <span class="va">env_index</span><span class="op">)</span></span>
 <span></span>
@@ -645,53 +644,51 @@ of how to call osa residuals below.</p>
 <span></span>
 <span><span class="va">dsem_osa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_dsem</span>, data <span class="op">=</span> <span class="va">input_dsem</span><span class="op">$</span><span class="va">data</span>, dsem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">resid_dsem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">dsem_osa</span><span class="op">)</span></span></code></pre></div>
-<p>The residual data frame has a <code>covariate</code> column where the
-other sources have a fleet, and the plots facet on it when a dsem
-observes more than one. <code>family</code> picks between the covariates
-whose observations are continuous (<code>"normal"</code>,
+<p>The residual data frame has a <code>covariate</code> column in place
+of a fleet column, and the plots are faceted by it when more than one
+covariate is observed. The <code>family</code> argument selects either
+the covariates whose observations are continuous (<code>"normal"</code>,
 <code>"gaussian_fixed_sd"</code>, <code>"gamma"</code>,
-<code>"lognormal"</code>), or one of <code>"bernoulli"</code>,
-<code>"poisson"</code> and <code>"tweedie"</code>, and defaults to the
-continuous ones. Those last three are asked for one at a time because
-each needs different arguments out of
-<code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code>, and those arguments hold for every
-observation in the call they are given: a bernoulli’s outcomes are 0 and
-1, a poisson’s counts run past the largest one observed, and a tweedie’s
-zeros are named as a point mass with a range for the positive part. Each
-covariate keeps the density it was fit with, so a lognormal one gives
-the residual for the observation rather than for its log.</p>
+<code>"lognormal"</code>), which is the default, or one of
+<code>"bernoulli"</code>, <code>"poisson"</code>, and
+<code>"tweedie"</code>. These last three are requested one at a time,
+since each needs different arguments in
+<code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code> that then apply to every observation
+in the call. Each covariate keeps the density it was fit with, so a
+lognormal covariate gives the residual for the observation rather than
+for its log.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="other-options">Other options<a class="anchor" aria-label="anchor" href="#other-options"></a>
 </h2>
-<p><code><a href="../reference/get_osa.html">get_osa()</a></code>’s internal mode uses three further
-arguments:</p>
+<p>Additionally, the internal mode of <code><a href="../reference/get_osa.html">get_osa()</a></code> uses three
+further arguments:</p>
 <ul>
 <li>
-<code>osa_method</code>: overrides
-<code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code>’s <code>method</code> argument. Must
-be one of <code>"oneStepGeneric"</code>,
-<code>"oneStepGaussianOffMode"</code>, or
-<code>"oneStepGaussian"</code>, the <code>"cdf"</code> method is
-deliberately disallowed because it is numerically unstable sometimes for
-the discrete (multinomial/count) likelihoods . Defaults to
-<code>"oneStepGeneric"</code> for discrete composition/tag families and
+<code>osa_method</code>: overrides the <code>method</code> argument
+of <code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code>, and must be one of
+<code>"oneStepGeneric"</code>, <code>"oneStepGaussianOffMode"</code>, or
+<code>"oneStepGaussian"</code>. The <code>"cdf"</code> method is not
+allowed, since it can be numerically unstable for discrete (multinomial
+and count) likelihoods. Defaults to <code>"oneStepGeneric"</code> for
+discrete composition and tag families, and
 <code>"oneStepGaussianOffMode"</code> for continuous (logistic-normal
-composition or index-type) families. A dsem’s covariates take
-<code>"oneStepGeneric"</code> whatever their family, and refuse a
-Gaussian method: a covariate’s state reaches its observation through the
-population model, so reading the conditional density’s curvature as its
-variance is wrong even for a normal covariate.</li>
+composition or index) families. dsem covariates always use
+<code>"oneStepGeneric"</code> regardless of their family, and Gaussian
+methods are not allowed for them (even for a normal covariate), since a
+covariate’s state is linked to its observation through the population
+model.</li>
 <li>
-<code>parallel</code>: passed straight through to
-<code>RTMB::oneStepPredict(parallel = )</code>. Useful for large
-composition/tag datasets where OSA computation dominates runtime.</li>
+<code>parallel</code>: passed directly to
+<code>RTMB::oneStepPredict(parallel = )</code>, which is useful for
+large composition or tag datasets where OSA computation dominates
+runtime.</li>
 <li>
 <code>seed</code>: the seed for the uniform draw that places a
-discrete residual inside its step of the CDF, which
-<code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code> fixes at 123 so that one call on one
-data set is reproducible.</li>
+discrete residual within its step of the CDF, which is fixed at 123 (as
+in <code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict()</a></code>) so that one call on one dataset
+is reproducible.</li>
 </ul>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model</span>, data <span class="op">=</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, index_source <span class="op">=</span> <span class="st">"SrvIdx"</span>,</span>

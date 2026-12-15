@@ -1,9 +1,7 @@
-# Do a fleet's at-age observations fill a complete age by year grid?
+# Whether at-age observations form a complete age by year grid
 
-A separable correlation over ages and years is a statement about a
-rectangle. This reports whether every combination of the years and ages
-a fleet observes is present, within each population, region, season and
-sex.
+Checks that every combination of the observed years and ages of a fleet
+is used, within each population, region, season and sex.
 
 ## Usage
 
@@ -15,7 +13,7 @@ at_age_block_complete(use_arr, f, nd, i_y, i_a)
 
 - use_arr:
 
-  Use array for the data source.
+  Use array of the data.
 
 - f:
 
@@ -25,10 +23,14 @@ at_age_block_complete(use_arr, f, nd, i_y, i_a)
 
   Number of dimensions of `use_arr`.
 
-- i_y, i_a:
+- i_y:
 
-  Positions of the year and age dimensions.
+  Position of the year dimension.
+
+- i_a:
+
+  Position of the age dimension.
 
 ## Value
 
-`TRUE` when every block is complete.
+`TRUE` when the grid is complete.

@@ -1,11 +1,11 @@
-# Map tag recapture overdispersion parameter
+# Map the tag recapture overdispersion
 
-Internal helper called by
+Helper function used by
 [`Setup_Mod_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Tagging.md)
-to construct the TMB/RTMB factor map for `ln_conv_fish_tag_theta`, the
-log-scale overdispersion parameter for the tag recapture likelihood.
-This is a scalar parameter active only for negative-binomial and
-Dirichlet-multinomial likelihoods.
+to build the map for `ln_conv_fish_tag_theta`. It is estimated under the
+negative binomial and Dirichlet-multinomial likelihoods (`1`, `4`, `5`),
+and mapped off under the Poisson and multinomial likelihoods or when no
+fleet uses conventional tagging.
 
 ## Usage
 
@@ -17,18 +17,8 @@ do_conv_tag_theta_mapping(input_list)
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists. Requires
-  `$data$use_conv_fish_tagging` and `$data$conv_fish_tag_like`.
+  Input list with `$data`, `$par` and `$map`.
 
 ## Value
 
-The input `input_list` with `$map$ln_conv_fish_tag_theta` set to a
-length-1 factor. Active: factor level `1`; fixed: `NA`.
-
-## Details
-
-When no fishery fleet uses conventional tagging, the parameter is mapped
-to `NA`. When tagging is active, activation depends on
-`conv_fish_tag_like`: `NA` for Poisson (`0`) and multinomial (`2`, `3`);
-factor level `1` for negative binomial (`1`) and Dirichlet-multinomial
-(`4`, `5`).
+Updated `input_list` with `$map$ln_conv_fish_tag_theta`.

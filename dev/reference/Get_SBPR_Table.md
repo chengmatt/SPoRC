@@ -1,17 +1,14 @@
 # Spawning biomass per recruit, by origin and destination region
 
-The age-and-region projection behind
-[`Get_Det_Recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Det_Recruitment.md)'s
-Beverton-Holt and Ricker curves: one recruit per origin region is
-projected through every age, season and the plus-group, unfished and
-fished. This depends only on mortality, selectivity and movement, never
-on `R0`, spawning biomass or the current year, so a caller that holds
-those fixed across years (as the annual cycle does; see `det_rec_args`
-in
+Computes the unfished and fished spawning biomass per recruit behind the
+Beverton-Holt and Ricker curves in
+[`Get_Det_Recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Det_Recruitment.md),
+by projecting one recruit per origin region through every age, season
+and the plus group. This depends only on mortality, selectivity and
+movement (not on `R0`, spawning biomass or the year), so a caller that
+keeps these fixed across years (see `det_rec_args` in
 [`Simulate_Pop_Static`](https://chengmatt.github.io/SPoRC/dev/reference/Simulate_Pop_Static.md))
-should build this once and pass it back into `Get_Det_Recruitment` as
-`sbpr_table`, rather than paying for this projection again on every year
-it is otherwise identical.
+can build it once and pass it to `Get_Det_Recruitment` as `sbpr_table`.
 
 ## Usage
 
@@ -49,17 +46,16 @@ Get_SBPR_Table(
 
 - rec_dd:
 
-  Integer. 0 = density dependence within each population or region, 1 =
-  shared across regions, valid only when `n_pop = 1`.
+  Recruitment density dependence: `0` = within each population or
+  region, `1` = shared across regions (only when `n_pop = 1`).
 
 - rec_region_prop:
 
-  Matrix (`n_pop × n_regions`) of the proportion of recruitment
-  allocated to each region.
+  Proportion of recruitment in each region `[n_pop x n_regions]`.
 
 - rec_seas_prop:
 
-  Matrix (`n_pop × n_seas`) of seasonal recruitment proportions. Must be
+  Proportion of recruitment in each season `[n_pop x n_seas]`. Must be
   zero before `spawn_seas` when `rec_lag = 0`.
 
 - n_pop:
@@ -68,87 +64,102 @@ Get_SBPR_Table(
 
 - n_regions:
 
-  Number of spatial regions.
+  Number of regions.
 
 - n_ages:
 
-  Number of age classes (including the plus group).
+  Number of ages (including the plus group).
 
 - n_fish_fleets:
 
-  Integer. Number of fishery fleets.
+  Number of fishery fleets.
 
 - WAA:
 
-  Array (`n_pop × n_regions × n_seas × n_ages`) of weight-at-age.
+  Weight at age `[n_pop x n_regions x n_seas x n_ages]`.
 
 - MatAA:
 
-  Array (`n_pop × n_regions × n_seas × n_ages`) of maturity-at-age.
+  Maturity at age `[n_pop x n_regions x n_seas x n_ages]`.
 
 - natmort:
 
-  Array (`n_pop × n_regions × n_seas × n_ages`) of natural mortality, a
-  rate per year in each season.
+  Natural mortality as a rate per year in each season
+  `[n_pop x n_regions x n_seas x n_ages]`.
 
 - Movement:
 
-  Array (`n_pop × origin × destination × n_seas × n_ages`) of seasonal
-  movement probabilities.
+  Seasonal movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]`.
 
 - sgl_seas_spawning_movement:
 
-  Array (`n_pop × origin × destination × n_ages`) of spawning movement
-  when a single season is used and `n_pop > 1`.
+  Spawning movement when a single season is used and `n_pop > 1`
+  `[n_pop x n_regions (from) x n_regions (to) x n_ages]`.
 
 - do_recruits_move:
 
-  Indicator for whether recruits move in their first year.
+  Whether recruits move in their first year (`0` or `1`).
 
 - t_spawn:
 
-  Fraction of the spawning season that occurs before spawning.
+  Fraction of the spawning season elapsed before spawning.
 
 - init_F:
 
-  Array (`n_regions × n_seas × n_fish_fleets`) of initial fishing
-  mortality.
+  Initial fishing mortality `[n_regions x n_seas x n_fish_fleets]`.
 
 - dmr:
 
-  Array (`n_regions × n_seas × n_fish_fleets`) of initial (first year)
-  discard mortality.
+  Discard mortality rate in the first year
+  `[n_regions x n_seas x n_fish_fleets]`.
 
 - fish_sel:
 
-  Array (`n_pop × n_regions × n_seas × n_ages × n_fish_fleets`) of total
-  fishery selectivity.
+  Total fishery selectivity
+  `[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]`.
 
 - ret_sel:
 
-  Array (`n_pop × n_regions × n_seas × n_ages × n_fish_fleets`) of
-  retained fishery selectivity.
+  Retained fishery selectivity
+  `[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]`.
 
 - n_seas:
 
-  Number of seasons per year.
+  Number of seasons.
 
 - spawn_seas:
 
-  Season index in which spawning occurs.
+  Season in which spawning occurs.
 
 - seasdur:
 
-  Numeric vector (`n_seas`) of seasonal durations as fractions of a
-  year.
+  Season durations, as fractions of a year `[n_seas]`.
 
 - sexratio_f:
 
-  Matrix (`n_pop × n_regions`) of female recruitment proportions.
+  Female proportion of recruits `[n_pop x n_regions]`.
+
+- Mrate:
+
+  Instantaneous movement rates
+  `[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]`
+  (default = `NULL`). Required under `move_timing = 2`.
+
+- move_timing:
+
+  Order of movement and mortality within a season (default = `0`). See
+  [`build_seas_operator`](https://chengmatt.github.io/SPoRC/dev/reference/build_seas_operator.md).
+
+- expm_nsub:
+
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`). See
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
 List of `phi0` and `phiF`, the unfished and fished spawning biomass per
-recruit at `R0 = 1`: a `[pop x region]` matrix under `rec_dd = 0`, a
-scalar under `rec_dd = 1`. `Get_Det_Recruitment` recovers `S0`/`SF` by
-scaling these by `R0`.
+recruit at `R0 = 1`: a matrix `[n_pop x n_regions]` under `rec_dd = 0`,
+and a single value under `rec_dd = 1`. `Get_Det_Recruitment` scales
+these by `R0` to give `S0` and `SF`.

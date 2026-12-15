@@ -1,10 +1,12 @@
 # Set up catchability deviations for a fishery or survey
 
-Builds the deviation array, its sigma and correlation, and refuses the
-combinations that cannot be identified. Called by
+Helper function used by
 [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md)
 and
-[`Setup_Mod_Srvsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Srvsel_and_Q.md).
+[`Setup_Mod_Srvsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Srvsel_and_Q.md)
+to set up the catchability deviations, their sigma and their
+correlation. Deviations cannot be used with analytical catchability or
+with more than one catchability block.
 
 ## Usage
 
@@ -29,33 +31,33 @@ setup_q_devs(
 
 - input_list:
 
-  List with `data`, `par` and `map`. The catchability blocks, the index
-  use arrays and `q_type` must already be set.
+  Input list with `$data`, `$par` and `$map`. The catchability blocks
+  and index use arrays must already be set.
 
 - q_model:
 
-  Character vector `[n_fleets]`, one of `"none"` (default), `"iid"`,
-  `"rw"`, `"ar1"` or `"dsem"`.
+  Deviation model for each fleet, length `n_fleets`: `"none"`, `"iid"`,
+  `"rw"`, `"ar1"` or `"dsem"`. `NULL` gives `"none"` for every fleet.
 
 - sigma_q_spec:
 
-  Sharing string for the deviation sigma over region and fleet. Default
-  `"est_all"`.
+  How the deviation sigma is shared across regions and fleets, see
+  [`do_q_devs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_q_devs_mapping.md).
 
 - q_rho_spec:
 
-  Sharing string for the ar1 correlation. Default `"est_all"`.
+  How the ar1 correlation is shared across regions and fleets.
 
 - q_rw_init_sigma:
 
   Standard deviation of the first estimated year of a random walk. `NA`
-  (default) starts the walk at zero under its own sigma, which keeps the
-  block catchability as the level of the series.
+  starts the random walk at zero, so the block catchability stays the
+  level of the series.
 
 - q_type:
 
-  Character vector `[n_fleets]` of `"est"`, `"arith"` or `"geo"`, as
-  already validated by the caller.
+  Catchability type for each fleet: `"est"`, `"arith"` or `"geo"`.
+  Deviations need `"est"`.
 
 - prefix:
 
@@ -63,11 +65,11 @@ setup_q_devs(
 
 - fleet_field:
 
-  Name of the fleet count in `data`.
+  Name of the fleet count in `$data`.
 
 - use_field:
 
-  Name of the index use array in `data`.
+  Name of the index use array in `$data`.
 
 - fleet_label:
 
@@ -79,10 +81,11 @@ setup_q_devs(
 
 - q_re_years:
 
-  As in
+  Year indices where each fleet's deviations are estimated (default =
+  `NULL`, all years), see
   [`do_q_devs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_q_devs_mapping.md).
 
 ## Value
 
-`input_list` with the deviation parameters, their maps and
-`<prefix>_q_model` in `data`.
+Updated `input_list` with the deviation parameters, their mapping and
+`<prefix>_q_model` in `$data`.

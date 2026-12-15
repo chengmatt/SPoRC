@@ -7,24 +7,26 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2023 Bering Sea and Aleutian Islands
-northern rockfish assessment in `SPoRC`. Every structural choice below
-follows the assessment rather than `SPoRC`’s defaults.
-
-The model is single region, single sex, single season, with one fishery
-fleet and one survey:
+In this vignette, we will demonstrate how the 2023 Bering Sea and
+Aleutian Islands northern rockfish stock assessment can be set up in
+`SPoRC`, and compare model outputs from `SPoRC` to the existing ADMB
+model. All model options follow the assessment rather than the `SPoRC`
+defaults. The assessment is a single-region model with 1 sex, 1 season,
+1 fishery fleet, and 1 survey fleet, and is fit to the following data:
 
 | Source                          | Years     | Observations | Likelihood          |
 |---------------------------------|-----------|--------------|---------------------|
-| Catch                           | 1977–2023 | 47           | Lognormal, weighted |
-| Aleutian Islands survey biomass | 1991–2022 | 13           | Lognormal           |
-| Fishery age compositions        | 2000–2021 | 17           | Multinomial         |
-| Fishery length compositions     | 1977–2022 | 11           | Multinomial         |
-| Survey age compositions         | 1991–2022 | 13           | Multinomial         |
+| Catch                           | 1977-2023 | 47           | Lognormal, weighted |
+| Aleutian Islands survey biomass | 1991-2022 | 13           | Lognormal           |
+| Fishery age compositions        | 2000-2021 | 17           | Multinomial         |
+| Fishery length compositions     | 1977-2022 | 11           | Multinomial         |
+| Survey age compositions         | 1991-2022 | 13           | Multinomial         |
 
-Model ages run 3 to 45 with a plus group, while the assessment reports
-over observed ages 3 to 40 with its last column an age 40 plus
-aggregation. Lengths run 15 to 38 cm.
+Ages are modeled from 3 to 45 (with a plus group), while the observed
+ages run from 3 to 40 (where the last age is a 40 plus group), and
+lengths are modeled from 15 to 38 cm.
+
+First, let us load in any necessary packages and data.
 
 ``` r
 
@@ -42,9 +44,13 @@ n_obs_ages <- length(dat$obs_ages)
 
 ## Model dimensions
 
-Because the model is single region and single sex, the population,
-region, season and sex subscripts used in the model equations all
-collapse to one, and are dropped from the notation below.
+We first set up the model dimensions with `Setup_Mod_Dim`. Given that
+this is a single-region, single-sex model, the population, region,
+season, and sex indices in the model equations all equal 1, and are
+dropped from the equations below. We also turn off the lognormal bias
+correction of the recruitment and initial age deviations
+(`bias_correct_pe = "none"`), so the recruitment penalty is centered on
+zero.
 
 ``` r
 
@@ -65,33 +71,38 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment and the initial age structure
 
-Recruitment is a mean with annual deviations rather than a stock recruit
-function, and the last three years take the mean outright:
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. Here, no stock
+recruitment relationship is assumed, and recruitment is estimated as a
+mean with annual deviations, where the last three years are set at the
+mean:
 
 ``` math
 \text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \epsilon_{y}^{\text{Rec}} \equiv 0 \text{ for the last three years}
 ```
 
-The initial age structure is where this assessment differs most from a
-`SPoRC` default. Its `fyear_ac_option 3` gives the first year its own
-scalar, independent of the recruitment level, with deviations that ages
-beyond the observed range share:
+The initial age structure (`fyear_ac_option 3` in the assessment) is
+where this assessment differs the most from the `SPoRC` defaults:
 
 ``` math
 N_{1,a} = \exp\left(\log R^{\text{init}} - M(a-1) + \phi_{a}\right)
 ```
 
-`use_rinit = 1` is what creates that separate scalar, and
-`equil_init_age_strc = "stoch_shared_ages"` with an explicit
-`init_age_devs_shared` vector is what makes the ages past the observed
-range share the last deviation. `SPoRC` holds the initial numbers as
-multiplicative deviations from an equilibrium age structure rather than
-as the structure itself, so the seeding step below converts between the
-two.
+Thus, recruitment is parameterized as such:
 
-The bias ramp is on with every ramp year at the terminal year, which
-centers the recruitment penalty on $`-\sigma_{R}^{2}/2`$. That matches
-the shifted deviations the seeds have, described in the seeding section.
+1.  `sigmaR` is fixed at 0.75,
+2.  Recruitment deviations are estimated for all years except the last
+    three (`dont_est_recdev_last = 3`),
+3.  The initial age structure has its own recruitment, separate from
+    mean recruitment (`use_rinit = 1`), and
+4.  Ages beyond the observed range share the last initial age deviation
+    (`equil_init_age_strc = "stoch_shared_ages"`, with the sharing given
+    by `init_age_devs_shared`).
+
+Note that `SPoRC` specifies the initial numbers at age as multiplicative
+deviations from an equilibrium age structure, and that the assessment’s
+$`\sigma_{R}^{2}/2`$ bias correction is moved into the starting values.
+Both are dealt with when setting the starting values below.
 
 ``` r
 
@@ -112,18 +123,19 @@ input_list <- Setup_Mod_Rec(
 
 ## Biological dynamics
 
-Natural mortality is estimated under a lognormal prior. The assessment
-states its prior as a mean of $`0.06`$ on the natural scale, so the
-median supplied to `SPoRC` is shifted by $`\exp(-\text{CV}^{2}/2)`$ to
-put the prior mean where the assessment puts it:
+Next, natural mortality is estimated in `Setup_Mod_Biologicals` with a
+lognormal prior. The assessment specifies this prior with a mean of 0.06
+on the natural scale, so the median supplied to `SPoRC` is multiplied by
+$`\exp(-\text{CV}^{2}/2)`$, such that the prior mean matches the
+assessment:
 
 ``` math
 \ell^{M} = \dfrac{\left(\log M - \log\left[\mu_{M}e^{-\text{CV}_{M}^{2}/2}\right]\right)^{2}}{2\,\text{CV}_{M}^{2}}
 ```
 
-Weight at age is year varying, and the fishery has its own weight at age
-matrix through `WAA_fish`, which prices the catch, while the population
-matrix prices spawning biomass and the survey.
+Weight at age varies by year, and the fishery has its own weight at age
+(`WAA_fish`), which is used for the catch, while `WAA` is used for
+spawning biomass and the survey.
 
 ``` r
 
@@ -146,8 +158,8 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement and tagging
 
-The model is single region, so movement is an identity matrix and no
-tagging data are used. Both still have to be declared.
+Given that this is a single-region model, movement is an identity matrix
+and no tagging data are used, although both still need to be specified.
 
 ``` r
 
@@ -159,12 +171,11 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment writes its catch and F statements as weighted sums of
-squares with weights $`200`$ and $`0.1`$. A weighted sum of squares and
-a normal likelihood with a fixed standard deviation are the same
-statement up to a constant, related by $`\sigma = 1/\sqrt{2w}`$, so both
-weights are kept inside the standard deviations rather than applied
-outside the sums.
+The assessment fits catch and penalizes the F deviations with weighted
+sums of squares (with weights of 200 and 0.1), which are equivalent to a
+normal likelihood with a fixed standard deviation (up to a constant),
+where $`\sigma = 1/\sqrt{2w}`$. Thus, both weights are supplied through
+`ln_sigmaC` and `ln_sigmaF`, rather than as separate weights.
 
 ``` r
 
@@ -185,8 +196,8 @@ suppressWarnings(
 
 ## Fishery compositions
 
-There is no fishery index in this assessment, only compositions, so
-`fish_idx_type` is `"none"` and the index arrays are declared empty.
+There is no fishery index in this assessment, so
+`fish_idx_type = "none"` and the fishery index arrays are input as `NA`.
 
 ``` r
 
@@ -211,9 +222,10 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 
 ## Survey index and compositions
 
-The Aleutian Islands bottom trawl survey supplies a biomass index and
-age compositions. The index is lognormal with year specific standard
-errors, and the survey is fit at mid year.
+The Aleutian Islands bottom trawl survey provides a biomass index and
+age compositions. The index is lognormal with year-specific standard
+errors, and the survey occurs in the middle of the year (`t_srv = 0.5`
+in `Setup_Mod_Srvsel_and_Q`).
 
 ``` r
 
@@ -238,16 +250,16 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Fishery selectivity and catchability
 
-Both fleets use the slope and $`a_{50}`$ parameterization of the
-logistic, which is `logist1`:
+Fishery and survey selectivity are both logistic, parameterized with
+$`a_{50}`$ and a slope (`logist1`):
 
 ``` math
 \text{Sel}_{a} = \dfrac{1}{1 + \exp\left[-k\left(a - a_{50}\right)\right]}
 ```
 
-Selectivity is time invariant, so there are no deviations and no process
-error. Fishery catchability is not used, because there is no fishery
-index to scale.
+Selectivity is constant through time, so there are no deviations or
+process error. Fishery catchability is fixed, since there is no fishery
+index.
 
 ``` r
 
@@ -264,24 +276,20 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 
 ## Survey selectivity and catchability
 
-Two constraints on the survey side are worth stating carefully.
-
-The catchability prior has a coefficient of variation of $`0.001`$,
-which is tight enough to pin $`q`$ at one. That is the assessment’s
-intent, and it is why the $`q`$ prior term is $`3\times10^{-6}`$ rather
-than a live contribution.
-
-The selectivity constraint is not a prior on the selectivity
-*parameters*. The assessment penalizes the realized selectivity value at
-age 30 towards one with a standard deviation of $`0.003`$:
+Two constraints are placed on the survey. First, survey catchability is
+estimated with a lognormal prior with a coefficient of variation of
+0.001, which essentially fixes $`q`$ at 1 as intended in the assessment,
+and is why the $`q`$ prior contributes almost nothing to the likelihood.
+Second, the assessment penalizes the selectivity value at age 30 towards
+1, rather than placing a prior on the selectivity parameters:
 
 ``` math
 \ell^{\text{Sel}} = \dfrac{\left(\text{Sel}_{30} - 1\right)^{2}}{2\times0.003^{2}}
 ```
 
-`type = "value"` in `srv_selex_prior` makes exactly that statement, and
-it is load bearing: without it the survey age compositions do not
-identify the selectivity asymptote.
+This is specified with `type = "value"` in `srv_selex_prior`. Note that
+this penalty is needed, since without it, the survey age compositions
+cannot inform the selectivity asymptote.
 
 ``` r
 
@@ -306,9 +314,10 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting
 
-The catch and F weights are already inside their standard deviations, so
-the only weights left are the composition multipliers, which are the
-assessment’s McAllister Ianelli values and ship in the data object.
+Lastly, given that the catch and F weights are already included in their
+standard deviations, the only weights needed are for the composition
+data, which use the assessment’s McAllister-Ianelli weights and are
+stored in the data object.
 
 ``` r
 
@@ -325,24 +334,24 @@ input_list <- Setup_Mod_Weighting(
 
 ## Starting at the ADMB estimate
 
-Before optimizing anything, check that the model is reproduced *at a
-known point*. Setting every parameter to the assessment’s maximum
-likelihood estimate and evaluating there separates a specification error
-from an optimization difference: if the population and the likelihood
-agree at the ADMB solution, the two models are the same model.
+We are finally done with the setup! Before fitting the model, we check
+that `SPoRC` reproduces the ADMB model when every parameter is set to
+the assessment’s maximum likelihood estimate. This separates differences
+in the model specification from differences in optimization, since if
+the population dynamics and likelihoods agree there, the two models are
+the same.
 
-Two conversions are needed. The assessment builds its three deviation
-free terminal recruits as $`\exp(\overline{\log R} + \sigma_{R}^{2}/2)`$
-while leaving the estimated years raw, and its recruitment deviations
-are a `dev_vector` constrained to sum to zero. With the bias correction
-in `ln_global_R0` and shifting every seeded deviation down by the same
-amount reproduces both the recruitment series and the penalty value
-exactly.
-
-The initial age structure conversion is the second. The assessment
-writes the first year directly, while `SPoRC` has multiplicative
-deviations from an equilibrium age structure, so the deviations are the
-log ratio of the two.
+Here, two conversions are needed. First, the assessment calculates
+recruitment in the last three years (which have no deviations) as
+$`\exp(\overline{\log R} + \sigma_{R}^{2}/2)`$, while recruitment in the
+estimated years is not bias corrected, and its recruitment deviations
+are constrained to sum to zero (a `dev_vector`). Thus, adding the bias
+correction to `ln_global_R0` and subtracting it from every deviation
+reproduces both the recruitment time series and the recruitment penalty
+exactly. Second, the assessment specifies the initial numbers at age
+directly, while `SPoRC` uses multiplicative deviations from an
+equilibrium age structure, so the initial age deviations are the log
+ratio of the two.
 
 ``` r
 
@@ -374,13 +383,14 @@ NAA_styr[n_ages] <- exp(mle$log_rinit - mle$M * (n_ages - 1) +
 input_list$par$ln_InitDevs[1, 1, , ] <- (log(NAA_styr) - log(NAA_equil))[-1]
 ```
 
-One thing `SPoRC` cannot express is the assessment’s `nselages` edge
-hold, which evaluates the logistic over ages 3 to 30 only and holds both
-curves at the age 30 value beyond that. For the seed evaluation the
-survey curve is supplied as a fixed input with that hold applied, which
-isolates the likelihoods from the selectivity form. The refit below
-estimates the uncapped logistic instead, and that is the only
-specification difference between the two stages.
+Note that the assessment evaluates both logistic curves over ages 3 to
+30 only, and keeps them at their age 30 value beyond that (`nselages`),
+which is not part of the setup above. Thus, when evaluating the model at
+the ADMB estimate, the survey selectivity curve is supplied as a fixed
+input with this plateau, so that the likelihoods can be compared without
+differences in selectivity. When the model is fit below, the logistic
+curve is estimated without the plateau, which is the only difference in
+the model specification between the two.
 
 ``` r
 
@@ -402,7 +412,7 @@ obj <- fit_model(bridge_list$data, bridge_list$par, bridge_list$map,
 r <- obj$rep
 ```
 
-At that point every reported quantity agrees with the ADMB model:
+At the ADMB estimate, all reported quantities agree closely:
 
     fishery selectivity max pct diff: 1.3e-04
     survey selectivity  max pct diff: 3.3e-04
@@ -411,15 +421,15 @@ At that point every reported quantity agrees with the ADMB model:
     recruitment         max pct diff: 2.5e-04
     fishing mortality   max pct diff: 4.4e-04
 
-The likelihood is checked the same way. `SPoRC` writes each component as
-a proper density while the assessment drops normalizing constants, so a
-like for like comparison subtracts exactly the constants the assessment
-omits. The survey statement keeps its $`\log\sigma`$ term but drops
-$`\sqrt{2\pi}`$, and its standard errors vary by year, so that constant
-is summed over the observations rather than counted. The recruitment
-penalty keeps its $`\log\sigma_{R}`$ terms over the recruitment and
-initial age deviations together, which is why it is negative:
-$`\sigma_{R}`$ is $`0.75`$.
+The likelihood components are compared in the same way. `SPoRC` includes
+the normalizing constants of each likelihood, while the assessment
+leaves these out, so these constants are subtracted from the `SPoRC`
+values below. The survey index keeps its $`\log\sigma`$ term but leaves
+out $`\sqrt{2\pi}`$, and given that its standard errors vary by year,
+the constants are summed over each observation. The recruitment penalty
+keeps its $`\log\sigma_{R}`$ terms over both the recruitment and initial
+age deviations, which is why it is negative, given that $`\sigma_{R}`$
+is less than 1.
 
 | Component                   | `SPoRC`     | Assessment   |
 |-----------------------------|-------------|--------------|
@@ -435,15 +445,15 @@ $`\sigma_{R}`$ is $`0.75`$.
 | $`q`$ prior                 | 0.00000349  | 0.00000349   |
 | **Like for like total**     | **555.481** | **555.4816** |
 
-Nine of the ten components land on the assessment’s value. The catch
-statement is the exception, and both sides are numerically zero against
-an objective of $`555`$: the assessment fits catch to $`2\times10^{-5}`$
-and `SPoRC` to $`4\times10^{-3}`$, which is a difference in how near
-exactly catch is driven rather than a difference in the statement. The
-assessment estimates maturity inside its template while `SPoRC` fixes
-it, so its maturity likelihood is removed from its side of the total.
+All components agree except for catch, where both values are essentially
+zero relative to the total, and the difference only reflects how closely
+catch is fit, rather than a difference in the likelihood. Note that the
+assessment estimates maturity within the model, while `SPoRC` fixes it,
+so the maturity likelihood is removed from the assessment’s total.
 
 ## Fitting and comparison
+
+Now, we can fit the model with `fit_model`.
 
 ``` r
 
@@ -456,12 +466,12 @@ est$sdrep <- RTMB::sdreport(est)
     final jnLL: 591.667   max |gradient|: 2.4e-12
     pdHess: TRUE
 
-The refit moves further from the assessment than the other rockfish
-bridges do, by a median of $`0.6`$ percent in spawning biomass, and the
-reason is the selectivity form rather than anything in the likelihoods.
-The refit estimates an uncapped logistic where the assessment holds its
-curve flat past age 30, so the two are fitting slightly different shapes
-over the oldest ages, which the survey age compositions do see.
+The fitted model differs more from the assessment than in the other
+rockfish case studies, which is due to the selectivity form rather than
+the likelihoods. Here, the logistic curve is estimated without a
+plateau, while the assessment keeps its curve constant beyond age 30, so
+the two models fit slightly different selectivity curves over the oldest
+ages, which the survey age compositions inform.
 
 | Quantity                     | Median difference | Maximum difference |
 |------------------------------|-------------------|--------------------|
@@ -470,15 +480,14 @@ over the oldest ages, which the survey age compositions do see.
 
 ![](figures/y_bsai_nork_ts_comparison.png)
 
-The dashed rule marks where the estimated recruitment deviations stop.
-Over the three terminal years the assessment builds recruitment as the
-mean of the lognormal and `SPoRC` as the median, so a ratio of
-$`\exp(\sigma_{R}^{2}/2) = 1.3248`$ is expected there by convention. The
-observed ratio is $`1.3573`$, and the remainder is the shift in the
-estimated recruitment level between the two fits rather than a second
-convention.
+The dashed line marks the last year of estimated recruitment deviations.
+In the last three years, the assessment calculates recruitment as the
+mean of the lognormal, while `SPoRC` uses the median, so a ratio of
+$`\exp(\sigma_{R}^{2}/2) = 1.3248`$ is expected. The observed ratio is
+1.3573, where the remaining difference is due to the change in estimated
+mean recruitment between the two fits.
 
 ![](figures/y_bsai_nork_sel_comparison.png)
 
-The survey panel is where the refit and the assessment part company, for
-the reason given above.
+As described above, the survey selectivity curves differ the most
+between the two models.

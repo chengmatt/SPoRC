@@ -1,9 +1,8 @@
-# Map level of every cell of a deviation array
+# Get the map level of every cell of a deviation array
 
-The map says which cells are estimated and which are fixed, and an array
-with no map entry has every cell estimated. Reading it this way gives
-one vector either way, `NA` at a fixed cell, the form the dsem checks
-need.
+Helper function that reads the map of a deviation array as one vector,
+with `NA` at a fixed cell. An array with no map entry has every cell
+estimated.
 
 ## Usage
 
@@ -15,7 +14,7 @@ dev_map_levels(input_list, par_name)
 
 - input_list:
 
-  List with `par` and `map`.
+  Input list with `$par` and `$map`.
 
 - par_name:
 
@@ -23,4 +22,4 @@ dev_map_levels(input_list, par_name)
 
 ## Value
 
-Integer vector, one level per cell of the array, `NA` where fixed.
+Integer vector with the map level of each cell, `NA` where fixed.

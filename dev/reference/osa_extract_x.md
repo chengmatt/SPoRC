@@ -1,6 +1,6 @@
-# Extract the (AD) values slot from an OSA observation
+# Extract the values from an OSA observation
 
-Extract the (AD) values slot from an OSA observation
+Extract the values from an OSA observation
 
 ## Usage
 
@@ -16,4 +16,4 @@ osa_extract_x(xobs)
 
 ## Value
 
-AD (or numeric) values.
+Observed values (differentiable for an `"osa"` object).

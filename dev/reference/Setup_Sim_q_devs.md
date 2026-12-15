@@ -1,10 +1,14 @@
 # Set up catchability deviations for the operating model
 
-Gives each fleet a process error on annual catchability, matching
-`srv_q_model` and `fish_q_model` in the estimation setup. Catchability
-in replicate \\i\\ becomes \\q\_{r,y,f} \exp(\epsilon\_{r,y,f,i})\\,
-where \\q\\ is the mean `Setup_Sim_Fishery` and `Setup_Sim_Survey`
-supplied.
+Sets up process error in annual catchability for each fleet, following
+`fish_q_model` and `srv_q_model` in the estimation model. Catchability
+in replicate \\i\\ is \\q\_{r,y,f} \exp(\epsilon\_{r,y,f,i})\\, where
+\\q\\ is the mean from
+[`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+and
+[`Setup_Sim_Survey`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Survey.md).
+Conditioning years use the fit's deviations, so a random walk or AR1 in
+the projection continues from the fit's last deviation.
 
 ## Usage
 
@@ -26,42 +30,66 @@ Setup_Sim_q_devs(
 
 - sim_list:
 
-  List of operating model inputs, with `fish_q` and `srv_q` already set.
+  Simulation list, with `fish_q` and `srv_q` already set.
 
-- fish_q_model, srv_q_model:
+- fish_q_model:
 
-  Character vectors, one per fleet, of `"none"` (default), `"iid"`,
-  `"rw"`, `"ar1"` or `"dsem"`. A `"dsem"` fleet draws nothing here and
-  takes its series from
-  [`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md).
+  Catchability deviation model for each fishery fleet `[n_fish_fleets]`
+  (default = `NULL`, `"none"` for all). Options:
 
-- sigma_fish_q, sigma_srv_q:
+  - `"none"`: No deviations
 
-  Numeric arrays `[n_regions, n_fleets]` of deviation standard
-  deviations on the log scale, or a single value used for every region
-  and fleet. Default zero. An array `[n_regions, n_fleets, n_sims]`
-  gives each replicate its own.
+  - `"iid"`: Independent deviations
 
-- fish_q_rho, srv_q_rho:
+  - `"rw"`: Random walk
 
-  Numeric arrays `[n_regions, n_fleets]` of ar1 correlations on the
-  natural scale, read only under `"ar1"`. Default zero. An array
-  `[n_regions, n_fleets, n_sims]` gives each replicate its own.
+  - `"ar1"`: AR1
 
-- fish_q_rw_init_sigma, srv_q_rw_init_sigma:
+  - `"dsem"`: Nothing is drawn here, and the series comes from
+    [`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md)
 
-  The sd the estimation model gives a walk's first estimated year
-  (`*_q_rw_init_sigma` there). Under a value that year keeps each
-  replicate's own deviation, since a diffuse start leaves the level to
-  the data; under `NA` (default) it is drawn at the walk's own sd from
-  zero, as the penalty reads it.
+- srv_q_model:
+
+  Catchability deviation model for each survey fleet `[n_srv_fleets]`,
+  with the options of `fish_q_model` (default = `NULL`, `"none"` for
+  all).
+
+- sigma_fish_q:
+
+  Sd of the fishery catchability deviations, log scale
+  `[n_regions x n_fish_fleets]` or
+  `[n_regions x n_fish_fleets x n_sims]`, or one value for all (default
+  = `0`).
+
+- sigma_srv_q:
+
+  Sd of the survey catchability deviations, log scale
+  `[n_regions x n_srv_fleets]` or `[n_regions x n_srv_fleets x n_sims]`,
+  or one value for all (default = `0`).
+
+- fish_q_rho:
+
+  AR1 correlation of the fishery catchability deviations, natural scale,
+  dimensioned as `sigma_fish_q` (default = `0`). Only read under
+  `"ar1"`.
+
+- srv_q_rho:
+
+  AR1 correlation of the survey catchability deviations, natural scale,
+  dimensioned as `sigma_srv_q` (default = `0`). Only read under `"ar1"`.
+
+- fish_q_rw_init_sigma:
+
+  Sd the estimation model gives the first estimated year of a fishery
+  random walk (`fish_q_rw_init_sigma` there) (default = `NA`). When
+  supplied, that year keeps each replicate's own deviation. Under `NA`,
+  it is drawn from zero at the random walk sd.
+
+- srv_q_rw_init_sigma:
+
+  Sd the estimation model gives the first estimated year of a survey
+  random walk, as `fish_q_rw_init_sigma` (default = `NA`).
 
 ## Value
 
-`sim_list` with the deviation settings stored.
-
-## Details
-
-Conditioning years read their deviations from the fit and draw nothing,
-so a random walk or ar1 in the projection continues from the fit's last
-deviation rather than restarting at zero.
+Updated `sim_list` with the catchability deviation settings.

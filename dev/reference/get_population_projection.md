@@ -1,11 +1,12 @@
-# Population projection (numbers-at-age dynamics)
+# Population dynamics (numbers at age)
 
-Advances numbers at age through every modeled year and season: inserts
-recruitment at the timing `rec_lag` sets, applies movement, computes the
-biomass quantities through `compute_biom_y`, and applies mortality and
-ageing. `ZAA` is an input here, not derived from `NAA`, so it must
-already be computed. Called once from the population projection section
-of `SPoRC_rtmb.R`.
+Advances numbers at age through every year and season: recruitment
+enters at the timing set by `rec_lag`, then movement, the biomass
+quantities (from `compute_biom_y`), and mortality and ageing are
+applied. `ZAA` must already be computed. Arrays named as outputs are
+passed in with their dimensions set (usually zero, aside from any
+initial year values) and returned filled over `1:n_yrs`. Called from
+[`SPoRC_rtmb`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md).
 
 ## Usage
 
@@ -74,7 +75,7 @@ get_population_projection(
 
 - n_pop, n_regions, n_seas, n_ages, n_sexes, n_yrs, n_fish_fleets:
 
-  Dimension sizes.
+  Model dimensions.
 
 - n_est_rec_devs:
 
@@ -82,144 +83,177 @@ get_population_projection(
 
 - rec_lag:
 
-  Integer. `0` inserts recruitment inside the spawning-season biomass
-  computation; non-zero inserts it once a year ahead of the seasonal
-  loop.
+  Recruitment lag. `0` adds recruitment within the spawning season's
+  biomass calculation, while a non-zero value adds it once a year before
+  the seasons.
 
-- rec_model, rec_dd, R0, rec_region_prop, rec_seas_prop, h_trans,
-  natal_region, t_spawn, spawn_seas, seasdur, init_F:
+- rec_model, rec_dd, R0, rec_region_prop, rec_seas_prop, h_trans:
 
-  Recruitment and timing arguments passed through to
-  `Get_Det_Recruitment`.
+  Recruitment arguments passed to `Get_Det_Recruitment`.
 
 - R0_yr:
 
-  Matrix `[n_pop x n_yrs]` of R0 by year when R0 has time blocks, or
-  `NULL` for the single `R0`. Only the recruitment computed each year
-  reads it; everything needing one value still uses `R0`.
+  R0 by year when R0 has time blocks `[n_pop x n_yrs]` (default =
+  `NULL`, a single `R0`). Only used for the recruitment computed each
+  year; everything that needs one value still uses `R0`.
+
+- natal_region, t_spawn, spawn_seas, seasdur, init_F:
+
+  Timing and initial F arguments passed to `Get_Det_Recruitment`.
 
 - ln_RecDevs:
 
-  Array `[pop, region, year]` of log recruitment deviations, applied
-  multiplicatively to deterministic recruitment for
-  `y <= n_est_rec_devs`.
+  Log recruitment deviations `[n_pop x n_regions x n_yrs]`, multiplying
+  deterministic recruitment for `y <= n_est_rec_devs`.
 
 - sexratio:
 
-  Array `[pop, region, year, sex]` of the recruitment sex ratio.
+  Recruitment sex ratio `[n_pop x n_regions x n_yrs x n_sexes]`.
 
 - WAA, MatAA, natmort:
 
-  Arrays `[pop, region, year, season, age, sex]` of weight at age,
-  maturity at age and natural mortality.
+  Weight, maturity and natural mortality at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - Movement:
 
-  Array `[pop, region_from, region_to, year, season, age, sex]` of
-  movement rates.
+  Movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - stray_rate:
 
-  Array `[pop, year]` of stray rate.
+  Stray rate `[n_pop x n_yrs]`.
 
 - sgl_seas_spawning_movement:
 
-  Array `[pop, region_from, region_to, year, age, sex]` of single-season
-  spawning movement.
+  Single-season spawning movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_ages x n_sexes]`.
 
 - do_recruits_move:
 
-  Integer (0/1) for whether age-1 recruits move.
+  Whether age-1 recruits move (`0` or `1`).
 
 - fish_sel, ret_sel:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` of total
-  and retained fishery selectivity.
+  Total and retained fishery selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
 
 - dmr:
 
-  Array `[region, year, season, fish_fleet]` of discard mortality rate.
+  Discard mortality rate `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
 - ZAA:
 
-  Array `[pop, region, year, season, age, sex]` of total mortality at
-  age, precomputed.
+  Total mortality at age, already computed
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - NAA, NAA0, NAA_bef, NAA_aft:
 
-  Arrays `[pop, region, year+1, season, age, sex]`, the output
-  containers for the fished and unfished numbers at age and for the
-  numbers immediately before and after movement.
+  Fished and unfished numbers at age, and numbers just before and after
+  movement
+  `[n_pop x n_regions x (n_yrs + 1) x n_seas x n_ages x n_sexes]`,
+  filled here.
 
 - Rec:
 
-  Array `[pop, region, year]`, the output container for total
-  recruitment before seasonal apportionment.
+  Total recruitment before it is split among seasons
+  `[n_pop x n_regions x n_yrs]`, filled here.
 
 - SSB, Total_Biom, Dynamic_SSB0:
 
-  Arrays `[pop, region, year]`, output containers.
+  Spawning, total and dynamic unfished spawning biomass
+  `[n_pop x n_regions x n_yrs]`, filled here.
 
 - eff_SSB:
 
-  Array `[pop, year]`, the output container for effective
-  (natal-homing-adjusted) SSB.
+  Effective spawning biomass, adjusted for natal homing
+  `[n_pop x n_yrs]`, filled here.
+
+- Mrate:
+
+  Instantaneous movement rates
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
+  (default = `NULL`). Required under `move_timing = 2`.
+
+- move_timing:
+
+  Order of movement and mortality within a season (default = `0`): `0` =
+  movement then mortality, `1` = mortality then movement, `2` =
+  continuous (simultaneous) movement and mortality. See
+  [`build_seas_operator`](https://chengmatt.github.io/SPoRC/dev/reference/build_seas_operator.md).
 
 - SR_ref_yr:
 
-  Integer year index supplying the biological inputs (weight at age,
-  maturity, natural mortality and movement) to unfished spawning biomass
-  per recruit, and so to `S0` and the curve's scale. Default `1`. Set it
-  to `n_yrs` to condition the curve on terminal weight at age, as
-  several ADMB assessments do. It is an index, not a calendar year, so a
-  caller that truncates the year dim must clamp it.
+  Year index for the weight, maturity, natural mortality and movement
+  used in unfished spawning biomass per recruit, and so in `S0` (default
+  = `1`). `n_yrs` uses the terminal year's weight at age. A caller that
+  truncates the years must keep it within range.
+
+- sr_penalty:
+
+  Stock-recruitment curve fit as a penalty under mean recruitment
+  (default = `0`): `0` = none, `1` = Beverton-Holt, `2` = Ricker. The
+  curve's predicted recruitment is returned as `SR_pred`.
+
+- sr_R0:
+
+  Unfished recruitment the penalty curve is built at `[n_pop]` (default
+  = `NULL`). Used when `sr_penalty > 0`.
 
 - growth_mortality_year_fn:
 
-  Optional function of `(y, NAA_y, growth_mortality_state)` called at
-  the top of every year with the numbers at age at the start of that
-  year, array `[pop, region, age, sex]`, and the state kept from the
-  previous year. It returns a list with `state`, advanced to the next
-  call and returned to the caller, and `ZAA_y`, `WAA_y` and `MatAA_y`,
-  which replace that year's slices. Passing the state in and out keeps
-  the per-year step a function of its arguments.
+  Function of `(y, NAA_y, growth_mortality_state)` called at the start
+  of every year with that year's numbers at age
+  `[n_pop x n_regions x n_ages x n_sexes]` and the state from the
+  previous year (default = `NULL`). It returns a list with `state`,
+  passed to the next call, and `ZAA_y`, `WAA_y` and `MatAA_y`, which
+  replace that year's values.
 
 - growth_mortality_state:
 
-  Initial state for `growth_mortality_year_fn`, passed through the year
-  loop and returned. `NULL` (default) uses the arrays as given. This is
-  how cohort growth, whose plus group blends by numbers, is evaluated
-  inside the year loop.
+  Starting state for `growth_mortality_year_fn`, passed through the year
+  loop and returned (default = `NULL`, the arrays are used as given).
+  This is how cohort growth, whose plus group is averaged by numbers, is
+  computed within the year loop.
+
+- expm_nsub:
+
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`). See
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 - n_est_naa_re:
 
-  Number of estimated state-space numbers at age. Zero leaves the
-  numbers deterministic. Never inferred from `dim(ln_NAA)`, which is
-  non-zero once the setup function has run at all.
+  Number of estimated numbers at age random effects (default = `0`,
+  deterministic numbers at age). Not taken from `dim(ln_NAA)`, which is
+  non-zero whenever the setup function has run.
 
 - ln_NAA:
 
-  Array `[pop, region, year, season, age, sex]` of log numbers at the
-  start of a season, overwriting the deterministic prediction wherever
-  the state is active. Season one is the year boundary, after ageing and
-  the plus group; later seasons are states on the within-year survival
-  step.
+  Log numbers at the start of a season
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, which
+  replace the deterministic prediction wherever the state is turned on
+  (default = `NULL`). Season one is the start of the year (after ageing
+  and the plus group), and later seasons are states on the survival
+  within the year.
 
 - naa_re_ages, naa_re_yrs, naa_re_seas:
 
-  Integer index vectors the state is active over.
+  Ages, years and seasons where the state is turned on (default =
+  `NULL`).
 
 ## Value
 
 List with `NAA`, `NAA0`, `NAA_bef`, `NAA_aft`, `Rec`, `SSB`,
 `Total_Biom`, `Dynamic_SSB0`, `eff_SSB`, `Aggregated_SSB` and
-`Dynamic_Aggregated_SSB0` (arrays `[year]`, summed across population and
-region), and `NAA_int` `[pop, region, year, season, age, sex]`, the
-season-integrated abundance the spatial Baranov equation needs,
-populated only under `move_timing = 2` and all zeros otherwise.
-
-## Details
-
-Every array argument matching an output name is passed in already
-dimensioned, usually all zero aside from any initial-year values
-inserted upstream, and comes back filled over `1:n_yrs`.
+`Dynamic_Aggregated_SSB0` (by year, summed over populations and
+regions), and `NAA_int`
+`[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, the
+season-integrated abundance for the spatial Baranov equation (filled
+only under `move_timing = 2`, zero otherwise). Also returned are
+`NAA_pred` (the deterministic numbers at age before the state replaces
+them), `NAA_scalar` (the ratio of the state to that prediction, one
+where the state is turned off), `SR_pred` (recruitment predicted by the
+`sr_penalty` curve, one when it is not used) and
+`growth_mortality_state` (the last state from
+`growth_mortality_year_fn`).

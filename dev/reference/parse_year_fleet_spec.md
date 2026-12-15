@@ -1,10 +1,9 @@
-# Parse a year-by-fleet specification into a matrix
+# Parse a year by fleet specification into a matrix
 
-Settings that change part way through a series are given as strings of
-the form `Value_Year_x-y_Fleet_f`, where `x` and `y` are positions in
-the year vector rather than calendar years and `y` may be `"terminal"`.
-A vector of them describes a whole model, one entry per block, and every
-year of every fleet must be covered by some entry.
+Reads strings of the form `Value_Year_x-y_Fleet_f`, where `x` and `y`
+are year indices (not calendar years) and `y` may be `"terminal"`. Every
+year of every fleet must be covered, and later entries overwrite earlier
+ones where they overlap.
 
 ## Usage
 
@@ -24,30 +23,22 @@ parse_year_fleet_spec(spec, arg_name, n_fleets, n_yrs, codes, check = NULL)
 
 - n_fleets:
 
-  Number of fleets the matrix must cover.
+  Number of fleets.
 
 - n_yrs:
 
-  Number of years the matrix must cover.
+  Number of years.
 
 - codes:
 
-  Named numeric vector mapping each accepted value to the code the model
-  reads. The names are the accepted vocabulary, so a data source with
-  its own set of values passes its own mapping.
+  Named numeric vector of the accepted values and the code each one
+  gives.
 
 - check:
 
   Optional function called as `check(value, fleet)` for each entry,
-  returning a character string to stop with or `NULL` to accept. Used
-  for constraints that depend on other settings, such as a likelihood
-  that cannot take an aggregated observation.
+  which returns an error message or `NULL` (default = `NULL`).
 
 ## Value
 
-Numeric matrix `[n_yrs, n_fleets]` of codes.
-
-## Details
-
-Later entries overwrite earlier ones where they overlap, so a general
-setting can be given first and a period carved out of it afterwards.
+Numeric matrix `[n_yrs x n_fleets]` of codes.

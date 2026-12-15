@@ -1,12 +1,11 @@
-# Evaluate one composition data source from its registered OSA observations
+# Evaluate one composition data source from its OSA observation vectors
 
 Runs
 [`eval_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_comp_osa.md)
-over the discrete fleets and then the continuous ones, on the vectors
-[`pack_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_source_osa.md)
-built and the call site registered. The discrete pass zeroes the
-container it fills; the continuous pass only does so when there were no
-discrete fleets, so the two families add rather than overwrite.
+over the discrete fleets and then the continuous fleets, on the vectors
+from
+[`pack_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_source_osa.md).
+The two families are added together in `nLL_arr`.
 
 ## Usage
 
@@ -46,14 +45,19 @@ eval_comp_source_osa(
 
 - nLL_arr:
 
-  Container for this data source's negative log likelihood, dimensioned
-  region by year by season by sex by fleet, with a leading population
-  dimension when `pop` is `TRUE`.
+  Negative log likelihood array
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fleets]`, with a leading
+  population dimension when `pop = TRUE`.
 
-- tracked_discrete, tracked_continuous:
+- tracked_discrete:
 
-  Registered observation vectors, or `NULL` where no fleet uses that
-  family.
+  Registered observation vector of the discrete likelihoods, or `NULL`
+  when no fleet uses that family.
+
+- tracked_continuous:
+
+  Registered observation vector of the continuous likelihoods, or `NULL`
+  when no fleet uses that family.
 
 - ObsArr:
 
@@ -61,81 +65,107 @@ eval_comp_source_osa(
 
 - ExpArr:
 
-  Predicted numbers the compositions are formed from: catch at age or
-  length, discards at age or length, or survey available numbers.
+  Predicted numbers the compositions are formed from (catch, discards or
+  survey available numbers at age or length).
 
 - UseArr:
 
-  Integer array flagging which cells are fit.
+  Indicator of the cells that are fit.
 
 - TypeMat:
 
-  Integer codes naming how each year and fleet's compositions are split,
-  over year by fleet.
+  Composition type of each year and fleet `[n_yrs x n_fleets]`, see
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md).
 
 - LikeTypeVec:
 
-  Integer likelihood per fleet.
+  Likelihood code of each fleet.
 
 - ISSArr:
 
   Input sample size.
 
-- lnThetaArr, lnThetaAggVec:
+- lnThetaArr:
 
-  Dirichlet-multinomial dispersion, for the split and the aggregated
+  Overdispersion or standard deviation of split and joint compositions,
+  log scale.
+
+- lnThetaAggVec:
+
+  Overdispersion or standard deviation of aggregated compositions, log
+  scale.
+
+- LNcorrArr:
+
+  Logistic normal correlation parameters of split and joint
   compositions.
 
-- LNcorrArr, LNcorrAggVec:
+- LNcorrAggVec:
 
-  Logistic normal correlation parameters, for the split and the
-  aggregated compositions.
+  Logistic normal correlation parameters of aggregated compositions.
 
 - age_or_len:
 
-  `0` for age compositions, `1` for length.
+  `0` for age and `1` for length compositions.
 
 - n_model_bins:
 
-  Number of model bins, `n_ages` or `n_lens`.
+  Number of model bins (`n_ages` or `n_lens`).
 
 - comp_bins_spec:
 
-  Array of 0/1 flags over bin by fleet naming the bins this data source
-  is fit over. All ones means the whole range.
+  Bins each fleet is fit over `[n_obs_bins x n_fleets]`, `0` or `1`. All
+  ones fits every bin.
 
 - AgeingErrorArr:
 
-  Ageing error over year by model bin by observed bin by fleet, read
-  only for age compositions.
+  Ageing error `[n_yrs x n_model_bins x n_obs_bins x n_fleets]`, only
+  used for age compositions (default = `NULL`).
 
 - LenBinMap_fn:
 
-  Function `(y, f)` returning the model bin to observed bin map, read
-  only for length compositions. The map varies by neither year nor
-  fleet, but takes both arguments so it is read like `AgeingErrorArr`.
-  `NA` leaves the observed bins as the model bins.
+  Function of `(y, f)` that returns the map from model to observed
+  length bins, only used for length compositions (default returns `NA`,
+  where the observed bins are the model bins).
 
-- n_pop, n_regions, n_yrs, n_seas, n_fleets, n_sexes:
+- n_pop:
 
-  Model dimensions.
+  Number of populations.
+
+- n_regions:
+
+  Number of regions.
+
+- n_yrs:
+
+  Number of years.
+
+- n_seas:
+
+  Number of seasons.
+
+- n_fleets:
+
+  Number of fleets.
+
+- n_sexes:
+
+  Number of sexes.
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source, whose arrays
-  have a leading population dimension and are never summed over
-  populations.
+  Whether this is a population-specific data source, with a leading
+  population dimension (default = `FALSE`).
 
 - addtocomp:
 
-  Small constant added to a composition.
+  Constant added to compositions (default = `0`).
 
 - seas_agg:
 
-  Integer vector, one per fleet. `1` builds the predicted composition
-  from every season of the year summed together, `0` from the season the
-  observation sits in.
+  Whether each fleet is fit to a total over seasons (`1`) or to its own
+  season (`0`) (default = `0`).
 
 ## Value
 
-`nLL_arr`, filled in.
+`nLL_arr`, filled.

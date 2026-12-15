@@ -1,10 +1,8 @@
-# Transform a real-valued parameter to the interval (-1, 1)
+# Transform a real value to a correlation in (-1, 1)
 
-Applies the scaled logistic transformation \\2 / (1 + e^{-2x}) - 1\\ to
-map an unconstrained real value to \\(-1, 1)\\, suitable for
-parameterizing correlation coefficients. Used in SPoRC to back-transform
-raw correlation parameters before constructing AR(1) and constant
-covariance matrices for logistic-normal composition likelihoods.
+Returns \\2 / (1 + e^{-2x}) - 1\\, which is used to back-transform
+correlation parameters (for example, those of the logistic normal
+composition likelihoods).
 
 ## Usage
 
@@ -16,11 +14,11 @@ rho_trans(x)
 
 - x:
 
-  Numeric. Unconstrained real-valued parameter.
+  Unconstrained parameter value (required).
 
 ## Value
 
-Numeric. Transformed value in \\(-1, 1)\\.
+The transformed value, in \\(-1, 1)\\.
 
 ## See also
 

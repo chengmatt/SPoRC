@@ -303,20 +303,18 @@ processes scale with area size. Here, all areas are assumed to be equal.
 However, when areas differ in size, <code>area_r</code> should be
 defined as proportional to area, such that smaller areas are associated
 with higher diffusion rates.</p>
-<p>Note that a region-varying <code>diffusion_formula</code> such as
-<code>~0 + factor(regions)</code> still redistributes abundance, even
-with <code>preference_formula = ~0</code>. An edge of the generator
-holds the diffusion rate of the region a fish is leaving, so the two
-directions across a boundary differ whenever the regions differ in
-diffusion, and at equilibrium density settles proportional to
-<code>1 / diffusion</code>: abundance accumulates where fish move
-slowly. That is a real behavioral mechanism, but it does mean the
-estimated diffusion field and the estimated preference field both act on
-the equilibrium spatial distribution, so a region-varying
-<code>diffusion_formula</code> and a region-varying
-<code>preference_formula</code> are hard to separate from the spatial
-pattern alone. They differ in how fast that pattern re-establishes, not
-in the pattern itself.</p>
+<p>Note that a region-varying <code>diffusion_formula</code> (e.g.,
+<code>~0 + factor(regions)</code>) still redistributes abundance, even
+when <code>preference_formula = ~0</code>. This is because the movement
+rate across a boundary is determined by the diffusion rate of the region
+fish are leaving, such that movement in the two directions differs when
+regions differ in diffusion. At equilibrium, density is then
+proportional to <code>1 / diffusion</code>, where abundance accumulates
+in regions where fish move slowly. Thus, both the diffusion and
+preference terms act on the equilibrium spatial distribution, and when
+both vary by region, they can be difficult to separate from the spatial
+pattern alone (they differ in how fast the pattern is re-established,
+but not in the pattern itself).</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># constant diffusion, no preference</span></span>
 <span><span class="va">diffusion_formula</span>  <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">0</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">regions</span><span class="op">)</span></span>
@@ -445,44 +443,47 @@ unstructured Markov model. Movement is specified to vary smoothly across
 ages using a spline function, while allowing first order autoregressive
 deviations across years for each region
 (<code>move_year_re = 'ar1'</code>) that are shared across ages
-(<code>move_age_re = 'none'</code>). Each region’s deviations are one
-series with its own sd and year correlation in
-<code>move_pe_pars</code>, shared by both sexes. Three more switches,
-<code>move_pop_re</code>, <code>move_seas_re</code> and
-<code>move_sex_re</code>, say how the deviations vary across
-populations, seasons and sexes, and <code>move_re_years</code>,
-<code>move_re_ages</code> and their counterparts restrict them to chosen
-levels. The options are described in the function documentation
-(<code><a href="../reference/Setup_Mod_Movement.html">?Setup_Mod_Movement</a></code>); the sharing they allow is shown
-after the example.</p>
-<p>Users may treat the deviations as random effects (integrated out via
-the Laplace approximation) by naming <code>move_devs</code> in
-<code>random</code> when calling <code><a href="../reference/fit_model.html">fit_model()</a></code>, or leave them
-out of <code>random</code> as penalized likelihood terms. The sd and
-correlations are estimated whenever deviations exist; to fix them, map
-<code>move_pe_pars</code> off in <code>input_list$map</code> and supply
-the values through <code>input_list$par$move_pe_pars</code>.</p>
-<p>Where a deviation sits depends on the movement type. Under an
-unstructured Markov model it is an offset on the logit of one
-origin-destination pair, so deviations are estimated for destination
-regions only (i.e., <code>n_regions - 1</code>), the source region
-having no deviation term. Under CTMC movement a deviation is added to a
-region’s own habitat preference, so there is one per region and
-<code>move_devs</code> holds a single destination level. That one
-deviation raises the rate into its region from every neighbor and lowers
-the rate out of it, which is a year in which the region was simply a
-better place to be, rather than a year in which one boundary happened to
-be busier. Only differences in preference reach the generator, so adding
-the same deviation to every region leaves movement unchanged and the
-level of the field is held down by the process error penalty alone.</p>
-<p>Note that because preference enters the generator additively, a
-deviation larger than an edge’s diffusion rate can potentially drive
-that rate negative, and with <code>ctmc_diffusion_bounds = "none"</code>
-the resulting movement fractions end up departing from the
-<code>[0, 1]</code> while still summing to one (so abundance is not
-conserved). It is recommended to use a bounded form
-(<code>"upwind"</code> or <code>"softplus"</code>) whenever CTMC
-deviations are estimated.</p>
+(<code>move_age_re = 'none'</code>). Here, the deviations for each
+region are a single series (shared across sexes), with its own standard
+deviation and year correlation in <code>move_pe_pars</code>.
+Additionally, <code>move_pop_re</code>, <code>move_seas_re</code>, and
+<code>move_sex_re</code> define how deviations vary across populations,
+seasons, and sexes, while <code>move_re_years</code>,
+<code>move_re_ages</code>, and their counterparts restrict deviations to
+specific levels. These options are described in the function
+documentation (<code><a href="../reference/Setup_Mod_Movement.html">?Setup_Mod_Movement</a></code>), and examples of
+sharing deviations are shown below.</p>
+<p>Users can treat these deviations as random effects (integrated out
+with the Laplace approximation) by including <code>move_devs</code> in
+<code>random</code> when calling <code><a href="../reference/fit_model.html">fit_model()</a></code>, or estimate
+them in a penalized likelihood framework by leaving them out of
+<code>random</code>. The standard deviations and correlations are
+estimated whenever deviations are specified. To fix them,
+<code>move_pe_pars</code> can be mapped off in
+<code>input_list$map</code>, with values supplied through
+<code>input_list$par$move_pe_pars</code>.</p>
+<p>How deviations enter the model depends on the movement type. Under an
+unstructured Markov model, a deviation is an offset on the logit of one
+origin-destination pair, such that deviations are only estimated for
+destination regions (i.e., <code>n_regions - 1</code>), with no
+deviation term for the source region. Under CTMC movement, a deviation
+is added to the habitat preference of a region, such that there is one
+deviation per region (and the destination dimension of
+<code>move_devs</code> has a single level). This deviation increases the
+movement rate into that region from all neighboring regions and
+decreases the movement rate out of it (i.e., a year in which the region
+was more preferable). Given that only differences in preference affect
+movement, adding the same deviation to every region leaves movement
+unchanged, and the overall level of the deviations is only constrained
+by the process error penalty.</p>
+<p>Note that because preference enters the movement rates additively, a
+deviation larger than the diffusion rate across a boundary can
+potentially make that rate negative. With
+<code>ctmc_diffusion_bounds = "none"</code>, the resulting movement
+fractions can then fall outside of <code>[0, 1]</code> while still
+summing to one (so abundance is not conserved). Thus, it is recommended
+to use a bounded form (<code>"upwind"</code> or <code>"softplus"</code>)
+whenever CTMC deviations are estimated.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># spline age preference with iid year deviations</span></span>
 <span><span class="va">diffusion_formula</span>  <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">1</span></span>
@@ -508,33 +509,52 @@ deviations are estimated.</p>
 <div class="section level3">
 <h3 id="sharing-deviations-and-their-process-error">Sharing deviations and their process error<a class="anchor" aria-label="anchor" href="#sharing-deviations-and-their-process-error"></a>
 </h3>
-<p>Every region (origin-destination pair under the unstructured model)
-has its own deviations. Each of <code>move_pop_re</code>,
-<code>move_seas_re</code> and <code>move_sex_re</code> takes
-<code>"none"</code>, <code>"iid"</code> (every level its own,
-independent), <code>"us"</code> (every level its own, with an
-unstructured correlation across them), or a list of blocks, where the
-levels in a block share one deviation and the blocks are independent.
-<code>"none"</code> and <code>"iid"</code> are the two ends of that
-list, one block of everything and a block per level. Years and ages take
-no block list, a block on the mean (<code>Movement_yearblk_spec</code>,
-<code>Movement_ageblk_spec</code>) being where that goes, and the setup
-refuses such a block when the matching switch is on since the two
-describe the same thing twice.</p>
-<p><code>move_pe_spec</code> shares the process error across pairs the
-same way: <code>"est_all"</code> gives every region (pair) its own sd
-and AR1 correlations, <code>"est_shared"</code> one set for all, and a
-block list over the pair table one set per block. The pair table is
-<code>input_list$data$move_pairs</code>, origins and destinations in
-origin-then-destination order over the edges of the adjacency matrix,
-which under the CTMC is one row per region.</p>
-<p>A block list applies to every region alike, so sharing across sexes
-cannot differ by region; what can differ by region is the sd. In the
-three region model below, the first form has the sexes share one series
-per region, with regions 1 and 2 sharing an sd and year correlation and
-region 3 holding its own. The second gives every region its own series
-for each sex, the two sexes correlated within it, with one sd and
-correlation for all.</p>
+<p>Every region (or origin-destination pair under the unstructured
+model) has its own deviations. Here, <code>move_pop_re</code>,
+<code>move_seas_re</code>, and <code>move_sex_re</code> can each be
+specified as:</p>
+<ol style="list-style-type: decimal">
+<li>
+<code>"none"</code>, where all levels share one deviation (a single
+block of all levels),</li>
+<li>
+<code>"iid"</code>, where every level has its own independent
+deviation (one block per level),</li>
+<li>
+<code>"us"</code>, where every level has its own deviation, with an
+unstructured correlation across levels, or</li>
+<li>A list of blocks, where levels within a block share one deviation
+and blocks are independent.</li>
+</ol>
+<p>Note that years and ages do not take a list of blocks, since blocks
+across years and ages are specified on the mean movement
+(<code>Movement_yearblk_spec</code>, <code>Movement_ageblk_spec</code>).
+<code>Setup_Mod_Movement</code> will return an error if these blocks are
+specified when the matching deviation option (<code>move_year_re</code>
+or <code>move_age_re</code>) is turned on.</p>
+<p>Similarly, <code>move_pe_spec</code> defines how process error is
+shared across regions (or pairs), and can be specified as:</p>
+<ol style="list-style-type: decimal">
+<li>
+<code>"est_all"</code>, where every region (or pair) has its own
+standard deviation and AR1 correlations,</li>
+<li>
+<code>"est_shared"</code>, where one set is shared across all
+regions (or pairs), or</li>
+<li>A list of blocks over the pair table, with one set per block.</li>
+</ol>
+<p>The pair table is stored in <code>input_list$data$move_pairs</code>,
+which lists origins and destinations (ordered by origin, then
+destination) over the edges of the adjacency matrix. Under CTMC
+movement, there is one row per region.</p>
+<p>Note that a list of blocks is applied to every region in the same
+way, such that sharing across sexes cannot differ by region, although
+the standard deviation can. In the three region model below, the first
+example has sexes share one series per region, where regions 1 and 2
+share a standard deviation and year correlation, while region 3 has its
+own. The second example gives every region its own series for each sex,
+with the two sexes correlated within a region, and one standard
+deviation and correlation shared across all regions.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the pair table under the ctmc: one row per region</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">move_pairs</span></span>

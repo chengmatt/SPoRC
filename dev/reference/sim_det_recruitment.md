@@ -1,8 +1,8 @@
-# Deterministic recruitment for a simulation year
+# Deterministic recruitment for a year
 
-Recruitment from the stock-recruit curve, before deviations, at the
-spawning biomass in `SSB_vals`, so the recruits left by a trial F's
-spawning biomass can be worked out without running the year.
+Recruitment from the stock-recruitment curve, before deviations, at the
+spawning biomass in `SSB_vals`. This lets the recruits from a trial F's
+spawning biomass be computed without running the year.
 
 ## Usage
 
@@ -14,22 +14,22 @@ sim_det_recruitment(y, sim, sim_env, SSB_vals)
 
 - y:
 
-  Integer. Year index.
+  Year index.
 
 - sim:
 
-  Integer. Simulation replicate index.
+  Replicate index.
 
 - sim_env:
 
   Simulation environment from
   [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
-  modified in place: `$sbpr_table_cache`.
+  modified in place (`sbpr_table_cache`).
 
 - SSB_vals:
 
-  Array `[n_pop, n_regions, n_yrs]` of spawning biomass.
+  Spawning biomass `[n_pop x n_regions x n_yrs]`.
 
 ## Value
 
-Array `[n_pop, n_regions]` of deterministic recruitment.
+Deterministic recruitment `[n_pop x n_regions]`.

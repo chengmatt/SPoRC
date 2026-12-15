@@ -1,13 +1,9 @@
 # Set up the state-space numbers at age
 
-Builds the `ln_NAA` parameter array and its map, the process error
-standard deviations and their blocking index, and the data fields the
-dynamics and the penalty read. The state covers ages 2 and older
-including the plus group, over years 2 and later; year 1 at those ages
-belongs to `ln_InitDevs` and age 1 to `ln_RecDevs`. Ages and years must
-each be a contiguous run, seasons need not be. A cell is the log numbers
-at the start of its season, so season one alone reproduces the annual
-state exactly.
+Builds `ln_NAA`, the process error standard deviations `ln_sigmaNAA` and
+their blocks, and their maps. The state covers ages 2 and older
+(including the plus group) in years 2 and later, since year 1 is set by
+`ln_InitDevs` and age 1 by `ln_RecDevs`.
 
 ## Usage
 
@@ -42,71 +38,109 @@ do_NAAstate_mapping(
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - NAA_re:
 
-  `"none"` (default) leaves the numbers at age deterministic, `"iid"`
-  gives every active cell an independent Gaussian innovation.
+  Process error model for numbers at age, with the same options as in
+  [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md).
 
 - NAA_re_ages:
 
-  Ages the state is active over, as ages rather than indices. `NULL`
-  (default) uses every age from the second onward.
+  Ages where the state is estimated (default = every age from the second
+  on).
 
 - NAA_re_years:
 
-  Calendar years the state is active over. `NULL` (default) uses every
-  year from the second onward.
+  Calendar years where the state is estimated (default = every year from
+  the second on).
 
 - NAA_sigma_spec:
 
-  `"est"` or `"fix"`, whether the process error standard deviations are
-  estimated.
+  Whether `ln_sigmaNAA` is estimated. Options: `"est"` or `"fix"`.
 
-- NAA_sigma_popblk_spec_vals, NAA_sigma_regionblk_spec_vals,
-  NAA_sigma_yearblk_spec_vals, NAA_sigma_seasblk_spec_vals,
-  NAA_sigma_ageblk_spec_vals, NAA_sigma_sexblk_spec_vals:
+- NAA_re_region:
 
-  Lists of integer vectors assigning indices to blocks, as the
-  `M_*blk_spec_vals` arguments, each naming every index of its dim once.
-  Blocking shares the standard deviation, and a block with no state cell
-  in it is mapped off.
+  Correlation of the state across regions (default = `"iid"`). Options:
+  `"iid"` (`0`) or `"us"` (`1`, unstructured).
+
+- NAA_re_region_spec:
+
+  How the region correlations are shared (default = `"est_all"`).
+  Options: `"est_all"`, `"est_shared_p"`, `"est_shared_s"`,
+  `"est_shared_p_s"` or `"fix"`.
+
+- NAA_re_pop:
+
+  Correlation of the state across populations (default = `"iid"`).
+  Options: `"iid"` (`0`) or `"us"` (`1`).
+
+- NAA_re_sex:
+
+  Correlation of the state across sexes (default = `"iid"`). Options:
+  `"iid"` (`0`) or `"us"` (`1`).
+
+- starting_values:
+
+  Named list of starting values from `...` in
+  [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)
+  (default = [`list()`](https://rdrr.io/r/base/list.html)).
+
+- NAA_sigma_popblk_spec_vals:
+
+  List of population indices in each block of `ln_sigmaNAA`.
+
+- NAA_sigma_regionblk_spec_vals:
+
+  List of region indices in each block of `ln_sigmaNAA`.
+
+- NAA_sigma_yearblk_spec_vals:
+
+  List of year indices in each block of `ln_sigmaNAA`.
+
+- NAA_sigma_seasblk_spec_vals:
+
+  List of season indices in each block of `ln_sigmaNAA`.
+
+- NAA_sigma_ageblk_spec_vals:
+
+  List of age indices in each block of `ln_sigmaNAA`.
+
+- NAA_sigma_sexblk_spec_vals:
+
+  List of sex indices in each block of `ln_sigmaNAA`.
 
 - NAA_pe_spec:
 
-  Sharing spec for `NAA_pe_pars`, as documented on
+  How `NAA_pe_pars` is shared, as in
   [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md).
 
 - NAA_re_seasons:
 
-  Seasons the state is active over: `"annual"` (default) for season one
-  alone, `"all"`, or an integer vector of season indices.
+  Seasons where the state is estimated: `"annual"` (season 1 only),
+  `"all"`, or a vector of season indices (default = `"annual"`).
 
 - NAA_re_season:
 
-  `"iid"` (default) or `"us"`, the correlation across the active
-  seasons.
+  Correlation across seasons. Options: `"iid"` or `"us"` (default =
+  `"iid"`).
 
 - NAA_re_season_spec:
 
-  Sharing spec for the season correlations, taking the same values as
-  `NAA_re_region_spec`.
+  How the season correlations are shared (default = `"est_all"`).
 
 - NAA_re_where:
 
-  Integer matrix `[population, region]`, `1` where the state runs and
-  `0` where a population never occupies that region. `NULL` (default)
-  gives every cell a state. Cells set to `0` are dropped from the map
-  and the penalty, and need the region and population correlations off.
+  Where the state is estimated, `[n_pop x n_regions]`, with `1` where it
+  is estimated and `0` where a population is never in that region
+  (default = `NULL`, everywhere).
 
 - naa_sigma_given:
 
-  Logical, whether the caller set `NAA_sigma_spec` itself; an explicit
-  `"est"` is refused under `NAA_re = "dsem"`.
+  Whether `NAA_sigma_spec` was supplied by the user; `"est"` is not
+  allowed under `NAA_re = "dsem"`.
 
 ## Value
 
-`input_list` with `$par$ln_NAA`, `$par$ln_sigmaNAA`, their maps, and the
-data fields `NAA_re`, `n_est_naa_re`, `naa_re_ages`, `naa_re_yrs`,
-`naa_re_seas` and `naa_sigma_blocks`.
+Updated `input_list` with the numbers at age state parameters, mapping
+and data.

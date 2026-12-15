@@ -1,6 +1,6 @@
-# Mean of a covariate observation, the grid cell through its link
+# Mean of a dsem covariate observation
 
-Identity, exp, inverse logit or inverse cloglog, by link code.
+Applies the inverse link to the grid cells.
 
 ## Usage
 
@@ -16,8 +16,16 @@ get_dsem_cov_mean(x, link)
 
 - link:
 
-  Link code: 0 identity, 1 log, 2 logit, 3 cloglog.
+  Link function. Options:
+
+  - `0`: Identity
+
+  - `1`: Log
+
+  - `2`: Logit
+
+  - `3`: Complementary log-log
 
 ## Value
 
-The mean of the observation, on the scale it is observed.
+The mean of the observation, on the observed scale.

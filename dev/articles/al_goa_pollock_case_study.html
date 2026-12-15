@@ -90,25 +90,26 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study bridges the two models proposed for the 2026 Gulf of
-Alaska walleye pollock assessment (Monnahan et al. 2026) from
-<code>Rceattle</code> into <code>SPoRC</code>. <code>Rceattle</code>
-(Adams et al. 2022) is an age-structured assessment framework written in
-TMB, and the assessment moved to it in 2026. Model 26a is a single sex
-model from 1970 to 2026 at ages 1 to 10 with a plus group, fit to one
-fishery and four surveys, in which the recruitment deviations are random
-effects and their standard deviation is estimated. Model 26b is the same
-model with recruitment linked to ten ecosystem series through a dynamic
-structural equation model (dsem; Thorson et al. 2024), following
+<p>In this vignette, we will demonstrate how the two models proposed for
+the 2026 Gulf of Alaska walleye pollock stock assessment (Monnahan et
+al. 2026) can be set up in <code>SPoRC</code>, and compare model outputs
+from <code>SPoRC</code> to the existing <code>Rceattle</code> models.
+<code>Rceattle</code> (Adams et al. 2022) is an age-structured
+assessment framework written in TMB, which the assessment moved to in
+2026. Model 26a is a single-region, single-sex model from 1970 to 2026,
+with ages 1 to 10 (with a plus group), 1 fishery fleet, and 4 survey
+fleets, where the recruitment deviations are random effects and their
+standard deviation is estimated. Model 26b is the same model, but with
+recruitment linked to ten ecosystem time series through a dynamic
+structural equation model (dsem; Thorson et al. 2024), following
 Champagnat et al. (2026).</p>
-<p>Three features of these models shape the specification below. Fishery
-selectivity is a double logistic curve whose ascending limb changes from
-year to year. The catchability of two surveys also changes from year to
-year, and for the Shelikof Strait survey those changes are measured by a
-covariate rather than being left to the index alone. Finally, in model
-26b the recruitment deviations take their distribution from the arrows
-of a dsem, in which several of the ecosystem series are observed in only
-a few years.</p>
+<p>There are a few features of these models to note before we set them
+up. First, fishery selectivity is double logistic, and its ascending
+limb varies annually. Second, catchability varies annually for two of
+the surveys, where Shelikof Strait survey catchability is informed by a
+covariate. Lastly, in model 26b, the recruitment deviations follow the
+arrows of a dsem, where several of the ecosystem time series are only
+observed in a few years.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -173,14 +174,12 @@ a few years.</p>
 </tr>
 </tbody>
 </table>
-<p>We compare <code>SPoRC</code> with <code>Rceattle</code> fit to the
-same input file under the settings of the assessment’s own script. In
-the following, we first walk through the specification in the order of
-the setup calls, then start the fit at the <code>Rceattle</code>
-estimate, and finally compare the two fits. The code builds either
-model: <code>model_name</code> is <code>"26a"</code> or
-<code>"26b"</code>, and the two places where the models differ, the
-recruitment call and the arrows of the dsem, read it.</p>
+<p>Here, <code>Rceattle</code> is fit to the same input file, using the
+settings from the assessment’s own script. The code below can set up
+either model by specifying <code>model_name</code> as <code>"26a"</code>
+or <code>"26b"</code>, which is used in the two places where the models
+differ (the recruitment setup and the dsem arrows). First, let us load
+in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span></span>
@@ -196,14 +195,14 @@ recruitment call and the arrows of the dsem, read it.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
-<p>The stock is a single population in a single region, with one sex and
-one season. The four surveys are each their own fleet, and the catch is
-one fleet. <code>Rceattle</code> was run without a lognormal correction
-on the recruitment deviations, so that mean recruitment is the median of
-recruitment, and it predicts the mean rather than the median of the
-catch and of each index by subtracting half the observation variance
-from the log prediction. The two bias correction switches set the same
-choices here.</p>
+<p>We first set up the model dimensions with <code>Setup_Mod_Dim</code>.
+Given that <code>Rceattle</code> does not apply a lognormal bias
+correction to the recruitment deviations (such that mean recruitment is
+the median), we turn this off (<code>bias_correct_pe = "none"</code>).
+However, <code>Rceattle</code> does predict the mean rather than the
+median of catch and each index, by subtracting half the observation
+variance from the log prediction, which we also do here
+(<code>bias_correct_oe = 1</code>).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  n_pop <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -223,24 +222,31 @@ choices here.</p>
 <div class="section level2">
 <h2 id="recruitment">Recruitment<a class="anchor" aria-label="anchor" href="#recruitment"></a>
 </h2>
-<p>Recruitment at age 1 is a mean with annual deviations and no
-stock-recruitment relationship. In model 26a the deviations are
-independent with one standard deviation, which is estimated using
-Laplace Approximation. In model 26b the deviations instead take their
-distribution from the arrows of a <code>dsem</code> model, so
-<code>RecDevs_model</code> is <code>"dsem"</code> and the standard
-deviation of recruitment is the arrows’ own line for it, which leaves
-nothing for <code>sigmaR_spec</code> to estimate. Spawning takes place
-in the middle of March.</p>
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+In the case of Gulf of Alaska pollock, recruitment is parameterized as
+such:</p>
+<ol style="list-style-type: decimal">
+<li>Mean recruitment at age 1, with no stock recruitment relationship
+assumed,</li>
+<li>In model 26a, recruitment deviations are independent
+(<code>RecDevs_model = "iid"</code>), with a single standard deviation
+that is estimated with the Laplace approximation,</li>
+<li>In model 26b, the distribution of the recruitment deviations is
+defined by the dsem arrows (<code>RecDevs_model = "dsem"</code>), which
+include the standard deviation of recruitment, so <code>sigmaR</code> is
+fixed here, and</li>
+<li>Spawning occurs in the middle of March.</li>
+</ol>
 <p>The 1970 age structure is the one place where we do not reproduce
-<code>Rceattle</code>. Both models start ages 2 to 10 from the unfished
-equilibrium at mean recruitment, and both then scale those ages by a
-single factor. In <code>Rceattle</code> that factor is the 1970
-recruitment deviation, so that one parameter sets both the size of the
-1970 year class and the level of every older age in that year. To mimic
-this, we specify that ages 2 to 10 share one deviation of their own,
-which is estimated without a penalty. The fit therefore has one more
-parameter than <code>Rceattle</code>’s.</p>
+<code>Rceattle</code>. In both models, ages 2 to 10 in 1970 start from
+the unfished equilibrium at mean recruitment, and are then scaled by a
+single value. In <code>Rceattle</code>, this is the 1970 recruitment
+deviation, so one parameter determines both the size of the 1970 year
+class and the abundance of every older age in that year. To mimic this,
+ages 2 to 10 share a single deviation of their own here, which is
+estimated without a penalty, so the model has one more parameter than
+<code>Rceattle</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rec_devs_model</span> <span class="op">&lt;-</span> <span class="st">"iid"</span></span>
 <span><span class="va">sigmaR_spec</span> <span class="op">&lt;-</span> <span class="st">"est_shared_all"</span></span>
@@ -265,19 +271,21 @@ parameter than <code>Rceattle</code>’s.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Weight at age by year, maturity at age and natural mortality at age
-are fixed inputs. Natural mortality declines with age and does not
-change through time, and the fishery and each survey have their own
-weight at age.</p>
-<p><code>Rceattle</code> pools the youngest ages of two composition data
-sets after ageing error has been applied: age 1 of the fishery
-compositions is added to age 2, and ages 1 and 2 of the Shelikof
-compositions are added to age 3. Because the pooling happens to the aged
-fish rather than to the true ages, we give those two fleets an ageing
-error matrix of their own, the assessment’s matrix with the pooled
-columns added together, and supply the observed compositions pooled in
-the same way. The other three surveys read the assessment’s matrix as it
-is.</p>
+<p>Passing on the updated <code>input_list</code>, we can then
+parameterize the biological dynamics of the model with
+<code>Setup_Mod_Biologicals</code>. Here, weight at age (by year),
+maturity at age, and natural mortality at age are all fixed inputs,
+where natural mortality declines with age but is constant through time.
+The fishery and each survey also have their own weight at age.</p>
+<p>Note that <code>Rceattle</code> pools the youngest ages of two
+composition data sets after ageing error has been applied, where age 1
+of the fishery compositions is added to age 2, and ages 1 and 2 of the
+Shelikof compositions are added to age 3. Given that the pooling is
+applied to the observed ages rather than the true ages, we give these
+two fleets their own ageing error matrices (the assessment’s matrix with
+the pooled columns added together), and supply the observed compositions
+pooled in the same way. The other three surveys use the assessment’s
+ageing error matrix as is.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -296,11 +304,11 @@ is.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The catch is fit as a lognormal observation with a small, fixed
-standard deviation. <code>Rceattle</code> estimates a log fishing
-mortality for each year with no penalty, so we fix the mean of the
-annual level at zero and leave the annual deviations free, which
-together are the log fishing mortality of each year.</p>
+<p>Catch is fit to with a lognormal likelihood and a small, fixed
+standard deviation. Given that <code>Rceattle</code> estimates log
+fishing mortality for each year without a penalty, we fix the log mean
+fishing mortality at zero and estimate the annual deviations freely,
+such that the deviations are the log fishing mortality in each year.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -315,11 +323,11 @@ together are the log fishing mortality of each year.</p>
 <div class="section level2">
 <h2 id="fishery-compositions">Fishery compositions<a class="anchor" aria-label="anchor" href="#fishery-compositions"></a>
 </h2>
-<p>The fishery age compositions follow a Dirichlet-multinomial
-distribution with an estimated overdispersion parameter. Only ages 2 to
-10 are fit, since age 1 was pooled into age 2, and
-<code>FishAgeComps_bins</code> specifies those bins. There is no fishery
-index and there are no length compositions fit to.</p>
+<p>Fishery age compositions are fit to with a Dirichlet-multinomial
+likelihood, with an estimated overdispersion parameter. Only ages 2 to
+10 are fit to (<code>FishAgeComps_bins</code>), since age 1 is pooled
+into age 2. There is no fishery index, and no length compositions are
+fit to.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -343,13 +351,14 @@ index and there are no length compositions fit to.</p>
 <div class="section level2">
 <h2 id="survey-indices-and-compositions">Survey indices and compositions<a class="anchor" aria-label="anchor" href="#survey-indices-and-compositions"></a>
 </h2>
-<p>The four surveys are, in fleet order, the Shelikof Strait acoustic
-survey, the NMFS bottom trawl survey, the ADF&amp;G bottom trawl survey
-and the summer acoustic survey. Each index is a biomass with a lognormal
-error whose standard deviation is supplied for each year, and each
-survey has Dirichlet-multinomial age compositions with an overdispersion
-parameter of its own. The Shelikof compositions are fit at ages 3 to 10,
-as described above, and the other three are fit at every age.</p>
+<p>In fleet order, the four surveys are the Shelikof Strait acoustic
+survey, the NMFS bottom trawl survey, the ADF&amp;G bottom trawl survey,
+and the summer acoustic survey. Each survey has a biomass index with a
+lognormal likelihood and year-specific standard deviations, and age
+compositions with a Dirichlet-multinomial likelihood, each with its own
+overdispersion parameter. The Shelikof compositions are fit to at ages 3
+to 10, as described above, while the other three surveys are fit to at
+all ages.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -375,24 +384,24 @@ as described above, and the other three are fit at every age.</p>
 <div class="section level2">
 <h2 id="fishery-selectivity">Fishery selectivity<a class="anchor" aria-label="anchor" href="#fishery-selectivity"></a>
 </h2>
-<p>Fishery selectivity is double logistic, the product of an ascending
-and a descending logistic curve, each with an age at 50% selection and a
-slope. The descending limb is constant through time. The ascending limb
-follows a random walk from 1971 onward with 1970 set as the base curve,
-and <code>fish_sel_devs_pars</code> then names the two parameters of
-that limb as the ones with annual deviations. The walk is written such
-that the age at 50% selection changes by adding its deviation, so that
-its step standard deviation is in years of age, while the slope changes
-in proportion, with a step standard deviation on the log scale, and
-<code>fish_sel_devs_form</code> sets each. Both standard deviations are
-fixed, and the deviations are estimated as penalized fixed effects
-rather than integrated out, as they are in <code>Rceattle</code>.</p>
-<p>Each of the four parameters has a prior. The two ages at 50%
-selection have normal priors on their own scale, centered on a young age
-for the ascending limb and an old age for the descending limb, which is
-the <code>"par_normal"</code> type defined in the prior. The two slopes
-have lognormal priors, and the centers and standard deviations of all
-four are in the data frame below.</p>
+<p>Fishery selectivity is double logistic (<code>dbllogist1</code>),
+which is the product of an ascending and a descending logistic curve,
+each with an age at 50% selectivity and a slope. The descending limb is
+constant through time, while the ascending limb follows a random walk
+from 1971 onward, with 1970 as the base curve. For the ascending limb,
+the age at 50% selectivity changes by adding its deviation, so its step
+standard deviation is in years of age, while the slope changes in
+proportion, so its step standard deviation is on the log scale
+(<code>fish_sel_devs_pars</code> and <code>fish_sel_devs_form</code>).
+Both standard deviations are fixed, and as in <code>Rceattle</code>, the
+deviations are estimated as penalized fixed effects rather than
+integrated out.</p>
+<p>Each of the four selectivity parameters also has a prior. The two
+ages at 50% selectivity have normal priors on their own scale
+(<code>"par_normal"</code>), centered on a young age for the ascending
+limb and an old age for the descending limb, while the two slopes have
+lognormal priors. The means and standard deviations of all four are in
+the data frame below.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fish_selex_prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  region <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -425,31 +434,34 @@ four are in the data frame below.</p>
 <div class="section level2">
 <h2 id="survey-selectivity-and-catchability">Survey selectivity and catchability<a class="anchor" aria-label="anchor" href="#survey-selectivity-and-catchability"></a>
 </h2>
-<p>The two acoustic surveys select young fish fully and older fish
-progressively less, so their selectivity is a descending logistic curve,
-and the two bottom trawl surveys have an ascending logistic curve. The
-Shelikof index does not include fish of ages 1 and 2, which
-<code>srv_sel_zero_bins</code> sets to zero. Each curve has the same
-priors as the matching limb of the fishery curve.</p>
-<p>The two models scale selectivity differently, which matters for
-catchability. <code>Rceattle</code> divides each curve by its value at a
-reference age. By contrast, <code>SPoRC</code> leaves a logistic curve
-as it is, so its catchability is <code>Rceattle</code>’s divided by the
-curve’s value at the reference age, and the same is true of fishing
-mortality and the fishery curve at age 7. The predicted indices and
-catches are identical either way. The one place where the scaling enters
-the specification is the prior on the NMFS bottom trawl catchability, an
-informative lognormal, which <code>Rceattle</code> applies to
-catchability at age 10. We therefore divide the prior’s center by the
-value of the curve at age 10 at <code>Rceattle</code>’s estimate, which
-is exact at that estimate and a close approximation near it, because the
-curve is nearly one at age 10.</p>
-<p>The catchability of the Shelikof and ADF&amp;G surveys changes from
-year to year. Both are declared as <code>"dsem"</code>, so that the
-arrows in the next section set the annual deviations, and the module’s
-own standard deviation and correlation are fixed because nothing reads
-them. The ADF&amp;G deviations are estimated from 1971 onward, with 1970
-at zero, so that the catchability parameter is the 1970 level.</p>
+<p>Given that the two acoustic surveys fully select young fish and older
+fish progressively less, their selectivity is a descending logistic
+curve, while the two bottom trawl surveys have an ascending logistic
+curve. The Shelikof index does not include ages 1 and 2, so selectivity
+at these ages is set to zero (<code>srv_sel_zero_bins</code>). Each
+curve has the same priors as the corresponding limb of the fishery
+curve.</p>
+<p>Note that the two models scale selectivity differently, which affects
+catchability. <code>Rceattle</code> divides each selectivity curve by
+its value at a reference age, while <code>SPoRC</code> does not, so
+catchability in <code>SPoRC</code> is <code>Rceattle</code>’s
+catchability divided by the value of the curve at the reference age (and
+similarly for fishing mortality and the fishery curve at age 7). The
+predicted indices and catches are the same either way. However, this
+does matter for the informative lognormal prior on NMFS bottom trawl
+catchability, which <code>Rceattle</code> applies to catchability at age
+10. Thus, we divide the center of the prior by the value of the curve at
+age 10 at <code>Rceattle</code>’s estimate, which is exact at that
+estimate and a close approximation near it, given that the curve is
+nearly 1 at age 10.</p>
+<p>Catchability of the Shelikof and ADF&amp;G surveys varies annually.
+Both are specified as <code>"dsem"</code>, such that the annual
+deviations are defined by the dsem arrows in the next section, and the
+standard deviation and correlation in
+<code>Setup_Mod_Srvsel_and_Q</code> are fixed, since they are not used.
+The ADF&amp;G deviations are estimated from 1971 onward, with the 1970
+deviation at zero, so that the catchability parameter is the 1970
+catchability.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># figure out survey's curve at Rceattle's reference age</span></span>
 <span><span class="va">srv_limb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span> <span class="co"># 1 for a descending curve, -1 for an ascending one</span></span>
@@ -497,24 +509,25 @@ at zero, so that the catchability parameter is the 1970 level.</p>
 <div class="section level2">
 <h2 id="catchability-and-recruitment-through-a-dsem">Catchability and recruitment through a dsem<a class="anchor" aria-label="anchor" href="#catchability-and-recruitment-through-a-dsem"></a>
 </h2>
-<p>The catchability of the Shelikof survey changes from year to year
-with a covariate, <code>Qcov</code>. <code>Rceattle</code> has a term of
-its own for this, outside its dsem. <code>SPoRC</code> has no separate
-term for covariates, since <code>Setup_Mod_DSEM</code> is how a
-covariate reaches a process, so we write the same model as four arrow
-lines. The first two lines say that the series <code>Qcov</code>
-measures follows an AR1 process, and the third that the Shelikof
-deviation in log catchability is <code>beta_q</code> times that series,
-so that a positive <code>beta_q</code> means catchability is higher in a
-year when <code>Qcov</code> is above its mean. The fourth line gives the
-deviation a standard deviation of zero, which leaves it with no noise of
-its own, so that it is exactly that multiple. <code>Qcov</code> takes
-the family <code>"gaussian_fixed_sd"</code>, which reads each observed
-value as a measurement of the series with a small, known error, supplied
-in <code>dsem_fixed_sd</code>.</p>
-<p>The ADF&amp;G deviations are a random walk with a fixed step standard
-deviation, which is the last two lines: a path of one from the series to
-itself a year later, and its standard deviation.</p>
+<p>Shelikof survey catchability varies annually with a covariate
+(<code>Qcov</code>). In <code>Rceattle</code>, this is its own term,
+outside of its dsem. In <code>SPoRC</code>, covariates enter a process
+through <code>Setup_Mod_DSEM</code>, so we specify the same model with
+four dsem arrows. The first two arrows specify that the series measured
+by <code>Qcov</code> follows an AR1 process, and the third specifies
+that the Shelikof deviation in log catchability is <code>beta_q</code>
+times that series (such that a positive <code>beta_q</code> means
+catchability is higher in years when <code>Qcov</code> is above its
+mean). The fourth arrow gives the catchability deviation a standard
+deviation of zero, so that it is exactly <code>beta_q</code> times the
+series. <code>Qcov</code> uses the <code>"gaussian_fixed_sd"</code>
+family, where each observed value is treated as a measurement of the
+series with a small, known error (supplied in
+<code>dsem_fixed_sd</code>).</p>
+<p>The ADF&amp;G catchability deviations follow a random walk with a
+fixed step standard deviation, which are the last two arrows (a path of
+1 from the series to itself a year later, and its standard
+deviation).</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dsem_arrows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Qcov -&gt; Qcov, 1, rho_q"</span>, <span class="co"># the series Qcov measures, correlated from year to year</span></span>
@@ -528,18 +541,19 @@ itself a year later, and its standard deviation.</p>
 <span><span class="va">dsem_family</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Qcov <span class="op">=</span> <span class="st">"gaussian_fixed_sd"</span><span class="op">)</span> <span class="co"># Qcov measures its series with a known error</span></span>
 <span><span class="va">dsem_fixed_sd</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>year <span class="op">=</span> <span class="va">years</span>, Qcov <span class="op">=</span> <span class="fl">0.02</span><span class="op">)</span> <span class="co"># the sd of that error</span></span>
 <span><span class="va">dsem_mu_spec</span> <span class="op">&lt;-</span> <span class="st">"zero"</span> <span class="co"># mean stays at zero</span></span></code></pre></div>
-<p>Model 26b adds the ten ecosystem series and recruitment. Each series
-has a path to itself a year later, so that a year without an observation
-is informed by the years around it, and the remaining lines are the
-causal paths of the assessment: spring sea surface temperature, the
-summer abundance of young of the year offshore and their condition each
-have a path to recruitment a year later, and the other series either act
-on recruitment through those three or are not linked to it. The line
-<code>rec &lt;-&gt; rec</code> is the standard deviation of what the
-paths leave unexplained, which takes the place of the recruitment
-standard deviation of model 26a. A series is taken as known in the years
-it was observed and is a random effect in the years it was not, and the
-mean of each series is estimated, as it is in <code>Rceattle</code>.</p>
+<p>Model 26b adds the ten ecosystem time series and recruitment. Each
+series has a path to itself a year later, so that years without
+observations are informed by the years around them, and the remaining
+arrows are the causal paths from the assessment. Spring sea surface
+temperature, the summer abundance of offshore young of the year, and
+their condition each have a path to recruitment a year later, while the
+other series either affect recruitment through those three or are not
+linked to it. The arrow <code>rec &lt;-&gt; rec</code> is the standard
+deviation of recruitment not explained by the paths, which replaces the
+recruitment standard deviation in model 26a. Each series is treated as
+known in the years it was observed and as a random effect in the years
+it was not, and the mean of each series is estimated, as in
+<code>Rceattle</code>.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw">if</span><span class="op">(</span><span class="va">model_name</span> <span class="op">==</span> <span class="st">"26b"</span><span class="op">)</span> <span class="op">{</span></span>
 <span></span>
@@ -584,12 +598,12 @@ mean of each series is estimated, as it is in <code>Rceattle</code>.</p>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
-<p>Every likelihood component enters with a weight of one.
-<code>Rceattle</code> adds a small constant to the observed and the
-expected compositions alike, and nothing to the indices, so we set the
-same constants. The weight on the initial age deviation is zero, which
-leaves the one deviation shared by ages 2 to 10 in 1970 without a
-penalty.</p>
+<p>Lastly, all likelihood components are given a weight of 1, except for
+the initial age deviation, which is given a weight of zero so that the
+deviation shared by ages 2 to 10 in 1970 is not penalized.
+<code>Rceattle</code> adds a small constant to both the observed and
+expected compositions, and nothing to the indices, so we use the same
+constants here.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span>,</span>
@@ -609,22 +623,20 @@ penalty.</p>
 <div class="section level2">
 <h2 id="differences-from-rceattle">Differences from Rceattle<a class="anchor" aria-label="anchor" href="#differences-from-rceattle"></a>
 </h2>
-<p>The specification above follows <code>Rceattle</code>’s model, but
-several parts of it are written differently with some minor differences.
-The following parts are not the same model.</p>
+<p>Although the setup above follows <code>Rceattle</code>, there are a
+few minor differences between the two models, which are listed
+below.</p>
 <table class="table">
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr class="header">
 <th>Part of the model</th>
 <th>In <code>Rceattle</code>
 </th>
 <th>Here</th>
-<th></th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -632,14 +644,12 @@ The following parts are not the same model.</p>
 <td>Ages 2 to 10 are scaled by the 1970 recruitment deviation</td>
 <td>Ages 2 to 10 share a deviation of their own, without a penalty,
 which is one more parameter</td>
-<td></td>
 </tr>
 <tr class="even">
 <td>Priors on the Dirichlet-multinomial parameters</td>
 <td>A normal prior with a mean of 0 and a standard deviation of 2 on the
 log of each fleet’s parameter</td>
 <td>No prior</td>
-<td></td>
 </tr>
 <tr class="odd">
 <td>Prior on the NMFS bottom trawl catchability</td>
@@ -647,7 +657,6 @@ log of each fleet’s parameter</td>
 selectivity curve</td>
 <td>The center is divided by the curve’s value at age 10 at
 <code>Rceattle</code>’s estimate, 0.989, and stays there</td>
-<td></td>
 </tr>
 <tr class="even">
 <td>First year of the Shelikof catchability series</td>
@@ -655,7 +664,6 @@ selectivity curve</td>
 <td>The innovation variance, which is smaller by about a factor of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">1 - \rho^2</annotation></semantics></math>,
 about 0.84</td>
-<td></td>
 </tr>
 </tbody>
 </table>
@@ -663,12 +671,13 @@ about 0.84</td>
 <div class="section level2">
 <h2 id="starting-at-the-rceattle-estimate">Starting at the Rceattle estimate<a class="anchor" aria-label="anchor" href="#starting-at-the-rceattle-estimate"></a>
 </h2>
-<p>We start the fit at <code>Rceattle</code>’s estimate, which shortens
-the fit but does not change where it ends. Most values move across
-directly, with the shared 1970 deviation started at the 1970 recruitment
-deviation, which is the value <code>Rceattle</code> gives it. The
-selectivity deviations go in on the scales described above, and the two
-fixed step standard deviations are set here.</p>
+<p>We are finally done with the setup! Before fitting the model, we set
+the starting values at <code>Rceattle</code>’s estimate, which shortens
+the fit but does not change where it ends up. Most values can be passed
+in directly, and the shared 1970 deviation starts at the 1970
+recruitment deviation (which is the value <code>Rceattle</code> gives
+it). The selectivity deviations are input on the scales described above,
+and the two fixed step standard deviations are also set here.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_global_R0</span> <span class="op">&lt;-</span> <span class="va">rce</span><span class="op">$</span><span class="va">ln_R0</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_sigmaR</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">rce</span><span class="op">$</span><span class="va">sigmaR</span><span class="op">)</span></span>
@@ -698,18 +707,19 @@ fixed step standard deviations are set here.</p>
 <span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_FishAge_theta_agg</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">rce</span><span class="op">$</span><span class="va">log_theta_fish</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_SrvAge_theta_agg</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">rce</span><span class="op">$</span><span class="va">log_theta_srv</span></span></code></pre></div>
-<p>The arrows are started by name. <code>Rceattle</code> reports the
-marginal standard deviation and correlation of the series
-<code>Qcov</code> measures and the effect of that series on log
-catchability, so the innovation standard deviation of the series is the
-marginal standard deviation times
+<p>Starting values for the dsem parameters are set by name.
+<code>Rceattle</code> reports the marginal standard deviation and
+correlation of the series measured by <code>Qcov</code>, and the effect
+of that series on log catchability. Thus, the innovation standard
+deviation of the series is the marginal standard deviation times
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>ρ</mi><mn>2</mn></msup></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{1 - \rho^2}</annotation></semantics></math>,
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 is the correlation, and the series itself starts at
-<code>Rceattle</code>’s. <code>Rceattle</code> also allows the standard
-deviation of a dsem line to be negative, since only its square enters
-the model, so we take absolute values before the logarithm.</p>
+<code>Rceattle</code>’s estimate. Note that <code>Rceattle</code> also
+allows the standard deviations in the dsem to be negative (since only
+their square enters the model), so we take absolute values before taking
+the log.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dsem_start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rho_q <span class="op">=</span> <span class="va">rce</span><span class="op">$</span><span class="va">q_rho</span>,</span>
 <span>                sd_q <span class="op">=</span> <span class="va">rce</span><span class="op">$</span><span class="va">q_sigma</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">rce</span><span class="op">$</span><span class="va">q_rho</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>,</span>
@@ -729,19 +739,21 @@ the model, so we take absolute values before the logarithm.</p>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
 </h2>
-<p>The recruitment deviations, the ADF&amp;G catchability deviations and
-the cells of the dsem (the series <code>Qcov</code> measures, and the
-other covariate series in the years they were not observed) are
+<p>Now, we can fit the model with <code>fit_model</code>, where the
+recruitment deviations, the ADF&amp;G catchability deviations, and the
+latent values of the dsem (the series measured by <code>Qcov</code>, and
+the other ecosystem series in years they were not observed) are
 integrated out.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">re_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ln_RecDevs"</span>, <span class="st">"ln_srv_q_devs"</span>, <span class="st">"dsem_x"</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>, random <span class="op">=</span> <span class="va">re_names</span>,</span>
 <span>                 do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">sd_rep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p>Each fit has one fixed effect more than <code>Rceattle</code>’s,
-which is the shared 1970 deviation, and both end with a negligible
-gradient and a positive definite Hessian. The table gives the size of
-each fit and the largest differences from <code>Rceattle</code>.</p>
+<p>Both fits end with a negligible gradient and a positive definite
+Hessian, and each has one more fixed effect than <code>Rceattle</code>
+(the shared 1970 deviation). The table below shows the number of
+parameters in each fit and the largest differences from
+<code>Rceattle</code>.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -809,30 +821,26 @@ percent difference, right.</div>
 with 95% intervals, and from Rceattle for model 26b, left, and the
 percent difference, right.</div>
 </div>
-<p>Nearly all of the difference is in the 1970s and comes from the 1970
-age structure. In model 26a the shared deviation of ages 2 to 10 and the
-1970 recruitment deviation are estimated close to each other, and close
-to the single value that <code>Rceattle</code> gives the two, so that
-spawning biomass differs only slightly and only in the first few years.
-In model 26b the two are further apart, with the older ages lower and
+<p>Most of the differences are in the 1970s, and are due to the 1970 age
+structure. In model 26a, the shared deviation for ages 2 to 10 and the
+1970 recruitment deviation are estimated to be close to each other, and
+close to the single value <code>Rceattle</code> estimates for both, so
+spawning biomass only differs slightly in the first few years. In model
+26b, the two deviations are further apart, with the older ages lower and
 the 1970 year class higher than <code>Rceattle</code>’s single value, so
-that the difference in spawning biomass is larger at the start and then
-declines as those cohorts leave the population. As a check, we refit
-both models in a development copy of <code>SPoRC</code> with the 1970
-ages tied to the 1970 recruitment deviation, which brought spawning
-biomass and recruitment to within a fraction of a percent of
-<code>Rceattle</code> in every year. The differences that remain after
-the 1970s are of that size, and likely reflect the other three
-differences listed earlier: the priors on the Dirichlet-multinomial
-parameters that we leave out, the center of the bottom trawl
-catchability prior, and the variance of the first year of the Shelikof
-catchability series.</p>
-<p>The catchability series agree as closely: the correlation of the
+the difference in spawning biomass is larger at the start and declines
+as those cohorts leave the population. As a check, we refit both models
+in a development version of <code>SPoRC</code> with the 1970 ages tied
+to the 1970 recruitment deviation, which brought spawning biomass and
+recruitment to within a fraction of a percent of <code>Rceattle</code>
+in every year. The differences after the 1970s are of a similar size,
+and likely reflect the other three differences listed in the
+“Differences from Rceattle” table.</p>
+<p>Catchability also agrees closely, where the correlation of the
 Shelikof deviations and the effect of the covariate are the same in both
-models to three decimals. In the figure below, catchability is shown at
-each survey’s reference age, so that the two models are on the same
-scale, and the points are the catchability implied by the covariate
-alone in the years it was observed.</p>
+models to three decimal places. Note that catchability is shown at each
+survey’s reference age, so that the two models are on the same
+scale.</p>
 <div class="float">
 <img src="figures/al_goa_pollock_q.png" alt="Catchability of the Shelikof Strait survey, left, and the ADF&amp;G survey, right, from SPoRC and Rceattle for model 26a, at each survey’s reference age. Points are the Shelikof catchability implied by the covariate in the years it was observed."><div class="figcaption">Catchability of the Shelikof Strait survey,
 left, and the ADF&amp;G survey, right, from SPoRC and Rceattle for model
@@ -840,16 +848,14 @@ left, and the ADF&amp;G survey, right, from SPoRC and Rceattle for model
 catchability implied by the covariate in the years it was
 observed.</div>
 </div>
-<p>For model 26b, every path coefficient and standard deviation of the
-dsem is nearly identical to <code>Rceattle</code>’s estimate.
+<p>For model 26b, all path coefficients and standard deviations of the
+dsem are nearly identical to <code>Rceattle</code>’s estimates.
 Recruitment increases with the offshore abundance of young of the year,
-and decreases with spring sea surface temperature and with the condition
-of young of the year, each a year later. The first figure below draws
-the paths as a graph, and the second gives each estimate with its 95%
-interval beside <code>Rceattle</code>’s. The intervals are wide, since
-most of the series are observed in few years, and of the three paths
-into recruitment only the one from offshore young of the year is clearly
-away from zero.</p>
+and decreases with spring sea surface temperature and the condition of
+young of the year, each a year later. The intervals are wide (see the
+figures below), given that most of the series are observed in only a few
+years, and of the three paths into recruitment, only the path from
+offshore young of the year is clearly different from zero.</p>
 <div class="float">
 <img src="figures/al_goa_pollock_dag_26b.png" alt="The dsem of model 26b as estimated by SPoRC. An arrow is a path with its estimate beside it, blue when positive and red when negative, solid for an effect in the same year and dashed for an effect a year later, and the gray arrow is a covariance. Each box gives a series and its own year to year path (AR), and for recruitment the standard deviation the paths leave unexplained. YOY is young of the year and SST is sea surface temperature."><div class="figcaption">The dsem of model 26b as estimated by SPoRC. An
 arrow is a path with its estimate beside it, blue when positive and red

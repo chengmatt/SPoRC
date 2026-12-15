@@ -1,13 +1,7 @@
-# Covariate observation density by family and link
+# Negative log likelihood of dsem covariate observations
 
-The observations of one covariate given its grid cells. The cell goes
-through the link to the mean (identity, exp, inverse logit or inverse
-cloglog), and the family's density is taken about that mean. Fixed (0)
-has no density. Normal (1) has an estimated sd, gaussian_fixed_sd (5) a
-known sd per observation, bernoulli (2) a coin flip at the mean, poisson
-(3) that mean, gamma (4) shape \\1/CV^2\\ and that mean, lognormal (6)
-that mean as its median, tweedie (7) that mean with a dispersion and a
-power in (1, 2).
+The grid cells are passed through the inverse link to get the mean, and
+the family's density is evaluated about that mean.
 
 ## Usage
 
@@ -28,40 +22,56 @@ get_dsem_obs_nLL(
 
 - y:
 
-  Observed values, no NA. The objective reads these off the vector
-  [`pack_dsem_cov_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_dsem_cov_osa.md)
-  builds, so that OSA residuals are available for them.
+  Observed values (no `NA`).
 
 - x:
 
-  Grid cells for those years, on the link scale.
+  Grid cells in the observed years, on the link scale.
 
 - family:
 
-  Family code.
+  Observation family. Options:
+
+  - `0`: Fixed, no density
+
+  - `1`: Normal, estimated sd
+
+  - `2`: Bernoulli
+
+  - `3`: Poisson
+
+  - `4`: Gamma, with shape \\1/CV^2\\
+
+  - `5`: Normal, known sd for each observation (`fixed_sd`)
+
+  - `6`: Lognormal, with the mean as its median
+
+  - `7`: Tweedie
 
 - link:
 
-  Link code.
+  Link code, as in
+  [`get_dsem_cov_mean`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_cov_mean.md).
 
 - obs_sd:
 
-  Measurement sd (normal), CV (gamma), sd of the log (lognormal) or
-  dispersion (tweedie). Unused otherwise.
+  Observation sd (normal), CV (gamma), log-scale sd (lognormal) or
+  dispersion (Tweedie). Unused otherwise.
 
 - tweedie_p:
 
-  Tweedie power in (1, 2). Unused otherwise.
+  Tweedie power, in (1, 2). Unused otherwise.
 
 - fixed_sd:
 
-  Known sd per observation for gaussian_fixed_sd. Unused otherwise.
+  Known sd of each observation, for family `5` (default = `NULL`).
 
 - keep:
 
-  Indicator per observation, zero for those a peel has not reached. One
-  during a fit.
+  OSA residual indicator for each observation (default = `1`, every
+  observation used). Zero for observations not yet reached by
+  one-step-ahead residuals.
 
 ## Value
 
-Scalar negative log likelihood.
+Negative log likelihood (scalar).

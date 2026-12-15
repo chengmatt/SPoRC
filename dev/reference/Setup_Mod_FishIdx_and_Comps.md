@@ -1,11 +1,10 @@
-# Set up discards, fishery index, age composition, and length composition inputs
+# Set up fishery indices and composition data
 
-Sets the observed fishery indices and compositions, pooled and
-population-specific, with their use flags, likelihood types, composition
-types, input sample sizes and the overdispersion and correlation
-starting values and maps. A `NULL` `ISS_*` argument is summed from the
-matching observed array within each year, fleet, season and region cell,
-following that data source's composition type. Call after
+Sets up the observed fishery indices, retained and discard age and
+length compositions, and conditional age-at-length data, for both the
+pooled and population-specific data sources, with their likelihoods,
+overdispersion parameters and mapping. Input sample sizes left as `NULL`
+are summed from the observed compositions each year. Call after
 [`Setup_Mod_Catch_and_F`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Catch_and_F.md).
 
 ## Usage
@@ -122,393 +121,559 @@ Setup_Mod_FishIdx_and_Comps(
 
 - input_list:
 
-  Named list with `$data`, `$par`, `$map` and `$verbose`.
+  Input list with `$data`, `$par` and `$map`.
 
 - ObsFishIdx:
 
-  Observed fishery CPUE or biomass index array
-  `[n_regions × n_years × n_seas × n_fish_fleets]`.
+  Observed fishery index
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ObsFishIdx_SE:
 
-  Log-scale standard errors of `ObsFishIdx`, same dims.
+  Standard errors for `ObsFishIdx`, with the same dimensions (required),
+  on the log scale for a lognormal index.
 
-- sigmaFishIdx_spec, sigmaFishIdx_pop_spec:
+- sigmaFishIdx_spec:
 
-  The estimated component of the aggregated and population-specific
-  fishery index observation error, one value per fleet. `"fix"`
-  (default) uses the reported standard errors as they are.
-  `"est_additive"` adds an estimated component to them,
-  `"est_quadrature"` adds it in quadrature, and `"est_replace"` replaces
-  them. An estimated component is confounded with a likelihood weight,
-  since a weight on a normal likelihood is the same statement as
-  dividing the variance, and `Setup_Mod_Weighting` warns when both are
-  used. A fleet with a multivariate normal index takes its scale from
-  the supplied covariance and cannot have one, which is an error.
+  How the fishery index observation error is estimated, one value per
+  fleet (default = `"fix"`). Options:
 
-- sigmaFishIdx_map, sigmaFishIdx_pop_map:
+  - `"fix"` (`0`): Reported standard errors used as given
 
-  Optional integer vectors `[n_fish_fleets]` of estimation groups for
-  `ln_sigmaFishIdx` and `ln_sigmaFishIdx_pop`. Fleets sharing a value
-  share a parameter and `NA` holds a fleet at its starting value.
-  Defaults to one free parameter per fleet.
+  - `"est_additive"` (`1`): An estimated component added to the reported
+    standard errors
+
+  - `"est_quadrature"` (`2`): An estimated component added in quadrature
+
+  - `"est_replace"` (`3`): An estimated value in place of the reported
+    standard errors
+
+  An estimated component is confounded with a likelihood weight (see
+  [`Setup_Mod_Weighting`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Weighting.md)),
+  and cannot be used with a multivariate normal index.
+
+- sigmaFishIdx_map:
+
+  Groups of fleets that share one `ln_sigmaFishIdx` parameter, length
+  `n_fish_fleets`, where fleets with the same value share a parameter
+  and `NA` is fixed at its starting value (default = `NULL`, one
+  parameter per fleet).
+
+- sigmaFishIdx_pop_spec:
+
+  How the population-specific fishery index observation error is
+  estimated, with the same options as `sigmaFishIdx_spec` (default =
+  `"fix"`).
+
+- sigmaFishIdx_pop_map:
+
+  Groups of fleets that share one `ln_sigmaFishIdx_pop` parameter, as in
+  `sigmaFishIdx_map` (default = `NULL`, one parameter per fleet).
 
 - ObsFishIdx_pop:
 
-  Observed population-specific index array
-  `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
+  Observed population-specific fishery index
+  `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]` (default =
+  `NULL`).
 
 - ObsFishIdx_pop_SE:
 
-  Lognormal standard errors for `ObsFishIdx_pop`, same dims.
+  Standard errors for `ObsFishIdx_pop`, with the same dimensions
+  (default = `NULL`).
 
 - UseFishIdx_pop:
 
-  Binary array dimensioned like `ObsFishIdx_pop`. Default all zeros.
+  Indicator for whether to fit each population-specific index
+  observation `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = all `0`).
 
 - fish_idx_type:
 
-  Character vector `[n_fish_fleets]`: `"biom"`, `"abd"`, or `"none"`.
-  The index is formed from the mean numbers available over the season,
-  \\N (1 - e^{-Z}) / Z\\, the numbers the catch equation applies fishing
-  mortality to, times the fleet's selectivity and retention. There is no
-  within-season timing to set. Integer codes also work: `0` = `"abd"`,
-  `1` = `"biom"`, `999` = `"none"`.
+  Index units for each fleet (required). Options:
+
+  - `"abd"` (`0`): Abundance
+
+  - `"biom"` (`1`): Biomass
+
+  - `"none"` (`999`): No index
+
+  The index is computed from the mean numbers available over the season,
+  \\N (1 - e^{-Z}) / Z\\, times the fleet's selectivity and retention,
+  so there is no timing within the season to set.
 
 - FishLenComps_sel:
 
-  Character vector `[n_fish_fleets]`, whether length-based selectivity
-  applies before or after the fish are spread over lengths. `"age"`
-  (default) selects at age and spreads afterwards, so the length
-  composition within an age is the key's. `"length"` spreads first and
-  selects length by length, so the long fish of an age are taken more
-  often. The key is the fleet's own at mid season, and length-based
-  fishery selectivity is required. The two give different expected
-  compositions. Integer codes also work: `0` = `"age"`, `1` =
-  `"length"`.
+  Whether length-based selectivity is applied at age or at length, for
+  each fleet (default = `"age"` for every fleet). Options:
+
+  - `"age"` (`0`): Selectivity applied at age, then fish are spread over
+    lengths
+
+  - `"length"` (`1`): Fish spread over lengths first, then selectivity
+    applied at length, so the longer fish of an age are selected more
+    often
+
+  Requires length-based fishery selectivity, and uses the fleet's own
+  age-length key at mid season.
 
 - fish_waa_selected:
 
-  Integer vector `[n_fish_fleets]` (0/1). With weight at age derived
-  from growth and length-based selectivity, `1` makes the fleet's catch
-  biomass use the mean weight of the fish it takes at each age, \\\sum_l
-  P(l \mid a) s(l) w(l) / \sum_l P(l \mid a) s(l)\\, rather than the
-  population mean weight. With flat or age-based selectivity the two
-  agree.
+  Indicator for whether the fleet's catch biomass uses the mean weight
+  of the fish it catches at each age, \\\sum_l P(l \mid a) s(l) w(l) /
+  \sum_l P(l \mid a) s(l)\\, rather than the population mean weight, for
+  each fleet (default = `0` for every fleet). Requires weight at age
+  from a growth model and length-based fishery selectivity.
 
 - UseFishIdx:
 
-  Binary array dimensioned like `ObsFishIdx`, `1` to include the index
-  in the likelihood.
+  Indicator for whether to fit each index observation
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ObsFishAgeComps:
 
-  Observed fishery age composition array
-  `[n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets]`,
-  raw counts or proportions; supply `ISS_FishAgeComps` for proportions.
+  Observed fishery age compositions
+  `[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (required), as counts or proportions (with proportions, supply
+  `ISS_FishAgeComps`). Ages are the observed ages of the ageing error
+  matrix.
 
 - UseFishAgeComps:
 
-  Binary array `[n_regions × n_years × n_seas × n_fish_fleets]`, `1` to
-  fit the age compositions.
+  Indicator for whether to fit each age composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ISS_FishAgeComps:
 
-  Input sample size array
-  `[n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`. `NULL`
-  (default) sums `ObsFishAgeComps`.
+  Input sample sizes for the age compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  `NULL`, summed from `ObsFishAgeComps` following the composition type).
 
 - ObsFishLenComps:
 
-  Observed fishery length composition array
-  `[n_regions × n_years × n_seas × n_lens × n_sexes × n_fish_fleets]`.
-  Only needed when `input_list$data$fit_lengths == 1`.
+  Observed fishery length compositions
+  `[n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (required), where the length bins are the model's, or the columns of
+  `LenBinMap` when given. Only checked when `fit_lengths = 1`.
 
 - UseFishLenComps:
 
-  Binary array `[n_regions × n_years × n_seas × n_fish_fleets]`, `1` to
-  fit the length compositions.
+  Indicator for whether to fit each length composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ISS_FishLenComps:
 
-  Input sample size array
-  `[n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`. `NULL`
-  (default) sums `ObsFishLenComps`.
+  Input sample sizes for the length compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  `NULL`, summed from `ObsFishLenComps` following the composition type).
 
 - FishAgeComps_LikeType:
 
-  Character vector `[n_fish_fleets]`: `"Multinomial"`,
-  `"Dirichlet-Multinomial"`, `"iid-Logistic-Normal"`,
-  `"1d-Logistic-Normal"`, `"2d-Logistic-Normal"`, the three `-miss0`
-  forms, which drop the empty bins and scale the standard deviation by
-  the input sample size, or `"none"`. Integer codes also work: `0` =
-  `"Multinomial"`, `1` = `"Dirichlet-Multinomial"`, `2` =
-  `"iid-Logistic-Normal"`, `3` = `"1d-Logistic-Normal"`, `4` =
-  `"2d-Logistic-Normal"`, `5` = `"iid-Logistic-Normal-miss0"`, `6` =
-  `"1d-Logistic-Normal-miss0"`, `7` = `"2d-Logistic-Normal-miss0"`,
-  `999` = `"none"`.
+  Likelihood for the age compositions, one value per fleet (required).
+  Options:
+
+  - `"none"` (`999`): Not fit
+
+  - `"Multinomial"` (`0`): Multinomial
+
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
+
+  - `"iid-Logistic-Normal"` (`2`): Logistic normal, iid
+
+  - `"1d-Logistic-Normal"` (`3`): Logistic normal, AR1 across bins
+
+  - `"2d-Logistic-Normal"` (`4`): Logistic normal, AR1 across bins and
+    correlated across sexes
+
+  - `"iid-Logistic-Normal-miss0"` (`5`), `"1d-Logistic-Normal-miss0"`
+    (`6`), `"2d-Logistic-Normal-miss0"` (`7`): The logistic normal forms
+    with empty bins dropped
+
+  The `miss0` forms drop empty bins (rather than adding `addtocomp`) and
+  divide their sd by the square root of the input sample size, and
+  one-step-ahead residuals are not available for them. The 2d forms need
+  compositions joint across sexes (`"spltRjntS"`).
 
 - FishLenComps_LikeType:
 
-  As `FishAgeComps_LikeType`, for length compositions.
+  Likelihood for the length compositions, with the same options as
+  `FishAgeComps_LikeType` (required).
 
 - FishAgeComps_Type:
 
-  Character vector of the composition structure per fleet and time
-  period, each `"<type>_Year_<start>-<end>_Fleet_<f>"` with `"terminal"`
-  allowed as the end year. Types are `"agg"` (aggregated across regions
-  and sexes, not valid with `"2d-Logistic-Normal"`), `"spltRspltS"`
-  (split by region and sex), `"spltRjntS"` (split by region, joint
-  across sexes) and `"none"`. For example
+  Age composition type by year and fleet, given as
+  `"<type>_Year_x-y_Fleet_f"`, where `x` and `y` are year indices and
+  `y` may be `"terminal"` (required). Options:
+
+  - `"agg"`: Aggregated across regions and sexes
+
+  - `"spltRspltS"`: Split by region and sex
+
+  - `"spltRjntS"`: Split by region, joint across sexes
+
+  - `"none"`: Not fit
+
+  For example,
   `c("spltRjntS_Year_1-10_Fleet_1", "agg_Year_11-terminal_Fleet_1")`.
+  Every year of every fleet must be covered.
 
 - FishLenComps_Type:
 
-  As `FishAgeComps_Type`, for length compositions.
+  Length composition type by year and fleet, in the same form as
+  `FishAgeComps_Type` (required).
 
 - ObsFishAgeComps_pop:
 
-  Observed population-specific age composition array
-  `[n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets]`.
-  Required when any `UseFishAgeComps_pop` is `1`.
+  Observed population-specific fishery age compositions
+  `[n_pop x n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`). Required when any `UseFishAgeComps_pop = 1`.
 
 - UseFishAgeComps_pop:
 
-  Binary array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
-  Default all zeros.
+  Indicator for whether to fit each population-specific age composition
+  `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]` (default =
+  all `0`).
 
 - ISS_FishAgeComps_pop:
 
-  Input sample size array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`.
-  `NULL` (default) sums `ObsFishAgeComps_pop`.
+  Input sample sizes for the population-specific age compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = `NULL`, summed from `ObsFishAgeComps_pop`).
 
 - ObsFishLenComps_pop:
 
-  Observed population-specific length composition array
-  `[n_pop × n_regions × n_years × n_seas × n_lens × n_sexes × n_fish_fleets]`.
-  Required when `fit_lengths == 1` and any `UseFishLenComps_pop` is `1`.
+  Observed population-specific fishery length compositions
+  `[n_pop x n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (default = `NULL`). Required when `fit_lengths = 1` and any
+  `UseFishLenComps_pop = 1`.
 
 - UseFishLenComps_pop:
 
-  Binary array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
-  Default all zeros.
+  Indicator for whether to fit each population-specific length
+  composition `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = all `0`).
 
 - ISS_FishLenComps_pop:
 
-  Input sample size array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`.
-  `NULL` (default) sums `ObsFishLenComps_pop`.
+  Input sample sizes for the population-specific length compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = `NULL`, summed from `ObsFishLenComps_pop`).
 
-- FishAgeComps_pop_LikeType, FishLenComps_pop_LikeType:
+- FishAgeComps_pop_LikeType:
 
-  Character vectors `[n_fish_fleets]` for the population-specific
-  compositions, with the same options as `FishAgeComps_LikeType`.
-  Default `"none"`.
+  Likelihood for the population-specific age compositions, with the same
+  options as `FishAgeComps_LikeType` (default = `"none"` for every
+  fleet).
 
-- FishAgeComps_pop_Type, FishLenComps_pop_Type:
+- FishLenComps_pop_LikeType:
 
-  Composition structure for the population-specific compositions, in the
-  same format as `FishAgeComps_Type`. Default `"none"` for every fleet
-  and year.
+  Likelihood for the population-specific length compositions, with the
+  same options as `FishAgeComps_LikeType` (default = `"none"` for every
+  fleet).
+
+- FishAgeComps_pop_Type:
+
+  Population-specific age composition type, in the same form as
+  `FishAgeComps_Type` (default = `"none"` for every fleet and year).
+
+- FishLenComps_pop_Type:
+
+  Population-specific length composition type, in the same form as
+  `FishAgeComps_Type` (default = `"none"` for every fleet and year).
 
 - fish_idx_ages:
 
-  Which ages contribute to each fleet's index total, either a list with
-  one element per fleet (a vector of ages, or `NULL` for all) or an
-  `[n_ages x n_fish_fleets]` array of 0/1 weights. `NULL` (default) uses
-  every age. The compositions are unaffected.
+  Ages that contribute to each fleet's index, as a list with one element
+  per fleet (age indices, or `NULL` for all ages) or an array
+  `[n_ages x n_fish_fleets]` of 0/1 weights (default = `NULL`, all
+  ages). The compositions are not affected.
 
 - FishAgeComps_bins:
 
-  Which age bins each fleet's age composition is fitted over, either a
-  list with one element per fleet (bin indices, or `NULL` for all) or an
-  `[n_obs_ages x n_fish_fleets]` array of 0/1 weights. Observed and
-  expected are both restricted to the named bins and renormalized within
-  them, so excluded bins leave the likelihood rather than being forced
-  to be explained. Indices are observed bins, after any ageing error.
-  For sex-joint comps the named bins are dropped from each sex's block,
-  so the sex ratio becomes the ratio within the fitted bins. Every fleet
-  must keep at least two bins. Default `NULL`, all bins.
+  Age bins each fleet's age compositions are fit over, as a list with
+  one element per fleet (bin indices, or `NULL` for all bins) or an
+  array `[n_obs_ages x n_fish_fleets]` of 0/1 weights (default = `NULL`,
+  all bins). Bins are the observed ages, after any ageing error. The
+  observed and expected compositions are both renormalized over the bins
+  kept, and each fleet must keep at least two bins. For compositions
+  joint across sexes, the bins are dropped from each sex, so the sex
+  ratio is the ratio within the bins kept.
 
 - FishLenComps_bins:
 
-  Which length bins each fleet's length composition is fitted over, as
-  `FishAgeComps_bins`. Indices are observed length bins, after any
-  `LenBinMap`.
+  Length bins each fleet's length compositions are fit over, as in
+  `FishAgeComps_bins` (default = `NULL`, all bins). Bins are the
+  observed length bins, after any `LenBinMap`.
 
 - Fish_caal_bins:
 
-  Which age bins each fleet's CAAL data are fitted over, as
-  `FishAgeComps_bins`, applied to every length bin's row of ages alike.
+  Age bins each fleet's conditional age-at-length data are fit over, as
+  in `FishAgeComps_bins` and applied to every length bin (default =
+  `NULL`, all bins).
 
-- FishAgeComps_pop_bins, FishLenComps_pop_bins:
+- FishAgeComps_pop_bins:
 
-  Which bins each fleet's population-specific age and length
-  compositions are fitted over, as `FishAgeComps_bins`.
+  Age bins each fleet's population-specific age compositions are fit
+  over, as in `FishAgeComps_bins` (default = `NULL`, all bins).
+
+- FishLenComps_pop_bins:
+
+  Length bins each fleet's population-specific length compositions are
+  fit over, as in `FishLenComps_bins` (default = `NULL`, all bins).
 
 - FishIdx_LikeType:
 
-  Character vector `[n_fish_fleets]` of each index's error structure:
-  `"lognormal"` (default, standard errors on the log scale), `"normal"`
-  (arithmetic scale), or `"mvn"` (multivariate normal on the arithmetic
-  scale with a fixed covariance from `FishIdx_Cov`). One-step-ahead
-  residuals are available for lognormal fleets only. A fleet's
-  population-specific index follows the same choice for the first two
-  and stays lognormal under `"mvn"`, whose covariance describes the
-  regional series alone.
+  Likelihood for each fleet's index (default = `"lognormal"` for every
+  fleet). Options:
 
-- FishIdx_seas_Type, FishIdx_pop_seas_Type, FishAgeComps_seas_Type,
-  FishAgeComps_pop_seas_Type, FishLenComps_seas_Type,
-  FishLenComps_pop_seas_Type, FishAgeComps_discard_seas_Type,
-  FishAgeComps_discard_pop_seas_Type, FishLenComps_discard_seas_Type,
-  FishLenComps_discard_pop_seas_Type:
+  - `"lognormal"` (`0`): Lognormal, with standard errors on the log
+    scale
 
-  Whether a seasonal model reports this data source once a season or
-  once a year, one value for every fleet or one per fleet. `"spltSeas"`
-  (default) fits the observation against the prediction for the season
-  it sits in; `"aggSeas"` sums the prediction over the year's seasons
-  and fits one observation. Under `"aggSeas"` the observation stays in
-  the season it was placed in, exactly one season per region and year
-  may be on in the matching `Use` array, and the likelihood lands in
-  that season. An index measured at a point in time belongs in its own
-  season.
+  - `"normal"` (`1`): Normal, on the arithmetic scale
+
+  - `"mvn"` (`2`): Multivariate normal on the arithmetic scale, with a
+    fixed covariance from `FishIdx_Cov`
+
+  One-step-ahead residuals are only available for lognormal fleets. The
+  population-specific index uses the same likelihood, except under
+  `"mvn"`, where it stays lognormal.
+
+- FishIdx_seas_Type:
+
+  Whether the fishery index is fit by season or once a year in a
+  seasonal model, one value for all fleets or one per fleet (default =
+  `NULL`, `"spltSeas"` for every fleet). Options:
+
+  - `"spltSeas"` (`0`): Fit in the season of the observation
+
+  - `"aggSeas"` (`1`): Prediction summed over the seasons of the year
+    and fit to one observation
+
+  Under `"aggSeas"`, the observation sits in one season, and only that
+  season can be turned on in each region and year of the matching `Use`
+  array. The same options apply to the other `_seas_Type` arguments.
+
+- FishIdx_pop_seas_Type:
+
+  Whether the population-specific fishery index is fit by season or once
+  a year, with the same options as `FishIdx_seas_Type` (default =
+  `NULL`, `"spltSeas"`).
+
+- FishAgeComps_seas_Type:
+
+  Whether the fishery age compositions are fit by season or once a year,
+  with the same options as `FishIdx_seas_Type` (default = `NULL`,
+  `"spltSeas"`).
+
+- FishAgeComps_pop_seas_Type:
+
+  Whether the population-specific fishery age compositions are fit by
+  season or once a year, with the same options as `FishIdx_seas_Type`
+  (default = `NULL`, `"spltSeas"`).
+
+- FishLenComps_seas_Type:
+
+  Whether the fishery length compositions are fit by season or once a
+  year, with the same options as `FishIdx_seas_Type` (default = `NULL`,
+  `"spltSeas"`).
+
+- FishLenComps_pop_seas_Type:
+
+  Whether the population-specific fishery length compositions are fit by
+  season or once a year, with the same options as `FishIdx_seas_Type`
+  (default = `NULL`, `"spltSeas"`).
+
+- FishAgeComps_discard_seas_Type:
+
+  Whether the discard age compositions are fit by season or once a year,
+  with the same options as `FishIdx_seas_Type` (default = `NULL`,
+  `"spltSeas"`).
+
+- FishAgeComps_discard_pop_seas_Type:
+
+  Whether the population-specific discard age compositions are fit by
+  season or once a year, with the same options as `FishIdx_seas_Type`
+  (default = `NULL`, `"spltSeas"`).
+
+- FishLenComps_discard_seas_Type:
+
+  Whether the discard length compositions are fit by season or once a
+  year, with the same options as `FishIdx_seas_Type` (default = `NULL`,
+  `"spltSeas"`).
+
+- FishLenComps_discard_pop_seas_Type:
+
+  Whether the population-specific discard length compositions are fit by
+  season or once a year, with the same options as `FishIdx_seas_Type`
+  (default = `NULL`, `"spltSeas"`).
 
 - FishIdx_Cov:
 
-  List with one element per fleet holding the fixed covariance for
-  `"mvn"` fleets and `NULL` otherwise. Each matrix is square with one
-  row per observation the fleet fits, ordered as they appear when
-  scanning that fleet's `UseFishIdx` slice in array order.
+  Fixed covariance matrices for `"mvn"` fleets, as a list with one
+  element per fleet (`NULL` for other fleets) (default = `NULL`). Each
+  matrix is square, with one row per fitted observation, ordered as they
+  appear in that fleet's `UseFishIdx` (region varying fastest, then
+  year, then season).
 
 - ObsFish_caal:
 
-  Observed conditional age-at-length array
-  `[n_regions x n_years x n_seas x n_lens x n_ages x n_sexes x n_fish_fleets]`.
-  An observation is the age composition of the fish aged from one length
-  bin, so the age dim of each length row is what is fit. `NULL`
-  (default) for no CAAL data.
+  Observed conditional age-at-length
+  `[n_regions x n_years x n_seas x n_caal_lens x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`, no CAAL data). Each length row is the age
+  composition of the fish aged from that length bin.
 
 - UseFish_caal:
 
-  Use flags `[n_regions x n_years x n_seas x n_lens x n_fish_fleets]`.
-  Length bins with no aged fish take a zero and are skipped.
+  Indicator for whether to fit each length bin
+  `[n_regions x n_years x n_seas x n_caal_lens x n_fish_fleets]`
+  (default = `NULL`). Length bins with no aged fish are skipped.
 
 - ISS_Fish_caal:
 
-  Input sample sizes
-  `[n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`,
-  the number aged within each length bin rather than the number
-  measured. Summed from `ObsFish_caal` when `NULL`.
+  Input sample sizes, the number of fish aged in each length bin
+  `[n_regions x n_years x n_seas x n_caal_lens x n_sexes x n_fish_fleets]`
+  (default = `NULL`, summed from `ObsFish_caal`).
 
 - Fish_caal_LikeType:
 
-  Character vector `[n_fish_fleets]`: `"none"`, `"Multinomial"` or
-  `"Dirichlet-Multinomial"`. The logistic-normal families are not
-  available for CAAL, since a length bin's age sample is small and
-  mostly zeros. Integer codes also work: `0` = `"Multinomial"`, `1` =
-  `"Dirichlet-Multinomial"`, `999` = `"none"`.
+  Likelihood for the conditional age-at-length data, one value per fleet
+  (default = `"none"` for every fleet). Options:
+
+  - `"none"` (`999`): Not fit
+
+  - `"Multinomial"` (`0`): Multinomial
+
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
+
+  The logistic normal forms are not available, since each length bin's
+  age sample is generally small with many zeros.
 
 - Fish_caal_Type:
 
-  Composition type, in the same `"CompType_Year_x-y_Fleet_z"` vocabulary
-  as the marginal compositions.
+  Conditional age-at-length composition type, in the same form as
+  `FishAgeComps_Type` (default = `"none"` for every fleet and year).
 
 - ObsFishAgeComps_discard:
 
-  Observed discard age composition
-  `[n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets]`,
-  structured as `ObsFishAgeComps`.
+  Observed discard age compositions
+  `[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = all `0`).
 
 - UseFishAgeComps_discard:
 
-  Binary array `[n_regions × n_years × n_seas × n_fish_fleets]`.
+  Indicator for whether to fit each discard age composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (default = all `0`).
 
 - ISS_FishAgeComps_discard:
 
-  Input sample size array
-  `[n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`. `NULL`
-  sums `ObsFishAgeComps_discard`.
+  Input sample sizes for the discard age compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  `NULL`, summed from `ObsFishAgeComps_discard`).
 
 - ObsFishLenComps_discard:
 
-  Observed discard length composition
-  `[n_regions × n_years × n_seas × n_lens × n_sexes × n_fish_fleets]`.
-  Required when `fit_lengths == 1`.
+  Observed discard length compositions
+  `[n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (default = all `0`).
 
 - UseFishLenComps_discard:
 
-  Binary array `[n_regions × n_years × n_seas × n_fish_fleets]`.
+  Indicator for whether to fit each discard length composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (default = all `0`).
 
 - ISS_FishLenComps_discard:
 
-  Input sample size array
-  `[n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`. `NULL`
-  sums `ObsFishLenComps_discard`.
+  Input sample sizes for the discard length compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  `NULL`, summed from `ObsFishLenComps_discard`).
 
-- FishAgeComps_discard_LikeType, FishLenComps_discard_LikeType:
+- FishAgeComps_discard_LikeType:
 
-  Character vectors `[n_fish_fleets]` for the discard compositions, with
-  the same options as `FishAgeComps_LikeType`.
+  Likelihood for the discard age compositions, with the same options as
+  `FishAgeComps_LikeType` (default = `"none"` for every fleet).
 
-- FishAgeComps_discard_Type, FishLenComps_discard_Type:
+- FishLenComps_discard_LikeType:
 
-  Composition structure for the discard compositions, in the same format
-  as `FishAgeComps_Type`.
+  Likelihood for the discard length compositions, with the same options
+  as `FishAgeComps_LikeType` (default = `"none"` for every fleet).
+
+- FishAgeComps_discard_Type:
+
+  Discard age composition type, in the same form as `FishAgeComps_Type`
+  (default = `"none"` for every fleet and year).
+
+- FishLenComps_discard_Type:
+
+  Discard length composition type, in the same form as
+  `FishAgeComps_Type` (default = `"none"` for every fleet and year).
 
 - ObsFishAgeComps_discard_pop:
 
-  Observed population-specific discard age composition
-  `[n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets]`.
+  Observed population-specific discard age compositions
+  `[n_pop x n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`).
 
 - UseFishAgeComps_discard_pop:
 
-  Binary array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
+  Indicator for whether to fit each population-specific discard age
+  composition `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = all `0`).
 
 - ISS_FishAgeComps_discard_pop:
 
-  Input sample size array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`.
-  `NULL` sums `ObsFishAgeComps_discard_pop`.
+  Input sample sizes for the population-specific discard age
+  compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = `NULL`, summed from `ObsFishAgeComps_discard_pop`).
 
 - ObsFishLenComps_discard_pop:
 
-  Observed population-specific discard length composition
-  `[n_pop × n_regions × n_years × n_seas × n_lens × n_sexes × n_fish_fleets]`.
+  Observed population-specific discard length compositions
+  `[n_pop x n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (default = `NULL`).
 
 - UseFishLenComps_discard_pop:
 
-  Binary array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
+  Indicator for whether to fit each population-specific discard length
+  composition `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = all `0`).
 
 - ISS_FishLenComps_discard_pop:
 
-  Input sample size array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`.
-  `NULL` sums `ObsFishLenComps_discard_pop`.
+  Input sample sizes for the population-specific discard length
+  compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = `NULL`, summed from `ObsFishLenComps_discard_pop`).
 
-- FishAgeComps_discard_pop_LikeType, FishLenComps_discard_pop_LikeType:
+- FishAgeComps_discard_pop_LikeType:
 
-  Character vectors `[n_fish_fleets]` for the population-specific
-  discard compositions, with the same options as
-  `FishAgeComps_LikeType`.
+  Likelihood for the population-specific discard age compositions, with
+  the same options as `FishAgeComps_LikeType` (default = `"none"` for
+  every fleet).
 
-- FishAgeComps_discard_pop_Type, FishLenComps_discard_pop_Type:
+- FishLenComps_discard_pop_LikeType:
 
-  Composition structure for the population-specific discard
-  compositions, in the same format as `FishAgeComps_Type`.
+  Likelihood for the population-specific discard length compositions,
+  with the same options as `FishAgeComps_LikeType` (default = `"none"`
+  for every fleet).
+
+- FishAgeComps_discard_pop_Type:
+
+  Population-specific discard age composition type, in the same form as
+  `FishAgeComps_Type` (default = `"none"` for every fleet and year).
+
+- FishLenComps_discard_pop_Type:
+
+  Population-specific discard length composition type, in the same form
+  as `FishAgeComps_Type` (default = `"none"` for every fleet and year).
 
 - ...:
 
-  Optional starting values for the overdispersion and correlation
-  parameters.
+  Starting values for the overdispersion and correlation parameters.
 
 ## Value
 
-`input_list` with `$data`, `$par` and `$map` updated with the fishery
-index and composition fields: the pooled and population-specific
-observed arrays, the computed or supplied input sample sizes, the
-integer-coded likelihood and composition type matrices, the
-overdispersion parameters and their factor maps.
+Updated `input_list` with fishery index and composition data, parameters
+and mapping.
 
 ## See also
 

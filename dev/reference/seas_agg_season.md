@@ -1,12 +1,12 @@
-# Season each fleet's year total of a data source is drawn into
+# Season a fleet's year total is drawn into
 
-The fit keeps a year total in whichever season its `Use` array names,
-and
+A year total is kept in the season its use indicators name in the fit,
+which
 [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)
 and
 [`condition_closed_loop_simulations`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md)
-hand that season to the operating model as `seas_agg_slot`. Without it
-the total goes in season one.
+pass to the operating model as `seas_agg_slot`. Without it, the total
+goes in season 1.
 
 ## Usage
 
@@ -26,12 +26,12 @@ seas_agg_season(sim_env, data_name, y, n_fleets)
 
 - y:
 
-  Year.
+  Year index.
 
 - n_fleets:
 
-  Number of fleets of the data source.
+  Number of fleets for the data source.
 
 ## Value
 
-Integer vector, one season per fleet.
+Season for each fleet `[n_fleets]`.

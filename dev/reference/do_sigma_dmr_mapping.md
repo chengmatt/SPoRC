@@ -1,9 +1,8 @@
-# Map sigma_dmr (discard mortality process error SD) parameters
+# Map discard mortality process error (sigma_dmr) parameters
 
-Constructs the `ln_sigma_dmr` factor map used by the TMB/RTMB objective
-function to share or fix the logit-scale standard deviation of discard
-mortality process error across regions, seasons, and fleets. All cells
-within a shared group are assigned the same estimation index.
+Builds the map for `ln_sigma_dmr`
+`[n_regions x n_seas x n_fish_fleets]`, the log-scale standard deviation
+of the discard mortality deviations (which are on the logit scale).
 
 ## Usage
 
@@ -15,54 +14,14 @@ do_sigma_dmr_mapping(input_list, sigma_dmr_spec)
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists, as constructed
-  by upstream setup functions.
+  Input list with `$data`, `$par` and `$map`.
 
 - sigma_dmr_spec:
 
-  Character string controlling the sharing and estimation structure for
-  `ln_sigma_dmr`. One of:
-
-  `"est_all"`
-
-  :   Unique parameter per region × season × fleet combination.
-
-  `"est_shared_r"`
-
-  :   Shared across regions; unique per season × fleet.
-
-  `"est_shared_seas"`
-
-  :   Shared across seasons; unique per region × fleet.
-
-  `"est_shared_f"`
-
-  :   Shared across fleets; unique per region × season.
-
-  `"est_shared_r_seas"`
-
-  :   Shared across regions and seasons; unique per fleet.
-
-  `"est_shared_r_f"`
-
-  :   Shared across regions and fleets; unique per season.
-
-  `"est_shared_seas_f"`
-
-  :   Shared across seasons and fleets; unique per region.
-
-  `"est_shared_r_seas_f"`
-
-  :   Single parameter shared across all dimensions.
-
-  `"fix"`
-
-  :   All `ln_sigma_dmr` parameters fixed at starting values (mapped to
-      `NA`).
+  How `ln_sigma_dmr` is estimated, with the same options as
+  `sigmaF_spec` in
+  [`do_sigmaF_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaF_mapping.md).
 
 ## Value
 
-The input `input_list` with `$map$ln_sigma_dmr` set to a factor vector
-of length `prod(dim(par$ln_sigma_dmr))`. Each element is an integer
-estimation index for shared or estimated configurations, or `NA` when
-`sigma_dmr_spec = "fix"`.
+Updated `input_list` with `$map$ln_sigma_dmr`.

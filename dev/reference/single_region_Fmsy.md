@@ -1,13 +1,12 @@
-# Compute Beverton-Holt Fmsy for a single-region or non-spatial model
+# MSY reference point objective for a single-region model
 
-Finds \\F\_{MSY}\\ by maximizing equilibrium yield under a Beverton-Holt
-stock-recruit relationship. Yield is computed from spawning biomass per
-recruit (\\\phi_F\\), the BH equilibrium recruitment formula, and
-catch-at-age integrated across all seasons. Supports multiple
-populations via stray rates but does not include spatial movement. Yield
-includes only landings from fleets where `is_discard_fleet == 0`;
-discard-only fleets contribute to total mortality but not to the yield
-being maximized.
+Computes equilibrium yield at a trial fishing mortality, from spawning
+biomass per recruit and equilibrium recruitment under the fitted
+stock-recruitment curve (Beverton-Holt or Ricker), and returns the
+negative yield, which is minimized to find \\F\_{MSY}\\. Multiple
+populations are linked through stray rates, but there is no movement.
+Yield only includes landings from fleets with `is_discard_fleet = 0`,
+while discard fleets still add to total mortality.
 
 ## Usage
 
@@ -19,34 +18,27 @@ single_region_Fmsy(pars, data)
 
 - pars:
 
-  Named list of RTMB parameters. Must contain:
-
-  `log_Fmsy`
-
-  :   Log-scale trial \\F\_{MSY}\\.
+  Parameter list with `log_Fmsy`, the trial fishing mortality on the log
+  scale.
 
 - data:
 
-  Named list of RTMB data. Must contain all fields required by
+  Data list built by
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
+  with the inputs of
   [`single_region_SPR`](https://chengmatt.github.io/SPoRC/dev/reference/single_region_SPR.md)
-  plus:
+  (except `SPR_x`), plus:
 
-  `h`
+  - `h`: Steepness `[n_pop]`
 
-  :   Numeric vector `[n_pop]`. Beverton-Holt steepness.
+  - `R0`: Unfished recruitment `[n_pop]`
 
-  `R0`
+  - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
+    Ricker
 
-  :   Numeric vector `[n_pop]`. Unfished equilibrium recruitment.
-
-  `is_discard_fleet`
-
-  :   Integer vector `[n_fish_fleets]`. Indicator for fleets whose catch
-      is excluded from landed yield (0 = landing fleet, 1 = discard-only
-      fleet). These fleets still contribute to total fishing mortality
-      `Z` and affect population dynamics and spawning biomass.
+  - `is_discard_fleet`: Indicator for fleets left out of the yield
+    `[n_fish_fleets]`
 
 ## Value
 
-Numeric scalar. Negative total equilibrium yield (minimized to find
-\\F\_{MSY}\\).
+Negative total equilibrium yield.

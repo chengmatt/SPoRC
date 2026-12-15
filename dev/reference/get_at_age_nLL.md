@@ -1,10 +1,10 @@
-# Evaluate an age-disaggregated observation likelihood
+# Negative log likelihood of an at-age observation
 
-Every at-age data source in the model routes through here: retained
-catch at age, discard catch at age, and the survey index at age, each in
-an aggregated and a population-specific form. They differ only in which
-array supplies the prediction and which parameter supplies the standard
-deviation, so the likelihood itself is written once.
+Normal likelihood used by all at-age data sources (retained and discard
+catch at age, and the survey index at age, aggregated or by population).
+Ages within a cell can be independent, AR(1) across ages, or follow an
+unstructured correlation. For a correlated cell, the whole density is
+returned in the first age present and the other ages are zero.
 
 ## Usage
 
@@ -24,51 +24,42 @@ get_at_age_nLL(
 
 - obs_t:
 
-  Numeric vector of observations for the ages present in one cell, on
-  the scale the fleet's likelihood is written on.
+  Observations for the ages present in one cell, on the scale the
+  fleet's likelihood is fit.
 
 - pred_t:
 
-  Vector of predictions, matching `obs_t`.
+  Predictions, matching `obs_t`.
 
 - sigma:
 
-  Vector of standard deviations, matching `obs_t`.
+  Standard deviations, matching `obs_t`.
 
 - corr_type:
 
-  Integer. `0` is `"iid"`, `1` is `"1dar1"`, `2` is `"us"`.
+  Correlation across ages (default = `0`). Options:
+
+  - `0`: `"iid"`, independent ages
+
+  - `1`: `"1dar1"`, AR(1) across ages
+
+  - `2`: `"us"`, unstructured correlation
 
 - rho:
 
-  Correlation for `corr_type = 1`, on the natural scale.
+  AR(1) correlation, natural scale (default = `0`). Only used when
+  `corr_type = 1`.
 
 - ages:
 
-  Integer vector of the ages present, used to space the AR(1). The
-  position in the vector is assumed when this is `NULL`.
+  Ages present, used to space the AR(1) when ages are not consecutive
+  (default = `NULL`, spaced by position).
 
 - corr_mat:
 
-  Correlation matrix for `corr_type = 2`, already subset to the ages
-  present.
+  Correlation matrix, already subset to the ages present (default =
+  `NULL`). Only used when `corr_type = 2`.
 
 ## Value
 
-Numeric vector the length of `obs_t`, the negative log likelihood
-contribution of each age.
-
-## Details
-
-Ages within one cell may be independent, correlated as an AR(1) across
-ages, or correlated through an unstructured matrix, the three structures
-ICES age-structured assessments allow. A correlated cell contributes its
-whole density to the first age present, leaving the remaining ages at
-zero, so the returned vector still sums to the cell's contribution.
-
-An AR(1) is a statement about age distance, not about position in the
-observed vector. A fleet that observes ages 2, 3, 5 and 6 has a gap, and
-lag one across that gap is not lag one, so the covariance is built from
-the ages themselves whenever they are not consecutive. Consecutive ages
-take the autoregressive recursion instead, which is the same density at
-lower cost.
+Negative log likelihood of each age, the same length as `obs_t`.

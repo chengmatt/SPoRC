@@ -1,15 +1,13 @@
-# Put an OSA observation slice into the order it is peeled in
+# Put an OSA observation into the order it is predicted in
 
 [`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-predicts observations in the order its `ord` attribute gives rather than
-in storage order, and the conditional factorizations below are the right
-ones only when they follow that order. RTMB's own `dmultinom` OSA method
-and WHAM's `age_comp_osa.hpp` apply the same permutation. Under the
-ascending subset
+predicts observations in the order of its `ord` attribute, and the
+conditional densities below are only correct in that order (RTMB's
+`dmultinom` OSA method and WHAM apply the same reordering). With the
+ascending subset from
 [`osa_keep_subset`](https://chengmatt.github.io/SPoRC/dev/reference/osa_keep_subset.md)
-builds the two orders already agree, so this is the identity on every
-call the package makes; it is what keeps a caller-supplied `subset`
-correct.
+the two orders already agree, so this only matters for a `subset`
+supplied by the user.
 
 ## Usage
 
@@ -25,8 +23,8 @@ osa_order(xobs, n)
 
 - n:
 
-  Length of the slice.
+  Length of the observation vector.
 
 ## Value
 
-Integer permutation, the identity when there is nothing to reorder.
+Integer ordering, which is `1:n` when there is nothing to reorder.

@@ -1,13 +1,12 @@
-# Get Retrospective Plot
+# Plot a retrospective analysis
 
-Generates three retrospective diagnostic plots from a set of peeled
-model runs: a relative-difference plot with Mohn's rho, an
-absolute-scale trajectory plot, and a cohort-tracking squid plot for
-recruitment. Together these plots diagnose systematic retrospective
-patterns in SSB and recruitment estimates across sequential data
-removals. `plot(retro_output, Rec_Age)` on the results of
+Plots the relative difference of each peel from the full-data model
+(with Mohn's rho), the SSB and recruitment estimates of each peel, and a
+squid plot of recruitment by cohort. Calling
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the output
+of
 [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md)
-draws the same plots.
+gives the same plots.
 
 ## Usage
 
@@ -22,23 +21,22 @@ plot(x, Rec_Age, ...)
 
 - retro_output:
 
-  Data frame produced by `do_retrospective`, containing columns `Year`,
-  `value`, `peel`, `Type` (e.g. `"SSB"`, `"Recruitment"`), `Pop`, and
-  `Region`. Rows with `peel = 0` represent the full-data terminal run;
-  rows with `peel > 0` represent sequential data removals. Rows with
-  `value = 0` are excluded before plotting.
+  Data frame from
+  [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md),
+  with columns `Year`, `value`, `peel`, `Type` (`"SSB"` or
+  `"Recruitment"`), `Pop` and `Region`. `peel = 0` is the full-data
+  model, and rows with `value = 0` are left out.
 
 - Rec_Age:
 
-  Integer giving the age at recruitment (e.g. `2` for age-2
-  recruitment). Used to convert model year to cohort year in the squid
-  plot (`cohort = Year - Rec_Age`).
+  Age at recruitment (required), used to get the cohort of each
+  recruitment estimate (`Year - Rec_Age`) for the squid plot.
 
 - x:
 
   Retrospective results from
-  [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md),
-  the data frame itself or `$retro_df` under `return_models = TRUE`.
+  [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md)
+  (the data frame, or `$retro_df` when `return_models = TRUE`).
   `plot(x, Rec_Age)` draws the same three plots.
 
 - ...:
@@ -47,32 +45,19 @@ plot(x, Rec_Age, ...)
 
 ## Value
 
-A list of three `ggplot` objects:
+An unnamed list of three `ggplot` objects:
 
-- \[\[1\]\] retro_plot:
+1.  Relative difference of each peel from the full-data model (from
+    [`get_retrospective_relative_difference`](https://chengmatt.github.io/SPoRC/dev/reference/get_retrospective_relative_difference.md)),
+    with the terminal year of each peel shown as a point and Mohn's rho
+    (the mean relative difference in those terminal years) written on
+    each panel
 
-  Relative-difference plot. Each line shows the proportional deviation
-  of a peeled run from the terminal-year estimate at each year, computed
-  via `get_retrospective_relative_difference`. Terminal-year points
-  (where `peel = max(Year) - Year`) are highlighted. Mohn's rho (mean
-  relative difference across terminal-year points) is annotated on each
-  facet panel. Faceted by Region × (Type + Population); lines and points
-  colored by peel year on a continuous viridis scale.
+2.  SSB and recruitment of each peel, with the full-data model as a
+    dashed black line
 
-- \[\[2\]\] abs_retro_plot:
-
-  Absolute-scale trajectory plot. Peeled runs (`peel > 0`) are drawn as
-  solid lines colored by peel; the full-data run (`peel = 0`) is
-  overlaid as a dashed black line. Faceted by Region × (Type +
-  Population) with free y-scales.
-
-- \[\[3\]\] squid_plot:
-
-  Cohort-tracking (squid) plot for recruitment. Restricted to the 10
-  most recent cohorts. X-axis shows years since the cohort was last
-  estimated (`terminal - Year - 1`), y-axis shows recruitment value, and
-  lines are grouped and colored by cohort year. Faceted by Population ×
-  Region with free y-scales.
+3.  Squid plot of recruitment for the 10 most recent cohorts, against
+    the years since each cohort was last estimated
 
 ## See also
 

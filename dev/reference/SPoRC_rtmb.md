@@ -1,6 +1,8 @@
 # Generalized RTMB spatial age-structured model
 
-Generalized RTMB spatial age-structured model
+The SPoRC objective function, which
+[`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+passes to `RTMB::MakeADFun`.
 
 ## Usage
 
@@ -12,8 +14,15 @@ SPoRC_rtmb(pars, data)
 
 - pars:
 
-  Parameter List
+  Parameter list.
 
 - data:
 
-  Data List
+  Data list.
+
+## Value
+
+The joint negative log-likelihood (`jnLL`). Model quantities are
+reported with
+[`RTMB::REPORT`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html) and
+[`RTMB::ADREPORT`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html).

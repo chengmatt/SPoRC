@@ -1,8 +1,8 @@
-# Map discard mortality process error SD parameters
+# Map mean discard mortality parameters
 
-Constructs the `ln_sigma_dmr` factor map used in the TMB/RTMB objective
-function to share or fix log-scale standard deviations of discard
-mortality process error across regions, seasons, and fleets.
+Builds the map for `logit_dmr_mean`
+`[n_regions x n_seas x n_fish_fleets]`, the mean discard mortality rate
+on the logit scale.
 
 ## Usage
 
@@ -14,20 +14,14 @@ do_dmr_mean_mapping(input_list, dmr_mean_spec)
 
 - input_list:
 
-  Named list containing `$data`, `$par`, and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - dmr_mean_spec:
 
-  Character string specifying sharing structure. Options include
-  `"est_all"`, `"est_shared_r"`, `"est_shared_seas"`, `"est_shared_f"`,
-  and combinations thereof, or `"fix"`.
+  How `logit_dmr_mean` is estimated, with the same options as
+  `sigmaF_spec` in
+  [`do_sigmaF_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaF_mapping.md).
 
 ## Value
 
-Updated `input_list` with `$map$ln_sigma_dmr`.
-
-## Details
-
-The mapping assigns integer indices to parameter groups defined by
-`dmr_mean_spec`. Cells within the same group share a single estimated
-parameter.
+Updated `input_list` with `$map$logit_dmr_mean`.

@@ -1,13 +1,9 @@
-# Predicted discards over the populations and seasons an observation covers
+# Predicted discards for an observation
 
-Discards in numbers or weight add up, so the prediction is the sum of
-`PredDiscard` over the populations and seasons the observation covers,
-as
-[`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md)
-gives. A discard fraction does not add up: two populations each
-discarding 30 percent of their catch discard 30 percent together, not
-60. So a fraction is the discards over the total catch, each summed over
-those populations and seasons first.
+Discards in numbers or weight are summed from `PredDiscard` over the
+populations and seasons the observation covers. A discard fraction is
+the total discards over the total catch, each summed over those
+populations and seasons first, since fractions do not add.
 
 ## Usage
 
@@ -31,42 +27,62 @@ get_discard_pred(
 
 - PredDiscard:
 
-  Prediction array `[pop, region, year, season, fleet]`.
+  Predicted discards
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
-- CAA, DAA:
+- CAA:
 
-  Retained and dead discarded catch at age
-  `[pop, region, year, season, age, sex, fleet]`.
+  Retained catch at age
+  `[n_pop x n_regions x n_years x n_seasons x n_ages x n_sexes x n_fleets]`.
+
+- DAA:
+
+  Dead discards at age, the same dimensions as `CAA`.
 
 - dmr:
 
-  Discard mortality rate `[region, year, season, fleet]`, which raises
-  dead discards to all discards.
+  Discard mortality rate `[n_regions x n_years x n_seasons x n_fleets]`,
+  used to raise dead discards to total discards.
 
 - WAA_fish:
 
-  Fishery weight at age, shaped like `CAA`, read for a fraction of
-  weight.
+  Fishery weight at age, the same dimensions as `CAA`. Only used for a
+  fraction of weight.
 
 - units:
 
-  The fleet's `discard_units`: 0 numbers, 1 weight, 2 fraction of
-  numbers, 3 fraction of weight.
+  Discard units of the fleet (`discard_units`). Options:
+
+  - `0`: Numbers
+
+  - `1`: Weight
+
+  - `2`: Fraction of numbers
+
+  - `3`: Fraction of weight
 
 - pops:
 
-  Populations summed: every one for a regional observation, one for a
-  population-specific one.
+  Populations summed: all populations for a regional observation, or one
+  for a population-specific observation.
 
-- r, y, f:
+- r:
 
-  Region, year and fleet of the observation.
+  Region index of the observation.
+
+- y:
+
+  Year index of the observation.
 
 - seasons:
 
-  Seasons summed: the observation's own, or every season for a year
+  Seasons summed: the observation's season, or every season for a yearly
   total.
+
+- f:
+
+  Fleet index of the observation.
 
 ## Value
 
-Scalar prediction.
+Predicted value (scalar).

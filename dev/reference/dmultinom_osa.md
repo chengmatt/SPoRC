@@ -1,14 +1,17 @@
-# Keep-aware multinomial log-density for OSA residuals (cdf-capable)
+# Multinomial log-density for OSA residuals
 
-Conditional-binomial decomposition of an \\A\\-bin multinomial for
-[`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html),
+Writes an \\A\\-bin multinomial as a sequence of conditional binomials
+for [`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html),
 following Trijoulet et al. (2023). Each of the first \\A-1\\ bins is a
-binomial conditional on the running remainder, selected by its `keep`
-element; the final bin is fixed by the sum-to-\\N\\ constraint. In
-addition to the density term, the analytic conditional binomial CDF is
-accumulated through the `cdf_lower` / `cdf_upper` indicators, so this
-density supports **both** `method = "cdf"` and
-`method = "oneStepGeneric"`.
+binomial given the remainder, used according to its `keep` element, and
+the last bin is set by the total. The conditional binomial CDF is also
+added through `cdf_lower` and `cdf_upper`, so this works with both
+`method = "cdf"` and `method = "oneStepGeneric"`. The number of trials
+for each bin is the total left after the earlier bins, taken from the
+observed counts, so it does not change with the value `oneStepPredict`
+evaluates (as in RTMB's `dmultinom` OSA method and WHAM). Otherwise the
+residuals are poorly calibrated, mostly at small sample sizes over many
+bins.
 
 ## Usage
 
@@ -25,24 +28,12 @@ dmultinom_osa(xobs, p, log = TRUE)
 
 - p:
 
-  Predicted proportions (length \\A\\); normalized internally.
+  Predicted proportions (length \\A\\), normalized here.
 
 - log:
 
-  Logical; return the log-density (default) or the density.
+  Whether the log-density is returned (default = `TRUE`).
 
 ## Value
 
-Scalar (log-)density contribution.
-
-## Details
-
-The conditional trial count is the total left after the earlier bins,
-frozen at the observed counts. Given what has already been peeled it is
-a constant, so it must not move with the candidate value
-`oneStepPredict` sweeps over: tying it to the candidate turns the
-binomial into a size-weighted negative binomial and mis-calibrates the
-residuals, most visibly at a small sample size across many bins. RTMB's
-own `dmultinom` OSA method and WHAM's `age_comp_osa.hpp` hold it fixed
-the same way. Nothing after the peeled bin moves either, so no remaining
-count can be driven negative.
+The (log-)density.

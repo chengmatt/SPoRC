@@ -1,6 +1,8 @@
-# The selectivity a fleet type draws deviations for, by prefix
+# Selectivity prefixes for each fleet type
 
-The selectivity a fleet type draws deviations for, by prefix
+Prefixes of the selectivity deviation parameters for fishery
+(`"fishsel"`), retention (`"retsel"`) and survey (`"srvsel"`)
+selectivity.
 
 ## Usage
 

@@ -1,9 +1,7 @@
-# Set the error scale and likelihood of one at-age data source
+# Set the likelihood and observation error of at-age data
 
-An at-age observation may be lognormal or normal, and its standard
-deviation may come from an estimated parameter, from reported standard
-errors, or from both. These are the same choices the aggregated index
-data sources already allow, stated here for each fleet.
+Stores the likelihood and the source of the observation error for each
+fleet.
 
 ## Usage
 
@@ -22,24 +20,31 @@ do_at_age_like_setup(
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - like_type:
 
-  `"lognormal"` or `"normal"`, one setting for every fleet or one per
-  fleet.
+  `"lognormal"` or `"normal"`, given once or once per fleet.
 
 - sigma_form:
 
-  `"none"` for the parameter alone, `"data"` for the reported standard
-  errors alone, `"est_additive"` or `"est_quadrature"` for both.
+  `"none"` (estimated parameter only), `"data"` (standard errors only),
+  `"est_additive"` or `"est_quadrature"` (both), given once or once per
+  fleet.
 
-- data_source, fleet_field, pop:
+- data_source:
 
-  See
-  [`do_at_age_type_setup`](https://chengmatt.github.io/SPoRC/dev/reference/do_at_age_type_setup.md).
+  Name of the data, e.g., `"CatchAA"`.
+
+- fleet_field:
+
+  `"n_fish_fleets"` or `"n_srv_fleets"`.
+
+- pop:
+
+  Whether the data are population-specific (default = `FALSE`).
 
 ## Value
 
-`input_list` with `$data$<data source>_LikeType` and
-`$data$<data source>_sigma_form` set.
+Updated `input_list` with `$data$<data_source>_LikeType` and
+`$data$<data_source>_sigma_form`.

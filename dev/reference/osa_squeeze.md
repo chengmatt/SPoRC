@@ -1,11 +1,9 @@
 # Squeeze a probability onto the open unit interval
 
-Maps values in the closed interval \\\[0, 1\]\\ onto the open interval
-to avoid boundary evaluations (e.g. `log(0)` or division by zero) inside
-the conditional composition likelihoods. Identical to TMB's
-`convenience.hpp` `squeeze()` (with `eps` equal to machine epsilon), so
-this implementation agrees with WHAM's OSA composition likelihood to the
-last digit.
+Maps values in \\\[0, 1\]\\ onto the open interval, so the conditional
+composition likelihoods never evaluate `log(0)` or divide by zero. This
+is the same as TMB's `squeeze()` (with `eps` equal to machine epsilon),
+so the results match WHAM's OSA composition likelihoods.
 
 ## Usage
 
@@ -17,8 +15,8 @@ osa_squeeze(u)
 
 - u:
 
-  Numeric or AD scalar/vector of probabilities in \\\[0, 1\]\\.
+  Probabilities in \\\[0, 1\]\\.
 
 ## Value
 
-The input mapped into the open interval \\(eps, 1 - eps)\\.
+The input mapped into \\(eps, 1 - eps)\\.

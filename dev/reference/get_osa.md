@@ -1,11 +1,19 @@
-# Compute OSA residuals for composition data
+# Compute one-step-ahead residuals
 
-One-step-ahead residuals under the multinomial, Dirichlet-multinomial or
-logistic-normal likelihoods. The external path formats the observed and
-expected compositions and calls \[run_external_comp_osa()\]; supplying
-`model` switches to the internal path, which calls
-[`RTMB::oneStepPredict()`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-on the model's own tracked OSA vector.
+Computes one-step-ahead (OSA) residuals for composition, index, catch,
+tagging and dsem covariate data. There are two ways to use this
+function:
+
+- External: users supply observed and expected compositions (`obs_mat`,
+  `exp_mat` and the arguments up to `addtocomp`), and residuals are
+  computed with the `compResidual` package, which must be installed.
+
+- Internal: users supply a fitted `model` and its `data`, and residuals
+  are computed with
+  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+  on the data tracked inside the model. This requires
+  `do_internal_comp_osa = TRUE` or `do_internal_conv_tag_osa = TRUE` in
+  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
 
 ## Usage
 
@@ -41,185 +49,214 @@ get_osa(
 
 ## Arguments
 
-- obs_mat, exp_mat:
+- obs_mat:
 
-  Observed and expected composition arrays
-  `[region, year, bin, sex, fleet]`. `NA`s are removed when filtering by
-  `years`.
+  Observed compositions
+  `[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]`
+  (default = `NULL`). External only.
+
+- exp_mat:
+
+  Expected compositions, dimensioned the same as `obs_mat` (default =
+  `NULL`). External only.
 
 - N:
 
-  Input sample size, or the effective one under the multinomial, always
-  at the model's full year dim: `years` selects the years used, the same
-  way it selects them from `obs_mat`, so `N` is never pre-filtered. It
-  is a vector of length `n_years` under `comp_type = 0`, an array
-  `[n_regions, n_years, n_sexes]` under `1`, and a matrix
-  `[n_regions, n_years]` under `2`. Years without data may hold `NA` or
-  anything else, since they are filtered out. This is the `ISS_*Comps`
-  array from the model's data list, so it usually passes straight
-  through.
+  Input sample sizes, required for the multinomial and
+  Dirichlet-multinomial (default = `NULL`). Dimensioned by all model
+  years, since `years` selects from it: a vector of length `n_years`
+  when `comp_type = 0`, `[n_regions x n_years x n_sexes]` when
+  `comp_type = 1`, and `[n_regions x n_years]` when `comp_type = 2`.
+  Usually taken from the `ISS_*Comps` array in the data list.
 
 - DM_theta:
 
-  Dirichlet-multinomial overdispersion, dimensioned to match `N`: a
-  scalar when aggregated, a matrix `[n_regions, n_sexes]` when split by
-  sex, and a vector of length `n_regions` when joint by sex.
+  Dirichlet-multinomial overdispersion parameter, required when
+  `comp_like = 1` (default = `NULL`). A scalar when `comp_type = 0`,
+  `[n_regions x n_sexes]` when `comp_type = 1`, and a vector of length
+  `n_regions` when `comp_type = 2`.
 
 - LN_Sigma:
 
-  Logistic-normal covariance: a matrix `[n_bins, n_bins]` when
-  aggregated, an array `[n_regions, n_bins, n_bins, n_sexes]` when split
-  by region and sex, and `[n_regions, n_bins, n_bins]` when joint by
-  sex. Use \[get_logistN_Sigma()\] to build it.
+  Logistic-normal covariance matrix, required when `comp_like` is `2`,
+  `3` or `4` (default = `NULL`). `[n_bins x n_bins]` when
+  `comp_type = 0`, `[n_regions x n_bins x n_bins x n_sexes]` when
+  `comp_type = 1`, and
+  `[n_regions x (n_bins * n_sexes) x (n_bins * n_sexes)]` when
+  `comp_type = 2`. Can be built with
+  [`get_logistN_Sigma`](https://chengmatt.github.io/SPoRC/dev/reference/get_logistN_Sigma.md).
 
 - years:
 
-  Years with composition data, either a plain vector used for every
-  region or a list with one vector per region. Both forms work for every
-  composition type, and a region with no years is skipped.
+  Year indices with composition data, also used to label the residuals
+  (default = `NULL`). External only. Either a vector used for every
+  region, or a list with one vector per region (a region with no years
+  is skipped).
 
 - seas:
 
-  Season index.
+  Season index (default = `NULL`). External only.
 
 - fleet:
 
-  Fleet identifier, character or numeric, to filter to.
+  Fleet index (default = `NULL`). External only.
 
 - bins:
 
-  Age or length bin labels for the composition categories.
+  Vector of age or length bins used to label the residuals (default =
+  `NULL`). In internal mode, these are filled in from `data` when not
+  supplied, and must cover every observed bin, not only those fit under
+  a `*_bins` restriction.
 
 - comp_type:
 
-  Integer: 0 aggregated across regions and sexes, 1 split by region and
-  sex, 2 split by region and joint by sex.
+  Composition type (default = `NULL`, required in external mode).
+  Options:
+
+  - `0`: Aggregated across regions and sexes
+
+  - `1`: Split by region and sex
+
+  - `2`: Split by region, joint by sex
 
 - bin_label:
 
-  Character label saying whether the bins are ages or lengths.
+  Label for the bins, `"Age"` or `"Length"` (default = `NULL`). Filled
+  in from `data` in internal mode when not supplied.
 
 - comp_like:
 
-  Integer likelihood: 0 multinomial (default), 1 Dirichlet-multinomial,
-  2-4 the logistic-normal forms.
+  Composition likelihood (default = `0`). External only. Options:
+
+  - `0`: Multinomial
+
+  - `1`: Dirichlet-multinomial
+
+  - `2`: iid logistic-normal
+
+  - `3`: 1d logistic-normal
+
+  - `4`: 2d logistic-normal
 
 - addtocomp:
 
-  Constant added to the compositions.
+  Constant added to the observed and expected compositions before they
+  are normalized (default = `0`). External only.
 
 - model:
 
-  A fitted RTMB model from
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md),
-  built with `do_internal_comp_osa = TRUE` or
-  `do_internal_conv_tag_osa = TRUE`. Supplying it switches to the
-  internal path and every argument above is ignored.
+  Fitted model from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+  (default = `NULL`). Supplying it switches to internal mode, where
+  `obs_mat` through `addtocomp` are not used.
 
 - data:
 
-  The model `data` list used to build `model`. Required when `model` is
-  supplied.
+  Data list used to build `model` (default = `NULL`, required in
+  internal mode).
 
 - comp_source:
 
-  Which composition data source to pull internal residuals for:
-  `"FishAge"`, `"FishLen"`, `"SrvAge"` or `"SrvLen"`. Conditional
-  age-at-length takes `"Fish_caal"` or `"Srv_caal"`, which return an
-  extra `len` column giving the length bin each age composition was
-  conditioned on and ignore `family`, CAAL having only the discrete
-  likelihoods. Required when `model` is supplied, `index_source` is
-  `NULL` and `tag = FALSE`.
+  Composition data source for internal residuals (default = `NULL`).
+  Options:
+
+  - `"FishAge"`, `"FishLen"`: Fishery age or length compositions
+
+  - `"SrvAge"`, `"SrvLen"`: Survey age or length compositions
+
+  - `"Fish_caal"`, `"Srv_caal"`: Fishery or survey conditional
+    age-at-length, which adds a `len` column and ignores `family`
 
 - index_source:
 
-  Which continuous index-type data source to pull internal residuals
-  for: `"Catch"`, `"Discard"`, `"FishIdx"` or `"SrvIdx"`. A call returns
-  one data source, and this one is read ahead of `dsem`, `tag` and
-  `comp_source`.
+  Index or catch data source for internal residuals (default = `NULL`).
+  One of `"Catch"`, `"Discard"`, `"FishIdx"`, `"SrvIdx"`, or the at-age
+  forms `"CatchAA"`, `"DiscardAA"` and `"SrvIdxAA"`. Only one data
+  source is returned per call, and `index_source` is read first, then
+  `dsem`, `tag` and `comp_source`.
 
 - family:
 
-  `"discrete"` or `"continuous"`, which of the two tracked OSA vectors
-  to read for `comp_source`, since a source can have both. Under
-  `dsem = TRUE` it says which covariates to read and takes
-  `"continuous"`, `"bernoulli"`, `"poisson"` or `"tweedie"`. Read when
-  `model` is supplied, `tag = FALSE` and `index_source` is `NULL`.
+  Which observations to compute internal residuals for (default =
+  `"discrete"`). For `comp_source`, `"discrete"` (multinomial and
+  Dirichlet-multinomial) or `"continuous"` (logistic-normal). When
+  `dsem = TRUE`, `"continuous"` (the default there), `"bernoulli"`,
+  `"poisson"` or `"tweedie"`.
 
 - pop:
 
-  Logical, whether the source is population-specific. Read when `model`
-  is supplied and `tag = FALSE`. Default `FALSE`.
+  Whether the data source is population-specific (default = `FALSE`).
+  For external residuals on population-specific compositions, see
+  Details.
 
 - discard:
 
-  Logical, whether the source is the discard compositions, valid for
-  `comp_source %in% c("FishAge","FishLen")` only. Default `FALSE`.
+  Whether the data source is discard compositions (default = `FALSE`).
+  Only valid for `"FishAge"` and `"FishLen"`.
 
 - tag:
 
-  Logical, `TRUE` to compute internal residuals for conventional tag
-  recaptures instead of compositions. Default `FALSE`.
+  Whether to compute internal residuals for conventional tag recoveries
+  (default = `FALSE`).
 
 - dsem:
 
-  Logical, `TRUE` for the covariates a dsem observes with error,
-  `family` picking `"continuous"`, `"bernoulli"`, `"poisson"` or
-  `"tweedie"`. A `"fixed"` covariate has no observation. Default
-  `FALSE`.
+  Whether to compute internal residuals for the covariates a dsem
+  observes with error (default = `FALSE`). Covariates with the `"fixed"`
+  family have no residuals.
 
 - osa_method:
 
-  Optional override for
-  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)'s
-  `method` in internal mode: `"oneStepGeneric"`,
-  `"oneStepGaussianOffMode"` or `"oneStepGaussian"`. The `"cdf"` method
-  is not permitted, being numerically fragile for the discrete
-  likelihoods. Defaults to `"oneStepGeneric"` for the discrete families
-  and tags, and `"oneStepGaussianOffMode"` for the continuous ones.
+  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+  method in internal mode (default = `NULL`). Options are
+  `"oneStepGeneric"` (default for discrete data and tags),
+  `"oneStepGaussianOffMode"` (default for continuous data) and
+  `"oneStepGaussian"`. The `"cdf"` method is not allowed, and discrete
+  data should use `"oneStepGeneric"`. Must be `NULL` when `dsem = TRUE`.
 
 - parallel:
 
-  Whether to parallelize the internal computation. Default `FALSE`.
+  Whether to compute internal residuals in parallel (default = `FALSE`).
 
 - seed:
 
-  Seed for the uniform draw that places a discrete residual inside its
-  step of the CDF, passed to
-  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html).
-  Its default is that function's own, so one call on one data set is
-  reproducible. A simulation study must vary it: left at one value,
-  every replicate takes the same draws, and whatever they average shows
-  up as a bias that is not there.
+  Seed for the uniform draws used for discrete residuals (default =
+  `123`). Should be varied across simulation replicates, otherwise every
+  replicate uses the same draws.
 
 ## Value
 
-A list with one element, `res`, a data frame of residuals. A composition
-source gives `fleet`, `index_label`, `year`, `index`, `resid`, `region`,
-`seas`, `sex` and `comp_type`. `tag = TRUE` gives `fleet`, `region`,
-`cohort`, the release and recovery year, region and season,
-`years_at_liberty`, `resid` and `comp_type = "Tag"`. An `index_source`
-gives `fleet`, `region`, `year`, `season`, `pop`, `resid` and
-`idx_type`. `dsem = TRUE` gives `covariate`, `year`, `family`, `resid`
-and `idx_type = "DsemCov"`.
+A list (class `"sporc_osa"`) with `res`, a data frame of residuals,
+which can be plotted with
+[`plot_resids`](https://chengmatt.github.io/SPoRC/dev/reference/plot_resids.md)
+or [`plot()`](https://rdrr.io/r/graphics/plot.default.html). Columns
+depend on the data source:
+
+- Compositions: `fleet`, `index_label`, `year`, `index`, `resid`,
+  `region`, `sex`, `seas`, `comp_type`, and `pop` in internal mode
+
+- Tags: `fleet`, `region`, the pooled population, age and sex, `cohort`,
+  release and recovery year, region and season, `years_at_liberty`,
+  `resid` and `comp_type` (`"Tag"`)
+
+- Index or catch: `fleet`, `region`, `year`, `season`, `pop`, `age`,
+  `sex`, `resid` and `idx_type`
+
+- dsem covariates: `covariate`, `year`, `family`, `resid` and `idx_type`
+  (`"DsemCov"`)
 
 ## Details
 
-For population-specific compositions, slice the leading population dim
-off `obs_mat` and `exp_mat` first. The arrays
-[`get_comp_prop`](https://chengmatt.github.io/SPoRC/dev/reference/get_comp_prop.md)
-returns are
-`[n_pop × n_regions × n_years × n_seas × n_bins × n_sexes × n_fleets]`,
-so slicing on `p` gives the 6D array this function expects:
+For external residuals on population-specific compositions, users should
+first take one population from the arrays returned by
+[`get_comp_prop`](https://chengmatt.github.io/SPoRC/dev/reference/get_comp_prop.md):
 
 
     get_osa(obs_mat = Obs_FishAge_pop_mat[p,,,,,,],
             exp_mat = Pred_FishAge_pop_mat[p,,,,,,],
             ...)
 
-For internal residuals, fit with `do_internal_comp_osa = TRUE` or
-`do_internal_conv_tag_osa = TRUE`, set in
-[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md):
+Internal residuals can be computed as follows:
 
 
     get_osa(model = fitted_obj, data = input_list$data, comp_source = "FishAge",

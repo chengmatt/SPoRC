@@ -438,6 +438,11 @@
   [`get_logistN_Sigma()`](https://chengmatt.github.io/SPoRC/dev/reference/get_logistN_Sigma.md)
   with one bin returning an empty matrix, or an identity sized by the
   variance, instead of the variance.
+- Fixed `rec_seas_prop_spec = "est_shared_pop"` sharing one parameter
+  across every season, rather than one per season shared across
+  populations.
+- Fixed selectivity bin overrides (`*_sel_bin_dev_bins`) reading fleet
+  1’s deviations for every fleet.
 
 ## version 1.1.0
 

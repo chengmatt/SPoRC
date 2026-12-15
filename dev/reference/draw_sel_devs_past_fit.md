@@ -1,13 +1,12 @@
-# Draw one replicate's selectivity deviations past the fit and rebuild those years
+# Draw one replicate's selectivity deviations past the fit
 
-The deviations are drawn on from the replicate's fitted ones under the
-fitted process and rebuilt with `Get_Selex_Array` over the fitted and
-projection years, the projection years reading the terminal year's
-blocks and model as the estimation model's projection does. A form
-centered over all its years would put the projection years in the mean
-and shift every fitted year, so each region, sex and fleet's projection
-years are scaled by what takes the longer build's terminal fitted year
-back to the fit's.
+Draws the deviations on from the replicate's fitted ones under the
+fitted process and rebuilds selectivity with
+[`Get_Selex_Array`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md)
+over the fitted and projection years, with the projection years using
+the terminal year's blocks and model. Each region, sex and fleet's
+projection years are then scaled so the terminal fitted year matches the
+fit.
 
 ## Usage
 
@@ -25,27 +24,33 @@ draw_sel_devs_past_fit(sim_env, type, data, pars, args, selex, n_proj_om, sim)
 
   `"fish"`, `"ret"` or `"srv"`.
 
-- data, pars:
+- data:
 
-  The fit's data list and this replicate's parameters.
+  Data list from the fitted model.
+
+- pars:
+
+  This replicate's parameter list.
 
 - args:
 
-  The `Get_Selex_Array` arguments the fitted years were rebuilt with,
-  their deviations the replicate's.
+  The
+  [`Get_Selex_Array`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md)
+  arguments the fitted years were rebuilt with, with the replicate's
+  deviations.
 
 - selex:
 
-  That rebuild's result.
+  Selectivity from that rebuild.
 
 - n_proj_om:
 
-  Years the operating model runs past the fit.
+  Number of years the operating model runs past the fit.
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 ## Value
 
-`invisible(NULL)`; `sim_env` is modified in place.
+`invisible(NULL)`. `sim_env` is modified in place.

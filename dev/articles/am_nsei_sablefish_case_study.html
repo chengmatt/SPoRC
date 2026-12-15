@@ -93,7 +93,7 @@ refer to the assessment document for official results.</em></p>
 <p>In this vignette, we will demonstrate how the 2025 Northern Southeast
 Inside (NSEI) sablefish stock assessment, conducted by the Alaska
 Department of Fish and Game (Lambert and Ehresmann 2026), can be set up
-in <code>SPoRC</code> and compares model outputs from <code>SPoRC</code>
+in <code>SPoRC</code>, and compare model outputs from <code>SPoRC</code>
 to the existing TMB model (<code>scaa_mod_v23_Aaron2.cpp</code>, run
 <code>v23_3f_3s_2016_NEW_FINAL</code>). The NSEI sablefish stock is
 assessed as a panmictic single-region model from 1975 to 2025, with 2
@@ -164,28 +164,27 @@ a fishery CPUE, and a mark-recapture abundance estimate).</p>
 </tr>
 </tbody>
 </table>
-<p>There are a couple of features in this model that are worth noting
-before we set it up. First, the fishery retains fish following a fixed
-probability of retention, and discarded fish die at a fixed rate, such
-that the catch, the fishery compositions, and two of the indices are all
-of the landed portion. Second, the fishery CPUE and mark-recapture index
-are both indices of the fish available to the fishery. Here, we fit both
-of these as fishery indices, where the mark-recapture index belongs to a
-second fishery fleet that does not catch any fish and shares the
-selectivity of the fishery. This differs from the TMB model, which
-predicts both at the start of the fishery in August, and so apart from
-how the predicted age compositions are normalized, these two indices are
-the only part of the model that we do not reproduce exactly. Lastly, the
-initial age structure is derived from its own recruitment rather than
-from mean recruitment, and the recruitment penalty is centered above
-zero rather than below it.</p>
-<p>The data used here are the ones stored in the saved TMB fit, which
-reproduce the reported assessment exactly. Note that the saved fit had
-not quite reached its optimum, so we compare <code>SPoRC</code> to two
-TMB references: the saved estimate (the assessment as reported) and the
-same TMB model run to convergence. Also note that the TMB data list
-counts years from 0 and puts males before females, so years are indexed
-with a + 1 and every sexed array is reversed when passed into
+<p>There are a few features of this model to note before we set it up.
+First, the fishery retains fish with a fixed probability of retention,
+and discarded fish die at a fixed rate, such that the catch, the fishery
+compositions, and two of the indices are all of the landed portion.
+Second, the fishery CPUE and mark-recapture index are both indices of
+the fish available to the fishery, and we fit both as fishery indices,
+where the mark-recapture index belongs to a second fishery fleet that
+does not catch any fish and shares the selectivity of the fishery. The
+TMB model instead predicts both at the start of the fishery in August,
+and apart from how the predicted age compositions are normalized, these
+two indices are the only part of the model that we do not reproduce
+exactly. Lastly, the initial age structure is derived from its own
+recruitment rather than from mean recruitment, and the recruitment
+penalty is centered above zero rather than below it.</p>
+<p>The data used here are stored in the saved TMB fit, and reproduce the
+reported assessment exactly. Note that the saved fit had not quite
+reached its optimum, so we compare <code>SPoRC</code> to two TMB
+references: the saved estimate (the assessment as reported) and the same
+TMB model run to convergence. Also note that the TMB data list counts
+years from 0 and puts males before females, so years are indexed with a
++ 1 and every sex-specific array is reversed when passed into
 <code>SPoRC</code> (where sex 1 is female and sex 2 is male).</p>
 <p>First, let us load in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -210,9 +209,9 @@ number of regions, sexes, fishery fleets, and survey fleets. Here, the
 two fishery fleets are the fishery and the mark-recapture index, and the
 one survey fleet is the longline survey. We also turn off bias
 correction of the recruitment and initial age deviations
-(<code>bias_correct_pe = "none"</code>), because the TMB model centers
-its recruitment penalty elsewhere, which we deal with when fixing
-starting values below.</p>
+(<code>bias_correct_pe = "none"</code>), given that the TMB model
+centers its recruitment penalty elsewhere, which we deal with when
+setting the starting values below.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span>years <span class="op">=</span> <span class="va">years</span>, <span class="co"># vector of years (1975 - 2025)</span></span>
 <span>                            ages <span class="op">=</span> <span class="va">ages</span>, <span class="co"># vector of ages</span></span>
@@ -252,8 +251,8 @@ by
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_R</annotation></semantics></math>
 fixed at 1.2. This is a normal penalty with a standard deviation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>R</mi></msub><mi>/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">\sigma_R / \sqrt{2}</annotation></semantics></math>
-that is centered at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>R</mi></msub><mi>/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">\sigma_R / \sqrt{2}</annotation></semantics></math>,
+centered at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\sigma_R^2 / 2</annotation></semantics></math>,
 so we fix <code>sigmaR</code> at that standard deviation here, and move
 the center into the starting values later on.</p>
@@ -276,13 +275,16 @@ the center into the starting values later on.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Weight, maturity, and natural mortality at age are all fixed and
-time-invariant. The TMB model uses two weights at age, where survey
-weight at age is used for spawning biomass and the indices, and fishery
-weight at age is only used for the landed catch. Here, fishery weight at
-age is also used for the fishery CPUE, since it is an index of the fish
-the fishery lands. Natural mortality is fixed at 0.1 for both sexes, and
-lengths come from a fixed age-length key for each sex.</p>
+<p>Passing on the updated <code>input_list</code>, we can then
+parameterize the biological dynamics of the model with
+<code>Setup_Mod_Biologicals</code>. Here, weight, maturity, and natural
+mortality at age are all fixed inputs, and are constant through time.
+The TMB model uses two weights at age, where survey weight at age is
+used for spawning biomass and the indices, and fishery weight at age is
+only used for the landed catch. Here, fishery weight at age is also used
+for the fishery CPUE, since it is an index of the fish the fishery
+lands. Natural mortality is the same for both sexes, and lengths come
+from a fixed age-length key for each sex.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">WAA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="va">n_ages</span>, <span class="va">n_sexes</span><span class="op">)</span><span class="op">)</span> <span class="co"># weight at age</span></span>
 <span><span class="va">WAA_fish</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="va">n_ages</span>, <span class="va">n_sexes</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="co"># fishery weight at age</span></span>
@@ -319,8 +321,9 @@ lengths come from a fixed age-length key for each sex.</p>
 <div class="section level2">
 <h2 id="movement-and-tagging">Movement and tagging<a class="anchor" aria-label="anchor" href="#movement-and-tagging"></a>
 </h2>
-<p>This is a single-region model, so there is no movement and no tagging
-data.</p>
+<p>Given that this is a single-region model, movement is an identity
+matrix and no tagging data are used, although both still need to be
+specified.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>                                 use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -333,16 +336,18 @@ data.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The landed catch is fit with a lognormal standard deviation of 0.05.
-Here, catch is input in kilograms, since weight at age is in kilograms
-(the lognormal likelihood does not change with the units). The
-mark-recapture fleet is given a recorded catch of zero in every year,
-which <code>SPoRC</code> treats as a closed fishery, such that its
-fishing mortality is zero and it does not change the population. The TMB
-model penalizes F deviations by 0.1 times their sum of squares, which is
-a normal penalty with a standard deviation of
+<p>Fishery dynamics are then set up with
+<code>Setup_Mod_Catch_and_F</code>. The landed catch is fit to with a
+lognormal likelihood and a fixed standard deviation, where catch is
+input in kilograms, since weight at age is in kilograms (the lognormal
+likelihood does not change with the units). The mark-recapture fleet is
+given a recorded catch of zero in every year, which <code>SPoRC</code>
+treats as a closed fishery, such that its fishing mortality is zero and
+it does not change the population. The TMB model penalizes F deviations
+by 0.1 times their sum of squares, which is a normal penalty with a
+standard deviation of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mn>5</mn></msqrt><annotation encoding="application/x-tex">\sqrt{5}</annotation></semantics></math>.
-Discard mortality is fixed at 0.16.</p>
+Discard mortality is also fixed.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ObsCatch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">UseCatch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
@@ -376,16 +381,14 @@ and (for biomass) fishery weight at age, times catchability.</p>
 <p>The TMB model instead predicts the fishery CPUE as the biomass
 available to the fishery at the start of the fishery in August, weighted
 by survey weight at age, and the mark-recapture index as the same sum in
-numbers. We note that we do not think this is the right way to calculate
-a fishery CPUE. A fishery CPUE is the catch per unit effort over the
-entire fishery, so under the catch equation, it should be proportional
-to the average numbers available while fishing takes place, and in both
-models, fishing mortality occurs over the entire year. The TMB model
-instead uses the numbers at a single point in time, weighted by survey
-weight at age rather than the weight of the fish the fishery lands. For
-the mark-recapture index, the difference is only in timing, since the
-average numbers over the year are 2 to 3% above the numbers in
-August.</p>
+numbers. Note that we do not believe this is the correct way to
+calculate a fishery CPUE. Given that fishery CPUE is the catch per unit
+effort over the entire fishery, under the catch equation it should be
+proportional to the average numbers available while fishing occurs
+(which is the entire year in both models), weighted by the weight of the
+fish the fishery lands. For the mark-recapture index, the difference is
+only in timing, since the average numbers over the year are 2 to 3%
+above the numbers in August.</p>
 <p>The mark-recapture index is kept in millions of fish, as in the TMB
 model, so that the small constant the TMB model adds inside each log is
 on the same scale. Fishery age compositions are sexes combined and pass
@@ -510,11 +513,11 @@ compositions.</p>
 <h2 id="fishery-selectivity-retention-and-catchability">Fishery selectivity, retention, and catchability<a class="anchor" aria-label="anchor" href="#fishery-selectivity-retention-and-catchability"></a>
 </h2>
 <p>Fishery selectivity is logistic (age at 50% selectivity and slope),
-separately by sex, in three time blocks (1975 - 1994, 1995 - 2021, and
-2022 - 2025). As in the TMB model, fishery selectivity is fixed at
-values taken from the federal assessment, and is mapped off at the end
-of the setup. Retention is a fixed probability by age and sex.</p>
-<p>The mark-recapture fleet takes the same selectivity blocks and
+separately by sex, in three time blocks. As in the TMB model, fishery
+selectivity is fixed at values taken from the federal assessment, and is
+mapped off at the end of the setup. Retention is a fixed probability by
+age and sex.</p>
+<p>The mark-recapture fleet uses the same selectivity blocks and
 retention as the fishery, and shares its selectivity parameters
 (<code>fish_fixed_sel_pars_spec = "est_shared_f_1"</code>), since the
 mark-recapture estimate is of the fish available to the fishery. Here,
@@ -569,10 +572,9 @@ since the index is in millions).</p>
 <h2 id="survey-selectivity-and-catchability">Survey selectivity and catchability<a class="anchor" aria-label="anchor" href="#survey-selectivity-and-catchability"></a>
 </h2>
 <p>Longline survey selectivity is logistic, separately by sex, in three
-time blocks (1975 - 1999, 2000 - 2016, and 2017 - 2025), and is
-estimated in every block except for males in the first block, which is
-fixed. Catchability follows the selectivity blocks, and survey timing is
-July.</p>
+time blocks, and is estimated in every block except for males in the
+first block, which is fixed. Catchability follows the selectivity
+blocks, and the survey occurs in July.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Srvsel_and_Q.html">Setup_Mod_Srvsel_and_Q</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>                                     <span class="co"># survey selectivity blocks (1975 - 1999, 2000 - 2016, 2017 - 2025)</span></span>
@@ -595,11 +597,10 @@ July.</p>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
-<p>All likelihood components are given a weight of 1 (the F penalty
-weight is already in its standard deviation). The TMB model adds
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup><annotation encoding="application/x-tex">10^{-5}</annotation></semantics></math>
-inside the log of each observed and predicted index and composition, so
-we use the same constants here.</p>
+<p>Lastly, all likelihood components are given a weight of 1 (the F
+penalty weight is already in its standard deviation). The TMB model adds
+a small constant inside the log of each observed and predicted index and
+composition, so we use the same constants here.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>                                  addtocomp <span class="op">=</span> <span class="fl">1e-5</span>, <span class="co"># constant added to compositions</span></span>
@@ -613,18 +614,18 @@ we use the same constants here.</p>
 <span>                                  Wt_F <span class="op">=</span> <span class="fl">1</span>, <span class="co"># F penalty weight is in its sd above</span></span>
 <span>                                  Wt_Tagging <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Lastly, fishery selectivity is fixed (for both fishery fleets), and
-so is male longline survey selectivity in the first block.</p>
+<p>Fishery selectivity (for both fishery fleets) and male longline
+survey selectivity in the first block are then fixed.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">fish_fixed_sel_pars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">fish_fixed_sel_pars</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">map_srv_sel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span><span class="op">)</span><span class="op">)</span> <span class="co"># region, par, block, sex, fleet</span></span>
 <span><span class="va">map_srv_sel</span><span class="op">[</span><span class="fl">1</span>,,<span class="fl">1</span>,<span class="fl">2</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">map_srv_sel</span><span class="op">)</span></span></code></pre></div>
-<p>This leaves us with 150 estimated parameters, the same as the TMB
-model, which estimates 155, where the other 5 are the SPR fishing
-mortality rates, which are solved through a penalty in the TMB model and
-do not enter anything else. Here, these are calculated after the model
-is fit.</p>
+<p>This leaves us with 150 estimated parameters, which is the same as
+the TMB model aside from its 5 SPR fishing mortality rates (the TMB
+model estimates 155). These are solved through a penalty in the TMB
+model and do not affect anything else, while here they are calculated
+after the model is fit.</p>
 </div>
 <div class="section level2">
 <h2 id="differences-from-tmb">Differences from TMB<a class="anchor" aria-label="anchor" href="#differences-from-tmb"></a>
@@ -684,9 +685,9 @@ recruitments</td>
 <div class="section level2">
 <h2 id="starting-at-the-tmb-estimate">Starting at the TMB estimate<a class="anchor" aria-label="anchor" href="#starting-at-the-tmb-estimate"></a>
 </h2>
-<p>Most of the TMB parameters can be passed into <code>SPoRC</code>
-directly. However, the recruitment and initial age penalties are
-centered at
+<p>We are finally done with the setup! Most of the TMB parameters can be
+passed into <code>SPoRC</code> directly. However, the recruitment and
+initial age penalties are centered at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\sigma_R^2/2</annotation></semantics></math>
 in the TMB model and at 0 here, so we add
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\sigma_R^2/2</annotation></semantics></math>
@@ -743,17 +744,19 @@ much smaller.</p>
 <p>Note that if the fishery CPUE and mark-recapture index are instead
 set up as survey fleets in August, with fishery selectivity times
 retention as a fixed selectivity, <code>SPoRC</code> reproduces the TMB
-model exactly, and its fit lands on the converged TMB fit. We keep that
-version in <code>dev/seak_sablefish_bridge</code> in the package
+model exactly, and its fit matches the converged TMB fit. This version
+is kept under <code>dev/seak_sablefish_bridge</code> in the package
 repository.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
 </h2>
-<p>Longline survey selectivity in the last block is close to knife edge,
-and its slope is barely informed by the data, which leaves the Hessian
-close to singular in that direction. We therefore fit the model without
-Newton steps, and pass the exact Hessian into <code>sdreport</code>.</p>
+<p>Now, we can fit the model with <code>fit_model</code>. Longline
+survey selectivity in the last block is close to knife edge, and its
+slope is barely informed by the data, which leaves the Hessian close to
+singular in that direction. Thus, we fit the model without Newton steps
+(<code>newton_loops = 0</code>), and pass the exact Hessian into
+<code>sdreport</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nsei_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>,</span>
 <span>                        <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>,</span>

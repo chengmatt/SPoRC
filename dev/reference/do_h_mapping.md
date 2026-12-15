@@ -1,9 +1,8 @@
-# Map Beverton-Holt steepness parameters
+# Map steepness parameters
 
-Builds the factor map for `steepness_h` `[n_pop x n_regions]`. Every
-element is `NA` under `rec_model = 0`, where steepness has no role.
-Called by
-[`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
+Builds the map for `steepness_h` `[n_pop x n_regions]` under a
+Beverton-Holt or Ricker stock-recruitment relationship. All values are
+turned off under `rec_model = "mean_rec"` unless `sr_penalty` is used.
 
 ## Usage
 
@@ -15,29 +14,29 @@ do_h_mapping(input_list, h_spec, rec_dd)
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`. Requires
-  `$data$rec_model`, `$data$n_pop`, `$data$n_regions` and
-  `$data$rec_dd`.
+  Input list with `$data`, `$par` and `$map`.
 
 - h_spec:
 
-  Sharing structure for `steepness_h`. `"est_shared_pop_r"` gives one
-  value across every population and region, required when
-  `rec_dd = "global"` and `n_regions > 1`. `"est_shared_r"` gives one
-  per population. `"fix"` holds every value at its starting value.
-  `NULL` estimates by population when `n_pop > 1` and by region when
-  `n_pop = 1`, and is not permitted under global density dependence with
-  `n_regions > 1`.
+  How `steepness_h` is estimated. Options:
+
+  - `NULL`: Estimated by population when `n_pop > 1`, or by region when
+    `n_pop = 1`
+
+  - `"est_shared_r"`: One value per population, shared across regions
+
+  - `"est_shared_pop_r"`: One value shared across populations and
+    regions
+
+  - `"fix"`: All values fixed
+
+  `NULL` is not allowed under `rec_dd = "global"`.
 
 - rec_dd:
 
-  Density dependence inherited from
+  Recruitment density dependence from
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
-  `"global"` restricts `h_spec` to `"est_shared_r"`,
-  `"est_shared_pop_r"` or `"fix"`.
 
 ## Value
 
-`input_list` with `$map$steepness_h` set to a factor vector of length
-`prod(dim(par$steepness_h))`. Active parameters take sequential
-integers, unused ones are `NA`.
+Updated `input_list` with `$map$steepness_h`.

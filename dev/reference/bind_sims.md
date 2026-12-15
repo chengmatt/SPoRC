@@ -1,7 +1,6 @@
 # Stack one array per replicate
 
-The operating model reads every input with the replicates on the last
-dim.
+Stack one array per replicate
 
 ## Usage
 
@@ -13,8 +12,8 @@ bind_sims(parts)
 
 - parts:
 
-  List of arrays, one per replicate, all the same shape.
+  List of arrays of the same shape, one per replicate.
 
 ## Value
 
-One array, replicates on the last dim.
+One array with replicates in the last dimension.

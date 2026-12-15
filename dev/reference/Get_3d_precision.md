@@ -1,14 +1,9 @@
-# Construct a 3D sparse precision matrix over ages, years, and cohorts
+# Build the 3D precision matrix over ages, years and cohorts
 
-Builds a sparse \\(n\_{\text{ages}} \times n\_{\text{yrs}}) \times
-(n\_{\text{ages}} \times n\_{\text{yrs}})\\ precision matrix \\Q\\ for a
-Gaussian Markov random field (GMRF) with simultaneous autoregressive
-(SAR) structure across three biological dimensions: age, year, and
-cohort (age-year diagonal). The matrix is constructed via the
-path-matrix factorization \\Q = (I - B)^\top \Omega^{-1} (I - B)\\,
-where \\B\\ encodes the partial correlations and \\\Omega\\ is a
-diagonal variance matrix. Two variance parameterizations are supported:
-marginal (stationary) and conditional (non-stationary).
+Returns the sparse precision matrix \\Q = (I - B)^{T} \Omega^{-1} (I -
+B)\\ of a Gaussian Markov random field over ages and years, where \\B\\
+holds the partial correlations between neighboring ages, years and
+cohorts, and \\\Omega\\ is a diagonal variance matrix.
 
 ## Usage
 
@@ -28,46 +23,40 @@ Get_3d_precision(
 
 - n_ages:
 
-  Integer. Number of age classes.
+  Number of ages (or bins).
 
 - n_yrs:
 
-  Integer. Number of years.
+  Number of years.
 
 - pcorr_age:
 
-  Numeric. Partial correlation along the age dimension (i.e., between
-  adjacent ages within the same year).
+  Partial correlation between neighboring ages in the same year.
 
 - pcorr_year:
 
-  Numeric. Partial correlation along the year dimension (i.e., between
-  adjacent years within the same age).
+  Partial correlation between neighboring years at the same age.
 
 - pcorr_cohort:
 
-  Numeric. Partial correlation along the cohort diagonal (i.e., between
-  the \\(a-1, y-1)\\ and \\(a, y)\\ cell).
+  Partial correlation along the cohort, between cells \\(a-1, y-1)\\ and
+  \\(a, y)\\.
 
 - ln_var_value:
 
-  Numeric. Log of the target variance. Exponentiated internally to
-  \\\sigma^2 = \exp(\text{ln\\var\\value})\\.
+  Variance, log scale.
 
 - Var_Type:
 
-  Integer. Variance parameterization: `0` = marginal (stationary)
-  variance, where diagonal elements of \\\Omega\\ are solved recursively
-  via the accumulator \\(I - B)^{-1}\\ to achieve a constant marginal
-  variance \\\sigma^2\\ at every node (slower); `1` = conditional
-  (non-stationary) variance, where all diagonal elements of \\\Omega\\
-  are set to \\\sigma^2\\ directly (faster).
+  Variance parameterization. Options:
+
+  - `0`: Marginal (stationary) variance, the same variance in every cell
+    (slower)
+
+  - `1`: Conditional (non-stationary) variance, where every diagonal
+    element of \\\Omega\\ is the variance (faster)
 
 ## Value
 
-A sparse
-[`Matrix::sparseMatrix`](https://rdrr.io/pkg/Matrix/man/sparseMatrix.html)
-precision matrix \\Q\\ of dimension \\(n\_{\text{ages}} \times
-n\_{\text{yrs}}) \times (n\_{\text{ages}} \times n\_{\text{yrs}})\\,
-compatible with
+A sparse precision matrix dimensioned by `n_ages * n_yrs`, used in
 [`RTMB::dgmrf`](https://rdrr.io/pkg/RTMB/man/MVgauss.html).

@@ -1,13 +1,9 @@
-# Build a factor map from an "est_all"/"fix"/"est_shared\_..." spec string
+# Build a parameter map from an "est_all", "fix" or "est_shared\_..." option
 
-Calls
-[`build_pe_map`](https://chengmatt.github.io/SPoRC/dev/reference/build_pe_map.md)
-for the common case of a single spec string (as used by e.g.
-`sigmaC_spec`, `sigmaF_spec`) governing a fixed-effect array with no
-additional use/fix masking. Validates `spec` against every dimension
-combination implied by `dim_abbrev` before building the map, so invalid
-specs still fail with the same style of error message as the
-hand-written mapping functions.
+Checks `spec` against every allowed option and builds the map with
+[`build_pe_map`](https://chengmatt.github.io/SPoRC/dev/reference/build_pe_map.md).
+When `use` is supplied, also checks that each parameter is informed by
+enough observations.
 
 ## Usage
 
@@ -27,46 +23,39 @@ build_shared_spec_map(
 
 - dims:
 
-  Named integer vector of array dimensions (see
-  [`build_pe_map`](https://chengmatt.github.io/SPoRC/dev/reference/build_pe_map.md)).
+  Named integer vector of array dimensions.
 
 - spec:
 
-  Character scalar: `"est_all"`, `"fix"`, or
-  `"est_shared_<abbrev>[_<abbrev>...]"`.
+  `"est_all"`, `"fix"`, or `"est_shared_"` followed by abbreviations of
+  the dimensions shared across, in the order of `dim_abbrev` and joined
+  by underscores.
 
 - dim_abbrev:
 
-  Named character vector mapping abbreviation to dimension name, given
-  in canonical order, e.g.
-  `c(r = "region", y = "year", seas = "season", f = "fleet")`. Values
-  must match `names(dims)` exactly.
+  Named character vector of dimension abbreviations and names, in order,
+  e.g., `c(r = "region", y = "year", seas = "season", f = "fleet")`.
 
 - use:
 
-  Optional array of the same dimensions as `dims`, non-zero where an
-  observation informs that cell (e.g. `UseCatch`, `UseSrvIdx`). When
-  supplied, the resulting map is checked for observation-error
-  parameters that no data can identify. See
+  Array with the dimensions of `dims`, non-zero where an observation is
+  used (default = `NULL`, no check). See
   [`check_spec_map_identifiable`](https://chengmatt.github.io/SPoRC/dev/reference/check_spec_map_identifiable.md).
-  Defaults to `NULL`, which skips the check and leaves behavior
-  unchanged.
 
 - what:
 
-  Character label for the parameter, used in the check's messages.
+  Parameter name, used in messages (default = `"parameter"`).
 
 - min_obs:
 
-  Integer. A group informed by fewer than this many observations raises
-  an error. Default `2`.
+  Parameters informed by fewer observations give an error (default =
+  `2`).
 
 - warn_obs:
 
-  Integer. A group informed by fewer than this many observations raises
-  a warning. Default `5`.
+  Parameters informed by fewer observations give a warning (default =
+  `5`).
 
 ## Value
 
-Factor vector of length `prod(dims)`, suitable for direct assignment to
-`input_list$map$<par>`.
+Factor map of length `prod(dims)`.

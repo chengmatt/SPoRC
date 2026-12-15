@@ -1,7 +1,8 @@
-# One sum of the written out multinomial
+# One term of the multinomial log likelihood
 
-`sum(obs_w * log(props + const))`, with a bin observed empty adding zero
-rather than `0 * log(0)`, which is `NaN` under `addtocomp = 0`.
+Returns `sum(obs_w * log(props + const))`, where an empty observed bin
+adds zero (rather than `0 * log(0)`, which is `NaN` when
+`addtocomp = 0`).
 
 ## Usage
 
@@ -13,16 +14,16 @@ comp_mltnml_term(obs_w, props, const)
 
 - obs_w:
 
-  Observed proportions weighting the sum, plus `const` or not.
+  Observed proportions used as weights (with or without `const` added).
 
 - props:
 
-  Expected or observed proportions the logarithm is taken of.
+  Expected or observed proportions inside the logarithm.
 
 - const:
 
-  Composition constant, `addtocomp`.
+  Composition constant (`addtocomp`).
 
 ## Value
 
-Numeric scalar.
+The sum (scalar).

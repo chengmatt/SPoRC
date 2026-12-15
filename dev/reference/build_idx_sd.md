@@ -1,11 +1,10 @@
-# Build the total index standard deviation from a per-fleet estimated component
+# Build the total index standard deviation by fleet
 
 Applies
 [`combine_idx_sd`](https://chengmatt.github.io/SPoRC/dev/reference/combine_idx_sd.md)
-fleet by fleet, where the fleet is the last dimension of `se`. Handles
-both the aggregated arrays, indexed region by year by season by fleet,
-and the population-specific arrays, which have a leading population
-dimension.
+to each fleet (the last dimension of `se`), for the aggregated arrays
+`[n_regions x n_years x n_seasons x n_fleets]` and the
+population-specific arrays, which have a leading population dimension.
 
 ## Usage
 
@@ -21,13 +20,13 @@ build_idx_sd(se, ln_sigma, form)
 
 - ln_sigma:
 
-  Log-scale estimated component, one value per fleet.
+  Estimated component for each fleet, log scale.
 
 - form:
 
-  Integer form code, see
+  How the two are combined, see
   [`combine_idx_sd`](https://chengmatt.github.io/SPoRC/dev/reference/combine_idx_sd.md).
 
 ## Value
 
-An array shaped like `se`.
+An array with the same dimensions as `se`.

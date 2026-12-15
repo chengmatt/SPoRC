@@ -1,16 +1,11 @@
-# Keep A Projection's Catch Within some percentage of Last Year's
+# Keep the catch in a projection within a band of last year's catch
 
 Builds a constraint for `F_constraint` in
 [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md).
-Where the retained catch the rule's F would take in a year is more than
+In years where the retained catch from the rule's F would be more than
 `down` below or `up` above last year's catch, F is lowered or raised
-until the catch sits at the nearer edge of that band; elsewhere F is
-left as the rule set it. The comparison is made on the plain numbers
-([`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md)),
-so the constraint also runs inside the model, which keeps the side of
-the comparison that was true when it was built.
-[`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-builds it at the estimates.
+until the catch is at the nearer edge of the band. Otherwise, F is left
+as the rule set it.
 
 ## Usage
 
@@ -22,34 +17,33 @@ catch_stability(down = 0.2, up = 0.2, scope = "region")
 
 - down:
 
-  Fraction between 0 and 1. The most the catch may fall below last
-  year's. Default 0.2, a catch no lower than 80 percent of last year's.
+  Largest drop in catch from last year, as a fraction between 0 and 1
+  (default = `0.2`, so the catch is at least 80 percent of last year's).
 
 - up:
 
-  Non-negative fraction. The most the catch may rise above last year's.
-  Default 0.2. `Inf` leaves the rise unbounded, so only the floor
-  applies.
+  Largest rise in catch from last year, as a non-negative fraction
+  (default = `0.2`). `Inf` allows any rise, so only the floor applies.
 
 - scope:
 
-  `"region"` (default) holds each region's own catch to the band of its
-  own last year's catch. `"global"` holds the catch summed over regions
-  to the band of last year's total, and shares the allowed total across
-  regions in proportion to the catch the rule's F would have taken.
+  Which catch is kept within the band (default = `"region"`). Options:
 
-## Value
+  - `"region"`: Each region's catch, against its own catch last year
 
-A function `(F, state)` for `F_constraint`.
+  - `"global"`: Catch summed across regions, against last year's total,
+    with the allowed total shared across regions in proportion to the
+    catch from the rule's F
 
 ## Details
 
 Last year's catch is read from the projection, so in projection year 2
-it is the terminal year's replayed catch. A region (or, under
-`"global"`, a projection) that took no catch last year has no catch to
-hold to, and is left at the rule's F. Applied after `catch_cap` in a
-list, a floor can raise the catch back above the cap, so put the cap
-last when nothing is to exceed it.
+it is the catch of the terminal year (replayed as year 1). A region (or,
+under `"global"`, a projection) with no catch last year is left at the
+rule's F. Note that when used in a list with
+[`catch_cap`](https://chengmatt.github.io/SPoRC/dev/reference/catch_cap.md),
+a floor applied after the cap can raise the catch back above the cap, so
+the cap should be placed last.
 
 ## See also
 

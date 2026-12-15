@@ -1,14 +1,8 @@
-# The precision of the whole grid
+# Get the precision matrix of the dsem grid
 
-\\Q = (I - B)^{\top} V^{-1} (I - B)\\, the inverse covariance of the
-stacked grid: if the innovations have covariance \\V\\ and the grid is
-\\x - \mu = (I - B)^{-1}\varepsilon\\, then the grid's covariance is
-\\(I - B)^{-1} V (I - B)^{-\top}\\ and its inverse is this product. It
-is the same form
-[`Get_3d_precision`](https://chengmatt.github.io/SPoRC/dev/reference/Get_3d_precision.md)
-builds for the numbers at age field.
-[`RTMB::dgmrf`](https://rdrr.io/pkg/RTMB/man/MVgauss.html) evaluates the
-density from it without forming the covariance.
+Returns \\Q = (I - B)^{T} V^{-1} (I - B)\\, the inverse covariance of
+the grid (the same form as
+[`Get_3d_precision`](https://chengmatt.github.io/SPoRC/dev/reference/Get_3d_precision.md)).
 
 ## Usage
 
@@ -24,10 +18,18 @@ get_dsem_precision(
 
 ## Arguments
 
-- dsem_beta, ln_dsem_sd, dsem_model:
+- dsem_beta:
 
-  As in
-  [`get_dsem_arrow_values`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_arrow_values.md).
+  Estimated path and covariance coefficients, one per line.
+
+- ln_dsem_sd:
+
+  Estimated sds, one per sd line, log scale.
+
+- dsem_model:
+
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - dsem_cells:
 
@@ -36,9 +38,9 @@ get_dsem_precision(
 
 - x_grid:
 
-  Matrix `[year, series]` of the grid, needed when an arrow is
-  moderated.
+  Grid values `[year x series]`, needed when an arrow is moderated
+  (default = `NULL`).
 
 ## Value
 
-Sparse precision matrix over the `n_grid_yrs * n_series` cells.
+A sparse precision matrix dimensioned by `n_grid_yrs * n_series`.

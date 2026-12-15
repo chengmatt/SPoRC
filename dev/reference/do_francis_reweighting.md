@@ -1,10 +1,12 @@
-# Get Francis Weights
+# Get Francis weights
 
-Computes Francis composition reweighting factors for pooled and
-population-specific fishery and survey age and length compositions. Used
+Computes Francis weights for the fishery and survey age and length
+compositions (pooled and population-specific, including discards), and
+for conditional age-at-length compositions when `data$do_caal = 1`. Used
 inside
-[`run_francis`](https://chengmatt.github.io/SPoRC/dev/reference/run_francis.md)
-or directly in a user-defined reweighting loop.
+[`run_francis`](https://chengmatt.github.io/SPoRC/dev/reference/run_francis.md),
+or can be called by users within their own reweighting loop (see
+example).
 
 ## Usage
 
@@ -16,52 +18,60 @@ do_francis_reweighting(data, rep, age_labels, len_labels, year_labels)
 
 - data:
 
-  List of model data inputs containing observed compositions, usage
-  flags, input sample sizes, weight arrays, and composition type
-  matrices for both pooled and population-specific data sources.
+  Data list from the fitted model, with the observed compositions,
+  `Use*` indicators, input sample sizes, weights and composition types.
 
 - rep:
 
-  Report list from a fitted RTMB model containing predicted compositions
-  (`CAA`, `CAL`, `SrvIAA`, `SrvIAL`) with a leading population
-  dimension.
+  Report list from the fitted model (e.g.,
+  `obj$report(obj$env$last.par.best)`), with the predicted compositions.
 
 - age_labels:
 
-  Vector of observed age bin labels.
+  Vector of age bins, used to compute mean ages. Its length should match
+  the age dimension of `data$ObsFishAgeComps`.
 
 - len_labels:
 
-  Vector of observed length bin labels.
+  Vector of length bins, used to compute mean lengths.
 
 - year_labels:
 
-  Vector of assessment year labels.
+  Vector of model years.
 
 ## Value
 
 A named list containing:
 
-- `new_fish_age_wts`, `new_fish_len_wts`, `new_srv_age_wts`,
-  `new_srv_len_wts`:
+- `new_fish_age_wts`, `new_fish_len_wts`, `new_fish_age_discard_wts`,
+  `new_fish_len_discard_wts`, `new_srv_age_wts`, `new_srv_len_wts`:
 
-  Updated Francis weight arrays for pooled compositions, same dimensions
-  as the corresponding `Wt_*` arrays in `data`.
+  Francis weights for the pooled compositions, dimensioned the same as
+  the matching `Wt_*` arrays in `data`.
 
-- `new_fish_age_pop_wts`, `new_fish_len_pop_wts`, `new_srv_age_pop_wts`,
-  `new_srv_len_pop_wts`:
+- `new_fish_age_pop_wts`, `new_fish_len_pop_wts`,
+  `new_fish_age_discard_pop_wts`, `new_fish_len_discard_pop_wts`,
+  `new_srv_age_pop_wts`, `new_srv_len_pop_wts`:
 
-  Updated Francis weight arrays for population-specific compositions,
-  same dimensions as the corresponding `Wt_*_pop` arrays in `data`.
-  Cells remain `NA` when the corresponding `Use*_pop` flag contains no
-  ones.
+  Francis weights for the population-specific compositions, dimensioned
+  the same as the matching `Wt_*_pop` arrays. These are `NA` when that
+  data source is not used.
+
+- `new_fish_caal_wts`, `new_srv_caal_wts`:
+
+  Francis weights for the conditional age-at-length compositions,
+  returned unchanged from `data` when `do_caal` is off.
 
 - `mean_francis`:
 
-  Long-format dataframe of observed and expected composition means
-  across all data sources and populations, with columns `Region`,
-  `Comp_Year`, `Comp_Seas`, `Sex`, `Fleet`, `obs`, `pred`, `Type`, and
-  `Pop` (pooled rows have `Pop = NA`).
+  Data frame of observed and expected mean ages and lengths, with
+  columns `Region`, `Comp_Year`, `Comp_Seas`, `Sex`, `obs`, `pred`,
+  `Fleet`, `Type` and `Pop` (`NA` for pooled compositions).
+
+- `mean_francis_caal`:
+
+  Data frame of observed and expected mean ages for each length bin of
+  the conditional age-at-length compositions.
 
 ## See also
 

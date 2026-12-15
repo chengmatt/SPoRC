@@ -1,10 +1,8 @@
-# Evaluate a Dirichlet log-density
+# Dirichlet log density
 
-Computes the Dirichlet log-density \\\log \Gamma(\sum \alpha) - \sum
-\log \Gamma(\alpha_k) + \sum (\alpha_k - 1) \log x_k\\ for a
-compositional vector `x` and concentration parameter vector `alpha`.
-Used in SPoRC as a prior for movement rates and recruitment regional
-apportionment.
+Returns \\\log \Gamma(\sum \alpha) - \sum \log \Gamma(\alpha_k) + \sum
+(\alpha_k - 1) \log x_k\\. Used as a prior on movement rates and on the
+regional and seasonal apportionment of recruitment.
 
 ## Usage
 
@@ -16,20 +14,16 @@ ddirichlet(x, alpha, log = TRUE)
 
 - x:
 
-  Numeric vector of compositional values summing to 1; all elements must
-  be strictly positive.
+  Proportions summing to one, all strictly positive.
 
 - alpha:
 
-  Numeric vector of Dirichlet concentration parameters of the same
-  length as `x`. Larger values of \\\sum \alpha\\ concentrate mass near
-  \\\alpha / \sum \alpha\\.
+  Concentration parameters, the same length as `x`.
 
 - log:
 
-  Logical. If `TRUE` (default), returns the log-density; otherwise
-  returns the density.
+  Whether to return the log density (default = `TRUE`).
 
 ## Value
 
-Numeric. Log-density (or density if `log = FALSE`).
+The log density (or the density when `log = FALSE`).

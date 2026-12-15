@@ -1,9 +1,6 @@
 # Combine reported index standard errors with an estimated component
 
-An index observation has a standard error from its own survey design,
-and an assessment may additionally estimate a component covering
-everything that design does not. This returns the total standard
-deviation the index likelihood should use.
+Returns the total standard deviation used in the index likelihood.
 
 ## Usage
 
@@ -15,23 +12,24 @@ combine_idx_sd(se, extra, form)
 
 - se:
 
-  Reported standard errors, any shape.
+  Reported standard errors.
 
 - extra:
 
-  Estimated component on the natural scale, conformable with `se`.
+  Estimated component, natural scale, conformable with `se`.
 
 - form:
 
-  Integer. `0` returns `se` unchanged, `1` additive, `2` in quadrature,
-  `3` replacement.
+  How the two are combined. Options:
+
+  - `0`: `se` unchanged
+
+  - `1`: Additive, `se + extra`
+
+  - `2`: Quadrature, `sqrt(se^2 + extra^2)`
+
+  - `3`: Replacement, `extra` replaces `se`
 
 ## Value
 
-The total standard deviation, shaped like `se`.
-
-## Details
-
-Additive represents a parameter added to an existing estiamte of the
-standard error. Quadrature treats the two as independent variances.
-Replacement discards the reported errors and estimates a rate.
+Total standard deviation, the same dimensions as `se`.

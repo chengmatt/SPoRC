@@ -1,16 +1,11 @@
-# Predict fishery and discarded ISS under projected fishing mortality
+# Predict fishery input sample sizes from fishing mortality
 
-Scales fishery input sample sizes for the projection year `y` based on
-the relationship between fishing mortality and historical ISS values.
-For each region-sex-fleet cell, the minimum and maximum ISS from the
-conditioning period (`1:(y-1)`) are identified from years with positive,
-non-NA values, and the projected ISS is obtained by linear interpolation
-between those bounds using the ratio of projected \\F_y\\ to the
-historical maximum \\F\\ (capped at 1). If no valid historical
-observations exist for a cell, ISS is set to zero. If conditions for
-scaling are not met (e.g., maximum historical \\F = 0\\), the mean
-historical ISS is used as a fallback. All prior years (`1:(y-1)`) are
-reused unchanged from `ISS_FishComps`.
+Predicts a year's fishery input sample size from its F. For each region,
+sex and fleet, the input sample size is interpolated between the
+smallest and largest positive values in years `1:(y - 1)`, by the ratio
+of \\F_y\\ to the largest past \\F\\ (capped at 1). The mean past value
+is used when the largest past \\F\\ is zero, and zero when there are no
+past values.
 
 ## Usage
 
@@ -22,28 +17,27 @@ predict_sim_fish_iss_fmort(ISS_FishComps, Fmort, y, seas, sim)
 
 - ISS_FishComps:
 
-  Array of fishery ISS values
-  `[n_regions × n_yrs × n_seas × n_sexes × n_fish_fleets × n_sims]`.
+  Fishery input sample sizes
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`.
 
 - Fmort:
 
-  Array of fishing mortality rates
-  `[n_regions × n_yrs × n_seas × n_fish_fleets × n_sims]`.
+  Fishing mortality
+  `[n_regions x n_yrs x n_seas x n_fish_fleets x n_sims]`.
 
 - y:
 
-  Integer. Projection year index for which ISS is predicted.
+  Year index to predict.
 
 - seas:
 
-  Integer. Season index.
+  Season index.
 
 - sim:
 
-  Integer. Simulation replicate index.
+  Replicate index.
 
 ## Value
 
-Array `[n_regions × y × 1 × n_sexes × n_fish_fleets]` with historical
-ISS values filled in for years `1:(y-1)` and the predicted ISS in year
-`y`.
+Input sample sizes `[n_regions x y x 1 x n_sexes x n_fish_fleets]`, with
+past values in years `1:(y - 1)` and the prediction in year `y`.

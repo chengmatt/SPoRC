@@ -1,6 +1,8 @@
-# Flag the selectivity parameters whose deviations are added
+# Flag the selectivity parameters whose deviations are additive
 
-Flag the selectivity parameters whose deviations are added
+Helper function that reads whether each fleet's selectivity deviations
+are multiplicative or additive. Additive deviations are only allowed for
+iid or random walk deviations on the parameters of a parametric form.
 
 ## Usage
 
@@ -12,17 +14,17 @@ setup_sel_devs_form(x, cont_tv, sel_model, n_fleets, n_bins, what)
 
 - x:
 
-  Character vector or list with one element per fleet. Each element is
-  `"multiplicative"` or `"additive"` for every parameter of that fleet,
-  or one such string per selectivity parameter.
+  Character vector or list with one element per fleet, each
+  `"multiplicative"` or `"additive"` for every parameter, or one of
+  those per parameter.
 
 - cont_tv:
 
-  Integer array `[n_regions, n_fleets]` of time variation codes.
+  Time variation code of each region and fleet `[n_regions x n_fleets]`.
 
 - sel_model:
 
-  Integer array `[n_regions, n_yrs, n_fleets]` of selectivity forms.
+  Selectivity forms `[n_regions x n_years x n_fleets]`.
 
 - n_fleets:
 
@@ -30,13 +32,13 @@ setup_sel_devs_form(x, cont_tv, sel_model, n_fleets, n_bins, what)
 
 - n_bins:
 
-  Number of selectivity bins, the length of the deviation dim.
+  Length of the deviation parameter dimension.
 
 - what:
 
-  Argument name for messages.
+  Argument name used in messages.
 
 ## Value
 
-0/1 matrix `[n_bins, n_fleets]`, 1 where a parameter's deviation is
-added.
+Matrix `[n_bins x n_fleets]`, `1` where a parameter's deviation is
+additive.

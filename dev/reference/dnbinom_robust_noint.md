@@ -1,9 +1,8 @@
-# Evaluate a robust negative binomial log-likelihood
+# Negative binomial log likelihood for non-integer counts
 
-Computes the negative binomial log-likelihood using a \\(\mu, \sigma^2 -
-\mu)\\ reparameterization that remains valid for non-integer
-observations via `lgamma`. The overdispersion parameter is recovered as
-\\k = \mu^2 / (\sigma^2 - \mu)\\.
+Negative binomial parameterized by its mean \\\mu\\ and excess variance
+\\\sigma^2 - \mu\\, with size \\k = \mu^2 / (\sigma^2 - \mu)\\.
+Non-integer counts are allowed.
 
 ## Usage
 
@@ -15,23 +14,20 @@ dnbinom_robust_noint(x, log_mu, log_var_minus_mu, give_log = TRUE)
 
 - x:
 
-  Numeric. Observed count (may be non-integer).
+  Observed count (can be non-integer).
 
 - log_mu:
 
-  Numeric. Log of the mean parameter \\\mu\\.
+  Mean, log scale.
 
 - log_var_minus_mu:
 
-  Numeric. Log of the excess variance \\\sigma^2 - \mu\\. Must satisfy
-  \\\sigma^2 \> \mu\\ (i.e., overdispersion); the implied size parameter
-  is \\k = \mu^2 / (\sigma^2 - \mu)\\.
+  Excess variance \\\sigma^2 - \mu\\, log scale.
 
 - give_log:
 
-  Logical. If `TRUE` (default), returns the log-likelihood; otherwise
-  returns the likelihood.
+  Whether to return the log likelihood (default = `TRUE`).
 
 ## Value
 
-Numeric. Log-likelihood (or likelihood if `give_log = FALSE`).
+The log likelihood (or the likelihood when `give_log = FALSE`).

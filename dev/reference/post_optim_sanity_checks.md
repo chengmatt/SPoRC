@@ -1,11 +1,11 @@
-# Run post-optimization convergence checks on a fitted SPoRC model
+# Run convergence checks on a fitted SPoRC model
 
-Evaluates four convergence criteria on the output of a fitted RTMB
-model: (1) finiteness of the joint negative log-likelihood, (2) maximum
-absolute gradient of fixed-effect parameters, (3) positive-definiteness
-of the Hessian, and (4) finiteness and magnitude of parameter standard
-errors and pairwise correlations. A diagnostic message is printed for
-each failed check identifying the offending parameter or parameter pair.
+Checks that the joint negative log likelihood is finite, that the
+largest absolute gradient is below `gradient_tol`, that the Hessian is
+positive definite, and that the standard errors and pairwise
+correlations of the fixed effects are finite and below `se_tol` and
+`corr_tol`. A message names the parameter (or parameter pair) behind
+each failed check.
 
 ## Usage
 
@@ -23,35 +23,30 @@ post_optim_sanity_checks(
 
 - sd_rep:
 
-  `sdreport` object returned by `RTMB::sdreport`. Must contain
-  `$gradient.fixed`, `$par.fixed`, `$pdHess`, and `$cov.fixed`.
+  Output of `RTMB::sdreport` for the fitted model.
 
 - rep:
 
-  Report list returned by `obj$rep` after fitting a SPoRC model. Must
-  contain `$jnLL`.
+  Report list from the fitted model, which must contain `$jnLL`.
 
 - gradient_tol:
 
-  Numeric. Maximum tolerated absolute gradient for any fixed-effect
-  parameter. Default `1e-3`; values above this threshold suggest the
-  optimizer did not reach a local minimum.
+  Largest absolute gradient allowed for any fixed effect (default =
+  `1e-3`).
 
 - se_tol:
 
-  Numeric. Maximum tolerated parameter standard error. Default `100`;
-  very large SEs indicate poorly identified parameters.
+  Largest standard error allowed for any fixed effect (default = `100`).
 
 - corr_tol:
 
-  Numeric. Maximum tolerated absolute pairwise parameter correlation.
-  Default `0.99`; values approaching 1 indicate near-redundant
-  parameters.
+  Largest absolute correlation allowed between any two fixed effects
+  (default = `0.99`).
 
 ## Value
 
-Logical. `TRUE` if all four checks pass; `FALSE` if any check fails. In
-either case, informative messages are printed via `message`.
+`TRUE` if every check passes and `FALSE` otherwise, with a message for
+each failed check.
 
 ## See also
 

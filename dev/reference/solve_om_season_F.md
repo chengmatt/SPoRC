@@ -1,9 +1,8 @@
-# Solve One Season's F For A Block Of Regions
+# Solve one season's F for a set of regions
 
-Tapes log catch in the cells being solved as a function of their log F
-with [`RTMB::MakeTape`](https://rdrr.io/pkg/RTMB/man/Tape.html) and
-solves them jointly with `solve_log_catch_newton`, since catch in a cell
-falls as other fleets in the same region fish harder.
+Solves for log F in the cells being solved jointly with
+`solve_log_catch_newton`, since catch in one cell falls as other fleets
+in the same region fish harder.
 
 ## Usage
 
@@ -29,26 +28,28 @@ solve_om_season_F(
 
 - F_seas:
 
-  Numeric matrix `[n_regions, n_fish_fleets]`. This season's F so far;
-  cells outside `free` are kept fixed.
+  This season's F so far `[n_regions x n_fish_fleets]`. Cells outside
+  `free` are kept fixed.
 
 - free:
 
-  Integer vector. Cells to solve, counted down regions first.
+  Cells to solve, counted down regions first.
 
 - target_seas:
 
-  Numeric matrix `[n_regions, n_fish_fleets]`.
+  Catch target `[n_regions x n_fish_fleets]`.
 
 - N, y, seas, sim, sim_env, target_units, spawn_recruits:
 
-  Passed to `om_season_catch`.
+  Passed to
+  [`om_season_catch`](https://chengmatt.github.io/SPoRC/dev/reference/om_season_catch.md).
 
 - catch_f_max, catch_tol, catch_max_iter:
 
-  Solver settings.
+  Solver settings, as in
+  [`catch_to_F_om`](https://chengmatt.github.io/SPoRC/dev/reference/catch_to_F_om.md).
 
 ## Value
 
-Named list with `F_seas`, solved in the `free` cells, and `capped`, the
-cells left at `catch_f_max` because the target is not reachable there.
+List with `F_seas`, solved in the `free` cells, and `capped`, the cells
+left at `catch_f_max` because the target cannot be reached.

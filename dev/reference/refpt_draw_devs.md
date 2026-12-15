@@ -1,6 +1,7 @@
 # Draw parameter deviations from the joint covariance
 
-Draw parameter deviations from the joint covariance
+Draws multivariate normal deviations with mean zero from the covariance
+or precision in `cov_obj`.
 
 ## Usage
 
@@ -17,8 +18,8 @@ refpt_draw_devs(cov_obj, n_draw)
 
 - n_draw:
 
-  Integer. Number of draws.
+  Number of draws.
 
 ## Value
 
-Numeric matrix `[n_draw, n_par]` of mean zero deviations.
+Matrix of deviations `[n_draw x n_par]`.

@@ -1,11 +1,9 @@
-# Check that an observation-error spec leaves every parameter identified
+# Check that each observation error parameter is informed by data
 
-An observation-error standard deviation needs more than one observation
-to be estimable. Given one, the likelihood is unbounded: the standard
-deviation collapses towards zero on whatever residual the model can fit
-exactly and the `log(sigma)` term runs to negative infinity. The
-optimizer reports convergence, so nothing about the fit announces the
-problem.
+An observation error standard deviation informed by one observation
+cannot be estimated (the likelihood goes to negative infinity as it
+shrinks to zero), even though the optimizer may report convergence. This
+counts the observations behind each parameter.
 
 ## Usage
 
@@ -26,17 +24,17 @@ check_spec_map_identifiable(
 
 - map:
 
-  Factor map returned by
+  Factor map from
   [`build_shared_spec_map`](https://chengmatt.github.io/SPoRC/dev/reference/build_shared_spec_map.md).
 
 - use:
 
-  Array of the same dimensions as the parameter, non-zero where an
-  observation informs that cell.
+  Array with the dimensions of the parameter, non-zero where an
+  observation is used.
 
 - spec:
 
-  The spec string, used in messages.
+  The option given, used in messages.
 
 - dims:
 
@@ -48,25 +46,18 @@ check_spec_map_identifiable(
 
 - what:
 
-  Character label for the parameter, used in messages.
+  Parameter name, used in messages (default = `"parameter"`).
 
 - min_obs:
 
-  Integer below which a group raises an error.
+  Parameters informed by fewer observations give an error (default =
+  `2`).
 
 - warn_obs:
 
-  Integer below which a group raises a warning.
+  Parameters informed by fewer observations give a warning (default =
+  `5`).
 
 ## Value
 
-`invisible(NULL)`. Called for its error and warning side effects.
-
-## Details
-
-This is not confined to `"est_all"`. Any spec that leaves a dimension
-free when the corresponding observation array is one cell deep in the
-other dimensions has the same failure, so which specs are safe depends
-on the model's dimensions rather than on the spec string alone. The
-check therefore counts the observations actually informing each
-estimation group instead of rejecting particular spec names.
+`invisible(NULL)`. Called for its errors and warnings.

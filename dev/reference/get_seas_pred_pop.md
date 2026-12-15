@@ -1,8 +1,8 @@
-# Sum a population-specific prediction over the seasons a data source is fit against
+# Sum a population-specific prediction over the seasons an observation is fit to
 
-The population-specific counterpart of
+Same as
 [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md),
-which keeps the population it is given rather than summing over them.
+but for one population rather than summed over populations.
 
 ## Usage
 
@@ -14,22 +14,39 @@ get_seas_pred_pop(pred, p, r, y, seas, f, seas_agg, wt = NULL)
 
 - pred:
 
-  Prediction array `[pop, region, year, season, fleet]`.
+  Prediction array
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
-- p, r, y, seas, f:
+- p:
 
-  Population, region, year, season and fleet of the observation.
+  Population index of the observation.
+
+- r:
+
+  Region index of the observation.
+
+- y:
+
+  Year index of the observation.
+
+- seas:
+
+  Season index of the observation.
+
+- f:
+
+  Fleet index of the observation.
 
 - seas_agg:
 
-  Integer, `1` for a season total and `0` otherwise.
+  Whether the observation is a total over seasons (`1`) or not (`0`).
 
 - wt:
 
-  Season weights as in
-  [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md),
-  or `NULL`.
+  Season weights, as in
+  [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md)
+  (default = `NULL`).
 
 ## Value
 
-Scalar prediction.
+Predicted value (scalar).

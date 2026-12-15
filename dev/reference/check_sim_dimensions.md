@@ -1,10 +1,9 @@
-# Validate Dimensions of Simulation Input Objects
+# Check the dimensions of an operating model input
 
-Internal utility that verifies the dimensional structure of simulation
-input objects used in the operating model. The function checks that the
-supplied object `x` has the expected dimensions for the object type
-specified by `what`. If the dimensions do not match the required
-structure, the function stops with an informative error.
+Checks that `x` has the dimensions expected for the simulation input
+named in `what`, and stops with an error if it does not. Simulation
+inputs generally have `n_sims` as their last dimension. The dimension
+arguments default to `NULL`, and only those used by `what` are needed.
 
 ## Usage
 
@@ -29,85 +28,52 @@ check_sim_dimensions(
 
 - x:
 
-  Object to evaluate. Typically a numeric array (or vector) whose
-  dimensions must match the expected structure associated with `what`.
+  Array or vector to check.
 
 - n_pop:
 
-  Integer. Number of populations.
+  Number of populations.
 
 - n_regions:
 
-  Integer. Number of spatial regions.
+  Number of regions.
 
 - n_years:
 
-  Integer. Number of model years.
+  Number of model years.
 
 - n_ages:
 
-  Integer. Number of age classes.
+  Number of ages.
 
 - n_lens:
 
-  Integer. Number of length bins.
+  Number of length bins.
 
 - n_sexes:
 
-  Integer. Number of sexes.
+  Number of sexes.
 
 - n_seas:
 
-  Integer. Number of seasons.
+  Number of seasons.
 
 - n_fish_fleets:
 
-  Integer. Number of fishery fleets.
+  Number of fishery fleets.
 
 - n_srv_fleets:
 
-  Integer. Number of survey fleets.
+  Number of survey fleets.
 
 - n_sims:
 
-  Integer. Number of stochastic simulations.
+  Number of simulations.
 
 - what:
 
-  Character string identifying the type of object to validate. This
-  determines the expected dimension ordering and structure.
+  Name of the input being checked, which sets the expected dimensions.
 
 ## Value
 
-No return value. The function is used for validation and terminates with
-an error if the dimensions of `x` do not match the expected structure.
-
-## Details
-
-Simulation inputs generally include an additional dimension representing
-the number of stochastic simulations (`n_sims`). The position of this
-dimension depends on the object type but is typically the final
-dimension of the array.
-
-The function validates the dimensional structure of several classes of
-simulation inputs used in the operating model:
-
-- Biological processes (e.g., weight-at-age, maturity, natural
-  mortality)
-
-- Fishery processes (e.g., fishing mortality, selectivity, catchability)
-
-- Survey processes (e.g., selectivity, catchability)
-
-- Observation models for indices and composition data
-
-- Recruitment and demographic processes
-
-- Conventional tagging parameters
-
-Arrays generally follow the dimension ordering
-
-
-    population × region × year × season × age × sex × fleet × simulation
-
-although only the dimensions relevant to a given object are included.
+No return value. Called for its error.

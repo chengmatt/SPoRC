@@ -84,72 +84,74 @@
     
     
 <p>The purpose of this vignette is to describe the tests in
-<code>SPoRC</code>: what each one checks, what kind of check it is, and
-what needs to be updated when a part of the package changes. It is
-written for anyone changing the package. Where the code lives is covered
-in <a href="architecture.html">Architecture</a>, and branching and CI in
-<a href="contributing.html">Contributing</a>.</p>
-<p>The tests live in <code>tests/testthat/</code>, in two kinds of
-files. The <code>test-*.R</code> files hold the tests. The
-<code>helper-*.R</code> files hold test setups that several tests share,
-such as a small model with every data source turned on, or a case study
-rebuilt from another platform. testthat sources every helper before it
-runs a test file, so a function defined in a helper can be called from
-any test.</p>
+<code>SPoRC</code>, including what each one checks, what type of check
+it is, and what needs to be updated when a part of the package changes.
+How the code is organized is covered in <a href="architecture.html">Architecture</a>, while branching and CI are
+covered in <a href="contributing.html">Contributing</a>.</p>
+<p>The tests are in <code>tests/testthat/</code>, which has two types of
+files. The <code>test-*.R</code> files contain the tests, while the
+<code>helper-*.R</code> files contain test setups shared by several
+tests (e.g., a small model with every data source turned on, or a case
+study rebuilt from another platform). Every helper file is sourced by
+testthat before a test file is run, so a function defined in a helper
+file can be called from any test.</p>
 <div class="section level2">
 <h2 id="running-the-tests">Running the tests<a class="anchor" aria-label="anchor" href="#running-the-tests"></a>
 </h2>
-<p>The tests call internal functions (<code>SPoRC:::Get_Selex</code>,
-for example), so they should be run against the source rather than the
-installed package, which can be several versions behind. Let us first
-load the source from the package folder:</p>
+<p>The tests call internal functions (e.g.,
+<code>SPoRC:::Get_Selex</code>), so they should be run against the
+source code rather than the installed package (which can be several
+versions behind). First, let us load the source code from the package
+folder:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pkgload</span><span class="fu">::</span><span class="fu"><a href="https://pkgload.r-lib.org/reference/load_all.html" class="external-link">load_all</a></span><span class="op">(</span><span class="st">"."</span><span class="op">)</span></span></code></pre></div>
-<p>Then, the whole suite, one file, or every file whose name matches a
-pattern:</p>
+<p>Then, we can run all the tests, one file, or every file whose name
+matches a pattern:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span><span class="op">)</span></span>
 <span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_file.html" class="external-link">test_file</a></span><span class="op">(</span><span class="st">"tests/testthat/test-model_selectivity.R"</span><span class="op">)</span></span>
 <span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span>, filter <span class="op">=</span> <span class="st">"refpts_"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">devtools::test()</a></code> does the first two steps in one call.
-Note that <code>filter</code> is a regular expression matched against
-the file name with <code>test-</code> and <code>.R</code> removed, so
+<p>Note that <code><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">devtools::test()</a></code> does the first two steps in
+one call. Additionally, <code>filter</code> is a regular expression
+matched against the file path with <code>.R</code> removed, so
 <code>filter = "selftest"</code> runs every self test and
-<code>filter = "_hand$"</code> every hand calculation.</p>
-<p>Most files finish in a few seconds. The slow ones fit a model many
-times or project a stock for hundreds of years: the self tests, the
-refits of the case studies, the closed loop runs and the reference point
-checks that project to equilibrium. Several self tests call
-<code>skip_on_cran()</code>, and tests that need a suggested package
-(<code>dsem</code>, <code>compResidual</code>, <code>mvtnorm</code>,
-<code>igraph</code>, <code>pkgdown</code>) skip when it is not
-installed. A test that needs a package must have it under
-<code>Suggests</code> in <code>DESCRIPTION</code> and check for it with
-<code>skip_if_not_installed()</code>; otherwise it passes locally and
-fails on CI.</p>
-<p>A failing <code><a href="https://testthat.r-lib.org/reference/test_file.html" class="external-link">testthat::test_file()</a></code> run writes the failing
-code to <code>tests/testthat/_problems/</code>. Delete that folder once
-the failure is understood.</p>
+<code>filter = "_hand$"</code> runs every hand calculation.</p>
+<p>Most files finish in a few seconds. The slower ones fit a model many
+times or project a stock for hundreds of years (the self tests, the
+refits of the case studies, the closed loop simulations, and the
+reference point checks that project to equilibrium). Several self tests
+call <code>skip_on_cran()</code>, and tests that need a suggested
+package (<code>dsem</code>, <code>compResidual</code>,
+<code>mvtnorm</code>, <code>igraph</code>, <code>pkgdown</code>) are
+skipped when it is not installed. Thus, a test that needs a package must
+have it listed under <code>Suggests</code> in <code>DESCRIPTION</code>
+and check for it with <code>skip_if_not_installed()</code>, otherwise it
+will pass locally but fail on CI.</p>
+<p>Note that a failing <code><a href="https://testthat.r-lib.org/reference/test_file.html" class="external-link">testthat::test_file()</a></code> run writes the
+failing code to <code>tests/testthat/_problems/</code>, which should be
+deleted once the failure is understood.</p>
 </div>
 <div class="section level2">
 <h2 id="kinds-of-tests">Kinds of tests<a class="anchor" aria-label="anchor" href="#kinds-of-tests"></a>
 </h2>
-<p>Every test compares what the package gives with an expected answer.
+<p>Every test compares output from the package with an expected answer.
 When a test fails, the first question is where that expected answer came
-from, since that says how much to trust it. In this section, we group
-the tests by that rather than by what part of the model they cover. The
-full list of files, grouped by part of the model, is at the end.</p>
+from, since that indicates how much it can be trusted. Thus, in this
+section, we group the tests by the source of the expected answer rather
+than by the part of the model they cover (the full list of files,
+grouped by part of the model, is at the end).</p>
 <div class="section level3">
 <h3 id="calculations-written-out-separately">Calculations written out separately<a class="anchor" aria-label="anchor" href="#calculations-written-out-separately"></a>
 </h3>
-<p>The expected answer is worked out apart from the package code: by
-hand from the equations in <code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>,
-as a closed form, or by brute force, for example by following a cohort
-for several hundred years rather than using the plus group formula. The
-two calculations share no code, so these are the strongest checks in the
-suite. A failure means the model computes something other than what its
-equations say, or that the equations are wrong. Most of these files end
-in <code>_hand</code> or <code>_brute_force</code>.</p>
+<p>Here, the expected answer is calculated separately from the package
+code, either by hand from the equations in
+<code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>, as a closed form, or by
+brute force (e.g., following a cohort for several hundred years rather
+than using the plus group formula). Since the two calculations share no
+code, these are the strongest checks in the package. A failure indicates
+that the model computes something other than what its equations say, or
+that the equations are wrong. Most of these files end in
+<code>_hand</code> or <code>_brute_force</code>.</p>
 <ul>
 <li>
 <code>test-equation_handwrite.R</code>, with
@@ -162,9 +164,9 @@ equations vignette.</li>
 <code>test-spawning_biomass_hand.R</code>,
 <code>test-tag_season_steps_hand.R</code>,
 <code>test-selex_double_normal_hand.R</code> and the other
-<code>_hand</code> files: one quantity each, worked out by hand on a
-model whose dims all differ in length, so a swapped index cannot
-hide.</li>
+<code>_hand</code> files: one quantity each, calculated by hand on a
+model where every dimension has a different length, so that a swapped
+index will be caught.</li>
 <li>
 <code>test-refpts_brute_force.R</code>,
 <code>test-sbpr_brute_force.R</code>,
@@ -180,14 +182,15 @@ written as arithmetic, and each density against its closed form.</li>
 <div class="section level3">
 <h3 id="two-routes-that-must-agree">Two routes that must agree<a class="anchor" aria-label="anchor" href="#two-routes-that-must-agree"></a>
 </h3>
-<p>The package is asked the same question two ways and the answers must
-match, usually to 1e-8 or closer. A failure says that the two routes no
-longer agree, but not which one is wrong.</p>
+<p>Here, the same quantity is computed in two different ways within the
+package, and the answers must match (usually to 1e-8 or closer). A
+failure indicates that the two no longer agree, but not which one is
+wrong.</p>
 <ul>
 <li>The same population described differently:
 <code>test-collapse_equivalence.R</code> (a model split across identical
-regions, sexes, seasons or fleets is the model with one of each),
-<code>test-fleet_order_same_model.R</code>,
+regions, sexes, seasons, or fleets is the same as a model with one of
+each), <code>test-fleet_order_same_model.R</code>,
 <code>test-region_sex_order_same_model.R</code>,
 <code>test-scale_R0_population.R</code>,
 <code>test-blocks_equal_values_constant.R</code> and
@@ -201,15 +204,15 @@ is the weighted sum of the components the model reports).</li>
 <li>The operating model against the estimation model:
 <code>test-sim_om_em_lockstep.R</code> and
 <code>test-integration_move_timing_om_em_parity.R</code>. At the fitted
-parameters, with no error drawn, every true state and observation in the
-operating model must be the estimation model’s prediction.</li>
+parameters, with no error simulated, every true state and observation in
+the operating model must equal the estimation model’s prediction.</li>
 <li>Projections and reference points: the
 <code>test-projection_internal*.R</code> files (the projection inside
 the model against <code><a href="../reference/Do_Population_Projection.html">Do_Population_Projection()</a></code>),
 <code>test-projection_reproduces_next_model_year.R</code>,
 <code>test-refpts_invariants.R</code>, and the
 <code>test-refpts_mlt_rg_*.R</code> files, where a long projection under
-the control rule has to settle on the reference points.</li>
+the harvest control rule must reach the reference points.</li>
 <li>One-step-ahead residuals:
 <code>test-diag_osa_internal_consistency.R</code> checks that the
 one-step-ahead path evaluates the ordinary composition likelihood up to
@@ -221,34 +224,35 @@ a constant.</li>
 </h3>
 <p>The expected answer comes from another model or package.</p>
 <ul>
-<li>The bridges, <code>test-regression_*_bridge.R</code>. Each rebuilds
+<li>The bridges (<code>test-regression_*_bridge.R</code>). Each rebuilds
 a case study in <code>SPoRC</code>, evaluates it at the original
-assessment’s own estimate without optimizing, and compares with the
-quantities that assessment reported (ADMB, Stock Synthesis, TMB,
-Rceattle or smsR). The expected values are kept in the packaged data,
-for example <code>sgl_rg_goa_nork_data$admb</code>.</li>
+assessment’s estimates without optimizing, and compares the results with
+the quantities reported by that assessment (ADMB, Stock Synthesis, TMB,
+Rceattle, or smsR). The expected values are stored in the packaged data
+(e.g., <code>sgl_rg_goa_nork_data$admb</code>).</li>
 <li>
-<code>test-model_growth_wham_parity.R</code> against the growth in
-WHAM (values stored in <code>wham_growth_reference.rds</code>),
+<code>test-model_growth_wham_parity.R</code> against growth in WHAM
+(values stored in <code>wham_growth_reference.rds</code>),
 <code>test-dsem_package_parity.R</code> and
 <code>test-dsem_package_parity_variance.R</code> against the
 <code>dsem</code> package, <code>test-utils_math_spline_weights.R</code>
 against <code><a href="https://rdrr.io/r/stats/splinefun.html" class="external-link">stats::splinefun()</a></code>, and
 <code>test-replaced_dependencies.R</code> against the <code>abind</code>
-and <code>randtests</code> functions the package used to call (values
-stored in <code>runs_test_reference.rds</code>).</li>
+and <code>randtests</code> functions that the package used to call
+(values stored in <code>runs_test_reference.rds</code>).</li>
 </ul>
-<p>A failure means <code>SPoRC</code> no longer reproduces a model it
-used to reproduce. The other model is not always right, but it is
-independent, so the difference has to be explained.</p>
+<p>A failure indicates that <code>SPoRC</code> no longer reproduces a
+model it used to reproduce. The other model is not always right, but it
+is independent, so the difference needs to be explained.</p>
 </div>
 <div class="section level3">
 <h3 id="recovery-over-replicates">Recovery over replicates<a class="anchor" aria-label="anchor" href="#recovery-over-replicates"></a>
 </h3>
-<p>Data are simulated from known values and the model is refit, or draws
-are summarized over many replicates. These pass or fail on sampling
-error, so their tolerances are wider and a rare failure can be chance:
-run them over a few seeds before chasing one.</p>
+<p>Here, data are simulated from known values and the model is refit, or
+draws are summarized over many replicates. These tests are subject to
+sampling error, so their tolerances are wider and a rare failure can be
+due to chance. Thus, they should be run over a few seeds before a
+failure is investigated.</p>
 <ul>
 <li>
 <code>test-selftest_*.R</code> and
@@ -261,23 +265,23 @@ zero, which holds only for a correct density.</li>
 <li>
 <code>test-sim_draw_distributions.R</code>,
 <code>test-sim_growth_draw_distributions.R</code> and
-<code>test-sim_random_variates.R</code>: the operating model’s draws
-have the moments they should.</li>
+<code>test-sim_random_variates.R</code>: the draws from the operating
+model have the expected moments.</li>
 <li>
 <code>test-diag_osa_external_comps.R</code> and
 <code>test-diag_osa_dsem_calibration.R</code>: residuals are standard
 normal under the model that generated the data.</li>
 </ul>
-<p>A failure that repeats over seeds means the simulator and the
-estimation model disagree about a process, or that the estimates are
-biased.</p>
+<p>A failure that is repeated across seeds indicates that the operating
+model and the estimation model disagree about a process, or that the
+estimates are biased.</p>
 </div>
 <div class="section level3">
 <h3 id="values-stored-from-an-earlier-run">Values stored from an earlier run<a class="anchor" aria-label="anchor" href="#values-stored-from-an-earlier-run"></a>
 </h3>
-<p>A few tests refit a model with the optimizer and compare spawning
-biomass, recruitment or the objective with numbers stored from an
-earlier <code>SPoRC</code> run.</p>
+<p>A few tests refit a model and compare spawning biomass, recruitment,
+or the objective function value with values stored from an earlier
+<code>SPoRC</code> run.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -347,26 +351,25 @@ earlier <code>SPoRC</code> run.</p>
 </tr>
 </tbody>
 </table>
-<p>The stored numbers have no authority of their own. They came from a
-fit that was checked and trusted at the time, and these tests only say
-that a fitted result has moved. Where a refit has a bridge of the same
-stock beside it, read the two together: if the bridge still passes and
-the refit fails, the change is in the optimizer or the setup path rather
-than in the model equations. When one of these fails:</p>
+<p>The stored values are not necessarily correct, but came from a fit
+that was checked and trusted at the time, so these tests only indicate
+that a fitted result has changed. Where a refit has a bridge of the same
+stock, the two should be read together. If the bridge still passes and
+the refit fails, the change is in the optimizer or the setup rather than
+in the model equations. When one of these tests fails:</p>
 <ol style="list-style-type: decimal">
-<li>Assume first that a bug was introduced. Something in the likelihood,
-the population dynamics or the setup has changed the fit without anyone
-intending it.</li>
-<li>If the change was intended, regenerate the stored numbers
-deliberately, check that the new fit is one you would defend, and say
-why in <code>NEWS.md</code>.</li>
-<li>Do not regenerate because the difference looks small. A change of a
-few percent in spawning biomass is what a real bug tends to look
-like.</li>
+<li>First, assume that a bug was introduced, where something in the
+likelihood, population dynamics, or setup has unintentionally changed
+the fit.</li>
+<li>If the change was intended, regenerate the stored values, check that
+the new fit is reasonable, and explain why in <code>NEWS.md</code>.</li>
+<li>Do not regenerate the stored values just because the difference
+looks small, since a change of a few percent in spawning biomass is
+generally what a real bug looks like.</li>
 </ol>
-<p>A failure on one platform only, in the last digit or two, is usually
-the optimizer or the linear algebra library rather than the code, and
-the tolerance should allow for it.</p>
+<p>A failure on only one platform, in the last digit or two, is usually
+due to the optimizer or the linear algebra library rather than the code,
+and the tolerance should allow for this.</p>
 </div>
 <div class="section level3">
 <h3 id="setup-checks">Setup checks<a class="anchor" aria-label="anchor" href="#setup-checks"></a>
@@ -375,12 +378,13 @@ the tolerance should allow for it.</p>
 <code>test-setup_error_messages.R</code>,
 <code>test-sweep_spec_maps.R</code> and
 <code>test-sweep_option_wiring.R</code> check what the setup functions
-build and what they refuse. The expected answer is the rule itself:
-which parameters a sharing setting estimates, which inputs are refused,
-and that the error message names the argument at fault. The two sweep
-tests read the legal values of every <code>*_spec</code> argument and
-every option that picks a likelihood or a form from the package itself,
-so an option added later is covered without the test being edited.</p>
+build and which inputs they reject. Here, the expected answer is the
+rule itself: which parameters are estimated under a sharing option,
+which inputs are rejected, and whether the error message names the
+incorrect argument. The two sweep tests read the allowed values of every
+<code>*_spec</code> argument, and of every option that selects a
+likelihood or functional form, from the package itself, so that an
+option added later is tested without the test needing to be edited.</p>
 </div>
 <div class="section level3">
 <h3 id="runs-without-error">Runs without error<a class="anchor" aria-label="anchor" href="#runs-without-error"></a>
@@ -389,8 +393,8 @@ so an option added later is covered without the test being edited.</p>
 packaged dusky rockfish fit, and
 <code>test-diag_osa_plot_multifleet.R</code> and
 <code>test-diag_osa_plot_pop_multisex.R</code> draw the residual plots
-on models with several fleets, regions and sexes. These catch an error
-or a broken plot, but not a wrong number.</p>
+for models with several fleets, regions, and sexes. These tests catch an
+error or a broken plot, but not an incorrect value.</p>
 </div>
 <div class="section level3">
 <h3 id="package-upkeep">Package upkeep<a class="anchor" aria-label="anchor" href="#package-upkeep"></a>
@@ -411,8 +415,8 @@ built from it.</li>
 chunk calls internal functions with <code>SPoRC:::</code>, since
 vignettes are knitted against the installed package.</li>
 <li>
-<code>test-label_dims.R</code>: every reported array, parameter and
-data array has its dims named in <code>dim_roles</code> (in
+<code>test-label_dims.R</code>: every reported array, parameter, and
+data array has its dimensions named in <code>dim_roles</code> (in
 <code>R/utils_dim_labels.R</code>), which <code><a href="../reference/label_dims.html">label_dims()</a></code>
 reads.</li>
 </ul>
@@ -421,9 +425,9 @@ reads.</li>
 <div class="section level2">
 <h2 id="shared-test-setups">Shared test setups<a class="anchor" aria-label="anchor" href="#shared-test-setups"></a>
 </h2>
-<p>Each helper below builds something that several test files use. A
-change to a helper reaches every file in its row, so run those after
-editing one.</p>
+<p>Each helper file below builds something that several test files use.
+A change to a helper file affects every test file in its row, so those
+should be run after editing it.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -879,11 +883,12 @@ data.</td>
 <div class="section level2">
 <h2 id="what-to-update-when-you-change-something">What to update when you change something<a class="anchor" aria-label="anchor" href="#what-to-update-when-you-change-something"></a>
 </h2>
-<p>Some tests keep a list of what the package contains, such as the
-likelihood components or the dims of every reported array, and fail when
-something new is missing from it. Others store values that a deliberate
-change has to regenerate. The table below says what to update for the
-common changes, and which test will say so if it is missed.</p>
+<p>Some tests keep a list of what the package contains (e.g., the
+likelihood components or the dimensions of every reported array), and
+fail when something new is missing from it, while others store values
+that need to be regenerated after an intended change. The table below
+lists what to update for common changes, and which test will fail if it
+is missed.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -898,10 +903,10 @@ common changes, and which test will say so if it is missed.</p>
 <tbody>
 <tr class="odd">
 <td>add a likelihood component (a reported <code>*_nLL</code>)</td>
-<td>its entry in <code>jnLL_terms</code> in
-<code>helper-jnll_decomposition.R</code>, with its weight and how the
+<td>its entry in <code>jnLL_terms</code>
+(<code>helper-jnll_decomposition.R</code>), with its weight and how the
 weight applies; the components <code>diag_likelihood_profile.R</code>
-lists; its dims in <code>dim_roles</code>
+lists; its dimensions in <code>dim_roles</code>
 </td>
 <td>
 <code>test-model_objective_jnll_decomposition.R</code> and every
@@ -911,11 +916,10 @@ included; <code>test-label_dims.R</code>
 </tr>
 <tr class="even">
 <td>report a new array, or add a parameter or a data array</td>
-<td>its dims in <code>dim_roles</code> in
-<code>R/utils_dim_labels.R</code>; a scalar goes in <code>scalars</code>
-and an index vector in <code>index_vectors</code> in
-<code>test-label_dims.R</code>
-</td>
+<td>its dimensions in <code>dim_roles</code>
+(<code>R/utils_dim_labels.R</code>); a scalar goes in
+<code>scalars</code> and an index vector in <code>index_vectors</code>
+(<code>test-label_dims.R</code>)</td>
 <td><code>test-label_dims.R</code></td>
 </tr>
 <tr class="odd">
@@ -1052,28 +1056,29 @@ changed, by its script in <code>dev/wham_growth_bridge/</code>
 </tr>
 </tbody>
 </table>
-<p>Note that the self tests and the lockstep test reach the operating
-model only through what the setup and the self test pass along. A new
-process that is drawn but never passed in leaves the operating model
-reading parameters nothing ever supplied, and the lockstep test is the
-one that shows it.</p>
+<p>Note that the self tests and the lockstep test only use the operating
+model through what is passed in by the setup and the self test. Thus, if
+a new process is simulated but never passed in, the operating model uses
+parameters that were never supplied, which the lockstep test will
+show.</p>
 </div>
 <div class="section level2">
 <h2 id="which-tests-to-run-when-you-change-a-file-in-r">Which tests to run when you change a file in <code>R/</code><a class="anchor" aria-label="anchor" href="#which-tests-to-run-when-you-change-a-file-in-r"></a>
 </h2>
-<p>The whole suite takes a long time to run. The table below lists, for
+<p>Running all the tests takes a long time. The table below lists, for
 each file in <code>R/</code>, how many test files run any of its lines,
-and up to six to run first: the test files that reach the most of that
-file’s lines that few other tests reach. The names are written as
-<code>filter</code> takes them, with <code>test-</code> and
-<code>.R</code> dropped, so</p>
+and up to six test files to run first (the test files that run the most
+lines of that file that few other tests run). The names are written
+without <code>test-</code> and <code>.R</code>, as <code>filter</code>
+takes them, so</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_dir.html" class="external-link">test_dir</a></span><span class="op">(</span><span class="st">"tests/testthat"</span>, filter <span class="op">=</span> <span class="st">"init_naa_brute_force|model_init_naa"</span><span class="op">)</span></span></code></pre></div>
 <p>runs the first two for <code>model_init_naa.R</code>. The table was
 made on 3 December 2026 from one run of every test file with line
-coverage, so a file or test added since is not in it. A file that most
-tests run, such as <code>model_population_dynamics.R</code>, still needs
-the whole suite before a merge.</p>
+coverage, so files or tests added after that date are not included. Note
+that a file that most tests run, such as
+<code>model_population_dynamics.R</code>, still needs all the tests to
+be run before a merge.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -1846,7 +1851,8 @@ the whole suite before a merge.</p>
 <h2 id="every-test-file">Every test file<a class="anchor" aria-label="anchor" href="#every-test-file"></a>
 </h2>
 <p>The table below lists every test file by the part of the model it
-covers, with the first lines of its header as what it checks.</p>
+covers, using the first lines of its header to describe what it
+checks.</p>
 <div class="section level3">
 <h3 id="bridges-and-refits">Bridges and refits<a class="anchor" aria-label="anchor" href="#bridges-and-refits"></a>
 </h3>
@@ -3575,77 +3581,84 @@ the setup arguments refuse, and that a data list written before the
 option existed still gets the independent penalty. Tolerance 1e-10.</td>
 </tr>
 <tr class="even">
+<td><code>setup_rec_seas_prop_shared</code></td>
+<td>Seasonal recruitment proportions shared across populations. Under
+rec_seas_prop_spec = “est_shared_pop”, each season gets its own
+parameter and every population uses it. The counter was never advanced,
+so every season once shared parameter 1.</td>
+</tr>
+<tr class="odd">
 <td><code>setup_sel_devs_first_year</code></td>
 <td>Dropping year one of a selectivity deviation series. A
 non-parametric form has one free base parameter per bin, so year one’s
 deviation is that value written twice. Checks the map, the penalty it
 removes, and the refusal for the field forms.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>setup_sizeagetrans_fish_srv</code></td>
 <td>SizeAgeTrans_fish/SizeAgeTrans_srv: fixed per-fleet size-age keys,
 the growth_model = “none” counterpart of derived per-fleet keys and of
 WAA_fish/WAA_srv overriding the shared WAA.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>setup_weighting_selex_penalties</code></td>
 <td>The selectivity smoothness penalties: how the weights are resolved
 per fleet, the per-year weights and bin ranges, and the dome penalty
 under RTMB. What each term adds is checked by hand in
 test-selex_smoothness_penalty_hand.R.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sweep_option_wiring</code></td>
 <td>Sweeps the options that choose a form rather than a sharing
 structure: the likelihood a data source is fit under, how its
 observations are split, what an index measures, how a catchability is
 computed.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sweep_spec_maps</code></td>
 <td>Sweeps every “<par><em>spec” argument in the Setup_Mod</em>* API
 across the values it says are legal, and checks the map it builds
 against what its name claims.</par>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_math_logistnormal</code></td>
 <td>The correlation matrices behind the logistic normal: AR1 over bins,
 a constant correlation, and the covariance each composition likelihood
 builds from them.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_math_rmvnorm_prec</code></td>
 <td>rmvnorm_prec takes a precision as a base matrix or a Matrix object,
 dense or sparse. A dense one once gave wrong draws without an error,
 because the solves inside need a sparse factor.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_math_spline_weights</code></td>
 <td>Natural cubic spline weights against stats::splinefun, with the
 degenerate node counts and the clamping outside the node range.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_postfit_mcmc_report</code></td>
 <td>get_model_rep_from_mcmc() replays the report at every posterior
 draw. A real ADFun is not needed: the function only calls the report, so
 a stand-in echoing its input fixes the warmup handling, the chain
 collapse and the draw ordering exactly.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_postfit_par_est_info</code></td>
 <td>Checks the standard errors get_par_est_info reports against RTMB’s
 own summary of the sdreport, for fixed effects and for random effects,
 whose variances the sdreport stores.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_postfit_sanity_checks</code></td>
 <td>post_optim_sanity_checks() decides whether a fit is reported as
 converged, and its criteria only fire on a bad fit, so they are driven
 here with hand-built sdreport stand-ins. Also marg_AIC and
 get_optim_param_list.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_setup_data_indicator</code></td>
 <td>set_data_indicator_unused() is how a closed loop and a retrospective
 peel withhold data from the estimating model. Failing to zero an
@@ -3653,13 +3666,13 @@ indicator leaks future data into the fit without saying so, so every
 data type is checked, including the tag cohorts released in a withheld
 year.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_setup_helpers</code></td>
 <td>extend_years() and convert_to_numeric() need no model to run, so
 each fill rule, each label lookup and each refusal is driven
 directly.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_year_fleet_spec</code></td>
 <td>The year-by-fleet specification grammar, which twelve composition
 data sources each parsed with their own copy of the same forty lines,
@@ -4144,57 +4157,64 @@ survey and retention curves: the node grid through setup, the year
 blocks, and the smoothness penalties.</td>
 </tr>
 <tr class="even">
+<td><code>model_selectivity_bin_devs_fleet</code></td>
+<td>Bin-override deviations read the fleet being built. ln_*sel_bin_devs
+is [region, year, bin, sex, fleet]. Get_Selex_Array once passed the
+whole array to Get_Selex, which reads fleet 1, so every fleet took fleet
+1’s overrides.</td>
+</tr>
+<tr class="odd">
 <td><code>model_selectivity_nonparlog</code></td>
 <td>Non-parametric selectivity on the log scale, standardized so each
 year averages to one, and the per-bin overrides that give named bins
 their own free deviations.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>model_selectivity_timevary</code></td>
 <td>Deviations on the selectivity parameters, one form at a time: which
 parameters each moves, on what scale, and that a deviation of zero
 leaves every form as it was. The rest of the suite covers the deviations
 only on the logistic and non-parametric curves.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>model_selectivity</code></td>
 <td>Every selectivity form Get_Selex offers, each against what its
 parameters mean, and the deviations that move it over time.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>model_sr_ref_yr_R0</code></td>
 <td>The R0 scaling spawning biomass per recruit into S0 and the R0 in
 the curve’s numerator are the same year’s value. Steepness is
 recruitment at a fifth of S0 as a fraction of R0, so drawing them from
 different years leaves the unfished state off the curve.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>model_transition_implicit_expm</code></td>
 <td>The implicit option swaps the matrix exponential for (I - A/n)^-n,
 which every continuous movement operator routes through. Three things
 make that safe: no substeps is bit for bit the exponential, the operator
 keeps non-negative fractions and exact abundance, and it converges.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>model_transition</code></td>
 <td>The seasonal operator: movement before, after or during mortality,
 and where the three have to agree. Also the season-integrated abundance,
 spawning and survey timing, and the plus group.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>model_unfished_equilibrium_movement</code></td>
 <td>An unfished three-region run, regions differing in weight and
 maturity, stays at equilibrium in every year: SSB and Dynamic_SSB0 equal
 S0 from the per recruit table and recruitment equals R0 (1e-10), and the
 self test’s OM agrees.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>move_pe_map_mirror</code></td>
 <td>Checks map_move_devs takes cells out of the movement penalty: one at
 a time under the iid forms (1e-12), the way a dsem takes a series over,
 and a whole block at a time under ar1.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>multi_population</code></td>
 <td>Multi-population models, which nothing else in the suite evaluates.
 Every packaged dataset is single-population, the tests that build n_pop
@@ -4202,19 +4222,19 @@ Every packaged dataset is single-population, the tests that build n_pop
 (r_natal-homing-pop-lrgr-rg.Rmd) has eval = FALSE on the chunk that
 fits.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>no_dispersal_single_pop</code></td>
 <td>A single population under rec_region_prop_spec = “no_dispersal”
 stopped with “Comparison is generally unsafe for AD types”, since the
 recruitment penalties tested its regional share against zero.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>option_codes</code></td>
 <td>Checks that a categorical option given as its integer code builds
 the same model as its name, and that an unknown code stops with the
 option’s name.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>osa_observation_helpers_hand</code></td>
 <td>The helpers that read an observation handed over by
 RTMB::oneStepPredict (exact): the values, the keep indicator in the
@@ -4222,45 +4242,45 @@ first column, and the lower and upper CDF indicators in the second and
 third. A plain vector, as in ordinary fitting, reads as all kept with no
 CDF terms.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>plot_tag_release_cells</code></td>
 <td>get_data_fitted_plot marks each tag release in its own region, year
 and season, and nowhere else.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>pop_data_sources</code></td>
 <td>The population-specific data sources against the objective. Before
 this, nothing in the suite fit population-specific catch, indices or
 compositions, so those blocks could break without a failure.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>pop_sources_likelihood_hand</code></td>
 <td>The population-specific catch and fishery index likelihoods, cell by
 cell against a lognormal written out by hand (1e-8), with the lognormal
 bias correction off and on, and with an observed index of zero, where
 the small constant inside the log is all that is left.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>prior_jacobian_hand</code></td>
 <td>prior_jacobian = 1 adds the log-Jacobian of each transformation to
 its natural-scale prior. Each term is checked against the stated prior’s
 own distribution, by integrating the prior over the estimated
 parameter.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_bias_ramp_initial_ages_hand</code></td>
 <td>The recruitment bias ramp over the initial ages and the model years,
 against the ramp worked out by hand (1e-12), with the four ramp years
 placed so that initial ages sit on each part of it and on its break
 points: rising, full, falling and off.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rec_init_age_devs_shared_length</code></td>
 <td>Setup_Mod_Rec under equil_init_age_strc = “stoch_shared_ages” stops
 with its own message, naming the length init_age_devs_shared needs, when
 the vector is the wrong length.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>recdev_first_year_penalty</code></td>
 <td>The first year’s recruitment is that year’s age one abundance, which
 under an equilibrium start belongs to the initial condition.
@@ -4268,14 +4288,14 @@ dont_pen_recdev_first leaves those years estimated while taking their
 penalty away, which mapping them off would not do, since that fixes them
 instead.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>recruitment_devs_each_year</code></td>
 <td>Every recruitment deviation multiplies its own year’s recruitment by
 exp(deviation) and leaves earlier years alone (1e-10), the first and the
 last year included, under recruitment a year after spawning and in the
 same year.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>recruitment_lag_steepness</code></td>
 <td>Steepness and the recruitment lag, read off the fitted model’s own
 recruitment (1e-10). A spawning biomass at 0.2 of unfished gives h times
@@ -4283,13 +4303,13 @@ R0, one at unfished gives R0, and a change to spawning biomass in a year
 first reaches recruitment rec_lag years on. Unfished spawning biomass is
 a hand sum under age-varying mortality.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>region_anchored_sharing</code></td>
 <td>The sharing specs anchored on region one and copied fleet maps
 region blind, which silently mapped selectivity off for any fleet whose
 data sit in a later region.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>region_sex_order_same_model</code></td>
 <td>The order regions are entered in does not change the model: each
 region keeps its numbers, catch, indices and likelihoods wherever it
@@ -4297,7 +4317,7 @@ sits, and the objective is the same (1e-10). The same for the sexes,
 apart from spawning biomass, which is of whichever sex is entered
 first.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>report_derived_standard_errors</code></td>
 <td>The derived quantities reported with uncertainty (log spawning
 biomass, recruitment, total biomass and the unfished series) each have a
@@ -4305,7 +4325,7 @@ standard error, are the log of the reported array in the report’s order
 (1e-8), and end in the last data year. Fitted on dusky, with the order
 checked on a three-region model.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>retention_discard_reductions</code></td>
 <td>Retention and discard mortality at their limits give models that are
 already known (1e-10): everything retained is the model with no
@@ -4313,7 +4333,7 @@ discards, every discard dying is that model’s population with its catch
 split into retained and discarded, and no discard dying is the model
 fished at the retained share of F.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>scale_R0_population</code></td>
 <td>Multiplying unfished recruitment by k multiplies numbers, biomass,
 catch and indices by k and leaves every ratio alone (1e-10): depletion,
@@ -4321,14 +4341,14 @@ selectivity, fishing mortality and the composition likelihoods. Fishing
 mortality is a parameter here, so a larger stock is fished at the same
 rate.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>score_mean_zero</code></td>
 <td>The likelihood against itself, through the data it generates. If the
 data really were drawn from the model at some parameter value, the
 gradient of the negative log likelihood there is a mean-zero random
 vector, maximum or not, so it can be checked without fitting.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>seas_aggregated_obs</code></td>
 <td>Data set to “aggSeas” are fit once a year against the season total
 rather than once a season. Checks the parser, the one observation a year
@@ -4336,79 +4356,79 @@ rule, that a fleet reporting annually still fishes every season, that
 the likelihood reads the year total, and that a fishery index weighs
 seasons by F.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>seasonal_natmort</code></td>
 <td>Natural mortality has a season dimension and holds a rate per year,
 so mortality in a season is that rate times the season’s duration. One
 season block has to be numerically what the package did before, and more
 than one has to put the rate in the season it was asked for.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sel_devs_fleet_share</code></td>
 <td>A selectivity deviation series shared over fleets (est_shared_f_x)
 or regions is one series with one variance: penalized once, and its
 sigmas shared the same way, so no sigma is left that no penalty
 reads.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sel_pe_region_share</code></td>
 <td>The selectivity process error penalty is evaluated one region at a
 time, so a deviation series shared across regions must be split over the
 regions holding it rather than penalized once in each.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_bin_scale_seeding</code></td>
 <td>Starting values stated on a bin scale have to be read on the bin
 scale the model is using.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_desc_dbl_logistic</code></td>
 <td>The descending and double logistic forms: the curves against their
 formulas, the parameter and deviation slots setup gives them, and
 *_sel_devs_pars keeping deviations to the parameters named.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_devs_additive</code></td>
 <td>Selectivity deviations added on the natural scale: under “additive”
 a parameter takes par + dev where the default is par * exp(dev), in the
 curve, in the penalty and in the operating model’s selectivity
 alike.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_double_normal_hand</code></td>
 <td>Double normal selectivity against the documented equations written
 out by hand (1e-10): both limbs anchored at the end bins, either limb
 left as its own curve, a plateau height below one, and a start bin above
 the first.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_mean_standardized_two_pop</code></td>
 <td>Semi-parametric fishery selectivity with two populations and two
 seasons: averaged over years and ages it is 1 in each region (1e-10),
 and every population and season holds the same values, since the
 deviations are by region.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_prior_par_normal</code></td>
 <td>A “par_normal” selectivity prior row is a normal on the parameter’s
 natural scale, exp(par), where a “par” row is a normal on the log
 parameter.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_sex_apical_offset</code></td>
 <td>The apical sex offset against the scale sex offset. A scale
 multiplies the finished curve so the first and last bins move with it;
 an apical offset is the height the limbs build to, so those bins stay
 put.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_sex_offset_init_sex_devs</code></td>
 <td>Male selectivity written as an offset on the female curve, on the
 parameters or on the whole curve, and initial age deviations estimated
 per sex with a Gaussian tie between them. Checked at the function level
 against values worked out by hand.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>selex_smoothness_penalty_hand</code></td>
 <td>Each term of the selectivity smoothness penalty against the sum
 written out by hand (1e-10): curvature and first differences across bins
@@ -4416,19 +4436,19 @@ and across years, the dome penalty, mean centering, a bin range, a
 reference for the first year, weights by year, and the smallest number
 of bins or years each term can be taken over.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>selex_zero_bins</code></td>
 <td>Bins a fleet does not select: their selectivity is exactly zero in
 every year, the rest of the curve keeps its shape, and the operating
 model builds the same curve.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sigma_index</code></td>
 <td>Estimated index observation error. An index has a standard error
 from its own survey design, and an assessment may additionally estimate
 a component covering everything that design does not.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>spawning_biomass_hand</code></td>
 <td>Spawning biomass at spawning time with three populations that home
 and stray, against a hand calculation from the documented equations
@@ -4436,7 +4456,7 @@ and stray, against a hand calculation from the documented equations
 timing. Two regions, two sexes, and inputs that differ by population,
 region, age and sex.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sr_penalty_and_sel_norm_bins</code></td>
 <td>Two settings together: a stock-recruit curve fit as a penalty on the
 recruitment residual rather than generating recruitment, and the bins
@@ -4444,13 +4464,13 @@ the log-scale non-parametric selectivity averages over. Both default to
 the earlier behavior, so the defaults are checked alongside the new
 paths.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>tag_helpers_hand</code></td>
 <td>Small pieces of the tag model against what they should return,
 listed by hand: which recapture events are fit, which cohorts are at
 liberty in a season, and which cohorts share a shedding rate.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>tag_season_steps_hand</code></td>
 <td>Tagged fish through two regions and two years, against a hand
 calculation written from the equations (1e-8), under each movement
@@ -4460,7 +4480,7 @@ do not move.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 349 test files and 37 helpers.</p>
+<p>That is 351 test files and 37 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

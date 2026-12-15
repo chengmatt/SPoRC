@@ -1,8 +1,8 @@
 # Assemble the dsem grid
 
-Builds the dsem matrices, shifts the means by a first year offset, and
-sets the cells of a series with an sd of zero from the cells that keep
-an innovation.
+Builds the dsem matrices, shifts the means by a first-year offset, and
+sets the cells of a series with an sd of zero from the cells with an
+innovation.
 
 ## Usage
 
@@ -20,19 +20,27 @@ get_dsem_grid(
 
 ## Arguments
 
-- dsem_beta, ln_dsem_sd, dsem_model:
+- dsem_beta:
 
-  As in
-  [`get_dsem_arrow_values`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_arrow_values.md).
+  Estimated path and covariance coefficients, one per line.
+
+- ln_dsem_sd:
+
+  Estimated sds, one per sd line, log scale.
 
 - x_grid:
 
-  Matrix `[year, series]` of the grid, needed when an arrow is
-  moderated.
+  Grid values `[year x series]`, needed when an arrow is moderated
+  (default = `NULL`).
 
 - mu_grid:
 
-  Matrix `[year, series]` of series means.
+  Series means `[year x series]`.
+
+- dsem_model:
+
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - dsem_cells:
 
@@ -41,9 +49,9 @@ get_dsem_grid(
 
 - delta0:
 
-  Optional numeric vector, one first-year offset per series.
+  First-year offset for each series (default = `NULL`).
 
 ## Value
 
-List with `x_grid` (solved cells set), `mu_grid` (offsets propagated),
+A list with `x_grid` (solved cells set), `mu_grid` (offsets added),
 `parts` and `solve_mat`.

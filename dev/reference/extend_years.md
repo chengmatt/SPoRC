@@ -1,9 +1,8 @@
 # Extend an array along its year dimension
 
-Appends additional year slices to an array along a specified dimension,
-using one of several fill strategies. Used in SPoRC to extend
-biological, selectivity, and sample-size arrays from the conditioning
-period into projection years before running closed-loop MSE simulations.
+Helper function that adds years to the end of an array, such as the
+biological, selectivity and sample size arrays in closed loop
+simulations.
 
 ## Usage
 
@@ -15,52 +14,35 @@ extend_years(arr, n_years, yr_dim, fill = "zeros")
 
 - arr:
 
-  Array of any dimensionality to extend.
+  Array to extend.
 
 - n_years:
 
-  Integer. Total number of years in the extended array (i.e., the new
-  size of dimension `yr_dim`). Must be greater than `dim(arr)[yr_dim]`.
+  Number of years to add.
 
 - yr_dim:
 
-  Integer. Index of the dimension in `arr` corresponding to years.
+  Index of the year dimension.
 
 - fill:
 
-  Character string or numeric. Fill strategy for the appended year
-  slices:
+  How the added years are filled (default = `"zeros"`). Options:
 
-  `"zeros"`
+  - `"zeros"`: Zeros
 
-  :   Fill with zeros.
+  - `"last"`: The last year with any value that is not `NA`, or `NA`
+    when there is none
 
-  `"last"`
+  - `"mean"`: The mean across years of each element, leaving out zeros
+    and `NA` (zero when nothing is left)
 
-  :   Repeat the last year slice that contains at least one non-`NA`,
-      non-`NaN` value. If no valid slice exists, fills with `NA`.
+  - `"F_pattern"`: Zeros, which tells
+    [`predict_sim_fish_iss_fmort`](https://chengmatt.github.io/SPoRC/dev/reference/predict_sim_fish_iss_fmort.md)
+    to update the sample sizes from projected fishing mortality
 
-  `"mean"`
-
-  :   Fill with the per-element mean across years, excluding zeros,
-      `NA`, and `NaN` values. Elements with no valid values are set to
-      zero.
-
-  `"F_pattern"`
-
-  :   Fill with zeros; signals to downstream functions (e.g.,
-      [`predict_sim_fish_iss_fmort`](https://chengmatt.github.io/SPoRC/dev/reference/predict_sim_fish_iss_fmort.md))
-      that sample sizes should be dynamically updated based on projected
-      fishing mortality during the closed-loop simulation.
-
-  Numeric scalar or array
-
-  :   Fill all appended slices with the supplied constant value,
-      recycled via [`array()`](https://rdrr.io/r/base/array.html).
+  - A number or array: That value, recycled
 
 ## Value
 
-Array with the same dimensions as `arr` except that
-`dim(result)[yr_dim] == dim(arr)[yr_dim] + n_years`, with the fill years
-after the years of `arr`. Dim labels on `arr` are kept, and the added
-years get blank labels.
+Array with `n_years` more years in `yr_dim`. Dimension labels are kept,
+and the added years get blank labels.

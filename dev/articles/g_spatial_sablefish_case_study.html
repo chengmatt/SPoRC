@@ -86,13 +86,15 @@
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p>This case study sets up a five-region spatial assessment for Alaska
-sablefish. Where the <a href="e_single_region_sablefish_case_study.html">single region case
-study</a> bridges an existing operational model, this one has no
-operational counterpart: it is a demonstration of what the spatial
-routines does, so the emphasis is on the equations that only appear once
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_{r} &gt; 1</annotation></semantics></math>
-and on reading the resulting regional trajectories.</p>
+<p>In this vignette, we will demonstrate how a spatial stock assessment
+model might be set up for Alaska sablefish. Unlike the <a href="e_single_region_sablefish_case_study.html">single region case
+study</a>, which follows an existing assessment, this model is only a
+demonstration, so we focus on the equations that only appear in a
+spatial model
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_{r} &gt; 1</annotation></semantics></math>)
+and on the resulting regional trajectories. The model has 5 regions: the
+Bering Sea (BS), Aleutian Islands (AI), and Western, Central, and
+Eastern Gulf of Alaska (WGOA, CGOA, and EGOA):</p>
 <table class="table">
 <thead><tr class="header">
 <th>Dimension</th>
@@ -129,16 +131,14 @@ and on reading the resulting regional trajectories.</p>
 </tr>
 </tbody>
 </table>
-<p>Three things distinguish this from the panmictic model, and each has
-its own block of equations below: fish <strong>move</strong> between
-regions, recruitment is <strong>apportioned</strong> among regions from
-a single global parameter, and <strong>tag</strong> releases and
-recoveries inform the movement rates that the age and length
-compositions alone cannot.</p>
-<p>The domestic longline survey operates annually in the Gulf of Alaska
-and biennially across the Bering Sea and Aleutian Islands. Everything
-the case study needs ships with the package in
-<code>mlt_rg_sable_data</code>.</p>
+<p>Compared to the panmictic model, this model differs in three ways: 1)
+fish move between regions, 2) recruitment is apportioned among regions
+from a single global parameter, and 3) tag releases and recoveries are
+used to inform movement rates, which the age and length compositions
+alone cannot. The domestic longline survey operates annually in the Gulf
+of Alaska, and biennially in the BS and AI regions. Let us first load in
+the necessary packages and data files
+(<code>mlt_rg_sable_data</code>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/kaskr/RTMB" class="external-link">RTMB</a></span><span class="op">)</span></span>
@@ -170,75 +170,75 @@ the case study needs ships with the package in
 <div class="section level2">
 <h2 id="spatial-population-dynamics">Spatial population dynamics<a class="anchor" aria-label="anchor" href="#spatial-population-dynamics"></a>
 </h2>
-<p>The seasonal transition of the population is where the spatial model
-differs from the panmictic one. Numbers at age are advanced across a
-season by an operator that combines movement with survival. With a
-single season, movement applied first (<code>move_timing = 0</code>, the
-default), that operator is</p>
+<p>In a spatial model, numbers-at-age are projected forward in each
+season by combining movement and survival. In this case, there is a
+single season and movement occurs before mortality
+(<code>move_timing = 0</code>, the default), so that:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝚽</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>𝐌</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><mtext mathvariant="normal">diag</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">exp</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>𝐙</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{\Phi}_{y,\tau,a,s} = \mathbf{M}_{y,\tau,a,s}\,\text{diag}\left(\exp\left(-\mathbf{Z}_{y,\tau,a,s}\right)\right)</annotation></semantics></math></p>
-<p>and the population advances as</p>
+<p>and the population is projected forward as:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐍</mi><mrow><mi>y</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>a</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mi>⊤</mi></mrow></msup><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐍</mi><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mi>⊤</mi></mrow></msup><msub><mi>𝚽</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\left(\mathbf{N}_{y+1,a+1,s}\right)^{\!\top} = \left(\mathbf{N}_{y,a,s}\right)^{\!\top}\mathbf{\Phi}_{y,\tau,a,s}</annotation></semantics></math></p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐍</mi><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{N}_{y,a,s}</annotation></semantics></math>
-is the
-length-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>r</mi></msub><annotation encoding="application/x-tex">n_{r}</annotation></semantics></math>
-vector of numbers across regions and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐌</mi><annotation encoding="application/x-tex">\mathbf{M}</annotation></semantics></math>
-is the row-stochastic movement matrix. Because movement precedes
-mortality here, fish are caught where they end up rather than where they
-started, and the region-local Baranov equation applies to the
-post-movement distribution.</p>
-<p>Total mortality is region specific, since fishing mortality is
-estimated separately in each region:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><msubsup><mi>M</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">nat</mtext></msubsup><mo>+</mo><munder><mo>∑</mo><mi>f</mi></munder><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mspace width="0.167em"></mspace><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Z_{r,y,\tau,a,s} = M^{\text{nat}}_{r,y,a,s} + \sum_{f} \text{Sel}^{\text{Fsh}}_{y,a,s,f}\,F_{r,y,\tau,f}</annotation></semantics></math></p>
-<p>This is the reason
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐌</mi><annotation encoding="application/x-tex">\mathbf{M}</annotation></semantics></math>
+is a vector of numbers-at-age across regions (of length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>r</mi></msub><annotation encoding="application/x-tex">n_{r}</annotation></semantics></math>),
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">diag</mtext><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mi>𝐙</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{diag}(\exp(-\mathbf{Z}))</annotation></semantics></math>
-do not commute and the ordering has to be declared. When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐌</mi><annotation encoding="application/x-tex">\mathbf{M}</annotation></semantics></math>
+is the movement matrix, where each row sums to 1. Given that movement
+occurs before mortality, fish are caught in the region they move to
+rather than the region they started in, and the Baranov catch equation
+in each region is applied to the numbers after movement. Total mortality
+is region-specific, since fishing mortality is estimated separately in
+each region:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><msubsup><mi>M</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">nat</mtext></msubsup><mo>+</mo><munder><mo>∑</mo><mi>f</mi></munder><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mspace width="0.167em"></mspace><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Z_{r,y,\tau,a,s} = M^{\text{nat}}_{r,y,a,s} + \sum_{f} \text{Sel}^{\text{Fsh}}_{y,a,s,f}\,F_{r,y,\tau,f}</annotation></semantics></math></p>
+<p>Thus, the order of movement and mortality matters and must be
+specified. If
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐙</mi><annotation encoding="application/x-tex">\mathbf{Z}</annotation></semantics></math>
-happens to be constant across regions the three <code>move_timing</code>
-options coincide exactly.</p>
+is constant across regions, the three <code>move_timing</code> options
+give the same result.</p>
 </div>
 <div class="section level2">
 <h2 id="recruitment-and-regional-apportionment">Recruitment and regional apportionment<a class="anchor" aria-label="anchor" href="#recruitment-and-regional-apportionment"></a>
 </h2>
-<p>Recruitment follows a mean-recruitment parameterization with no stock
-recruit relationship, and a single global parameter is apportioned among
+<p>Following the initialization of <code>input_list</code>, we can pass
+the created object into <code>Setup_Mod_Rec</code> to parameterize
+recruitment dynamics. In the case of the spatial model for Alaska
+sablefish, no stock recruitment relationship is assumed, and mean
+recruitment is a single global parameter, which is apportioned among
 regions:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><msup><mi>μ</mi><mtext mathvariant="normal">Rec</mtext></msup><mspace width="0.167em"></mspace><msub><mi>ζ</mi><mi>r</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow><mtext mathvariant="normal">Rec</mtext></msubsup><mo>−</mo><mstyle displaystyle="true"><mfrac><msubsup><mi>σ</mi><mrow><mtext mathvariant="normal">Rec</mtext><mo>,</mo><mi>y</mi></mrow><mn>2</mn></msubsup><mn>2</mn></mfrac></mstyle><msub><mi>b</mi><mi>y</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ψ</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">N_{r,y,a=1,s} = \mu^{\text{Rec}}\,\zeta_{r}\exp\left(\epsilon^{\text{Rec}}_{r,y} - \dfrac{\sigma^{2}_{\text{Rec},y}}{2}b_{y}\right)\psi_{s}</annotation></semantics></math></p>
-<p>The apportionment vector
+<p>where the apportionment vector
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛇</mi><annotation encoding="application/x-tex">\boldsymbol{\zeta}</annotation></semantics></math>
-is estimated through a multinomial logit so that it stays on the
-simplex, with the first region as the reference:</p>
+is estimated with a multinomial logit (so that it sums to 1), with the
+first region as the reference:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ζ</mi><mi>r</mi></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝜍</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>k</mi></munder><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝜍</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>𝜍</mi><mn>1</mn></msub><mo>≡</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\zeta_{r} = \dfrac{\exp\left(\varsigma_{r}\right)}{\sum_{k}\exp\left(\varsigma_{k}\right)},\qquad \varsigma_{1} \equiv 0</annotation></semantics></math></p>
 <p>Apportionment parameters are weakly identified, because regional
-recruitment, regional fishing mortality and movement can trade off
-against one another to produce nearly the same regional abundances. A
-Dirichlet prior regularizes them:</p>
+recruitment, regional fishing mortality, and movement can trade off
+against one another to produce nearly the same regional abundances.
+Thus, a Dirichlet prior is used to regularize them:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝛇</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>r</mi></munder><msub><mi>α</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∏</mo><mi>r</mi></munder><mi mathvariant="normal">Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle><munderover><mo>∏</mo><mrow><mi>r</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>r</mi></msub></munderover><msubsup><mi>ζ</mi><mi>r</mi><mrow><msub><mi>α</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn></mrow></msubsup></mrow><annotation encoding="application/x-tex">P\left(\boldsymbol{\zeta}\right) = \dfrac{\Gamma\left(\sum_{r}\alpha_{r}\right)}{\prod_{r}\Gamma\left(\alpha_{r}\right)}\prod_{r=1}^{n_{r}}\zeta_{r}^{\alpha_{r}-1}</annotation></semantics></math></p>
-<p>with
+<p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>r</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\alpha_{r} = 3</annotation></semantics></math>
-in every region. A symmetric
+in every region. Note that a symmetric
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛂</mi><annotation encoding="application/x-tex">\boldsymbol{\alpha}</annotation></semantics></math>
 with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha &gt; 1</annotation></semantics></math>
 has its mode at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msub><mi>n</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">1/n_{r}</annotation></semantics></math>,
-so this is a prior centered on <em>equal</em> recruitment across
-regions, informative rather than vague. The concentration
+so this prior is centered on equal recruitment across regions and is
+informative rather than vague. The concentration
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><msub><mo>∑</mo><mi>r</mi></msub><msub><mi>α</mi><mi>r</mi></msub><mo>−</mo><msub><mi>n</mi><mi>r</mi></msub><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\kappa = \sum_{r}\alpha_{r} - n_{r} = 10</annotation></semantics></math>
-behaves as the number of prior pseudo-observations, which is what to
-adjust if the prior is fighting the data. Setting
+acts as the number of prior pseudo-observations, which can be adjusted
+if the prior conflicts with the data. Setting
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛂</mi><mo>=</mo><mn>𝟏</mn></mrow><annotation encoding="application/x-tex">\boldsymbol{\alpha} = \mathbf{1}</annotation></semantics></math>
-would instead be uniform over the simplex and contribute nothing to the
+would instead give a uniform prior, which contributes nothing to the
 objective.</p>
 <p>Initial age deviations are shared across regions
-(<code>InitDevs_spec = "est_shared_r"</code>) while recruitment
-deviations remain region specific. Estimating both freely leaves the
-initial condition badly underdetermined, since there is no data before
-the first model year to separate a regional difference in the initial
-age structure from a regional difference in early recruitment.</p>
+(<code>InitDevs_spec = "est_shared_r"</code>), while recruitment
+deviations are region-specific, since there are no data before the first
+model year to separate a regional difference in the initial age
+structure from a regional difference in early recruitment (and
+estimating both freely leaves the initial conditions poorly
+determined).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -261,12 +261,12 @@ age structure from a regional difference in early recruitment.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Natural mortality is fixed at a single sex-invariant value. Spatial
-models are heavily parameterized and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
-is poorly identified once movement is also being estimated, since both
-remove fish from a region, so fixing it removes a confounding that the
-data cannot resolve.</p>
+<p>Passing on the updated <code>input_list</code>, we can then
+parameterize the biological dynamics of the model. Given that spatial
+models are heavily parameterized and natural mortality is poorly
+estimated when movement is also estimated (since both remove fish from a
+region), natural mortality is fixed (<code>M_spec = "fix"</code>) at a
+single value for both sexes.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -282,48 +282,53 @@ data cannot resolve.</p>
 <div class="section level2">
 <h2 id="movement">Movement<a class="anchor" aria-label="anchor" href="#movement"></a>
 </h2>
-<p>Movement is an unstructured discrete-time Markov process. The
+<p>Movement is estimated as a discrete-time Markov process, where the
 fraction of fish moving from region
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
 to region
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
-is estimated on a multinomial logit scale, which guarantees each row of
+is estimated on a multinomial logit scale, so that each row of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐌</mi><annotation encoding="application/x-tex">\mathbf{M}</annotation></semantics></math>
-is non-negative and sums to one:</p>
+is non-negative and sums to 1:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ω</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ω</mi><mrow><mi>r</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>ω</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>≡</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">M_{r,k,y,\tau,a,s} = \dfrac{\exp\left(\omega_{r,k,y,\tau,a,s}\right)}{\sum_{j}\exp\left(\omega_{r,j,y,\tau,a,s}\right)},\qquad \omega_{r,k=1,y,\tau,a,s} \equiv 0</annotation></semantics></math></p>
-<p>giving
+<p>This gives
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mo>×</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>n</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">n_{r}\times(n_{r}-1)</annotation></semantics></math>
-free parameters per stratum. With five regions that is 20 parameters for
-every distinct combination of year, season, age and sex, so blocking is
-essential. This application estimates three age blocks and holds
-movement constant across years and sexes:</p>
+parameters for every combination of year, season, age, and sex (20
+parameters with five regions), so blocking is generally needed. In this
+case, 3 age blocks are estimated, where each element of the list
+supplied to <code>Movement_ageblk_spec</code> gives the ages in a
+block:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">age blocks</mtext><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mn>1</mn><mtext mathvariant="normal">–</mtext><mn>6</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>7</mn><mtext mathvariant="normal">–</mtext><mn>15</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>16</mn><mtext mathvariant="normal">–</mtext><mn>30</mn><mo stretchy="true" form="postfix">}</mo></mrow></mrow><annotation encoding="application/x-tex">\text{age blocks} = \left\{1\text{--}6,\ 7\text{--}15,\ 16\text{--}30\right\}</annotation></semantics></math></p>
-<p>which is 60 movement parameters in total. The blocks are chosen to
-separate juveniles, maturing fish, and adults, matching the observation
-that sablefish disperse eastward as juveniles and become more resident
-with age.</p>
-<p>Recruits are not allowed to move. Recruitment apportionment and
-first-year movement are severely confounded, since both determine where
-age-1 fish are found, and allowing both leaves the pair
-unidentified.</p>
-<p>A Dirichlet prior is placed on each row of the movement matrix:</p>
+<p>which gives 60 movement parameters in total. The blocks separate
+juveniles, maturing fish, and adults, given that sablefish disperse
+eastward as juveniles and become more resident with age. Movement is
+constant across years and sexes (<code>Movement_yearblk_spec</code> and
+<code>Movement_sexblk_spec</code> are set at <code>"constant"</code>),
+and recruits are not allowed to move
+(<code>do_recruits_move = 0</code>), given that recruitment
+apportionment and first-year movement are severely confounded (both
+determine where age-1 fish are found).</p>
+<p>A Dirichlet prior is placed on each row of the movement matrix
+(<code>Use_Movement_Prior = 1</code>):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐌</mi><mrow><mi>r</mi><mo>,</mo><mi>⋅</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mi mathvariant="normal">Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>c</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∏</mo><mi>k</mi></munder><mi mathvariant="normal">Γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>c</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle><munderover><mo>∏</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>r</mi></msub></munderover><msubsup><mi>M</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi></mrow><mrow><msub><mi>c</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>−</mo><mn>1</mn></mrow></msubsup></mrow><annotation encoding="application/x-tex">P\left(\mathbf{M}_{r,\cdot}\right) = \dfrac{\Gamma\left(\sum_{k}c_{r,k}\right)}{\prod_{k}\Gamma\left(c_{r,k}\right)}\prod_{k=1}^{n_{r}}M_{r,k}^{c_{r,k}-1}</annotation></semantics></math></p>
-<p>with
+<p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>r</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">c_{r,k} = 3</annotation></semantics></math>
-throughout. The same caution applies as for the recruitment
-apportionment: a symmetric
+for all regions. Similar to the recruitment apportionment prior, a
+symmetric
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c &gt; 1</annotation></semantics></math>
-is centered on <em>equal movement to every region</em>, which for a
-residency-dominated stock is a strong assumption, not a vague one. It is
-used here to keep the estimates away from the boundaries of the simplex,
-where the multinomial logit becomes numerically awkward. To target a
-particular movement vector at a chosen strength instead, set
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><mi>κ</mi><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">mode</mtext><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">c_{k} = 1 + \kappa\,\text{mode}_{k}</annotation></semantics></math>.</p>
-<p>The prior is expanded over every combination of origin region,
-representative age (one per age block), and sex. Wrapping the
+is centered on equal movement to every region, which is a strong
+assumption for a stock that is mostly resident. Here, the prior is used
+to keep estimates away from the extremes (i.e., away from 0s and 1s),
+where the multinomial logit becomes numerically difficult. If users wish
+to center the prior on a particular movement vector at a chosen
+strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn><mo>+</mo><mi>κ</mi><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">mode</mtext><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">c_{k} = 1 + \kappa\,\text{mode}_{k}</annotation></semantics></math>
+can be used instead. The prior is expanded over every combination of
+origin region, age (one representative age per age block), and sex, and
+the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-list in <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> keeps <code>expand.grid</code> from splitting
-it across rows.</p>
+list is wrapped in <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> so that <code>expand.grid</code>
+does not split it across rows.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">Movement_prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span></span>
 <span>  pop <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -351,74 +356,72 @@ it across rows.</p>
 <div class="section level2">
 <h2 id="tagging">Tagging<a class="anchor" aria-label="anchor" href="#tagging"></a>
 </h2>
-<p>Tag cohorts are indexed by the combination of release region, release
-year and release season, and follow a Brownie attrition framework.
-Immediately after release a cohort is decremented by an initial tagging
-mortality,</p>
+<p>Specification of tagging dynamics can be a bit cumbersome given the
+myriad of options available. Here, tag cohorts are indexed by the
+combination of release region, release year, and release season, and
+follow a Brownie attrition framework. Immediately after release, a
+cohort is reduced by initial tagging mortality:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>T</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mi>k</mi></msubsup><mo>←</mo><msubsup><mi>T</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mi>k</mi></msubsup><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msup><mi>η</mi><mtext mathvariant="normal">mort</mtext></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T^{k}_{r,y,\tau,a,s} \leftarrow T^{k}_{r,y,\tau,a,s}\exp\left(-\eta^{\text{mort}}\right)</annotation></semantics></math></p>
-<p>and thereafter advances through the same seasonal operator as the
-population, but evaluated with a tag-specific total mortality:</p>
+<p>and is then projected forward in the same way as the population, but
+with a tag-specific total mortality:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">Tag</mtext></msubsup><mo>=</mo><msubsup><mi>ω</mi><mi>τ</mi><mi>k</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>κ</mi><mo>+</mo><msubsup><mi>M</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">nat</mtext></msubsup><mo>+</mo><munder><mo>∑</mo><mrow><mi>f</mi><mo>∈</mo><msup><mi>ℱ</mi><mtext mathvariant="normal">Tag</mtext></msup></mrow></munder><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Z^{\text{Tag}}_{r,y,\tau,a,s} = \omega^{k}_{\tau}\left(\kappa + M^{\text{nat}}_{r,y,a,s} + \sum_{f \in \mathcal{F}^{\text{Tag}}}\text{Sel}^{\text{Fsh}}_{y,a,s,f}F_{r,y,\tau,f}\right)</annotation></semantics></math></p>
 <p>Three terms here do not appear in the population’s
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>.
-The first is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
+which include:</p>
+<ol style="list-style-type: decimal">
+<li>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>,
-the chronic tag shedding rate. The second is
+the chronic tag shedding rate,</li>
+<li>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ω</mi><mi>τ</mi><mi>k</mi></msubsup><annotation encoding="application/x-tex">\omega^{k}_{\tau}</annotation></semantics></math>,
-the fraction of the season the cohort was actually at liberty, which
-equals
+the fraction of the season the cohort was at liberty, which equals
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mtext mathvariant="normal">tag</mtext></msup><annotation encoding="application/x-tex">t^{\text{tag}}</annotation></semantics></math>
-in the release season and one thereafter. It multiplies <em>every</em>
+in the release season and 1 thereafter. This is applied to every
 mortality component rather than the total, so that
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>/</mi><msup><mi>Z</mi><mtext mathvariant="normal">Tag</mtext></msup></mrow><annotation encoding="application/x-tex">F/Z^{\text{Tag}}</annotation></semantics></math>
-stays a genuine fraction of deaths. The third is the restriction of the
-sum to
+remains a fraction of deaths, and</li>
+<li>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ℱ</mi><mtext mathvariant="normal">Tag</mtext></msup><annotation encoding="application/x-tex">\mathcal{F}^{\text{Tag}}</annotation></semantics></math>,
-the fleets that actually report tags, which here is the fixed-gear fleet
-only. Restricting the sum keeps the trawl fleet from influencing
-reporting rates and movement through data it contributes nothing to.</p>
+the fleets that report tags (here, only the fixed-gear fleet). This
+keeps the trawl fleet from influencing reporting rates and movement
+through data it does not contribute to.</li>
+</ol>
 <p>Recaptures follow a modified Baranov equation with a fleet-specific
 reporting rate
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="normal">Recap</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mo>=</mo><msub><mi>β</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mstyle displaystyle="true"><mfrac><mrow><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><msubsup><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">Tag</mtext></msubsup></mfrac></mstyle><msubsup><mi>T</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mi>k</mi></msubsup><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mi mathvariant="normal">exp</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msubsup><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">Tag</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Recap}^{k}_{r,y,\tau,a,s,f} = \beta_{r,y,f}\dfrac{\text{Sel}^{\text{Fsh}}_{y,a,s,f}F_{r,y,\tau,f}}{Z^{\text{Tag}}_{r,y,\tau,a,s}}T^{k}_{r,y,\tau,a,s}\left[1 - \exp\left(-Z^{\text{Tag}}_{r,y,\tau,a,s}\right)\right]</annotation></semantics></math></p>
-<p>Fitting is release conditioned with a multinomial likelihood, meaning
-both the recaptured and the <em>non</em>-recaptured state are fit.
-Proportions are taken relative to the number released in the cohort,</p>
+<p>Tag data are fit with a release-conditioned multinomial likelihood,
+where both recaptured and non-recaptured fish are fit. Proportions are
+relative to the number released in the cohort:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="normal">PRecap</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mo>=</mo><mstyle displaystyle="true"><mfrac><msubsup><mtext mathvariant="normal">Recap</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><msup><mtext mathvariant="normal">InitTag</mtext><mi>k</mi></msup></mfrac></mstyle><mo>,</mo><mspace width="2.0em"></mspace><msup><mtext mathvariant="normal">PNonRecap</mtext><mi>k</mi></msup><mo>=</mo><mn>1</mn><mo>−</mo><mo>∑</mo><msup><mtext mathvariant="normal">PRecap</mtext><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">\text{PRecap}^{k}_{r,y,\tau,a,s,f} = \dfrac{\text{Recap}^{k}_{r,y,\tau,a,s,f}}{\text{InitTag}^{k}},\qquad \text{PNonRecap}^{k} = 1 - \sum \text{PRecap}^{k}</annotation></semantics></math></p>
-<p>and the two are concatenated into a single vector before the
-multinomial is evaluated. Including the non-recapture cell is what makes
-the tag data informative about total mortality rather than only about
-the <em>relative</em> distribution of recoveries across regions.</p>
-<p>Several settings control cost and identifiability rather than
-structure:</p>
-<ul>
-<li>
-<strong>Maximum tag liberty of 15 years.</strong> Cohorts stop being
-tracked after 15 years. Tag cohorts are release <em>events</em>, not
-release groups, so this bound is the dominant driver of how long the
-model takes to build.</li>
-<li>
-<strong>A two-year mixing period.</strong> Recaptures are not fit
-until the year after release, since newly released fish have not mixed
-with the population and would otherwise be read as evidence of extreme
-residency.</li>
-<li>
-<strong>Releases at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mtext mathvariant="normal">tag</mtext></msup><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">t^{\text{tag}} = 0.5</annotation></semantics></math>.</strong>
-Tagging happens midway through the year, and movement does not occur
-within the release year.</li>
-<li>
-<strong>Initial tagging mortality and shedding fixed.</strong> Both
-are confounded with natural mortality, which is itself already
-fixed.</li>
-<li>
-<strong>Reporting rates shared across regions</strong>, estimated in
-two time blocks, under a symmetric beta prior with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\sigma = 5</annotation></semantics></math>
+<p>and the two are combined into a single vector before the multinomial
+likelihood is evaluated. Including the non-recaptured fish allows the
+tag data to inform total mortality, rather than only the relative
+distribution of recoveries across regions. Several other settings are
+specified, which include:</p>
+<ol style="list-style-type: decimal">
+<li>A maximum tag liberty of 15 years, after which tag cohorts are no
+longer tracked. Given that tag cohorts are release events rather than
+release groups, this cutoff is the main driver of how long it takes to
+build the model,</li>
+<li>A tag mixing period of 2 years, which indicates to the model to not
+fit tag recapture data until the year after release, given that tagged
+individuals have not fully mixed (and would otherwise suggest extreme
+residency),</li>
+<li>A time at tagging of 0.5
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mtext mathvariant="normal">tag</mtext></msup><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">t^{\text{tag}} = 0.5</annotation></semantics></math>),
+which indicates that tagging happens midway through the year, and
+movement does not occur in the tag release year,</li>
+<li>Initial tagging mortality and chronic tag shedding are fixed, since
+both are confounded with natural mortality, which is also fixed,
+and</li>
+<li>Tag reporting rates are shared across regions and estimated in two
+time blocks, with a symmetric beta prior
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\sigma = 5</annotation></semantics></math>)
 that penalizes the extremes of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0,1]</annotation></semantics></math>
-without asserting a central value.</li>
-</ul>
+without assuming a central value.</li>
+</ol>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tag_prior</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  region <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -466,13 +469,12 @@ without asserting a central value.</li>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>Fishing mortality is estimated separately in each region, which is
-what makes
+<p>Fishing mortality is estimated separately in each region, which makes
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐙</mi><annotation encoding="application/x-tex">\mathbf{Z}</annotation></semantics></math>
-region specific and the movement ordering consequential. Catch is fit
-lognormally with a small fixed standard deviation, so observed catch is
-matched closely and the parameters are free to be informed by the other
-data.</p>
+region-specific (and the order of movement and mortality matters). Catch
+is fit with a lognormal likelihood and a small fixed standard deviation,
+so that observed catch is fit closely and the parameters are informed by
+the other data.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -492,18 +494,18 @@ data.</p>
 <div class="section level2">
 <h2 id="indices-and-compositions">Indices and compositions<a class="anchor" aria-label="anchor" href="#indices-and-compositions"></a>
 </h2>
-<p>No fishery indices are used. The composition structure is where the
-spatial model differs most visibly from the panmictic one: compositions
-are <code>spltRjntS</code>, split by region and <em>joint</em> across
-sexes. Each region’s compositions sum to one across both sexes
-together,</p>
+<p>Model options available are similar to those described in the <a href="e_single_region_sablefish_case_study.html">single region case
+study</a>. In the case of fishery indices, <code>fish_idx_type</code> is
+specified at <code>none</code> given that these are not used.
+Compositions are specified as <code>spltRjntS</code>, which indicates
+that compositions sum to 1 jointly across sexes, split by a given
+region:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mi>a</mi></munder><munder><mo>∑</mo><mi>s</mi></munder><msub><mi>p</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><mn>1</mn><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">for each region </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">\sum_{a}\sum_{s} p_{r,y,a,s} = 1 \quad \text{for each region } r</annotation></semantics></math></p>
-<p>so the data have information about the sex ratio within a region but
-not about the relative abundance <em>between</em> regions. That
-between-region information is deliberately left to the indices and the
-tagging data. Fitting compositions that were normalized across regions
-instead would let composition data speak to regional apportionment,
-which is precisely the quantity the tags are there to inform.</p>
+<p>Thus, these data inform the sex ratio within a region, but not the
+relative abundance between regions, which is left to the indices and the
+tagging data. If compositions were normalized across regions instead,
+they would also inform regional apportionment, which the tag data are
+used to inform.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -552,20 +554,21 @@ which is precisely the quantity the tags are there to inform.</p>
 <div class="section level2">
 <h2 id="selectivity-and-catchability">Selectivity and catchability<a class="anchor" aria-label="anchor" href="#selectivity-and-catchability"></a>
 </h2>
-<p>All selectivity and catchability processes are spatially invariant
-(<code>est_shared_r</code>). This is the central simplifying assumption
-of the application: regional differences in the compositions are
-attributed to differences in the underlying age structure, which
-movement and recruitment apportionment produce, rather than to regional
-differences in gear. Allowing both would leave them confounded.</p>
-<p>The fixed-gear fleet is logistic and the trawl fleet dome-shaped
-gamma, as in the panmictic model, but with a single time block rather
-than three. Both survey fleets are logistic.</p>
-<p>Lognormal priors on the selectivity parameters keep them in a
-plausible range. The prior rows must match the parameter mapping
-exactly: a prior placed on a parameter that is mapped off contributes a
-constant to the objective and a gradient to nothing, so the
-<code>filter</code> calls below remove rows for parameters that are
+<p>In the spatial sablefish application, all fishery and survey
+selectivity and catchability processes are assumed to be the same across
+regions (<code>est_shared_r</code>). Thus, regional differences in the
+compositions are attributed to differences in the underlying age
+structure (from movement and recruitment apportionment), rather than to
+regional differences in gear, since allowing both would leave them
+confounded. Similar to the single region case, the fixed-gear fleet is
+logistic and the trawl fleet is dome-shaped (<code>gamma</code>), but
+with a single time block rather than three. Both survey fleets are
+logistic.</p>
+<p>Lognormal priors are placed on the selectivity parameters to keep
+them within a plausible range. Note that the prior rows must match the
+parameter mapping, since a prior placed on a parameter that is not
+estimated adds a constant to the objective and does nothing else. Thus,
+the <code>filter</code> calls below remove rows for parameters that are
 shared rather than estimated.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sex_par</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>sex <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, par <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">)</span></span>
@@ -625,18 +628,18 @@ shared rather than estimated.</p>
 <div class="section level2">
 <h2 id="weighting-and-input-sample-sizes">Weighting and input sample sizes<a class="anchor" aria-label="anchor" href="#weighting-and-input-sample-sizes"></a>
 </h2>
-<p>All data weights are one, except tagging, which is down-weighted by
-half. Tag data comprise a very large number of individual cells, so
-their nominal likelihood contribution can dominate the objective long
-before their information content justifies it.</p>
-<p>Input sample sizes are set so that each composition data source sums
-to roughly 100 <em>across all regions combined</em>, rather than 100 per
-region. Splitting compositions by region multiplies the number of cells
-by
+<p>Finally, all weights are specified at 1, except for the tagging data,
+which are down-weighted by half. This is because tagging data have a
+very large number of individual cells, so their likelihood contribution
+can dominate the objective relative to the information they contain.</p>
+<p>Input sample sizes are specified so that each composition data source
+sums to roughly 100 across all regions combined, rather than 100 for
+each region. Splitting compositions by region multiplies the number of
+cells by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>r</mi></msub><annotation encoding="application/x-tex">n_{r}</annotation></semantics></math>
-without adding any new sampling, so leaving per-region sample sizes at
-their panmictic values would overstate the composition information
-fivefold.</p>
+without adding any new samples, so using the input sample sizes from the
+panmictic model in each region would overstate the information in the
+composition data five times over.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">comp_wt</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n_fleets</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_regions</span>, <span class="va">n_yrs</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_seas</span>,</span>
@@ -683,11 +686,12 @@ fivefold.</p>
 <div class="section level2">
 <h2 id="fitting">Fitting<a class="anchor" aria-label="anchor" href="#fitting"></a>
 </h2>
-<p>Spatial models with tagging are expensive to build. Most of the
-runtime is the <code>MakeADFun</code> tape construction rather than the
-optimization, and the cost scales with the number of tag cohorts times
-the maximum tag liberty, so this takes considerably longer than the
-panmictic model.</p>
+<p>We are done with the setup! Now, we can run our model with
+<code>fit_model</code>. As a word of caution, this could take a while to
+run! Most of the run time is spent building the model in
+<code>MakeADFun</code> rather than optimizing, and this cost increases
+with the number of tag cohorts multiplied by the maximum tag
+liberty.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span></span>
 <span><span class="va">parameters</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">par</span></span>
@@ -701,9 +705,10 @@ panmictic model.</p>
 <div class="section level2">
 <h2 id="results">Results<a class="anchor" aria-label="anchor" href="#results"></a>
 </h2>
-<p>Spawning biomass and recruitment are now dimensioned
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mtext mathvariant="normal">pop</mtext></msub><mo>×</mo><msub><mi>n</mi><mi>r</mi></msub><mo>×</mo><msub><mi>n</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">n_{\text{pop}} \times n_{r} \times n_{y}</annotation></semantics></math>,
-so they are melted to long format rather than coerced to a vector.</p>
+<p>Spawning biomass and recruitment are dimensioned by
+<code>n_pop</code>, <code>n_regions</code>, and <code>n_years</code>, so
+they are converted to a long format for plotting, rather than to a
+vector (as in the single region case).</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ts_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="fu">reshape2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reshape2/man/melt.html" class="external-link">melt</a></span><span class="op">(</span><span class="va">sabie_rtmb_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">SSB</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>Par <span class="op">=</span> <span class="st">"Spawning Biomass"</span><span class="op">)</span>,</span>
@@ -724,14 +729,14 @@ so they are melted to long format rather than coerced to a vector.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">'none'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/g_ts_comparison.png"></p>
-<p>Reading the regional trajectories, spawning biomass is highest in the
-CGOA, followed by the EGOA, with the three western regions at broadly
-comparable and lower levels. Recruitment shows a different ordering: the
-western regions (BS and AI) together with the CGOA hold the highest
-levels. That mismatch between where fish recruit and where spawning
-biomass accumulates is likely reflecting eastward movement, and it is
-the pattern the age-blocked movement matrix and the tag recoveries are
-jointly resolving.</p>
+<p>Inspecting results from our spatial model, it appears that the
+highest spawning biomass occurs in the CGOA, followed by the EGOA, while
+the three western regions generally demonstrate comparable and lower
+levels of spawning biomass. By contrast, western regions (BS and AI)
+along with the CGOA appear to exhibit the highest recruitment levels.
+This difference between where fish recruit and where spawning biomass
+accumulates likely reflects eastward movement, which is informed by the
+age-blocked movement parameters and the tag recoveries.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

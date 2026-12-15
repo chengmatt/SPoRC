@@ -1,10 +1,12 @@
-# Validate a model-bin to observed-bin map
+# Check a map from model bins to observed bins
 
-`AgeingError` and `LenBinMap` are the same operation on different axes:
-an `[n_model_bins x n_obs_bins]` matrix the expected composition is
-multiplied through so it lands on the bins the observations were
-recorded on. The likelihood does not distinguish them, and neither does
-this check.
+Helper function used for `AgeingError` and `LenBinMap`, each an
+`[n_model_bins x n_obs_bins]` matrix the expected composition is
+multiplied through to land on the observed bins. Each row is one model
+bin's share across the observed bins and sums to one, while a row of
+zeros drops that model bin (such as a shifted identity,
+`diag(1, 10)[, 2:10]`). A column of zeros or a negative entry stops
+setup.
 
 ## Usage
 
@@ -16,45 +18,26 @@ check_bin_map(x, n_model_bins, what, strict = TRUE, tol = 1e-08)
 
 - x:
 
-  The matrix to check.
+  Matrix to check.
 
 - n_model_bins:
 
-  Integer. Number of model bins, the required row count.
+  Number of model bins, the required number of rows.
 
 - what:
 
-  Character. Argument name, used in messages.
+  Argument name used in messages.
 
 - strict:
 
-  Logical. `TRUE` (default) makes a bad row sum an error, `FALSE`
-  reports it through
-  [`collect_message`](https://chengmatt.github.io/SPoRC/dev/reference/collect_message.md).
+  Whether a row sum outside `tol` stops setup (`TRUE`) or is reported in
+  the setup messages (`FALSE`) (default = `TRUE`).
 
 - tol:
 
-  Numeric. How far a row sum may sit from one before it is reported.
+  How far a row sum may be from one (default = `1e-8`). `AgeingError`
+  uses `0.05`, since published matrices are rounded.
 
 ## Value
 
-`x` invisibly, as a matrix.
-
-## Details
-
-A row is one model bin's share across the observed bins, so it sums to
-one. A row of zeros is allowed and drops that model bin from the
-observations, which is how observed bins starting above the first model
-bin are expressed, as a shifted identity such as `diag(1, 10)[, 2:10]`.
-A column of zeros is an observed bin nothing maps into, whose expected
-proportion is a structural zero the composition likelihood cannot fit,
-and a negative entry is fatal either way since nothing downstream can
-read one.
-
-The row-sum tolerance is the caller's choice. Published ageing error
-matrices are rounded at source and come in with rows summing to 0.997 or
-1.002, and the likelihood renormalizes after the multiply, so
-`AgeingError` passes `tol = 0.05`. A length bin map is written by hand,
-so `LenBinMap` keeps its `1e-8`. `strict` decides whether a row outside
-the tolerance is fatal: `LenBinMap` rejects such a matrix outright,
-while `AgeingError` reports it through the setup messages.
+`x` as a matrix, invisibly.

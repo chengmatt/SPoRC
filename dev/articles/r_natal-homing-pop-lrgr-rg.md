@@ -62,7 +62,7 @@ sim_list <- Setup_Sim_Containers(sim_list)
 population index to the region where that population spawns. Populations
 1 and 2 both natally home towards Region 1 and are intentionally
 overlapping in that they occupy the same space but represent distinct
-populations
+populations.
 
 #### Fishing
 
@@ -251,12 +251,12 @@ seasonal structure captures two distinct behavioral phases:
 - Season 2 (natal return): strong homing back to the natal region with a
   small rate of homing natally.
 
-Because a proportion of individuals do not natally home, a stray rate an
-be specified to represent components of the population that temporarily
-transfer population memerbship. By default, this is set at 0, and thus,
-individuals do not stray. Rather, individuals that do not natally home
-represent skipped spawning (i.e., do not contribute to spawning
-biomass).
+Because a proportion of individuals do not natally home, a stray rate
+can be specified to represent components of the population that
+temporarily transfer population membership. By default, this is set at
+0, and thus, individuals do not stray. Rather, individuals that do not
+natally home represent skipped spawning (i.e., do not contribute to
+spawning biomass).
 
 ``` r
 

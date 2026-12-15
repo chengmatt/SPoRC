@@ -1,13 +1,9 @@
-# Build a per-fleet bin-selection array
+# Build a bin selection array for each fleet
 
-Turns a per-fleet specification of which bins are used into the
-`[bin, fleet]` array of 0/1 weights the objective function reads. Shared
-by the ages that contribute to an index (`fish_idx_ages`,
-`srv_idx_ages`) and by the observed bins a composition is fitted over
-(the `*_bins` arguments), so both spellings behave identically. Accepts
-a list with one element per fleet, where each element is a vector of bin
-indices or `NULL` for all bins, or an array already in `[bin, fleet]`
-form.
+Helper function that turns a per-fleet selection of bins into the
+`[n_bins x n_fleets]` array of 0/1 weights read by the objective. It is
+used for the ages in an index (`fish_idx_ages`, `srv_idx_ages`) and for
+the bins a composition is fit over (the `*_bins` arguments).
 
 ## Usage
 
@@ -19,20 +15,21 @@ parse_bin_subset(idx_bins, n_bins, n_fleets, what)
 
 - idx_bins:
 
-  List, array, or `NULL`. Per-fleet bin selection.
+  List with one element per fleet (bin indices, or `NULL` for all bins),
+  an array `[n_bins x n_fleets]`, or `NULL` for all bins.
 
 - n_bins:
 
-  Integer. Number of bins the selection indexes into: model ages for the
-  index arguments, observed composition bins for the `*_bins` arguments.
+  Number of bins: model ages for an index, observed bins for a
+  composition.
 
 - n_fleets:
 
-  Integer. Number of fleets.
+  Number of fleets.
 
 - what:
 
-  Character. Name used in error messages.
+  Name used in error messages.
 
 ## Value
 

@@ -1,9 +1,8 @@
 # Inverse variance for Francis reweighting
 
-Inverse of the sample variance of `x` after dropping `NA`, used to
-weight each year's standardized residual. A vector with fewer than two
-values, or a variance that is zero or not finite, returns `1` rather
-than `NA` or `Inf`.
+Helper function that returns the inverse of the sample variance of `x`,
+with `NA` values dropped. Returns `1` when there are fewer than two
+values or the variance is zero or not finite.
 
 ## Usage
 
@@ -15,7 +14,7 @@ safe_inv_var(x)
 
 - x:
 
-  Numeric vector.
+  Numeric vector of standardized residuals.
 
 ## Value
 

@@ -1,9 +1,9 @@
-# Decode an at-age aggregation type into its split dims
+# Decode an at-age aggregation type into the dimensions it splits
 
-The Type codes follow the composition vocabulary: `"agg"` sums over both
-regions and sexes, `"spltRaggS"` keeps regions apart and sums over
-sexes, `"aggRspltS"` does the reverse, and `"spltRspltS"` keeps both
-apart.
+The codes follow the composition types: `"agg"` (`0`) sums over regions
+and sexes, `"spltRaggS"` (`1`) keeps regions apart and sums over sexes,
+`"aggRspltS"` (`2`) sums over regions and keeps sexes apart, and
+`"spltRspltS"` (`3`) keeps both apart.
 
 ## Usage
 
@@ -15,8 +15,9 @@ at_age_split(code)
 
 - code:
 
-  Integer, `0` to `3` in the order above.
+  Aggregation type, `0` to `3`.
 
 ## Value
 
-A list with logical `region` and `sex`, `TRUE` where that dim is split.
+A list with logical `region` and `sex`, `TRUE` where that dimension is
+split.

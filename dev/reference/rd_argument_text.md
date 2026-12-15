@@ -1,10 +1,8 @@
-# Argument descriptions from a function's own help page
+# Read argument descriptions from a help page
 
-Reads the `\arguments` section of the installed (or source) Rd, so the
-reference and
-[`?Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
-cannot disagree. One Rd item may document several arguments at once
-(`"a,b,c"`), and each gets the shared text.
+Reads the arguments section of a function's Rd page. An item that
+documents several arguments at once (e.g., `"a,b,c"`) gives the same
+text to each argument.
 
 ## Usage
 
@@ -24,4 +22,5 @@ rd_argument_text(topic, db)
 
 ## Value
 
-Named character vector of descriptions, empty when the topic is absent.
+Named character vector of descriptions, empty when the topic is not
+found.

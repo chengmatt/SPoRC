@@ -1,11 +1,8 @@
-# Evaluate a logistic-normal log-likelihood
+# Logistic normal log likelihood
 
-Applies the additive log-ratio (ALR) transformation to observed and
-predicted compositions (removing the last reference bin) and evaluates a
-multivariate normal log-density
-([`RTMB::dmvnorm`](https://rdrr.io/pkg/RTMB/man/MVgauss.html), using a
-covariance matrix). The ALR mean vector is \\\mu_k = \log(\hat{p}\_k /
-\hat{p}\_K)\\, \\k = 1,\ldots,K-1\\.
+Applies the additive log ratio transformation to the observed and
+predicted compositions, with the last bin as the reference, and
+evaluates a multivariate normal density on the \\K - 1\\ log ratios.
 
 ## Usage
 
@@ -17,24 +14,26 @@ dlogistnormal(obs, pred, Sigma, give_log = TRUE, jacobian = FALSE)
 
 - obs:
 
-  Numeric vector of observed composition values of length \\K\\. Need
-  not sum to 1; the last element is the ALR reference.
+  Observed composition, length \\K\\.
 
 - pred:
 
-  Numeric vector of predicted proportions of length \\K\\; the last
-  element is the ALR reference. Need not sum to 1, since the log ratios
-  cancel any common scaling.
+  Predicted composition, length \\K\\. Need not sum to one, since the
+  log ratios cancel any common scaling.
 
 - Sigma:
 
-  Covariance matrix \\\Sigma\\
+  Covariance matrix of the log ratios `[(K - 1) x (K - 1)]`.
 
 - give_log:
 
-  Logical. If `TRUE` (default), returns the log-likelihood; otherwise
-  returns the likelihood.
+  Whether to return the log likelihood (default = `TRUE`).
+
+- jacobian:
+
+  Whether to subtract \\\sum \log x_k\\, which gives a density on the
+  composition rather than on the log ratios (default = `FALSE`).
 
 ## Value
 
-Numeric. Log-likelihood (or likelihood if `give_log = FALSE`).
+The log likelihood (or the likelihood when `give_log = FALSE`).

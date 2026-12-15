@@ -1,15 +1,15 @@
-# Set Up A Projection Inside The Estimation Model
+# Set up a projection inside the estimation model
 
 Projects the population forward inside the model, so that `sdreport`
 gives standard errors for projected spawning biomass, catch, fishing
-mortality, numbers at age and stock status, with the uncertainty of the
-fit and of future recruitment in them. The projection is the same one
-[`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
-runs after a fit, but fed the model's own estimates rather than copies
-of them: the terminal year's numbers at age and F, the demographics
-averaged over the terminal years, and mean recruitment. Projection year
-1 is the terminal assessment year run again, so year 2 is the first year
-after the assessment and the year catch advice is read from.
+mortality, numbers at age and stock status. The projection is the same
+as
+[`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md),
+but uses the model's own estimates (terminal year numbers at age and F,
+demographics averaged over the terminal years, and mean recruitment).
+Note that projection year 1 is the terminal year run again, so year 2 is
+the first year after the assessment and the year catch advice is read
+from.
 
 ## Usage
 
@@ -49,245 +49,266 @@ Setup_Mod_Projection(
 
 - input_list:
 
-  List with `$data`, `$par` and `$map` from the earlier setup calls.
+  Input list with `$data`, `$par` and `$map` from the previous setup
+  functions.
 
 - n_proj_yrs:
 
-  Integer. Number of years to project, counting the terminal assessment
-  year, which is run again as projection year 1. 0 (default) leaves the
-  projection off and the model as it was.
+  Number of projection years, counting the terminal year, which is run
+  again as projection year 1 (default = `0`, no projection).
 
 - f_opt:
 
-  How fishing mortality is set in the projection years. `"terminal"`
-  (default) fishes every year at the terminal year's F. `"input"` fishes
-  at the F given in `f_input`. `"hcr"` fishes at the reference points
-  given in `f_ref_pt` and `b_ref_pt`, treated as known numbers.
-  `"refpt"` fishes at reference points the model solves for itself from
-  its own estimates, so the uncertainty in F40, B40 or MSY is part of
-  the projection's standard errors. Under either, F is the F reference
-  point in every year unless `hcr_function` gives a rule.
+  How fishing mortality is set in the projection years (default =
+  `"terminal"`). Options:
+
+  - `"terminal"` (`1`): Terminal year F in every year
+
+  - `"input"` (`2`): F given in `f_input`
+
+  - `"hcr"` (`3`): Reference points given in `f_ref_pt` and `b_ref_pt`,
+    treated as known values
+
+  - `"refpt"` (`4`): Reference points solved inside the model, so their
+    uncertainty is included in the projection's standard errors
+
+  Under `"hcr"` and `"refpt"`, every year is fished at the F reference
+  point unless `hcr_function` is given.
 
 - f_input:
 
-  Array `[n_regions, n_proj_yrs]` of the F to fish at in each region and
-  projection year, read under `f_opt = "input"`. Year 1 replays the
-  terminal year, so column 1 is not read.
+  F in each region and projection year `[n_regions x n_proj_yrs]`, used
+  under `f_opt = "input"` (default = `NULL`). The first column is not
+  used.
 
 - catch_input:
 
-  Retained catch to take in each region and projection year, an array
-  `[n_regions, n_proj_yrs]`, or `[n_regions, n_proj_yrs, n_seas]` for
-  catch by season, in the units of `proj_Catch`. The model finds the F
-  that takes it, so the catch has no uncertainty and the uncertainty
-  moves into that F and the projected biomass. A year left `NA` in every
-  region is fished under `f_opt`, so known catch in the first years can
-  be followed by the reference point or a rule; a year is given in every
-  region or in none. Year 1 replays the terminal year, so column 1 is
-  not read. `F_constraint` applies only in the years left to `f_opt`.
-  Default `NULL`, no catch given.
+  Retained catch in each region and projection year
+  `[n_regions x n_proj_yrs]`, or `[n_regions x n_proj_yrs x n_seas]` for
+  catch by season, in the units of `proj_Catch` (default = `NULL`, no
+  catch given). The model solves for the F that takes this catch. Each
+  year must be given in every region, or left `NA` in every region to be
+  fished under `f_opt` (and `F_constraint` only applies in those years).
+  The first column is not used.
 
 - f_ref_pt:
 
-  The F reference point under `f_opt = "hcr"`, fished as given or read
-  by `hcr_function`: the target F, one value per region, or
-  `[n_regions, n_proj_yrs]` to vary it by year. A fixed number here, so
-  its own uncertainty is not in the standard errors; `f_opt = "refpt"`
-  is the way to include it.
+  F reference point under `f_opt = "hcr"`, one value per region or
+  `[n_regions x n_proj_yrs]` (default = `NULL`). Treated as a known
+  value, so its uncertainty is not included (use `f_opt = "refpt"` to
+  include it).
 
 - b_ref_pt:
 
-  The biomass reference point under `f_opt = "hcr"`, read by
-  `hcr_function` and used for the reported stock status: one value per
-  population and region, or `[n_pop, n_regions, n_proj_yrs]` to vary it
-  by year. A fixed number here, as `f_ref_pt` is.
+  Biomass reference point under `f_opt = "hcr"`, used by `hcr_function`
+  and for stock status, one value per population and region or
+  `[n_pop x n_regions x n_proj_yrs]` (default = `NULL`). Treated as a
+  known value, as is `f_ref_pt`.
 
 - hcr_function:
 
-  The harvest control rule: a function of `x`, the spawning biomass the
-  rule reads, `frp`, the F reference point, and `brp`, the biomass
-  reference point, returning the F to apply, as
-  [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
-  takes it. Read under `f_opt = "hcr"` or `"refpt"`. Default `NULL`, no
-  rule: every projection year is fished at the F reference point,
-  whatever the stock status.
+  Harvest control rule, a function of `x` (spawning biomass), `frp` (F
+  reference point) and `brp` (biomass reference point) that returns F,
+  used under `f_opt = "hcr"` or `"refpt"` (default = `NULL`, every year
+  fished at the F reference point).
   [`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)
-  is the threshold rule: the target F above `brp`, no fishing below 0.05
-  times `brp`, and a straight line between. For another cutoff, pass
-  `function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)`. A
-  rule of your own runs inside the model, where the spawning biomass it
-  is given is a quantity the model is differentiating, and such a
-  quantity cannot be compared with `>` or `<`. Compare `ad_value(x)`,
-  the plain number, to decide which part of the rule applies, and use
-  `x` itself in the arithmetic that follows, as `hcr_threshold` does.
+  is the threshold rule (target F above `brp`, no fishing below
+  `0.05 * brp`, and linear in between), and
+  `function(x, frp, brp) hcr_threshold(x, frp, brp, alpha = 0.1)`
+  changes the cutoff. In a user-supplied rule, compare `ad_value(x)`
+  (not `x`) with `>` or `<`, and use `x` in the arithmetic, as
+  `hcr_threshold` does.
 
 - hcr_scope:
 
-  Which spawning biomass a region's rule reads. `"region"` (default),
-  its own, against its own biomass reference point. `"global"`, the
-  total over regions against the reference points summed over regions,
-  so every region shares one stock status.
+  Which spawning biomass the harvest control rule uses in each region
+  (default = `"region"`). Options:
+
+  - `"region"` (`1`): The region's own, against its own biomass
+    reference point
+
+  - `"global"` (`2`): The total across regions, against the reference
+    points summed across regions, so all regions share one stock status
 
 - F_constraint:
 
-  A limit on the catch the rule's or input F would take.
+  Constraint on the catch from the rule's or input F, or a list of
+  constraints applied in order (default = `NULL`, none).
   [`catch_cap`](https://chengmatt.github.io/SPoRC/dev/reference/catch_cap.md)
-  lowers F wherever the catch would exceed a cap;
+  lowers F where the catch would exceed a cap, and
   [`catch_stability`](https://chengmatt.github.io/SPoRC/dev/reference/catch_stability.md)
-  keeps the catch within a band of the previous year's, lowering or
-  raising F; a list of them is applied in the order given, so put the
-  cap last when nothing may exceed it. `NULL` (default) applies none.
+  keeps the catch within a band of the previous year's. Put the cap last
+  if it should never be exceeded.
 
 - refpt_type:
 
-  Under `f_opt = "refpt"`, `"single_region"` (default) or
-  `"multi_region"`, named as in
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md).
+  Reference point type under `f_opt = "refpt"`, as in
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+  (default = `"single_region"`). Options:
+
+  - `"single_region"` (`1`): Single-region model, used with
+    `refpt_what = "SPR"` or `"MSY"`
+
+  - `"multi_region"` (`2`): Spatial model, used with the other
+    `refpt_what` options
 
 - refpt_what:
 
-  Under `f_opt = "refpt"`, which reference point the model solves, named
-  as in
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md):
-  `"SPR"` (default) or `"MSY"` for one region, and `"independent_SPR"`,
-  `"independent_MSY"`, `"global_SPR"`, `"global_MSY"` or `"local_MSY"`
-  for several. The MSY options need a model fitted with a stock-recruit
-  curve.
+  Reference point solved under `f_opt = "refpt"`, as in
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+  (default = `"SPR"`). Options:
+
+  - `"SPR"` (`1`): Single-region \\F\_{SPR_x}\\
+
+  - `"MSY"` (`2`): Single-region \\F\_{MSY}\\
+
+  - `"independent_SPR"` (`3`): \\F\_{SPR_x}\\ for each region on its own
+
+  - `"independent_MSY"` (`4`): \\F\_{MSY}\\ for each region on its own
+
+  - `"global_SPR"` (`5`): One \\F\_{SPR_x}\\ shared across regions
+
+  - `"global_MSY"` (`6`): One \\F\_{MSY}\\ shared across regions (single
+    population models only)
+
+  - `"local_MSY"` (`7`): Region-specific \\F\_{MSY}\\ values that
+    jointly maximize total yield
+
+  The MSY options need a model fit with a stock-recruitment
+  relationship.
 
 - SPR_x:
 
-  The target spawning potential ratio for the SPR reference points, for
-  example 0.4 for F40 and B40.
+  Target spawning potential ratio for the SPR reference points, for
+  example `0.4` for F40 and B40 (default = `NULL`). Required for the SPR
+  options of `refpt_what`.
 
 - sex_ratio_f:
 
-  Array `[n_pop, n_regions]`. Female share of recruits the per-recruit
-  calculation behind the reference points starts from. Default `NULL`
-  reads it from the model: in a two-sex model the recruitment sex ratio
-  averaged over the last `n_avg_yrs` years, so an estimated sex ratio
-  and its uncertainty reach the reference points; in a one-sex model
-  0.5, since the model halves its spawning biomass. A value given here
-  is used instead, for instance to match a post hoc
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
-  run.
+  Female proportion of recruits used in the per-recruit calculations for
+  the reference points `[n_pop x n_regions]` (default = `NULL`). When
+  `NULL`, it is taken from the model: the recruitment sex ratio averaged
+  over the last `n_avg_yrs` years in a two-sex model, or 0.5 in a
+  single-sex model.
 
 - is_discard_fleet:
 
-  Integer vector `[n_fish_fleets]`, 1 for a fleet whose catch is
-  discarded rather than landed, so the MSY options do not count it as
-  yield. Default all zero.
+  Indicator for whether each fishery fleet's catch is discarded rather
+  than landed, length `n_fish_fleets` (default = `NULL`, all `0`).
+  Discard fleets are not counted as yield by the MSY options.
 
 - local_bh_msy_newton_steps:
 
-  Integer. Steps the local MSY solve takes for the equilibrium
-  recruitment at each trial F. Default 6, as in
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md).
+  Number of Newton steps used to solve equilibrium recruitment at each
+  trial F under `refpt_what = "local_MSY"` (default = `6`).
 
 - refpt_newton_steps:
 
-  Integer. The reference points are solved numerically first, then
-  refined with this many Newton steps that the model differentiates
-  through, which is what gives a reference point its standard error.
-  Default 2, which is enough. 0 leaves the reference points as fixed
-  numbers with no standard error.
+  Number of Newton steps used to refine the reference points inside the
+  model, which gives them their standard errors (default = `2`). `0`
+  leaves the reference points as fixed values with no standard error.
 
 - refpt_log_f_start:
 
-  Numeric. Where the numerical solve for a reference point starts, on
-  the log scale. Default `log(0.1)`.
+  Starting value of the numerical solve for a reference point, on the
+  log scale (default = `log(0.1)`).
 
 - n_avg_yrs:
 
-  Integer. How many terminal years weight at age, maturity, natural
-  mortality, sex ratio and straying are averaged over, for the
-  projection and for the reference points alike. Default 1, the terminal
-  year alone.
+  Number of terminal years that weight at age, maturity, natural
+  mortality, sex ratio and stray rates are averaged over, for both the
+  projection and the reference points (default = `1`).
 
 - sel_opt:
 
-  Selectivity in the projection years. `"average"` (default) repeats its
-  average over the last `n_avg_yrs`. `"propagate"` uses the years the
-  model projected itself, which needs `n_proj_yrs_devs` in
-  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
-  and a time-varying selectivity, so its projected deviations and their
-  uncertainty come along.
+  Selectivity in the projection years (default = `"average"`). Options:
+
+  - `"average"` (`1`): Average over the last `n_avg_yrs` years
+
+  - `"propagate"` (`2`): Projected by the model, which requires
+    `n_proj_yrs_devs` in
+    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
+    and time-varying selectivity
 
 - move_opt:
 
-  Movement in the projection years, with the same two choices as
-  `sel_opt`: `"average"` (default) over the last `n_avg_yrs`, or
-  `"propagate"` from the years the model projected itself.
+  Movement in the projection years, with the same options as `sel_opt`
+  (default = `"average"`).
 
 - growth_opt:
 
-  Weight at age in the projection years, when a growth model derives it
-  (`waa_model = "wt_len"` in
-  [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)).
-  `"average"` (default) repeats its average over the last `n_avg_yrs`.
-  `"propagate"` uses the years the model projected growth itself, which
-  needs `n_proj_yrs_devs` in
-  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md),
-  time-varying growth, and `growth_tv_type = "curve"`, so the projected
-  growth deviations and their uncertainty come along. Weight at age read
-  from data has nothing to propagate and is always averaged.
+  Weight at age in the projection years (default = `"average"`).
+  Options:
+
+  - `"average"` (`1`): Average over the last `n_avg_yrs` years
+
+  - `"propagate"` (`2`): Projected by the model, which requires weight
+    at age from a growth model (`waa_model = "wt_len"` in
+    [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)),
+    time-varying growth with `growth_tv_type = "curve"`, and
+    `n_proj_yrs_devs` in
+    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
 
 - rec_opt:
 
-  Recruitment in the projection years, always mean recruitment over the
-  years `calc_rec_yrs` picks, times a deviation. `"propagate"` (default)
-  uses the deviations the model estimated for the projection years,
-  which needs `n_proj_yrs_devs` in
-  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-  With no data behind them they sit at zero, so the projection runs at
-  the mean, but each has the recruitment process error as its standard
-  error, so the projected standard errors widen as a forecast's should.
-  `"mean"` applies no deviation: recruitment is the mean, and its
-  uncertainty is only that of the mean, which is small. `"terminal"`
-  applies the terminal year's deviation in every projection year, one
-  value shared by all of them, so the projected cohorts rise or fall
-  together rather than averaging out.
+  Recruitment deviations in the projection years, applied to mean
+  recruitment over `calc_rec_yrs` (default = `"propagate"`). Options:
+
+  - `"propagate"` (`1`): Deviations estimated for the projection years,
+    which requires `n_proj_yrs_devs` in
+    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+    These sit at zero, but include the recruitment process error in the
+    standard errors
+
+  - `"mean"` (`2`): No deviations, so recruitment is the mean and its
+    uncertainty is only that of the mean
+
+  - `"terminal"` (`3`): The terminal year deviation in every projection
+    year
 
 - naa_opt:
 
-  The numbers at age state of a state-space model in the projection
-  years. `"propagate"` (default) applies the state innovations the model
-  estimated for the projection years, which needs `n_proj_yrs_devs` in
-  [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md);
-  they sit at their forecast, zero under `"iid"`, and bring the state's
-  process error into the standard errors. `"terminal"` advances the
-  terminal year's state with no further innovations. Ignored by a model
-  without a state.
+  Numbers at age state in the projection years, for a state-space model
+  (default = `"propagate"`). Options:
+
+  - `"propagate"` (`1`): State innovations estimated for the projection
+    years, which requires `n_proj_yrs_devs` in
+    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+    These sit at their forecast, but include the state process error in
+    the standard errors
+
+  - `"terminal"` (`2`): The terminal year state, projected with no
+    further innovations
+
+  Ignored when the state is turned off.
 
 - calc_rec_st_yr:
 
-  Integer. First model year of the window mean recruitment is averaged
-  over, as in
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md);
-  the window is `calc_rec_st_yr:(n_years - rec_age)`. Default 1, the
-  first model year.
+  First year index of the window that mean recruitment is averaged over,
+  `calc_rec_st_yr:(n_years - rec_age)`, as in
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+  (default = `1`).
 
 - rec_age:
 
-  Integer. Years left off the end of that window, the most recent years
-  whose recruitment is still poorly known. Default 1.
+  Number of recent years left out of the mean recruitment window
+  (default = `1`).
 
 - calc_rec_yrs:
 
-  Integer vector of model years to average recruitment over instead of
-  the window, for a mean that runs to the terminal year or skips years.
-  Model year indices, 1 for the first year, not calendar years. Default
-  `NULL`, the window.
+  Year indices (not calendar years) to average recruitment over, used in
+  place of the window (default = `NULL`, the window).
 
 ## Value
 
-`input_list` with the settings stored in `$data` as `proj_*` fields.
+Updated `input_list` with the projection settings stored in `$data` as
+`proj_*` fields.
 
 ## Details
 
 [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-fits the model with the projection switched off, since the projection
-adds nothing to the likelihood, then rebuilds it at the estimates with
-the projection on.
+fits the model with the projection turned off, and then rebuilds it at
+the estimates with the projection turned on.
 
 ## See also
 

@@ -1,8 +1,8 @@
-# Enumerate valid conventional-tag recovery events
+# List the conventional tag recovery events that are fit
 
-Enumerates all valid `(tc, ry, rseas)` recovery events applying the
-exact skip logic used in the fitting loop (release season and mixing
-period). Returns a `data.frame` with one row per event, in loop order.
+Lists every `(tc, ry, rseas)` recovery event that the likelihood fits,
+skipping the same events as the fitting loop (the release season and the
+mixing period).
 
 ## Usage
 
@@ -25,26 +25,26 @@ tag_grid(
 
 - conv_tag_release_indicator:
 
-  Matrix giving release region, year, season for each cohort.
+  Release region, year and season of each cohort.
 
 - conv_tag_max_liberty:
 
-  Maximum years at liberty to evaluate.
+  Maximum years at liberty evaluated.
 
 - n_yrs:
 
-  Total number of modeled years.
+  Number of years.
 
 - n_seas:
 
-  Number of seasons per year.
+  Number of seasons.
 
 - conv_tag_mixing_period:
 
-  Minimum seasons at liberty before tags are modeled.
+  Number of seasons at liberty before tags are fit.
 
 ## Value
 
-A `data.frame` with columns `tc`, `ry`, `rseas`, `tr`, `ty`, and
-`tseas`, in the same order the fitting loop would visit them. If no
-valid events exist, returns an empty data.frame.
+A `data.frame` with columns `tc`, `ry`, `rseas`, `tr`, `ty` and `tseas`,
+one row per event in the order the fitting loop visits them (empty if
+there are none).

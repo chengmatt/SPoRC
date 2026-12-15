@@ -1,34 +1,34 @@
 # Testing
 
-The purpose of this vignette is to describe the tests in `SPoRC`: what
-each one checks, what kind of check it is, and what needs to be updated
-when a part of the package changes. It is written for anyone changing
-the package. Where the code lives is covered in
+The purpose of this vignette is to describe the tests in `SPoRC`,
+including what each one checks, what type of check it is, and what needs
+to be updated when a part of the package changes. How the code is
+organized is covered in
 [Architecture](https://chengmatt.github.io/SPoRC/dev/articles/architecture.md),
-and branching and CI in
+while branching and CI are covered in
 [Contributing](https://chengmatt.github.io/SPoRC/dev/articles/contributing.md).
 
-The tests live in `tests/testthat/`, in two kinds of files. The
-`test-*.R` files hold the tests. The `helper-*.R` files hold test setups
-that several tests share, such as a small model with every data source
-turned on, or a case study rebuilt from another platform. testthat
-sources every helper before it runs a test file, so a function defined
-in a helper can be called from any test.
+The tests are in `tests/testthat/`, which has two types of files. The
+`test-*.R` files contain the tests, while the `helper-*.R` files contain
+test setups shared by several tests (e.g., a small model with every data
+source turned on, or a case study rebuilt from another platform). Every
+helper file is sourced by testthat before a test file is run, so a
+function defined in a helper file can be called from any test.
 
 ## Running the tests
 
-The tests call internal functions (`SPoRC:::Get_Selex`, for example), so
-they should be run against the source rather than the installed package,
-which can be several versions behind. Let us first load the source from
-the package folder:
+The tests call internal functions (e.g., `SPoRC:::Get_Selex`), so they
+should be run against the source code rather than the installed package
+(which can be several versions behind). First, let us load the source
+code from the package folder:
 
 ``` r
 
 pkgload::load_all(".")
 ```
 
-Then, the whole suite, one file, or every file whose name matches a
-pattern:
+Then, we can run all the tests, one file, or every file whose name
+matches a pattern:
 
 ``` r
 
@@ -37,46 +37,49 @@ testthat::test_file("tests/testthat/test-model_selectivity.R")
 testthat::test_dir("tests/testthat", filter = "refpts_")
 ```
 
+Note that
 [`devtools::test()`](https://devtools.r-lib.org/reference/test.html)
-does the first two steps in one call. Note that `filter` is a regular
-expression matched against the file name with `test-` and `.R` removed,
-so `filter = "selftest"` runs every self test and `filter = "_hand$"`
+does the first two steps in one call. Additionally, `filter` is a
+regular expression matched against the file path with `.R` removed, so
+`filter = "selftest"` runs every self test and `filter = "_hand$"` runs
 every hand calculation.
 
-Most files finish in a few seconds. The slow ones fit a model many times
-or project a stock for hundreds of years: the self tests, the refits of
-the case studies, the closed loop runs and the reference point checks
-that project to equilibrium. Several self tests call `skip_on_cran()`,
-and tests that need a suggested package (`dsem`, `compResidual`,
-`mvtnorm`, `igraph`, `pkgdown`) skip when it is not installed. A test
-that needs a package must have it under `Suggests` in `DESCRIPTION` and
-check for it with `skip_if_not_installed()`; otherwise it passes locally
-and fails on CI.
+Most files finish in a few seconds. The slower ones fit a model many
+times or project a stock for hundreds of years (the self tests, the
+refits of the case studies, the closed loop simulations, and the
+reference point checks that project to equilibrium). Several self tests
+call `skip_on_cran()`, and tests that need a suggested package (`dsem`,
+`compResidual`, `mvtnorm`, `igraph`, `pkgdown`) are skipped when it is
+not installed. Thus, a test that needs a package must have it listed
+under `Suggests` in `DESCRIPTION` and check for it with
+`skip_if_not_installed()`, otherwise it will pass locally but fail on
+CI.
 
-A failing
+Note that a failing
 [`testthat::test_file()`](https://testthat.r-lib.org/reference/test_file.html)
-run writes the failing code to `tests/testthat/_problems/`. Delete that
-folder once the failure is understood.
+run writes the failing code to `tests/testthat/_problems/`, which should
+be deleted once the failure is understood.
 
 ## Kinds of tests
 
-Every test compares what the package gives with an expected answer. When
-a test fails, the first question is where that expected answer came
-from, since that says how much to trust it. In this section, we group
-the tests by that rather than by what part of the model they cover. The
-full list of files, grouped by part of the model, is at the end.
+Every test compares output from the package with an expected answer.
+When a test fails, the first question is where that expected answer came
+from, since that indicates how much it can be trusted. Thus, in this
+section, we group the tests by the source of the expected answer rather
+than by the part of the model they cover (the full list of files,
+grouped by part of the model, is at the end).
 
 ### Calculations written out separately
 
-The expected answer is worked out apart from the package code: by hand
-from the equations in
+Here, the expected answer is calculated separately from the package
+code, either by hand from the equations in
 [`vignette("c_model_equations")`](https://chengmatt.github.io/SPoRC/dev/articles/c_model_equations.md),
-as a closed form, or by brute force, for example by following a cohort
-for several hundred years rather than using the plus group formula. The
-two calculations share no code, so these are the strongest checks in the
-suite. A failure means the model computes something other than what its
-equations say, or that the equations are wrong. Most of these files end
-in `_hand` or `_brute_force`.
+as a closed form, or by brute force (e.g., following a cohort for
+several hundred years rather than using the plus group formula). Since
+the two calculations share no code, these are the strongest checks in
+the package. A failure indicates that the model computes something other
+than what its equations say, or that the equations are wrong. Most of
+these files end in `_hand` or `_brute_force`.
 
 - `test-equation_handwrite.R`, with `helper-equation_handwrite.R`: the
   projection and plus group, the Baranov catch equation, spawning and
@@ -84,8 +87,9 @@ in `_hand` or `_brute_force`.
   likelihoods, each written from the equations vignette.
 - `test-projection_hand.R`, `test-spawning_biomass_hand.R`,
   `test-tag_season_steps_hand.R`, `test-selex_double_normal_hand.R` and
-  the other `_hand` files: one quantity each, worked out by hand on a
-  model whose dims all differ in length, so a swapped index cannot hide.
+  the other `_hand` files: one quantity each, calculated by hand on a
+  model where every dimension has a different length, so that a swapped
+  index will be caught.
 - `test-refpts_brute_force.R`, `test-sbpr_brute_force.R`,
   `test-init_naa_brute_force.R`: reference points, spawning biomass per
   recruit and the initial age structure against long runs of the
@@ -96,13 +100,14 @@ in `_hand` or `_brute_force`.
 
 ### Two routes that must agree
 
-The package is asked the same question two ways and the answers must
-match, usually to 1e-8 or closer. A failure says that the two routes no
-longer agree, but not which one is wrong.
+Here, the same quantity is computed in two different ways within the
+package, and the answers must match (usually to 1e-8 or closer). A
+failure indicates that the two no longer agree, but not which one is
+wrong.
 
 - The same population described differently:
   `test-collapse_equivalence.R` (a model split across identical regions,
-  sexes, seasons or fleets is the model with one of each),
+  sexes, seasons, or fleets is the same as a model with one of each),
   `test-fleet_order_same_model.R`, `test-region_sex_order_same_model.R`,
   `test-scale_R0_population.R`, `test-blocks_equal_values_constant.R`
   and `test-retention_discard_reductions.R`.
@@ -115,14 +120,14 @@ longer agree, but not which one is wrong.
 - The operating model against the estimation model:
   `test-sim_om_em_lockstep.R` and
   `test-integration_move_timing_om_em_parity.R`. At the fitted
-  parameters, with no error drawn, every true state and observation in
-  the operating model must be the estimation model’s prediction.
+  parameters, with no error simulated, every true state and observation
+  in the operating model must equal the estimation model’s prediction.
 - Projections and reference points: the `test-projection_internal*.R`
   files (the projection inside the model against
   [`Do_Population_Projection()`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)),
   `test-projection_reproduces_next_model_year.R`,
   `test-refpts_invariants.R`, and the `test-refpts_mlt_rg_*.R` files,
-  where a long projection under the control rule has to settle on the
+  where a long projection under the harvest control rule must reach the
   reference points.
 - One-step-ahead residuals: `test-diag_osa_internal_consistency.R`
   checks that the one-step-ahead path evaluates the ordinary composition
@@ -132,31 +137,32 @@ longer agree, but not which one is wrong.
 
 The expected answer comes from another model or package.
 
-- The bridges, `test-regression_*_bridge.R`. Each rebuilds a case study
-  in `SPoRC`, evaluates it at the original assessment’s own estimate
-  without optimizing, and compares with the quantities that assessment
-  reported (ADMB, Stock Synthesis, TMB, Rceattle or smsR). The expected
-  values are kept in the packaged data, for example
-  `sgl_rg_goa_nork_data$admb`.
-- `test-model_growth_wham_parity.R` against the growth in WHAM (values
+- The bridges (`test-regression_*_bridge.R`). Each rebuilds a case study
+  in `SPoRC`, evaluates it at the original assessment’s estimates
+  without optimizing, and compares the results with the quantities
+  reported by that assessment (ADMB, Stock Synthesis, TMB, Rceattle, or
+  smsR). The expected values are stored in the packaged data (e.g.,
+  `sgl_rg_goa_nork_data$admb`).
+- `test-model_growth_wham_parity.R` against growth in WHAM (values
   stored in `wham_growth_reference.rds`), `test-dsem_package_parity.R`
   and `test-dsem_package_parity_variance.R` against the `dsem` package,
   `test-utils_math_spline_weights.R` against
   [`stats::splinefun()`](https://rdrr.io/r/stats/splinefun.html), and
   `test-replaced_dependencies.R` against the `abind` and `randtests`
-  functions the package used to call (values stored in
+  functions that the package used to call (values stored in
   `runs_test_reference.rds`).
 
-A failure means `SPoRC` no longer reproduces a model it used to
+A failure indicates that `SPoRC` no longer reproduces a model it used to
 reproduce. The other model is not always right, but it is independent,
-so the difference has to be explained.
+so the difference needs to be explained.
 
 ### Recovery over replicates
 
-Data are simulated from known values and the model is refit, or draws
-are summarized over many replicates. These pass or fail on sampling
-error, so their tolerances are wider and a rare failure can be chance:
-run them over a few seeds before chasing one.
+Here, data are simulated from known values and the model is refit, or
+draws are summarized over many replicates. These tests are subject to
+sampling error, so their tolerances are wider and a rare failure can be
+due to chance. Thus, they should be run over a few seeds before a
+failure is investigated.
 
 - `test-selftest_*.R` and `test-sim_selftest_*.R`: the refit recovers
   the values the data were simulated from.
@@ -165,20 +171,21 @@ run them over a few seeds before chasing one.
   holds only for a correct density.
 - `test-sim_draw_distributions.R`,
   `test-sim_growth_draw_distributions.R` and
-  `test-sim_random_variates.R`: the operating model’s draws have the
-  moments they should.
+  `test-sim_random_variates.R`: the draws from the operating model have
+  the expected moments.
 - `test-diag_osa_external_comps.R` and
   `test-diag_osa_dsem_calibration.R`: residuals are standard normal
   under the model that generated the data.
 
-A failure that repeats over seeds means the simulator and the estimation
-model disagree about a process, or that the estimates are biased.
+A failure that is repeated across seeds indicates that the operating
+model and the estimation model disagree about a process, or that the
+estimates are biased.
 
 ### Values stored from an earlier run
 
-A few tests refit a model with the optimizer and compare spawning
-biomass, recruitment or the objective with numbers stored from an
-earlier `SPoRC` run.
+A few tests refit a model and compare spawning biomass, recruitment, or
+the objective function value with values stored from an earlier `SPoRC`
+run.
 
 | File | What is stored | Bridge of the same model |
 |----|----|----|
@@ -194,46 +201,46 @@ earlier `SPoRC` run.
 | `test-regression_nsei_sablefish_sgl.R` | objective, and SSB and recruitment against the TMB fit | `test-regression_nsei_sablefish_bridge.R` |
 | `test-refpts_sgl_rg_spr.R` | F40% and B40% |  |
 
-The stored numbers have no authority of their own. They came from a fit
-that was checked and trusted at the time, and these tests only say that
-a fitted result has moved. Where a refit has a bridge of the same stock
-beside it, read the two together: if the bridge still passes and the
-refit fails, the change is in the optimizer or the setup path rather
-than in the model equations. When one of these fails:
+The stored values are not necessarily correct, but came from a fit that
+was checked and trusted at the time, so these tests only indicate that a
+fitted result has changed. Where a refit has a bridge of the same stock,
+the two should be read together. If the bridge still passes and the
+refit fails, the change is in the optimizer or the setup rather than in
+the model equations. When one of these tests fails:
 
-1.  Assume first that a bug was introduced. Something in the likelihood,
-    the population dynamics or the setup has changed the fit without
-    anyone intending it.
-2.  If the change was intended, regenerate the stored numbers
-    deliberately, check that the new fit is one you would defend, and
-    say why in `NEWS.md`.
-3.  Do not regenerate because the difference looks small. A change of a
-    few percent in spawning biomass is what a real bug tends to look
-    like.
+1.  First, assume that a bug was introduced, where something in the
+    likelihood, population dynamics, or setup has unintentionally
+    changed the fit.
+2.  If the change was intended, regenerate the stored values, check that
+    the new fit is reasonable, and explain why in `NEWS.md`.
+3.  Do not regenerate the stored values just because the difference
+    looks small, since a change of a few percent in spawning biomass is
+    generally what a real bug looks like.
 
-A failure on one platform only, in the last digit or two, is usually the
-optimizer or the linear algebra library rather than the code, and the
-tolerance should allow for it.
+A failure on only one platform, in the last digit or two, is usually due
+to the optimizer or the linear algebra library rather than the code, and
+the tolerance should allow for this.
 
 ### Setup checks
 
 `test-setup_*.R`, `test-setup_checks_*.R`,
 `test-setup_error_messages.R`, `test-sweep_spec_maps.R` and
 `test-sweep_option_wiring.R` check what the setup functions build and
-what they refuse. The expected answer is the rule itself: which
-parameters a sharing setting estimates, which inputs are refused, and
-that the error message names the argument at fault. The two sweep tests
-read the legal values of every `*_spec` argument and every option that
-picks a likelihood or a form from the package itself, so an option added
-later is covered without the test being edited.
+which inputs they reject. Here, the expected answer is the rule itself:
+which parameters are estimated under a sharing option, which inputs are
+rejected, and whether the error message names the incorrect argument.
+The two sweep tests read the allowed values of every `*_spec` argument,
+and of every option that selects a likelihood or functional form, from
+the package itself, so that an option added later is tested without the
+test needing to be edited.
 
 ### Runs without error
 
 `test-diag_postfit_dusky.R` runs every diagnostic on the packaged dusky
 rockfish fit, and `test-diag_osa_plot_multifleet.R` and
-`test-diag_osa_plot_pop_multisex.R` draw the residual plots on models
-with several fleets, regions and sexes. These catch an error or a broken
-plot, but not a wrong number.
+`test-diag_osa_plot_pop_multisex.R` draw the residual plots for models
+with several fleets, regions, and sexes. These tests catch an error or a
+broken plot, but not an incorrect value.
 
 ### Package upkeep
 
@@ -248,16 +255,17 @@ These check the package rather than the model:
 - `test-vignette_internal_calls.R`: an evaluated vignette chunk calls
   internal functions with `SPoRC:::`, since vignettes are knitted
   against the installed package.
-- `test-label_dims.R`: every reported array, parameter and data array
-  has its dims named in `dim_roles` (in `R/utils_dim_labels.R`), which
+- `test-label_dims.R`: every reported array, parameter, and data array
+  has its dimensions named in `dim_roles` (in `R/utils_dim_labels.R`),
+  which
   [`label_dims()`](https://chengmatt.github.io/SPoRC/dev/reference/label_dims.md)
   reads.
 
 ## Shared test setups
 
-Each helper below builds something that several test files use. A change
-to a helper reaches every file in its row, so run those after editing
-one.
+Each helper file below builds something that several test files use. A
+change to a helper file affects every test file in its row, so those
+should be run after editing it.
 
 | Helper | What it sets up | Used by |
 |----|----|----|
@@ -301,16 +309,17 @@ one.
 
 ## What to update when you change something
 
-Some tests keep a list of what the package contains, such as the
-likelihood components or the dims of every reported array, and fail when
-something new is missing from it. Others store values that a deliberate
-change has to regenerate. The table below says what to update for the
-common changes, and which test will say so if it is missed.
+Some tests keep a list of what the package contains (e.g., the
+likelihood components or the dimensions of every reported array), and
+fail when something new is missing from it, while others store values
+that need to be regenerated after an intended change. The table below
+lists what to update for common changes, and which test will fail if it
+is missed.
 
 | When you | Also update | The test that fails if you do not |
 |----|----|----|
-| add a likelihood component (a reported `*_nLL`) | its entry in `jnLL_terms` in `helper-jnll_decomposition.R`, with its weight and how the weight applies; the components `diag_likelihood_profile.R` lists; its dims in `dim_roles` | `test-model_objective_jnll_decomposition.R` and every test that calls `expect_jnLL_decomposes()`, the bridges included; `test-label_dims.R` |
-| report a new array, or add a parameter or a data array | its dims in `dim_roles` in `R/utils_dim_labels.R`; a scalar goes in `scalars` and an index vector in `index_vectors` in `test-label_dims.R` | `test-label_dims.R` |
+| add a likelihood component (a reported `*_nLL`) | its entry in `jnLL_terms` (`helper-jnll_decomposition.R`), with its weight and how the weight applies; the components `diag_likelihood_profile.R` lists; its dimensions in `dim_roles` | `test-model_objective_jnll_decomposition.R` and every test that calls `expect_jnLL_decomposes()`, the bridges included; `test-label_dims.R` |
+| report a new array, or add a parameter or a data array | its dimensions in `dim_roles` (`R/utils_dim_labels.R`); a scalar goes in `scalars` and an index vector in `index_vectors` (`test-label_dims.R`) | `test-label_dims.R` |
 | add a `*_spec` argument | nothing if the sweep setup can turn it on; if it cannot, add it to `sweep_unconfigured` with the reason | `test-sweep_spec_maps.R` |
 | add an option that picks a likelihood or a form (`*_LikeType`, `*_Type`, `*_type`, `*_form`) | nothing if the sweep setup reaches it; if it cannot, add it to `wiring_unconfigured` | `test-sweep_option_wiring.R` |
 | add or rename a `Setup_Mod_*` argument | its `@param`, then regenerate `man/`; its section of [`vignette("t_model_options")`](https://chengmatt.github.io/SPoRC/dev/articles/t_model_options.md) | `test-option_reference.R` |
@@ -327,19 +336,18 @@ common changes, and which test will say so if it is missed.
 | change [`do_runs_test()`](https://chengmatt.github.io/SPoRC/dev/reference/do_runs_test.md) or [`extend_years()`](https://chengmatt.github.io/SPoRC/dev/reference/extend_years.md) | `runs_test_reference.rds`, only if the change is intended | `test-replaced_dependencies.R` |
 | change the growth module | `wham_growth_reference.rds`, only if WHAM’s growth changed, by its script in `dev/wham_growth_bridge/` | `test-model_growth_wham_parity.R` |
 
-Note that the self tests and the lockstep test reach the operating model
-only through what the setup and the self test pass along. A new process
-that is drawn but never passed in leaves the operating model reading
-parameters nothing ever supplied, and the lockstep test is the one that
-shows it.
+Note that the self tests and the lockstep test only use the operating
+model through what is passed in by the setup and the self test. Thus, if
+a new process is simulated but never passed in, the operating model uses
+parameters that were never supplied, which the lockstep test will show.
 
 ## Which tests to run when you change a file in `R/`
 
-The whole suite takes a long time to run. The table below lists, for
-each file in `R/`, how many test files run any of its lines, and up to
-six to run first: the test files that reach the most of that file’s
-lines that few other tests reach. The names are written as `filter`
-takes them, with `test-` and `.R` dropped, so
+Running all the tests takes a long time. The table below lists, for each
+file in `R/`, how many test files run any of its lines, and up to six
+test files to run first (the test files that run the most lines of that
+file that few other tests run). The names are written without `test-`
+and `.R`, as `filter` takes them, so
 
 ``` r
 
@@ -347,10 +355,10 @@ testthat::test_dir("tests/testthat", filter = "init_naa_brute_force|model_init_n
 ```
 
 runs the first two for `model_init_naa.R`. The table was made on 3
-December 2026 from one run of every test file with line coverage, so a
-file or test added since is not in it. A file that most tests run, such
-as `model_population_dynamics.R`, still needs the whole suite before a
-merge.
+December 2026 from one run of every test file with line coverage, so
+files or tests added after that date are not included. Note that a file
+that most tests run, such as `model_population_dynamics.R`, still needs
+all the tests to be run before a merge.
 
 | File in `R/` | Test files that run it | Start with |
 |----|----|----|
@@ -431,7 +439,7 @@ merge.
 ## Every test file
 
 The table below lists every test file by the part of the model it
-covers, with the first lines of its header as what it checks.
+covers, using the first lines of its header to describe what it checks.
 
 ### Bridges and refits
 
@@ -710,6 +718,7 @@ covers, with the first lines of its header as what it checks.
 | `setup_movement_row_sums` | Setup refuses a fixed movement matrix or a spawning movement matrix whose rows do not sum to one, or that is only partly given, naming the argument, and builds when every row sums to one. |
 | `setup_rec_init_F_free` | A free initial age structure takes ages two and older from the deviations outright, so no equilibrium is projected and the initial F never reaches the objective. Estimating the two together is refused. |
 | `setup_rec_recdevs` | Process error on the recruitment deviations: independent, random walk, or AR1. Checks the density against a walk written out here, what the setup arguments refuse, and that a data list written before the option existed still gets the independent penalty. Tolerance 1e-10. |
+| `setup_rec_seas_prop_shared` | Seasonal recruitment proportions shared across populations. Under rec_seas_prop_spec = “est_shared_pop”, each season gets its own parameter and every population uses it. The counter was never advanced, so every season once shared parameter 1. |
 | `setup_sel_devs_first_year` | Dropping year one of a selectivity deviation series. A non-parametric form has one free base parameter per bin, so year one’s deviation is that value written twice. Checks the map, the penalty it removes, and the refusal for the field forms. |
 | `setup_sizeagetrans_fish_srv` | SizeAgeTrans_fish/SizeAgeTrans_srv: fixed per-fleet size-age keys, the growth_model = “none” counterpart of derived per-fleet keys and of WAA_fish/WAA_srv overriding the shared WAA. |
 | `setup_weighting_selex_penalties` | The selectivity smoothness penalties: how the weights are resolved per fleet, the per-year weights and bin ranges, and the dome penalty under RTMB. What each term adds is checked by hand in test-selex_smoothness_penalty_hand.R. |
@@ -800,6 +809,7 @@ covers, with the first lines of its header as what it checks.
 | `model_precision` | The 3D precision matrix over age, year and cohort: square, symmetric and positive definite under both variance forms, and the correlations putting entries where they belong. |
 | `model_R0_blocks` | Time blocks on R0. Under mean recruitment R0 is mean recruitment, so a block is a productivity regime; under a stock-recruit form it is the curve’s scale. |
 | `model_selectivity_bicubic` | A bicubic selectivity surface over year and age nodes, for fishery, survey and retention curves: the node grid through setup, the year blocks, and the smoothness penalties. |
+| `model_selectivity_bin_devs_fleet` | Bin-override deviations read the fleet being built. ln\_\*sel_bin_devs is \[region, year, bin, sex, fleet\]. Get_Selex_Array once passed the whole array to Get_Selex, which reads fleet 1, so every fleet took fleet 1’s overrides. |
 | `model_selectivity_nonparlog` | Non-parametric selectivity on the log scale, standardized so each year averages to one, and the per-bin overrides that give named bins their own free deviations. |
 | `model_selectivity_timevary` | Deviations on the selectivity parameters, one form at a time: which parameters each moves, on what scale, and that a deviation of zero leaves every form as it was. The rest of the suite covers the deviations only on the logistic and non-parametric curves. |
 | `model_selectivity` | Every selectivity form Get_Selex offers, each against what its parameters mean, and the deviations that move it over time. |
@@ -847,4 +857,4 @@ covers, with the first lines of its header as what it checks.
 | `tag_helpers_hand` | Small pieces of the tag model against what they should return, listed by hand: which recapture events are fit, which cohorts are at liberty in a season, and which cohorts share a shedding rate. |
 | `tag_season_steps_hand` | Tagged fish through two regions and two years, against a hand calculation written from the equations (1e-8), under each movement timing, with and without the state-space numbers at age factor. Mortality, movement and reporting differ by region and age, and recruits do not move. |
 
-That is 349 test files and 37 helpers.
+That is 351 test files and 37 helpers.

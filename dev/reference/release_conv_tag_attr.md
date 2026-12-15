@@ -1,9 +1,14 @@
-# Distribute Tagged Fish Releases to Full Population Dimensions
+# Apportion tag releases to population, age and sex
 
-Spreads tag totals recorded at less than full resolution out to
-`[n_pop, n_ages, n_sexes]`, using weights from the release platform.
-`tagged_fish` comes back unchanged when every dim is attended
-(`tag_attr = "p_a_s"`).
+Tag releases recorded at less than full resolution are spread to
+`[n_pop x n_ages x n_sexes]` with weights from the release platform:
+numbers at age under `"population"`, or numbers at age times fishery or
+survey selectivity, all at the release region, year and season. The
+weights are normalized within the recorded dimensions, so the totals of
+`tagged_fish` along each recorded dimension are kept. For example, with
+only age recorded, the totals by age are kept and tags are spread over
+population and sex. `tagged_fish` is returned unchanged when all
+dimensions are recorded (`tag_attr = "p_a_s"`).
 
 ## Usage
 
@@ -28,51 +33,47 @@ release_conv_tag_attr(
 
 - tagged_fish:
 
-  Released tagged fish for one cohort, with the unattended dims
-  collapsed to index 1 and reshaped internally to
-  `[n_pop, n_ages, n_sexes]`.
+  Tag releases of one cohort, with dimensions that are not recorded
+  collapsed to index 1.
 
 - tag_attr:
 
-  Which dims are attended, built from `"p"`, `"a"` and `"s"` joined by
-  underscores. See
+  Which dimensions are recorded at release, built from `"p"`
+  (population), `"a"` (age) and `"s"` (sex) joined by underscores, or
+  `"none"`. See
   [`Setup_Mod_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Tagging.md).
 
 - tag_release_platform:
 
-  Character vector of length 2: the platform, `"population"`,
-  `"fishery"` or `"survey"`, and the fleet index as a string, or `NA`
-  under `"population"`.
+  Release platform and fleet, a character vector of length 2. The
+  platform is `"population"`, `"fishery"` or `"survey"`, and the fleet
+  index is a string (`NA` under `"population"`).
 
-- srv_sel, fish_sel:
+- srv_sel:
 
-  Survey and fishery selectivity
-  `[n_regions, n_yrs, n_ages, n_sexes, n_fleets]`, used as the age and
-  sex weight under their own platform.
+  Survey selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]`,
+  used under `"survey"`.
+
+- fish_sel:
+
+  Fishery selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`,
+  used under `"fishery"`.
 
 - NAA:
 
   Numbers at age before movement
-  `[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes]`, the weights
-  themselves under `"population"` and multiplied by selectivity
-  otherwise.
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - ty, tseas, tr:
 
-  Year, season and region indices of the release cohort.
+  Release year, season and region indices of the cohort.
 
 - n_pop, n_ages, n_sexes:
 
-  Dimension sizes.
+  Model dimensions.
 
-## Details
+## Value
 
-The weights are the numbers at age under `"population"`, or the numbers
-at age times fishery or survey selectivity under the other two
-platforms, all read at the release region, year and season. They are
-normalized conditionally on the attended dims: the denominator for cell
-`[p, a, s]` sums the raw weights over every cell sharing its indices in
-those dims, so the marginal totals of `tagged_fish` are preserved
-exactly along each of them. With only age attended, for instance, the
-age totals are kept and the tags are spread over population and sex in
-proportion to the weights.
+Tag releases `[n_pop x n_ages x n_sexes]`.

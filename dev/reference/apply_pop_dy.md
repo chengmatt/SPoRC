@@ -1,16 +1,10 @@
-# Apply population dynamics within a simulation year
+# Apply population dynamics within a year
 
-Runs the within-year loop for year `y`: seasonal recruitment
-apportionment from season two on, movement, Baranov mortality, age
-advancement into the following year, and the spawning-season biomass
-quantities (total biomass, SSB, dynamic \\B_0\\ and effective SSB under
-natal homing). The fished and unfished trajectories are tracked
-together, with the snapshots before and after movement stored in
-`NAA_bef` and `NAA_aft`. Movement runs only when `n_regions > 1`, and
-recruits are left out of it when `do_recruits_move = 0`. With one season
-and several populations, `sgl_seas_spawning_movement` is applied to both
-trajectories before the biomass quantities; with one sex, SSB and
-\\B_0\\ are halved to give female-only spawning biomass.
+Runs the season loop for year `y`: recruitment apportioned to later
+seasons, movement, mortality, ageing into the next year, and the
+spawning biomass quantities. The fished and unfished populations are
+tracked together, and numbers before and after movement are stored in
+`NAA_bef` and `NAA_aft`.
 
 ## Usage
 
@@ -22,27 +16,26 @@ apply_pop_dy(y, sim, sim_env)
 
 - y:
 
-  Integer. Year index.
+  Year index.
 
 - sim:
 
-  Integer. Simulation replicate index.
+  Replicate index.
 
 - sim_env:
 
   Simulation environment from
   [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
-  modified in place: `$ZAA`, `$NAA`, `$NAA0`, `$NAA_bef`, `$NAA_aft`,
-  `$Total_Biom`, `$SSB`, `$Dynamic_SSB0` and `$eff_SSB`.
+  modified in place (`ZAA`, `NAA`, `NAA0`, `NAA_bef`, `NAA_aft`,
+  `Total_Biom`, `SSB`, `Dynamic_SSB0` and `eff_SSB`).
 
 ## Value
 
-`invisible(NULL)`; everything is modified by reference within `sim_env`.
+`invisible(NULL)`. `sim_env` is modified in place.
 
 ## Details
 
-Under `rec_lag == 0` this year's recruitment is not knowable until
-`spawn_seas`, since it depends on this year's own SSB, so
+Note that under `rec_lag = 0`, recruitment depends on this year's own
+spawning biomass, so
 [`generate_recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/generate_recruitment.md)
-is called from inside this function at `seas == spawn_seas`, mirroring
-the estimation model.
+is called from here at `spawn_seas`, as in the estimation model.

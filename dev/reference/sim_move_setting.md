@@ -1,8 +1,7 @@
 # One replicate's movement setting
 
-The replicate's own under a joint self test, where `Setup_Sim_Movement`
-stored one per replicate, else the one every replicate shares, with
-`move_args` falling back on the dsem's.
+The replicate's own setting under a joint self-test, otherwise the one
+all replicates share, with `move_args` falling back on the dsem's.
 
 ## Usage
 
@@ -24,7 +23,7 @@ sim_move_setting(sim_env, name, sim)
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 ## Value
 

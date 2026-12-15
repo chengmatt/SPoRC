@@ -1,11 +1,7 @@
-# Check that a per-fleet setting has one entry per fleet
+# Check that a fleet setting has one entry per fleet
 
-These settings are read one fleet at a time inside the mapping loops. A
-vector shorter than the fleet count indexes past its end and yields NA,
-which the value check downstream then reports as an unrecognized
-setting: the caller is told their value is wrong when its length is what
-is wrong, and the value named in the message is often one the message
-also lists as valid.
+Gives an error when a setting read fleet by fleet has the wrong length,
+rather than letting it be read as `NA` later.
 
 ## Usage
 
@@ -21,7 +17,7 @@ check_fleet_spec_length(spec, n_fleets, what, allow_null = FALSE)
 
 - n_fleets:
 
-  Number of fleets it must cover.
+  Number of fleets.
 
 - what:
 
@@ -29,10 +25,7 @@ check_fleet_spec_length(spec, n_fleets, what, allow_null = FALSE)
 
 - allow_null:
 
-  Whether `NULL` is a legal value for this setting. Settings that are
-  only read when a feature is switched on pass `TRUE`; settings the
-  model always reads leave it `FALSE`, so a missing one is caught here
-  rather than further in.
+  Whether `NULL` is allowed (default = `FALSE`).
 
 ## Value
 

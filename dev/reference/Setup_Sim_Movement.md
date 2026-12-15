@@ -1,17 +1,19 @@
-# Movement deviations in the operating model
+# Set up movement deviations for the operating model
 
-Stores what each replicate needs to rebuild movement from its own
-deviations: the fit's switches, deviation map, surfaces, active years,
-seasons and ages, process error and correlation parameters, and the
-`Get_Movement` arguments, and the fit's own deviations. With the fit's
-own penalty on the deviations,
+Sets up what each replicate needs to rebuild movement from its own
+deviations: the fit's movement settings, deviation map, process error
+and correlation parameters,
+[`Get_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Movement.md)
+arguments and fitted deviations. When the fit penalizes its own movement
+deviations,
 [`draw_sim_move_devs`](https://chengmatt.github.io/SPoRC/dev/reference/draw_sim_move_devs.md)
-keeps the fit's values over the simulation list's `n_cond_yrs` and draws
-the years after them in `Setup_sim_env`; with a dsem holding or linking
-them,
+keeps the fit's values over `n_cond_yrs` and draws the years after them
+in
+[`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md).
+When a dsem holds or links them,
 [`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md)
-draws them and the arguments stored here rebuild movement. Nothing is
-stored when the fit has no movement deviations or movement is fixed.
+draws them instead. Nothing is set up when the fit has no movement
+deviations or movement is fixed.
 
 ## Usage
 
@@ -27,7 +29,7 @@ Setup_Sim_Movement(sim_list, data, pars, pars_by_sim = NULL)
 
 - data:
 
-  Data list of the fit.
+  Data list from the fitted model.
 
 - pars:
 
@@ -35,13 +37,11 @@ Setup_Sim_Movement(sim_list, data, pars, pars_by_sim = NULL)
 
 - pars_by_sim:
 
-  Optional list of one parameter list per replicate, for replicates that
-  each run on their own parameter draw (`sim_type = "joint"` in
-  [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)).
-  Each replicate's movement is then rebuilt from its own parameters,
-  deviations and process error. `NULL` (default) gives every replicate
-  `pars`.
+  List of parameter lists, one per replicate, when each replicate has
+  its own parameter draw (`sim_type = "joint"` in
+  [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md))
+  (default = `NULL`, `pars` for all).
 
 ## Value
 
-`sim_list` with `move_args` and the fields above added.
+Updated `sim_list` with `move_args` and the movement deviation settings.

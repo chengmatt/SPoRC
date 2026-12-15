@@ -1,16 +1,12 @@
-# Construct a natural cubic spline interpolation weight matrix
+# Build natural cubic spline interpolation weights
 
-Precomputes a linear operator \\W\\ such that `W %*% y_nodes` reproduces
-natural cubic spline interpolation (zero second derivative at the
-endpoints) of the node values `y_nodes` (defined at `x_nodes`) onto the
-query points `x_out`. Because natural cubic spline interpolation is
-linear in the node values for fixed node/query positions, \\W\\ depends
-only on `x_nodes` and `x_out` (both treated as fixed data), never on the
-node values themselves. This lets bicubic/cubic selectivity splines (see
-[`Get_Selex`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md),
-`Selex_Model == 8`) be evaluated as a pair of matrix multiplications
-against AD parameter vectors, rather than re-solving a spline system on
-every function evaluation.
+Returns a weight matrix \\W\\ such that `W %*% y_nodes` is the natural
+cubic spline through `y_nodes` at `x_nodes`, evaluated at `x_out`. \\W\\
+depends only on the node and query positions, so the spline selectivity
+in
+[`Get_Selex`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md)
+(`Selex_Model == 8`) is a pair of matrix products with the node
+parameters.
 
 ## Usage
 
@@ -22,31 +18,19 @@ Get_Natural_Cubic_Spline_Weights(x_nodes, x_out)
 
 - x_nodes:
 
-  Numeric vector of strictly increasing node (knot) positions, length
-  \\n \ge 1\\. Typically bin or year positions rescaled to \\\[0,1\]\\.
+  Strictly increasing node positions (generally rescaled to \\\[0,
+  1\]\\).
 
 - x_out:
 
-  Numeric vector of query positions at which the spline is to be
-  evaluated, length \\m\\. Values are clamped to the innermost spline
-  segment if they fall outside `range(x_nodes)` (no extrapolation).
+  Positions where the spline is evaluated. Values outside
+  `range(x_nodes)` are set to the nearest end node (no extrapolation).
 
 ## Value
 
-Numeric \\m \times n\\ weight matrix \\W\\. When \\n == 1\\ (a single
-node), \\W\\ is a column of ones (the interpolated curve is constant,
-equal to the single node value). When \\n == 2\\, natural boundary
-conditions force the spline to reduce to linear interpolation.
-
-## Details
-
-Natural cubic spline second derivatives \\M\\ at the nodes solve a
-tridiagonal linear system \\A M = R y\\ where \\A\\ and \\R\\ depend
-only on the node spacing `diff(x_nodes)` (data), so \\M = A^{-1} R y =
-\text{Mmat} \\ y\\ is itself linear in \\y\\. Substituting into the
-standard piecewise-cubic evaluation formula for each query point yields
-one row of \\W\\ per query point, each a fixed linear combination of the
-node basis vectors and rows of `Mmat`.
+A weight matrix dimensioned by `length(x_out)` and `length(x_nodes)`.
+With one node this is a column of ones, and with two nodes it gives
+linear interpolation.
 
 ## Examples
 

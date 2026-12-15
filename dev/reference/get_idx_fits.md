@@ -1,9 +1,13 @@
-# Extract Index Fit Results
+# Extract index fits
 
-A tidy data frame of the observed and predicted survey and fishery
-indices from a fitted model, with standard errors, confidence intervals,
-a log-scale residual and the catchability blocks. Population-specific
-indices are included when their `Use*_pop` flags hold any ones.
+Gets the observed and predicted fishery and survey indices from a fitted
+model, with their standard errors, 95% confidence intervals, log-scale
+residuals and catchability blocks. Population-specific indices are
+included when they are used. Note that `resid` is the plain log-scale
+residual, not a one-step-ahead residual (see
+[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
+with `index_source` for those). The output can be plotted with
+[`get_idx_fits_plot`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits_plot.md).
 
 ## Usage
 
@@ -15,44 +19,29 @@ get_idx_fits(data, rep, year_labs)
 
 - data:
 
-  Input data used in the RTMB model, holding `ObsSrvIdx`,
-  `ObsSrvIdx_SE`, `ObsFishIdx`, `ObsFishIdx_SE`, `Wt_SrvIdx`,
-  `Wt_FishIdx`, `srv_q_blocks`, `fish_q_blocks`, `UseFishIdx` and
-  `UseSrvIdx`, plus the `_pop` counterparts for the population-specific
-  indices.
+  Data list used to fit the model, with the observed indices, their
+  standard errors, weights, `Use*` indicators and catchability blocks.
 
 - rep:
 
-  RTMB report holding `PredSrvIdx` and `PredFishIdx`, both
-  `[n_pop × n_regions × n_years × n_seas × n_fleets]`. The pooled
-  indices are summed across populations; the population-specific ones
-  read each slice directly. `SrvIdx_SD` and `FishIdx_SD`, with their
-  `_pop` counterparts, give the total index standard deviation the
-  intervals use.
+  Report list from the fitted model, with `PredSrvIdx` and `PredFishIdx`
+  `[n_pop x n_regions x n_years x n_seas x n_fleets]`. Pooled indices
+  are summed across populations. When `SrvIdx_SD` or `FishIdx_SD` are
+  reported (e.g., extra index sigma is estimated), these are used in
+  place of the input standard errors.
 
 - year_labs:
 
-  Year labels for the year dim of the index arrays.
+  Vector of year labels for the year dimension of the index arrays.
 
 ## Value
 
-A data frame with `Region`, `Year`, `Seas`, `Fleet`, `Type` (`"Survey"`,
-`"Fishery"`, `"Pop Survey"` or `"Pop Fishery"`), the observed value
-`obs` and predicted `value`, the weight-adjusted total standard
-deviation `se`, the 95% lognormal interval `lci` and `uci`, the
-`q_block`, the log-scale `resid`, and `Category`, which combines the
-type, population, fleet, season and q block.
-
-## Details
-
-The `resid` column is the plain log-scale residual \\\log(\text{obs}) -
-\log(\text{predicted})\\, not a one-step-ahead residual. For
-decorrelated OSA index residuals, with the QQ plots and SDNR from
-[`plot_resids`](https://chengmatt.github.io/SPoRC/dev/reference/plot_resids.md),
-use
-[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-with `index_source`. The fit plot built from this output is
-[`get_idx_fits_plot`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits_plot.md).
+A data frame with columns `Region`, `Year`, `Seas`, `Fleet`, `Type`
+(`"Survey"`, `"Fishery"`, `"Pop Survey"` or `"Pop Fishery"`), `obs`,
+`value` (predicted), `se` (standard error divided by the square root of
+the index weight), `lci` and `uci` (95% lognormal interval), `q_block`,
+`resid` (log observed minus log predicted) and `Category` (type,
+population, fleet, season and q block).
 
 ## See also
 

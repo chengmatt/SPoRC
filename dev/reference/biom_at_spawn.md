@@ -1,7 +1,9 @@
-# Spawning-time biomass for one year and season
+# Biomass at spawning for one year and season
 
-The calculation doing the annual cycle, the forward projection and the
-operating model.
+Computes total biomass, spawning biomass, dynamic unfished spawning
+biomass and effective spawning biomass at the spawning time. The same
+calculation is used in the model, the projection and the operating
+model.
 
 ## Usage
 
@@ -35,38 +37,40 @@ biom_at_spawn(
 
 - NAA_s:
 
-  Array `[pop, region, 1, 1, age, sex]` of abundance at the start of the
-  season.
+  Numbers at age at the start of the season
+  `[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]`.
 
 - NAA0_s:
 
-  Array on the same dims of unfished abundance.
+  Unfished numbers at age, with the same dimensions.
 
 - WAA_s:
 
-  Array on the same dims of weight at age.
+  Weight at age, with the same dimensions.
 
 - MatAA_s:
 
-  Array on the same dims of maturity at age.
+  Maturity at age, with the same dimensions.
 
 - ZAA_s:
 
-  Array on the same dims of total mortality over the season.
+  Total mortality over the season, with the same dimensions.
 
 - natmort_s:
 
-  Array on the same dims of the natural mortality rate.
+  Natural mortality rate, with the same dimensions.
 
 - spawn_move_s:
 
-  Array `[pop, region, region, 1, age, sex]` of natal homing movement,
-  read only by a single-season multi-population model, `NULL` otherwise.
+  Natal homing movement
+  `[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]`, only used by
+  a single-season model with more than one population (`NULL`
+  otherwise).
 
 - stray_rate_y:
 
-  Numeric `[pop]` of this year's stray rates, read only by a
-  multi-population model, `NULL` otherwise.
+  This year's stray rates `[n_pop]`, only used by a model with more than
+  one population (`NULL` otherwise).
 
 - t_spawn:
 
@@ -74,7 +78,7 @@ biom_at_spawn(
 
 - seasdur_seas:
 
-  Duration of this season as a fraction of the year.
+  Duration of this season, as a fraction of the year.
 
 - n_seas, n_pop, n_regions, n_ages, n_sexes:
 
@@ -82,29 +86,34 @@ biom_at_spawn(
 
 - natal_region:
 
-  Integer vector of each population's natal region.
+  Natal region of each population.
 
 - Movement_s:
 
-  Array `[pop, region, region, 1, 1, age, sex]` of movement fractions,
-  or `NULL` when movement does not run at spawning.
+  Movement `[n_pop x n_regions x n_regions x 1 x 1 x n_ages x n_sexes]`
+  (default = `NULL`, when movement does not happen at spawning).
 
 - Mrate_s:
 
-  Array on the same dims of the movement generator, or `NULL`.
+  Movement rates, with the same dimensions as `Movement_s` (default =
+  `NULL`).
 
 - move_timing:
 
-  `0` movement before mortality, `1` and `2` movement within the season,
-  which folds the mortality discount into the propagation.
+  Order of movement and mortality within a season (default = `0`). Under
+  `0` movement has already happened, while under `1` and `2` the fish
+  are advanced to the spawning time with
+  [`spawn_state`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_state.md),
+  which also applies the mortality up to spawning.
 
 - do_recruits_move:
 
-  Whether age one moves.
+  Whether age-1 fish move (default = `1`).
 
 - expm_nsub:
 
-  Substeps for the implicit matrix exponential.
+  How the matrix exponential is computed (default = `0`). See
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 

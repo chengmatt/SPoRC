@@ -1,12 +1,10 @@
-# Validate the type column of a selectivity prior table
+# Check the type column of a selectivity prior table
 
-Checks the optional `type` column consumed by
-[`get_selex_prior`](https://chengmatt.github.io/SPoRC/dev/reference/get_selex_prior.md).
-A table without the column is all `"par"` rows (the original behavior)
-and passes untouched. `"value"` rows are range-checked here because
-their `par` column indexes the selectivity grid rather than the
-parameter vector, and their `block` must exist in the fleet's block map
-to resolve to a year.
+Helper function that checks the optional `type` column read by
+[`get_selex_prior`](https://chengmatt.github.io/SPoRC/dev/reference/get_selex_prior.md),
+which takes `"par"` (the default with no column), `"par_normal"` or
+`"value"`. On `"value"` rows, `par` indexes the selectivity bins and
+`block` must be one of the fleet's blocks.
 
 ## Usage
 
@@ -19,27 +17,24 @@ validate_selex_prior_types(selex_prior, use_flag, what, sel_blocks, n_bins)
 - selex_prior:
 
   Data frame with columns `region`, `fleet`, `block`, `sex`, `par`,
-  `mu`, `sd`, and optionally `type`, or `NULL`.
+  `mu`, `sd` and, optionally, `type`, or `NULL`.
 
 - use_flag:
 
-  Integer (0/1). When `0` the table is returned unchanged and never
-  validated, matching how the prior tables are guarded.
+  Whether the prior is used, where `0` returns the table unchecked.
 
 - what:
 
-  Character. Name used in error messages.
+  Name used in error messages.
 
 - sel_blocks:
 
-  Integer array `[region, year, fleet]` mapping model years to
-  selectivity blocks.
+  Selectivity blocks `[n_regions x n_years x n_fleets]`.
 
 - n_bins:
 
-  Integer. Size of the grid the data source's selectivity is
-  parameterized on (ages or lengths per its selectivity type).
+  Number of ages or lengths the selectivity is on.
 
 ## Value
 
-The validated table, or the input unchanged when `use_flag` is `0`.
+The checked table, or the input when `use_flag = 0`.

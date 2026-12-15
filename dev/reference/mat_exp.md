@@ -1,11 +1,9 @@
-# Matrix exponential of a movement generator, exactly or by implicit solve
+# Matrix exponential of a movement rate matrix
 
-Turns an instantaneous rate matrix into transition fractions. This is
-the single point where `SPoRC` decides how a matrix exponential is
-evaluated, so that
+Returns \\e^{A}\\ for an instantaneous rate matrix \\A\\, either exactly
+or with an implicit (backward Euler) approximation. Used by
 [`Get_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Movement.md)
-and every `move_timing = 2` operator in `model_transition.R` share one
-convention.
+and the `move_timing = 2` movement steps.
 
 ## Usage
 
@@ -17,17 +15,16 @@ mat_exp(A, expm_nsub = 0)
 
 - A:
 
-  Square matrix, dense or sparse, numeric or `advector`. The generator
-  whose exponential is wanted, already scaled by whatever time step the
-  caller intends (i.e. this returns \\e^{A}\\, not \\e^{A\Delta}\\).
+  Square rate matrix, dense or sparse, already scaled by the time step
+  (this returns \\e^{A}\\, not \\e^{A \Delta}\\).
 
 - expm_nsub:
 
-  Integer. `0` (default) evaluates \\e^{A}\\ with
-  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html). A
-  power of two \\n \ge 1\\ uses the implicit (backward Euler) scheme
-  with \\n\\ substeps (faster but loses acurracy).
+  How the exponential is evaluated (default = `0`). `0` uses
+  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
+  while a power of two \\n \ge 1\\ uses backward Euler with \\n\\
+  substeps, which is faster but less accurate.
 
 ## Value
 
-A plain dense matrix of the same dimension as `A`.
+A dense matrix with the same dimensions as `A`.

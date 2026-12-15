@@ -1,8 +1,8 @@
-# Safely extract a named element from a list object
+# Extract a named element from a list, or zero
 
-Returns the named element if it exists and is non-`NULL`; returns `0`
-otherwise. Used to guard against missing or `NULL` report fields when
-accumulating likelihood components.
+Helper function that returns a named element when it exists and is not
+`NULL`, and `0` otherwise, so a missing report field adds nothing to a
+likelihood sum.
 
 ## Usage
 
@@ -14,12 +14,12 @@ safe_extract(obj, name)
 
 - obj:
 
-  Named list, typically `obj$rep` from a fitted RTMB model.
+  Named list, such as the report of a fitted model.
 
 - name:
 
-  Character string. Name of the element to extract.
+  Element name.
 
 ## Value
 
-The value of `obj[[name]]` if present and non-`NULL`; `0` otherwise.
+`obj[[name]]`, or `0`.

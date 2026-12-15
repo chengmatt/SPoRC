@@ -1,10 +1,8 @@
-# A deviation series' own weighted mean
+# Weighted mean of a deviation series
 
-The center a penalty takes when the level of the series is left to the
-rest of the model rather than fixed at the bias-corrected mean.
-Penalizing about it constrains only the spread, as a sum of squares
-about the series' own mean does. Fewer than two penalized cells leaves
-no spread to measure, so the center falls back to zero.
+Used as the center of a penalty when the level of the series is left to
+the rest of the model, so only the spread of the deviations is
+penalized.
 
 ## Usage
 
@@ -16,12 +14,12 @@ dev_own_mean(devs, wt)
 
 - devs:
 
-  Vector of deviations, on the log scale.
+  Deviations, log scale.
 
 - wt:
 
-  Numeric vector the same length, zero where the cell is not penalized.
+  Weight of each deviation, zero where it is not penalized.
 
 ## Value
 
-The weighted mean, or `0` when fewer than two cells are penalized.
+The weighted mean, or `0` when the weights sum to less than two.

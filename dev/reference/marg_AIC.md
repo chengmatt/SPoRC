@@ -1,12 +1,10 @@
-# Compute the corrected marginal AIC (AICc)
+# Compute marginal AIC
 
-Calculates the corrected Akaike Information Criterion \\\mathrm{AICc} =
-p k + 2 \ell + 2k(k+1)/(n-k-1)\\, where \\k\\ is the number of estimated
-parameters, \\\ell\\ is the negative log-likelihood at the optimum,
-\\p\\ is the penalty multiplier, and \\n\\ is the sample size. When \\n
-= \infty\\ the small-sample correction term vanishes and the result
-reduces to standard marginal AIC. Compatible with output from both
-`optim` (`$value`) and `nlminb` (`$objective`).
+Computes \\\mathrm{AIC} = p k + 2 \ell + 2k(k+1)/(n-k-1)\\, where \\k\\
+is the number of estimated parameters, \\\ell\\ is the negative log
+likelihood at the optimum, \\p\\ is the penalty per parameter, and \\n\\
+is the sample size. With `n = Inf`, the last term is zero and this is
+the usual marginal AIC.
 
 ## Usage
 
@@ -18,18 +16,18 @@ marg_AIC(opt, p = 2, n = Inf)
 
 - opt:
 
-  Named list of optimizer output. Must contain `$par` and either
-  `$objective` (e.g., `nlminb`) or `$value` (e.g., `optim`).
+  Output of `nlminb` (with `$par` and `$objective`) or `optim` (with
+  `$par` and `$value`).
 
 - p:
 
-  Numeric. Penalty multiplier per parameter. Default `2` (standard AIC).
+  Penalty per estimated parameter (default = `2`).
 
 - n:
 
-  Numeric. Sample size used for the small-sample correction. Default
-  `Inf` (no correction, equivalent to AIC).
+  Sample size for the small sample correction (default = `Inf`, no
+  correction).
 
 ## Value
 
-Numeric. The AICc value.
+The AIC value (AICc when `n` is finite).

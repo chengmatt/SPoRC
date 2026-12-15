@@ -1,11 +1,11 @@
-# Blocks of a movement deviation dim
+# Get the blocks of one movement deviation dimension
 
-Turns one switch of
+Helper function that turns one switch of
 [`Setup_Mod_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)
-into a block id per level: `NA` for an inactive level, one block for
-`"none"`, a block per active level for `"iid"`, `"ar1"` and `"us"`, and
-the blocks as given for a list. A dsem splits every active level, since
-it links one series per cell.
+into a block for each level. Inactive levels get `NA`, `"none"` gives
+one block, `"iid"`, `"ar1"` and `"us"` give a block per active level,
+and a list gives the blocks as listed. Under a dsem, `"none"` also gives
+a block per active level, since the dsem has one series per cell.
 
 ## Usage
 
@@ -17,7 +17,7 @@ move_dim_blocks(switch, active, n_levels, dsem = FALSE)
 
 - switch:
 
-  The switch's value.
+  Value of the switch.
 
 - active:
 
@@ -25,12 +25,12 @@ move_dim_blocks(switch, active, n_levels, dsem = FALSE)
 
 - n_levels:
 
-  Number of levels of the dim.
+  Number of levels in the dimension.
 
 - dsem:
 
-  Logical, whether a dsem holds the deviations.
+  Whether the deviations follow a dsem (default = `FALSE`).
 
 ## Value
 
-Integer vector of length `n_levels`, the block of each level.
+Integer vector of length `n_levels` with the block of each level.

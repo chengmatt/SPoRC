@@ -1,6 +1,7 @@
-# Precision of a stationary AR1 with unit marginal variance
+# Precision matrix of a stationary AR(1) with unit marginal variance
 
-Precision of a stationary AR1 with unit marginal variance
+Returns the inverse of the AR(1) correlation matrix \\\rho^{\|i-j\|}\\,
+which is tridiagonal.
 
 ## Usage
 
@@ -16,8 +17,8 @@ ar1_precision(n, rho)
 
 - rho:
 
-  Correlation between neighbors.
+  Correlation between neighboring elements.
 
 ## Value
 
-Tridiagonal `n` by `n` matrix, the inverse of `rho^abs(i - j)`.
+An \\n \times n\\ tridiagonal precision matrix.

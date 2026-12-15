@@ -1,6 +1,6 @@
-# One replicate's growth deviations without the replicate dim
+# One replicate's growth deviations
 
-One replicate's growth deviations without the replicate dim
+One replicate's growth deviations
 
 ## Usage
 
@@ -20,9 +20,10 @@ sim_growth_devs(sim_env, par_name, sim)
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 ## Value
 
-The five-dim array `Get_Growth` takes, or `NULL` when the operating
-model holds no such array.
+The five-dimensional array
+[`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+takes, or `NULL` when the operating model has no such array.

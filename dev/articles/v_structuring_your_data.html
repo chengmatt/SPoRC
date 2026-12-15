@@ -83,60 +83,55 @@
 
     
     
-<p><code><a href="../articles/a_model_dimensions.html">vignette("a_model_dimensions")</a></code> already lists, field by
-field, every element of <code>input_list$data</code>, including its
-name, its dimensions, and what it means. What it does not cover is the
-step of turning raw observations into an array with those exact
-dimensions, in that exact order, which is where most of the practical
-difficulty lies. This vignette works through that step with an example,
-so that <code>a_model_dimensions</code> serves as the reference and this
-vignette as its companion on how to build the arrays.</p>
+<p><code><a href="../articles/a_model_dimensions.html">vignette("a_model_dimensions")</a></code> lists every element of
+<code>input_list$data</code>, along with its dimensions and what it
+means. However, turning raw observations into arrays with those exact
+dimensions (and in that exact order) is generally where most of the
+practical difficulty lies. In this vignette, we will demonstrate how
+these arrays can be built from raw data with a worked example.</p>
 <div class="section level2">
 <h2 id="the-core-convention">The core convention<a class="anchor" aria-label="anchor" href="#the-core-convention"></a>
 </h2>
-<p>Every array that goes into <code>Setup_Mod_</code> is built from the
-same pool of axes, always in the same relative order, with only the axes
-relevant to that particular quantity included:</p>
+<p>Every array supplied to the <code>Setup_Mod_</code> functions is
+built from the same set of dimensions, always in the same relative
+order, where only the dimensions relevant to that quantity are
+included:</p>
 <pre><code>population &lt; region &lt; year &lt; season &lt; age or length &lt; sex &lt; fleet</code></pre>
-<p>For example, a fishery abundance/biomass index is
+<p>For example, a fishery abundance/biomass index is dimensioned by
 <code>[region, year, season, fleet]</code>, with no population, age, or
-sex axis. A fishery age composition is
-<code>[region, year, season, age, sex, fleet]</code>. A
-population-specific weight-at-age is
+sex dimension, while a fishery age composition is dimensioned by
+<code>[region, year, season, age, sex, fleet]</code>, and a
+population-specific weight-at-age by
 <code>[population, region, year, season, age, sex]</code>. The exact
-axes for a given argument are documented in that <code>Setup_Mod_</code>
-function’s <code><a href="https://rdrr.io/r/utils/help.html" class="external-link">?help</a></code> page and in
+dimensions for a given argument are documented in the help page of each
+<code>Setup_Mod_</code> function and in
 <code><a href="../articles/a_model_dimensions.html">vignette("a_model_dimensions")</a></code> but the relative pattern
 does not really change. Some potential issues that might arise
 include:</p>
 <ol style="list-style-type: decimal">
-<li>Array positions are positional, not literal. Index <code>i</code>
-along the age axis means <code>ages[i]</code> from your
-<code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code> call, not “age <code>i</code>”. For
-instance, if <code>ages &lt;- 2:20</code>, the first slice along that
-axis is age 2. The same applies to <code>years</code> and
-<code>lens</code>. Indexing with a raw age/year value instead of its
-position in the corresponding vector is the single most common way to
-build an incompatible array.</li>
+<li>Array positions are indices, not literal values. Index
+<code>i</code> along the age dimension refers to <code>ages[i]</code>
+from your <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code> call, not age <code>i</code>
+(e.g., if <code>ages &lt;- 2:20</code>, the first index along that
+dimension is age 2). The same applies to <code>years</code> and
+<code>lens</code>.</li>
 <li>Sex order is fixed. When <code>n_sexes == 2</code>, index 1 is
 always female and index 2 is always male.</li>
 <li>Every <code>Obs</code> array has a paired <code>Use</code> indicator
-array. <code>Use</code> is 0/1-valued and marks which
-region/year/season/fleet cells actually have data and should enter the
-likelihood. Getting <code>Obs</code> shaped correctly is necessary but
-not sufficient. In particular, a cell with <code>Obs == 0</code> because
-there’s no data there still needs <code>Use == 0</code>, or the model
-will interpret it as an observed zero.</li>
+array, which takes values of 0 (don’t fit) or 1 (fit) for each region,
+year, season, and fleet partition. A partition with
+<code>Obs == 0</code> because there are no data there still needs
+<code>Use == 0</code>, or the model will interpret it as an observed
+zero.</li>
 </ol>
 </div>
 <div class="section level2">
 <h2 id="worked-example-fishery-catch-and-age-composition">Worked example: fishery catch and age composition<a class="anchor" aria-label="anchor" href="#worked-example-fishery-catch-and-age-composition"></a>
 </h2>
-<p>Suppose you have two raw data files: a time series of annual catch,
-and a table of fishery age composition counts. First, define the model
-dimensions you’re targeting (normally the output of
-<code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>, shown here as plain vectors for
-clarity):</p>
+<p>Suppose there are two raw data files: a time series of annual catch,
+and a table of fishery age composition counts. First, let us define the
+model dimensions (normally the output of <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>,
+shown here as plain vectors for clarity):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">years</span> <span class="op">&lt;-</span> <span class="fl">2016</span><span class="op">:</span><span class="fl">2020</span></span>
 <span><span class="va">ages</span>  <span class="op">&lt;-</span> <span class="fl">2</span><span class="op">:</span><span class="fl">6</span></span>
@@ -154,10 +149,10 @@ clarity):</p>
 <span>  catch_mt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">135</span>, <span class="fl">98</span>, <span class="fl">150</span>, <span class="fl">142</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">raw_catch</span></span></code></pre></div>
-<p><code>ObsCatch</code> needs dimensions
-<code>[n_regions, n_years, n_seas, n_fish_fleets]</code>. Build an empty
-array of that shape, then place each raw observation using
-<code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> against your dimension vectors rather than the raw
+<p><code>ObsCatch</code> is dimensioned by
+<code>[n_regions, n_years, n_seas, n_fish_fleets]</code>. Here, we build
+an empty array of that shape, and then place each raw observation using
+<code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> against the dimension vectors rather than the raw
 year value itself:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ObsCatch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">n_regions</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">years</span><span class="op">)</span>, <span class="va">n_seas</span>, <span class="va">n_fish_fleets</span><span class="op">)</span><span class="op">)</span></span>
@@ -168,8 +163,8 @@ year value itself:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">ObsCatch</span><span class="op">[</span><span class="fl">1</span>, , <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span></span></code></pre></div>
-<p><code>UseCatch</code> shares <code>ObsCatch</code>’s dimensions and
-flags which cells are real:</p>
+<p><code>UseCatch</code> has the same dimensions as
+<code>ObsCatch</code>, and indicates which partitions have data:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">UseCatch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">ObsCatch</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">UseCatch</span><span class="op">[</span><span class="va">ObsCatch</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span></code></pre></div>
@@ -177,7 +172,8 @@ flags which cells are real:</p>
 <div class="section level3">
 <h3 id="age-composition">Age composition<a class="anchor" aria-label="anchor" href="#age-composition"></a>
 </h3>
-<p>Composition data adds an age axis, so the target shape becomes
+<p>Composition data have an additional age dimension, so the array is
+now dimensioned by
 <code>[n_regions, n_years, n_seas, n_ages, n_sexes, n_fish_fleets]</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">raw_agecomp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>year <span class="op">=</span> <span class="va">years</span>, age <span class="op">=</span> <span class="va">ages</span><span class="op">)</span></span>
@@ -197,9 +193,10 @@ flags which cells are real:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">ObsFishAgeComps</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, , <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="co"># full age vector for the first modeled year</span></span></code></pre></div>
-<p>Note that <code>UseFishAgeComps</code> only needs the non-age axes,
-<code>[n_regions, n_years, n_seas, n_fish_fleets]</code>, since it flags
-whole region/year/season/fleet cells, not individual ages:</p>
+<p>Note that <code>UseFishAgeComps</code> is only dimensioned by
+<code>[n_regions, n_years, n_seas, n_fish_fleets]</code>, since it
+indicates whether a whole region, year, season, and fleet partition is
+fit to, rather than individual ages:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">UseFishAgeComps</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">n_regions</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">years</span><span class="op">)</span>, <span class="va">n_seas</span>, <span class="va">n_fish_fleets</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">UseFishAgeComps</span><span class="op">[</span><span class="fl">1</span>, , <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span></code></pre></div>
@@ -208,17 +205,14 @@ whole region/year/season/fleet cells, not individual ages:</p>
 <div class="section level2">
 <h2 id="age-disaggregated-observations">Age-disaggregated observations<a class="anchor" aria-label="anchor" href="#age-disaggregated-observations"></a>
 </h2>
-<p>A fleet can fit catch, discards or an index <strong>at age</strong>
-instead of an aggregate with a composition beside it. The arrays have an
-age and a sex dimension in front of the fleet, so <code>ObsCatch</code>
-at <code>[n_regions, n_years, n_seas, n_fish_fleets]</code> becomes
-<code>ObsCatchAA</code> at
-<code>[n_regions, n_years, n_seas, n_obs_ages, n_sexes, n_fish_fleets]</code>,
-and the <code>_pop</code> variants add a leading population dimension.
-The ages are the observed ages, the columns of the ageing error matrix,
-which are the model ages unless <code>AgeingError</code> maps them onto
-fewer. The sex dim is there whatever the fleet reports: a data source
-summed over sexes has its observation in sex slot one.</p>
+<p>Catch, discards, or an index can also be fit to at age, instead of as
+an aggregate quantity with an accompanying composition. These arrays
+have an age and a sex dimension before the fleet dimension, as shown in
+the table below. Here, the ages are the observed ages (the columns of
+the ageing error matrix), which are the model ages unless
+<code>AgeingError</code> maps them onto fewer ages. The sex dimension is
+always included, regardless of whether the fleet reports by sex, and a
+data source summed across sexes has its observation in sex index 1.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -254,8 +248,8 @@ summed over sexes has its observation in sex slot one.</p>
 </tr>
 </tbody>
 </table>
-<p>Filling them follows the same <code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> convention as the
-aggregated arrays, with an extra index for age:</p>
+<p>Filling these arrays follows the same <code><a href="https://rdrr.io/r/base/match.html" class="external-link">match()</a></code> approach
+as the aggregated arrays, with an additional index for age:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">raw_caa</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>year <span class="op">=</span> <span class="va">years</span>, age <span class="op">=</span> <span class="va">ages</span><span class="op">)</span></span>
 <span><span class="va">raw_caa</span><span class="op">$</span><span class="va">fleet</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
@@ -270,30 +264,31 @@ aggregated arrays, with an extra index for age:</p>
 <span>  <span class="va">ObsCatchAA</span><span class="op">[</span><span class="fl">1</span>, <span class="va">y</span>, <span class="fl">1</span>, <span class="va">a</span>, <span class="fl">1</span>, <span class="va">raw_caa</span><span class="op">$</span><span class="va">fleet</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">raw_caa</span><span class="op">$</span><span class="va">catch</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="co"># summed over sexes, so sex slot one</span></span>
 <span>  <span class="va">UseCatchAA</span><span class="op">[</span><span class="fl">1</span>, <span class="va">y</span>, <span class="fl">1</span>, <span class="va">a</span>, <span class="fl">1</span>, <span class="va">raw_caa</span><span class="op">$</span><span class="va">fleet</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
 <span><span class="op">}</span> <span class="co"># end i loop</span></span></code></pre></div>
-<p>Two things to know before choosing this form. A fleet fits the
-aggregated data source or the at-age data source, never both, and
-supplying both is an error rather than a warning: they are the same
-information stated twice. And an age a fleet never observes should be
-left at <code>UseCatchAA == 0</code> rather than given a zero
-observation, since a structurally absent age is not a zero catch.</p>
+<p>Note that a fleet fits to either the aggregated data source or the
+at-age data source, but never both, and supplying both results in an
+error (since they represent the same information). Additionally, an age
+that a fleet never observes should be left at
+<code>UseCatchAA == 0</code> rather than given an observation of zero,
+since a structurally absent age is not a zero catch.</p>
 </div>
 <div class="section level2">
 <h2 id="structuring-tagging-data">Structuring tagging data<a class="anchor" aria-label="anchor" href="#structuring-tagging-data"></a>
 </h2>
-<p>Conventional tagging data is the most structurally involved input
-SPoRC accepts. Releases are organized into cohorts, recaptures are
-tracked by time-at-liberty rather than by calendar year, and whether a
-release’s population, age, or sex is even known depends on how the
-tagging program was run. The same reshape approach from above still
-applies; it’s just spread across more axes.</p>
+<p>Conventional tagging data are the most involved input in
+<code>SPoRC</code>. Releases are organized into cohorts, recaptures are
+tracked by time at liberty rather than by calendar year, and whether the
+population, age, or sex of a release is known depends on how the tagging
+program was run. However, the same approach from above still applies,
+just across more dimensions.</p>
 <div class="section level3">
 <h3 id="release-cohorts">Release cohorts<a class="anchor" aria-label="anchor" href="#release-cohorts"></a>
 </h3>
-<p>Every release event (“cohort”) is one row of
-<code>conv_tag_release_indicator</code>, an integer matrix with columns
-region, year, and season. As with the arrays above, region and year are
-positions, not literal values: year <code>1</code> means
-<code>years[1]</code>, not the calendar year 2016.</p>
+<p>Each release event (cohort) is a row of
+<code>conv_tag_release_indicator</code>, which is an integer matrix with
+columns for region, year, and season. As with the arrays above, region
+and year are indices rather than literal values (i.e., the first year is
+entered as <code>1</code>, which refers to <code>years[1]</code>, rather
+than as the calendar year 2016).</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_pop</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
 <span><span class="va">n_regions</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="co"># the tagging example needs a second region for a tag to move into</span></span>
@@ -305,39 +300,41 @@ positions, not literal values: year <code>1</code> means
 <span>  dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"region"</span>, <span class="st">"year"</span>, <span class="st">"season"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">n_conv_tag_cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">conv_tag_release_indicator</span><span class="op">)</span></span></code></pre></div>
-<p><code>conv_tagged_fish</code>, dimensioned
-<code>[n_conv_tag_cohorts, n_pop, n_ages, n_sexes]</code>, records how
-many fish were released per cohort. Which of the population, age, and
-sex axes actually get used depends on <code>conv_fish_tag_attr</code>,
-which tells SPoRC which of those dimensions were actually resolved at
-the point of tagging. A tagging program that doesn’t record age or sex
-at release (<code>conv_fish_tag_attr = "none"</code>) pools every
-released fish for a cohort into index 1 of the population, age, and sex
-axes, leaving the rest of those axes at zero:</p>
+<p>The number of fish released in each cohort is supplied in
+<code>conv_tagged_fish</code>, which is dimensioned by
+<code>[n_conv_tag_cohorts, n_pop, n_ages, n_sexes]</code>. Whether the
+population, age, and sex dimensions are used depends on
+<code>conv_fish_tag_attr</code>, which specifies which of these
+attributes were recorded at the time of tagging. If a tagging program
+does not record age or sex at release
+(<code>conv_fish_tag_attr = "none"</code>), all fish released in a
+cohort are pooled into index 1 of the population, age, and sex
+dimensions, and the remaining indices are left at zero:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conv_tagged_fish</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">n_conv_tag_cohorts</span>, <span class="va">n_pop</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span>, <span class="va">n_sexes</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">conv_tagged_fish</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">50</span> <span class="co"># 50 fish released in cohort 1</span></span>
 <span><span class="va">conv_tagged_fish</span><span class="op">[</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">30</span> <span class="co"># 30 fish released in cohort 2</span></span></code></pre></div>
-<p>If your tagging program does record age and sex at release, set
-<code>conv_fish_tag_attr</code> to include
-<code>"a"</code>/<code>"s"</code> and fill each cohort’s actual age/sex
-slot directly instead of pooling into index 1. Region and fleet are
-always retained regardless of <code>conv_fish_tag_attr</code>; only
-population, age, and sex are optional.</p>
+<p>If age and sex are recorded at release,
+<code>conv_fish_tag_attr</code> should include <code>"a"</code> and/or
+<code>"s"</code>, and each cohort’s releases are filled into their age
+and sex indices directly instead of being pooled into index 1. Note that
+region and fleet are always retained regardless of
+<code>conv_fish_tag_attr</code> (only population, age, and sex are
+optional).</p>
 </div>
 <div class="section level3">
 <h3 id="recaptures">Recaptures<a class="anchor" aria-label="anchor" href="#recaptures"></a>
 </h3>
-<p><code>obs_conv_tag_fish_recap</code> is where the complexity
-concentrates:
+<p>Recaptures are supplied in <code>obs_conv_tag_fish_recap</code>,
+which is dimensioned by
 <code>[conv_tag_max_liberty, n_seas, n_conv_tag_cohorts, n_pop, n_regions, n_ages, n_sexes, n_fish_fleets]</code>.
-The first axis is time-at-liberty (periods since release): a fish
-recaptured one period after release goes in position 1, two periods
-later in position 2, and so on, up to <code>conv_tag_max_liberty</code>.
-Recaptures beyond that horizon simply have nowhere to go and are ignored
-/ not included in the array.</p>
-<p>Given raw recapture records (which cohort, how many periods at
-liberty, which region it was recaptured in, and how many fish):</p>
+The first dimension is time at liberty (periods since release), where a
+fish recaptured one period after release goes in index 1, two periods
+after release in index 2, and so on, up to
+<code>conv_tag_max_liberty</code>. Recaptures beyond that horizon are
+ignored / not included in the array.</p>
+<p>Given raw recapture records (cohort, periods at liberty, recapture
+region, and number of fish):</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conv_tag_max_liberty</span> <span class="op">&lt;-</span> <span class="fl">3</span></span>
 <span></span>
@@ -347,11 +344,11 @@ liberty, which region it was recaptured in, and how many fish):</p>
 <span>  recap_region <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  count        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">3</span>, <span class="fl">1</span>, <span class="fl">4</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>the same reshape pattern builds the array, indexing directly by
-cohort and liberty (both already positions) and by recapture region,
-with age, sex, and fleet pooled into index 1 since this example’s
-<code>conv_fish_tag_attr = "none"</code> and it only has one fishery
-fleet:</p>
+<p>the array is built in the same way, indexing directly by cohort and
+liberty (both are already indices) and by recapture region, while age,
+sex, and fleet are pooled into index 1, since
+<code>conv_fish_tag_attr = "none"</code> and there is only one fishery
+fleet in this example:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs_conv_tag_fish_recap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span></span>
 <span>  <span class="fl">0</span>,</span>
@@ -365,88 +362,85 @@ fleet:</p>
 <span>  <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">raw_recaps</span><span class="op">$</span><span class="va">count</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>Note that a cohort released in one region can be recaptured in a
-different region; region moves freely on the recapture side even when
-it’s fixed on the release side, and that movement between release and
-recapture region is exactly the signal tagging data provides for
-estimating movement. If tagging data is primarily there to inform
-movement, the recapture region axis is the one most worth
-double-checking.</p>
+different region, and the movement between release and recapture regions
+is the information that tagging data provide for estimating movement.
+Thus, if tagging data are primarily used to inform movement, the
+recapture region dimension should be checked carefully.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="common-pitfalls">Common pitfalls<a class="anchor" aria-label="anchor" href="#common-pitfalls"></a>
 </h2>
 <ul>
-<li>Wrong axis order. Swapping, e.g., the year and age axes doesn’t
-throw an error on its own. R will happily assign into a
-differently-shaped array as long as the total element count is
-compatible via recycling, silently producing garbage. Check
-<code><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim()</a></code> against the function’s documented order immediately
-after building each array.</li>
-<li>Indexing by value instead of position.
-<code>ObsFishAgeComps[1, 2020, ...]</code> will either error (if
-<code>2020</code> is out of range for that axis) or silently write to
-the wrong slot. We would recommend using <code>match(2020, years)</code>
-instead.</li>
+<li>Wrong dimension order. Swapping the year and age dimensions, for
+example, does not throw an error on its own, since R will assign values
+into a differently shaped array as long as the total number of elements
+is compatible, which silently produces incorrect inputs. Thus,
+<code><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim()</a></code> should be checked against the documented order after
+building each array.</li>
+<li>Indexing by value instead of position, which is the most common way
+to build an incompatible array.
+<code>ObsFishAgeComps[1, 2020, ...]</code> will either throw an error
+(if <code>2020</code> is out of range for that dimension) or silently
+write to the wrong index. We would recommend using
+<code>match(2020, years)</code> instead.</li>
 <li>
-<code>Use</code> left out of sync with <code>Obs</code>. A zero in
-<code>Obs</code> is ambiguous between “we observed zero” and “we have no
-data here”; only <code>Use</code> disambiguates it. Building
-<code>Use</code> from <code>Obs &gt; 0</code> (as above) is a reasonable
-default only when a true zero-count observation cannot occur in your
-data; otherwise set it explicitly from which cells you actually
-sampled.</li>
-<li>Sex order reversed. Because <code>n_sexes == 2</code> always means
-female-then-male, a reversed sex axis won’t error. It’ll just fit a
-model where sex-specific parameters are swapped.</li>
+<code>Use</code> not matching <code>Obs</code>. Building
+<code>Use</code> from <code>Obs &gt; 0</code> (as above) is only
+reasonable when a true zero observation cannot occur in your data.
+Otherwise, <code>Use</code> should be set explicitly from the partitions
+that were actually sampled.</li>
+<li>Sex order reversed. A reversed sex dimension does not throw an
+error, but results in a model where sex-specific parameters are
+swapped.</li>
 <li>
-<code>ages</code>/<code>lens</code>/<code>years</code> not sorted or
-not matching <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code> exactly. Every axis position
+<code>ages</code>, <code>lens</code>, or <code>years</code> not
+sorted or not matching <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code> exactly. Every index
 is defined relative to these vectors, so they need to be the same
-vectors (order and values) you pass to
+vectors (order and values) supplied to
 <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code>.</li>
-<li>Recaptures placed past <code>conv_tag_max_liberty</code>. Anything
-recaptured further from release than <code>conv_tag_max_liberty</code>
-periods has nowhere to go in the array and is silently dropped from the
-likelihood. Set it generously relative to your tag return data rather
-than trimming it to a typical case.</li>
+<li>Recaptures placed past <code>conv_tag_max_liberty</code>. These are
+silently dropped from the likelihood, so
+<code>conv_tag_max_liberty</code> should be set generously relative to
+your tag return data rather than trimmed to a typical case.</li>
 <li>
 <code>conv_fish_tag_attr</code> inconsistent with how the array is
-actually filled. If <code>conv_fish_tag_attr = "none"</code> for a given
-axis but counts are still spread across more than index 1 of that axis,
-SPoRC has no way to know those extra indices are meaningful. Pool fully
-into index 1 for whichever axes aren’t attended.</li>
+filled. If <code>conv_fish_tag_attr = "none"</code> for a given
+dimension but counts are still spread across more than index 1 of that
+dimension, <code>SPoRC</code> has no way to know those extra indices are
+meaningful, so releases should be pooled into index 1 for any dimension
+that is not recorded.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="validating-before-you-fit">Validating before you fit<a class="anchor" aria-label="anchor" href="#validating-before-you-fit"></a>
 </h2>
-<p>Every <code>Setup_Mod_</code> function checks the dimensions of what
-you hand it internally and fails fast with a specific message
-(e.g. “ObsFishAgeComps is not the correct dimension. Should be
-n_regions, n_years, n_seas, …”) rather than letting a misshapen array
-propagate into a cryptic RTMB error.</p>
+<p>Each <code>Setup_Mod_</code> function checks the dimensions of the
+arrays it is supplied, and stops with a specific message (e.g.,
+“ObsFishAgeComps is not the correct dimension. Should be n_regions,
+n_years, n_seas, …”) rather than letting an incorrectly shaped array
+lead to a cryptic RTMB error.</p>
 </div>
 <div class="section level2">
 <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../articles/a_model_dimensions.html">vignette("a_model_dimensions")</a></code>: the full field-by-field
-reference for every <code>input_list$data</code> element.</li>
+<code><a href="../articles/a_model_dimensions.html">vignette("a_model_dimensions")</a></code>: the full reference for
+every <code>input_list$data</code> element.</li>
 <li>
-<code><a href="../articles/o_get_started.html">vignette("o_get_started")</a></code>: an end-to-end example that
-puts already-structured data through the full <code>Setup_Mod_</code>
-pipeline.</li>
+<code><a href="../articles/o_get_started.html">vignette("o_get_started")</a></code>: an example that passes
+already-structured data through each of the <code>Setup_Mod_</code>
+functions.</li>
 <li>
 <code><a href="../articles/j_starting_mapping.html">vignette("j_starting_mapping")</a></code>: the
-<code>"fix"</code>/<code>"est_shared"</code>/<code>"est_all"</code> spec
-pattern used for tagging mortality, shedding, and reporting rate
+<code>"fix"</code>/<code>"est_shared"</code>/<code>"est_all"</code>
+specifications used for tagging mortality, shedding, and reporting rate
 parameters, among others.</li>
 <li>
 <code><a href="../articles/architecture.html">vignette("architecture")</a></code>: how the
-<code>Setup_Mod_</code> pipeline itself is organized, for anyone
-extending it to a new data source.</li>
+<code>Setup_Mod_</code> functions are organized, for anyone extending
+them to a new data source.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

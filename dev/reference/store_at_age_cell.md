@@ -12,27 +12,26 @@ store_at_age_cell(sim_env, data_source, drawn, r, y, seas, f, sim, p = NULL)
 
 - sim_env:
 
-  Environment holding the simulation containers.
+  Simulation environment.
 
 - data_source:
 
-  Data source tag, e.g. `"CatchAA"`.
+  Data source, such as `"CatchAA"`.
 
 - drawn:
 
-  List returned by
+  List from
   [`sim_at_age_cell`](https://chengmatt.github.io/SPoRC/dev/reference/sim_at_age_cell.md).
 
 - r, y, seas, f, sim:
 
-  Region, year, season, fleet and replicate.
+  Region, year, season, fleet and replicate indices.
 
 - p:
 
-  Population, for a population-specific data source, whose containers
-  have a leading population dim. `NULL` (default) for the aggregated
-  one.
+  Population index, for a population-specific data source (default =
+  `NULL`, the aggregated one).
 
 ## Value
 
-`invisible(NULL)`, called for its side effect.
+`invisible(NULL)`. `sim_env` is modified in place.

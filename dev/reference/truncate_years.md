@@ -1,7 +1,7 @@
 # Truncate an array's year dimension
 
-Keeps the first `n_years` of one dim without caring how many dims the
-array has, so arrays that have gained a dim still work.
+Helper function that keeps the first `n_years` of one dimension, however
+many dimensions the array has.
 
 ## Usage
 
@@ -13,7 +13,7 @@ truncate_years(arr, n_years, yr_dim = 3)
 
 - arr:
 
-  Array to truncate. `NULL` passes through.
+  Array to truncate, or `NULL`.
 
 - n_years:
 
@@ -21,8 +21,8 @@ truncate_years(arr, n_years, yr_dim = 3)
 
 - yr_dim:
 
-  Position of the year dim.
+  Position of the year dimension (default = `3`).
 
 ## Value
 
-`arr` with years truncated.
+`arr` with its years truncated.

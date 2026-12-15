@@ -36,11 +36,12 @@ F_by_region_year <- rbind(
   region_3 = rep(0.15, n_yrs))                                                      # flat
 ```
 
-Selectivity, weight and maturity at age are shared across regions. Note
-that age is the fifth dimension of these arrays, so values at age need
-to be repeated over every region and year (`each = n_regions * n_yrs`).
-Using `rep(v, each = n_yrs)` as in a single-region model would mix up
-the ages once there is more than one region.
+Here, selectivity, weight-at-age, and maturity-at-age are shared across
+regions. Note that age is the fifth dimension of these arrays, so values
+at age need to be repeated over every region and year
+(`each = n_regions * n_yrs`), and using `rep(v, each = n_yrs)` as in a
+single-region model would mix up the ages once there is more than one
+region.
 
 ``` r
 
@@ -299,14 +300,14 @@ sim_data_agg$ln_sigmaD <- array(log(0.1), dim = c(1, n_yrs, 1, 1))
 Note that `ln_NAA` is the log numbers at age themselves rather than
 deviations, and starts from an equilibrium age structure built from
 $`R_0`$ and $`M`$, so starting values do not need to be supplied by
-hand. Here, the model has a single season, so the default
-`NAA_re_seasons = "annual"` puts a state at the start of every year.
-However, we start the fixed effects of each model with the state on at
-the estimates from the same model with the state off, so that both fits
-start from the same place. With random effects, `nlminb` can also stop
-before the gradient is small, so we restart the optimization from where
-it stopped (up to three times) until the maximum gradient is below
-`1e-4`.
+hand. Since the model has a single season, the default
+`NAA_re_seasons = "annual"` puts a state at the start of every year. To
+ensure that the models with the state on and off start from the same
+place, the fixed effects of each model with the state on are started at
+the estimates from the same model with the state off. Additionally,
+`nlminb` can stop before the gradient is small when there are random
+effects, so we restart the optimization from where it stopped (up to
+three times) until the maximum gradient is below `1e-4`.
 
 ``` r
 
@@ -402,13 +403,13 @@ misspecification, cutting the bias from 45.7 to 28.0 percent at the
 largest level. For the spatial model, turning the state on removes most
 of the bias once the operating model has process error.
 
-The parameters of the process itself are also recoverable. Fitting a
-single-region model to data simulated from a single-region operating
-model (not shown in this case study here), across thirty replicates at
-each structure, the process error standard deviation and every
-correlation are estimated close to the values that generated them, and
-the standard deviation is estimated at exactly zero when the operating
-model has no process error at all.
+The parameters of the state are also recoverable. When a single-region
+model is fit to data simulated from a single-region operating model (not
+shown in this case study here) across thirty replicates at each
+structure, the process error standard deviation and every correlation
+are estimated close to their true values, and the standard deviation is
+estimated at exactly zero when the operating model has no process error
+at all.
 
 ![Recovery of the process error parameters over thirty replicates per
 structure: iid (independent over ages and years), 1dar1_a (AR1 over

@@ -1,8 +1,8 @@
-# Which prior rows add a Jacobian, read from the map
+# Prior rows that add a Jacobian
 
-Under `prior_jacobian = 1` only the first row on each estimated
-parameter adds the log-Jacobian, and a Dirichlet row leaves out the
-proportions whose logits the map fixes.
+Under `prior_jacobian = 1`, only the first prior row on each estimated
+parameter adds the log-Jacobian, and Dirichlet priors leave out
+proportions that are fixed.
 
 ## Usage
 
@@ -14,20 +14,19 @@ get_prior_jacobian_rows(data, parameters, mapping)
 
 - data:
 
-  Named list of model data.
+  Model data list.
 
 - parameters:
 
-  Named list of parameters, read for their dims.
+  Named list of parameters.
 
 - mapping:
 
-  Named list of factor maps.
+  Named list of parameter maps.
 
 ## Value
 
-`NULL` unless `data$prior_jacobian` is `1`. Otherwise a list with a `0`
-or `1` for each row of `fish_selex`, `ret_selex`, `srv_selex`, `h`,
-`stray_rate` and `tagrep`, and for each row of `movement`,
-`rec_region_prop` and `rec_seas_prop` a `0` or `1` for each proportion,
-`1` where its logit adds to the Jacobian.
+`NULL` unless `prior_jacobian = 1`. Otherwise a list with `0` or `1` for
+each row of the `fish_selex`, `ret_selex`, `srv_selex`, `h`,
+`stray_rate` and `tagrep` priors, and for each proportion of each row of
+the `movement`, `rec_region_prop` and `rec_seas_prop` priors.

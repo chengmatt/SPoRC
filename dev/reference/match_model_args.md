@@ -1,6 +1,6 @@
-# Arguments of a model function read from the data and parameter lists
+# Arguments of a model function from the data and parameter lists
 
-Matches each argument of `fn` by name: a value given in `...` first,
+Matches each argument of `fn` by name, taking a value in `...` first,
 then the parameter list, then the data list. Arguments found nowhere
 keep the function's own default.
 
@@ -14,11 +14,12 @@ match_model_args(fn, data, pars, ...)
 
 - fn:
 
-  A model function such as `Get_Growth`.
+  A model function, such as
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md).
 
 - data:
 
-  Data list of the fit.
+  Data list from the fitted model.
 
 - pars:
 
@@ -26,8 +27,9 @@ match_model_args(fn, data, pars, ...)
 
 - ...:
 
-  Values for arguments the lists lack or hold under another name.
+  Values for arguments the lists do not have, or have under another
+  name.
 
 ## Value
 
-Named list ready for `do.call(fn, ...)`.
+Named list for `do.call(fn, ...)`.

@@ -1,7 +1,7 @@
 # Delta method covariance of derived quantities
 
-Evaluates \\d \Sigma d'\\. A precision matrix is applied by solving, so
-the dense inverse is never built.
+Computes \\d \Sigma d'\\. When `cov_obj` holds a precision matrix, it is
+solved with rather than inverted.
 
 ## Usage
 
@@ -18,8 +18,9 @@ refpt_quad_form(cov_obj, d)
 
 - d:
 
-  Numeric matrix `[n_quantity, n_par]` of sensitivities.
+  Sensitivities of each quantity to each parameter
+  `[n_quantity x n_par]`.
 
 ## Value
 
-Numeric matrix `[n_quantity, n_quantity]`.
+Covariance matrix `[n_quantity x n_quantity]`.

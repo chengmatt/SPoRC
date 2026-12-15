@@ -7,11 +7,10 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2024 Bering Sea and Aleutian Islands Atka
-mackerel assessment, Model 16.0b, in `SPoRC`.
-
-The model is single region, single sex, single season, with one fishery
-fleet and one survey:
+In this vignette, we will demonstrate how the 2024 Bering Sea and
+Aleutian Islands (BSAI) Atka mackerel assessment (Model 16.0b) can be
+set up in `SPoRC`. The assessment is a single-region, single-sex, and
+single-season model, with one fishery fleet and one survey:
 
 | Source                           | Years     | Observations | Likelihood         |
 |----------------------------------|-----------|--------------|--------------------|
@@ -20,22 +19,22 @@ fleet and one survey:
 | Fishery age compositions         | 1977–2023 | 46           | Multinomial        |
 | Survey age compositions          | 1991–2022 | 13           | Multinomial        |
 
-Ages run $`a = 1`$ to $`a_{+} = 11`$, the plus group. Model years run
-$`y_{1} = 1967`$ to $`y_{\text{end}} = 2024`$; the assessment reports
-from $`y_{0} = 1977`$.
+Ages range from $`a = 1`$ to $`a_{+} = 11`$ (plus group), and model
+years range from $`y_{1} = 1967`$ to $`y_{\text{end}} = 2024`$, while
+the assessment reports from $`y_{0} = 1977`$.
 
-AMAK initializes its age structure by starting from an equilibrium at
-$`y_{1}`$ and running ten years forward with no fishing, adding a
-recruitment deviation each year. Two recruitment scales appear and are
-not interchangeable. $`\log R_{0}`$ (`log_Rzero`) sets the equilibrium,
-and through it $`B_{0}`$ and the stock recruit curve’s own scale, so it
-decides where the curve sits and therefore what the penalty on the
-recruitment residual is measured against. $`\overline{\log R}`$
-(`mean_log_rec`) sets the level recruitment is generated from. Here
-$`R_{0} = 474.0`$ against $`e^{\overline{\log R}} = 447.0`$, and which
-of the two the curve takes is what `sr_R0_spec` decides below.
-
-Writing $`S_{a} = e^{-M_{a}}`$, the equilibrium is
+The assessment model (AMAK) initializes its age structure by starting
+from an equilibrium in $`y_{1}`$ and projecting forward ten years with
+no fishing, while adding a recruitment deviation in each year. Two
+recruitment parameters are used, which are not interchangeable. The
+first is $`\log R_{0}`$ (`log_Rzero`), which sets the equilibrium age
+structure, and through it $`B_{0}`$ and the scale of the stock
+recruitment curve that the recruitment residual is measured against. The
+second is $`\overline{\log R}`$ (`mean_log_rec`), which sets the level
+that recruitment is generated from. Here, $`R_{0} = 474.0`$ and
+$`e^{\overline{\log R}} = 447.0`$, and `sr_R0_spec` (below) determines
+which of the two the curve uses. Writing $`S_{a} = e^{-M_{a}}`$, the
+equilibrium is:
 
 ``` math
 N_{y_{1},1} = R_{0} = e^{\log R_{0}}
@@ -43,7 +42,7 @@ N_{y_{1},1} = R_{0} = e^{\log R_{0}}
 \qquad N_{y_{1},a_{+}} \leftarrow \frac{N_{y_{1},a_{+}}}{1 - S_{a_{+}}}
 ```
 
-and the ten years are
+and the ten years are:
 
 ``` math
 N_{y,1} = e^{\overline{\log R}\,+\,\varepsilon_{y}}
@@ -52,28 +51,30 @@ N_{y,1} = e^{\overline{\log R}\,+\,\varepsilon_{y}}
 \qquad y_{1} \le y < y_{0}
 ```
 
-with $`\varepsilon_{y}`$ (`rec_dev`) estimated over $`y_{1}`$ to
-$`y_{\text{end}}`$ rather than over $`y_{0}`$ to $`y_{\text{end}}`$.
+where $`\varepsilon_{y}`$ (`rec_dev`) is estimated from $`y_{1}`$ to
+$`y_{\text{end}}`$, rather than from $`y_{0}`$ to $`y_{\text{end}}`$.
 AMAK penalizes $`\varepsilon_{y}`$ about zero, so
 $`e^{\overline{\log R}}`$ is median recruitment. Penalizing about
 $`-\tfrac{1}{2}\sigma_{R}^{2}`$ instead makes it mean recruitment, which
-is what `SPoRC` does by default and is turned off under Recruitment
+is the `SPoRC` default and is turned off in the recruitment section
 below.
 
-`SPoRC` gets there by with those ten years as model years with
-$`F_{y,a} = 0`$, which makes $`Z_{y,a} = M`$ and the recursion above the
-ordinary dynamics. Its initial age structure would be the alternative,
-but that puts one deviation on each age rather than one on each year.
-Below the plus group the two agree, since each age is one cohort; the
-plus group mixes the $`y_{1}`$ recruitment with equilibrium advanced
-forward, and responds to $`\varepsilon_{y_{1}}`$ only in proportion to
-the $`23.7`$ percent of it that recruitment supplies.
+In `SPoRC`, these ten years are included as model years with
+$`F_{y,a} = 0`$, so that $`Z_{y,a} = M`$ and the recursion above follows
+the usual population dynamics. The initial age structure in `SPoRC`
+could also be used, but this places one deviation on each age rather
+than one on each year. The two are the same below the plus group, since
+each age is a single cohort. However, the plus group combines the
+$`y_{1}`$ recruitment with the equilibrium age structure projected
+forward, and only responds to $`\varepsilon_{y_{1}}`$ in proportion to
+the share of the plus group that recruitment supplies (23.7%).
 
-The model therefore spans $`y_{1}`$ to $`y_{\text{end}}`$ while `dat`
-covers $`y_{0}`$ to $`y_{\text{end}}`$, so each year-indexed input is
-extended back to $`y_{1}`$ before it goes in: biological arrays repeat
-$`y_{0}`$, and catch, compositions and the index take zero or `NA` with
-their use flags off.
+Thus, the model spans $`y_{1}`$ to $`y_{\text{end}}`$, while `dat`
+covers $`y_{0}`$ to $`y_{\text{end}}`$, so each input indexed by year is
+extended back to $`y_{1}`$. Biological arrays repeat the values in
+$`y_{0}`$, while catch, compositions, and the index are filled with
+zeros or `NA`, and are not fit to. First, let us load in any necessary
+packages and data.
 
 ``` r
 
@@ -106,8 +107,9 @@ pad <- function(x, fill = NULL) {
 
 ## Model dimensions
 
-Single region, single sex and single season, so the population, region,
-season and sex subscripts collapse to one and are dropped throughout.
+Given that this is a single-region, single-sex, and single-season model,
+the population, region, season, and sex subscripts are dropped
+throughout.
 
 ``` r
 
@@ -129,16 +131,14 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment and the stock-recruit penalty
 
-AMAK has two recruitment parameters that are not interchangeable.
-`mean_log_rec` sets the level of recruitment and generates it, while
-`log_Rzero` sets the scale of the stock-recruit curve and builds the
-unfished age structure. The curve never generates recruitment; it
-appears in the objective only through the residual
-$`\chi_{y} = \log R_{y} - \log \widehat{R}_{y}`$.
-
-That is `rec_model = "mean_rec"` with `sr_penalty = "bh"`. Recruitment
-is a mean with annual deviations, and the Beverton-Holt curve is fitted
-as a penalty on the residual rather than driving the dynamics.
+Following the initialization of `input_list`, we can pass the created
+object into `Setup_Mod_Rec` to parameterize recruitment dynamics. In
+AMAK, the stock recruitment curve never generates recruitment, and only
+enters the objective through the residual
+$`\chi_{y} = \log R_{y} - \log \widehat{R}_{y}`$. This is specified with
+`rec_model = "mean_rec"` and `sr_penalty = "bh"`, where recruitment is a
+mean with annual deviations, and the Beverton-Holt curve is a penalty on
+the residual rather than driving the dynamics.
 
 ``` r
 
@@ -170,51 +170,55 @@ input_list <- Setup_Mod_Rec(
 )
 ```
 
-`sr_R0_spec` picks where the curve’s scale comes from. `"shared"` uses
-`ln_global_R0`, the mean recruitment level. `"est"` gives the curve its
-own parameter. `"rinit"` uses `ln_rinit`, the recruitment the initial
-age structure is built from.
+The `sr_R0_spec` argument specifies where the scale of the stock
+recruitment curve comes from. Options include:
 
-AMAK’s `log_Rzero` does two jobs: it builds the initial age structure
-and it sets the curve. `"rinit"` is the setting that does the same.
-`"shared"` would put the curve on mean recruitment, and `"est"` would
-add a parameter the assessment does not have.
+1.  `"shared"`, which uses `ln_global_R0` (mean recruitment),
+2.  `"est"`, which estimates a separate parameter for the curve, and
+3.  `"rinit"`, which uses `ln_rinit` (the recruitment used to build the
+    initial age structure).
 
-Starting in 1967 rather than 1977 is what removes the initial age
-structure as a problem. At a 1977 start the first year has to absorb ten
-years of propagated deviations, its plus group accumulates them rather
-than with one, and matching the assessment’s numbers there costs its
-penalty on them. Starting where AMAK starts makes those ten years
-ordinary model years with ordinary recruitment deviations, so
-`InitDevs_spec = "fix"` leaves the initial age structure as a bare
-equilibrium. It also supplies the 1976 spawning biomass that AMAK’s 1977
-stock-recruit residual needs, so `sr_pen_yrs` covers the assessment’s
-window in full rather than dropping its first year.
+Given that `log_Rzero` in AMAK both builds the initial age structure and
+sets the scale of the curve, `"rinit"` is used here. The `"shared"`
+option would put the curve on mean recruitment, while `"est"` would add
+a parameter that the assessment does not have.
 
-Steepness is fixed at 0.8 and kept on a logit bounded to (0.2, 1), so
-the fixed value goes in transformed. Passing `h = 0.8` is read as a
-starting value rather than as steepness, and leaves the default of 0.6.
+Starting the model in 1967 rather than 1977 avoids issues with the
+initial age structure. If the model started in 1977, the first year
+would need to account for ten years of deviations (where the plus group
+accumulates several deviations rather than one), and matching the
+assessment’s numbers-at-age would come at the cost of the penalty on
+these deviations. By starting where AMAK starts, those ten years are
+model years with recruitment deviations, so the initial age structure is
+left in equilibrium with no deviations (`InitDevs_spec = "fix"`). This
+also provides the 1976 spawning biomass needed for the 1977 stock
+recruitment residual in AMAK, so `sr_pen_yrs` covers the full assessment
+window rather than dropping its first year.
 
-`ln_sigmaR` is the assessment’s $`\sigma_{R} = 0.477`$ in both slots. It
-pairs with `Wt_Rec`, set under Weighting below, and the two together are
-what reproduce AMAK’s recruitment statements.
+Steepness is fixed at 0.8 and is kept on a logit scale bounded between
+0.2 and 1, so the fixed value is supplied on the transformed scale. Note
+that passing `h = 0.8` is read as a starting value rather than as
+steepness, and leaves the default of 0.6.
 
-`bias_correct_pe = "none"`, set in `Setup_Mod_Dim`, is how the penalty
-is centered on zero rather than on $`-\sigma_{R}^{2}/2`$, and it covers
-the initial age deviations at the same time. The bias ramp can say the
-same thing, by switching it on with every break past the last year so
-that it sits at zero throughout, and the two give the same objective;
-the switch is used here because it names the convention instead of
-encoding it in a ramp that never ramps.
+`ln_sigmaR` is set to the assessment’s $`\sigma_{R}`$ (0.477) for both
+values, which is used together with `Wt_Rec` (set in the weighting
+section below) to reproduce the recruitment penalties in AMAK.
 
-`dont_est_recdev_last` stays at zero. AMAK estimates every deviation and
-restricts only the years its stock-recruit likelihood covers.
+The recruitment penalty is centered on zero rather than on
+$`-\sigma_{R}^{2}/2`$ with `bias_correct_pe = "none"` in
+`Setup_Mod_Dim`, which also applies to the initial age deviations.
+Alternatively, the bias ramp could be turned on with every breakpoint
+past the last year, so that it is zero throughout, which gives the same
+objective, although `bias_correct_pe` is used here since it is more
+direct. Lastly, `dont_est_recdev_last = 0`, since AMAK estimates every
+recruitment deviation and only restricts the years covered by its stock
+recruitment penalty.
 
 ## Biological dynamics
 
-Weight and maturity at age are time invariant in the assessment but are
-still extended back to $`y_{1}`$ anyway, since `SPoRC` has them by year.
-Natural mortality is fixed at 0.3.
+Weight-at-age and maturity-at-age are constant over time in the
+assessment, but are still extended back to $`y_{1}`$, since `SPoRC`
+dimensions them by year. Natural mortality is fixed at 0.3.
 
 ``` r
 
@@ -237,7 +241,7 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement and tagging
 
-Neither is used.
+Neither movement nor tagging data are used.
 
 ``` r
 
@@ -249,9 +253,10 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-AMAK has no mean fishing mortality parameter. `fmort` is the annual rate
-itself, estimated directly, so `ln_F_mean_spec = "fix"` pins the mean at
-zero and the deviations have all of $`\log F`$.
+AMAK does not have a mean fishing mortality parameter, and estimates the
+annual fishing mortality rate (`fmort`) directly. Thus, the mean of log
+fishing mortality is fixed at zero (`ln_F_mean_spec = "fix"`), so that
+the deviations are the log fishing mortality in each year.
 
 ``` r
 
@@ -266,20 +271,21 @@ input_list <- Setup_Mod_Catch_and_F(
 )
 ```
 
-`ObsCatch = 0` with `UseCatch = 0` over the initialization years forces
-$`F`$ to zero and drops the deviation from the parameter vector, which
-is what leaves those years running on natural mortality alone. Using
-`NA` would declare a missing observation and still estimate an $`F`$
-there.
+Note that `ObsCatch = 0` with `UseCatch = 0` over the initialization
+years sets fishing mortality to zero and removes the deviation from the
+parameter vector, so that those years only have natural mortality. If
+`NA` were used instead, the catch would be treated as missing, and
+fishing mortality would still be estimated.
 
-`Use_F_pen = 0` because AMAK’s only fishing mortality statement
-penalizes the realized $`F`$ at age surface toward 0.2, which `SPoRC`
-has no counterpart for. Every `SPoRC` fishing mortality penalty is a
-normal density on log deviations and none of them receives selectivity.
+The fishing mortality penalty is turned off (`Use_F_pen = 0`), since
+AMAK only penalizes fishing mortality at age toward 0.2, which is not
+available in `SPoRC` (every fishing mortality penalty in `SPoRC` is a
+normal density on the log deviations, without selectivity).
 
 ## Fishery compositions
 
-There is no fishery index, so the index arrays are supplied unused.
+There is no fishery index, so the index arrays are supplied but not
+used.
 
 ``` r
 
@@ -303,14 +309,17 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 )
 ```
 
-`FishIdx_LikeType` has no `"none"` level, so it takes a placeholder
-value and `UseFishIdx = 0` keeps the term out of the objective.
-
-`comp_const_obs = 1`, set with the biologicals above, puts the
-composition constant on the observed side as well as the expected side,
-which is AMAK’s multinomial. `addtocomp` is that constant.
+Note that `FishIdx_LikeType` does not have a `"none"` option, so a
+placeholder value is used, and `UseFishIdx = 0` keeps the index out of
+the objective. Additionally, `comp_const_obs = 1` (set in
+`Setup_Mod_Biologicals` above) adds the composition constant
+(`addtocomp`) to both the observed and expected compositions, following
+the multinomial in AMAK.
 
 ## Survey index and compositions
+
+The survey is a biomass index that occurs at
+$`t^{\text{srv}} = 6.5/12`$.
 
 ``` r
 
@@ -335,19 +344,19 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 )
 ```
 
-The survey is a biomass index read at $`t^{\text{srv}} = 6.5/12`$.
-
 ## Fishery selectivity and catchability
 
-Selectivity is non-parametric on the log scale, exponentiated and
-standardized so each year averages one. The oldest estimated coefficient
-is kept flat to the plus group before the standardization, which is a
-bin grouping rather than a separate parameter.
+Fishery selectivity is non-parametric on the log scale, which is
+exponentiated and scaled so that it averages 1 across all ages (the
+default) in each year. The oldest estimated coefficient is kept flat to
+the plus group before scaling, which is a bin grouping rather than a
+separate parameter.
 
-The assessment lists 46 change years and the template prepends the first
-model year, so there are 47 blocks and the terminal year shares the one
-before it. The closed years ride on the first block, which never reaches
-the dynamics because $`F`$ is zero there.
+The assessment lists 46 years where selectivity changes, and the first
+model year is added to these, so there are 47 blocks, where the terminal
+year shares the block before it. The initialization years use the first
+block, which does not affect the population dynamics since fishing
+mortality is zero in those years.
 
 ``` r
 
@@ -373,12 +382,11 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 )
 ```
 
-The fishery standardizes over every age, which is the default window.
-
 ## Survey selectivity and catchability
 
-The survey standardizes over ages 4 to 10, the ages catchability is
-defined against, rather than over every age.
+Survey selectivity is set up in a similar way, but is scaled over ages 4
+to 10 (the ages catchability is defined for), rather than over every
+age.
 
 ``` r
 
@@ -404,13 +412,12 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting
 
-The selectivity shape weights are set here rather than in the
-selectivity setup, where they are read as starting values and every
-smoothness penalty evaluates to zero.
-
-Three terms act on the realized selectivity surface, so they apply
-whatever functional form produced it. Over bins $`b`$ and years $`y`$,
-with $`\ell_{y,b} = \log \text{Sel}_{y,b}`$:
+Note that the selectivity smoothness penalty weights are set here rather
+than in the selectivity functions, where they would be read as starting
+values and every smoothness penalty would be zero. Three penalties are
+applied to the selectivity surface, so they can be used with any
+selectivity form. Over bins $`b`$ and years $`y`$, where
+$`\ell_{y,b} = \log \text{Sel}_{y,b}`$, these are:
 
 ``` math
 \text{curvature}\quad w^{\text{curve}}_{y}\sum_{b}\big(\ell_{y,b+1} - 2\ell_{y,b} + \ell_{y,b-1}\big)^{2}
@@ -424,31 +431,36 @@ with $`\ell_{y,b} = \log \text{Sel}_{y,b}`$:
 \text{dome}\quad w^{\text{dome}}_{y}\sum_{b}\max\big(\ell_{y,b} - \ell_{y,b+1},\,0\big)^{2}
 ```
 
-`fish_sel_pen_wts` and `srv_sel_pen_wts` take one named list per fleet,
-or a single named list applied to every fleet. The six term names are
-`smooth_bin_curve`, `smooth_bin_diff`, `smooth_yr_diff`,
-`smooth_yr_curve`, `smooth_dome` and `smooth_mean_center`, and anything
-left out is zero, which is how a fleet names only the terms it
-constrains. Each is either a scalar used in every year or a vector with
-one value per model year. Three settings sit alongside them:
-`bin_range`, a length two vector giving the first and last bin the terms
-run over, every bin by default; `normalize`, which divides a term by the
-number of bins or years in its sum so the weight reads as a mean rather
-than a total, `TRUE` by default; and `yr_diff_ref`, a value to hold the
-walk’s first penalized year against.
+`fish_sel_pen_wts` and `srv_sel_pen_wts` expect a named list for each
+fleet, or a single named list that is applied to every fleet. The six
+penalty names are `smooth_bin_curve`, `smooth_bin_diff`,
+`smooth_yr_diff`, `smooth_yr_curve`, `smooth_dome`, and
+`smooth_mean_center`, where any penalty not supplied is set to zero.
+Each is either a single value used in every year, or a vector with one
+value for each model year. Additional settings include:
 
-Here `bin_range` is ages 4 to 10 and `normalize` is `FALSE`, since AMAK
-sums rather than averages. Left at the default, the curvature weight
-would be divided by the seven bins and the year difference by the 58
-years. The dome term is not normalized either way.
+1.  `bin_range`, a vector of length two giving the first and last bin
+    the penalties are applied over (all bins by default),
+2.  `normalize`, which divides a penalty by the number of bins or years
+    in its sum, so that the weight represents a mean rather than a total
+    (`TRUE` by default), and
+3.  `yr_diff_ref`, a reference value that the first penalized year of
+    the random walk is penalized against.
 
-Here every active term is a per-year vector, which is what lets a term
-act only in the years a block changes. The years before $`y_{0}`$ have
-none, since the first block would otherwise be penalized on its
-curvature and dome eleven times over. The year difference is zeroed at
-$`y_{0}`$ to match AMAK, whose walk starts there with nothing before it;
-the term would come out zero anyway, since $`y_{0}`$ and $`y_{0}-1`$
-share the first block and so share coefficients.
+Here, `bin_range` is ages 4 to 10 and `normalize` is `FALSE`, since AMAK
+sums the penalties rather than averaging them. If left at the default,
+the curvature weight would be divided by the seven bins and the year
+difference by the 58 years, while the dome penalty is not normalized in
+either case.
+
+Every penalty used here is a vector by year, which allows a penalty to
+only apply in the years where a block changes. Penalties are set to zero
+in the years before $`y_{0}`$, since the first block would otherwise be
+penalized for its curvature and dome eleven times. The year difference
+penalty is also set to zero in $`y_{0}`$ to match AMAK, where the random
+walk starts in $`y_{0}`$ (although this penalty would be zero
+regardless, since $`y_{0}`$ and $`y_{0}-1`$ share the first block and so
+share coefficients).
 
 ``` r
 
@@ -464,13 +476,13 @@ for(term_name in c("smooth_bin_curve", "smooth_yr_diff", "smooth_dome")) {
 } # end term_name loop
 ```
 
-`SPoRC` penalizes a recruitment deviation by
-$`w_{y}\,\varepsilon_{y}^{2}/(2\sigma^{2})`$, where $`w_{y}`$ is that
-year’s `Wt_Rec` and $`\sigma`$ is `ln_sigmaR` exponentiated. AMAK
-penalizes $`\varepsilon_{y}^{2}`$ on every year, a raw sum of squares
-with no $`\sigma`$, then adds $`0.5/\sigma_{R}^{2}`$ more over the first
-and last part of the time series. With $`\sigma = \sigma_{R}`$,
-$`w_{y}`$ is whatever cancels the $`1/(2\sigma_{R}^{2})`$:
+Recruitment deviations in `SPoRC` are penalized by
+$`w_{y}\,\varepsilon_{y}^{2}/(2\sigma^{2})`$, where $`w_{y}`$ is
+`Wt_Rec` in that year and $`\sigma`$ is `ln_sigmaR` exponentiated. AMAK
+penalizes $`\varepsilon_{y}^{2}`$ in every year as a sum of squares with
+no $`\sigma`$, and then adds $`0.5/\sigma_{R}^{2}`$ over the first and
+last part of the time series. With $`\sigma = \sigma_{R}`$, $`w_{y}`$ is
+set to cancel out the $`1/(2\sigma_{R}^{2})`$:
 
 ``` math
 w_{y}\frac{\varepsilon_{y}^{2}}{2\sigma_{R}^{2}} = \varepsilon_{y}^{2}
@@ -483,8 +495,8 @@ w_{y}\frac{\varepsilon_{y}^{2}}{2\sigma_{R}^{2}}
 \;\Longrightarrow\; w_{y} = 2\sigma_{R}^{2}+1 = 1.455
 ```
 
-The $`\sigma_{R}^{2}`$ cancels in the second, so the added component is
-worth exactly one whatever $`\sigma_{R}`$ is.
+Note that $`\sigma_{R}^{2}`$ cancels out in the second case, so the
+added weight is always 1, regardless of $`\sigma_{R}`$.
 
 ``` r
 
@@ -511,8 +523,8 @@ mapping <- input_list$map
 
 ## Starting at the AMAK estimate
 
-Every parameter is set to the assessment’s maximum likelihood estimate,
-and the objective is evaluated there before anything is optimized.
+Before optimizing, every parameter is set to the assessment’s maximum
+likelihood estimates, and the objective is evaluated at these values.
 
 ``` r
 
@@ -534,8 +546,8 @@ parameters$ln_srv_q[1, 1, 1] <- parameters$ln_srv_q[1, 1, 1] +
 seed <- fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE)
 ```
 
-The following provides a comparison of the difference prior to
-optimization:
+The percent differences between the two models before optimizing are as
+follows:
 
     numbers at age                   9.5e-14 %
     fishing mortality at age         7.1e-14 %
@@ -548,9 +560,9 @@ optimization:
     survey selectivity               4.8e-14 %
     recruitment deviations           0
 
-`SPoRC` writes each likelihood component as a proper density while AMAK
-drops normalizing constants, so the comparison subtracts exactly the
-constants AMAK omits:
+`SPoRC` computes each likelihood component as a full density, while AMAK
+drops the normalizing constants, so the constants that AMAK omits are
+subtracted from the `SPoRC` likelihoods for the comparison:
 
 | Component | `SPoRC` less constants | AMAK | Difference |
 |----|----|----|----|
@@ -563,15 +575,18 @@ constants AMAK omits:
 
 ## Fitting and comparison
 
+We are finally done with the setup! The model is then fit with three
+Newton steps.
+
 ``` r
 
 est <- fit_model(data, parameters, mapping, do_optim = TRUE, newton_loops = 3, silent = TRUE)
 est$sdrep <- RTMB::sdreport(est, hessian.fixed = est$he())
 ```
 
-589 parameters, which matches the AMAK assessment’s own parameter count.
-The objective falls from 265.046 at the assessment’s estimate to
-265.034.
+The model has 589 parameters, which matches the number of parameters in
+AMAK. The objective decreases from 265.046 at the assessment’s estimates
+to 265.034.
 
 |                  | Median | Maximum |
 |------------------|--------|---------|
@@ -582,13 +597,13 @@ The objective falls from 265.046 at the assessment’s estimate to
 
 ## Why the two differ
 
-Everything in the population dynamics and the observation model agrees
-to $`10^{-13}`$ percent, and five of the six likelihood components agree
-to $`10^{-12}`$. What is left is a quirk with the compositions.
-
-AMAK renormalizes its fishery expected compositions after applying
-ageing error and does not renormalize its survey ones. Its ageing error
-rows sum to between 0.972 and 1.013, so its survey expectation is not a
-probability vector. That is the $`+1.337`$ in the table above, and it is
-an inconsistency between AMAK’s two fleets rather than a modeling
-choice, so `SPoRC` does not reproduce it.
+The population dynamics and observation model agree to $`10^{-13}`$
+percent, and five of the six likelihood components agree to
+$`10^{-12}`$. The remaining difference comes from how the compositions
+are computed in AMAK. AMAK renormalizes the expected fishery
+compositions after applying ageing error, but does not renormalize the
+expected survey compositions. Given that the rows of the ageing error
+matrix sum to between 0.972 and 1.013, the expected survey compositions
+do not sum to 1. This is the $`+1.337`$ difference in the table above,
+and is an inconsistency between the two fleets in AMAK rather than a
+modeling choice, so `SPoRC` does not reproduce it.

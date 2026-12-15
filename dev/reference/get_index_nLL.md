@@ -1,14 +1,6 @@
-# Evaluate an index negative log-likelihood under a chosen error structure
+# Negative log likelihood of an index
 
-Calls an abundance or biomass index to use one of three error
-structures. `like_type = 0` is lognormal, where `sigma` is a log-scale
-standard deviation and `const` is added inside both logarithms.
-`like_type = 1` is normal on the arithmetic scale, where `sigma` is an
-arithmetic standard deviation. `like_type = 2` is multivariate normal on
-the arithmetic scale with a fixed covariance supplied through `Sigma`,
-which places the whole series in a single density and is what a
-survey-provided covariance across years calls for, since a diagonal
-likelihood would treat correlated residuals as independent information.
+Evaluates a lognormal, normal or multivariate normal index likelihood.
 
 ## Usage
 
@@ -28,35 +20,44 @@ get_index_nLL(
 
 - obs:
 
-  Numeric vector of observed index values.
+  Observed index values.
 
 - pred:
 
-  Numeric vector of predicted index values.
+  Predicted index values.
 
 - sigma:
 
-  Numeric vector of standard deviations. Ignored when `like_type = 2`.
+  Standard deviations, log scale for the lognormal and arithmetic scale
+  for the normal. Ignored when `like_type = 2`.
 
 - like_type:
 
-  Integer. `0` lognormal, `1` normal, `2` multivariate normal.
+  Index likelihood. Options:
+
+  - `0`: Lognormal
+
+  - `1`: Normal
+
+  - `2`: Multivariate normal with a fixed covariance `Sigma`, for a
+    survey that provides a covariance across years
 
 - Sigma:
 
-  Covariance matrix. Required when `like_type = 2`. Must be symmetric
-  and positive definite;
-  [`dmvnorm`](https://rdrr.io/pkg/RTMB/man/MVgauss.html) reads only the
-  lower triangle and returns `NaN` without warning otherwise, so this is
-  checked during setup rather than here.
+  Covariance matrix (default = `NULL`). Required when `like_type = 2`,
+  and must be symmetric and positive definite (checked during setup).
 
 - const:
 
-  Numeric constant added inside the logarithms of the lognormal form.
-  Default `0`.
+  Constant added inside the logarithms of the lognormal (default = `0`).
+
+- bias_correct_oe:
+
+  Whether to bias-correct the lognormal by subtracting \\\sigma^2 / 2\\
+  from the log prediction (default = `0`).
 
 ## Value
 
-Numeric vector of negative log-likelihood contributions the same length
-as `obs`. The multivariate normal cannot be split across observations,
-so its total is returned in the first element with zeros elsewhere.
+Negative log likelihood of each observation, the same length as `obs`.
+For the multivariate normal, the total is in the first element and the
+rest are zero.

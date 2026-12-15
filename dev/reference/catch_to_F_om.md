@@ -1,12 +1,11 @@
-# Convert Catch Advice To Fishing Mortality In The Operating Model
+# Convert catch advice to fishing mortality in the operating model
 
-Finds the F by region, season and fleet that makes the operating model's
-retained catch in year `y` equal `target`, replaying the year one season
-at a time with the operating model's own dynamics. Fleets fishing the
-same region share total mortality, what earlier seasons caught is gone
-before later ones are fished, fish move between regions as the operating
-model moves them, and under `rec_lag = 0` this year's recruits come from
-the spawning biomass the trial F leaves.
+Finds the F by region, season and fleet that gives a retained catch in
+year `y` equal to `target`, running the operating model one season at a
+time. Fleets in the same region share total mortality, catch taken in
+earlier seasons is removed before later seasons are fished, fish move as
+the operating model moves them, and under `rec_lag = 0` this year's
+recruits come from the spawning biomass the trial F leaves.
 
 ## Usage
 
@@ -27,42 +26,55 @@ catch_to_F_om(
 
 - target:
 
-  Numeric array `[n_regions, n_seas, n_fish_fleets]`. Retained catch for
-  year `y`, in `target_units`. Zero means no fishing.
+  Retained catch for year `y` in `target_units`
+  `[n_regions x n_seas x n_fish_fleets]` (required). Zero means no
+  fishing.
 
 - y:
 
-  Integer. Year being fished. Its start of year numbers at age must
-  exist, so call after `run_annual_cycle(y - 1, ...)`.
+  Year being fished (required). Its numbers at age at the start of the
+  year must exist, so call after `run_annual_cycle(y - 1, ...)`.
 
 - sim:
 
-  Integer. Simulation replicate.
+  Simulation replicate (required).
 
 - sim_env:
 
   Simulation environment from
-  [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md).
-  Under cohort growth, year `y`'s growth is formed here, from the same
-  numbers the annual cycle forms it from at the start of the year.
+  [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
+  (required). Under cohort growth, year `y`'s growth is set up here,
+  from the same numbers the annual cycle uses.
 
 - target_units:
 
-  Units of `target` by fleet, `"biom"` (default, through `WAA_fish`) or
-  `"abd"` for numbers, or 1 and 0. One value is used for every fleet.
-  Independent of the fleet's `catch_units`.
+  Units of `target`, one value for all fleets or one per fleet (default
+  = `"biom"`). Options:
 
-- catch_f_max, catch_tol, catch_max_iter:
+  - `"abd"` (`0`): Numbers
 
-  Upper bound on F, relative catch tolerance and iterations per solve,
-  as in
+  - `"biom"` (`1`): Biomass, through `WAA_fish`
+
+  This is separate from each fleet's `catch_units`.
+
+- catch_f_max:
+
+  Upper bound on F (default = `5`), as in
   [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md).
+
+- catch_tol:
+
+  Relative catch tolerance (default = `1e-6`).
+
+- catch_max_iter:
+
+  Maximum number of iterations per solve (default = `100`).
 
 ## Value
 
-Named list with `Fmort` `[n_regions, n_seas, n_fish_fleets]`, to write
-into `sim_env$Fmort[, y, , , sim]`, and `resid`, the relative catch miss
-in each cell.
+List with `Fmort` `[n_regions x n_seas x n_fish_fleets]`, to write into
+`sim_env$Fmort[, y, , , sim]`, and `resid`, the relative catch miss in
+each cell.
 
 ## See also
 

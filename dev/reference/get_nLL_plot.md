@@ -1,15 +1,12 @@
-# Get Plot of Negative Log Likelihood Values
+# Plot negative log likelihood components across models
 
-Extracts, weights, and visualizes all negative log-likelihood (nLL)
-components from one or more SPoRC model runs. Likelihood weights stored
-in the data list are applied to the relevant components (catch, indices,
-recruitment, tagging, fishing mortality) before plotting, so reported
-values reflect the actual contribution of each component to the joint
-nLL. Components with a value of zero are silently excluded from both the
-plot and table. For a model fit with random effects, the total shown is
-the marginal the fit minimized (`Marginal nLL`) rather than `jnLL` at
-the random effect mode, and the Laplace term (the marginal minus `jnLL`)
-is shown with the components.
+Plots and tabulates the negative log likelihood (nLL) components of one
+or more SPoRC models. Likelihood weights in the data list are applied
+first, so values are each component's contribution to the joint nLL, and
+components equal to zero are left out. For a model with random effects,
+the total shown is the marginal nLL (`Marginal nLL`) rather than `jnLL`,
+and the Laplace term (marginal minus `jnLL`) is shown with the other
+components.
 
 ## Usage
 
@@ -21,50 +18,34 @@ get_nLL_plot(data, rep, model_names)
 
 - data:
 
-  List of length `n_models`, where each element is a SPoRC data list.
-  Likelihood weights are extracted from `Wt_Catch`, `Wt_F`, `Wt_Rec`,
-  `Wt_Tagging`, `Wt_SrvIdx`, and `Wt_FishIdx`.
+  List of length `n_models` of SPoRC data lists (`input_list$data`),
+  used for the likelihood weights (`Wt_Catch`, `Wt_F`, `Wt_Rec`,
+  `Wt_Init_Rec`, `Wt_Tagging`, `Wt_SrvIdx`, `Wt_FishIdx`, and the
+  population-specific catch and index weights).
 
 - rep:
 
-  List of length `n_models`, where each element is a SPoRC report list
-  (i.e. the output of `obj$report()` after optimization). The following
-  nLL components are extracted: `jnLL`, `h_nLL`, `M_nLL`,
-  `rec_region_prop_nLL`, `Rec_nLL`, `Init_Rec_nLL`, `Init_Sex_nLL`,
-  `Rec_level_nLL`, `SR_pen_nLL`, `sel_nLL`, `conv_fish_tag_nLL`,
-  `Catch_nLL`, `Fmort_nLL`, `srv_q_nLL`, `fish_q_nLL`, `SrvIdx_nLL`,
-  `FishIdx_nLL`, `TagRep_nLL`, `Movement_nLL`, `SrvAgeComps_nLL`,
-  `FishAgeComps_nLL`, `SrvLenComps_nLL`, `FishLenComps_nLL`, and the
-  population-specific counterparts `Catch_pop_nLL`, `FishIdx_pop_nLL`,
-  `SrvIdx_pop_nLL`, `FishAgeComps_pop_nLL`, `FishLenComps_pop_nLL`,
-  `SrvAgeComps_pop_nLL`, `SrvLenComps_pop_nLL`. Missing components are
-  handled via `safe_extract`. Pass `obj$rep` from
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-  to get the marginal under random effects, since `marginal_nLL` and
-  `laplace_nLL` are added there and are not in `obj$report()`.
+  List of length `n_models` of SPoRC report lists. Use `obj$rep` from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md),
+  since the marginal nLL and Laplace term are added there and are not in
+  `obj$report()`.
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as facet labels on the bar chart.
+  Character vector of length `n_models` with a name for each model, used
+  for the facets.
 
 ## Value
 
-A list of two objects:
+An unnamed list of two elements:
 
-- \[\[1\]\] nLL_plot:
+1.  A bar chart (`ggplot`) of each nLL component, faceted by model and
+    colored by type (prior, penalty, catch, index, age, length, tagging,
+    and the total)
 
-  A stacked bar chart (`ggplot`) with one facet per model. Bars show the
-  weighted nLL contribution of each component, colored by component type
-  (Prior, Penalty, Catch, Index, Age, Length, Tagging, jnLL, or Marginal
-  and Laplace under random effects). Components with value 0 are
-  excluded.
-
-- \[\[2\]\] table_plot:
-
-  A `ggdraw` table (via `gridExtra` and `cowplot`) showing weighted nLL
-  values in wide format, with one column per non-zero component and one
-  row per model. `NULL` when either package is not installed.
+2.  A table (`ggdraw`) of the same values, with one row per model and
+    one column per component. `NULL` when `gridExtra` or `cowplot` is
+    not installed
 
 ## See also
 

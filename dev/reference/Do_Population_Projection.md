@@ -1,11 +1,10 @@
-# Do Population Projections
+# Do population projections
 
-Projects the population forward under a recruitment and a fishing
-mortality scenario, starting from the terminal assessment year and
-advancing numbers at age over
-`[population x region x year x season x age x sex]` through recruitment,
-movement, mortality, ageing and a harvest control rule. Recruitment is
-generated annually and spread over seasons by `rec_seas_prop`.
+Projects the population forward from the terminal assessment year under
+a recruitment and a fishing mortality scenario. Each projection year
+goes through recruitment, movement, mortality and ageing, and fishing
+mortality for the following year is set from a harvest control rule, an
+input F, or a catch target.
 
 ## Usage
 
@@ -71,505 +70,504 @@ rec_seas_prop[] <- 1/n_seas
 
 - n_proj_yrs:
 
-  Integer. Number of projection years.
+  Number of projection years, where year 1 replays the terminal
+  assessment year (default = `2`).
 
 - n_pop:
 
-  Integer. Number of populations, which may exceed the number of regions
-  under natal homing.
+  Number of populations, which can exceed `n_regions` under natal
+  homing.
 
 - n_regions:
 
-  Integer. Number of spatial regions.
+  Number of regions.
 
 - n_ages:
 
-  Integer. Number of age classes including the plus group.
+  Number of ages, including the plus group.
 
 - n_sexes:
 
-  Integer. Number of sexes.
+  Number of sexes.
 
 - sexratio:
 
-  Array \`\[n_pop, n_regions, n_proj_yrs, n_sexes\]\` allocating
-  projected recruits by sex.
+  Recruitment sex ratio `[n_pop x n_regions x n_proj_yrs x n_sexes]`.
 
 - n_fish_fleets:
 
-  Integer. Number of fishing fleets.
+  Number of fishery fleets.
 
 - do_recruits_move:
 
-  Integer (0 or 1). Whether age-1 recruits move. Default 0.
+  Whether recruits move (default = `0`). Options:
+
+  - `0`: Recruits do not move
+
+  - `1`: Recruits move
 
 - recruitment:
 
-  Array \`\[n_pop, n_regions, n_yrs\]\` of historical recruitment, used
-  to condition the stochastic options.
+  Historical recruitment `[n_pop x n_regions x n_yrs]`, which future
+  recruitment is drawn from or averaged over under
+  `recruitment_opt = "inv_gauss"` or `"mean_rec"`.
 
 - terminal_NAA:
 
-  Array \`\[n_pop, n_regions, n_seas, n_ages, n_sexes\]\` of fished
-  numbers at age in the terminal assessment year.
+  Numbers at age in the terminal assessment year
+  `[n_pop x n_regions x n_seas x n_ages x n_sexes]`.
 
 - terminal_NAA0:
 
-  As `terminal_NAA`, unfished.
+  Unfished numbers at age in the terminal assessment year, dimensioned
+  as `terminal_NAA`.
 
 - terminal_F:
 
-  Array \`\[n_regions, n_seas, n_fish_fleets\]\`. Sets F in projection
-  year 1 and the seasonal F ratios used in later years.
+  Fishing mortality in the terminal assessment year
+  `[n_regions x n_seas x n_fish_fleets]`. Sets F in projection year 1,
+  and the split of F across seasons and fleets in later years.
 
 - dmr:
 
-  Array `[n_regions, n_seas, n_fish_fleets]` of discard mortality rate.
-  Default `0`, which with `ret_sel = 1` means a fleet discards nothing.
+  Discard mortality rate `[n_regions x n_seas x n_fish_fleets]` (default
+  = `0`, which with `ret_sel = 1` means no discarding).
 
 - natmort:
 
-  Natural mortality, a rate per year in each season, either \`\[n_pop,
-  n_regions, n_proj_yrs, n_seas, n_ages, n_sexes\]\` or the same without
-  the season dim, which is expanded across seasons. Scaled internally by
-  season duration.
+  Natural mortality as an annual rate
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]`. An
+  array without the season dimension is also accepted and is expanded
+  across seasons. Scaled by `seasdur` within each season.
 
 - natal_region:
 
-  Integer vector \`\[n_pop\]\` of each population's natal region. Only
-  read when \`n_pop \> 1\`, so \`NULL\` (default) is otherwise valid.
+  Natal region of each population `[n_pop]` (default = `NULL`). Only
+  used when `n_pop > 1`.
 
 - WAA:
 
-  Array \`\[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes\]\` of
-  weight-at-age, used for spawning biomass.
+  Weight at age
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]`, used
+  for spawning biomass.
 
 - WAA_fish:
 
-  As `WAA` with a trailing \`n_fish_fleets\` dim, used for catch
-  biomass.
+  Fishery weight at age
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`,
+  used for catch biomass.
 
 - MatAA:
 
-  Array dimensioned like `WAA`, maturity-at-age.
+  Maturity at age, dimensioned as `WAA`.
 
 - fish_sel:
 
-  Array \`\[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes,
-  n_fish_fleets\]\` of fishery selectivity-at-age.
+  Fishery selectivity at age
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
 
 - ret_sel:
 
-  Array
-  `[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes, n_fish_fleets]`
-  of retention selectivity-at-age. Default `1`, full retention.
+  Retention selectivity at age, dimensioned as `fish_sel` (default =
+  `1`, full retention).
 
 - Movement:
 
-  Array \`\[n_pop, n_regions, n_regions, n_proj_yrs, n_seas, n_ages,
-  n_sexes\]\` of seasonal movement transition matrices.
+  Seasonal movement matrices
+  `[n_pop x n_regions x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]`.
 
 - sgl_seas_spawning_movement:
 
-  Array \`\[n_pop, n_regions, n_regions, n_proj_yrs, n_ages, n_sexes\]\`
-  redistributing fish to natal grounds before SSB. Only read when
-  \`n_seas = 1\` and \`n_pop \> 1\`, so \`NULL\` (default) is otherwise
-  valid.
+  Spawning movement to natal regions before spawning biomass is computed
+  `[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]`
+  (default = `NULL`). Only used when `n_seas = 1` and `n_pop > 1`.
 
 - stray_rate:
 
-  Array \`\[n_pop, n_proj_yrs\]\` used when accumulating effective SSB
-  across populations. Only read when \`n_pop \> 1\`, so \`NULL\`
-  (default) is otherwise valid.
+  Stray rate `[n_pop x n_proj_yrs]`, used for effective spawning biomass
+  across populations (default = `NULL`). Only used when `n_pop > 1`.
 
 - f_ref_pt:
 
-  Array \`\[n_regions, n_proj_yrs\]\` of the fishing mortality reference
-  point or fixed input F, depending on \`fmort_opt\`.
+  Fishing mortality reference point, or the input F under
+  `fmort_opt = "Input"` `[n_regions x n_proj_yrs]` (default = `NULL`).
+  Note that `f_ref_pt[r, y]` sets F in year `y + 1`.
 
 - b_ref_pt:
 
-  Array \`\[n_pop, n_regions, n_proj_yrs\]\` of the biomass reference
-  point used in the control rule.
+  Biological reference point used in the harvest control rule
+  `[n_pop x n_regions x n_proj_yrs]` (default = `NULL`).
 
 - HCR_function:
 
-  Harvest control rule taking \`x\` (SSB), \`frp\` and \`brp\`. A rule
-  that also declares a \`state\` argument (or \`...\`) is given this
-  year's population as a named list, holding \`y\`, \`r\`, \`NAA\`,
-  \`SSB\`, \`Total_Biom\` and \`Catch\`, so it can be written on more
-  than spawning biomass. Rules without it are called as before and no
-  state is assembled.
+  Function describing a harvest control rule (default = `NULL`). The
+  function should always have the arguments `x` (spawning biomass),
+  `frp` (fishing mortality reference point) and `brp` (biological
+  reference point), and return F. Any additional arguments should have
+  defaults. A rule that also has a `state` argument (or `...`) is given
+  that year's population as a list with `y`, `r`, `NAA`, `SSB`,
+  `Total_Biom` and `Catch`. See
+  [`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)
+  for an example.
 
 - recruitment_opt:
 
-  Recruitment scenario: \`"inv_gauss"\`, \`"mean_rec"\`, \`"zero"\`, or
-  \`"bh_rec"\`.
+  How future recruitment is generated (default = `"inv_gauss"`).
+  Options:
+
+  - `"inv_gauss"`: Simulates recruitment from `recruitment` using an
+    inverse Gaussian distribution
+
+  - `"mean_rec"`: Mean of `recruitment` for each population and region
+
+  - `"zero"`: No future recruitment
+
+  - `"bh_rec"`: Beverton-Holt, from `srr_opt`
+
+  - `"ricker_rec"`: Ricker, from `srr_opt`
 
 - fmort_opt:
 
-  Fishing mortality scenario: \`"HCR"\`, \`"HCR_global"\`, \`"Input"\`,
-  or \`"Catch"\`, which solves each year's F so realized catch matches
-  \`catch_input\` and leaves every other quantity untouched.
+  How fishing mortality is set (default = `"HCR"`). Options:
+
+  - `"HCR"`: Modifies `f_ref_pt` with `HCR_function`, using each
+    region's spawning biomass and `b_ref_pt`
+
+  - `"HCR_global"`: As `"HCR"`, but with spawning biomass and `b_ref_pt`
+    summed across regions
+
+  - `"Input"`: Uses `f_ref_pt` as given
+
+  - `"Catch"`: Solves each year's F so that the retained catch matches
+    `catch_input`
 
 - catch_input:
 
-  Catch targets in biomass, read under \`fmort_opt = "Catch"\`. Either
-  \`\[n_regions, n_proj_yrs\]\` of annual targets or \`\[n_regions,
-  n_proj_yrs, n_seas\]\` of seasonal ones, and the shape decides what is
-  solved. \`catch_input\[r, y\]\` is the catch removed in projection
-  year \`y\`, indexed as \`proj_Catch\` is rather than with the one year
-  lag \`f_ref_pt\` uses. Targets are totals over populations and fleets,
-  and over seasons in the annual case; a target of 0 sets \`F = 0\`
-  without a solve. Inside the model the F that takes the catch is solved
-  numerically first, then refined with two Newton steps the model
-  differentiates through, so the F moves with the estimates.
+  Catch targets in biomass under `fmort_opt = "Catch"` (default =
+  `NULL`), either `[n_regions x n_proj_yrs]` for annual targets or
+  `[n_regions x n_proj_yrs x n_seas]` for seasonal targets. Note that:
 
-  Annual targets solve one F per region, split over seasons at the
-  terminal year shares. Seasonal targets solve an F per region and
-  season, with the fleet split within a season still at terminal year
-  ratios, so fleet-specific targets are not supported either way. A
-  season the terminal year did not fish has no fleet split to inherit
-  and can take no catch, which is an error.
+  - `catch_input[r, y]` is the catch taken in year `y` (indexed as
+    `proj_Catch`), unlike `f_ref_pt`
 
-  A year set to \`NA\` falls back to \`catch_fallback_opt\`, which is
-  the usual shape of catch advice. \`NA\` and \`0\` are different
-  things. A year must be all target or all \`NA\` across regions and
-  seasons; a partly specified year is an error. Column 1 is read only
-  when \`catch_terminal_yr = TRUE\`.
+  - Targets are totals over populations and fleets (and seasons, for
+    annual targets). F is split across fleets (and seasons, for annual
+    targets) as in `terminal_F`, so fleet-specific targets are not
+    supported, and a seasonal target in a season with no F in
+    `terminal_F` is an error
+
+  - A year set to `NA` uses `catch_fallback_opt`, while a target of `0`
+    sets F to 0. A year must be all targets or all `NA` across regions
+    and seasons
+
+  - Year 1 is only used when `catch_terminal_yr = TRUE`
 
 - catch_fallback_opt:
 
-  Which rule sets F in the years \`catch_input\` leaves \`NA\`:
-  \`"HCR"\`, \`"HCR_global"\` or \`"Input"\`. Defaults to \`"HCR"\`
-  under \`fmort_opt = "Catch"\` and to \`fmort_opt\` itself otherwise,
-  where it is unused. Mind the indexing when mixing the two:
-  \`catch_input\[r, y\]\` is the catch taken in year \`y\`, while
-  \`f_ref_pt\[r, y\]\` sets F in year \`y + 1\`.
+  How F is set in years that `catch_input` leaves `NA` (default =
+  `"HCR"` under `fmort_opt = "Catch"`, otherwise `fmort_opt`, where it
+  is not used). Options are `"HCR"`, `"HCR_global"` and `"Input"`, as in
+  `fmort_opt`.
 
 - catch_terminal_yr:
 
-  Logical. Whether projection year 1, which replays the terminal
-  assessment year, is solved against its catch target rather than fished
-  at \`terminal_F\`. Default \`FALSE\`. \`TRUE\` suits the common case
-  where the terminal year is not yet complete, but it overrides the F
-  the assessment estimated and so changes the numbers entering year 2.
-  With \`n_seas \> 1\` the terminal year takes all its seasons from
-  \`terminal_NAA\`, so only the last season's F feeds year 2.
+  Whether projection year 1 (the terminal assessment year) is solved
+  against its catch target instead of fished at `terminal_F` (default =
+  `FALSE`). `TRUE` is useful when the terminal year is not yet complete,
+  but it overrides the estimated F and so changes the numbers entering
+  year 2. With `n_seas > 1`, only the last season's F affects year 2.
 
 - catch_f_max:
 
-  Upper bound on the F searched under \`fmort_opt = "Catch"\` and by
-  \`F_constraint\`. Default 5. An unreachable target caps F here,
-  undershoots, and warns with the regions named.
+  Upper bound on the F searched under `fmort_opt = "Catch"` and by
+  `F_constraint` (default = `5`). A target that cannot be reached is
+  fished at this bound, with a warning naming the regions.
 
 - catch_tol:
 
-  Relative catch tolerance for the F solver. Default 1e-6.
+  Relative catch tolerance for the F solver (default = `1e-6`).
 
 - catch_max_iter:
 
-  Maximum solver iterations per projection year. Default 100.
+  Maximum number of solver iterations per projection year (default =
+  `100`).
 
 - t_spawn:
 
-  Fraction of the spawning season elapsed before spawning.
+  Fraction of the spawning season elapsed before spawning (required).
 
 - srr_opt:
 
-  Named list of inputs for deterministic stock-recruit recruitment under
-  \`recruitment_opt = "bh_rec"\` or \`"ricker_rec"\`, passed straight to
-  [`Get_Det_Recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Det_Recruitment.md)
-  and holding every argument that function needs. Formerly
-  \`bh_rec_opt\`. The arrays are `R0` `[n_pop]`, `h` and
-  `rec_region_prop` `[n_pop, n_regions]`, `rec_seas_prop`
-  `[n_pop, n_seas]`, `SSB` `[n_pop, n_regions, n_yrs]`, `WAA`, `MatAA`
-  and `natmort` `[n_pop, n_regions, n_seas, n_ages]` (natmort also
-  accepted without the season dim), `Movement`
-  `[n_pop, n_regions, n_regions, n_seas, n_ages]`,
-  `sgl_seas_spawning_movement` `[n_pop, n_regions, n_regions, n_ages]`,
-  `stray_rate` `[n_pop]`, `init_F` `[n_regions, n_seas, n_fish_fleets]`,
-  `fish_sel` and `ret_sel`
-  `[n_pop, n_regions, n_seas, n_ages, n_fish_fleets]`, `dmr`
-  `[n_regions, n_seas, n_fish_fleets]` and `sex_ratio_f`
-  `[n_pop, n_regions]`. The scalars are `rec_dd`, `rec_lag`, `n_pop`,
-  `n_regions`, `n_ages`, `n_seas`, `spawn_seas`, `seasdur`, `t_spawn`
-  and `do_recruits_move`. Spawning biomass is built internally by
-  appending projected SSB to `srr_opt$SSB`.
+  Named list of inputs for stock-recruitment under
+  `recruitment_opt = "bh_rec"` or `"ricker_rec"` (default = `NULL`),
+  passed to
+  [`Get_Det_Recruitment`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Det_Recruitment.md).
+  It should hold:
 
-  `srr_opt$rec_lag = 1` computes each year's recruitment up front from
-  the prior year's SSB, as `"inv_gauss"` and `"mean_rec"` do.
-  `srr_opt$rec_lag = 0` computes it from the year's own SSB once
-  `spawn_seas` is reached, and inserts recruits no earlier than that
-  season, so `rec_seas_prop` must be zero before it. Reference points
-  and the seasonal SBPR are unaffected either way.
+  - `rec_dd`: Recruitment density dependence (`0` local, `1` global)
+
+  - `rec_lag`: `1` uses the prior year's spawning biomass, while `0`
+    uses the same year's once `spawn_seas` is reached (so
+    `rec_seas_prop` must be zero before `spawn_seas`)
+
+  - `R0` `[n_pop]` and `h` `[n_pop x n_regions]`: Unfished recruitment
+    and steepness
+
+  - `rec_region_prop` `[n_pop x n_regions]`: Recruitment apportionment
+    among regions
+
+  - `SSB` `[n_pop x n_regions x n_yrs]`: Spawning biomass from the
+    assessment, which projected spawning biomass is appended to
+
+  - `WAA`, `MatAA` and `natmort`
+    `[n_pop x n_regions x n_seas x n_ages]`: Biology for unfished
+    spawning biomass per recruit (`natmort` can also be given without
+    the season dimension)
+
+  - `Movement` `[n_pop x n_regions x n_regions x n_seas x n_ages]`, and
+    `Mrate` dimensioned the same under `move_timing` `1` or `2`
+
+  - `stray_rate` `[n_pop]` and `sex_ratio_f` `[n_pop x n_regions]`
+
+  - `init_F` and `dmr` `[n_regions x n_seas x n_fish_fleets]`
+
+  - `fish_sel` and `ret_sel`
+    `[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]`
+
+  - `sgl_seas_spawning_movement`
+    `[n_pop x n_regions x n_regions x n_ages]`, under natal homing with
+    one season
 
 - bh_rec_opt:
 
-  Deprecated former name of `srr_opt`; supplying it warns and forwards,
-  and supplying both is an error.
+  Former name of `srr_opt` (default = `NULL`). Supplying it gives a
+  warning and it is used as `srr_opt`, while supplying both is an error.
 
 - n_seas:
 
-  Integer. Number of seasons. Default 1.
+  Number of seasons (default = `1`).
 
 - seasdur:
 
-  Numeric vector \`\[n_seas\]\` of season durations as fractions of a
-  year.
+  Season durations as fractions of a year `[n_seas]` (default = equal
+  durations).
 
 - spawn_seas:
 
-  Integer spawning season index.
+  Spawning season (default = `1`).
 
 - rec_seas_prop:
 
-  Array \`\[n_pop, n_seas\]\` of the share of annual recruitment
-  entering in each season, summing to 1 for each population.
+  Proportion of annual recruitment entering in each season
+  `[n_pop x n_seas]`, summing to 1 for each population (default = equal
+  across seasons).
 
 - Mrate:
 
-  Array dimensioned like `Movement` holding the generator rather than
-  the realized fractions. Only read when \`move_timing\` is 1 or 2, so
-  \`NULL\` (default) is valid under \`move_timing = 0\`.
+  Instantaneous movement rates, dimensioned as `Movement` (default =
+  `NULL`). Only used when `move_timing` is `1` or `2`.
 
 - move_timing:
 
-  When movement happens relative to mortality within a season. \`0\`
-  (default) moves then kills, \`1\` kills then moves, and \`2\` runs the
-  two continuously, which also switches catch at age to the spatial
-  Baranov form on season-integrated abundance. Must match the timing the
-  reference points were derived under.
+  When movement happens relative to mortality within a season (default =
+  `0`). Options:
+
+  - `0`: Movement, then mortality
+
+  - `1`: Mortality, then movement
+
+  - `2`: Movement and mortality happen together, with catch from the
+    spatial Baranov equation
+
+  Should match the timing the reference points were derived under.
 
 - expm_nsub:
 
-  Integer controlling how the matrix exponential is evaluated under
-  \`move_timing = 2\`: \`0\` uses \`Matrix::expm\`, \`n \>= 1\` uses
-  \`n\` implicit backward Euler substeps. See \[mat_exp()\].
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`). `0` uses
+  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
+  while `n >= 1` uses `n` implicit backward Euler substeps. See
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 - rec_devs:
 
-  Optional array `[n_pop, n_regions, n_proj_yrs]` of multiplicative
-  deviations applied to whatever recruitment `recruitment_opt` produces,
-  so a deterministic option becomes stochastic under deviations the
-  caller draws. `NULL` (default) leaves recruitment as the option gives
-  it. Year 1 generates no recruitment, so its slice is never read.
-  Drawing outside is what lets replicates share recruitment across
-  management procedures, and what lets the projection be differentiated
-  with respect to the rule with the deviations kept fixed.
+  Multiplicative recruitment deviations
+  `[n_pop x n_regions x n_proj_yrs]` applied to the recruitment from
+  `recruitment_opt` (default = `NULL`, none). These allow a
+  deterministic option to be made stochastic, and the same deviations to
+  be shared across management procedures. Year 1 has no recruitment, so
+  its values are not used.
 
 - naa_devs:
 
-  Optional array
-  `[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes]` of
-  multiplicative innovations on the numbers at age, applied where a
-  state-space fit applies its state: at the start of a year after ageing
-  and the plus group, and at a later season's start after survival and
-  movement. Unfished numbers are scaled too, as in the fit. One wherever
-  there is no state. Year 1 is the terminal year replayed from
-  `terminal_NAA`, so its slice is never read. A fit with
-  `n_proj_yrs_devs` holds the projected innovations in `ln_NAA` past the
-  fitted years, so `exp(ln_NAA[,, n_yrs + k,,,])` fills year `k + 1`.
-  `NULL` (default) applies none.
+  Multiplicative deviations on numbers at age
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]`
+  (default = `NULL`, none), applied where a state-space model applies
+  its process error (and to unfished numbers as well). Year 1 values are
+  not used. For a fit with `n_proj_yrs_devs`,
+  `exp(ln_NAA[,, n_yrs + k,,,])` fills year `k + 1`.
 
 - F_constraint:
 
-  Optional constraint on the F the rule or input gives, a function
-  `(F, state)` returning the annual F by region to fish at, or a list of
-  them applied in the order given.
+  Constraint on the F from the rule or input (default = `NULL`), given
+  as a function `(F, state)` that returns the annual F by region, or a
+  list of them applied in order.
   [`catch_cap`](https://chengmatt.github.io/SPoRC/dev/reference/catch_cap.md)
   and
   [`catch_stability`](https://chengmatt.github.io/SPoRC/dev/reference/catch_stability.md)
-  build the two usual ones. Applied at the front of each year from year
-  2 on, since year 1 replays the terminal year, and never in a year
-  solved to a catch target. `state` holds `y`, `F_rule`, `last_catch`
-  and `SSB` `[n_pop, n_regions]` from the year before, `NAA`
-  `[n_pop, n_regions, n_ages, n_sexes]` at the start of this year,
-  `catch_at_F(F)`, the retained catch each region would take this year
-  at an annual F, and `F_at_catch(target, F)`, the F that takes `target`
-  where it is given and keeps `F` where it is `NA`. Catch is in the
-  units of `proj_Catch`, summed over populations, seasons and fleets.
-  Inside the model the F that takes the allowed catch is solved
-  numerically first, then refined with two Newton steps the model
-  differentiates through, so `sdreport` accounts for how that F moves
-  with the estimates. A constraint of your own must make its comparisons
-  through
+  build the usual ones. Applied from year 2 on, and not in years solved
+  to a catch target. `state` holds:
+
+  - `y`: Projection year
+
+  - `F_rule`: F from the rule or input
+
+  - `last_catch` `[n_regions]`: Retained catch in the previous year
+
+  - `SSB` `[n_pop x n_regions]`: Spawning biomass in the previous year
+
+  - `NAA` `[n_pop x n_regions x n_ages x n_sexes]`: Numbers at age at
+    the start of this year
+
+  - `catch_at_F(F)`: Retained catch by region this year at an annual F
+    by region
+
+  - `F_at_catch(target, F)`: F that takes `target` where it is given,
+    and keeps `F` where `target` is `NA`
+
+  Catch is in the units of `proj_Catch`, summed over populations,
+  seasons and fleets. A user-written constraint should make its
+  comparisons through
   [`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md).
 
 ## Value
 
-A named list of projected quantities. Year index 1 is the terminal
-assessment year replayed, so year 2 is the first projected year and
-catch advice for terminal year + 1 is read from index 2. `proj_NAA`,
-`proj_NAA0`, `proj_F` and `proj_F_seas` fill their trailing
-`n_proj_yrs + 1` year slot; `proj_ZAA`, `proj_ret_FAA` and
-`proj_disc_FAA` leave it at 0.
+A named list of projected quantities, where year 1 is the terminal
+assessment year replayed, so catch advice for the year after the
+terminal year is read from year 2. Arrays with `n_proj_yrs + 1` years
+hold the year after the projection in the last position (left at 0 for
+`proj_ZAA`, `proj_ret_FAA` and `proj_disc_FAA`).
 
 - `proj_F`:
 
-  \`\[n_regions, n_proj_yrs + 1\]\`. Annual F by region, summed over
-  seasons and fleets. The trailing column holds the F the rule or input
-  would apply in the year after the projection, and stays 0 under
-  \`fmort_opt = "Catch"\`.
+  `[n_regions x (n_proj_yrs + 1)]`. Annual F by region, summed over
+  seasons and fleets. The last year is the F the rule or input gives for
+  the year after the projection (0 under `fmort_opt = "Catch"`).
 
 - `proj_F_rule`:
 
-  Dimensioned as \`proj_F\`. The F the rule or input gave before any
-  \`F_constraint\`, so a year where it differs from \`proj_F\` is one a
-  constraint bound. 0 in years solved to a catch target.
-
-- `proj_F_seas`:
-
-  \`\[n_regions, n_proj_yrs + 1, n_seas\]\`. The same F by season, so
-  \`rowSums(proj_F_seas\[, y, \])\` recovers \`proj_F\[, y\]\`. The only
-  place the answer lives under seasonal catch targets.
+  Dimensioned as `proj_F`. F from the rule or input before
+  `F_constraint`, and 0 in years solved to a catch target.
 
 - `proj_ret_FAA`:
 
-  \`\[n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages, n_sexes,
-  n_fish_fleets\]\`. Retained fishing mortality-at-age, the component
-  that lands catch.
+  `[n_pop x n_regions x (n_proj_yrs + 1) x n_seas x n_ages x n_sexes x n_fish_fleets]`.
+  Retained fishing mortality at age.
 
 - `proj_disc_FAA`:
 
-  Dimensioned as \`proj_ret_FAA\`. Discard fishing mortality-at-age, set
-  by \`ret_sel\` and \`dmr\`. Total F at age is the sum of the two.
+  Dimensioned as `proj_ret_FAA`. Discard fishing mortality at age, from
+  `ret_sel` and `dmr`.
 
 - `proj_Catch`:
 
-  \`\[n_pop, n_regions, n_proj_yrs, n_seas, n_fish_fleets\]\`. Retained
-  catch in biomass, built from \`proj_ret_FAA\`, and the quantity
-  \`catch_input\` is matched against.
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_fish_fleets]`. Retained
+  catch in biomass.
 
 - `proj_CAA`:
 
-  \`\[n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes,
-  n_fish_fleets\]\`. Retained catch at age in numbers.
+  `[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
+  Retained catch at age in numbers.
 
 - `proj_DAA`:
 
-  Dimensioned as \`proj_CAA\`. Dead discards at age in numbers, from
-  \`proj_disc_FAA\`.
+  Dimensioned as `proj_CAA`. Dead discards at age in numbers.
 
 - `proj_SSB`:
 
-  \`\[n_pop, n_regions, n_proj_yrs\]\`. Female spawning biomass,
-  accumulated in \`spawn_seas\` with the \`t_spawn\` correction. Halved
-  when \`n_sexes = 1\`.
+  `[n_pop x n_regions x n_proj_yrs]`. Female spawning biomass (halved
+  when `n_sexes = 1`).
 
 - `proj_eff_SSB`:
 
-  \`\[n_pop, n_proj_yrs\]\`. Effective spawning biomass at each
-  population's natal region, with cross-population terms scaled by
-  \`stray_rate\`. Equal to SSB summed across regions when \`n_pop = 1\`.
+  `[n_pop x n_proj_yrs]`. Effective spawning biomass in each
+  population's natal region, with `stray_rate` applied. Equal to
+  spawning biomass summed across regions when `n_pop = 1`.
 
 - `proj_Total_Biom`:
 
-  \`\[n_pop, n_regions, n_proj_yrs\]\`. Total biomass over all ages and
-  sexes, at the same point in the season as \`proj_SSB\` and on the
-  estimation model's definition, so the series continues without a
-  discontinuity at the terminal year.
+  `[n_pop x n_regions x n_proj_yrs]`. Total biomass, defined as in the
+  estimation model.
 
 - `proj_Dynamic_SSB0`:
 
-  \`\[n_pop, n_regions, n_proj_yrs\]\`. Spawning biomass under the same
-  realized recruitment but no fishing, for dynamic depletion.
+  `[n_pop x n_regions x n_proj_yrs]`. Spawning biomass with the same
+  recruitment but no fishing, for dynamic depletion.
 
 - `proj_NAA`:
 
-  \`\[n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages, n_sexes\]\`.
-  Fished numbers at age at the start of each season, before that
-  season's mortality and ageing. Movement has already been applied under
-  \`move_timing = 0\` and not under 1 or 2. The trailing slot holds the
-  numbers passed into the year after the projection.
+  `[n_pop x n_regions x (n_proj_yrs + 1) x n_seas x n_ages x n_sexes]`.
+  Numbers at age at the start of each season (after movement under
+  `move_timing = 0`).
 
 - `proj_NAA0`:
 
-  Dimensioned as \`proj_NAA\`, decremented by natural mortality alone.
+  Dimensioned as `proj_NAA`. Unfished numbers at age.
 
 - `proj_ZAA`:
 
-  Dimensioned as \`proj_NAA\`. Total mortality-at-age for the season:
-  natural mortality scaled by season duration plus retained and discard
-  F summed over fleets.
+  Dimensioned as `proj_NAA`. Total mortality at age in each season.
+
+- `proj_F_seas`:
+
+  `[n_regions x (n_proj_yrs + 1) x n_seas]`. `proj_F` by season.
 
 - `proj_catch_resid`:
 
-  Shaped like \`catch_input\`. Relative miss on each target,
-  \`(realized - target) / target\`, and \`NA\` for years with no target.
-  Should be at or below \`catch_tol\` wherever the solve converged, and
-  is worth checking directly rather than relying on warnings.
+  Dimensioned as `catch_input`. Relative difference between the realized
+  and target catch, `(realized - target) / target`, and `NA` in years
+  with no target. Should be at or below `catch_tol` where the solver
+  converged.
 
 ## Details
 
-A projection year generates and allocates recruitment, builds F at age
-from the annual F, the terminal year's seasonal ratios and selectivity,
-moves fish each season, applies within-season mortality and ages the
-survivors at the end of the final season, computes spawning biomass in
-`spawn_seas` with a mid-season correction (after spawning movement under
-natal homing with one season), takes catch by the Baranov equation, and
-sets next year's F from the control rule or input.
+Note that year 1 replays the terminal assessment year from
+`terminal_NAA` and `terminal_F`, with no recruitment. Additionally:
 
-Under `srr_opt$rec_lag == 0` the recruitment and spawning steps are
-reordered within `spawn_seas`: movement runs first, spawning biomass is
-computed from the survivors alone, that SSB generates this year's
-recruitment, and the recruits are inserted immediately before mortality
-and ageing. Year 1 advances the terminal state with no recruitment
-event.
+- Under `fmort_opt = "Catch"`, each year is rerun at trial F values
+  until the retained catch matches the target. Regions are solved
+  together, since movement makes each region's catch depend on every
+  other region's F. Given that the target is retained catch, a fleet
+  that discards takes more total F than the target implies
 
-Under `fmort_opt = "Catch"` the F step moves to the front of the
-following year, since the F that lands a target depends on that year's
-own numbers at age rather than the previous year's spawning biomass. The
-year is run at trial F values until realized catch matches the target,
-then run once more at the accepted F and committed; no demographic input
-is modified. Regions are solved jointly, because movement (and, under
-`move_timing = 2`, the season-integrated abundance) makes each region's
-catch depend on every other region's F. Seasonal targets are swept
-forward one season at a time, which is exact because a season's catch
-depends only on the F in that season and earlier ones. The catch solved
-against is retained catch, so a fleet that discards exerts more total F
-than the target implies.
+- Under `F_constraint`, the F from the rule or input is checked at the
+  start of each year from year 2 on, and each constraint can lower or
+  raise F by solving for the catch it allows
 
-Under `F_constraint` the F the rule or input gave is checked at the
-front of the year in the same way, from year 2 on. Each constraint reads
-the retained catch that F would take this year, through the same trial
-runs, and may lower or raise F by solving for the catch it allows.
-[`catch_cap`](https://chengmatt.github.io/SPoRC/dev/reference/catch_cap.md)
-and
-[`catch_stability`](https://chengmatt.github.io/SPoRC/dev/reference/catch_stability.md)
-build the two usual ones.
+- Spawning biomass is multiplied by 0.5 when `n_sexes = 1`, and movement
+  is skipped when `n_regions = 1`
 
-Spawning biomass is multiplied by 0.5 when `n_sexes = 1`, and movement
-is skipped when `n_regions = 1`.
+## Running the projection inside a model
 
-## Differentiating through the projection
+The projection can be run inside `MakeADFun` (or
+[`MakeTape`](https://rdrr.io/pkg/RTMB/man/Tape.html)), so that an F
+schedule can be optimized with an exact gradient. Catch targets and
+`F_constraint` also work there. Note that:
 
-The projection uses RTMB's replacement operators, so it can run inside
-[`MakeTape`](https://rdrr.io/pkg/RTMB/man/Tape.html) or `MakeADFun` and
-be optimized with an exact gradient, giving an F schedule solved against
-an objective rather than scanned over a grid.
+- `recruitment_opt = "inv_gauss"` is not allowed, since random draws
+  have no derivative. Use `"mean_rec"`, `"bh_rec"` or `"ricker_rec"`
+  instead
 
-Catch targets (`fmort_opt = "Catch"`) and `F_constraint` run inside the
-model too. The F that takes a given or an allowed catch is solved on the
-plain numbers, then refined with two Newton steps the model
-differentiates through, so the F has the derivative of the solve. RTMB
-records the model once, when it is built, and keeps whichever side of
-each comparison was true then, so a model that must compare at the
-estimates is built again there before `sdreport`, as
-[`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-does.
-
-One option is refused inside the model, since it has no derivative and
-would otherwise return a wrong gradient rather than an error:
-`recruitment_opt = "inv_gauss"` draws at random. Use `"mean_rec"`,
-`"bh_rec"` or `"ricker_rec"` there. A control rule that compares
-spawning biomass directly stops with an error inside RTMB. One that
-reads it through
-[`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md),
-as
-[`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)
-does, runs, with the side of the comparison fixed where the model was
-built.
+- A harvest control rule or constraint that compares spawning biomass or
+  catch with `if` must read it through
+  [`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md)
+  (as
+  [`hcr_threshold`](https://chengmatt.github.io/SPoRC/dev/reference/hcr_threshold.md)
+  does). The outcome of the comparison is the one at the values the
+  model was built at, so the model should be built again at the
+  estimates before `sdreport` (as
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+  does)
 
 ## See also
 

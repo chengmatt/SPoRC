@@ -1,8 +1,8 @@
-# The correlation an operating model draws one at-age data source's residuals under
+# Set up the at-age residual correlation in the operating model
 
-Stores the form and the unconstrained correlations under the names the
-estimation model holds them, so a fit's values pass straight through and
-both sides read them through `rho_trans` and `build_us_corr`.
+Helper function that stores the correlation form and the unconstrained
+correlations of one at-age data source under the names the estimation
+model uses, so the values from a fit pass straight through.
 
 ## Usage
 
@@ -27,33 +27,38 @@ sim_at_age_corr_setup(
 
 - tag:
 
-  `"catch"`, `"discard"` or `"srv_idx"`.
+  Data source, `"catch"`, `"discard"` or `"srv_idx"`.
 
 - corr:
 
-  Form per fleet, `"iid"`, `"1dar1"`, `"us"` or `"2dar1"`, or their
-  codes 0 to 3. `NULL` is `"iid"`.
+  Correlation form of each fleet, `"iid"`, `"1dar1"`, `"us"` or
+  `"2dar1"` (or codes `0` to `3`), where `NULL` is `"iid"`.
 
-- rho, rho_year:
+- rho:
 
-  Unconstrained correlations across ages and across years,
-  `[n_regions, n_sexes, n_fleets]`, or `NULL` for zero.
+  Unconstrained correlation across ages
+  `[n_regions x n_sexes x n_fleets]`, or `NULL` for zero.
+
+- rho_year:
+
+  Unconstrained correlation across years
+  `[n_regions x n_sexes x n_fleets]`, or `NULL` for zero.
 
 - us_pars:
 
-  Unconstrained unstructured correlation parameters, pair by region by
-  sex by fleet, or `NULL` for zero.
+  Unconstrained parameters of the unstructured correlation, by pair,
+  region, sex and fleet, or `NULL` for zero.
 
 - n_fleets:
 
-  Number of fleets of this data source.
+  Number of fleets.
 
 - pop:
 
-  Logical. `TRUE` for a population-specific data source, whose
-  parameters have a leading population dim.
+  Whether the data source is population-specific, with a leading
+  population dimension (default = `FALSE`).
 
 ## Value
 
-`sim_list` with `AgeObsCorr_<tag>`, `trans_rho_<tag>`,
+Updated `sim_list` with `AgeObsCorr_<tag>`, `trans_rho_<tag>`,
 `trans_rho_<tag>_year` and `trans_rho_<tag>_us`.

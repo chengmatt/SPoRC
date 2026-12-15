@@ -1,12 +1,11 @@
-# Francis weights for conditional age-at-length compositions
+# Compute Francis weights for conditional age-at-length compositions
 
-A conditional age-at-length row is the age composition of the fish aged
-from one length bin, so a fleet's samples are the (year, season, length
-bin) rows rather than the years alone. The Francis statistic is the same
-standardized mean-age residual used for the marginal compositions,
-pooled over every row a fleet has, which gives one weight per fleet (per
-region and sex where the composition type splits them). A weight per
-length bin would rest on far fewer samples and would not be stable.
+Helper function used within
+[`do_francis_reweighting`](https://chengmatt.github.io/SPoRC/dev/reference/do_francis_reweighting.md).
+The mean ages of the length bins aged in a year and season are combined
+(weighted by the number aged in each bin) into one standardized
+residual, following Francis (2011, TA1.8). This gives one weight per
+fleet, and per region and sex where the composition type splits them.
 
 ## Usage
 
@@ -32,57 +31,62 @@ get_francis_weights_caal(
 
 - n_regions:
 
-  Number of regions
+  Number of regions.
 
 - n_sexes:
 
-  Number of sexes
+  Number of sexes.
 
 - n_fleets:
 
-  Number of fleets (fishery or survey)
+  Number of fleets (fishery or survey).
 
 - n_years:
 
-  Number of years
+  Number of years.
 
 - n_seas:
 
-  Number of seasons
+  Number of seasons.
 
 - n_lens:
 
-  Number of length bins
+  Number of length bins.
 
 - Use:
 
-  Use flags `[region, year, season, len, fleet]`
+  Indicator for whether a composition is used
+  `[n_regions x n_years x n_seas x n_lens x n_fleets]`.
 
 - ISS:
 
-  Input sample sizes `[region, year, season, len, sex, fleet]`
+  Input sample sizes
+  `[n_regions x n_years x n_seas x n_lens x n_sexes x n_fleets]`.
 
 - Pred_array:
 
-  Predicted proportions `[region, year, season, len, bin, sex, fleet]`
+  Predicted proportions
+  `[n_regions x n_years x n_seas x n_lens x n_ages x n_sexes x n_fleets]`.
 
 - Obs_array:
 
-  Observed proportions, same shape as `Pred_array`
+  Observed proportions, dimensioned the same as `Pred_array`.
 
 - weights:
 
-  Array of weights to fill, shaped like `ISS`
+  Array of weights to fill, dimensioned the same as `ISS`.
 
 - bins:
 
-  Vector of age bins the compositions are over
+  Vector of age bins, used to compute the mean age.
 
 - comp_type:
 
-  Matrix of composition types `[year, fleet]`
+  Integer composition type `[n_years x n_fleets]`, with the same options
+  as in
+  [`get_francis_weights`](https://chengmatt.github.io/SPoRC/dev/reference/get_francis_weights.md).
 
 ## Value
 
 List with the filled `weights` and a data frame of the observed and
-expected mean ages behind them
+expected mean ages for each length bin.

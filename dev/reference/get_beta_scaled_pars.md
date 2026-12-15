@@ -1,10 +1,8 @@
-# Compute shape parameters for a scaled beta distribution
+# Shape parameters of a scaled beta prior
 
-Converts a mean and standard deviation expressed on the `[low, high]`
-scale to the \\\alpha\\ and \\\beta\\ shape parameters of a beta
-distribution defined on `[0, 1]` after location-scale transformation.
-Used in SPoRC to construct beta priors for steepness (\\h\\) bounded to
-\\\[0.2, 1\]\\.
+Converts a mean and standard deviation on `[low, high]` to the shape
+parameters of a beta distribution on `[0, 1]`. Used for the beta prior
+on steepness, which is bounded on \\\[0.2, 1\]\\ by default.
 
 ## Usage
 
@@ -16,22 +14,22 @@ get_beta_scaled_pars(low, high, mu, sigma)
 
 - low:
 
-  Numeric. Lower bound of the parameter support.
+  Lower bound.
 
 - high:
 
-  Numeric. Upper bound of the parameter support.
+  Upper bound.
 
 - mu:
 
-  Numeric. Prior mean on the `[low, high]` scale.
+  Prior mean, on the `[low, high]` scale.
 
 - sigma:
 
-  Numeric. Prior standard deviation on the `[low, high]` scale. Must
-  satisfy \\\sigma^2 \< \bar{\mu}(1-\bar{\mu})\\ where \\\bar{\mu} =
-  (\mu - \text{low}) / (\text{high} - \text{low})\\.
+  Prior standard deviation, on the `[low, high]` scale. The variance
+  rescaled to `[0, 1]` must be less than \\\bar{\mu}(1 - \bar{\mu})\\,
+  where \\\bar{\mu}\\ is the rescaled mean.
 
 ## Value
 
-Numeric vector `c(alpha, beta, low, scale)` where `scale = high - low`.
+A vector `c(alpha, beta, low, scale)`, where `scale = high - low`.

@@ -1,8 +1,7 @@
-# The setup call that puts each process on a dsem
+# Get the setup call that puts each process on a dsem
 
-A process only has deviations for the arrows to describe once its own
-setup call declares them. This says which call and which argument, for
-the errors that need to.
+Helper function that names the setup function and argument that declares
+`"dsem"` for each process, for error messages.
 
 ## Usage
 
@@ -12,4 +11,5 @@ dsem_declared_by()
 
 ## Value
 
-Named character vector, the declaration for each linkable parameter.
+Named character vector with the declaration for each parameter that can
+be linked.

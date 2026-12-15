@@ -1,11 +1,8 @@
-# Resolve the factor scale and loading for one simulated index cell
+# Factor sd and loading for one simulated index cell
 
-Looks a cell up in a fleet's factor decomposition from
-[`build_idx_factor`](https://chengmatt.github.io/SPoRC/dev/reference/build_idx_factor.md).
-A cell inside the covariance gets its own marginal scale and loading; a
-cell outside it (a projection year, or a cell the fleet never fit) gets
-the mean scale and loading, so closed loop can keep drawing the series
-past the end of the data.
+A cell inside the covariance gets its own sd and loading. A cell outside
+it (a projection year, or a cell the fleet was not fit to) gets the mean
+sd and loading, so the series can be drawn past the end of the data.
 
 ## Usage
 
@@ -22,9 +19,9 @@ resolve_idx_factor(mvn, r, y, seas)
 
 - r, y, seas:
 
-  Integer indices of the simulated cell.
+  Region, year and season indices.
 
 ## Value
 
-List with scalars `d` and `lambda`, and `row`, the cell's row in the
-covariance, `NA` outside it.
+List with `d`, `lambda`, and `row`, the cell's row in the covariance
+(`NA` outside it).

@@ -1,11 +1,10 @@
-# Run the annual cycle for a single simulation year
+# Run the annual cycle for a year
 
-Runs the operating model's processes for year `y` and replicate `sim` in
-order: initial age structure and first-year recruitment at `y = 1`,
-population dynamics, fishery catches, indices and compositions, survey
-indices and compositions, tag releases, fishery tag recaptures when any
-`use_conv_fish_tagging = 1`, and next year's recruitment when
-`y < n_yrs`.
+Runs the operating model for year `y` and replicate `sim`, in order:
+initial age structure and first-year recruitment at `y = 1`, population
+dynamics, fishery catch, indices and compositions, survey indices and
+compositions, tag releases and recaptures (when
+`use_conv_fish_tagging = 1`), and next year's recruitment.
 
 ## Usage
 
@@ -17,18 +16,17 @@ run_annual_cycle(y, sim, sim_env)
 
 - y:
 
-  Integer. Year index.
+  Year index.
 
 - sim:
 
-  Integer. Simulation replicate index.
+  Replicate index.
 
 - sim_env:
 
   Simulation environment from
   [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
-  passed by reference and modified in place by every annual-cycle
-  helper.
+  modified in place.
 
 ## Value
 
@@ -36,16 +34,12 @@ run_annual_cycle(y, sim, sim_env)
 
 ## Details
 
-Those two standalone
-[`generate_recruitment()`](https://chengmatt.github.io/SPoRC/dev/reference/generate_recruitment.md)
-calls only run when `rec_lag != 0`. Under `rec_lag = 0` recruitment
-depends on year `y`'s own SSB, which is not known until
+Note that under `rec_lag = 0`, recruitment depends on year `y`'s own
+spawning biomass, so it is generated inside
 [`apply_pop_dy`](https://chengmatt.github.io/SPoRC/dev/reference/apply_pop_dy.md)
-reaches `spawn_seas`, so it is called from inside
-[`apply_pop_dy()`](https://chengmatt.github.io/SPoRC/dev/reference/apply_pop_dy.md)
 instead. Its deviations are still drawn here at the end of the year
-before, through `draw_sim_rec_devs`, so a catch target for that year can
-be converted to F knowing its recruits.
+before, so a catch target for that year can be converted to F knowing
+its recruits.
 
 ## See also
 

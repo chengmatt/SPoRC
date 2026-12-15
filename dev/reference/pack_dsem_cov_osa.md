@@ -1,11 +1,10 @@
-# Pack the covariate observations that OSA residuals are available for
+# Pack dsem covariate observations for OSA residuals
 
-The observed cells of every covariate a dsem observes with error, in one
-vector per kind that the objective registers with
-[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html). Each keeps its
-own family's density, weighted by the peel's indicator. The kinds are
-packed apart because `oneStepPredict`'s support and range apply to every
-observation in a call.
+Collects the observed cells of every covariate observed with error into
+one vector per family type, so they can be passed to
+[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html). Families are
+packed separately because `oneStepPredict` uses one support and range
+for all observations in a call.
 
 ## Usage
 
@@ -17,7 +16,7 @@ pack_dsem_cov_osa(dsem_cov_obs, dsem_cov_family, family = "continuous")
 
 - dsem_cov_obs:
 
-  Matrix `[grid year, covariate]` of observations, NA in a year a
+  Covariate observations `[grid year x covariate]`, `NA` in years a
   covariate is not observed.
 
 - dsem_cov_family:
@@ -26,11 +25,18 @@ pack_dsem_cov_osa(dsem_cov_obs, dsem_cov_family, family = "continuous")
 
 - family:
 
-  `"continuous"` for normal, gamma, the fixed sd normal and lognormal,
-  or `"bernoulli"`, `"poisson"` or `"tweedie"`.
+  Family type to pack (default = `"continuous"`). Options:
+
+  - `"continuous"`: Normal, gamma, normal with a fixed sd, and lognormal
+
+  - `"bernoulli"`: Bernoulli
+
+  - `"poisson"`: Poisson
+
+  - `"tweedie"`: Tweedie
 
 ## Value
 
-List with `vec`, the observations, and `map`, the grid year and
-covariate behind each one. `NULL` when no covariate is on a family of
-the requested kind.
+A list with `vec` (the observations) and `map` (the grid year and
+covariate of each), or `NULL` when no covariate is in the requested
+family type.

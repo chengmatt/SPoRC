@@ -1,12 +1,11 @@
 # Fishing and total mortality for one year
 
-Also derives the selection-weighted weight at age where a fleet asks for
-it. Both are done a year at a time because under cohort growth the key a
+Computes fishing and total mortality for one year, and the
+selectivity-weighted weight at age for the fleets that use it. This is
+done a year at a time because under cohort growth, the size-age key that
 length-based selectivity acts through is only known once the population
-loop reaches that year; every other model runs them for all years before
-the loop starts. Under cohort growth this runs inside the population
-loop, so the year's state is taken as an argument and returned rather
-than written outside.
+loop reaches that year (other growth models run it for every year before
+the loop). The year's values are passed in and returned through `state`.
 
 ## Usage
 
@@ -62,57 +61,57 @@ compute_mortality_year(
 
   Named list with `Fmort`, `dmr`, `fish_sel`, `ret_sel`, `ret_FAA`,
   `disc_FAA`, `tot_FAA`, `ZAA`, `WAA_fish`, `WAA_srv`,
-  `SizeAgeTrans_fish` and `SizeAgeTrans_srv`, returned with year `y`
-  updated. The last two may be `NULL`, in which case the shared
-  `SizeAgeTrans` key is used instead.
+  `SizeAgeTrans_fish` and `SizeAgeTrans_srv`. The last two can be
+  `NULL`, in which case the shared `SizeAgeTrans` is used.
 
 - growth_model, derive_waa:
 
-  Growth module switches.
+  Growth model and whether weight at age is derived from growth.
 
 - fish_selex_type, ret_selex_type, srv_selex_type:
 
-  Integer (0/1); `1` for length-based selectivity.
+  Whether selectivity is by age (`0`) or length (`1`).
 
 - fish_waa_selected, srv_waa_selected:
 
-  Integer vectors `[fleet]` (0/1) for which fleets get a
-  selection-weighted weight at age.
+  Whether each fleet uses a selectivity-weighted weight at age (`0` or
+  `1`), by fleet.
 
 - fish_sel_l, ret_sel_l, srv_sel_l:
 
-  Arrays `[region, year, len, sex, fleet]` of selectivity at length.
+  Selectivity at length
+  `[n_regions x n_yrs x n_lens x n_sexes x n_fleets]`.
 
 - wt_len_pars:
 
-  Array `[pop, region, sex, 2]` of weight-length parameters.
+  Weight-length parameters `[n_pop x n_regions x n_sexes x 2]`.
 
 - growth_len_mid_vals:
 
-  Length bin midpoints the weight-length relationship is read at.
+  Length bin midpoints used in the weight-length relationship.
 
 - UseCatch, UseCatch_pop:
 
-  Arrays flagging which cells fit an aggregate/pop-specific catch
+  Whether each cell fits an aggregated or population-specific catch
   observation.
 
 - missing_catch:
 
-  Logical array, `TRUE` where the aggregate catch observation is missing
-  (not a true recorded zero).
+  Logical array, `TRUE` where the aggregated catch observation is
+  missing (rather than a recorded zero).
 
 - UseCatchAA, UseCatchAA_pop:
 
-  Integer arrays
-  `[n_regions, n_years, n_seas, n_ages, n_sexes, n_fish_fleets]`, with a
-  leading population dimension for the second, non-zero where a catch at
-  age observation is fit. A fleet fitting catch at age is fished in any
-  cell where at least one age is fit, in either data source.
+  Whether each catch at age cell is fit (non-zero)
+  `[n_regions x n_years x n_seas x n_ages x n_sexes x n_fish_fleets]`,
+  with a leading population dimension for the second. A fleet fitting
+  catch at age is fished in any cell where at least one age is fit, in
+  either data source.
 
 - use_catch_aa:
 
-  Integer vector `[n_fish_fleets]`, non-zero for fleets fitting catch at
-  age rather than aggregated catch.
+  Whether each fleet fits catch at age rather than aggregated catch
+  (non-zero) `[n_fish_fleets]`.
 
 - ln_F_mean, ln_F_devs:
 
@@ -120,21 +119,34 @@ compute_mortality_year(
 
 - logit_dmr_mean, logit_dmr_devs:
 
-  Logit discard mortality rate mean and deviations.
+  Discard mortality rate mean and deviations, on the logit scale.
 
 - SizeAgeTrans:
 
-  Shared size-age key, used when no growth-derived per-fleet key is
-  supplied in `state`.
+  Shared size-age transition matrix, used when `state` has no
+  fleet-specific one from growth.
 
 - natmort, seasdur:
 
-  Natural mortality at age, `[pop, region, year, season, age, sex]` and
-  a rate per year, and season duration.
+  Natural mortality at age as a rate per year
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, and season
+  duration.
 
 - n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets:
 
-  Dimensions.
+  Model dimensions.
+
+- catch_seas_agg, catch_pop_seas_agg:
+
+  Whether each fleet's aggregated and population-specific catch are fit
+  as a year total (`1`) or by season (`0`) `[n_fish_fleets]` (default =
+  `NULL`, all by season). A fleet fit as a year total is fished in every
+  season of a year with an observation.
+
+- catch_aa_seas_agg, catch_aa_pop_seas_agg:
+
+  The same, for catch at age and population-specific catch at age
+  (default = `NULL`, all by season).
 
 ## Value
 

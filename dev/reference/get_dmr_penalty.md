@@ -1,8 +1,13 @@
-# Discard mortality rate deviation penalty
+# Penalty on discard mortality rate deviations
 
-IID penalty on every estimated discard mortality rate deviation, called
-once from the "Discard Mortality Rate (Penalty)" section of
-`SPoRC_rtmb.R`.
+iid normal penalty on every estimated discard mortality rate deviation.
+The estimated set is read from `map_logit_dmr_devs`, so it always
+matches what is estimated (including deviations turned off by hand after
+setup). By default,
+[`do_dmr_dev_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_dev_mapping.md)
+estimates a deviation in every cell that is not a true closure, since
+the discard mortality rate is informed through total mortality wherever
+a fleet fishes with retention below one.
 
 ## Usage
 
@@ -22,36 +27,22 @@ get_dmr_penalty(
 
 - logit_dmr_devs:
 
-  Array `[region, year, season, fish_fleet]` of discard mortality rate
-  deviations on the logit scale.
+  Discard mortality rate deviations
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]`, logit scale.
 
 - ln_sigma_dmr:
 
-  Array `[region, season, fish_fleet]` of log-sigma for the deviation
-  penalty.
+  Penalty sd `[n_regions x n_seas x n_fish_fleets]`, log scale.
 
 - map_logit_dmr_devs:
 
-  Array `[region, year, season, fish_fleet]` mirroring
-  `$map$logit_dmr_devs`: an estimation index where a deviation is
-  estimated, `NA` where it is fixed.
+  Map of `logit_dmr_devs`, `NA` where a deviation is fixed.
 
 - n_fish_fleets, n_yrs, n_regions, n_seas:
 
-  Dimension sizes.
+  Model dimensions.
 
 ## Value
 
-Array `[region, year, season, fish_fleet]` of negative log-likelihood
-penalties (0 where the deviation is not estimated).
-
-## Details
-
-The penalized set is read off `map_logit_dmr_devs` rather than
-recomputed, so it always matches what is estimated, including deviations
-mapped off by hand after setup. By default
-[`do_dmr_dev_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_dev_mapping.md)
-estimates a deviation in every cell the objective does not treat as a
-true closure. Discard observations are not the boundary: `dmr` is
-identified through total mortality (`ZAA`) wherever a cell is fished and
-retention is less than one, and it cancels out of `PredDiscard` itself.
+Negative log likelihood `[n_regions x n_yrs x n_seas x n_fish_fleets]`,
+zero where a deviation is not estimated.

@@ -92,11 +92,12 @@ defined.</p>
 <div class="section level2">
 <h2 id="naming-the-dimensions">Naming the Dimensions<a class="anchor" aria-label="anchor" href="#naming-the-dimensions"></a>
 </h2>
-<p>The arrays in <code>obj$rep</code> have no dimension names, and the
-plotting and diagnostic functions read them by position.
-<code><a href="../reference/label_dims.html">label_dims()</a></code> returns a copy with every dimension named and
-labeled, and leaves <code>obj$rep</code> as it was. It does the same for
-the parameter list and the data list:</p>
+<p>Note that the arrays in <code>obj$rep</code> do not have dimension
+names, and the plotting and diagnostic functions read them by position.
+However, users can use the helper function <code><a href="../reference/label_dims.html">label_dims()</a></code>,
+which returns a copy with every dimension named and labeled (leaving
+<code>obj$rep</code> unchanged), and also works for the parameter and
+data lists:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>Sex <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Female"</span>, <span class="st">"Male"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/label_dims.html">label_dims</a></span><span class="op">(</span><span class="va">obj</span><span class="op">$</span><span class="va">rep</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">labels</span><span class="op">)</span></span>
@@ -104,19 +105,19 @@ the parameter list and the data list:</p>
 <span><span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/label_dims.html">label_dims</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, labels <span class="op">=</span> <span class="va">labels</span><span class="op">)</span></span>
 <span><span class="va">rep</span><span class="op">$</span><span class="va">SSB</span><span class="op">[</span><span class="fl">1</span>, , <span class="st">"2020"</span><span class="op">]</span>    <span class="co"># spawning biomass in 2020, by region</span></span>
 <span><span class="fu">reshape2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/reshape2/man/melt.html" class="external-link">melt</a></span><span class="op">(</span><span class="va">rep</span><span class="op">$</span><span class="va">NAA</span><span class="op">)</span> <span class="co"># columns Pop, Region, Year, Seas, Age, Sex, value</span></span></code></pre></div>
-<p>Years, ages and length bins are taken from the data list.
-Populations, regions, seasons, sexes and fleets are numbered from one
-unless <code>labels</code> names them (<code>Pop</code>,
+<p>Here, years, ages, and length bins are taken from the data list,
+while populations, regions, seasons, sexes, and fleets are numbered from
+one unless named in <code>labels</code> (<code>Pop</code>,
 <code>Region</code>, <code>Seas</code>, <code>Sex</code>,
-<code>Fish_Fleet</code>, <code>Srv_Fleet</code>). Movement arrays name
-their two region dimensions <code>Region_From</code> and
-<code>Region_To</code>, and the ageing error matrix names its columns
-<code>Obs_Age</code>. A year dimension longer than the model years,
-<code>NAA</code> and the projection years of the deviation and
-selectivity arrays, continues the calendar years. Dimensions that count
-blocks, parameters or selectivity bins (<code>Block</code>,
-<code>Sel_Par</code>, <code>PE_Par</code>, <code>Bin</code> and so on)
-are numbered from one.</p>
+<code>Fish_Fleet</code>, <code>Srv_Fleet</code>). The two region
+dimensions of the movement arrays are named <code>Region_From</code> and
+<code>Region_To</code>, and the columns of the ageing error matrix are
+named <code>Obs_Age</code>. Year dimensions longer than the model years
+(e.g., <code>NAA</code>, and the projection years of the deviation and
+selectivity arrays) continue the calendar years, while dimensions for
+blocks, parameters, or selectivity bins (<code>Block</code>,
+<code>Sel_Par</code>, <code>PE_Par</code>, <code>Bin</code>, etc.) are
+numbered from one.</p>
 </div>
 <div class="section level2">
 <h2 id="biological-processes">Biological Processes<a class="anchor" aria-label="anchor" href="#biological-processes"></a>
@@ -140,9 +141,10 @@ are numbered from one.</p>
 </tr>
 <tr class="even">
 <td><code>R0_yr</code></td>
-<td>Global mean or virgin recruitment by year, through its
-<code>R0_blocks</code> time blocks; <code>R0</code> itself is the
-<code>R0_ref_block</code> value</td>
+<td>Global mean or virgin recruitment by year (from the
+<code>R0_blocks</code> time blocks), where <code>R0</code> is the value
+in <code>R0_ref_block</code>
+</td>
 <td><code>n_pop × n_years</code></td>
 </tr>
 <tr class="odd">
@@ -174,25 +176,26 @@ non-natal regions (only relevant when <code>n_pop &gt; 1</code>)</td>
 </tr>
 <tr class="even">
 <td><code>h_trans</code></td>
-<td>Steepness parameter by population and region; ignored under mean
-recruitment unless a stock-recruit penalty is applied</td>
+<td>Steepness parameter by population and region; ignored if mean
+recruitment is specified, unless <code>sr_penalty</code> is used</td>
 <td><code>n_pop × n_regions</code></td>
 </tr>
 <tr class="odd">
 <td><code>SR_pred</code></td>
-<td>Stock-recruit curve prediction under
-<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code>,
-evaluated alongside the dynamics but never advancing them; ones when no
-such penalty is applied</td>
+<td>Predicted recruitment from the stock recruitment curve under
+<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code> (not
+used in the population dynamics); ones when <code>sr_penalty</code> is
+not used</td>
 <td><code>n_pop × n_regions × n_years</code></td>
 </tr>
 <tr class="even">
 <td><code>sr_R0</code></td>
-<td>Scale of the stock-recruit curve under <code>sr_penalty</code>.
-Equals <code>ln_global_R0</code> exponentiated under
-<code>sr_R0_spec = "shared"</code>, <code>ln_sr_R0</code> under
-<code>"est"</code>, and <code>rinit</code> under <code>"rinit"</code>,
-so the three settings are distinguishable here.</td>
+<td>Unfished recruitment of the stock recruitment curve under
+<code>sr_penalty</code>, which is <code>R0</code> under
+<code>sr_R0_spec = "shared"</code>, <code>exp(ln_sr_R0)</code> under
+<code>"est"</code>, and <code>rinit</code> under
+<code>"rinit"</code>
+</td>
 <td><code>n_pop</code></td>
 </tr>
 <tr class="odd">
@@ -213,33 +216,32 @@ applied</td>
 </tr>
 <tr class="even">
 <td><code>NAA_aft</code></td>
-<td>Numbers-at-age after movement is applied. Under
-<code>move_timing = 0</code> this is the post-movement, pre-mortality
-state; under <code>move_timing</code> 1 and 2 movement is resolved at
-the end of the season, so it is the post-season state (movement and
-mortality together)</td>
+<td>Numbers-at-age after movement is applied (before mortality under
+<code>move_timing = 0</code>, and at the end of the season, after both
+movement and mortality, under <code>move_timing = 1</code> or
+<code>2</code>)</td>
 <td><code>n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes</code></td>
 </tr>
 <tr class="odd">
 <td><code>NAA_pred</code></td>
-<td>Deterministic numbers at the start of a season that the mortality
-and ageing step predicts, before the state-space overwrite. Zero unless
-<code>NAA_re</code> is on, and zero in seasons outside
-<code>NAA_re_seasons</code>. The realized innovation is
-<code>log(exp(ln_NAA)) - log(NAA_pred)</code> over the active cells</td>
-<td><code>n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes</code></td>
+<td>Predicted numbers-at-age at the start of a season from mortality and
+ageing, before the state-space process error is applied (zero unless
+<code>NAA_re</code> is turned on, and in seasons outside
+<code>NAA_re_seasons</code>). The process error deviation is
+<code>ln_NAA - log(NAA_pred)</code> in the active cells</td>
+<td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
 <tr class="even">
 <td><code>NAA_scalar</code></td>
-<td>Multiplicative factor the state applied to that prediction, one
-wherever it did not apply. Tag cohorts and the unfished numbers take the
-same factor</td>
-<td><code>n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes</code></td>
+<td>Multiplicative factor applied by the state-space process error to
+<code>NAA_pred</code> (one where it is not applied), which is also
+applied to tag cohorts and unfished numbers</td>
+<td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
 <tr class="odd">
 <td><code>NAA_state_nLL</code></td>
-<td>Penalty on the state-space numbers-at-age innovations. Zero when
-<code>NAA_re</code> is <code>"none"</code>
+<td>Negative log-likelihood (penalty) for the state-space numbers-at-age
+deviations; zero when <code>NAA_re = "none"</code>
 </td>
 <td>scalar</td>
 </tr>
@@ -250,9 +252,9 @@ same factor</td>
 </tr>
 <tr class="odd">
 <td><code>natmort</code></td>
-<td>Instantaneous natural mortality per year, in force during each
-season; multiply by <code>seasdur</code> for the amount accumulated
-within a season</td>
+<td>Instantaneous natural mortality (annual rate) in each season;
+multiply by <code>seasdur</code> for natural mortality within a
+season</td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
 <tr class="even">
@@ -532,7 +534,7 @@ written in, when a DSEM is set up</td>
 </tr>
 <tr class="even">
 <td><code>dsem_margvar_grid</code></td>
-<td>Marginal of each DSEM cell <code>[year, series]</code>
+<td>Marginal variance of each DSEM cell <code>[year, series]</code>
 </td>
 <td></td>
 </tr>
@@ -554,13 +556,13 @@ written in, when a DSEM is set up</td>
 <tbody>
 <tr class="odd">
 <td><code>dsem_nLL</code></td>
-<td>Negative log density of the DSEM grid, the linked deviations’
-density and the covariates’ process</td>
+<td>Negative log-likelihood of the DSEM, including the linked deviations
+and the covariate processes</td>
 </tr>
 <tr class="even">
 <td><code>dsem_obs_nLL</code></td>
-<td>Negative log likelihood of the covariate observations under their
-families (every <code>dsem_family</code> but <code>"fixed"</code>)</td>
+<td>Negative log-likelihood of the covariate observations (for any
+<code>dsem_family</code> other than <code>"fixed"</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -571,10 +573,9 @@ families (every <code>dsem_family</code> but <code>"fixed"</code>)</td>
 <div class="section level3">
 <h3 id="age-disaggregated-observation-likelihoods">Age-disaggregated observation likelihoods<a class="anchor" aria-label="anchor" href="#age-disaggregated-observation-likelihoods"></a>
 </h3>
-<p>Reported whenever the model is built, and zero everywhere unless that
-data source is fit. Each has an age dimension the aggregated
-counterparts do not, and is summed over ages within a cell before its
-weight is applied.</p>
+<p>These are always reported, and are zero unless that data source is
+fit. Unlike the aggregated likelihoods, these have an age dimension, and
+are summed across ages within a cell before weighting.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -608,23 +609,24 @@ weight is applied.</p>
 <td>
 <code>PredCatchAA</code>, <code>PredDiscardAA</code>,
 <code>PredSrvIdxAA</code> (and <code>_pop</code>)</td>
-<td>shaped like their likelihood arrays, on the natural scale</td>
+<td>dimensioned as their likelihood arrays, on the natural scale</td>
 </tr>
 </tbody>
 </table>
-<p>The age dim is the observed ages, the columns of the fleet’s ageing
-error matrix, which are the model ages under the default identity
-matrix. A data source summed over regions or sexes writes into slot one
-of those dims and leaves the rest at zero, so the array’s shape does not
-tell you what the fleet reported; its <code>Type</code> does. A cell
-whose ages are correlated contributes its whole density to the first age
-present, so the array still sums correctly but is not readable age by
-age.</p>
-<p>The parameters behind them are also reported:
-<code>ln_sigmaCAA</code>, <code>ln_sigmaDAA</code>, and
-<code>ln_sigmaSrvIdxAA</code>, each over observed age, sex and fleet.
-The age shape of catchability is not among them: an index fit age by age
-has it in selectivity, through the <code>"nonparfree"</code> form.</p>
+<p>The age dimension is the observed ages (i.e., the columns of the
+fleet’s ageing error matrix, which are the model ages under the default
+identity matrix). Note that a data source aggregated across regions or
+sexes is stored in the first index of those dimensions, with the rest
+left at zero, so the <code>Type</code> of the data source should be used
+to determine what was fit. Additionally, when ages within a cell are
+correlated, the whole density is stored in the first age present, so the
+array still sums correctly but cannot be read age by age.</p>
+<p>The associated log-scale observation error parameters are also
+reported (<code>ln_sigmaCAA</code>, <code>ln_sigmaDAA</code>, and
+<code>ln_sigmaSrvIdxAA</code>), each dimensioned by observed age, sex,
+and fleet. Note that catchability at age is not reported here, since for
+an index fit at age, this is estimated through selectivity (the
+<code>"nonparfree"</code> form).</p>
 <p>Region-aggregated likelihoods combine contributions across all
 populations; population-specific likelihoods (<code>_pop_</code>) are
 only computed when the corresponding <code>UseCatch_pop</code>,
@@ -762,14 +764,14 @@ compositions</td>
 </tr>
 <tr class="even">
 <td><code>Fmort_nLL</code></td>
-<td>Negative log-likelihood (penalty) for fishing mortality deviations.
-Zero wherever the deviation is not estimated</td>
+<td>Negative log-likelihood (penalty) for fishing mortality deviations;
+zero where deviations are not estimated</td>
 <td><code>n_regions × n_years × n_seas × n_fish_fleets</code></td>
 </tr>
 <tr class="odd">
 <td><code>dmr_nLL</code></td>
 <td>Negative log-likelihood (penalty) for discard mortality rate
-deviations. Zero wherever the deviation is not estimated</td>
+deviations; zero where deviations are not estimated</td>
 <td><code>n_regions × n_years × n_seas × n_fish_fleets</code></td>
 </tr>
 <tr class="even">
@@ -779,33 +781,33 @@ deviations. Zero wherever the deviation is not estimated</td>
 </tr>
 <tr class="odd">
 <td><code>Init_Rec_nLL</code></td>
-<td>Negative log-likelihood (penalty) for initial age deviations. Zero
-for any sex whose copy of a shared parameter is not the penalized
-one</td>
+<td>Negative log-likelihood (penalty) for initial age deviations; when
+deviations are shared across sexes, only one sex is penalized (zero for
+the others)</td>
 <td><code>n_pop × n_regions × (n_ages - 1) × n_sexes</code></td>
 </tr>
 <tr class="even">
 <td><code>Init_Sex_nLL</code></td>
-<td>Negative log-likelihood (penalty) tying each later sex’s initial age
-deviations to the first sex’s (<code>Use_init_sex_pen</code>). Zero for
-the first sex and throughout when the tie is off</td>
+<td>Negative log-likelihood (penalty) tying the initial age deviations
+of other sexes to those of the first sex
+(<code>Use_init_sex_pen</code>); zero for the first sex, or when the
+penalty is turned off</td>
 <td><code>n_pop × n_regions × (n_ages - 1) × n_sexes</code></td>
 </tr>
 <tr class="odd">
 <td><code>Rec_level_nLL</code></td>
-<td>Negative log-likelihood (penalty) on the log recruitment series
-itself (<code>Use_rec_level_pen</code>). Zero in years outside
-<code>rec_level_pen_yrs</code>, and throughout when the penalty is
-off</td>
+<td>Negative log-likelihood (penalty) on log recruitment
+(<code>Use_rec_level_pen</code>); zero outside
+<code>rec_level_pen_yrs</code>, or when the penalty is turned off</td>
 <td><code>n_pop × n_regions × n_years</code></td>
 </tr>
 <tr class="even">
 <td><code>SR_pen_nLL</code></td>
-<td>Negative log-likelihood (penalty) for the stock-recruit residual,
-the log difference between realized recruitment and
-<code>SR_pred</code>, under <code>rec_model = "mean_rec"</code> with
-<code>sr_penalty</code>. Zero in years outside <code>sr_pen_yrs</code>,
-and zero throughout when no such penalty is applied</td>
+<td>Negative log-likelihood (penalty) on the log difference between
+recruitment and <code>SR_pred</code> under
+<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code>; zero
+outside <code>sr_pen_yrs</code>, or when <code>sr_penalty</code> is not
+used</td>
 <td><code>n_pop × n_regions × n_years</code></td>
 </tr>
 <tr class="odd">
@@ -855,15 +857,15 @@ and zero throughout when no such penalty is applied</td>
 </tr>
 <tr class="even">
 <td><code>marginal_nLL</code></td>
-<td>Marginal negative log-likelihood the fit minimized. Added to
-<code>obj$rep</code> by <code>fit_model</code> only when random effects
-are estimated</td>
+<td>Marginal negative log-likelihood (only added to <code>obj$rep</code>
+by <code>fit_model</code> when random effects are estimated)</td>
 <td>scalar</td>
 </tr>
 <tr class="odd">
 <td><code>laplace_nLL</code></td>
-<td>Laplace term, <code>marginal_nLL</code> minus <code>jnLL</code> at
-the random effect mode. Added with <code>marginal_nLL</code>
+<td>Laplace approximation term (<code>marginal_nLL</code> minus
+<code>jnLL</code> at the mode of the random effects), added with
+<code>marginal_nLL</code>
 </td>
 <td>scalar</td>
 </tr>

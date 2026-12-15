@@ -1,8 +1,7 @@
-# Selection-weighted weight at age
+# Selectivity-weighted weight at age
 
-The mean weight of the fish a length-selective gear takes at each age,
-\\\sum_l P(l \mid a) s(l) w(l) / \sum_l P(l \mid a) s(l)\\. This is the
-weight a catch in biomass is made of when selectivity acts on length.
+Returns the mean weight at age of the fish taken by a length-selective
+gear, \\\sum_l P(l \mid a) s(l) w(l) / \sum_l P(l \mid a) s(l)\\.
 
 ## Usage
 
@@ -14,16 +13,16 @@ get_selected_waa(key, sel_l, w_len)
 
 - key:
 
-  Matrix `[n_lens x n_ages]`, \\P(l \mid a)\\.
+  Age-length key \\P(l \mid a)\\ `[n_lens x n_ages]`.
 
 - sel_l:
 
-  Selectivity at length, length `n_lens`.
+  Selectivity at length, of length `n_lens`.
 
 - w_len:
 
-  Weight at the bin midpoints, length `n_lens`.
+  Weight at the bin midpoints, of length `n_lens`.
 
 ## Value
 
-Vector of length `n_ages`.
+Weight at age, of length `n_ages`.

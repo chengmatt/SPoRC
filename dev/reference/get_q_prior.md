@@ -1,8 +1,7 @@
 # Normal prior on log catchability
 
-Shared across the fishery and survey catchability prior blocks in
-`SPoRC_rtmb.R`, since both prior tables and their corresponding
-catchability arrays share the same `[region, block, fleet]` layout.
+Lognormal prior on catchability, used for both fishery and survey
+catchability.
 
 ## Usage
 
@@ -15,14 +14,12 @@ get_q_prior(q_prior, ln_q)
 - q_prior:
 
   Data frame with columns `region`, `block`, `fleet`, `mu` (prior mean,
-  natural scale), `sd` (prior SD, log scale), one row per penalized
-  parameter.
+  natural scale) and `sd` (prior sd, log scale), one row per parameter.
 
 - ln_q:
 
-  Array `[region, block, fleet]` of log catchability.
+  Catchability `[n_regions x n_blocks x n_fleets]`, log scale.
 
 ## Value
 
-Numeric scalar negative log-likelihood contribution, summed across all
-rows of `q_prior`.
+Negative log likelihood, summed over the rows of `q_prior`.

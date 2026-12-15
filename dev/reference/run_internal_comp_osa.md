@@ -1,18 +1,13 @@
-# Run internal (model-based) OSA residuals for a composition data source
+# Run internal OSA residuals for a composition data source
 
-Internal counterpart to
-[`run_external_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/run_external_comp_osa.md)'s
-external (post-hoc, compResidual-based) path, called by
+Helper function used within
 [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-when a fitted `model` is supplied. Calls
-[`RTMB::oneStepPredict()`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-directly on the model's internally tracked OSA vector (built via
+when a fitted `model` is supplied. Computes one-step-ahead residuals
+with
+[`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+on the compositions tracked inside the model, which requires
 `do_internal_comp_osa = TRUE` in
-[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)),
-and relabels the resulting residuals using
-[`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md)'s
-`return_labels = TRUE` output so the result matches the same `res`
-columns produced by the external path.
+[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
 
 ## Usage
 
@@ -36,74 +31,63 @@ run_internal_comp_osa(
 
 - model:
 
-  A fitted RTMB model object from
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md),
-  built with `do_internal_comp_osa = TRUE`.
+  Fitted model from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - data:
 
-  The model `data` list (e.g. `input_list$data`) used to build `model`.
+  Data list used to build `model`.
 
 - comp_source:
 
-  One of `"FishAge"`, `"FishLen"`, `"SrvAge"`, `"SrvLen"`.
+  Composition data source, one of `"FishAge"`, `"FishLen"`, `"SrvAge"`
+  or `"SrvLen"`.
 
 - family:
 
-  `"discrete"` or `"continuous"`, which tracked vector to read for
-  `comp_source`. Under `dsem = TRUE` the covariate kind: `"continuous"`,
-  `"bernoulli"`, `"poisson"` or `"tweedie"`.
+  Which compositions to compute residuals for. Options:
+
+  - `"discrete"`: Multinomial and Dirichlet-multinomial
+
+  - `"continuous"`: Logistic-normal
 
 - pop:
 
-  Logical; population-specific composition source. Default `FALSE`.
+  Whether the data source is population-specific (default = `FALSE`).
 
 - discard:
 
-  Logical; discard composition source. Default `FALSE`.
+  Whether the data source is discards (default = `FALSE`).
 
 - parallel:
 
-  Whether or not to parallelize OSA computation. Defaults to `FALSE`.
+  Whether to compute OSA residuals in parallel (default = `FALSE`).
 
 - bins:
 
-  Vector of age or length bin labels for display. Must span every
-  observed bin of the data source, not just the ones a `*_bins`
-  restriction fits: residuals are labeled by true observed bin number,
-  so a subset here shifts every label.
+  Vector of age or length bins used to label the residuals. Must cover
+  every observed bin, not only those fit under a `*_bins` restriction.
 
 - bin_label:
 
-  Character label describing whether bins represent ages or lengths.
+  Label for the bins, `"Age"` or `"Length"`.
 
 - osa_method:
 
-  Optional override for
-  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)'s
-  `method`. Must be one of `"oneStepGeneric"`,
-  `"oneStepGaussianOffMode"`, or `"oneStepGaussian"`; the `"cdf"` method
-  is not permitted (it is numerically fragile for the discrete
-  likelihoods used here). Defaults to `"oneStepGeneric"` for discrete
-  data and `"oneStepGaussianOffMode"` for continuous (logistic-normal)
-  data. See
-  [`TMB::oneStepPredict`](https://rdrr.io/pkg/TMB/man/oneStepPredict.html)
-  for further details. Note that if data are discrete, the only valid
-  option is `"oneStepGeneric"`.
+  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+  method (default = `NULL`, which uses `"oneStepGeneric"` for discrete
+  and `"oneStepGaussianOffMode"` for continuous data). See
+  [`validate_osa_method`](https://chengmatt.github.io/SPoRC/dev/reference/validate_osa_method.md)
+  for the allowed values.
 
 - seed:
 
-  Seed for the uniform draw that places a discrete residual in its CDF
-  step,
-  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)'s
-  123 by default. Vary it across simulation replicates, or they all take
-  the same draws.
+  Seed for the uniform draws used for discrete residuals (default =
+  `123`).
 
 ## Value
 
-A list with one element `res`, matching
-[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)'s
-external-mode columns (`fleet`, `index_label`, `year`, `index`, `resid`,
-`region`, `sex`, `seas`, `comp_type`) plus a `pop` column (population
-index; always 1 for `pop = FALSE` sources), or `NULL` if no data of the
-requested family/source is present.
+A list (class `"sporc_osa"`) with `res`, a data frame with columns
+`fleet`, `index_label`, `year`, `index`, `resid`, `region`, `sex`,
+`seas`, `pop` and `comp_type`, or `NULL` (with a warning) if there are
+no data of that family.

@@ -1,10 +1,11 @@
-# Evaluate OSA composition negative log-likelihood from a flat tracked vector
+# Composition negative log likelihood from the packed OSA vector
 
-Walks the group order
-[`pack_comp_osa()`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md)
-used, keeping the pointer `k` in step with the packed slice lengths, and
-evaluates the multinomial, Dirichlet-multinomial or logistic-normal
-likelihood for each region, sex, fleet and season block.
+Reads the observation vector in the order
+[`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md)
+packed it, and evaluates the multinomial, Dirichlet-multinomial or
+logistic normal likelihood of each region, sex, fleet and season. The
+block lengths read here must match those packed, so `BinsArr` must be
+the same in both.
 
 ## Usage
 
@@ -43,94 +44,102 @@ eval_comp_osa(
 
 - nLL_arr:
 
-  Array receiving the negative log-likelihood contributions.
+  Array for the negative log likelihood.
 
 - tracked:
 
-  Flat tracked OBS vector.
+  Flat observation vector, from
+  [`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md).
 
 - ExpArrFn:
 
-  Function returning the expected proportions for `(p, y, seas, f)`.
+  Function of `(p, y, seas, f)` that returns the expected composition.
 
 - UseArr:
 
-  Region-use flags.
+  Indicator of the regions with observations.
 
 - TypeMat:
 
-  Composition type matrix.
+  Composition type, see
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md).
 
 - LikeTypeVec:
 
-  Likelihood type per fleet.
+  Likelihood code of each fleet.
 
 - ISSArr:
 
   Input sample sizes.
 
-- lnThetaArr, lnThetaAggVec:
+- lnThetaArr:
 
-  Log overdispersion and its aggregated counterpart.
+  Overdispersion or standard deviation of split and joint compositions,
+  log scale.
 
-- LNcorrArr, LNcorrAggVec:
+- lnThetaAggVec:
 
-  Logistic-normal correlation parameters and their aggregated
-  counterpart.
+  Overdispersion or standard deviation of aggregated compositions, log
+  scale.
 
-- n_regions, n_yrs, n_seas, n_fleets, n_sexes, n_pop:
+- LNcorrArr:
+
+  Logistic normal correlation parameters of split and joint
+  compositions.
+
+- LNcorrAggVec:
+
+  Logistic normal correlation parameters of aggregated compositions.
+
+- n_regions, n_yrs, n_seas, n_fleets, n_sexes:
 
   Model dimensions.
 
-- n_model_bins, n_obs_bins:
+- n_model_bins:
 
-  Numbers of model and observed bins.
+  Number of model bins.
+
+- n_obs_bins:
+
+  Number of observed bins.
 
 - age_or_len:
 
-  Flag for an age-based or length-based composition.
+  `0` for age and `1` for length compositions.
 
 - AgeingErrorFn:
 
-  Function `(y, f)` returning that year and fleet's ageing error matrix,
-  or the length bin map, which ignores both. It is fleet specific
-  because a fishery and a survey need not read ages the same way.
+  Function of `(y, f)` that returns the ageing error matrix of that year
+  and fleet, or the length bin map (which ignores both).
 
 - addtocomp:
 
-  Small constant added to the proportions before normalization.
+  Constant added to the proportions before they are normalized.
 
 - BinsArr:
 
-  Optional `[n_obs_bins x n_fleets]` 0/1 array naming the observed bins
-  each fleet is fitted over, or `NULL` (default) for all bins. Must be
-  the array given to
-  [`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md),
-  since the positions read here are sized on it.
+  Bins each fleet is fit over `[n_obs_bins x n_fleets]` (default =
+  `NULL`, all bins). Must be the array given to
+  [`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md).
 
 - family:
 
-  `"discrete"` or `"continuous"`.
+  Likelihood family, `"discrete"` or `"continuous"` (default =
+  `"discrete"`).
 
 - zero_init:
 
-  Logical; whether the nLL array is zeroed on entry.
+  Whether `nLL_arr` is set to zero first (default = `TRUE`).
 
 - pop:
 
-  Logical; `TRUE` accounts for the population layer.
+  Whether the arrays have a leading population dimension (default =
+  `FALSE`).
+
+- n_pop:
+
+  Number of populations (default = `1`).
 
 ## Value
 
-`nLL_arr` with the evaluated values.
-
-## Details
-
-The slice lengths have to match the packer exactly. A discrete family
-takes `n_fit_bins` under comp type 0 and `n_ru x n_fit_bins x n_sexes`
-under types 1 and 2. A logistic-normal family takes one fewer bin, since
-the tracked `Obs` vector arrives already transformed with its reference
-bin dropped: `n_fit_bins - 1` under type 0,
-`n_ru x (n_fit_bins - 1) x n_sexes` under type 1, and
-`n_ru x (n_fit_bins x n_sexes - 1)` under type 2. `n_fit_bins` comes
-from `BinsArr` and equals `n_obs_bins` when the fleet fits every bin.
+`nLL_arr` filled with the negative log likelihood.

@@ -1,14 +1,11 @@
 # Convert an index covariance matrix to common-factor parameters
 
-A multivariate normal index likelihood is supplied as a full covariance
-over the observation vector, which cannot be drawn from one year at a
-time and does not extend past the years it covers, so it is unusable for
-closed loop as given. This decomposes it into a marginal scale and a
-single common factor,
-`obs_t = pred_t + d_t (lambda_t u + sqrt(1 - lambda_t^2) e_t)`, with `u`
-shared across years and `e_t` independent. Both are then drawn per year,
-and a projection year past the end of the covariance simply reuses the
-mean loading and scale with the same `u`.
+A multivariate normal index covariance cannot be drawn one year at a
+time and does not extend past the years it covers. This decomposes it
+into a marginal sd and one common factor, \\obs_t = pred_t + d_t
+(\lambda_t u + \sqrt{1 - \lambda_t^2} e_t)\\, with \\u\\ shared across
+years and \\e_t\\ independent. Projection years past the covariance use
+the mean \\d\\ and \\\lambda\\ with the same \\u\\.
 
 ## Usage
 
@@ -20,9 +17,9 @@ cov_to_factor(S)
 
 - S:
 
-  Covariance matrix over a fleet's observation vector.
+  Covariance matrix over a fleet's observations.
 
 ## Value
 
-List with `d` (marginal sd by observation) and `lambda` (factor loading
-by observation, in (-1, 1)).
+List with `d` (marginal sd of each observation) and `lambda` (factor
+loading of each observation, between -1 and 1).

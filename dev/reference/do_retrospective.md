@@ -1,8 +1,9 @@
-# Run Retrospective Diagnostics for RTMB Models
+# Run a retrospective analysis
 
-Refits the model with terminal years removed one peel at a time,
-truncating the inputs, applying any data lags and Francis reweighting,
-and extracting spawning stock biomass and recruitment from each fit.
+Refits the model with the terminal years removed one peel at a time, and
+returns spawning stock biomass and recruitment from each peel. Data lags
+and Francis reweighting can be applied within each peel, and peels can
+be run in sequence or in parallel.
 
 ## Usage
 
@@ -47,87 +48,177 @@ do_retrospective(
 
 - n_retro:
 
-  Number of peels. `0` fits the full dataset only.
+  Number of retrospective peels (required). `0` fits the full data only.
 
 - data:
 
-  List of data supplied to the RTMB model.
+  List of data inputs used for the RTMB model.
 
 - parameters:
 
-  List of model parameters.
+  Parameter list used for the RTMB model.
 
 - mapping:
 
-  List of parameter mappings used during estimation.
+  List of parameter mappings used for the RTMB model.
 
 - random:
 
-  Character vector of random-effect parameters. Default `NULL`.
+  Character vector of random effects (default = `NULL`).
 
 - do_par:
 
-  Logical, whether the peels run in parallel. Default `FALSE`.
+  Whether to run the peels in parallel, `TRUE` or `FALSE` (required).
 
 - n_cores:
 
-  Cores used when `do_par = TRUE`.
+  Number of cores to use (required when `do_par = TRUE`).
 
 - newton_loops:
 
-  Newton optimization loops per fit. Default `3`.
+  Number of Newton steps taken after
+  [`nlminb()`](https://rdrr.io/r/stats/nlminb.html) in each fit (default
+  = `3`).
 
 - do_francis:
 
-  Logical, whether Francis reweighting runs within each peel. Default
-  `FALSE`.
+  Whether to apply Francis reweighting within each peel (default =
+  `FALSE`). See
+  [`run_francis`](https://chengmatt.github.io/SPoRC/dev/reference/run_francis.md).
 
 - n_francis_iter:
 
-  Francis reweighting iterations, required when `do_francis = TRUE`.
+  Number of Francis reweighting iterations (default = `NULL`, required
+  when `do_francis = TRUE`).
 
 - nlminb_control:
 
-  Control list passed to
-  [`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html). Default
-  `list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)`.
+  Control list for
+  [`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) (default =
+  `list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-15)`). Not
+  currently used, so each peel is fit with the
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+  defaults.
 
 - do_sdrep:
 
-  Logical, whether standard errors are computed through
-  `RTMB::sdreport`. Default `FALSE`.
+  Whether to run `RTMB::sdreport()` on each peel and return `pdHess` and
+  `max_grad` (default = `FALSE`).
 
-- fishidx_datalag, fishage_datalag, fishlen_datalag,
-  fishage_discard_datalag, fishlen_discard_datalag, srvidx_datalag,
-  srvage_datalag, srvlen_datalag:
+- fishidx_datalag:
 
-  Integer arrays \\\[region \times fleet\]\\ of the lag applied to each
-  pooled data source. Default zeros.
+  Lag in years for the fishery index `[n_regions x n_fish_fleets]`
+  (default = zeros). A lag of `k` removes the last `k` years of these
+  data from each peel, which mimics data that arrive after the terminal
+  year. The other `_datalag` arguments work the same way.
 
-- fishidx_pop_datalag, fishage_pop_datalag, fishlen_pop_datalag,
-  fishage_discard_pop_datalag, fishlen_discard_pop_datalag,
-  srvidx_pop_datalag, srvage_pop_datalag, srvlen_pop_datalag:
+- fishage_datalag:
 
-  The population-specific counterparts, \\\[n\\pop \times region \times
-  fleet\]\\. Default zeros.
+  Lag in years for fishery age compositions
+  `[n_regions x n_fish_fleets]` (default = zeros).
+
+- fishlen_datalag:
+
+  Lag in years for fishery length compositions
+  `[n_regions x n_fish_fleets]` (default = zeros).
+
+- fishage_discard_datalag:
+
+  Lag in years for fishery discard age compositions
+  `[n_regions x n_fish_fleets]` (default = zeros).
+
+- fishlen_discard_datalag:
+
+  Lag in years for fishery discard length compositions
+  `[n_regions x n_fish_fleets]` (default = zeros).
+
+- srvidx_datalag:
+
+  Lag in years for the survey index `[n_regions x n_srv_fleets]`
+  (default = zeros).
+
+- srvage_datalag:
+
+  Lag in years for survey age compositions `[n_regions x n_srv_fleets]`
+  (default = zeros).
+
+- srvlen_datalag:
+
+  Lag in years for survey length compositions
+  `[n_regions x n_srv_fleets]` (default = zeros).
+
+- fishidx_pop_datalag:
+
+  Lag in years for the fishery index by population
+  `[n_pop x n_regions x n_fish_fleets]` (default = zeros).
+
+- fishage_pop_datalag:
+
+  Lag in years for fishery age compositions by population
+  `[n_pop x n_regions x n_fish_fleets]` (default = zeros).
+
+- fishlen_pop_datalag:
+
+  Lag in years for fishery length compositions by population
+  `[n_pop x n_regions x n_fish_fleets]` (default = zeros).
+
+- fishage_discard_pop_datalag:
+
+  Lag in years for fishery discard age compositions by population
+  `[n_pop x n_regions x n_fish_fleets]` (default = zeros).
+
+- fishlen_discard_pop_datalag:
+
+  Lag in years for fishery discard length compositions by population
+  `[n_pop x n_regions x n_fish_fleets]` (default = zeros).
+
+- srvidx_pop_datalag:
+
+  Lag in years for the survey index by population
+  `[n_pop x n_regions x n_srv_fleets]` (default = zeros).
+
+- srvage_pop_datalag:
+
+  Lag in years for survey age compositions by population
+  `[n_pop x n_regions x n_srv_fleets]` (default = zeros).
+
+- srvlen_pop_datalag:
+
+  Lag in years for survey length compositions by population
+  `[n_pop x n_regions x n_srv_fleets]` (default = zeros).
 
 - conv_tag_datalag:
 
-  Integer lag applied to the conventional tagging data. Default `0`.
+  Lag in years for conventional tagging data (default = `0`). Tag
+  cohorts released in the last `conv_tag_datalag` years are removed from
+  each peel.
 
 - return_models:
 
-  Logical, whether the fitted objects are returned per peel. Default
-  `FALSE`. `TRUE` returns a list of `retro_df` and `retro_models`, the
-  latter indexed `peel_0`, `peel_1` and so on.
+  Whether to also return the fitted model from each peel (default =
+  `FALSE`).
 
 ## Value
 
-A long-format data frame of retrospective spawning stock biomass and
-recruitment, with columns `Pop`, `Region`, `Year`, `Type` (`"SSB"` or
-`"Recruitment"`), `peel` (0 for the full data), and `value`. Under
-`do_sdrep = TRUE` it also holds `pdHess` and `max_grad`, the maximum
-absolute gradient of the fixed effects.
+A data frame of retrospective spawning stock biomass and recruitment,
+with class `sporc_retro` so it can be passed to
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html). Columns:
+
+- `Pop`, `Region`, `Year`: Population, region and year index
+
+- `value`: Estimated value
+
+- `Type`: `"SSB"` or `"Recruitment"`
+
+- `peel`: Peel number (0 = full data, 1 = 1-year peel, etc.)
+
+- `pdHess`, `max_grad`: Whether the Hessian is positive definite, and
+  the maximum absolute gradient of the fixed effects (only when
+  `do_sdrep = TRUE`)
+
+When `return_models = TRUE`, a list with `retro_df` (the data frame
+above) and `retro_models` (the fitted models, named `peel_0`, `peel_1`,
+etc.).
 
 ## See also
 

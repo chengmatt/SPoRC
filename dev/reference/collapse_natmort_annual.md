@@ -1,9 +1,8 @@
 # Collapse a seasonal natural mortality array to an annual rate
 
-Mortality in a season is the rate times its duration, so the annual
-total is the duration weighted sum over seasons. Read by anything
-stepping a whole year at once: equilibrium seeds and the plus group
-geometric series.
+Helper function that sums the rates over seasons, weighted by season
+duration, for anything that steps a whole year at once (equilibrium and
+the plus group).
 
 ## Usage
 
@@ -15,8 +14,7 @@ collapse_natmort_annual(natmort, seasdur, seas_dim = 4)
 
 - natmort:
 
-  Array of rates with a season dim, either the full model grid or the
-  smaller one the reference points use.
+  Natural mortality array with a season dimension.
 
 - seasdur:
 
@@ -24,8 +22,8 @@ collapse_natmort_annual(natmort, seasdur, seas_dim = 4)
 
 - seas_dim:
 
-  Position of the season dim.
+  Position of the season dimension (default = `4`).
 
 ## Value
 
-`natmort` with seasons summed out. A constant rate comes back unchanged.
+`natmort` with seasons summed out.

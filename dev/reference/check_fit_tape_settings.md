@@ -1,10 +1,8 @@
 # Check the tape settings passed to fit_model
 
-[`RTMB::TapeConfig`](https://rdrr.io/pkg/RTMB/man/Tape.html) stops on a
-bad value only once the fit has begun, and
-[`TMB::config`](https://rdrr.io/pkg/TMB/man/config.html) keeps a
-misspelled name without a word, so both lists are checked before
-anything is built and the error names the argument.
+Checks `tape_config` and `tmb_config` before the model is built, so that
+a misspelled name or a bad value stops with an error naming the
+argument.
 
 ## Usage
 

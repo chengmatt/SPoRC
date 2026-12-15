@@ -1,9 +1,7 @@
-# Selectivity at length the operating model reads the rebuilt keys through
+# Selectivity at length for the rebuilt size-age transition matrices
 
-What the fit forms after growth needs the selectivity at length the
-report holds, run out to the operating model's years the way the closed
-loop extends its other inputs, and which fleets weigh their catch by
-what they select.
+Gets the reported selectivity at length, extended to the operating
+model's years, and which fleets weight their catch by what they select.
 
 ## Usage
 
@@ -15,17 +13,18 @@ sim_growth_length_sel(data, rep, n_sim_yrs)
 
 - data:
 
-  Data list of the fit.
+  Data list from the fitted model.
 
 - rep:
 
-  Report of the fit, needed only under selectivity at length.
+  Report list from the fitted model, only needed under selectivity at
+  length.
 
 - n_sim_yrs:
 
-  Years the operating model runs.
+  Number of years in the operating model.
 
 ## Value
 
-List with the three selectivity type flags, the selected weight flags
-and the fishery, retention and survey selectivity at length.
+List with the three selectivity type indicators, the selected weight
+indicators and the fishery, retention and survey selectivity at length.

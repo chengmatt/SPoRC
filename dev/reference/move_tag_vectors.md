@@ -1,7 +1,7 @@
-# Move a set of tag vectors through one matrix
+# Move a set of tag vectors with one movement matrix
 
-Every vector is a cohort's tags by region, moved one cohort at a time,
-`t(tag_vec) %*% move_mat` for each.
+Each vector is one cohort's tags by region, moved as
+`t(tag_vec) %*% move_mat`.
 
 ## Usage
 
@@ -13,12 +13,12 @@ move_tag_vectors(tag_vecs, move_mat)
 
 - tag_vecs:
 
-  List of numeric vectors `[region]`.
+  List of tag vectors, each of length `n_regions`.
 
 - move_mat:
 
-  Matrix `[region_from, region_to]`.
+  Movement matrix `[region from x region to]`.
 
 ## Value
 
-List of the moved vectors `[region_to]`, in the same order.
+List of the moved vectors, in the same order.

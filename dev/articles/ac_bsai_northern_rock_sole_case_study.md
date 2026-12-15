@@ -7,12 +7,12 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2024 Bering Sea and Aleutian Islands
-northern rock sole assessment, Model 24.2, in `SPoRC`. The assessment
-runs on the flatfish model `fm.tpl`.
-
-The model is single region, single season, two sex, with one fishery
-fleet and one survey:
+In this vignette, we will demonstrate how the 2024 Bering Sea and
+Aleutian Islands northern rock sole assessment (Model 24.2) can be set
+up in `SPoRC`, and compare outputs from `SPoRC` to the assessment, which
+runs on the flatfish model `fm.tpl`. The assessment is a single-region,
+single season model with 2 sexes (females and males), 1 fishery fleet
+and 1 bottom trawl survey, and is fit to the following data:
 
 | Source | Years | Observations | Likelihood |
 |----|----|----|----|
@@ -21,59 +21,15 @@ fleet and one survey:
 | Fishery age compositions | 1979–2023 | 42 | Multinomial, joint across sexes |
 | Survey age compositions | 1979–2023 | 44 | Multinomial, joint across sexes |
 
-Ages run $`a = 1`$ to $`a_{+} = 20`$, the plus group, and years
-$`y_{1} = 1975`$ to $`y_{\text{end}} = 2024`$. Both surveys’ 2020 year
-is absent, so the index and the compositions each skip it.
+Ages run from $`a = 1`$ to the plus group $`a_{+} = 20`$, and years run
+from $`y_{1} = 1975`$ to $`y_{\text{end}} = 2024`$. There is no survey
+in 2020, so both the index and the compositions skip that year.
 
-Two sexes is what makes this assessment different from the other single
-region case studies here, and it shows up in four places.
+Compared to the other single-region case studies, the main difference
+here is the two sexes, which enter in natural mortality, the initial
+numbers at age, and fishery and survey selectivity.
 
-Natural mortality is sex specific and estimated, $`M_{f} = 0.192`$ and
-$`M_{m} = 0.226`$, with a lognormal prior on the female’s only.
-
-Initial numbers at age are free and estimated separately for each sex.
-The assessment writes
-
-``` math
-N_{y_{1},a,s} = \tfrac{1}{2}\exp\left(\overline{\log N^{\text{init}}} + \epsilon^{\text{init}}_{a,s}\right)
-\qquad a = 2, \ldots, a_{+}
-```
-
-so one level $`\overline{\log N^{\text{init}}}`$ is shared and each sex
-has its own deviations $`\epsilon^{\text{init}}_{a,s}`$. Those
-deviations are penalized about zero, and separately the two sexes are
-compared to each other by
-$`\sum_{a}(\epsilon^{\text{init}}_{a,m} - \epsilon^{\text{init}}_{a,f})^{2}`$.
-The penalty is a statement about how far apart the sexes’ initial age
-structures may sit, which is not the same statement as how variable each
-one is: initial numbers at age hold the exploitation the stock had
-already seen before $`y_{1}`$ as well as year-class strength, and with
-sex specific selectivity and mortality the two sexes need not have
-deviated from equilibrium by the same amount.
-
-Fishery selectivity is logistic in both parameters of both sexes,
-varying annually, with the male curve scaled by a constant:
-
-``` math
-\text{Sel}^{\text{Fsh}}_{y,a,f} = \frac{1}{1 + \exp\left[-k_{f}e^{\delta^{k}_{y,f}}\left(a - a^{50}_{f}e^{\delta^{50}_{y,f}}\right)\right]}
-\qquad \text{Sel}^{\text{Fsh}}_{y,a,m} = \frac{e^{\gamma}}{1 + \exp\left[-k_{m}e^{\delta^{k}_{y,m}}\left(a - a^{50}_{m}e^{\delta^{50}_{y,m}}\right)\right]}
-```
-
-with $`\gamma`$ (`male_sel_offset`) estimated at $`-0.110`$, so the male
-curve tops out at $`e^{\gamma} = 0.895`$ rather than one. Survey
-selectivity is time invariant and its male parameters are multiplicative
-offsets on the female’s, $`k_{m} = k_{f}e^{\delta_{k}}`$ and
-$`a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}`$.
-
-Both curves stop at age 17. The assessment’s `nselages` evaluates the
-logistic through age 17 and holds ages 18 to 20 at the age-17 value.
-That is not cosmetic here: in years where the estimated slope is shallow
-the curve has not saturated by 17, and evaluating it smoothly instead
-moves total biomass by about two percent.
-
-Recruitment is a mean with annual deviations and a Ricker curve is
-fitted as a penalty on the residual over 1978 to 2018, never generating
-recruitment.
+First, let us load in any necessary packages and data.
 
 ``` r
 
@@ -91,14 +47,15 @@ i_srv <- match(dat$yrs_srv, yrs)
 
 ## Model dimensions
 
-Single region, single season and single population, so those subscripts
-collapse to one and are dropped throughout. The sex subscript does not.
-
-The survey enters as two fleets. The assessment reads its index in July
-and its compositions on January 1, off one selectivity curve. Two fleets
-sharing a curve is how that is written: fleet 1 holds the index at
-$`t^{\text{srv}} = (7 - 1)/12`$, fleet 2 holds the compositions at
-$`t^{\text{srv}} = 0`$ (inconsistent in the flatfish model).
+We first set up the model dimensions with `Setup_Mod_Dim`. The model is
+single region, single season and single population, so only the sex
+subscript is kept in the notation below. Note that the survey is
+specified as two fleets, since the assessment reads its survey index in
+July but its compositions on January 1, from one selectivity curve
+(which is inconsistent in the flatfish model). Thus, fleet 1 holds the
+index at $`t^{\text{srv}} = (7 - 1)/12`$, and fleet 2 holds the
+compositions at $`t^{\text{srv}} =
+0`$.
 
 ``` r
 
@@ -120,24 +77,30 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment and the initial age structure
 
-Recruitment is a mean with deviations, and the Ricker appears in the
-objective only through the residual
-$`\chi_{y} = \log R_{y} - \log \widehat{R}_{y}`$. That is
-`rec_model = "mean_rec"` with `sr_penalty = "ricker"`.
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. In the case of
+northern rock sole, recruitment is parameterized as such:
 
-The assessment parameterizes its curve as $`R = A S e^{-BS}`$. `SPoRC`
-writes the Ricker in depletion form,
+1.  Mean recruitment with annual deviations (`rec_model = "mean_rec"`),
+    with a Ricker curve that never generates recruitment and enters the
+    objective function only as a penalty on the residual
+    $`\chi_{y} = \log R_{y} - \log \widehat{R}_{y}`$ over 1978 to 2018
+    (`sr_penalty = "ricker"`),
+2.  No bias correction of recruitment or the initial ages
+    (`bias_correct_pe = "none"` in `Setup_Mod_Dim`), so the recruitment
+    deviation penalty is a sum of squares about zero rather than
+    centered on $`-\sigma_{R}^{2}/2`$, and
+3.  Initial numbers at age are free parameters for each sex (described
+    below).
+
+The assessment writes its Ricker curve as $`R = A S e^{-BS}`$, while
+`SPoRC` uses the depletion form,
 $`R = R_{0}(S/S_{0})\exp\left(\alpha\left(1 - S/S_{0}\right)\right)`$
-with $`\alpha = \log(4h/(1-h))`$, and the two are the same curve at
+with $`\alpha = \log(4h/(1-h))`$. The two are the same curve at
 $`\alpha = \log(A\phi_{0})`$ and $`R_{0} = \alpha/(B\phi_{0})`$, where
 $`\phi_{0}`$ is unfished female spawning biomass per recruit at the
-reference year. Both are estimated here, so the conversion supplies
-starting values rather than fixed ones.
-
-Initial numbers at age are free (`init_age_strc = 4`), estimated per sex
-(`InitDevs_sex_spec = "est_all"`), sharing one level
-(`InitDevs_pen_center = "own_mean"`), and compared to each other
-(`Use_init_sex_pen = 1`).
+reference year. Both are estimated here, so the conversion below only
+supplies starting values.
 
 ``` r
 
@@ -184,34 +147,39 @@ input_list <- Setup_Mod_Rec(
 )
 ```
 
-`init_age_strc = 4` projects no equilibrium at all: the deviations are
-the initial numbers themselves rather than multipliers on an
-equilibrium, which is what the assessment estimates. Under that option
-the deviations are log abundances, so the penalty on them is a prior on
-log abundance directly.
+In the assessment, initial numbers at age are written as
 
-`InitDevs_sex_spec = "est_all"` gives each sex its own curve. Pairing it
-with `InitDevs_pen_center = "own_mean"` pools the center over every
-penalized cell across both sexes, so the sexes share one estimated
-level. That is stationary at the same point as the assessment, whose
-shared $`\overline{\log N^{\text{init}}}`$ forces the pooled deviations
-to sum to zero at its own estimate.
+``` math
+N_{y_{1},a,s} = \tfrac{1}{2}\exp\left(\overline{\log N^{\text{init}}} + \epsilon^{\text{init}}_{a,s}\right)
+\qquad a = 2, \ldots, a_{+}
+```
+
+where one level $`\overline{\log N^{\text{init}}}`$ is shared and each
+sex has its own deviations $`\epsilon^{\text{init}}_{a,s}`$, penalized
+about zero. With `init_age_strc = 4`, the deviations are the initial log
+numbers themselves rather than multipliers on an equilibrium, so the
+penalty is a prior on log abundance. `InitDevs_sex_spec = "est_all"`
+gives each sex its own deviations, and
+`InitDevs_pen_center = "own_mean"` pools the center of the penalty over
+both sexes, which is stationary at the same point as the assessment’s
+shared level.
 
 `Use_init_sex_pen` adds the likelihood penalty between the sexes. A sum
 of squares with weight one corresponds to $`\sigma = 1/\sqrt{2}`$, which
-is `dat$sigmaR` here.
-
-The recruitment deviation penalty is a sum of squares about zero.
-Turning the bias ramp on with every break past the last year is what
-centers it there; `do_rec_bias_ramp = 0` would instead hold the ramp at
-one and center the penalty on $`-\sigma_{R}^{2}/2`$.
+is `dat$sigmaR` here. This penalty sets how far apart the two sexes’
+initial age structures can be, not how variable each is, since with
+sex-specific selectivity and mortality the two sexes need not deviate
+from equilibrium by the same amount.
 
 ## Biological dynamics
 
-Weight at age and maturity are year specific empirical inputs, and
-spawning biomass is female only, so the male slice of maturity is never
-read. Natural mortality is estimated by sex, with a lognormal prior on
-the female’s.
+Next, we parameterize the biological dynamics with
+`Setup_Mod_Biologicals`. Weight-at-age and maturity-at-age are
+year-specific empirical inputs, and spawning biomass is female only, so
+male maturity is never used. Natural mortality is estimated for each sex
+(`M_sexblk_spec = list(1, 2)`, one block per sex, with every other block
+a single group), with a lognormal prior on female natural mortality
+only.
 
 ``` r
 
@@ -239,17 +207,14 @@ input_list <- Setup_Mod_Biologicals(
 )
 ```
 
-`M_sexblk_spec = list(1, 2)` is what makes mortality sex specific: one
-block per sex, so two parameters. Every other block specification is a
-single group.
-
 `comp_const_obs = 1` puts the 0.001 constant on both sides of the
 multinomial likelihood (i.e., on the observed and predicted
 compositions).
 
 ## Movement and tagging
 
-Neither is used.
+Given that this is a single-region model, neither movement nor tagging
+is used.
 
 ``` r
 
@@ -261,8 +226,9 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment weights its catch likelihood by 300, which is a lognormal
-at $`\sigma = 1/\sqrt{600}`$.
+Fishery dynamics are then set up with `Setup_Mod_Catch_and_F`. The
+assessment weights its catch likelihood by 300, which is a lognormal
+with $`\sigma = 1/\sqrt{600}`$.
 
 ``` r
 
@@ -280,13 +246,19 @@ input_list <- Setup_Mod_Catch_and_F(
 The assessment has two weak penalties on fishing mortality, one pulling
 annual $`F`$ toward 0.2 and one forcing the mean deviation to zero.
 `ln_F_mean_spec = "fix"` does the same thing by fixing the mean, so the
-deviations have all of $`\log F`$. Hoervrt, yhr first has no counterpart
-in `SPoRC` is left out.
+deviations have all of $`\log F`$. However, the first has no counterpart
+in `SPoRC` and is left out.
 
 ## Fishery compositions
 
-Compositions are joint across sexes, females then males, so each year’s
-observation holds the sex ratio as well as the age structure.
+Fishery compositions are set up with `Setup_Mod_FishIdx_and_Comps`.
+There is no fishery index, so `fish_idx_type = "none"` with `UseFishIdx`
+set to 0 (`FishIdx_LikeType` still needs a value, but is never
+evaluated). Fishery age compositions are joint across sexes
+(`spltRjntS`), one multinomial over females then males, so each year’s
+observation holds the sex ratio as well as the age structure. Since the
+joint composition is one observation rather than two, the input sample
+size is supplied for the first sex only.
 
 ``` r
 
@@ -310,16 +282,14 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 )
 ```
 
-`spltRjntS` is the joint form: one multinomial over both sexes at once,
-which holds the sex ratio. The input sample size goes in the first sex’s
-slot, since the joint composition is one observation rather than two.
-There is no fishery index, so `fish_idx_type = "none"` with the use
-flags off; `FishIdx_LikeType` still has to name a family, and it is
-never evaluated.
-
 ## Survey index and compositions
 
-The index is on fleet 1 and the compositions on fleet 2.
+The same arguments are expected for survey indices and compositions
+(`Setup_Mod_SrvIdx_and_Comps`). The biomass index is on fleet 1 and the
+joint-sex age compositions on fleet 2. The observed index standard
+errors are supplied on the log scale, converted from the assessment’s
+coefficients of variation with
+$`\sigma = \sqrt{\log(\text{CV}^{2} + 1)}`$.
 
 ``` r
 
@@ -344,11 +314,28 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 )
 ```
 
-The observed index standard errors go in on the log scale, converted
-from the assessment’s coefficients of variation by
-$`\sigma = \sqrt{\log(\text{CV}^{2} + 1)}`$.
-
 ## Fishery selectivity and catchability
+
+Next, fishery selectivity is specified with `Setup_Mod_Fishsel_and_Q`.
+In the assessment, it is written as:
+
+``` math
+\text{Sel}^{\text{Fsh}}_{y,a,f} = \frac{1}{1 + \exp\left[-k_{f}e^{\delta^{k}_{y,f}}\left(a - a^{50}_{f}e^{\delta^{50}_{y,f}}\right)\right]}
+\qquad \text{Sel}^{\text{Fsh}}_{y,a,m} = \frac{e^{\gamma}}{1 + \exp\left[-k_{m}e^{\delta^{k}_{y,m}}\left(a - a^{50}_{m}e^{\delta^{50}_{y,m}}\right)\right]}
+```
+
+In the case of northern rock sole, fishery selectivity is parameterized
+as such:
+
+1.  Logistic, with ages beyond 17 kept at the age-17 value
+    (`_NSelBins_17`, the assessment’s `nselages`),
+2.  Annual deviations on both parameters, independent across years, with
+    their standard deviations fixed at the assessment’s values for both
+    sexes (`fishsel_pe_pars_spec = "fix"`), 0.35 on $`a^{50}`$ and 0.2
+    on the slope, and
+3.  Each sex has its own $`a^{50}`$ and $`k`$, and the male curve is
+    multiplied by an estimated constant $`e^{\gamma}`$
+    (`fish_sel_sex_offset = "scale"`).
 
 ``` r
 
@@ -366,24 +353,20 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 )
 ```
 
-Three settings in this call deserve comment, namely the selectivity
-plateau, the sex offset and the deviation penalties.
-
-`_NSelBins_17` is the plateau. Bins beyond 17 are kept at bin 17’s value
-rather than evaluated through the logistic, which is the assessment’s
-`nselages`.
-
-`fish_sel_sex_offset = "scale"` multiplies the male curve by an
-estimated constant $`e^{\gamma}`$. Each sex keeps its own $`a^{50}`$ and
-$`k`$; only the scale links them. The scaled curve is allowed above one,
-though here it sits below.
-
-`fishsel_pe_pars_spec = "fix"` holds the deviation penalties at the
-assessment’s own standard deviations, 0.35 on $`a^{50}`$ and 0.2 on the
-slope, for both sexes. The deviations are independent across years,
-which is `cont_tv_fish_sel = "iid"`.
+The plateau matters, since in years with a shallow slope the curve has
+not saturated by age 17, and evaluating it smoothly changes total
+biomass by about two percent. The scaled male curve may go above one,
+although here it tops out below one.
 
 ## Survey selectivity and catchability
+
+Survey selectivity (`Setup_Mod_Srvsel_and_Q`) is logistic and
+time-invariant, with the same plateau. The male parameters are offsets
+on the female’s (`srv_sel_sex_offset = "par"`),
+$`a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}`$ and
+$`k_{m} = k_{f}e^{\delta_{k}}`$, as in the assessment. Catchability is
+estimated for fleet 1 with a lognormal prior, and fixed for fleet 2,
+which has no index.
 
 ``` r
 
@@ -403,27 +386,22 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 )
 ```
 
-`est_shared_f_1` on fleet 2 is what makes the composition fleet read the
-index fleet’s curve, so the two survey fleets are one gear seen at two
-times. Fleet 2’s catchability is fixed, since it has no index to scale.
+`est_shared_f_1` on fleet 2 makes the two survey fleets share one curve.
 This is needed given the inconsistency with the survey timing with
 respect to when it observes the index and composition information
 (should be identical between the two data sources, but is not).
 
-`srv_sel_sex_offset = "par"` is the other offset form: the male
-parameter slots hold offsets on the female’s rather than parameters of
-their own, so $`a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}`$ and
-$`k_{m} = k_{f}e^{\delta_{k}}`$, which is how the assessment writes
-them.
-
-The catchability prior needs care. The assessment penalizes $`\log q`$
-against $`\log 1.5`$ at $`\sigma = 0.2`$, but it writes the penalty over
-a vector of $`q`$ with one element per survey year, so the same prior is
-accidentally counted 42 times. One parameter at
-$`\sigma = 0.2/\sqrt{42}`$ holds the same information, which is what
-`dat$q_prior$sd` holds.
+The assessment penalizes $`\log q`$ against $`\log 1.5`$ at
+$`\sigma = 0.2`$, but it writes the penalty over a vector of $`q`$ with
+one element per survey year, so the same prior is accidentally counted
+42 times. Thus, `dat$q_prior$sd` is $`0.2/\sqrt{42}`$, which holds the
+same information for one parameter.
 
 ## Weighting
+
+The last helper function is `Setup_Mod_Weighting`. Every weight is one,
+since the assessment’s catch weight of 300 is already in $`\sigma_{C}`$,
+and its composition weights of one are in the input sample sizes.
 
 ``` r
 
@@ -442,15 +420,11 @@ parameters <- input_list$par
 mapping <- input_list$map
 ```
 
-Every weight is one. The assessment’s own weights are kept as standard
-deviations where they belong instead: the catch weight of 300 became
-$`\sigma_{C}`$, and the composition weights of one are the input sample
-sizes.
-
 ## Starting at the assessment’s estimate
 
-Every parameter is set to the assessment’s maximum likelihood estimate,
-and the objective is evaluated there before anything is optimized.
+Before fitting, we set every parameter to the assessment’s maximum
+likelihood estimate and evaluate the objective function there without
+optimizing.
 
 ``` r
 
@@ -500,13 +474,11 @@ optimization:
     fishery selectivity, both sexes  6.1e-16
     survey selectivity, both sexes   4.4e-16
 
-Those are the assessment’s own reported values, which print six
-significant digits, so the comparison is at the precision the files were
-written.
-
-`SPoRC` writes each likelihood component as a proper density while the
-assessment drops normalizing constants, so the comparison subtracts
-exactly the constants the assessment omits:
+The assessment’s reported values are printed to six significant digits,
+which is the precision of this comparison. `SPoRC` writes each
+likelihood component as a proper density while the assessment drops
+normalizing constants, so the comparison subtracts exactly the constants
+the assessment omits:
 
 | Component | `SPoRC` less constants | Assessment | Difference |
 |----|----|----|----|
@@ -522,11 +494,11 @@ exactly the constants the assessment omits:
 | Catchability prior | 3.7852767335 | 3.785280 | $`3.3\times10^{-6}`$ |
 | Natural mortality prior | 0.7504986404 | 0.750499 | $`3.6\times10^{-7}`$ |
 
-Every difference is at the assessment’s own print precision. The
-largest, the fishery compositions, is 2.7 thousandths on a component of
-1311.
+Every difference is within the assessment’s own print precision.
 
 ## Fitting and comparison
+
+We are finally done with the setup, and can now fit the model.
 
 ``` r
 
@@ -534,10 +506,11 @@ est <- fit_model(data, parameters, mapping, do_optim = TRUE, newton_loops = 3, s
 est$sdrep <- RTMB::sdreport(est, hessian.fixed = est$he(est$optim$par))
 ```
 
-353 parameters against the assessment’s 405, the difference being the
-projection block the assessment estimates alongside the model. The
-objective falls from 1518.549 at the assessment’s estimate to 1518.543,
-and the gradient reaches $`1.7\times10^{-11}`$.
+`SPoRC` estimates 353 parameters against the assessment’s 405, the
+difference being the projection block the assessment estimates alongside
+the model. The objective function falls slightly from the assessment’s
+estimate (1518.549 to 1518.543), with a maximum gradient of
+$`1.7\times10^{-11}`$.
 
 |                  | Median | Maximum |
 |------------------|--------|---------|
@@ -555,20 +528,20 @@ and the gradient reaches $`1.7\times10^{-11}`$.
 
 ## Why the two differ
 
-One penalty is left. The assessment adds
-$`0.01\sum_{y}(F_{y} - 0.2)^{2}`$, pulling every year’s fishing
+One penalty in the assessment is left out of `SPoRC`:
+$`0.01\sum_{y}(F_{y} - 0.2)^{2}`$, which pulls every year’s fishing
 mortality toward 0.2. Its weight of 0.01 is $`\sigma \approx 7`$ on the
-$`F`$ scale, which is a numerical stabilizer left over from the early
-estimation phases rather than a statement about fishing mortality, so
-`SPoRC` does not have it.
+$`F`$ scale, a numerical stabilizer left over from the early estimation
+phases rather than a statement about fishing mortality.
 
-Adding it back closes the rest of the gap. With it the assessment’s
-estimate is stationary in `SPoRC`’s objective to better than the
+Adding it back closes the rest of the gap: the assessment’s estimate is
+then stationary in `SPoRC`’s objective function to better than the
 assessment’s own convergence level, the optimizer moves the objective by
 $`4\times10^{-11}`$, and every quantity above matches to the digits the
-assessment reports. Without it, spawning biomass sits 0.02 percent from
-the assessment at the median and 0.13 percent in 1975.
+assessment reports. Without it, spawning biomass differs by the amounts
+in the table above, most in 1975.
 
-Two constants remain and neither matters: the assessment adds
-$`10^{-6}`$ inside its catch logarithms and $`10^{-3}`$ to its Ricker
-prediction, worth $`10^{-7}`$ and $`4\times10^{-6}`$ objective units.
+Two other constants remain, although neither matters: the assessment
+adds $`10^{-6}`$ inside its catch logarithms and $`10^{-3}`$ to its
+Ricker prediction, which are worth $`10^{-7}`$ and $`4\times10^{-6}`$
+objective function units.

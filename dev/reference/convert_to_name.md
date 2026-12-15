@@ -1,8 +1,9 @@
 # Convert integer codes to option names
 
-Lets an option that is checked by name also take its integer code.
-Anything that is not a number is returned as given. A code shared by two
-names, such as `1` for `"iid"` and `"dsem"`, returns the first name.
+Helper function that lets an option checked by name also take its
+integer code. Anything that is not numeric is returned as given, and a
+code shared by two names, such as `1` for `"iid"` and `"dsem"`, returns
+the first name.
 
 ## Usage
 
@@ -14,17 +15,17 @@ convert_to_name(x, lookup, option_name)
 
 - x:
 
-  Option value: names, integer codes, or `NULL`.
+  Option names, integer codes, or `NULL`.
 
 - lookup:
 
-  Named vector or list of codes, e.g.
+  Named vector or list of codes, such as
   `c(none = 0, vb_schnute = 1, richards = 2)`.
 
 - option_name:
 
-  Character. Option name used in the error message.
+  Option name used in the error message.
 
 ## Value
 
-`x` as option names, keeping its names and dims.
+`x` as option names, keeping its names and dimensions.

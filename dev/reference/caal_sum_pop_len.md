@@ -25,8 +25,8 @@ caal_sum_pop_len(
 
 - arr:
 
-  Array indexed population, region, year, season, length, age, sex,
-  fleet.
+  Array
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]`.
 
 - y, seas, l, f:
 
@@ -38,10 +38,10 @@ caal_sum_pop_len(
 
 - caal_len_bin_map:
 
-  Optional 0/1 matrix `[n_lens x n_caal_lens]`, the model length bins
-  each age-at-length row covers. `NULL` (default) makes `l` a model
-  length bin.
+  Model length bins each age-at-length row covers, as 0 or 1
+  `[n_lens x n_caal_lens]` (default = `NULL`, `l` is a model length
+  bin).
 
 ## Value
 
-An array indexed region, age, sex.
+Array `[n_regions x n_ages x n_sexes]`.

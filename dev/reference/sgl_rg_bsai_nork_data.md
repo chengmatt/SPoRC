@@ -1,10 +1,9 @@
-# BSAI Northern Rockfish data for single region case study
+# BSAI northern rockfish data for single region case study
 
-A dataset containing the necessary elements for the BSAI northern
-rockfish case study, including model inputs (dimensions, biologicals,
-catch, indices, and compositions), the ADMB MLE parameter estimates, and
-the ADMB derived quantities and likelihood components used for bridge
-verification.
+A data list containing inputs for the BSAI northern rockfish case study
+(dimensions, biologicals, catch, indices and compositions), together
+with the ADMB maximum likelihood estimates, derived quantities and
+likelihood components used to check the bridge.
 
 ## Usage
 

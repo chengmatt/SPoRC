@@ -1,10 +1,9 @@
-# Whether each linked series settles on one variance
+# Find which linked series settle on one variance
 
-The initial age deviations need a single spread, so a series is only
-read through its marginal variance when that variance settles. A
-moderated sd moves with its moderator and a lagged self path of one or
-more never settles; both fall back to `ln_sigmaR`, the prior set for
-exactly this.
+Helper function used for the initial age deviations, which need a single
+spread. A series is only read through its marginal variance when that
+variance settles, where a moderated sd or a self path with a lag of one
+or more never settles, and those series use `ln_sigmaR` instead.
 
 ## Usage
 
@@ -21,12 +20,12 @@ get_dsem_link_settles(dsem_model, link_col, sd_arrow)
 
 - link_col:
 
-  The grid column each linked series sits in.
+  Grid column of each linked series.
 
 - sd_arrow:
 
-  Each series' own sd line, 0 when moderated.
+  Arrow row of each series' own sd line, `0` when moderated.
 
 ## Value
 
-Integer vector, 1 where the series settles.
+Integer vector, `1` where the series settles.

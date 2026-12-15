@@ -1,8 +1,8 @@
-# Refuse the internal composition residuals for a zeros dropped logistic normal
+# Stop when a logistic normal with zeros dropped is used with internal residuals
 
-Dropping the zeros leaves a different number of observations in each
-cell, while the one step ahead residuals are packed as a fixed length
-vector per cell, so the two cannot be combined.
+Dropping zeros leaves a different number of observations in each cell,
+which cannot be used with the internal one-step-ahead composition
+residuals (`do_internal_comp_osa = TRUE`).
 
 ## Usage
 
@@ -14,16 +14,16 @@ check_miss0_osa(input_list, like_vals, arg_name)
 
 - input_list:
 
-  Named list with `$data`.
+  Input list with `$data`.
 
 - like_vals:
 
-  Integer likelihood codes for this data source.
+  Likelihood codes for this data source.
 
 - arg_name:
 
-  Name of the argument being checked, used in the message.
+  Name of the argument being checked, used in the error message.
 
 ## Value
 
-`NULL`, invisibly. Called for the error it raises.
+`NULL`, invisibly. Called for its error.

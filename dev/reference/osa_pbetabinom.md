@@ -1,8 +1,8 @@
-# Beta-binomial CDF, P(X \<= x), by summation
+# Beta-binomial CDF by summation
 
-Sums two-category Dirichlet-multinomial (beta-binomial) probabilities
-over \\0, \ldots, x\\, matching Trijoulet et al. (2023) `pbetabinom`.
-Clamped at 1 to guard against floating-point overshoot.
+Sums beta-binomial probabilities over \\0, \ldots, x\\, as in
+`pbetabinom` of Trijoulet et al. (2023). The result is capped at 1 for
+rounding error.
 
 ## Usage
 
@@ -14,7 +14,7 @@ osa_pbetabinom(x, N, alpha, beta)
 
 - x:
 
-  Count (upper summation limit; taken from frozen observed values).
+  Count (the upper limit of the sum, from the observed values).
 
 - N:
 

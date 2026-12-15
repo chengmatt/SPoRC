@@ -1,11 +1,11 @@
-# Centering penalty on a set of selectivity fixed-effect parameters
+# Centering penalty on a set of selectivity parameters
 
-Penalizes the squared log of the mean exponentiated value of a named set
-of selectivity parameters, \\w \\ (\log \overline{e^{\theta}})^2\\. A
-non-parametric selectivity curve is only identified up to a scalar once
-catchability or fishing mortality is free to absorb it, and this pins
-that scalar by pushing the set's average selectivity toward one, which
-is a softer constraint than fixing a bin outright.
+Returns \\w (\log \overline{e^{\theta}})^2\\ for each set of selectivity
+parameters, which pushes the mean selectivity of the set toward one. A
+non-parametric selectivity curve is only identified up to a scalar when
+catchability or fishing mortality is estimated, and this is a softer
+constraint than fixing a bin. Only meant for parameters on the log scale
+(not the logit scale).
 
 ## Usage
 
@@ -17,24 +17,15 @@ get_selex_fixed_penalty(selex_penalty, fixed_sel_pars)
 
 - selex_penalty:
 
-  Data frame with columns `region`, `fleet`, `block`, `sex`, `par`, and
-  `wt`, one row per penalized set. `par` is a list column of integer
-  vectors naming the parameter indices in the set; `wt` is the weight.
+  Data frame with columns `region`, `fleet`, `block`, `sex`, `par` and
+  `wt`, one row per set. `par` is a list column of the parameter indices
+  in each set, and `wt` is the weight.
 
 - fixed_sel_pars:
 
-  Array `[region, par, block, sex, fleet]` of selectivity fixed effects.
+  Selectivity parameters
+  `[n_regions x n_pars x n_blocks x n_sexes x n_fleets]`.
 
 ## Value
 
-Numeric scalar negative log-likelihood contribution, summed across all
-rows of `selex_penalty`.
-
-## Details
-
-Each row of the table names one set, so the penalty applies to the group
-jointly rather than to each parameter separately. Because the expression
-averages on the natural scale, it is meant for parameter sets kept on
-the log scale; a set stored on the logit scale (the non-parametric form,
-or the asymptote of the asymptotic logistic forms) would not average to
-anything interpretable as selectivity.
+Negative log likelihood, summed over the rows of `selex_penalty`.

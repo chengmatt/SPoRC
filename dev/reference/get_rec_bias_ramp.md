@@ -1,13 +1,8 @@
-# The recruitment bias ramp, year by year
+# Recruitment bias ramp by year
 
-The lognormal bias correction a recruitment deviation's penalty is
-centered on, \\-b_t \sigma^2 / 2\\, as a factor \\b_t\\ per estimated
-year. `do_rec_bias_ramp = 0` gives the full correction in every year
-(\\b_t = 1\\); `1` ramps it up, holds it and ramps it down over the four
-`bias_year` indices, scaled by `max_bias_ramp_fct`, so a ramp whose
-years all sit at the last year is zero everywhere. Used by the objective
-and by the setup checks that ask whether the correction touches a given
-year.
+Returns the bias correction factor \\b_t\\ for each estimated
+recruitment deviation, where the penalty is centered on \\-b_t
+\sigma_R^2 / 2\\. With no ramp, \\b_t = 1\\ in every year.
 
 ## Usage
 
@@ -24,19 +19,21 @@ get_rec_bias_ramp(
 
 - do_rec_bias_ramp:
 
-  Integer, `0` or `1`.
+  Whether the ramp is used, `0` (no) or `1` (yes).
 
 - bias_year:
 
-  Integer vector of the four ramp years, as deviation indices.
+  The four breakpoints of the ramp, as indices of the recruitment
+  deviations.
 
 - n_est_rec_devs:
 
-  Number of estimated recruitment deviation years.
+  Number of estimated recruitment deviations.
 
 - max_bias_ramp_fct:
 
-  Scale of the ramp at its plateau.
+  Maximum bias correction, reached between the second and third
+  breakpoints (default = `1`).
 
 ## Value
 

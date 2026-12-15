@@ -1,12 +1,13 @@
-# Observed and predicted conditional age-at-length proportions
+# Get observed and predicted conditional age-at-length proportions
 
-A conditional age-at-length observation is an age composition within one
-length bin, so each (year, season, length bin) row is normalized on its
-own through the same
-[`Restrc_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Restrc_Comps.md)
-the marginal compositions use. The predicted rows come from the report's
-joint arrays summed over populations, with the year's ageing error
-applied, so the proportions here are the ones the likelihood fits.
+Helper function used within
+[`get_caal_fits`](https://chengmatt.github.io/SPoRC/dev/reference/get_caal_fits.md)
+and
+[`do_francis_reweighting`](https://chengmatt.github.io/SPoRC/dev/reference/do_francis_reweighting.md).
+Each year, season and length bin is normalized with
+[`Restrc_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Restrc_Comps.md),
+with predicted values summed across populations and ageing error
+applied, so these are the proportions the likelihood fits.
 
 ## Usage
 
@@ -27,6 +28,6 @@ get_caal_prop(data, rep)
 ## Value
 
 A list with `Obs_Fish_caal`, `Pred_Fish_caal`, `Obs_Srv_caal` and
-`Pred_Srv_caal`, each dimensioned by
-`n_regions, n_years, n_seas, n_lens, n_obs_ages, n_sexes, n_fleets`, or
-`NULL` for a fleet type with no conditional age-at-length data.
+`Pred_Srv_caal`, each
+`[n_regions x n_years x n_seas x n_lens x n_obs_ages x n_sexes x n_fleets]`,
+or `NULL` when that fleet type has no conditional age-at-length data.

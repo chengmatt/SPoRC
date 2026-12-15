@@ -1,10 +1,13 @@
-# Compute region-specific Beverton-Holt Fmsy for a spatially explicit single-population model
+# MSY reference point objective for a spatial model with region-specific fishing mortality (single population)
 
-The vector of regional \\F\_{MSY}\\ values that jointly maximize total
-equilibrium yield, where
-[`global_Fmsy`](https://chengmatt.github.io/SPoRC/dev/reference/global_Fmsy.md)
-constrains every region to one fishing mortality. The objective is the
-negative of that yield.
+Computes total equilibrium yield across regions at trial region-specific
+fishing mortality rates, and returns the negative yield, which is
+minimized to find the \\F\_{MSY}\\ values that jointly maximize total
+yield. Cohorts from each origin region are followed through movement,
+and equilibrium recruitment by origin region is solved with Newton steps
+under the fitted stock-recruitment curve. Yield only includes landings
+from fleets with `is_discard_fleet = 0`, while discard fleets still add
+to total mortality.
 
 ## Usage
 
@@ -16,52 +19,29 @@ local_Fmsy_sglpop(pars, data)
 
 - pars:
 
-  Named list of RTMB parameters, holding `log_Fmsy` `[n_regions]`, the
-  log-scale trial values.
+  Parameter list with `log_Fmsy`, the trial fishing mortality for each
+  region on the log scale `[n_regions]`.
 
 - data:
 
-  Named list of RTMB data, holding every spatial field
+  Data list built by
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
+  with the inputs of
   [`global_SPR`](https://chengmatt.github.io/SPoRC/dev/reference/global_SPR.md)
-  needs apart from `SPR_x`, `stray_rate` and `natal_region`, plus `h`
-  `[n_regions]`, the scalar `R0`, `rec_region_prop` `[n_regions]`,
-  `newton_steps`, and `is_discard_fleet` `[n_fish_fleets]`, 1 for fleets
-  whose catch is left out of landed yield while still contributing to
-  \\Z\\.
+  for one population (except `SPR_x` and the stray inputs), plus:
+
+  - `h`: Steepness `[n_regions]`
+
+  - `R0`: Unfished recruitment
+
+  - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
+    Ricker
+
+  - `newton_steps`: Number of Newton steps for equilibrium recruitment
+
+  - `is_discard_fleet`: Indicator for fleets left out of the yield
+    `[n_fish_fleets]`
 
 ## Value
 
-Numeric scalar, the negative total equilibrium yield across regions,
-minimized to obtain the regional \\F\_{MSY}\\ vector.
-
-## Details
-
-Cohorts from each region are tracked separately through seasonal
-movement, mortality and ageing on an `[origin, destination]` per-recruit
-accounting, with spawning biomass per recruit accumulated by origin and
-destination and the plus group solved analytically through
-[`build_plus_group_T`](https://chengmatt.github.io/SPoRC/dev/reference/build_plus_group_T.md)
-and
-[`solve_plus_group`](https://chengmatt.github.io/SPoRC/dev/reference/solve_plus_group.md).
-Movement uses `Movement[origin, dest, seas, age]`, recruits move
-immediately or from age one depending on `do_recruits_move`, and
-spawning biomass accumulates at `spawn_seas` under the fractional
-mortality `t_spawn`.
-
-Equilibrium recruitment by origin region is solved by Newton-Raphson on
-the fixed point where the recruitment each destination produces, through
-the curve applied to effective SSB, equals the recruitment attributed to
-that origin. The Jacobian is derived analytically with the quotient and
-chain rules through the spatial redistribution of spawning biomass.
-
-Fishing mortality splits into \$\$F^{\mathrm{ret}}\_{r,a,s,f} =
-F\_{MSY,r} \\ F\_{\mathrm{fract},r,s,f} \\ \mathrm{sel}\_{r,a,s,f} \\
-\mathrm{ret}\_{r,a,s,f}\$\$ and the dead discards
-\$\$F^{\mathrm{disc}}\_{r,a,s,f} = F\_{MSY,r} \\
-F\_{\mathrm{fract},r,s,f} \\ \mathrm{sel}\_{r,a,s,f} \\ (1 -
-\mathrm{ret}\_{r,a,s,f}) \\ \mathrm{dmr}\_{r,s,f}\$\$ giving
-\$\$Z\_{r,a,s} = M\_{r,a} \\ \mathrm{seasdur}\_s +
-F^{\mathrm{ret}}\_{r,a,s} + F^{\mathrm{disc}}\_{r,a,s}\$\$ Landed yield
-leaves out the catch of fleets with `is_discard_fleet == 1`, while the
-Baranov equation keeps their F in the \\Z\\ denominator, so the two
-mortality sources compete correctly.
+Negative total equilibrium yield across regions.

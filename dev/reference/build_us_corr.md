@@ -1,8 +1,9 @@
-# Build an unstructured correlation matrix from unconstrained parameters
+# Build an unstructured correlation matrix
 
-An unstructured correlation across ages is also somtimes desirable as a
-check. It places no shape on how ages covary, at the cost of
-\\n(n-1)/2\\ parameters.
+Returns an \\n \times n\\ correlation matrix from \\n(n-1)/2\\
+unconstrained parameters, formed as \\L L^{T}\\ with \\L\\ from
+[`build_us_chol`](https://chengmatt.github.io/SPoRC/dev/reference/build_us_chol.md).
+The matrix is positive definite for any parameter values.
 
 ## Usage
 
@@ -14,7 +15,7 @@ build_us_corr(pars, n)
 
 - pars:
 
-  Numeric vector of length \\n(n-1)/2\\, unconstrained.
+  Unconstrained parameters, of length \\n(n-1)/2\\.
 
 - n:
 
@@ -23,10 +24,3 @@ build_us_corr(pars, n)
 ## Value
 
 An \\n \times n\\ correlation matrix.
-
-## Details
-
-The parameters fill the strict lower triangle of a matrix whose diagonal
-is one. Normalizing each row to unit length makes that matrix a Cholesky
-factor, so the product with its transpose is a correlation matrix with
-ones on the diagonal and is positive definite for any parameter values.

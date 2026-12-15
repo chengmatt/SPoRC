@@ -90,11 +90,13 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study reproduces the 2024 Bering Sea and Aleutian Islands
-northern rock sole assessment, Model 24.2, in <code>SPoRC</code>. The
-assessment runs on the flatfish model <code>fm.tpl</code>.</p>
-<p>The model is single region, single season, two sex, with one fishery
-fleet and one survey:</p>
+<p>In this vignette, we will demonstrate how the 2024 Bering Sea and
+Aleutian Islands northern rock sole assessment (Model 24.2) can be set
+up in <code>SPoRC</code>, and compare outputs from <code>SPoRC</code> to
+the assessment, which runs on the flatfish model <code>fm.tpl</code>.
+The assessment is a single-region, single season model with 2 sexes
+(females and males), 1 fishery fleet and 1 bottom trawl survey, and is
+fit to the following data:</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -135,65 +137,20 @@ fleet and one survey:</p>
 </tr>
 </tbody>
 </table>
-<p>Ages run
+<p>Ages run from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>
-to
+to the plus group
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mo>+</mo></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">a_{+} = 20</annotation></semantics></math>,
-the plus group, and years
+and years run from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>=</mo><mn>1975</mn></mrow><annotation encoding="application/x-tex">y_{1} = 1975</annotation></semantics></math>
 to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mtext mathvariant="normal">end</mtext></msub><mo>=</mo><mn>2024</mn></mrow><annotation encoding="application/x-tex">y_{\text{end}} = 2024</annotation></semantics></math>.
-Both surveys’ 2020 year is absent, so the index and the compositions
-each skip it.</p>
-<p>Two sexes is what makes this assessment different from the other
-single region case studies here, and it shows up in four places.</p>
-<p>Natural mortality is sex specific and estimated,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>f</mi></msub><mo>=</mo><mn>0.192</mn></mrow><annotation encoding="application/x-tex">M_{f} = 0.192</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>m</mi></msub><mo>=</mo><mn>0.226</mn></mrow><annotation encoding="application/x-tex">M_{m} = 0.226</annotation></semantics></math>,
-with a lognormal prior on the female’s only.</p>
-<p>Initial numbers at age are free and estimated separately for each
-sex. The assessment writes</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>N</mi><mtext mathvariant="normal">init</mtext></msup></mrow><mo accent="true">¯</mo></mover><mo>+</mo><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>a</mi><mo>=</mo><mn>2</mn><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow><annotation encoding="application/x-tex">N_{y_{1},a,s} = \tfrac{1}{2}\exp\left(\overline{\log N^{\text{init}}} + \epsilon^{\text{init}}_{a,s}\right)
-\qquad a = 2, \ldots, a_{+}</annotation></semantics></math></p>
-<p>so one level
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>N</mi><mtext mathvariant="normal">init</mtext></msup></mrow><mo accent="true">¯</mo></mover><annotation encoding="application/x-tex">\overline{\log N^{\text{init}}}</annotation></semantics></math>
-is shared and each sex has its own deviations
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><annotation encoding="application/x-tex">\epsilon^{\text{init}}_{a,s}</annotation></semantics></math>.
-Those deviations are penalized about zero, and separately the two sexes
-are compared to each other by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>m</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><mo>−</mo><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sum_{a}(\epsilon^{\text{init}}_{a,m} - \epsilon^{\text{init}}_{a,f})^{2}</annotation></semantics></math>.
-The penalty is a statement about how far apart the sexes’ initial age
-structures may sit, which is not the same statement as how variable each
-one is: initial numbers at age hold the exploitation the stock had
-already seen before
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mn>1</mn></msub><annotation encoding="application/x-tex">y_{1}</annotation></semantics></math>
-as well as year-class strength, and with sex specific selectivity and
-mortality the two sexes need not have deviated from equilibrium by the
-same amount.</p>
-<p>Fishery selectivity is logistic in both parameters of both sexes,
-varying annually, with the male curve scaled by a constant:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>k</mi><mi>f</mi></msub><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><msubsup><mi>a</mi><mi>f</mi><mn>50</mn></msubsup><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>f</mi></mrow><mn>50</mn></msubsup></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>m</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>=</mo><mfrac><msup><mi>e</mi><mi>γ</mi></msup><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>k</mi><mi>m</mi></msub><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>m</mi></mrow><mi>k</mi></msubsup></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><msubsup><mi>a</mi><mi>m</mi><mn>50</mn></msubsup><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>m</mi></mrow><mn>50</mn></msubsup></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{Sel}^{\text{Fsh}}_{y,a,f} = \frac{1}{1 + \exp\left[-k_{f}e^{\delta^{k}_{y,f}}\left(a - a^{50}_{f}e^{\delta^{50}_{y,f}}\right)\right]}
-\qquad \text{Sel}^{\text{Fsh}}_{y,a,m} = \frac{e^{\gamma}}{1 + \exp\left[-k_{m}e^{\delta^{k}_{y,m}}\left(a - a^{50}_{m}e^{\delta^{50}_{y,m}}\right)\right]}</annotation></semantics></math></p>
-<p>with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
-(<code>male_sel_offset</code>) estimated at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0.110</mn></mrow><annotation encoding="application/x-tex">-0.110</annotation></semantics></math>,
-so the male curve tops out at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mi>γ</mi></msup><mo>=</mo><mn>0.895</mn></mrow><annotation encoding="application/x-tex">e^{\gamma} = 0.895</annotation></semantics></math>
-rather than one. Survey selectivity is time invariant and its male
-parameters are multiplicative offsets on the female’s,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>m</mi></msub><mo>=</mo><msub><mi>k</mi><mi>f</mi></msub><msup><mi>e</mi><msub><mi>δ</mi><mi>k</mi></msub></msup></mrow><annotation encoding="application/x-tex">k_{m} = k_{f}e^{\delta_{k}}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mi>m</mi><mn>50</mn></msubsup><mo>=</mo><msubsup><mi>a</mi><mi>f</mi><mn>50</mn></msubsup><msup><mi>e</mi><msub><mi>δ</mi><mn>50</mn></msub></msup></mrow><annotation encoding="application/x-tex">a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}</annotation></semantics></math>.</p>
-<p>Both curves stop at age 17. The assessment’s <code>nselages</code>
-evaluates the logistic through age 17 and holds ages 18 to 20 at the
-age-17 value. That is not cosmetic here: in years where the estimated
-slope is shallow the curve has not saturated by 17, and evaluating it
-smoothly instead moves total biomass by about two percent.</p>
-<p>Recruitment is a mean with annual deviations and a Ricker curve is
-fitted as a penalty on the residual over 1978 to 2018, never generating
-recruitment.</p>
+There is no survey in 2020, so both the index and the compositions skip
+that year.</p>
+<p>Compared to the other single-region case studies, the main difference
+here is the two sexes, which enter in natural mortality, the initial
+numbers at age, and fishery and survey selectivity.</p>
+<p>First, let us load in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">sgl_rg_bsai_nrs_data</span><span class="op">)</span></span>
@@ -209,17 +166,17 @@ recruitment.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
-<p>Single region, single season and single population, so those
-subscripts collapse to one and are dropped throughout. The sex subscript
-does not.</p>
-<p>The survey enters as two fleets. The assessment reads its index in
-July and its compositions on January 1, off one selectivity curve. Two
-fleets sharing a curve is how that is written: fleet 1 holds the index
-at
+<p>We first set up the model dimensions with <code>Setup_Mod_Dim</code>.
+The model is single region, single season and single population, so only
+the sex subscript is kept in the notation below. Note that the survey is
+specified as two fleets, since the assessment reads its survey index in
+July but its compositions on January 1, from one selectivity curve
+(which is inconsistent in the flatfish model). Thus, fleet 1 holds the
+index at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mtext mathvariant="normal">srv</mtext></msup><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>7</mn><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>12</mn></mrow><annotation encoding="application/x-tex">t^{\text{srv}} = (7 - 1)/12</annotation></semantics></math>,
-fleet 2 holds the compositions at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mtext mathvariant="normal">srv</mtext></msup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t^{\text{srv}} = 0</annotation></semantics></math>
-(inconsistent in the flatfish model).</p>
+and fleet 2 holds the compositions at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mtext mathvariant="normal">srv</mtext></msup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t^{\text{srv}} =
+0</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  years <span class="op">=</span> <span class="va">yrs</span>,</span>
@@ -239,30 +196,41 @@ fleet 2 holds the compositions at
 <div class="section level2">
 <h2 id="recruitment-and-the-initial-age-structure">Recruitment and the initial age structure<a class="anchor" aria-label="anchor" href="#recruitment-and-the-initial-age-structure"></a>
 </h2>
-<p>Recruitment is a mean with deviations, and the Ricker appears in the
-objective only through the residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\chi_{y} = \log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>.
-That is <code>rec_model = "mean_rec"</code> with
-<code>sr_penalty = "ricker"</code>.</p>
-<p>The assessment parameterizes its curve as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mi>A</mi><mi>S</mi><msup><mi>e</mi><mrow><mi>−</mi><mi>B</mi><mi>S</mi></mrow></msup></mrow><annotation encoding="application/x-tex">R = A S e^{-BS}</annotation></semantics></math>.
-<code>SPoRC</code> writes the Ricker in depletion form,
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+In the case of northern rock sole, recruitment is parameterized as
+such:</p>
+<ol style="list-style-type: decimal">
+<li>Mean recruitment with annual deviations
+(<code>rec_model = "mean_rec"</code>), with a Ricker curve that never
+generates recruitment and enters the objective function only as a
+penalty on the residual
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\chi_{y} = \log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>
+over 1978 to 2018 (<code>sr_penalty = "ricker"</code>),</li>
+<li>No bias correction of recruitment or the initial ages
+(<code>bias_correct_pe = "none"</code> in <code>Setup_Mod_Dim</code>),
+so the recruitment deviation penalty is a sum of squares about zero
+rather than centered on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-\sigma_{R}^{2}/2</annotation></semantics></math>,
+and</li>
+<li>Initial numbers at age are free parameters for each sex (described
+below).</li>
+</ol>
+<p>The assessment writes its Ricker curve as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mi>A</mi><mi>S</mi><msup><mi>e</mi><mrow><mi>−</mi><mi>B</mi><mi>S</mi></mrow></msup></mrow><annotation encoding="application/x-tex">R = A S e^{-BS}</annotation></semantics></math>,
+while <code>SPoRC</code> uses the depletion form,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>S</mi><mi>/</mi><msub><mi>S</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>S</mi><mi>/</mi><msub><mi>S</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">R = R_{0}(S/S_{0})\exp\left(\alpha\left(1 - S/S_{0}\right)\right)</annotation></semantics></math>
 with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>h</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha = \log(4h/(1-h))</annotation></semantics></math>,
-and the two are the same curve at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mi>h</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>h</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha = \log(4h/(1-h))</annotation></semantics></math>.
+The two are the same curve at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><msub><mi>ϕ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\alpha = \log(A\phi_{0})</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>0</mn></msub><mo>=</mo><mi>α</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>B</mi><msub><mi>ϕ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_{0} = \alpha/(B\phi_{0})</annotation></semantics></math>,
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\phi_{0}</annotation></semantics></math>
 is unfished female spawning biomass per recruit at the reference year.
-Both are estimated here, so the conversion supplies starting values
-rather than fixed ones.</p>
-<p>Initial numbers at age are free (<code>init_age_strc = 4</code>),
-estimated per sex (<code>InitDevs_sex_spec = "est_all"</code>), sharing
-one level (<code>InitDevs_pen_center = "own_mean"</code>), and compared
-to each other (<code>Use_init_sex_pen = 1</code>).</p>
+Both are estimated here, so the conversion below only supplies starting
+values.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv_steepness</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">/</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span></span>
@@ -305,35 +273,38 @@ to each other (<code>Use_init_sex_pen = 1</code>).</p>
 <span>  t_spawn <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">t_spawn</span>,</span>
 <span>  use_rinit <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>init_age_strc = 4</code> projects no equilibrium at all: the
-deviations are the initial numbers themselves rather than multipliers on
-an equilibrium, which is what the assessment estimates. Under that
-option the deviations are log abundances, so the penalty on them is a
-prior on log abundance directly.</p>
-<p><code>InitDevs_sex_spec = "est_all"</code> gives each sex its own
-curve. Pairing it with <code>InitDevs_pen_center = "own_mean"</code>
-pools the center over every penalized cell across both sexes, so the
-sexes share one estimated level. That is stationary at the same point as
-the assessment, whose shared
+<p>In the assessment, initial numbers at age are written as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>N</mi><mtext mathvariant="normal">init</mtext></msup></mrow><mo accent="true">¯</mo></mover><mo>+</mo><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>a</mi><mo>=</mo><mn>2</mn><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow><annotation encoding="application/x-tex">N_{y_{1},a,s} = \tfrac{1}{2}\exp\left(\overline{\log N^{\text{init}}} + \epsilon^{\text{init}}_{a,s}\right)
+\qquad a = 2, \ldots, a_{+}</annotation></semantics></math></p>
+<p>where one level
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>N</mi><mtext mathvariant="normal">init</mtext></msup></mrow><mo accent="true">¯</mo></mover><annotation encoding="application/x-tex">\overline{\log N^{\text{init}}}</annotation></semantics></math>
-forces the pooled deviations to sum to zero at its own estimate.</p>
+is shared and each sex has its own deviations
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>a</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">init</mtext></msubsup><annotation encoding="application/x-tex">\epsilon^{\text{init}}_{a,s}</annotation></semantics></math>,
+penalized about zero. With <code>init_age_strc = 4</code>, the
+deviations are the initial log numbers themselves rather than
+multipliers on an equilibrium, so the penalty is a prior on log
+abundance. <code>InitDevs_sex_spec = "est_all"</code> gives each sex its
+own deviations, and <code>InitDevs_pen_center = "own_mean"</code> pools
+the center of the penalty over both sexes, which is stationary at the
+same point as the assessment’s shared level.</p>
 <p><code>Use_init_sex_pen</code> adds the likelihood penalty between the
 sexes. A sum of squares with weight one corresponds to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 1/\sqrt{2}</annotation></semantics></math>,
-which is <code>dat$sigmaR</code> here.</p>
-<p>The recruitment deviation penalty is a sum of squares about zero.
-Turning the bias ramp on with every break past the last year is what
-centers it there; <code>do_rec_bias_ramp = 0</code> would instead hold
-the ramp at one and center the penalty on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-\sigma_{R}^{2}/2</annotation></semantics></math>.</p>
+which is <code>dat$sigmaR</code> here. This penalty sets how far apart
+the two sexes’ initial age structures can be, not how variable each is,
+since with sex-specific selectivity and mortality the two sexes need not
+deviate from equilibrium by the same amount.</p>
 </div>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Weight at age and maturity are year specific empirical inputs, and
-spawning biomass is female only, so the male slice of maturity is never
-read. Natural mortality is estimated by sex, with a lognormal prior on
-the female’s.</p>
+<p>Next, we parameterize the biological dynamics with
+<code>Setup_Mod_Biologicals</code>. Weight-at-age and maturity-at-age
+are year-specific empirical inputs, and spawning biomass is female only,
+so male maturity is never used. Natural mortality is estimated for each
+sex (<code>M_sexblk_spec = list(1, 2)</code>, one block per sex, with
+every other block a single group), with a lognormal prior on female
+natural mortality only.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -357,9 +328,6 @@ the female’s.</p>
 <span>  addtosrvidx <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  addtofishidx <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>M_sexblk_spec = list(1, 2)</code> is what makes mortality sex
-specific: one block per sex, so two parameters. Every other block
-specification is a single group.</p>
 <p><code>comp_const_obs = 1</code> puts the 0.001 constant on both sides
 of the multinomial likelihood (i.e., on the observed and predicted
 compositions).</p>
@@ -367,7 +335,8 @@ compositions).</p>
 <div class="section level2">
 <h2 id="movement-and-tagging">Movement and tagging<a class="anchor" aria-label="anchor" href="#movement-and-tagging"></a>
 </h2>
-<p>Neither is used.</p>
+<p>Given that this is a single-region model, neither movement nor
+tagging is used.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>, use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                                 Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>, do_recruits_move <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
@@ -377,8 +346,9 @@ compositions).</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The assessment weights its catch likelihood by 300, which is a
-lognormal at
+<p>Fishery dynamics are then set up with
+<code>Setup_Mod_Catch_and_F</code>. The assessment weights its catch
+likelihood by 300, which is a lognormal with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mn>600</mn></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 1/\sqrt{600}</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
@@ -397,14 +367,21 @@ toward 0.2 and one forcing the mean deviation to zero.
 <code>ln_F_mean_spec = "fix"</code> does the same thing by fixing the
 mean, so the deviations have all of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">\log F</annotation></semantics></math>.
-Hoervrt, yhr first has no counterpart in <code>SPoRC</code> is left
+However, the first has no counterpart in <code>SPoRC</code> and is left
 out.</p>
 </div>
 <div class="section level2">
 <h2 id="fishery-compositions">Fishery compositions<a class="anchor" aria-label="anchor" href="#fishery-compositions"></a>
 </h2>
-<p>Compositions are joint across sexes, females then males, so each
-year’s observation holds the sex ratio as well as the age structure.</p>
+<p>Fishery compositions are set up with
+<code>Setup_Mod_FishIdx_and_Comps</code>. There is no fishery index, so
+<code>fish_idx_type = "none"</code> with <code>UseFishIdx</code> set to
+0 (<code>FishIdx_LikeType</code> still needs a value, but is never
+evaluated). Fishery age compositions are joint across sexes
+(<code>spltRjntS</code>), one multinomial over females then males, so
+each year’s observation holds the sex ratio as well as the age
+structure. Since the joint composition is one observation rather than
+two, the input sample size is supplied for the first sex only.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -424,18 +401,16 @@ year’s observation holds the sex ratio as well as the age structure.</p>
 <span>  FishAgeComps_Type <span class="op">=</span> <span class="st">"spltRjntS_Year_1-terminal_Fleet_1"</span>,</span>
 <span>  FishLenComps_Type <span class="op">=</span> <span class="st">"none_Year_1-terminal_Fleet_1"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>spltRjntS</code> is the joint form: one multinomial over both
-sexes at once, which holds the sex ratio. The input sample size goes in
-the first sex’s slot, since the joint composition is one observation
-rather than two. There is no fishery index, so
-<code>fish_idx_type = "none"</code> with the use flags off;
-<code>FishIdx_LikeType</code> still has to name a family, and it is
-never evaluated.</p>
 </div>
 <div class="section level2">
 <h2 id="survey-index-and-compositions">Survey index and compositions<a class="anchor" aria-label="anchor" href="#survey-index-and-compositions"></a>
 </h2>
-<p>The index is on fleet 1 and the compositions on fleet 2.</p>
+<p>The same arguments are expected for survey indices and compositions
+(<code>Setup_Mod_SrvIdx_and_Comps</code>). The biomass index is on fleet
+1 and the joint-sex age compositions on fleet 2. The observed index
+standard errors are supplied on the log scale, converted from the
+assessment’s coefficients of variation with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msqrt><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma = \sqrt{\log(\text{CV}^{2} + 1)}</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -456,13 +431,34 @@ never evaluated.</p>
 <span>  SrvLenComps_Type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"none_Year_1-terminal_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">n_srv</span><span class="op">)</span>,</span>
 <span>  t_srv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">t_srv</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="va">n_srv</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The observed index standard errors go in on the log scale, converted
-from the assessment’s coefficients of variation by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msqrt><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma = \sqrt{\log(\text{CV}^{2} + 1)}</annotation></semantics></math>.</p>
 </div>
 <div class="section level2">
 <h2 id="fishery-selectivity-and-catchability">Fishery selectivity and catchability<a class="anchor" aria-label="anchor" href="#fishery-selectivity-and-catchability"></a>
 </h2>
+<p>Next, fishery selectivity is specified with
+<code>Setup_Mod_Fishsel_and_Q</code>. In the assessment, it is written
+as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>k</mi><mi>f</mi></msub><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><msubsup><mi>a</mi><mi>f</mi><mn>50</mn></msubsup><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>f</mi></mrow><mn>50</mn></msubsup></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mspace width="2.0em"></mspace><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>m</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>=</mo><mfrac><msup><mi>e</mi><mi>γ</mi></msup><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>k</mi><mi>m</mi></msub><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>m</mi></mrow><mi>k</mi></msubsup></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><msubsup><mi>a</mi><mi>m</mi><mn>50</mn></msubsup><msup><mi>e</mi><msubsup><mi>δ</mi><mrow><mi>y</mi><mo>,</mo><mi>m</mi></mrow><mn>50</mn></msubsup></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{Sel}^{\text{Fsh}}_{y,a,f} = \frac{1}{1 + \exp\left[-k_{f}e^{\delta^{k}_{y,f}}\left(a - a^{50}_{f}e^{\delta^{50}_{y,f}}\right)\right]}
+\qquad \text{Sel}^{\text{Fsh}}_{y,a,m} = \frac{e^{\gamma}}{1 + \exp\left[-k_{m}e^{\delta^{k}_{y,m}}\left(a - a^{50}_{m}e^{\delta^{50}_{y,m}}\right)\right]}</annotation></semantics></math></p>
+<p>In the case of northern rock sole, fishery selectivity is
+parameterized as such:</p>
+<ol style="list-style-type: decimal">
+<li>Logistic, with ages beyond 17 kept at the age-17 value
+(<code>_NSelBins_17</code>, the assessment’s
+<code>nselages</code>),</li>
+<li>Annual deviations on both parameters, independent across years, with
+their standard deviations fixed at the assessment’s values for both
+sexes (<code>fishsel_pe_pars_spec = "fix"</code>), 0.35 on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>a</mi><mn>50</mn></msup><annotation encoding="application/x-tex">a^{50}</annotation></semantics></math>
+and 0.2 on the slope, and</li>
+<li>Each sex has its own
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>a</mi><mn>50</mn></msup><annotation encoding="application/x-tex">a^{50}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
+and the male curve is multiplied by an estimated constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><mi>γ</mi></msup><annotation encoding="application/x-tex">e^{\gamma}</annotation></semantics></math>
+(<code>fish_sel_sex_offset = "scale"</code>).</li>
+</ol>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -476,29 +472,22 @@ from the assessment’s coefficients of variation by
 <span>  fishsel_pe_pars_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  fish_q_spec <span class="op">=</span> <span class="st">"fix"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Three settings in this call deserve comment, namely the selectivity
-plateau, the sex offset and the deviation penalties.</p>
-<p><code>_NSelBins_17</code> is the plateau. Bins beyond 17 are kept at
-bin 17’s value rather than evaluated through the logistic, which is the
-assessment’s <code>nselages</code>.</p>
-<p><code>fish_sel_sex_offset = "scale"</code> multiplies the male curve
-by an estimated constant
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><mi>γ</mi></msup><annotation encoding="application/x-tex">e^{\gamma}</annotation></semantics></math>.
-Each sex keeps its own
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>a</mi><mn>50</mn></msup><annotation encoding="application/x-tex">a^{50}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>;
-only the scale links them. The scaled curve is allowed above one, though
-here it sits below.</p>
-<p><code>fishsel_pe_pars_spec = "fix"</code> holds the deviation
-penalties at the assessment’s own standard deviations, 0.35 on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>a</mi><mn>50</mn></msup><annotation encoding="application/x-tex">a^{50}</annotation></semantics></math>
-and 0.2 on the slope, for both sexes. The deviations are independent
-across years, which is <code>cont_tv_fish_sel = "iid"</code>.</p>
+<p>The plateau matters, since in years with a shallow slope the curve
+has not saturated by age 17, and evaluating it smoothly changes total
+biomass by about two percent. The scaled male curve may go above one,
+although here it tops out below one.</p>
 </div>
 <div class="section level2">
 <h2 id="survey-selectivity-and-catchability">Survey selectivity and catchability<a class="anchor" aria-label="anchor" href="#survey-selectivity-and-catchability"></a>
 </h2>
+<p>Survey selectivity (<code>Setup_Mod_Srvsel_and_Q</code>) is logistic
+and time-invariant, with the same plateau. The male parameters are
+offsets on the female’s (<code>srv_sel_sex_offset = "par"</code>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mi>m</mi><mn>50</mn></msubsup><mo>=</mo><msubsup><mi>a</mi><mi>f</mi><mn>50</mn></msubsup><msup><mi>e</mi><msub><mi>δ</mi><mn>50</mn></msub></msup></mrow><annotation encoding="application/x-tex">a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>m</mi></msub><mo>=</mo><msub><mi>k</mi><mi>f</mi></msub><msup><mi>e</mi><msub><mi>δ</mi><mi>k</mi></msub></msup></mrow><annotation encoding="application/x-tex">k_{m} = k_{f}e^{\delta_{k}}</annotation></semantics></math>,
+as in the assessment. Catchability is estimated for fleet 1 with a
+lognormal prior, and fixed for fleet 2, which has no index.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Srvsel_and_Q.html">Setup_Mod_Srvsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -514,21 +503,12 @@ across years, which is <code>cont_tv_fish_sel = "iid"</code>.</p>
 <span>                           mu <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">q_prior</span><span class="op">$</span><span class="va">mu</span>, sd <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">q_prior</span><span class="op">$</span><span class="va">sd</span><span class="op">)</span>,</span>
 <span>  t_srv <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">t_srv</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="va">n_srv</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>est_shared_f_1</code> on fleet 2 is what makes the composition
-fleet read the index fleet’s curve, so the two survey fleets are one
-gear seen at two times. Fleet 2’s catchability is fixed, since it has no
-index to scale. This is needed given the inconsistency with the survey
+<p><code>est_shared_f_1</code> on fleet 2 makes the two survey fleets
+share one curve. This is needed given the inconsistency with the survey
 timing with respect to when it observes the index and composition
 information (should be identical between the two data sources, but is
 not).</p>
-<p><code>srv_sel_sex_offset = "par"</code> is the other offset form: the
-male parameter slots hold offsets on the female’s rather than parameters
-of their own, so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mi>m</mi><mn>50</mn></msubsup><mo>=</mo><msubsup><mi>a</mi><mi>f</mi><mn>50</mn></msubsup><msup><mi>e</mi><msub><mi>δ</mi><mn>50</mn></msub></msup></mrow><annotation encoding="application/x-tex">a^{50}_{m} = a^{50}_{f}e^{\delta_{50}}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>m</mi></msub><mo>=</mo><msub><mi>k</mi><mi>f</mi></msub><msup><mi>e</mi><msub><mi>δ</mi><mi>k</mi></msub></msup></mrow><annotation encoding="application/x-tex">k_{m} = k_{f}e^{\delta_{k}}</annotation></semantics></math>,
-which is how the assessment writes them.</p>
-<p>The catchability prior needs care. The assessment penalizes
+<p>The assessment penalizes
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">\log q</annotation></semantics></math>
 against
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mn>1.5</mn></mrow><annotation encoding="application/x-tex">\log 1.5</annotation></semantics></math>
@@ -537,14 +517,17 @@ at
 but it writes the penalty over a vector of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>
 with one element per survey year, so the same prior is accidentally
-counted 42 times. One parameter at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>0.2</mn><mi>/</mi><msqrt><mn>42</mn></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 0.2/\sqrt{42}</annotation></semantics></math>
-holds the same information, which is what <code>dat$q_prior$sd</code>
-holds.</p>
+counted 42 times. Thus, <code>dat$q_prior$sd</code> is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.2</mn><mi>/</mi><msqrt><mn>42</mn></msqrt></mrow><annotation encoding="application/x-tex">0.2/\sqrt{42}</annotation></semantics></math>,
+which holds the same information for one parameter.</p>
 </div>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
+<p>The last helper function is <code>Setup_Mod_Weighting</code>. Every
+weight is one, since the assessment’s catch weight of 300 is already in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>C</mi></msub><annotation encoding="application/x-tex">\sigma_{C}</annotation></semantics></math>,
+and its composition weights of one are in the input sample sizes.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -559,18 +542,13 @@ holds.</p>
 <span><span class="va">data</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span></span>
 <span><span class="va">parameters</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">par</span></span>
 <span><span class="va">mapping</span> <span class="op">&lt;-</span> <span class="va">input_list</span><span class="op">$</span><span class="va">map</span></span></code></pre></div>
-<p>Every weight is one. The assessment’s own weights are kept as
-standard deviations where they belong instead: the catch weight of 300
-became
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>C</mi></msub><annotation encoding="application/x-tex">\sigma_{C}</annotation></semantics></math>,
-and the composition weights of one are the input sample sizes.</p>
 </div>
 <div class="section level2">
 <h2 id="starting-at-the-assessments-estimate">Starting at the assessment’s estimate<a class="anchor" aria-label="anchor" href="#starting-at-the-assessments-estimate"></a>
 </h2>
-<p>Every parameter is set to the assessment’s maximum likelihood
-estimate, and the objective is evaluated there before anything is
-optimized.</p>
+<p>Before fitting, we set every parameter to the assessment’s maximum
+likelihood estimate and evaluate the objective function there without
+optimizing.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_F_mean</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">log_avg_fmort</span></span>
 <span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_F_devs</span><span class="op">[</span><span class="fl">1</span>,,<span class="fl">1</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">fmort_dev</span></span>
@@ -614,12 +592,11 @@ total biomass (January 1)        0.0037 %
 predicted catch                  0.0004 %
 fishery selectivity, both sexes  6.1e-16
 survey selectivity, both sexes   4.4e-16</code></pre>
-<p>Those are the assessment’s own reported values, which print six
-significant digits, so the comparison is at the precision the files were
-written.</p>
-<p><code>SPoRC</code> writes each likelihood component as a proper
-density while the assessment drops normalizing constants, so the
-comparison subtracts exactly the constants the assessment omits:</p>
+<p>The assessment’s reported values are printed to six significant
+digits, which is the precision of this comparison. <code>SPoRC</code>
+writes each likelihood component as a proper density while the
+assessment drops normalizing constants, so the comparison subtracts
+exactly the constants the assessment omits:</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -703,20 +680,19 @@ comparison subtracts exactly the constants the assessment omits:</p>
 </tr>
 </tbody>
 </table>
-<p>Every difference is at the assessment’s own print precision. The
-largest, the fishery compositions, is 2.7 thousandths on a component of
-1311.</p>
+<p>Every difference is within the assessment’s own print precision.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
 </h2>
+<p>We are finally done with the setup, and can now fit the model.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">est</span><span class="op">$</span><span class="va">sdrep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">est</span>, hessian.fixed <span class="op">=</span> <span class="va">est</span><span class="op">$</span><span class="fu">he</span><span class="op">(</span><span class="va">est</span><span class="op">$</span><span class="va">optim</span><span class="op">$</span><span class="va">par</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>353 parameters against the assessment’s 405, the difference being the
-projection block the assessment estimates alongside the model. The
-objective falls from 1518.549 at the assessment’s estimate to 1518.543,
-and the gradient reaches
+<p><code>SPoRC</code> estimates 353 parameters against the assessment’s
+405, the difference being the projection block the assessment estimates
+alongside the model. The objective function falls slightly from the
+assessment’s estimate (1518.549 to 1518.543), with a maximum gradient of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.7</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.7\times10^{-11}</annotation></semantics></math>.</p>
 <table class="table">
 <thead><tr class="header">
@@ -775,32 +751,33 @@ male</td>
 <div class="section level2">
 <h2 id="why-the-two-differ">Why the two differ<a class="anchor" aria-label="anchor" href="#why-the-two-differ"></a>
 </h2>
-<p>One penalty is left. The assessment adds
+<p>One penalty in the assessment is left out of <code>SPoRC</code>:
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.01</mn><msub><mo>∑</mo><mi>y</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>F</mi><mi>y</mi></msub><mo>−</mo><mn>0.2</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">0.01\sum_{y}(F_{y} - 0.2)^{2}</annotation></semantics></math>,
-pulling every year’s fishing mortality toward 0.2. Its weight of 0.01 is
+which pulls every year’s fishing mortality toward 0.2. Its weight of
+0.01 is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≈</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">\sigma \approx 7</annotation></semantics></math>
 on the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
-scale, which is a numerical stabilizer left over from the early
-estimation phases rather than a statement about fishing mortality, so
-<code>SPoRC</code> does not have it.</p>
-<p>Adding it back closes the rest of the gap. With it the assessment’s
-estimate is stationary in <code>SPoRC</code>’s objective to better than
-the assessment’s own convergence level, the optimizer moves the
+scale, a numerical stabilizer left over from the early estimation phases
+rather than a statement about fishing mortality.</p>
+<p>Adding it back closes the rest of the gap: the assessment’s estimate
+is then stationary in <code>SPoRC</code>’s objective function to better
+than the assessment’s own convergence level, the optimizer moves the
 objective by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4\times10^{-11}</annotation></semantics></math>,
 and every quantity above matches to the digits the assessment reports.
-Without it, spawning biomass sits 0.02 percent from the assessment at
-the median and 0.13 percent in 1975.</p>
-<p>Two constants remain and neither matters: the assessment adds
+Without it, spawning biomass differs by the amounts in the table above,
+most in 1975.</p>
+<p>Two other constants remain, although neither matters: the assessment
+adds
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math>
 inside its catch logarithms and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><annotation encoding="application/x-tex">10^{-3}</annotation></semantics></math>
-to its Ricker prediction, worth
+to its Ricker prediction, which are worth
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><annotation encoding="application/x-tex">10^{-7}</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4\times10^{-6}</annotation></semantics></math>
-objective units.</p>
+objective function units.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

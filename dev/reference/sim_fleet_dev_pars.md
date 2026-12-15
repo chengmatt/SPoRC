@@ -16,9 +16,9 @@ sim_fleet_dev_pars(sim_env, sim)
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 ## Value
 
-The replicate's own under a joint self test, else the one every
-replicate shares.
+The replicate's own parameter list under a joint self-test, otherwise
+the one all replicates share.

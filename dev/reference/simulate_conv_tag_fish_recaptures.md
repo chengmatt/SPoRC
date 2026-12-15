@@ -1,10 +1,10 @@
 # Simulate conventional tag recaptures for fishery fleets
 
-Draws observed recapture counts for one liberty, season and cohort cell
-from the predicted recaptures, under the Poisson, negative binomial, or
-the release- and recovery-conditioned multinomial and
-Dirichlet-multinomial. Dims absent from `tag_recaptures_attr` are summed
-over and the recaptures are written into index 1 of each.
+Draws observed recaptures for one liberty, season and cohort cell from
+the predicted recaptures. Dimensions not in `tag_recaptures_attr` are
+summed and written into index 1. The release-conditioned forms add a
+not-recaptured bin before the draw and remove it after, and the
+recovery-conditioned forms condition on the total predicted recaptures.
 
 ## Usage
 
@@ -34,38 +34,37 @@ simulate_conv_tag_fish_recaptures(
 
 - conv_fish_tag_like:
 
-  Integer likelihood: `0` Poisson, `1` negative binomial, `2` and `3`
-  the release- and recovery-conditioned multinomial, `4` and `5` the two
-  Dirichlet-multinomials.
+  Likelihood code: `0` Poisson, `1` negative binomial, `2`
+  release-conditioned multinomial, `3` recovery-conditioned multinomial,
+  `4` release-conditioned Dirichlet-multinomial, `5`
+  recovery-conditioned Dirichlet-multinomial.
 
 - tag_recaptures_attr:
 
-  Which dims are attended in the recapture likelihood, built from `"p"`,
-  `"a"` and `"s"` joined by underscores. Region and fleet are always
-  kept, and the rest are summed over into index 1.
+  Dimensions resolved in the recapture likelihood, from `"p"`, `"a"` and
+  `"s"` joined by underscores. Region and fleet are always resolved.
 
 - conv_tagged_fish:
 
-  Released tagged fish
-  `[n_conv_tag_cohorts × n_pop × n_ages × n_sexes × n_sims]`, the
-  release sample size for the release-conditioned forms.
+  Tagged fish released
+  `[n_conv_tag_cohorts x n_pop x n_ages x n_sexes x n_sims]`, the sample
+  size for the release-conditioned forms.
 
 - pred_conv_tag_fish_recap:
 
   Predicted recaptures
-  `[conv_tag_max_liberty × n_seas × n_conv_tag_cohorts × n_pop × n_regions × n_ages × n_sexes × n_fish_fleets × n_sims]`.
+  `[conv_tag_max_liberty x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets x n_sims]`.
 
 - obs_conv_tag_fish_recap:
 
-  Observed recaptures on the same dims, written in place at the
-  `[ry, rseas, tc, ...]` slice.
+  Observed recaptures, dimensioned as `pred_conv_tag_fish_recap`.
 
 - ln_conv_fish_tag_theta:
 
-  Log overdispersion: the negative binomial size is
-  `exp(ln_conv_fish_tag_theta)` and the Dirichlet-multinomial
-  concentration `exp(ln_conv_fish_tag_theta) × N × p`. Ignored by the
-  Poisson and the multinomial.
+  Log overdispersion. The negative binomial size is
+  `exp(ln_conv_fish_tag_theta)`, and the Dirichlet-multinomial
+  concentration is `exp(ln_conv_fish_tag_theta) * N * p`. Not used by
+  the Poisson and multinomial.
 
 - ry, rseas, tc, sim:
 
@@ -73,33 +72,23 @@ simulate_conv_tag_fish_recaptures(
 
 - n_pop, n_regions, n_ages, n_sexes, n_fish_fleets:
 
-  Dimension sizes.
+  Model dimensions.
 
 - tag_pools:
 
   List of the population, age and sex groups the estimation model pools
-  recaptures over (`conv_tag_pop_pool` and the rest). A negative
-  binomial with a group of more than one attended level is drawn once
-  per group, into the group's first level. `NULL` (default) draws every
-  cell on its own.
+  recaptures over (`conv_tag_pop_pool` and the others) (default =
+  `NULL`, each cell drawn on its own). Under the negative binomial, a
+  group with more than one resolved level is drawn once, into the
+  group's first level.
 
 - tag_fleets:
 
   Fleets whose recaptures the estimation model fits
-  (`use_conv_fish_tagging == 1`). The recovery-conditioned forms draw
-  their total over these fleets alone, as the estimation model
-  conditions on it; `NULL` (default) is every fleet.
+  (`use_conv_fish_tagging = 1`) (default = `NULL`, all fleets). The
+  recovery-conditioned forms draw their total over these fleets only.
 
 ## Value
 
 `obs_conv_tag_fish_recap` with the draws filled in at
-`[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim]`, the
-summed dims fixed at index 1.
-
-## Details
-
-The release-conditioned forms express the predictions as proportions of
-the tags released, appending a not-recaptured bin to complete the
-probability vector before the draw and removing it afterwards. The
-recovery-conditioned forms condition on the total predicted recaptures
-and need no such bin.
+`[ry, rseas, tc, , , , , , sim]`, with summed dimensions at index 1.

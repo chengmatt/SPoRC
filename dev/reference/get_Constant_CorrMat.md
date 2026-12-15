@@ -1,10 +1,8 @@
-# Construct a constant (exchangeable) correlation matrix
+# Build a constant correlation matrix
 
-Builds an \\n \times n\\ correlation matrix with 1 on the diagonal and
-\\\rho\\ on all off-diagonal elements, corresponding to a compound
-symmetry (exchangeable) covariance structure. Used in SPoRC to model
-constant correlation across sexes in the 2D logistic-normal composition
-likelihood (`comp_like = 4`).
+Returns an \\n \times n\\ correlation matrix with ones on the diagonal
+and \\\rho\\ everywhere else. Used for the correlation across sexes in
+the 2D logistic normal composition likelihood (`comp_like = 4`).
 
 ## Usage
 
@@ -16,17 +14,15 @@ get_Constant_CorrMat(n, rho)
 
 - n:
 
-  Integer. Matrix dimension (typically `n_sexes`).
+  Matrix dimension (generally `n_sexes`).
 
 - rho:
 
-  Numeric. Off-diagonal correlation in \\(-1, 1)\\. A value of 0
-  produces the identity matrix; a value approaching 1 produces
-  near-perfect correlation across sexes.
+  Correlation between any two elements, in \\(-1, 1)\\.
 
 ## Value
 
-Numeric \\n \times n\\ correlation matrix.
+An \\n \times n\\ correlation matrix.
 
 ## Examples
 

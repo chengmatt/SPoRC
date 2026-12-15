@@ -1,8 +1,8 @@
 # Equilibrium recruitment from spawning biomass
 
-The same two curves evaluated at a spawning biomass rather than a
-per-recruit quantity, for the spatial solvers that iterate on
-recruitment directly.
+Evaluates the Beverton-Holt or Ricker stock-recruitment curve at a
+spawning biomass, rather than per recruit, for the spatial solvers that
+solve for recruitment directly.
 
 ## Usage
 
@@ -30,4 +30,8 @@ equil_rec_ssb(S, S0, R0, h, rec_model)
 
 - rec_model:
 
-  1 for Beverton-Holt, 2 for Ricker.
+  Stock-recruitment curve: `1` Beverton-Holt, `2` Ricker.
+
+## Value
+
+Recruitment at `S`.

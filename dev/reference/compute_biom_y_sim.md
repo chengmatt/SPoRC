@@ -1,9 +1,9 @@
-# Compute spawning-time biomass quantities for one simulation year/season
+# Spawning biomass quantities for one year
 
-The operating model's state at year `y` and season `seas`, always the
-spawning season, sliced at replicate `sim` and given to
+Slices the operating model's state at year `y`, the spawning season and
+replicate `sim`, and passes it to
 [`biom_at_spawn`](https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.md),
-which the estimation model and the forward projection also run.
+which the estimation model and projections also use.
 
 ## Usage
 
@@ -15,22 +15,31 @@ compute_biom_y_sim(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL)
 
 - y:
 
-  Year integer
+  Year index.
 
 - seas:
 
-  Season integer
+  Season index (the spawning season).
 
 - sim:
 
-  Simulation integer
+  Replicate index.
 
 - sim_env:
 
-  Simulation environment
+  Simulation environment.
 
-- NAA_s, ZAA_s:
+- NAA_s:
 
-  Arrays `[n_pop, n_regions, 1, 1, n_ages, n_sexes]` of numbers and
-  total mortality to use instead of the stored ones, for a trial F.
-  `NULL` reads `sim_env`.
+  Numbers at age `[n_pop x n_regions x 1 x 1 x n_ages x n_sexes]` to use
+  in place of the stored ones, for a trial F (default = `NULL`, read
+  from `sim_env`).
+
+- ZAA_s:
+
+  Total mortality at age, dimensioned as `NAA_s`, for a trial F (default
+  = `NULL`, read from `sim_env`).
+
+## Value
+
+List of `Total_Biom_y`, `SSB_y`, `Dynamic_SSB0_y` and `eff_SSB_y`.

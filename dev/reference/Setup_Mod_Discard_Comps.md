@@ -1,8 +1,10 @@
-# Set up discard age and length composition inputs
+# Set up discard age and length compositions
 
-Sets the observed discard compositions, pooled and population-specific,
-with their use flags, input sample sizes, likelihood and composition
-types, and the overdispersion and correlation parameters and maps.
+Helper function used by
+[`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+to set up the discard age and length compositions, pooled and
+population-specific, with their likelihoods, overdispersion parameters
+and mapping.
 
 ## Usage
 
@@ -41,112 +43,168 @@ Setup_Mod_Discard_Comps(
 
 - input_list:
 
-  Main model input list with data, parameter and mapping lists.
+  Input list with `$data`, `$par` and `$map`.
 
 - ObsFishAgeComps_discard:
 
   Observed discard age compositions
-  `[n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  `[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (required).
 
 - UseFishAgeComps_discard:
 
-  Use flags `[n_regions, n_years, n_seas, n_fish_fleets]`.
+  Indicator for whether to fit each discard age composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ISS_FishAgeComps_discard:
 
-  Optional input sample sizes
-  `[n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  Input sample sizes for the discard age compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`, or `NULL`
+  to sum them from `ObsFishAgeComps_discard`.
 
 - ObsFishLenComps_discard:
 
   Observed discard length compositions
-  `[n_regions, n_years, n_seas, n_lens, n_sexes, n_fish_fleets]`.
+  `[n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (required).
 
 - UseFishLenComps_discard:
 
-  Use flags `[n_regions, n_years, n_seas, n_fish_fleets]`.
+  Indicator for whether to fit each discard length composition
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (required).
 
 - ISS_FishLenComps_discard:
 
-  Optional input sample sizes
-  `[n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  Input sample sizes for the discard length compositions
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`, or `NULL`
+  to sum them from `ObsFishLenComps_discard`.
 
-- FishAgeComps_discard_LikeType, FishLenComps_discard_LikeType:
+- FishAgeComps_discard_LikeType:
 
-  Character vectors `[n_fish_fleets]`, one of `"none"`, `"Multinomial"`,
-  `"Dirichlet-Multinomial"`, the three logistic-normal forms or their
-  three `-miss0` counterparts.
+  Likelihood for the discard age compositions, with the same options as
+  `FishAgeComps_LikeType` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
 
-- FishAgeComps_discard_Type, FishLenComps_discard_Type:
+- FishLenComps_discard_LikeType:
 
-  Encoded composition structure by year and fleet.
+  Likelihood for the discard length compositions, with the same options
+  as `FishAgeComps_LikeType` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
+
+- FishAgeComps_discard_Type:
+
+  Discard age composition type, in the same form as `FishAgeComps_Type`
+  in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
+
+- FishLenComps_discard_Type:
+
+  Discard length composition type, in the same form as
+  `FishAgeComps_Type` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
 
 - ObsFishAgeComps_discard_pop:
 
   Observed population-specific discard age compositions
-  `[n_pop, n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  `[n_pop x n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (required).
 
 - UseFishAgeComps_discard_pop:
 
-  Use flags `[n_pop, n_regions, n_years, n_seas, n_fish_fleets]`.
+  Indicator for whether to fit each population-specific discard age
+  composition `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (required).
 
 - ISS_FishAgeComps_discard_pop:
 
-  Optional input sample sizes
-  `[n_pop, n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  Input sample sizes for the population-specific discard age
+  compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`, or
+  `NULL` to sum them from `ObsFishAgeComps_discard_pop`.
 
 - ObsFishLenComps_discard_pop:
 
   Observed population-specific discard length compositions
-  `[n_pop, n_regions, n_years, n_seas, n_lens, n_sexes, n_fish_fleets]`.
+  `[n_pop x n_regions x n_years x n_seas x n_lens x n_sexes x n_fish_fleets]`
+  (required).
 
 - UseFishLenComps_discard_pop:
 
-  Use flags `[n_pop, n_regions, n_years, n_seas, n_fish_fleets]`.
+  Indicator for whether to fit each population-specific discard length
+  composition `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (required).
 
 - ISS_FishLenComps_discard_pop:
 
-  Optional input sample sizes
-  `[n_pop, n_regions, n_years, n_seas, n_sexes, n_fish_fleets]`.
+  Input sample sizes for the population-specific discard length
+  compositions
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`, or
+  `NULL` to sum them from `ObsFishLenComps_discard_pop`.
 
-- FishAgeComps_discard_pop_LikeType, FishLenComps_discard_pop_LikeType:
+- FishAgeComps_discard_pop_LikeType:
 
-  Character vectors `[n_fish_fleets]` for the population-specific
-  discard compositions.
+  Likelihood for the population-specific discard age compositions, with
+  the same options as `FishAgeComps_LikeType` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
 
-- FishAgeComps_discard_pop_Type, FishLenComps_discard_pop_Type:
+- FishLenComps_discard_pop_LikeType:
 
-  Encoded composition structure for the population-specific discard
-  compositions.
+  Likelihood for the population-specific discard length compositions,
+  with the same options as `FishAgeComps_LikeType` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
+
+- FishAgeComps_discard_pop_Type:
+
+  Population-specific discard age composition type, in the same form as
+  `FishAgeComps_Type` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
+
+- FishLenComps_discard_pop_Type:
+
+  Population-specific discard length composition type, in the same form
+  as `FishAgeComps_Type` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (required).
 
 - FishAgeComps_discard_bins:
 
-  Which age bins each fleet's discard age composition is fitted over,
-  either a list with one element per fleet (bin indices, or `NULL` for
-  all) or an `[n_obs_ages x n_fish_fleets]` array of 0/1 weights.
-  Indices are observed bins, after any ageing error. Excluded bins leave
-  the likelihood rather than being forced to be explained. Default
-  `NULL`, all bins.
+  Age bins each fleet's discard age compositions are fit over, as a list
+  with one element per fleet (bin indices, or `NULL` for all bins) or an
+  array `[n_obs_ages x n_fish_fleets]` of 0/1 weights (default = `NULL`,
+  all bins). Bins are the observed ages, after any ageing error.
 
-- FishLenComps_discard_bins, FishAgeComps_discard_pop_bins,
-  FishLenComps_discard_pop_bins:
+- FishLenComps_discard_bins:
 
-  Which bins the discard length, population-specific discard age and
-  population-specific discard length compositions are fitted over, in
-  the same format as `FishAgeComps_discard_bins`.
+  Length bins each fleet's discard length compositions are fit over, as
+  in `FishAgeComps_discard_bins` (default = `NULL`, all bins).
+
+- FishAgeComps_discard_pop_bins:
+
+  Age bins each fleet's population-specific discard age compositions are
+  fit over, as in `FishAgeComps_discard_bins` (default = `NULL`, all
+  bins).
+
+- FishLenComps_discard_pop_bins:
+
+  Length bins each fleet's population-specific discard length
+  compositions are fit over, as in `FishAgeComps_discard_bins` (default
+  = `NULL`, all bins).
 
 - ...:
 
-  Optional starting values for the overdispersion and correlation
-  parameters.
+  Starting values for the overdispersion and correlation parameters.
 
 ## Value
 
-`input_list` with the discard composition arrays, the computed or
-supplied input sample sizes, the integer-coded likelihood types, the
-composition type matrices by year and fleet, the population-specific
-discard structures, and the overdispersion and correlation parameters
-with their maps.
+Updated `input_list` with discard composition data, parameters and
+mapping.
 
 ## See also
 

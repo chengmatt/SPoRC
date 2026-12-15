@@ -1,11 +1,7 @@
-# Map AR1 correlation parameter for recruitment deviations
+# Map the AR1 correlation of recruitment deviations
 
-Constructs the `RecDevs_rho` factor map. `RecDevs_rho` is only read when
-`RecDevs_model = "ar1"` (see
-[`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md));
-under any other `RecDevs_model` every `RecDevs_rho` parameter is mapped
-to `NA` regardless of `RecDevs_rho_spec`, since the recruitment penalty
-never reads it.
+Builds the map for `RecDevs_rho` `[n_pop x n_regions]`. All values are
+turned off unless `RecDevs_model = "ar1"`.
 
 ## Usage
 
@@ -17,16 +13,13 @@ do_RecDevs_rho_mapping(input_list, RecDevs_rho_spec)
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists, as constructed
-  by upstream setup functions.
+  Input list with `$data`, `$par` and `$map`.
 
 - RecDevs_rho_spec:
 
-  Character string controlling the sharing and estimation structure for
-  `RecDevs_rho`: one of `"est_all"`, `"est_shared_pop"`,
-  `"est_shared_r"`, `"est_shared_pop_r"`, or `"fix"`.
+  How `RecDevs_rho` is estimated. Options: `"est_all"`,
+  `"est_shared_pop"`, `"est_shared_r"`, `"est_shared_pop_r"` or `"fix"`.
 
 ## Value
 
-The input `input_list` with `$map$RecDevs_rho` set to a factor vector of
-length `prod(dim(par$RecDevs_rho))`.
+Updated `input_list` with `$map$RecDevs_rho`.

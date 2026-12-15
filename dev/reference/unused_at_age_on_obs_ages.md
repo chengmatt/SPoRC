@@ -1,9 +1,9 @@
-# An unused at-age input moved onto the observed ages
+# Move an unused at-age input onto the observed ages
 
-Fits made before the at-age data sources sat on the observed ages hold
-their unused ones on the model ages. Nothing is observed there, so a
-placeholder on the observed ages replaces it. A data source the fit does
-observe is returned unchanged, for the shape checks.
+Helper function for fits made before the at-age data sources were on the
+observed ages, which hold their unused inputs on the model ages. An
+unused input is replaced by a placeholder on the observed ages, while a
+data source the fit uses is returned as given.
 
 ## Usage
 
@@ -19,20 +19,20 @@ unused_at_age_on_obs_ages(x, used, age_dim, n_obs_ages, fill = 0)
 
 - used:
 
-  Logical. `TRUE` when the fitted model observes this data source.
+  Whether the fitted model uses this data source.
 
 - age_dim:
 
-  Integer. Position of the age dim in `x`.
+  Position of the age dimension in `x`.
 
 - n_obs_ages:
 
-  Integer. Number of observed ages the operating model draws on.
+  Number of observed ages.
 
 - fill:
 
-  Value the placeholder holds.
+  Value of the placeholder (default = `0`).
 
 ## Value
 
-`x`, or an array of `fill` shaped like `x` but on `n_obs_ages` ages.
+`x`, or an array of `fill` shaped like `x` on `n_obs_ages` ages.

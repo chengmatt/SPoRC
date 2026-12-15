@@ -1,13 +1,12 @@
-# Compute Beverton-Holt Fmsy for a spatially explicit model
+# MSY reference point objective for a spatial model with one fishing mortality
 
-Equilibrium yield under a Beverton-Holt stock-recruit relationship,
-built from spawning biomass per recruit, the equilibrium recruitment
-formula and catch at age integrated over regions, seasons and movement.
-Yield counts landings from fleets with `is_discard_fleet == 0` only; a
-discard-only fleet's F stays in the \\Z\\ denominator, so the two
-mortality sources compete correctly. Covers multi-region
-single-population models with seasonal movement; straying needs
-`single_region_Fmsy`.
+Computes equilibrium yield across regions and seasons with movement,
+using one trial fishing mortality shared across regions (scaled by each
+region's fleet F fractions and selectivity) and equilibrium recruitment
+under the fitted stock-recruitment curve, and returns the negative
+yield. Used for single population models only. Yield only includes
+landings from fleets with `is_discard_fleet = 0`, while discard fleets
+still add to total mortality.
 
 ## Usage
 
@@ -19,37 +18,27 @@ global_Fmsy(pars, data)
 
 - pars:
 
-  Named list of RTMB parameters, holding `log_Fmsy`, the log-scale trial
-  \\F\_{MSY}\\.
+  Parameter list with `log_Fmsy`, the trial fishing mortality on the log
+  scale.
 
 - data:
 
-  Named list of RTMB data: the dimensions `n_regions`, `n_ages` and
-  `n_seas`; `seasdur` `[n_seas]`; `spawn_seas` and `t_spawn`;
-  `F_fract_flt` `[n_regions, n_seas, n_fish_fleets]`, the fleet F
-  fractions by region; `fish_sel` and `ret_sel`
-  `[1, n_regions, n_seas, n_ages, n_fish_fleets]`, the female
-  selectivity and the retained fraction of it; `dmr`
-  `[n_regions, n_seas, n_fish_fleets]`, the fraction of discards that
-  die; `natmort` `[n_regions, n_ages]`; `WAA` and `MatAA`
-  `[n_regions, n_seas, n_ages]`; `Movement`
-  `[n_regions, n_regions, n_seas, n_ages]`; `rec_region_prop` and
-  `sex_ratio_f` `[n_regions]`; `rec_seas_prop` `[n_seas]`; the steepness
-  `h` and unfished recruitment `R0`; and `is_discard_fleet`
-  `[n_fish_fleets]`, 1 for fleets whose catch is left out of landed
-  yield while still contributing to \\Z\\.
+  Data list built by
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
+  with the inputs of
+  [`global_SPR`](https://chengmatt.github.io/SPoRC/dev/reference/global_SPR.md)
+  for one population (except `SPR_x` and the stray inputs), plus:
+
+  - `h`: Steepness, averaged across regions
+
+  - `R0`: Unfished recruitment
+
+  - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
+    Ricker
+
+  - `is_discard_fleet`: Indicator for fleets left out of the yield
+    `[n_fish_fleets]`
 
 ## Value
 
-Numeric scalar, the negative equilibrium yield, minimized to find
-\\F\_{MSY}\\.
-
-## Details
-
-Fishing mortality at age splits into retained,
-`F_ret = F * selectivity * retention`, and dead discards,
-`F_disc = F * selectivity * (1 - retention) * dmr`, so survival runs on
-`Z = M + F_ret + F_disc`. Retained fish always die, only the fraction
-`dmr` of discards die, and the surviving `(1 - dmr)` keeps ageing,
-moving and spawning. Landed yield comes from the Baranov equation on the
-landed fraction alone.
+Negative total equilibrium yield.

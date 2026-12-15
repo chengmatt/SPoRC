@@ -1,17 +1,13 @@
-# One draw of a deviation surface from the process the estimation model penalizes
+# Draw a deviation surface from the estimation model's process
 
 The reverse of
 [`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md).
-A shared level is drawn once and written wherever it appears, at the sd
-of the slot the penalty reads it at. Under iid every level is its own
-normal. Under the random walk each level steps from the year before. A
-first year the estimation model gives a diffuse start (`rw_init_sigma`)
-keeps the replicate's own value, since that start leaves the level to
-the data, as the recruitment and F walks do; under `NA` it starts at the
-walk's own sd, as the penalty does. The 3D GMRF and the separable AR1
-draw each population, region and sex's whole surface over years and
-`bins` from the form's precision, conditional on the cells the map fixes
-at zero, which is the density the penalty evaluates at them.
+A shared level is drawn once, at the sd the penalty reads it at. Under
+iid, every level is drawn independently, and under a random walk, each
+level steps from the year before. The 3D GMRF and separable AR1 draw
+each population, region and sex's surface over years and `bins` from the
+precision, conditional on the fixed cells. The first `n_cond` years keep
+the fit's deviations, and later years are drawn given them.
 
 ## Usage
 
@@ -31,17 +27,18 @@ draw_growth_pe_surface(
 
 - PE_model:
 
-  Integer process error code, as `Get_PE_loglik` reads it.
+  Process error code, as in
+  [`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md).
 
 - map:
 
-  Integer array `[pop, region, year, bin, sex]` of the levels, `NA`
-  where a cell is fixed.
+  Deviation levels `[n_pop x n_regions x n_yrs x n_bins x n_sexes]`,
+  `NA` where fixed.
 
 - pe_pars:
 
-  Array `[pop, region, slot, sex]`, the half of `growth_pe_pars` the
-  form reads.
+  Process error parameters `[n_pop x n_regions x n_pars x n_sexes]`, the
+  half of `growth_pe_pars` the form reads.
 
 - bins:
 
@@ -49,27 +46,21 @@ draw_growth_pe_surface(
 
 - fit_devs:
 
-  The fit's deviations, shaped as `map`, read in the first `n_cond`
-  years only.
+  The fit's deviations, dimensioned as `map`, only read in the first
+  `n_cond` years (default = `NULL`).
 
 - n_cond:
 
-  Integer. Years that keep the fit's deviations. Default `0` draws every
-  year.
+  Number of leading years that keep the fit's deviations (default = `0`,
+  every year drawn).
 
 - rw_init_sigma:
 
-  The sd the estimation model gives a walk's first year, or `NA`
-  (default) for the walk's own.
+  Sd the estimation model gives a random walk's first year (default =
+  `NA`, the random walk's own sd). When supplied, that year keeps the
+  replicate's own value.
 
 ## Value
 
-Array shaped as `map`. A cell the map fixes keeps the fit's value, as
-the penalty reads it, zero when no fit is given.
-
-## Details
-
-The first `n_cond` years keep the fit's deviations, and the years after
-them are drawn given those: a random walk steps on from the fit's last
-value, and the correlated forms draw from the precision conditional on
-the fit's cells as well as the fixed ones.
+Array dimensioned as `map`. Fixed cells keep the fit's value, or zero
+when no fit is given.

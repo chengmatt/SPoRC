@@ -1,6 +1,7 @@
-# Validate the raw double normal limb flags
+# Check the raw double normal limb flags
 
-Validate the raw double normal limb flags
+Helper function that checks the 0/1 flags for the raw double normal
+limbs.
 
 ## Usage
 
@@ -12,7 +13,7 @@ setup_dbnrml_raw(x, n_fleets, what)
 
 - x:
 
-  `NULL` or a 0/1 matrix `[n_fleets x 2]`.
+  Flags `[n_fleets x 2]`, or `NULL`.
 
 - n_fleets:
 
@@ -20,8 +21,8 @@ setup_dbnrml_raw(x, n_fleets, what)
 
 - what:
 
-  Argument name for messages.
+  Argument name used in messages.
 
 ## Value
 
-An integer matrix `[n_fleets x 2]`, all zero for `NULL`.
+Integer matrix `[n_fleets x 2]`, all zero for `NULL`.

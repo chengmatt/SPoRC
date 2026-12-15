@@ -1,8 +1,9 @@
-# Set up recruitment dynamics for the operating model simulation
+# Set up recruitment dynamics for the operating model
 
-Sets the stock-recruit form and density dependence, \\R_0\\, steepness,
-sex ratio, the recruitment and initial age deviations, seasonal
-allocation, spawn timing and the equilibrium initialization. Call after
+Sets up the stock-recruitment relationship, unfished recruitment,
+steepness, sex ratio, recruitment and initial age deviations, seasonal
+apportionment of recruitment, spawn timing and the initial age structure
+for simulation. Call after
 [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 ## Usage
@@ -50,182 +51,190 @@ rec_seas_prop[, 1, ] <- 1
 
 - sim_list:
 
-  Simulation list returned by
+  Simulation list from
   [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 - do_recruits_move:
 
-  Integer flag. `0` (default) starts movement at age 2, `1` moves
-  recruits from age 1.
+  Whether recruits move (default = `0`). Options:
+
+  - `0`: Movement starts at age 2
+
+  - `1`: Movement starts at age 1 (recruits move)
 
 - sexratio_input:
 
-  Proportion of recruits per sex, array
-  `[n_pop x n_regions x n_yrs x n_sexes x n_sims]`. Default `1` for one
-  sex, `0.5` each for two.
+  Proportion of recruits by sex
+  `[n_pop x n_regions x n_yrs x n_sexes x n_sims]` (default = `1` for
+  one sex, `0.5` for each of two sexes).
 
 - R0_input:
 
-  Unfished equilibrium recruitment array
-  `[n_pop x n_regions x n_yrs x n_sims]`. Default `15`.
+  Unfished recruitment `[n_pop x n_regions x n_yrs x n_sims]` (default =
+  `15`).
 
 - rinit_input:
 
-  Equilibrium recruitment used for initialization under `use_rinit = 1`,
-  array `[n_pop x n_regions x n_sims]`. Default `15`.
+  Equilibrium recruitment used for the initial age structure
+  `[n_pop x n_regions x n_sims]` (default = `15`). Only used when
+  `use_rinit = 1`.
 
 - h_input:
 
-  Steepness array `[n_pop x n_regions x n_yrs x n_sims]`, values in
-  \\(0.2, 1)\\. Default `0.8`.
+  Steepness `[n_pop x n_regions x n_yrs x n_sims]`, between 0.2 and 1
+  (default = `0.8`).
 
 - stray_rate_input:
 
-  Natal-homing stray rate array `[n_pop x n_yrs x n_sims]`, the
-  proportion straying from the natal region at spawning. Default `0`.
+  Proportion of fish straying from their natal region at spawning
+  `[n_pop x n_yrs x n_sims]` (default = `0`).
 
 - ln_sigmaR:
 
-  Log-scale sd of the recruitment deviations, array
-  `[2 x n_pop x n_regions]`, index 1 the early period and 2 the late
-  period. The initial age deviations read index 1. Default `log(1)`. A
-  later
+  Recruitment standard deviation on the log scale
+  `[2 x n_pop x n_regions]` (default = `log(1)`). Index 1 is the early
+  period (also used for the initial age deviations) and index 2 the late
+  period. Note that
   [`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md)
-  that links recruitment overwrites both indices with that series'
-  settled value under the arrows, the same number the fit's own penalty
-  reads. A series that never settles falls back a step: a walk reads its
-  own sd line, and a moderated variance, having no sd line, leaves what
-  is passed here standing.
+  replaces these values when recruitment is linked in the DSEM.
 
 - rec_seas_prop_input:
 
-  Seasonal allocation of annual recruitment, array
-  `[n_pop x n_seas x n_sims]` summing to 1 across seasons. Default all
-  in season 1. Must be zero before `spawn_seas` when `rec_lag = 0` and
-  `spawn_seas > 1`.
+  Proportion of annual recruitment entering in each season
+  `[n_pop x n_seas x n_sims]`, summing to one over seasons (default =
+  all in season 1). Must be zero before `spawn_seas` when `rec_lag = 0`.
 
 - recruitment_opt:
 
-  Recruitment model, default `"bh_rec"`. `0`/`"mean_rec"` has no
-  stock-recruit relationship, `1`/`"bh_rec"` is Beverton-Holt and
-  requires `rec_dd = "local"` when `n_pop > 1`, and
-  `999`/`"resample_from_input"` resamples years from `Rec_input`, using
-  historical years as they are and sampling projection years with
-  replacement so spatial covariance within a year is kept.
+  Recruitment model (default = `"bh_rec"`). Options:
+
+  - `"mean_rec"` (`0`): Mean recruitment, no stock-recruitment
+    relationship
+
+  - `"bh_rec"` (`1`): Beverton-Holt
+
+  - `"ricker_rec"` (`2`): Ricker
+
+  - `"resample_from_input"` (`999`): Uses `Rec_input` for the years it
+    covers and resamples later years from it with replacement, which
+    keeps the covariance of recruitment among regions
 
 - rec_dd:
 
-  Density dependence for the stock-recruit relationship, default
-  `"global"`. `0`/`"local"` gives each region its own \\R_0\\ and
-  steepness, required when `n_pop > 1` under `"bh_rec"`; `1`/`"global"`
-  pools across regions.
+  Recruitment density dependence (default = `"global"`). Options:
+
+  - `"local"` (`0`): Region-specific
+
+  - `"global"` (`1`): Shared across regions
+
+  Must be `"local"` when `n_pop > 1` under `"bh_rec"`.
 
 - init_dd:
 
-  Density dependence for equilibrium initialization, same options as
-  `rec_dd`. Default `"global"`.
+  Density dependence for the initial age structure, same options as
+  `rec_dd` (default = `"global"`).
 
 - use_rinit:
 
-  Integer (0/1). Whether `rinit_input` initializes the population
-  separately from `R0_input`. Under `0` (default) `rinit_input` is
-  ignored.
+  Whether `rinit_input` is used for the initial age structure instead of
+  `R0_input` (default = `0`). Options: `0` (no) or `1` (yes).
 
 - init_age_strc:
 
-  Equilibrium initialization method, default `2`. `0`/`"iterative"`
-  iterates forward to approximate equilibrium, `1`/`"scalar_no_move"` is
-  a scalar geometric series without movement, `2`/`"matrix"` is the
-  matrix series with movement, and `3`/`"scalar_plus_only"` moves only
-  the plus group. `4`/`"free"` projects no equilibrium: `ln_InitDevs`
-  are the initial log numbers-at-age for ages 2 and above, apportioned
-  by sex ratio, so the initial condition ignores `init_F_par` and
-  `ln_rinit` and any penalty becomes a prior on initial abundance.
+  Method for the initial age structure (default = `2`). Options:
+
+  - `"iterative"` (`0`): Iterates forward to approximate equilibrium
+
+  - `"scalar_no_move"` (`1`): Scalar geometric series, no movement
+
+  - `"matrix"` (`2`): Matrix geometric series with movement
+
+  - `"scalar_plus_only"` (`3`): Movement below the plus group, scalar
+    geometric series for the plus group
+
+  - `"free"` (`4`): No equilibrium. `ln_InitDevs` are the initial log
+    numbers at age for ages 2 and older, split by sex ratio
 
 - spawn_seas:
 
-  Integer index of the spawning season. Default `1`.
+  Season in which spawning occurs (default = `1`).
 
 - t_spawn:
 
-  Spawn timing as a fraction of `spawn_seas` elapsed before spawning.
-  `0` (default) spawns before any mortality, `1` after all of it.
+  Fraction of `spawn_seas` elapsed before spawning (default = `0`). `0`
+  spawns before any mortality and `1` after all of it.
 
 - rec_lag:
 
-  Integer seasons between spawning and recruitment. `1` (default) uses
-  SSB from that many seasons prior, in any season. `0` is age-0
-  recruitment on the same year's SSB, so recruits may only enter in
-  `spawn_seas` or later and `rec_seas_prop_input` must be zero before
-  it.
+  Lag in years between spawning and recruitment (default = `1`). `0`
+  gives age-0 recruitment from the same year's spawning biomass, so
+  recruits can only enter in `spawn_seas` or later.
 
 - SR_ref_yr:
 
-  Integer year index supplying the biological inputs to unfished
-  spawning biomass per recruit, and so the curve's scale. Matches the
-  estimation model's `SR_ref_yr`. Default `1`.
+  Year index whose biological inputs are used for unfished spawning
+  biomass per recruit (default = `1`). Should match `SR_ref_yr` in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
 
 - Rec_input:
 
-  External recruitment array `[n_pop x n_regions x n_yrs x n_sims]`,
-  required under `recruitment_opt = "resample_from_input"`. Projection
-  years beyond its length are resampled from historical years with
-  replacement. Default `NULL`.
+  Recruitment `[n_pop x n_regions x n_input_yrs x n_sims]` (default =
+  `NULL`). Required under `recruitment_opt = "resample_from_input"`.
 
 - ln_InitDevs_input:
 
-  Optional log-scale initial age deviations, either
-  `[n_pop x n_regions x (n_ages - 1) x n_sims]` for one shared curve or
-  `[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]` for one per
-  sex. The `n_ages - 1` dim excludes the reference age. `NULL` (default)
-  draws one shared curve per population and region; pass zeros to start
-  in equilibrium.
+  Initial age deviations on the log scale, either
+  `[n_pop x n_regions x (n_ages - 1) x n_sims]` for one curve shared by
+  sex or `[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]`
+  (default = `NULL`, drawn). Pass zeros to start in equilibrium.
 
 - ln_RecDevs_input:
 
-  Optional log recruitment deviations
-  `[n_pop x n_regions x n_input_yrs x n_sims]`, used as given in every
-  year they cover instead of being drawn, the years after them drawn as
-  usual. A year that `Rec_input` covers takes its recruitment from
-  there. Default `NULL`.
+  Recruitment deviations on the log scale
+  `[n_pop x n_regions x n_input_yrs x n_sims]` (default = `NULL`,
+  drawn). Used as given in the years they cover, with later years drawn
+  as usual. Years covered by `Rec_input` use `Rec_input` instead.
 
 - InitDevs_sex_spec:
 
   How initial age deviations are drawn across sexes when
-  `ln_InitDevs_input` is not supplied. `"est_shared_s"` (default) draws
-  one curve per population or region for every sex, `"est_all"` draws
-  each sex its own. Names match
-  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
+  `ln_InitDevs_input` is `NULL` (default = `"est_shared_s"`). Options:
+
+  - `"est_shared_s"`: One curve shared by all sexes
+
+  - `"est_all"`: One curve per sex (requires `n_sexes > 1`)
 
 - RecDevs_model:
 
-  Process error the deviations are drawn under. `"iid"` (default) is
-  independent, `"rw"` a random walk, `"ar1"` reverts toward zero at rate
-  `RecDevs_rho`. Year one is drawn at `ln_sigmaR` under the first two
-  and from `ln_sigmaR / sqrt(1 - RecDevs_rho^2)` under `"ar1"`. Matches
+  Process error model for the recruitment deviations (default =
+  `"iid"`). Options:
+
+  - `"iid"` (`1`): Independent
+
+  - `"rw"` (`2`): Random walk
+
+  - `"ar1"` (`3`): AR1, with the first year drawn from the stationary
+    distribution
+
+  Should match `RecDevs_model` in
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
-  Integer codes also work: `1` = `"iid"`, `2` = `"rw"`, `3` = `"ar1"`.
 
 - RecDevs_rho:
 
-  Matrix `[n_pop x n_regions]` of AR1 correlations in \\(-1, 1)\\. Only
-  read under `RecDevs_model = "ar1"`. Default zero.
+  AR1 correlation of the recruitment deviations `[n_pop x n_regions]`,
+  inside (-1, 1) (default = `0`). Only used under
+  `RecDevs_model = "ar1"`.
 
 - sigmaR_switch:
 
-  Integer year index at which the recruitment deviations switch from
-  index 1 of `ln_sigmaR` to index 2, matching
-  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
-  Default `1`, which reads index 2 in every year.
+  Year index where the recruitment deviations switch from the early to
+  the late value of `ln_sigmaR` (default = `1`, the late value in every
+  year).
 
 ## Value
 
-`sim_list` with `$recruitment_opt`, `$rec_dd`, `$init_dd`, `$R0`, `$h`,
-`$sexratio`, `$ln_sigmaR`, `$rec_seas_prop`, `$spawn_seas`, `$t_spawn`,
-`$rec_lag`, `$init_age_strc`, `$do_recruits_move`, `$move_age`,
-`$stray_rate`, and optionally `$Rec_input`, `$ln_InitDevs_input` and
-`$ln_RecDevs_input`. Character codes are converted to integers before
-storage.
+Updated `sim_list` with recruitment inputs. Character options are stored
+as integer codes.
 
 ## See also
 

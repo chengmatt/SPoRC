@@ -1,14 +1,12 @@
-# Extract frozen numeric values from an OSA observation
+# Extract the fixed numeric values of an OSA observation
 
-Returns the numeric *values* of an observation slice, detached from the
-AD tape. This is the R analog of WHAM's `asDouble()`: it is used to
-build the running composition remainder so that, when
+Returns the plain numeric values of an observation, as WHAM's
+`asDouble()` does. These are used for the running remainder of a
+composition, so that when
 [`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-peels and perturbs a single bin, the "all other bins" count does not
-move with the perturbation. Without this the running remainder can be
-driven negative on candidate values, producing `NaN` density evaluations
-(most visibly with random effects switched off, where the generic
-integrator sweeps the full support).
+perturbs one bin, the count in all other bins stays fixed. Otherwise the
+remainder can become negative and give `NaN` densities (mostly with
+random effects turned off).
 
 ## Usage
 
@@ -20,10 +18,9 @@ osa_extract_values(xobs)
 
 - xobs:
 
-  Either an object of class `"osa"` (with slots `@x` and `@keep`)
-  supplied by `oneStepPredict`, or a plain numeric vector used during
-  ordinary fitting.
+  An `"osa"` object from `oneStepPredict` (with `@x` and `@keep`), or a
+  plain numeric vector during fitting.
 
 ## Value
 
-A plain numeric vector of observed counts.
+Observed counts, as a plain numeric vector.

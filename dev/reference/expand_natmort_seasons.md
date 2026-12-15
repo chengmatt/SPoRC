@@ -1,9 +1,9 @@
 # Expand a natural mortality array over seasons
 
-M is an instantaneous rate per year on a
-`[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]` grid. An
-array without the season dim holds one rate for the year, repeated into
-every season here. An array that already has it passes through.
+Helper function that repeats an annual natural mortality rate into every
+season, giving
+`[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]` by default.
+An array that already has seasons is returned as given.
 
 ## Usage
 
@@ -15,8 +15,7 @@ expand_natmort_seasons(x, n_seas, seas_dim = 4, n_dim = 6)
 
 - x:
 
-  Natural mortality array, with or without seasons. `NULL` passes
-  through.
+  Natural mortality array, with or without seasons, or `NULL`.
 
 - n_seas:
 
@@ -24,13 +23,13 @@ expand_natmort_seasons(x, n_seas, seas_dim = 4, n_dim = 6)
 
 - seas_dim:
 
-  Where the season dim sits. 4 is the model's layout; the recruitment
-  routines use a smaller grid with seasons third.
+  Position of the season dimension (default = `4`). The recruitment
+  functions use a smaller array with seasons third.
 
 - n_dim:
 
-  Number of dims once seasons are there.
+  Number of dimensions with seasons (default = `6`).
 
 ## Value
 
-An `n_dim` array with seasons in `seas_dim`.
+Array with `n_dim` dimensions and seasons in `seas_dim`.

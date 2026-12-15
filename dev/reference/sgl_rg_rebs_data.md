@@ -1,9 +1,9 @@
-# BSAI Blackspotted and Rougheye Rockfish data for single region case study
+# BSAI blackspotted and rougheye rockfish data for single region case study
 
-A dataset containing the necessary elements for the BSAI blackspotted
-and rougheye rockfish case study, including model inputs (dimensions,
-biologicals, catch, indices, and compositions) and the ADMB MLE
-parameter estimates and derived quantities used for bridge verification.
+A data list containing inputs for the BSAI blackspotted and rougheye
+rockfish case study (dimensions, biologicals, catch, indices and
+compositions), together with the ADMB maximum likelihood estimates and
+derived quantities used to check the bridge.
 
 ## Usage
 

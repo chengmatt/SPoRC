@@ -1,12 +1,8 @@
-# Parse and report the observed bins a composition data source is fitted over
+# Parse and report the bins a composition is fit over
 
-Wraps
+Helper function used for every `*_bins` argument, which calls
 [`parse_bin_subset`](https://chengmatt.github.io/SPoRC/dev/reference/parse_bin_subset.md)
-and records which fleets ended up restricted, so the setup messages name
-the bins a data source is fitted over rather than leaving it implicit.
-Used for every `*_bins` argument, age and length, retained and
-discarded, marginal and conditional, so a restriction reads the same way
-whichever data source it was set on.
+and reports the restricted fleets in the setup messages.
 
 ## Usage
 
@@ -18,20 +14,19 @@ parse_comp_bins(bins, n_bins, n_fleets, what)
 
 - bins:
 
-  List, array, or `NULL`. Per-fleet bin selection.
+  List with one element per fleet, an array, or `NULL`.
 
 - n_bins:
 
-  Integer. Number of observed bins the data source is recorded on, that
-  is after any ageing error or length bin map.
+  Number of observed bins, after any ageing error or length bin map.
 
 - n_fleets:
 
-  Integer. Number of fleets.
+  Number of fleets.
 
 - what:
 
-  Character. Argument name, used in messages and errors.
+  Argument name used in messages and errors.
 
 ## Value
 

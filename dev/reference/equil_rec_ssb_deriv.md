@@ -1,6 +1,8 @@
 # Derivative of equilibrium recruitment with respect to spawning biomass
 
-Supplies the Jacobian term for the Newton solves in the spatial cases.
+Derivative of
+[`equil_rec_ssb`](https://chengmatt.github.io/SPoRC/dev/reference/equil_rec_ssb.md)
+with respect to `S`, used in the Newton steps of the local MSY solvers.
 
 ## Usage
 
@@ -28,4 +30,8 @@ equil_rec_ssb_deriv(S, S0, R0, h, rec_model)
 
 - rec_model:
 
-  1 for Beverton-Holt, 2 for Ricker.
+  Stock-recruitment curve: `1` Beverton-Holt, `2` Ricker.
+
+## Value
+
+Derivative of recruitment with respect to `S`.

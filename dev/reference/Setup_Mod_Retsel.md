@@ -1,10 +1,9 @@
-# Set up retained fishery selectivity
+# Set up fishery retention
 
-Sets the retention selectivity forms, time blocks, continuous time
-variation, process error, annual deviations and fixed or estimated
-parameters. Time variation through `cont_tv_ret_sel` and blocks through
-`ret_sel_blocks` are mutually exclusive within a fleet. Call after
-[`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md).
+Sets up the retention forms, time blocks, continuous time variation,
+deviations and parameters. Called by
+[`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md),
+where the arguments are described in more detail.
 
 ## Usage
 
@@ -39,125 +38,114 @@ Setup_Mod_Retsel(
 
 - input_list:
 
-  Named list with `$data`, `$par`, `$map` and `$verbose`.
+  Input list with `$data`, `$par` and `$map`.
 
 - cont_tv_ret_sel:
 
-  Character vector of continuous time variation per fleet, each
-  `"<type>_Fleet_<f>"`: `"none"`, `"iid"`, `"rw"`, `"3dmarg"`,
-  `"3dcond"` or `"2dar1"`. Stored as integer codes.
+  Continuous time variation in retention for each fleet, specified as
+  `"<type>_Fleet_<f>"`. Options: `"none"`, `"iid"`, `"rw"`, `"3dmarg"`,
+  `"3dcond"` or `"2dar1"`.
 
 - ret_sel_blocks:
 
-  Character vector of discrete blocks, either `"none_Fleet_<f>"` or
-  `"Block_<b>_Year_<start>-<end>_Fleet_<f>"` with `"terminal"` allowed
-  as the end year. Expanded into an
-  `[n_regions × n_years × n_fish_fleets]` array.
+  Retention time blocks for each fleet, specified as `"none_Fleet_<f>"`
+  or `"Block_<b>_Year_<start>-<end>_Fleet_<f>"`.
 
 - ret_sel_model:
 
-  Character vector of the retention form per fleet, and optionally per
-  block: `"<type>_Fleet_<f>"` or `"<type>_Fleet_<f>_Block_<b>"`. The
-  forms and their syntax are those of `fish_sel_model` in
+  Retention form for each fleet (and block), with the same options as
+  `fish_sel_model` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
 
 - retsel_pe_pars_spec:
 
-  Process error parameters for time-varying retention, one entry per
-  fishery fleet.
+  How the retention process error parameters are estimated for each
+  fleet.
 
 - ret_fixed_sel_pars_spec:
 
-  Which fixed retention parameters are estimated.
+  How the retention parameters are estimated for each fleet.
 
 - ret_sel_devs_spec:
 
-  Structure of the annual retention deviations per fleet.
+  How the retention deviations are estimated for each fleet.
 
 - ret_sel_corr_opt_semipar:
 
-  Optional correlation structure for semi-parametric retention
-  deviations, one entry per fishery fleet.
+  Which retention correlations are turned off under semi-parametric time
+  variation, one per fleet.
 
 - Use_ret_selex_prior:
 
-  Integer flag (0/1) for retention selectivity priors.
+  Whether priors are used on the retention parameters, `0` or `1`.
 
 - ret_selex_prior:
 
-  Data frame with columns `region`, `fleet`, `block`, `sex`, `par`,
-  `mu`, `sd` and an optional `type` (`"par"`, `"par_normal"` or
-  `"value"`), as `fish_selex_prior` in
+  Data frame of retention priors, as `fish_selex_prior` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
 
 - retsel_devs_shared_bins:
 
-  Bins sharing one retention deviation series.
+  List of bins that share one retention deviation series.
 
 - ret_selex_type:
 
-  Character scalar, `"age"` or `"length"`.
+  Whether retention is age or length based. Options: `"age"` (`0`) or
+  `"length"` (`1`).
 
 - use_fixed_ret_sel:
 
-  Binary array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`,
-  `1` to use `ret_sel_input`.
+  Whether retention is fixed at `ret_sel_input` for each fleet, `0` or
+  `1`.
 
 - ret_sel_input:
 
-  Fixed retention array
-  `[n_pop × n_regions × n_years × n_seas × n_bins × n_sexes × n_fish_fleets]`.
+  Fixed retention
+  `[n_pop x n_regions x n_years x n_seas x n_bins x n_sexes x n_fish_fleets]`.
 
 - ret_sel_bin_dev_bins:
 
-  List with one element per fleet naming the bins that fleet overrides,
-  or `NULL` for none. An overridden bin takes a freely estimated annual
-  value in place of what the functional form produced, applied after
-  every other transformation including standardization. Default `NULL`.
+  List with one element per fleet of the bins that take a freely
+  estimated value each year, or `NULL` for none (default = `NULL`).
 
 - cont_tv_retsel_bin_devs:
 
-  Character vector `[n_fish_fleets]` of the process error on the
-  bin-override deviations: `"none"` (default), `"iid"` or `"rw"`.
+  Process error for the `ret_sel_bin_dev_bins` deviations for each fleet
+  (default = `"none"`). Options: `"none"`, `"iid"` or `"rw"`.
 
 - retsel_pe_wt:
 
-  Numeric vector `[n_fish_fleets]` multiplying the retention process
-  error likelihood. Default `1`. `0` skips that fleet's process error,
-  so the deviations stay estimated but enter the objective only through
-  the data and any smoothness or centering penalties. Values other than
-  0 or 1 make an estimated process error sigma reinterpretable. Applies
-  to `ln_retsel_devs` only.
+  Weight on the retention process error likelihood for each fleet
+  (default = `1`).
 
 - retsel_rw_init_sigma:
 
-  Numeric vector `[n_fish_fleets]` giving the standard deviation of the
-  first year of an `"rw"` deviation series. Default `5`, which leaves
-  that year effectively free. `NA` instead starts the walk at zero under
-  the walk's own estimated sigma.
+  Standard deviation for the first year of a random walk on retention
+  for each fleet (default = `5`). `NA` starts the walk at zero.
+
+- retsel_dont_est_dev_first:
+
+  Whether the retention deviations start in year 2 for each fleet
+  (default = `0`). Options: `0` (no) or `1` (yes).
 
 - ret_sel_nonpar_est_bins:
 
-  Estimated bins for non-parametric retention.
+  Bins that share a parameter in non-parametric retention, by fleet and
+  block.
 
 - ret_sel_sex_offset:
 
-  Character vector `[n_fish_fleets]` linking the sexes of a fleet's
-  retention curve: `"none"` (default), `"par"`, `"scale"` or
-  `"par_scale"`, as `fish_sel_sex_offset` in
+  How retention is linked across sexes for each fleet (default =
+  `"none"`), as `fish_sel_sex_offset` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
-  Retention is a fraction, so a scale offset only makes sense where the
-  scaled curve stays at or below one, and nothing enforces that.
 
 - ...:
 
-  Optional starting values for the selectivity parameters and
-  deviations.
+  Optional starting values for the retention parameters and deviations.
 
 ## Value
 
-`input_list` with the parsed retention structure arrays in `$data`, the
-starting values in `$par` and the factor maps in `$map`.
+Updated `input_list` with retention data, parameters and mapping.
 
 ## See also
 

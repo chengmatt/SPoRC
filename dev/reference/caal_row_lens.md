@@ -1,7 +1,7 @@
-# Length labels of the conditional age-at-length rows
+# Get the length labels of the conditional age-at-length rows
 
-Each row is labeled by the first model length bin it covers, so without
-`CAAL_LenBinMap` the labels are the model's own lengths.
+Helper function that labels each row by the first model length bin it
+covers, so without `CAAL_LenBinMap` the labels are the model lengths.
 
 ## Usage
 
@@ -13,8 +13,8 @@ caal_row_lens(data)
 
 - data:
 
-  Data list.
+  List of data.
 
 ## Value
 
-Numeric vector, one label per age-at-length row.
+Numeric vector with one label per age-at-length row.

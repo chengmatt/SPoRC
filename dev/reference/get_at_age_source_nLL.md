@@ -1,10 +1,15 @@
-# Evaluate age-disaggregated data source
+# Evaluate an at-age data source
 
-Computes the at-age negative log likelihood for every fleet in one data
-source. Observations arrive already transformed by
+Computes the at-age negative log-likelihood for every fleet in one data
+source, from observations already transformed by
 [`prep_at_age_obs`](https://chengmatt.github.io/SPoRC/dev/reference/prep_at_age_obs.md)
-and registered through
-[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html).
+and registered with
+[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html). The dimensions
+summed over, the error structure, the use of reported standard errors
+and the density (lognormal or normal) can all differ by fleet. Ages
+within a cell can be independent, AR(1) across ages, or have an
+unstructured correlation, and a fleet can instead use a separable AR(1)
+over age and year, which needs a complete block of ages by years.
 
 ## Usage
 
@@ -35,102 +40,105 @@ get_at_age_source_nLL(
 
 - obs_t:
 
-  Registered observations for this data source, one element per cell
-  flagged in `use`, in [`which()`](https://rdrr.io/r/base/which.html)
-  order, on the scale its fleet's likelihood uses.
+  Registered observations, one per cell fit in `use`, in
+  [`which()`](https://rdrr.io/r/base/which.html) order, on the scale of
+  each fleet's likelihood.
 
 - use:
 
-  Integer array flagging which cells are fit, dimensioned region by year
-  by season by observed age by sex by fleet, with a leading population
-  dimension when `pop` is `TRUE`.
+  Whether each cell is fit (`0` or `1`)
+  `[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_fleets]`, with
+  a leading `n_pop` dimension when `pop = TRUE`.
 
 - ln_sigma:
 
-  Log-scale observation error, over observed age by sex by fleet, with a
-  leading population dimension when `pop` is `TRUE`.
+  Log observation error `[n_obs_ages x n_sexes x n_fleets]`, with a
+  leading `n_pop` dimension when `pop = TRUE`.
 
-- source, arrays:
+- source:
 
-  Passed to
+  Data source, passed to
   [`get_at_age_prediction`](https://chengmatt.github.io/SPoRC/dev/reference/get_at_age_prediction.md).
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source, whose arrays
-  have a leading population dimension and whose observations are never
-  summed over populations.
+  Whether this is the population-specific data source, whose arrays have
+  a leading population dimension and whose observations are never summed
+  over populations.
+
+- arrays:
+
+  Model arrays, passed to
+  [`get_at_age_prediction`](https://chengmatt.github.io/SPoRC/dev/reference/get_at_age_prediction.md).
 
 - obs_se:
 
-  Reported standard errors shaped like `use`, read only by fleets whose
-  `sd_form` asks for them.
+  Reported standard errors, with the same dimensions as `use` (default =
+  `NULL`). Only used by fleets whose `sd_form` uses them.
 
 - sd_form:
 
-  Integer per fleet, see
+  How reported and estimated errors are combined, by fleet (default =
+  `0`). See
   [`at_age_obs_sd`](https://chengmatt.github.io/SPoRC/dev/reference/at_age_obs_sd.md).
 
 - like_type:
 
-  Integer per fleet. `0` lognormal, `1` normal.
+  Likelihood by fleet: `0` = lognormal, `1` = normal (default = `0`).
 
 - const:
 
-  Small constant added inside the log of a lognormal cell, matching the
-  aggregated data source's convention.
+  Small constant added inside the log for lognormal cells, as for the
+  aggregated data (default = `0`).
 
 - corr_type:
 
-  Integer per fleet. `0` `"iid"`, `1` `"1dar1"`, `2` `"us"`, `3`
-  `"2dar1"`.
+  Correlation by fleet (default = `0`): `0` = `"iid"`, `1` = `"1dar1"`,
+  `2` = `"us"`, `3` = `"2dar1"`.
 
 - trans_rho:
 
-  Unconstrained correlation across ages, over region by sex by fleet,
-  with a leading population dim when `pop` is `TRUE`.
+  Correlation across ages on the unconstrained scale
+  `[n_regions x n_sexes x n_fleets]`, with a leading `n_pop` dimension
+  when `pop = TRUE` (default = `0`).
 
 - trans_rho_year:
 
-  Unconstrained correlation across years, shaped like `trans_rho`, read
-  under `"2dar1"`.
+  Correlation across years on the unconstrained scale, with the same
+  dimensions as `trans_rho` (default = `0`). Only used under `"2dar1"`.
 
 - us_pars:
 
-  Unconstrained correlation parameters, over pair by the dims of
-  `trans_rho`, read under `"us"`.
+  Unstructured correlation parameters on the unconstrained scale, by
+  pair and the dimensions of `trans_rho` (default = `NULL`). Only used
+  under `"us"`.
 
 - aa_type:
 
-  Integer codes naming the split dims, as a matrix over year by fleet or
-  a vector per fleet standing for every year, see
+  Aggregation type codes, as a matrix `[n_yrs x n_fleets]` or one per
+  fleet for every year (default = `1`). See
   [`at_age_split`](https://chengmatt.github.io/SPoRC/dev/reference/at_age_split.md).
 
 - seas_agg:
 
-  Integer vector, one per fleet. `1` compares the observation against
-  every season of the year summed together, `0` against the season it
-  sits in.
+  Whether each fleet's observations are compared to the sum over every
+  season of the year (`1`) or to the season they are in (`0`) (default =
+  `0`).
 
 - ageing_error:
 
-  Array `[n_years, n_ages, n_obs_ages, n_fleets]` reading model ages as
-  observed ages, the fishery or survey ageing error, or `NULL` when the
-  observed ages are the model ages. Its observed ages must be the age
-  dim of `use`.
+  Fishery or survey ageing error from model ages to observed ages
+  `[n_years x n_ages x n_obs_ages x n_fleets]` (default = `NULL`, the
+  observed ages are the model ages). Its observed ages must match the
+  age dimension of `use`.
+
+- bias_correct_oe:
+
+  Whether lognormal predictions are bias corrected, by subtracting
+  \\\sigma^2 / 2\\ from the log prediction (default = `0`). Only used by
+  lognormal fleets.
 
 ## Value
 
-A list with `nLL` and `pred`, both arrays shaped like `use` and zero
-wherever nothing is fit. The predictions are returned so they can be
-reported and plotted directly rather than reconstructed.
-
-## Details
-
-Everything that can differ between fleets does: the dims summed over,
-the error structure, whether reported standard errors enter, and whether
-the density is lognormal or normal. Ages within a cell may be
-independent, an AR(1) across ages, or an unstructured correlation
-matrix; a fleet may instead correlate over both age and year through a
-separable AR(1), which needs the age by year block it is given to be
-complete.
+A list with `nLL` and `pred`, both with the same dimensions as `use` and
+zero wherever nothing is fit.

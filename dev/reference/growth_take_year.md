@@ -1,9 +1,8 @@
-# Copy one year of the growth module's output into the model's own arrays
+# Copy one year of growth output into the model arrays
 
-Under cohort growth a year's size-age transition, lengths, weights and
-growth parameters are only known once the population loop reaches that
-year, so they are written into the arrays the rest of the model reads
-one year at a time.
+Under cohort growth, a year's keys, lengths, weights and growth
+parameters are only known once the population dynamics reach that year,
+so they are copied into the model arrays one year at a time.
 
 ## Usage
 
@@ -15,12 +14,11 @@ growth_take_year(dest, g, y, derive_waa)
 
 - dest:
 
-  Named list of the model's growth arrays, as `growth_take_year` returns
-  them.
+  Named list of the model's growth arrays.
 
 - g:
 
-  The growth module's output, from
+  Growth output, from
   [`Get_Growth_Year`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md).
 
 - y:
@@ -29,7 +27,7 @@ growth_take_year(dest, g, y, derive_waa)
 
 - derive_waa:
 
-  Integer (0/1); whether the weight arrays are present.
+  Whether the weight at age arrays are present (`0` or `1`).
 
 ## Value
 

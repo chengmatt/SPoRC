@@ -1,8 +1,11 @@
-# The growth arguments the operating model rebuilds growth with
+# Growth arguments the operating model rebuilds growth with
 
-`growth_args` from `Setup_Sim_Growth_RE` when the fit penalizes its own
-growth deviations, else `dsem_growth_args` from `Setup_Sim_DSEM`. A
-replicate on its own parameter draw takes its own.
+Uses `growth_args` from
+[`Setup_Sim_Growth_RE`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md)
+when the fit penalizes its growth deviations, and `dsem_growth_args`
+from
+[`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md)
+otherwise. A replicate with its own parameter draw uses its own.
 
 ## Usage
 
@@ -18,8 +21,11 @@ sim_growth_args(sim_env, sim = NULL)
 
 - sim:
 
-  Replicate, or `NULL` for the arguments every replicate shares.
+  Replicate index, or `NULL` for the arguments all replicates share
+  (default = `NULL`).
 
 ## Value
 
-Named list of `Get_Growth` arguments, or `NULL`.
+Named list of
+[`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+arguments, or `NULL`.

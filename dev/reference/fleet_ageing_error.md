@@ -1,11 +1,9 @@
-# Read a fitted model's fleet-specific ageing error, falling back on the shared one
+# Read the fleet-specific ageing error of a fitted model
 
-The post-fit diagnostics have to reproduce the expected compositions the
-likelihood built, which means reading the same ageing error the
-objective read. Models fitted before `AgeingError_fish` and
-`AgeingError_srv` existed have only the shared matrix, so it is
-replicated across the fleets and the diagnostics come out exactly as
-they did.
+Helper function used by the diagnostics to read the same ageing error
+the objective read. A model fit before `AgeingError_fish` and
+`AgeingError_srv` existed has only the shared matrix, which is repeated
+across fleets.
 
 ## Usage
 
@@ -17,15 +15,15 @@ fleet_ageing_error(data, shared, which)
 
 - data:
 
-  Data list from the fitted model.
+  List of data from the fitted model.
 
 - shared:
 
-  The shared `[n_years x n_ages x n_obs_ages]` array.
+  The shared ageing error `[n_years x n_ages x n_obs_ages]`.
 
 - which:
 
-  Either `"fish"` or `"srv"`.
+  Fleet type, `"fish"` or `"srv"`.
 
 ## Value
 

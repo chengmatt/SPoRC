@@ -1,6 +1,14 @@
-# Dirichlet prior on movement rates
+# Dirichlet prior on movement
 
-Called once from the "Movement Rates (Prior)" section of `SPoRC_rtmb.R`.
+Dirichlet prior on the movement fractions out of each region. For CTMC
+movement (`move_type = 1`), the prior is on the annual fractions
+\\\exp(\dot{Q})\\, not the seasonal fractions \\\exp(\dot{Q} \Delta t)\\
+in `Movement`. These differ when `ctmc_scale_by_seasdur = 1`, and since
+a season's movement matrix approaches the identity as seasons get
+shorter, a prior on the seasonal fractions would get stronger as
+`n_seas` increases. On the annual fractions, `alpha` means the same
+thing for any number of seasons. For unstructured movement
+(`move_type = 0`), the prior is on `Movement` directly.
 
 ## Usage
 
@@ -19,57 +27,35 @@ get_movement_dirichlet_prior(
 - Movement_prior:
 
   Data frame with columns `pop`, `region_from`, `year`, `seas`, `age`,
-  `sex`, and `alpha` (list column of Dirichlet concentration vectors),
-  one row per penalized movement-from vector. For CTMC movement, `seas`
-  selects which season's generator supplies the annual fractions.
+  `sex` and `alpha` (a list column of Dirichlet concentration vectors),
+  one row per movement-from vector. For CTMC movement, `seas` selects
+  the season whose rates give the annual fractions.
 
 - Movement:
 
-  Array `[pop, region_from, region_to, year, season, age, sex]` of
-  movement rates.
+  Movement matrices
+  `[n_pop x region from x region to x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - Mrate:
 
-  Array of instantaneous movement rates (generator \\\dot{Q}\\),
-  dimensioned like `Movement` and stored unscaled by season duration.
-  `NULL` for unstructured movement, in which case `Movement` is used
-  as-is.
+  Instantaneous movement rates \\\dot{Q}\\, the same dimensions as
+  `Movement` and not scaled by season duration (default = `NULL`,
+  unstructured movement, where `Movement` is used).
 
 - prior_jacobian:
 
-  Integer. `1` adds the log-Jacobian of the multinomial logit to each
-  row of unstructured movement, see
+  Whether to add the log Jacobian of the multinomial logit to each row
+  of unstructured movement (default = `0`), see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-  CTMC movement has no closed form and gets none. `0` (default) adds
-  nothing.
+  CTMC movement has no closed form and gets none.
 
 - jacobian_props:
 
-  For each row, a `0` or `1` for each destination, `1` where its logit
-  is estimated, from
-  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md).
-  `NULL` (default) takes every fraction in every row as estimated.
+  For each row, whether the logit of each destination is estimated (`0`
+  or `1`), from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md)
+  (default = `NULL`, all estimated).
 
 ## Value
 
-Numeric scalar negative log-likelihood contribution, summed across all
-rows of `Movement_prior`.
-
-## Details
-
-For CTMC movement (`move_type = 1`) the prior is placed on the *annual*
-movement fractions \\\exp(\dot{\mathbf{Q}})\\, not on the seasonal
-fractions \\\exp(\dot{\mathbf{Q}}\\\Delta t)\\ stored in `Movement`.
-Those differ once `ctmc_scale_by_seasdur = 1`, and the difference is not
-benign: a season's movement matrix approaches the identity as the season
-shortens, so a fixed `alpha` silently becomes a much stronger constraint
-as `n_seas` grows. On a three-region test setup the same `alpha = 3`
-prior cost 1.04 nLL units at `n_seas = 1` but 9.91 at `n_seas = 12`.
-Evaluating on the annual matrix makes `alpha` mean the same thing
-regardless of seasonal structure, and matches how such priors are
-elicited ("what fraction of fish move per year"). Under
-`ctmc_scale_by_seasdur = 0` the two coincide, so nothing changes there.
-
-Unstructured movement (`move_type = 0`) has no generator; its `Movement`
-entries are transition fractions in their own right and are used
-directly, unchanged.
+Negative log likelihood, summed over the rows of `Movement_prior`.

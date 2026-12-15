@@ -1,7 +1,7 @@
 # Check that a seasonally aggregated data source has one observation per year
 
-Under `"aggSeas"` the prediction is a year total, so more than one
-season turned on in a region and year would fit that same total twice.
+Under `"aggSeas"` the prediction is a year total, so only one season can
+be turned on in each region and year.
 
 ## Usage
 
@@ -13,9 +13,10 @@ check_seas_agg_use(use_arr, seas_agg, arg_name)
 
 - use_arr:
 
-  Use array, region by year by season by fleet, or region by year by
-  season by observed age by sex by fleet for an at-age data source. A
-  population-specific array has a leading population dim on either.
+  Use array `[n_regions x n_years x n_seas x n_fleets]`, or
+  `[n_regions x n_years x n_seas x n_obs_ages x n_sexes x n_fleets]` for
+  an at-age data source, with a leading `n_pop` dimension for a
+  population-specific data source.
 
 - seas_agg:
 
@@ -28,4 +29,4 @@ check_seas_agg_use(use_arr, seas_agg, arg_name)
 
 ## Value
 
-`NULL`, invisibly. Called for the error it raises.
+`NULL`, invisibly. Called for its error.

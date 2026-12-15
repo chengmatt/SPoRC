@@ -1,12 +1,11 @@
 # Population-specific index likelihoods on the arithmetic scale
 
-The population-specific counterpart of
+Same as
 [`get_index_regional_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_index_regional_nLL.md),
-for normal fleets only. A multivariate normal covariance describes the
-regional series, so those fleets are fit on the log scale here and go
-through
+but for the population-specific index and normal fleets only.
+Multivariate normal fleets are fit on the log scale here, through
 [`eval_index_osa_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/eval_index_osa_nLL.md)
-with the lognormal ones.
+with the lognormal fleets.
 
 ## Usage
 
@@ -28,7 +27,8 @@ get_index_pop_nLL(
 
 - nLL_arr:
 
-  Container `[pop, region, year, season, fleet]`.
+  Likelihood array
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
 - Use:
 
@@ -40,7 +40,8 @@ get_index_pop_nLL(
 
 - Pred:
 
-  Predicted index `[pop, region, year, season, fleet]`.
+  Predicted index
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
 - SD:
 
@@ -48,11 +49,12 @@ get_index_pop_nLL(
 
 - LikeType:
 
-  Integer vector, one likelihood code per fleet.
+  Likelihood code of each fleet, see
+  [`get_index_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_index_nLL.md).
 
 - seas_Type:
 
-  Integer vector, whether each fleet is fit as a season total.
+  Whether each fleet is fit to a total over seasons.
 
 - n_fleets:
 
@@ -60,8 +62,9 @@ get_index_pop_nLL(
 
 - seas_wt:
 
-  Season weights as in
-  [`get_index_regional_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_index_regional_nLL.md).
+  Season weights, as in
+  [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md)
+  (default = `NULL`).
 
 ## Value
 

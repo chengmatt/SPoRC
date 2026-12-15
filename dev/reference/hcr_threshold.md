@@ -1,13 +1,18 @@
-# Threshold Harvest Control Rule
+# Threshold harvest control rule
 
-The target F above the trigger biomass `brp`, no fishing below `alpha`
-times it, and a straight ramp between. Status is compared on its plain
-numbers through
+A threshold harvest control rule, which gives the target F (`frp`) when
+spawning biomass is above the biomass reference point (`brp`), no
+fishing when it is below `alpha * brp`, and a linear ramp in between.
+This can be passed as `hcr_function` in
+[`Setup_Mod_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md)
+or as `HCR_function` in
+[`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md).
+Note that stock status is compared with
 [`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md),
-so the rule can run inside the model despite its `if`. The model keeps
-the side of the comparison that was true when it was built, and
+so the rule can also be used inside the model, where
 [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-builds it at the estimates, so that side is the estimated stock's.
+builds the projection at the estimates so that the rule is evaluated at
+the estimated stock.
 
 ## Usage
 
@@ -19,11 +24,11 @@ hcr_threshold(x, frp, brp, alpha = 0.05)
 
 - x:
 
-  Spawning biomass the rule reads.
+  Spawning biomass.
 
 - frp:
 
-  Fishing mortality reference point.
+  Fishing mortality reference point (the target F).
 
 - brp:
 
@@ -31,12 +36,12 @@ hcr_threshold(x, frp, brp, alpha = 0.05)
 
 - alpha:
 
-  Share of `brp` below which F is zero. Default 0.05.
+  Fraction of `brp` below which F is zero (default = `0.05`).
 
 ## Value
 
 The F to apply. Inside the model it still depends on `x` and `frp`, so
-`sdreport` accounts for their uncertainty.
+`sdreport` includes their uncertainty.
 
 ## See also
 

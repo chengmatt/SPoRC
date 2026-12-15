@@ -1,9 +1,9 @@
-# Get Time Series Plots
+# Plot time series across models
 
-Generates a suite of time series plots for key population dynamics
-quantities (spawning stock biomass, dynamic unfished SSB, total biomass,
-recruitment, and fishing mortality) across one or more SPoRC model runs.
-Optionally overlays approximate 95 sdreport.
+Plots spawning biomass, dynamic unfished spawning biomass, total
+biomass, recruitment and fishing mortality time series across one or
+more SPoRC models, with optional 95% confidence intervals from the
+`sdreport`.
 
 ## Usage
 
@@ -15,60 +15,45 @@ get_ts_plot(rep, sd_rep, model_names, do_ci = TRUE)
 
 - rep:
 
-  List of length `n_models`, where each element is a SPoRC report list
-  (i.e. the output of `obj$report()` after optimization).
+  List of length `n_models` of SPoRC report lists (`obj$rep`).
 
 - sd_rep:
 
-  List of length `n_models`, where each element is a SPoRC sdreport list
-  (i.e. the output of `sdreport(obj)`). Used to extract delta-method
-  standard errors on log-scale quantities (`log_SSB`,
-  `log_Dynamic_SSB0`, `log_Total_Biom`, `log_Rec`).
+  List of length `n_models` of SPoRC sdreport objects
+  (`RTMB::sdreport(obj)`), used for the standard errors of `log_SSB`,
+  `log_Dynamic_SSB0`, `log_Total_Biom` and `log_Rec`.
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as legend labels across all plots.
+  Character vector of length `n_models` with a name for each model, used
+  in the legend.
 
 - do_ci:
 
-  Logical. If `TRUE` (default), approximate 95 ribbons are added to SSB,
-  total biomass, dynamic SSB0, and recruitment plots. Ribbons are
-  computed on the natural scale as `exp(log(value) ± 1.96 * se)`.
+  Whether to plot 95% confidence intervals (default = `TRUE`). These are
+  computed on the log scale, as `exp(log(value) +/- 1.96 * se)`, and are
+  not shown for fishing mortality or in plot 7.
 
 ## Value
 
-A named list of seven `ggplot` objects:
+An unnamed list of seven `ggplot` objects:
 
-- \[\[1\]\] comb_ts_plot:
+1.  All quantities, faceted by quantity and region
 
-  All quantities faceted by Type × Region.
+2.  Fishing mortality by season and fleet
 
-- \[\[2\]\] f_ts_plot:
+3.  Recruitment
 
-  Fishing mortality by fleet and season, faceted by Region.
+4.  Spawning biomass
 
-- \[\[3\]\] rec_ts_plot:
+5.  Total biomass
 
-  Recruitment by population, faceted by Region.
+6.  Dynamic unfished spawning biomass
 
-- \[\[4\]\] ssb_ts_plot:
+7.  Spawning biomass and dynamic unfished spawning biomass on the same
+    panel
 
-  Spawning stock biomass by population, faceted by Region. Dynamic SSB0
-  is excluded from this panel.
-
-- \[\[5\]\] total_biom_plot:
-
-  Total biomass by population, faceted by Region.
-
-- \[\[6\]\] ssb0_plot:
-
-  Dynamic unfished SSB (B0) by population, faceted by Region.
-
-- \[\[7\]\] ssb_ssb0_plot:
-
-  SSB and dynamic SSB0 overlaid on the same panel, distinguished by
-  linetype, faceted by Region. Useful for visualizing depletion.
+Each plot is faceted by region, and plots 3 to 6 by population.
 
 ## See also
 

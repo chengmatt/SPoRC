@@ -1,9 +1,9 @@
-# Store the estimated part of an index sd
+# Store the estimated part of an index sd in the operating model
 
-The operating model keeps the reported errors in `Obs*_SE` and draws at
-their combination with the estimated part, the way the estimation
-model's `build_idx_sd` forms its sd, so the reported errors it hands a
-refit are the ones the fit read.
+Helper function that stores the index sd form and its estimated part, so
+the operating model draws at the same combination of reported and
+estimated error the estimation model uses, and the reported errors it
+passes to a refit are the ones the fit read.
 
 ## Usage
 
@@ -19,16 +19,17 @@ store_idx_sigma(sim_list, data_name, form, ln_sigma, n_fleets)
 
 - data_name:
 
-  `"FishIdx"`, `"FishIdx_pop"`, `"SrvIdx"` or `"SrvIdx_pop"`.
+  Index, `"FishIdx"`, `"FishIdx_pop"`, `"SrvIdx"` or `"SrvIdx_pop"`.
 
 - form:
 
-  Code 0 to 3, see
-  [`combine_idx_sd`](https://chengmatt.github.io/SPoRC/dev/reference/combine_idx_sd.md).
+  Sd form, code `0` to `3` (see
+  [`combine_idx_sd`](https://chengmatt.github.io/SPoRC/dev/reference/combine_idx_sd.md)).
 
 - ln_sigma:
 
-  Log of the estimated part, one per fleet, or `NULL` under form 0.
+  Estimated part of the sd for each fleet, log scale, or `NULL` under
+  form `0`.
 
 - n_fleets:
 
@@ -36,4 +37,5 @@ store_idx_sigma(sim_list, data_name, form, ln_sigma, n_fleets)
 
 ## Value
 
-`sim_list` with `sigma<data_name>_form` and `ln_sigma<data_name>`.
+Updated `sim_list` with `sigma<data_name>_form` and
+`ln_sigma<data_name>`.

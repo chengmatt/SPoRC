@@ -1,11 +1,9 @@
-# Substitute a user-supplied starting value, checking its shape first
+# Use a starting value after checking its shape
 
-Every `Setup_Mod_*` stage builds a default for each parameter and then
-lets `starting_values` replace it. The replacement used to be taken as
-given. A value of the wrong shape is not rejected by that: it is passed
-into the objective, read position by position, and indexes past its own
-end somewhere far from the argument that caused it. What comes back is
-RTMB's `'*this' is not a valid 'advector'`, which names nothing useful.
+Helper function used by every `Setup_Mod_*` function to replace a
+parameter's default with a user's starting value. The default has the
+shape the model expects, so a starting value of another shape stops
+setup with a message naming the parameter.
 
 ## Usage
 
@@ -17,11 +15,11 @@ use_starting_value(default, starting_values, par_name)
 
 - default:
 
-  The parameter as the stage built it.
+  Parameter as built by the setup function.
 
 - starting_values:
 
-  The user's list of starting values.
+  List of user starting values.
 
 - par_name:
 
@@ -29,10 +27,5 @@ use_starting_value(default, starting_values, par_name)
 
 ## Value
 
-`starting_values[[par_name]]` when it is supplied and correctly shaped,
+`starting_values[[par_name]]` when it is given and has the right shape,
 otherwise `default`.
-
-## Details
-
-The default already holds the shape the model expects, so it is the
-reference the supplied value is measured against.

@@ -1,10 +1,10 @@
-# Construct and Condition Closed-Loop Simulation Inputs
+# Set up the simulation list for closed-loop simulations
 
-Builds the simulation object a closed-loop projection runs on.
-Historical years are conditioned on the fitted model's report, and
-projection years are extended by the `*_fill` rules or by inputs
-supplied through `...`, which replace any internally generated
-component.
+Creates and conditions a simulation list for closed-loop simulations
+from a fitted assessment. Historical years are conditioned on the fitted
+model's report, while projection years are extended with the `*_fill`
+options or with inputs supplied through `...`, which replace what is
+built from the fit.
 
 ## Usage
 
@@ -42,102 +42,171 @@ condition_closed_loop_simulations(
 
 - closed_loop_yrs:
 
-  Integer projection years beyond the fitted data period.
+  Number of projection years beyond the fitted years (required).
 
 - n_sims:
 
-  Integer number of stochastic replicates.
+  Number of simulation replicates (required).
 
 - data:
 
-  List. Data object used to fit the assessment model.
+  Data list from the fitted model.
 
 - parameters:
 
-  List. Parameter vector from the fitted model.
+  Parameter list from the fitted model.
 
 - mapping:
 
-  List. Parameter mapping used during estimation.
+  Mapping list from the fitted model.
 
 - sd_rep:
 
-  List. Standard deviation report from the fitted model.
+  `sdreport` object from the fitted model.
 
 - rep:
 
-  List. Report object from the fitted model.
+  Report list from the fitted model.
 
 - random:
 
-  Character vector of estimated random effects.
+  Character vector of random effects estimated (required).
 
-- FishIdx_SE_fill, SrvIdx_SE_fill, FishIdx_SE_pop_fill,
-  SrvIdx_SE_pop_fill:
+- FishIdx_SE_fill:
 
-  How the pooled and population-specific index standard errors are
-  extended into the projection years. The population ones default to
-  `"mean"`.
+  How the fishery index standard errors are extended into the projection
+  years (default = `"mean"`). Options:
 
-- ISS_FishAgeComps_fill, ISS_FishLenComps_fill, ISS_SrvAgeComps_fill,
-  ISS_SrvLenComps_fill, ISS_FishAgeComps_discard_fill,
-  ISS_FishLenComps_discard_fill:
+  - `"zeros"`: Filled with zeros
 
-  How the pooled input sample sizes are extended into the projection
-  years.
+  - `"last"`: The last year with observations is repeated
 
-- ISS_FishAgeComps_pop_fill, ISS_FishLenComps_pop_fill,
-  ISS_SrvAgeComps_pop_fill, ISS_SrvLenComps_pop_fill,
-  ISS_FishAgeComps_discard_pop_fill, ISS_FishLenComps_discard_pop_fill:
+  - `"mean"`: Mean across years, excluding zeros and `NA`
 
-  The population-specific counterparts, each defaulting to `"mean"`.
+  - A number: Filled with that constant
 
-  Every `*_fill` argument takes `"zeros"`, `"last"` (repeat the final
-  observed year), `"mean"`, `"F_pattern"` (scale the sample sizes with
-  the simulated fishing mortality pattern; fishery input sample sizes
-  only, pooled and population-specific, retained and discarded), or a
-  constant. An array passed instead is taken as the fully specified
-  input and the fill rule is ignored.
+  An array is taken as the full `ObsFishIdx_SE`, and no fill is applied.
+
+- SrvIdx_SE_fill:
+
+  How the survey index standard errors are extended, with the options of
+  `FishIdx_SE_fill` (default = `"mean"`).
+
+- FishIdx_SE_pop_fill:
+
+  How the population-specific fishery index standard errors are
+  extended, with the options of `FishIdx_SE_fill` (default = `"mean"`).
+
+- SrvIdx_SE_pop_fill:
+
+  How the population-specific survey index standard errors are extended,
+  with the options of `FishIdx_SE_fill` (default = `"mean"`).
+
+- ISS_FishAgeComps_fill:
+
+  How the fishery age composition input sample sizes are extended
+  (default = `"mean"`). Options are those of `FishIdx_SE_fill`, or
+  `"F_pattern"`, which scales the sample sizes with the fishing
+  mortality simulated in the closed loop (see
+  [`predict_sim_fish_iss_fmort`](https://chengmatt.github.io/SPoRC/dev/reference/predict_sim_fish_iss_fmort.md)).
+
+- ISS_FishLenComps_fill:
+
+  How the fishery length composition input sample sizes are extended,
+  with the options of `ISS_FishAgeComps_fill` (default = `"mean"`).
+
+- ISS_FishAgeComps_discard_fill:
+
+  How the discard age composition input sample sizes are extended, with
+  the options of `ISS_FishAgeComps_fill` (default = `"mean"`).
+
+- ISS_FishLenComps_discard_fill:
+
+  How the discard length composition input sample sizes are extended,
+  with the options of `ISS_FishAgeComps_fill` (default = `"mean"`).
+
+- ISS_SrvAgeComps_fill:
+
+  How the survey age composition input sample sizes are extended, with
+  the options of `FishIdx_SE_fill` (default = `"mean"`).
+
+- ISS_SrvLenComps_fill:
+
+  How the survey length composition input sample sizes are extended,
+  with the options of `FishIdx_SE_fill` (default = `"mean"`).
+
+- ISS_FishAgeComps_pop_fill:
+
+  How the population-specific fishery age composition input sample sizes
+  are extended, with the options of `ISS_FishAgeComps_fill` (default =
+  `"mean"`).
+
+- ISS_FishLenComps_pop_fill:
+
+  How the population-specific fishery length composition input sample
+  sizes are extended, with the options of `ISS_FishAgeComps_fill`
+  (default = `"mean"`).
+
+- ISS_FishAgeComps_discard_pop_fill:
+
+  How the population-specific discard age composition input sample sizes
+  are extended, with the options of `ISS_FishAgeComps_fill` (default =
+  `"mean"`).
+
+- ISS_FishLenComps_discard_pop_fill:
+
+  How the population-specific discard length composition input sample
+  sizes are extended, with the options of `ISS_FishAgeComps_fill`
+  (default = `"mean"`).
+
+- ISS_SrvAgeComps_pop_fill:
+
+  How the population-specific survey age composition input sample sizes
+  are extended, with the options of `FishIdx_SE_fill` (default =
+  `"mean"`).
+
+- ISS_SrvLenComps_pop_fill:
+
+  How the population-specific survey length composition input sample
+  sizes are extended, with the options of `FishIdx_SE_fill` (default =
+  `"mean"`).
 
 - ...:
 
-  Optional named simulation inputs overriding what is generated
-  internally. Any argument of
+  Optional named inputs that replace what is built from the fit. Any
+  argument of
   [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md),
   [`Setup_Sim_Survey`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Survey.md),
   [`Setup_Sim_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Biologicals.md),
   [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
   or
   [`Setup_Sim_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Tagging.md)
-  may be given; the common ones are `Fmort_input`, `fish_sel_input`,
+  may be supplied, for example `Fmort_input`, `fish_sel_input`,
   `fish_q_input`, `srv_sel_input`, `srv_q_input`, `WAA_input`,
   `MatAA_input`, `natmort_input`, `R0_input`, `rinit_input`, `h_input`,
-  `Rec_input`, `conv_tag_fish_reporting_input` and `Movement`.
-  Dimensions must match the model structure,
-  `length(data$years) + closed_loop_yrs` years and `n_sims` simulations.
-  `bias_correct_pe` and `bias_correct_oe` of
-  [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md)
-  may be given as well; without them the operating model takes the
-  fit's, as it does `sigmaR_switch`.
+  `Rec_input`, `conv_tag_fish_reporting_input` and `Movement`. These
+  need to be dimensioned with `length(data$years) + closed_loop_yrs`
+  years and `n_sims` replicates. `bias_correct_pe` and `bias_correct_oe`
+  (see
+  [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md))
+  may also be supplied; otherwise the fit's values are used, as they are
+  for `sigmaR_switch`.
 
 ## Value
 
-A `sim_list` holding the model dimensions and simulation containers, the
-biological inputs, the pooled and population-specific fishing and survey
-processes, recruitment, tagging and movement, each replicated across
-`n_sims`.
+A `sim_list` with the model dimensions, containers, biological inputs,
+fishery and survey processes, recruitment, tagging and movement, each
+replicated across `n_sims`.
 
 ## Details
 
-The conditioning years are the fitted model's own, reconstructed from
-its report objects; the projection years are simulated under closed-loop
-management and extended by the fill rules or the supplied inputs. By
-default the biological inputs, selectivity and catchability are extended
-at the final estimated year's values, fishing mortality starts at zero
-in the projection years, recruitment is simulated forward unless
-`Rec_input` specifies it, and the population-specific data sources fall
-back to uninformative defaults when their `Use*_pop` flags hold no ones.
-Feedback begins in the first projection year.
+By default, the biological inputs, selectivity and catchability are
+extended at the final estimated year's values, fishing mortality is zero
+in the projection years (and can be filled in during the closed loop),
+and recruitment is simulated forward unless `Rec_input` is supplied.
+Population-specific data sources are given uninformative defaults when
+their `Use*_pop` indicators are all zero. Feedback begins in the first
+projection year.
 
 ## See also
 

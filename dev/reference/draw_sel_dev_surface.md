@@ -1,13 +1,10 @@
-# One draw of a fleet type's selectivity deviations
+# Draw one fleet type's selectivity deviations
 
 Each region and fleet's surface is drawn by
 [`draw_growth_pe_surface`](https://chengmatt.github.io/SPoRC/dev/reference/draw_growth_pe_surface.md)
-under that cell's process, the region in the place it reads as
-population. A level shared over regions, sexes, bins or fleets then
-takes the value drawn at its first cell, where the penalty reads its sd,
-which also fills the bins the correlated forms leave out of their shared
-groups. A level shared over units whose sds differ is drawn at the first
-unit's.
+under that cell's process, with region in place of population. A level
+shared over regions, sexes, bins or fleets then takes the value drawn at
+its first cell, where the penalty reads its sd.
 
 ## Usage
 
@@ -28,21 +25,21 @@ draw_sel_dev_surface(
 
 - PE_codes:
 
-  Integer array `[n_regions, n_fleets]` of process codes, or a vector
-  `[n_fleets]` shared by every region.
+  Process codes `[n_regions x n_fleets]`, or `[n_fleets]` shared by
+  every region.
 
 - map:
 
-  Array `[n_regions, n_yrs, n_bins, n_sexes, n_fleets]` of levels, `NA`
-  where fixed.
+  Deviation levels `[n_regions x n_yrs x n_bins x n_sexes x n_fleets]`,
+  `NA` where fixed.
 
 - pe_pars:
 
-  Array `[n_regions, slot, n_sexes, n_fleets]`.
+  Process error parameters `[n_regions x n_pars x n_sexes x n_fleets]`.
 
 - fit_devs:
 
-  The fit's deviations, shaped as `map`.
+  The fit's deviations, dimensioned as `map`.
 
 - bins:
 
@@ -50,18 +47,18 @@ draw_sel_dev_surface(
 
 - n_cond:
 
-  Leading years that keep the fit's deviations.
+  Number of leading years that keep the fit's deviations.
 
 - pe_wt:
 
-  Penalty weight by fleet; a fleet at zero has no penalty and keeps the
-  fit's.
+  Penalty weight for each fleet (default = `NULL`). A fleet at zero has
+  no penalty and keeps the fit's deviations.
 
 - rw_init_sigma:
 
-  The sd the estimation model gives a walk's first year, by fleet, `NA`
-  for the walk's own. `NULL` (default) is `NA` for every fleet.
+  Sd the estimation model gives a random walk's first year, by fleet, or
+  `NA` for the random walk's own sd (default = `NULL`, `NA` for all).
 
 ## Value
 
-Array shaped as `map`.
+Array dimensioned as `map`.

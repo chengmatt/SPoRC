@@ -1,10 +1,9 @@
-# Helper that defines the names of the deviation series a dsem can link
+# Get the names of the deviation series a dsem can link
 
-A series is one time series of deviations, at fixed indices of every dim
-but the year: recruitment on three regions is three series, one per
-region, named `rec_Pop_1_Region_1` through `rec_Pop_1_Region_3`. An
-arrow line names the series it acts on, and this writes those names from
-array indices rather than by hand.
+Writes the names of deviation series from array indices, for use in
+arrow lines. A series is one time series of deviations at fixed indices
+of every dimension but the year, so recruitment in three regions is
+three series, `rec_Pop_1_Region_1` through `rec_Pop_1_Region_3`.
 
 ## Usage
 
@@ -16,37 +15,33 @@ dsem_series(input_list, process, ..., estimated = TRUE)
 
 - input_list:
 
-  List with `data`, `par` and `map`, after the setup function for that
-  process has run.
+  Input list with `$data`, `$par` and `$map`, after the setup function
+  for that process.
 
 - process:
 
-  Deviations to name: `"rec"`, `"growth"`, `"growth_semipar"`, `"NAA"`,
-  `"move"`, `"fish_q"` or `"srv_q"`.
+  Deviations to name (required). Options are `"rec"`, `"growth"`,
+  `"growth_semipar"`, `"NAA"`, `"move"`, `"fish_q"` and `"srv_q"`.
 
 - ...:
 
-  Indices to keep, named by dim in any case: `pop`, `region`, `from`,
-  `to`, `seas`, `age`, `sex`, `par` or `fleet`, whichever of those dims
-  the process has. They are array indices and not labels, so `age = 3`
-  is the third model age. A dim left out keeps every level.
+  Indices to keep, named by dimension in any case: `pop`, `region`,
+  `from`, `to`, `seas`, `age`, `sex`, `par` or `fleet`, whichever the
+  process has. These are array indices, so `age = 3` is the third model
+  age, and a dimension left out keeps every level. Under CTMC movement,
+  `to` has one level and `from` is the region itself.
 
 - estimated:
 
   Whether to leave out series the map fixes, which an arrow has no
-  parameter to link. `TRUE` by default.
+  parameter to link (default = `TRUE`).
 
 ## Value
 
-Character vector of series names, in the order `Setup_Mod_DSEM` reads
-them, and empty when the model has no such series, as movement on one
-region.
-
-## Details
-
-Under CTMC movement a deviation sits on a region's preference rather
-than on a pair of regions, so `to` has one level and `from` is the
-region itself.
+Character vector of series names, in the order
+[`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+reads them, and empty when the model has no such series (such as
+movement with one region).
 
 ## See also
 

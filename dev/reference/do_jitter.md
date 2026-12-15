@@ -1,15 +1,12 @@
-# Run Jitter Analysis for Model Diagnostics
+# Run a jitter analysis
 
-Tests how sensitive the optimization is to its starting values by
-perturbing the parameter vector with additive normal noise, refitting,
-and recording the resulting series and diagnostics. Each iteration
-perturbs the fixed effects, and the random effects too under
-`jitter_random = TRUE`, optimizes with
-[`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html), optionally
-takes extra Newton steps, and extracts the reported quantities. The
-starting values of every iteration can be returned alongside the results
-with `return_start_values = TRUE`, so any run can be inspected or
-repeated. Iterations run sequentially or in parallel through `future`.
+Refits the model from starting values perturbed with additive normal
+noise, to check whether the optimizer converges to the same minimum. For
+each jitter, the model is fit with
+[`stats::nlminb()`](https://rdrr.io/r/stats/nlminb.html) (followed by
+optional Newton steps), and spawning stock biomass, recruitment and
+convergence diagnostics are recorded. Jitters can be run in sequence or
+in parallel.
 
 ## Usage
 
@@ -34,74 +31,82 @@ do_jitter(
 
 - data:
 
-  List of model data for the `RTMB` objective function.
+  List of data inputs used for the RTMB model.
 
 - parameters:
 
-  Named list of parameters for `RTMB::MakeADFun()`.
+  Parameter list used for the RTMB model.
 
 - mapping:
 
-  Named list of parameter mappings.
+  List of parameter mappings used for the RTMB model.
 
 - random:
 
-  Character vector of random-effect parameters.
+  Character vector of random effects (default = `NULL`).
 
 - sd:
 
-  Standard deviation of the additive normal noise.
+  Standard deviation of the additive normal jitter (required).
 
 - n_jitter:
 
-  Number of jittered runs.
+  Number of jitters to do (required).
 
 - n_newton_loops:
 
-  Extra Newton steps after
-  [`nlminb()`](https://rdrr.io/r/stats/nlminb.html) converges. Default
-  0.
+  Number of Newton steps taken after
+  [`nlminb()`](https://rdrr.io/r/stats/nlminb.html) (default = `0`).
 
 - do_par:
 
-  Logical, whether the iterations run in parallel.
+  Whether to run the jitters in parallel, `TRUE` or `FALSE` (required).
 
 - n_cores:
 
-  Parallel workers used when `do_par = TRUE`.
+  Number of cores to use (required when `do_par = TRUE`).
 
 - par_vec:
 
-  Optional starting values to jitter, either the fixed-effect vector
-  (`length(obj$par)`, such as `fit$optim$par`) or the joint fixed and
-  random vector (`length(obj$env$par)`, such as
-  `fit$env$last.par.best`). Any other length is an error, and `NULL`
-  uses the model's own start.
+  Starting values to jitter around (default = `NULL`, the model's own
+  start). Either the fixed-effect vector (`length(obj$par)`, such as
+  `fit$optim$par`) or the joint fixed and random vector
+  (`length(obj$env$par)`, such as `fit$env$last.par.best`). If the MLE
+  is supplied, the jitter is initialized at the MLE.
 
 - jitter_random:
 
-  Logical, whether the random effects are perturbed alongside the fixed
-  effects. Only the fixed effects are searched by
-  [`nlminb()`](https://rdrr.io/r/stats/nlminb.html), so the random draws
-  move the starting point of the inner Laplace solve and check whether
-  it settles on the same modes. Either way the inner solve starts from
-  the random values in `par_vec`, or from the model's own start when
-  `par_vec` holds none. Default `FALSE`.
+  Whether the random effects are jittered as well (default = `FALSE`).
+  The random effects only set the starting point of the inner Laplace
+  solve, which otherwise starts from the random effects in `par_vec` (or
+  the model's own start).
 
 - return_start_values:
 
-  Logical, whether the starting values of each run are returned with the
-  results. Default `FALSE`. `TRUE` returns a list of `jitter_df` and
-  `start_values`, described under Value.
+  Whether to also return the starting values of each jitter (default =
+  `FALSE`).
 
 ## Value
 
-A data frame of the jitter results: the spawning stock biomass and
-recruitment series of each run, with its jitter index, whether the
-Hessian was positive definite, the objective the fit minimized as `jnLL`
-(the joint negative log-likelihood, or with random effects the
-marginal), and the maximum absolute gradient of the fixed effects. Under
-`return_start_values = TRUE`, a list of two elements:
+A data frame of spawning stock biomass and recruitment from each jitter,
+with columns:
+
+- `Pop`, `Region`, `Year`: Population, region and year index
+
+- `value`: Estimated value
+
+- `Type`: `"SSB"` or `"Recruitment"`
+
+- `jitter`: Jitter index
+
+- `Hessian`: Whether the Hessian is positive definite
+
+- `jnLL`: Objective that was minimized (the marginal negative
+  log-likelihood when there are random effects)
+
+- `Max_Gradient`: Maximum absolute gradient of the fixed effects
+
+When `return_start_values = TRUE`, a list with:
 
 - `jitter_df`:
 
@@ -109,12 +114,9 @@ marginal), and the maximum absolute gradient of the fixed effects. Under
 
 - `start_values`:
 
-  A matrix of the values each run started from, with one row per jitter
-  (row `i` is `jitter == i`) and one column per element of the model's
-  joint parameter vector (`obj$env$par`), named by parameter. Random
-  effects sit in their own columns, the ones named in `random`, and hold
-  the unperturbed start when `jitter_random = FALSE`. Passing row `i`
-  back as `par_vec` with `sd = 0` and `n_jitter = 1` repeats run `i`.
+  Matrix of starting values, with one row per jitter and one column per
+  element of the joint parameter vector (`obj$env$par`). Passing row `i`
+  back as `par_vec` with `sd = 0` and `n_jitter = 1` repeats jitter `i`.
 
 ## See also
 

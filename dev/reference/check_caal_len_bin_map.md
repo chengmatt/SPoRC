@@ -1,8 +1,8 @@
-# Validate the length rows of the conditional age-at-length data
+# Check the length rows of the conditional age-at-length data
 
-Each column is one length row of the age-at-length data and holds a 1
-for every model length bin that row covers, so a row can span several
-bins.
+Helper function that checks `CAAL_LenBinMap`, where each column is one
+length row of the age-at-length data and holds a 1 for every model
+length bin that row covers.
 
 ## Usage
 
@@ -14,16 +14,16 @@ check_caal_len_bin_map(x, n_model_bins, what)
 
 - x:
 
-  The matrix to check.
+  Matrix to check.
 
 - n_model_bins:
 
-  Integer. Number of model length bins, the required row count.
+  Number of model length bins, the required number of rows.
 
 - what:
 
-  Character. Argument name, used in messages.
+  Argument name used in messages.
 
 ## Value
 
-`x`, as a matrix.
+`x` as a matrix.

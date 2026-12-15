@@ -1,6 +1,7 @@
-# Order series so that everything needed within a year comes first
+# Order dsem series within a year
 
-Order series so that everything needed within a year comes first
+Helper function that orders the series so that everything a series needs
+within a year comes before it.
 
 ## Usage
 
@@ -14,12 +15,16 @@ peel_series_order(n_series, edge_from, edge_to)
 
   Number of series.
 
-- edge_from, edge_to:
+- edge_from:
 
-  Series indices of every dependency inside one year: the same-year
-  paths, and each moderated arrow's moderating series.
+  Series each dependency within a year comes from (the same-year paths
+  and each moderated arrow's moderating series).
+
+- edge_to:
+
+  Series each dependency within a year points to.
 
 ## Value
 
-List with `order`, `NULL` when the edges form a loop, and `stuck`, the
-series left in that loop.
+List with `order`, `NULL` when the dependencies form a loop, and
+`stuck`, the series left in that loop.

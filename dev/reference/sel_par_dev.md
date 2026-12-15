@@ -1,7 +1,7 @@
 # A selectivity parameter in one year
 
-The parameter times `exp(dev)`, or the parameter plus `dev` where the
-fleet asks for deviations added on the natural scale.
+Returns the parameter times `exp(dev)`, or the parameter plus `dev` when
+the deviations for that parameter are added on the natural scale.
 
 ## Usage
 
@@ -13,16 +13,17 @@ sel_par_dev(value, dev, additive)
 
 - value:
 
-  Parameter on its natural scale, for example an age at 50% selection.
+  Parameter on the natural scale (e.g., the age at 50% selection).
 
 - dev:
 
-  That year's deviation.
+  Deviation for that year.
 
 - additive:
 
-  `TRUE` adds the deviation, `FALSE` multiplies by its exponential.
+  Whether the deviation is added (`TRUE`) or multiplied as `exp(dev)`
+  (`FALSE`).
 
 ## Value
 
-The parameter's value that year.
+The parameter value in that year.

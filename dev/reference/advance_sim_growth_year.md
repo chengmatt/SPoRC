@@ -1,9 +1,11 @@
 # Advance one replicate's cohort growth by a year
 
-The fit's `Get_Growth_Year` at this replicate's deviations and its own
-start of year numbers at age, which blend the plus group, called from
-`run_annual_cycle` before anything else in the year is formed, as the
-fit's population loop does.
+Runs the fit's
+[`Get_Growth_Year`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md)
+at this replicate's deviations and its own numbers at age at the start
+of the year. Called from
+[`run_annual_cycle`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md)
+before anything else in the year, as in the estimation model.
 
 ## Usage
 
@@ -15,17 +17,17 @@ advance_sim_growth_year(y, sim, sim_env)
 
 - y:
 
-  Year.
+  Year index.
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 - sim_env:
 
-  Simulation environment holding `growth_state` from
-  `derive_sim_growth`.
+  Simulation environment with `growth_state` from
+  [`derive_sim_growth`](https://chengmatt.github.io/SPoRC/dev/reference/derive_sim_growth.md).
 
 ## Value
 
-`invisible(NULL)`; `sim_env` is modified in place.
+`invisible(NULL)`. `sim_env` is modified in place.

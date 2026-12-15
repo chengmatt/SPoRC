@@ -1,11 +1,10 @@
-# A selectivity deviation map laid out by region and fleet
+# Selectivity deviation map by region and fleet
 
-The units
+Builds the map used by
 [`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
-divides a shared deviation's penalty between, one row per region and
-fleet whose penalty is evaluated. A deviation copied to another fleet
-under `"est_shared_f_x"` is then one parameter held by both fleets and
-penalized once, as one shared over regions already is.
+to divide a shared deviation's penalty between the regions and fleets
+that share it, so a deviation shared across fleets (`"est_shared_f_x"`)
+is penalized once, as one shared across regions is.
 
 ## Usage
 
@@ -17,17 +16,19 @@ sel_devs_by_unit(map, cont_tv, pe_wt)
 
 - map:
 
-  Array `[region, year, bin, sex, fleet]` of deviation levels.
+  Deviation map `[n_regions x n_yrs x n_bins x n_sexes x n_fleets]`.
 
 - cont_tv:
 
-  Integer array `[region, fleet]` of time variation codes.
+  Time variation code `[n_regions x n_fleets]`.
 
 - pe_wt:
 
-  Penalty weight by fleet; a fleet at zero is not penalized.
+  Penalty weight of each fleet. A fleet with a weight of zero is not
+  penalized.
 
 ## Value
 
-Array `[n_regions * n_fleets, year, bin, sex, 1]`, unit
-`r + (f - 1) * n_regions`, `NA` where a unit is not penalized.
+An array `[(n_regions * n_fleets) x n_yrs x n_bins x n_sexes x 1]`,
+where unit `r + (f - 1) * n_regions` is region `r` and fleet `f`, with
+`NA` where a unit is not penalized.

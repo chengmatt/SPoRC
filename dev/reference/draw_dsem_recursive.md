@@ -1,10 +1,9 @@
 # Draw the dsem grid year by year
 
-A moderated arrow puts the grid's own values inside \\B\\, so there is
-no one covariance to draw from. Each year is drawn instead in the order
-`series_order` gives, every cell from what points into it and an
-innovation, which is the model the density evaluates. Years already
-known are held as is.
+Used under a moderated arrow, where there is no single covariance to
+draw from. Each year is drawn in the order of `series_order`, each cell
+from the cells pointing into it plus an innovation. Known years are kept
+as they are.
 
 ## Usage
 
@@ -23,15 +22,17 @@ draw_dsem_recursive(
 
 - dsem_model:
 
-  Output of `read_dsem_arrows`.
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - arrow_value:
 
-  Values of the arrows, from `get_dsem_arrow_values`.
+  Arrow values, from
+  [`get_dsem_arrow_values`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_arrow_values.md).
 
 - mu_grid:
 
-  Matrix `[year, series]` of series means.
+  Series means `[n_yrs x n_series]`.
 
 - n_sims:
 
@@ -39,12 +40,12 @@ draw_dsem_recursive(
 
 - n_cond:
 
-  Leading years kept at `x_known` rather than drawn.
+  Number of leading years kept at `x_known` (default = `0`).
 
 - x_known:
 
-  Matrix `[year, series]` read for those years.
+  Values for the known years `[n_yrs x n_series]` (default = `NULL`).
 
 ## Value
 
-Array `[year, series, sim]`.
+Array `[n_yrs x n_series x n_sims]`.

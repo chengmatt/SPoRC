@@ -1,11 +1,11 @@
-# Recycle a per-tag-release-event scalar or vector to the full event count
+# Recycle a tag release event value to every event
 
-Internal helper shared by
+Helper function used by
 [`Setup_Sim_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Tagging.md)
 and
 [`Setup_Mod_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Tagging.md).
-Accepts either a scalar (recycled to all release events) or a vector
-already of length `n_events`, and errors on any other length.
+A scalar is recycled to every release event, a vector of length
+`n_events` is kept, and any other length stops setup.
 
 ## Usage
 
@@ -17,17 +17,16 @@ recycle_tag_event_par(x, n_events, what)
 
 - x:
 
-  Numeric scalar or vector.
+  Scalar or vector.
 
 - n_events:
 
-  Integer. Number of tag release events (cohorts).
+  Number of tag release events.
 
 - what:
 
-  Character string used in the error message to identify the offending
-  argument.
+  Argument name used in the error message.
 
 ## Value
 
-Numeric vector of length `n_events`.
+Vector of length `n_events`.

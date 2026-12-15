@@ -1,10 +1,17 @@
-# Plot OSA residuals from outputs of get_osa
+# Plot OSA residuals
 
-Generates diagnostic plots for one-step-ahead (OSA) residuals. Includes
-QQ-plots with SDNR annotations and bubble plots showing residual
-magnitude and sign. `plot(osa_results)` on the results of
+Plots the one-step-ahead residuals from
 [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-draws the same plots.
+as QQ plots with the standard deviation of normalized residuals (SDNR),
+along with a bubble plot of residual size and sign for compositions, or
+residuals over years for index, catch and dsem covariate data. Tagging
+residuals are only shown as QQ plots. Panels are split by region and
+sex, and by fleet, population, season or covariate when the residuals
+have more than one of these.
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the output
+of
+[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
+gives the same plots.
 
 ## Usage
 
@@ -19,7 +26,8 @@ plot(x, ...)
 
 - osa_results:
 
-  List obtained from get_osa() containing residuals dataframe.
+  Output of
+  [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md).
 
 - x:
 
@@ -33,32 +41,9 @@ plot(x, ...)
 
 ## Value
 
-List of two plots, named and also safe to index by position: `sdnr_plot`
-(QQ-plot) first, then `bubble_plot` (composition/tag residual magnitude
-and sign) or `resid_plot` (index-type residual vs. year).
-
-## Details
-
-Panels are faceted by every structural dimension the residual data frame
-actually spans. Composition plots always facet by `region`/`sex` and
-additionally facet by `fleet`, `pop`, and `seas` whenever
-`osa_results$res` contains more than one of each (`seas` matters because
-`year` + bin alone don't uniquely place a bubble-plot point when
-compositions are collected in more than one season). Tagging plots only
-show QQ plots given the number of dimensions in tagging data. Index-type
-residuals (from `get_osa(..., index_source = ...)` or
-`get_osa(..., dsem = TRUE)`, with an `idx_type` column instead of
-`comp_type`) facet by `region`, `season`, `fleet`, and `pop` whenever
-those span more than one level, a dsem's covariate residuals by
-`covariate`, and pair the QQ-plot with a residual-vs-year point plot
-instead of a bubble plot (there is no bin/age/length dimension to plot
-against). Note: these are one-step-ahead residuals; for the simpler raw
-log-scale (Pearson-style) index residual and the observed-vs-predicted
-index fit, see
-[`get_idx_fits`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits.md)
-/
-[`get_idx_fits_plot`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits_plot.md)
-instead.
+A list of plots: `sdnr_plot` (QQ plot) first, then `bubble_plot`
+(compositions) or `resid_plot` (index, catch and dsem covariates).
+Tagging residuals return a list with only the QQ plot.
 
 ## See also
 

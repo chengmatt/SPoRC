@@ -1,8 +1,8 @@
-# Set up conventional tagging dynamics for the operating model simulation
+# Set up conventional tagging for the operating model
 
-Sets the release cohorts, release platform, tagging timing, tag-induced
-mortality, chronic shedding, the recapture likelihood and reporting
-rates, and allocates the recapture containers. Call after
+Sets up the release cohorts, release platform, timing of tagging,
+tag-induced mortality, chronic shedding, the recapture likelihood and
+reporting rates, and builds the recapture containers. Call after
 [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 ## Usage
@@ -36,123 +36,137 @@ Setup_Sim_Tagging(
 
 - sim_list:
 
-  Simulation list returned by
+  Simulation list from
   [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 - n_tags:
 
-  Constant number of tags released per release event. Cannot be given
-  alongside `n_tags_rel_input`. Default `NULL`.
+  Number of tags released in each release event (default = `NULL`).
+  Cannot be given together with `n_tags_rel_input`.
 
 - n_tags_rel_input:
 
-  Array of cohort-specific release numbers, overriding `n_tags` and not
-  given alongside it. Default `NULL`.
+  Number of tags released in each cohort, in place of `n_tags` (default
+  = `NULL`).
 
 - use_conv_fish_tagging:
 
-  Integer (0/1) for whether fishery tag recaptures are simulated.
-  Default `0`.
+  Whether fishery tag recaptures are simulated, `0` or `1` (default =
+  `0`).
 
 - conv_tag_max_liberty:
 
-  Integer maximum years at liberty tracked per cohort, which sizes the
-  recapture containers. Default `n_ages / 2`.
+  Maximum years at liberty tracked for each cohort (default =
+  `n_ages / 2`).
 
 - conv_tag_release_indicator:
 
   Data frame of release cohorts with columns `regions`, `tag_years` and
-  `tag_seas`. Default every combination of the region, year and season
-  in `sim_list`.
+  `tag_seas` (default = every combination of region, year and season).
 
 - conv_tag_release_platform:
 
-  Character matrix `[n_conv_tag_cohorts × 2]` of the release platform
-  and fleet index per cohort, aligned row by row with
-  `conv_tag_release_indicator`. `"population"` releases tags into the
-  population independently of any sampling process, with `fleet` set to
-  `NA`; `"fishery"` and `"survey"` release them through the fleet the
-  `fleet` column names. Default `"survey"` with fleet `1`.
+  Release platform and fleet index of each cohort, as a character matrix
+  `[n_conv_tag_cohorts x 2]` in the same row order as
+  `conv_tag_release_indicator` (default = `"survey"`, fleet `1`).
+  Options for the platform:
+
+  - `"population"`: Tags released into the population, independent of
+    any sampling, with `fleet = NA`
+
+  - `"fishery"`: Tags released through the fishery fleet named in
+    `fleet`
+
+  - `"survey"`: Tags released through the survey fleet named in `fleet`
 
 - conv_tag_t_tagging:
 
-  Numeric scalar or vector `[n_tag_rel_events]` in \\\[0, 1\]\\, the
-  fraction of the season remaining at release: `1` the start of the
-  season, `0.5` mid-season, `0` the end. A scalar is recycled. Default
-  `1`.
+  Fraction of the season remaining at release, between 0 and 1, as a
+  scalar or one value per release event (default = `1`). `1` is the
+  start of the season, `0.5` mid season and `0` the end.
 
 - ln_init_conv_tag_mort:
 
-  Log-scale tag-induced mortality applied at release, a scalar or a
-  vector `[n_tag_rel_events]` with a scalar recycled. Default `-1000`,
-  effectively none.
+  Tag-induced mortality at release, log scale, as a scalar or one value
+  per release event (default = `-1000`, effectively none).
 
 - ln_conv_tag_shed:
 
-  Log-scale annual chronic shedding rate, a scalar or a vector
-  `[n_tag_rel_events]` with a scalar recycled. Default `-1000`,
-  effectively none.
+  Annual chronic tag shedding rate, log scale, as a scalar or one value
+  per release event (default = `-1000`, effectively none).
 
 - conv_fish_tag_attr:
 
-  Character scalar or vector `[n_tag_rel_events]` naming which dims are
-  resolved at release and so kept at recapture, built from `"p"`
+  Dimensions known at release and kept at recapture, as a scalar or one
+  value per release event (default = `"p_a_s"`). Built from `"p"`
   (population), `"a"` (age) and `"s"` (sex) joined by underscores:
-  `"p_a_s"` (default), `"a_s"`, `"p_a"`, `"p_s"`, `"a"`, `"s"`, `"p"` or
-  `"none"`. A scalar is recycled; a vector lets events resolve different
-  dims. Region and fleet are always kept.
+  `"p_a_s"`, `"a_s"`, `"p_a"`, `"p_s"`, `"a"`, `"s"`, `"p"` or `"none"`.
+  Region and fleet are always kept.
 
 - conv_tag_fish_reporting_input:
 
-  Fishery reporting rate array
-  `[n_regions × n_yrs × n_fish_fleets × n_sims]` in \\\[0, 1\]\\, the
-  probability a recaptured tag is reported. Default `0.5`.
+  Fishery tag reporting rates, the probability a recaptured tag is
+  reported `[n_regions x n_yrs x n_fish_fleets x n_sims]` (default =
+  `0.5`).
 
 - conv_fish_tag_like:
 
-  Tag recapture likelihood: `0`/`"Poisson"` (default), `1`/`"NegBin"`,
-  `2`/`"Multinomial_Release"`, `3`/`"Multinomial_Recapture"`,
-  `4`/`"Dirichlet-Multinomial_Release"` or
-  `5`/`"Dirichlet-Multinomial_Recapture"`.
+  Tag recapture likelihood (default = `0`). Options:
+
+  - `"Poisson"` (`0`): Poisson
+
+  - `"NegBin"` (`1`): Negative binomial
+
+  - `"Multinomial_Release"` (`2`): Multinomial, conditioned on releases
+
+  - `"Multinomial_Recapture"` (`3`): Multinomial, conditioned on
+    recaptures
+
+  - `"Dirichlet-Multinomial_Release"` (`4`): Dirichlet-multinomial,
+    conditioned on releases
+
+  - `"Dirichlet-Multinomial_Recapture"` (`5`): Dirichlet-multinomial,
+    conditioned on recaptures
 
 - ln_conv_fish_tag_theta:
 
-  Log-scale overdispersion for the negative binomial and the two
-  Dirichlet-multinomial likelihoods, ignored by the others. Default
-  `log(1)`.
+  Overdispersion for the negative binomial and Dirichlet-multinomial
+  likelihoods, log scale (default = `log(1)`).
 
-- conv_tag_pop_pool, conv_tag_age_pool, conv_tag_sex_pool:
+- conv_tag_pop_pool:
 
-  Lists of integer vectors grouping populations, ages and sexes whose
-  recaptures the estimation model fits as one count, as in
+  Population groups whose recaptures the estimation model fits as one
+  count, as a list of population indices (default = `NULL`, one group
+  per population). A negative binomial is drawn once per group, as in
   [`Setup_Mod_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Tagging.md).
-  A negative binomial is drawn once per group, since a sum of negative
-  binomials is not the negative binomial the pooled count is fit with.
-  `NULL` (default) is one group per level.
+
+- conv_tag_age_pool:
+
+  Age groups whose recaptures the estimation model fits as one count
+  (default = `NULL`, one group per age).
+
+- conv_tag_sex_pool:
+
+  Sex groups whose recaptures the estimation model fits as one count
+  (default = `NULL`, one group per sex).
 
 - conv_tagged_fish_input:
 
   Released tags by event, population, age and sex
-  `[n_tag_rel_events × n_pop × n_ages × n_sexes]`, the estimation
-  model's `conv_tagged_fish`. An event given here is released exactly
-  so, and one left `NA` is spread over populations, ages and sexes by
-  the release platform's selected abundance as before.
-  `simulation_self_test` and `condition_closed_loop_simulations` pass
-  the fit's releases, so the tags at liberty are the ones the fit
-  followed. Default `NULL`.
+  `[n_tag_rel_events x n_pop x n_ages x n_sexes]`, as `conv_tagged_fish`
+  in the estimation model (default = `NULL`). An event given here is
+  released as given, while an event left `NA` is spread over
+  populations, ages and sexes by the release platform's selected
+  abundance.
+  [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)
+  and
+  [`condition_closed_loop_simulations`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md)
+  pass the releases of the fitted model.
 
 ## Value
 
-`sim_list` with the tagging fields appended: `$n_tags` or
-`$n_tags_rel_input`, `$conv_tag_max_liberty`, `$conv_tag_t_tagging`,
-`$ln_init_conv_tag_mort` and `$ln_conv_tag_shed` (each of length
-`n_tag_rel_events`), `$conv_tag_release_indicator`,
-`$conv_tag_release_platform`, `$n_tag_rel_events`,
-`$use_conv_fish_tagging`, `$conv_fish_tag_like`, `$conv_fish_tag_attr`,
-`$ln_conv_fish_tag_theta` and `$conv_tag_fish_reporting`, plus the
-zero-filled `$conv_tagged_fish`, `$conv_tagged_fish_attr`,
-`$conv_tag_fish_avail`, `$obs_conv_tag_fish_recap` and
-`$pred_conv_tag_fish_recap`.
+Updated `sim_list` with tagging inputs and empty containers for tagged
+fish, tags available for recapture and recaptures.
 
 ## See also
 

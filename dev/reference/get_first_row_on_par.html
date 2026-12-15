@@ -69,15 +69,14 @@
 
 
 <dl><dt id="arg-row-par-num">row_par_num<a class="anchor" aria-label="anchor" href="#arg-row-par-num"></a></dt>
-<dd><p>Parameter number each row reads, <code>NA</code> where the map
-fixes it. For Dirichlet rows, a list with the logits' parameter numbers
-for each row.</p></dd>
+<dd><p>Parameter number of each prior row, <code>NA</code> where it is fixed. For
+Dirichlet priors, a list of the parameter numbers in each row.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>1</code> for the first row on each estimated parameter, or set of
-  parameters, and <code>0</code> for every other row.</p>
+    <p><code>1</code> for the first row on each estimated parameter (or set of parameters) and
+  <code>0</code> for the other rows.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

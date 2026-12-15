@@ -1,8 +1,7 @@
-# Construct an AR(1) correlation matrix
+# Build an AR(1) correlation matrix
 
-Builds an \\n \times n\\ correlation matrix whose \\(i,j)\\ element
-equals \\\rho^{\|i-j\|}\\, corresponding to a stationary AR(1) process
-with autocorrelation parameter \\\rho\\.
+Returns an \\n \times n\\ correlation matrix with element \\(i,j)\\
+equal to \\\rho^{\|i-j\|}\\.
 
 ## Usage
 
@@ -14,17 +13,15 @@ get_AR1_CorrMat(n, rho)
 
 - n:
 
-  Integer. Matrix dimension (number of bins, ages, or lengths).
+  Matrix dimension (number of ages or length bins).
 
 - rho:
 
-  Numeric. AR(1) autocorrelation parameter in \\(-1, 1)\\. Values close
-  to 1 produce strong positive correlation between adjacent bins; values
-  close to 0 approach the identity matrix.
+  Correlation between neighboring bins, in \\(-1, 1)\\.
 
 ## Value
 
-Numeric \\n \times n\\ correlation matrix.
+An \\n \times n\\ correlation matrix.
 
 ## Examples
 

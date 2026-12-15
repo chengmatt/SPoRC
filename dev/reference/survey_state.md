@@ -1,11 +1,12 @@
-# Numbers at the survey point within a season
+# Numbers at the survey time within a season
 
-Propagates a numbers-at-region vector from the start of a season to the
-survey timing `t_srv` within it, consistently with `move_timing`. A
-survey index is a snapshot at a point inside the season, not an
-accumulation over it, so this uses the same partial propagation as
-[`spawn_state`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_state.md)
-rather than the season integral used for catch.
+Advances numbers by region from the start of a season to the survey time
+`t_srv`, in the order set by `move_timing`. Under `move_timing` 0 and 1
+fish stay in one region for the season, so this is \\N \exp(-t\_{srv}
+Z)\\. Under `move_timing = 2` it is \\\exp(A \\ t\_{srv}) N\\ with \\A =
+Q^\top \Delta - \mathrm{diag}(Z)\\. When `t_srv` differs by region,
+region \\r\\ takes element \\r\\ of the population advanced to its own
+survey time.
 
 ## Usage
 
@@ -26,68 +27,49 @@ survey_state(
 
 - N:
 
-  Numeric vector of length `n_regions` at the start of the season.
+  Numbers by region at the start of the season (length `n_regions`).
 
 - Move:
 
-  Square `[n_regions x n_regions]` movement matrix in row convention
-  (`Move[from, to]`), as stored in `Movement`. Required for
-  `move_timing` 0 and 1; ignored for `move_timing = 2`.
+  Movement matrix `[n_regions x n_regions]`, indexed `[from, to]` as
+  stored in `Movement`. Used under `move_timing` 0 and 1.
 
 - Z:
 
-  Numeric vector of length `n_regions` giving total mortality for this
-  season, already scaled by season duration (i.e. the same quantity
-  stored in `ZAA`). Pass zeros for a movement-only step.
+  Total mortality by region for this season, already scaled by the
+  season duration (as in `ZAA`). Zeros give a movement-only step.
 
 - Q:
 
-  Square `[n_regions x n_regions]` instantaneous rate matrix (generator)
-  in row convention, as stored in `Mrate`. Required when
-  `move_timing = 2`; ignored otherwise.
+  Instantaneous movement rate matrix `[n_regions x n_regions]`, indexed
+  `[from, to]` as stored in `Mrate` (default = `NULL`). Required under
+  `move_timing = 2`.
 
 - dur:
 
-  Season duration used to scale `Q`. Should be `seasdur[seas]`. Only
-  used when `move_timing = 2`.
+  Season duration used to scale `Q`, usually `seasdur[seas]` (default =
+  `1`). Only used under `move_timing = 2`.
 
 - t_srv:
 
-  Numeric vector of length `n_regions` giving the fraction of the season
-  elapsed before the survey, per region. A scalar is recycled.
+  Fraction of the season elapsed before the survey, by region (default =
+  `0`). A single value is used for every region.
 
 - move_timing:
 
-  Integer flag for the movement/mortality ordering: `0` = movement then
-  mortality (default, historical SPoRC behavior), `1` = mortality then
-  movement, `2` = continuous (simultaneous) movement and mortality.
+  Order of movement and mortality within a season (default = `0`): `0` =
+  movement then mortality, `1` = mortality then movement, `2` =
+  continuous (simultaneous) movement and mortality.
 
 - expm_nsub:
 
-  Integer controlling how the matrix exponential is evaluated under
-  `move_timing = 2`: `0` (default) uses
-  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html), a
-  value \\n \ge 1\\ uses the implicit backward Euler scheme \\(I -
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`): `0` uses
+  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
+  and a value \\n \ge 1\\ uses the implicit backward Euler form \\(I -
   A/n)^{-n}\\. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
-Numeric vector of length `n_regions`.
-
-## Details
-
-Under `move_timing` 0 and 1 the fish occupy one region for the whole
-season (post-movement and pre-movement respectively), so the historical
-\\N \exp(-t\_{srv} Z)\\ form is exact and is used unchanged.
-
-Under `move_timing = 2` the population is propagated by \\\exp(A \\
-t\_{srv})\\ with \\A = Q^\top \Delta - \mathrm{diag}(Z)\\.
-
-`t_srv` may differ by region, which a single propagation operator cannot
-represent: fish observed in region \\r\\ arrived from regions whose
-elapsed times differ. The convention adopted here is that the survey in
-region \\r\\ observes the population propagated to *that region's*
-survey time, i.e. element \\r\\ of \\\exp(A \\ t\_{srv,r}) N\\. When
-`t_srv` is constant across regions (the usual case) this reduces to a
-single propagation and one matrix exponential.
+Numbers by region at the survey time (length `n_regions`).

@@ -480,31 +480,31 @@ SSB and recruitment.</p>
 <span>  output_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  what <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SSB"</span>, <span class="st">"Rec"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>simulation_self_test</code> has two designs. Under
-<code>sim_type = "conditional"</code> (the default) every replicate runs
-at the fitted parameters and the fitted process deviations, and only the
-observations are drawn again, so the self test asks how well the data
-return the population the fit describes. In theory the process sds come
-back low under it, since the replicates run on deviations the fit has
-already shrunk toward zero. Under <code>sim_type = "joint"</code> each
-replicate draws its parameters from the fit’s joint precision
+<p>Note that <code>simulation_self_test</code> can be conducted using
+two designs. Under <code>sim_type = "conditional"</code> (default),
+every replicate is simulated at the fitted parameters and process
+deviations, and only the observations are redrawn. Thus, this design
+evaluates how well the data recover the population described by the
+fitted model, although process error standard deviations would in theory
+be estimated lower, since the fitted deviations have already been shrunk
+toward zero. Under <code>sim_type = "joint"</code>, each replicate draws
+its parameters from the joint precision of the fitted model
 (<code>RTMB::sdreport(obj, getJointPrecision = TRUE)</code>, passed with
-<code>obj</code>), then every process from the penalty the estimation
-model puts on it, then the observations, and is compared with its own
-truth, so the self test asks whether the model recovers a population it
-could itself have generated, process sds included. F deviations
-estimated as penalized fixed effects are not redrawn: they come from the
-parameter draw, and are drawn from their penalty only when the fit
-integrates them out.</p>
-<p>A fit with movement random effects (<code>move_*_re</code> in
-<code><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement()</a></code>) needs no additional setup. A
-conditional self test and a closed loop’s fitted years keep the fit’s
-deviations; a joint self test, and a closed loop’s projection years,
-draw them from the process the estimation model penalizes and rebuild
-the movement matrix before the population is run. An operating model
-built by hand takes the same step through
-<code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code>, or <code><a href="../reference/Setup_Sim_DSEM.html">Setup_Sim_DSEM()</a></code> when
-a dsem holds the deviations.</p>
+<code>obj</code>), then every process from its penalty in the estimation
+model, and then the observations, and is compared to its own truth.
+Thus, this design evaluates whether the model can recover a population
+it could have generated itself (including the process error standard
+deviations).</p>
+<p>Models with movement random effects (<code>move_*_re</code> in
+<code><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement()</a></code>) do not require any additional setup.
+A conditional self test (and the fitted years of a closed loop
+simulation) uses the fitted movement deviations, while a joint self test
+(and the projection years of a closed loop simulation) draws them from
+their penalty in the estimation model and rebuilds the movement matrix
+before the population is simulated. For an operating model built by
+hand, this is done with <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code>, or
+<code><a href="../reference/Setup_Sim_DSEM.html">Setup_Sim_DSEM()</a></code> when the deviations are modeled with a
+dsem.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a fit with AR1 movement deviations over years, sex-specific and correlated across sexes</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span><span class="va">input_list</span>, use_fixed_movement <span class="op">=</span> <span class="fl">0</span>, Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -515,14 +515,16 @@ a dsem holds the deviations.</p>
 <span><span class="va">sim_list</span><span class="op">$</span><span class="va">Movement</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_sims</span>, <span class="va">fit</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">Movement</span><span class="op">)</span></span>
 <span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement</a></span><span class="op">(</span><span class="va">sim_list</span>, <span class="va">fit</span><span class="op">$</span><span class="va">data</span>, <span class="va">fit</span><span class="op">$</span><span class="va">env</span><span class="op">$</span><span class="fu">parList</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sim_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_sim_env.html">Setup_sim_env</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">)</span> <span class="co"># every replicate now holds its own move_devs and Movement</span></span></code></pre></div>
-<p>A fit with growth deviations (<code>growth_tv_model</code> or
-<code>growth_semipar</code> in <code><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals()</a></code>) is
-treated the same way, under the form the penalty gives them and the
-fit’s maps, with weight at age, the size-age keys and selectivity at age
-rebuilt through the fit’s own <code><a href="../reference/Get_Growth.html">Get_Growth()</a></code>; under cohort
-growth the annual cycle advances growth from each replicate’s own
-numbers at age. By hand the step is <code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code>,
-which needs the fit’s report under selectivity at length.</p>
+<p>Growth deviations (<code>growth_tv_model</code> or
+<code>growth_semipar</code> in <code><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals()</a></code>) are
+handled in the same way, where deviations are drawn under the form of
+their penalty and the mapping of the fitted model, and weight-at-age,
+the size-age transition matrices, and selectivity-at-age are rebuilt
+using <code><a href="../reference/Get_Growth.html">Get_Growth()</a></code> from the fitted model. Under
+cohort-based growth, the annual cycle updates growth using the
+numbers-at-age of each replicate. For an operating model built by hand,
+this is done with <code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code>, which requires the
+report from the fitted model when selectivity is length-based.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a fit with iid deviations on L1 and a random walk on K, their sds estimated</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span><span class="va">input_list</span>, <span class="va">...</span>, growth_tv_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>L1 <span class="op">=</span> <span class="st">"iid"</span>, K <span class="op">=</span> <span class="st">"rw"</span><span class="op">)</span>, growth_tv_sigma_spec <span class="op">=</span> <span class="st">"est"</span><span class="op">)</span></span>
@@ -532,86 +534,108 @@ which needs the fit’s report under selectivity at length.</p>
 <span><span class="va">sim_list</span><span class="op">$</span><span class="va">WAA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_sims</span>, <span class="va">fit</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">WAA</span><span class="op">)</span> <span class="co"># and WAA_fish, WAA_srv, SizeAgeTrans_fish, SizeAgeTrans_srv the same way</span></span>
 <span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE</a></span><span class="op">(</span><span class="va">sim_list</span>, <span class="va">fit</span><span class="op">$</span><span class="va">data</span>, <span class="va">fit</span><span class="op">$</span><span class="va">env</span><span class="op">$</span><span class="fu">parList</span><span class="op">(</span><span class="op">)</span>, rep <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">rep</span><span class="op">)</span></span>
 <span><span class="va">sim_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_sim_env.html">Setup_sim_env</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">)</span> <span class="co"># every replicate now holds its own ln_growth_devs and weight at age</span></span></code></pre></div>
-<p>Recruitment is treated the same way. A conditional self test runs
-each replicate on the fit’s recruitment; a joint self test draws the
-recruitment and initial age deviations from the penalties the fit puts
-on them, under their form, bias ramp, sigma switch and weight, and a
-deviation the fit leaves unpenalized or fixed keeps its value. An
-operating model built by hand passes deviations of its own through
+<p>Recruitment is handled in the same way, where a conditional self test
+uses the fitted recruitment, while a joint self test draws recruitment
+and initial age deviations from their penalties in the fitted model
+(with the same form, bias ramp, sigmaR switch, and weights). Deviations
+that are unpenalized or fixed keep their values. For an operating model
+built by hand, recruitment deviations can be supplied through
 <code>ln_RecDevs_input</code> in <code><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec()</a></code>.</p>
-<p>Priors and penalties need separate treatment. A prior’s mean is data
-each refit reads but the self test does not redraw, so wherever the data
-pulled the fit away from a prior every replicate is pulled back toward
-it, a bias of the design rather than of the estimator.
-<code>prior_means = "truth"</code> moves every prior onto the value the
-replicate ran on and keeps its strength (the mean of a normal, the mode
-of a Dirichlet or beta), <code>"off"</code> turns them off, and the
-default <code>"assessment"</code> keeps them as given. A penalty that
-describes a process is drawn from, as above; a penalty that regularizes,
-such as the smoothing penalties on a bicubic selectivity surface, has
-nothing to draw from, so any bias it shows is real. Recruitment
-deviations estimated as penalized fixed effects rather than integrated
-out tend to show a real bias too, an R0 that rises to reproduce the
-indices from shrunk deviations, while spawning biomass, F and mean
-recruitment stay close to the truth.</p>
-<p>A fit with catchability deviations (<code>fish_q_model</code> or
-<code>srv_q_model</code>) is treated the same way, each year the fit
-estimates drawn under its form and each fixed year kept; by hand the
-step is <code><a href="../reference/Setup_Sim_q_devs.html">Setup_Sim_q_devs()</a></code>.</p>
-<p>A fit with selectivity deviations (<code>cont_tv_*_sel</code> or the
-bin-override deviations) is treated the same way, selectivity at age
-rebuilt through the fit’s own <code><a href="../reference/Get_Selex_Array.html">Get_Selex_Array()</a></code> and, at
-length, read through each replicate’s own size-age key. F and discard
-mortality deviations are drawn only when the fit integrates them out; as
-fixed effects they come from the parameter draw, since their penalty is
-a loose constraint rather than a description of how F varies
-(<code>F_devs_draw = "all"</code> in <code><a href="../reference/Setup_Sim_Fleet_Devs.html">Setup_Sim_Fleet_Devs()</a></code>
-draws them anyway). Three rules hold for every process: a penalty
-weighted by <code>Wt_*</code> or <code>*_pe_wt</code> is drawn at its sd
-over the square root of the weight and the refits keep the weight; a
-random walk’s diffuse first year keeps the replicate’s own value, since
-that start leaves the level to the data; and a cell the fit’s map fixes
-keeps its value. A closed loop draws selectivity deviations on through
-its projection years while F past the fit stays the control rule’s.
-<code><a href="../reference/Simulate_Pop_Static.html">Simulate_Pop_Static()</a></code> returns every draw.</p>
-<p>The observations are drawn under the likelihood the fit evaluates
-them with, so a self test refits data of the kind it was fit to: year
-totals into the season the fit holds them in, an index with a partly
-estimated sd at the sd the fit forms, a multivariate normal index over
-its whole covariance, and pooled tag recaptures once per pool.
-<code><a href="../reference/simulation_data_to_SPoRC.html">simulation_data_to_SPoRC()</a></code> returns all of them.</p>
-<p>A fit whose length compositions are recorded on coarser bins than the
-population (<code>LenBinMap</code> in
-<code><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals()</a></code>), or are selected at length
+<p>Priors and penalties are handled differently. The mean of a prior is
+treated as data in each refit, but is not redrawn in the self test.
+Thus, if the data pulled the fitted model away from a prior, every
+replicate is pulled back toward it, which is a bias from the self test
+design rather than from the estimation model. This is controlled with
+<code>prior_means</code>, which can be specified as:</p>
+<ol style="list-style-type: decimal">
+<li>
+<code>"assessment"</code> (default), where priors are kept as
+specified,</li>
+<li>
+<code>"truth"</code>, where every prior is centered on the value
+used to simulate the replicate, while keeping its strength (the mean of
+a normal, or the mode of a Dirichlet or beta), and</li>
+<li>
+<code>"off"</code>, where priors are turned off.</li>
+</ol>
+<p>Penalties that describe a process are drawn from (as above), while
+penalties that regularize (e.g., smoothing penalties on a bicubic
+selectivity surface) cannot be drawn from, such that any bias they show
+is real. Recruitment deviations estimated as penalized fixed effects
+(rather than random effects) also tend to show a real bias, where R0 is
+estimated higher to reproduce the indices with shrunk deviations, while
+spawning biomass, fishing mortality, and mean recruitment remain close
+to the truth.</p>
+<p>Catchability deviations (<code>fish_q_model</code> or
+<code>srv_q_model</code>) are handled in the same way, where deviations
+in estimated years are drawn under their form and fixed years keep their
+values (<code><a href="../reference/Setup_Sim_q_devs.html">Setup_Sim_q_devs()</a></code> for an operating model built by
+hand).</p>
+<p>Selectivity deviations (<code>cont_tv_*_sel</code> or the
+bin-override deviations) are also handled in the same way, where
+selectivity-at-age is rebuilt using <code><a href="../reference/Get_Selex_Array.html">Get_Selex_Array()</a></code> from
+the fitted model, and selectivity-at-length is converted to age using
+the size-age transition matrix of each replicate. In contrast, fishing
+mortality and discard mortality deviations are only drawn when estimated
+as random effects. When estimated as penalized fixed effects, they come
+from the parameter draw, since their penalty is only a loose constraint
+(although <code>F_devs_draw = "all"</code> in
+<code><a href="../reference/Setup_Sim_Fleet_Devs.html">Setup_Sim_Fleet_Devs()</a></code> draws them regardless).
+Additionally, for every process:</p>
+<ol style="list-style-type: decimal">
+<li>A penalty weighted by <code>Wt_*</code> or <code>*_pe_wt</code> is
+drawn with its standard deviation divided by the square root of the
+weight, and the refits keep the weight,</li>
+<li>The diffuse first year of a random walk keeps the value of the
+replicate, and</li>
+<li>Any value fixed by the mapping of the fitted model keeps its
+value.</li>
+</ol>
+<p>In a closed loop simulation, selectivity deviations continue to be
+drawn through the projection years, while fishing mortality after the
+fitted years is set by the harvest control rule. All draws are returned
+by <code><a href="../reference/Simulate_Pop_Static.html">Simulate_Pop_Static()</a></code>.</p>
+<p>Observations are simulated under the same likelihood used in the
+fitted model, such that the self test refits the same kind of data. For
+example, annual totals are simulated in the season the fitted model
+assigns them to, an index with a partially estimated standard deviation
+uses the standard deviation formed in the fitted model, a multivariate
+normal index uses its full covariance, and pooled tag recaptures are
+simulated once per pool. All of these are returned by
+<code><a href="../reference/simulation_data_to_SPoRC.html">simulation_data_to_SPoRC()</a></code>.</p>
+<p>Models where length compositions are recorded on coarser bins than
+the population (<code>LenBinMap</code> in
+<code><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals()</a></code>), or are selected by length
 (<code>FishLenComps_sel</code> or <code>SrvLenComps_sel</code> set to
-<code>"length"</code>), also comes into the self test and the closed
-loop without additional setup. The operating model maps each expected
-length composition onto the recorded bins before drawing it, as the
-estimation model maps it before evaluating the likelihood, and reads
-each expected age composition and each age-at-length row through the
-fleet’s ageing error the same way, so a simulated composition comes from
-the distribution the fit evaluates. Under selectivity at length it
-spreads the fish at each age over length and selects them length by
-length from the fit’s selectivity at length, as the estimation model
-does, and the conditional age-at-length is drawn from that same catch or
-index at length and age. An operating model built by hand takes the map
-through <code>n_obs_lens</code> in <code><a href="../reference/Setup_Sim_Dim.html">Setup_Sim_Dim()</a></code> and
-<code>LenBinMap_input</code> in <code><a href="../reference/Setup_Sim_Biologicals.html">Setup_Sim_Biologicals()</a></code>,
-and the selectivity at length through <code>fish_sel_l_input</code> and
-<code>ret_sel_l_input</code> in <code><a href="../reference/Setup_Sim_Fishing.html">Setup_Sim_Fishing()</a></code> and
-<code>srv_sel_l_input</code> in <code><a href="../reference/Setup_Sim_Survey.html">Setup_Sim_Survey()</a></code>.</p>
-<p>Neither <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code> nor
-<code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code> is required to read anything that an
-optimizer produced; both only need <code>data</code> and a parameter
-list in a fit’s own array shape, so a process error series can be
-specified manually in place of an estimated one. This can be done with
-the function <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code>’s own replicate loop
-calls, matched to <code>data</code> and <code>pars</code> by
-<code><a href="../reference/match_model_args.html">match_model_args()</a></code> the same way; although both functions
-are internal. Movement is self-contained enough that
+<code>"length"</code>), also do not require any additional setup for
+self tests or closed loop simulations. Here, the operating model maps
+each expected length composition onto the recorded bins before it is
+simulated, and passes each expected age composition and age-at-length
+row through the ageing error matrix of the fleet, in the same way as the
+estimation model, such that simulated compositions come from the same
+distribution evaluated in the fitted model. Under length-based
+selectivity, fish at each age are likewise distributed across lengths
+and selected by length using the selectivity-at-length of the fitted
+model, and conditional age-at-length is simulated from that same catch
+or index at length and age. For an operating model built by hand, the
+length bin map is supplied through <code>n_obs_lens</code> in
+<code><a href="../reference/Setup_Sim_Dim.html">Setup_Sim_Dim()</a></code> and <code>LenBinMap_input</code> in
+<code><a href="../reference/Setup_Sim_Biologicals.html">Setup_Sim_Biologicals()</a></code>, and selectivity-at-length through
+<code>fish_sel_l_input</code> and <code>ret_sel_l_input</code> in
+<code><a href="../reference/Setup_Sim_Fishing.html">Setup_Sim_Fishing()</a></code> and <code>srv_sel_l_input</code> in
+<code><a href="../reference/Setup_Sim_Survey.html">Setup_Sim_Survey()</a></code>.</p>
+<p>Note that neither <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code> nor
+<code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code> requires output from a fitted model,
+and both only need <code>data</code> and a parameter list with the same
+array dimensions as a fitted model. Thus, a process error series can be
+specified manually rather than estimated, by calling the same internal
+functions that <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code> uses within its
+replicate loop (<code><a href="../reference/Get_Movement.html">Get_Movement()</a></code>, with arguments matched to
+<code>data</code> and <code>pars</code> using
+<code><a href="../reference/match_model_args.html">match_model_args()</a></code>). For movement,
 <code><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim()</a></code> and <code><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement()</a></code> alone
-give it everything it reads, with no <code>input_list</code> needed
-beforehand either, the same way a pure cross-test never uses one:</p>
+provide everything that is needed, without any other
+<code>input_list</code> setup (similar to the cross-test above):</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a bare input_list built from the OM's own dimensions, no EM or data involved</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span>years <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_yrs</span>, ages <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_ages</span>, lens <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -632,12 +656,12 @@ beforehand either, the same way a pure cross-test never uses one:</p>
 <span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement</a></span><span class="op">(</span><span class="va">sim_list</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">)</span></span>
 <span><span class="va">sim_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_sim_env.html">Setup_sim_env</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">)</span> <span class="co"># every replicate now holds its own move_devs and Movement</span></span></code></pre></div>
 <p>Growth setup needs a little bit more, since <code><a href="../reference/Get_Growth.html">Get_Growth()</a></code>
-also reads <code>t_srv</code>, <code>spawn_seas</code> and
-<code>t_spawn</code>, the within-season timing that
+also requires <code>t_srv</code>, <code>spawn_seas</code>, and
+<code>t_spawn</code> (the within-season timing that
 <code><a href="../reference/Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps()</a></code> and
-<code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> would otherwise supply from real fleet
-data. Plain placeholders for that timing, written onto <code>data</code>
-directly, serve just as well when nothing is actually being fit:</p>
+<code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> would otherwise supply from fleet data).
+Given that nothing is being fit, placeholders for these values can be
+written directly into <code>data</code>:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># growth specified by hand instead of estimated, same dimensions plus length bins</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span><span class="va">input_list</span>, <span class="va">...</span>, growth_tv_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>L1 <span class="op">=</span> <span class="st">"iid"</span>, K <span class="op">=</span> <span class="st">"rw"</span><span class="op">)</span>, growth_tv_sigma_spec <span class="op">=</span> <span class="st">"est"</span><span class="op">)</span></span>
@@ -654,16 +678,15 @@ directly, serve just as well when nothing is actually being fit:</p>
 <span><span class="va">sim_list</span><span class="op">$</span><span class="va">WAA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_sims</span>, <span class="va">growth</span><span class="op">$</span><span class="va">WAA</span><span class="op">)</span> <span class="co"># and WAA_fish, WAA_srv, SizeAgeTrans_fish, SizeAgeTrans_srv the same way</span></span>
 <span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE</a></span><span class="op">(</span><span class="va">sim_list</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, rep <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="va">sim_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_sim_env.html">Setup_sim_env</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">)</span> <span class="co"># every replicate now holds its own ln_growth_devs and weight at age</span></span></code></pre></div>
-<p>When no process error is wanted at all, none of this internal stuff
-is needed either: <code>sim_list$Movement</code> and growth’s
-<code>sim_list$WAA</code> / <code>WAA_fish</code> / <code>WAA_srv</code>
-/ <code>SizeAgeTrans_fish</code> / <code>SizeAgeTrans_srv</code> can be
-filled in directly, the same way the cross-test example above sets a
-flat <code>sim_list$Movement</code> by hand.
-<code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code> and <code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code>
-exist only to draw and rebuild a deviation series around those arrays;
-skip both, and the internal calls above, once the arrays themselves are
-what is being specified.</p>
+<p>If no process error is desired, <code>sim_list$Movement</code> and
+the growth arrays (<code>sim_list$WAA</code>, <code>WAA_fish</code>,
+<code>WAA_srv</code>, <code>SizeAgeTrans_fish</code>, and
+<code>SizeAgeTrans_srv</code>) can be specified directly (similar to the
+flat <code>sim_list$Movement</code> in the cross-test example above). In
+this case, <code><a href="../reference/Setup_Sim_Movement.html">Setup_Sim_Movement()</a></code>,
+<code><a href="../reference/Setup_Sim_Growth_RE.html">Setup_Sim_Growth_RE()</a></code>, and the internal calls above can be
+skipped, since these are only used to draw and rebuild a deviation
+series around those arrays.</p>
 <p>The self-test indicates that the model is generally able to recover
 the overall trends well. However, some biases manifest in the early and
 late periods, likely due to uncertainty in catch data in the early

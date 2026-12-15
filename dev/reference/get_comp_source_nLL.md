@@ -1,11 +1,11 @@
-# Evaluate one composition data source through the direct likelihood
+# Negative log likelihood of one composition data source
 
-Walks every year, season, fleet and, for a population-specific data
-source, every population in one composition data source, and calls
+Loops over every year, season, fleet (and population, for a
+population-specific data source) of one composition data source, and
+calls
 [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md)
-on each cell that is fit. One call serves the retained fishery,
-discarded fishery and survey compositions, for ages and for lengths, and
-the regional and population-specific data source of each.
+on each cell that is fit. Used for the retained, discard and survey
+compositions, for ages and lengths, regional and population-specific.
 
 ## Usage
 
@@ -48,9 +48,9 @@ get_comp_source_nLL(
 
 - nLL_arr:
 
-  Container for this data source's negative log likelihood, dimensioned
-  region by year by season by sex by fleet, with a leading population
-  dimension when `pop` is `TRUE`.
+  Negative log likelihood array
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fleets]`, with a leading
+  population dimension when `pop = TRUE`.
 
 - ObsArr:
 
@@ -58,12 +58,12 @@ get_comp_source_nLL(
 
 - ExpArr:
 
-  Predicted numbers the compositions are formed from: catch at age or
-  length, discards at age or length, or survey available numbers.
+  Predicted numbers the compositions are formed from (catch, discards or
+  survey available numbers at age or length).
 
 - UseArr:
 
-  Integer array flagging which cells are fit.
+  Indicator of the cells that are fit.
 
 - ISSArr:
 
@@ -71,89 +71,121 @@ get_comp_source_nLL(
 
 - WtArr:
 
-  Likelihood weight applied to a multinomial.
+  Multinomial weight.
 
 - TypeMat:
 
-  Integer codes naming how each year and fleet's compositions are split,
-  over year by fleet.
+  Composition type of each year and fleet `[n_yrs x n_fleets]`, see
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md).
 
 - LikeTypeVec:
 
-  Integer likelihood per fleet.
+  Likelihood code of each fleet.
 
-- lnThetaArr, lnThetaAggVec:
+- lnThetaArr:
 
-  Dirichlet-multinomial dispersion, for the split and the aggregated
+  Overdispersion or standard deviation of split and joint compositions,
+  log scale.
+
+- lnThetaAggVec:
+
+  Overdispersion or standard deviation of aggregated compositions, log
+  scale.
+
+- LNcorrArr:
+
+  Logistic normal correlation parameters of split and joint
   compositions.
 
-- LNcorrArr, LNcorrAggVec:
+- LNcorrAggVec:
 
-  Logistic normal correlation parameters, for the split and the
-  aggregated compositions.
+  Logistic normal correlation parameters of aggregated compositions.
 
 - age_or_len:
 
-  `0` for age compositions, `1` for length.
+  `0` for age and `1` for length compositions.
 
 - n_model_bins:
 
-  Number of model bins, `n_ages` or `n_lens`.
+  Number of model bins (`n_ages` or `n_lens`).
 
 - comp_bins_spec:
 
-  Array of 0/1 flags over bin by fleet naming the bins this data source
-  is fit over. All ones means the whole range.
+  Bins each fleet is fit over `[n_obs_bins x n_fleets]`, `0` or `1`. All
+  ones fits every bin.
 
 - AgeingErrorArr:
 
-  Ageing error over year by model bin by observed bin by fleet, read
-  only for age compositions.
+  Ageing error `[n_yrs x n_model_bins x n_obs_bins x n_fleets]`, only
+  used for age compositions (default = `NULL`).
 
 - LenBinMap_fn:
 
-  Function `(y, f)` returning the model bin to observed bin map, read
-  only for length compositions. The map varies by neither year nor
-  fleet, but takes both arguments so it is read like `AgeingErrorArr`.
-  `NA` leaves the observed bins as the model bins.
+  Function of `(y, f)` that returns the map from model to observed
+  length bins, only used for length compositions (default returns `NA`,
+  where the observed bins are the model bins).
 
-- n_pop, n_regions, n_yrs, n_seas, n_fleets, n_sexes:
+- n_pop:
 
-  Model dimensions.
+  Number of populations.
+
+- n_regions:
+
+  Number of regions.
+
+- n_yrs:
+
+  Number of years.
+
+- n_seas:
+
+  Number of seasons.
+
+- n_fleets:
+
+  Number of fleets.
+
+- n_sexes:
+
+  Number of sexes.
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source, whose arrays
-  have a leading population dimension and are never summed over
-  populations.
+  Whether this is a population-specific data source, with a leading
+  population dimension (default = `FALSE`).
 
 - addtocomp:
 
-  Small constant added to a composition.
+  Constant added to compositions (default = `0`).
 
 - comp_const_obs:
 
-  Constant the observations are scaled by.
+  Whether `addtocomp` is added to the observed proportions, see
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md)
+  (default = `1`).
 
 - do_internal_comp_osa:
 
-  Logical. `TRUE` sends the data source to
-  [`eval_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_comp_source_osa.md),
-  which reads the vectors
-  [`pack_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_source_osa.md)
-  built.
+  Whether to evaluate the data source from the OSA observation vectors
+  with
+  [`eval_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_comp_source_osa.md)
+  (default = `FALSE`).
 
-- tracked_discrete, tracked_continuous:
+- tracked_discrete:
 
-  Registered observation vectors, read only on the OSA route and `NULL`
-  where no fleet uses that family.
+  Registered observation vector of the discrete likelihoods, only used
+  for OSA residuals (default = `NULL`).
+
+- tracked_continuous:
+
+  Registered observation vector of the continuous likelihoods, only used
+  for OSA residuals (default = `NULL`).
 
 - seas_agg:
 
-  Integer vector, one per fleet. `1` builds the predicted composition
-  from every season of the year summed together, `0` from the season the
-  observation sits in.
+  Whether each fleet is fit to a total over seasons (`1`) or to its own
+  season (`0`) (default = `0`).
 
 ## Value
 
-`nLL_arr`, filled in.
+`nLL_arr`, filled.

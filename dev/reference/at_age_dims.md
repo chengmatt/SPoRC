@@ -1,11 +1,8 @@
-# Dimensions of one at-age observation array
+# Dimensions of an at-age observation array
 
-Every at-age data source is stored region by year by season by observed
-age by sex by fleet, with a leading population dimension for the
-population-specific form. The observed ages are the columns of the
-ageing error matrix, which the likelihood reads the model's predictions
-through, and the other dims line up with the prediction arrays dim for
-dim.
+At-age observations are dimensioned by region, year, season, observed
+age, sex and fleet, with population first for the population-specific
+data.
 
 ## Usage
 
@@ -17,7 +14,7 @@ at_age_dims(input_list, fleet_field, pop = FALSE)
 
 - input_list:
 
-  Named list with `$data`.
+  Input list with `$data`.
 
 - fleet_field:
 
@@ -25,8 +22,8 @@ at_age_dims(input_list, fleet_field, pop = FALSE)
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source.
+  Whether the data are population-specific (default = `FALSE`).
 
 ## Value
 
-An integer vector of dimensions.
+Integer vector of dimensions.

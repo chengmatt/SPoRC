@@ -1,9 +1,11 @@
-# Run Iterative Francis Reweighting Procedure
+# Run iterative Francis reweighting
 
-Runs an iterative Francis reweighting procedure for pooled and
-population-specific fishery and survey age and length compositions.
-Repeatedly fits the model and updates composition weights until the
-specified number of iterations is reached.
+Runs an iterative Francis reweighting procedure for the fishery and
+survey age and length compositions (pooled and population-specific,
+including discards) and the conditional age-at-length compositions.
+Weights are reset to 1 in the first iteration, and in each iteration the
+model is fit and the weights are updated with
+[`do_francis_reweighting`](https://chengmatt.github.io/SPoRC/dev/reference/do_francis_reweighting.md).
 
 ## Usage
 
@@ -22,40 +24,34 @@ run_francis(
 
 - data:
 
-  A list of model input data containing observed compositions, usage
-  flags, input sample sizes, and weight arrays for both pooled
-  (`Wt_FishAgeComps`, `Wt_FishLenComps`, `Wt_SrvAgeComps`,
-  `Wt_SrvLenComps`, `Wt_FishAgeComps_discard`,
-  `Wt_FishLenComps_discard`) and population-specific
-  (`Wt_FishAgeComps_pop`, `Wt_FishLenComps_pop`, `Wt_SrvAgeComps_pop`,
-  `Wt_SrvLenComps_pop`, `Wt_FishAgeComps_discard_pop`,
-  `Wt_FishLenComps_discard_pop`) data sources.
+  Data list used to fit the model, with the composition weights (`Wt_*`)
+  that are updated.
 
 - parameters:
 
-  A list of model parameters passed to
+  Parameter list passed to
   [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - mapping:
 
-  A list or mapping object passed to
+  Mapping list passed to
   [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - random:
 
   Character vector of random effects passed to
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
-  Default `NULL`.
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+  (default = `NULL`).
 
 - n_francis_iter:
 
-  Integer. Number of Francis reweighting iterations. Default `10`.
+  Number of Francis reweighting iterations (default = `10`).
 
 - newton_loops:
 
-  Integer. Number of Newton refinement steps passed to
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
-  Default `0`.
+  Number of Newton loops passed to
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
+  (default = `0`).
 
 ## Value
 
@@ -63,24 +59,27 @@ A named list with:
 
 - `obj`:
 
-  The fitted model object from the final iteration, augmented with
-  `$data`, `$parameters`, `$mapping`, `$random`, and `$rep`.
+  Fitted model from the final iteration, with `$data`, `$parameters`,
+  `$mapping`, `$random` and `$rep` attached. `obj$data` holds the
+  weights used in that final fit.
 
-- `start_mean_francis`:
+- `start_mean_francis`, `end_mean_francis`:
 
-  Mean composition fits from the first iteration, as returned by
+  Observed and expected mean ages and lengths from the first and final
+  iterations, as returned by
   [`do_francis_reweighting`](https://chengmatt.github.io/SPoRC/dev/reference/do_francis_reweighting.md).
 
-- `end_mean_francis`:
+- `start_mean_francis_caal`, `end_mean_francis_caal`:
 
-  Mean composition fits from the final iteration.
+  The same for the conditional age-at-length compositions.
 
 - `recorded_weights`:
 
-  Long-format dataframe of Francis weights from every iteration for all
-  pooled and population-specific data data sources, with columns
+  Data frame of Francis weights from every iteration for the pooled and
+  population-specific age and length compositions, with columns
   `Region`, `Year`, `Seas`, `Sex`, `Fleet`, `Weight`, `Type`, `Pop`
-  (pooled rows have `Pop = NA`), and `iter`.
+  (`NA` for pooled compositions) and `iter`. Conditional age-at-length
+  weights are not recorded.
 
 ## See also
 

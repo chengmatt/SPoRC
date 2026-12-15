@@ -1,9 +1,9 @@
-# Get Closed Loop Reference Points
+# Get reference points in a closed-loop simulation
 
-Computes fishery and biological reference points either using "true"
-simulated values from the operating model or using assessment-derived
-data and report objects. Supports single-region and multi-region
-reference points.
+Computes fishery and biological reference points from either the true
+values in the operating model or the assessment's data and report, using
+[`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md).
+Supports single-region and multi-region reference points.
 
 ## Usage
 
@@ -26,115 +26,113 @@ get_closed_loop_reference_points(
 
 - use_true_values:
 
-  Logical. If TRUE, uses values from the simulation environment
-  (\`sim_env\`) for calculating reference points. If FALSE, uses
-  \`asmt_data\` and \`asmt_rep\`.
+  Whether reference points are computed from the operating model in
+  `sim_env` (`TRUE`) or from `asmt_data` and `asmt_rep` (`FALSE`)
+  (required).
 
 - sim_env:
 
-  Simulation environment
+  Simulation environment.
 
 - asmt_data:
 
-  Optional list. Assessment data object (from RTMB) if not using true
-  values.
+  Data list from the assessment (default = `NULL`). Required when
+  `use_true_values = FALSE`.
 
 - asmt_rep:
 
-  Optional list. Assessment report object (from RTMB) if not using true
-  values.
+  Report list from the assessment (default = `NULL`). Required when
+  `use_true_values = FALSE`.
 
 - t_spawn:
 
-  Spawn timing within a given season / year, default uses sim_env true
-  values
+  Fraction of the spawning season elapsed before spawning (default =
+  `sim_env$t_spawn`, the operating model's value).
 
 - y:
 
-  Integer. Number of years to include in calculations (usually the last
-  year of the assessment or simulation).
+  Last year used in the calculations, usually the last year of the
+  assessment or simulation (required).
 
 - sim:
 
-  Integer. Index of the simulation replicate in \`sim_env\`.
+  Simulation replicate in `sim_env` (required).
 
 - reference_points_opt:
 
-  List. Options for reference point calculations:
+  List of reference point options:
 
-  n_avg_yrs
+  `n_avg_yrs`
 
-  :   Number of years to average over demographic rates. Default is 1.
+  :   Number of years to average demographic rates over (default = `1`).
 
-  SPR_x
+  `SPR_x`
 
-  :   Target SPR fraction for reference point calculations. Default is
-      0.4.
+  :   Target SPR fraction (default = `0.4`).
 
-  calc_rec_st_yr
+  `calc_rec_st_yr`
 
-  :   Year to start calculating mean recruitment. Default is 1.
+  :   Year to start calculating mean recruitment (default = `1`).
 
-  rec_age
+  `rec_age`
 
-  :   Age at recruitment. Default is 1.
+  :   Age at recruitment (default = `1`).
 
-  calc_rec_yrs
+  `calc_rec_yrs`
 
-  :   Optional model years to average recruitment over, overriding
+  :   Model years to average recruitment over, in place of
       `calc_rec_st_yr` and `rec_age`. These stay fixed as the loop adds
-      years. Default is `NULL`.
+      years (default = `NULL`).
 
-  type
+  `type`
 
-  :   Reference point type: "single_region" or "multi_region". Default
-      is "single_region".
+  :   `"single_region"` or `"multi_region"` (default =
+      `"single_region"`).
 
-  what
+  `what`
 
-  :   Method for reference point calculation. Options include "SPR",
-      "MSY", "independent_SPR", "independent_MSY", "global_SPR",
-      "global_MSY". Default is "SPR".
+  :   Reference point method: `"SPR"` or `"MSY"` for a single region,
+      and `"independent_SPR"`, `"independent_MSY"`, `"global_SPR"`,
+      `"global_MSY"` or `"local_MSY"` for multiple regions (default =
+      `"SPR"`).
 
-  is_discard_fleet
+  `is_discard_fleet`
 
-  :   Integer vector `[n_fish_fleets]`. Indicator for fleets whose catch
-      should be excluded from landed yield in reference point
-      calculations (0 = landing fleet, 1 = discard-only fleet). These
-      fleets still contribute to total fishing mortality and population
-      dynamics. Default is `NULL`, which treats all fleets as landing
-      fleets.
+  :   Indicator for fleets whose catch is left out of the landed yield
+      (`1`) or not (`0`) `[n_fish_fleets]`. These fleets still
+      contribute to fishing mortality (default = `NULL`, all landing
+      fleets).
 
 - n_proj_yrs:
 
-  Number of projection years
+  Number of projection years (required).
 
 ## Value
 
-A list with elements:
+A list with:
 
-- f_ref_pt:
+- `f_ref_pt`:
 
-  Array of fishing reference points by region and projection year.
+  Fishery reference points `[n_regions x n_proj_yrs]`.
 
-- b_ref_pt:
+- `b_ref_pt`:
 
-  Array of biological reference points by region and projection year.
+  Biological reference points `[n_pop x n_regions x n_proj_yrs]`.
 
-- virgin_b_ref_pt:
+- `virgin_b_ref_pt`:
 
-  Array of unfished biological reference points by region and projection
-  year.
+  Unfished biological reference points
+  `[n_pop x n_regions x n_proj_yrs]`.
 
-- pop_b_ref_pt:
+- `pop_b_ref_pt`:
 
-  Array of population-level biological reference points by population,
-  region, and projection year.
+  Population-level biological reference points
+  `[n_pop x n_regions x n_proj_yrs]`.
 
-- virgin_pop_b_ref_pt:
+- `virgin_pop_b_ref_pt`:
 
-  Array of unfished population-level biological reference points by
-  population, region, and projection year.
+  Unfished population-level biological reference points
+  `[n_pop x n_regions x n_proj_yrs]`.
 
 ## See also
 

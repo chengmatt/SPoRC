@@ -1,7 +1,7 @@
-# Renumber a map so its levels run from one with no gaps
+# Renumber map levels to run from one with no gaps
 
-Blanking cells of a shared map leaves holes in the level numbering,
-which `factor` keeps as unused levels.
+Fixing cells of a shared map leaves gaps in the level numbers, which
+`factor` would keep as unused levels.
 
 ## Usage
 
@@ -13,7 +13,7 @@ renumber_map_levels(x)
 
 - x:
 
-  Integer array holding map levels and `NA`.
+  Integer array of map levels and `NA`.
 
 ## Value
 

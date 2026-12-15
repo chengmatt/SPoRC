@@ -80,7 +80,8 @@
 
 
 <dl><dt id="arg-arr">arr<a class="anchor" aria-label="anchor" href="#arg-arr"></a></dt>
-<dd><p>Array indexed population, region, year, season, length, age, sex, fleet.</p></dd>
+<dd><p>Array <code>[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes
+x n_fleets]</code>.</p></dd>
 
 
 <dt id="arg-y-seas-l-f">y, seas, l, f<a class="anchor" aria-label="anchor" href="#arg-y-seas-l-f"></a></dt>
@@ -92,14 +93,14 @@
 
 
 <dt id="arg-caal-len-bin-map">caal_len_bin_map<a class="anchor" aria-label="anchor" href="#arg-caal-len-bin-map"></a></dt>
-<dd><p>Optional 0/1 matrix <code>[n_lens x n_caal_lens]</code>, the
-model length bins each age-at-length row covers. <code>NULL</code> (default)
-makes <code>l</code> a model length bin.</p></dd>
+<dd><p>Model length bins each age-at-length row covers, as 0 or 1
+<code>[n_lens x n_caal_lens]</code> (default = <code>NULL</code>, <code>l</code> is a model length
+bin).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An array indexed region, age, sex.</p>
+    <p>Array <code>[n_regions x n_ages x n_sexes]</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

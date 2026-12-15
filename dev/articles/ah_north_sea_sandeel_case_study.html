@@ -90,17 +90,18 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study bridges <code>smsR</code>, the seasonal assessment
-model used for four North Sea sandeel stocks and for sprat, into
-<code>SPoRC</code>. The stock is sandeel in area 1r, 1983 to 2021, ages
-0 to 4, two seasons, one region and one sex.</p>
+<p>In this vignette, we will demonstrate how <code>smsR</code>, the
+seasonal assessment model used for four North Sea sandeel stocks and for
+sprat, can be bridged into <code>SPoRC</code>. The stock is sandeel in
+area 1r, from 1983 to 2021, with ages 0 to 4, two seasons, one region
+and one sex.</p>
 <p><code>smsR</code> is an ICES model rather than one of the US
 assessments the other case studies here bridge, and it is built
-differently in two ways. Fishing mortality is driven by an observed
-effort series rather than estimated year by year, and there are no
-composition data at all: catch at age and survey at age enter directly
-as lognormal observations, each age with its own catchability and its
-own standard deviation.</p>
+differently in two ways. First, fishing mortality is driven by an
+observed effort series rather than estimated year by year. Second, there
+are no composition data, and catch at age and survey at age enter
+directly as lognormal observations, each age with its own catchability
+and standard deviation.</p>
 <p><code>SPoRC</code> can fit both forms directly, so this reads as an
 ordinary specification rather than a translation. Catch at age goes in
 through <code>ObsCatchAA</code> and the survey through
@@ -147,8 +148,8 @@ catchability.</p>
 </tbody>
 </table>
 <p>Because the model is single region and single sex, the population,
-region and sex subscripts collapse to one and are dropped from the
-notation below. The season subscript is retained in the following.</p>
+region and sex subscripts are dropped from the notation below. The
+season subscript is retained in the following.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">smsR</span><span class="op">)</span></span>
@@ -164,8 +165,9 @@ notation below. The season subscript is retained in the following.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
-<p>Two seasons of equal duration, one fishery fleet per season, and the
-two surveys. A fleet per season is what gives each season its own catch
+<p>We first set up the model dimensions with <code>Setup_Mod_Dim</code>.
+Two seasons of equal duration, one fishery fleet per season, and the two
+surveys. A fleet per season is what gives each season its own catch
 observation error.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
@@ -185,12 +187,13 @@ observation error.</p>
 <div class="section level2">
 <h2 id="recruitment">Recruitment<a class="anchor" aria-label="anchor" href="#recruitment"></a>
 </h2>
-<p>Recruitment is a mean with annual deviations. <code>smsR</code>
-treats its as a hockey stick, but the population dynamics set
-recruitment to a free parameter each year and the hockey stick enters
-only as a penalty on those deviations, with a weight of 0.05. Spawning
-is at the start of season 1 and recruits enter in season 2, one season
-later.</p>
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+Recruitment is a mean with annual deviations. <code>smsR</code> treats
+it as a hockey stick, but the population dynamics set recruitment to a
+free parameter each year and the hockey stick enters only as a penalty
+on those deviations, with a weight of 0.05. Spawning is at the start of
+season 1 and recruits enter in season 2, one season later.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -213,20 +216,21 @@ later.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p><code>smsR</code> stores natural mortality as a free array over age,
-year and season, and so does <code>SPoRC</code>. But <code>smsR</code>
-stores the mortality accumulated within a season, while
-<code>SPoRC</code> stores an instantaneous rate per year and multiplies
-it by the season’s duration. The rate is therefore the <code>smsR</code>
-number divided by that duration, and with two half-year seasons that is
-a factor of two.</p>
+<p>Next, we parameterize the biological dynamics with
+<code>Setup_Mod_Biologicals</code>. <code>smsR</code> stores natural
+mortality as a free array over age, year and season, and so does
+<code>SPoRC</code>. But <code>smsR</code> stores the mortality
+accumulated within a season, while <code>SPoRC</code> stores an
+instantaneous rate per year and multiplies it by the season’s duration.
+The rate is therefore the <code>smsR</code> number divided by that
+duration, and with two half-year seasons that is a factor of two.</p>
 <p>Maturity is doubled. <code>SPoRC</code> multiplies spawning biomass
 by 0.5 for single sex models, on the reasoning that a single sex model
 represents both sexes combined, whereas the <code>smsR</code> ogive
-already gives spawning biomass directly. Doubling maturity cancels that
-convention and leaves the likelihood untouched. In a two season model
+already gives spawning biomass directly. Doubling maturity cancels this
+and leaves the likelihood unchanged. Note that in a two season model
 this factor is numerically identical to <code>seasdur[1]</code>, which
-is a coincidence and not the reason it is there.</p>
+is a coincidence.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># smsR stores its biologicals as [age, year, season]. SPoRC wants</span></span>
 <span><span class="co"># [pop, region, year, season, age, sex], the same numbers with three dimensions</span></span>
@@ -283,12 +287,13 @@ are used. However, both still have to be declared.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The observation error is coupled by a key matrix over age and fleet,
-wjere equal entries share a parameter and <code>NA</code> excludes one.
-<code>smsR</code> groups ages 1 and 2 against ages 3 and above,
-separately by season, which is four standard deviations. With a fleet
-per season that is a plain age by fleet key. Age 0 is never caught, so
-it is represented with an <code>NA</code>.</p>
+<p>Fishery dynamics are then set up with
+<code>Setup_Mod_Catch_and_F</code>. The observation error is coupled by
+a key matrix over age and fleet, where equal entries share a parameter
+and <code>NA</code> excludes one. <code>smsR</code> groups ages 1 and 2
+against ages 3 and above, separately by season, which is four standard
+deviations. With a fleet per season that is a plain age by fleet key.
+Age 0 is never caught, so it is represented with an <code>NA</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># ages 1-2 and ages 3+ share a standard deviation, separately by season (fleets are defined as season x fishery fleet in this case to allow for seasonal selex)</span></span>
 <span><span class="co"># the key is age by sex by fleet; this stock is single sex, so the sex dim is 1</span></span>
@@ -322,18 +327,18 @@ it is represented with an <code>NA</code>.</p>
 <span>  sigmaC_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  sigmaF_spec <span class="op">=</span> <span class="st">"fix"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>A fleet fits the aggregated catch or the catch at age, never both.
-Supplying both is an error rather than a warning: they are the same
-information stated twice, and the factorization of an at-age observation
-into a total and a composition is exact for multinomial counts but not
-for the lognormal used here.</p>
+<p>Note that a fleet fits either the aggregated catch or the catch at
+age, never both. Supplying both is an error, since they are the same
+information stated twice, and splitting an at-age observation into a
+total and a composition is exact for multinomial counts but not for the
+lognormal used here.</p>
 <div class="section level3">
 <h3 id="effort-driven-fishing-mortality">Effort driven fishing mortality<a class="anchor" aria-label="anchor" href="#effort-driven-fishing-mortality"></a>
 </h3>
 <p><code>smsR</code> writes fishing mortality as a seasonal scale times
 a blocked age pattern times observed effort:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>F</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">smsR</mtext></msubsup><mo>=</mo><msub><mi>E</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>⋅</mo><msub><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>⋅</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>τ</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F^{\text{smsR}}_{a,y,\tau} = E_{y,\tau} \cdot S_{a,b(y)} \cdot \exp(\mu_{\tau})</annotation></semantics></math></p>
-<p><code>SPoRC</code> builds it as selectivity times a mean and a
+<p>while <code>SPoRC</code> writes it as selectivity times a mean and a
 deviation:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><msub><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>f</mi></mrow></msub><mo>⋅</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>f</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_{a,y,\tau,f} = S_{a,b(y),f} \cdot \exp\!\left(\mu_{f} + \varepsilon_{y,\tau,f}\right)</annotation></semantics></math></p>
 <p>where</p>
@@ -413,7 +418,7 @@ not estimated</td>
 </table>
 <p>Setting
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>E</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{y,\tau,f} = \log E_{y,\tau}</annotation></semantics></math>
-and holding it there makes the two identical, because
+and keeping it there makes the two identical, since
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>μ</mi><mo>+</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>E</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>μ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu + \log E) = E \exp(\mu)</annotation></semantics></math>.</p>
 <p>Written that way
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>f</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mu_f)</annotation></semantics></math>
@@ -448,38 +453,35 @@ and 4 sharing a parameter, in each of the two blocks.</p>
 <p>Also, <code>smsR</code> writes its age pattern relative to a
 reference: ages 3 and above are the top of the curve and the younger
 ages are ratios to them, with the overall level living in the seasonal
-scale. To mimick this, we use a free non-parametric selectivity curve on
+scale. To mimic this, we use a free non-parametric selectivity curve on
 log scale, without standardization:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">S_{a,b} = \exp\!\left(\theta_{a,b}\right)</annotation></semantics></math></p>
-<p>with
+<p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">S_{a,b}</annotation></semantics></math>
-the selectivity at age
+is the selectivity at age
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
 in block
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\theta_{a,b}</annotation></semantics></math>
-the estimated parameter behind it. Because nothing is divided out,
+is the estimated parameter. Since nothing is divided out,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\theta = 0</annotation></semantics></math>
 is a selectivity of exactly one and a large negative
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-is a selectivity of zero, so both of the things <code>smsR</code> fixes
-are set by fixing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-rather than by any extra routines:</p>
+is a selectivity of zero, so both things <code>smsR</code> fixes are set
+by fixing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mrow><mn>0</mn><mo>,</mo><mi>b</mi></mrow></msub><mo>=</mo><mi>−</mi><mn>10</mn><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><msub><mi>S</mi><mrow><mn>0</mn><mo>,</mo><mi>b</mi></mrow></msub><mo>≈</mo><mn>0</mn><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>θ</mi><mrow><mn>3</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>θ</mi><mrow><mn>4</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>0</mn><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><msub><mi>S</mi><mrow><mn>3</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>S</mi><mrow><mn>4</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\theta_{0,b} = -10 \;\Rightarrow\; S_{0,b} \approx 0,
 \qquad
 \theta_{3,1} = \theta_{4,1} = 0 \;\Rightarrow\; S_{3,1} = S_{4,1} = 1</annotation></semantics></math></p>
-<p>The first line is age 0, never fished. The second is block one’s
+<p>The first is age 0, which is never fished. The second is block one’s
 reference, kept at one so the level of fishing stays in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>.
-Everything else is estimated, and what it estimates is a ratio to that
-reference. Putting it together with the effort model above, fishing
-mortality at age is</p>
+Everything else is estimated as a ratio to that reference. Together with
+the effort model above, fishing mortality at age is</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>=</mo><munder><munder><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><msub><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></munder><mspace width="0.278em"></mspace><munder><munder><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>μ</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">⏟</mo></munder><msub><mi>q</mi><mi>f</mi></msub></munder><mspace width="0.278em"></mspace><msub><mi>E</mi><mrow><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{a,y,\tau} = \underbrace{\exp\!\left(\theta_{a,b(y)}\right)}_{S_{a,b(y)}}
 \; \underbrace{\exp\!\left(\mu_{f}\right)}_{q_{f}} \; E_{y,\tau}</annotation></semantics></math></p>
-<p>There is no fishery index here, so that data source is declared
-empty.</p>
+<p>There is no fishery index here, so it is declared empty.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">empty_fish</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  ObsFishIdx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="cn">NA</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="va">n_seas</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -535,39 +537,38 @@ empty.</p>
 <h2 id="survey-index">Survey index<a class="anchor" aria-label="anchor" href="#survey-index"></a>
 </h2>
 <p><code>smsR</code> fits each survey age as its own lognormal series
-with its own catchability: the Dredge over ages 0 and 1 in season 2, the
-RTM over ages 1 to 3 in season 1, five catchabilities in total.
-<code>SPoRC</code> does that through <code>ObsSrvIdxAA</code>.</p>
-<p>Those five catchabilities do not need a parameter of their own.
-<code>smsR</code> predicts a survey observation as</p>
+with its own catchability: the Dredge survey over ages 0 and 1 in season
+2, and the RTM survey over ages 1 to 3 in season 1, which is five
+catchabilities in total. However, these five catchabilities do not need
+parameters of their own. <code>smsR</code> predicts a survey observation
+as</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>q</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>N</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi></mrow></msub><mspace width="0.167em"></mspace><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>t</mi><mi>k</mi></msub><msub><mi>Z</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow></msup></mrow><annotation encoding="application/x-tex">I_{a,y,k} = q_{a,k} \, N_{a,y} \, e^{-t_{k} Z_{a,y}}</annotation></semantics></math></p>
-<p>with
+<p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
-the index at age,
+is the index at age,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">q_{a,k}</annotation></semantics></math>
-a catchability estimated separately at every age
+is a catchability estimated separately at every age
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
 of survey
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
-the numbers at age,
+is numbers at age,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mi>k</mi></msub><annotation encoding="application/x-tex">t_{k}</annotation></semantics></math>
-how far into its season the survey happens, and
+is how far into its season the survey occurs, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>
-total mortality. <code>SPoRC</code> predicts the same thing as</p>
+is total mortality. <code>SPoRC</code> predicts the same thing as</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>k</mi></mrow></msub><mo>=</mo><msubsup><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow><mtext mathvariant="normal">Srv</mtext></msubsup><mspace width="0.167em"></mspace><msub><mi>N</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi></mrow></msub><mspace width="0.167em"></mspace><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>t</mi><mi>k</mi></msub><msub><mi>Z</mi><mrow><mi>a</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow><mtext mathvariant="normal">Srv</mtext></msubsup><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>θ</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow><mtext mathvariant="normal">Srv</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">I_{a,y,k} = S^{\text{Srv}}_{a,k} \, N_{a,y} \, e^{-t_{k} Z_{a,y}},
 \qquad S^{\text{Srv}}_{a,k} = \exp\!\left(\theta^{\text{Srv}}_{a,k}\right)</annotation></semantics></math></p>
-<p>which is the same equation with the age multiplier called selectivity
-instead of catchability. A free catchability per age and a selectivity
-estimated at age are one quantity written two ways, and estimating both
-would be estimating it twice. So the age shape goes in selectivity,
-again through <code>"nonparfree"</code>, and there is no age-specific
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>
-at all:</p>
+<p>which is the same equation, with the age multiplier called
+selectivity instead of catchability. Estimating both a free catchability
+per age and a selectivity at age would estimate the same quantity twice.
+Thus, the age shape goes in selectivity (again with
+<code>"nonparfree"</code>), and there is no age-specific
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow></msub><mspace width="0.278em"></mspace><mo>≡</mo><mspace width="0.278em"></mspace><msubsup><mi>S</mi><mrow><mi>a</mi><mo>,</mo><mi>k</mi></mrow><mtext mathvariant="normal">Srv</mtext></msubsup></mrow><annotation encoding="application/x-tex">q_{a,k} \;\equiv\; S^{\text{Srv}}_{a,k}</annotation></semantics></math></p>
-<p><code>srv_sel_nonpar_est_bins</code> then does the grouping a
-catchability key would, and an age left out of the list gets no
-parameter, which is what an age a survey never sees wants.</p>
+<p><code>srv_sel_nonpar_est_bins</code> then groups ages as a
+catchability key would, and an age left out of the list (i.e., an age a
+survey never observes) gets no parameter.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the Dredge runs in season 2 over ages 0-1, the RTM in season 1 over ages 1-3</span></span>
 <span><span class="va">srv_ages</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span></span>
@@ -657,6 +658,7 @@ parameter, which is what an age a survey never sees wants.</p>
 <div class="section level2">
 <h2 id="fitting">Fitting<a class="anchor" aria-label="anchor" href="#fitting"></a>
 </h2>
+<p>We are finally done with the setup, and can now fit the model.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">ln_sigmaR</span><span class="op">[</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
@@ -701,11 +703,12 @@ parameter, which is what an age a survey never sees wants.</p>
 </tr>
 </tbody>
 </table>
-<p>Seeded at <code>smsR</code>’s own MLE rather than refitted, the
-population dynamics agree to 4e-11 %, so the table shows where the two
-likelihoods disagree, not where the population models do. The biggest
-recruitment differences land in the years the <code>smsR</code> hockey
-stick penalty pulls hardest, the structural difference noted below.</p>
+<p>When started at <code>smsR</code>’s own estimate rather than
+refitted, the population dynamics agree to 4e-11 %, so the table shows
+where the two likelihoods disagree, not where the population models do.
+The largest recruitment differences are in the years the
+<code>smsR</code> hockey stick penalty has the most influence (see
+below).</p>
 <p><img src="figures/ah_sandeel_ts_refit.png"></p>
 </div>
 <div class="section level2">

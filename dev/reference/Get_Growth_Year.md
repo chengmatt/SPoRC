@@ -1,18 +1,16 @@
 # Cohort growth, one year at a time
 
-The year-loop companion of
+Used with
 [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
-under cohort propagation. For year `y` it builds every key, length,
-weight and weight of the year from the start-of-year state, and holds
-the state to the next year with the year's parameters: each propagated
-age grows by the year's increment, the first propagated age is placed on
-the year's curve, the ages in the linear phase keep the length at `A1`
-their cohort was born with, and the plus group's size next year blends
-the cohort entering it with the fish already there by their numbers at
-the start of this year, \$\$\bar L\_{+,y+1} = \frac{(N\_{n-1} + 0.01)\\
-g(L\_{n-1}) + (N\_{n} + 0.01)\\ g(L\_{+})}{N\_{n-1} + N_n + 0.02}\$\$
-with \\g\\ the year's increment and \\N\\ the start-of-year numbers of
-the stratum. The CV at age is kept at the first year's sizes.
+under cohort growth (`growth_tv_type = 1`). For year `y`, builds every
+key, length and weight from the start-of-year lengths, then advances the
+lengths to the next year with that year's parameters. Propagated ages
+grow by the year's increment, the first propagated age is placed on the
+year's curve, ages in the linear phase keep the length at `A1` their
+cohort was born with, and the plus group length is the average of the
+cohort entering it and the fish already in it, weighted by their numbers
+at the start of the year. The CV at age is kept at the first year's
+values.
 
 ## Usage
 
@@ -55,19 +53,18 @@ Get_Growth_Year(
 
 - growth:
 
-  The list
-  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
-  returned, with the output containers and the years before the
-  propagation started.
+  Output of
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md),
+  with the years before cohort growth starts filled.
 
 - y:
 
-  Year index to evaluate.
+  Year index.
 
 - NAA_y:
 
-  Numbers at age at the start of year `y`, array
-  `[pop, region, age, sex]`, read for the plus-group blend.
+  Numbers at age at the start of year `y`
+  `[n_pop x n_regions x n_ages x n_sexes]`, used for the plus group.
 
 - ln_growth_pars, ln_growth_devs, growth_tv_model, growth_tv_link,
   growth_par_bounds:
@@ -81,6 +78,11 @@ Get_Growth_Year(
   As in
   [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md).
 
+- growth_L2_asymptote:
+
+  Whether `L2` is the asymptote (default = `0`), see
+  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
 - derive_waa, wt_len_pars, ages, seasdur, spawn_seas, t_spawn, n_pop,
   n_regions, n_seas, n_sexes:
 
@@ -89,10 +91,22 @@ Get_Growth_Year(
 
 - t_srv:
 
-  Survey timings as in
+  Survey timing, as in
   [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md).
+
+- ln_growth_semipar_devs:
+
+  Deviations on mean length at age, as in
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+  (default = `NULL`, none).
+
+- growth_semipar:
+
+  Process error structure of those deviations, as in
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+  (default = `0`, none).
 
 ## Value
 
 The `growth` list with year `y` filled and, when a year follows,
-`L_beg[,, y + 1,,]` set to the state the next year starts from.
+`L_beg[,, y + 1,,]` set to the start-of-year lengths of the next year.

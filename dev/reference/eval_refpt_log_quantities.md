@@ -1,6 +1,9 @@
 # Evaluate reference point quantities at a trial parameter vector
 
-Evaluate reference point quantities at a trial parameter vector
+Rebuilds the report at `p`, calls
+[`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
+and returns the reference points (and any extra quantities) on the log
+scale.
 
 ## Usage
 
@@ -18,25 +21,26 @@ eval_refpt_log_quantities(
 
 - obj:
 
-  Fitted RTMB model object.
+  Fitted model from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - p:
 
-  Numeric vector ordered as `obj$env$last.par.best`.
+  Parameter vector, ordered as `obj$env$last.par.best`.
 
 - refpt_args:
 
-  List forwarded to
+  List of arguments passed to
   [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md).
 
 - extra_quantities:
 
-  Optional `function(rep, refpts)` returning a named vector of extra
-  positive quantities.
+  Function of `(rep, refpts)` returning a named vector of extra positive
+  quantities (default = `NULL`).
 
 - keep:
 
-  Optional character vector of quantity names to retain.
+  Names of the quantities to keep (default = `NULL`, which keeps all).
 
 ## Value
 

@@ -1,10 +1,10 @@
 # Plot a dsem as a graph of its arrows
 
-One node per series, and a further node `lag(series, k)` for a source
-read `k` years back. A path is a solid edge, blue when its estimate is
-positive and red when negative; an sd line is a gray loop on its own
-node and a covariance a gray dashed line with no head. Nodes are laid
-out in layers, in base graphics.
+Draws one node per series and one edge per arrow, with a further node
+`lag(series, k)` for a series that enters `k` years back. Paths are
+solid edges (blue when the estimate is positive and red when negative),
+sd lines are gray loops, and covariances are gray dashed lines with no
+head. Requires the `igraph` package.
 
 ## Usage
 
@@ -22,29 +22,39 @@ plot_dsem_dag(
 
 - x:
 
-  Output of `read_dsem_arrows`, or a fitted model whose data holds one
-  (`Setup_Mod_DSEM` then `fit_model`).
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md),
+  or a model fitted with a dsem
+  ([`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+  then
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)).
 
 - sd_rep:
 
-  Optional `RTMB::sdreport` of that fit, for the p values. Read from
-  `x$sd_rep` when the fit has one.
+  `RTMB::sdreport` of the fitted model, used for the p values (default =
+  `NULL`). Taken from `x$sd_rep` when the fit has one.
 
 - edge_label:
 
-  What to write on each edge: the estimate with stars for its p value
-  (`***` below 0.001, `**` below 0.01, `*` below 0.05), the estimate
-  alone, or the parameter name. A fixed arrow shows its value in every
-  case, and a bare arrow set has no estimates, so it is labeled with
-  names.
+  What to write on each edge (default = `"value_and_stars"`). Options:
+
+  - `"value_and_stars"`: Estimate with stars for its p value (`***`
+    below 0.001, `**` below 0.01, `*` below 0.05)
+
+  - `"value"`: Estimate only
+
+  - `"name"`: Parameter name
+
+  Fixed arrows always show their value, and arrows from
+  `read_dsem_arrows` that have not been fitted are labeled with names.
 
 - digits:
 
-  Digits to show for an estimate.
+  Number of digits shown for an estimate (default = `2`).
 
 - ...:
 
-  Passed to
+  Further arguments passed to
   [`igraph::plot.igraph`](https://r.igraph.org/reference/plot.igraph.html),
   such as `vertex.size`.
 

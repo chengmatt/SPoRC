@@ -1,10 +1,8 @@
-# Draw an observed index given its likelihood family
+# Draw an observed index under its likelihood
 
-The estimation model supports lognormal, arithmetic-scale normal, and
-multivariate normal index likelihoods. The simulator drew lognormal
-error unconditionally, so a self-test of a normal or MVN index generated
-data under the wrong error structure and then reported the mismatch as
-estimation bias.
+Draws an observed index under the same likelihood the estimation model
+uses for it, so a self-test of a normal or multivariate normal index is
+not simulated with lognormal error.
 
 ## Usage
 
@@ -24,26 +22,41 @@ draw_index_obs(
 
 - true:
 
-  True (error-free) index value(s).
+  True index values.
 
 - se:
 
-  Observation standard deviation, on the log scale for lognormal and the
-  arithmetic scale for normal. Unused for MVN, which takes its scale
-  from the covariance instead; note the two are not interchangeable, the
-  pollock trawl covariance has a diagonal about twice the reported SEs.
+  Observation error sd, on the log scale for lognormal and the
+  arithmetic scale for normal. Not used for multivariate normal, which
+  takes its scale from the covariance.
 
 - like_type:
 
-  0 lognormal, 1 normal, 2 multivariate normal.
+  Likelihood code: `0` lognormal, `1` normal, `2` multivariate normal
+  (default = `0`).
 
-- d, lambda:
+- d:
 
-  Common-factor scale and loading for this observation, from
-  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md).
-  MVN only.
+  Common-factor sd for this observation, from
+  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md)
+  (default = `NULL`). Required under multivariate normal.
+
+- lambda:
+
+  Common-factor loading for this observation, from
+  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md)
+  (default = `NULL`). Required under multivariate normal.
 
 - u:
 
-  Shared factor draw for this fleet and replicate, kept constant across
-  years. MVN only.
+  Shared factor draw for this fleet and replicate, constant across years
+  (default = `NULL`). Required under multivariate normal.
+
+- bias_correct_oe:
+
+  Whether a lognormal observation is drawn at its mean (`1`) or median
+  (`0`) (default = `0`).
+
+## Value
+
+Observed index values, the same length as `true`.

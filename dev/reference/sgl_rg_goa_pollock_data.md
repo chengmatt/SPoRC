@@ -1,12 +1,13 @@
 # Gulf of Alaska walleye pollock data for the Rceattle case study
 
-Inputs for the two models proposed for the 2026 Gulf of Alaska walleye
-pollock assessment (models 26a and 26b), 1970 to 2026 at ages 1 to 10
-with a plus group: catch and age compositions from one fishery, indices
-and age compositions from four surveys, the covariate Shelikof Strait
-catchability is measured through and the ten ecosystem series of model
-26b, with the estimates `Rceattle` returns for the same inputs, used to
-check the bridge.
+A data list containing inputs for the two models proposed for the 2026
+Gulf of Alaska walleye pollock assessment (models 26a and 26b), 1970 to
+2026 at ages 1 to 10 (plus group). Data include catch and age
+compositions from one fishery, indices and age compositions from four
+surveys, the covariate used for Shelikof Strait catchability, and the
+ten ecosystem series used in model 26b. The estimates `Rceattle` returns
+for the same inputs are also included, which are used to check the
+bridge.
 
 ## Usage
 

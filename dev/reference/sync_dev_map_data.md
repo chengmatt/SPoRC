@@ -1,13 +1,9 @@
-# Refresh the map mirrors kept in the data list
+# Update the copies of parameter maps kept in the data list
 
-Several deviation penalties key on a copy of their parameter's factor
-map kept in the data list under `map_<par>`, since the map itself is
-applied by `RTMB::MakeADFun` and is invisible inside the objective.
-Those copies are written at setup, so a map edited by hand afterwards
-would otherwise leave the penalty evaluating deviations that are no
-longer estimated. Rebuilding the mirrors from the map immediately before
-the model is constructed keeps the two in sync. Anything not previously
-in map is left untouched.
+Several deviation penalties read a copy of their parameter map stored in
+the data list as `map_<par>`. This rebuilds those copies from the
+current maps, so maps edited by hand after setup are used by the
+penalties. Copies without a matching map are left as they are.
 
 ## Usage
 
@@ -19,12 +15,12 @@ sync_dev_map_data(data, mapping)
 
 - data:
 
-  Named list of model data, as passed to `RTMB::MakeADFun`.
+  Model data list.
 
 - mapping:
 
-  Named list of factor maps, as passed to `RTMB::MakeADFun`.
+  Named list of parameter maps.
 
 ## Value
 
-`data` with every `map_<par>` element refreshed from `mapping[[par]]`.
+Updated `data`.

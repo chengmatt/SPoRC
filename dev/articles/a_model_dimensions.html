@@ -94,9 +94,10 @@ documentation. Furthermore, note that when <code>n_sexes &gt; 1</code>,
 the first dimension will always be females and the second dimension will
 always be males. Similarly, when <code>n_pop &gt; 1</code>, populations
 are indexed in the order they are defined.</p>
-<p><code>label_dims(input_list$data)</code> returns a copy of the data
-list with each array’s dimensions named and labeled with calendar years
-and ages; see the model report article for the details.</p>
+<p>Note that <code>label_dims(input_list$data)</code> can be used to
+return a copy of <code>input_list$data</code>, where the dimensions of
+each array are named and labeled with calendar years and ages (see the
+model report vignette for further details).</p>
 <div class="section level2">
 <h2 id="data-inputs-for-defining-model-dimensions">Data Inputs for Defining Model Dimensions<a class="anchor" aria-label="anchor" href="#data-inputs-for-defining-model-dimensions"></a>
 </h2>
@@ -168,13 +169,13 @@ forward</td>
 </tr>
 <tr class="even">
 <td>do_internal_comp_osa</td>
-<td>Boolean. Whether or not internal composition OSAs are planned to be
-used</td>
+<td>Boolean specifying whether or not internal one-step-ahead (OSA)
+residuals are used for compositions</td>
 </tr>
 <tr class="odd">
 <td>do_internal_conv_tag_osa</td>
-<td>Boolean. Whether or not internal tagging OSAs are planned to be
-used</td>
+<td>Boolean specifying whether or not internal one-step-ahead (OSA)
+residuals are used for conventional tagging data</td>
 </tr>
 </tbody>
 </table>
@@ -197,11 +198,10 @@ used</td>
 <td>Value specifying the delay between spawning and when recruits enter
 the population. For example, if recruits enter the population as age 2,
 rec_lag would be specified as 2, such that the spawning biomass from
-year, 2 produces these recruits. A special case, rec_lag = 0 (age-0
-recruitment), uses the <em>same</em> year’s own spawning biomass instead
-of a prior year’s; because that year’s SSB isn’t known until the
-spawning season is reached, recruits may only enter in the spawning
-season itself or later that same year</td>
+year - 2 produces these recruits. When rec_lag = 0 (age-0 recruitment),
+recruits are produced from the spawning biomass of the same year, such
+that recruits can only enter in the spawning season or later in that
+year</td>
 </tr>
 <tr class="even">
 <td>Use_h_prior</td>
@@ -214,9 +214,9 @@ with a scaled beta penalty</td>
 <td>Data frame specifying prior distributions for steepness parameters.
 Must include columns: pop (population index), region (region index), mu
 (mean of the prior in normal space), and sd (standard deviation of the
-prior in normal space). Optional lb and ub columns set the support of
+prior in normal space). Optional lb and ub columns define the bounds of
 the scaled beta (default 0.2 and 1). For each row, a beta distribution
-is scaled to that interval, and the corresponding h_trans value is
+is scaled to these bounds, and the corresponding h_trans value is
 transformed and penalized using the log-density from the scaled beta
 distribution</td>
 </tr>
@@ -254,96 +254,96 @@ sex ratio)</td>
 <tr class="odd">
 <td>equil_init_age_strc</td>
 <td>Value specifying how initial age deviations arise. 0
-(<code>"equil"</code>) == deterministic equilibrium; 1
-(<code>"stoch_no_plus"</code>) == stochastic for all ages except the
-plus group; 2 (<code>"stoch_all"</code>) == stochastic for all ages
-including the plus group; 3 (<code>"stoch_shared_ages"</code>) ==
-stochastic with user-defined age sharing via
-<code>init_age_devs_shared</code>
-</td>
+(<code>"equil"</code>) == equilibrium, 1 (<code>"stoch_no_plus"</code>)
+== stochastic except for plus group, 2 (<code>"stoch_all"</code>) ==
+stochastic for all ages (including the plus group), 3
+(<code>"stoch_shared_ages"</code>) == stochastic with user-defined age
+sharing (init_age_devs_shared)</td>
 </tr>
 <tr class="even">
 <td>init_F_par</td>
-<td>Array specifying the initialization fishing mortality for regions,
-seasons, and fishery fleets. Interpreted as a proportion of the mean
-fishing mortality (inverse-logit scale) or as an absolute rate (log
-scale), per <code>init_F_form</code>; <code>init_F_spec</code> sets
-whether it is estimated. Supersedes the legacy <code>init_F_prop</code>,
-which is still accepted</td>
+<td>Array dimensioned by n_regions, n_seas, n_fish_fleets specifying the
+fishing mortality used to initialize the age structure. Interpreted as a
+proportion of the mean fishing mortality (logit scale) when init_F_form
+= “prop”, or as an absolute rate (log scale) when init_F_form = “abs”.
+Estimated when init_F_spec = “est”. init_F_prop is also accepted in its
+place</td>
 </tr>
 <tr class="odd">
 <td>rec_model</td>
 <td>Value specifying the recruitment model. 0 == Mean Recruitment, 1 ==
 Beverton-Holt with steepness parameterization, 2 == Ricker in depletion
-form with steepness mapped through the Beverton-Holt compensation ratio
+form, with steepness mapped through the Beverton-Holt compensation ratio
 (see <code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>)</td>
 </tr>
 <tr class="even">
 <td>SR_ref_yr</td>
-<td>Year index (not a calendar year) supplying the biological inputs
-(WAA, maturity, natural mortality, movement) to unfished spawning
-biomass per recruit, and therefore to S0 and the scale of the
-stock-recruit curve. Default 1 (first model year); set to the terminal
-year index to condition the curve on terminal biologicals. Ignored under
-mean recruitment</td>
+<td>Value specifying the year index (not a calendar year) whose
+biological inputs (WAA, maturity, natural mortality, movement) are used
+to compute unfished spawning biomass per recruit, S0, and the scale of
+the stock-recruitment curve. Defaults to 1 (first model year), while
+setting this to the terminal year index uses terminal year biologicals.
+Ignored under mean recruitment</td>
 </tr>
 <tr class="odd">
 <td>RecDevs_pen_center</td>
 <td>Value specifying where the recruitment deviation penalty is
-centered. 0 (<code>"fixed"</code>): the asserted prior mean (zero or the
-bias-corrected offset), constraining both level and spread; 1
-(<code>"own_mean"</code>): the mean of the estimated deviations,
-penalizing only their spread. Cannot be combined with do_rec_bias_ramp =
-1</td>
+centered. 0 (<code>"fixed"</code>): centered on the prior mean (zero or
+the bias-corrected offset), which penalizes both the level and spread of
+the deviations, 1 (<code>"own_mean"</code>): centered on the mean of the
+estimated deviations, which only penalizes their spread.
+<code>"own_mean"</code> cannot be used with do_rec_bias_ramp = 1</td>
 </tr>
 <tr class="even">
 <td>InitDevs_pen_center</td>
-<td>Value specifying where the initial age deviation penalty is
-centered, with the same 0/1 coding as RecDevs_pen_center. Under
-<code>"own_mean"</code> with sex-specific deviations the mean pools
-every penalized cell across sexes</td>
+<td>Value specifying where the initial age deviation penalty is centered
+(same options as RecDevs_pen_center). Under <code>"own_mean"</code> with
+sex-specific deviations, the mean is taken across all penalized
+deviations and sexes</td>
 </tr>
 <tr class="odd">
 <td>init_devs_pen_use</td>
-<td>Array dimensioned by n_pop, n_regions, n_ages - 1, n_sexes of 0/1
-flags naming which cells of <code>ln_InitDevs</code> the initial age
-penalty covers, so a curve shared across sexes
-(<code>InitDevs_sex_spec = "est_shared_s"</code>) is penalized once and
-sex-specific curves (<code>"est_all"</code>) each are</td>
+<td>Array dimensioned by n_pop, n_regions, n_ages - 1, n_sexes
+specifying which initial age deviations (ln_InitDevs) are penalized. 0:
+Not penalized, 1: Penalized. Deviations shared across sexes
+(InitDevs_sex_spec = “est_shared_s”) are penalized once, while
+sex-specific deviations (“est_all”) are each penalized</td>
 </tr>
 <tr class="even">
 <td>Use_init_sex_pen</td>
-<td>Value specifying whether each later sex’s initial age deviations are
-tied to the first sex’s by a Gaussian on their difference. 0: Don’t use
-(default), 1: Use; requires sex-specific deviations</td>
+<td>Value specifying whether initial age deviations for each sex after
+the first are penalized toward those of the first sex, using a normal
+penalty on their difference. 0: Don’t use penalty (default), 1: Use
+penalty. Requires sex-specific initial age deviations</td>
 </tr>
 <tr class="odd">
 <td>ln_sigma_init_sex</td>
-<td>Log-scale standard deviation of that tie. A sum of squares with
-weight w corresponds to sigma = 1/sqrt(2w)</td>
+<td>Log-scale standard deviation of the initial age sex penalty. A sum
+of squares penalty with weight w corresponds to sigma = 1/sqrt(2w)</td>
 </tr>
 <tr class="even">
 <td>Use_rec_level_pen</td>
 <td>Value specifying whether a penalty is applied to the log recruitment
-series itself, separately from the deviation penalty. 0: Don’t use
-(default), 1: Use</td>
+series (separate from the recruitment deviation penalty). 0: Don’t use
+penalty (default), 1: Use penalty</td>
 </tr>
 <tr class="odd">
 <td>ln_sigma_rec_level</td>
 <td>Log-scale standard deviation of the recruitment level penalty. A sum
-of squares with weight w corresponds to sigma = 1/sqrt(2w)</td>
+of squares penalty with weight w corresponds to sigma = 1/sqrt(2w)</td>
 </tr>
 <tr class="even">
 <td>rec_level_pen_center</td>
 <td>Value specifying where the recruitment level penalty is centered. 0
-(<code>"fixed"</code>): zero; 1 (<code>"own_mean"</code>, default): the
-mean of the log recruitment series, so only its variability is
-penalized</td>
+(<code>"fixed"</code>): centered on zero, 1 (<code>"own_mean"</code>,
+default): centered on the mean of the log recruitment series, which only
+penalizes its variability</td>
 </tr>
 <tr class="odd">
 <td>rec_level_pen_yrs</td>
-<td>Vector of length n_years with 1 marking the years the recruitment
-level penalty applies over and 0 elsewhere. All ones by default</td>
+<td>Vector of length n_years specifying which years the recruitment
+level penalty is applied to. 0: Not applied, 1: Applied (default for all
+years)</td>
 </tr>
 <tr class="even">
 <td>rec_dd</td>
@@ -453,13 +453,12 @@ relationship</td>
 </tr>
 <tr class="even">
 <td>init_age_devs_shared</td>
-<td>Integer vector of length <code>n_ages - 1</code> specifying explicit
-age-sharing for <code>ln_InitDevs</code>. Positions with the same value
-share a single estimated parameter
-(e.g. <code>c(1:42, rep(42, 9))</code> shares the last 9 ages with age
-42, giving 42 free parameters). Required when
-<code>equil_init_age_strc = 3</code>; <code>NULL</code> (default) uses
-standard behavior.</td>
+<td>Integer vector of length n_ages - 1 specifying how ages share
+initial age deviations (ln_InitDevs). Ages with the same value share a
+single estimated parameter (e.g., <code>c(1:42, rep(42, 9))</code>
+shares the last 9 ages with age 42, resulting in 42 estimated
+parameters). Required when equil_init_age_strc = 3, and NULL otherwise
+(default)</td>
 </tr>
 <tr class="odd">
 <td>use_r0_prior</td>
@@ -474,12 +473,11 @@ scale), and sd (prior standard deviation on the log scale)</td>
 </tr>
 <tr class="odd">
 <td>map_ln_RecDevs</td>
-<td>Array dimensioned by n_pop, n_regions, n_years mirroring the
-ln_RecDevs factor map: an estimation index where a deviation is
-estimated, NA where it is fixed (mapped off). Built by Setup_Mod_Rec and
-refreshed by fit_model from the map handed to RTMB::MakeADFun. The
-recruitment deviation penalty is evaluated only where this is not
-NA</td>
+<td>Array dimensioned by n_pop, n_regions, n_years copying the mapping
+of ln_RecDevs, with an index where a deviation is estimated and NA where
+it is fixed (mapped off). Created in Setup_Mod_Rec and updated in
+fit_model from the mapping passed to RTMB::MakeADFun. The recruitment
+deviation penalty is only evaluated for deviations that are not NA</td>
 </tr>
 </tbody>
 </table>
@@ -519,10 +517,10 @@ n_seas, n_ages, n_sexes</td>
 </tr>
 <tr class="odd">
 <td>AgeingError</td>
-<td>Ageing error matrix dimensioned by n_years, n_modelled_ages,
-n_observed_ages, where rows across modeled ages sum to 1. Maps the
-model’s ages onto the observed ages that the age compositions and the
-at-age data sources are recorded on</td>
+<td>Ageing error matrix dimensioned by n_years, n_modeled_ages,
+n_observed_ages, where rows across modeled ages sum to 1. Maps the model
+ages onto the observed ages of the age compositions and other at-age
+data</td>
 </tr>
 <tr class="even">
 <td>fit_lengths</td>
@@ -537,66 +535,67 @@ compositions are not fit</td>
 </tr>
 <tr class="even">
 <td>LenBinMap</td>
-<td>Matrix dimensioned by n_lens, n_observed_lens mapping the model’s
-length bins onto the bins the compositions are recorded on, each row
-summing to 1. NULL when the two coincide; when supplied, the observed
-length composition arrays are dimensioned by n_observed_lens rather than
-n_lens, and expected compositions are mapped through it inside the
-likelihood the way AgeingError maps ages</td>
+<td>Matrix dimensioned by n_lens, n_observed_lens mapping the model
+length bins onto the length bins of the observed compositions, where
+each row sums to 1. NULL when the two are the same. When supplied,
+observed length compositions are dimensioned by n_observed_lens rather
+than n_lens, and expected length compositions are mapped through this
+matrix in the likelihood (similar to AgeingError for ages)</td>
 </tr>
 <tr class="odd">
 <td>CAAL_LenBinMap</td>
-<td>0/1 matrix dimensioned by n_lens, n_caal_lens saying which model
-length bins each conditional age-at-length row covers. NULL for one row
-per model bin; when supplied, the conditional age-at-length arrays are
-dimensioned by n_caal_lens rather than n_lens</td>
+<td>Matrix dimensioned by n_lens, n_caal_lens specifying which model
+length bins are included in each conditional age-at-length row. 0: Not
+included, 1: Included. NULL when there is one row per model length bin.
+When supplied, conditional age-at-length arrays are dimensioned by
+n_caal_lens rather than n_lens</td>
 </tr>
 <tr class="even">
 <td>ln_growth_pars</td>
-<td>Parameter array dimensioned by n_pop, n_regions, n_sexes,
-n_growth_pars of log growth parameters in the order L1, L2, K, CV1, CV2,
-and rho under the Richards form</td>
+<td>Parameter array of log growth parameters dimensioned by n_pop,
+n_regions, n_sexes, n_growth_pars, in the order of L1, L2, K, CV1, CV2,
+and rho (Richards only)</td>
 </tr>
 <tr class="odd">
 <td>ln_growth_devs</td>
-<td>Parameter array dimensioned by n_pop, n_regions, n_years,
-n_growth_pars, n_sexes of deviations on the growth parameters, zero and
-mapped off for parameters that do not vary and for years outside
+<td>Parameter array of growth parameter deviations dimensioned by n_pop,
+n_regions, n_years, n_growth_pars, n_sexes. Fixed at zero (mapped off)
+for parameters that are not time-varying and for years outside of
 growth_tv_years</td>
 </tr>
 <tr class="even">
 <td>map_ln_growth_devs</td>
-<td>Array dimensioned like ln_growth_devs indicating which growth
-parameter deviations are fixed (mapped off), read by the process error
-penalty</td>
+<td>Array with the same dimensions as ln_growth_devs specifying which
+growth parameter deviations are fixed (mapped off), which is used when
+evaluating the process error penalty</td>
 </tr>
 <tr class="odd">
 <td>ln_growth_semipar_devs</td>
-<td>Parameter array dimensioned by n_pop, n_regions, n_years, n_ages,
-n_sexes of semi-parametric deviations on mean length at age, multiplying
-the parametric curve</td>
+<td>Parameter array of semi-parametric deviations on mean length-at-age
+dimensioned by n_pop, n_regions, n_years, n_ages, n_sexes, which are
+multiplied with the parametric growth curve</td>
 </tr>
 <tr class="even">
 <td>growth_pe_pars</td>
-<td>Parameter array dimensioned by n_pop, n_regions, max(4, n_ages,
-n_growth_pars), n_sexes, 2 of process error hyperparameters for both
-halves of the growth deviations. The time-varying half holds one log
-process error standard deviation per growth parameter. The
-semi-parametric half holds that surface’s correlations by age, year and
-cohort in slots one to three and the log scale in slot four for the
-correlated forms; the iid and random walk forms instead read one log
-sigma per age. Slots a form does not read are mapped off</td>
+<td>Parameter array of growth process error parameters dimensioned by
+n_pop, n_regions, max(4, n_ages, n_growth_pars), n_sexes, 2. The first
+index of the last dimension contains the log standard deviation for each
+time-varying growth parameter. The second index contains the
+semi-parametric correlations by age, year, and cohort (indices 1 to 3)
+and the log scale (index 4) for the correlated forms, or one log
+standard deviation per age for the iid and random walk forms. Parameters
+that are not used are mapped off</td>
 </tr>
 <tr class="odd">
 <td>map_ln_growth_semipar_devs</td>
-<td>Array dimensioned like ln_growth_semipar_devs indicating which
-semi-parametric growth deviations are fixed (mapped off)</td>
+<td>Array with the same dimensions as ln_growth_semipar_devs specifying
+which semi-parametric growth deviations are fixed (mapped off)</td>
 </tr>
 <tr class="even">
 <td>growth_semipar_bins</td>
-<td>Integer vector of the age indices the semi-parametric surface is
-evaluated over, used to subset the age dimension when evaluating GMRF or
-2D AR(1) likelihoods. Defaults to every age</td>
+<td>Integer vector specifying the age indices the semi-parametric
+deviations are evaluated over, which is used to subset ages when
+evaluating the GMRF or 2D AR(1) likelihoods. Defaults to all ages</td>
 </tr>
 <tr class="odd">
 <td>addtocomp</td>
@@ -605,9 +604,9 @@ evaluated over, used to subset the age dimension when evaluating GMRF or
 <tr class="even">
 <td>comp_const_obs</td>
 <td>Value specifying whether addtocomp is also added to the observed
-proportions used as multinomial weights. 1 (default): added to both
-observed and expected, the long-standing behavior; 0: added only inside
-the logarithms, a convention several existing assessments use</td>
+proportions used as multinomial weights. 0: Only added within the
+logarithms, 1: Added to both observed and expected proportions
+(default)</td>
 </tr>
 <tr class="odd">
 <td>addtofishidx</td>
@@ -638,9 +637,9 @@ scale), and sd (prior standard deviation on log scale)</td>
 <td>Fixed_natmort</td>
 <td>Natural mortality array dimensioned by n_pop, n_regions, n_years,
 n_ages, n_sexes, or by n_pop, n_regions, n_years, n_seas, n_ages,
-n_sexes when the rate differs between seasons. Values are instantaneous
-rates per year in both forms, and the array without a season dimension
-is expanded across seasons</td>
+n_sexes when natural mortality differs across seasons. Values are
+instantaneous annual rates in both cases, and an array without a season
+dimension is applied to all seasons</td>
 </tr>
 <tr class="odd">
 <td>M_blocks</td>
@@ -718,40 +717,41 @@ regions</td>
 </tr>
 <tr class="even">
 <td>move_year_re, move_age_re</td>
-<td>Integer codes for how movement deviations vary across years and ages
-within a surface: 0 none, 1 iid, 2 ar1. A dsem stores 1 on years with
-move_dsem = 1</td>
+<td>Integer values specifying how movement deviations vary across years
+and ages. 0: None, 1: iid, 2: AR1. When deviations are modeled with a
+dsem (move_dsem = 1), move_year_re is stored as 1</td>
 </tr>
 <tr class="odd">
 <td>move_pop_re, move_seas_re, move_sex_re</td>
-<td>Integer codes for how movement deviations vary across populations,
-seasons and sexes: 0 none, 1 iid or blocks, 2 unstructured</td>
+<td>Integer values specifying how movement deviations vary across
+populations, seasons, and sexes. 0: None, 1: iid or blocks, 2:
+Unstructured correlation</td>
 </tr>
 <tr class="even">
 <td>move_pe_block</td>
-<td>Process error block of every row of the pair table</td>
+<td>Process error block for each row of the pair table (move_pairs)</td>
 </tr>
 <tr class="odd">
 <td>move_pop_block, move_year_block, move_seas_block, move_age_block,
 move_sex_block</td>
-<td>Block of every level of the dim that the movement deviations share
-within, NA where the level is inactive</td>
+<td>Block for each level of the dimension, where levels in the same
+block share movement deviations. NA where a level has no deviations</td>
 </tr>
 <tr class="even">
 <td>move_pairs</td>
-<td>Integer matrix, one row per deviation surface, giving its origin and
-destination</td>
+<td>Integer matrix with one row per set of movement deviations,
+specifying the origin and destination region</td>
 </tr>
 <tr class="odd">
 <td>move_re_pops, move_re_years, move_re_seas, move_re_ages,
 move_re_sexes</td>
-<td>Integer vectors of the populations, years, seasons, ages and sexes
-holding movement deviations</td>
+<td>Integer vectors specifying the populations, years, seasons, ages,
+and sexes with movement deviations</td>
 </tr>
 <tr class="even">
 <td>map_move_devs</td>
 <td>Array dimensioned by n_regions, n_regions - 1 (1 under CTMC
-movement, whose deviations sit on a region’s preference), n_years,
+movement, where deviations are on the preference of a region), n_years,
 n_ages, and n_sexes specifying which movement parameters are shared and
 mapped off</td>
 </tr>
@@ -795,17 +795,19 @@ diffusion rates in CTMC movement</td>
 </tr>
 <tr class="even">
 <td>ctmc_diffusion_bounds</td>
-<td>How the generator is kept Metzler: <code>"none"</code> (0),
-<code>"softplus"</code> (1), or <code>"upwind"</code> (2), the
-discontinuous Galerkin flux, which has diffusion whole and reads no
-eps</td>
+<td>Integer specifying how diffusion bounds are applied to ensure the
+generator matrix is Metzler. 0 (<code>"none"</code>): No bounds, 1
+(<code>"softplus"</code>): Softplus bound, 2 (<code>"upwind"</code>):
+Upwind (discontinuous Galerkin) flux, which keeps diffusion whole and
+does not use ctmc_diffusion_eps</td>
 </tr>
 <tr class="odd">
 <td>ctmc_diffusion_eps</td>
-<td>Positive numeric softplus width used by
-<code>ctmc_diffusion_bounds = "softplus"</code> (default 0.1); the flow
-on an edge where taxis exactly cancels diffusion is eps * log(2), so it
-is a floor on exchange and not only a smoothing width</td>
+<td>Positive value specifying the softplus width used when
+ctmc_diffusion_bounds = “softplus” (default 0.1). Where preference
+exactly cancels diffusion across a boundary, the movement rate is eps *
+log(2), such that this is also a lower bound on movement and not only a
+smoothing width</td>
 </tr>
 </tbody>
 </table>
@@ -983,15 +985,16 @@ data. 0: Don’t fit catch, 1: Fit catch</td>
 <td>Use_F_pen</td>
 <td>Value specifying whether to use a fishing mortality penalty to
 regularize fishing mortality deviations. 0: Don’t use regularity
-penalty, 1: Use regularity penalty. Which cells are penalized is read
-off map_ln_F_devs</td>
+penalty, 1: Use regularity penalty. The deviations penalized are
+determined by map_ln_F_devs</td>
 </tr>
 <tr class="odd">
 <td>Fdev_pen_center</td>
 <td>Value specifying where the iid fishing mortality deviation penalty
-is centered. 0 (<code>"fixed"</code>): zero, constraining both level and
-spread; 1 (<code>"own_mean"</code>): the mean of the estimated
-deviations, penalizing only their spread</td>
+is centered. 0 (<code>"fixed"</code>): centered on zero, which penalizes
+both the level and spread of the deviations, 1
+(<code>"own_mean"</code>): centered on the mean of the estimated
+deviations, which only penalizes their spread</td>
 </tr>
 <tr class="even">
 <td>ObsDiscard</td>
@@ -1018,24 +1021,24 @@ data. 0: Don’t fit discard, 1: Fit discard</td>
 <tr class="even">
 <td>Use_dmr_pen</td>
 <td>Value specifying whether to use a discard mortality rate penalty. 0:
-Don’t use penalty, 1: Use penalty. Which cells are penalized is read off
-map_logit_dmr_devs</td>
+Don’t use penalty, 1: Use penalty. The deviations penalized are
+determined by map_logit_dmr_devs</td>
 </tr>
 <tr class="odd">
 <td>map_ln_F_devs</td>
 <td>Array dimensioned by n_regions, n_years, n_seas, n_fish_fleets
-mirroring the ln_F_devs factor map: an estimation index where a
-deviation is estimated, NA where it is fixed (mapped off). Built by
-Setup_Mod_Catch_and_F and refreshed by fit_model from the map handed to
-RTMB::MakeADFun. The fishing mortality deviation penalty is evaluated
-only where this is not NA</td>
+copying the mapping of ln_F_devs, with an index where a deviation is
+estimated and NA where it is fixed (mapped off). Created in
+Setup_Mod_Catch_and_F and updated in fit_model from the mapping passed
+to RTMB::MakeADFun. The fishing mortality deviation penalty is only
+evaluated for deviations that are not NA</td>
 </tr>
 <tr class="even">
 <td>map_logit_dmr_devs</td>
 <td>Array dimensioned by n_regions, n_years, n_seas, n_fish_fleets
-mirroring the logit_dmr_devs factor map, in the same form as
-map_ln_F_devs. The discard mortality rate deviation penalty is evaluated
-only where this is not NA</td>
+copying the mapping of logit_dmr_devs (same form as map_ln_F_devs). The
+discard mortality rate deviation penalty is only evaluated for
+deviations that are not NA</td>
 </tr>
 </tbody>
 </table>
@@ -1082,10 +1085,10 @@ for calculations), 999: None Available</td>
 </tr>
 <tr class="odd">
 <td>fish_idx_ages</td>
-<td>Array dimensioned by n_ages, n_fish_fleets of 0/1 weights selecting
-which ages contribute to each fleet’s index total. All ones by default.
-Applies to the index sum only; selectivity, catch, and compositions are
-unaffected</td>
+<td>Array dimensioned by n_ages, n_fish_fleets specifying which ages are
+included in the fishery index of each fleet. 0: Not included, 1:
+Included (default for all ages). Only applies to the index, and does not
+affect selectivity, catch, or compositions</td>
 </tr>
 <tr class="even">
 <td>FishIdx_LikeType</td>
@@ -1097,40 +1100,43 @@ are only available for lognormal fleets</td>
 </tr>
 <tr class="odd">
 <td>FishIdx_Cov</td>
-<td>List with one element per fishery fleet holding the fixed covariance
-matrix for fleets using the multivariate normal, NULL otherwise. Each
-matrix is square with one row per fitted observation, ordered as the
-observations appear when scanning that fleet’s UseFishIdx slice in array
-order. Validated at setup for symmetry and positive definiteness</td>
+<td>List with one element per fishery fleet containing the fixed
+covariance matrix for fleets using the multivariate normal (NULL
+otherwise). Each matrix is square with one row per fitted observation,
+in the same order as the fitted observations in UseFishIdx for that
+fleet (array order). Checked during setup to be symmetric and positive
+definite</td>
 </tr>
 <tr class="even">
 <td>ObsCatchAA, ObsDiscardAA</td>
-<td>Age-disaggregated retained catch and discards, each dimensioned by
-n_regions, n_years, n_seas, n_observed_ages, n_sexes, n_fish_fleets, the
-observed ages being the columns of AgeingError_fish, through which the
-predicted values at each model age are read. A fleet fits these or the
-aggregated form with compositions, never both. The sex dim is required
-whatever the fleet reports: a data source summed over sexes has its
-observation in sex slot one, and an array a dimension short is
-refused</td>
+<td>Age-disaggregated retained catch and discards dimensioned by
+n_regions, n_years, n_seas, n_observed_ages, n_sexes, n_fish_fleets,
+where the observed ages are the columns of AgeingError_fish, which maps
+the predicted values at each model age onto the observed ages. A fleet
+can either fit to these data or to aggregated catch with compositions,
+but not both. The sex dimension is always required, where data summed
+across sexes are input into the first sex, and an array missing a
+dimension will return an error</td>
 </tr>
 <tr class="odd">
 <td>UseCatchAA, UseDiscardAA</td>
-<td>Arrays shaped like their observations, 1 where an observation is
-fit. A cell not fit for catch at age is also not fished, the way
-UseCatch governs closures for the aggregated data source</td>
+<td>Arrays with the same dimensions as their observations specifying
+whether to fit to an observation. 0: Don’t fit, 1: Fit. Catch-at-age
+observations that are not fit are also treated as not fished (similar to
+how UseCatch defines closures for aggregated catch)</td>
 </tr>
 <tr class="even">
 <td>ObsCatchAA_SE, ObsDiscardAA_SE</td>
-<td>Reported standard errors shaped like their observations, read only
-when the data source’s sigma_form asks for them</td>
+<td>Standard errors with the same dimensions as their observations, only
+used when sigma_form uses the supplied standard errors</td>
 </tr>
 <tr class="odd">
 <td>CatchAA_Type, DiscardAA_Type</td>
-<td>Matrices dimensioned by n_years, n_fish_fleets naming the dims each
-fleet reports separately, which may change between years. 0: summed over
-regions and sexes, 1: split by region and summed over sexes (default),
-2: summed over regions and split by sex, 3: split by both</td>
+<td>Matrices dimensioned by n_years, n_fish_fleets specifying how at-age
+data are structured for each fleet and year. 0: Aggregated across
+regions and sexes, 1: Split by region and aggregated across sexes
+(default), 2: Aggregated across regions and split by sex, 3: Split by
+region and sex</td>
 </tr>
 <tr class="even">
 <td>CatchAA_LikeType, DiscardAA_LikeType</td>
@@ -1139,16 +1145,18 @@ Normal on the arithmetic scale</td>
 </tr>
 <tr class="odd">
 <td>CatchAA_sigma_form, DiscardAA_sigma_form</td>
-<td>Vectors dimensioned by n_fish_fleets naming where the observation
-error comes from. 0: the estimated parameter alone (default), 1: the
-reported standard errors alone, 2: additive, 3: in quadrature</td>
+<td>Vectors dimensioned by n_fish_fleets specifying how observation
+error is defined. 0: Estimated parameter only (default), 1: Supplied
+standard errors only, 2: Estimated parameter and supplied standard
+errors added together, 3: Estimated parameter and supplied standard
+errors added in quadrature</td>
 </tr>
 <tr class="even">
 <td>AgeObsCorr_catch, AgeObsCorr_discard</td>
-<td>Vectors dimensioned by n_fish_fleets giving the correlation across
-ages within a cell. 0: iid, 1: AR(1) in age distance, 2: unstructured,
-3: separable AR(1) over ages and years. Each has a _pop counterpart,
-since the population-specific data sources have their own</td>
+<td>Vectors dimensioned by n_fish_fleets specifying the correlation
+across ages. 0: iid, 1: AR(1) across ages, 2: Unstructured, 3: Separable
+AR(1) across ages and years. Each has a _pop counterpart for
+population-specific data</td>
 </tr>
 <tr class="odd">
 <td>ObsCatchAA_pop, UseCatchAA_pop, and the rest</td>
@@ -1157,11 +1165,11 @@ n_pop dimension on the arrays</td>
 </tr>
 <tr class="even">
 <td>FishAgeComps_bins</td>
-<td>Array dimensioned by n_ages, n_fish_fleets of 0/1 weights selecting
-which observed bins (after ageing error) each fleet’s age compositions
-are fit over. All ones by default. Observed and expected compositions
-are subset and renormalized within the selected bins; bins outside are
-left out of the likelihood</td>
+<td>Array dimensioned by n_ages, n_fish_fleets specifying which observed
+age bins (after ageing error) are fit for the age compositions of each
+fleet. 0: Not fit, 1: Fit (default for all bins). Observed and expected
+compositions are subset and renormalized within the selected bins, and
+bins that are not selected are excluded from the likelihood</td>
 </tr>
 <tr class="odd">
 <td>ObsFishIdx_pop</td>
@@ -1266,8 +1274,8 @@ length compositions. 0: Don’t fit, 1: Fit</td>
 <tr class="even">
 <td>ObsFish_caal</td>
 <td>Observed fishery conditional age-at-length dimensioned by n_regions,
-n_years, n_seas, n_caal_lens, n_ages, n_sexes, n_fish_fleets: the ages
-of the fish aged from each length bin. Can be input as proportions or
+n_years, n_seas, n_caal_lens, n_ages, n_sexes, n_fish_fleets (the ages
+of fish aged from each length bin). Can be input as proportions or
 numbers</td>
 </tr>
 <tr class="odd">
@@ -1279,8 +1287,8 @@ composition. 0: Don’t fit, 1: Fit</td>
 <tr class="even">
 <td>ISS_Fish_caal</td>
 <td>Array dimensioned by n_regions, n_years, n_seas, n_caal_lens,
-n_sexes, n_fish_fleets specifying the input sample size of each length
-bin, the number of fish aged from it</td>
+n_sexes, n_fish_fleets specifying the input sample size for each length
+bin (the number of fish aged from that bin)</td>
 </tr>
 <tr class="odd">
 <td>Wt_Fish_caal</td>
@@ -1523,10 +1531,11 @@ for calculations), 999: None Available</td>
 </tr>
 <tr class="odd">
 <td>srv_idx_ages</td>
-<td>Array dimensioned by n_ages, n_srv_fleets of 0/1 weights selecting
-which ages contribute to each fleet’s index total. All ones by default.
-Restricting a fleet to a single age turns it into an index of that age
-alone; the fleet’s compositions keep using the full age range</td>
+<td>Array dimensioned by n_ages, n_srv_fleets specifying which ages are
+included in the survey index of each fleet. 0: Not included, 1: Included
+(default for all ages). Restricting a fleet to a single age makes it an
+index of that age only, while compositions for that fleet still use all
+ages</td>
 </tr>
 <tr class="even">
 <td>SrvIdx_LikeType</td>
@@ -1537,41 +1546,42 @@ One-step-ahead residuals are only available for lognormal fleets</td>
 </tr>
 <tr class="odd">
 <td>SrvIdx_Cov</td>
-<td>List with one element per survey fleet holding the fixed covariance
-matrix for fleets using the multivariate normal, NULL otherwise. Same
-conventions as FishIdx_Cov</td>
+<td>List with one element per survey fleet containing the fixed
+covariance matrix for fleets using the multivariate normal (NULL
+otherwise). Same format as FishIdx_Cov</td>
 </tr>
 <tr class="even">
 <td>ObsSrvIdxAA</td>
 <td>Age-disaggregated survey index dimensioned by n_regions, n_years,
-n_seas, n_observed_ages, n_sexes, n_srv_fleets, read through
-AgeingError_srv. A fleet fits this or the aggregated index, never both.
-Same shape rules as ObsCatchAA</td>
+n_seas, n_observed_ages, n_sexes, n_srv_fleets, mapped through
+AgeingError_srv. A fleet can either fit to these data or to the
+aggregated index, but not both. Same dimension requirements as
+ObsCatchAA</td>
 </tr>
 <tr class="odd">
 <td>UseSrvIdxAA</td>
-<td>Array shaped like ObsSrvIdxAA, 1 where an observation is fit</td>
+<td>Array with the same dimensions as ObsSrvIdxAA specifying whether to
+fit to an observation. 0: Don’t fit, 1: Fit</td>
 </tr>
 <tr class="even">
 <td>ObsSrvIdxAA_SE</td>
-<td>Reported standard errors shaped like ObsSrvIdxAA, read only when
-SrvIdxAA_sigma_form asks for them</td>
+<td>Standard errors with the same dimensions as ObsSrvIdxAA, only used
+when SrvIdxAA_sigma_form uses the supplied standard errors</td>
 </tr>
 <tr class="odd">
 <td>SrvIdxAA_Type</td>
-<td>Matrix dimensioned by n_years, n_srv_fleets, following the same
-codes as its fishery counterpart</td>
+<td>Matrix dimensioned by n_years, n_srv_fleets. Same options as
+CatchAA_Type</td>
 </tr>
 <tr class="even">
 <td>SrvIdxAA_LikeType, SrvIdxAA_sigma_form</td>
-<td>Vectors dimensioned by n_srv_fleets, following the same codes as
-their fishery counterparts</td>
+<td>Vectors dimensioned by n_srv_fleets. Same options as
+CatchAA_LikeType and CatchAA_sigma_form</td>
 </tr>
 <tr class="odd">
 <td>AgeObsCorr_srv_idx</td>
-<td>Vector dimensioned by n_srv_fleets giving the correlation across
-ages, with the same codes as AgeObsCorr_catch and a _pop
-counterpart</td>
+<td>Vector dimensioned by n_srv_fleets specifying the correlation across
+ages. Same options as AgeObsCorr_catch, with a _pop counterpart</td>
 </tr>
 <tr class="even">
 <td>ObsSrvIdxAA_pop, UseSrvIdxAA_pop, ObsSrvIdxAA_pop_SE</td>
@@ -1580,9 +1590,9 @@ dimension</td>
 </tr>
 <tr class="odd">
 <td>SrvAgeComps_bins</td>
-<td>Array dimensioned by n_ages, n_srv_fleets of 0/1 weights selecting
-which observed bins each fleet’s age compositions are fit over. Same
-conventions as FishAgeComps_bins</td>
+<td>Array dimensioned by n_ages, n_srv_fleets specifying which observed
+age bins are fit for the age compositions of each fleet. Same options as
+FishAgeComps_bins</td>
 </tr>
 <tr class="even">
 <td>ObsSrvIdx_pop</td>
@@ -1757,19 +1767,20 @@ survey timing as a proportion of the season</td>
 </tr>
 <tr class="even">
 <td>srv_q_model</td>
-<td>Vector dimensioned by n_srv_fleets giving the process error on
-annual survey catchability deviations. 1: none, 2: iid, 3: random walk,
-4: ar1, 5: dsem</td>
+<td>Vector dimensioned by n_srv_fleets specifying the process error
+structure for annual survey catchability deviations. 1: None, 2: iid, 3:
+Random walk, 4: AR1, 5: dsem</td>
 </tr>
 <tr class="odd">
 <td>srv_q_rw_init_sigma</td>
-<td>Standard deviation of the first year of a survey catchability random
-walk. NA starts the walk at zero under its own sigma</td>
+<td>Standard deviation for the first year of a survey catchability
+random walk. If NA, the first year is penalized toward zero using the
+random walk standard deviation</td>
 </tr>
 <tr class="even">
 <td>map_ln_srv_q_devs</td>
-<td>Array dimensioned by n_regions, n_years, n_srv_fleets marking which
-survey catchability deviations the penalty reads</td>
+<td>Array dimensioned by n_regions, n_years, n_srv_fleets specifying
+which survey catchability deviations are penalized</td>
 </tr>
 </tbody>
 </table>
@@ -1808,29 +1819,29 @@ parameter blocks</td>
 the selectivity functional form. 0: Logistic (a50 and slope), 1: Gamma
 dome-shaped, 2: Power function, 3: Logistic (a50 and a95), 4: Double
 Normal (6 parameters), 5: Non-parametric (logit scale), 6/7: Logistic
-with asymptote, 8: Bicubic spline, 9: Non-parametric on the log scale,
-standardized within each year. Further details in
+with asymptote, 8: Bicubic spline, 9: Non-parametric (log scale,
+standardized within each year). Further details in
 model_selectivity.R</td>
 </tr>
 <tr class="even">
 <td>fish_sel_bicubic_binnodes, fish_sel_bicubic_yrnodes</td>
-<td>Arrays dimensioned by n_regions, n_years, n_fish_fleets giving the
-number of bin/year spline nodes where fish_sel_model == 8; 0
-elsewhere</td>
+<td>Arrays dimensioned by n_regions, n_years, n_fish_fleets specifying
+the number of bin and year spline nodes when fish_sel_model == 8 (0
+otherwise)</td>
 </tr>
 <tr class="odd">
 <td>fish_sel_bicubic_selstyr, fish_sel_bicubic_nselbins</td>
-<td>Arrays dimensioned by n_regions, n_years, n_fish_fleets giving the
-optional fitted-region restrictions (start year, number of bins); 0
-means unrestricted. The start year applies to bicubic blocks only; the
-number of bins (the <code>_NSelBins_&lt;n&gt;</code> suffix) applies to
-every form, holding bins beyond n at bin n’s value</td>
+<td>Arrays dimensioned by n_regions, n_years, n_fish_fleets specifying
+optional restrictions on the start year and number of bins estimated (0:
+No restriction). The start year only applies to bicubic blocks, while
+the number of bins (the <code>_NSelBins_&lt;n&gt;</code> suffix) applies
+to all forms, where bins beyond n are set to the value of bin n</td>
 </tr>
 <tr class="even">
 <td>fish_sel_bicubic_Wbin, fish_sel_bicubic_Wyr</td>
-<td>Precomputed natural-cubic-spline interpolation weight matrices
-mapping bin-node/year-node values onto every bin/year, for bicubic
-blocks</td>
+<td>Natural cubic spline interpolation weight matrices for bicubic
+blocks, which map values at the bin and year nodes onto all bins and
+years</td>
 </tr>
 <tr class="odd">
 <td>fish_selex_type</td>
@@ -1851,28 +1862,30 @@ parameter blocks</td>
 <tr class="even">
 <td>fish_q_type</td>
 <td>Vector dimensioned by n_fish_fleets specifying how fishery
-catchability is obtained. Same codes and behavior as srv_q_type. 0:
-Estimated as exp(ln_fish_q) (default), 1: Solved analytically as the
-ratio of mean observed to mean predicted index, 2: Solved analytically
-on the log scale as exp(mean(log(obs) - log(pred))). Analytic fleets
-have their ln_fish_q fixed automatically, ignore block structure, and
-cannot have catchability deviations or priors</td>
+catchability is obtained (same options as srv_q_type). 0: Estimated as
+exp(ln_fish_q) (default), 1: Solved analytically as the ratio of mean
+observed to mean predicted index, 2: Solved analytically on the log
+scale as <code>exp(mean(log(obs) - log(pred)))</code>. For analytic
+fleets, ln_fish_q is fixed automatically, catchability is solved within
+each catchability time block, and catchability deviations or priors
+cannot be used</td>
 </tr>
 <tr class="odd">
 <td>fish_q_model</td>
-<td>Vector dimensioned by n_fish_fleets giving the process error on
-annual fishery catchability deviations. 1: none, 2: iid, 3: random walk,
-4: ar1, 5: dsem</td>
+<td>Vector dimensioned by n_fish_fleets specifying the process error
+structure for annual fishery catchability deviations. 1: None, 2: iid,
+3: Random walk, 4: AR1, 5: dsem</td>
 </tr>
 <tr class="even">
 <td>fish_q_rw_init_sigma</td>
-<td>Standard deviation of the first year of a fishery catchability
-random walk. NA starts the walk at zero under its own sigma</td>
+<td>Standard deviation for the first year of a fishery catchability
+random walk. If NA, the first year is penalized toward zero using the
+random walk standard deviation</td>
 </tr>
 <tr class="odd">
 <td>map_ln_fish_q_devs</td>
-<td>Array dimensioned by n_regions, n_years, n_fish_fleets marking which
-fishery catchability deviations the penalty reads</td>
+<td>Array dimensioned by n_regions, n_years, n_fish_fleets specifying
+which fishery catchability deviations are penalized</td>
 </tr>
 <tr class="even">
 <td>Use_fish_q_prior</td>
@@ -1914,82 +1927,86 @@ evaluating GMRF or 2D AR(1) likelihoods (PE models 3-5). Defaults to
 <tr class="even">
 <td>fish_sel_pen_wts</td>
 <td>List with one element per fishery fleet, each a named list of
-smoothness penalty weights (smooth_bin_curve, smooth_bin_diff,
-smooth_yr_diff, smooth_yr_curve, smooth_dome, smooth_mean_center; unset
-names default to 0) evaluated on the realized fishery selectivity
-surface, plus optional bin_range (bins the penalties act over),
-normalize (whether weights are divided by the number of penalized
-bins/years), and yr_diff_ref (reference log-selectivity anchoring the
-first penalized year of smooth_yr_diff). Each weight may be a scalar or
-a per-year vector. Built by Setup_Mod_Weighting from a single shared
-specification or an unnamed per-fleet list</td>
+smoothness penalty weights applied to the realized fishery selectivity
+(smooth_bin_curve, smooth_bin_diff, smooth_yr_diff, smooth_yr_curve,
+smooth_dome, smooth_mean_center; 0 when not specified). Optional
+elements include bin_range (bins the penalties are applied over),
+normalize (whether penalties are divided by the number of penalized bins
+or years), and yr_diff_ref (reference log selectivity for the first
+penalized year of smooth_yr_diff). Each weight can be a scalar or a
+vector with one value per year. Created in Setup_Mod_Weighting from
+either a single specification shared across fleets or an unnamed list
+with one element per fleet</td>
 </tr>
 <tr class="odd">
 <td>fishsel_pe_wt</td>
-<td>Vector dimensioned by n_fish_fleets multiplying each fleet’s
-selectivity process error likelihood. Default 1; 0 removes the
-distributional penalty while the deviations remain estimated</td>
+<td>Vector dimensioned by n_fish_fleets specifying a weight applied to
+the selectivity process error likelihood of each fleet (default 1). A
+weight of 0 removes the penalty, while deviations are still
+estimated</td>
 </tr>
 <tr class="even">
 <td>fishsel_rw_init_sigma</td>
-<td>Vector dimensioned by n_fish_fleets giving the standard deviation on
-the first year of a random walk deviation series. Default 5 (first year
-effectively free); NA starts the walk at zero under the walk’s own
-estimated sigma</td>
+<td>Vector dimensioned by n_fish_fleets specifying the standard
+deviation for the first year of a random walk deviation series (default
+5, such that the first year is effectively unpenalized). If NA, the
+first year is penalized toward zero using the estimated random walk
+standard deviation</td>
 </tr>
 <tr class="odd">
 <td>fish_sel_bin_dev_bins</td>
-<td>Array dimensioned by n_ages (or n_lens), n_fish_fleets of 0/1 flags
-marking the bins whose selectivity is overridden by
-exp(ln_fishsel_bin_devs) rather than taken from the functional form. All
-zeros by default</td>
+<td>Array dimensioned by n_ages (or n_lens), n_fish_fleets specifying
+which bins have selectivity set by exp(ln_fishsel_bin_devs) rather than
+the functional form. 0: Functional form (default), 1: Bin-override
+deviation</td>
 </tr>
 <tr class="even">
 <td>cont_tv_fishsel_bin_devs</td>
-<td>Vector dimensioned by n_fish_fleets specifying process error on the
-bin-override deviations. 0: None, 1: iid, 2: random walk</td>
+<td>Vector dimensioned by n_fish_fleets specifying the process error
+structure for the bin-override deviations. 0: None, 1: iid, 2: Random
+walk</td>
 </tr>
 <tr class="odd">
 <td>fishsel_sex_par_offset</td>
-<td>Vector dimensioned by n_fish_fleets of 0/1 flags. 1 reads the stored
-fixed-effect slots of every sex beyond the first as additive offsets on
-the first sex’s transformed parameters
-(<code>fish_sel_sex_offset = "par"</code> or
-<code>"par_scale"</code>)</td>
+<td>Vector dimensioned by n_fish_fleets specifying whether selectivity
+parameters for each sex after the first are estimated as additive
+offsets from the transformed parameters of the first sex. 0: No offset,
+1: Offset (fish_sel_sex_offset = “par” or “par_scale”)</td>
 </tr>
 <tr class="even">
 <td>fishsel_sex_scale_offset</td>
-<td>Vector dimensioned by n_fish_fleets of 0/1 flags. 1 multiplies the
-realized curve of every sex beyond the first by
-<code>exp(ln_fishsel_sex_scale)</code>
-(<code>fish_sel_sex_offset = "scale"</code> or
-<code>"par_scale"</code>)</td>
+<td>Vector dimensioned by n_fish_fleets specifying whether the
+selectivity curve for each sex after the first is multiplied by
+exp(ln_fishsel_sex_scale). 0: No scaling, 1: Scaling
+(fish_sel_sex_offset = “scale” or “par_scale”)</td>
 </tr>
 <tr class="odd">
 <td>fishsel_bin_devs_rw_init_sigma</td>
-<td>Vector dimensioned by n_fish_fleets giving the first-year standard
-deviation for random walk bin-override deviations, with the same
-conventions as fishsel_rw_init_sigma</td>
+<td>Vector dimensioned by n_fish_fleets specifying the standard
+deviation for the first year of random walk bin-override deviations
+(same options as fishsel_rw_init_sigma)</td>
 </tr>
 <tr class="even">
 <td>map_ln_fishsel_bin_devs</td>
-<td>Array mirroring the ln_fishsel_bin_devs factor map: an estimation
-index where a deviation is estimated, NA where fixed. Only overridden
-bins have estimated deviations</td>
+<td>Array copying the mapping of ln_fishsel_bin_devs, with an index
+where a deviation is estimated and NA where it is fixed. Deviations are
+only estimated for bins specified in fish_sel_bin_dev_bins</td>
 </tr>
 <tr class="odd">
 <td>Use_fish_selex_penalty</td>
-<td>Integer (0 or 1). Flag to enable the centering penalty on sets of
-fishery selectivity fixed-effect parameters specified in
-fish_selex_penalty</td>
+<td>Value specifying whether a centering penalty is applied to sets of
+fishery selectivity parameters specified in fish_selex_penalty. 0: Don’t
+use penalty, 1: Use penalty</td>
 </tr>
 <tr class="even">
 <td>fish_selex_penalty</td>
-<td>Data frame with columns region, fleet, block, sex, par (a single
-index or a list column of integer vectors naming a set), and wt. Each
-row penalizes wt * (log(mean(exp(pars))))^2, pushing the set’s average
-selectivity toward one. Intended for log-scale parameter sets such as
-the log-scale non-parametric form</td>
+<td>Data frame specifying the selectivity centering penalty. Must
+include columns: region, fleet, block, sex, par (a single parameter
+index, or a list column of integer vectors specifying a set of
+parameters), and wt (weight). Each row adds a penalty of wt *
+(log(mean(exp(pars))))^2, which penalizes the average selectivity of the
+set toward one. Intended for log-scale parameters, such as the log-scale
+non-parametric form</td>
 </tr>
 </tbody>
 </table>
@@ -2029,8 +2046,8 @@ fish_sel_model, including bicubic (8)</td>
 <td>ret_sel_bicubic_binnodes, ret_sel_bicubic_yrnodes,
 ret_sel_bicubic_selstyr, ret_sel_bicubic_nselbins, ret_sel_bicubic_Wbin,
 ret_sel_bicubic_Wyr</td>
-<td>Same meaning as their fish_sel_bicubic_* counterparts, for
-retention</td>
+<td>Same as the fish_sel_bicubic_* counterparts, for retention
+selectivity</td>
 </tr>
 <tr class="odd">
 <td>ret_selex_type</td>
@@ -2066,30 +2083,28 @@ deviation values are fixed (mapped off)</td>
 </tr>
 <tr class="odd">
 <td>ret_sel_pen_wts</td>
-<td>Same format as fish_sel_pen_wts, evaluated on the realized retention
-selectivity surface</td>
+<td>Same format as fish_sel_pen_wts, applied to the realized retention
+selectivity</td>
 </tr>
 <tr class="even">
 <td>retsel_pe_wt, retsel_rw_init_sigma</td>
-<td>Same meaning as their fishsel counterparts, for retention
-selectivity</td>
+<td>Same as the fishsel counterparts, for retention selectivity</td>
 </tr>
 <tr class="odd">
 <td>ret_sel_bin_dev_bins, cont_tv_retsel_bin_devs,
 retsel_bin_devs_rw_init_sigma, map_ln_retsel_bin_devs</td>
-<td>Bin-override deviation controls with the same meaning as their
-fishsel counterparts, for retention selectivity</td>
+<td>Bin-override deviation settings, same as the fishsel counterparts,
+for retention selectivity</td>
 </tr>
 <tr class="even">
 <td>retsel_sex_par_offset, retsel_sex_scale_offset</td>
-<td>Sex offset flags with the same meaning as their fishsel
-counterparts, for retention selectivity
-(<code>ret_sel_sex_offset</code>)</td>
+<td>Sex offset settings, same as the fishsel counterparts, for retention
+selectivity (ret_sel_sex_offset)</td>
 </tr>
 <tr class="odd">
 <td>Use_ret_selex_penalty, ret_selex_penalty</td>
-<td>Centering penalty flag and specification table with the same meaning
-as their fish counterparts, for retention selectivity</td>
+<td>Centering penalty settings, same as the fishery counterparts, for
+retention selectivity</td>
 </tr>
 </tbody>
 </table>
@@ -2132,7 +2147,7 @@ bicubic (8). Further details in model_selectivity.R</td>
 <td>srv_sel_bicubic_binnodes, srv_sel_bicubic_yrnodes,
 srv_sel_bicubic_selstyr, srv_sel_bicubic_nselbins, srv_sel_bicubic_Wbin,
 srv_sel_bicubic_Wyr</td>
-<td>Same meaning as their fish_sel_bicubic_* counterparts, for survey
+<td>Same as the fish_sel_bicubic_* counterparts, for survey
 selectivity</td>
 </tr>
 <tr class="odd">
@@ -2190,40 +2205,39 @@ evaluating GMRF or 2D AR(1) likelihoods (PE models 3-5). Defaults to
 </tr>
 <tr class="even">
 <td>srv_sel_pen_wts</td>
-<td>Same format as fish_sel_pen_wts, evaluated on the realized survey
-selectivity surface</td>
+<td>Same format as fish_sel_pen_wts, applied to the realized survey
+selectivity</td>
 </tr>
 <tr class="odd">
 <td>srv_q_type</td>
 <td>Vector dimensioned by n_srv_fleets specifying how survey
 catchability is obtained. 0: Estimated as exp(ln_srv_q) (default), 1:
 Solved analytically as the ratio of mean observed to mean predicted
-index, 2: Solved analytically on the log scale as exp(mean(log(obs) -
-log(pred))). Analytic fleets have their ln_srv_q fixed automatically,
-ignore block structure, and cannot have catchability deviations or
-priors</td>
+index, 2: Solved analytically on the log scale as
+<code>exp(mean(log(obs) - log(pred)))</code>. For analytic fleets,
+ln_srv_q is fixed automatically, catchability is solved within each
+catchability time block, and catchability deviations or priors cannot be
+used</td>
 </tr>
 <tr class="even">
 <td>srvsel_pe_wt, srvsel_rw_init_sigma</td>
-<td>Same meaning as their fishsel counterparts, for survey
-selectivity</td>
+<td>Same as the fishsel counterparts, for survey selectivity</td>
 </tr>
 <tr class="odd">
 <td>srv_sel_bin_dev_bins, cont_tv_srvsel_bin_devs,
 srvsel_bin_devs_rw_init_sigma, map_ln_srvsel_bin_devs</td>
-<td>Bin-override deviation controls with the same meaning as their
-fishsel counterparts, for survey selectivity</td>
+<td>Bin-override deviation settings, same as the fishsel counterparts,
+for survey selectivity</td>
 </tr>
 <tr class="even">
 <td>srvsel_sex_par_offset, srvsel_sex_scale_offset</td>
-<td>Sex offset flags with the same meaning as their fishsel
-counterparts, for survey selectivity
-(<code>srv_sel_sex_offset</code>)</td>
+<td>Sex offset settings, same as the fishsel counterparts, for survey
+selectivity (srv_sel_sex_offset)</td>
 </tr>
 <tr class="odd">
 <td>Use_srv_selex_penalty, srv_selex_penalty</td>
-<td>Centering penalty flag and specification table with the same meaning
-as their fish counterparts, for survey selectivity</td>
+<td>Centering penalty settings, same as the fishery counterparts, for
+survey selectivity</td>
 </tr>
 </tbody>
 </table>
@@ -2279,18 +2293,19 @@ n_years, n_seas, n_srv_fleets</td>
 </tr>
 <tr class="odd">
 <td>Wt_Rec</td>
-<td>Weight applied to the recruitment deviation penalty. Either a scalar
-or an array dimensioned by n_pop, n_regions, and the third dimension of
-ln_RecDevs (which dont_est_recdev_last and n_proj_yrs_devs both change)
-for per-deviation weighting. A weight of zero excludes a deviation from
-the penalty while it remains estimated</td>
+<td>Weight applied to the recruitment deviation penalty. Can either be a
+scalar, or an array dimensioned by n_pop, n_regions, and the number of
+recruitment deviations (the third dimension of ln_RecDevs, which depends
+on dont_est_recdev_last and n_proj_yrs_devs) to weight each deviation. A
+weight of zero removes a deviation from the penalty, while it is still
+estimated</td>
 </tr>
 <tr class="even">
 <td>Wt_Init_Rec</td>
-<td>Weight applied to the initial age deviation penalty. Either a scalar
-or an array dimensioned by n_pop, n_regions, n_ages - 1. Defaults to a
-scalar Wt_Rec; must be supplied explicitly when Wt_Rec is an array,
-since the two penalties are dimensioned differently</td>
+<td>Weight applied to the initial age deviation penalty. Can either be a
+scalar, or an array dimensioned by n_pop, n_regions, n_ages - 1.
+Defaults to Wt_Rec when it is a scalar, and must be supplied when Wt_Rec
+is an array</td>
 </tr>
 <tr class="odd">
 <td>Wt_F</td>

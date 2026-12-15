@@ -12,11 +12,10 @@ get_first_row_on_par(row_par_num)
 
 - row_par_num:
 
-  Parameter number each row reads, `NA` where the map fixes it. For
-  Dirichlet rows, a list with the logits' parameter numbers for each
-  row.
+  Parameter number of each prior row, `NA` where it is fixed. For
+  Dirichlet priors, a list of the parameter numbers in each row.
 
 ## Value
 
-`1` for the first row on each estimated parameter, or set of parameters,
-and `0` for every other row.
+`1` for the first row on each estimated parameter (or set of parameters)
+and `0` for the other rows.

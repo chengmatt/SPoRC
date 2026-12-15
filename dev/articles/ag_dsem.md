@@ -14,7 +14,7 @@ specified (Thorson et al. 2024) using `SPoRC`, and the various processes
 to which a dsem can be linked. Specifically, we first demonstrate the
 dsem model and the mathematical underpinnings of it, fit a dsem within
 the context of a stock assessment model, conduct a self test and cross
-test, and illustrate dsem forecasting capabilities.
+test, and illustrate how non-stationary dynamics can be specified.
 
 ``` r
 
@@ -229,9 +229,8 @@ Lastly, year 3 works the same way:
 \mathrm{Var}(env_3) = \rho^2\,\mathrm{Var}(env_2) + sd_{env}^2 = (1 + \rho^2 + \rho^4)\, sd_{env}^2
 ```
 
-In words, each year keeps a shrunken copy of last year’s variability and
-adds a new shock. For $`|\rho| < 1`$, this levels off at
-$`sd_{env}^2 / (1 - \rho^2)`$ (i.e., it is stationary).
+For $`|\rho| < 1`$, this levels off at $`sd_{env}^2 / (1 - \rho^2)`$
+(i.e., it is stationary).
 
 For recruitment defined as
 $`rec_t = b_{env}\, env_t + \varepsilon^{rec}_t`$, the variance can be
@@ -393,8 +392,8 @@ A dsem time-series has two ways to represent spread, and the sd line
   to hit that target.
 
 The two are equal only when no arrows point into the series. The
-`dsem_variance` setting in the setup functions (introduced later)
-chooses which one the sd line fixes.
+`dsem_variance` argument in `Setup_Mod_DSEM` chooses which one the sd
+line fixes.
 
 #### Example: an AR(1) series
 
@@ -427,10 +426,6 @@ With $`\rho = 0.5`$ and $`s = 1`$:
 | 2 | 1 | 1.25 | 0.87 | 1 |
 | 3 | 1 | 1.31 | 0.87 | 1 |
 | $`\infty`$ | 1 | 1.33 | 0.87 | 1 |
-
-In short, under conditional $`s`$ is the size of each year’s new shock.
-Under marginal, $`s`$ is the size of the swings you actually see in the
-series.
 
 Note that a random walk ($`\rho = 1`$) cannot use the marginal form. The
 past alone already fills the target
@@ -573,41 +568,15 @@ correction using the marginal variance of the dsem linked series is
 applied. Moreover, under a dsem, the variances used for bias correction
 are determined by the arrows specified.
 
-Two implications follow for the initial age deviations. Because the
-arrows take over the recruitment deviations’ density, `ln_sigmaR` is not
-used by anything, and the initial ages are instead held at the
-recruitment series’ marginal variance under the arrows, taken at the
-last year the link covers, provided that variance settles. For a
-stationary series it stops changing well before the end, so the choice
-of year is immaterial. Two kinds of series never settle, and each falls
-back a step: a random walk, written as a lagged self path of one, would
-otherwise take a value that grows with the length of the model, so it
-reads its own `<->` sd line instead, which is what a walk fitted outside
-a dsem also does; and a series whose sd is moderated by another has no
-single sd line to fall back to, so it reads `ln_sigmaR` as supplied,
-which is the one case where that argument is still live under a dsem.
-The operating model applies the same three rules, so a simulation draws
-the initial deviations at whatever the estimation model penalizes them
-at. `Setup_Sim_DSEM` writes the same value into the operating model’s
-`ln_sigmaR`, so a simulation draws the initial deviations at the spread
-the estimation model penalizes them at. This only matters where those
-deviations are penalized at all: under `equil_init_age_strc = "equil"`
-none are estimated, and under `"stoch_all_no_pen"` they are estimated
-without a penalty, so the marginal variance goes unread in both cases.
-
-That marginal variance is taken conditional on whatever the model treats
-as known, which is every year a covariate is observed together with the
-years before a linked series begins. A covariate observed in every year
-therefore contributes nothing to it, and the marginal collapses to the
-innovation standard deviation named on that series’ own `<->` line; only
-missing years or a latent series widen it. This is worth keeping in mind
-when the value that comes back is smaller than the spread of the
-simulated series would suggest.
-
-Finally, a series whose variance is itself moderated by another series
-has no single variance to correct on, and the initial ages, born before
-the grid begins, have no defensible one at all. `SPoRC` refuses that
-combination, so a moderated recruitment variance requires
+Here, `ln_sigmaR` is no longer used, and the initial age deviations are
+instead penalized at the marginal variance of the recruitment series in
+the last year of the link, except under a random walk (which uses its
+own `<->` sd line) or a moderated sd (which uses `ln_sigmaR`). The
+operating model follows the same rules (`Setup_Sim_DSEM` writes this
+value into its `ln_sigmaR`). Note that the marginal variance is
+conditional on the years a covariate is observed, so a covariate
+observed in every year adds nothing to it (and it reduces to the
+innovation sd). Lastly, a moderated recruitment variance requires
 `bias_correct_pe = "none"`.
 
 ## Using dsem inside an assessment model
@@ -830,9 +799,8 @@ $`rec_t`$ is the recruitment deviation, each $`b`$ is the path
 coefficient named on its arrow, and each $`\varepsilon`$ is that series’
 innovation. The direct effect of `x` is $`b_{x,rec}`$ and its indirect
 effect is $`b_{xy} \times b_{y,rec}`$. Under full mediation
-$`b_{x,rec} = 0`$ by the way we have defined this model, so the
-$`b_{x,rec}\,x_t`$ term drops out and recruitment depends on `x` only
-through `y`.
+$`b_{x,rec} = 0`$ by the way we have defined this model, and recruitment
+depends on `x` only through `y`.
 
 We use the packaged dusky recruitment deviations and build two contrived
 simulated covariates. `y` is those deviations plus noise, so it relates
@@ -974,20 +942,15 @@ abline(h = 0, lty = 2)
 
 ![](figures/ag_dsem_self_test_cond.png)
 
-A conditional simulation keeps the states fixed, so variation across
-replicates comes only from observation error. Each coefficient is
-therefore tested only at the fitted state. Inspecting the figure above,
-we notice that some biases arise. We hypothesize that this is likely due
-to imperfect data availiability and quantity, rather than model
-misspecification or coding errors (though like an identifiability
-issue), and we verify this by setting `perfect_data = TRUE`. Setting
-`perfect_data = TRUE` shrinks every observation standard deviation to
-0.001 and every input sample size to a million, while leaving process
-error alone. With virtually zero observation error, a correctly
-specified model returns the operating model to several decimals.
-Anything that still fails to come back is a property of the model or of
-the simulation rather than sampling noise, and anything that increases
-in precision was only ever noise.
+Inspecting the figure above, we notice that some biases arise. We
+hypothesize that this is likely due to imperfect data availability and
+quantity, rather than model misspecification or coding errors (though
+likely an identifiability issue), and we verify this by setting
+`perfect_data = TRUE`. Setting `perfect_data = TRUE` shrinks every
+observation standard deviation to 0.001 and every input sample size to a
+million, while leaving process error alone. With virtually zero
+observation error, a correctly specified model returns the operating
+model to several decimals.
 
 ``` r
 
@@ -1037,32 +1000,13 @@ abline(h = 0, lty = 2)
 
 ![](figures/ag_dsem_self_test_cond_perfect.png)
 
-The standard deviations behave differently from the path coefficients
-under this comparison. A path coefficient is identified by the precision
-of the data, so it tightens sharply. A standard deviation is identified
-by the number of deviations it is estimated from, and perfect data adds
-no years to the series, which is why its variability barely moves.
-Residual spread on `sd_rec` is a signal about the length of the
-time-series rather than an error in the model and coding. Following
-verificaiton of a conditional simulation, we next turn to a joint
-simulation approach using the same function `simulation_self_test`.
-However, this approach further requires a user to provide a joint
-precision matrix, from which the function can sample new parameter
-vectors from.
-
-The conditional and joint self tests address different sources of
-uncertainty. A conditional simulation treats the fitted parameters as
-fixed and asks whether the model can recover those effects from data
-with the same observation error. A joint simulation also allows the
-parameters to vary according to their estimated uncertainty, asking
-whether the model can recover effects across the range supported by the
-fit. Practically, a successful conditional test shows that the model can
-recover the estimated effects if those effects are correct. A successful
-joint test provides stronger evidence that the effects can be recovered
-despite uncertainty in their true values. If the conditional test
-succeeds but the joint test performs poorly, the estimated effects may
-be recoverable at their fitted values but are not reliably
-distinguishable across the range of values supported by the data.
+Note that the standard deviations do not become much more precise with
+perfect data, since perfect data does not add any years to the
+time-series. Following verification of a conditional simulation, we next
+turn to a joint simulation approach using the same function
+`simulation_self_test`. However, this approach further requires a user
+to provide a joint precision matrix, from which the function can sample
+new parameter vectors from.
 
 ``` r
 
@@ -1113,29 +1057,28 @@ abline(h = 0, lty = 2)
 
 ![](figures/ag_dsem_self_test_joint.png)
 
-The two direct paths are the informative part of these figures. `b_xy`
-returns tightly, while `b_x` and `b_y` scatter widely in both directions
-even though the biomass and recruitment they generate come back almost
-exactly. That is the mediation structure present in the dsem model. The
-covariate reaches recruitment both directly and through the mediator,
-and presuambly a series of this length has difficulty identifying how
-the total effect divides between the two paths, only what the total is.
-Nonetheless, based on the similarities between the conditional and joint
-simulation and recovery of parameters when `perfect_data = TRUE`, it is
-likely that biases from this model are likely attributed to uneven
-distribution of data availiability (i.e., fewer data points availiable
-early and later on in the time-series) rather than an ill conditioned
-model / poorly specified model.
+In the joint simulation, `b_xy` is recovered well, while `b_x` and `b_y`
+vary widely in both directions, even though spawning biomass and
+recruitment are recovered almost exactly. The covariate reaches
+recruitment both directly and through the mediator, and presumably a
+series of this length has difficulty identifying how the total effect
+divides between the two paths, only what the total is. Nonetheless,
+based on the similarities between the conditional and joint simulation
+and recovery of parameters when `perfect_data = TRUE`, it is likely that
+biases from this model are likely attributed to uneven distribution of
+data availability (i.e., fewer data points available early and later on
+in the time-series) rather than an ill conditioned model / poorly
+specified model.
 
 ## Cross-testing
 
-Beyond setting up a simulation self-test in, users can also set up a
+Beyond setting up a simulation self-test, users can also set up a
 simulation cross-testing using `dsem`. However, this is a more involved
 process and requires users to manually setup their own simulation. We
 will draw on previous vignettes and manually setup a dsem simulation
 from scratch in the following. Most of these steps follow the Simulation
 Testing (Cross and Self Tests) vignette and we do not elaborate further
-except for the newwer code snippets introduced in this vignette. In
+except for the newer code snippets introduced in this vignette. In
 particular, we now demonstrate a dsem linked process for catchability in
 the code below. We first setup code that is generally familiar to users
 that understand how to setup a simulation in `SPoRC`.
@@ -1211,11 +1154,10 @@ sim_list <- Setup_Sim_Tagging(
 sim_list$Movement <- array(1, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_ages, sim_list$n_sexes, sim_list$n_sims))
 ```
 
-Next we set up the catchability dsem. The usual survey setup is
-unchanged, but a new optional module, `Setup_Sim_q_devs`, says where a
-fleet’s catchability deviations come from; `"dsem"` give them to the
-arrows. The map we simulate under is a chain rather than a single
-regression: an AR(1) environment drives recruitment, and recruitment in
+Next we set up the catchability dsem. The survey setup is unchanged,
+while `Setup_Sim_q_devs` specifies that survey catchability deviations
+come from the dsem (`srv_q_model = "dsem"`). In the causal map we
+simulate under, the environment drives recruitment, and recruitment in
 turn drives survey catchability. Here, the survey index then moves for
 two reasons at once, and an estimation model that gets the causal map
 wrong has to put that misspecification somewhere.
@@ -1280,9 +1222,9 @@ sim_obj <- Simulate_Pop_Static(sim_list = sim_list, output_path = NULL) # get si
 
 The dsem drawn grid now has six columns, in the order the arrows
 introduce them: the four true covariates, the recruitment deviation and
-the catchability deviation. Note also observed covariates, with their
-measurement error, are in `sim_obj$dsem_cov_obs_sim`, and those are the
-only versions any estimating model gets to see.
+the catchability deviation. Note also that observed covariates, with
+their measurement error, are in `sim_obj$dsem_cov_obs_sim`, and those
+are the only versions any estimating model gets to see.
 
 ``` r
 
@@ -1299,7 +1241,7 @@ for(pan in panels) {
 
 ![](figures/ag_dsem_sim_series.png)
 
-In this simualted case, the climate index correlates with the
+In this simulated case, the climate index correlates with the
 catchability deviation even though no arrow connects the two directly,
 because recruitment and availability sit between them and mediate the
 effect. In the map we have constructed, the index reaches catchability
@@ -1316,15 +1258,15 @@ we leave unconnected is not strictly independent.
 Note also that a dsem can be specified from scratch, as we have done
 here, for recruitment, the numbers at age and catchability, because the
 simulation generates those deviation arrays itself and the arrows can
-therefore name them directly. However, and movement are different, since
-we supply growth and movement values directly to the simulation rather
-than having it generate them, so there is no deviation array for the
-arrows to name. For those two processes we instead draw the dsem series
-ourselves and apply it to the parameters before they are supplied, which
-is what we do below using a von Bertalanffy K example, letting a slowly
-varying environment move the growth rate. Movement therefore follows the
-same idea: specify the movement parameters, then apply dsem linked
-deviations to those parameters.
+therefore name them directly. However, growth and movement are
+different, since we supply growth and movement values directly to the
+simulation rather than having it generate them, so there is no deviation
+array for the arrows to name. For those two processes we instead draw
+the dsem series ourselves and apply it to the parameters before they are
+supplied, which is what we do below using a von Bertalanffy K example,
+letting a slowly varying environment move the growth rate. Movement
+therefore follows the same idea: specify the movement parameters, then
+apply dsem linked deviations to those parameters.
 
 ``` r
 
@@ -1356,21 +1298,15 @@ len <- Linf * (1 - exp(-K_y[y,sim] * (1:sim_list$n_ages)))
 
 After simulating the operating model (OM), we set up the estimation
 model (EM) in `SPoRC`. In general, EM settings are identical to the OM,
-except for fishery selectivity. The function takes a `spec`, which says
-which arrows the EM believes and which processes it declares; everything
-else stays the same between fits, so that the differences we report
-below come from the arrows alone.
+except for fishery selectivity. Here, `setup_em` takes a `spec`, which
+specifies the arrows and the processes linked to the dsem in the EM,
+while everything else is the same between fits.
 
-One default worth specifying through the setup: `Setup_Mod_DSEM` holds
-every covariate’s mean at zero, since `dsem_mu_spec` defaults to
-`"zero"`. That is the convention the operating model draws deviations
-under, and it keeps the mean from trading off against the path
-coefficient when a covariate is seen in only a few years. It does take
-the covariate as centered: one in its own units should be centered
-first, or given `dsem_mu_spec = "fix"`, which holds it at its observed
-mean instead. A warning names any covariate whose observed mean sits
-further from zero than its own spread. By contrast, note that
-`dsem_mu_spec = "est"` estimates the means.
+Note that `Setup_Mod_DSEM` fixes every covariate’s mean at zero by
+default (`dsem_mu_spec = "zero"`), so covariates should be centered
+first, or given `dsem_mu_spec = "fix"` (which fixes the mean at its
+observed value). By contrast, note that `dsem_mu_spec = "est"` estimates
+the means.
 
 ``` r
 
@@ -1633,8 +1569,8 @@ for(sim in 1:n_fit) {
 ```
 
 As shown below, mis-specifying the catchability process (i.e., constant
-q) leads to large biases, while correctly specifying the casual map
-results in negiligible bias across model replicates.
+q) leads to large biases, while correctly specifying the causal map
+results in negligible bias across model replicates.
 
 ``` r
 
@@ -1666,7 +1602,7 @@ abline(h = 0, lty = 2)
 ## Non-stationary dynamics
 
 Lastly, we demonstrate how to implement non-stationary dynamics using
-dsem. There are several approaches availiable for doing so, ranging
+dsem. There are several approaches available for doing so, ranging
 from: 1) the moderated variable approach, in which a path coefficient is
 able to change over time; 2) the same substitution on an sd
 specification, so that a process error variance can change from year to
@@ -1707,9 +1643,7 @@ series, which is the one effect a stationary model would have estimated;
 $`\rho_b`$ is its first order autocorrelation, which sets how fast the
 effect may move; and $`\varepsilon^{b}_t`$ and $`\varepsilon^{rec}_t`$
 are the innovations of the two series, whose standard deviations are
-named on their own `<->` lines. Note that $`b_t`$ is a series like any
-other, so the same lines that would make a covariate autoregressive make
-the effect autoregressive.
+named on their own `<->` lines.
 
 ``` r
 
@@ -1724,9 +1658,8 @@ mod_m$beta_names # note that benv becomes a series instead of a fixed effect par
 #> [1] "rho_b"
 ```
 
-To see where the effect lands in the density, we read $`I - B`$ for a
-three year grid, with the effect taking the values 0.2, 0.45 and 0.35 in
-those years.
+Here, we read $`I - B`$ for a three year grid, with the effect taking
+values of 0.2, 0.45 and 0.35.
 
 ``` r
 
@@ -1748,16 +1681,13 @@ as.matrix(mod_parts$IminusB) # cells run year within series: env, then b_env, th
 #>  [9,]  0.0  0.00 -0.35  0.0  0.0    0    0    0    1
 ```
 
-Rows 7 to 9 are the recruitment cells, and they hold minus the effect of
-that year in columns 1 to 3, which are the covariate’s cells, whereas
-the block where those same rows meet columns 4 to 6, the effect’s own
-cells, is empty. Note that this is what separates a moderated arrow from
-an ordinary path out of `b_env`: the latter would say that recruitment
-is higher in years when the effect is larger, whatever the covariate did
-that year, while the former says that recruitment responds to the
-covariate and that the strength of the response is `b_env`. Rows 4 to 6
-are unchanged by the moderation, and hold the autocorrelation
-coefficient of the effect on itself.
+Rows 7 to 9 are the recruitment cells, and hold minus the effect of that
+year in columns 1 to 3 (the covariate’s cells), while columns 4 to 6
+(the effect’s own cells) are empty. Thus, recruitment responds to the
+covariate with a strength of `b_env`, rather than being higher in years
+when `b_env` is larger (which is what an ordinary path out of `b_env`
+would give). Rows 4 to 6 are unchanged by the moderation, and hold the
+autocorrelation coefficient of the effect on itself.
 
 ### An effect that weakens over time
 
@@ -1846,7 +1776,7 @@ c(mean_before_2000 = mean(b_yr[years < 2000]), mean_after_2000 = mean(b_yr[years
 
 When estimated as a stationary series, the effect is 0.037 with a
 standard error of 0.154, which is to say that the covariate does
-nothing. By contrast, when the effect is estiamted as a non-stationary
+nothing. By contrast, when the effect is estimated as a non-stationary
 series, it averages 0.464 before 2000 and -0.320 after it, and the
 marginal likelihood improves by 7.3 units on the same number of fixed
 parameters, since the single coefficient has been replaced by the mean
@@ -1873,7 +1803,7 @@ legend('topright', c('Effect by year', 'One coefficient'), lwd = c(2.5, 2), lty 
 
 ![](figures/ag_dsem_effect_by_year.png)
 
-Despite the benefits of a non-stationary dsem, there are two points are
+Despite the benefits of a non-stationary dsem, there are two points
 worth mentioning about this fit. Firstly, the effect’s autocorrelation
 and innovation sd are kept fixed rather than estimated. The innovation
 sd says how far the effect may move each year and can be hard to
@@ -1897,28 +1827,19 @@ covariate times itself. Giving that series an sd of zero makes it
 derived, so the square is exactly the square even in years where the
 covariate was not measured and the model is estimating it.
 
-One further step is needed before the square is useful in an assessment.
-The square of a standardized covariate has a mean of about one, so it
-acts partly as a level on the recruitment deviations, and since the
-deviations have no intercept of their own, that level is estimated
-against mean recruitment instead. In our fits the uncentered form
-returned a quadratic coefficient of 0.45, the wrong sign for the dome
-the covariate was built with, with mean recruitment moving to absorb the
-level. We therefore subtract the mean of the square, which takes a
-series that is one in every year, from which a fixed arrow of minus that
-mean is an intercept.
+Note that the square of a standardized covariate has a mean of about
+one, and acts partly as a level on the recruitment deviations (in our
+fits, the uncentered form returned a quadratic coefficient of the wrong
+sign). We therefore subtract the mean of the square, using a series that
+is one in every year.
 
-The map below is built in five pieces, numbered in the code: a series
-`one` that is 1 in every year, the covariate, the square of the
-covariate, the square minus its mean, and the recruitment equation. To
-see how the pieces chain, take two years with covariate values
-$`env_1 = 0.5`$ and $`env_2 = -1.5`$, so the mean of the square is
-$`\overline{env^2} = (0.25 + 2.25)/2 = 1.25`$, and path coefficients
-$`\rho_{env} = 0.6`$, $`b_{lin} = 0.3`$ and $`b_{quad} = -1.9`$. Every
-series has one equation per year, and each equation has the shape used
-in the first section: the cell, minus each arrow pointing into it times
-the cell it comes from, equals that year’s innovation. Reading the five
-pieces in the order written:
+The map is built in five pieces (numbered in the code): 1) a series
+`one` that is 1 in every year, 2) the covariate, 3) the square of the
+covariate, 4) the square minus its mean, and 5) the recruitment
+equation. As an example, consider two years with covariate values
+$`env_1 = 0.5`$ and $`env_2 = -1.5`$ (so $`\overline{env^2} = 1.25`$),
+and path coefficients $`\rho_{env} = 0.6`$, $`b_{lin} = 0.3`$ and
+$`b_{quad} = -1.9`$, where each piece gives one equation per year:
 
 ``` math
 \begin{aligned}
@@ -1930,31 +1851,19 @@ rec_t - b_{lin}\, env_t - b_{quad}\, env\_ctr_t &= \varepsilon^{rec}_t
 \end{aligned}
 ```
 
-The first line is data, since `one` is supplied in every year. The third
-line is the moderated arrow: the coefficient from `env` to `env_sq` is
-not a parameter but the value of `env` in that same year, so the product
-is the square. The right hand side of the third and fourth lines is zero
-rather than an innovation because those two series were given an sd of
-zero, which is what makes them derived, each being exactly what its
-arrows say and nothing more. Rearranging the third line gives
-$`env\_sq_t = env_t^2`$, substituting that into the fourth gives
-$`env\_ctr_t = env_t^2 - \overline{env^2}`$, and substituting that into
-the fifth gives
+Here, the third line is the moderated arrow, and the third and fourth
+lines equal zero since those two series are derived. Substituting the
+third line into the fourth, and the fourth into the fifth gives:
 
 ``` math
 rec_t = b_{lin}\, env_t + b_{quad}\,(env_t^2 - \overline{env^2}) + \varepsilon^{rec}_t
 ```
 
-which is the centered quadratic. With the numbers above, year 1 has
-$`env\_sq_1 = 0.25`$, $`env\_ctr_1 = 0.25 - 1.25 = -1`$ and, with a zero
-innovation, $`rec_1 = 0.3 \times 0.5 + (-1.9)(-1) = 2.05`$; year 2 has
-$`env\_sq_2 = 2.25`$, $`env\_ctr_2 = 1`$ and
-$`rec_2 = -0.45 - 1.9 = -2.35`$.
-
-These five equations are the rows of $`I - B`$. With two years the grid
-has ten cells, numbered series by series in the order the arrows
-introduce them (`one`, `env`, `env_sq`, `env_ctr`, `rec`), and the
-matrix is
+which is the centered quadratic (with the numbers above and a zero
+innovation, $`rec_1 = 2.05`$ and $`rec_2 = -2.35`$). These five
+equations are the rows of $`I - B`$, where the ten cells of the two year
+grid are numbered series by series (`one`, `env`, `env_sq`, `env_ctr`,
+`rec`):
 
 ``` math
 I - B =
@@ -1975,17 +1884,10 @@ I - B =
 \end{matrix}
 ```
 
-Rows 5 and 6 are where the moderation shows: the entry under $`env_t`$
-is $`-env_t`$ itself, read off the grid, so $`I - B`$ now depends on the
-values of the series and not only on the parameters. Rows 7 and 8 hold
-the two fixed arrows into the centered square, $`-1`$ under
-$`env\_sq_t`$ and $`+\overline{env^2}`$ under $`one_t`$, which is minus
-the coefficient of $`-\overline{env^2}`$. Rows 9 and 10 are the
-recruitment equation. The four derived cells have no innovation, so they
-get no row in the precision; their rows of $`(I - B)\,x = \varepsilon`$
-read zero and are solved for those cells from the rest. The code below
-builds the same matrix from the arrows and solves those cells, and
-returns the square and the centered square worked out above.
+Note that rows 5 and 6 hold $`-env_t`$ itself, so $`I - B`$ depends on
+the values of the series and not only on the parameters. Given that the
+four derived cells have no innovation, they get no row in the precision,
+and are instead solved from the rest, which is shown in the code below.
 
 ``` r
 
@@ -2054,9 +1956,8 @@ SPoRC:::set_dsem_solved_cells(two_grid, mu_grid = matrix(0, 2, 5), solve_mat = t
 #> [2,]   1 -1.5   2.25       1 -2.35
 ```
 
-The dusky fit below writes the same map over every year of the model.
-The two derived series are `NA` in every year of `dsem_data`, since the
-arrows set them rather than any observation.
+The dusky fit below uses the same map over every year of the model,
+where the two derived series are `NA` in every year of `dsem_data`.
 
 ``` r
 
@@ -2115,10 +2016,9 @@ dome_beta <- dsem_pars(dome_fit, dome_il)["est",]
 -dome_beta[["b_lin"]] / (2 * dome_beta[["b_quad"]])
 ```
 
-The linear coefficient is 0.301 with a standard error of 0.188 and the
-quadratic coefficient is -1.899 with a standard error of 0.302, so the
-response is dome shaped, with the highest recruitment at a covariate
-value of 0.08, near the middle of the covariate’s range.
+The linear coefficient is 0.301 (SE = 0.188) and the quadratic
+coefficient is -1.899 (SE = 0.302), so the response is dome shaped, with
+the highest recruitment at a covariate value of 0.08.
 
 ``` r
 
@@ -2131,43 +2031,36 @@ lines(env_seq, dome_beta[["b_lin"]] * env_seq + dome_beta[["b_quad"]] * (env_seq
 
 ![](figures/ag_dsem_dome.png)
 
-Note that the fitted deviation in the year with the most extreme
-covariate value, 2000, is -6.2 against -0.05 in the packaged fit, and
-that the deviations as a whole now run from -6.2 to 2.1 against -0.5 to
-1.9. A quadratic is unbounded, so a covariate value out in the tail
-implies a recruitment far outside anything the assessment has seen, and
-a year class that the data inform weakly will follow that implication
-rather than resist it. As such, we recommend reading a dome shaped
-response only over the range in which the covariate is dense, and
-comparing the fitted deviations against those of a model without the
-covariate before believing an extreme year.
+Note that the fitted deviation in 2000 (the most extreme covariate
+value) is -6.2, against -0.05 in the packaged fit, since a quadratic is
+unbounded and a weakly informed year class will follow it. As such, we
+recommend reading a dome shaped response only over the range in which
+the covariate is dense, and comparing the fitted deviations against
+those of a model without the covariate.
 
-Chaining further derived series raises further powers, and a third order
-series in the log of a variable is the Taylor approximation to the
-exponential that Thorson and Kristensen (2026) use to write
-Lotka-Volterra predator prey dynamics as arrows, which suggests that
-mechanistic relationships of this kind could be written against
-assessment process errors in the same way. However, cautions apply from
-our own attempts. Firstly, a product of a series with itself makes the
-joint density non-quadratic in the states, so the inner problem behind
-the Laplace approximation is no longer a simple least squares one, and
-with the covariate partly unmeasured we found these fits unstable: some
-converged and others stalled with a large final gradient or returned a
-non finite likelihood, depending on which years were missing.
+Chaining further derived series gives higher powers, which Thorson and
+Kristensen (2026) use to write Lotka-Volterra predator prey dynamics as
+arrows. However, cautions apply from our own attempts. Firstly, a
+product of a series with itself makes the joint density non-quadratic in
+the states, so the inner problem behind the Laplace approximation is no
+longer a simple least squares one, and with the covariate partly
+unmeasured we found these fits unstable: some converged and others
+stalled with a large final gradient or returned a non finite likelihood,
+depending on which years were missing.
 
 ## References
 
 Champagnat, J., Monnahan, C. C., Sullivan, J. Y., Thorson, J. T.,
 Shotwell, S. K., Rogers, L., and Punt, A. E. 2026. Causal models as a
 scientific framework for next-generation ecosystem and climate-linked
-stock assessments. Fish and Fisheries, 27: 942–959.
+stock assessments. Fish and Fisheries, 27: 942-959.
 
 Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
 Dynamic structural equation models synthesize ecosystem dynamics
 constrained by ecological mechanisms. Methods in Ecology and Evolution,
-15: 744–755.
+15: 744-755.
 
 Thorson, J.T., Kristensen, K., 2026. Ecological examples of
 nonstationarity, nonlinearity and statistical interactions in dynamic
 structural equation models. Methods in Ecology and Evolution 17,
-2510–2523. <https://doi.org/10.1111/2041-210x.70334>
+2510-2523. <https://doi.org/10.1111/2041-210x.70334>

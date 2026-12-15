@@ -16,8 +16,8 @@ osa_extract_keep(xobs, n)
 
 - n:
 
-  Length for the default all-ones indicator.
+  Length of the indicator when it is all ones (plain numeric `xobs`).
 
 ## Value
 
-Numeric/AD keep vector.
+Keep indicator vector.

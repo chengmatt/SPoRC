@@ -1,11 +1,10 @@
-# Plot observed and predicted age-disaggregated observations
+# Plot at-age observation fits across models
 
-Companion to
-[`get_catch_fits_plot`](https://chengmatt.github.io/SPoRC/dev/reference/get_catch_fits_plot.md)
-for the at-age data sources: retained catch, discards, and the fishery
-and survey indices at age. Each is a lognormal observation with its own
-standard deviation, so intervals are built the same way, and the panel
-is faceted by age.
+Plots observed at-age data (points with 95% intervals) against the
+predicted values of one or more SPoRC models (lines colored by model),
+faceted by age, and by fleet, region and sex. Intervals use the standard
+deviation each fleet was fit with, and are lognormal or normal following
+the fleet's likelihood.
 
 ## Usage
 
@@ -17,26 +16,32 @@ get_at_age_fits_plot(data, rep, model_names, data_source = "CatchAA")
 
 - data:
 
-  List of length `n_models` of SPoRC data lists, read for the at-age
-  observation and use arrays.
+  List of length `n_models` of SPoRC data lists (`input_list$data`),
+  used for the at-age observations and their `Use*` indicators.
 
 - rep:
 
-  List of length `n_models` of SPoRC model reports, read for the
-  predicted at-age values and their standard deviations.
+  List of length `n_models` of SPoRC report lists (`obj$rep`), used for
+  the predicted at-age values and their standard deviations.
 
 - model_names:
 
-  Character vector naming each model run.
+  Character vector of length `n_models` with a name for each model, used
+  in the legend.
 
 - data_source:
 
-  Which data source to plot: `"CatchAA"` (default), `"DiscardAA"` or
-  `"SrvIdxAA"`.
+  At-age data source to plot (default = `"CatchAA"`). Options:
+
+  - `"CatchAA"`: Retained catch at age
+
+  - `"DiscardAA"`: Discards at age
+
+  - `"SrvIdxAA"`: Survey index at age
 
 ## Value
 
-A `ggplot`, or `NULL` when no model fits that data source.
+A `ggplot` object, or `NULL` when no model fits that data source.
 
 ## See also
 

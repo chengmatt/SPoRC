@@ -1,10 +1,8 @@
-# Expand a fleet-specific ageing error specification to its full array
+# Expand a fleet-specific ageing error matrix to its full array
 
-Ageing error is a property of the sampling program, so a fishery that
-ages its catch from otoliths and a survey that reads scales do not
-misclassify the same way. `AgeingError_fish` and `AgeingError_srv` let
-each fleet have its own matrix, defaulting to the shared `AgeingError`
-so a model written before they existed behaves exactly as it did.
+Helper function used for `AgeingError_fish` and `AgeingError_srv`, which
+let each fleet have its own ageing error, with the shared `AgeingError`
+as the default. Every fleet must have the same observed ages.
 
 ## Usage
 
@@ -16,29 +14,22 @@ expand_fleet_ageing_error(x, shared, n_fleets, what)
 
 - x:
 
-  `NULL`, a 3D array `[n_ages x n_obs_ages x n_fleets]` for a
-  time-invariant fleet-specific matrix, or a 4D array
-  `[n_years x n_ages x n_obs_ages x n_fleets]` for a time-varying one.
+  Ageing error `[n_ages x n_obs_ages x n_fleets]` (constant over time)
+  or `[n_years x n_ages x n_obs_ages x n_fleets]` (time-varying), or
+  `NULL` for the shared matrix.
 
 - shared:
 
-  The shared `[n_years x n_ages x n_obs_ages]` array to fall back on,
-  already expanded over years.
+  The shared ageing error `[n_years x n_ages x n_obs_ages]`.
 
 - n_fleets:
 
-  Integer. Number of fleets.
+  Number of fleets.
 
 - what:
 
-  Character. Argument name, used in messages and errors.
+  Argument name used in messages.
 
 ## Value
 
 Array `[n_years x n_ages x n_obs_ages x n_fleets]`.
-
-## Details
-
-Every fleet must land on the same observed age bins, because the
-observed composition arrays have a single age dimension shared across
-fleets.

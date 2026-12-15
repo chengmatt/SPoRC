@@ -2,13 +2,16 @@
 
 ## Overview
 
-This case study sets up a five-region spatial assessment for Alaska
-sablefish. Where the [single region case
-study](https://chengmatt.github.io/SPoRC/dev/articles/e_single_region_sablefish_case_study.md)
-bridges an existing operational model, this one has no operational
-counterpart: it is a demonstration of what the spatial routines does, so
-the emphasis is on the equations that only appear once $`n_{r} > 1`$ and
-on reading the resulting regional trajectories.
+In this vignette, we will demonstrate how a spatial stock assessment
+model might be set up for Alaska sablefish. Unlike the [single region
+case
+study](https://chengmatt.github.io/SPoRC/dev/articles/e_single_region_sablefish_case_study.md),
+which follows an existing assessment, this model is only a
+demonstration, so we focus on the equations that only appear in a
+spatial model ($`n_{r} > 1`$) and on the resulting regional
+trajectories. The model has 5 regions: the Bering Sea (BS), Aleutian
+Islands (AI), and Western, Central, and Eastern Gulf of Alaska (WGOA,
+CGOA, and EGOA):
 
 | Dimension      | Value                                                |
 |----------------|------------------------------------------------------|
@@ -20,15 +23,13 @@ on reading the resulting regional trajectories.
 | Survey fleets  | 2 (domestic longline, cooperative Japanese longline) |
 | Tagging        | Longline survey releases, fixed-gear recoveries      |
 
-Three things distinguish this from the panmictic model, and each has its
-own block of equations below: fish **move** between regions, recruitment
-is **apportioned** among regions from a single global parameter, and
-**tag** releases and recoveries inform the movement rates that the age
-and length compositions alone cannot.
-
-The domestic longline survey operates annually in the Gulf of Alaska and
-biennially across the Bering Sea and Aleutian Islands. Everything the
-case study needs ships with the package in `mlt_rg_sable_data`.
+Compared to the panmictic model, this model differs in three ways: 1)
+fish move between regions, 2) recruitment is apportioned among regions
+from a single global parameter, and 3) tag releases and recoveries are
+used to inform movement rates, which the age and length compositions
+alone cannot. The domestic longline survey operates annually in the Gulf
+of Alaska, and biennially in the BS and AI regions. Let us first load in
+the necessary packages and data files (`mlt_rg_sable_data`).
 
 ``` r
 
@@ -63,83 +64,82 @@ input_list <- Setup_Mod_Dim(
 
 ## Spatial population dynamics
 
-The seasonal transition of the population is where the spatial model
-differs from the panmictic one. Numbers at age are advanced across a
-season by an operator that combines movement with survival. With a
-single season, movement applied first (`move_timing = 0`, the default),
-that operator is
+In a spatial model, numbers-at-age are projected forward in each season
+by combining movement and survival. In this case, there is a single
+season and movement occurs before mortality (`move_timing = 0`, the
+default), so that:
 
 ``` math
 \mathbf{\Phi}_{y,\tau,a,s} = \mathbf{M}_{y,\tau,a,s}\,\text{diag}\left(\exp\left(-\mathbf{Z}_{y,\tau,a,s}\right)\right)
 ```
 
-and the population advances as
+and the population is projected forward as:
 
 ``` math
 \left(\mathbf{N}_{y+1,a+1,s}\right)^{\!\top} = \left(\mathbf{N}_{y,a,s}\right)^{\!\top}\mathbf{\Phi}_{y,\tau,a,s}
 ```
 
-where $`\mathbf{N}_{y,a,s}`$ is the length-$`n_{r}`$ vector of numbers
-across regions and $`\mathbf{M}`$ is the row-stochastic movement matrix.
-Because movement precedes mortality here, fish are caught where they end
-up rather than where they started, and the region-local Baranov equation
-applies to the post-movement distribution.
-
-Total mortality is region specific, since fishing mortality is estimated
-separately in each region:
+where $`\mathbf{N}_{y,a,s}`$ is a vector of numbers-at-age across
+regions (of length $`n_{r}`$), and $`\mathbf{M}`$ is the movement
+matrix, where each row sums to 1. Given that movement occurs before
+mortality, fish are caught in the region they move to rather than the
+region they started in, and the Baranov catch equation in each region is
+applied to the numbers after movement. Total mortality is
+region-specific, since fishing mortality is estimated separately in each
+region:
 
 ``` math
 Z_{r,y,\tau,a,s} = M^{\text{nat}}_{r,y,a,s} + \sum_{f} \text{Sel}^{\text{Fsh}}_{y,a,s,f}\,F_{r,y,\tau,f}
 ```
 
-This is the reason $`\mathbf{M}`$ and $`\text{diag}(\exp(-\mathbf{Z}))`$
-do not commute and the ordering has to be declared. When $`\mathbf{Z}`$
-happens to be constant across regions the three `move_timing` options
-coincide exactly.
+Thus, the order of movement and mortality matters and must be specified.
+If $`\mathbf{Z}`$ is constant across regions, the three `move_timing`
+options give the same result.
 
 ## Recruitment and regional apportionment
 
-Recruitment follows a mean-recruitment parameterization with no stock
-recruit relationship, and a single global parameter is apportioned among
-regions:
+Following the initialization of `input_list`, we can pass the created
+object into `Setup_Mod_Rec` to parameterize recruitment dynamics. In the
+case of the spatial model for Alaska sablefish, no stock recruitment
+relationship is assumed, and mean recruitment is a single global
+parameter, which is apportioned among regions:
 
 ``` math
 N_{r,y,a=1,s} = \mu^{\text{Rec}}\,\zeta_{r}\exp\left(\epsilon^{\text{Rec}}_{r,y} - \dfrac{\sigma^{2}_{\text{Rec},y}}{2}b_{y}\right)\psi_{s}
 ```
 
-The apportionment vector $`\boldsymbol{\zeta}`$ is estimated through a
-multinomial logit so that it stays on the simplex, with the first region
-as the reference:
+where the apportionment vector $`\boldsymbol{\zeta}`$ is estimated with
+a multinomial logit (so that it sums to 1), with the first region as the
+reference:
 
 ``` math
 \zeta_{r} = \dfrac{\exp\left(\varsigma_{r}\right)}{\sum_{k}\exp\left(\varsigma_{k}\right)},\qquad \varsigma_{1} \equiv 0
 ```
 
 Apportionment parameters are weakly identified, because regional
-recruitment, regional fishing mortality and movement can trade off
-against one another to produce nearly the same regional abundances. A
-Dirichlet prior regularizes them:
+recruitment, regional fishing mortality, and movement can trade off
+against one another to produce nearly the same regional abundances.
+Thus, a Dirichlet prior is used to regularize them:
 
 ``` math
 P\left(\boldsymbol{\zeta}\right) = \dfrac{\Gamma\left(\sum_{r}\alpha_{r}\right)}{\prod_{r}\Gamma\left(\alpha_{r}\right)}\prod_{r=1}^{n_{r}}\zeta_{r}^{\alpha_{r}-1}
 ```
 
-with $`\alpha_{r} = 3`$ in every region. A symmetric
+where $`\alpha_{r} = 3`$ in every region. Note that a symmetric
 $`\boldsymbol{\alpha}`$ with $`\alpha > 1`$ has its mode at $`1/n_{r}`$,
-so this is a prior centered on *equal* recruitment across regions,
+so this prior is centered on equal recruitment across regions and is
 informative rather than vague. The concentration
-$`\kappa = \sum_{r}\alpha_{r} - n_{r} = 10`$ behaves as the number of
-prior pseudo-observations, which is what to adjust if the prior is
-fighting the data. Setting $`\boldsymbol{\alpha} = \mathbf{1}`$ would
-instead be uniform over the simplex and contribute nothing to the
-objective.
+$`\kappa = \sum_{r}\alpha_{r} - n_{r} = 10`$ acts as the number of prior
+pseudo-observations, which can be adjusted if the prior conflicts with
+the data. Setting $`\boldsymbol{\alpha} = \mathbf{1}`$ would instead
+give a uniform prior, which contributes nothing to the objective.
 
 Initial age deviations are shared across regions
-(`InitDevs_spec = "est_shared_r"`) while recruitment deviations remain
-region specific. Estimating both freely leaves the initial condition
-badly underdetermined, since there is no data before the first model
-year to separate a regional difference in the initial age structure from
-a regional difference in early recruitment.
+(`InitDevs_spec = "est_shared_r"`), while recruitment deviations are
+region-specific, since there are no data before the first model year to
+separate a regional difference in the initial age structure from a
+regional difference in early recruitment (and estimating both freely
+leaves the initial conditions poorly determined).
 
 ``` r
 
@@ -164,10 +164,11 @@ input_list <- Setup_Mod_Rec(
 
 ## Biological dynamics
 
-Natural mortality is fixed at a single sex-invariant value. Spatial
-models are heavily parameterized and $`M`$ is poorly identified once
-movement is also being estimated, since both remove fish from a region,
-so fixing it removes a confounding that the data cannot resolve.
+Passing on the updated `input_list`, we can then parameterize the
+biological dynamics of the model. Given that spatial models are heavily
+parameterized and natural mortality is poorly estimated when movement is
+also estimated (since both remove fish from a region), natural mortality
+is fixed (`M_spec = "fix"`) at a single value for both sexes.
 
 ``` r
 
@@ -185,53 +186,53 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement
 
-Movement is an unstructured discrete-time Markov process. The fraction
-of fish moving from region $`r`$ to region $`k`$ is estimated on a
-multinomial logit scale, which guarantees each row of $`\mathbf{M}`$ is
-non-negative and sums to one:
+Movement is estimated as a discrete-time Markov process, where the
+fraction of fish moving from region $`r`$ to region $`k`$ is estimated
+on a multinomial logit scale, so that each row of $`\mathbf{M}`$ is
+non-negative and sums to 1:
 
 ``` math
 M_{r,k,y,\tau,a,s} = \dfrac{\exp\left(\omega_{r,k,y,\tau,a,s}\right)}{\sum_{j}\exp\left(\omega_{r,j,y,\tau,a,s}\right)},\qquad \omega_{r,k=1,y,\tau,a,s} \equiv 0
 ```
 
-giving $`n_{r}\times(n_{r}-1)`$ free parameters per stratum. With five
-regions that is 20 parameters for every distinct combination of year,
-season, age and sex, so blocking is essential. This application
-estimates three age blocks and holds movement constant across years and
-sexes:
+This gives $`n_{r}\times(n_{r}-1)`$ parameters for every combination of
+year, season, age, and sex (20 parameters with five regions), so
+blocking is generally needed. In this case, 3 age blocks are estimated,
+where each element of the list supplied to `Movement_ageblk_spec` gives
+the ages in a block:
 
 ``` math
 \text{age blocks} = \left\{1\text{--}6,\ 7\text{--}15,\ 16\text{--}30\right\}
 ```
 
-which is 60 movement parameters in total. The blocks are chosen to
-separate juveniles, maturing fish, and adults, matching the observation
-that sablefish disperse eastward as juveniles and become more resident
-with age.
+which gives 60 movement parameters in total. The blocks separate
+juveniles, maturing fish, and adults, given that sablefish disperse
+eastward as juveniles and become more resident with age. Movement is
+constant across years and sexes (`Movement_yearblk_spec` and
+`Movement_sexblk_spec` are set at `"constant"`), and recruits are not
+allowed to move (`do_recruits_move = 0`), given that recruitment
+apportionment and first-year movement are severely confounded (both
+determine where age-1 fish are found).
 
-Recruits are not allowed to move. Recruitment apportionment and
-first-year movement are severely confounded, since both determine where
-age-1 fish are found, and allowing both leaves the pair unidentified.
-
-A Dirichlet prior is placed on each row of the movement matrix:
+A Dirichlet prior is placed on each row of the movement matrix
+(`Use_Movement_Prior = 1`):
 
 ``` math
 P\left(\mathbf{M}_{r,\cdot}\right) = \dfrac{\Gamma\left(\sum_{k}c_{r,k}\right)}{\prod_{k}\Gamma\left(c_{r,k}\right)}\prod_{k=1}^{n_{r}}M_{r,k}^{c_{r,k}-1}
 ```
 
-with $`c_{r,k} = 3`$ throughout. The same caution applies as for the
-recruitment apportionment: a symmetric $`c > 1`$ is centered on *equal
-movement to every region*, which for a residency-dominated stock is a
-strong assumption, not a vague one. It is used here to keep the
-estimates away from the boundaries of the simplex, where the multinomial
-logit becomes numerically awkward. To target a particular movement
-vector at a chosen strength instead, set
-$`c_{k} = 1 + \kappa\,\text{mode}_{k}`$.
-
-The prior is expanded over every combination of origin region,
-representative age (one per age block), and sex. Wrapping the $`\alpha`$
-list in [`I()`](https://rdrr.io/r/base/AsIs.html) keeps `expand.grid`
-from splitting it across rows.
+where $`c_{r,k} = 3`$ for all regions. Similar to the recruitment
+apportionment prior, a symmetric $`c > 1`$ is centered on equal movement
+to every region, which is a strong assumption for a stock that is mostly
+resident. Here, the prior is used to keep estimates away from the
+extremes (i.e., away from 0s and 1s), where the multinomial logit
+becomes numerically difficult. If users wish to center the prior on a
+particular movement vector at a chosen strength,
+$`c_{k} = 1 + \kappa\,\text{mode}_{k}`$ can be used instead. The prior
+is expanded over every combination of origin region, age (one
+representative age per age block), and sex, and the $`\alpha`$ list is
+wrapped in [`I()`](https://rdrr.io/r/base/AsIs.html) so that
+`expand.grid` does not split it across rows.
 
 ``` r
 
@@ -261,33 +262,35 @@ input_list <- Setup_Mod_Movement(
 
 ## Tagging
 
-Tag cohorts are indexed by the combination of release region, release
-year and release season, and follow a Brownie attrition framework.
-Immediately after release a cohort is decremented by an initial tagging
-mortality,
+Specification of tagging dynamics can be a bit cumbersome given the
+myriad of options available. Here, tag cohorts are indexed by the
+combination of release region, release year, and release season, and
+follow a Brownie attrition framework. Immediately after release, a
+cohort is reduced by initial tagging mortality:
 
 ``` math
 T^{k}_{r,y,\tau,a,s} \leftarrow T^{k}_{r,y,\tau,a,s}\exp\left(-\eta^{\text{mort}}\right)
 ```
 
-and thereafter advances through the same seasonal operator as the
-population, but evaluated with a tag-specific total mortality:
+and is then projected forward in the same way as the population, but
+with a tag-specific total mortality:
 
 ``` math
 Z^{\text{Tag}}_{r,y,\tau,a,s} = \omega^{k}_{\tau}\left(\kappa + M^{\text{nat}}_{r,y,a,s} + \sum_{f \in \mathcal{F}^{\text{Tag}}}\text{Sel}^{\text{Fsh}}_{y,a,s,f}F_{r,y,\tau,f}\right)
 ```
 
-Three terms here do not appear in the population’s $`Z`$. The first is
-$`\kappa`$, the chronic tag shedding rate. The second is
-$`\omega^{k}_{\tau}`$, the fraction of the season the cohort was
-actually at liberty, which equals $`t^{\text{tag}}`$ in the release
-season and one thereafter. It multiplies *every* mortality component
-rather than the total, so that $`F/Z^{\text{Tag}}`$ stays a genuine
-fraction of deaths. The third is the restriction of the sum to
-$`\mathcal{F}^{\text{Tag}}`$, the fleets that actually report tags,
-which here is the fixed-gear fleet only. Restricting the sum keeps the
-trawl fleet from influencing reporting rates and movement through data
-it contributes nothing to.
+Three terms here do not appear in the population’s $`Z`$, which include:
+
+1.  $`\kappa`$, the chronic tag shedding rate,
+2.  $`\omega^{k}_{\tau}`$, the fraction of the season the cohort was at
+    liberty, which equals $`t^{\text{tag}}`$ in the release season and 1
+    thereafter. This is applied to every mortality component rather than
+    the total, so that $`F/Z^{\text{Tag}}`$ remains a fraction of
+    deaths, and
+3.  $`\mathcal{F}^{\text{Tag}}`$, the fleets that report tags (here,
+    only the fixed-gear fleet). This keeps the trawl fleet from
+    influencing reporting rates and movement through data it does not
+    contribute to.
 
 Recaptures follow a modified Baranov equation with a fleet-specific
 reporting rate $`\beta`$:
@@ -296,36 +299,37 @@ reporting rate $`\beta`$:
 \text{Recap}^{k}_{r,y,\tau,a,s,f} = \beta_{r,y,f}\dfrac{\text{Sel}^{\text{Fsh}}_{y,a,s,f}F_{r,y,\tau,f}}{Z^{\text{Tag}}_{r,y,\tau,a,s}}T^{k}_{r,y,\tau,a,s}\left[1 - \exp\left(-Z^{\text{Tag}}_{r,y,\tau,a,s}\right)\right]
 ```
 
-Fitting is release conditioned with a multinomial likelihood, meaning
-both the recaptured and the *non*-recaptured state are fit. Proportions
-are taken relative to the number released in the cohort,
+Tag data are fit with a release-conditioned multinomial likelihood,
+where both recaptured and non-recaptured fish are fit. Proportions are
+relative to the number released in the cohort:
 
 ``` math
 \text{PRecap}^{k}_{r,y,\tau,a,s,f} = \dfrac{\text{Recap}^{k}_{r,y,\tau,a,s,f}}{\text{InitTag}^{k}},\qquad \text{PNonRecap}^{k} = 1 - \sum \text{PRecap}^{k}
 ```
 
-and the two are concatenated into a single vector before the multinomial
-is evaluated. Including the non-recapture cell is what makes the tag
-data informative about total mortality rather than only about the
-*relative* distribution of recoveries across regions.
+and the two are combined into a single vector before the multinomial
+likelihood is evaluated. Including the non-recaptured fish allows the
+tag data to inform total mortality, rather than only the relative
+distribution of recoveries across regions. Several other settings are
+specified, which include:
 
-Several settings control cost and identifiability rather than structure:
-
-- **Maximum tag liberty of 15 years.** Cohorts stop being tracked after
-  15 years. Tag cohorts are release *events*, not release groups, so
-  this bound is the dominant driver of how long the model takes to
-  build.
-- **A two-year mixing period.** Recaptures are not fit until the year
-  after release, since newly released fish have not mixed with the
-  population and would otherwise be read as evidence of extreme
-  residency.
-- **Releases at $`t^{\text{tag}} = 0.5`$.** Tagging happens midway
-  through the year, and movement does not occur within the release year.
-- **Initial tagging mortality and shedding fixed.** Both are confounded
-  with natural mortality, which is itself already fixed.
-- **Reporting rates shared across regions**, estimated in two time
-  blocks, under a symmetric beta prior with $`\sigma = 5`$ that
-  penalizes the extremes of $`[0,1]`$ without asserting a central value.
+1.  A maximum tag liberty of 15 years, after which tag cohorts are no
+    longer tracked. Given that tag cohorts are release events rather
+    than release groups, this cutoff is the main driver of how long it
+    takes to build the model,
+2.  A tag mixing period of 2 years, which indicates to the model to not
+    fit tag recapture data until the year after release, given that
+    tagged individuals have not fully mixed (and would otherwise suggest
+    extreme residency),
+3.  A time at tagging of 0.5 ($`t^{\text{tag}} = 0.5`$), which indicates
+    that tagging happens midway through the year, and movement does not
+    occur in the tag release year,
+4.  Initial tagging mortality and chronic tag shedding are fixed, since
+    both are confounded with natural mortality, which is also fixed, and
+5.  Tag reporting rates are shared across regions and estimated in two
+    time blocks, with a symmetric beta prior ($`\sigma = 5`$) that
+    penalizes the extremes of $`[0,1]`$ without assuming a central
+    value.
 
 ``` r
 
@@ -375,11 +379,11 @@ input_list <- Setup_Mod_Tagging(
 
 ## Catch and fishing mortality
 
-Fishing mortality is estimated separately in each region, which is what
-makes $`\mathbf{Z}`$ region specific and the movement ordering
-consequential. Catch is fit lognormally with a small fixed standard
-deviation, so observed catch is matched closely and the parameters are
-free to be informed by the other data.
+Fishing mortality is estimated separately in each region, which makes
+$`\mathbf{Z}`$ region-specific (and the order of movement and mortality
+matters). Catch is fit with a lognormal likelihood and a small fixed
+standard deviation, so that observed catch is fit closely and the
+parameters are informed by the other data.
 
 ``` r
 
@@ -401,21 +405,23 @@ input_list$par$ln_F_mean[] <- -2
 
 ## Indices and compositions
 
-No fishery indices are used. The composition structure is where the
-spatial model differs most visibly from the panmictic one: compositions
-are `spltRjntS`, split by region and *joint* across sexes. Each region’s
-compositions sum to one across both sexes together,
+Model options available are similar to those described in the [single
+region case
+study](https://chengmatt.github.io/SPoRC/dev/articles/e_single_region_sablefish_case_study.md).
+In the case of fishery indices, `fish_idx_type` is specified at `none`
+given that these are not used. Compositions are specified as
+`spltRjntS`, which indicates that compositions sum to 1 jointly across
+sexes, split by a given region:
 
 ``` math
 \sum_{a}\sum_{s} p_{r,y,a,s} = 1 \quad \text{for each region } r
 ```
 
-so the data have information about the sex ratio within a region but not
-about the relative abundance *between* regions. That between-region
-information is deliberately left to the indices and the tagging data.
-Fitting compositions that were normalized across regions instead would
-let composition data speak to regional apportionment, which is precisely
-the quantity the tags are there to inform.
+Thus, these data inform the sex ratio within a region, but not the
+relative abundance between regions, which is left to the indices and the
+tagging data. If compositions were normalized across regions instead,
+they would also inform regional apportionment, which the tag data are
+used to inform.
 
 ``` r
 
@@ -469,22 +475,22 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Selectivity and catchability
 
-All selectivity and catchability processes are spatially invariant
-(`est_shared_r`). This is the central simplifying assumption of the
-application: regional differences in the compositions are attributed to
-differences in the underlying age structure, which movement and
-recruitment apportionment produce, rather than to regional differences
-in gear. Allowing both would leave them confounded.
-
-The fixed-gear fleet is logistic and the trawl fleet dome-shaped gamma,
-as in the panmictic model, but with a single time block rather than
+In the spatial sablefish application, all fishery and survey selectivity
+and catchability processes are assumed to be the same across regions
+(`est_shared_r`). Thus, regional differences in the compositions are
+attributed to differences in the underlying age structure (from movement
+and recruitment apportionment), rather than to regional differences in
+gear, since allowing both would leave them confounded. Similar to the
+single region case, the fixed-gear fleet is logistic and the trawl fleet
+is dome-shaped (`gamma`), but with a single time block rather than
 three. Both survey fleets are logistic.
 
-Lognormal priors on the selectivity parameters keep them in a plausible
-range. The prior rows must match the parameter mapping exactly: a prior
-placed on a parameter that is mapped off contributes a constant to the
-objective and a gradient to nothing, so the `filter` calls below remove
-rows for parameters that are shared rather than estimated.
+Lognormal priors are placed on the selectivity parameters to keep them
+within a plausible range. Note that the prior rows must match the
+parameter mapping, since a prior placed on a parameter that is not
+estimated adds a constant to the objective and does nothing else. Thus,
+the `filter` calls below remove rows for parameters that are shared
+rather than estimated.
 
 ``` r
 
@@ -548,17 +554,17 @@ input_list$map$srv_fixed_sel_pars <- factor(map_srv_fixed)
 
 ## Weighting and input sample sizes
 
-All data weights are one, except tagging, which is down-weighted by
-half. Tag data comprise a very large number of individual cells, so
-their nominal likelihood contribution can dominate the objective long
-before their information content justifies it.
+Finally, all weights are specified at 1, except for the tagging data,
+which are down-weighted by half. This is because tagging data have a
+very large number of individual cells, so their likelihood contribution
+can dominate the objective relative to the information they contain.
 
-Input sample sizes are set so that each composition data source sums to
-roughly 100 *across all regions combined*, rather than 100 per region.
-Splitting compositions by region multiplies the number of cells by
-$`n_{r}`$ without adding any new sampling, so leaving per-region sample
-sizes at their panmictic values would overstate the composition
-information fivefold.
+Input sample sizes are specified so that each composition data source
+sums to roughly 100 across all regions combined, rather than 100 for
+each region. Splitting compositions by region multiplies the number of
+cells by $`n_{r}`$ without adding any new samples, so using the input
+sample sizes from the panmictic model in each region would overstate the
+information in the composition data five times over.
 
 ``` r
 
@@ -610,10 +616,11 @@ input_list$data$ISS_FishLenComps[5,,,,2] <-  4  # EGOA
 
 ## Fitting
 
-Spatial models with tagging are expensive to build. Most of the runtime
-is the `MakeADFun` tape construction rather than the optimization, and
-the cost scales with the number of tag cohorts times the maximum tag
-liberty, so this takes considerably longer than the panmictic model.
+We are done with the setup! Now, we can run our model with `fit_model`.
+As a word of caution, this could take a while to run! Most of the run
+time is spent building the model in `MakeADFun` rather than optimizing,
+and this cost increases with the number of tag cohorts multiplied by the
+maximum tag liberty.
 
 ``` r
 
@@ -629,9 +636,9 @@ sabie_rtmb_model$sd_rep <- RTMB::sdreport(sabie_rtmb_model)
 
 ## Results
 
-Spawning biomass and recruitment are now dimensioned
-$`n_{\text{pop}} \times n_{r} \times n_{y}`$, so they are melted to long
-format rather than coerced to a vector.
+Spawning biomass and recruitment are dimensioned by `n_pop`,
+`n_regions`, and `n_years`, so they are converted to a long format for
+plotting, rather than to a vector (as in the single region case).
 
 ``` r
 
@@ -657,11 +664,11 @@ ggplot(ts_df, aes(x = Year, y = value, color = Region)) +
 
 ![](figures/g_ts_comparison.png)
 
-Reading the regional trajectories, spawning biomass is highest in the
-CGOA, followed by the EGOA, with the three western regions at broadly
-comparable and lower levels. Recruitment shows a different ordering: the
-western regions (BS and AI) together with the CGOA hold the highest
-levels. That mismatch between where fish recruit and where spawning
-biomass accumulates is likely reflecting eastward movement, and it is
-the pattern the age-blocked movement matrix and the tag recoveries are
-jointly resolving.
+Inspecting results from our spatial model, it appears that the highest
+spawning biomass occurs in the CGOA, followed by the EGOA, while the
+three western regions generally demonstrate comparable and lower levels
+of spawning biomass. By contrast, western regions (BS and AI) along with
+the CGOA appear to exhibit the highest recruitment levels. This
+difference between where fish recruit and where spawning biomass
+accumulates likely reflects eastward movement, which is informed by the
+age-blocked movement parameters and the tag recoveries.

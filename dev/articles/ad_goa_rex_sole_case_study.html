@@ -90,14 +90,14 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study reproduces Model 25.1 of the 2025 Gulf of Alaska rex
-sole assessment, run in Stock Synthesis 3, in <code>SPoRC</code>.</p>
-<p>The model is two area, two sex, single season, with one fishery and
-one bottom trawl survey in each area. Growth is estimated separately in
-each area and sex from the survey’s conditional age-at-length data,
-which is what this case study exercises: <code>SPoRC</code>’s parametric
-growth module and its conditional age-at-length likelihood, both added
-for it.</p>
+<p>In this vignette, we will demonstrate how Model 25.1 of the 2025 Gulf
+of Alaska rex sole assessment, run in Stock Synthesis 3, can be set up
+in <code>SPoRC</code>, and compare outputs from <code>SPoRC</code> to
+the assessment. The assessment is a two-region, single season model with
+2 sexes, and one fishery and one bottom trawl survey in each region.
+Growth is estimated in each region and sex from the survey’s conditional
+age-at-length data, so this case study demonstrates <code>SPoRC</code>’s
+parametric growth module and conditional age-at-length likelihood.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -150,23 +150,21 @@ for it.</p>
 </tr>
 </tbody>
 </table>
-<p>Ages run
+<p>Ages run from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">a = 0</annotation></semantics></math>
 to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mo>+</mo></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">a_{+} = 20</annotation></semantics></math>
-with ages observed from
+(observed from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
 to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>20</mn><annotation encoding="application/x-tex">20</annotation></semantics></math>,
-lengths are 29 two centimeter bins from 10 to 66 cm, and model years run
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>20</mn><annotation encoding="application/x-tex">20</annotation></semantics></math>),
+lengths are 29 two centimeter bins from 10 to 66 cm, and years run from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>=</mo><mn>1982</mn></mrow><annotation encoding="application/x-tex">y_{1} = 1982</annotation></semantics></math>
 to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mtext mathvariant="normal">end</mtext></msub><mo>=</mo><mn>2024</mn></mrow><annotation encoding="application/x-tex">y_{\text{end}} = 2024</annotation></semantics></math>.
-Recruitment is age 0, mean recruitment apportioned between the two areas
-by an estimated fraction, with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>R</mi></msub><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\sigma_{R} = 0.6</annotation></semantics></math>.
-The Eastern area has no catch, so its population is shaped entirely by
-the survey.</p>
+The Eastern region has no catch, so its population is informed entirely
+by the survey.</p>
+<p>First, let us load in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -186,6 +184,8 @@ the survey.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
+<p>We first set up the model dimensions with
+<code>Setup_Mod_Dim</code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  years <span class="op">=</span> <span class="va">yrs</span>,</span>
@@ -204,12 +204,19 @@ the survey.</p>
 <div class="section level2">
 <h2 id="recruitment">Recruitment<a class="anchor" aria-label="anchor" href="#recruitment"></a>
 </h2>
-<p>Recruitment is age 0 at the start of the year under mean recruitment
-with global density dependence, apportioned to the two areas by an
-estimated logit. The first year’s ages 1 to 17 are set by early
-deviations shared across areas and sexes, and the bias ramp’s four
-breakpoints are given in deviation index space, where the first model
-year is 1.</p>
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+In the case of rex sole, recruitment is parameterized as such:</p>
+<ol style="list-style-type: decimal">
+<li>Mean recruitment at age 0 at the start of the year, with global
+density dependence and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>R</mi></msub><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\sigma_{R} = 0.6</annotation></semantics></math>,
+apportioned to the two regions by an estimated logit,</li>
+<li>The first year’s ages 1 to 17 are set by early deviations shared
+across regions and sexes, and</li>
+<li>A recruitment bias ramp, with its four breakpoints given as indices
+of the recruitment deviations (the first model year is 1).</li>
+</ol>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -235,22 +242,22 @@ year is 1.</p>
 <span>  rec_region_prop_spec <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ln_global_R0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">ln_R0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Two of the breakpoints fall before the first model year, 1958.7 and
-1988.5 become
+<p>The breakpoints 1958.7 and 1988.5 become
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>22.3</mn></mrow><annotation encoding="application/x-tex">-22.3</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>7.5</mn><annotation encoding="application/x-tex">7.5</annotation></semantics></math>,
-which is how the early deviations find their ramp values. The bridge
+which is how the early deviations get their ramp values. The bridge
 stage checks both ramps against the assessment’s own.</p>
 </div>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Natural mortality is fixed at 0.17. Maturity is logistic on age for
-females, with none below age 3, and males have none. Growth is
-estimated, one Schnute-Francis curve per area and sex, starting from the
-assessment’s estimates, and weight at age is derived from it through the
-weight-length relationship.</p>
+<p>Next, we parameterize the biological dynamics with
+<code>Setup_Mod_Biologicals</code>. Natural mortality is fixed at 0.17,
+and maturity is logistic on age for females, with none below age 3
+(males have none). Growth is one Schnute-Francis curve per region and
+sex, starting from the assessment’s estimates, and weight-at-age is
+calculated from it through the weight-length relationship.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">MatAA</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_reg</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="va">n_ages</span>, <span class="va">n_sex</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mat_f</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">mat</span><span class="op">$</span><span class="va">slope</span> <span class="op">*</span> <span class="op">(</span><span class="va">ages</span> <span class="op">-</span> <span class="va">dat</span><span class="op">$</span><span class="va">mat</span><span class="op">$</span><span class="va">a50</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -289,23 +296,22 @@ weight-length relationship.</p>
 <span>  wt_len_pars <span class="op">=</span> <span class="va">wl</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><code>WAA = NULL</code> and <code>SizeAgeTrans = NA</code> because
-both come out of the growth module rather than going in as data. Each
-fleet’s age-length key and weight at age are read at that fleet’s
-timing: the surveys’ at <code>t_srv</code>, the middle of the year here,
-and the fishery’s at mid season, both where the assessment reads them,
-and the spawning weight at <code>t_spawn</code>.
-<code>growth_len_lower</code> holds the lower edges of the bins, which
-is what the assessment’s key is built on, rather than the midpoints in
-<code>lens</code>.</p>
-<p>The ageing error matrix is the assessment’s, a normal on observed age
-with the standard deviation growing with true age, binned to the
-observed ages 1 to 20 with the tails accumulated into the end bins.</p>
+both come from the growth module rather than data. As in the assessment,
+each fleet’s age-length key and weight-at-age are calculated at that
+fleet’s timing (the surveys’ at <code>t_srv</code>, the middle of the
+year here, and the fishery’s at mid season), and the spawning weight at
+<code>t_spawn</code>. <code>growth_len_lower</code> holds the lower
+edges of the length bins, which the assessment’s key is built on, rather
+than the midpoints in <code>lens</code>. The ageing error matrix is the
+assessment’s, a normal on observed age with a standard deviation that
+increases with true age, binned to the observed ages with the tails
+accumulated into the end bins.</p>
 </div>
 <div class="section level2">
 <h2 id="movement-and-tagging">Movement and tagging<a class="anchor" aria-label="anchor" href="#movement-and-tagging"></a>
 </h2>
-<p>Nothing moves, so movement is fixed at the identity and tagging is
-off.</p>
+<p>Nothing moves between the two regions, so movement is fixed at the
+identity, and tagging is off.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -319,9 +325,10 @@ off.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>Catch is in the Western-Central area only. Fishing mortality is a
-free parameter per year with no penalty, kept to the catch by a
-lognormal likelihood at CV 0.01.</p>
+<p>Fishery dynamics are then set up with
+<code>Setup_Mod_Catch_and_F</code>. Catch is only in the Western-Central
+region, and fishing mortality is a free parameter in each year with no
+penalty, fit to the catch at a CV of 0.01.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -336,8 +343,8 @@ lognormal likelihood at CV 0.01.</p>
 <div class="section level2">
 <h2 id="fishery-compositions">Fishery compositions<a class="anchor" aria-label="anchor" href="#fishery-compositions"></a>
 </h2>
-<p>The fishery has no index and has joint-sex marginal lengths and
-ages.</p>
+<p>The fishery has no index, and has joint-sex marginal length and age
+compositions.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">joint</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"spltRjntS_Year_1-terminal_Fleet_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">none</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"none_Year_1-terminal_Fleet_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
@@ -364,14 +371,16 @@ ages.</p>
 <div class="section level2">
 <h2 id="survey-indices-and-compositions">Survey indices and compositions<a class="anchor" aria-label="anchor" href="#survey-indices-and-compositions"></a>
 </h2>
-<p>Each area’s survey has a biomass index at mid year, joint-sex length
-compositions, and conditional age-at-length. The assessment also holds
-the surveys’ marginal ages as ghost fleets, so those go in but are not
-fit.</p>
-<p>The conditional age-at-length arrays are indexed by region, year,
-season, length bin, age, sex and fleet, with a use flag and a sample
-size per length bin. <code>Srv_caal_Type</code> is split by sex as well
-as region, since each row holds one sex’s otoliths.</p>
+<p>Each region’s survey has a biomass index at mid year, joint-sex
+length compositions, and conditional age-at-length. The assessment also
+includes the surveys’ marginal ages as ghost fleets, so those are
+supplied but not fit.</p>
+<p>The conditional age-at-length arrays are dimensioned by
+<code>n_regions</code>, <code>n_years</code>, <code>n_seas</code>,
+length bins, ages, <code>n_sexes</code> and <code>n_srv_fleets</code>,
+with a use flag and an input sample size for each length bin.
+<code>Srv_caal_Type</code> is split by sex as well as region
+(<code>spltRspltS</code>), since each row holds one sex’s otoliths.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">t_srv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">t_srv</span>, each <span class="op">=</span> <span class="va">n_reg</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">n_reg</span>, <span class="fl">1</span>, <span class="va">n_srv</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -403,11 +412,12 @@ as region, since each row holds one sex’s otoliths.</p>
 <div class="section level2">
 <h2 id="selectivity">Selectivity<a class="anchor" aria-label="anchor" href="#selectivity"></a>
 </h2>
-<p>Every fleet is an age-based double normal, time invariant, with the
-male curve a parameter offset from the female one. The assessment leaves
-the ascending limb’s starting height unanchored and takes the descending
-limb to one, which <code>fish_sel_dbnrml_raw</code> and
-<code>srv_sel_dbnrml_raw</code> express.</p>
+<p>Every fleet uses an age-based double normal, time-invariant, with the
+male curve as a parameter offset from the female’s. The assessment
+leaves the starting height of the ascending limb unanchored and takes
+the descending limb to one, which is specified with
+<code>fish_sel_dbnrml_raw</code> and
+<code>srv_sel_dbnrml_raw</code>.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -438,16 +448,17 @@ limb to one, which <code>fish_sel_dbnrml_raw</code> and
 <span>  srv_q_prior <span class="op">=</span> <span class="va">q_prior</span>,</span>
 <span>  t_srv <span class="op">=</span> <span class="va">t_srv</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The Western-Central survey’s catchability holds the assessment’s
-normal prior on the log scale. The Eastern survey’s is mirrored onto it
-by the map, which the bridge helper sets once the parameters are
-seeded.</p>
+<p>The Western-Central survey’s catchability has the assessment’s normal
+prior on the log scale. The Eastern survey’s catchability is shared with
+it through the map, which the bridge helper sets once the parameters are
+started at the assessment’s estimate.</p>
 </div>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
-<p>Francis weights, one per fleet, on the lengths and on the ages, with
-the conditional age-at-length taking each survey’s age weight.</p>
+<p>The last helper function is <code>Setup_Mod_Weighting</code>. Francis
+weights are used, one per fleet, on the lengths and on the ages, with
+the conditional age-at-length using each survey’s age weight.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wl_f</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">var_adj_len</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">fish_fleets</span><span class="op">]</span></span>
 <span><span class="va">wa_f</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">var_adj_age</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">fish_fleets</span><span class="op">]</span></span>
@@ -474,20 +485,19 @@ the conditional age-at-length taking each survey’s age weight.</p>
 <div class="section level2">
 <h2 id="starting-at-the-assessments-estimate">Starting at the assessment’s estimate<a class="anchor" aria-label="anchor" href="#starting-at-the-assessments-estimate"></a>
 </h2>
-<p>Every parameter is set to the assessment’s estimate and the model is
-evaluated there without optimizing. The bridge helper does this in one
-call; the pieces are the recruitment and early deviations less their
-bias corrections, log fishing mortality as a fixed mean plus deviations,
-the shared catchability, and the growth and selectivity parameters in
-<code>SPoRC</code>’s transforms.</p>
+<p>Before fitting, we set every parameter to the assessment’s estimate
+and evaluate the model there without optimizing. The bridge helper sets
+the recruitment and early deviations (less their bias corrections), log
+fishing mortality as a fixed mean plus deviations, the shared
+catchability, and the growth and selectivity parameters.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"tests"</span>, <span class="st">"testthat"</span>, <span class="st">"helper-bridge_goa_rex.R"</span>, package <span class="op">=</span> <span class="st">"SPoRC"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu">seed_goa_rex_mle</span><span class="op">(</span><span class="fu">build_goa_rex_input</span><span class="op">(</span><span class="va">dat</span><span class="op">)</span>, <span class="va">dat</span><span class="op">)</span></span>
 <span><span class="va">seed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                  do_optim <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>The comparison before anything is optimized, against a report file
-with six significant digits:</p>
+<p>The following provides a comparison prior to optimization, against a
+report file with six significant digits:</p>
 <pre><code>numbers at age                       5.1e-03 %
 spawning biomass                     4.7e-03 %
 recruitment                          5.0e-03 %
@@ -553,22 +563,21 @@ exactly what it omits:</p>
 </tbody>
 </table>
 <p>The total comes to 626.9731 against the assessment’s 626.9510. The
-whole difference sits in the age compositions,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">5\times10^{-5}</annotation></semantics></math>
-of their value, and is the conditional age-at-length rows, where the
-assessment’s constant is added before the row is filtered to the
-observed bins and <code>SPoRC</code>’s after.</p>
+whole difference is in the conditional age-at-length rows of the age
+compositions, where the assessment’s constant is added before the row is
+filtered to the observed bins, and <code>SPoRC</code>’s after.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
 </h2>
+<p>We are finally done with the setup, and can now fit the model.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                 do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">est</span><span class="op">$</span><span class="va">sdrep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">est</span>, hessian.fixed <span class="op">=</span> <span class="va">est</span><span class="op">$</span><span class="fu">he</span><span class="op">(</span><span class="va">est</span><span class="op">$</span><span class="va">optim</span><span class="op">$</span><span class="va">par</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>132 parameters, 20 of them growth and 22 selectivity, which is the
-assessment’s own count. The objective falls by 0.10 from the
-assessment’s estimate, and the fitted selectivity stays within
+<p>The model estimates 132 parameters (20 growth and 22 selectivity),
+the same as the assessment. The objective function falls by 0.10 from
+the assessment’s estimate, and the fitted selectivity is within
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1\times10^{-3}</annotation></semantics></math>
 of the assessment’s on every curve.</p>
 <table class="table">
@@ -671,30 +680,26 @@ Eastern female</td>
 <div class="section level2">
 <h2 id="why-the-two-differ">Why the two differ<a class="anchor" aria-label="anchor" href="#why-the-two-differ"></a>
 </h2>
-<p>Everything in the population dynamics, the growth, the observation
-model and the selectivity agrees at the assessment report’s own print
-precision, and so does every likelihood component but the conditional
-age-at-length constant. The refit moves spawning biomass by a quarter of
-a percent and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln R_{0}</annotation></semantics></math>
-by 0.04.</p>
-<p>The difference is the sum-to-zero constraint on the assessment’s
+<p>The population dynamics, growth, observation model, selectivity and
+every likelihood component except the conditional age-at-length constant
+agree at the assessment report’s own print precision. The difference
+after refitting is the sum-to-zero constraint on the assessment’s
 recruitment deviations. Stock Synthesis declares them a
 <code>devvector</code>, so the 41 deviations of 1982 to 2022 sum to zero
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_{0}</annotation></semantics></math>
-is the mean recruitment of those years by construction.
-<code>SPoRC</code> estimates its deviations freely under the penalty, so
-the mean recruitment of the years with deviations can differ from
+is the mean recruitment of those years. <code>SPoRC</code> estimates its
+deviations freely under the penalty, so the mean recruitment of those
+years can differ from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_{0}</annotation></semantics></math>,
 which also sets the initial equilibrium and the two terminal years
-without deviations. Under mean recruitment with no stock-recruit curve
-the data prefer about two percent more recruitment in the deviation
-years, so
+without deviations. Under mean recruitment with no stock-recruitment
+relationship, the data prefer about two percent more recruitment in the
+years with deviations, so
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_{0}</annotation></semantics></math>
-falls almost 4 percent with the deviations rising to match, and the
-early years, set by the prior on the initial-age deviations rather than
-by data, follow
+falls almost 4 percent with the deviations increasing to match. The
+early years, informed by the prior on the initial-age deviations rather
+than by data, follow
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_{0}</annotation></semantics></math>
 part of the way.</p>
 </div>

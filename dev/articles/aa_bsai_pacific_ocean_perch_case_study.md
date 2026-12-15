@@ -7,28 +7,30 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2024 Bering Sea and Aleutian Islands
-Pacific ocean perch assessment in `SPoRC`. Every structural choice below
-follows the assessment rather than `SPoRC`’s defaults. Of the five
-rockfish case studies this one has the most structure: two survey
-fleets, a first year equilibrium under a fixed historical fishing
-mortality, and a bicubic spline fishery selectivity surface over year
-and age.
+In this vignette, we will demonstrate how the 2024 Bering Sea and
+Aleutian Islands (BSAI) Pacific ocean perch assessment can be set up in
+`SPoRC`. Note that every structural choice below follows the assessment
+rather than the `SPoRC` defaults. Of the five rockfish case studies,
+this model is the most involved, given that it has two survey fleets, an
+initial age structure in equilibrium under a fixed historical fishing
+mortality rate, and fishery selectivity that is a bicubic spline over
+year and age.
 
 | Source | Years | Observations | Likelihood |
 |----|----|----|----|
-| Catch | 1960–2024 | 65 | Lognormal, weighted |
-| Aleutian Islands survey biomass | 1991–2024 | 14 | Lognormal |
-| Eastern Bering Sea slope survey biomass | 2002–2016 | 6 | Lognormal |
-| Fishery age compositions | 1981–2023 | 22 | Multinomial |
-| Fishery length compositions | 1964–2022 | 32 | Multinomial |
-| Aleutian Islands survey age compositions | 1991–2022 | 13 | Multinomial |
-| Eastern Bering Sea survey age compositions | 2002–2016 | 6 | Multinomial |
+| Catch | 1960-2024 | 65 | Lognormal, weighted |
+| Aleutian Islands survey biomass | 1991-2024 | 14 | Lognormal |
+| Eastern Bering Sea slope survey biomass | 2002-2016 | 6 | Lognormal |
+| Fishery age compositions | 1981-2023 | 22 | Multinomial |
+| Fishery length compositions | 1964-2022 | 32 | Multinomial |
+| Aleutian Islands survey age compositions | 1991-2022 | 13 | Multinomial |
+| Eastern Bering Sea survey age compositions | 2002-2016 | 6 | Multinomial |
 | Aleutian Islands survey length compositions | 2024 | 1 | Multinomial |
 
-Model ages run 3 to 46 with a plus group, while the assessment reports
-over observed ages 3 to 40 with its last column an age 40 plus
-aggregation. Lengths run 15 to 39 cm.
+The model includes ages 3 to 46 (plus group), while the assessment
+reports observed ages 3 to 40, where the last age is an age 40 plus
+group. Lengths range from 15 to 39 cm. First, let us load in any
+necessary packages and data.
 
 ``` r
 
@@ -46,9 +48,10 @@ nsel <- dat$nselages
 
 ## Model dimensions
 
-Because the model is single region and single sex, the population,
-region, season and sex subscripts used in the model equations all
-collapse to one, and are dropped from the notation below.
+To initially set the model up, we use `Setup_Mod_Dim`. Given that this
+is a single-region and single-sex model, the population, region, season,
+and sex subscripts in the model equations are dropped from the notation
+below.
 
 ``` r
 
@@ -68,26 +71,31 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment and the initial age structure
 
-Recruitment is a mean with annual deviations rather than a stock recruit
-function, and the last three years take the mean outright.
+In the case of BSAI Pacific ocean perch, recruitment is parameterized as
+such:
 
-The first year sits in equilibrium under a fixed historical fishing
-mortality of $`0.01`$, which the assessment holds independent of the
-estimated mean $`F`$. `init_F_form = "abs"` is what keeps the two
-separate. Under the alternative `"prop"` form the initial $`F`$ would be
-a multiple of $`\exp(\mu^{\text{Fsh}})`$, so raising the estimated mean
-would deplete the initial age structure, which is not what the
-assessment does.
+1.  Mean recruitment, with no stock recruitment relationship assumed,
+2.  Recruitment deviations are estimated for all years, except for the
+    last three years, which are fixed at mean recruitment, and
+3.  Initial age structure is assumed to be in equilibrium in the first
+    year, under a fixed historical fishing mortality rate of 0.01:
 
 ``` math
 N_{1,a} = R_{0}\exp\left(-\sum_{a' < a}\left[M + F^{\text{init}}\text{Sel}_{a'}\right]\right)
 ```
 
-`bias_year` is indexed in deviation space rather than in calendar years,
-so `c(1, 1, n_yrs + 1, n_yrs + 1)` puts the whole series in the fully
-bias corrected limb of the ramp. That centers the recruitment penalty on
-$`-\sigma_{R}^{2}/2`$, which is what the shifted deviations in the
-seeding section below require.
+The assessment keeps this historical rate independent of the estimated
+mean fishing mortality rate, which is specified with
+`init_F_form = "abs"`. Under the `"prop"` form, the initial fishing
+mortality rate would be a multiple of $`\exp(\mu^{\text{Fsh}})`$, so
+increasing the estimated mean would also deplete the initial age
+structure, which is not what the assessment does.
+
+Note that the breakpoints in `bias_year` are indices of the recruitment
+deviations, not calendar years, so `c(1, 1, n_yrs + 1, n_yrs + 1)`
+applies full bias correction to the whole time series. This centers the
+recruitment penalty on $`-\sigma_{R}^{2}/2`$, which is needed for the
+shifted deviations used in the starting values below.
 
 ``` r
 
@@ -115,16 +123,17 @@ input_list <- Setup_Mod_Rec(
 
 ## Biological dynamics
 
-Natural mortality is estimated under a lognormal prior. The assessment
-states its prior as a mean of $`0.05`$ on the natural scale, so the
-median supplied to `SPoRC` is shifted by $`\exp(-\text{CV}^{2}/2)`$ to
-put the prior mean where the assessment puts it.
+Natural mortality is estimated with a lognormal prior. Given that the
+assessment specifies its prior as a mean of 0.05 on the natural scale,
+the median supplied to `SPoRC` is multiplied by
+$`\exp(-\text{CV}^{2}/2)`$, so that the prior mean matches the
+assessment.
 
-Maturity is estimated inside the assessment’s template and is absent
-from its report object, so the fitted logistic is rebuilt when the data
-object is constructed and kept fixed here. That is why the assessment’s
-maturity likelihood is removed from its side of the objective in the
-crosswalk below.
+Maturity is estimated within the assessment, but is not available in its
+report file. Thus, the fitted logistic curve was rebuilt when the data
+object was constructed, and maturity is fixed here. This is also why the
+maturity likelihood is removed from the assessment’s objective in the
+likelihood comparison below.
 
 ``` r
 
@@ -146,8 +155,8 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement and tagging
 
-The model is single region, so movement is an identity matrix and no
-tagging data are used. Both still have to be declared.
+Given that this is a single-region model, no movement dynamics or
+tagging data are used, but both still need to be specified.
 
 ``` r
 
@@ -159,12 +168,12 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment writes its catch and F statements as weighted sums of
-squares with weights $`500`$ and $`0.1`$. A weighted sum of squares and
-a normal likelihood with a fixed standard deviation are the same
-statement up to a constant, related by $`\sigma = 1/\sqrt{2w}`$, so both
-weights are kept inside the standard deviations rather than applied
-outside the sums.
+The assessment computes the catch likelihood and the fishing mortality
+penalty as weighted sums of squares, with weights of 500 and 0.1. A
+weighted sum of squares is the same as a normal likelihood with a fixed
+standard deviation (up to a constant), where $`\sigma = 1/\sqrt{2w}`$.
+Thus, both weights are included in the fixed standard deviations, rather
+than as $`\lambda`$ weights.
 
 ``` r
 
@@ -185,8 +194,8 @@ suppressWarnings(
 
 ## Fishery compositions
 
-There is no fishery index in this assessment, only compositions, so
-`fish_idx_type` is `"none"` and the index arrays are declared empty.
+No fishery index is used in this assessment, so `fish_idx_type` is
+specified as `"none"` and the index arrays are left empty.
 
 ``` r
 
@@ -211,9 +220,10 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 
 ## Survey indices and compositions
 
-Two survey fleets are declared, the Aleutian Islands bottom trawl survey
-and the eastern Bering Sea slope survey, both fit to biomass and both
-lognormal. Every argument is a vector over the two fleets.
+Two survey fleets are specified (the Aleutian Islands bottom trawl
+survey and the eastern Bering Sea slope survey), which are both
+biomass-based and fit with lognormal likelihoods, so every argument is a
+vector over the two fleets.
 
 ``` r
 
@@ -238,21 +248,20 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Fishery selectivity and catchability
 
-Fishery selectivity is a bicubic spline over a five year by five age
-node grid, exponentiated with no normalization:
+Fishery selectivity is a bicubic spline over a grid of five year nodes
+and five age nodes, which is exponentiated with no normalization:
 
 ``` math
 \log \text{Sel}_{y,a}^{\text{Fsh}} = \left(\mathbf{W}^{\text{yr}}\,\Theta\,\mathbf{W}^{\text{bin}\top}\right)_{y,a}
 ```
 
-where $`\Theta`$ is the $`5\times5`$ matrix of node values and the two
-$`\mathbf{W}`$ matrices are the spline bases over years and over ages.
-
-`SelStyr` and `NSelBins` in the specification string are not cosmetic.
-They set the year range and the bin count that the smoothness penalties
-normalize by, and they impose the assessment’s two edge holds:
-selectivity is flat before 1964 and flat beyond age 40. Getting either
-wrong changes both the surface and the penalty.
+where $`\Theta`$ is the $`5\times5`$ matrix of node values, and the two
+$`\mathbf{W}`$ matrices are the spline bases over years and ages. Note
+that `SelStyr` and `NSelBins` in the `fish_sel_model` string set the
+year range and the number of bins used to normalize the smoothness
+penalties. These also keep selectivity flat before 1964 and beyond age
+40, following the assessment, so both the selectivity surface and the
+penalty change if either is specified incorrectly.
 
 ``` r
 
@@ -276,16 +285,16 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 
 ## Survey selectivity and catchability
 
-Survey selectivity is logistic in both fleets, using the slope and
-$`a_{50}`$ parameterization:
+Survey selectivity is logistic for both fleets, which is parameterized
+with $`a_{50}`$ and a slope:
 
 ``` math
 \text{Sel}_{a} = \dfrac{1}{1 + \exp\left[-k\left(a - a_{50}\right)\right]}
 ```
 
-Only the Aleutian Islands survey has a catchability prior. Supplying a
-single row for fleet 1 in `srv_q_prior` is what restricts it to that
-fleet; the eastern Bering Sea catchability is estimated freely.
+Only the Aleutian Islands survey has a catchability prior, which is
+specified by supplying a single row for fleet 1 in `srv_q_prior`, while
+catchability for the eastern Bering Sea survey is estimated freely.
 
 ``` r
 
@@ -306,12 +315,13 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting and selectivity penalties
 
-Beyond the data weights, the assessment has smoothness penalties on the
-bicubic surface, its lambdas 3 to 6, plus a mean centering term its
-template hardcodes. Those five terms ship in the data object as
-`sel_pen_wts` and are passed straight through. Survey selectivity is
-logistic with no deviations, so it has no smoothness penalty and
-`srv_sel_pen_wts` is `NULL`.
+In addition to the data weights, the assessment includes smoothness
+penalties on the bicubic selectivity surface (its lambdas 3 to 6), as
+well as a mean centering term that is hard coded in the assessment.
+These five terms are provided in the data object as `sel_pen_wts` and
+are passed directly into `fish_sel_pen_wts`. Survey selectivity is
+logistic with no deviations, so no smoothness penalty is used
+(`srv_sel_pen_wts = NULL`).
 
 ``` r
 
@@ -330,26 +340,27 @@ input_list <- Setup_Mod_Weighting(
 
 ## Starting at the ADMB estimate
 
-Before optimizing anything, check that the model is reproduced *at a
-known point*. Setting every parameter to the assessment’s maximum
-likelihood estimate and evaluating there separates a specification error
-from an optimization difference: if the population and the likelihood
-agree at the ADMB solution, the two models are the same model.
+Before optimizing, we first check that the model reproduces the
+assessment when every parameter is set to the assessment’s maximum
+likelihood estimates. This separates a specification error from an
+optimization difference, since the two models are the same if the
+population dynamics and likelihoods agree at the ADMB estimates.
 
-Two conversions are needed. The assessment builds its three deviation
-free terminal recruits as $`\exp(\overline{\log R} + \sigma_{R}^{2}/2)`$
-while leaving the estimated years raw, and it starts the first year
-equilibrium from the mean of the lognormal rather than from
-$`\exp(\log R^{\text{init}})`$. With both corrections in `ln_global_R0`
-and `ln_rinit` and shifting every seeded deviation down by the same
-amount reproduces the recruitment series, the initial age structure, and
-the penalty value at once.
+Two conversions are needed. First, the assessment computes the three
+terminal recruitments (which have no deviations) as
+$`\exp(\overline{\log R} + \sigma_{R}^{2}/2)`$, while leaving the
+estimated years uncorrected, and it starts the initial equilibrium age
+structure from the mean of the lognormal rather than from
+$`\exp(\log R^{\text{init}})`$. Including both corrections in
+`ln_global_R0` and `ln_rinit`, and shifting every starting deviation
+down by the same amount, reproduces the recruitment time series, the
+initial age structure, and the recruitment penalty.
 
-The second is the node grid orientation. The assessment declares its
-bicubic grid with year nodes as the outer dimension and writes the
-parameter file row major, so the file’s five rows are age nodes. `SPoRC`
-wants $`[\text{year node} \times \text{age node}]`$ flattened column
-major, hence the transpose.
+Second, the assessment specifies its bicubic grid with year nodes as the
+outer dimension and writes the parameter file by row, so the five rows
+in the file are age nodes. `SPoRC` expects a
+$`[\text{year node} \times \text{age node}]`$ matrix flattened by
+column, so the matrix is transposed.
 
 ``` r
 
@@ -379,14 +390,13 @@ obj <- fit_model(input_list$data, input_list$par, input_list$map,
 r <- obj$rep
 ```
 
-One reporting convention has to be undone before comparing selectivity.
-The assessment divides selectivity by its within year maximum and
-multiplies $`F`$ by the same factor, which leaves their product
-invariant, but its *internal* selectivity is the raw exponentiated
-surface. Putting both sides on the reported convention makes this the
-sharpest single check in the bridge: it covers the node orientation, the
-1964 edge hold and the age 40 edge hold, across all $`65\times38`$ cells
-at once.
+Note that the assessment reports selectivity divided by its maximum in
+each year (and fishing mortality multiplied by the same factor, so their
+product is unchanged), while the selectivity used within the assessment
+is the exponentiated surface. Thus, selectivity from `SPoRC` is also
+scaled by its maximum in each year before comparing, which checks the
+node orientation, and that selectivity is flat before 1964 and beyond
+age 40, across all $`65\times38`$ cells.
 
 ``` r
 
@@ -400,18 +410,17 @@ sel_bridge <- normalize(r$fish_sel[1, 1, 1:n_yrs, 1, 1:nsel, 1, 1])
     recruitment                 max pct diff: 3.1e-04
     total biomass               max pct diff: 2.5e-04
 
-Total biomass requires one caveat when the two models are compared.
-`SPoRC`’s reported `Total_Biom` is spawning time biomass and holds the
-$`\exp(-Z t^{\text{spawn}})`$ discount, whereas the assessment reports
-January 1 biomass. The like for like quantity is therefore rebuilt from
-numbers at age, which is what the figure above compares, since comparing
-the two reported quantities directly gives a 6 percent difference that
-says nothing about the model.
+Note that `Total_Biom` in `SPoRC` is total biomass at the time of
+spawning (including $`\exp(-Z t^{\text{spawn}})`$), whereas the
+assessment reports total biomass on January 1. Thus, total biomass is
+computed from numbers-at-age for the comparison above, since comparing
+the two reported quantities directly gives a 6% difference that is
+unrelated to the model.
 
-The likelihood is checked the same way. `SPoRC` writes each component as
-a proper density while the assessment drops normalizing constants, so a
-like for like comparison subtracts exactly the constants the assessment
-omits.
+Likelihoods can be compared in a similar way. However, `SPoRC` computes
+each likelihood component as a full density, while the assessment drops
+the normalizing constants. Thus, the constants that the assessment omits
+are subtracted from the `SPoRC` likelihoods for the comparison.
 
 | Component                                   | `SPoRC`      | Assessment   |
 |---------------------------------------------|--------------|--------------|
@@ -430,18 +439,21 @@ omits.
 | Aleutian Islands $`q`$ prior                | 0.289064     | 0.289064     |
 | **Like for like total**                     | **890.0234** | **889.8747** |
 
-Two components do not land exactly. The catch statement is numerically
-zero on both sides against an objective of $`890`$: the assessment fits
-catch to $`10^{-4}`$ and `SPoRC` to $`6\times10^{-2}`$, which is a
-difference in how near exactly catch is driven rather than a difference
-in the statement. The Aleutian Islands survey contributes a single year
-of length compositions, and its gap is $`0.15`$ on a term of $`7.5`$,
-which is a $`0.07`$ percent difference in the predicted proportions with
-an applied sample size of $`224`$. That is consistent with the
-multinomial offset convention rather than with the size at age
-transition, and it is $`0.017`$ percent of the objective.
+Two components do not match exactly. The catch likelihood is effectively
+zero in both models relative to a total objective of 890, where the
+assessment fits catch to $`10^{-4}`$ and `SPoRC` fits catch to
+$`6\times10^{-2}`$. This is a difference in how closely catch is fit,
+rather than a difference in the likelihood. The Aleutian Islands survey
+has a single year of length compositions, and its difference is 0.15 on
+a component of 7.5, which corresponds to a 0.07% difference in the
+predicted proportions with an applied sample size of 224. This is
+consistent with how the multinomial offset is computed, rather than with
+the size-age transition, and is 0.017% of the objective.
 
 ## Fitting and comparison
+
+We are finally done with the setup! The model is then fit with three
+Newton steps.
 
 ``` r
 
@@ -461,18 +473,18 @@ est$sdrep <- RTMB::sdreport(est)
 
 ![](figures/aa_bsai_pop_ts_comparison.png)
 
-The dashed rule marks where the estimated recruitment deviations stop.
-Over the three terminal years the two models differ by a constant factor
-of $`1.068452`$, and the shift in the estimated recruitment level
-between the two fits accounts for $`1.068451`$ of it. Those recruits are
-deviation free, so they hold the level and nothing else; the
-assessment’s sum to zero `dev_vector` cannot move the level while
-`SPoRC`’s free deviations can.
+The dashed line marks where the estimated recruitment deviations end.
+Over the three terminal years, the two models differ by a constant
+factor of 1.068452, and the difference in the estimated mean recruitment
+between the two models accounts for 1.068451 of it. Given that these
+terminal recruitments have no deviations, they only reflect mean
+recruitment, which the sum to zero `dev_vector` in the assessment cannot
+change, while the unconstrained deviations in `SPoRC` can.
 
-Fishery selectivity is a bicubic surface over year and age, kept flat
-before 1964 and past the last selectivity node, so a handful of years
-holds the whole shape change. Four years are shown; the full
-$`65\times38`$ surface is what the bridge test checks. Survey
-selectivity is logistic and time invariant in each of the two surveys.
+Given that fishery selectivity is kept flat before 1964 and beyond the
+last selectivity node, the whole change in shape occurs over a few
+years. Four years are shown here, while the bridge test checks the full
+$`65\times38`$ surface. Survey selectivity is logistic and constant over
+time for both surveys.
 
 ![](figures/aa_bsai_pop_sel_comparison.png)

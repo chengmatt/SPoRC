@@ -1,14 +1,13 @@
 # GOA rex sole bridge data (Model 25.1)
 
-The 2025 Gulf of Alaska rex sole assessment (Model 25.1: two areas with
-growth estimated separately in each, survey conditional age-at-length,
-an ageing error matrix) parsed from its input files, with the
-assessment's report quantities attached under `$ss3` and its maximum
-likelihood estimates under `$mle`. Built by
-`dev/rex_bridge/R/build_rex_data.R` from Carey McGilliard's goa_rex
-repository. Used by `tests/testthat/helper-bridge_goa_rex.R` and the rex
-sole regression test, which evaluates SPoRC at the assessment's own
-estimate.
+A data list containing inputs for the 2025 Gulf of Alaska rex sole
+assessment (Model 25.1), which has two regions with growth estimated
+separately in each, survey conditional age-at-length, and an ageing
+error matrix. The assessment's report quantities (`$ss3`) and maximum
+likelihood estimates (`$mle`) are also included, which are used in the
+rex sole regression test to evaluate SPoRC at the assessment's
+estimates. Built by `dev/rex_bridge/R/build_rex_data.R` from Carey
+McGilliard's goa_rex repository.
 
 ## Usage
 

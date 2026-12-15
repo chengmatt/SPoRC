@@ -1,8 +1,9 @@
-# Set up survey parameterization for the operating model simulation
+# Set up survey inputs for the operating model
 
-Sets the survey catchability, selectivity, timing, index type and the
-age and length composition settings, with their overdispersion and
-correlation parameters. Call after
+Sets up survey selectivity, catchability and timing, and how survey
+indices and compositions are simulated in the operating model. Most data
+sources have a population-specific counterpart (`_pop`), drawn from each
+population's own numbers. Call after
 [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 ## Usage
@@ -115,285 +116,548 @@ Setup_Sim_Survey(
 
 - sim_list:
 
-  Simulation list returned by
+  Simulation list from
   [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 - srv_sel_input:
 
-  Survey selectivity array
-  `[n_pop x n_regions x n_yrs x n_seas × n_ages × n_sexes × n_srv_fleets × n_sims]`.
-  No default.
+  Survey selectivity at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets x n_sims]`
+  (required).
 
-- ObsSrvIdx_SE, ObsSrvIdx_pop_SE:
+- ObsSrvIdx_SE:
 
-  Lognormal observation error sd for the survey indices,
-  `[n_regions × n_yrs × n_seas × n_srv_fleets]` with a leading `n_pop`
-  for the second. Default 0.2.
+  Observation error for the survey index
+  `[n_regions x n_yrs x n_seas x n_srv_fleets]` (default = `0.2`).
 
 - ln_sigmaSrvIdxAA:
 
-  Log-scale observation error for the index at age, \`n_obs_ages x
-  n_sexes x n_srv_fleets\`. The sex dim is required.
+  Observation error for the survey index at age, log scale
+  `[n_obs_ages x n_sexes x n_srv_fleets]` (default = `log(0.2)`). The
+  sex dimension is required.
 
 - UseSrvIdxAA:
 
-  Integer array \`n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x
-  n_srv_fleets\`, \`1\` where a survey index at age is drawn, on the
-  observed ages \`AgeingError_srv_input\` reads onto. The sex dim is
-  required: a data source summed over sexes has its flag in sex slot
-  one.
+  Indicator for whether the survey index at age is simulated
+  `[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_srv_fleets]`
+  (default = `0`). The index at age is read through
+  `AgeingError_srv_input` onto the observed ages. A data source summed
+  over sexes has its flag in the first sex.
 
 - ObsSrvIdxAA_SE:
 
-  Reported standard errors shaped like \`UseSrvIdxAA\`, read only when
-  \`SrvIdxAA_sigma_form\` asks for them.
+  Reported standard errors for the survey index at age, dimensioned as
+  `UseSrvIdxAA` (default = `NULL`, zeros). Only read when
+  `SrvIdxAA_sigma_form` uses the data.
 
 - SrvIdxAA_Type:
 
-  Which dims each fleet reports separately: \`"agg"\`, \`"spltRaggS"\`
-  (default), \`"aggRspltS"\` or \`"spltRspltS"\`.
+  Which dimensions the survey index at age is reported by, with the
+  options of `CatchAA_Type` in
+  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+  (default = `"spltRaggS"`).
 
 - SrvIdxAA_LikeType:
 
-  \`"lognormal"\` (default) or \`"normal"\`, per fleet.
+  Error distribution for the survey index at age, `"lognormal"` (`0`) or
+  `"normal"` (`1`), one value for all fleets or one per fleet (default =
+  `"lognormal"`).
 
 - SrvIdxAA_sigma_form:
 
-  Where the observation error comes from: \`"none"\` (default),
-  \`"data"\`, \`"est_additive"\` or \`"est_quadrature"\`.
+  Where the observation error for the survey index at age comes from,
+  with the options of `CatchAA_sigma_form` in
+  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+  (default = `"none"`).
 
 - use_srv_idx_aa:
 
-  Integer vector \`n_srv_fleets\`, \`1\` for fleets whose index at age
-  is drawn.
+  Indicator for whether each fleet's index at age is simulated
+  `[n_srv_fleets]` (default = `0`).
 
 - AgeObsCorr_srv_idx:
 
-  How each fleet's index-at-age residuals are correlated, as in
-  \[Setup_Mod_SrvIdx_and_Comps()\]: \`"iid"\` (default), \`"1dar1"\`,
-  \`"us"\` or \`"2dar1"\`; see \[Setup_Sim_Fishing()\].
+  Correlation of the index at age residuals, as in
+  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md),
+  with the options of `AgeObsCorr_catch` in
+  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+  (default = `"iid"`).
 
-- trans_rho_srv_idx, trans_rho_srv_idx_year, trans_rho_srv_idx_us:
+- trans_rho_srv_idx:
 
-  Unconstrained correlations under the estimation model's names and
-  shapes, as for the fishery's. \`NULL\` (default) is zero.
+  Correlation across ages for the index at age, unconstrained
+  `[n_regions x n_sexes x n_srv_fleets]` (default = `NULL`, zero).
 
-- SrvIdxAA_seas_Type, SrvIdxAA_pop_seas_Type:
+- trans_rho_srv_idx_year:
 
-  Per fleet, \`1\` where the index at age is a year total, drawn once a
-  year from every season summed; see \[Setup_Sim_Fishing()\]. \`0\`
-  (default) draws each season.
+  Correlation across years for the index at age, unconstrained
+  `[n_regions x n_sexes x n_srv_fleets]` (default = `NULL`, zero).
 
-- UseSrvIdxAA_pop, ln_sigmaSrvIdxAA_pop, ObsSrvIdxAA_pop_SE,
-  SrvIdxAA_pop_Type, SrvIdxAA_pop_LikeType, SrvIdxAA_pop_sigma_form,
-  AgeObsCorr_srv_idx_pop, trans_rho_srv_idx_pop,
-  trans_rho_srv_idx_pop_year, trans_rho_srv_idx_pop_us:
+- trans_rho_srv_idx_us:
 
-  The population-specific index at age, as the aggregated one with a
-  leading \`n_pop\` dim on the arrays and parameters, each population
-  drawn on its own. \`NULL\` draws none.
+  Unstructured correlation parameters for the index at age, one per pair
+  of observed ages, unconstrained
+  `[n_pairs x n_regions x n_sexes x n_srv_fleets]` (default = `NULL`,
+  zero).
+
+- SrvIdxAA_seas_Type:
+
+  Whether the index at age is drawn each season (`0`) or once a year
+  from all seasons summed (`1`), as `CatchAA_seas_Type` in
+  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+  (default = `0`).
+
+- UseSrvIdxAA_pop:
+
+  Indicator for whether the population-specific index at age is
+  simulated
+  `[n_pop x n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_srv_fleets]`
+  (default = `NULL`, none).
+
+- ln_sigmaSrvIdxAA_pop:
+
+  Observation error for the population-specific index at age, log scale
+  `[n_pop x n_obs_ages x n_sexes x n_srv_fleets]` (default = `NULL`,
+  `log(0.2)`).
+
+- ObsSrvIdxAA_pop_SE:
+
+  Reported standard errors for the population-specific index at age,
+  dimensioned as `UseSrvIdxAA_pop` (default = `NULL`, zeros).
+
+- SrvIdxAA_pop_Type:
+
+  Which dimensions the population-specific index at age is reported by,
+  with the options of `SrvIdxAA_Type` (default = `"spltRaggS"`).
+
+- SrvIdxAA_pop_LikeType:
+
+  Error distribution for the population-specific index at age, with the
+  options of `SrvIdxAA_LikeType` (default = `"lognormal"`).
+
+- SrvIdxAA_pop_sigma_form:
+
+  Where the observation error for the population-specific index at age
+  comes from, with the options of `SrvIdxAA_sigma_form` (default =
+  `"none"`).
+
+- SrvIdxAA_pop_seas_Type:
+
+  Whether the population-specific index at age is drawn each season or
+  once a year, as `SrvIdxAA_seas_Type` (default = `0`).
+
+- AgeObsCorr_srv_idx_pop:
+
+  Correlation of the population-specific index at age residuals, with
+  the options of `AgeObsCorr_srv_idx` (default = `"iid"`).
+
+- trans_rho_srv_idx_pop:
+
+  Correlation across ages for the population-specific index at age,
+  unconstrained `[n_pop x n_regions x n_sexes x n_srv_fleets]` (default
+  = `NULL`, zero).
+
+- trans_rho_srv_idx_pop_year:
+
+  Correlation across years for the population-specific index at age,
+  unconstrained `[n_pop x n_regions x n_sexes x n_srv_fleets]` (default
+  = `NULL`, zero).
+
+- trans_rho_srv_idx_pop_us:
+
+  Unstructured correlation parameters for the population-specific index
+  at age, unconstrained
+  `[n_pairs x n_pop x n_regions x n_sexes x n_srv_fleets]` (default =
+  `NULL`, zero).
+
+- ObsSrvIdx_pop_SE:
+
+  Observation error for the population-specific survey index
+  `[n_pop x n_regions x n_yrs x n_seas x n_srv_fleets]` (default =
+  `0.2`).
 
 - srv_q_input:
 
-  Survey catchability array
-  `[n_regions × n_yrs × n_srv_fleets × n_sims]`. Default 1.
+  Survey catchability `[n_regions x n_yrs x n_srv_fleets x n_sims]`
+  (default = `1`).
 
 - t_srv:
 
-  Survey timing as a fraction of the year or season,
-  `[n_regions × n_seas × n_srv_fleets]`. Default 1.
+  Survey timing as a fraction of the season (of the year when
+  `n_seas = 1`) `[n_regions x n_seas x n_srv_fleets]` (default = `1`).
 
 - srv_idx_type:
 
-  Index type per fleet: 0/`"abd"` or 1/`"biom"` (default).
+  Survey index type `[n_srv_fleets]` (default = `1`). Options:
+
+  - `"abd"` (`0`): Abundance index
+
+  - `"biom"` (`1`): Biomass index
+
+  - `"none"` (`999`): No index
 
 - srv_idx_ages:
 
-  Ages counted in each fleet's index total, a 0/1 array
-  `[n_ages × n_srv_fleets]`, the estimation model's `srv_idx_ages`.
-  `NULL` (default) counts every age.
+  Ages counted in each fleet's index, a 0/1 array
+  `[n_ages x n_srv_fleets]`, as `srv_idx_ages` in the estimation model
+  (default = `NULL`, all ages).
 
 - SrvIdx_LikeType:
 
-  Error structure each fleet's index is drawn under: `"lognormal"` (0,
-  default), `"normal"` (1) or `"mvn"` (2), matching the estimation
-  model. An mvn fleet draws from `SrvIdx_Cov` through a common-factor
-  decomposition (see
-  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md))
-  instead of `ObsSrvIdx_SE`, and its population-specific data source
-  stays lognormal.
+  Error distribution for each fleet's index `[n_srv_fleets]` (default =
+  `0`). Options:
 
-- sigmaSrvIdx_form, sigmaSrvIdx_pop_form:
+  - `"lognormal"` (`0`): Lognormal
 
-  How the index sd combines the reported errors with an estimated part,
-  as `sigmaSrvIdx_spec` in
-  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md):
-  `"fix"` (0, default), `"est_additive"` (1), `"est_quadrature"` (2) or
-  `"est_replace"` (3). See
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md).
+  - `"normal"` (`1`): Normal
 
-- ln_sigmaSrvIdx, ln_sigmaSrvIdx_pop:
+  - `"mvn"` (`2`): Multivariate normal, drawn from `SrvIdx_Cov` instead
+    of `ObsSrvIdx_SE` (see
+    [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md))
 
-  Log of the estimated part, one per survey, read under a form other
-  than `"fix"`. Default `NULL`.
+  The population-specific index of an `"mvn"` fleet stays lognormal.
 
-- SrvIdx_seas_Type, SrvIdx_pop_seas_Type, SrvAgeComps_seas_Type,
-  SrvLenComps_seas_Type, SrvAgeComps_pop_seas_Type,
-  SrvLenComps_pop_seas_Type:
+- sigmaSrvIdx_form:
 
-  Whether the operating model reports a survey data source once a season
-  (`"spltSeas"`, the default) or once a year as a season total
-  (`"aggSeas"`), one value for every survey or one per survey. An annual
-  total is written into the season `seas_agg_slot` names, season one by
-  default, with the other seasons left at zero and the observation error
-  applied once to that total. A composition is drawn from the numbers
-  summed over the year. An estimation model reading it should mark the
-  same season in its `Use` array and set the matching argument in
+  How the survey index sd combines `ObsSrvIdx_SE` with an estimated
+  part, as `sigmaSrvIdx_spec` in
+  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
+  (default = `"fix"`). Options:
+
+  - `"fix"` (`0`): `ObsSrvIdx_SE` alone
+
+  - `"est_additive"` (`1`): `SE + sigma`
+
+  - `"est_quadrature"` (`2`): `sqrt(SE^2 + sigma^2)`
+
+  - `"est_replace"` (`3`): `sigma` alone
+
+- ln_sigmaSrvIdx:
+
+  Estimated part of the survey index sd, log scale `[n_srv_fleets]`
+  (default = `NULL`). Required when `sigmaSrvIdx_form` is not `"fix"`.
+
+- sigmaSrvIdx_pop_form:
+
+  How the population-specific survey index sd is formed, with the
+  options of `sigmaSrvIdx_form` (default = `"fix"`).
+
+- ln_sigmaSrvIdx_pop:
+
+  Estimated part of the population-specific survey index sd, log scale
+  `[n_srv_fleets]` (default = `NULL`).
+
+- SrvIdx_seas_Type:
+
+  Whether the survey index is drawn each season or once a year, one
+  value for all fleets or one per fleet (default = `NULL`,
+  `"spltSeas"`). Options:
+
+  - `"spltSeas"` (`0`): Drawn each season
+
+  - `"aggSeas"` (`1`): Drawn once a year as the season total, into the
+    season named in `seas_agg_slot`
+
+  Cannot be `"aggSeas"` for an `"mvn"` fleet. An estimation model fit to
+  these data should flag the same season in its `Use` array and set the
+  matching argument in
   [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md).
+
+- SrvIdx_pop_seas_Type:
+
+  Whether the population-specific survey index is drawn each season or
+  once a year, with the options of `SrvIdx_seas_Type` (default =
+  `NULL`).
+
+- SrvAgeComps_seas_Type:
+
+  Whether survey age compositions are drawn each season or once a year,
+  with the options of `SrvIdx_seas_Type` (default = `NULL`). A year
+  total is drawn from the numbers summed over the year.
+
+- SrvLenComps_seas_Type:
+
+  Whether survey length compositions are drawn each season or once a
+  year, with the options of `SrvIdx_seas_Type` (default = `NULL`).
+
+- SrvAgeComps_pop_seas_Type:
+
+  Whether population-specific survey age compositions are drawn each
+  season or once a year, with the options of `SrvIdx_seas_Type` (default
+  = `NULL`).
+
+- SrvLenComps_pop_seas_Type:
+
+  Whether population-specific survey length compositions are drawn each
+  season or once a year, with the options of `SrvIdx_seas_Type` (default
+  = `NULL`).
 
 - seas_agg_slot:
 
-  Named list, by survey data source (`"SrvIdx"`, `"SrvAgeComps_pop"` and
-  so on), of the season each survey's year total is written into, an
-  integer matrix `[n_yrs x n_srv_fleets]`. See
+  Named list, by survey data source (`"SrvIdx"`, `"SrvAgeComps_pop"`,
+  and so on), of the season each fleet's year total is written into,
+  each an integer matrix `[n_yrs x n_srv_fleets]` (default = `NULL`,
+  season 1). See
   [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md).
-  Default `NULL`.
 
 - SrvIdx_Cov:
 
-  List with one element per fleet holding the fixed covariance over that
-  fleet's fitted index observations, ordered by scanning `UseSrvIdx` in
-  array order. Required for mvn fleets. Default `NULL`.
+  List with one fixed covariance matrix per fleet, over that fleet's
+  fitted index observations in the order they appear in `UseSrvIdx`
+  (default = `NULL`). Required for `"mvn"` fleets.
 
 - UseSrvIdx:
 
-  Fit flags `[n_regions x n_yrs x n_seas x n_srv_fleets]` from the
-  estimation model, used to place each simulated cell in the covariance.
-  Its year dim may be shorter than the simulation, in which case later
-  years draw with the mean factor scale and loading. Required for mvn
-  fleets. Default `NULL`.
+  Indicator array from the estimation model
+  `[n_regions x n_yrs x n_seas x n_srv_fleets]`, used to place each
+  simulated observation in `SrvIdx_Cov` (default = `NULL`). Required for
+  `"mvn"` fleets. The year dimension may be shorter than `n_yrs`, in
+  which case later years use the mean scale and loading.
 
 - comp_srv_caal_like:
 
-  Conditional age-at-length likelihood per fleet: \`"Multinomial"\` (0),
-  \`"Dirichlet-Multinomial"\` (1) or \`"none"\` (999, default). The
-  survey twin of \`comp_fish_caal_like\`, and only these two families
-  exist for CAAL.
+  Conditional age-at-length likelihood for each fleet `[n_srv_fleets]`
+  (default = `999`). Options:
+
+  - `"Multinomial"` (`0`): Multinomial
+
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
+
+  - `"none"` (`999`): Not simulated
 
 - ISS_Srv_caal:
 
-  Number of fish aged within each length row, \`n_regions x n_yrs x
-  n_seas x n_caal_lens x n_sexes x n_srv_fleets x n_sims\`. A bin whose
-  sample size rounds to zero is skipped. \`NULL\` (default) draws no
-  CAAL; supplying it alongside a likelihood other than \`"none"\`
-  switches \`do_srv_caal\` on. Requires \`n_lens\`.
+  Number of fish aged in each length bin
+  `[n_regions x n_yrs x n_seas x n_caal_lens x n_sexes x n_srv_fleets x n_sims]`
+  (default = `NULL`, no conditional age-at-length). Conditional
+  age-at-length is simulated when this is supplied and
+  `comp_srv_caal_like` is not `"none"`. A bin whose sample size rounds
+  to zero is skipped. Requires `n_lens`.
 
 - ln_Srv_caal_theta:
 
-  Log overdispersion for the Dirichlet-multinomial, \`n_regions x
-  n_sexes x n_srv_fleets\`, read under the split types and ignored under
-  the multinomial. Default log(1).
+  Overdispersion for the Dirichlet-multinomial, log scale
+  `[n_regions x n_sexes x n_srv_fleets]` (default = `NULL`, `log(1)`).
 
 - ln_Srv_caal_theta_agg:
 
-  The aggregated type's counterpart, length \`n_srv_fleets\`. Default
-  log(1).
+  Overdispersion for aggregated conditional age-at-length, log scale
+  `[n_srv_fleets]` (default = `NULL`, `log(1)`).
 
 - Srv_caal_Type:
 
-  Composition structure per year and fleet, \`n_yrs x n_srv_fleets\`,
-  with the codes of \`Fish_caal_Type\`: \`"agg"\` (0), \`"spltRspltS"\`
-  (1), \`"spltRjntS"\` (2) or \`"none"\` (999, default). The simulator
-  takes the year by fleet array directly.
+  Conditional age-at-length structure `[n_yrs x n_srv_fleets]`, with the
+  options of `Fish_caal_Type` in
+  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
+  (default = `999`).
 
-- comp_srvage_like, comp_srvlen_like, comp_srvage_pop_like,
-  comp_srvlen_pop_like:
+- comp_srvage_like:
 
-  Composition likelihood per fleet for the four survey composition data
-  sources: 0/`"Multinomial"` (default), 1/`"Dirichlet-Multinomial"`,
-  2/`"iid-Logistic-Normal"`, 3/`"1d-Logistic-Normal"` or
-  4/`"2d-Logistic-Normal"`.
+  Survey age composition likelihood for each fleet `[n_srv_fleets]`
+  (default = `0`). Options:
 
-- ISS_SrvAgeComps, ISS_SrvLenComps:
+  - `"Multinomial"` (`0`): Multinomial
 
-  Input sample sizes
-  `[n_regions × n_yrs × n_seas × n_sexes × n_srv_fleets × n_sims]`.
-  Default 100.
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
 
-- ln_SrvAge_theta, ln_SrvLen_theta:
+  - `"iid-Logistic-Normal"` (`2`): Logistic-normal, independent bins
 
-  Log-scale overdispersion `[n_regions × n_sexes × n_srv_fleets]`, read
-  under likelihoods 1-4. Default log(1).
+  - `"1d-Logistic-Normal"` (`3`): Logistic-normal, AR1 across bins
 
-- ln_SrvAge_theta_agg, ln_SrvLen_theta_agg:
+  - `"2d-Logistic-Normal"` (`4`): Logistic-normal, AR1 across bins and a
+    constant correlation across sexes. Requires `"spltRjntS"`
+    compositions
 
-  The aggregated types' counterparts, length `n_srv_fleets`. Default
-  log(1).
+  - `"iid-Logistic-Normal-miss0"` (`5`): As `2`, with the variance
+    divided by the input sample size
 
-- SrvAge_corr_pars_agg, SrvLen_corr_pars_agg:
+  - `"1d-Logistic-Normal-miss0"` (`6`): As `3`, with the variance
+    divided by the input sample size and a positive correlation
 
-  The aggregated types' counterparts, length `n_srv_fleets`, read under
-  likelihood 3. Default 0.01.
+  - `"2d-Logistic-Normal-miss0"` (`7`): As `4`, with the variance
+    divided by the input sample size and positive correlations
 
-- SrvAge_corr_pars, SrvLen_corr_pars:
+  - `"none"` (`999`): Not simulated
 
-  Correlation parameters `[n_regions × n_sexes × n_srv_fleets × 2]`, the
-  age AR1 and the sex correlation, read under likelihoods 3 and 4.
-  Default 0.01.
+- ISS_SrvAgeComps:
 
-- SrvAgeComps_Type, SrvLenComps_Type, SrvAgeComps_pop_Type,
-  SrvLenComps_pop_Type:
+  Input sample size for survey age compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]`
+  (default = `100`).
 
-  Composition structure `[n_yrs × n_srv_fleets]`: 0/`"agg"`,
-  1/`"spltRspltS"`, 2/`"spltRjntS"` (default) or 999/`"none"`.
+- ln_SrvAge_theta:
 
-- ISS_SrvAgeComps_pop, ISS_SrvLenComps_pop:
+  Overdispersion (Dirichlet-multinomial) or sd (logistic-normal) for
+  survey age compositions, log scale
+  `[n_regions x n_sexes x n_srv_fleets]` (default = `log(1)`).
 
-  The population-specific counterparts, with a leading `n_pop` dim.
-  Default 100.
+- ln_SrvAge_theta_agg:
 
-- ln_SrvAge_pop_theta, ln_SrvLen_pop_theta:
+  Overdispersion or sd for aggregated survey age compositions, log scale
+  `[n_srv_fleets]` (default = `log(1)`).
 
-  Log-scale overdispersion for the population-specific data sources
-  `[n_pop × n_regions × n_sexes × n_srv_fleets]`. Default log(1).
+- SrvAge_corr_pars_agg:
 
-- ln_SrvAge_pop_theta_agg, ln_SrvLen_pop_theta_agg:
+  Correlation across bins for aggregated survey age compositions,
+  unconstrained `[n_srv_fleets]` (default = `0.01`).
 
-  Their aggregated counterparts `[n_pop × n_srv_fleets]`. Default
-  log(1).
+- SrvAge_corr_pars:
 
-- SrvAge_pop_corr_pars, SrvLen_pop_corr_pars:
+  Correlation parameters for survey age compositions, unconstrained
+  `[n_regions x n_sexes x n_srv_fleets x 2]` (default = `0.01`). The
+  first is the correlation across bins and the second the correlation
+  across sexes.
 
-  Correlation parameters for the population-specific data sources
-  `[n_pop × n_regions × n_sexes × n_srv_fleets × 2]`. Default 0.01.
+- SrvAgeComps_Type:
 
-- SrvAge_pop_corr_pars_agg, SrvLen_pop_corr_pars_agg:
+  Survey age composition structure `[n_yrs x n_srv_fleets]` (default =
+  `2`). Options:
 
-  Their aggregated counterparts `[n_pop × n_srv_fleets]`. Default 0.01.
+  - `"agg"` (`0`): Aggregated across regions and sexes
+
+  - `"spltRspltS"` (`1`): Split by region and sex
+
+  - `"spltRjntS"` (`2`): Split by region, joint by sex
+
+  - `"none"` (`999`): Not simulated
+
+- comp_srvlen_like:
+
+  Survey length composition likelihood for each fleet, with the options
+  of `comp_srvage_like` (default = `0`).
+
+- ISS_SrvLenComps:
+
+  Input sample size for survey length compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]`
+  (default = `100`).
+
+- ln_SrvLen_theta:
+
+  Overdispersion or sd for survey length compositions, log scale
+  `[n_regions x n_sexes x n_srv_fleets]` (default = `log(1)`).
+
+- ln_SrvLen_theta_agg:
+
+  Overdispersion or sd for aggregated survey length compositions, log
+  scale `[n_srv_fleets]` (default = `log(1)`).
+
+- SrvLen_corr_pars_agg:
+
+  Correlation across bins for aggregated survey length compositions,
+  unconstrained `[n_srv_fleets]` (default = `0.01`).
+
+- SrvLen_corr_pars:
+
+  Correlation parameters for survey length compositions, as
+  `SrvAge_corr_pars` `[n_regions x n_sexes x n_srv_fleets x 2]` (default
+  = `0.01`).
+
+- SrvLenComps_Type:
+
+  Survey length composition structure, with the options of
+  `SrvAgeComps_Type` (default = `2`).
+
+- comp_srvage_pop_like:
+
+  Population-specific survey age composition likelihood, with the
+  options of `comp_srvage_like` (default = `0`).
+
+- ISS_SrvAgeComps_pop:
+
+  Input sample size for population-specific survey age compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]`
+  (default = `100`).
+
+- ln_SrvAge_pop_theta:
+
+  Overdispersion or sd for population-specific survey age compositions,
+  log scale `[n_pop x n_regions x n_sexes x n_srv_fleets]` (default =
+  `log(1)`).
+
+- ln_SrvAge_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific survey age
+  compositions, log scale `[n_pop x n_srv_fleets]` (default = `log(1)`).
+
+- SrvAge_pop_corr_pars:
+
+  Correlation parameters for population-specific survey age
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_srv_fleets x 2]` (default = `0.01`).
+
+- SrvAge_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific survey age
+  compositions, unconstrained `[n_pop x n_srv_fleets]` (default =
+  `0.01`).
+
+- SrvAgeComps_pop_Type:
+
+  Population-specific survey age composition structure, with the options
+  of `SrvAgeComps_Type` (default = `2`).
+
+- comp_srvlen_pop_like:
+
+  Population-specific survey length composition likelihood, with the
+  options of `comp_srvage_like` (default = `0`).
+
+- ISS_SrvLenComps_pop:
+
+  Input sample size for population-specific survey length compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_srv_fleets x n_sims]`
+  (default = `100`).
+
+- ln_SrvLen_pop_theta:
+
+  Overdispersion or sd for population-specific survey length
+  compositions, log scale `[n_pop x n_regions x n_sexes x n_srv_fleets]`
+  (default = `log(1)`).
+
+- ln_SrvLen_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific survey length
+  compositions, log scale `[n_pop x n_srv_fleets]` (default = `log(1)`).
+
+- SrvLen_pop_corr_pars:
+
+  Correlation parameters for population-specific survey length
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_srv_fleets x 2]` (default = `0.01`).
+
+- SrvLen_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific survey
+  length compositions, unconstrained `[n_pop x n_srv_fleets]` (default =
+  `0.01`).
+
+- SrvLenComps_pop_Type:
+
+  Population-specific survey length composition structure, with the
+  options of `SrvAgeComps_Type` (default = `2`).
 
 - SrvLenComps_sel:
 
-  Character vector `[n_srv_fleets]`, `"age"` (default) or `"length"`, as
-  in
-  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md).
-  `"length"` spreads the numbers present at each age over length and
-  selects them length by length, so the length compositions read
-  `srv_sel_l_input`. Integer codes also work: `0` = `"age"`, `1` =
-  `"length"`.
+  Whether survey length compositions are selected at age or at length,
+  as in
+  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
+  `[n_srv_fleets]` (default = `"age"`). Options:
+
+  - `"age"` (`0`): Selected at age
+
+  - `"length"` (`1`): The numbers at each age are spread over length and
+    selected with `srv_sel_l_input`
 
 - srv_sel_l_input:
 
   Survey selectivity at length
-  `[n_regions × n_yrs × n_lens × n_sexes × n_srv_fleets × n_sims]`, read
-  under `SrvLenComps_sel = "length"`.
+  `[n_regions x n_yrs x n_lens x n_sexes x n_srv_fleets x n_sims]`
+  (default = `NULL`). Required when any `SrvLenComps_sel = "length"`.
 
 ## Value
 
-`sim_list` with the survey fields appended: `$srv_sel`, `$srv_q`,
-`$ObsSrvIdx_SE`, `$ObsSrvIdx_pop_SE`, `$t_srv`, `$srv_idx_type`, and,
-for each of the four composition data sources, its likelihood, input
-sample sizes, overdispersion, correlation parameters and composition
-type. Character codes are converted to integers before storage.
+Updated `sim_list` with the survey inputs, character options converted
+to integer codes.
 
 ## See also
 

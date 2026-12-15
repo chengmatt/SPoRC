@@ -7,23 +7,26 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2024 Gulf of Alaska dusky rockfish
-assessment in `SPoRC`. Every structural choice below follows the
-assessment rather than `SPoRC`’s defaults, and the two fits agree to a
-median of $`6\times10^{-3}`$ percent in spawning biomass.
-
-The model is single region, single sex, single season, with one fishery
-fleet and one survey:
+In this vignette, we will demonstrate how the 2024 Gulf of Alaska dusky
+rockfish stock assessment can be set up in `SPoRC`, and compare model
+outputs from `SPoRC` to the existing ADMB model. All model options
+follow the assessment rather than the `SPoRC` defaults, and the two
+models give nearly identical estimates. The assessment is a
+single-region model with 1 sex, 1 season, 1 fishery fleet, and 1 survey
+fleet, and is fit to the following data:
 
 | Source                      | Years     | Observations | Likelihood          |
 |-----------------------------|-----------|--------------|---------------------|
-| Catch                       | 1977–2024 | 48           | Lognormal, weighted |
-| Bottom trawl survey biomass | 1990–2023 | 16           | Lognormal           |
-| Fishery age compositions    | 2000–2022 | 15           | Multinomial         |
-| Fishery length compositions | 1991–2023 | 18           | Multinomial         |
-| Survey age compositions     | 1990–2023 | 16           | Multinomial         |
+| Catch                       | 1977-2024 | 48           | Lognormal, weighted |
+| Bottom trawl survey biomass | 1990-2023 | 16           | Lognormal           |
+| Fishery age compositions    | 2000-2022 | 15           | Multinomial         |
+| Fishery length compositions | 1991-2023 | 18           | Multinomial         |
+| Survey age compositions     | 1990-2023 | 16           | Multinomial         |
 
-Model ages run 4 to 33 with a plus group, and lengths 21 to 52 cm.
+Ages are modeled from 4 to 33 (with a plus group), and lengths from 21
+to 52 cm.
+
+First, let us load in any necessary packages and data.
 
 ``` r
 
@@ -39,9 +42,12 @@ n_yrs <- length(yrs)
 
 ## Model dimensions
 
-Because the model is single region and single sex, the population,
-region, season and sex subscripts used in the model equations all
-collapse to one, and are dropped from the notation below.
+We first set up the model dimensions with `Setup_Mod_Dim`. Given that
+this is a single-region, single-sex model, the population, region,
+season, and sex indices in the model equations all equal 1, and are
+dropped from the equations below. We also turn off the lognormal bias
+correction of the recruitment and initial age deviations
+(`bias_correct_pe = "none"`), since the assessment applies neither.
 
 ``` r
 
@@ -64,17 +70,18 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment
 
-Recruitment is a mean with annual deviations rather than a stock recruit
-function:
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. Here, no stock
+recruitment relationship is assumed, and recruitment is estimated as a
+mean with annual deviations:
 
 ``` math
 \text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \ell^{\text{Rec}} = \sum_{y}\dfrac{\left(\epsilon_{y}^{\text{Rec}}\right)^{2}}{2\sigma_{R}^{2}}
 ```
 
-with $`\sigma_{R}`$ fixed at $`\exp(-0.1068576)`$, roughly $`0.899`$.
-The assessment applies no lognormal bias correction, to recruitment or
-to the initial ages, and `bias_correct_pe = "none"` in `Setup_Mod_Dim`
-is how that is specified.
+Additionally, `sigmaR` is fixed at roughly 0.899, and the initial age
+structure is derived by assuming a geometric series
+(`init_age_strc = 1`).
 
 ``` r
 
@@ -92,10 +99,10 @@ input_list <- Setup_Mod_Rec(
 
 ## Biological dynamics
 
-Natural mortality is fixed at $`0.07`$ for every age and year, so no
-prior is needed. Length compositions are fit through a size at age
-transition matrix, and age compositions pass through an ageing error
-matrix.
+Next, natural mortality is fixed at 0.07 for all ages and years in
+`Setup_Mod_Biologicals`, so no prior is needed. Length compositions are
+fit to through a size-age transition matrix, and age compositions
+through an ageing error matrix, so both are supplied here.
 
 ``` r
 
@@ -114,8 +121,8 @@ input_list <- Setup_Mod_Biologicals(
 
 ## Movement and tagging
 
-The model is single region, so movement is an identity matrix and no
-tagging data are used. Both still have to be declared.
+Given that this is a single-region model, movement is an identity matrix
+and no tagging data are used, although both still need to be specified.
 
 ``` r
 
@@ -131,13 +138,13 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The assessment writes its catch and F statements as weighted sums of
-squares. A weighted sum of squares and a normal likelihood with a fixed
-standard deviation are the same statement up to a constant, related by
-$`\sigma = 1/\sqrt{2w}`$. Here $`\sigma^{C}`$ and $`\sigma^{F}`$ are
-both fixed at $`1/\sqrt{2}`$, which makes the quadratic term an
-unweighted sum of squares, and the year specific catch weights are then
-applied through `Wt_Catch` in the weighting section.
+The assessment fits catch and penalizes the F deviations with weighted
+sums of squares, which are equivalent to a normal likelihood with a
+fixed standard deviation (up to a constant), where
+$`\sigma = 1/\sqrt{2w}`$. Here, the standard deviations for catch and
+the F deviations are both fixed at $`1/\sqrt{2}`$, which gives an
+unweighted sum of squares, and the year-specific catch weights are
+applied through `Wt_Catch` in `Setup_Mod_Weighting`:
 
 ``` math
 \ell^{\text{Catch}} = \sum_{y} w_{y}^{\text{Catch}}\left(\log C_{y}^{\text{obs}} - \log C_{y}^{\text{pred}}\right)^{2}
@@ -165,9 +172,9 @@ suppressWarnings(
 
 ## Fishery compositions
 
-There is no fishery index in this assessment, only compositions, so
-`fish_idx_type` is `"none"`. Both age and length compositions are
-aggregated over the region and fit multinomially.
+There is no fishery index in this assessment, so
+`fish_idx_type = "none"`. Fishery age and length compositions are both
+aggregated and fit to with a multinomial likelihood.
 
 ``` r
 
@@ -192,11 +199,12 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 
 ## Survey index and compositions
 
-The survey index is lognormal, so its standard error has to be on the
-log scale. The assessment reports an arithmetic standard error, and the
-conversion is the coefficient of variation, which for a lognormal is the
-log scale standard deviation to first order. That is the only
-transformation applied to the survey data.
+The bottom trawl survey provides a biomass index and age compositions.
+Given that the index is lognormal, its standard error needs to be on the
+log scale. The assessment reports an arithmetic standard error, so we
+divide it by the index to get the coefficient of variation, which is
+approximately the log-scale standard deviation of a lognormal. This is
+the only transformation applied to the survey data.
 
 ``` r
 
@@ -222,16 +230,16 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 
 ## Fishery selectivity and catchability
 
-Both fleets use the $`a_{50}`$ and $`a_{95}`$ parameterization of the
-logistic, which is `logist2`:
+Fishery and survey selectivity are both logistic, parameterized with
+$`a_{50}`$ and $`a_{95}`$ (`logist2`):
 
 ``` math
 \text{Sel}_{a} = \dfrac{1}{1 + 19^{\left(a_{50} - a\right)/a_{95}}}
 ```
 
-Selectivity is time invariant, so there are no deviations and no process
-error. Fishery catchability is not used, because there is no fishery
-index to scale.
+Selectivity is constant through time, so there are no deviations or
+process error. Fishery catchability is fixed, since there is no fishery
+index.
 
 ``` r
 
@@ -248,9 +256,8 @@ input_list <- Setup_Mod_Fishsel_and_Q(
 
 ## Survey selectivity and catchability
 
-Survey selectivity takes the same logistic form. Catchability is
-estimated under a lognormal prior centered on $`1`$ with a standard
-deviation of $`1/\sqrt{5}`$:
+Survey catchability is estimated with a lognormal prior centered on 1
+with a standard deviation of $`1/\sqrt{5}`$:
 
 ``` math
 \ell^{q} = \dfrac{\left(\log q - \log \mu_{q}\right)^{2}}{2\sigma_{q}^{2}}
@@ -284,11 +291,11 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 
 ## Weighting
 
-The assessment down weights the early catch series, which was
-reconstructed, relative to the observer era: a weight of $`2`$ through
-1991 and $`50`$ after. The survey index has $`1.66`$ and the F penalty
-$`2`$. Survey length compositions are present in the data object but are
-given a weight of zero, which is how the assessment treats them.
+Lastly, catches through 1991, which were reconstructed, are given a
+lower weight than catches from the observer era, and the survey index
+and F penalty are weighted as in the assessment. Survey length
+compositions are in the data object but are given a weight of zero,
+since they are not fit to in the assessment.
 
 ``` r
 
@@ -325,6 +332,9 @@ input_list <- Setup_Mod_Weighting(
 
 ## Fitting and comparison
 
+We are finally done with the setup! Now, we can fit the model with
+`fit_model`.
+
 ``` r
 
 est <- fit_model(input_list$data, input_list$par, input_list$map,
@@ -336,14 +346,11 @@ est$sdrep <- RTMB::sdreport(est)
     final jnLL: 1425.732   max |gradient|: 5.8e-13
     pdHess: TRUE
 
-The assessment’s own quantities are read from its report file, which is
-a flat label then numbers dump, so each quantity is pulled by its label
-rather than by line number. The figure script holds the reader; the
-fields used here are spawning biomass, numbers at age, fully selected F
-and the two selectivity curves.
-
-Five quantities are compared, and all five agree to better than
-$`0.014`$ percent at their worst year:
+The ADMB quantities are read by their labels from the assessment’s
+report file (in the figure script), where we use spawning biomass,
+numbers at age, fully selected F, and the fishery and survey selectivity
+curves. All five quantities compared agree closely between the two
+models:
 
 | Quantity            | Median difference | Maximum difference |
 |---------------------|-------------------|--------------------|
@@ -355,7 +362,7 @@ $`0.014`$ percent at their worst year:
 
 ![](figures/x_goa_dusky_ts_comparison.png)
 
-Selectivity is time invariant in both fleets, so a single curve per gear
-has everything.
+Given that selectivity is constant through time, a single curve is shown
+for each fleet.
 
 ![](figures/x_goa_dusky_sel_comparison.png)

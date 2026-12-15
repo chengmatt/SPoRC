@@ -1,10 +1,9 @@
-# BSAI Atka Mackerel data for single region case study
+# BSAI Atka mackerel data for single region case study
 
-A dataset containing the necessary elements for the BSAI Atka mackerel
-case study, including model inputs (dimensions, biologicals, catch,
-survey index, and compositions), the ADMB MLE parameter estimates, and
-the AMAK derived quantities and likelihood components used for bridge
-verification.
+A data list containing inputs for the BSAI Atka mackerel case study
+(dimensions, biologicals, catch, survey index and compositions),
+together with the AMAK maximum likelihood estimates, derived quantities
+and likelihood components used to check the bridge.
 
 ## Usage
 

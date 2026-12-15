@@ -7,11 +7,11 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study reproduces the 2025 West Coast sablefish assessment, run
-in Stock Synthesis 3, in `SPoRC`.
-
-The model is single region, two sex, single season, with six catch
-fleets and four trawl surveys:
+In this vignette, we will demonstrate how the 2025 West Coast sablefish
+assessment, run in Stock Synthesis 3, can be set up in `SPoRC`, and
+compare outputs from `SPoRC` to the assessment. The assessment is a
+single-region, single season model with 2 sexes, 6 catch fleets and 4
+trawl surveys:
 
 | Source | Years | Observations | Likelihood |
 |----|----|----|----|
@@ -20,15 +20,15 @@ fleets and four trawl surveys:
 | Fishery age compositions, six fleets | 1983–2024 | 198 | Multinomial |
 | Survey age compositions, four surveys | 1983–2024 | 52 | Multinomial |
 
-The assessment fits one further data source that this bridge does not,
-an index of the recruitment deviations themselves over 2020–2024, and
-the section on it below says what leaving it out costs.
+The assessment also fits an index of the recruitment deviations over
+2020–2024, which is left out here (see the section on it below). Ages
+run from $`a = 0`$ to $`a_{+} = 70`$, with compositions binned from
+$`0`$ to $`50`$, and years run from $`y_{1} = 1890`$ to
+$`y_{\text{end}} = 2024`$. Recruitment is at age 0 from the same year’s
+spawning biomass, on a Beverton-Holt curve with steepness fixed at 0.75
+and $`\sigma_{R} = 1.4`$.
 
-Ages run $`a = 0`$ to $`a_{+} = 70`$ with compositions binned to $`0`$
-to $`50`$, and model years run $`y_{1} = 1890`$ to
-$`y_{\text{end}} = 2024`$. Recruitment is age 0 and comes off the same
-year’s spawning biomass, on a Beverton-Holt curve with steepness fixed
-at 0.75 and $`\sigma_{R} = 1.4`$.
+First, let us load in any necessary packages and data.
 
 ``` r
 
@@ -47,54 +47,39 @@ n_srv <- dat$n_srv_fleets
 
 ### What Stock Synthesis says differently
 
-Seven conventions hold the whole bridge, and each of them can easily
-forgotten if missed. Age 0 fish spawn in the equilibrium year only.
-Spawning biomass is female numbers times fecundity at age, formed before
-the year’s recruits settle, so the age 0 cell is empty in every year the
-model runs. The unfished equilibrium is different: it already holds
-$`R_{0}/2`$ at age 0, and that is what $`SSB_{y_{1}}`$ and $`S_{0}`$ are
-built from. Dropping those fish everywhere moves $`S_{0}`$ by 0.009
-percent, which the Beverton-Holt then propagates into recent
-recruitment. `SPoRC` forms the first year’s spawning biomass from the
-initial numbers and every later year’s from the survivors, so a maturity
-at age 0 that is the fecundity ratio in $`y_{1}`$ and zero afterwards is
-exact.
+Seven conventions hold the whole bridge, and each of them can easily be
+forgotten if missed.
 
-The recruitment deviation is not the deviation. Stock Synthesis
-generates recruitment as
-
-``` math
-R_{y} = f(SSB_{y}) \cdot \exp\left(\varepsilon_{y} - \tfrac{1}{2}b_{y}\sigma_{R}^{2}\right)
-```
-
-with $`b_{y}`$ the bias ramp, so `SPoRC`’s deviation is the assessment’s
-less the bias term. The ramp’s four breakpoints (1974, 1979, 2023, 2024)
-are given to `bias_year` in deviation index space rather than as
-calendar years.
-
-Fishing mortality is solved, not estimated. Under the hybrid method
-Stock Synthesis conditions $`F`$ on the catch, while `SPoRC` estimates
-it against a lognormal catch likelihood at the data file’s CV of 0.01.
-The two agree to six digits, which is as close as that likelihood’s CV
-of 0.01 holds them.
-
-Extra survey standard deviation is added, not combined in quadrature.
-For each survey,
-$`\sigma_{y} = \sigma_{y}^{\text{input}} + \sigma^{\text{extra}}`$.
-`SPoRC` currently has no parameter for it, so it is kept at the
-assessment’s estimate.
-
-Two fleets have two composition data sources. The trawl fishery and the
-West Coast groundfish bottom trawl survey each have sexed and unsexed
-compositions in the same years. `SPoRC` holds one composition type per
-fleet, so each gets a second fleet sharing the first’s selectivity: a
-fishery fleet companion with no catch observation, and a survey fleet
-companion with no index.
+1.  Age 0 fish spawn in the equilibrium year only. Spawning biomass is
+    female numbers times fecundity at age, calculated before the year’s
+    recruits settle, so age 0 is empty in every model year, but the
+    unfished equilibrium (and so $`SSB_{y_{1}}`$ and $`S_{0}`$) already
+    holds $`R_{0}/2`$ at age 0. Dropping those fish changes $`S_{0}`$ by
+    0.009 percent, which the Beverton-Holt then propagates into recent
+    recruitment. Since `SPoRC` calculates the first year’s spawning
+    biomass from the initial numbers and later years from the survivors,
+    a maturity at age 0 equal to the fecundity ratio in $`y_{1}`$ and
+    zero afterwards reproduces this exactly,
+2.  `SPoRC`’s recruitment deviation is the assessment’s less the bias
+    correction,
+3.  Stock Synthesis solves fishing mortality from the catch (the hybrid
+    method), while `SPoRC` estimates it against a lognormal catch
+    likelihood at a CV of 0.01, so the two agree to six digits,
+4.  The extra survey standard deviation is added to the input standard
+    error, not combined in quadrature,
+    $`\sigma_{y} = \sigma_{y}^{\text{input}} + \sigma^{\text{extra}}`$,
+    and
+5.  The trawl fishery and the West Coast groundfish bottom trawl survey
+    each have sexed and unsexed compositions in the same years. `SPoRC`
+    holds one composition type per fleet, so each gets a second fleet
+    sharing the first’s selectivity: a fishery fleet companion with no
+    catch observation, and a survey fleet companion with no index.
 
 ## Model dimensions
 
-Single region, single season and two sexes, so the population, region
-and season subscripts collapse to one and are dropped throughout.
+We first set up the model dimensions with `Setup_Mod_Dim`. The model is
+single region and single season with two sexes, so the population,
+region and season subscripts are dropped throughout.
 
 ``` r
 
@@ -115,11 +100,16 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment
 
-Recruitment is age 0 off the same year’s spawning biomass, which is
-`rec_lag = 0`, on a Beverton-Holt curve at fixed steepness. The model
-starts from an unfished equilibrium with no initial deviations and no
-initial fishing mortality, so `InitDevs_spec = "fix"` and the initial
-age structure is the bare geometric series.
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. In the case of
+West Coast sablefish, recruitment is parameterized as such:
+
+1.  A Beverton-Holt curve at fixed steepness, with age 0 recruits from
+    the same year’s spawning biomass (`rec_lag = 0`),
+2.  A recruitment bias ramp (`do_rec_bias_ramp = 1`), and
+3.  An unfished equilibrium start with no initial deviations and no
+    initial fishing mortality (`InitDevs_spec = "fix"`), so the initial
+    age structure is a geometric series.
 
 ``` r
 
@@ -146,25 +136,33 @@ input_list <- Setup_Mod_Rec(
 )
 ```
 
-Steepness is bounded on a logit over $`(0.2, 1)`$, so the fixed value
-goes in transformed. `SR_ref_yr = 1` puts the unfished spawning biomass
-per recruit on the first year’s weight and fecundity at age, which is
-where the assessment computes $`S_{0}`$.
+Stock Synthesis generates recruitment as
 
-`bias_year` is the one argument here that is easy to get wrong. It is
-indexed in deviation space, not in calendar years, and the assessment’s
-four breakpoints are the `last_early_yr_nobias_adj`,
-`first_yr_fullbias_adj`, `last_yr_fullbias_adj` and
-`first_recent_yr_nobias_adj` of its control file. The bridge stage below
-checks the resulting ramp against the assessment’s own `biasadjuster`
-column, which is the cheapest way to know it went in right.
+``` math
+R_{y} = f(SSB_{y}) \cdot \exp\left(\varepsilon_{y} - \tfrac{1}{2}b_{y}\sigma_{R}^{2}\right)
+```
+
+where $`b_{y}`$ is the bias ramp, so `SPoRC`’s deviation is the
+assessment’s less the bias term. Note that `bias_year` is easy to get
+wrong. The four breakpoints (1974, 1979, 2023 and 2024) are supplied as
+indices of the recruitment deviations, not as calendar years, and are
+the `last_early_yr_nobias_adj`, `first_yr_fullbias_adj`,
+`last_yr_fullbias_adj` and `first_recent_yr_nobias_adj` of the
+assessment’s control file. The bridge stage below checks the resulting
+ramp against the assessment’s `biasadjuster` column.
+
+Steepness is bounded on a logit scale over $`(0.2, 1)`$, so the fixed
+value is supplied transformed. `SR_ref_yr = 1` calculates unfished
+spawning biomass per recruit from the first year’s weight and fecundity
+at age, which is where the assessment calculates $`S_{0}`$.
 
 ## Biological dynamics
 
-Weight at age and fecundity at age are empirical and year specific, read
-from the assessment’s `wtatage.ss`. Maturity is the ratio of the two, so
-spawning biomass is numbers times fecundity, with the age 0 cell with
-its value in the equilibrium year alone.
+Next, we parameterize the biological dynamics with
+`Setup_Mod_Biologicals`. Weight-at-age and fecundity-at-age are
+empirical and year-specific, from the assessment’s `wtatage.ss`.
+Maturity is the ratio of the two, so spawning biomass is numbers times
+fecundity (see point 1 above for age 0).
 
 ``` r
 
@@ -190,17 +188,16 @@ input_list <- Setup_Mod_Biologicals(
 input_list$data$MatAA[1, 1, 1, 1, 1, 1] <- dat$mat_age0_yr1
 ```
 
-Natural mortality is one value for both sexes, the assessment’s male
-parameter being set equal to the female’s, under a lognormal prior with
-median $`e^{-2.631}`$ and standard deviation 0.31 on the log scale.
-
-The ageing error matrix maps the 71 modeled ages onto the 51 composition
-bins, the last of which accumulates. The assessment prints it with the
-observed bins descending, so it is transposed on the way in.
+Natural mortality is one value for both sexes (the assessment sets the
+male parameter equal to the female’s), with a lognormal prior. The
+ageing error matrix maps the 71 model ages onto the 51 composition bins,
+with the last bin accumulating. The assessment prints it with the
+observed bins descending, so it is transposed.
 
 ## Movement and tagging
 
-Neither is used.
+Given that this is a single-region model, neither movement nor tagging
+is used.
 
 ``` r
 
@@ -211,6 +208,8 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 ```
 
 ## Catch and fishing mortality
+
+Fishery dynamics are then set up with `Setup_Mod_Catch_and_F`.
 
 ``` r
 
@@ -227,22 +226,23 @@ input_list <- Setup_Mod_Catch_and_F(
 
 The assessment has no fishing mortality penalty and no mean fishing
 mortality parameter, so `Use_F_pen = 0` and `ln_F_mean_spec = "fix"`
-leave the deviations with all of $`\log F`$. Fixing the mean matters:
-with the deviations unpenalized the mean and their average are exactly
-redundant, and fixing one of them is what keeps that ridge from going
-off the rails.
+leave the deviations with all of $`\log F`$ (with unpenalized
+deviations, the mean and the average deviation are confounded, so the
+mean needs to be fixed).
 
 Years before a fleet’s first landing are true fishery closures, entered
 as a zero catch with `UseCatch = 0`, which forces $`F`$ to zero and
-drops the deviation. The trawl fleet’s composition companion is
-different: it has no catch observation at all, entered as `NA`, which
-leaves its fishing mortality estimated. Seeded at $`10^{-12}`$ it takes
-nothing out of the population, so its catch at age is the trawl fleet’s
-numbers at age scaled by the same selectivity, which is what makes its
-compositions the right expectation. This is needed because one fleet
+drops the deviation. In contrast, the trawl fleet’s companion has no
+catch observations at all (`NA`), so its fishing mortality is still
+estimated. Started at $`10^{-12}`$, it removes no fish, so its catch at
+age is the trawl fleet’s numbers at age scaled by the same selectivity,
+which gives the expected compositions. This is needed because one fleet
 can’t have two sets of composition data.
 
 ## Fishery compositions
+
+Fishery compositions are set up with `Setup_Mod_FishIdx_and_Comps`, with
+no fishery index for any fleet.
 
 ``` r
 
@@ -267,23 +267,23 @@ input_list <- Setup_Mod_FishIdx_and_Comps(
 )
 ```
 
-`FishAgeComps_Type` is where the two composition data sources show up.
-The three gear fleets have sexed compositions, which is `spltRjntS`,
-females and males in one vector normalized together. The three discard
-fleets and the trawl companion have compositions with the sexes pooled,
-which is `agg`.
-
-The sample sizes were built as
+The three gear fleets have sexed compositions (`spltRjntS`, females and
+males in one vector normalized together), while the three discard fleets
+and the trawl companion have compositions with the sexes pooled (`agg`).
+The input sample sizes were calculated as
 
 ``` math
 \text{ISS}_{y} = N_{y} \cdot \nu_{f} \big/ \left(1 + n_{\text{bins}} \cdot 0.001\right)
 ```
 
-with $`\nu_{f}`$ the assessment’s variance adjustment for that fleet,
-which run from 0.005 to 0.97 here, and $`n_{\text{bins}}`$ 102 for a
-sexed composition and 51 for a pooled one.
+where $`\nu_{f}`$ is the assessment’s variance adjustment for that fleet
+(0.005 to 0.97 here), and $`n_{\text{bins}}`$ is 102 for a sexed
+composition and 51 for a pooled one.
 
 ## Survey indices and compositions
+
+The same arguments are expected for survey indices and compositions
+(`Setup_Mod_SrvIdx_and_Comps`).
 
 ``` r
 
@@ -329,24 +329,28 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(
 )
 ```
 
-All four surveys are in month 7, so `t_srv = 0.5` and the index is
-formed from numbers decayed half a year. The standard errors already
-hold the extra standard deviation added to them.
+All four surveys are in month 7, so `t_srv = 0.5`. The reported survey
+standard errors already include the assessment’s extra standard
+deviation, so it is subtracted and then estimated as an additive term
+for fleets 2 and 3, while fleets 1 and 4 are kept at none (the
+assessment’s lower bound).
 
 ## Selectivity
 
-Every fleet is on the age based double normal, `dbnrml`, six parameters
-controlling the start of the plateau, its end, the ascending and
-descending widths, and the selectivity at the first and last bins. Three
-things about how the assessment arranges them have to come across.
+Every fleet uses the age-based double normal (`dbnrml`), with six
+parameters for the start and end of the plateau, the ascending and
+descending widths, and the selectivity at the first and last bins. In
+the case of West Coast sablefish, selectivity is parameterized as such:
 
-The trawl and hook and line fleets change in 2002 and the two trawl and
-hook and line discard fleets in 2011 and 2019, which are time blocks.
-The pot fleet mirrors hook and line outright, and each composition
-companion mirrors its parent, which is `est_shared_f_x`. And the hook
-and line male curve is offsets on the female’s, with a fifth male
-parameter scaling the whole curve, which is
-`fish_sel_sex_offset = "par_apical"`.
+1.  Time blocks for the trawl and hook and line fleets, which change in
+    2002, and the trawl and hook and line discard fleets, which change
+    in 2011 and 2019,
+2.  The pot fleet shares the hook and line fleet’s selectivity, and each
+    companion shares its parent fleet’s selectivity (`est_shared_f_x`),
+    and
+3.  The hook and line male curve is an offset on the female’s, with a
+    fifth male parameter scaling the whole curve
+    (`fish_sel_sex_offset = "par_apical"`).
 
 ``` r
 
@@ -384,31 +388,29 @@ input_list <- Setup_Mod_Srvsel_and_Q(
 )
 ```
 
-Catchability floats in the assessment, meaning it is solved rather than
-estimated, which reaches the same optimum as estimating it. The
-composition companion of the bottom trawl survey has no index, so its
-catchability stays out of the parameter vector.
+Catchability is solved rather than estimated in the assessment, which
+reaches the same optimum, and the survey companion has no index, so its
+catchability is not estimated. The selectivity parameters are on the
+same scale in both models, so the assessment’s values are used as
+starting values, and both have 32.
 
-All six parameters are on the same scale in both, so the assessment’s
-values go straight in as starting values, and the parameter count comes
-out at the assessment’s own 32.
-
-`fish_sel_sex_offset = "par_apical"` is what holds the male curve. The
-`par` half makes the male slots offsets on the female’s, which is how
-the assessment writes the peak and the selectivity at the last bin. The
-`apical` half is the assessment’s fifth male parameter: the height the
-male ascending and descending limbs are built up to and the plateau sits
-at, with the two ends left where their own parameters put them. That is
-a different statement from a `"scale"` offset, which multiplies the
-finished curve and holds the ends along with it, and the difference is
-not cosmetic: the two agree on the curve at any one point but disagree
-about how it moves, so under a scale offset the assessment’s estimate is
-not a stationary point and the fit walks away from it. The male
-ascending and descending widths take no offset and the selectivity at
-the male first bin is read from the female’s parameter, exactly as the
-assessment does, so those three offsets are zero.
+Under `"par_apical"`, the `par` part makes the male parameters offsets
+on the female’s, as the assessment writes the peak and the selectivity
+at the last bin. The `apical` part is the assessment’s fifth male
+parameter, the height the male limbs are built up to and the plateau
+sits at, with the two ends left where their own parameters put them. A
+`"scale"` offset instead multiplies the finished curve, ends included,
+so the two agree on the curve at any one point but differ in how it
+changes, and under a scale offset the fit moves away from the
+assessment’s estimate. As in the assessment, the male ascending and
+descending widths have no offset and the male selectivity at the first
+bin uses the female’s parameter, so those three offsets are zero.
 
 ## Weighting
+
+The last helper function is `Setup_Mod_Weighting`. The assessment’s
+composition weights are already in the input sample sizes, so every
+weight is one.
 
 ``` r
 
@@ -426,39 +428,33 @@ parameters <- input_list$par
 mapping <- input_list$map
 ```
 
-The assessment’s composition weights are already in the sample sizes, so
-every weight here is one.
-
 ## The recruitment index this bridge leaves out
 
-The assessment carries one more survey fleet, Stock Synthesis fleet 11,
-which is not an index of the population at all. Its five observations
-over 2020–2024 are units 36, a normal likelihood on the recruitment
-deviation $`\varepsilon_{y}`$ itself, so its prediction would be
-$`q\left(\varepsilon_{y} - \mu_{y}\right)`$ with $`\mu_{y}`$ the center
-the recruitment penalty asserts for that year. That is an observation of
-a parameter rather than of anything the population dynamics produce: the
-fleet would read no numbers at age, so its selectivity, survey timing
-and weight at age would never be used, and its likelihood would have to
-be normal rather than lognormal because a deviation is signed.
+The assessment has one more survey fleet (Stock Synthesis fleet 11),
+with five observations over 2020–2024 in units 36, a normal likelihood
+on the recruitment deviation $`\varepsilon_{y}`$ itself. Its prediction
+would be $`q\left(\varepsilon_{y} - \mu_{y}\right)`$, where $`\mu_{y}`$
+is the center of the recruitment penalty for that year. This is an
+observation of a parameter rather than of the population, so the fleet
+would use no numbers at age, selectivity, survey timing or
+weight-at-age, and its likelihood would have to be normal, since a
+deviation can be negative.
 
-`SPoRC` has no index type for it, so it is not one of the five survey
-fleets above. What the assessment made of it is still in `dat$ss3`,
-whose likelihood and predicted index tables are its report as it stands,
-and that is what the comparisons below name and subtract. The same
-information can be brought in through machinery the package already has,
-as a covariate on recruitment in a `DSEM` (see `vignettes("ag_dsem")`),
-which is a statement about the process rather than a survey of it.
+`SPoRC` has no index type for this. The assessment’s likelihood and
+predicted index for it are in `dat$ss3`, and are subtracted in the
+comparisons below. The same information can instead be included as a
+covariate on recruitment in a `DSEM` (see
+[`vignette("ag_dsem")`](https://chengmatt.github.io/SPoRC/dev/articles/ag_dsem.md)),
+which describes the process rather than a survey of it.
 
 ## Starting at the assessment’s estimate
 
-Every parameter is set to the assessment’s maximum likelihood estimate,
-read from `ss3.par` at twelve significant digits rather than from the
-report file, which prints six. The bridge helper does this in one call;
-the pieces are the recruitment deviations less their bias correction,
-log fishing mortality as a fixed mean plus deviations, the four
-catchabilities, natural mortality, and the selectivity parameters in
-`SPoRC`’s transforms.
+Before fitting, we set every parameter to the assessment’s maximum
+likelihood estimate, read from `ss3.par` at twelve significant digits
+rather than from the report file, which prints six. The bridge helper
+sets the recruitment deviations (less their bias correction), log
+fishing mortality as a fixed mean plus deviations, the four
+catchabilities, natural mortality, and the selectivity parameters.
 
 ``` r
 
@@ -469,8 +465,8 @@ seed <- fit_model(input_list$data, input_list$par, input_list$map,
                   do_optim = FALSE, silent = TRUE)
 ```
 
-The comparison before anything is optimized, against a report file with
-six significant digits:
+The following provides a comparison prior to optimization, against a
+report file with six significant digits:
 
     numbers at age                     5.8e-04 %
     spawning biomass                   4.5e-04 %
@@ -506,12 +502,14 @@ exactly the constants it omits:
 | Recruitment deviations | 22.4041010 | 22.4041400 | $`-3.9\times10^{-5}`$ |
 | Natural mortality prior | 0.2040659 | 0.2040690 | $`-3.1\times10^{-6}`$ |
 
-The assessment’s recruitment index, which is not fit here, is a further
-1.2484100 of its total. The comparison is therefore against that total
-less that row: 1334.5231 against 1334.5232, a difference of
-$`4.4\times10^{-5}`$, which is the report file’s own print precision.
+The recruitment index adds a further 1.2484100 to the assessment’s
+total, so the comparison is against the total less that value: 1334.5231
+against 1334.5232, a difference of $`4.4\times10^{-5}`$, which is the
+report file’s own print precision.
 
 ## Fitting and comparison
+
+We are finally done with the setup, and can now fit the model.
 
 ``` r
 
@@ -520,10 +518,10 @@ est <- fit_model(input_list$data, input_list$par, input_list$map,
 est$sdrep <- RTMB::sdreport(est, hessian.fixed = est$he(est$optim$par))
 ```
 
-710 parameters, 32 of them selectivity. The objective falls by 0.0095
-from the assessment’s estimate to -880.6833, and the fitted selectivity
-stays within $`1.8\times10^{-4}`$ of the assessment’s on every one of
-the twelve fleets.
+The model estimates 710 parameters, 32 of them selectivity. The
+objective function falls by 0.0095 from the assessment’s estimate to
+-880.6833, and the fitted selectivity stays within $`1.8\times10^{-4}`$
+of the assessment’s on every fleet.
 
 |                  | Median   | Maximum |
 |------------------|----------|---------|
@@ -543,16 +541,14 @@ the twelve fleets.
 
 ## Why the two differ
 
-Everything in the population dynamics, the observation model and the
-selectivity agrees at the assessment report’s own print precision, and
-so does every likelihood component the two share. What moves is the fit,
-and three things account for it.
+The population dynamics, the observation model, the selectivity and
+every likelihood component the two models share agree at the assessment
+report’s own print precision. What differs is the fit, and two things
+account for this.
 
-The first is the recruitment index, the one data source this bridge does
-not carry. It spoke to five year classes and to nothing else, so that is
-where its absence shows. No deviation before 2020 moves by more than
-0.005 on the log scale, and of the five it observed only 2024 moves at
-all far.
+The first is the recruitment index, which only informs five year
+classes. No deviation before 2020 changes by more than 0.005 on the log
+scale, and of the five years it observed, only 2024 changes noticeably.
 
 | Year | Observation | SE    | `SPoRC` deviation | Assessment deviation | Recruitment |
 |------|-------------|-------|-------------------|----------------------|-------------|
@@ -562,36 +558,29 @@ all far.
 | 2023 | 0.382       | 1.181 | 1.4953            | 1.4934               | 0.07 %      |
 | 2024 | 0.680       | 1.187 | 0.4234            | 0.5070               | -8.13 %     |
 
-2024 is the terminal year, whose deviation the age compositions have not
-yet seen a single fish of, so the index was the only observation of it
-and dropping it leaves the deviation to the recruitment penalty alone.
-That is the whole of the 8 percent maximum in the recruitment row above,
-and it propagates into spawning biomass only as far as a single unfished
-year class does, which is a tenth of a percent.
+Given that 2024 is the terminal year, the age compositions have not yet
+observed this year class, so without the index the deviation is informed
+by the recruitment penalty alone. This is the whole of the maximum
+difference in recruitment above, and it changes spawning biomass only as
+much as a single unfished year class does (about a tenth of a percent).
 
-The same holds for uncertainty. Against the assessment’s own standard
-errors, the coefficient of variation on recruitment is unchanged to four
-significant figures in every year but two: 2024 widens from 0.926 to
-0.968, and 2022 is marginally tighter at 0.397 against 0.403, the
-deviation there having been the one the index disagreed with. Spawning
-biomass is unchanged to four figures in every year, 2024 included. Five
-observations on a parameter, weighted at a standard error of about 1.2
-on a series whose $`\sigma_{R}`$ is 1.4, are worth roughly four percent
-on the terminal year class and nothing else.
+The same holds for uncertainty. The coefficient of variation on
+recruitment matches the assessment’s to four significant figures in
+every year except 2024, which widens (0.926 to 0.968), and 2022, the
+year the index disagreed with, which is slightly tighter (0.397 against
+0.403). The coefficient of variation on spawning biomass matches in
+every year. Thus, five observations on a parameter, with a standard
+error of about 1.2 on a series where $`\sigma_{R}`$ is 1.4, are worth
+roughly four percent on the terminal year class and nothing else.
 
-The rest of the recruitment series moves too, but as a level rather than
-a shape: releasing 2024 lets $`\ln R_{0}`$ settle 0.0013 lower, which
-carries every year class from 1890 to 2021 down by about 0.04 percent
-together. That uniform shift, not any single year, is what the median
-rows in the two tables above are reporting.
+The rest of the recruitment series also changes, but as a level rather
+than a shape. Without the index, $`\ln R_{0}`$ settles 0.0013 lower,
+which lowers every year class from 1890 to 2021 by about 0.04 percent.
+This uniform shift, not any single year, is what the medians in the two
+tables above show.
 
-The other two causes are conventions rather than data, and they are the
-same two the other bridges carry. The assessment solves fishing
-mortality from the catch where `SPoRC` estimates it against a lognormal
-catch likelihood at CV 0.01, so the two agree only to the precision that
-likelihood enforces; and the extra survey standard deviation is kept at
-the assessment’s estimate, because `SPoRC` has no parameter for it.
-Neither moves the fit at the assessment’s own estimate, where every
-likelihood component the two share agrees to the report file’s print
-precision, but the second does mean the standard errors here do not have
-that source of uncertainty.
+The second is the fishing mortality convention (point 3 above), which is
+shared with the other bridges: the two models only agree to the
+precision the catch likelihood allows. This does not change the fit at
+the assessment’s own estimate, where every likelihood component the two
+share agrees to the report file’s print precision.

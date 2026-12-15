@@ -1,10 +1,19 @@
-# Solve a catchability analytically within each time block
+# Solve catchability analytically within each time block
 
-A catchability that is a pure scaling nuisance can be concentrated out
-of the likelihood instead of estimated. The solve is done separately
-within each catchability time block, so a blocked catchability gets one
-solved value per block. A single block, which is the default, reduces to
-one value for the whole series.
+Solves catchability from the observed and predicted index rather than
+estimating it, separately within each catchability time block (a single
+block, the default, gives one value for the whole series). The two forms
+follow `q_type`:
+
+- Arithmetic (`1`): \\\hat q_b = \sum\_{i \in b} o_i / \sum\_{i \in b}
+  p_i\\, the ratio of the block's mean observed to mean predicted value
+
+- Geometric (`2`): \\\log \hat q_b = \sum\_{i \in b}(\log o_i - \log
+  p_i) / n_b\\, the block's mean log ratio, which is the lognormal
+  maximum likelihood estimate
+
+A block with no observations takes the value pooled over every
+observation.
 
 ## Usage
 
@@ -16,47 +25,28 @@ get_blocked_analytic_q(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_blk)
 
 - q_type:
 
-  1 for arithmetic scaling, 2 for geometric.
+  Scaling, `1` = arithmetic, `2` = geometric.
 
 - obs_vec:
 
-  Numeric vector of observed index values.
+  Observed index values.
 
 - pred_vec:
 
-  Vector of predicted index values before scaling, same length.
+  Predicted index values before scaling, the same length as `obs_vec`.
 
 - yr_obs:
 
-  Integer vector of the year each observation belongs to.
+  Year index of each observation.
 
 - blk_yr:
 
-  Integer vector `[n_yrs]` of each year's block.
+  Block of each year `[n_yrs]`.
 
 - n_blk:
 
-  Number of blocks this fleet and region use.
+  Number of blocks for this fleet and region.
 
 ## Value
 
-Vector `[n_yrs]` of the solved catchability by year.
-
-## Details
-
-Two forms, matching `q_type`:
-
-- arithmetic (1):
-
-  \\\hat q_b = \sum\_{i \in b} o_i / \sum\_{i \in b} p_i\\, the ratio of
-  the block's mean observed to its mean predicted. The observation
-  counts cancel, so only the two sums are needed.
-
-- geometric (2):
-
-  \\\log \hat q_b = \sum\_{i \in b}(\log o_i - \log p_i) / n_b\\, the
-  block's mean log ratio, which is the lognormal maximum likelihood
-  value of \\q\\.
-
-A block with no observations has nothing to solve from and is given the
-pooled value over every observation instead.
+Solved catchability by year `[n_yrs]`.

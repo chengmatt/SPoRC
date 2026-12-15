@@ -1,12 +1,13 @@
-# Growth parameters in effect in one year
+# Growth parameters in one year
 
-Applies the time-varying deviations of one stratum to its base
-parameters. Under the log link a parameter in year \\y\\ is \\P
-\exp(\delta_y)\\; under the logit link it is kept inside its bounds,
-\$\$P_y = lo + (hi - lo)\\\mathrm{logit}^{-1}\\\left(\log\frac{P -
-lo}{hi - P} + \delta_y\right)\$\$ A random walk's deviation array holds
-the walk's position, so both structures read the same way here and
-differ only in their penalty.
+Applies the time-varying deviations to the base growth parameters of one
+population, region and sex. Under the log link, a parameter in year
+\\y\\ is \\P \exp(\delta_y)\\, while under the logit link it is kept
+within its bounds: \$\$P_y = lo + (hi -
+lo)\\\mathrm{logit}^{-1}\left(\log\frac{P - lo}{hi - P} +
+\delta_y\right)\$\$ Random walk deviations are stored as the position of
+the walk, so iid and random walk deviations are applied the same way
+here (they differ only in their penalty).
 
 ## Usage
 
@@ -18,25 +19,31 @@ get_growth_pars_year(ln_pars, ln_devs, tv_model, tv_link, bounds, y)
 
 - ln_pars:
 
-  Log-scale base parameters of the stratum, length `n_growth_pars` (five
-  for the von Bertalanffy form, six with the Richards coefficient last).
+  Base growth parameters, log scale, of length `n_growth_pars` (five for
+  von Bertalanffy, six with the Richards coefficient last).
 
 - ln_devs:
 
-  Matrix `[n_yrs x n_growth_pars]` of the stratum's deviations.
+  Deviations `[n_yrs x n_growth_pars]`.
 
 - tv_model:
 
-  Integer vector `[n_growth_pars]`, 0 constant, 1 iid deviations, 2
-  random walk.
+  Time variation of each parameter, of length `n_growth_pars`. Options:
+
+  - `0`: Constant
+
+  - `1`: iid deviations
+
+  - `2`: Random walk
 
 - tv_link:
 
-  Integer, 0 log link, 1 logit link within `bounds`.
+  Link for the deviations. `0` is the log link, and `1` is the logit
+  link within `bounds`.
 
 - bounds:
 
-  Matrix `[n_growth_pars x 2]` of lower and upper bounds, read under the
+  Lower and upper bounds `[n_growth_pars x 2]`. Only used under the
   logit link.
 
 - y:
@@ -45,5 +52,5 @@ get_growth_pars_year(ln_pars, ln_devs, tv_model, tv_link, bounds, y)
 
 ## Value
 
-Natural-scale parameter vector for the year, with a seventh element
-`rho` of one when the base has five parameters.
+Growth parameters for the year, natural scale, of length six (`rho = 1`
+is added when the base has five parameters).

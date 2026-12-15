@@ -1,7 +1,8 @@
-# Length labels of the recorded length bins of the compositions
+# Get the length labels of the observed length bins
 
-Each recorded bin is labeled by the first model length bin mapped into
-it, so without `LenBinMap` the labels are the model's own lengths.
+Helper function that labels each observed length bin by the first model
+length bin mapped into it, so without `LenBinMap` the labels are the
+model lengths.
 
 ## Usage
 
@@ -13,8 +14,8 @@ obs_len_labels(data)
 
 - data:
 
-  Data list.
+  List of data.
 
 ## Value
 
-Numeric vector, one label per recorded length bin.
+Numeric vector with one label per observed length bin.

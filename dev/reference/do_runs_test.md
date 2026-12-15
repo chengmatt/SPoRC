@@ -1,9 +1,9 @@
-# Runs Test for Residual Randomness
+# Runs test for residual randomness
 
-Performs a nonparametric runs test to evaluate whether a sequence of
-residuals is randomly distributed around a reference mean. The function
-also computes three-sigma control limits used to identify potential
-residual outliers.
+Runs a Wald-Wolfowitz runs test on the signs of a residual series, and
+computes three-sigma control limits that can be used to identify
+residual outliers. A small p value (e.g., below 0.05) suggests that the
+residuals are not random and may be autocorrelated.
 
 ## Usage
 
@@ -19,37 +19,32 @@ do_runs_test(x, type = NULL, mixing = "two.sided")
 
 - type:
 
-  Character string specifying the assumed mean of the residuals. If
-  `"resid"` (default), the residual mean is assumed to be zero.
-  Otherwise, the empirical mean of `x` is used.
+  Center of the three-sigma control limits (default = `NULL`, treated as
+  `"resid"`). `"resid"` assumes a mean of zero, while any other value
+  uses the mean of `x`. The runs test itself always counts runs of signs
+  around zero.
 
 - mixing:
 
-  Character string specifying the alternative hypothesis for the runs
-  test:
+  Alternative hypothesis for the runs test (default = `"two.sided"`).
+  Options:
 
-  - `"two.sided"`: tests for both positive and negative autocorrelation
-    (default).
+  - `"two.sided"`: Tests for both positive and negative autocorrelation
 
-  - `"less"`: left-tailed test detecting positive autocorrelation.
+  - `"less"`: Left-tailed test for positive autocorrelation
 
 ## Value
 
 A list containing:
 
-- `sig3lim`: Numeric vector of length two giving the lower and upper
-  three-sigma control limits for the residuals.
+- `sig3lim`:
 
-- `p.runs`: P-value from the runs test for randomness.
+  Lower and upper three-sigma control limits.
 
-A small p-value (e.g., `< 0.05`) indicates evidence that the residual
-sequence is not random and may exhibit autocorrelation or other
-systematic patterns.
+- `p.runs`:
 
-## Details
-
-The runs test evaluates whether residuals exhibit non-random structure
-(e.g., positive or negative autocorrelation).
+  P value from the runs test, rounded to three digits. Set to 0.001 when
+  the residuals all have the same sign or there are too few runs.
 
 ## See also
 

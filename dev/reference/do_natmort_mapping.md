@@ -1,8 +1,7 @@
-# Map natural mortality parameters to a block structure
+# Map natural mortality parameters to blocks
 
-Builds the `M_blocks` index array and the `ln_M` factor map. Each cell
-holds its block's position in `ln_M`, so every cell in a block shares
-`ln_M[popblk, regionblk, yearblk, seasblk, ageblk, sexblk]`.
+Builds the block index array `M_blocks` and the map for `ln_M`. Every
+cell in a block shares one value of `ln_M`.
 
 ## Usage
 
@@ -23,47 +22,38 @@ do_natmort_mapping(
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - M_spec:
 
-  `"est_ln_M"` estimates `ln_M` across the blocks, `"fix"` maps every
-  parameter to `NA`.
+  Whether `ln_M` is estimated. Options: `"est_ln_M"` or `"fix"`.
 
 - M_popblk_spec_vals:
 
-  List of integer vectors assigning population indices to blocks, e.g.
-  `list(1, 2)` or `list(1:2)`.
+  List of population indices in each block, e.g., `list(1, 2)`.
 
 - M_regionblk_spec_vals:
 
-  List of integer vectors assigning region indices to blocks, e.g.
-  `list(1:3, 4:5)`.
+  List of region indices in each block, e.g., `list(1:3, 4:5)`.
 
 - M_yearblk_spec_vals:
 
-  List of integer vectors assigning year indices to blocks, e.g.
-  `list(1:10, 11:30)`.
+  List of year indices in each block, e.g., `list(1:10, 11:30)`.
 
 - M_seasblk_spec_vals:
 
-  List of integer vectors assigning season indices to blocks, e.g.
-  `list(1, 2)`.
+  List of season indices in each block, e.g., `list(1, 2)`.
 
 - M_ageblk_spec_vals:
 
-  List of integer vectors assigning age indices to blocks, e.g.
-  `list(1:5, 6:10)`.
+  List of age indices in each block, e.g., `list(1:5, 6:10)`.
 
 - M_sexblk_spec_vals:
 
-  List of integer vectors assigning sex indices to blocks, `list(1:2)`
-  for one shared rate or `list(1, 2)` for sex-specific mortality.
+  List of sex indices in each block, e.g., `list(1:2)` for one value or
+  `list(1, 2)` for sex-specific values.
 
 ## Value
 
-`input_list` with `$map$ln_M`, a factor vector of length
-`prod(dim(par$ln_M))` holding estimation indices or `NA`, and
-`$data$M_blocks`, an integer array
-`[n_pop × n_regions × n_years × n_seas × n_ages × n_sexes]` giving each
-cell's `ln_M` index.
+Updated `input_list` with `$map$ln_M` and `$data$M_blocks`
+`[n_pop x n_regions x n_years x n_seas x n_ages x n_sexes]`.

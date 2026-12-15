@@ -1,9 +1,8 @@
-# Refuse an at-age observation that no model age is read as
+# Check that at-age observations can be predicted
 
-An observed age whose column of the fleet's ageing error is all zero is
-predicted as zero whatever the population does, so an observation there
-cannot be fit. This names the first fleet, year and observed age where
-that happens.
+Gives an error when an observation is used at an observed age whose
+column of the ageing error matrix is all zero, since the prediction
+there is always zero.
 
 ## Usage
 
@@ -15,12 +14,12 @@ check_at_age_read(input_list, use, fleet_field, what, pop = FALSE)
 
 - input_list:
 
-  Named list with `$data`, after
+  Input list with `$data`, after
   [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md).
 
 - use:
 
-  Use array of the data source.
+  The use array of the data.
 
 - fleet_field:
 
@@ -32,7 +31,7 @@ check_at_age_read(input_list, use, fleet_field, what, pop = FALSE)
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source.
+  Whether the data are population-specific (default = `FALSE`).
 
 ## Value
 

@@ -1,16 +1,12 @@
-# Get DSEM matrices
+# Get the dsem path and innovation matrices
 
-Stack the grid into one single vector, years within series. Every path
-arrow puts its coefficient into \\B\\ at the cell it points to (row) and
-the cell it reads (column, the same series `lag` rows earlier), so
-\\(I - B)(x - \mu)\\ turns the grid into its innovations. Every sd line
-puts its value on the diagonal of \\\Gamma\\ and every covariance line
-off it, so \\V = \Gamma^{\top}\Gamma\\ is the covariance of the
-innovations in one year. The positions are worked out once, outside of
-the tape, by
-[`get_dsem_cells`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_cells.md);
-this function only writes the numbers into those positions, so the
-matrices can be built on the tape.
+Fills \\I - B\\, where each path arrow puts its coefficient in \\B\\,
+and the innovation covariance \\V = \Gamma^{T}\Gamma\\, where sd lines
+fill the diagonal of \\\Gamma\\ and covariance lines fill the
+off-diagonal. The cells are found once in
+[`get_dsem_cells`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_cells.md),
+so this function only writes the values. A moderated arrow takes its
+coefficient in each year from the moderating series in `x_grid`.
 
 ## Usage
 
@@ -28,10 +24,18 @@ get_dsem_matrices(
 
 ## Arguments
 
-- dsem_beta, ln_dsem_sd, dsem_model:
+- dsem_beta:
 
-  As in
-  [`get_dsem_arrow_values`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_arrow_values.md).
+  Estimated path and covariance coefficients, one per line.
+
+- ln_dsem_sd:
+
+  Estimated sds, one per sd line, log scale.
+
+- dsem_model:
+
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - dsem_cells:
 
@@ -40,32 +44,21 @@ get_dsem_matrices(
 
 - x_grid:
 
-  Matrix `[year, series]` of the grid, needed when an arrow is
-  moderated.
+  Grid values `[year x series]`, needed when an arrow is moderated
+  (default = `NULL`).
 
 - need_Vinv:
 
-  Whether to form \\V^{-1}\\. A series with an sd of zero makes \\V\\
-  singular, so if so should be FALSE.
+  Whether to form \\V^{-1}\\ (default = `TRUE`). Should be `FALSE` when
+  a series has an sd of zero, since \\V\\ is then singular.
 
 - need_V:
 
-  Whether to return \\V\\ itself, which the same route inverts one block
-  of when a covariance line couples the innovations.
+  Whether to return \\V\\ (default = `FALSE`).
 
 ## Value
 
-List with `IminusB` (sparse, \\I - B\\), `Vinv` (sparse \\V^{-1}\\, or
+A list with `IminusB` (sparse \\I - B\\), `Vinv` (sparse \\V^{-1}\\, or
 `NULL` when not asked for), `V` (sparse, only when asked for and a
-covariance line is present) and `sd_cell` (each cell's innovation sd, or
-`NULL` when a covariance line couples them).
-
-## Details
-
-A moderated arrow has no single value: its coefficient in year \\t\\ is
-the moderating series' value in that year, read from `x_grid`, and a
-moderated sd is that value or its exponential (`mod_var_logscale`).
-Also, under `variance = "diagonal"` or `"marginal"` (set in
-[`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md))
-an sd line is the marginal sd of its series rather than the innovation
-sd.
+covariance line is present) and `sd_cell` (the innovation sd of each
+cell, or `NULL` when a covariance line is present).

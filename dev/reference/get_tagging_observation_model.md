@@ -1,13 +1,11 @@
 # Tagging observation model
 
-Forward-simulates conventional tag cohort availability (release,
-movement, mortality/ageing) and predicted recaptures across all
-recapture years, seasons, and cohorts. Called once from the "Tagging
-Observation Model" section of `SPoRC_rtmb.R`, guarded by
-`any(use_conv_fish_tagging == 1)`. Depends on population state
-(`fish_sel`, `ret_sel`, `srv_sel`, `NAA_bef`, `Movement`, `natmort`,
-`Fmort`, `dmr`) already computed upstream by the population projection
-and selectivity sections.
+Follows each conventional tag cohort through release, movement,
+mortality and ageing, and predicts recaptures in every recapture year
+and season. Called from the objective when any fleet has tagging data,
+after selectivity, movement, mortality and numbers at age have been
+computed. Cohorts are followed by calendar year, so cohorts at liberty
+in a season share that season's movement matrix.
 
 ## Usage
 
@@ -58,140 +56,161 @@ get_tagging_observation_model(
 - n_fish_fleets, n_regions, n_conv_tag_cohorts, n_yrs, n_seas, n_pop,
   n_ages, n_sexes:
 
-  Dimension sizes.
+  Model dimensions.
 
 - conv_tag_fish_reporting_blocks:
 
-  Array `[region, block, fish_fleet]` mapping years to reporting-rate
-  blocks.
+  Reporting rate block of each year
+  `[n_regions x n_yrs x n_fish_fleets]`.
 
 - conv_tag_fish_reporting_pars:
 
-  Array `[region, block, fish_fleet]` of tag reporting rate parameters
-  on the logit scale.
+  Tag reporting rates `[n_regions x n_blocks x n_fish_fleets]`, logit
+  scale.
 
 - conv_tag_fish_reporting:
 
-  Array `[region, year, fish_fleet]`, output container for reporting
-  rate on the natural scale.
+  Empty array for the reporting rates
+  `[n_regions x n_yrs x n_fish_fleets]`, returned filled on the natural
+  scale.
 
 - conv_tag_release_indicator:
 
-  Matrix `[cohort, 3]` of release region/year/season per tag cohort.
+  Release region, year and season of each cohort
+  `[n_conv_tag_cohorts x 3]`.
 
 - conv_tag_max_liberty:
 
-  Integer maximum years at liberty tracked.
+  Maximum number of years a cohort is followed.
 
 - use_conv_fish_tagging:
 
-  Integer vector `[fish_fleet]` (0/1) flagging fleets with tagging data.
+  Whether each fishery fleet has tagging data (`0` or `1`), of length
+  `n_fish_fleets`.
 
 - Fmort:
 
-  Array `[region, year, season, fish_fleet]` of fishing mortality.
+  Fishing mortality `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
-- fish_sel, ret_sel:
+- fish_sel:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` of
-  total/retained fishery selectivity.
+  Fishery selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
+
+- ret_sel:
+
+  Retention, the same dimensions as `fish_sel`.
 
 - dmr:
 
-  Array `[region, year, season, fish_fleet]` of discard mortality rate.
+  Discard mortality rate `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
 - natmort:
 
-  Array `[pop, region, year, season, age, sex]` of natural mortality at
-  age.
+  Natural mortality at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - seasdur:
 
-  Numeric vector `[season]` of season duration (fraction of year).
+  Season durations, as fractions of a year.
 
 - ln_conv_tag_shed:
 
-  Numeric vector `[cohort]` of log tag shedding rate.
+  Tag shedding rate of each cohort, log scale.
 
 - conv_tag_t_tagging:
 
-  Numeric vector `[cohort]` of within-season timing of tag release (1 =
-  start of season).
+  Fraction of the release season remaining at release for each cohort
+  (`1` is released at the start of the season).
 
 - conv_tagged_fish:
 
-  Array `[cohort, age, sex, ...]` of raw tag release numbers, passed
-  through to `release_conv_tag_attr`.
+  Tag releases of each cohort, passed to
+  [`release_conv_tag_attr`](https://chengmatt.github.io/SPoRC/dev/reference/release_conv_tag_attr.md).
 
-- conv_fish_tag_attr, conv_tag_release_platform:
+- conv_fish_tag_attr:
 
-  Arguments passed through to `release_conv_tag_attr` controlling how
-  releases are apportioned across dimensions.
+  Which dimensions are recorded at release for each cohort, see
+  [`release_conv_tag_attr`](https://chengmatt.github.io/SPoRC/dev/reference/release_conv_tag_attr.md).
+
+- conv_tag_release_platform:
+
+  Release platform of each cohort, see
+  [`release_conv_tag_attr`](https://chengmatt.github.io/SPoRC/dev/reference/release_conv_tag_attr.md).
 
 - srv_sel:
 
-  Array `[pop, region, year, season, age, sex, srv_fleet]` of survey
-  selectivity, used by `release_conv_tag_attr` when releases are
-  platform-apportioned via survey gear.
+  Survey selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_srv_fleets]`,
+  used when releases are apportioned by a survey.
 
 - NAA_bef:
 
-  Array `[pop, region, year, season, age, sex]` of numbers at age before
-  movement, used by `release_conv_tag_attr` to apportion releases.
+  Numbers at age before movement
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, used to
+  apportion releases.
 
 - ln_init_conv_tag_mort:
 
-  Numeric vector `[cohort]` of log initial tag-induced mortality rate.
+  Initial tag-induced mortality of each cohort, log scale.
 
 - do_recruits_move:
 
-  Integer (0/1) switch for whether age-1 fish are subject to movement.
+  Whether recruits move (`0` or `1`).
 
 - Movement:
 
-  Array `[pop, region_from, region_to, year, season, age, sex]` of
-  movement rates.
+  Movement matrices
+  `[n_pop x region from x region to x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - conv_tag_fish_avail:
 
-  Array `[liberty+1, season, cohort, pop, region, age, sex]`, output
-  container for tags available for recapture.
+  Empty array for tags available for recapture
+  `[liberty + 1 x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes]`.
 
 - pred_conv_tag_fish_recap:
 
-  Array `[liberty, season, cohort, pop, region, age, sex, fish_fleet]`,
-  output container for predicted recaptures.
+  Empty array for predicted recaptures
+  `[liberty x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets]`.
+
+- Mrate:
+
+  Instantaneous movement rates, the same dimensions as `Movement`
+  (default = `NULL`). Only used when `move_timing = 2`.
+
+- move_timing:
+
+  Order of movement and mortality within a season (default = `0`).
+  Options:
+
+  - `0`: Movement, then mortality
+
+  - `1`: Mortality, then movement
+
+  - `2`: Both together, through the matrix exponential
+
+- expm_nsub:
+
+  How the matrix exponential is evaluated under `move_timing = 2`, see
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md)
+  (default = `0`, exact).
 
 - NAA_scalar:
 
-  Array `[pop, region, year, season, age, sex]` of the factor the
-  state-space numbers at age applied to the deterministic prediction,
-  one wherever it did not apply. Tagged fish are part of the same
-  population, and the innovation acts as mortality the model does not
-  otherwise account for, so every cohort takes the same factor at each
-  boundary, within a year as well as between years. `NULL` (the default)
-  leaves them on the deterministic trajectory, which is correct only
-  when the state is off.
+  Scalar the state-space numbers at age applied to the deterministic
+  prediction `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`,
+  one where it did not apply (default = `NULL`). Tagged fish are part of
+  the population, so every cohort takes the same scalar. `NULL` keeps
+  tags on the deterministic trajectory, which is only correct when the
+  state is turned off.
 
 - conv_tag_shed_map:
 
-  Numeric vector `[cohort]`, the map of `ln_conv_tag_shed` (`NA` where
-  it is fixed). Under `move_timing = 2`, cohorts with the same map
-  level, or the same fixed value, share one seasonal operator. `NULL`
-  gives every cohort its own.
+  Map of `ln_conv_tag_shed` for each cohort (`NA` where fixed), see
+  [`get_tag_shed_group`](https://chengmatt.github.io/SPoRC/dev/reference/get_tag_shed_group.md)
+  (default = `NULL`, every cohort in its own group).
 
 ## Value
 
-List with elements `conv_tag_fish_reporting`, `conv_tag_fish_avail`,
+A list with `conv_tag_fish_reporting`, `conv_tag_fish_avail` and
 `pred_conv_tag_fish_recap`.
-
-## Details
-
-`conv_tag_fish_reporting`, `conv_tag_fish_avail`, and
-`pred_conv_tag_fish_recap` are passed in already dimensioned (typically
-all-zero) and returned fully populated.
-
-Cohorts are followed calendar year by calendar year, so the cohorts at
-liberty in a season share that season's movement matrix, and under
-`move_timing = 2` a shedding group's seasonal operator is worked out
-once for all of its cohorts with the same time at liberty.

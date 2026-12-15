@@ -2,9 +2,9 @@
 
 Evaluated after
 [`RTMB::OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html) has
-substituted the observation vector, so the objective reads the same
-values the residuals are computed from. The observations arrive already
-flattened and on the log scale.
+replaced the observation vector, so the likelihood uses the same values
+the residuals are computed from. Observations are flattened and on the
+log scale.
 
 ## Usage
 
@@ -27,28 +27,29 @@ eval_index_osa_nLL(
 
 - nLL_arr:
 
-  Container, regional or population-specific.
+  Likelihood array, regional or population-specific.
 
 - obs_vec:
 
-  Flattened observations, log scale, as returned by
+  Observations, flattened and log scale, as returned by
   [`RTMB::OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html).
 
 - obs_map:
 
-  Index of each observation, from `arrayInd`.
+  Array index of each observation, from `arrayInd`.
 
 - Pred:
 
-  Predicted index `[pop, region, year, season, fleet]`.
+  Predicted index
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
 - SD:
 
-  Index standard deviation.
+  Index standard deviation, log scale.
 
 - seas_Type:
 
-  Integer vector, whether each fleet is fit as a season total.
+  Whether each fleet is fit to a total over seasons.
 
 - const:
 
@@ -56,12 +57,18 @@ eval_index_osa_nLL(
 
 - pop:
 
-  Logical, whether the data source is population-specific.
+  Whether the data source is population-specific.
+
+- bias_correct_oe:
+
+  Whether to bias-correct the lognormal by subtracting \\\sigma^2 / 2\\
+  from the log prediction (default = `0`).
 
 - seas_wt:
 
-  Season weights as in
-  [`get_index_regional_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_index_regional_nLL.md).
+  Season weights, as in
+  [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md)
+  (default = `NULL`).
 
 ## Value
 

@@ -1,13 +1,14 @@
-# Keep-aware Dirichlet-multinomial log-density for OSA residuals (cdf-capable)
+# Dirichlet-multinomial log-density for OSA residuals
 
-Conditional beta-binomial decomposition of an \\A\\-bin
-Dirichlet-multinomial for
+Writes an \\A\\-bin Dirichlet-multinomial as a sequence of conditional
+beta-binomials for
 [`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html),
 following Trijoulet et al. (2023). Each of the first \\A-1\\ bins is a
-beta-binomial conditional on the running remainder, selected by its
-`keep` element; the analytic conditional beta-binomial CDF is
-accumulated through `cdf_lower` / `cdf_upper`, so this density supports
-**both** `method = "cdf"` and `method = "oneStepGeneric"`.
+beta-binomial given the remainder, used according to its `keep` element.
+The conditional beta-binomial CDF is also added through `cdf_lower` and
+`cdf_upper`, so this works with both `method = "cdf"` and
+`method = "oneStepGeneric"`. The number of trials is kept fixed as in
+[`dmultinom_osa`](https://chengmatt.github.io/SPoRC/dev/reference/dmultinom_osa.md).
 
 ## Usage
 
@@ -24,20 +25,14 @@ ddirmult_osa(xobs, alpha, log = TRUE)
 
 - alpha:
 
-  Concentration parameters (length \\A\\). Typically \\\alpha =
-  \hat{p}\\\exp(\ln\theta)\\N\_{total}\\; must match the fitting
-  parameterization.
+  Concentration parameters (length \\A\\), usually \\\alpha =
+  \hat{p}\\\exp(\ln\theta)\\N\_{total}\\. Must match the form used in
+  fitting.
 
 - log:
 
-  Logical; return the log-density (default) or the density.
+  Whether the log-density is returned (default = `TRUE`).
 
 ## Value
 
-Scalar (log-)density contribution.
-
-## Details
-
-The conditional trial count is held fixed exactly as it is under
-[`dmultinom_osa`](https://chengmatt.github.io/SPoRC/dev/reference/dmultinom_osa.md),
-and for the same reason.
+The (log-)density.

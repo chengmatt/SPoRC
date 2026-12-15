@@ -1,11 +1,10 @@
 # Fit a SPoRC RTMB model
 
-Constructs an RTMB automatic differentiation function via
-`RTMB::MakeADFun`, optimizes it with
-[`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html), and optionally
-refines the solution with Newton steps using the analytic Hessian. The
-best parameter vector (`obj$env$last.par.best`), optimizer output, and
-model report are attached to the returned object.
+Builds the RTMB model with `RTMB::MakeADFun`, optimizes it with
+[`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html), and then takes
+Newton steps to bring the gradients down. The model report is evaluated
+at the best parameter vector (`obj$env$last.par.best`) and attached to
+the returned object.
 
 ## Usage
 
@@ -36,235 +35,227 @@ fit_model(
 
 - data:
 
-  Named list of model data as constructed by the `Setup_Mod_*` family of
-  functions.
+  Data list from the `Setup_Mod_*` functions (`input_list$data`).
 
 - parameters:
 
-  Named list of parameter starting values.
+  Parameter list of starting values (`input_list$par`).
 
 - mapping:
 
-  Named list of factor maps controlling parameter sharing and fixing.
+  Mapping list of the parameters that are fixed or shared
+  (`input_list$map`).
 
 - random:
 
-  Character vector of parameter names to integrate out as random
-  effects. `NULL` (default) fits a fixed-effects-only model.
+  Names of the parameters integrated out as random effects (default =
+  `NULL`, a fixed effects model).
 
 - newton_loops:
 
-  Integer. Number of Newton refinement steps applied after `nlminb`
-  convergence to reduce gradient magnitudes. Each step solves
-  \\\Delta\theta = -H^{-1} g\\ and updates the objective. Default `3`. A
-  step that would raise the largest absolute gradient is not taken and
-  refinement stops there, as happens when the Hessian is not positive
-  definite. Errors and warnings are caught silently via `tryCatch`, so a
-  step that fails leaves the `nlminb` solution in place without a
-  message. \\H\\ comes from the AD tape (`obj$he`) for fixed-effects
-  models, which is exact and costs a single call. Random-effects models
-  fall back to [`optimHess`](https://rdrr.io/r/stats/optim.html)
-  differencing the gradient, since RTMB does not implement a tape
-  Hessian when random effects are present. Refinement stops early if
-  \\H\\ comes back non-finite, which happens on models that have not
-  converged, where second derivatives can be undefined at parameter
-  values the objective and gradient still evaluate at. The `nlminb`
-  solution is kept in that case.
+  Number of Newton steps taken after `nlminb` to bring the gradients
+  down (default = `3`). A step that would raise the largest absolute
+  gradient is not taken and the steps stop there. If a step fails, or
+  the Hessian is not finite (generally in a model that has not
+  converged), the steps also stop without a message, and the solution
+  before that step is kept.
 
 - newton_hessian:
 
-  Character. Where each refinement step's Hessian comes from. `"exact"`
-  (default) is the behavior above. `"diff"` differences the exact
-  gradient ([`optimHess`](https://rdrr.io/r/stats/optim.html), steps of
-  1e-5), for models whose tape Hessian is too large to build, and in
-  place of the Newton step reruns `nlminb` with each parameter in its
-  own standard errors (the parameters scaled by the Cholesky factor of
-  the inverse Hessian). A differenced Hessian is not accurate enough for
-  a raw Newton step when the curvature spans many orders of magnitude,
-  but it makes the surface round for `nlminb`, which then converges in a
-  few iterations. The last Hessian is returned as `$hessian`, for
+  How the Hessian for each Newton step is computed (default =
+  `"exact"`). Options:
+
+  - `"exact"`: The exact Hessian (`obj$he`) for a fixed effects model,
+    or [`optimHess`](https://rdrr.io/r/stats/optim.html) on the gradient
+    when `random` is set
+
+  - `"diff"`: [`optimHess`](https://rdrr.io/r/stats/optim.html) on the
+    gradient, for models whose exact Hessian is too large to build. In
+    place of a Newton step, `nlminb` is rerun with the parameters
+    rescaled by the Cholesky factor of the inverse Hessian
+
+  The last Hessian is returned as `$hessian`, which can be passed to
   `RTMB::sdreport(obj, hessian.fixed = obj$hessian)`.
 
 - silent:
 
-  Logical. If `TRUE`, suppresses RTMB and optimizer console output.
-  Default `FALSE`.
+  Whether RTMB and optimizer output is suppressed (default = `FALSE`).
 
 - do_optim:
 
-  Logical. If `TRUE` (default), runs `nlminb` and Newton refinement. If
-  `FALSE`, returns the un-optimized `MakeADFun` object only.
+  Whether the model is optimized (default = `TRUE`). If `FALSE`, the
+  model is built and returned at the starting values without `nlminb` or
+  Newton steps.
 
 - nlminb_control:
 
-  Named list of control parameters passed to
-  [`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html). Default
-  `list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12)`.
+  List of controls passed to
+  [`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html) (default =
+  `list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12)`).
 
 - lower:
 
-  Numeric vector of lower bounds for `obj$par` (the estimated parameter
-  vector, i.e. after mapping and random-effects marginalization), passed
-  to [`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html) and used to
-  clamp each Newton refinement step. `NULL` (default) is unbounded
-  (`-Inf` for every element).
+  Lower bounds for the estimated parameters (`obj$par`, after mapping
+  and without the random effects), passed to `nlminb` and used to bound
+  each Newton step (default = `NULL`, no lower bounds).
 
 - upper:
 
-  Numeric vector of upper bounds for `obj$par`, passed to
-  [`stats::nlminb`](https://rdrr.io/r/stats/nlminb.html) and used to
-  clamp each Newton refinement step. `NULL` (default) is unbounded
-  (`Inf` for every element).
+  Upper bounds for the estimated parameters, passed to `nlminb` and used
+  to bound each Newton step (default = `NULL`, no upper bounds).
 
 - model:
 
-  Function with signature `function(pars, data)` passed to
-  `RTMB::MakeADFun` via
-  [`cmb`](https://chengmatt.github.io/SPoRC/dev/reference/cmb.md).
-  Default
-  [`SPoRC_rtmb`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md).
-  Allows non-SPoRC RTMB models to be fit with the same optimization and
-  Newton-refinement routines. A `data` list without the dims
+  Model function of the form `function(pars, data)` (default =
+  [`SPoRC_rtmb`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md)).
+  Other RTMB models can be fit with the same optimization and Newton
+  steps. A `data` list without the dimensions from
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
-  writes (`years`, `n_regions`, `ages`, `lens`, `n_sexes`,
-  `n_fish_fleets` and `n_srv_fleets`) is taken as such a model, and the
-  SPoRC setup steps are skipped: filling in movement and tagging when
-  they were not set up, and refreshing the copies of the map kept in the
-  data list. A SPoRC data list with a model of your own, such as an
-  edited copy of `SPoRC_rtmb`, still takes them.
+  (`years`, `n_regions`, `ages`, `lens`, `n_sexes`, `n_fish_fleets` and
+  `n_srv_fleets`) is taken as such a model, and the SPoRC setup steps
+  (filling in movement and tagging when they are not set up, and
+  updating the copies of the mapping kept in `data`) are skipped.
 
 - do_sdrep:
 
-  Logical. If `TRUE`, runs `RTMB::sdreport(obj)` at the fitted
-  parameters, returns it as `$sd_rep`, and runs
+  Whether `RTMB::sdreport` is run at the estimates and checked with
   [`post_optim_sanity_checks`](https://chengmatt.github.io/SPoRC/dev/reference/post_optim_sanity_checks.md)
-  on it. Default `FALSE`, which skips both. `sdreport` differences the
-  gradient for its Hessian, so on an ill-conditioned fit it can report a
-  Hessian that is not positive definite where the tape Hessian is; rerun
-  it as `RTMB::sdreport(obj, hessian.fixed = obj$he())` before reading
-  that check as a real failure.
+  (default = `FALSE`). Note that `sdreport` differences the gradient for
+  its Hessian, so on a poorly conditioned fit it can report a Hessian
+  that is not positive definite. Rerunning it as
+  `RTMB::sdreport(obj, hessian.fixed = obj$he())` shows whether this is
+  a real failure.
 
 - post_optim_sanity_checks_control:
 
-  Named list of the tolerances passed to
+  List of tolerances passed to
   [`post_optim_sanity_checks`](https://chengmatt.github.io/SPoRC/dev/reference/post_optim_sanity_checks.md)
-  under `do_sdrep = TRUE`: `gradient_tol` (largest absolute gradient),
-  `se_tol` (largest standard error) and `corr_tol` (largest absolute
-  correlation between two parameters). Default
-  `list(gradient_tol = 1e-3, se_tol = 100, corr_tol = 0.99)`. A list
-  naming only some of them, such as `list(gradient_tol = 1e-4)`, takes
-  the defaults for the rest. Any other element, named or not, stops the
-  fit with an error before it starts. The checks print a message for
-  each one that fails, or a single message when all pass, whatever
-  `silent` is set to.
+  when `do_sdrep = TRUE` (default =
+  `list(gradient_tol = 1e-3, se_tol = 100, corr_tol = 0.99)`):
+
+  - `gradient_tol`: Largest absolute gradient
+
+  - `se_tol`: Largest standard error
+
+  - `corr_tol`: Largest absolute correlation between two parameters
+
+  Tolerances left out take their defaults, and any other name stops with
+  an error. The checks print their messages whatever `silent` is set to.
 
 - tape_config:
 
-  Named list of how RTMB records the model, passed to
+  List of settings for how RTMB records the model, passed to
   [`RTMB::TapeConfig()`](https://rdrr.io/pkg/RTMB/man/Tape.html) before
-  it is built. `NULL` (default) leaves the session's settings as they
-  are. Elements, each a single string:
+  it is built (default = `NULL`, the session's settings are left as they
+  are). Each element is a single string, and `"NA"` leaves it as set:
 
-  `vectorize`
+  - `vectorize`: `"enable"` records arithmetic, math functions, sums and
+    sparse matrix products once per vector rather than once per element.
+    `"disable"` is RTMB's default
 
-  :   `"enable"` records arithmetic, math functions, sums and sparse
-      matrix products as one operation per vector rather than one per
-      element. `"disable"` is RTMB's default.
+  - `atomic`: `"enable"` records each matrix product as one operation.
+    `"disable"` records matrix products and multivariate normal
+    densities element by element (RTMB's default does this for the
+    products only)
 
-  `atomic`
+  - `comparison`: What happens when the model compares two quantities it
+    is differentiating. `"forbid"` (RTMB's default) stops with an error,
+    `"tape"` records the comparison, and `"allow"` (for testing only)
+    decides it once at the starting values
 
-  :   `"enable"` records each matrix product as one operation.
-      `"disable"` records matrix products and multivariate normal
-      densities element by element; RTMB's default records the densities
-      as one operation and the products element by element, so
-      `"disable"` also changes the densities.
-
-  `comparison`
-
-  :   What happens when the model compares two quantities it is
-      differentiating: `"forbid"` (RTMB's default) stops with an error,
-      `"tape"` records the comparison as an indicator, and `"allow"`,
-      for testing only, decides it once at the starting values.
-
-  `"NA"` leaves an element as set. Each recording gives the same
-  objective and gradient, to rounding. A vectorized or atomic operation
-  is taken as making every output depend on every input, so with
-  `random` set, `vectorize = "enable"` makes the Hessian of the random
-  effects dense, and `atomic = "enable"` does too when one product spans
-  many random effects; each Laplace gradient is then several times
-  slower. Time a fit both ways before keeping either.
+  Each setting gives the same objective and gradient. With `random` set,
+  `vectorize = "enable"` (and `atomic = "enable"` when one product spans
+  many random effects) makes the random effects Hessian dense and each
+  Laplace gradient several times slower, so a fit should be timed both
+  ways before keeping either.
 
 - tmb_config:
 
-  Named list of TMB settings for the models RTMB builds, passed to
-  `TMB::config(..., DLL = "RTMB")` before the model is built. `NULL`
-  (default) leaves them as they are. Any name
-  `TMB::config(DLL = "RTMB")` returns is allowed, each a single 0 or 1
-  (or a count for `nthreads`). The ones that change a fit:
+  List of TMB settings passed to `TMB::config(..., DLL = "RTMB")` before
+  the model is built (default = `NULL`, the settings are left as they
+  are). Any name returned by `TMB::config(DLL = "RTMB")` is allowed,
+  each a single 0 or 1 (or a count for `nthreads`). The ones that change
+  a fit:
 
-  `tmbad.sparse_hessian_compress`
+  - `tmbad.sparse_hessian_compress` (default `0`): `1` compresses the
+    sparse random effects Hessian, which uses less memory but can be
+    slower. Only used when `random` is set
 
-  :   `1` compresses the sparse Hessian of the random effects, which
-      takes less memory and can be slower. Read only when `random` is
-      set. Default `0`.
+  - `tmbad.atomic_sparse_log_determinant` (default `1`): `0` computes
+    the Laplace log determinant from the plain factorization, which has
+    second derivatives.
+    [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+    sets `0` itself when a moderated arrow needs it, and setting `1`
+    then gives NaN
 
-  `tmbad.atomic_sparse_log_determinant`
+  - `optimize.instantly` (default `1`): `0` keeps every recorded
+    operation in order, which is slower but lets each be traced to the
+    line that recorded it
 
-  :   `0` computes the Laplace log determinant from the plain
-      factorization rather than TMB's single operation, which has no
-      second derivative.
-      [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
-      sets `0` itself when a moderated arrow needs it, and setting `1`
-      then gives NaN. Default `1`.
-
-  `optimize.instantly`
-
-  :   `0` skips removing repeated and unused operations from the
-      recorded model, which is slower but keeps the operations in the
-      order they were recorded, so each can be traced to the line that
-      recorded it. Default `1`.
-
-  Both lists are in force for the builds, Newton steps and `sdreport`
-  inside `fit_model`, and the earlier settings are restored when it
-  returns or stops. The diagnostics that refit the model
-  ([`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md),
-  [`do_jitter`](https://chengmatt.github.io/SPoRC/dev/reference/do_jitter.md),
-  [`do_likelihood_profile`](https://chengmatt.github.io/SPoRC/dev/reference/do_likelihood_profile.md))
-  do not record / save these settings
+  Both `tape_config` and `tmb_config` apply to the model builds, Newton
+  steps and `sdreport` within `fit_model`, and the previous settings are
+  restored on exit. Note that
+  [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md),
+  [`do_jitter`](https://chengmatt.github.io/SPoRC/dev/reference/do_jitter.md)
+  and
+  [`do_likelihood_profile`](https://chengmatt.github.io/SPoRC/dev/reference/do_likelihood_profile.md)
+  do not reuse these settings when they refit the model.
 
 - ...:
 
-  Additional arguments forwarded to `RTMB::MakeADFun`.
+  Additional arguments passed to `RTMB::MakeADFun`.
 
 ## Value
 
-The RTMB `ADFun` object, a list of class `sporc_fit` with `print`,
-`summary`, `plot` and other methods (see
+The RTMB `MakeADFun` object, of class `sporc_fit` (with `print`,
+`summary` and `plot` methods, see
 [`sporc_fit`](https://chengmatt.github.io/SPoRC/dev/reference/sporc_fit.md)),
-with additional fields: `$optim` (the `nlminb` output list, with
-`$lower`/`$upper` recording the bounds used and `$gradient` the gradient
-at the estimates), `$rep` (the model report evaluated at
-`obj$env$last.par.best`; with `random` set, `jnLL` is at the random
-effect mode and `$rep` also has `marginal_nLL`, the marginal the fit
-minimized, and `laplace_nLL`, the marginal minus `jnLL`), `$data`,
-`$parameters`, `$mapping`, `$random`, `$provenance` (the package version
-and commit that built the fit, see
-[`fit_provenance`](https://chengmatt.github.io/SPoRC/dev/reference/fit_provenance.md)),
-`$hessian` (the last refinement step's Hessian; `NULL` if none was
-taken), and under `do_sdrep = TRUE` `$sd_rep` (the `sdreport`) and
-`$post_optim_sanity_checks` (`TRUE` if every check passed, `FALSE`
-otherwise). Both are `NULL` under `do_sdrep = FALSE`.
+with these elements added:
+
+- `optim`:
+
+  The `nlminb` output, with the bounds used (`lower`, `upper`) and the
+  gradient at the estimates (`gradient`)
+
+- `rep`:
+
+  The model report at `obj$env$last.par.best`. With `random` set, `jnLL`
+  is at the random effects mode, and `marginal_nLL` (the marginal
+  negative log likelihood the fit minimized) and `laplace_nLL`
+  (`marginal_nLL` minus `jnLL`) are added
+
+- `data`, `parameters`, `mapping`, `random`:
+
+  The inputs used to build the model
+
+- `provenance`:
+
+  Package version and commit that built the fit, see
+  [`fit_provenance`](https://chengmatt.github.io/SPoRC/dev/reference/fit_provenance.md)
+
+- `hessian`:
+
+  Hessian from the last Newton step (`NULL` if none was taken)
+
+- `sd_rep`:
+
+  The `sdreport` (only under `do_sdrep = TRUE`)
+
+- `post_optim_sanity_checks`:
+
+  `TRUE` if every check passed and `FALSE` otherwise (only under
+  `do_sdrep = TRUE`)
 
 ## Details
 
-With a projection set up by
+When a projection is set up with
 [`Setup_Mod_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md),
-the model is fitted with the projection off, since it adds nothing to
-the likelihood, then rebuilt at the estimates with the projection on.
-RTMB records a model once, at its starting values, and a rule or cap
-that compares two numbers keeps whichever side held then, so the rebuild
-is what puts the estimated stock on the right side. `do_sdrep = TRUE`
-then covers the projected quantities.
+the model is first fit with the projection turned off, since the
+projection adds nothing to the likelihood, and is then rebuilt at the
+estimates with the projection turned on. This way, any harvest control
+rule or catch cap in the projection is evaluated at the estimated stock
+rather than the starting values, and `do_sdrep = TRUE` also gives
+standard errors for the projected quantities.
 
 ## See also
 

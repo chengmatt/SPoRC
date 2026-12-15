@@ -1,8 +1,7 @@
-# Should an at-age data source's observation error parameter be estimated?
+# Whether an at-age observation error parameter is estimated
 
-A data source nobody fits has nothing to inform its standard deviation,
-and a data source taking its error from reported standard errors alone
-has no parameter to read, so both are kept fixed whatever the spec says.
+The parameter is fixed when no fleet fits the data, or when the
+observation error comes from the supplied standard errors only.
 
 ## Usage
 
@@ -14,15 +13,15 @@ at_age_sigma_spec(spec, form, any_used)
 
 - spec:
 
-  `"est"` or `"fix"` as supplied by the caller.
+  `"est"` or `"fix"`, as supplied.
 
 - form:
 
-  The data source's `sigma_form`.
+  The `sigma_form` of the data.
 
 - any_used:
 
-  `TRUE` when any fleet fits this data source.
+  Whether any fleet fits the data.
 
 ## Value
 

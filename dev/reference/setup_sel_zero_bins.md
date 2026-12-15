@@ -1,6 +1,7 @@
 # Flag the bins a fleet does not select
 
-Flag the bins a fleet does not select
+Helper function that turns the bins each fleet does not select into a
+0/1 matrix.
 
 ## Usage
 
@@ -12,8 +13,8 @@ setup_sel_zero_bins(x, n_fleets, n_bins, what)
 
 - x:
 
-  `NULL` or a list with one element per fleet, each the bins whose
-  selectivity is zero, or `NULL` for none.
+  List with one element per fleet (bins with zero selectivity, or `NULL`
+  for none), or `NULL`.
 
 - n_fleets:
 
@@ -25,8 +26,8 @@ setup_sel_zero_bins(x, n_fleets, n_bins, what)
 
 - what:
 
-  Argument name for messages.
+  Argument name used in messages.
 
 ## Value
 
-0/1 matrix `[n_bins, n_fleets]`, or `NULL` when `x` is `NULL`.
+Matrix `[n_bins x n_fleets]` of 0/1 flags, or `NULL` when `x` is `NULL`.

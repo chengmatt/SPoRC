@@ -1,12 +1,10 @@
-# Penalty on the level of the recruitment series itself
+# Penalty on the recruitment series
 
-Penalizes the log recruitment time series directly, independently of any
-stock-recruit residual penalty. Under a stock-recruit relationship the
-deviations are residuals about the predicted curve, so a model that also
-wants to keep the recruitment series itself from wandering has nowhere
-to say so; this is that second statement. Centering on the series' own
-mean penalizes only its variability and leaves its level to the rest of
-the model.
+Normal penalty on log recruitment, separate from any stock-recruitment
+penalty. Under a stock-recruitment relationship, the deviations are
+residuals about the curve, so this penalizes the recruitment series
+itself. Centering on the series' own mean penalizes only its variability
+and leaves its level to the rest of the model.
 
 ## Usage
 
@@ -18,23 +16,22 @@ get_rec_level_penalty(Rec, sigma, center = 1, yrs = NULL)
 
 - Rec:
 
-  Array `[pop, region, year]` of recruitment.
+  Recruitment `[n_pop x n_regions x n_years]`.
 
 - sigma:
 
-  Numeric standard deviation of the penalty.
+  Standard deviation of the penalty.
 
 - center:
 
-  Integer. `1` centers on the mean of the log series, `0` centers on
-  zero.
+  Center of the penalty (default = `1`). `1` centers on the mean of log
+  recruitment and `0` on zero.
 
 - yrs:
 
-  Integer vector of years the penalty applies over, or `NULL` for every
-  year.
+  Years penalized (default = `NULL`, all years).
 
 ## Value
 
-Array `[pop, region, year]` of negative log-likelihood contributions,
-zero outside `yrs`.
+Negative log likelihood `[n_pop x n_regions x n_years]`, zero outside
+`yrs`.

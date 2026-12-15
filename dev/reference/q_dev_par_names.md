@@ -1,12 +1,10 @@
-# Deviation arrays a dsem may set from its arrows alone
+# Catchability deviation arrays a dsem can set from its arrows alone
 
-A dsem series with an sd of zero is a function of its covariates rather
-than a deviation with a density, so something has to write it into the
-model. The density sits just before the observation models, so
-catchability is still ahead of it; growth, movement, recruitment and the
-numbers at age are all consumed before it, so a zero sd on one of those
-is refused. This is the one list, read by that refusal and by the
-objective.
+A dsem series with a zero sd is set by its covariates rather than
+estimated as a deviation. Catchability is the only process used after
+the dsem density is evaluated, so these are the only arrays where a zero
+sd is allowed (growth, movement, recruitment and the numbers at age are
+refused).
 
 ## Usage
 

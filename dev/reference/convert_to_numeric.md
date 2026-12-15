@@ -1,10 +1,9 @@
-# Convert character or numeric input to numeric codes
+# Convert option names to integer codes
 
-Maps a character vector to integer codes via a named lookup, or passes
-numeric input through unchanged. Character arrays and matrices are
-converted element-wise and keep their original dimensions. Unrecognized
-character values raise an informative error listing both the invalid
-inputs and the valid options.
+Helper function that converts option names to their integer codes
+through a named lookup, while numeric input is returned as given. Arrays
+keep their dimensions, and a name not in the lookup stops with the valid
+options.
 
 ## Usage
 
@@ -16,13 +15,13 @@ convert_to_numeric(x, lookup)
 
 - x:
 
-  Character vector, numeric vector, or array to convert.
+  Option names or codes, as a vector or array.
 
 - lookup:
 
-  Named list (or named atomic vector) mapping valid character strings to
-  numeric codes (e.g., `list("none" = 999, "multinomial" = 0)`).
+  Named list or vector of codes, such as
+  `list(none = 999, Multinomial = 0)`.
 
 ## Value
 
-Numeric vector or array of the same shape as `x`, without names.
+Numeric vector or array with the same shape as `x`, without names.

@@ -53,12 +53,12 @@ executed, assuming that data are available every fifth year.
 Accordingly, assessments will be conducted every five years, with catch
 advice set five years in advance. Future recruitment will be sampled
 from the burn-in period, while uncertainty in the composition data
-(input sample sizes) will follow the fishing mortality pattern. If the
-assessment estimated a state-space process on numbers at age, its
-standard deviations and correlations are reused as well and the state
-stays active through the projection, so the operating model keeps
-generating process error rather than running deterministically once the
-data stop.
+(input sample sizes) will follow the fishing mortality pattern.
+Additionally, if the state was turned on in the assessment (numbers at
+age estimated as a state-space process), its standard deviations and
+correlations are also used, and the state remains on throughout the
+closed-loop years, such that the operating model continues to generate
+process error rather than being deterministic once the data end.
 
 ``` r
 
@@ -361,13 +361,14 @@ Project the population forward to determine catch advice using either
 true OM values or EM estimates.  
 8. **Convert Catch Advice to Fishing Mortality** TACs are converted to
 fishing mortality rates for the simulation to use in the next year,
-completing the feedback loop.
+completing the feedback loop. Here,
 [`catch_to_F_om()`](https://chengmatt.github.io/SPoRC/dev/reference/catch_to_F_om.md)
-finds the F by region, season and fleet that takes each TAC from the
-simulated population, with fleets in a region sharing total mortality
-and earlier seasons’ catch removed before later seasons are fished. TACs
-are in biomass by default; set `target_units = "abd"` for a fleet
-managed in numbers.
+solves for the fishing mortality rate by region, season, and fleet that
+removes each TAC from the simulated population, where fleets within a
+region share total mortality and catch from earlier seasons is removed
+before later seasons are fished. Note that TACs are assumed to be in
+biomass by default, although `target_units = "abd"` can be specified for
+fleets managed in numbers.
 
 ``` r
 

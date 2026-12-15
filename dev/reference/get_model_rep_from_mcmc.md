@@ -1,9 +1,7 @@
-# Extract model report quantities from MCMC posterior samples
+# Get report quantities from MCMC posterior draws
 
-Discards warmup iterations, collapses all chains into a single matrix of
-posterior draws, evaluates the RTMB report function at each draw in
-parallel, and returns the requested report components as tidy data
-frames with a `posterior_sample` index column.
+Drops the warmup iterations, pools the chains, and evaluates the model
+report at each posterior draw in parallel.
 
 ## Usage
 
@@ -15,37 +13,29 @@ get_model_rep_from_mcmc(rtmb_obj, mcmc_obj, what, n_cores)
 
 - rtmb_obj:
 
-  An RTMB `ADFun` object with a `$report()` method, as returned by
-  `RTMB::MakeADFun`.
+  RTMB object of the model (from `RTMB::MakeADFun`), with a `$report()`
+  function.
 
 - mcmc_obj:
 
-  An `adnuts` or `SparseNUTS` posterior object containing `$samples`
-  (array `[n_iter × n_chain × n_param]`) and `$warmup` (number of warmup
-  iterations to discard).
+  Posterior from `adnuts` or `SparseNUTS`, with `$samples`
+  `[n_iter x n_chain x n_param]` and `$warmup` (number of warmup
+  iterations).
 
 - what:
 
-  Character vector. Names of components in the model report (i.e.,
-  quantities passed to
-  [`RTMB::REPORT`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html)
-  inside
-  [`SPoRC_rtmb`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md))
-  to extract from each posterior draw.
+  Character vector of report quantities to extract, e.g.,
+  `c("SSB", "Rec")` (required).
 
 - n_cores:
 
-  Integer. Number of parallel workers to use via
-  [`future::multisession`](https://future.futureverse.org/reference/multisession.html).
+  Number of cores to use (required).
 
 ## Value
 
-Named list of data frames, one per element of `what`. Each table is the
-row-bound result of
-[`reshape2::melt`](https://rdrr.io/pkg/reshape2/man/melt.html) applied
-to the report component across all post-warmup draws, with an additional
-integer column `posterior_sample` identifying the draw index (1 to
-`n_iter × n_chain`).
+A named list of data frames, one per element of `what`. Each is the
+melted report quantity for every post-warmup draw, with a
+`posterior_sample` column giving the draw (`1` to `n_iter x n_chain`).
 
 ## See also
 

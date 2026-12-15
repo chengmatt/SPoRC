@@ -1,8 +1,8 @@
-# Append a message to the global messages list
+# Add a message to the setup messages
 
-Concatenates its arguments into a single string and appends the result
-to `messages_list` in the calling environment via `<<-`. Used internally
-to accumulate validation and setup messages for deferred display.
+Helper function that pastes its arguments into one string and adds it to
+`messages_list`, which the setup functions print at the end when
+`verbose` is on.
 
 ## Usage
 
@@ -14,9 +14,8 @@ collect_message(...)
 
 - ...:
 
-  Character strings passed to `paste(..., sep = "")`.
+  Character strings, pasted with `sep = ""`.
 
 ## Value
 
-`NULL` invisibly. Side effect: `messages_list` is updated in the parent
-environment.
+The updated `messages_list`, invisibly.

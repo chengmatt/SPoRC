@@ -1,10 +1,8 @@
 # Shorten a dsem to fewer grid years
 
-A retrospective peel drops years from every array, and the dsem has to
-follow: the arrows do not change, but the cells they land on do. A
-linked series' cells move whenever its array has a dim after the year
-dim, so they are rebuilt from where that series sits rather than
-trimmed.
+Helper function used in a retrospective peel. The arrows do not change,
+but the cells they land on do, so a linked series' cells are rebuilt
+from where that series sits rather than trimmed.
 
 ## Usage
 
@@ -16,7 +14,7 @@ peel_dsem_years(data, parameters, mapping, n_grid_yrs)
 
 - data:
 
-  Data list holding the dsem fields.
+  List of data with the dsem fields.
 
 - parameters:
 
@@ -28,7 +26,7 @@ peel_dsem_years(data, parameters, mapping, n_grid_yrs)
 
 - n_grid_yrs:
 
-  Rows the grid should keep.
+  Number of grid years to keep.
 
 ## Value
 

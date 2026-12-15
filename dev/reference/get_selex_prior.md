@@ -1,10 +1,9 @@
-# Prior on selectivity, on the parameters or on realized values
+# Prior on selectivity parameters or values
 
-Shared by the total fishery, retained fishery and survey selectivity
-prior blocks in `SPoRC_rtmb.R`, since all three tables and their
-parameter arrays are laid out over `[region, par, block, sex, fleet]`.
-Each row is one prior, and its optional `type` column says what the row
-constrains.
+Used for the fishery, retained and survey selectivity priors, which
+share the `[n_regions x n_pars x n_blocks x n_sexes x n_fleets]` layout.
+Each row of `selex_prior` is one prior, and its `type` says what the
+prior is on.
 
 ## Usage
 
@@ -26,70 +25,62 @@ get_selex_prior(
 - selex_prior:
 
   Data frame with columns `region`, `par`, `block`, `sex`, `fleet`,
-  `mu`, `sd` and optionally `type`, one row per prior. A `"par"` row
-  (the default when the column is absent) is a lognormal prior on one
-  fixed selectivity parameter,
-  `dnorm(pars[region,par,block,sex,fleet], log(mu), sd)`, with `mu` on
-  the natural scale and `sd` on the log scale. A `"par_normal"` row is a
-  normal prior on the same parameter on its natural scale,
-  `dnorm(exp(pars[region,par,block,sex,fleet]), mu, sd)`, with `mu` and
-  `sd` both on the natural scale, for a parameter estimated on the log
-  scale such as an age at 50% selection. A `"value"` row is a normal
-  prior on the realized selectivity at one bin,
-  `dnorm(sel[bin], mu, sd)`, with both on the natural scale; `par` then
-  names the bin on whichever grid the data source is parameterized over,
-  and the value is read at the first model year of `block`, selectivity
-  being constant within a block. A `"value"` row constrains a derived
-  quantity rather than the parameters, which is the ADMB convention of
-  pinning survey selectivity at a reference age near one, and expresses
-  statements no set of independent parameter priors can, such as the
-  rank-one ridge in (a50, slope) space a logistic curve's value at one
-  age implies.
+  `mu`, `sd` and (optionally) `type`, one row per prior. Options for
+  `type`:
+
+  - `"par"` (default when there is no `type` column): Lognormal prior on
+    a selectivity parameter, with `mu` on the natural scale and `sd` on
+    the log scale
+
+  - `"par_normal"`: Normal prior on the natural scale of a parameter
+    estimated on the log scale (e.g., age at 50% selection), with `mu`
+    and `sd` on the natural scale
+
+  - `"value"`: Normal prior on the selectivity at one bin (given by
+    `par`) in the first year of `block`, with `mu` and `sd` on the
+    natural scale (e.g., keeping survey selectivity near one at a
+    reference age)
 
 - fixed_sel_pars:
 
-  Array `[region, par, block, sex, fleet]` of fixed selectivity
-  parameters on the log scale, read by `"par"` rows.
+  Selectivity parameters
+  `[n_regions x n_pars x n_blocks x n_sexes x n_fleets]`, log scale.
 
 - sel:
 
-  Array `[pop, region, year, seas, age, sex, fleet]` of realized
-  age-based selectivity, read by `"value"` rows at pop 1 and season 1,
-  matching the smoothness penalties.
+  Age-based selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]`,
+  read by `"value"` rows at population 1 and season 1.
 
 - sel_l:
 
-  Array `[region, year, len, sex, fleet]` of realized length-based
-  selectivity, read by `"value"` rows in place of `sel` when the data
-  source is length-based.
+  Length-based selectivity
+  `[n_regions x n_yrs x n_lens x n_sexes x n_fleets]`, read by `"value"`
+  rows for length-based data sources.
 
 - selex_type:
 
-  Integer. `0` reads `sel`, `1` reads `sel_l`.
+  Which selectivity `"value"` rows read: `0` for `sel` and `1` for
+  `sel_l`.
 
 - sel_blocks:
 
-  Integer array `[region, year, fleet]` mapping model years to
-  selectivity blocks, resolving a `"value"` row's `block` to its first
-  year.
+  Selectivity block of each year `[n_regions x n_yrs x n_fleets]`.
 
 - prior_jacobian:
 
-  Integer. `1` adds the log-Jacobian of
-  [`exp()`](https://rdrr.io/r/base/Log.html) to each `"par_normal"` row,
-  see
+  Whether to add the log Jacobian of
+  [`exp()`](https://rdrr.io/r/base/Log.html) to `"par_normal"` rows
+  (default = `0`), see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-  `0` (default) adds nothing. A `"par"` row needs none and a `"value"`
-  row has none.
 
 - jacobian_rows:
 
-  A `0` or `1` for each row, from
+  Whether each row adds the Jacobian (`0` or `1`), from
   [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md),
-  so the Jacobian is added once for each estimated parameter. `NULL`
-  (default) adds it on every `"par_normal"` row.
+  so it is added once per estimated parameter (default = `NULL`, every
+  `"par_normal"` row).
 
 ## Value
 
-Numeric scalar negative log-likelihood, summed over the rows of
-`selex_prior`.
+Negative log likelihood, summed over the rows of `selex_prior`.

@@ -10,7 +10,7 @@ the assessment document for official results.*
 In this vignette, we will demonstrate how the 2025 Northern Southeast
 Inside (NSEI) sablefish stock assessment, conducted by the Alaska
 Department of Fish and Game (Lambert and Ehresmann 2026), can be set up
-in `SPoRC` and compares model outputs from `SPoRC` to the existing TMB
+in `SPoRC`, and compare model outputs from `SPoRC` to the existing TMB
 model (`scaa_mod_v23_Aaron2.cpp`, run `v23_3f_3s_2016_NEW_FINAL`). The
 NSEI sablefish stock is assessed as a panmictic single-region model from
 1975 to 2025, with 2 sexes (females and males), ages 2 to 31 (with a
@@ -29,30 +29,29 @@ estimate).
 | Survey age compositions | 1997 to 2025 | 29 | Multinomial, sexes combined |
 | Survey length compositions | 1997 to 2025 | 29 per sex | Multinomial, by sex |
 
-There are a couple of features in this model that are worth noting
-before we set it up. First, the fishery retains fish following a fixed
-probability of retention, and discarded fish die at a fixed rate, such
-that the catch, the fishery compositions, and two of the indices are all
-of the landed portion. Second, the fishery CPUE and mark-recapture index
-are both indices of the fish available to the fishery. Here, we fit both
-of these as fishery indices, where the mark-recapture index belongs to a
-second fishery fleet that does not catch any fish and shares the
-selectivity of the fishery. This differs from the TMB model, which
-predicts both at the start of the fishery in August, and so apart from
-how the predicted age compositions are normalized, these two indices are
-the only part of the model that we do not reproduce exactly. Lastly, the
-initial age structure is derived from its own recruitment rather than
-from mean recruitment, and the recruitment penalty is centered above
-zero rather than below it.
+There are a few features of this model to note before we set it up.
+First, the fishery retains fish with a fixed probability of retention,
+and discarded fish die at a fixed rate, such that the catch, the fishery
+compositions, and two of the indices are all of the landed portion.
+Second, the fishery CPUE and mark-recapture index are both indices of
+the fish available to the fishery, and we fit both as fishery indices,
+where the mark-recapture index belongs to a second fishery fleet that
+does not catch any fish and shares the selectivity of the fishery. The
+TMB model instead predicts both at the start of the fishery in August,
+and apart from how the predicted age compositions are normalized, these
+two indices are the only part of the model that we do not reproduce
+exactly. Lastly, the initial age structure is derived from its own
+recruitment rather than from mean recruitment, and the recruitment
+penalty is centered above zero rather than below it.
 
-The data used here are the ones stored in the saved TMB fit, which
-reproduce the reported assessment exactly. Note that the saved fit had
-not quite reached its optimum, so we compare `SPoRC` to two TMB
-references: the saved estimate (the assessment as reported) and the same
-TMB model run to convergence. Also note that the TMB data list counts
-years from 0 and puts males before females, so years are indexed with
-a + 1 and every sexed array is reversed when passed into `SPoRC` (where
-sex 1 is female and sex 2 is male).
+The data used here are stored in the saved TMB fit, and reproduce the
+reported assessment exactly. Note that the saved fit had not quite
+reached its optimum, so we compare `SPoRC` to two TMB references: the
+saved estimate (the assessment as reported) and the same TMB model run
+to convergence. Also note that the TMB data list counts years from 0 and
+puts males before females, so years are indexed with a + 1 and every
+sex-specific array is reversed when passed into `SPoRC` (where sex 1 is
+female and sex 2 is male).
 
 First, let us load in any necessary packages and data.
 
@@ -79,8 +78,8 @@ sexes, fishery fleets, and survey fleets. Here, the two fishery fleets
 are the fishery and the mark-recapture index, and the one survey fleet
 is the longline survey. We also turn off bias correction of the
 recruitment and initial age deviations (`bias_correct_pe = "none"`),
-because the TMB model centers its recruitment penalty elsewhere, which
-we deal with when fixing starting values below.
+given that the TMB model centers its recruitment penalty elsewhere,
+which we deal with when setting the starting values below.
 
 ``` r
 
@@ -114,9 +113,9 @@ case of NSEI sablefish, recruitment is parameterized as such:
 Note that the TMB model penalizes each recruitment and initial age
 deviation $`d`$ by $`(d - \sigma_R^2/2)^2 / \sigma_R^2`$, with
 $`\sigma_R`$ fixed at 1.2. This is a normal penalty with a standard
-deviation of $`\sigma_R / \sqrt{2}`$ that is centered at
-$`\sigma_R^2 / 2`$, so we fix `sigmaR` at that standard deviation here,
-and move the center into the starting values later on.
+deviation of $`\sigma_R / \sqrt{2}`$, centered at $`\sigma_R^2 / 2`$, so
+we fix `sigmaR` at that standard deviation here, and move the center
+into the starting values later on.
 
 ``` r
 
@@ -138,13 +137,15 @@ input_list <- Setup_Mod_Rec(input_list = input_list, # input data list from abov
 
 ## Biological dynamics
 
-Weight, maturity, and natural mortality at age are all fixed and
-time-invariant. The TMB model uses two weights at age, where survey
-weight at age is used for spawning biomass and the indices, and fishery
-weight at age is only used for the landed catch. Here, fishery weight at
-age is also used for the fishery CPUE, since it is an index of the fish
-the fishery lands. Natural mortality is fixed at 0.1 for both sexes, and
-lengths come from a fixed age-length key for each sex.
+Passing on the updated `input_list`, we can then parameterize the
+biological dynamics of the model with `Setup_Mod_Biologicals`. Here,
+weight, maturity, and natural mortality at age are all fixed inputs, and
+are constant through time. The TMB model uses two weights at age, where
+survey weight at age is used for spawning biomass and the indices, and
+fishery weight at age is only used for the landed catch. Here, fishery
+weight at age is also used for the fishery CPUE, since it is an index of
+the fish the fishery lands. Natural mortality is the same for both
+sexes, and lengths come from a fixed age-length key for each sex.
 
 ``` r
 
@@ -183,8 +184,8 @@ input_list <- Setup_Mod_Biologicals(input_list = input_list,
 
 ## Movement and tagging
 
-This is a single-region model, so there is no movement and no tagging
-data.
+Given that this is a single-region model, movement is an identity matrix
+and no tagging data are used, although both still need to be specified.
 
 ``` r
 
@@ -199,15 +200,16 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The landed catch is fit with a lognormal standard deviation of 0.05.
-Here, catch is input in kilograms, since weight at age is in kilograms
-(the lognormal likelihood does not change with the units). The
+Fishery dynamics are then set up with `Setup_Mod_Catch_and_F`. The
+landed catch is fit to with a lognormal likelihood and a fixed standard
+deviation, where catch is input in kilograms, since weight at age is in
+kilograms (the lognormal likelihood does not change with the units). The
 mark-recapture fleet is given a recorded catch of zero in every year,
 which `SPoRC` treats as a closed fishery, such that its fishing
 mortality is zero and it does not change the population. The TMB model
 penalizes F deviations by 0.1 times their sum of squares, which is a
 normal penalty with a standard deviation of $`\sqrt{5}`$. Discard
-mortality is fixed at 0.16.
+mortality is also fixed.
 
 ``` r
 
@@ -244,15 +246,14 @@ fishery weight at age, times catchability.
 The TMB model instead predicts the fishery CPUE as the biomass available
 to the fishery at the start of the fishery in August, weighted by survey
 weight at age, and the mark-recapture index as the same sum in numbers.
-We note that we do not think this is the right way to calculate a
-fishery CPUE. A fishery CPUE is the catch per unit effort over the
-entire fishery, so under the catch equation, it should be proportional
-to the average numbers available while fishing takes place, and in both
-models, fishing mortality occurs over the entire year. The TMB model
-instead uses the numbers at a single point in time, weighted by survey
-weight at age rather than the weight of the fish the fishery lands. For
-the mark-recapture index, the difference is only in timing, since the
-average numbers over the year are 2 to 3% above the numbers in August.
+Note that we do not believe this is the correct way to calculate a
+fishery CPUE. Given that fishery CPUE is the catch per unit effort over
+the entire fishery, under the catch equation it should be proportional
+to the average numbers available while fishing occurs (which is the
+entire year in both models), weighted by the weight of the fish the
+fishery lands. For the mark-recapture index, the difference is only in
+timing, since the average numbers over the year are 2 to 3% above the
+numbers in August.
 
 The mark-recapture index is kept in millions of fish, as in the TMB
 model, so that the small constant the TMB model adds inside each log is
@@ -382,12 +383,12 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(input_list = input_list,
 ## Fishery selectivity, retention, and catchability
 
 Fishery selectivity is logistic (age at 50% selectivity and slope),
-separately by sex, in three time blocks (1975 - 1994, 1995 - 2021, and
-2022 - 2025). As in the TMB model, fishery selectivity is fixed at
-values taken from the federal assessment, and is mapped off at the end
-of the setup. Retention is a fixed probability by age and sex.
+separately by sex, in three time blocks. As in the TMB model, fishery
+selectivity is fixed at values taken from the federal assessment, and is
+mapped off at the end of the setup. Retention is a fixed probability by
+age and sex.
 
-The mark-recapture fleet takes the same selectivity blocks and retention
+The mark-recapture fleet uses the same selectivity blocks and retention
 as the fishery, and shares its selectivity parameters
 (`fish_fixed_sel_pars_spec = "est_shared_f_1"`), since the
 mark-recapture estimate is of the fish available to the fishery. Here,
@@ -444,10 +445,9 @@ input_list <- Setup_Mod_Fishsel_and_Q(input_list = input_list,
 ## Survey selectivity and catchability
 
 Longline survey selectivity is logistic, separately by sex, in three
-time blocks (1975 - 1999, 2000 - 2016, and 2017 - 2025), and is
-estimated in every block except for males in the first block, which is
-fixed. Catchability follows the selectivity blocks, and survey timing is
-July.
+time blocks, and is estimated in every block except for males in the
+first block, which is fixed. Catchability follows the selectivity
+blocks, and the survey occurs in July.
 
 ``` r
 
@@ -472,10 +472,10 @@ input_list <- Setup_Mod_Srvsel_and_Q(input_list = input_list,
 
 ## Weighting
 
-All likelihood components are given a weight of 1 (the F penalty weight
-is already in its standard deviation). The TMB model adds $`10^{-5}`$
-inside the log of each observed and predicted index and composition, so
-we use the same constants here.
+Lastly, all likelihood components are given a weight of 1 (the F penalty
+weight is already in its standard deviation). The TMB model adds a small
+constant inside the log of each observed and predicted index and
+composition, so we use the same constants here.
 
 ``` r
 
@@ -493,8 +493,8 @@ input_list <- Setup_Mod_Weighting(input_list = input_list,
 )
 ```
 
-Lastly, fishery selectivity is fixed (for both fishery fleets), and so
-is male longline survey selectivity in the first block.
+Fishery selectivity (for both fishery fleets) and male longline survey
+selectivity in the first block are then fixed.
 
 ``` r
 
@@ -504,10 +504,11 @@ map_srv_sel[1,,1,2,1] <- NA
 input_list$map$srv_fixed_sel_pars <- factor(map_srv_sel)
 ```
 
-This leaves us with 150 estimated parameters, the same as the TMB model,
-which estimates 155, where the other 5 are the SPR fishing mortality
-rates, which are solved through a penalty in the TMB model and do not
-enter anything else. Here, these are calculated after the model is fit.
+This leaves us with 150 estimated parameters, which is the same as the
+TMB model aside from its 5 SPR fishing mortality rates (the TMB model
+estimates 155). These are solved through a penalty in the TMB model and
+do not affect anything else, while here they are calculated after the
+model is fit.
 
 ## Differences from TMB
 
@@ -522,13 +523,13 @@ enter anything else. Here, these are calculated after the model is fit.
 
 ## Starting at the TMB estimate
 
-Most of the TMB parameters can be passed into `SPoRC` directly. However,
-the recruitment and initial age penalties are centered at
-$`\sigma_R^2/2`$ in the TMB model and at 0 here, so we add
-$`\sigma_R^2/2`$ to mean and initial recruitment and subtract it from
-every deviation, which leaves the numbers at age and the penalty
-unchanged. Note that the plus group does not have an initial age
-deviation in the TMB model, so its deviation is fixed at
+We are finally done with the setup! Most of the TMB parameters can be
+passed into `SPoRC` directly. However, the recruitment and initial age
+penalties are centered at $`\sigma_R^2/2`$ in the TMB model and at 0
+here, so we add $`\sigma_R^2/2`$ to mean and initial recruitment and
+subtract it from every deviation, which leaves the numbers at age and
+the penalty unchanged. Note that the plus group does not have an initial
+age deviation in the TMB model, so its deviation is fixed at
 $`-\sigma_R^2/2`$. The age at 50% selectivity also moves up by 2, since
 the TMB logistic is evaluated at age - 2. Both fishery fleets are given
 the fishery selectivity parameters, since these are fixed.
@@ -581,15 +582,16 @@ renormalized), while for the lengths it is much smaller.
 Note that if the fishery CPUE and mark-recapture index are instead set
 up as survey fleets in August, with fishery selectivity times retention
 as a fixed selectivity, `SPoRC` reproduces the TMB model exactly, and
-its fit lands on the converged TMB fit. We keep that version in
+its fit matches the converged TMB fit. This version is kept under
 `dev/seak_sablefish_bridge` in the package repository.
 
 ## Fitting and comparison
 
-Longline survey selectivity in the last block is close to knife edge,
-and its slope is barely informed by the data, which leaves the Hessian
-close to singular in that direction. We therefore fit the model without
-Newton steps, and pass the exact Hessian into `sdreport`.
+Now, we can fit the model with `fit_model`. Longline survey selectivity
+in the last block is close to knife edge, and its slope is barely
+informed by the data, which leaves the Hessian close to singular in that
+direction. Thus, we fit the model without Newton steps
+(`newton_loops = 0`), and pass the exact Hessian into `sdreport`.
 
 ``` r
 

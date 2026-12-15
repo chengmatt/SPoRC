@@ -1,10 +1,19 @@
-# Bin midpoints from lower edges, the last bin taking the width of the one before
+# Length bin midpoints from the lower edges
 
-Bin midpoints from lower edges, the last bin taking the width of the one
-before
+The last bin is given the width of the bin before it.
 
 ## Usage
 
 ``` r
 growth_len_mid(len_lower)
 ```
+
+## Arguments
+
+- len_lower:
+
+  Lower edges of the length bins.
+
+## Value
+
+Bin midpoints.

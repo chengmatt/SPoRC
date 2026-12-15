@@ -1,14 +1,12 @@
-# Simulate a static (open-loop) spatial age- and sex-structured population
+# Simulate a population without feedback
 
-Runs a complete multi-replicate operating model simulation with no
-feedback between the population and the harvest control rule (i.e.,
-fishing mortality is fixed as supplied in `sim_list`). Calls
+Simulates a spatial, sex- and age-structured population with no feedback
+loop, so fishing mortality is fixed as supplied in `sim_list`. This sets
+up the simulation environment with
 [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
-to create an isolated execution environment and then iterates
+and runs
 [`run_annual_cycle`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md)
-over all years and simulation replicates. All simulation outputs are
-collected from the environment and returned as a named list. Optionally
-writes the output to an RDS file.
+over all years and replicates.
 
 ## Usage
 
@@ -20,40 +18,56 @@ Simulate_Pop_Static(sim_list, output_path = NULL)
 
 - sim_list:
 
-  Simulation list returned by the last upstream setup function
-  (typically
-  [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
-  or
-  [`Setup_Sim_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Tagging.md)).
+  Simulation list from the `Setup_Sim_*` functions.
 
 - output_path:
 
-  Character string. File path for saving the output list as an RDS file
-  via `saveRDS`. If `NULL` (default), no file is written.
+  Path to save the output list as an RDS file (default = `NULL`, not
+  saved).
 
 ## Value
 
-A named list containing all simulation outputs, including (among
-others): `NAA`, `NAA0`, `SSB`, `Dynamic_SSB0`, `eff_SSB`, `Rec`,
-`ln_RecDevs`, `ln_InitDevs`, `ZAA`, `tot_FAA`, `TrueCatch`, `ObsCatch`,
-`TrueCatch_pop`, `ObsCatch_pop`, `CAA`, `CAL`, `ObsFishAgeComps`,
-`ObsFishAgeComps_pop`, `ObsFishLenComps`, `ObsFishLenComps_pop`,
-`ObsFishIdx`, `TrueFishIdx`, `ObsFishIdx_pop`, `TrueFishIdx_pop`,
-`SrvIAA`, `SrvIAL`, `ObsSrvAgeComps`, `ObsSrvAgeComps_pop`,
-`ObsSrvLenComps`, `ObsSrvLenComps_pop`, `ObsSrvIdx`, `TrueSrvIdx`,
-`ObsSrvIdx_pop`, `TrueSrvIdx_pop`, `conv_tagged_fish`,
-`conv_tagged_fish_attr`, `conv_tag_fish_avail`,
-`pred_conv_tag_fish_recap`, `obs_conv_tag_fish_recap`, `LenBinMap`, and
-key dimension scalars (`n_regions`, `n_pop`, `n_yrs`, `n_ages`, etc.).
-Note that `n_years` and `n_yrs` are both present for backwards
-compatibility. The deviations each replicate ran on are returned as the
-estimation model names them, the replicate dim last: `ln_F_devs`,
-`logit_dmr_devs`, `ln_fishsel_devs`, `ln_retsel_devs`, `ln_srvsel_devs`
-and their `_bin_devs`, `move_devs`, `ln_growth_devs` and
-`ln_growth_semipar_devs`, each `NULL` where the operating model drew
-none. The at-age data sources, `CatchAA`, `DiscardAA` and `SrvIdxAA` and
-their `_pop` counterparts, come back as `True*` and `Obs*` with their
-`Use*` flags and `_SE` arrays.
+List of simulated values and outputs, with replicates last:
+
+- Population:
+
+  `NAA`, `NAA0`, `SSB`, `Dynamic_SSB0`, `eff_SSB`, `Rec`, `ZAA`,
+  `tot_FAA` and the biological inputs the operating model ran on.
+
+- Deviations:
+
+  `ln_RecDevs`, `ln_InitDevs`, `naa_eta`, `ln_fish_q_devs`,
+  `ln_srv_q_devs`, `ln_F_devs`, `logit_dmr_devs`, `ln_fishsel_devs`,
+  `ln_retsel_devs`, `ln_srvsel_devs` and their `_bin_devs`, `move_devs`,
+  `ln_growth_devs` and `ln_growth_semipar_devs`, named as in the
+  estimation model and `NULL` where none were drawn.
+
+- Fishery:
+
+  True and observed catch, discards and indices (`TrueCatch`,
+  `ObsCatch`, `ObsFishIdx`, ...), compositions, and the true catch and
+  discards at age and length (`CAA`, `CAL`, `DAA`, `DAL`).
+
+- Survey:
+
+  True and observed indices, compositions, and the true index at age and
+  length (`SrvIAA`, `SrvIAL`).
+
+- At-age data:
+
+  `CatchAA`, `DiscardAA` and `SrvIdxAA` as `True*` and `Obs*`, with
+  their `Use*` indicators and `_SE` arrays.
+
+- Tagging:
+
+  Tag releases, availability, and predicted and observed recaptures.
+
+- Dimensions:
+
+  `n_regions`, `n_pop`, `n_yrs`, `n_ages` and the other dimensions.
+  `n_years` is a copy of `n_yrs`.
+
+Observed data also have population-specific (`_pop`) versions.
 
 ## See also
 

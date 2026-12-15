@@ -1,11 +1,12 @@
-# Cut Fixed Index Covariances and Index Weights to a Retrospective Peel
+# Truncate index covariances and index weights for one retrospective peel
 
-A multivariate normal index likelihood reads one covariance row per
-fitted observation, ordered the way the fleet's use flags are scanned
-(region fastest, then year, then season). A peel removes observations,
-so the covariance is cut to the rows and columns those cells pick out,
-the marginal over what the peel kept. Year-indexed index weights are cut
-the same way.
+Helper function used within
+[`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md).
+A multivariate normal index likelihood uses one covariance row per
+observation used (ordered by region, then year, then season), so the
+covariance is cut to the observations a peel keeps. Index weights
+supplied by year are truncated as well. Called after any data lags are
+applied.
 
 ## Usage
 
@@ -19,7 +20,7 @@ truncate_idx_cov(retro_data, data)
 
   Truncated data list from
   [`truncate_yr`](https://chengmatt.github.io/SPoRC/dev/reference/truncate_yr.md),
-  with any data lags already applied to its use flags.
+  with any data lags already applied.
 
 - data:
 
@@ -29,8 +30,3 @@ truncate_idx_cov(retro_data, data)
 
 `retro_data` with its index covariances and index weights matching the
 observations the peel kept.
-
-## Details
-
-Call this once every use flag has settled, so a lagged data source is
-peeled the same way a terminal year is.

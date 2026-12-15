@@ -1,9 +1,9 @@
 # Equilibrium recruitment from spawning biomass per recruit
 
-Solves R = f(R \* phi) for R, where f is the stock-recruit curve. Both
-forms pass through (S0, R0) and diverge away from it, so a model fitted
-with one and given reference points from the other is silently wrong
-rather than noisy.
+Solves \\R = f(R \phi)\\ for \\R\\, where \\f\\ is the Beverton-Holt or
+Ricker stock-recruitment curve. The two curves only agree at \\(S_0,
+R_0)\\, so reference points should use the curve the model was fitted
+with.
 
 ## Usage
 
@@ -31,4 +31,8 @@ equil_rec_phi(phi, phi0, R0, h, rec_model)
 
 - rec_model:
 
-  1 for Beverton-Holt, 2 for Ricker.
+  Stock-recruitment curve: `1` Beverton-Holt, `2` Ricker.
+
+## Value
+
+Equilibrium recruitment.

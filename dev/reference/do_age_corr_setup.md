@@ -1,11 +1,6 @@
-# Set the correlation structure for one at-age data source
+# Set the correlation across ages for at-age data
 
-Each data source is configured where its data are, so the catch and
-discard data sources are set in
-[`Setup_Mod_Catch_and_F`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Catch_and_F.md)
-and the index ones in their own setup functions, and the
-population-specific form has its own setting rather than borrowing the
-aggregated one.
+Sets up the correlation of at-age observations and maps its parameters.
 
 ## Usage
 
@@ -26,21 +21,18 @@ do_age_corr_setup(
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - corr:
 
-  Correlation across ages, one setting for every fleet or one per fleet.
-  `"iid"` treats ages as independent. `"1dar1"` correlates them as an
-  AR(1) in age distance, so a fleet skipping ages is spaced correctly
-  rather than treated as consecutive. `"us"` estimates an unstructured
-  correlation across ages. `"2dar1"` correlates over ages and years
-  jointly through a separable AR(1), which is defined on a complete grid
-  and so needs the fleet's observed ages and years to form one.
+  Correlation across ages, given once or once per fleet. Options:
+  `"iid"`, `"1dar1"` (AR1 by age distance), `"us"` (unstructured) or
+  `"2dar1"` (AR1 over ages and years, which requires the observed ages
+  and years of the fleet to form a complete grid).
 
 - data_source:
 
-  Data source tag: `"catch"`, `"discard"`, `"fish_idx"` or `"srv_idx"`.
+  Name of the data: `"catch"`, `"discard"`, `"fish_idx"` or `"srv_idx"`.
 
 - fleet_field:
 
@@ -48,30 +40,26 @@ do_age_corr_setup(
 
 - use_field:
 
-  Name of the use array for this data source.
+  Name of the use array of the data.
 
 - starting_values:
 
-  Named list from the caller's `...`.
+  Named list of starting values (default =
+  [`list()`](https://rdrr.io/r/base/list.html)).
 
 - rho_spec:
 
-  How the correlation parameters are shared: `"est_all"`, `"fix"`, or
-  `"est_shared_"` followed by any combination of `r`, `s` and `f`,
-  gaining `p` for the population-specific data sources. They sit over
-  region, sex and fleet, so `"est_shared_r_s"` gives one per fleet and
-  `"est_shared_r_s_f"` a single value. `NULL` (default) takes
-  `"est_shared_r_s"`, or `"est_shared_p_r_s"` under `pop`. One spec
-  governs the across-age correlation, the across-year correlation and
-  the unstructured matrix together, so two fleets sharing under `"us"`
-  share a whole matrix. A region, sex or population a fleet never
-  observes has no parameter whatever the spec says.
+  How the correlation parameters are shared (default = `NULL`, which is
+  `"est_shared_r_s"`, or `"est_shared_p_r_s"` when `pop = TRUE`).
+  Options: `"est_all"`, `"fix"`, or `"est_shared_"` followed by `p`
+  (population, when `pop = TRUE`), `r` (region), `s` (sex) and `f`
+  (fleet), in that order and joined by underscores.
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source.
+  Whether the data are population-specific (default = `FALSE`).
 
 ## Value
 
-`input_list` with the data source's correlation flag and its correlation
-parameters set.
+Updated `input_list` with the correlation option, parameters and
+mapping.

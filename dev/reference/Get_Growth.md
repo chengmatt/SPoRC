@@ -1,10 +1,10 @@
 # Growth module
 
-Builds the size-age transition arrays and, when asked, weight at age and
-maturity at age from the growth parameters, for every year. Every fleet
-gets its own key and weight, read at that fleet's timing within the
-season: each fishery fleet's at mid season, each survey's at `t_srv`,
-and the spawning weight at `t_spawn`.
+Builds the size-age transition (age-length key) arrays and, when
+`derive_waa = 1`, weight at age from the growth parameters, for every
+year. Each fleet has its own key and weight at age, evaluated at that
+fleet's timing in the season: fishery fleets at mid season, surveys at
+`t_srv`, and spawning at `t_spawn`.
 
 ## Usage
 
@@ -50,12 +50,18 @@ Get_Growth(
 
 - ln_growth_pars:
 
-  Array `[pop, region, sex, n_growth_pars]` of log growth parameters in
-  the order L1, L2, K, CV1, CV2 and, for the Richards form, rho.
+  Growth parameters `[n_pop x n_regions x n_sexes x n_growth_pars]`, log
+  scale, in the order `L1`, `L2`, `K`, `CV1`, `CV2` and, for the
+  Richards form, `rho`.
 
-- growth_A1, growth_A2:
+- growth_A1:
 
-  Reference ages; see
+  Reference age for `L1`, see
+  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
+- growth_A2:
+
+  Reference age for `L2`, see
   [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
 
 - growth_L0:
@@ -66,135 +72,176 @@ Get_Growth(
 
   Lower edges of the length bins.
 
-- growth_cv_type, growth_sd_type, growth_dist:
+- growth_cv_type:
 
-  Integer switches passed to
-  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md)
-  and
+  How the CV is interpolated, see
+  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
+- growth_sd_type:
+
+  Whether the CV parameters are CVs or standard deviations, see
+  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
+- growth_dist:
+
+  Distribution of length at age, see
   [`get_alk`](https://chengmatt.github.io/SPoRC/dev/reference/get_alk.md).
 
 - growth_plus_group:
 
-  Integer (0/1); apply
-  [`plus_group_size`](https://chengmatt.github.io/SPoRC/dev/reference/plus_group_size.md).
+  Whether to adjust the plus group length with
+  [`plus_group_size`](https://chengmatt.github.io/SPoRC/dev/reference/plus_group_size.md)
+  (`0` or `1`).
+
+- growth_L2_asymptote:
+
+  Whether `L2` is the asymptote (default = `0`), see
+  [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
 
 - derive_waa:
 
-  Integer (0/1); build weight at age from the key.
+  Whether to build weight at age from the key (`0` or `1`).
 
 - wt_len_pars:
 
-  Array `[pop, region, sex, 2]` of weight-length parameters \\a, b\\ in
-  \\W = a L^b\\, read when `derive_waa = 1`.
+  Weight-length parameters \\a\\ and \\b\\ in \\W = a L^b\\
+  `[n_pop x n_regions x n_sexes x 2]`. Only used when `derive_waa = 1`.
 
 - ages:
 
-  Numeric vector of model ages.
+  Model ages.
 
 - seasdur:
 
-  Season durations as fractions of a year.
+  Season durations, as fractions of a year.
 
-- spawn_seas, t_spawn:
+- spawn_seas:
 
-  Spawning season and fraction of it elapsed at spawning.
+  Spawning season.
+
+- t_spawn:
+
+  Fraction of the spawning season elapsed at spawning.
 
 - n_pop, n_regions, n_yrs, n_seas, n_sexes, n_fish_fleets, n_srv_fleets:
 
-  Dimensions.
+  Model dimensions.
 
 - t_srv:
 
-  Array `[region, season, srv_fleet]` of survey timings, the fraction of
-  the season elapsed when each survey is taken, at which that survey's
-  key and weight at age are read.
+  Survey timing `[n_regions x n_seas x n_srv_fleets]`, the fraction of
+  the season elapsed when each survey is taken.
 
 - ln_growth_devs:
 
-  Array `[pop, region, year, n_growth_pars, sex]` of time-varying
-  deviations, or `NULL` for none.
+  Time-varying deviations
+  `[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]` (default =
+  `NULL`, none).
 
 - growth_tv_model:
 
-  Integer vector `[n_growth_pars]`, 0 constant, 1 iid, 2 random walk,
-  per parameter.
+  Time variation of each parameter, see
+  [`get_growth_pars_year`](https://chengmatt.github.io/SPoRC/dev/reference/get_growth_pars_year.md)
+  (default = `NULL`, all constant).
 
 - growth_tv_link:
 
-  Integer, 0 log link, 1 logit link within `growth_par_bounds`.
+  Link for the deviations (default = `0`). `0` is the log link and `1`
+  is the logit link within `growth_par_bounds`.
 
 - growth_par_bounds:
 
-  Matrix `[n_growth_pars x 2]` of bounds for the logit link.
+  Bounds `[n_growth_pars x 2]` for the logit link (default = `NULL`).
 
 - growth_tv_type:
 
-  Integer, 0 each year on its own curve, 1 cohort propagation.
+  How time-varying growth is applied (default = `0`). `0` ("curve") puts
+  each year on its own curve, while `1` ("cohort") advances lengths by
+  cohort.
 
 - growth_cohort_styr:
 
-  Year index the cohort propagation starts from.
+  Year index where cohort growth starts (default = `1`).
 
 - years_eval:
 
-  Integer vector of the years to evaluate; the default is every year.
+  Years to evaluate (default = `NULL`, every year, or the years up to
+  `growth_cohort_styr` under cohort growth).
 
 - ln_growth_semipar_devs:
 
-  Array `[pop, region, year, age, sex]` of log deviations on mean length
-  at age, or `NULL` for none. Multiplies the parametric mean at age, so
-  the curve stays the parametric part and the deviations move mean
-  length around it; the spread at age follows the deviated mean, leaving
-  the coefficient of variation at age alone.
+  Deviations on mean length at age
+  `[n_pop x n_regions x n_yrs x n_ages x n_sexes]`, log scale (default =
+  `NULL`, none). These multiply the parametric mean length at age, while
+  the CV at age is unchanged.
 
 - growth_semipar:
 
-  Integer process error code for those deviations, `0` for none. Only
-  its being nonzero is read here; the structure is penalized in the
+  Process error structure of those deviations (default = `0`, none).
+  Only whether it is nonzero is used here, since the penalty is in the
   objective.
 
 ## Value
 
-List with `SizeAgeTrans_fish` and `SizeAgeTrans_srv`
-`[pop, region, year, season, len, age, sex, fleet]`, one key per fleet
-at that fleet's timing, the spawning key `SizeAgeTrans_spawn`
-`[pop, region, year, len, age, sex]`, `mean_LAA_fish`, `sd_LAA_fish`,
-`mean_LAA_srv`, `sd_LAA_srv`
-`[pop, region, year, season, age, sex, fleet]`, `mean_LAA_spawn` and
-`sd_LAA_spawn` `[pop, region, year, season, age, sex]`, `L_beg`
-`[pop, region, year, age, sex]` (the start-of-year mean length), `Linf`
-`[pop, region, year, sex]`, `growth_pars_y`
-`[pop, region, year, 6, sex]`, and when `derive_waa = 1` also `WAA`,
-`WAA_fish` and `WAA_srv`.
+A list with:
+
+- `SizeAgeTrans_fish`, `SizeAgeTrans_srv`:
+
+  Age-length key of each fleet
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]`
+
+- `SizeAgeTrans_spawn`:
+
+  Age-length key at spawning
+  `[n_pop x n_regions x n_yrs x n_lens x n_ages x n_sexes]`
+
+- `mean_LAA_fish`, `sd_LAA_fish`, `mean_LAA_srv`, `sd_LAA_srv`:
+
+  Mean and standard deviation of length at age of each fleet
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]`
+
+- `mean_LAA_spawn`, `sd_LAA_spawn`:
+
+  Mean and standard deviation of length at age at spawning
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`
+
+- `L_beg`:
+
+  Mean length at the start of the year
+  `[n_pop x n_regions x n_yrs x n_ages x n_sexes]`
+
+- `Linf`:
+
+  Asymptotic length `[n_pop x n_regions x n_yrs x n_sexes]`
+
+- `growth_pars_y`:
+
+  Growth parameters in each year
+  `[n_pop x n_regions x n_yrs x 6 x n_sexes]`
+
+- `WAA`, `WAA_fish`, `WAA_srv`:
+
+  Weight at age at spawning, and of each fishery and survey fleet (only
+  when `derive_waa = 1`)
 
 ## Time variation
 
-With no deviations the key is built once and broadcast over the years.
-With deviations on any parameter and `growth_tv_type = 0` ("curve")
-every year's sizes are read from that year's own curve. Under
-`growth_tv_type = 1` ("cohort") the sizes are advanced cohort by cohort
-from `growth_cohort_styr` on, which needs the numbers at age of each
-year to blend the plus group; that form is run one year at a time from
-the population dynamics through
+With no deviations, the key is built once and used for all years. With
+deviations and `growth_tv_type = 0` ("curve"), each year's lengths are
+read from that year's curve. Under `growth_tv_type = 1` ("cohort"),
+lengths are advanced cohort by cohort from `growth_cohort_styr`, which
+needs each year's numbers at age for the plus group. Those years are
+filled one at a time within the population dynamics by
 [`Get_Growth_Year`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md),
-and this function only evaluates the years before the propagation
-starts, which all sit on the first year's curve.
+so only the years up to `growth_cohort_styr` are evaluated here (all on
+the first year's curve).
 
 ## Timing within the year
 
-A season starts at the cumulative duration of the seasons before it ,
-and a point inside a season is that start plus the fraction of the
-season elapsed times the season's duration , so every evaluation is
-anchored at the season start rather than compounded from the previous
-evaluation. Mean length is the curve read at the real age, the integer
-age plus that elapsed fraction of a year, and the plus group grows from
-its adjusted size by the curve's increment over the same elapsed time.
-Under constant growth the increment over a season is exactly the curve's
-difference between the two real ages, so splitting the year into seasons
-of any durations changes no mean length. The spawning weight is read at
-the spawning fraction of the season, and each survey's key and weight at
-its own `t_srv`, so a survey composition and the weight behind a survey
-index are formed at the point in the season the survey is taken. A
-fishery fleet's key and weight are read at mid season, since its catch
-is taken across the whole season. Fleets that share a timing share one
-evaluation. Seasonal multipliers on \\K\\ are not kept.
+Each point in a season is the season's start (the summed durations of
+earlier seasons) plus the elapsed fraction of the season times its
+duration. Mean length is read from the curve at the integer age plus
+that elapsed time, and the plus group grows from its adjusted size over
+the same elapsed time. Thus, under constant growth, splitting the year
+into seasons does not change mean length. Fleets with the same timing
+share one evaluation. Seasonal multipliers on \\K\\ are not used.

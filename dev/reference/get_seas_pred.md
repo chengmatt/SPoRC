@@ -1,10 +1,8 @@
-# Sum a prediction over the seasons a data source is fit against
+# Sum a prediction over the seasons an observation is fit to
 
-A data source set to `"aggSeas"` has one observation for the year, so
-the prediction it is compared against is the whole year's total. One set
-to `"spltSeas"` is compared against its own season alone. Populations
-are summed over either way, because a regional observation does not see
-them separately.
+Returns the prediction for one observation, summed over populations. A
+data source fit as `"aggSeas"` is compared to the total over seasons,
+while one fit as `"spltSeas"` is compared to its own season.
 
 ## Usage
 
@@ -16,23 +14,36 @@ get_seas_pred(pred, r, y, seas, f, seas_agg, wt = NULL)
 
 - pred:
 
-  Prediction array `[pop, region, year, season, fleet]`.
+  Prediction array
+  `[n_pop x n_regions x n_years x n_seasons x n_fleets]`.
 
-- r, y, seas, f:
+- r:
 
-  Region, year, season and fleet of the observation.
+  Region index of the observation.
+
+- y:
+
+  Year index of the observation.
+
+- seas:
+
+  Season index of the observation.
+
+- f:
+
+  Fleet index of the observation.
 
 - seas_agg:
 
-  Integer, `1` for a season total and `0` otherwise.
+  Whether the observation is a total over seasons (`1`) or not (`0`).
 
 - wt:
 
-  Weights `[region, year, season, fleet]` each season is multiplied by
-  before the seasons are added, or `NULL` to add them unweighted. A
-  fishery index takes them from
+  Season weights `[n_regions x n_years x n_seasons x n_fleets]` applied
+  before the seasons are summed (default = `NULL`, unweighted). A
+  fishery index uses
   [`get_fish_idx_seas_wt`](https://chengmatt.github.io/SPoRC/dev/reference/get_fish_idx_seas_wt.md).
 
 ## Value
 
-Scalar prediction.
+Predicted value (scalar).

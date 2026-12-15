@@ -1,10 +1,9 @@
-# Compare one region's age-by-year innovation surface
+# Penalty on one age by year innovation surface
 
-The age and year half of
-[`Get_NAA_state_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_NAA_state_penalty.md),
-split out so the region correlation can whiten its dim and then reuse
-this unchanged for every structure, including the three-dimensional
-field whose cohort term makes it non-separable.
+The age and year part of
+[`Get_NAA_state_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_NAA_state_penalty.md)
+for one population, region and sex, applied after any correlation across
+regions has been accounted for.
 
 ## Usage
 
@@ -16,8 +15,8 @@ penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
 
 - eps_ya:
 
-  Matrix `[year, age]` of innovations, already whitened across regions
-  when a region correlation is active.
+  Innovations `[year x age]`, decorrelated across regions when a region
+  correlation is used.
 
 - sd_prs:
 
@@ -25,18 +24,17 @@ penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
 
 - NAA_re:
 
-  Integer structure code, as in
+  Structure over ages and years, as in
   [`Get_NAA_state_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_NAA_state_penalty.md).
 
 - pe:
 
-  Numeric vector of three correlation parameters on the unconstrained
-  scale, read as age, year and cohort.
+  Correlation parameters by age, year and cohort, unconstrained.
 
 - ny, na:
 
-  Number of active years and ages.
+  Number of years and ages where the state is turned on.
 
 ## Value
 
-Scalar negative log likelihood.
+Negative log likelihood (scalar).

@@ -1,12 +1,9 @@
-# Map fishery composition overdispersion (theta) parameters
+# Map composition overdispersion (theta) parameters
 
-Constructs factor maps for a composition overdispersion parameter (e.g.
-`ln_FishAge_theta`) and its aggregated counterpart (e.g.
-`ln_FishAge_theta_agg`) based on the composition type and likelihood
-specified in the corresponding `$data` fields. Parameters are mapped to
-`NA` for fleets using multinomial likelihoods (`LikeType == 0`), with no
-observed compositions, or (per-region/per-pop-region) with no active
-comps for that cell.
+Maps a composition overdispersion parameter (e.g., `ln_FishAge_theta`)
+and its aggregated form (e.g., `ln_FishAge_theta_agg`). Parameters are
+turned off for the multinomial likelihood and where no compositions are
+used.
 
 ## Usage
 
@@ -24,32 +21,25 @@ do_comp_theta_mapping(
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists.
+  Input list with `$data`, `$par` and `$map`.
 
 - comp_prefix:
 
-  Character, either `"FishAge"` or `"FishLen"`.
+  Composition type: `"FishAge"`, `"FishLen"`, `"SrvAge"` or `"SrvLen"`.
 
 - discard:
 
-  Logical. If `TRUE`, maps the discard variant (`..._discard_...`
-  fields). Default `FALSE`.
+  Whether the discard compositions are mapped (default = `FALSE`).
 
 - has_pop:
 
-  Logical. If `TRUE`, maps the population-specific variant
-  (`..._pop_...` fields, with an added population dimension and loop).
-  Default `FALSE`.
+  Whether the population-specific compositions are mapped (default =
+  `FALSE`).
 
 - fleet_field:
 
-  Character. Name of the `$data` field giving the number of fleets to
-  loop over. Default `"n_fish_fleets"`; pass `"n_srv_fleets"` for survey
-  composition types (`"SrvAge"`, `"SrvLen"`), which have no `discard`
-  variant.
+  `"n_fish_fleets"` or `"n_srv_fleets"` (default = `"n_fish_fleets"`).
 
 ## Value
 
-The input `input_list` with the corresponding `$map$ln_<...>_theta` and
-`$map$ln_<...>_theta_agg` set to factor vectors. Active parameters
-receive sequential integer indices; inactive parameters are `NA`.
+Updated `input_list` with the theta mapping.

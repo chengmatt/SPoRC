@@ -1,10 +1,9 @@
-# Get Data Fitted to Plot
+# Plot the data fitted to across models
 
-Produces a dot-plot showing which data types were fitted to in each
-year, region, and model. Each point represents a year in which a given
-data source was active (i.e. the corresponding `Use*` indicator equals
-1). This is useful for quickly auditing data availability and comparing
-data structures across model configurations.
+Plots which data sources were fitted to in each year, region and model,
+with one point for each year where a source is used (its `Use*`
+indicator equals 1). This can be used to check data availability and
+compare data structures across models.
 
 ## Usage
 
@@ -16,31 +15,29 @@ get_data_fitted_plot(data, model_names)
 
 - data:
 
-  List of length `n_models`, where each element is a SPoRC data list.
-  Pooled `Use*` indicator arrays are extracted with dimensions
-  `[n_regions × n_years × n_seas × n_fleets]`: `UseSrvLenComps`,
-  `UseSrvAgeComps`, `UseFishLenComps`, `UseFishAgeComps`, `UseCatch`,
-  `UseFishIdx`, `UseSrvIdx`. Population-specific `Use*_pop` indicator
-  arrays with dimensions
-  `[n_pop × n_regions × n_years × n_seas × n_fleets]` are included when
-  any element equals 1: `UseFishAgeComps_pop`, `UseFishLenComps_pop`,
-  `UseFishIdx_pop`, `UseSrvAgeComps_pop`, `UseSrvLenComps_pop`,
-  `UseSrvIdx_pop`. If `use_conv_fish_tagging` contains any 1s,
-  `conv_tag_release_indicator` is also used to construct a tagging
-  activity indicator array.
+  List of length `n_models` of SPoRC data lists (`input_list$data`). The
+  following indicators are read:
+
+  - `UseCatch`, `UseFishIdx`, `UseSrvIdx`, `UseFishAgeComps`,
+    `UseFishLenComps`, `UseSrvAgeComps` and `UseSrvLenComps`
+    `[n_regions x n_years x n_seas x n_fleets]`
+
+  - Their population-specific forms (`UseFishIdx_pop`,
+    `UseFishAgeComps_pop`, etc.), included when any element equals 1
+
+  - `conv_tag_release_indicator`, included when `use_conv_fish_tagging`
+    has any 1s
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as row facet labels.
+  Character vector of length `n_models` with a name for each model, used
+  for the row facets.
 
 ## Value
 
-A single `ggplot` object: a dot-plot with Year on the x-axis and data
-type (labeled by source, population where applicable, season, and fleet)
-on the y-axis, faceted by Model × Region. Points appear only in years
-where the corresponding `Use*` indicator is 1. The legend is suppressed;
-data types are distinguished by y-axis position and fill color.
+A `ggplot` object with year on the x-axis and data source (by
+population, season and fleet) on the y-axis, faceted by model and
+region.
 
 ## See also
 

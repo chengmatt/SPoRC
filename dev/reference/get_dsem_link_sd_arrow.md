@@ -1,9 +1,9 @@
-# The sd line of each linked series
+# Find the sd line of each linked series
 
-A series' own sd is the two-headed arrow from it to itself at lag zero.
-Under `RecDevs_model = "dsem"` that value stands in for `sigmaR`, so the
-objective needs to know which arrow it is. A moderated sd changes by
-year and cannot stand in, so that series is given a 0.
+Helper function that finds the sd line of each linked series (the
+two-headed arrow from it to itself at lag zero). Under
+`RecDevs_model = "dsem"` that value stands in for `sigmaR`, while a
+moderated sd changes by year and cannot, so that series gets a `0`.
 
 ## Usage
 
@@ -15,7 +15,7 @@ get_dsem_link_sd_arrow(dsem_model, link_col)
 
 - dsem_model:
 
-  From
+  Output of
   [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - link_col:
@@ -24,4 +24,5 @@ get_dsem_link_sd_arrow(dsem_model, link_col)
 
 ## Value
 
-Integer vector, one arrow row per linked series, 0 where none serves.
+Integer vector with the arrow row of each linked series' sd line, `0`
+where there is none.

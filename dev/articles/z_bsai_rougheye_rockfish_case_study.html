@@ -90,12 +90,13 @@
 assessment can be set up in <code>SPoRC</code>. It is not an official
 stock assessment and should not be used for management advice. Please
 refer to the assessment document for official results.</em></p>
-<p>This case study reproduces the 2024 Bering Sea and Aleutian Islands
-blackspotted and rougheye rockfish assessment in <code>SPoRC</code>.
-Every structural choice below follows the assessment rather than
-<code>SPoRC</code>’s defaults.</p>
-<p>The model is single region, single sex, single season, with one
-fishery fleet and one survey:</p>
+<p>In this vignette, we will demonstrate how the 2024 Bering Sea and
+Aleutian Islands blackspotted and rougheye rockfish stock assessment can
+be set up in <code>SPoRC</code>, and compare model outputs from
+<code>SPoRC</code> to the existing ADMB model. All model options follow
+the assessment rather than the <code>SPoRC</code> defaults. The
+assessment is a single-region model with 1 sex, 1 season, 1 fishery
+fleet, and 1 survey fleet, and is fit to the following data:</p>
 <table class="table">
 <thead><tr class="header">
 <th>Source</th>
@@ -106,31 +107,31 @@ fishery fleet and one survey:</p>
 <tbody>
 <tr class="odd">
 <td>Catch</td>
-<td>1977–2024</td>
+<td>1977-2024</td>
 <td>48</td>
 <td>Lognormal, weighted</td>
 </tr>
 <tr class="even">
 <td>Aleutian Islands survey biomass</td>
-<td>1991–2024</td>
+<td>1991-2024</td>
 <td>14</td>
 <td>Lognormal</td>
 </tr>
 <tr class="odd">
 <td>Fishery age compositions</td>
-<td>2004–2023</td>
+<td>2004-2023</td>
 <td>13</td>
 <td>Multinomial</td>
 </tr>
 <tr class="even">
 <td>Fishery length compositions</td>
-<td>1979–2022</td>
+<td>1979-2022</td>
 <td>11</td>
 <td>Multinomial</td>
 </tr>
 <tr class="odd">
 <td>Survey age compositions</td>
-<td>1991–2022</td>
+<td>1991-2022</td>
 <td>13</td>
 <td>Multinomial</td>
 </tr>
@@ -142,9 +143,10 @@ fishery fleet and one survey:</p>
 </tr>
 </tbody>
 </table>
-<p>Model ages run 3 to 54 with a plus group, while the assessment
-reports over observed ages 3 to 45 with its last column pooling the
-model’s ages 45 to 54. Lengths run 12 to 50 cm.</p>
+<p>Ages are modeled from 3 to 54 (with a plus group), while the observed
+ages run from 3 to 45 (where the last age pools model ages 45 to 54),
+and lengths are modeled from 12 to 50 cm.</p>
+<p>First, let us load in any necessary packages and data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -160,9 +162,13 @@ model’s ages 45 to 54. Lengths run 12 to 50 cm.</p>
 <div class="section level2">
 <h2 id="model-dimensions">Model dimensions<a class="anchor" aria-label="anchor" href="#model-dimensions"></a>
 </h2>
-<p>Because the model is single region and single sex, the population,
-region, season and sex subscripts used in the model equations all
-collapse to one, and are dropped from the notation below.</p>
+<p>We first set up the model dimensions with <code>Setup_Mod_Dim</code>.
+Given that this is a single-region, single-sex model, the population,
+region, season, and sex indices in the model equations all equal 1, and
+are dropped from the equations below. We also turn off the lognormal
+bias correction of the recruitment and initial age deviations
+(<code>bias_correct_pe = "none"</code>), since the assessment applies
+neither.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span></span>
 <span>  n_pop <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">n_pop</span>,</span>
@@ -181,23 +187,32 @@ collapse to one, and are dropped from the notation below.</p>
 <div class="section level2">
 <h2 id="recruitment-and-the-initial-age-structure">Recruitment and the initial age structure<a class="anchor" aria-label="anchor" href="#recruitment-and-the-initial-age-structure"></a>
 </h2>
-<p>Recruitment is a mean with annual deviations rather than a stock
-recruit function, and the last three years take the mean outright:</p>
+<p>Following the initialization of <code>input_list</code>, we can pass
+it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
+Here, no stock recruitment relationship is assumed, and recruitment is
+estimated as a mean with annual deviations, where the last three years
+are set at the mean:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">Rec</mtext><mi>y</mi></msub><mo>=</mo><msub><mi>R</mi><mn>0</mn></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mi>y</mi><mtext mathvariant="normal">Rec</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>ϵ</mi><mi>y</mi><mtext mathvariant="normal">Rec</mtext></msubsup><mo>≡</mo><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for the last three years</mtext></mrow></mrow><annotation encoding="application/x-tex">\text{Rec}_{y} = R_{0}\exp\left(\epsilon_{y}^{\text{Rec}}\right),\qquad \epsilon_{y}^{\text{Rec}} \equiv 0 \text{ for the last three years}</annotation></semantics></math></p>
-<p>The initial age structure is where this assessment differs most from
-a <code>SPoRC</code> default. Its <code>fyear_ac_option 3</code> gives
-the first year its own scalar, independent of the recruitment level,
-with deviations that ages beyond the observed range share:</p>
+<p>The initial age structure (<code>fyear_ac_option 3</code> in the
+assessment) is where this assessment differs the most from the
+<code>SPoRC</code> defaults:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mn>1</mn><mo>,</mo><mi>a</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><msup><mi>R</mi><mtext mathvariant="normal">init</mtext></msup><mo>−</mo><mi>M</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>ϕ</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">N_{1,a} = \exp\left(\log R^{\text{init}} - M(a-1) + \phi_{a}\right)</annotation></semantics></math></p>
-<p><code>use_rinit = 1</code> is what creates that separate scalar, and
-<code>equil_init_age_strc = "stoch_shared_ages"</code> with an explicit
-<code>init_age_devs_shared</code> vector is what makes the ages past the
-observed range share the last deviation. Here the observed range runs to
-age 45, so the deviations are free over the first 42 ages and the final
-nine share the 42nd. <code>SPoRC</code> holds the initial numbers as
-multiplicative deviations from an equilibrium age structure rather than
-as the structure itself, so the seeding step below converts between the
-two.</p>
+<p>Thus, recruitment is parameterized as such:</p>
+<ol style="list-style-type: decimal">
+<li>
+<code>sigmaR</code> is fixed at 0.75,</li>
+<li>Recruitment deviations are estimated for all years except the last
+three (<code>dont_est_recdev_last = 3</code>),</li>
+<li>The initial age structure has its own recruitment, separate from
+mean recruitment (<code>use_rinit = 1</code>), and</li>
+<li>Ages beyond the observed range (which runs to age 45) share the last
+initial age deviation
+(<code>equil_init_age_strc = "stoch_shared_ages"</code>, with the
+sharing given by <code>init_age_devs_shared</code>).</li>
+</ol>
+<p>Note that <code>SPoRC</code> specifies the initial numbers at age as
+multiplicative deviations from an equilibrium age structure, which are
+converted when setting the starting values below.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -216,13 +231,12 @@ two.</p>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
 </h2>
-<p>Natural mortality is estimated under a lognormal prior. The
-assessment states its prior as a mean of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.045</mn><annotation encoding="application/x-tex">0.045</annotation></semantics></math>
-on the natural scale, so the median supplied to <code>SPoRC</code> is
-shifted by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(-\text{CV}^{2}/2)</annotation></semantics></math>
-to put the prior mean where the assessment puts it:</p>
+<p>Next, natural mortality is estimated in
+<code>Setup_Mod_Biologicals</code> with a lognormal prior. The
+assessment specifies this prior with a mean of 0.045 on the natural
+scale, so the median supplied to <code>SPoRC</code> is multiplied by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(-\text{CV}^{2}/2)</annotation></semantics></math>,
+such that the prior mean matches the assessment:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>ℓ</mi><mi>M</mi></msup><mo>=</mo><mstyle displaystyle="true"><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><mi>M</mi><mo>−</mo><mi mathvariant="normal">log</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>μ</mi><mi>M</mi></msub><msup><mi>e</mi><mrow><mi>−</mi><msubsup><mtext mathvariant="normal">CV</mtext><mi>M</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><mspace width="0.167em"></mspace><msubsup><mtext mathvariant="normal">CV</mtext><mi>M</mi><mn>2</mn></msubsup></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\ell^{M} = \dfrac{\left(\log M - \log\left[\mu_{M}e^{-\text{CV}_{M}^{2}/2}\right]\right)^{2}}{2\,\text{CV}_{M}^{2}}</annotation></semantics></math></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
@@ -243,8 +257,9 @@ to put the prior mean where the assessment puts it:</p>
 <div class="section level2">
 <h2 id="movement-and-tagging">Movement and tagging<a class="anchor" aria-label="anchor" href="#movement-and-tagging"></a>
 </h2>
-<p>The model is single region, so movement is an identity matrix and no
-tagging data are used. Both still have to be declared.</p>
+<p>Given that this is a single-region model, movement is an identity
+matrix and no tagging data are used, although both still need to be
+specified.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>, use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                                 Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>, do_recruits_move <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
@@ -254,16 +269,12 @@ tagging data are used. Both still have to be declared.</p>
 <div class="section level2">
 <h2 id="catch-and-fishing-mortality">Catch and fishing mortality<a class="anchor" aria-label="anchor" href="#catch-and-fishing-mortality"></a>
 </h2>
-<p>The assessment writes its catch and F statements as weighted sums of
-squares with weights
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>50</mn><annotation encoding="application/x-tex">50</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.1</mn><annotation encoding="application/x-tex">0.1</annotation></semantics></math>.
-A weighted sum of squares and a normal likelihood with a fixed standard
-deviation are the same statement up to a constant, related by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><mi>w</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 1/\sqrt{2w}</annotation></semantics></math>,
-so both weights are kept inside the standard deviations rather than
-applied outside the sums.</p>
+<p>The assessment fits catch and penalizes the F deviations with
+weighted sums of squares, which are equivalent to a normal likelihood
+with a fixed standard deviation (up to a constant), where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><mi>w</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 1/\sqrt{2w}</annotation></semantics></math>.
+Thus, both weights are supplied through <code>ln_sigmaC</code> and
+<code>ln_sigmaF</code>, rather than as separate weights.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
 <span>  <span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></span><span class="op">(</span></span>
@@ -282,9 +293,9 @@ applied outside the sums.</p>
 <div class="section level2">
 <h2 id="fishery-compositions">Fishery compositions<a class="anchor" aria-label="anchor" href="#fishery-compositions"></a>
 </h2>
-<p>There is no fishery index in this assessment, only compositions, so
-<code>fish_idx_type</code> is <code>"none"</code> and the index arrays
-are declared empty.</p>
+<p>There is no fishery index in this assessment, so
+<code>fish_idx_type = "none"</code> and the fishery index arrays are
+input as <code>NA</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -307,10 +318,11 @@ are declared empty.</p>
 <div class="section level2">
 <h2 id="survey-index-and-compositions">Survey index and compositions<a class="anchor" aria-label="anchor" href="#survey-index-and-compositions"></a>
 </h2>
-<p>The Aleutian Islands bottom trawl survey supplies a biomass index,
+<p>The Aleutian Islands bottom trawl survey provides a biomass index,
 age compositions, and a single year of length compositions. The index is
-lognormal with year specific standard errors, and the survey is fit at
-mid year.</p>
+lognormal with year-specific standard errors, and the survey occurs in
+the middle of the year (<code>t_srv = 0.5</code> in
+<code>Setup_Mod_Srvsel_and_Q</code>).</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -333,13 +345,13 @@ mid year.</p>
 <div class="section level2">
 <h2 id="fishery-selectivity-and-catchability">Fishery selectivity and catchability<a class="anchor" aria-label="anchor" href="#fishery-selectivity-and-catchability"></a>
 </h2>
-<p>Both fleets use the slope and
+<p>Fishery and survey selectivity are both logistic, parameterized with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>50</mn></msub><annotation encoding="application/x-tex">a_{50}</annotation></semantics></math>
-parameterization of the logistic, which is <code>logist1</code>:</p>
+and a slope (<code>logist1</code>):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">Sel</mtext><mi>a</mi></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><msub><mi>a</mi><mn>50</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\text{Sel}_{a} = \dfrac{1}{1 + \exp\left[-k\left(a - a_{50}\right)\right]}</annotation></semantics></math></p>
-<p>Selectivity is time invariant, so there are no deviations and no
-process error. Fishery catchability is not used, because there is no
-fishery index to scale.</p>
+<p>Selectivity is constant through time, so there are no deviations or
+process error. Fishery catchability is fixed, since there is no fishery
+index.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -354,15 +366,11 @@ fishery index to scale.</p>
 <div class="section level2">
 <h2 id="survey-selectivity-and-catchability">Survey selectivity and catchability<a class="anchor" aria-label="anchor" href="#survey-selectivity-and-catchability"></a>
 </h2>
-<p>Survey selectivity takes the same logistic form. Catchability is
-estimated under a lognormal prior centered on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
-with a coefficient of variation of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.05</mn><annotation encoding="application/x-tex">0.05</annotation></semantics></math>,
-with the same
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(-\text{CV}^{2}/2)</annotation></semantics></math>
-shift applied to the median so the prior mean lands where the assessment
-puts it.</p>
+<p>Survey catchability is estimated with a lognormal prior centered on 1
+with a coefficient of variation of 0.05, where the median is again
+multiplied by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mtext mathvariant="normal">CV</mtext><mn>2</mn></msup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(-\text{CV}^{2}/2)</annotation></semantics></math>,
+such that the prior mean matches the assessment.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Srvsel_and_Q.html">Setup_Mod_Srvsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -381,9 +389,10 @@ puts it.</p>
 <div class="section level2">
 <h2 id="weighting">Weighting<a class="anchor" aria-label="anchor" href="#weighting"></a>
 </h2>
-<p>The catch and F weights are already inside their standard deviations,
-so the only weights left are the composition multipliers, which are the
-assessment’s stage 2 values and ship in the data object.</p>
+<p>Lastly, given that the catch and F weights are already included in
+their standard deviations, the only weights needed are for the
+composition data, which use the assessment’s stage 2 weights and are
+stored in the data object.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
@@ -398,17 +407,18 @@ assessment’s stage 2 values and ship in the data object.</p>
 <div class="section level2">
 <h2 id="starting-at-the-admb-estimate">Starting at the ADMB estimate<a class="anchor" aria-label="anchor" href="#starting-at-the-admb-estimate"></a>
 </h2>
-<p>Before optimizing anything, check that the model is reproduced <em>at
-a known point</em>. Setting every parameter to the assessment’s maximum
-likelihood estimate and evaluating there separates a specification error
-from an optimization difference: if the population and the likelihood
-agree at the ADMB solution, the two models are the same model.</p>
-<p>Most parameters can be assigned directly. The recruitment deviations
-are seeded only over the years the assessment estimates them for, and
-the initial age structure needs the conversion described above: the
-assessment writes the first year directly, while <code>SPoRC</code> has
-multiplicative deviations from an equilibrium age structure, so the
-deviations are the log ratio of the two.</p>
+<p>We are finally done with the setup! Before fitting the model, we
+check that <code>SPoRC</code> reproduces the ADMB model when every
+parameter is set to the assessment’s maximum likelihood estimate. This
+separates differences in the model specification from differences in
+optimization, since if the population dynamics and likelihoods agree
+there, the two models are the same.</p>
+<p>Here, most parameters can be passed in directly. The recruitment
+deviations are only set for the years the assessment estimates them, and
+the initial age structure needs to be converted, since the assessment
+specifies the initial numbers at age directly, while <code>SPoRC</code>
+uses multiplicative deviations from an equilibrium age structure. Thus,
+the initial age deviations are the log ratio of the two.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mle</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span></span>
 <span></span>
@@ -439,7 +449,7 @@ deviations are the log ratio of the two.</p>
 <span><span class="va">obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                 do_optim <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">r</span> <span class="op">&lt;-</span> <span class="va">obj</span><span class="op">$</span><span class="va">rep</span></span></code></pre></div>
-<p>At that point every reported quantity agrees with the ADMB model:</p>
+<p>At the ADMB estimate, all reported quantities agree closely:</p>
 <pre><code>fishery selectivity max pct diff: 4.3e-04
 survey selectivity  max pct diff: 4.2e-04
 numbers at age, 4+  max pct diff: 4.9e-04
@@ -447,27 +457,26 @@ spawning biomass    max pct diff: 7.7e-03
 fishing mortality   max pct diff: 3.7e-04
 jnLL at the assessment MLE: 297.5081
 max |gradient| there      : 0.0864</code></pre>
-<p>The gradient at the seed point is small but not zero, which is what
-an ADMB maximum likelihood estimate reported to six significant figures
-looks like when it is read back in.</p>
-<p>Recruitment splits into two windows. Over the years the assessment
-estimates a deviation for, the two agree outright. Over the terminal
-three years the assessment multiplies mean recruitment by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\sigma_{R}^{2}/2)</annotation></semantics></math>
-while leaving the estimated recruitments uncorrected, so
-<code>SPoRC</code> sits exactly that factor low: the observed ratio is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.754839</mn><annotation encoding="application/x-tex">0.754839</annotation></semantics></math>
-against
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.7548396</mn></mrow><annotation encoding="application/x-tex">\exp(-\sigma_{R}^{2}/2) = 0.7548396</annotation></semantics></math>.
-This is a convention difference and not an error. It moves terminal
-spawning biomass by
+<p>Note that the gradient at the ADMB estimate is small but not zero,
+which is expected given that the ADMB estimates are reported to six
+significant figures.</p>
+<p>For recruitment, the two models agree in the years where the
+assessment estimates recruitment deviations. In the last three years,
+the assessment multiplies mean recruitment by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\sigma_{R}^{2}/2)</annotation></semantics></math>,
+while recruitment in the estimated years is not bias corrected, so
+recruitment in <code>SPoRC</code> is lower by exactly that factor (the
+observed ratio is 0.754839, against
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.7548396</mn></mrow><annotation encoding="application/x-tex">\exp(-\sigma_{R}^{2}/2) = 0.7548396</annotation></semantics></math>).
+This is a difference in convention rather than an error, and only
+changes terminal spawning biomass by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">8\times10^{-5}</annotation></semantics></math>
-percent, because maturity at age 3 is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.003</mn><annotation encoding="application/x-tex">0.003</annotation></semantics></math>.</p>
+percent, since maturity at age 3 is 0.003.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
 </h2>
+<p>Now, we can fit the model with <code>fit_model</code>.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                 random <span class="op">=</span> <span class="cn">NULL</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -475,9 +484,9 @@ percent, because maturity at age 3 is
 <pre><code>free parameters: 144
 final jnLL: 297.508   max |gradient|: 9.1e-13
 pdHess: TRUE</code></pre>
-<p>The optimized objective is the value the seed point already had, to
-four decimal places, so the assessment’s maximum likelihood estimate is
-<code>SPoRC</code>’s optimum as well.</p>
+<p>The objective function value after optimizing is the same as at the
+ADMB estimate (to four decimal places), so the assessment’s maximum
+likelihood estimate is also the optimum in <code>SPoRC</code>.</p>
 <table class="table">
 <thead><tr class="header">
 <th>Quantity</th>
@@ -502,14 +511,14 @@ four decimal places, so the assessment’s maximum likelihood estimate is
 </tr>
 </tbody>
 </table>
-<p>The last row is the bias correction convention described above, at
-its exact expected size of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1 - \exp(-\sigma_{R}^{2}/2)</annotation></semantics></math>,
-and it is why the dashed rule in the figure marks where the estimated
-deviations stop.</p>
+<p>The difference in the last three years is due to the bias correction
+convention described above, and is exactly
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1 - \exp(-\sigma_{R}^{2}/2)</annotation></semantics></math>.
+The dashed line in the figure below marks the last year of estimated
+recruitment deviations.</p>
 <p><img src="figures/z_rebs_ts_comparison.png"></p>
-<p>Selectivity is time invariant in both fleets, so a single curve per
-fleet suffices.</p>
+<p>Given that selectivity is constant through time, a single curve is
+shown for each fleet.</p>
 <p><img src="figures/z_rebs_sel_comparison.png"></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

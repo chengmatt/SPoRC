@@ -1,15 +1,9 @@
-# The variance of each grid cell given the cells the model already knows
+# Get the conditional variance of each dsem grid cell
 
-A lognormal deviation with variance \\v\\ has \\E\[\exp(x)\] =
-\exp(\mu + v/2)\\, so recruitment keeps its mean at \\R_0\\ only if the
-cell's mean drops by \\v/2\\. The \\v\\ that does it is the cell's
-variance conditional on what the model already knows (the observed
-covariate values, and the years before a series starts), not the sd
-line's square: under a self path \\\rho\\ a settled year has \\\sigma^2
-/ (1 - \rho^2)\\, and every lagged path adds to it. For unknown cells
-\\U\\ and known cells \\K\\, \\\mathrm{Var}(x_U \mid x_K) =
-(Q\_{UU})^{-1}\\, the inverse of the unknown block of the precision, so
-each cell's variance is a diagonal entry of that inverse.
+Returns the variance of each unknown cell given the known cells
+(observed covariates and years before a series starts), which is the
+diagonal of \\(Q\_{UU})^{-1}\\. This is the \\v\\ in the \\v/2\\
+lognormal bias correction that keeps recruitment at its mean.
 
 ## Usage
 
@@ -26,15 +20,23 @@ get_dsem_margvar(
 
 ## Arguments
 
-- dsem_beta, ln_dsem_sd, dsem_model:
+- dsem_beta:
 
-  As in
-  [`get_dsem_arrow_values`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_arrow_values.md).
+  Estimated path and covariance coefficients, one per line.
+
+- ln_dsem_sd:
+
+  Estimated sds, one per sd line, log scale.
 
 - x_grid:
 
-  Matrix `[year, series]` of the grid, needed when an arrow is
-  moderated.
+  Grid values `[year x series]`, needed when an arrow is moderated
+  (default = `NULL`).
+
+- dsem_model:
+
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
 
 - dsem_cells:
 
@@ -43,17 +45,9 @@ get_dsem_margvar(
 
 - known_cell:
 
-  Logical over the `n_grid_yrs * n_series` cells (years within series),
-  `TRUE` where the model already knows the value.
+  Logical vector over the `n_grid_yrs * n_series` cells (years within
+  series), `TRUE` where the value is known.
 
 ## Value
 
-Matrix `[year, series]` of variances, zero on the known cells.
-
-## Details
-
-A solved series (an sd of zero) has no row of its own in the precision.
-Its cells move with whatever sets them, and
-[`get_dsem_Q_oo`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_Q_oo.md)
-folds that into the rows that keep an innovation, so the correction and
-the density use the same precision.
+A matrix of variances `[year x series]`, zero in the known cells.

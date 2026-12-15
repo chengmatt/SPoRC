@@ -1,7 +1,10 @@
-# Internal function to compute OSA residuals for a single composition slice
+# Compute external OSA residuals for one set of compositions
 
-Backend function used by \[get_osa()\] to calculate one-step-ahead (OSA)
-residuals from observed and expected composition data.
+Helper function used within
+[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
+when observed and expected compositions are supplied directly. Computes
+one-step-ahead residuals with the `compResidual` package, which must be
+installed.
 
 ## Usage
 
@@ -24,61 +27,55 @@ run_external_comp_osa(
 
 - obs:
 
-  Matrix of observed compositions (rows = years, columns = bins)
+  Observed compositions `[n_years x n_bins]`.
 
 - exp:
 
-  Matrix of expected compositions (same shape as obs)
+  Expected compositions, dimensioned the same as `obs`.
 
 - N:
 
-  Sample size for multinomial/Dirichlet-multinomial
+  Input sample sizes, required for the multinomial and
+  Dirichlet-multinomial (default = `NULL`).
 
 - DM_theta:
 
-  Dirichlet-multinomial overdispersion parameter(s)
+  Dirichlet-multinomial overdispersion parameter, required for the
+  Dirichlet-multinomial (default = `NULL`).
 
 - LN_Sigma:
 
-  Logistic-normal covariance matrix
+  Logistic-normal covariance matrix `[n_bins x n_bins]`, required for
+  the logistic-normal (default = `NULL`).
 
 - fleet:
 
-  Fleet identifier
+  Fleet label.
 
 - index:
 
-  Vector of composition bins (last entry dropped for logistic-normal)
+  Vector of age or length bins. The last bin is dropped from the
+  residuals.
 
 - years:
 
-  Vector of years corresponding to rows of obs/exp
+  Vector of years, one for each row of `obs`.
 
 - index_label:
 
-  Character describing ages or lengths
+  Label for the bins, e.g., `"Age"` or `"Length"`.
 
 - comp_like:
 
-  Integer specifying likelihood:
+  Composition likelihood. Options:
 
-  0
+  - `0`: Multinomial
 
-  :   multinomial
+  - `1`: Dirichlet-multinomial
 
-  1
-
-  :   Dirichlet-multinomial
-
-  2-4
-
-  :   logistic-normal variants
+  - `2`, `3`, `4`: Logistic-normal
 
 ## Value
 
-A list containing:
-
-- res:
-
-  Data frame of OSA residuals with columns fleet, index_label, year,
-  index, resid
+A list with `res`, a data frame of residuals with columns `fleet`,
+`index_label`, `year`, `index` and `resid`.

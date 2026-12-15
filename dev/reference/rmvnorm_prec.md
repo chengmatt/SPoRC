@@ -1,8 +1,8 @@
-# Simulate from a precision matrix
+# Simulate from a multivariate normal given its precision matrix
 
-Draws from a multivariate normal given its mean and precision. The
-precision can be a base matrix or a Matrix object, dense or sparse, and
-is factored as a sparse matrix either way.
+Draws from a multivariate normal with mean `mu` and precision `prec`.
+The precision can be dense or sparse, and is converted to a sparse
+matrix before it is factored.
 
 ## Usage
 
@@ -14,16 +14,16 @@ rmvnorm_prec(mu, prec, n_sims)
 
 - mu:
 
-  Vector of mean parameters
+  Mean vector, of length `n_pars` (required).
 
 - prec:
 
-  Precision matrix, dense or sparse
+  Precision matrix `[n_pars x n_pars]`, dense or sparse (required).
 
 - n_sims:
 
-  Number of simulations
+  Number of draws (required).
 
 ## Value
 
-A matrix dimensioned by n_pars x n_sims
+A matrix of draws dimensioned by `n_pars` and `n_sims`.

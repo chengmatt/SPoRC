@@ -1,10 +1,12 @@
-# Validate fixed index covariance matrices for a multivariate normal likelihood
+# Check the fixed covariance matrices of a multivariate normal index
 
-Checks each supplied covariance once at setup and returns it ready for
-[`dmvnorm`](https://rdrr.io/pkg/RTMB/man/MVgauss.html). Each matrix must
-be square with one row per observation the fleet actually fits, ordered
-the way the observations appear when scanning the fleet's use flags in
-array order (region varies fastest, then year, then season).
+Helper function that checks each fleet's covariance matrix once at
+setup. Each matrix must be square, symmetric and positive definite, with
+one row per fitted observation, ordered as they appear in the fleet's
+`Use` array (region varying fastest, then year, then season), since
+[`RTMB::dmvnorm`](https://rdrr.io/pkg/RTMB/man/MVgauss.html) reads only
+the lower triangle and gives `NaN` for a matrix that is not positive
+definite.
 
 ## Usage
 
@@ -16,36 +18,26 @@ parse_idx_cov(cov_list, like_type_vals, use_arr, n_fleets, what)
 
 - cov_list:
 
-  List with one element per fleet, each either a covariance matrix or
-  `NULL`, or `NULL` for no matrices at all.
+  List with one covariance matrix (or `NULL`) per fleet, or `NULL`.
 
 - like_type_vals:
 
-  Integer vector of index likelihood codes; only fleets coded `2`
-  require a matrix.
+  Index likelihood code of each fleet, where only `2` (multivariate
+  normal) needs a matrix.
 
 - use_arr:
 
-  Array `[region, year, season, fleet]` of use flags.
+  Index indicator array `[n_regions x n_years x n_seas x n_fleets]`.
 
 - n_fleets:
 
-  Integer. Number of fleets.
+  Number of fleets.
 
 - what:
 
-  Character. Name used in error messages.
+  Name used in error messages.
 
 ## Value
 
-List with one element per fleet, holding the validated covariance matrix
-for fleets using the multivariate normal and `NULL` otherwise.
-
-## Details
-
-The checks are not decorative.
-[`RTMB::dmvnorm`](https://rdrr.io/pkg/RTMB/man/MVgauss.html) reads only
-the lower triangle without verifying symmetry, and returns `NaN`
-silently when the covariance is not positive definite, so either mistake
-would otherwise surface as an unexplained `NaN` objective rather than a
-setup error.
+List with the checked covariance matrix of each multivariate normal
+fleet, and `NULL` for the other fleets.

@@ -2,8 +2,7 @@
 
 For \\x \sim N(\mu, Q^{-1})\\ split into unknown cells \\u\\ and known
 cells \\k\\, \\x_u \mid x_k \sim N(\mu_u - Q\_{uu}^{-1} Q\_{uk} (x_k -
-\mu_k), Q\_{uu}^{-1})\\. Only the unknown block of the precision is
-factored.
+\mu_k), Q\_{uu}^{-1})\\.
 
 ## Usage
 

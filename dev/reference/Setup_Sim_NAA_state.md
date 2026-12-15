@@ -1,10 +1,13 @@
-# Specify the state-space numbers-at-age process for simulation
+# Set up state-space numbers at age in the operating model
 
-Turns on process error in the numbers at age for a simulated population.
-The operating model applies the same centered state the estimation model
-does: the deterministic mortality and ageing step is computed, then the
-numbers are multiplied by \\\exp(\eta)\\ with \\\eta\\ drawn from the
-covariance the arguments here describe.
+Turns on process error in the numbers at age (the state) for a simulated
+population. The deterministic mortality and ageing step is computed
+first, and the numbers are then multiplied by \\\exp(\eta)\\, with
+\\\eta\\ drawn from the process described here. The arguments follow the
+state-space options in
+[`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md),
+so a simulated population and the model fit to it are set up the same
+way.
 
 ## Usage
 
@@ -40,69 +43,125 @@ Setup_Sim_NAA_state(
 
 - NAA_re:
 
-  Character. `"none"` (default) leaves the numbers at age deterministic
-  past recruitment and the initial age structure. Otherwise one of
-  `"iid"`, `"1dar1_a"`, `"1dar1_y"`, `"2dar1"`, `"3dcond"` or
-  `"3dmarg"`. Integer codes also work: `0` = `"none"`, `1` = `"iid"`,
-  `2` = `"1dar1_a"`, `3` = `"1dar1_y"`, `4` = `"2dar1"`, `5` =
-  `"3dcond"`, `6` = `"3dmarg"`.
+  State-space process for the numbers at age (default = `"none"`).
+  Options:
+
+  - `"none"` (`0`): Deterministic numbers at age (state turned off)
+
+  - `"iid"` (`1`): Independent innovations
+
+  - `"1dar1_a"` (`2`): AR1 across ages
+
+  - `"1dar1_y"` (`3`): AR1 across years
+
+  - `"2dar1"` (`4`): Separable AR1 across ages and years
+
+  - `"3dcond"` (`5`): Correlated across age, year and cohort, with
+    `sigmaNAA` the conditional sd
+
+  - `"3dmarg"` (`6`): Correlated across age, year and cohort, with
+    `sigmaNAA` the marginal sd
 
 - sigmaNAA:
 
-  Numeric. Conditional standard deviation of the innovations, the same
-  quantity `ln_sigmaNAA` holds in the estimation model. Under an
-  autoregressive form the marginal standard deviation is larger by
-  \\1/\sqrt{1 - \rho^2}\\ per correlated dim.
+  Sd of the innovations, as `exp(ln_sigmaNAA)` in the estimation model
+  (default = `0.3`). This is the conditional sd, except under
+  `"3dmarg"`. Under the AR1 forms, the marginal sd is larger by
+  \\1/\sqrt{1 - \rho^2}\\ for each correlated dimension.
 
-- rho_age, rho_year, rho_cohort:
+- rho_age:
 
-  Numeric correlations in \\(-1, 1)\\ over the age, year and cohort
-  dims. Only the ones the chosen form reads are used.
+  Correlation across ages, between -1 and 1 (default = `0`). Only read
+  by the forms that correlate ages.
 
-- NAA_re_pop, NAA_re_region, NAA_re_sex, NAA_re_season:
+- rho_year:
 
-  Character, `"iid"` (default) or `"us"`, an unstructured correlation
-  across that dim. Integer codes also work: `0` = `"iid"`, `1` = `"us"`.
+  Correlation across years, between -1 and 1 (default = `0`). Only read
+  by the forms that correlate years.
 
-- pop_corr, region_corr, sex_corr, season_corr:
+- rho_cohort:
 
-  Numeric vectors of length \\n(n-1)/2\\ giving the correlations for
-  those dims, ordered as the strict lower triangle is filled by column.
-  A single value is recycled.
+  Correlation across cohorts, between -1 and 1 (default = `0`). Only
+  read by `"3dcond"` and `"3dmarg"`.
 
-- NAA_re_ages, NAA_re_years:
+- NAA_re_pop:
 
-  Ages and year indices the state covers. `NULL` (default) uses
-  everything from the second onward.
+  Correlation of the innovations across populations (default = `"iid"`).
+  Options:
+
+  - `"iid"` (`0`): Independent
+
+  - `"us"` (`1`): Unstructured correlation, from `pop_corr`
+
+- NAA_re_region:
+
+  Correlation of the innovations across regions, with the options of
+  `NAA_re_pop` (default = `"iid"`).
+
+- NAA_re_sex:
+
+  Correlation of the innovations across sexes, with the options of
+  `NAA_re_pop` (default = `"iid"`).
+
+- NAA_re_season:
+
+  Correlation of the innovations across seasons, with the options of
+  `NAA_re_pop` (default = `"iid"`).
+
+- pop_corr:
+
+  Correlations across populations under `NAA_re_pop = "us"`, a vector of
+  length \\n(n-1)/2\\ filling the lower triangle by column (default =
+  `0`). A single value is recycled.
+
+- region_corr:
+
+  Correlations across regions under `NAA_re_region = "us"`, as
+  `pop_corr` (default = `0`).
+
+- sex_corr:
+
+  Correlations across sexes under `NAA_re_sex = "us"`, as `pop_corr`
+  (default = `0`).
+
+- season_corr:
+
+  Correlations across seasons under `NAA_re_season = "us"`, as
+  `pop_corr` (default = `0`).
+
+- NAA_re_ages:
+
+  Age indices the state covers (default = `NULL`, the second age
+  onward).
+
+- NAA_re_years:
+
+  Year indices the state covers (default = `NULL`, the second year
+  onward).
 
 - NAA_re_seasons:
 
-  Seasons the state covers. `"annual"` (default) puts a state at season
-  one only, leaving the numbers deterministic between seasons; `"all"`
-  puts one at the start of every season, and an integer vector selects
-  specific seasons.
+  Seasons the state covers (default = `"annual"`). Options:
+
+  - `"annual"`: Season 1 only, with deterministic numbers between
+    seasons
+
+  - `"all"`: The start of every season
+
+  - An integer vector: Those seasons
 
 - naa_eta_input:
 
-  Array
-  `[n_pop, n_regions, n_cond_yrs, n_seas, n_ages, n_sexes, n_sims]` of
-  log-scale state innovations, or `NULL` (default) to draw every year.
-  Supplying a fit's own innovations, \\\ln N - \ln \hat{N}\\, makes the
-  operating model reproduce that fit's numbers at age rather than a
-  fresh realization of the same process. The year extent says how many
-  leading years are held: give the fitted years and any year beyond them
-  is still drawn, as a closed loop running past the data needs.
+  Log-scale state innovations
+  `[n_pop x n_regions x n_cond_yrs x n_seas x n_ages x n_sexes x n_sims]`
+  (default = `NULL`, every year drawn). Supplying a fit's own
+  innovations (\\\ln N - \ln \hat{N}\\) makes the operating model
+  reproduce that fit's numbers at age. Years beyond `n_cond_yrs` are
+  still drawn, as a closed loop past the data needs.
 
 ## Value
 
-`sim_list` with the state-space settings attached.
-
-## Details
-
-Arguments mirror `Setup_Mod_Biologicals`'s state-space options so a
-simulated population and the model fitted to it are written the same
-way, so a self test compares like with like rather than one translation
-against another.
+Updated `sim_list` with the state-space settings.
 
 ## See also
 

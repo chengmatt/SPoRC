@@ -1,9 +1,12 @@
 # Draw jittered starting values for one jitter iteration
 
-[`nlminb()`](https://rdrr.io/r/stats/nlminb.html) only ever sees the
-fixed effects, so a jittered random effect has to reach the model
-another way. TMB starts the inner Laplace solve from `obj$env$last.par`,
-so the draws are returned separately and written there by the caller.
+Helper function used within
+[`do_jitter`](https://chengmatt.github.io/SPoRC/dev/reference/do_jitter.md).
+Adds normal noise to the starting values and returns the fixed and
+random effects separately, since
+[`nlminb()`](https://rdrr.io/r/stats/nlminb.html) only sees the fixed
+effects and the random effects have to be written into
+`obj$env$last.par` by the caller.
 
 ## Usage
 
@@ -15,13 +18,13 @@ jitter_start_values(obj, par_vec, sd, jitter_random)
 
 - obj:
 
-  An RTMB model object from `MakeADFun`.
+  RTMB model object from `MakeADFun`.
 
 - par_vec:
 
   Starting values, either the fixed-effect vector (`length(obj$par)`) or
-  the joint fixed and random vector (`length(obj$env$par)`), or `NULL`
-  for the model's own start.
+  the joint fixed and random vector (`length(obj$env$par)`). `NULL` uses
+  the model's own start.
 
 - sd:
 
@@ -29,12 +32,11 @@ jitter_start_values(obj, par_vec, sd, jitter_random)
 
 - jitter_random:
 
-  Whether the random effects are perturbed as well.
+  Whether the random effects are jittered as well.
 
 ## Value
 
-A list with `fixed`, the jittered fixed-effect vector; `random`, the
-random-effect starting values in `obj$env$random` order, jittered when
-`jitter_random = TRUE` and taken straight from `par_vec` otherwise, and
-of length zero when the model has no random effects; and `joint`, the
-two combined into one vector in `obj$env$par` order.
+A list with `fixed` (jittered fixed effects), `random` (random-effect
+starting values in `obj$env$random` order, jittered only when
+`jitter_random = TRUE` and empty when there are no random effects), and
+`joint` (both combined in `obj$env$par` order).

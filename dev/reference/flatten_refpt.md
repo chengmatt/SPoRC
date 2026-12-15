@@ -1,6 +1,7 @@
 # Flatten a reference point array into a named vector
 
-Flatten a reference point array into a named vector
+Names each value by the prefix and its array indices (e.g.,
+`b_ref_pt_1_2`).
 
 ## Usage
 
@@ -12,12 +13,12 @@ flatten_refpt(x, prefix)
 
 - x:
 
-  Numeric vector or array of reference point values.
+  Reference point values, as a vector or array.
 
 - prefix:
 
-  Character. Name stem, e.g. `"f_ref_pt"`.
+  Name stem, e.g., `"f_ref_pt"`.
 
 ## Value
 
-Named numeric vector. Length one input keeps the bare prefix.
+Named numeric vector. A single value is named by the prefix alone.

@@ -60,18 +60,18 @@ model fit and inference.
 We keep survey selectivity time invariant for simplicity (to focus the
 comparison on the fishery), and use the Laplace approximation to
 integrate out the random effects. The setup for recruitment, mortality,
-biological processes, and survey indices follows the earlier vignette
-“Case Study: Eastern Bering Sea Walleye Pollock”, so here we only
-highlight the sections that differ.
+biological processes, and survey indices is similar to the [EBS pollock
+case
+study](https://chengmatt.github.io/SPoRC/dev/articles/f_single_region_ebs_pollock_case_study.md),
+so here we only highlight the sections that differ.
 
-The model has four survey fleets: the bottom trawl survey, the acoustic
-trawl survey, the acoustic vessel of opportunity index, and the acoustic
-survey’s age 1 abundance. The last is not a fifth survey. The pollock
-assessment fits the acoustic survey’s age 1 abundance as its own
-likelihood component with its own catchability, separate from the
-acoustic biomass index and from its age composition, and `SPoRC`
-attaches one index to one survey fleet. `srv_idx_ages` is what restricts
-that fleet to age 1.
+Note that the model has four survey fleets (bottom trawl, acoustic
+trawl, acoustic vessel of opportunity, and acoustic age 1 abundance).
+The pollock assessment fits the acoustic age 1 abundance as its own
+likelihood component with its own catchability, separately from the
+acoustic biomass index and age compositions. Given that `SPoRC` attaches
+one index to one survey fleet, the age 1 index is a fourth survey fleet,
+which is restricted to age 1 with `srv_idx_ages`.
 
 ``` r
 

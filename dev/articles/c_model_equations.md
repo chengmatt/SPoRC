@@ -11,25 +11,19 @@ processes occur in the following order:
 
 1.  Recruitment generally occurs in the first season, with additional
     recruits apportioned to subsequent seasons according to seasonal
-    proportions. The exception is age-0 recruitment (no lag between
-    spawning and recruitment; see Recruitment Processes below), where
-    recruits instead enter no earlier than the spawning season,
-2.  Markovian movement of individuals (movement only occurs in the
-    spatial model) and total mortality both act within the season; at
-    the end of the final season, individuals advance in age.
+    proportions. The exception is age-0 recruitment (see Recruitment
+    Processes), where recruits enter no earlier than the spawning
+    season,
+2.  Markovian movement of individuals (only in the spatial model) and
+    total mortality act within the season, and individuals advance in
+    age at the end of the final season.
 
-How movement and mortality are sequenced within step 2 is a user choice,
-set by `move_timing`: movement then mortality (`0`, the default and the
-historical `SPoRC` behavior), mortality then movement (`1`), or the two
-acting simultaneously and continuously (`2`). This choice is not
-confined to the projection equations. It propagates to every quantity
-whose value depends on where fish are partway through a season, spawning
-biomass, catch-at-age, fishery and survey indices, tag recaptures,
-equilibrium initialization, and per-recruit reference points, and each
-of those is given below. The three options coincide exactly when total
-mortality is constant across regions, when mortality is zero, and when
-movement is absent, so single-region models are unaffected by the
-setting.
+How movement and mortality are sequenced within step 2 is set by
+`move_timing`: movement then mortality (`0`, the default), mortality
+then movement (`1`), or both acting simultaneously and continuously
+(`2`). The three options give the same result when there is no movement
+(e.g., single-region models), when total mortality is the same across
+regions, or when mortality is zero.
 
 Tag releases occur simultaneous to recruitment in the release year and
 season (i.e., recruits can be tagged), and tag recaptures are computed
@@ -59,49 +53,13 @@ N_{p,r,a,s}^{'} = \mu_p^{\text{RecInit}}\exp\left( - (a - 1) \cdot Z_{p,r,a,s}^{
 Z_{p,r,a,s}^{'} = \text{Natmort}_{p,r,y = 1,a,s} + \sum_{f=1}^{n_f} F_{r,\tau,f}^{\text{Init}} \cdot \mathbb{1}_{r,\tau,f}^{\text{Catch}} \cdot \left[\text{Sel}_{p,r,y=1,\tau,a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{p,r,y=1,\tau,a,s,f}^{\text{Ret}} + \text{Sel}_{p,r,y=1,\tau,a,s,f}^{\text{Fsh}} \cdot \left(1 - \text{Sel}_{p,r,y=1,\tau,a,s,f}^{\text{Ret}}\right) \cdot \delta_{r,\tau,f}\right]
 ```
 
-The initialization fishing mortality $`F_{r,\tau,f}^{\text{Init}}`$ is
-derived from a single parameter $`\theta_{r,\tau,f}^{\text{Init}}`$
-(`init_F_par`), in one of two forms set by `init_F_form`:
-
-``` math
-F_{r,\tau,f}^{\text{Init}} = \begin{cases}
-\text{logit}^{-1}\left(\theta_{r,\tau,f}^{\text{Init}}\right) \cdot \exp\left(\mu_{r,\tau,f}^{\text{Fsh}}\right), & \texttt{init\_F\_form = "prop"}\\[4pt]
-\exp\left(\theta_{r,\tau,f}^{\text{Init}}\right), & \texttt{init\_F\_form = "abs"}
-\end{cases}
-```
-
-Under `"prop"` the initialization F is a proportion of the mean fishing
-mortality, bounded to $`(0,1)`$ by the inverse-logit, so the initial age
-structure moves with $`\mu_{r,\tau,f}^{\text{Fsh}}`$. Under `"abs"` it
-is an absolute rate and is independent of
-$`\mu_{r,\tau,f}^{\text{Fsh}}`$. Whether $`\theta^{\text{Init}}`$ is
-estimated is set separately by `init_F_spec` (`"fix"` or `"est"`), so
-all four combinations are available.
-
-The distinction matters whenever the initial condition is fished. Catch
-constrains only the product of numbers-at-age and fishing mortality, so
-under `"prop"` a single parameter both depletes the initial age
-structure and scales the F series: the optimizer can fit the observed
-catch equally well with a smaller, harder-fished stock. Use `"abs"` when
-the historical fishing mortality that shaped the initial condition is
-conceptually distinct from the mean F of the modeled period, for example
-when bridging an assessment that has its own separate historical F
-parameter.
-
 where:
 
 - $`N_{p,r,a,s}^{'}`$ are the equilibrium numbers-at-age,
 - $`\mu_p^{\text{RecInit}}`$ is a global recruitment parameter used to
-  scale the equilibrium age structure during initialization. Users have
-  the option to either initialize the population using the same
-  recruitment parameter that governs the stock-recruit relationship
-  (either virgin or mean recruitment depending on the parameterization),
-  or to estimate a separate recruitment scalar exclusively for
-  initialization The latter is useful when the historical mean
-  recruitment used to initialize the population differs from the virgin
-  recruitment implied by the stock-recruit relationship, or when the
-  assumption that the population was at unfished equilibrium at the
-  start of the time series is not appropriate.
+  scale the equilibrium age structure, either the recruitment parameter
+  of the stock-recruit relationship (virgin or mean recruitment) or a
+  separate recruitment scalar estimated only for initialization,
 - $`Z_{p,r,a,s}^{'}`$ is the initial instantaneous total mortality rate,
 - $`\text{Natmort}_{p,r,y = 1,a,s}`$ is the instantaneous natural
   mortality rate,
@@ -125,20 +83,22 @@ where:
   regions (estimated using a multinomial logit transform to ensure
   proportions sum to one).
 
-Because the equilibrium calculation above is a purely deterministic
-(non-stochastic) projection, $`\text{rinit}_p`$ is treated as the median
-of the assumed lognormal recruitment process (consistent with how
-$`\mu_p^{\text{Rec}}`$ is interpreted elsewhere; see Recruitment
-Processes), and the same lognormal bias-correction term used for
-recruitment deviations is applied here as a static offset rather than
-about an estimated deviation. This keeps the equilibrium age structure
-on a scale consistent with the rest of the recruitment process even
-though no annual deviation is estimated at initialization. The same
-correction is applied when the operating model constructs an equivalent
-equilibrium seed during closed-loop simulation
-([`Setup_Sim_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)’s
-`rinit_input` pathway), so fitted and simulated equilibria remain on a
-consistent scale.
+The initialization fishing mortality $`F_{r,\tau,f}^{\text{Init}}`$ is
+derived from a single parameter $`\theta_{r,\tau,f}^{\text{Init}}`$
+(`init_F_par`), in one of two forms set by `init_F_form`:
+
+``` math
+F_{r,\tau,f}^{\text{Init}} = \begin{cases}
+\text{logit}^{-1}\left(\theta_{r,\tau,f}^{\text{Init}}\right) \cdot \exp\left(\mu_{r,\tau,f}^{\text{Fsh}}\right), & \texttt{init\_F\_form = "prop"}\\[4pt]
+\exp\left(\theta_{r,\tau,f}^{\text{Init}}\right), & \texttt{init\_F\_form = "abs"}
+\end{cases}
+```
+
+Under `"prop"`, the initialization F is a proportion of the mean fishing
+mortality, while under `"abs"` it is an absolute rate. Whether
+$`\theta^{\text{Init}}`$ is estimated is set by `init_F_spec`. Note that
+the lognormal bias correction used for recruitment deviations is also
+applied to $`\mu_p^{\text{RecInit}}`$, as a fixed offset.
 
 The plus group ($`a_{+}`$) of the initial population is then computed
 as:
@@ -168,42 +128,33 @@ N_{p,r,a,s}^{'} = \left\{ \begin{matrix}
 ```
 
 The initialized age structure is then iterated forward to equilibrium by
-applying recruitment, followed by the seasonal transition (movement and
-mortality) and ageing. That transition is the same operator
-$`\mathbf{\Phi}`$ used by the main projection, so equilibrium
-initialization inherits whatever `move_timing` sequencing the model is
-configured with (see Population Projection section for equations).
+applying recruitment, the seasonal transition $`\mathbf{\Phi}`$ (see
+Population Projection), and ageing.
 
 While the iterative method correctly accumulates the plus group when
 movement is present, it can be computationally inefficient. Therefore,
 `SPoRC` enables users to compute the plus group using the matrix
 formulation of the geometric series, which correctly accounts for
-movement processes. Let $`\mathbf{\Phi}_{p,\tau,a,s}^{'}`$ denote the
-seasonal transition operator of the Population Projection section
-evaluated at the equilibrium mortality $`\mathbf{Z}_{p,a,s}^{'}`$, and
-define the year-long transition for age $`a`$ by composing seasons in
-order (season 1 applied first, hence rightmost):
+movement processes. With $`\mathbf{\Phi}_{p,\tau,a,s}^{'}`$ as the
+seasonal transition evaluated at the equilibrium mortality
+$`\mathbf{Z}_{p,a,s}^{'}`$, the year-long transition for age $`a`$ is:
 
 ``` math
 \mathbf{G}_{p,s}^{a} = \left( \mathbf{\Phi}_{p,n_\tau,a,s}^{'} \right)^{T}\left( \mathbf{\Phi}_{p,n_\tau - 1,a,s}^{'} \right)^{T}\cdots\left( \mathbf{\Phi}_{p,1,a,s}^{'} \right)^{T}
 ```
 
-The transposes appear because $`\mathbf{\Phi}`$ is stored in the
-row-vector convention $`\left(\mathbf{N}\right)^{T}\mathbf{\Phi}`$ used
-above, whereas the recursion below is written as a column operator
-acting on $`\mathbf{N}`$. The population is projected forward to the
-penultimate age ($`\mathbf{N}_{p,a_{+} - 1,s}^{'}`$), and the
-penultimate age is then projected forward through one more year:
+The population is projected forward to the penultimate age
+($`\mathbf{N}_{p,a_{+} - 1,s}^{'}`$), and the penultimate age is then
+projected forward through one more year:
 
 ``` math
 \mathbf{X}_{p,s} = \mathbf{G}_{p,s}^{a_{+} - 1}\,\mathbf{N}_{p,a_{+} - 1,s}^{'}
 ```
 
 where $`\mathbf{X}_{p,s}`$ represents the culmination of processes
-applied to the penultimate age. $`\mathbf{G}_{p,s}^{a_{+}}`$ plays the
-role of the survival ratio in the scalar series, representing the
-combined effects of survival and movement on the plus group over a full
-year, so the plus group solution incorporating movement is:
+applied to the penultimate age, and $`\mathbf{G}_{p,s}^{a_{+}}`$ takes
+the place of the survival ratio in the scalar series, such that the plus
+group solution incorporating movement is:
 
 ``` math
 \mathbf{N}_{p,a_{+},s}^{'} = \left( \mathbf{I -}\mathbf{G}_{p,s}^{a_{+}} \right)^{- 1}\mathbf{X}_{p,s}
@@ -235,28 +186,17 @@ up to the penultimate age class, or across all classes including the
 plus group.
 
 Finally, the initial age structure can be specified as fully free
-(`init_age_strc = "free"`), in which case no equilibrium is projected at
-all. The deviations are then the initial numbers themselves rather than
-multipliers on an equilibrium:
+(`init_age_strc = "free"`), in which case no equilibrium is projected
+and the deviations are the initial numbers themselves:
 
 ``` math
 N_{p,r,y = 1,a \neq 1,s} = \psi_{p,r,y=1,s}\exp\left( \epsilon_{p,r,i}^{\text{Init}} \right)
 ```
 
-with the first age still taken from the recruitment process. Because the
-deviations are on the scale of log-numbers rather than log-ratios about
-an equilibrium, the initial condition has no information about
-$`\mu_p^{\text{RecInit}}`$ or the assumed initial fishing mortality; any
-penalty applied to $`\epsilon^{\text{Init}}`$ under this option acts as
-a prior on log initial abundance directly. This matches the convention
-of assessments in which initial numbers-at-age are freely estimated
-parameters rather than deviations from an equilibrium.
-
-The initial age deviations have a sex dimension governed by
-`InitDevs_sex_spec`. Under `"est_shared_s"` (the default) one age curve
-$`\epsilon_{p,r,i}^{\text{Init}}`$ is read by every sex. Under
-`"est_all"` each sex has its own curve
-$`\epsilon_{p,r,i,s}^{\text{Init}}`$, which under the free option gives
+with the first age still taken from the recruitment process. Under
+`InitDevs_sex_spec = "est_all"`, each sex has its own deviations
+$`\epsilon_{p,r,i,s}^{\text{Init}}`$ (rather than one curve shared by
+every sex, `"est_shared_s"`), which under the free option gives
 
 ``` math
 N_{p,r,y = 1,a \neq 1,s} = \psi_{p,r,y=1,s}\exp\left( \epsilon_{p,r,i,s}^{\text{Init}} \right)
@@ -264,9 +204,8 @@ N_{p,r,y = 1,a \neq 1,s} = \psi_{p,r,y=1,s}\exp\left( \epsilon_{p,r,i,s}^{\text{
 
 #### Recruitment Processes
 
-`SPoRC` holds recruitment either about a mean parameter or on a
-stock-recruit curve. Recruitment can be specified to arise about a mean
-parameter ($`\mu_p^{\text{Rec}}`$):
+Recruitment can be specified to arise about a mean parameter
+($`\mu_p^{\text{Rec}}`$):
 
 ``` math
 \begin{matrix}
@@ -337,51 +276,23 @@ log-slope is derived from steepness as:
 \alpha_{p,r} = \log\left( \frac{4h_{p,r}}{1 - h_{p,r}} \right)
 ```
 
-so the curve passes through $`(\text{SSB0}, R_0)`$ by construction and
-holds the same compensation ratio as a Beverton-Holt at the same $`h`$.
-This is not the textbook steepness definition
-$`R(0.2\,\text{SSB0}) = h R_0`$: the Ricker here yields
-$`R(0.2\,\text{SSB0})/R_0 = 0.2\left(4h/(1-h)\right)^{0.8}`$, which
-exceeds $`h`$ and is not bounded above by 1. Steepness values are
-therefore not interchangeable between the Beverton-Holt and Ricker
-forms, and a steepness prior calibrated for one should not be reused for
-the other without translation.
+so the curve passes through $`(\text{SSB0}, R_0)`$. Note that
+$`R(0.2\,\text{SSB0})/R_0 = 0.2\left(4h/(1-h)\right)^{0.8}`$ under the
+Ricker, which exceeds $`h`$, so steepness values (and priors) are not
+interchangeable between the Beverton-Holt and Ricker forms.
 
-For both stock-recruit forms, every input to unfished spawning biomass
-per recruit, and hence to $`\text{SSB0}`$ and the scale of the curve, is
-taken from a single reference year set by `SR_ref_yr`: weight-at-age,
-maturity, natural mortality, movement, stray rate, sex ratio, and the
-selectivity, discard mortality and continuous-movement rate that enter
-through $`F_{init}`$. The operating model uses the same reference year,
-so a simulation self-test compares like with like. The default is the
-first model year, which is the model’s long-standing behavior; setting
-`SR_ref_yr` to the terminal year conditions the curve on terminal-year
-biologicals instead, a convention several assessments use. With
-time-varying weight-at-age the two choices imply different
-$`\text{SSB0}`$ and therefore different depletion scales.
-
-`SR_ref_yr` fixes the per-recruit part. The $`R_0`$ that turns spawning
-biomass per recruit into $`\text{SSB0}`$ is the year’s own value,
-$`\text{SSB0}_y = \phi_0(\texttt{SR\_ref\_yr})\, R_{0,y}`$, and it is
-the same $`R_{0,y}`$ that appears in the curve’s numerator. The two
-cannot be taken from different years: steepness is defined as
-recruitment at $`0.2\,\text{SSB0}`$ as a fraction of $`R_0`$, so if
-$`\text{SSB0}`$ were built from one $`R_0`$ and the numerator from
-another, the unfished state would no longer be a fixed point of the
-curve and $`h`$ would lose its meaning. With `R0_blocks` at 5 then 12
-and $`\phi_0 = 2.5`$, taking $`\text{SSB0}`$ from the first block while
-the numerator uses the second returns 12.8 at the unfished biomass the
-second block implies, rather than 12.
-
-This matters only when $`R_0`$ has time blocks. There a block rescales
-the whole curve: $`\text{SSB0}`$ moves with it, so depletion and any
-reference point built on the curve step at the block boundary. Under
-`rec_model = "mean_rec"` the question does not arise, since $`R_0`$ is
-mean recruitment and no curve is formed. When a curve is fitted as a
-penalty on mean-recruitment residuals instead (`sr_penalty` with
-`sr_R0_spec = "shared"`), its scale is the single `R0_ref_block` value
-rather than the year’s, so that curve stays put while the blocked
-$`R_0`$ moves the recruitment.
+For both stock-recruit forms, unfished spawning biomass per recruit
+($`\phi_0`$) is computed from the biological inputs of a single
+reference year (`SR_ref_yr`, the first model year by default), while
+$`R_0`$ is the year’s own value,
+$`\text{SSB0}_y = \phi_0(\texttt{SR\_ref\_yr})\, R_{0,y}`$. $`R_0`$ can
+vary over time through `R0_blocks`,
+$`R_{0,p,y} = \exp\left(\ln R_{0,p,b(y)}\right)`$, in which case
+$`\text{SSB0}`$, depletion, and any reference point built on the curve
+change at the block boundary. Where a single value is required (the
+initial age structure, regional apportionment, the $`R_0`$ prior, the
+$`\ln r_{init}`$ penalty and the stock-recruit penalty scale),
+`R0_ref_block` is used.
 
 The spawning stock biomass is the product of numbers-at-age, spawning
 weight-at-age, and maturity-at-age for females in the spawning season
@@ -393,153 +304,61 @@ SSB_{p,r,y} = \sum_{a = 1}^{a_{+}}{N_{p,r,y,\tau^{spawn},a,s = 1}^{spawn}W_{p,r,
 \end{matrix}
 ```
 
-where $`N^{spawn}`$ is the numbers-at-age propagated from the start of
-the spawning season to the spawning point $`t^{spawn}`$ within it. That
-propagation depends on how movement and mortality are sequenced and is
-defined in the Spawning Biomass Timing section below. Under the default
-$`\text{move\_timing} = 0`$ it is simply
-$`N_{p,r,y,\tau^{spawn},a,s = 1}\exp\left(-Z_{p,r,y,\tau^{spawn},a,s=1} \cdot t^{spawn}\right)`$
-evaluated after that season’s movement has been applied, which is the
-familiar form.
+where $`N^{spawn}`$ is the numbers-at-age propagated to the spawning
+point $`t^{spawn}`$ within the spawning season (see Spawning Biomass
+Timing).
 
 For single-sex models, SSB is multiplied by 0.5 to obtain female-only
 spawning biomass.
 
 Note that `SPoRC` does not have a separate input for fecundity-at-age.
-However, because spawning weight-at-age and maturity-at-age only enter
-the spawning stock biomass as a product, fecundity can be user-specified
-through maturity-at-age as
-$`\text{Mat}_{a} = \text{Fec}_{a} / W_{a}^{spawn}`$ (omitting the
-remaining subscripts), where $`\text{Fec}_{a}`$ is the fecundity-at-age
-of a female (e.g., eggs per female, with maturity already included),
-such that the product returns $`\text{Fec}_{a}`$. In this case, SSB,
-$`\text{SSB0}`$, and any reference points expressed in spawning biomass
-are in units of fecundity (e.g., eggs) rather than biomass, although
-ratios (e.g., depletion) are interpreted in the same manner. Note that
-this is only exact when weight-at-age is supplied as data. If
-weight-at-age is instead derived from estimated growth, $`W^{spawn}`$
-changes with the growth parameters while the supplied ratio does not,
-and the product will then generally differ from the fecundity that was
-intended.
+However, fecundity can be specified through maturity-at-age as
+$`\text{Mat}_{a} = \text{Fec}_{a} / W_{a}^{spawn}`$, in which case SSB
+and $`\text{SSB0}`$ are in units of fecundity (this is only exact when
+weight-at-age is supplied as data).
 
 Note that $`RecLag`$ denotes the delay (in seasons) between spawning and
-when recruits enter the population, and is user-specified as
-$`RecLag \geq 1`$ (the classic case above) or $`RecLag = 0`$ (age-0
-recruitment, described below). For $`RecLag \geq 1`$: if
-$`y \leq RecLag`$ (i.e. there is not yet enough model history to look
-back $`RecLag`$ seasons), `SPoRC` utilizes the initial equilibrium
-spawning biomass instead of $`{SSB}_{p,r,y - RecLag}`$ to compute
-deterministic recruitment. That equilibrium is evaluated at the initial
-fishing mortality, so it equals $`\text{SSB0}_{p,r}`$ whenever the model
-starts unfished.
+when recruits enter the population ($`RecLag \geq 1`$, or $`RecLag = 0`$
+for age-0 recruitment). When $`y \leq RecLag`$, the initial equilibrium
+spawning biomass is used instead of $`{SSB}_{p,r,y - RecLag}`$.
 
 ##### Stock-Recruit Curve as a Penalty
 
-Under both density-dependent forms above the curve generates
-recruitment, which makes $`\epsilon_{p,r,y}^{\text{Rec}}`$ the
-stock-recruit residual by construction. A third arrangement
-(`rec_model = "mean_rec"` with `sr_penalty = "bh"` or `"ricker"`) leaves
-recruitment arising about the mean parameter exactly as in the first
-equation of this section,
+Alternatively, `rec_model = "mean_rec"` with `sr_penalty = "bh"` or
+`"ricker"` keeps recruitment arising about the mean parameter,
 
 ``` math
 R_{p,r,y} = \mu_p^{\text{Rec}}\zeta_{p,r}\exp\left( \epsilon_{p,r,y}^{\text{Rec}} - \frac{\sigma_{\text{Rec}}^{2}}{2}b_{y} \right)
 ```
 
 where $`R_{p,r,y} \equiv \text{TotalRec}_{p,r,y}`$ is the realized total
-annual recruitment, and evaluates a stock-recruit curve alongside the
-dynamics without ever advancing them. The curve supplies a prediction
-$`{\widehat{R}}_{p,r,y}`$ (reported as `SR_pred`, with dimensions
-population by region by year) from the Beverton-Holt or Ricker
-expression given above, driven by the same
-$`\text{effSSB}_{p,y - RecLag}`$ (or
-$`\sum_{r}^{}{SSB}_{p,r,y - RecLag}`$ under global density dependence)
-and with no recruitment deviation. Numbers-at-age are advanced by
-$`R_{p,r,y}`$ and never by $`{\widehat{R}}_{p,r,y}`$, so the deviations
-remain free about the mean rather than becoming residuals about the
-curve. The curve enters the model only through the log residual
+annual recruitment, while a stock-recruit curve (the Beverton-Holt or
+Ricker expression above, with no recruitment deviation) gives a
+prediction $`{\widehat{R}}_{p,r,y}`$ (`SR_pred`). The curve only enters
+the model through the log residual
 
 ``` math
 \xi_{p,r,y}^{\text{SR}} = \log R_{p,r,y} - \log{\widehat{R}}_{p,r,y}
 ```
 
-which enters the objective as a penalty (see the Stock-Recruit Residual
-section under Process Error Penalties). Note that
-$`\xi_{p,r,y}^{\text{SR}}`$ is a derived quantity rather than an
-estimated parameter, which is what separates this arrangement from the
-two above: a weakly determined relationship informs the recruitment
-series at a cost set by the penalty instead of dictating it, the
-convention several existing assessments use. The two statements are
-mutually exclusive, and a stock-recruit penalty requested alongside
-`rec_model = "bh_rec"` or `"ricker_rec"` is rejected at setup, since the
-curve already generates recruitment there and the residual would be
-penalized twice.
-
-The scale of the curve, and with it $`\text{SSB0}_{p,r}`$ and the
-depletion at which the curve is evaluated, is set by `sr_R0_spec`:
-
-- `"shared"` (the default) takes the scale from $`\mu_p^{\text{Rec}}`$,
-  which under mean recruitment is the level of the recruitment series
-  itself. A single parameter has both the recruitment level and the
-  curve, which is better posed than `"est"`, and it anchors the curve on
-  mean recruitment rather than on an unfished level.
-- `"est"` gives the curve its own estimated scale $`\mu_p^{\text{SR}}`$,
-  identified by the curve fit alone. This reproduces templates that have
-  separate mean-recruitment and unfished-recruitment parameters. Nothing
-  ties $`\mu_p^{\text{SR}}`$ to $`\mu_p^{\text{Rec}}`$, so the two are
-  free to slide against one another.
-- `"rinit"` takes the scale from $`\mu_p^{\text{RecInit}}`$, the initial
-  equilibrium recruitment of the Population Initialization section, so
-  one parameter sets both the unfished age structure and the curve. This
-  requires a separately estimated initialization recruitment
-  (`use_rinit = 1`) and is the usual ADMB arrangement.
+which is penalized in the objective function (see Stock-Recruit
+Residual). The scale of the curve is set by `sr_R0_spec`, either from
+$`\mu_p^{\text{Rec}}`$ (`"shared"`, the default), its own estimated
+scale $`\mu_p^{\text{SR}}`$ (`"est"`), or $`\mu_p^{\text{RecInit}}`$
+(`"rinit"`, which requires `use_rinit = 1`).
 
 ##### Age-0 Recruitment ($`RecLag = 0`$)
 
-When $`RecLag = 0`$, recruitment for year $`y`$ is driven by that same
-year’s own spawning biomass rather than a prior year’s. The
-Beverton-Holt and Ricker equations above still apply, but with
-$`\text{effSSB}_{p,y}`$ (or $`\sum_r SSB_{p,r,y}`$ for global density
-dependence) in place of $`\text{effSSB}_{p,y - RecLag}`$, and recruits
-enter starting at the spawning season $`\tau^{spawn}`$ rather than
-season 1, with any remaining seasonal share ($`\tau > \tau^{spawn}`$)
-added to the existing numbers at age 1 exactly as in the $`\tau > 1`$
-equation above.
-
-Because $`\text{effSSB}_{p,y}`$/$`SSB_{p,r,y}`$ is not knowable until
-season $`\tau^{spawn}`$ is actually reached within year $`y`$, this
-timing constraint is enforced structurally rather than left to the user:
-
-- $`\chi_{p,\tau} = 0`$ for every season before $`\tau^{spawn}`$
-  (validated at setup; recruits cannot predate the spawning event that
-  produced them), and
-- $`\text{Mat}_{p,r,y,\tau,a = 1,s} = 0`$ for all $`\tau`$ (validated at
-  setup; age-0 fish cannot be mature), which guarantees the $`a = 1`$
-  term in the $`SSB_{p,r,y}`$ sum is always zero regardless of whether
-  this year’s recruits have been added to
-  $`N_{p,r,y,\tau^{spawn},a=1,s}`$ yet at the point $`SSB_{p,r,y}`$ is
-  evaluated.
-
-$`\text{SSB0}_{p,r}`$ itself is a pure per-recruit, equilibrium quantity
-and does not depend on $`RecLag`$ which is the same value is used
-whether recruitment is lagged or age-0. Unlike the $`RecLag \geq 1`$
-case, there is no burn-in substitution of $`\text{SSB0}_{p,r}`$ for
-early years: since $`RecLag = 0`$, $`SSB_{p,r,y}`$ (this year’s own
-survivor biomass) is always available by the time it is needed,
-including in year 1.
-
-Because age-0 recruits are inserted in the middle of the spawning season
-rather than at its start, `move_timing` also determines whether they
-need a movement step of their own. Under $`\text{move\_timing} = 0`$ the
-season’s movement has already been applied by the time $`SSB_{p,r,y}`$
-is evaluated, so recruits inserted immediately afterwards would
-otherwise miss it entirely; when $`\text{do\_recruits\_move} = 1`$ they
-are therefore given that season’s movement step explicitly, and they
-then experience the rest of the season’s mortality like any other
-seasonal recruit pulse. Under $`\text{move\_timing}`$ 1 and 2 movement
-has not yet occurred at that point in the season, so the newly inserted
-recruits are set by the end-of-season transition $`\mathbf{\Phi}`$ along
-with every other age and no separate catch-up step is applied.
+When $`RecLag = 0`$, recruitment in year $`y`$ is driven by that same
+year’s spawning biomass, and recruits enter starting in the spawning
+season $`\tau^{spawn}`$ rather than season 1 (with any remaining
+seasonal share added to the existing numbers at age 1, as above). Thus,
+$`\chi_{p,\tau}`$ must be zero for every season before $`\tau^{spawn}`$,
+and maturity at age 1 must be zero. Under $`\text{move\_timing} = 0`$,
+age-0 recruits are given that season’s movement step when
+$`\text{do\_recruits\_move} = 1`$, while under $`\text{move\_timing}`$ 1
+and 2 they are moved by the end-of-season transition along with every
+other age.
 
 ##### Effective Spawning Biomass and Multi-Population Dynamics
 
@@ -566,23 +385,16 @@ $`\phi_{p',y}`$ is split evenly among populations.
 When $`n_\tau = 1`$ and $`n_p > 1`$, a separate spawning movement matrix
 $`\mathbf{M}^{spawn}_{p,y,a,s}`$ is applied to both fished and unfished
 numbers-at-age prior to computing spawning biomass quantities,
-representing natal homing of individuals to their spawning grounds. It
-composes with, rather than replaces, whatever within-season movement
-`move_timing` implies: it acts on the numbers already propagated to the
-spawning point,
+representing natal homing of individuals to their spawning grounds. This
+acts on the numbers already propagated to the spawning point,
 
 ``` math
 \left(\mathbf{N}^{homed}_{p,y,a,s}\right)^T = \left(\mathbf{N}^{spawn}_{p,y,\tau^{spawn},a,s}\right)^T \mathbf{M}^{spawn}_{p,y,a,s}
 ```
 
-with $`\mathbf{N}^{spawn}`$ as defined in the Spawning Biomass Timing
-section below. The ordering relative to the $`t^{spawn}`$ mortality
-discount differs by timing, and the two do not commute once movement
-redistributes fish: under $`\text{move\_timing} = 0`$ natal homing is
-applied to the post-movement numbers and the $`t^{spawn}`$ discount is
-taken afterwards, at the destination region, whereas under
-$`\text{move\_timing}`$ 1 and 2 the propagation to the spawning point
-already has that discount and natal homing is applied to the result.
+where, under $`\text{move\_timing} = 0`$, natal homing is applied before
+the $`t^{spawn}`$ mortality, and under $`\text{move\_timing}`$ 1 and 2
+after it.
 
 This additional movement is applied only for spawning biomass
 calculations and does not alter the numbers-at-age array used for
@@ -592,24 +404,18 @@ subsequent mortality and movement processes.
 
 Following recruitment processes, the population is projected forward. In
 the spatial model, each season advances the population under both
-Markovian movement and total mortality. Movement is described by a
+Markovian movement and total mortality, where movement is described by a
 first-order Markov matrix $`\mathbf{M}_{p,y,\tau,a,s}`$ acting on the
 numbers-at-region vector,
 $`\left( \mathbf{N}_{p,y,\tau,a,s} \right)^{T}\mathbf{M}_{p,y,\tau,a,s}`$.
 In a single-region case, no movement is applied (i.e.,
-$`\mathbf{M}_{p,y,\tau,a,s}`$ is an implied identity matrix). For each
-population, year, season, age, and sex combination, the movement matrix
-specifies bulk-transfer coefficients. Where within the season that
-transfer happens, before mortality, after it, or continuously alongside
-it, is set by `move_timing`, and is what the rest of this section makes
-explicit.
+$`\mathbf{M}_{p,y,\tau,a,s}`$ is an implied identity matrix).
 
-Movement and mortality are therefore combined into a single seasonal
-transition operator $`\mathbf{\Phi}_{p,y,\tau,a,s}`$. Writing
-$`\mathbf{Z}_{p,y,\tau,a,s}`$ for the vector of seasonal total mortality
-across regions,
+Movement and mortality are combined into a single seasonal transition
+$`\mathbf{\Phi}_{p,y,\tau,a,s}`$, where $`\mathbf{Z}_{p,y,\tau,a,s}`$ is
+the vector of seasonal total mortality across regions,
 $`\mathbf{s}_{p,y,\tau,a,s} = \exp\left( -\mathbf{Z}_{p,y,\tau,a,s} \right)`$
-for seasonal survival, and $`\dot{\mathbf{Q}}_{p,y,\tau,a,s}`$ for the
+is seasonal survival, and $`\dot{\mathbf{Q}}_{p,y,\tau,a,s}`$ is the
 CTMC generator:
 
 ``` math
@@ -626,30 +432,14 @@ where
 \mathbf{\Lambda}_{p,y,\tau,a,s} = \dot{\mathbf{Q}}_{p,y,\tau,a,s}^{T}\,\Delta\tau - \text{diag}\left( \mathbf{Z}_{p,y,\tau,a,s} \right)
 ```
 
-is the combined movement-mortality generator for the season, expressed
-in the column convention ($`\dot{\mathbf{Q}}`$ is stored row-wise, hence
-the transpose). Note that $`\mathbf{\Lambda}`$ already holds the season
-duration in both of its terms ($`\Delta\tau`$ explicitly on the
-generator, and implicitly in $`\mathbf{Z}`$, which is itself a seasonal
-rate), so the season is parameterized on the unit interval throughout:
-propagating a fraction $`t`$ of the way through the season means
-$`\exp\left( \mathbf{\Lambda}\,t \right)`$ with $`t \in [0,1]`$, and a
-full season is $`t = 1`$.
-
-Under $`\text{move\_timing} = 0`$ (sequential; movement then mortality)
-individuals move at the start of the season and then experience
-mortality in the destination region. Under $`\text{move\_timing} = 1`$
-(sequential; mortality then movement) they experience mortality in the
-origin region and move at the end of the season. Under
-$`\text{move\_timing} = 2`$ (continuous) movement and mortality act
-simultaneously, with the generator and mortality rate combined inside a
-single matrix exponential; $`\mathbf{M}`$ does not appear at all, and
-this option requires an estimated CTMC generator
-($`\text{move\_type} = 1`$). The three coincide when $`\mathbf{Z}`$ is
-constant across regions (a scalar multiple of the identity commutes with
-the generator), when $`\mathbf{Z} = \mathbf{0}`$, and when
-$`\mathbf{M} = \mathbf{I}`$ (equivalently
-$`\dot{\mathbf{Q}} = \mathbf{0}`$).
+is the combined movement-mortality generator for the season
+($`\dot{\mathbf{Q}}`$ is stored row-wise, hence the transpose). Note
+that $`\mathbf{\Lambda}`$ already includes the season duration, so
+propagating a fraction $`t \in [0,1]`$ of the way through the season is
+$`\exp\left( \mathbf{\Lambda}\,t \right)`$. Under
+$`\text{move\_timing} = 2`$, $`\mathbf{M}`$ does not appear, and an
+estimated CTMC generator is required ($`\text{move\_type} = 1`$ with
+$`\text{use\_fixed\_movement} = 0`$).
 
 For seasons within a year ($`\tau < n_\tau`$), individuals advance to
 the next season at the same age:
@@ -693,90 +483,6 @@ $`\mathbf{\Phi}_{p,y,\tau,a=1,s}`$ reduces to
 $`\text{diag}\left( \mathbf{s}_{p,y,\tau,a=1,s} \right)`$ under all
 three cases.
 
-##### Where in the Season Each Quantity Is Evaluated
-
-Because $`\mathbf{\Phi}`$ resolves movement at a different point in the
-season under each option, every quantity that is observed partway
-through a season has to be evaluated consistently. The table below
-summarizes where each one is taken; the equations follow in the sections
-indicated.
-
-| Quantity | $`\text{move\_timing} = 0`$ | $`\text{move\_timing} = 1`$ | $`\text{move\_timing} = 2`$ |
-|----|----|----|----|
-| Spawners, $`\mathbf{N}^{spawn}`$ | Post-movement location, discounted by $`t^{spawn}`$ mortality | Pre-movement (origin) location, discounted by $`t^{spawn}`$ mortality | Partially redistributed: $`\exp(\mathbf{\Lambda}\,t^{spawn})`$ |
-| Catch and discards | Baranov at post-movement location | Baranov at pre-movement location | Season-integrated abundance $`\mathbf{N}^{\int}`$ (spatial Baranov) |
-| Fishery index | Post-movement $`\mathbf{N}`$, no discount | Pre-movement $`\mathbf{N}`$, no discount | $`\mathbf{N}^{\int}`$ |
-| Survey index | Post-movement $`\mathbf{N}`$, discounted by $`t^{srv}`$ mortality | Pre-movement $`\mathbf{N}`$, discounted by $`t^{srv}`$ mortality | Snapshot $`\exp(\mathbf{\Lambda}\,t^{srv})\mathbf{N}`$ |
-| Tag recaptures | Baranov on the tag cohort | Baranov on the tag cohort | Season-integrated tag abundance |
-
-Under continuous movement, note that the survey index is treated
-differently from catch and the fishery index. A survey is a snapshot at
-an instant within the season, so it uses the partial propagation
-$`\exp(\mathbf{\Lambda}\,t^{srv})`$, whereas catch and the fishery index
-accumulate over the whole season, so they use the integral of that
-propagation. Under the sequential timings the distinction does not
-arise, because movement has already been resolved and the fish are
-stationary for the rest of the season.
-
-##### Spawning Biomass Timing
-
-Spawning biomass is computed from the population propagated a fraction
-$`t^{spawn}`$ into the spawning season, consistently with the
-sequencing:
-
-``` math
-\left( \mathbf{N}_{p,y,\tau^{spawn},a,s}^{spawn} \right)^{T} = \begin{cases}
-\left( \left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\mathbf{M}_{p,y,\tau^{spawn},a,s} \right)\text{diag}\left( \exp\left( - t^{spawn}\mathbf{Z}_{p,y,\tau^{spawn},a,s} \right) \right) & \text{move\_timing} = 0 \\[4pt]
-\left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\text{diag}\left( \exp\left( - t^{spawn}\mathbf{Z}_{p,y,\tau^{spawn},a,s} \right) \right) & \text{move\_timing} = 1 \\[4pt]
-\left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\left[ \exp\left( \mathbf{\Lambda}_{p,y,\tau^{spawn},a,s}\,t^{spawn} \right) \right]^{T} & \text{move\_timing} = 2 \\
-\end{cases}
-```
-
-so spawners are at their post-movement locations under
-$`\text{move\_timing} = 0`$, at their pre-movement locations under
-$`\text{move\_timing} = 1`$, and partially redistributed under
-$`\text{move\_timing} = 2`$. No extra convention is imposed to make the
-three agree: each timing has its own natural spawning state, and the
-$`\text{move\_timing} = 0`$ case reproduces the historical `SPoRC`
-calculation exactly. The same $`\mathbf{N}^{spawn}`$ is used for
-$`SSB_{p,r,y}`$, total biomass, and the unfished
-$`\text{Dynamic\_SSB0}_{p,r,y}`$ (the last with $`\mathbf{Z}`$ replaced
-by natural mortality alone).
-
-##### Catch Under Continuous Movement
-
-The Baranov catch equation assumes individuals remain in one region for
-the whole season, which does not hold under $`\text{move\_timing} = 2`$.
-Catch is instead taken from the season-integrated abundance:
-
-``` math
-\mathbf{N}_{p,y,\tau,a,s}^{\int} = \left[ \int_{0}^{1}\exp\left( \mathbf{\Lambda}_{p,y,\tau,a,s}\,\upsilon \right)d\upsilon \right]\mathbf{N}_{p,y,\tau,a,s}
-```
-
-``` math
-C_{p,r,y,\tau,a,s,f} = \text{retFmort}_{p,r,y,\tau,a,s,f} \cdot N_{p,r,y,\tau,a,s}^{\int}
-```
-
-``` math
-D_{p,r,y,\tau,a,s,f} = \text{discFmort}_{p,r,y,\tau,a,s,f} \cdot N_{p,r,y,\tau,a,s}^{\int}
-```
-
-The integral runs over the unit interval rather than over
-$`[0, \Delta\tau]`$ because, as noted above, $`\mathbf{\Lambda}`$
-already holds the season duration; $`\upsilon`$ is elapsed fraction of
-the season, not elapsed time.
-
-When $`\dot{\mathbf{Q}} = \mathbf{0}`$ the regions decouple and this
-reduces to
-$`N_{p,r,y,\tau,a,s}\left( 1 - \exp\left( - Z_{p,r,y,\tau,a,s} \right) \right)/Z_{p,r,y,\tau,a,s}`$,
-recovering the standard Baranov form used under
-$`\text{move\_timing} \in \{0,1\}`$, which makes explicit that
-$`\mathbf{N}^{\int}`$ is simply what the familiar $`(1 - e^{-Z})/Z`$
-factor was always computing, namely the abundance accumulated over the
-season. The same season-integrated abundance is used for the fishery
-index and for predicted tag recaptures when movement is specified to be
-continuous.
-
 $`Z_{p,r,y,\tau,a,s}`$ denotes the seasonal total instantaneous
 mortality rate and is defined as the combination of natural mortality
 ($`\text{Natmort}_{p,r,y,\tau,a,s}`$) scaled by seasonal duration
@@ -789,17 +495,6 @@ mortality ($`\text{discFmort}_{p,r,y,\tau,a,s,f}`$):
 Z_{p,r,y,\tau,a,s} = \text{Natmort}_{p,r,y,\tau,a,s} \cdot \Delta\tau + \sum_{f}^{}\left[\text{retFmort}_{p,r,y,\tau,a,s,f} + \text{discFmort}_{p,r,y,\tau,a,s,f}\right] \\
 \end{matrix}
 ```
-
-Natural mortality has a season index because the rate can differ between
-seasons, set through the season blocks of $`\ln M`$. It is a rate per
-year in every season, so mortality within a season is the rate times
-that season’s duration, and mortality over the year is the
-duration-weighted sum
-$`\sum_{\tau} \text{Natmort}_{p,r,y,\tau,a,s} \cdot \Delta\tau`$. If the
-rate does not vary within the year that sum is just the rate, since the
-durations sum to one. The annual quantity is what the equilibrium
-initial age structure and the plus group geometric series use, since
-both step a year at a time.
 
 where the retained and dead discard fishing mortality rates at age are:
 
@@ -832,24 +527,17 @@ mortality parameter for a given region, season, and fishery fleet
 ($`\mu_{r,\tau,f}^{\text{Fsh}}`$). When no catch data are available for
 a given region, season, and fleet, fishing mortality is set to zero.
 
-Under the default `ln_F_mean_spec = "est"` the mean is estimated and the
-deviations are taken around it. `ln_F_mean_spec = "fix"` instead fixes
-the mean at its starting value (zero on the log scale unless supplied),
-so that
+Alternatively, `ln_F_mean_spec = "fix"` fixes the mean at its starting
+value (zero on the log scale unless supplied), such that
 
 ``` math
 \text{Fmort}_{r,y,\tau,f} = \exp\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \right)
 ```
 
-and the deviations are annual log fishing mortality outright, estimated
-as free parameters. Because the deviation penalty is then the only
-statement about the level of $`F`$, this parameterization must be paired
-with a penalty that leaves the level free:
-`Fdev_pen_center = "own_mean"` (deviations penalized about their own
-mean), `Fdev_model = "rw"` (only increments penalized), or
-`Use_F_pen = 0`. An `"iid"` or `"ar1"` penalty centered on the fixed
-zero mean would shrink the deviations toward $`F = 1`$, so that
-combination is rejected at setup.
+and the deviations are annual log fishing mortality. This must be paired
+with a penalty that leaves the level of $`F`$ free
+(`Fdev_pen_center = "own_mean"`, `Fdev_model = "rw"`, or
+`Use_F_pen = 0`).
 
 The discard mortality rate is parameterized analogously via logistic
 deviations about a mean logit-scale discard mortality rate:
@@ -862,92 +550,88 @@ where $`\mu_{r,\tau,f}^{\delta}`$ is the logit-scale mean discard
 mortality rate and $`\epsilon_{r,y,\tau,f}^{\delta}`$ are annual
 deviations. The discard mortality rate is bounded between 0 and 1.
 
+Note that natural mortality is an annual rate in every season (with
+seasonal blocks of $`\ln M`$), so annual mortality is
+$`\sum_{\tau} \text{Natmort}_{p,r,y,\tau,a,s} \cdot \Delta\tau`$, which
+is used for the equilibrium initial age structure.
+
+##### Where in the Season Each Quantity Is Evaluated
+
+| Quantity | $`\text{move\_timing} = 0`$ | $`\text{move\_timing} = 1`$ | $`\text{move\_timing} = 2`$ |
+|----|----|----|----|
+| Spawners, $`\mathbf{N}^{spawn}`$ | Post-movement location, discounted by $`t^{spawn}`$ mortality | Pre-movement (origin) location, discounted by $`t^{spawn}`$ mortality | Partially redistributed: $`\exp(\mathbf{\Lambda}\,t^{spawn})`$ |
+| Catch and discards | Baranov at post-movement location | Baranov at pre-movement location | Season-integrated abundance $`\mathbf{N}^{\int}`$ (spatial Baranov) |
+| Fishery index | Post-movement $`\mathbf{N}`$, no discount | Pre-movement $`\mathbf{N}`$, no discount | $`\mathbf{N}^{\int}`$ |
+| Survey index | Post-movement $`\mathbf{N}`$, discounted by $`t^{srv}`$ mortality | Pre-movement $`\mathbf{N}`$, discounted by $`t^{srv}`$ mortality | Snapshot $`\exp(\mathbf{\Lambda}\,t^{srv})\mathbf{N}`$ |
+| Tag recaptures | Baranov on the tag cohort | Baranov on the tag cohort | Season-integrated tag abundance |
+
+##### Spawning Biomass Timing
+
+Spawning biomass is computed from the population propagated a fraction
+$`t^{spawn}`$ into the spawning season:
+
+``` math
+\left( \mathbf{N}_{p,y,\tau^{spawn},a,s}^{spawn} \right)^{T} = \begin{cases}
+\left( \left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\mathbf{M}_{p,y,\tau^{spawn},a,s} \right)\text{diag}\left( \exp\left( - t^{spawn}\mathbf{Z}_{p,y,\tau^{spawn},a,s} \right) \right) & \text{move\_timing} = 0 \\[4pt]
+\left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\text{diag}\left( \exp\left( - t^{spawn}\mathbf{Z}_{p,y,\tau^{spawn},a,s} \right) \right) & \text{move\_timing} = 1 \\[4pt]
+\left( \mathbf{N}_{p,y,\tau^{spawn},a,s} \right)^{T}\left[ \exp\left( \mathbf{\Lambda}_{p,y,\tau^{spawn},a,s}\,t^{spawn} \right) \right]^{T} & \text{move\_timing} = 2 \\
+\end{cases}
+```
+
+where the same $`\mathbf{N}^{spawn}`$ is used for $`SSB_{p,r,y}`$, total
+biomass, and the unfished $`\text{Dynamic\_SSB0}_{p,r,y}`$ (with
+$`\mathbf{Z}`$ replaced by natural mortality).
+
+##### Catch Under Continuous Movement
+
+Under $`\text{move\_timing} = 2`$, catch is taken from the
+season-integrated abundance:
+
+``` math
+\mathbf{N}_{p,y,\tau,a,s}^{\int} = \left[ \int_{0}^{1}\exp\left( \mathbf{\Lambda}_{p,y,\tau,a,s}\,\upsilon \right)d\upsilon \right]\mathbf{N}_{p,y,\tau,a,s}
+```
+
+``` math
+C_{p,r,y,\tau,a,s,f} = \text{retFmort}_{p,r,y,\tau,a,s,f} \cdot N_{p,r,y,\tau,a,s}^{\int}
+```
+
+``` math
+D_{p,r,y,\tau,a,s,f} = \text{discFmort}_{p,r,y,\tau,a,s,f} \cdot N_{p,r,y,\tau,a,s}^{\int}
+```
+
+where $`\upsilon`$ is the elapsed fraction of the season. The same
+season-integrated abundance is used for the fishery index and tag
+recaptures.
+
 #### State-Space Numbers at Age
 
-By default the numbers at age past the first are whatever the mortality
-and ageing step produces, and the only stochastic elements in the
-population are recruitment and the initial age structure. Setting
-`NAA_re` to anything other than `"none"` replaces that with a
-state-space treatment: the log numbers at age themselves become
-estimated quantities for ages two and older, and the deterministic step
-becomes a prediction they are penalized against.
-
-Write $`\widehat{N}_{p,r,y,k,a,s}`$ for what the mortality, movement and
-ageing step of the previous section produces at the start of season
-$`k`$ of year $`y`$, with the plus group already accumulated when
-$`k = 1`$. The state $`\ln N_{p,r,y,k,a,s}`$ replaces it outright, and
-the difference between them is the process error:
+Setting `NAA_re` to anything other than `"none"` turns on a state-space
+treatment of numbers-at-age, where the log numbers-at-age for ages two
+and older are estimated and penalized against the deterministic
+prediction. With $`\widehat{N}_{p,r,y,k,a,s}`$ as the deterministic
+prediction at the start of season $`k`$ of year $`y`$, the process error
+is:
 
 ``` math
 \eta_{p,r,y,k,a,s} = \ln N_{p,r,y,k,a,s} - \ln \widehat{N}_{p,r,y,k,a,s}
 ```
 
-Season one is the year boundary, so a state there is an innovation on
-the whole annual step, ageing and plus group included. A state in a
-later season sits on the within-year survival and movement step alone,
-where no ageing happens. The purely annual state is
-`NAA_re_seasons = "annual"`, which keeps only $`k = 1`$ and leaves the
-numbers deterministic between seasons; it is the default and the special
-case, not a separate model.
+A state in season one applies to the whole annual step (including ageing
+and the plus group), while a state in a later season applies to the
+within-year step only. The default (`NAA_re_seasons = "annual"`) only
+keeps $`k = 1`$.
 
-This is a centered parameterization: the state is the level rather than
-a deviation multiplying a value the model still computes
-deterministically, which is what separates it from
-$`\epsilon^{\text{Rec}}`$. The distinction matters beyond residual
-tracking. Because $`\eta`$ at one boundary depends on the states at that
-boundary and the one before it and on nothing earlier, each term of the
-resulting prior is supported on a two-step block, and the random-effects
-Hessian is block-tridiagonal in that step: in year under the annual
-state, and in season once every season has one. A deviation
-parameterization, where the level is reconstructed by accumulating
-shocks, gives a dense Hessian instead.
-
-The unfished numbers at age take the same realized difference,
+The unfished numbers-at-age take the same realized difference,
 
 ``` math
 N^{0}_{p,r,y,k,a,s} = \widehat{N}^{0}_{p,r,y,k,a,s}\,\exp\left( \eta_{p,r,y,k,a,s} \right)
 ```
 
-so the unfished reference stays on the same trajectory without a random
-effect of its own, and quantities derived from it such as
-$`\text{SSB}^{0}`$ remain comparable to their fished counterparts.
-Anything else that advances numbers at age in parallel with the
-population is rescaled by the same factor, the tagged cohorts above all,
-since tagged fish are a subset of the population and the innovation is
-read as unmodelled mortality acting on tagged and untagged alike.
-
-Three parameterizations partition the numbers at age rather than
-overlapping. Age one is recruitment in every year and belongs to
-$`\epsilon^{\text{Rec}}`$. Year one at ages two and older is the initial
-age structure and belongs to $`\epsilon^{\text{Init}}`$. The state
-covers ages two and older in years two onward, including the plus group.
-The plus group is not optional: it is the only cell whose influence
-never decays, because it accumulates every historical cohort and never
-resets, so leaving it deterministic gives up the conditional
-independence the state is worth having for.
-
-The active ages and years can be narrowed with `NAA_re_ages` and
-`NAA_re_years`, each of which must be a contiguous run, and the active
-seasons with `NAA_re_seasons`, which need not be: the season dim is only
-ever independent or unstructured and neither reads adjacency. Outside
-them the numbers at age are the deterministic prediction, exactly as
-they are when `NAA_re` is `"none"`.
-
-With `n_proj_yrs_devs` set in
-[`Setup_Mod_Dim()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md),
-a state that reaches the terminal year $`T`$ runs on over the projection
-years. The fit makes no prediction past $`T`$, so those cells hold the
-innovation $`\eta_{p,r,T+j,k,a,s}`$ itself rather than the log numbers.
-Their estimates are the process forecast given the fitted innovations:
-zero under independent innovations, and
-$`\rho_y^{\,j}\,\eta_{p,r,T,k,a,s}`$ under an autoregression over years.
-
-Whether to give the seasons their own states is a question about data.
-Within a year there is no ageing, so nothing separates one season’s
-state from the next except the observations assigned to them; a season
-with no data returns its prior as its posterior, and the seasons that do
-have data trade against it. Selecting only the seasons that have
-observations is what the arbitrary season set is for.
+and tagged cohorts are rescaled by the same factor. Note that the state
+covers ages two and older from year two onward, so it does not overlap
+with recruitment or the initial age structure. The active ages, years
+and seasons can be narrowed with `NAA_re_ages`, `NAA_re_years` and
+`NAA_re_seasons`.
 
 #### Movement Processes
 
@@ -1040,74 +724,43 @@ the matrix exponential:
 ```
 
 where $`\Delta t`$ is the duration of the movement interval. When
-`ctmc_scale_by_seasdur = 1` (default), $`\dot{\mathbf{Q}}`$ is an annual
-rate and $`\Delta t = \Delta\tau`$, so the generator and $`Z`$ share
-time units; when `0`, $`\Delta t = 1`$ irrespective of season duration.
+`ctmc_scale_by_seasdur = 1` (the default), $`\dot{\mathbf{Q}}`$ is an
+annual rate and $`\Delta t = \Delta\tau`$, while under `0`,
+$`\Delta t = 1`$ regardless of season duration.
 
-Every exponential above, here and in the $`\text{move\_timing} = 2`$
-operators, is evaluated according to `move_expm_nsub`. The default `0`
-takes it exactly. A value a power of two $`n \ge 1`$ instead applies
+Every matrix exponential is evaluated according to `move_expm_nsub`,
+where the default (`0`) is exact and a power of two $`n \ge 1`$ applies
 $`n`$ implicit (backward Euler) steps,
 
 ``` math
 \exp(\mathbf{A}) \;\approx\; \left( \mathbf{I} - \frac{\mathbf{A}}{n} \right)^{-n},
 ```
 
-which is the Pade(0,1) approximant and is first order in $`1/n`$. It
-exists because the reverse-mode derivative of a linear solve is another
-solve, while that of a matrix exponential is much more costly, so the
-gradient is several times cheaper. Because $`\mathbf{I} - \mathbf{A}/n`$
-is a non-singular M-matrix its inverse is non-negative, and with
-$`\mathbf{Z} = \mathbf{0}`$ the columns sum to one exactly, so movement
-fractions remain a valid transition matrix at any $`n`$. The
-approximation is not free, though: at $`n = 1`$ survival is
-$`1/(1 + Z)`$ rather than $`e^{-Z}`$, and simulation testing puts the
-resulting bias in the estimated diffusion rate at roughly 12%, biased
-high.
-
-Under $`\text{move\_timing} = 2`$ this exponential is never taken on its
-own. The generator enters the seasonal operator together with mortality,
-as
-$`\exp\left( \dot{\mathbf{Q}}^{T}\Delta\tau - \text{diag}(\mathbf{Z}) \right)`$,
-which does not factor into a movement matrix times a survival matrix
-unless $`\mathbf{Z}`$ is constant across regions. $`\mathbf{M}`$ is
-still computed and reported, but as a diagnostic, the movement fractions
-that would apply in the absence of spatially varying mortality, rather
-than as a term in the dynamics. `ctmc_scale_by_seasdur` is forced to `1`
-in this case, since combining an unscaled generator with seasdur-scaled
-mortality inside a single exponential is dimensionally inconsistent.
-
-Continuous movement also requires an estimated generator: it is
-available only for $`\text{move\_type} = 1`$ with
-$`\text{use\_fixed\_movement} = 0`$. Unstructured multinomial-logit
-movement supplies transition fractions with no guaranteed real generator
-behind them (the Markov embedding problem), so `SPoRC` rejects the
-combination rather than attempting a matrix logarithm.
+which is faster to estimate but biased at small $`n`$ (at $`n = 1`$,
+survival is $`1/(1 + Z)`$ rather than $`e^{-Z}`$, and the estimated
+diffusion rate was biased high by roughly 12% in simulation testing).
+Under $`\text{move\_timing} = 2`$, $`\mathbf{M}`$ is only reported as a
+diagnostic, and `ctmc_scale_by_seasdur` is set to `1`.
 
 ### Observation Equations
 
 #### Growth and the Size-Age Transition
 
 The size-age transition $`\mathbf{A}_{p,r,y,\tau,s}^{l}`$ converts
-numbers at age to numbers at length: column $`a`$ holds the probability
-that a fish of age $`a`$ falls in each length bin, and sums to one. It
-is either supplied as data or built inside the model from growth
-parameters (`growth_model = "vb_schnute"`), in which case every fleet
-gets its own, read at that fleet’s timing in the season. Four pieces go
-into it: the mean length at age, the spread of length about that mean,
-the treatment of the plus group, and the binning.
+numbers-at-age to numbers-at-length (column $`a`$ is the probability
+that a fish of age $`a`$ falls in each length bin). It is either
+supplied as data or built from growth parameters, in which case each
+fleet has its own, evaluated at that fleet’s timing within the year
+(survey timing `t_srv`, the spawning time, or mid season for fishery
+fleets).
 
 ##### Mean length at age
 
-Growth is von Bertalanffy in Schnute’s parameterization: instead of
-$`L_{\infty}`$ and $`t_{0}`$, the curve is anchored by the mean lengths
-$`L_{1}`$ and $`L_{2}`$ at two reference ages $`A_{1}`$ and $`A_{2}`$,
-with $`K`$ the rate of approach to the asymptote. The parameters are
-then on the scale of the data, which makes them easier to start and to
-bound. Below $`A_{1}`$ the curve is not extrapolated; mean length rises
-linearly from $`L_{0}`$, the lower edge of the first length bin, to
-$`L_{1}`$. Writing $`x`$ for the real age (the integer age plus the
-fraction of the year elapsed):
+Growth follows a von Bertalanffy curve in Schnute’s parameterization,
+anchored by the mean lengths $`L_{1}`$ and $`L_{2}`$ at reference ages
+$`A_{1}`$ and $`A_{2}`$, with growth rate $`K`$, and a linear increase
+from $`L_{0}`$ (the lower edge of the first length bin) below $`A_{1}`$.
+With $`x`$ as the real age:
 
 ``` math
 \bar{L}_{p,r,s}(x) = \begin{cases}
@@ -1122,42 +775,24 @@ where the asymptote follows from the two anchors,
 L_{\infty,p,r,s} = L_{1,p,r,s} + \dfrac{L_{2,p,r,s} - L_{1,p,r,s}}{1 - \exp\left\lbrack - K_{p,r,s}\left( A_{2} - A_{1} \right) \right\rbrack}
 ```
 
-Setting `growth_A2 = "Linf"` reads $`L_{2}`$ as $`L_{\infty}`$ itself.
-The five parameters $`L_{1}, L_{2}, K, CV_{1}, CV_{2}`$ are estimated on
-the log scale, one set per population, region and sex, or shared across
-regions or sexes (`growth_spec`).
+Setting `growth_A2 = "Linf"` treats $`L_{2}`$ as $`L_{\infty}`$, and the
+growth parameters can be shared across regions or sexes (`growth_spec`).
 
-Under `growth_model = "richards"` the same curve is applied to lengths
-raised to a power $`\rho`$, a sixth estimated parameter, which lets the
-inflection sit anywhere rather than at the origin:
+Under `growth_model = "richards"`, the same curve is applied to lengths
+raised to an estimated power $`\rho`$:
 
 ``` math
 \bar{L}_{p,r,s}(x)^{\rho} = L_{\infty,p,r,s}^{\rho} + \left( L_{1,p,r,s}^{\rho} - L_{\infty,p,r,s}^{\rho} \right)\exp\left\lbrack - K_{p,r,s}\left( x - A_{1} \right) \right\rbrack
 ```
 
-with the asymptote read off the two anchors on the same powered scale,
+with the asymptote on the same powered scale,
 $`L_{\infty}^{\rho} = L_{1}^{\rho} + \left( L_{2}^{\rho} - L_{1}^{\rho} \right)/\left( 1 - e^{-K(A_{2} - A_{1})} \right)`$.
-Setting $`\rho = 1`$ recovers the von Bertalanffy curve exactly, so the
-Richards form nests it and the linear phase below $`A_{1}`$ is
-unchanged.
 
 ##### Spread of length at age
 
-Fish of one age are spread around the mean length, and that spread grows
-with size. Rather than a variance per age, two parameters have it:
-$`CV_{1}`$ and $`CV_{2}`$, the values at the two reference ages, with
-linear interpolation between them. Which quantity the interpolation runs
-on, and whether the two parameters are read as coefficients of variation
-or as standard deviations, are separate choices (`growth_cv_type` and
-`growth_sd_type`).
-
-The interpolation. The branches are on real age $`x`$: below $`A_{1}`$
-the value is kept at $`CV_{1}`$, from $`A_{2}`$ on it is kept at
-$`CV_{2}`$, and between them it is interpolated. Under
-`growth_cv_type = "len"` (the default) the interpolant is mean length,
-so a fish whose mean length sits halfway from $`L_{1}`$ to $`L_{2}`$
-takes a value halfway from $`CV_{1}`$ to $`CV_{2}`$; under `"age"` it is
-age itself:
+The spread of length-at-age is set by $`CV_{1}`$ and $`CV_{2}`$ (the
+values at the two reference ages), interpolated on mean length
+(`growth_cv_type = "len"`, the default) or on age (`"age"`):
 
 ``` math
 c(x) = \begin{cases}
@@ -1168,20 +803,10 @@ CV_{2} & x \geq A_{2}^{cv}
 \end{cases}
 ```
 
-where $`A_{2}^{cv} = A_{2}`$, or the oldest age being evaluated when
-`growth_A2 = "Linf"` and $`L_{2}`$ is read as the asymptote. Note that
-the two choices are independent: under `"len"` the branch is still taken
-on age, and only the value inside the middle branch is a function of
-$`\bar{L}(x)`$. Because $`\bar{L}`$ is itself increasing in $`x`$, the
-two give similar shapes; they differ where growth is fast, since
-interpolating on length compresses the change into the young ages.
-
-The standard deviation follows from $`c(x)`$ in one of two ways. Under
-`growth_sd_type = "cv"` (the default) $`c(x)`$ is a coefficient of
-variation and is multiplied by mean length, so that the spread scales
-with size, whereas under `"sd"` the two parameters are standard
-deviations already and $`c(x)`$ is the standard deviation itself,
-interpolated by the same rule:
+where $`A_{2}^{cv} = A_{2}`$, or the oldest age when
+`growth_A2 = "Linf"`. The standard deviation is then $`c(x)`$ multiplied
+by mean length (`growth_sd_type = "cv"`, the default) or $`c(x)`$ itself
+(`"sd"`):
 
 ``` math
 \sigma_{L}(x) = \begin{cases}
@@ -1190,51 +815,26 @@ c(x) & \texttt{sd\_type = "sd"}
 \end{cases}
 ```
 
-The two differ in what is kept constant across ages. Under `"cv"` a
-constant $`CV`$ means the spread grows in proportion to length, so a 20
-cm fish and a 60 cm fish have standard deviations in the ratio 1:3;
-under `"sd"` a constant value means the same absolute spread at every
-age. A $`CV`$ that declines with size ($`CV_{2} < CV_{1}`$) is the usual
-estimate, since the lengths of young fish vary with birth date and early
-growth while old fish have converged on the asymptote.
-
 ##### The plus group
 
-The accumulator age $`a_{+}`$ holds every fish of that age and older, so
-its mean length is not the curve at $`a_{+}`$: most of its fish are
-older than $`a_{+}`$ and larger. Under `growth_plus_group = "mixture"`
-the plus group is treated as a mixture of the ages it contains, with two
-assumptions. Its age composition is taken to decline geometrically, the
-share of fish $`k`$ years past the accumulator age being proportional to
-$`e^{-0.2k}`$, which is the survivorship under a total mortality of
-$`0.2`$ per year; the $`0.2`$ is a fixed assumption about how quickly
-numbers decline with age, not an estimated rate, and it sets how much
-weight the older, larger fish have. And over those years mean length is
-taken to rise linearly from $`\bar{L}(a_{+})`$ to $`L_{\infty}`$ across
-a second lifetime of $`a_{+}`$ years, beyond which the curve is at its
-asymptote. The plus group’s mean length is the survivorship-weighted
-mean of those lengths:
+Under `growth_plus_group = "mixture"`, the plus group mean length is a
+mixture of the ages it contains, assuming a geometric decline in its age
+composition (total mortality of 0.2 per year) and a linear increase in
+mean length from $`\bar{L}(a_{+})`$ to $`L_{\infty}`$ over another
+$`a_{+}`$ years:
 
 ``` math
 \bar{L}_{+} = \dfrac{\sum_{k = 0}^{a_{+}}e^{- 0.2k}\left\lbrack \bar{L}(a_{+}) + \dfrac{k}{a_{+}}\left( L_{\infty} - \bar{L}(a_{+}) \right) \right\rbrack}{\sum_{k = 0}^{a_{+}}e^{- 0.2k}}
 ```
 
-which lies between $`\bar{L}(a_{+})`$ and $`L_{\infty}`$, closer to
-$`\bar{L}(a_{+})`$ when $`a_{+}`$ is old enough that little growth
-remains. Under `growth_plus_group = "curve"` the plus group is simply
-the curve at $`a_{+}`$. Within a year the plus group grows from
-$`\bar{L}_{+}`$ by the von Bertalanffy increment over the elapsed time
-rather than being re-read from the curve, so its mean length moves
-through the season the way every other age’s does.
+Under `growth_plus_group = "curve"`, the plus group is the curve at
+$`a_{+}`$.
 
 ##### Growth that changes over time
 
-Growth can move over the series in two ways, which answer different
-questions and can be used together.
-
-Varying the parameters. Any growth parameter can have a deviation series
-(`growth_tv_model` names one structure per parameter, `"iid"` or
-`"rw"`), so the parameter in year $`y`$ is
+Growth can vary over time in two ways, which can be used together.
+First, any growth parameter can have a deviation series
+(`growth_tv_model`), so the parameter in year $`y`$ is
 
 ``` math
 P_{y} = \begin{cases}
@@ -1243,21 +843,12 @@ P^{lo} + \left( P^{hi} - P^{lo} \right)\,\mathrm{logit}^{-1}\left\lbrack \mathrm
 \end{cases}
 ```
 
-The log link suits a positive parameter. The logit link keeps a
-parameter strictly inside bounds $`\left( P^{lo}, P^{hi} \right)`$
-however large the deviation, which every growth parameter is. The
-deviations are penalized by the same process error used for selectivity
-(see Growth Deviations under the penalties), and the realized parameters
-are reported year by year as `growth_pars_y`.
-
-How the deviated parameters reach size at age is a second choice
-(`growth_tv_type`). Under `"curve"` each year’s sizes are simply read
-off that year’s own curve: a fish of age $`a`$ in year $`y`$ has the
-length year $`y`$’s parameters give age $`a`$, with no memory of the
-years it actually lived through. Under `"cohort"` size at age is
-advanced instead, so each cohort keeps the history of the conditions it
-experienced. Writing $`g_{y}`$ for the growth increment over one year
-under year $`y`$’s parameters,
+where the logit link keeps a parameter within
+$`\left( P^{lo}, P^{hi} \right)`$. Under `growth_tv_type = "curve"`,
+each year’s sizes are read off that year’s curve, while under
+`"cohort"`, size-at-age is projected forward so each cohort keeps the
+history of the conditions it experienced. With $`g_{y}`$ as the growth
+increment over one year under year $`y`$’s parameters,
 
 ``` math
 g_{y}(L) = \left\lbrack L_{\infty,y}^{\rho_{y}} + \left( L^{\rho_{y}} - L_{\infty,y}^{\rho_{y}} \right)e^{- K_{y}} \right\rbrack^{1/\rho_{y}}
@@ -1274,54 +865,34 @@ g_{y}\left( \bar{L}_{y,a-1} \right) & a^{\ast} < a < a_{+} \\[2ex]
 \end{cases}
 ```
 
-Three consequences follow. Ages still in the linear phase take the
-length at $`A_{1}`$ their birth year’s parameters gave them, so that a
-cohort born in a poor year advances from that smaller start for the rest
-of its life. The plus group is the only place growth depends on
-abundance: the cohort just entering it and the fish already there are
-blended by their numbers, which is why growth under this option is
-evaluated inside the population dynamics year loop rather than before
-it. And the coefficient of variation at age is kept at the first year’s,
-$`c(x)`$ being evaluated once from the first year’s curve and parameters
-and then kept while the mean moves, so that the deviations change mean
-size without also changing the spread.
+Here, ages still in the linear phase take the length at $`A_{1}`$ from
+their birth year’s parameters, and the plus group blends the cohort
+entering it and the fish already there by their numbers. The coefficient
+of variation at age is kept at the first year’s values.
 
-Semi-parametric growth. The second way is a surface of deviations on
-mean length at age itself, indexed by year and age (`growth_semipar`),
+Second, deviations can be applied to mean length-at-age directly,
+indexed by year and age (`growth_semipar`),
 
 ``` math
 \bar{L}_{y,a}^{\ast} = \bar{L}_{y,a}\exp\left( \varepsilon_{y,a} \right)
 ```
 
-applied after the curve and after any cohort propagation. The parametric
-curve stays the parametric part and $`\varepsilon`$ holds the deviations
-from it: a curve with a handful of parameters cannot fit a year in which
-only the four-year-olds were small, and an unconstrained transition per
-year is not identified. The spread follows the deviated mean through
-$`\sigma_{L}`$, so under `growth_cv_type = "len"` a deviation that
-lengthens a fish also moves it along the $`CV`$ ramp, while under
-`"age"` the spread at age is untouched. Available structures are
-`"iid"`, `"rw"`, `"2dar1"` and `"3dmarg"`/`"3dcond"`, the same process
-errors the semi-parametric selectivity forms use, described under the
-penalties.
+after the curve and any cohort projection (see Growth Deviations).
 
 ##### Binning length at age
 
-The size-age transition is that distribution integrated over each length
-bin. Length at age is normal about $`\bar{L}(a)`$ with standard
-deviation $`\sigma_{L}(a)`$, so with $`\ell_{l}`$ the lower edge of bin
-$`l`$ each edge is first standardized,
+The size-age transition is the normal distribution of length-at-age
+(with mean $`\bar{L}(a)`$ and standard deviation $`\sigma_{L}(a)`$)
+integrated over each length bin. With $`\ell_{l}`$ as the lower edge of
+bin $`l`$, each edge is first standardized,
 
 ``` math
 z_{l,a} = \dfrac{\ell_{l} - \bar{L}(a)}{\sigma_{L}(a)}
 ```
 
-which is where $`\sigma_{L}`$ enters: it sets how many bins the age’s
-mass is spread over, a large $`\sigma_{L}`$ flattening the column and a
-small one concentrating it near $`\bar{L}(a)`$. Each bin then takes the
-probability between its edges, $`\Phi`$ being the standard normal
-distribution function, and the two tails are accumulated into the end
-bins so no mass is lost:
+and each bin takes the probability between its edges ($`\Phi`$ is the
+standard normal distribution function), with the two tails added to the
+end bins:
 
 ``` math
 A_{l,a} = \begin{cases}
@@ -1331,49 +902,26 @@ A_{l,a} = \begin{cases}
 \end{cases}
 ```
 
-The first bin absorbs everything below $`\ell_{2}`$ and the last
-everything above $`\ell_{n_{l}}`$, so the column sums to one,
-$`\sum_{l}A_{l,a} = 1`$, for any $`\bar{L}(a)`$ and $`\sigma_{L}(a)`$,
-including means that fall outside the binned range entirely, which makes
-each column a proper conditional distribution $`P(l \mid a)`$ and lets
-the composition likelihoods normalize.
-
-Under `growth_dist = "lognormal"` the same differences are taken on the
-log scale, about a median-corrected mean so that $`E[L] = \bar{L}(a)`$:
+Under `growth_dist = "lognormal"`, the same differences are taken on the
+log scale, about a median-corrected mean such that
+$`E[L] = \bar{L}(a)`$:
 
 ``` math
 z_{l,a} = \dfrac{\log \ell_{l} - \left( \log \bar{L}(a) - \sigma_{L}^{2}(a)/2 \right)}{\sigma_{L}(a)}
 ```
 
-Here $`\sigma_{L}(a)`$ is a standard deviation on the log scale, so
-`growth_sd_type = "sd"` is the pairing that keeps it dimensionally
-consistent; combining `"lognormal"` with `"cv"` feeds a length-scale
-spread into a log-scale transform.
+where $`\sigma_{L}(a)`$ is on the log scale (paired with
+`growth_sd_type = "sd"`).
 
 ##### Weight at age
 
-When `waa_model = "wt_len"`, weight at age is the size-age transition
-applied to weight at the bin midpoints $`\tilde{\ell}_{l}`$ through the
-weight-length relationship $`W = \alpha L^{\beta}`$,
+When `waa_model = "wt_len"`, weight-at-age is computed from the size-age
+transition and the weight at the bin midpoints $`\tilde{\ell}_{l}`$,
+with $`W = \alpha L^{\beta}`$:
 
 ``` math
 W_{p,r,y,\tau,a,s} = \sum_{l}A_{p,r,y,\tau,l,a,s}\,\alpha_{p,r,s}\,\tilde{\ell}_{l}^{\beta_{p,r,s}}
 ```
-
-so the weight at age holds the spread of length at age rather than being
-the weight of the mean length.
-
-##### Timing within the year
-
-Every fleet has its own size-age transition and weight. Each survey’s is
-read at the point in the season the survey is taken, `t_srv`, and the
-spawning weight at the spawning time. Each fishery fleet’s is read at
-mid season, since its catch is spread across the whole season. A season
-starts at the cumulative duration of the seasons before it, and a point
-inside it is that start plus the fraction elapsed times the season’s
-duration. With growth constant over years the curve read at the real age
-gives the same mean length whatever the seasons’ durations, so seasons
-add no approximation to growth.
 
 #### Fishery Observation Model
 
@@ -1401,17 +949,6 @@ D_{p,r,y,\tau,a,s,f}^{a} = \dfrac{\text{discFmort}_{p,r,y,\tau,a,s,f}}{Z_{p,r,y,
 \end{matrix}
 ```
 
-These are the forms used under $`\text{move\_timing}`$ 0 and 1, where
-individuals occupy a single region for the whole season and catch is
-taken where they actually are: at the post-movement (destination)
-locations under $`\text{move\_timing} = 0`$, since movement happens at
-the start of the season, and at the pre-movement (origin) locations
-under $`\text{move\_timing} = 1`$, since it happens at the end. Under
-$`\text{move\_timing} = 2`$ fish redistribute among regions while they
-are being caught, the region-local Baranov equation is no longer valid,
-and catch and discards are computed from the season-integrated abundance
-$`N^{\int}`$ instead (see Catch Under Continuous Movement above).
-
 To track length-based dynamics, retained catch-at-length
 ($`C_{p,r,y,\tau,l,s,f}^{l}`$) and discarded catch-at-length
 ($`D_{p,r,y,\tau,l,s,f}^{l}`$) are derived using:
@@ -1424,10 +961,8 @@ D_{p,r,y,\tau,l,s,f}^{l} = \mathbf{A}_{p,r,y,\tau,s}^{l}{\mathbf{D}^{\mathbf{a}}
 ```
 
 where $`\mathbf{A}_{p,r,y,\tau,s}^{l}`$ is the size-age transition
-matrix, supplied as data or built by the growth module. When conditional
-age-at-length data are fit (`do_caal = 1`), the joint retained and
-discarded catch at length and age are also formed, each age column of
-the transition scaled by the catch at that age:
+matrix. When conditional age-at-length data are fit, the joint
+catch-at-length-and-age are also computed:
 
 ``` math
 \begin{matrix}
@@ -1436,34 +971,20 @@ D_{p,r,y,\tau,l,a,s,f}^{la} = A_{p,r,y,\tau,l,a,s}\,D_{p,r,y,\tau,a,s,f}^{a} \\
 \end{matrix}
 ```
 
-so that summing over lengths returns the catch at age and summing over
-ages the catch at length.
-
 ###### Selecting at length rather than at age
 
-The catch at length above is the catch at age spread over the size-age
-transition, which is what `FishLenComps_sel = "age"` (the default) and
-`SrvLenComps_sel = "age"` give. Selectivity has already been applied at
-age by then, as its average over the lengths the age covers,
-$`s_{a} = \sum_{l}A_{l,a}\,s_{l}`$. Every fish of an age is therefore
-equally catchable, and the length composition within an age is the
-transition’s own column.
-
-Under `"length"` the order is reversed. The numbers at age are spread
-over the transition first and selected length by length,
+By default (`FishLenComps_sel = "age"` and `SrvLenComps_sel = "age"`),
+selectivity is applied at age as its average over the lengths within an
+age, $`s_{a} = \sum_{l}A_{l,a}\,s_{l}`$. Under `"length"`,
+numbers-at-age are spread over the transition first and then selected by
+length,
 
 ``` math
 C_{p,r,y,\tau,l,s,f}^{l} = s_{r,y,l,s,f}\sum_{a}^{a_{+}}A_{p,r,y,\tau,l,a,s}\,N_{p,r,y,\tau,a,s}\left( 1 - e^{- Z_{p,r,y,\tau,a,s}} \right)\frac{F_{r,y,\tau,f}}{Z_{p,r,y,\tau,a,s}}
 ```
 
-and the survey’s index compositions the same way. The two differ by the
-covariance of length and selection within an age. Selecting at age
-replaces $`s_{l}`$ by its mean over the age’s length range, which is
-exact only where $`s_{l}`$ is flat over that range. Where the curve is
-steep, the fish taken from an age are longer or shorter than that age’s
-average fish, and one number per age cannot represent that. The
-difference is real and not a rounding, so a model whose length
-compositions inform a length-based selectivity should select at length.
+which is generally preferred for length-based selectivity informed by
+length compositions.
 
 Expected retained catch ($`\text{Catch}_{r,y,\tau,f}`$) is computed by
 summing over populations and then either as abundance:
@@ -1482,26 +1003,15 @@ or as biomass:
 \end{matrix}
 ```
 
-The fishery weight at age $`W^{fish}`$ is normally the population’s mean
-weight at age at the fleet’s timing, which is the weight of an average
-fish of that age. The catch, however, is not made of average fish, since
-a length-based gear takes the long ones from an age more often than the
-short ones and the long ones weigh more. With `fish_waa_selected = 1`
-the fleet’s catch biomass instead uses the mean weight of the fish it
-takes at each age, the weight averaged over the transition re-weighted
-by selectivity,
+With `fish_waa_selected = 1` (`srv_waa_selected` for a survey biomass
+index), the fishery weight-at-age $`W^{fish}`$ is the mean weight of the
+fish caught at each age (rather than the population mean weight-at-age),
 
 ``` math
 W_{p,r,y,\tau,a,s,f}^{fish} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}}
 ```
 
-with $`w_{l}`$ the weight at the bin midpoint from `wt_len_pars`. Flat
-selectivity returns the population mean exactly, and a knife edge
-returns the weight of the one bin it keeps, so the option changes
-nothing unless the gear selects within an age. Where it does, the
-difference is largest at the youngest selected ages, whose lengths fall
-on the ascending limb. `srv_waa_selected` does the same for a survey
-index in weight.
+where $`w_{l}`$ is the weight at the bin midpoint from `wt_len_pars`.
 
 Population-specific predicted retained catch
 ($`\text{Catch}_{p,r,y,\tau,f}`$) retains the population index and is
@@ -1531,9 +1041,9 @@ alive):
 ```
 
 Discards can also be expressed as a fraction of total catch (abundance
-or biomass). A fraction does not add up, so the discards and the total
-catch are each summed over the populations, and for a year total the
-seasons, the observation covers before the ratio is taken:
+or biomass). In this case, the discards and the total catch are each
+summed over populations (and over seasons for an annual total) before
+the ratio is taken:
 
 ``` math
 \begin{matrix}
@@ -1545,23 +1055,15 @@ with each term weighted by $`W_{p,r,y,\tau,a,s,f}^{fish}`$ for a biomass
 fraction. Population-specific discards follow the same structure without
 summing across $`p`$.
 
-Expected fishery indices ($`\text{FshIdx}_{p,r,y,\tau,f}`$) are formed
-from the mean numbers available over the season, the same numbers the
-catch equation applies fishing mortality to:
+Expected fishery indices ($`\text{FshIdx}_{p,r,y,\tau,f}`$) are computed
+from the mean numbers available over the season:
 
 ``` math
 \bar{N}_{p,r,y,\tau,a,s} = N_{p,r,y,\tau,a,s}\frac{1 - \exp\left( - Z_{p,r,y,\tau,a,s} \right)}{Z_{p,r,y,\tau,a,s}}
 ```
 
-so that
-$`C_{p,r,y,\tau,a,s,f}^{a} = \text{retFmort}_{p,r,y,\tau,a,s,f}\,\bar{N}_{p,r,y,\tau,a,s}`$.
-Under $`\text{move\_timing}`$ 0 and 1 this is taken at the post-movement
-and pre-movement locations respectively. Under
-$`\text{move\_timing} = 2`$, $`\bar{N}_{p,r,y,\tau,a,s}`$ is the
-season-integrated abundance $`N^{\int}_{p,r,y,\tau,a,s}`$ (see Catch
-Under Continuous Movement above), which reduces to the expression above
-when the regions decouple. The index is abundance-based or
-biomass-based, using the product of total fishery selectivity and
+(the season-integrated abundance $`N^{\int}_{p,r,y,\tau,a,s}`$ under
+$`\text{move\_timing} = 2`$), using the product of total fishery and
 retention selectivity:
 
 ``` math
@@ -1572,18 +1074,8 @@ retention selectivity:
 ```
 
 where $`q_{r,y,f}^{\text{Fsh}}`$ is the catchability coefficient for a
-given fishery fleet. Since retained fishing mortality at age is the
-fleet’s fully selected $`F_{r,y,\tau,f}`$ times the two selectivities,
-the abundance index is $`q^{\text{Fsh}}`$ times the retained catch in
-numbers divided by $`F_{r,y,\tau,f}`$. That ratio is a catch per unit
-effort when fishing mortality is proportional to effort, and it has no
-within-season timing to set, because the catch it is built from is
-spread across the season.
-
-The set of ages entering the index sum can also be restricted per fleet
-via `fish_idx_ages`, replacing $`\sum_a`$ with a sum over the named ages
-only. The restriction applies to the index total alone; the fleet’s
-selectivity, catch, and compositions are unaffected.
+given fishery fleet. The ages in the index can be restricted for each
+fleet with `fish_idx_ages`.
 
 The observed region-aggregated fishery index is compared to the sum of
 predicted indices across populations:
@@ -1592,17 +1084,12 @@ indices are compared directly to $`\text{FshIdx}_{p,r,y,\tau,f}`$
 without summation.
 
 A fishery index reported once a year (`FishIdx_seas_Type = "aggSeas"`)
-is the year’s catch over the year’s effort. With fishing mortality
-proportional to effort, that is each season’s index weighted by the
-season’s fully selected fishing mortality $`F_{r,y,\tau,f}`$:
+is each season’s index weighted by that season’s fully selected fishing
+mortality:
 
 ``` math
 \text{FshIdx}_{p,r,y,f} = \frac{\sum_{\tau}F_{r,y,\tau,f}\,\text{FshIdx}_{p,r,y,\tau,f}}{\sum_{\tau}F_{r,y,\tau,f}}
 ```
-
-rather than the seasons added together. A season fished at $`F = 0.3`$
-with an index of 100, followed by a closed season with 60, gives a year
-index of 100, where the sum would give 160.
 
 #### Survey Observation Model
 
@@ -1622,16 +1109,8 @@ $`t_{r,\tau,sf}^{srv}`$ is the survey timing as a fraction of the
 season, and $`\text{Sel}_{p,r,y,\tau,a,s,sf}^{\text{Srv}}`$ is the
 survey selectivity-at-age pattern.
 
-This elementwise discount is exact under $`\text{move\_timing}`$ 0 and
-1, because movement for the season has already been resolved and the
-fish are stationary within it (at their post-movement locations under
-$`\text{move\_timing} = 0`$ and their pre-movement locations under
-$`\text{move\_timing} = 1`$). It is not exact under
-$`\text{move\_timing} = 2`$, where it would hold fish in place while
-they are in fact diffusing. There, the survey observes the population
-propagated a fraction $`t^{srv}`$ into the season under the combined
-generator $`\mathbf{\Lambda}_{p,y,\tau,a,s}`$ of the Population
-Projection section:
+Under $`\text{move\_timing} = 2`$, the survey observes the population
+propagated a fraction $`t^{srv}`$ into the season:
 
 ``` math
 \begin{matrix}
@@ -1639,19 +1118,8 @@ I_{p,r,y,\tau,a,s,sf}^{a} = \left\lbrack \exp\left( \mathbf{\Lambda}_{p,y,\tau,a
 \end{matrix}
 ```
 
-Note that a survey is a snapshot at an instant within the season rather
-than an accumulation over it, so this is the partial propagation
-$`\exp(\mathbf{\Lambda}\,t^{srv})`$ and not the season integral used for
-catch. Selectivity applies at the destination region, i.e. after
-propagation.
-
-Survey timing may differ by region, which a single propagation operator
-cannot represent: fish observed in region $`r`$ arrived from regions
-whose elapsed times differ. The convention adopted is that the survey in
-region $`r`$ observes the population propagated to that region’s survey
-time, which is what the subscript $`r`$ outside the bracket denotes.
-When $`t^{srv}_{r,\tau,sf}`$ is constant across regions, the usual case,
-this collapses to a single propagation and one matrix exponential.
+where the subscript $`r`$ outside the bracket denotes that region’s
+survey time.
 
 Expected survey catch-at-length ($`I_{p,r,y,\tau,l,s,sf}^{l}`$) is given
 by:
@@ -1662,8 +1130,7 @@ I_{p,r,y,\tau,l,s,sf}^{l} = \mathbf{A}_{p,r,y,\tau,s}^{l}{\mathbf{I}^{\mathbf{a}
 \end{matrix}
 ```
 
-and, when conditional age-at-length data are fit, the joint survey index
-at length and age
+and, when conditional age-at-length data are fit,
 $`I_{p,r,y,\tau,l,a,s,sf}^{la} = A_{p,r,y,\tau,l,a,s}\,I_{p,r,y,\tau,a,s,sf}^{a}`$.
 
 Survey indices ($`\text{SrvIdx}_{p,r,y,\tau,sf}`$) can be computed as
@@ -1692,40 +1159,29 @@ $`\sum_p \text{SrvIdx}_{p,r,y,\tau,sf}`$. Population-specific survey
 indices are compared directly to $`\text{SrvIdx}_{p,r,y,\tau,sf}`$
 without summation.
 
-As with the fishery index, the ages entering the survey index sum can be
-restricted per fleet via `srv_idx_ages`. Restricting a fleet to a single
-age turns it into an index of that age alone (e.g., an age-1 acoustic
-index of recruitment strength), while the fleet’s compositions continue
-to use the full age range because the restriction applies to the index
-sum rather than to selectivity.
+The ages in the survey index can be restricted for each fleet with
+`srv_idx_ages`.
 
 Survey catchability is by default an estimated parameter,
 $`q_{r,y,sf}^{\text{Srv}} = \exp\left(\ln q_{r,\hat{b}(y),sf}\right)`$
-with time-block structure $`\hat{b}(y)`$. Alternatively, catchability
-can be concentrated out of the likelihood analytically (`srv_q_type`),
-treating it as a pure scaling nuisance parameter. Two analytic solutions
-are available, computed per region and fleet over only the years with
-observations. The arithmetic solution (`"arith"`) is the ratio of mean
-observed to mean predicted unscaled index:
+with time blocks $`\hat{b}(y)`$. Alternatively, catchability can be
+solved analytically (`srv_q_type`) for each region, fleet and block,
+either as the ratio of mean observed to mean predicted index
+(`"arith"`):
 
 ``` math
 \hat{q}_{r,sf} = \frac{\overline{\text{ObsSrvIdx}_{r,\cdot,sf}}}{\overline{\text{SrvIdx}_{r,\cdot,sf}^{(q=1)}}}
 ```
 
-and the geometric solution (`"geo"`) is the exponentiated mean
-log-ratio:
+or as the exponentiated mean log-ratio (`"geo"`):
 
 ``` math
 \hat{q}_{r,sf} = \exp\left( \overline{\log\left(\text{ObsSrvIdx}_{r,\cdot,sf}\right) - \log\left(\text{SrvIdx}_{r,\cdot,sf}^{(q=1)}\right)} \right)
 ```
 
-where $`\text{SrvIdx}^{(q=1)}`$ denotes the predicted index evaluated at
-$`q = 1`$. The geometric form is the exact maximum likelihood solution
-for a lognormal index likelihood with a shared standard error, and is
-the usual companion to a lognormal index; the arithmetic form matches
-the convention some existing assessments use. Analytic fleets fix their
-$`\ln q^{\text{Srv}}`$ parameters automatically, ignore any block
-structure, and cannot have catchability deviations or priors.
+where $`\text{SrvIdx}^{(q=1)}`$ is the predicted index at $`q = 1`$. A
+block with no observations takes the value solved over all years, and
+analytic catchability cannot have deviations or priors.
 
 Estimated catchability can vary annually about its block value
 (`srv_q_model`, `fish_q_model`):
@@ -1734,12 +1190,9 @@ Estimated catchability can vary annually about its block value
 q_{r,y,sf}^{\text{Srv}} = \exp\left(\ln q_{r,\hat{b}(y),sf} + \epsilon_{r,y,sf}^{q}\right)
 ```
 
-where $`\epsilon_{r,y,sf}^{q}`$ is a log-scale deviation for region
-$`r`$, year $`y`$ and survey fleet $`sf`$. Fishery catchability takes
-the same form, reading $`\epsilon_{r,y,f}^{q}`$ over fishery fleets,
-with its own $`\sigma_{r,f}^{q}`$ and $`\rho_{r,f}`$. The deviations
-take one of three process errors, each with standard deviation
-$`\sigma_{r,sf}^{q}`$ on the log scale:
+where $`\epsilon_{r,y,sf}^{q}`$ is a log-scale deviation (fishery
+catchability takes the same form), following one of three process errors
+with standard deviation $`\sigma_{r,sf}^{q}`$:
 
 ``` math
 \epsilon_{r,y,sf}^{q} \sim \begin{cases}
@@ -1750,31 +1203,21 @@ $`\sigma_{r,sf}^{q}`$ on the log scale:
 ```
 
 where $`\rho_{r,sf} \in (-1, 1)`$ is the autoregressive correlation. The
-first year of a random walk takes
-$`\text{Normal}(0, \sigma^{\text{init}})`$, with
-$`\sigma^{\text{init}}`$ defaulting to $`\sigma_{r,sf}^{q}`$ so the
-block parameter keeps the level of the series; the first year of an
-autoregressive series takes its stationary standard deviation
-$`\sigma_{r,sf}^{q}/\sqrt{1 - \rho_{r,sf}^{2}}`$. The deviations are
-Gaussian and are integrated out by the Laplace approximation.
+first year of a random walk has its own standard deviation (defaulting
+to $`\sigma_{r,sf}^{q}`$), and the first year of an autoregressive
+series takes its stationary standard deviation.
 
-Environmental effects on catchability are written as arrows into the
-deviation series through the dynamic structural equation model
-(`srv_q_model = "dsem"`). Giving the series a standard deviation of zero
-removes its innovation, so the deviation is a deterministic function of
-its covariates:
+Environmental effects on catchability can be included through the
+dynamic structural equation model (`srv_q_model = "dsem"`), where, with
+a standard deviation of zero, the deviation is a deterministic function
+of its covariates:
 
 ``` math
 \epsilon_{r,y,sf}^{q} = \sum_{k} \beta_{k}\left(x_{y - l_{k},k} - \bar{x}_{k}\right)
 ```
 
 where $`x_{y,k}`$ is covariate $`k`$ in year $`y`$, $`\bar{x}_{k}`$ its
-mean, $`\beta_{k}`$ the path coefficient and $`l_{k}`$ the arrow’s lag
-in years. An arrow reading a year before the first contributes nothing.
-With one covariate at lag zero this is an ordinary regression of log
-catchability on that covariate, with no random effects. Giving the
-series its own standard deviation instead keeps the covariate effect and
-adds process error around it.
+mean, $`\beta_{k}`$ the path coefficient and $`l_{k}`$ the lag in years.
 
 #### Tagging Observation Model
 
@@ -1796,12 +1239,10 @@ T_{p,r,y,\tau,a,s}^{k} = T_{p,r,y,\tau,a,s}^{k}\exp( - \eta^{\text{mort}})
 
 where $`\eta^{\text{mort}}`$ is the initial tag-induced mortality rate.
 
-Tag cohorts are then advanced across each season by the same seasonal
-transition operator as the population, but evaluated with the
-tag-specific total mortality $`\mathbf{Z}^{\text{Tag}}`$ and over the
-fraction of the season the cohort is actually at liberty for,
-$`\Delta\tau\,\omega^{k}_{\tau}`$ (with $`\omega^{k}_{\tau}`$ defined
-below):
+Tag cohorts are then projected with the same seasonal transition as the
+population, but with the tag-specific total mortality
+$`\mathbf{Z}^{\text{Tag}}`$ over the fraction of the season the cohort
+is at liberty:
 
 ``` math
 \mathbf{\Phi}_{p,y,\tau,a,s}^{\text{Tag}} = \begin{cases}
@@ -1817,9 +1258,8 @@ For seasons within a year ($`\tau < n_\tau`$):
 \left( \mathbf{T}_{p,y,\tau + 1,a,s}^{k} \right)^{T} = \left( \mathbf{T}_{p,y,\tau,a,s}^{k} \right)^{T}\mathbf{\Phi}_{p,y,\tau,a,s}^{\text{Tag}}
 ```
 
-and at the end of the final season ($`\tau = n_\tau`$) individuals
-advance in age, with accumulation of individuals in the plus group,
-exactly as for the population:
+and at the end of the final season ($`\tau = n_\tau`$), individuals
+advance in age with accumulation in the plus group:
 
 ``` math
 \left( \mathbf{T}_{p,y + 1,1,a + 1,s}^{k} \right)^{T} = \left( \mathbf{T}_{p,y,n_\tau,a,s}^{k} \right)^{T}\mathbf{\Phi}_{p,y,n_\tau,a,s}^{\text{Tag}},\quad\text{for }1 \leq a < a_{+}
@@ -1829,30 +1269,10 @@ exactly as for the population:
 \left( \mathbf{T}_{p,y + 1,1,a_{+},s}^{k} \right)^{T} = \left( \mathbf{T}_{p,y+1,1,a_{+},s}^{k} \right)^{T} + \left( \mathbf{T}_{p,y,n_\tau,a_{+},s}^{k} \right)^{T}\mathbf{\Phi}_{p,y,n_\tau,a_{+},s}^{\text{Tag}}
 ```
 
-Under $`\text{move\_timing} = 0`$ these reduce to the historical
-sequential form, in which Markovian movement
-$`\left( \mathbf{T}_{p,y,\tau,a,s}^{k} \right)^{\text{T}}\mathbf{M}_{p,y,\tau,a,s}`$
-is applied first and the cohort then follows an elementwise exponential
-mortality model,
-$`T_{p,r,y,\tau + 1,a,s}^{k} = T_{p,r,y,\tau,a,s}^{k}\exp\left( - Z_{p,r,y,\tau,a,s}^{\text{Tag}} \right)`$.
-
-Mid-season releases are handled differently by the two families of
-timings. Under the sequential timings, a cohort released partway through
-its release season ($`t^{\text{tag}} < 1`$) skips the discrete movement
-step entirely for that season, $`\mathbf{M}`$ is replaced by the
-identity, because a full-season transition matrix cannot represent a
-partial interval. Such a cohort stays in its release region for the
-remainder of the release season, experiencing only the partial-interval
-mortality, and movement resumes normally from the following season.
-
-Continuous movement needs no such exemption, and imposing one would be
-inconsistent: the generator is scaled by
-$`\Delta\tau\,\omega^{k}_{\tau}`$, the same at-liberty fraction that
-already scales the cohort’s mortality, so tags released mid-season
-diffuse for exactly the fraction of the season they were at liberty for.
-Freezing them in place while still discounting their mortality partially
-would have tags dying on a partial season but holding station for a
-whole one.
+Under the sequential timings, a cohort released partway through its
+release season does not move in that season, while under continuous
+movement, the generator is scaled by the same at-liberty fraction as
+mortality.
 
 Total mortality for the tagged cohort
 ($`Z_{p,r,y,\tau,a,s}^{\text{Tag}}`$) is specified as:
@@ -1862,25 +1282,11 @@ Z_{p,r,y,\tau,a,s}^{\text{Tag}} = \omega^{k}_{\tau} \left( \kappa \cdot \Delta\t
 ```
 
 where $`\omega^{k}_{\tau}`$ is the fraction of season $`\tau`$ that
-cohort $`k`$ is actually at liberty for. It equals
-$`t^{\text{tag}}_{k}`$ in the release season of the release year, and
-$`1`$ in every subsequent season:
+cohort $`k`$ is at liberty:
 
 ``` math
 \omega^{k}_{\tau} = \begin{cases} t^{\text{tag}}_{k} & \text{release season of the release year} \\ 1 & \text{otherwise} \end{cases}
 ```
-
-Note that $`\omega^{k}_{\tau}`$ multiplies every mortality component,
-fishing included, rather than only the total. This matters for the
-recapture equation below: $`F/Z^{\text{Tag}}`$ is the fraction of deaths
-owing to fishing and must lie in $`[0,1]`$. Scaling $`Z^{\text{Tag}}`$
-while leaving $`F`$ at full-season scale would give
-$`F/(Z^{\text{Tag}} t^{\text{tag}})`$, which exceeds $`1`$ whenever
-$`t^{\text{tag}} < F/Z^{\text{Tag}}`$ and would predict more recaptures
-than there are dead tags. Scaling both leaves the ratio at
-$`F/Z^{\text{Tag}}`$ and lets the $`1 - \exp(-Z^{\text{Tag}})`$ term
-hold the shorter exposure, which is the standard partial-interval form
-of Baranov’s equation.
 
 Here $`\kappa`$ is a parameter describing chronic tag loss (i.e., annual
 tag shedding) and $`\mathcal{F}^{\text{Tag}}`$ denotes the subset of
@@ -1898,10 +1304,8 @@ fleet-specific tag reporting rates applied to the retained component:
 \text{Recap}_{p,r,y,\tau,a,s,f}^{k} = \beta_{r,y,f}\dfrac{\text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Ret}} \cdot \text{Fmort}_{r,y,\tau,f}}{Z_{p,r,y,\tau,a,s}^{\text{Tag}}}T_{p,r,y,\tau,a,s}^{k}\left\lbrack 1 - \exp\left( - Z_{p,r,y,\tau,a,s}^{\text{Tag}} \right) \right\rbrack
 ```
 
-As for the fishery, this region-local form applies under
-$`\text{move\_timing}`$ 0 and 1. Under $`\text{move\_timing} = 2`$ tags
-redistribute among regions while they are being caught, so recaptures
-use the season-integrated tag abundance:
+Under $`\text{move\_timing} = 2`$, recaptures use the season-integrated
+tag abundance:
 
 ``` math
 \mathbf{T}_{p,y,\tau,a,s}^{k,\int} = \left\lbrack \int_{0}^{1}\exp\left( \mathbf{\Lambda}^{\text{Tag}}_{p,y,\tau,a,s}\upsilon \right)d\upsilon \right\rbrack\mathbf{T}_{p,y,\tau,a,s}^{k},\qquad
@@ -1911,18 +1315,6 @@ use the season-integrated tag abundance:
 ``` math
 \text{Recap}_{p,r,y,\tau,a,s,f}^{k} = \beta_{r,y,f} \cdot \text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Ret}} \cdot \text{Fmort}_{r,y,\tau,f} \cdot T_{p,r,y,\tau,a,s}^{k,\int}
 ```
-
-The integral is evaluated by the same block-matrix construction used for
-the population, with $`\mathbf{\Lambda}^{\text{Tag}}`$ in place of
-$`\mathbf{\Lambda}`$ (see Catch Under Continuous Movement above).
-Because both $`\mathbf{Z}^{\text{Tag}}`$ and the fishing mortality in
-the numerator hold the same $`\omega^{k}_{\tau}`$ scaling, this
-integrates fishing mortality over exactly the at-liberty fraction of the
-season: the substitution $`u = \omega^{k}_{\tau}\upsilon`$ turns the
-expression into
-$`\int_{0}^{\omega^{k}_{\tau}}\mathbf{F}\exp\left( \mathbf{\Lambda}u \right)\mathbf{T}^{k}du`$
-on the unscaled full-season generator, which is the continuous-movement
-counterpart of the partial-interval Baranov equation described above.
 
 Here $`\beta_{r,y,f}`$ represents a fleet-specific tag reporting rate
 parameter that can vary across space, time, and fleet, which is
@@ -1971,9 +1363,8 @@ defined as:
 
 where $`k`$ determines the slope/steepness of the logistic curve and
 $`b^{50}`$ is the bin-at-50% selection. Parameters are supplied in the
-order $`\left( b^{50},k \right)`$, and every selectivity parameter is
-estimated on the log scale, so a starting value is given as $`\log`$ of
-the quantity above. The second form can be expressed as:
+order $`\left( b^{50},k \right)`$, and all selectivity parameters are
+estimated on the log scale. The second form can be expressed as:
 
 ``` math
 \begin{matrix}
@@ -2029,14 +1420,12 @@ p_{3} = \exp\left( {\widehat{p}}_{3} \right),\ \ p_{4} = \exp\left( {\widehat{p}
 p_{5} = \frac{1}{1 + \exp\left( - {\widehat{p}}_{5} \right)},\ \ p_{6} = \frac{1}{1 + \exp\left( - {\widehat{p}}_{6} \right)}
 ```
 
-$`p_{1}`$ is the bin at which the plateau begins, kept on the bin scale
-rather than transformed so that it means a bin, $`p_{2}`$ the bin at
-which the plateau ends, $`w`$ the bin width, $`p_{3}`$ and $`p_{4}`$
-control the ascending and descending widths, and $`p_{5}`$ and $`p_{6}`$
-are the selectivity at the first and last bins. Writing $`A`$ for the
-height the two limbs are built up to and the plateau sits at, which is
-one unless a sex has an apical offset (see Sex Offsets below), the curve
-is assembled from
+where $`p_{1}`$ is the bin at which the plateau begins, $`p_{2}`$ the
+bin at which the plateau ends, $`w`$ the bin width, $`p_{3}`$ and
+$`p_{4}`$ control the ascending and descending widths, $`p_{5}`$ and
+$`p_{6}`$ are the selectivity at the first and last bins, and $`A`$ is
+the plateau height (one unless a sex has an apical offset). The curve is
+then built from
 
 ``` math
 \begin{matrix}
@@ -2057,14 +1446,6 @@ and are joined together as:
 \end{matrix}
 ```
 
-Each limb is rescaled by its own value at the bin its endpoint parameter
-refers to, which is what makes those parameters mean what they are
-named: dividing the ascending limb by $`{asc}_{min}`$ puts $`{Sel}`$ at
-exactly $`p_{5}`$ in the first bin, and dividing the descending limb by
-$`{desc}_{min}`$ puts it at exactly $`p_{6}`$ in the last. Both anchors
-are the model’s own first and last bin, so they follow the bin range
-rather than sitting at a fixed value.
-
 The double normal functional form is incredibly flexible and is able to
 reduce to both flat-topped and dome-shaped selectivity forms, depending
 on the values of the parameters.
@@ -2081,9 +1462,9 @@ logit-scale parameters are transformed via the logistic function:
 where $`\eta_{b}`$ is a freely estimated logit-scale selectivity
 parameter for each bin.
 
-A second non-parametric form (`"nonparlog"`) holds the free parameters
-on the log scale instead and standardizes within each year so
-selectivity averages to one over a set of bins $`\mathcal{B}`$:
+A second non-parametric form (`"nonparlog"`) has the free parameters on
+the log scale and standardizes within each year so selectivity averages
+to one over a set of bins $`\mathcal{B}`$:
 
 ``` math
 \begin{matrix}
@@ -2091,42 +1472,13 @@ selectivity averages to one over a set of bins $`\mathcal{B}`$:
 \end{matrix}
 ```
 
-The standardization window $`\mathcal{B}`$ is given per fleet
-(`fish_sel_norm_bins` and `srv_sel_norm_bins`) and is every bin by
-default, i.e. $`\mathcal{B} = \left\{ 1,\ldots,n_{b} \right\}`$ and the
-divisor is the mean over the whole curve. It is expressed in whichever
-bin domain the fleet’s selectivity is defined on, ages or lengths.
-Standardization is applied to every bin of the curve regardless of which
-bins $`\mathcal{B}`$ holds; the window sets what the average is taken
-over, not which bins are rescaled. Retention selectivity takes the whole
-bin range, since the window is supplied for the fishery and survey data
-sources only.
-
-The two non-parametric forms differ in both respects: the logit form
-bounds every raw value below one via the logistic transform and mean
-standardizes over years and bins jointly, whereas the log form leaves
-the scale free and centers within the year, the convention several
-existing assessments use. Under the log form only the differences among
-$`\eta`$ within a year are identified; the level of $`\eta`$ is free and
-is absorbed by catchability or fishing mortality, which is why it is
-typically paired with the selectivity parameter centering penalty
-described in the Priors and Penalties section.
-
-Which bins $`\mathcal{B}`$ holds is a statement about the gear rather
-than a numerical convenience, because the standardization fixes the
-level that catchability is defined against: a fleet whose $`q`$ refers
-to only part of the bin range standardizes over that part. Two choices
-of $`\mathcal{B}`$ differ only by a constant multiplier on
-$`{Sel}_{y,b}`$, and a freely estimated $`q`$ absorbs that multiplier
-exactly, leaving every fitted quantity unchanged. Under an informative
-prior on $`q`$ that multiplier is not free. The prior resists the
-compensating shift in $`\log q`$, and the difference between windows is
-set by the selectivity parameters instead, levered by the derivative of
-the index negative log-likelihood with respect to $`\log q`$ at the
-fitted values. A window that does not match the definition the
-catchability prior was built under therefore shows up as a standing
-gradient on $`\eta`$ rather than as an absorbed scalar, and the two
-windows give different fits.
+The standardization bins $`\mathcal{B}`$ are given per fleet
+(`fish_sel_norm_bins` and `srv_sel_norm_bins`) and are every bin by
+default. Note that the level of $`\eta`$ is not identified (it is
+absorbed by catchability or fishing mortality), so this form is
+generally paired with the selectivity parameter centering penalty, and
+$`\mathcal{B}`$ sets the level that catchability is defined against
+(which matters under an informative prior on $`q`$).
 
 Two additional logistic forms with a freely estimated asymptote
 parameter $`\alpha \in (0, 1)`$ are also available. The first uses the
@@ -2151,8 +1503,7 @@ asymptotic selectivity to be less than 1. These forms are useful for
 fleets where full vulnerability is not achieved even at the largest
 observed sizes or ages.
 
-A descending logistic and a double logistic are also available. The
-descending logistic falls from one toward zero:
+A descending logistic and a double logistic are also available:
 
 ``` math
 \begin{matrix}
@@ -2161,9 +1512,7 @@ descending logistic falls from one toward zero:
 ```
 
 where $`b^{50}`$ is the bin at which selectivity has fallen to 50% and
-$`k`$ is the slope, supplied in the order $`\left( b^{50},k \right)`$.
-The double logistic is an ascending logistic multiplied by a descending
-one:
+$`k`$ is the slope, and
 
 ``` math
 \begin{matrix}
@@ -2171,91 +1520,63 @@ one:
 \end{matrix}
 ```
 
-where $`b^{50,asc}`$ and $`k^{asc}`$ are the bin-at-50% selection and
-slope of the ascending limb, and $`b^{50,desc}`$ and $`k^{desc}`$ are
-the bin at which selectivity has fallen to 50% and the slope of the
-descending limb. Parameters are supplied in the order
-$`\left( b^{50,asc},k^{asc},b^{50,desc},k^{desc} \right)`$, all on the
-log scale. The curve is not rescaled, so its peak sits below one
-wherever the two limbs overlap, and fishing mortality or catchability
-absorbs the difference.
+where the superscripts denote the ascending and descending limbs. The
+double logistic is not rescaled, so its peak is below one where the two
+limbs overlap.
 
 ##### Selectivity Plateau
 
-Any functional form can additionally have a plateau (the `_NSelBins_<n>`
-suffix on the model string): bins beyond a chosen bin $`n^{\text{sel}}`$
-are kept at that bin’s computed value rather than evaluated through the
-form,
+Any functional form can also have a plateau (the `_NSelBins_<n>` suffix
+on the model string), where bins beyond $`n^{\text{sel}}`$ are kept at
+that bin’s value,
 
 ``` math
 {Sel}_{b} = {Sel}_{n^{\text{sel}}} \quad \text{for } b > n^{\text{sel}}
 ```
 
-applied after the form and its parameter deviations. This is the plateau
-convention many existing assessments use, and it is part of the model
-rather than a display choice whenever the curve has not saturated by
-$`n^{\text{sel}}`$.
-
 ##### Bins Not Selected
 
-A fleet can name bins it does not select at all (`fish_sel_zero_bins`,
-`srv_sel_zero_bins`). Their selectivity is zero in every year,
+A fleet can also specify bins it does not select (`fish_sel_zero_bins`,
+`srv_sel_zero_bins`),
 
 ``` math
 {Sel}_{y,b} = 0 \quad \text{for } b \in \mathcal{B}^{0}
 ```
 
-where $`\mathcal{B}^{0}`$ is the set of bins named for that fleet. This
-is applied after the form, its deviations and any standardization, so
-the other bins are unchanged.
+where $`\mathcal{B}^{0}`$ is the set of bins named for that fleet
+(applied after every other transformation).
 
 ##### Sex Offsets
 
 For models with more than one sex, a fleet’s sexes can be linked through
-offsets rather than estimated independently or forced identical
-(`fish_sel_sex_offset` / `ret_sel_sex_offset` / `srv_sel_sex_offset`,
-for total fishery, retention, and survey selectivity respectively).
-Under a parameter offset (`"par"`), the stored parameter slots of every
-sex beyond the first hold additive offsets on the first sex’s
-transformed-scale parameters,
+offsets (`fish_sel_sex_offset`, `ret_sel_sex_offset` and
+`srv_sel_sex_offset`). Under a parameter offset (`"par"`), the
+parameters of every sex beyond the first are additive offsets on the
+first sex’s transformed-scale parameters,
 
 ``` math
 \theta_{s} = \theta_{1} + \delta_{s}
 ```
 
-so that for log-scale parameters the second sex’s natural value is the
-first sex’s times $`e^{\delta_{s}}`$ (e.g.,
-$`k_{M} = k_{F}e^{\delta_{k}}`$,
-$`b_{M}^{50} = b_{F}^{50}e^{\delta_{50}}`$). Offsets fixed at zero
-reproduce sex-shared parameters. Under a scale offset (`"scale"`), each
-sex keeps its own parameters and the realized curve of every sex beyond
-the first is multiplied by a constant,
+while under a scale offset (`"scale"`), each sex has its own parameters
+and the curve of every sex beyond the first is multiplied by a constant,
 
 ``` math
 {Sel}_{b,s} = {Sel}_{b,s}^{\text{form}}\,e^{\gamma_{s}}
 ```
 
-with $`\gamma_{s}`$ estimated per region, block, and sex; the scaled
-curve may exceed one, matching the convention of a log-scale male
-selectivity offset applied to the whole curve. Because a constant
-multiplier is canceled by mean standardization, the scale offset is
-refused for the non-parametric forms and the semi-parametric
-time-varying structures.
-
-Under an apical offset (`"apical"`), available for the double normal
-alone, the same estimated constant
+with $`\gamma_{s}`$ estimated by region, block, and sex (this cannot be
+used with the non-parametric forms or the semi-parametric time-varying
+structures, since a constant multiplier is removed by mean
+standardization). Under an apical offset (`"apical"`, double normal
+only), the same estimated constant
 
 ``` math
 A_{s} = e^{\gamma_{s}}
 ```
 
-is used in a different place. Rather than multiplying the finished
-curve, it replaces the one that the double normal’s limbs are built up
-to. Writing the two side by side for a sex $`s`$ beyond the first, with
-$`{asc}_{b}`$, $`{desc}_{b}`$, $`{asc}_{min}`$, $`{desc}_{min}`$,
-$`join1_{b}`$ and $`join2_{b}`$ exactly as defined for the double normal
-above, a scale offset evaluates the form with its plateau at one and
-then multiplies,
+instead replaces the plateau height of the double normal. Thus, a scale
+offset evaluates the form with its plateau at one and then multiplies,
 
 ``` math
 \begin{matrix}
@@ -2277,10 +1598,8 @@ while an apical offset puts $`A_{s}`$ everywhere that one appeared,
 \end{matrix}
 ```
 
-and the curve is never multiplied by anything afterwards. The
-consequence is at the two ends. Both arrangements put the plateau at
-$`e^{\gamma_{s}}`$, but a scale offset has $`p_{5}`$ and $`p_{6}`$ down
-with it while an apical offset leaves them alone:
+where both put the plateau at $`e^{\gamma_{s}}`$, but only a scale
+offset also scales $`p_{5}`$ and $`p_{6}`$:
 
 |  | first bin | plateau | last bin |
 |----|----|----|----|
@@ -2288,102 +1607,49 @@ with it while an apical offset leaves them alone:
 | scale offset | $`e^{\gamma_{s}}p_{5}`$ | $`e^{\gamma_{s}}`$ | $`e^{\gamma_{s}}p_{6}`$ |
 | apical offset | $`p_{5}`$ | $`A_{s} = e^{\gamma_{s}}`$ | $`p_{6}`$ |
 
-Either can be made to draw any single curve, by rescaling $`p_{5}`$ and
-$`p_{6}`$ by $`e^{\gamma_{s}}`$; they differ in how the curve responds
-when $`\gamma_{s}`$ moves, which is what a gradient sees.
-
-The apical offset is restricted to the double normal because only there
-is it a distinct operation. For a form that peaks at one with no
-separate parameters at its ends, scaling and lowering the peak are the
-same thing: the ascending logistic scaled by $`A_{s}`$ is the asymptotic
-logistic with asymptote $`A_{s}`$ (forms 6 and 7 above), and the gamma
-dome is already zero at both ends.
-
-Time-varying deviations are unaffected by any of these options and still
-apply per sex to the effective parameters.
-
 ##### Bicubic Spline Selectivity
 
-Rather than a fixed functional form, selectivity can instead be
-constructed as a smooth two-dimensional surface over bins and years
-using a bicubic natural cubic spline. A sparse grid of
-$`n_{\hat{b}} \times n_{\hat{y}}`$ freely estimated log-scale node
-parameters, $`\eta_{\hat{y},\hat{b}}`$, indexed by bin-node
-$`\hat{b} = 1,\ldots,n_{\hat{b}}`$ and year-node
-$`\hat{y} = 1,\ldots,n_{\hat{y}}`$, is expanded to the full bin-by-year
-surface via two successive natural cubic spline interpolations.
-
-Bin-nodes and evaluation bins are first placed on a common
-$`\lbrack 0,1 \rbrack`$ scale, equally spaced by index:
+Selectivity can also be a bicubic spline surface over bins and years,
+where a grid of $`n_{\hat{b}} \times n_{\hat{y}}`$ log-scale node
+parameters $`\eta_{\hat{y},\hat{b}}`$ is expanded to the full
+bin-by-year surface. Bin-nodes and evaluation bins are placed on a
+common $`\lbrack 0,1 \rbrack`$ scale:
 
 ``` math
 \tilde{b}_{\hat{b}} = \frac{\hat{b} - 1}{n_{\hat{b}} - 1},\qquad \tilde{b}_{b} = \frac{b - 1}{n_{b} - 1}
 ```
 
-and a natural cubic spline is fit through the $`n_{\hat{b}}`$ node
-positions $`\tilde{b}_{\hat{b}}`$, producing an
+A natural cubic spline through the node positions gives an
 $`n_{b} \times n_{\hat{b}}`$ interpolation weight matrix
-$`\mathbf{W}^{\text{bin}}`$ such that, for any vector of node values,
-$`\mathbf{W}^{\text{bin}}`$ maps those node values onto all $`n_{b}`$
-evaluation bins while passing exactly through the node values
-themselves. An analogous weight matrix $`\mathbf{W}^{\text{yr}}`$
-($`n_{y} \times n_{\hat{y}}`$) is constructed for the year dimension
-using year-nodes similarly placed on $`\lbrack0,1\rbrack`$. The full
-surface is then obtained by a two-pass tensor-product spline: first
-interpolating across bins for every year-node,
+$`\mathbf{W}^{\text{bin}}`$ (and $`\mathbf{W}^{\text{yr}}`$,
+$`n_{y} \times n_{\hat{y}}`$, for years), and the surface is obtained by
+interpolating across bins,
 
 ``` math
 \mathbf{\Xi} = \mathbf{N}\left(\mathbf{W}^{\text{bin}}\right)^{T}
 ```
 
 where $`\mathbf{N}`$ is the $`n_{\hat{y}} \times n_{\hat{b}}`$ matrix of
-node parameters
-($`\mathbf{N}_{\hat{y},\hat{b}} = \eta_{\hat{y},\hat{b}}`$) and
-$`\mathbf{\Xi}`$ is $`n_{\hat{y}} \times n_{b}`$, and then interpolating
-the resulting bin-interpolated year-node curves across years for a given
-year $`y`$:
+node parameters, and then across years:
 
 ``` math
 \log\left(\text{Sel}_{y,b}\right) = \mathbf{W}_{y,}^{\text{yr}}\mathbf{\Xi}_{,b}
 ```
 
-so that
-$`\text{Sel}_{y,b} = \exp\left(\log\left(\text{Sel}_{y,b}\right)\right)`$
-for every bin $`b = 1,\ldots,n_{b}`$. Setting $`n_{\hat{y}} = 1`$
-collapses the year dimension to a single node (equal weight $`1`$ for
-every year), yielding a time-invariant bin-only spline; combining
-$`n_{\hat{y}} = 1`$ with discrete time blocks (see Temporal Variation
-below) re-fits an independent bin-only spline within each block.
-
-Two optional restrictions can be applied to the range over which the
-surface is actually spline-fit, with everything outside that range kept
-constant (edge-kept) rather than continuing the spline.
-
-The first restricts the year dimension: given a user-specified calendar
-year $`y^{\text{SelStyr}}`$ within a given block, only years from
-$`y^{\text{SelStyr}}`$ through the block’s final year are used to place
-year-nodes and evaluate the spline. Years within the block prior to
-$`y^{\text{SelStyr}}`$ are assigned the same interpolation weights as
-$`y^{\text{SelStyr}}`$ itself (the boundary node),
+Setting $`n_{\hat{y}} = 1`$ gives a spline over bins that is constant
+over time. The fitted range can also be restricted, with values outside
+it kept constant, either to years from $`y^{\text{SelStyr}}`$ through
+the end of a block,
 
 ``` math
 \text{Sel}_{y,b} = \text{Sel}_{y^{\text{SelStyr}},b},\qquad y < y^{\text{SelStyr}}
 ```
 
-i.e., “filled” forward from the first actually-fitted year.
-
-The second restricts the bin dimension: given a user-specified number of
-bins $`n_{b}^{\text{fit}} \leq n_{b}`$, bin-nodes and the spline are
-only evaluated over bins $`1,\ldots,n_{b}^{\text{fit}}`$; any remaining
-bins are kept at the last fitted bin’s value,
+or to bins $`1,\ldots,n_{b}^{\text{fit}}`$,
 
 ``` math
 \text{Sel}_{y,b} = \text{Sel}_{y,n_{b}^{\text{fit}}},\qquad b > n_{b}^{\text{fit}}
 ```
-
-This is useful, for example, when the observed age or length range used
-to originally fit the surface is narrower than the full number of ages
-or lengths represented in the population dynamics.
 
 In addition to the functional forms that can be specified to describe
 selectivity processes, several options exist to specify continuous
@@ -2401,19 +1667,13 @@ parametric deviations are invoked, the following expression is used:
 ```
 
 where the parameters of the logistic form are allowed to vary over time.
-Every parameter of a form varies by default. A fleet can instead name
-the parameters that vary (`fish_sel_devs_pars`, `srv_sel_devs_pars`),
-for example the ascending limb of a double logistic while its descending
-limb stays constant. Deviations can also be added on the parameter’s own
-scale (`fish_sel_devs_form`, `srv_sel_devs_form` set to `"additive"`):
+A fleet can name the parameters that vary (`fish_sel_devs_pars`,
+`srv_sel_devs_pars`), and deviations can also be additive on the
+parameter’s own scale (`fish_sel_devs_form = "additive"`):
 
 ``` math
 b_{y}^{50} = b^{50} + \epsilon_{y,1}^{Sel}
 ```
-
-where the deviation $`\epsilon_{y,1}^{Sel}`$ and its process error
-standard deviation are then in bins (years of age for an age-based
-curve) rather than proportions.
 
 In the context of semi-parametric selectivity, the following equation is
 used:
@@ -2443,32 +1703,21 @@ where $`\overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}`$ is the mean
 of log-selectivity across all years and bins for a given region, sex,
 and fleet. For length-based selectivity, mean standardization is applied
 directly to the selectivity-at-length values before conversion to the
-age domain via the size-age transition matrix. Because the log-scale
-non-parametric form already standardizes within each year over its own
-window $`\mathcal{B}`$, it is excluded from this joint standardization
-rather than being centered a second time. Further details on how
-selectivity deviations arise can be found in the “Selectivity Process
-Error” section of this document.
+age domain via the size-age transition matrix. The log-scale
+non-parametric form is excluded from this, since it is already
+standardized within each year. Further details on how selectivity
+deviations arise can be found in the “Selectivity Process Error” section
+of this document.
 
-Finally, individual bins can be overridden with their own freely
-estimated annual deviations (`_sel_bin_dev_bins`), independent of the
-fleet’s functional form. For each named bin $`b^{}`$:
+Finally, individual bins can be given their own annual deviations
+(`_sel_bin_dev_bins`), regardless of the fleet’s functional form:
 
 ``` math
 \text{Sel}_{r,y,b^{},s,j} = \exp\left( \epsilon_{r,y,b^{},s,j}^{\text{BinDev}} \right)
 ```
 
-replacing whatever the functional form (and any standardization or
-semi-parametric deviation) produced for that bin, while all remaining
-bins keep their parametric shape. The override is applied last, after
-every other transformation. The canonical use is a gear whose curve is
-well described by a parametric form over most of its range but whose
-youngest bin is governed by availability rather than by the gear (e.g.,
-age-1 availability to a bottom trawl varying with year-class strength):
-that bin becomes freely time-varying without abandoning the parametric
-form elsewhere. The override deviations can have their own iid or random
-walk process error (`cont_tv_sel_bin_devs`), described in the
-Selectivity Process Error section.
+which replaces the selectivity for that bin after every other
+transformation.
 
 ## Likelihoods
 
@@ -2516,17 +1765,12 @@ optimization algorithm to estimate model parameters.
 
 #### Age-Disaggregated Observations
 
-Catch, discards and the survey index can each be fit at age rather than
-aggregated with a composition alongside. Every age is its own
-observation with its own standard deviation, and for the survey index
-its own catchability.
-
-Each data source is stored over regions and sexes whatever a fleet
-reports, and the fleet’s Type in that year,
-$`\mathcal{R}_{y,f}, \mathcal{S}_{y,f}`$, names which of those dims it
-reports separately: a split dim is a single index, a summed dim is the
-whole extent and the observation sits in its first slot. Writing
-$`\mathcal{P} = \{1,\dots,n_{p}\}`$ for the populations, the prediction
+Catch, discards and the survey index can each be fit at age (rather than
+as an aggregate with a composition), where each age is its own
+observation with its own standard deviation. The fleet’s Type in that
+year ($`\mathcal{R}_{y,f}, \mathcal{S}_{y,f}`$) determines whether
+regions and sexes are reported separately or summed. With
+$`\mathcal{P} = \{1,\dots,n_{p}\}`$ as the populations, the prediction
 for retained catch is
 
 ``` math
@@ -2538,10 +1782,8 @@ C_{p,r',y,\tau,a,s,f} \, \left[ w_{p,r',y,\tau,a,s,f} \right]^{u_{f}}
 where $`\mathcal{R}_{y,f}(r) = \{r\}`$ when the fleet splits regions in
 that year and $`\{1,\dots,n_{r}\}`$ when it sums over them,
 $`\mathcal{S}_{y,f}(\varsigma)`$ likewise for sexes, and
-$`u_{f} \in \{0,1\}`$ selects abundance or biomass through the fleet’s
-units. The population-specific form replaces $`\mathcal{P}`$ with the
-single population being compared. The other two data sources differ only
-in the quantity summed:
+$`u_{f} \in \{0,1\}`$ selects abundance or biomass. Discards and survey
+indices are computed similarly:
 
 ``` math
 \text{DiscardAA}_{r,y,\tau,a,\varsigma,f} = \sum \frac{D_{p,r',y,\tau,a,s,f}}{\text{dmr}_{r',y,\tau,f}}
@@ -2552,21 +1794,14 @@ in the quantity summed:
 \text{SrvIdxAA}_{r,y,\tau,a,\varsigma,f} = \sum I_{p,r',y,\tau,a,s,f}
 ```
 
-with the sums running over the same index sets. $`C`$ and $`D`$ are
-retained catch and dead discards at age, $`\text{dmr}`$ the discard
-mortality rate that raises the dead discards to the total discarded,
-$`w`$ weight at age, and $`I`$ the survey-available numbers at age. The
-survey index has no separate $`q`$: an index fit age by age holds its
-age-specific catchability in selectivity, through the `"nonparfree"`
-form.
+where $`C`$ and $`D`$ are retained catch and dead discards at age,
+$`\text{dmr}`$ the discard mortality rate, $`w`$ weight-at-age, and
+$`I`$ the survey numbers-at-age (age-specific catchability is included
+in selectivity).
 
-A fleet’s observations are lognormal or normal. Writing $`\mu`$ for the
-prediction and $`O`$ for the observation, the residual is
-$`\varepsilon_{a} = \log O_{a} - \log \mu_{a}`$ under the lognormal and
-$`\varepsilon_{a} = O_{a} - \mu_{a}`$ under the normal. The standard
-deviation is whichever of the estimated parameter
-$`\sigma_{a,\varsigma,f}`$ and the reported standard error
-$`\varsigma^{obs}_{a}`$ the fleet’s error source names:
+Observations are lognormal or normal, with residuals
+$`\varepsilon_{a} = \log O_{a} - \log \mu_{a}`$ or
+$`\varepsilon_{a} = O_{a} - \mu_{a}`$, and standard deviation
 
 ``` math
 s_{a} = \sigma_{a,\varsigma,f}, \qquad \varsigma^{obs}_{a}, \qquad
@@ -2577,11 +1812,8 @@ s_{a} = \sigma_{a,\varsigma,f}, \qquad \varsigma^{obs}_{a}, \qquad
 for `"none"`, `"data"`, `"est_additive"` and `"est_quadrature"`
 respectively.
 
-The standard deviations are coupled through integer key arrays over age,
-sex and fleet, in which equal entries share a parameter and `NA`
-excludes one. A single structure therefore gives one standard deviation
-per age, one per age group, or one per fleet, and repeating entries
-across sexes couples the sexes.
+where the estimated $`\sigma_{a,\varsigma,f}`$ can be shared through
+integer key arrays over age, sex and fleet.
 
 This is not the same statement as an aggregated observation with a
 composition beside it. That factorization is exact for a multinomial
@@ -2591,38 +1823,24 @@ lognormal used here. A fleet fits one or the other.
 
 ##### Correlation across ages
 
-Ages within a cell may be independent, or correlated through one of
-three structures, chosen per fleet. Under `"iid"` each age contributes
-$`-\log \phi(\varepsilon_{a} ; 0, s_{a})`$ on its own. The other three
-place the cell’s residual vector in one multivariate normal density,
-$`\varepsilon \sim \text{MVN}(0, \Sigma)`$, and assign the whole density
-to the first age present.
-
-Under `"1dar1"` the correlation is a function of age distance, not of
-position in the observed vector, so a fleet that skips ages is spaced by
-the ages themselves:
+Ages within a cell can be independent (`"iid"`), or correlated through
+one of three structures with $`\varepsilon \sim \text{MVN}(0, \Sigma)`$.
+Under `"1dar1"`, the correlation is a function of age distance:
 
 ``` math
 \Sigma_{ij} = s_{a_i} \, s_{a_j} \, \rho_{r,\varsigma,f}^{\,|a_i - a_j|}
 ```
 
-Where the observed ages are consecutive this is evaluated by the
-autoregressive recursion, which is the same density at lower cost.
-
-Under `"us"` the correlation is unstructured, built from
-$`n_{a}(n_{a}-1)/2`$ unconstrained parameters that fill the strict lower
-triangle of a matrix $`L`$ whose diagonal is one. Normalizing each row
-of $`L`$ to unit length makes it a Cholesky factor, so
+Under `"us"`, the correlation is unstructured, built from
+$`n_{a}(n_{a}-1)/2`$ parameters that fill the strict lower triangle of a
+matrix $`L`$ with a unit diagonal, so
 
 ``` math
 R = L L^{\top}, \qquad \Sigma_{ij} = s_{a_i} \, s_{a_j} \, R_{ij}
 ```
 
-is a correlation matrix for any parameter values, and the principal
-submatrix on whichever ages a cell observes is one too.
-
-Under `"2dar1"` the correlation runs over ages and years jointly, with
-the covariance the Kronecker product of an AR(1) over each:
+is a correlation matrix for any parameter values. Under `"2dar1"`, the
+correlation is over ages and years jointly:
 
 ``` math
 \Sigma = \left( R^{\text{age}}(\rho_{r,\varsigma,f}) \otimes
@@ -2630,25 +1848,9 @@ R^{\text{year}}(\rho^{y}_{r,\varsigma,f}) \right) \odot \left( s \, s^{\top} \ri
 \qquad R^{\text{age}}_{ij} = \rho^{\,|i-j|}
 ```
 
-In all three the standard deviations enter as marginal standard
-deviations, so $`s_{a}`$ means the same thing whichever structure a
-fleet chooses and one key matrix serves all of them. This distinction
-matters because the selectivity process error elsewhere in `SPoRC`
-parameterizes its separable AR(1) by the conditional variance instead,
-passing `dseparable` a scale of
-$`\sigma / \sqrt{(1-\rho_{y}^{2})(1-\rho_{a}^{2})}`$; the two are
-different parameterizations of the same family, not different families.
-
-The correlations are indexed by region, sex and fleet, with a leading
-population index for the population-specific data sources, and are
-shared through `rho_*_spec`.
-
-This is defined on a complete grid, so a fleet’s observed ages and years
-must form one. A cell with a single observed age has no correlation to
-describe and falls back to independent.
-
-The weight $`\lambda_{r,y,\tau,f}`$ is the one the aggregated data
-source has, applied after summing over ages and sexes within a cell.
+In all three, $`s_{a}`$ is the marginal standard deviation, and the
+correlations are shared through `rho_*_spec`. These structures require a
+fleet’s observed ages and years to form a complete grid.
 
 #### Fishery Catches
 
@@ -2693,37 +1895,33 @@ population $`p`$ only.
 
 ##### Reporting Once a Year in a Seasonal Model
 
-The prediction every observation equation above is compared against is
-written a given season $`\tau`$. A data source can instead report once a
-year, in which case the prediction is the year’s total:
+Each observation above is compared to a prediction in a given season
+$`\tau`$. A data source can instead report once a year, in which case
+the prediction is the year’s total:
 
 ``` math
 \text{Catch}^{\text{agg}}_{r,y,f} = \sum_{\tau = 1}^{n_{\tau}} \text{Catch}_{r,y,\tau,f}
 ```
 
 where $`\text{Catch}_{r,y,\tau,f}`$ is the predicted catch in season
-$`\tau`$ already summed over populations, $`n_{\tau}`$ is the number of
-seasons, and $`\text{Catch}^{\text{agg}}_{r,y,f}`$ replaces
-$`\text{Catch}_{r,y,\tau^{*},f}`$ in the lognormal above. Every other
-season contributes nothing, so
-$`\ell\left( \log\left( \text{ObsCatch}_{r,y,\tau,f} \right) \right) = 0`$
-for $`\tau \neq \tau^{*}`$. The same substitution applies to discards,
-to fishery and survey indices, and to the at-age data sources.
-
-For a composition the sum is taken before the proportions are formed, so
-the expected proportion at age $`a`$ is
+$`\tau`$ summed over populations, $`n_{\tau}`$ is the number of seasons,
+and $`\text{Catch}^{\text{agg}}_{r,y,f}`$ replaces
+$`\text{Catch}_{r,y,\tau^{*},f}`$ in the lognormal above (other seasons
+contribute nothing). The same applies to discards, survey indices, and
+the at-age data sources, while fishery indices are weighted by fishing
+mortality (see Fishery Observation Model). For compositions, the sum is
+taken before the proportions are computed, so the expected proportion at
+age $`a`$ is
 
 ``` math
 \hat{p}_{r,y,a,s,f} = \frac{\sum_{\tau = 1}^{n_{\tau}} \sum_{p} \text{CAA}_{p,r,y,\tau,a,s,f}}
 {\sum_{\tau = 1}^{n_{\tau}} \sum_{p} \sum_{a'} \text{CAA}_{p,r,y,\tau,a',s,f}}
 ```
 
-where $`\text{CAA}_{p,r,y,\tau,a,s,f}`$ is the predicted catch at age.
-This is a catch-weighted composition for the year, not the average of
-the seasonal compositions: a season landing more fish counts for more.
-
-Fishing mortality is still estimated season by season, so one annual
-observation does not identify the seasonal split on its own.
+where $`\text{CAA}_{p,r,y,\tau,a,s,f}`$ is the predicted catch-at-age
+(i.e., a catch-weighted composition for the year). Note that fishing
+mortality is still estimated by season, so one annual observation does
+not inform the seasonal split.
 
 #### Fishery Discards
 
@@ -2747,18 +1945,6 @@ populations, and $`\sigma_{\text{ObsDiscard}_{r,y,\tau,f}}^{2}`$ is the
 variance of discards on the log scale. Population-specific discard
 observations follow the same lognormal form with
 $`\text{Discard}_{p,r,y,\tau,f}`$ for population $`p`$ only.
-
-##### Time Blocks on Recruitment
-
-`R0_blocks` names the block each year sits in, and $`R_{0}`$ becomes
-$`R_{0,p,y} = \exp\left(\ln R_{0,p,b(y)}\right)`$ wherever the
-recruitment of year $`y`$ is computed. Under mean recruitment $`R_0`$ IS
-mean recruitment, so a block is a productivity regime; under a
-stock-recruit form it is the curve’s scale, so blocking it makes the
-curve time-varying. Everywhere a single value is required rather than a
-year’s value, namely the initial age structure, the regional
-apportionment, the $`R_0`$ prior, the $`\ln r_{init}`$ penalty and the
-stock-recruit scale, the model reads `R0_ref_block`.
 
 #### Fishery and Survey Indices
 
@@ -2837,37 +2023,22 @@ population directly:
 where $`\text{SrvIdx}_{p,r,y,\tau,sf}`$ is the predicted survey index
 for population $`p`$ only.
 
-The lognormal above is the default, but each region-aggregated fishery
-and survey index fleet can instead be assigned one of two alternative
-error structures via `FishIdx_LikeType` / `SrvIdx_LikeType`. A normal
-likelihood on the arithmetic scale treats the supplied standard errors
-as arithmetic rather than log-scale:
+Each region-aggregated index fleet can instead use a normal likelihood
+(`FishIdx_LikeType`, `SrvIdx_LikeType`):
 
 ``` math
 \ell\left( \text{ObsIdx}_{r,y,\tau,j} \right) = \frac{1}{\sqrt{2\pi\sigma_{r,y,\tau,j}^{2}}\,}\exp\left( - \frac{\left\lbrack \text{ObsIdx}_{r,y,\tau,j} - \text{Idx}_{r,y,\tau,j} \right\rbrack^{2}}{2\sigma_{r,y,\tau,j}^{2}} \right)
 ```
 
-A multivariate normal likelihood places a fleet’s whole observed series
-in a single density with a fixed, user-supplied covariance
-$`\mathbf{\Sigma}_{j}`$ across observations:
+or a multivariate normal likelihood over the fleet’s whole observed
+series, with a user-supplied covariance $`\mathbf{\Sigma}_{j}`$ (e.g.,
+from a model-based index):
 
 ``` math
 \ell\left( \mathbf{ObsIdx}_{j} \right) = \frac{1}{(2\pi)^{n/2}\left| \mathbf{\Sigma}_{j} \right|^{1/2}}\exp\left( - \frac{1}{2}\left( \mathbf{ObsIdx}_{j} - \mathbf{Idx}_{j} \right)^{T}\mathbf{\Sigma}_{j}^{- 1}\left( \mathbf{ObsIdx}_{j} - \mathbf{Idx}_{j} \right) \right)
 ```
 
-where $`n`$ is the number of fitted observations for the fleet, ordered
-as they appear when scanning the fleet’s use flags in array order. This
-is the appropriate form when the survey itself provides a covariance
-across years (e.g., a model-based index with estimated inter-annual
-correlation), since a diagonal likelihood would treat correlated
-residuals as independent information. The covariance is validated at
-setup for symmetry and positive definiteness and is factorized once when
-the AD tape is built. Note that the full multivariate density includes
-the $`-\tfrac{n}{2}\log(2\pi)`$ constant, unlike TMB’s `MVNORM`
-convention, so absolute likelihood values differ from implementations
-that omit it even when the fits are identical. One-step-ahead (OSA)
-residuals are available only for lognormal index fleets; normal and MVN
-fleets are excluded from the OSA routines.
+where $`n`$ is the number of fitted observations for the fleet.
 
 #### Fishery and Survey Compositions
 
@@ -2891,20 +2062,15 @@ sample size, $`E_{r,y,\tau,b,j}`$ denotes the expected composition
 proportions, and $`O_{r,y,\tau,b,j}`$ are the observed composition
 proportions.
 
-In its negative log form the multinomial is implemented with a small
-constant $`c`$ (`addtocomp`) guarding $`\log(0)`$ and an offset so a
-perfect fit contributes zero:
+In negative log form, a small constant $`c`$ (`addtocomp`) and an offset
+are used so that a perfect fit contributes zero:
 
 ``` math
 -\ell = \text{ESS}\sum_{b}\left( O_{b} + c \cdot \mathbb{1}^{\text{const}} \right)\left\lbrack \log\left( O_{b} + c \right) - \log\left( E_{b} + c \right) \right\rbrack
 ```
 
-The switch `comp_const_obs` ($`\mathbb{1}^{\text{const}}`$) controls
-whether $`c`$ is also added to the observed proportions used as weights.
-The default (`1`) is the long-standing `SPoRC` behavior; `0` adds the
-constant only inside the logarithms, a convention several existing
-assessments use, and matters when bridging to them, since the added
-constant slightly reweights every bin.
+where `comp_const_obs` ($`\mathbb{1}^{\text{const}}`$) sets whether
+$`c`$ is also added to the observed proportions used as weights.
 
 If a Dirichlet-multinomial likelihood is assumed, the following
 parameterization (linear) is used:
@@ -3014,11 +2180,11 @@ $`\mathbf{\bigotimes}`$ denotes the Kronecker product.
 
 ##### Logistic-Normal on Observed Bins
 
-The forms above keep every bin, adding a small constant so the logarithm
-is defined. A second treatment here instead drops the empty bins. Let
+Alternatively, empty bins can be dropped instead of adding a small
+constant. With
 $`\mathcal{P}_{r,y,\tau,j} = \left\{ b : O_{r,y,\tau,b,j} > 0 \right\}`$
-be the bins with something in them and $`n_{P}`$ their number. Both
-vectors are renormalized over that set,
+as the $`n_{P}`$ non-empty bins, both vectors are renormalized over that
+set,
 
 ``` math
 \tilde{O}_{r,y,\tau,b,j} = \frac{O_{r,y,\tau,b,j}}{\sum_{b' \in \mathcal{P}} O_{r,y,\tau,b',j}},
@@ -3027,9 +2193,8 @@ vectors are renormalized over that set,
 \qquad b \in \mathcal{P}_{r,y,\tau,j}
 ```
 
-and the additive logistic transform is taken over the $`n_{P}`$ bins
-that remain, with the last of them as the reference, giving vectors of
-length $`n_{P} - 1`$. The covariance is then:
+and the additive logistic transform is taken over those bins, with
+covariance
 
 ``` math
 \left( \mathbf{\Sigma} \right)_{i,k} = \frac{\exp(2\theta)}{N_{r,y,\tau,j}} \cdot
@@ -3040,23 +2205,12 @@ length $`n_{P} - 1`$. The covariance is then:
 \end{cases}
 ```
 
-where $`N_{r,y,\tau,j}`$ is the input sample size for that cell,
-$`\theta`$ is the estimated log-scale standard deviation, $`b_{i}`$ is
-the bin number of the $`i`$th element of $`\mathcal{P}`$, and
-$`\varrho = \left( 1 + e^{-\rho} \right)^{-1}`$ is the correlation,
-positive by construction. $`\mathbf{R}_{S}`$ and $`\mathbf{R}_{C}`$ are
-the constant cross-sex and autoregressive across-bin correlation
-matrices defined above, with both correlations taken through the same
-logistic function, and the Kronecker product is formed over the whole
-bin by sex stack and then cut to $`\mathcal{P}`$, so a bin dropped from
-one sex does not shift the other. Dividing by the sample size makes
-$`\theta`$ a per fish quantity, so a cell sampled harder is fit more
-tightly. The lag $`|b_{i} - b_{k}|`$ is measured in bins rather than in
-position, so a gap left by an empty bin, or by a restricted bin range,
-is the longer lag it actually is.
-
-The log-likelihood is the multivariate normal density above, evaluated
-on the transformed vectors of length $`n_{P} - 1`$, less the change of
+where $`N_{r,y,\tau,j}`$ is the input sample size, $`\theta`$ is the
+estimated log-scale standard deviation, $`b_{i}`$ is the bin number of
+the $`i`$th element of $`\mathcal{P}`$, and
+$`\varrho = \left( 1 + e^{-\rho} \right)^{-1}`$ is the correlation. Note
+that the lag $`|b_{i} - b_{k}|`$ is measured in bins, so a gap left by
+an empty bin is a longer lag. The log-likelihood includes the change of
 variables from the transform:
 
 ``` math
@@ -3110,8 +2264,7 @@ E_{y,\tau,b}^{'} = \frac{\sum_{r = 1}^{n_{r}}{\sum_{s = 1}^{n_{s}}E_{r,y,\tau,b,
 ```
 
 where compositions are summed across regions and sexes and normalized to
-sum to one. Every region enters the sum, and the observation sits in
-region one, where its default input sample size is written. Ageing error
+sum to one. The observation is stored in region one. Ageing error
 ($`\mathbf{\Theta}_{y}`$) can then be applied using standard matrix
 multiplication. Expected compositions that are specified as ‘Split’ by
 sexes and regions are computed as:
@@ -3151,93 +2304,56 @@ composition likelihoods, as well as to both region-aggregated and
 population-specific variants.
 
 Ageing error is fleet specific, $`\mathbf{\Theta}_{y,f}`$, supplied
-through `AgeingError_fish` and `AgeingError_srv` to accomodate different
-reading mehtods. Every fleet’s matrix maps onto the same set of observed
-age bins, because the observed composition arrays have one age dimension
-shared across fleets. The length analog $`\mathbf{\Lambda}`$
-(`LenBinMap`) is applied in exactly the same position for length
-compositions, and is shared across fleets.
+through `AgeingError_fish` and `AgeingError_srv` to accommodate
+different reading methods. Every fleet’s matrix maps onto the same
+observed age bins. The length equivalent $`\mathbf{\Lambda}`$
+(`LenBinMap`) is applied the same way for length compositions and is
+shared across fleets.
 
-Additionally, every composition data source can be restricted to a
-subset of observed bins (the `_bins` arguments). Both the observed and
-expected compositions are subset to the named bins and renormalized
-within them:
+Every composition data source can also be restricted to a subset of
+observed bins (the `_bins` arguments), where both observed and expected
+compositions are subset and renormalized:
 
 ``` math
 E_{b}^{\text{fit}} = \frac{E_{b}}{\sum_{b' \in \mathcal{B}}E_{b'}},\qquad O_{b}^{\text{fit}} = \frac{O_{b}}{\sum_{b' \in \mathcal{B}}O_{b'}},\qquad b \in \mathcal{B}
 ```
 
 where $`\mathcal{B}`$ is the fitted bin set, indexed on observed bins
-(i.e., after $`\mathbf{\Theta}_{y,f}`$ or $`\mathbf{\Lambda}`$ has
-mapped model bins onto observed ones). Bins outside $`\mathcal{B}`$ are
-left out of the likelihood entirely rather than being forced to be
-explained, which is appropriate for a gear that only resolves part of
-the range (e.g., a fishery that never encounters the youngest ages,
-whose zeros would otherwise have information).
-
-The restriction and the mapping are distinct operations applied in that
-order. $`\mathbf{\Theta}_{y,f}`$ and $`\mathbf{\Lambda}`$ redistribute
-mass from model bins onto observed bins, conserving it wherever a row
-sums to one, which is every row of an ageing error matrix or a length
-bin collapse. Restricting to $`\mathcal{B}`$ discards the mass outside
-$`\mathcal{B}`$ and renormalizes what remains. A row that sums to zero
-is the one case where a mapping also discards, which is what the shifted
-identity $`\mathbf{I}[, 2{:}n_{A}]`$ does to drop a model age the
-observations never resolve. Neither substitutes for the other: no subset
-of the model’s bins reproduces a many-to-one collapse, and a mapping
-that zeroed an observed bin would leave it with a structural-zero
-expectation the composition likelihood cannot fit.
-
-For ‘Joint’ compositions the restriction is taken on each sex’s block of
-the $`\left\lbrack b \times s \right\rbrack`$ stack, so the implicit sex
-ratio those compositions have becomes the ratio within $`\mathcal{B}`$.
-Where the logistic-normal families supply a correlation over bins, the
-covariance is formed across all observed bins and then subset to
-$`\mathcal{B}`$, so a gap in $`\mathcal{B}`$ still contributes to the
-lag between the bins either side of it.
+(i.e., after ageing error is applied). For ‘Joint’ compositions, the
+restriction is applied to each sex’s bins, so the implicit sex ratio is
+the ratio within $`\mathcal{B}`$.
 
 ##### Conditional Age-at-Length
 
-A conditional age-at-length observation is the age composition of the
-fish aged from one length bin. Its expectation is the row of the joint
-array for that bin, normalized across ages, then passed through the
-ageing error matrix:
+A conditional age-at-length observation is the age composition of fish
+aged from one length bin. Its expectation is the row of the joint array
+for that bin, normalized across ages and then passed through the ageing
+error matrix:
 
 ``` math
 E_{p,r,y,\tau,a,s,f}^{\,\text{caal}(l)} = \dfrac{C_{p,r,y,\tau,l,a,s,f}^{la}}{\sum_{a'}C_{p,r,y,\tau,l,a',s,f}^{la}}
 ```
 
-which is $`P(a \mid l)`$ under the model, since the joint array is
-$`P(l \mid a)`$ times the numbers at age. When the ages were recorded on
-length ranges coarser than the model’s bins (`CAAL_LenBinMap`), row
-$`k`$ covers a set $`L_k`$ of model length bins, the bins marked 1 in
-column $`k`$, and its expectation sums the joint array over them before
-normalizing:
+which is $`P(a \mid l)`$ under the model. When ages were recorded on
+coarser length ranges (`CAAL_LenBinMap`), row $`k`$ sums the joint array
+over its set $`L_k`$ of model length bins:
 
 ``` math
 E_{p,r,y,\tau,a,s,f}^{\,\text{caal}(k)} = \dfrac{\sum_{l \in L_k} C_{p,r,y,\tau,l,a,s,f}^{la}}{\sum_{a'}\sum_{l \in L_k} C_{p,r,y,\tau,l,a',s,f}^{la}}
 ```
 
-where $`L_k`$ need not hold every model bin, and need not be whole bins
-of a coarser grid. Without the map $`L_k`$ is the single bin $`l = k`$,
-and the likelihood below runs over rows $`k`$ in place of bins $`l`$.
 Each length bin is then fit as its own composition with the multinomial
-or Dirichlet-multinomial above, with the input sample size the number of
-fish aged from that bin (`ISS_Fish_caal`, `ISS_Srv_caal`) and the weight
-`Wt_Fish_caal`, `Wt_Srv_caal` multiplying it:
+or Dirichlet-multinomial, with the input sample size as the number of
+fish aged from that bin:
 
 ``` math
 -\ell^{\text{caal}} = \sum_{l}\lambda_{l}\,\text{ISS}_{l}\sum_{a}\left( O_{a}^{(l)} + c\,\mathbb{1}^{\text{const}} \right)\left\lbrack \log\left( O_{a}^{(l)} + c \right) - \log\left( E_{a}^{(l)} + c \right) \right\rbrack
 ```
 
 with $`\theta`$ shared across the length bins of a fleet under the
-Dirichlet-multinomial, since the bins come from one length-stratified
-sample. The logistic-normal families are not available: a bin’s age
-sample is small and mostly zeros, which the additive log-ratio transform
-cannot handle. Fit together with the marginal length compositions, the
-lengths hold the abundance signal and the conditional rows have
-$`P(a \mid l)`$, which is the information on growth; fitting marginal
-ages as well would count the same fish twice.
+Dirichlet-multinomial. Note that when fit together with marginal length
+compositions, marginal ages should not also be fit, since this would
+count the same fish twice.
 
 #### Tagging
 
@@ -3362,22 +2478,13 @@ A deviation on the log scale with variance $`v`$ satisfies
 E\left\lbrack \exp(\varepsilon) \right\rbrack = \exp\left( \mu + \frac{v}{2} \right)
 ```
 
-where $`\varepsilon`$ is the deviation (log scale, either a parameter or
-a random effect), $`\mu`$ is its mean (log scale) and $`v`$ is its
-variance (log scale). So the quantity the deviation multiplies keeps its
-own mean only when $`\mu = -v/2`$. Leaving $`\mu`$ at zero makes the
-deviation median unbiased instead, and the quantity it multiplies sits
-above its intended level by $`\exp(v/2)`$.
-
-Two switches decide whether that correction is taken, and they act on
-opposite sides of the model.
+where $`\mu`$ is its mean. Thus, the quantity the deviation multiplies
+keeps its mean only when $`\mu = -v/2`$, while $`\mu = 0`$ gives a
+median unbiased deviation.
 
 #### Which variance $`v`$ is
 
-$`v`$ is the **marginal** variance of the deviation, not the innovation
-variance its parameter holds. Under an autoregressive process the two
-differ, and the marginal is the one that governs the spread the
-deviation actually has:
+Here, $`v`$ is the marginal variance of the deviation:
 
 | Process | marginal variance $`v`$ |
 |----|----|
@@ -3388,79 +2495,33 @@ deviation actually has:
 | a random walk | none, so no correction is defined |
 | an arbitrary Gaussian field with precision $`\mathbf{Q}`$ | the diagonal of $`\mathbf{Q}^{-1}`$, one value per cell |
 
-A random walk has no stationary variance, so its deviations take no
-correction. The last row is the general case: where a deviation’s
-density is written as a precision, each cell’s marginal variance is read
-off the inverse, which is what a dynamic structural equation model on
-recruitment does.
-
 #### The process error side (`bias_correct_pe`)
 
-The numbers at age state holds $`\ln N_{p,r,y,\tau,a,s}`$ against its
-deterministic prediction, and its deviation is
+For the numbers-at-age state, the deviation is
 
 ``` math
 \eta_{p,r,y,\tau,a,s} = \ln N_{p,r,y,\tau,a,s} - \ln\widehat{N}_{p,r,y,\tau,a,s}
 ```
 
-where $`\widehat{N}`$ is the mortality and ageing prediction (numbers,
-derived) and $`\eta`$ is the deviation (log scale, a random effect).
-Under `bias_correct_pe = "all"`, $`\eta`$ is centered on $`-v/2`$ with
-$`v`$ read from the table above, so the state keeps the mean of its
-prediction. The shift is applied where the deviations are formed, before
-any correlation across populations, regions, seasons or sexes is
-whitened, since whitening a shifted field is not the same as shifting a
-whitened one.
-
-The same switch governs recruitment, at `"rec"` and `"all"` alike, which
-is the default and what every model did before the switch existed.
-Recruitment takes $`\sigma_{R}^{2}`$ when its deviations are
-independent, the stationary variance $`\sigma_{R}^{2}/(1 - \rho^{2})`$
-under an autoregression, and the per-cell value from the precision under
-a dynamic structural equation model. The initial age deviations read the
-settled value of whichever of those applies, since those cohorts were
-born before the first model year.
-
-The bias ramp scales the recruitment part and nothing else. It exists
-because a penalized deviation in the early years of an assessment holds
-little information, so the correction is faded in rather than applied
-whole. It applies only to independent recruitment deviations; an
-autoregression or a dynamic structural equation model takes the
-correction in full or not at all.
+where $`\widehat{N}`$ is the deterministic prediction. Under
+`bias_correct_pe = "all"`, $`\eta`$ is centered on $`-v/2`$, so the
+state keeps the mean of its prediction. The same switch applies to
+recruitment (under `"rec"`, the default, and `"all"`) and the initial
+age deviations. The bias ramp only scales the recruitment correction,
+and only for independent recruitment deviations.
 
 #### The observation side (`bias_correct_oe`)
 
-A lognormally fit observation compares $`\log`$ of the observation with
-$`\log`$ of the prediction. With the switch off, the prediction is the
-**median** of the observation. With it on, the prediction is the
-**mean**, so $`\sigma^{2}/2`$ is subtracted from the log prediction the
-likelihood compares against:
+With `bias_correct_oe` on, the prediction of a lognormal observation is
+its mean rather than its median:
 
 ``` math
 -\log L = \frac{1}{2}\log\left( 2\pi\sigma^{2} \right) + \frac{\left\lbrack \log(O) - \log(P) + \frac{\sigma^{2}}{2} \right\rbrack^{2}}{2\sigma^{2}}
 ```
 
-where $`O`$ is the observation (in its own units, data), $`P`$ is the
-prediction (same units, derived) and $`\sigma`$ is the observation
-standard deviation (log scale). The correction applies to the indices,
-catch, discards and every age-disaggregated source fit lognormally, cell
-by cell with each cell’s own $`\sigma`$. A normally fit observation
-takes none, since its prediction is already its mean.
-
-#### Which direction the correction goes
-
-The two switches look opposite because they act at different points in
-the same chain. One rule covers both:
-
-- **Subtract** $`v/2`$ when turning a zero-centered deviation into the
-  quantity it multiplies, so that quantity keeps its mean.
-- **Add** $`v/2`$ when turning a stored deviation back into a
-  zero-centered anomaly.
-
-Whether either applies depends on where the correction already sits.
-Every deviation in the model holds its correction inside the stored
-value, so recruitment and the numbers at age are formed as
-$`\widehat{N}\exp(\eta)`$ with nothing further subtracted.
+where $`O`$ is the observation, $`P`$ is the prediction and $`\sigma`$
+is the observation standard deviation (log scale). This applies to every
+data source fit lognormally.
 
 ### Parameter Priors and Process Error Penalties
 
@@ -3521,26 +2582,15 @@ functional form specified, $`{\sigma^{2}}_{r,p,y,s,j}^{\text{(Sel)}}`$
 is the prior variance, and $`\mu_{r,p,y,s,j}^{\text{(Sel)}}`$ is the
 prior mean for the specific selectivity parameter.
 
-In addition to lognormal priors on individual parameters, a centering
-penalty can be applied jointly to a named set of selectivity
-fixed-effect parameters (`Use__selex_penalty` with a `_selex_penalty`
-table). For a set $`\mathcal{P}`$ of parameters kept on the log scale,
-the penalty is:
+A centering penalty can also be applied jointly to a named set of
+log-scale selectivity parameters $`\mathcal{P}`$ (`Use__selex_penalty`):
 
 ``` math
 P_{\text{SelCenter}} = w\left\lbrack \log\left( \frac{1}{|\mathcal{P}|}\sum_{i \in \mathcal{P}}\exp\left( \theta_{i} \right) \right) \right\rbrack^{2}
 ```
 
-i.e., the squared log of the set’s mean selectivity on the natural
-scale, pushing the average selectivity of the set toward one. This
-resolves the scale non-identifiability of non-parametric log-scale
-selectivity: such a curve is only identified up to a scalar once
-catchability or fishing mortality is free to absorb its level, and the
-centering penalty pins that scalar softly rather than fixing a bin
-outright. Because the expression averages on the natural scale, it is
-meaningful only for parameter sets kept on the log scale (the
-`"nonparlog"` form); logit-scale sets would not average to anything
-interpretable as selectivity.
+which pushes the mean selectivity of the set toward one (e.g., to set
+the scale of `"nonparlog"` selectivity).
 
 ##### Steepness
 
@@ -3561,15 +2611,8 @@ distribution, $`\mu_{p,r}^{\text{(}\text{h}\text{)}}`$ is the prior mean
 steepness for a given population and region (bounded between 0.2 and 1)
 while $`\sigma_{p,r}^{(h)}`$ is the standard deviation for these priors.
 
-The support of the beta can be changed from the default $`(0.2, 1)`$ via
-optional `lb` and `ub` columns of the prior table, in which case every
-$`0.2`$ and $`1`$ above is replaced by the supplied bounds. This exists
-because a beta placed on a different interval is a different function of
-$`h`$ rather than the same one shifted: a beta on $`(0, 1)`$ has a
-$`\log(h)`$ term where the rescaled default has $`\log(h - 0.2)`$, and
-no choice of shape parameters reconciles the two. Matching a bridged
-assessment’s steepness prior therefore requires matching its support,
-not just its mean and standard deviation.
+The bounds of the beta can be changed with the optional `lb` and `ub`
+columns of the prior table.
 
 ##### Recruitment Proportions
 
@@ -3590,12 +2633,8 @@ are the estimated recruitment proportions across regions for population
 $`p`$, and $`\alpha_{p,r}`$ is the concentration parameter governing the
 spread of the Dirichlet distribution. Similarly, seasonal recruitment
 proportions $`\chi_{p,\tau}`$ can be constrained with Dirichlet priors
-when estimated. When $`RecLag = 0`$ and $`\tau^{spawn} > 1`$,
-$`\chi_{p,\tau}`$ is instead parameterized via a multinomial logit
-restricted to seasons $`\tau^{spawn},\ldots,n_\tau`$ (seasons before
-$`\tau^{spawn}`$ are fixed at exactly zero rather than estimated, per
-the timing constraint described under Age-0 Recruitment above), and any
-Dirichlet prior is evaluated only over that same restricted support.
+when estimated. When $`RecLag = 0`$, the prior is only evaluated over
+seasons $`\tau^{spawn},\ldots,n_\tau`$.
 
 ##### R0
 
@@ -3672,64 +2711,27 @@ where $`r`$ is the origin region, $`k`$ is the destination, and
 $`c_{p,r,k,y,\tau,a,s}`$ are the concentration parameters that control
 the Dirichlet distribution.
 
-###### What the prior is evaluated on
-
-For unstructured movement (`move_type = 0`) the $`\mathbf{M}`$ above are
-the estimated transition fractions themselves, and the prior applies to
-them directly. For CTMC movement (`move_type = 1`) the model estimates a
-generator $`\dot{\mathbf{Q}}`$ rather than fractions, and the prior is
-evaluated on the annual fractions obtained from it,
+For CTMC movement, the prior is evaluated on the annual fractions from
+the generator,
 
 ``` math
 \mathbf{m}_{p,r,\cdot,y,\tau,a,s} = \left\lbrack \exp\left( \dot{\mathbf{Q}}_{p,y,\tau,a,s} \right) \right\rbrack_{r,\cdot}
 ```
 
-i.e. at $`\Delta t = 1`$, rather than on the seasonal fractions
-$`\exp(\dot{\mathbf{Q}}\Delta t)`$ stored in $`\mathbf{M}`$. The
-distinction matters once `ctmc_scale_by_seasdur = 1`: a season’s
-movement matrix approaches the identity as the season shortens, so a
-fixed $`\mathbf{c}`$ would silently become a far stronger constraint as
-$`n_{\tau}`$ grows. On a three-region example the same $`c = 3`$ prior
-costs 1.04 nLL units at $`n_{\tau} = 1`$ but 9.91 at $`n_{\tau} = 12`$;
-evaluated annually it is 1.04 in both cases. Fixing the exponent at one
-year also matches how such priors are elicited, as a belief about the
-fraction of fish moving per year, independent of how the year is
-partitioned. Under the legacy `ctmc_scale_by_seasdur = 0` the two
-coincide.
+(i.e., at $`\Delta t = 1`$), so a fixed $`\mathbf{c}`$ does not become a
+stronger constraint as the number of seasons increases.
 
-Because $`\exp(\dot{\mathbf{Q}})`$ is a deterministic function of the
-estimated CTMC parameters, the prior still informs $`\dot{\mathbf{Q}}`$
-under every `move_timing`. Note, however, that under `move_timing = 2`
-the seasonal operator is
-$`\exp\left( \dot{\mathbf{Q}}^{T}\Delta\tau - \text{diag}(\mathbf{Z}) \right)`$,
-which does not factor into movement and survival: $`\mathbf{M}`$ is then
-a reported diagnostic rather than a term in the dynamics, and the prior
-acts as a reparameterized prior on the generator.
-
-###### Choosing the concentration parameters
-
-Writing $`\mathbf{c}`$ for the concentration vector of one origin region
-and $`n_{r}`$ for the number of regions:
+With $`\mathbf{c}`$ as the concentration vector of one origin region and
+$`n_{r}`$ as the number of regions:
 
 ``` math
 \text{mode}_{k} = \frac{c_{k} - 1}{\sum_{j} c_{j} - n_{r}}\ \ (c_{k} > 1), \qquad \text{mean}_{k} = \frac{c_{k}}{\sum_{j} c_{j}}, \qquad \kappa = \sum_{j} c_{j} - n_{r}
 ```
 
-where $`\kappa`$ behaves as the number of prior pseudo-observations, so
-it is the natural handle on prior strength. Two cases are worth
-separating:
-
-- $`\mathbf{c} = \mathbf{1}`$ gives a uniform density over the simplex:
-  every movement vector is equally likely, the contribution to the
-  objective is constant, and the gradient is exactly zero. This is the
-  uninformative choice.
-- $`\mathbf{c} = c\mathbf{1}`$ with $`c > 1`$ is symmetric with its mode
-  at $`1/n_{r}`$ in every region, a prior centered on equal movement
-  among all regions, which is informative and, for a residency-dominated
-  stock, a strong assumption rather than a vague one.
-
-To target a particular movement vector with a chosen strength, set
-$`c_{k} = 1 + \kappa\,\text{mode}_{k}`$.
+where $`\kappa`$ is the number of prior pseudo-observations. Note that
+$`\mathbf{c} = \mathbf{1}`$ gives a uniform density over the simplex,
+while $`\mathbf{c} = c\mathbf{1}`$ with $`c > 1`$ centers the prior on
+equal movement among regions (which is informative).
 
 ##### Tag Reporting Rates
 
@@ -3785,11 +2787,10 @@ from the boundaries via the $`\epsilon`$ transformation.
 
 ##### Prior Jacobians
 
-The priors above on steepness, stray rates, tag reporting rates,
-movement rates, recruitment proportions and the `"par_normal"`
-selectivity rows are stated on the natural scale of a parameter that the
-model estimates on a log or logit scale. The density of such a prior in
-the estimated parameter is
+The priors on steepness, stray rates, tag reporting rates, movement
+rates, recruitment proportions and the `"par_normal"` selectivity rows
+are on the natural scale of a parameter estimated on a log or logit
+scale, so the density in the estimated parameter is
 
 ``` math
 P\left( \theta \right) = P_{\phi}\left( g\left( \theta \right) \right)\left| \frac{dg\left( \theta \right)}{d\theta} \right|
@@ -3798,21 +2799,17 @@ P\left( \theta \right) = P_{\phi}\left( g\left( \theta \right) \right)\left| \fr
 where:
 
 - $`\theta`$ is the estimated parameter, on the log or logit scale,
-- $`g`$ is the transformation the model applies to it,
+- $`g`$ is the transformation applied to it,
 - $`\phi = g\left( \theta \right)`$ is the natural-scale value the prior
-  is stated on (a selectivity parameter, a steepness, a rate, or a
-  vector of proportions),
-- $`P_{\phi}`$ is the prior density given in the sections above, and
+  is on,
+- $`P_{\phi}`$ is the prior density, and
 - $`\left| dg\left( \theta \right)/d\theta \right|`$ is the Jacobian of
-  the transformation, the determinant of the matrix of derivatives when
-  $`\phi`$ is a vector of proportions.
+  the transformation (the determinant of the matrix of derivatives when
+  $`\phi`$ is a vector of proportions).
 
-By default the Jacobian is left out and the prior enters as
-$`P_{\phi}\left( g\left( \theta \right) \right)`$ alone, which is what a
-penalized likelihood fit uses: its estimate is then the same whether
-$`\phi`$ or $`\theta`$ is estimated. Sampling the posterior moves
-$`\theta`$, so it needs the full density, and `prior_jacobian = 1` adds
-the log of the Jacobian to the log prior:
+By default, the Jacobian is not included (as in a penalized likelihood
+fit). For MCMC sampling, `prior_jacobian = 1` adds the log of the
+Jacobian to the log prior:
 
 | Transformation | $`\log\left| dg/d\theta \right|`$ |
 |----|----|
@@ -3822,18 +2819,9 @@ the log of the Jacobian to the log prior:
 | Stray rate, $`\epsilon + \left( 1 - 2\epsilon \right) \cdot p`$ with $`p = \text{logistic}\left( \theta \right)`$ | $`\log\left( 1 - 2\epsilon \right) + \log\left( p \right) + \log\left( 1 - p \right)`$ |
 | Multinomial logit over $`K`$ proportions $`p_{k}`$, the first with its logit at zero (recruitment proportions, unstructured movement) | $`\sum_{k \in E}{\log\left( p_{k} \right)} + \log\left( \sum_{k \notin E}{p_{k}} \right)`$ |
 
-where $`E`$ is the set of proportions whose logits are estimated, so the
-first proportion and any whose logit the map fixes are outside it. When
-every logit but the first is estimated the last row is
-$`\sum_{k = 1}^{K}{\log\left( p_{k} \right)}`$. The term is added once
-for each estimated parameter: a prior row on a parameter the map fixes,
-or on a parameter an earlier row of the same prior reads, adds none.
-
-The lognormal priors on natural mortality, catchability, $`R_0`$ and the
-default selectivity rows are normal densities in $`\theta`$ already and
-take no term. A prior on a realized selectivity value and the Dirichlet
-prior on continuous-time movement have no closed form Jacobian and so no
-adjustment is done.
+where $`E`$ is the set of proportions whose logits are estimated. Priors
+on a realized selectivity value and the Dirichlet prior on CTMC movement
+are not adjusted.
 
 #### Process Error Penalties
 
@@ -3855,56 +2843,23 @@ deviations can be specified:
 
 where deviations arise from a normal distribution with variance
 $`\sigma_{\text{Init}}^{2}`$. The penalty mean $`\mu^{\text{Init}}`$ is
-set by `InitDevs_pen_center`: under `"fixed"` (the default) it is the
-asserted prior mean (zero, or the bias-corrected
-$`-\sigma_{\text{Rec}}^{2}/2`$ under the bias ramp), constraining both
-the level and the spread of the deviations. Under `"own_mean"` it is the
-mean of the estimated deviations themselves, so only their spread is
-penalized and their level is left free; that is what a sum of squares
-about the series’ own mean amounts to, and it matches the convention of
-assessments whose deviation vectors are constrained to sum to zero. The
-penalty has its own weight $`\lambda^{\text{InitRec}}`$ (`Wt_Init_Rec`),
-separate from the recruitment deviation weight, since the two penalties
-are dimensioned differently.
+set by `InitDevs_pen_center`, where `"fixed"` (the default) uses the
+prior mean, while `"own_mean"` uses the mean of the estimated
+deviations. The penalty has its own weight $`\lambda^{\text{InitRec}}`$
+(`Wt_Init_Rec`).
 
-When the deviations are sex-specific (`InitDevs_sex_spec = "est_all"`),
-each sex’s curve is penalized, while sexes sharing one curve are
-penalized once (the shared parameter is not invoked). The `"own_mean"`
-center is then pooled over every penalized cell across ages and sexes,
-so the sexes share a single estimated level.
-
-A deviation shared across cells of the parameter array through the map,
-across regions (`InitDevs_spec = "est_shared_r"`,
-`RecDevs_spec = "est_shared_pop_r"`), across sexes, or across the ages
-past the observed range (`init_age_devs_shared`), is one parameter and
-has one penalty. Each cell the penalty visits takes $`1/n`$ of it, with
-$`n`$ the number of such cells holding that level, so a series shared by
-three regions is not penalized three times. Under the bias ramp the
-center of the initial age deviation on age $`a`$ is the ramp read at
-that age’s own birth year,
-$`\mu_{a}^{\text{Init}} = -\sigma_{\text{Rec}}^{2}/2 \cdot b_{1 - a}`$,
-the deviation index $`1 - a`$ lying before the first model year, which
-is how a ramp defined on calendar years treats the years before the
-model starts.
-
-As for the recruitment deviations, only cells the map estimates are
-penalized: the plus group under `equil_init_age_strc = "stoch_no_plus"`,
-or any cell mapped off by hand in `map$ln_InitDevs`, is neither
-estimated nor penalized and holds its value in the parameter list, so
-that age sits at the equilibrium it would have had with no deviation.
-
-Sex-specific curves can additionally be compared to one another
-(`Use_init_sex_pen`), a separate statement about how far apart the
-sexes’ initial age structures may sit rather than about how variable
-each is:
+A deviation shared across sexes, regions, or ages (e.g.,
+`InitDevs_spec = "est_shared_r"`) is penalized once, and only estimated
+cells are penalized (e.g., the plus group under
+`equil_init_age_strc = "stoch_no_plus"` is neither estimated nor
+penalized). Sex-specific curves can also be penalized against one
+another (`Use_init_sex_pen`):
 
 ``` math
 \ell\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{InitSex}}^{2}}\,}\exp\left( - \frac{\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right)^{2}}{2\sigma_{\text{InitSex}}^{2}} \right), \quad s > 1
 ```
 
-over the same ages $`i`$ the initial-age penalty covers, entering the
-objective unweighted with $`\sigma_{\text{InitSex}}`$ kept as data
-rather than a parameter.
+where $`\sigma_{\text{InitSex}}`$ is fixed.
 
 ##### Recruitment Deviations
 
@@ -3915,21 +2870,12 @@ multiplicative deviations are assumed:
 \ell\left( \epsilon_{p,r,y}^{\text{Rec}} \right) = \frac{1}{\sqrt{2\pi}\sigma_{\text{Rec}}^{2}\,}\exp\left( - \frac{\left( \epsilon_{p,r,y}^{\text{Rec}} - \mu^{\text{Rec}} \right)^{2}}{2\sigma_{\text{Rec}}^{2}} \right)
 ```
 
-with variance $`\sigma_{\text{Rec}}^{2}`$. As for the initial age
-deviations, `RecDevs_pen_center` selects the penalty mean
-$`\mu^{\text{Rec}}`$: `"fixed"` (default) centers on the asserted prior
-mean (zero, or the bias-corrected
-$`-\sigma_{\text{Rec}}^{2}/2 \cdot b_y`$ when the bias ramp is active),
-whereas `"own_mean"` centers on the mean of the estimated deviations,
-penalizing only their spread. Under `"own_mean"` the level of the
-deviations is unpenalized and must be fixed elsewhere (an $`R_0`$ prior,
-or a fixed deviation), or the likelihood is flat along it; it also
-cannot be combined with the bias ramp, whose $`-\sigma^2/2`$ offset is
-meaningless once the mean is estimated rather than asserted.
+with variance $`\sigma_{\text{Rec}}^{2}`$. As for initial age
+deviations, `RecDevs_pen_center` sets the penalty mean
+$`\mu^{\text{Rec}}`$ (`"fixed"`, the default, or `"own_mean"`).
 
-`RecDevs_model` specifies the process error the deviations follow, the
-same three structures the fishing mortality deviations offer. The
-density above is the independent case. Under `"rw"` the deviations
+`RecDevs_model` sets the process error the deviations follow, where the
+density above is the independent case. Under `"rw"`, the deviations
 follow a random walk,
 
 ``` math
@@ -3951,104 +2897,58 @@ and under `"ar1"` they revert toward zero at rate $`\rho^{\text{Rec}}`$,
 where
 
 - $`\epsilon_{p,r,y}^{\text{Rec}}`$ is the recruitment deviation for
-  population $`p`$, region $`r`$ and year $`y`$, on the log scale,
-  estimated (`ln_RecDevs`),
-- $`\sigma_{\text{Rec}}`$ is the recruitment process error standard
-  deviation read at year $`y`$, so it takes the early value before
-  `sigmaR_switch` and the late value from it onward, estimated
-  (`ln_sigmaR`),
-- $`\sigma_{0}`$ is the standard deviation on year one,
-  `RecDevs_rw_init_sigma`, data, default 5. It is what sets the level of
-  the recruitment series, since every later term is a difference.
-  Setting it to `NA` uses $`\sigma_{\text{Rec}}`$ instead, pulling the
-  first year toward mean recruitment; `dont_pen_recdev_first` drops the
-  term altogether, leaving the level to $`R_{0}`$ and the data,
+  population $`p`$, region $`r`$ and year $`y`$ (log scale,
+  `ln_RecDevs`),
+- $`\sigma_{\text{Rec}}`$ is the recruitment standard deviation in year
+  $`y`$ (`ln_sigmaR`, with an early and late value split at
+  `sigmaR_switch`),
+- $`\sigma_{0}`$ is the standard deviation in year one
+  (`RecDevs_rw_init_sigma`, default 5), and
 - $`\rho^{\text{Rec}} \in (-1, 1)`$ is the AR1 correlation for
-  population $`p`$ and region $`r`$, estimated (`RecDevs_rho`),
-  transformed from the unconstrained scale by $`2/(1 + e^{-2x}) - 1`$.
+  population $`p`$ and region $`r`$ (`RecDevs_rho`).
 
-Both forms center each deviation on the previous one rather than on an
-asserted mean, so neither reads `RecDevs_pen_center` and neither can be
-combined with the bias ramp; both combinations are rejected at setup.
-Only years the deviation map leaves in contribute a term, and the step
-into year $`y`$ reads year $`y-1`$ either way, so a year left out of the
-penalty is one the walk passes through rather than a gap in the series.
+Only estimated deviations are penalized (a deviation mapped off in
+`map$ln_RecDevs` stays at its value in the parameter list), and the
+recruitment weight $`\lambda^{\text{Rec}}`$ (`Wt_Rec`) can also be an
+array, so individual deviations can be down-weighted while still
+estimated.
 
-Three further refinements act on which deviations are penalized and how
-strongly. First, only estimated deviations are penalized. Writing
-$`I_{p,r,y} = 1`$ for a cell the map estimates and $`0`$ for one mapped
-off (`NA` in `map$ln_RecDevs`), each term enters the objective as
-$`-I_{p,r,y}\,\lambda^{\text{Rec}}\log\ell(\epsilon_{p,r,y}^{\text{Rec}})`$,
-so a mapped-off deviation is excluded from the penalty as well as from
-estimation. It holds its value in the parameter list, zero unless set,
-so recruitment in that year is $`R_0`$ exactly rather than the
-$`R_0 e^{-\sigma_{\text{Rec}}^{2}/2}`$ an estimated but uninformed
-deviation settles at under the bias correction, and it contributes
-nothing to the estimate of $`\sigma_{\text{Rec}}`$. This is a property
-of the module’s own penalty only: a series handed to a DSEM covers every
-year of its array, and its cells cannot be mapped off (see the DSEM
-section below). Second, the recruitment weight $`\lambda^{\text{Rec}}`$
-(`Wt_Rec`) may be a per-deviation array rather than a scalar, so
-individual deviations can be down-weighted or removed from the penalty
-(weight zero) while remaining estimated. This is how a stock-recruit
-relationship is fit over a chosen window of years while recruitment
-stays effectively free elsewhere, and is distinct from
-`dont_est_recdev_last`, which removes the deviations themselves so
-recruitment reverts to the deterministic prediction.
-
-Third, an optional penalty on the level of the recruitment series itself
-(`Use_rec_level_pen`) can be applied, separately from the deviation
-penalty:
+An optional penalty on the level of the recruitment series can also be
+applied (`Use_rec_level_pen`):
 
 ``` math
 \ell\left( \log R_{p,r,y} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{RecLevel}}^{2}}\,}\exp\left( - \frac{\left( \log R_{p,r,y} - \mu^{\text{RecLevel}} \right)^{2}}{2\sigma_{\text{RecLevel}}^{2}} \right)
 ```
 
-evaluated over a chosen set of years (`rec_level_pen_yrs`), with
+over a chosen set of years (`rec_level_pen_yrs`), with
 $`\mu^{\text{RecLevel}}`$ either the mean of the log series
-(`"own_mean"`, penalizing only its variability) or zero (`"fixed"`).
-Under a stock-recruit relationship the deviations are residuals about
-the predicted curve, so a model that also wants to keep the realized
-recruitment series from wandering has nowhere else to say so; this
-penalty is that second, independent statement, and reproduces the
-recruitment regularity penalties several existing assessments have.
+(`"own_mean"`) or zero (`"fixed"`).
 
 ##### State-Space Numbers at Age
 
-The innovations $`\eta_{p,r,y,a,s}`$ from the process equations are
-given a zero-mean Gaussian prior whose covariance factorizes across
-dims, so a correlation over one dim says nothing about any other:
+The process errors $`\eta_{p,r,y,a,s}`$ from the State-Space Numbers at
+Age section are given a zero-mean Gaussian prior with a correlation that
+factors across dimensions:
 
 ``` math
 \text{Corr}\left( \eta_{p,r,y,a,s},\ \eta_{p',r',y',a',s'} \right)
 = C^{\text{pop}}_{p p'}\; C^{\text{reg}}_{r r'}\; C^{\text{seas}}_{k k'}\; R^{ay}_{(y,a),(y',a')}\; C^{\text{sex}}_{s s'}
 ```
 
-with standard deviation $`\sigma^{\text{NAA}}`$. Each factor is a
-correlation matrix with a unit diagonal, so only $`\sigma^{\text{NAA}}`$
-has scale, and setting every factor to the identity recovers independent
-innovations.
-
-The innovation is defined only where the population has fish. Under
-natal homing a population may never reach a region, so
-$`\hat{N}_{p,r,y,a,s} = 0`$ there for every year and age and
-$`\eta = \log N - \log \hat{N}`$ has no value. Writing
-$`w_{p,r} \in \{0, 1\}`$ for the cells the state runs on, the prior is
-taken over those cells alone,
+with standard deviation $`\sigma^{\text{NAA}}`$, where each factor is a
+correlation matrix. With $`w_{p,r} \in \{0, 1\}`$ as the cells the state
+is estimated for (e.g., under natal homing, a population may never reach
+a region), the prior is taken over those cells only,
 
 ``` math
 \ell\left( \boldsymbol{\eta} \right) = \sum_{p,r,y,k,a,s} w_{p,r}\,
 \log \phi\!\left( \eta_{p,r,y,k,a,s} ; 0, \sigma^{\text{NAA}}_{p,r,y,k,a,s} \right)
 ```
 
-where $`\phi`$ is the normal density. A cell with $`w_{p,r} = 0`$ is
-dropped from the parameter map as well, so it is neither estimated nor
-penalized. Dropping a cell requires $`C^{\text{pop}}`$ and
-$`C^{\text{reg}}`$ to be the identity, since a cell inside a joint
-density across populations or regions cannot be left out of it.
+where $`\phi`$ is the normal density.
 
-**Age and year.** $`R^{ay}`$ is chosen with `NAA_re`, writing
-$`\rho_a`$, $`\rho_y`$ and $`\rho_c`$ for the age, year and cohort
+The age and year correlation $`R^{ay}`$ is chosen with `NAA_re`, with
+$`\rho_a`$, $`\rho_y`$ and $`\rho_c`$ as the age, year and cohort
 correlations:
 
 | `NAA_re` | $`R^{ay}`$ | parameters |
@@ -4059,46 +2959,12 @@ correlations:
 | `"2dar1"` | the product of the two | $`\rho_a,\ \rho_y`$ |
 | `"3dcond"`, `"3dmarg"` | Gaussian Markov random field over age, year and cohort | $`\rho_a,\ \rho_y,\ \rho_c`$ |
 
-These are the same forms the selectivity and growth surfaces use, so a
-state on the numbers at age and a surface on selectivity are penalized
-the same way. The three-dimensional field is the only one that does not
-factor into an age density times a year density, because its cohort term
-couples the two dims.
-
-**Population, region, season and sex.** $`C^{\text{pop}}`$,
-$`C^{\text{reg}}`$, $`C^{\text{seas}}`$ and $`C^{\text{sex}}`$ are set
-with `NAA_re_pop`, `NAA_re_region`, `NAA_re_season` and `NAA_re_sex`,
-each either the identity or unstructured. Unstructured places no shape
-on how the levels covary, at $`n(n-1)/2`$ parameters, and is the natural
-choice for dims with no ordering: regions are not in a line, so a
-correlation decaying with distance has nothing to decay along. Seasons
-do have an order, but they also wrap at the year boundary and there are
-rarely more than four of them, so an unstructured factor over the active
-seasons costs little and assumes less. $`C^{\text{seas}}`$ spans the
-seasons `NAA_re_seasons` leaves active rather than all of them.
-`NAA_re_region_spec` and `NAA_re_season_spec` set how those correlations
-are shared over populations and sexes.
-
-These enter by whitening rather than by forming the joint covariance
-(i.e., writing as a lower Cholesky with independent devs). With
-$`\mathbf{L}`$ the Cholesky factor of a dim’s correlation,
-$`\mathbf{z} = \mathbf{L}^{-1}\boldsymbol{\eta}`$ leaves that dim
-independent, so each slice is then evaluated by whatever $`R^{ay}`$
-calls for, and the log determinant of $`\mathbf{L}`$ enters once per
-cell of the dims it does not span. A cross-region correlation therefore
-composes with the three-dimensional field, whose age-year block cannot
-be factored.
-
-**Standard deviations.** $`\sigma^{\text{NAA}}`$ is blocked over
-populations, regions, years, ages and sexes with the
-`NAA_sigma_*blk_spec` arguments, exactly as natural mortality is.
-Blocking shares a standard deviation; it never removes a cell from the
-state. Only `"iid"` admits one that varies over years or ages, since
-every other form is separable or Markov in one of those dims and a
-per-cell variance is neither. The rest have one standard deviation per
-population, region and sex.
-
-**The full covariance.** Assembled over all five dims,
+The population, region, season and sex correlations are set with
+`NAA_re_pop`, `NAA_re_region`, `NAA_re_season` and `NAA_re_sex`, each
+either the identity or unstructured. The standard deviation
+$`\sigma^{\text{NAA}}`$ is blocked with the `NAA_sigma_*blk_spec`
+arguments (only `"iid"` allows it to vary over years or ages). The full
+covariance is then
 
 ``` math
 \boldsymbol{\Sigma} = \left( \sigma^{\text{NAA}} \right)^{2}
@@ -4106,18 +2972,10 @@ population, region and sex.
 \otimes \mathbf{C}^{\text{reg}} \otimes \mathbf{C}^{\text{pop}} \right)
 ```
 
-of dimension $`n_p n_r n_y n_a n_x`$, built from five small factors. The
-factors appear in the reverse of the array’s dim order, which is worth
-stating only because getting it wrong is silent: a transposed ordering
-still gives a valid covariance and a converging fit, reporting an age
-correlation that is really a year correlation. The implementation never
-writes the ordering down, because it whitens the dims one at a time in
-the order the array is dimensioned.
-
-**A worked case.** Two regions, three ages (2 to 4), three years (1995
-to 1997), one population and one sex, with `NAA_re = "2dar1"` and
-`NAA_re_region = "us"`. Take $`\rho_a = 0.6`$, $`\rho_y = 0.3`$, region
-correlation $`\rho_r = 0.5`$ and $`\sigma^{\text{NAA}} = 0.4`$. Then
+where the factors are in the reverse of the array’s dimension order. For
+example, with two regions, three ages (2 to 4), three years (1995 to
+1997), `NAA_re = "2dar1"`, `NAA_re_region = "us"`, $`\rho_a = 0.6`$,
+$`\rho_y = 0.3`$, $`\rho_r = 0.5`$ and $`\sigma^{\text{NAA}} = 0.4`$:
 
 ``` math
 \mathbf{R}^{a} = \begin{bmatrix} 1 & 0.6 & 0.36 \\ 0.6 & 1 & 0.6 \\ 0.36 & 0.6 & 1 \end{bmatrix},
@@ -4127,16 +2985,14 @@ correlation $`\rho_r = 0.5`$ and $`\sigma^{\text{NAA}} = 0.4`$. Then
 \mathbf{C}^{\text{reg}} = \begin{bmatrix} 1 & 0.5 \\ 0.5 & 1 \end{bmatrix}
 ```
 
-and with the population and sex factors both $`1 \times 1`$ identities
-the full covariance is
+and the full covariance is
 
 ``` math
 \boldsymbol{\Sigma} = 0.4^{2}\left( \mathbf{R}^{a} \otimes \mathbf{R}^{y} \otimes \mathbf{C}^{\text{reg}} \right)
 ```
 
-an $`18 \times 18`$ matrix from four parameters. Any single correlation
-is the product of the three pieces. The age-3 innovation in region 1 in
-1995 against the age-4 innovation in region 2 in 1996:
+and the correlation between the age-3 process error in region 1 in 1995
+and the age-4 process error in region 2 in 1996 is
 
 ``` math
 \text{Corr}\left( \eta_{1,1995,3},\ \eta_{2,1996,4} \right)
@@ -4144,91 +3000,40 @@ is the product of the three pieces. The age-3 innovation in region 1 in
 \times \underbrace{0.3^{\lvert 1995-1996 \rvert}}_{\text{years}} = 0.09
 ```
 
-with covariance $`0.4^{2} \times 0.09 = 0.0144`$. Same region, same
-year, adjacent ages gives $`0.6`$; the same two ages one region apart
-gives $`0.5 \times 0.6 = 0.30`$.
-
-Setting $`\rho_r = 0`$ drops $`\mathbf{C}^{\text{reg}}`$ to the identity
-and leaves two independent single-region models. Setting
-$`\rho_a = \rho_y = 0`$ as well leaves
-$`\boldsymbol{\Sigma} = (\sigma^{\text{NAA}})^{2}\mathbf{I}`$, which is
-`NAA_re = "iid"`.
-
 ##### Initial Recruitment Offset
 
-When the initial age structure is built from its own recruitment level
-(`use_rinit = 1`, so $`\mu_{p}^{\text{RecInit}}`$ is separate from
-$`\mu_{p}^{\text{Rec}}`$), that level can be penalized toward the
-recruitment level rather than left free (`Use_rinit_pen`):
+When the initial age structure has its own recruitment level
+(`use_rinit = 1`), that level can be penalized toward
+$`\mu_{p}^{\text{Rec}}`$ (`Use_rinit_pen`):
 
 ``` math
 L_{\text{RecInit}} = - \sum_{p = 1}^{n_{p}}\log\left\lbrack \phi\left( \log\mu_{p}^{\text{RecInit}} - \log\mu_{p}^{\text{Rec}};\ 0,\ \sigma_{\text{RecInit}} \right) \right\rbrack
 ```
 
-The two levels are otherwise only linked through the data, and the
-initial age structure is often the thinnest part of it, so the penalty
-is a statement about how far the stock’s equilibrium recruitment may
-have sat from the level the modeled years show. An equilibrium
-recruitment stands for an average over several years rather than one, so
-$`\sigma_{\text{RecInit}}`$ is normally narrower than $`\sigma_{R}`$. A
-reasonable choice is $`\sigma_{R}/\left( 1/M - 0.5 \right)`$, the
-recruitment variability shrunk by the number of year classes the
-equilibrium averages over.
+Given that an equilibrium recruitment represents an average over several
+years, $`\sigma_{\text{RecInit}}`$ should generally be smaller than
+$`\sigma_{R}`$.
 
 ##### Stock-Recruit Residual
 
-When recruitment arises about a mean and a stock-recruit curve is
-evaluated alongside the dynamics without generating them (`sr_penalty`;
-see the Stock-Recruit Curve as a Penalty section above), the curve
-enters the objective function through the log residual
-$`\xi_{p,r,y}^{\text{SR}} = \log R_{p,r,y} - \log{\widehat{R}}_{p,r,y}`$
-between the realized recruitment and the curve’s prediction:
+When a stock-recruit curve is used as a penalty (`sr_penalty`), the log
+residual enters the objective function as:
 
 ``` math
 \ell\left( \xi_{p,r,y}^{\text{SR}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{SR}}^{2}}\,}\exp\left( - \frac{\left( \xi_{p,r,y}^{\text{SR}} \right)^{2}}{2\sigma_{\text{SR}}^{2}} \right)
 ```
 
-The residual is centered on zero, and $`\sigma_{\text{SR}}`$
-(`sr_pen_sigma`) is a fixed input rather than an estimated parameter, so
-the contribution is a sum of squares weighted by
-$`1/\left( 2\sigma_{\text{SR}}^{2} \right)`$ up to a constant; a
-template with a weight $`w`$ on the squared residuals corresponds to
-$`\sigma_{\text{SR}} = 1/\sqrt{2w}`$. The contribution is summed over
-the years named by `sr_pen_yrs`, which defaults to every year that has a
-lagged spawning biomass behind it, that is, all but the first
-$`RecLag`$. Those early years take the equilibrium substitution
-described in the Recruitment Processes section rather than
-$`{SSB}_{p,r,y - RecLag}`$, so their residual would not be a
-stock-recruit residual and naming one is an error rather than a silent
-fallback. Years outside the window keep their recruitment deviations
-estimated and contribute nothing to this penalty, which is how a
-restricted stock-recruit window is expressed.
-
-This penalty and the recruitment deviation penalty are separate
-statements about the same series. The deviation penalty acts on
-$`\epsilon_{p,r,y}^{\text{Rec}}`$, an estimated parameter, about its own
-center, whereas this one acts on the difference between two derived
-quantities, so the deviations stay free to move away from the curve at a
-cost governed by $`\sigma_{\text{SR}}`$. It sits with the process error
-penalties rather than the priors above because it constrains a model
-quantity rather than asserting knowledge about a parameter.
-
-The penalty is a statement about the objective function alone and is not
-a data-generating process. Simulation, whether self-testing or
-closed-loop, generates recruitment from the mean parameter and its
-deviations exactly as the mean-recruitment equation specifies; no
-simulated recruitment is drawn from the curve, and
-$`{\widehat{R}}_{p,r,y}`$ plays no part in the simulated population
-dynamics.
+where $`\sigma_{\text{SR}}`$ (`sr_pen_sigma`) is fixed, summed over the
+years in `sr_pen_yrs` (by default, every year with a lagged spawning
+biomass).
 
 ##### Fishing Mortality Deviations
 
-Fishing mortality deviations assume multiplicative deviations about a
-mean rate. One of three process error structures can be specified via
-`Fdev_model`: independent (`"iid"`), random walk (`"rw"`), or
-first-order autoregressive (`"ar1"`). In all three cases, the penalty is
-only evaluated in region $`r`$, season $`\tau`$, and fleet $`f`$
-combinations with observed catch (i.e.,
+Fishing mortality deviations are multiplicative deviations about a mean
+rate, with one of three process error structures set by `Fdev_model`:
+independent (`"iid"`), random walk (`"rw"`), or first-order
+autoregressive (`"ar1"`). In all three, the penalty is only evaluated
+for region, season, and fleet combinations with observed catch (i.e.,
 $`\text{UseCatch}_{r,y,\tau,f} = 1`$ or any
 $`\text{UseCatch\_pop}_{p,r,y,\tau,f} = 1`$).
 
@@ -4240,27 +3045,15 @@ $`\text{UseCatch\_pop}_{p,r,y,\tau,f} = 1`$).
 
 Fishing mortality deviations are assumed to arise from a normal
 distribution with variance $`\sigma_{r,\tau,f,\text{Fsh}}^{2}`$. The
-penalty mean $`\mu^{\text{Fsh}}`$ is set by `Fdev_pen_center` (iid model
-only): `"fixed"` (default) centers on zero, constraining both the level
-and the spread of the deviations, while `"own_mean"` centers on the mean
-of the estimated deviations, penalizing only their spread. Under the
-mean-plus-deviations parameterization the level of fishing mortality is
-already set by $`\mu_{r,\tau,f}^{\text{Fsh}}`$, so `"own_mean"` avoids
-penalizing it twice; note it also leaves $`\mu^{\text{Fsh}}`$ and the
-deviations’ level mutually unidentified unless one of them is fixed,
-which `ln_F_mean_spec = "fix"` does (free annual log-F, see the fishing
-mortality parameterization above).
+penalty mean $`\mu^{\text{Fsh}}`$ is either zero
+(`Fdev_pen_center = "fixed"`, the default) or the mean of the estimated
+deviations (`"own_mean"`).
 
 ###### Random Walk
 
-Catch-active years need not be contiguous under the random walk (a
-fishery may close for several years and reopen later). Let $`y'`$ denote
-the previous catch-active year for a given region, season, and fleet,
-and $`d = y - y'`$ the number of elapsed years between them ($`d = 1`$
-when catch is available every year). The first catch-active year is
-initialized with a large, diffuse variance; every subsequent
-catch-active year follows a random walk about the previous active year’s
-value, with variance inflated by the elapsed gap $`d`$:
+With $`y'`$ as the previous catch-active year and $`d = y - y'`$ as the
+number of years between them (e.g., for a fishery that closes for
+several years), the random walk variance is inflated by $`d`$:
 
 ``` math
 \ell\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \right) = \left\{ \begin{matrix}
@@ -4269,23 +3062,13 @@ value, with variance inflated by the elapsed gap $`d`$:
 \end{matrix} \right.\ 
 ```
 
-When catch is available every year ($`d = 1`$ throughout), this reduces
-exactly to a standard single-step random walk. When years are closed
-(e.g., a fishery closure), inflating the variance by $`d`$ gives exactly
-the same marginal distribution that would be obtained by estimating
-deviations for the closed years and integrating them out without
-actually estimating them, so no deviation parameters exist for closed
-years.
+so no deviations are estimated for closed years.
 
 ###### AR1
 
-The AR1 form additionally estimates a correlation parameter,
-$`\rho_{r,\tau,f,\text{Fsh}} \in (-1,1)`$ (from an unconstrained
-parameter `Fdev_rho`, transformed via $`\rho = 2/(1+e^{-2x}) - 1`$). As
-with the random walk, catch-active years need not be contiguous. The
-first catch-active year is drawn from the process’s stationary marginal
-distribution, and every subsequent catch-active year follows an AR1
-transition over the elapsed gap $`d`$ since the previous active year:
+The AR1 form also estimates a correlation
+$`\rho_{r,\tau,f,\text{Fsh}} \in (-1,1)`$ (`Fdev_rho`), where the first
+catch-active year is drawn from the stationary distribution:
 
 ``` math
 \ell\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \right) = \left\{ \begin{matrix}
@@ -4298,11 +3081,7 @@ where
 ``` math
 V_{d} = \sigma_{r,\tau,f,\text{Fsh}}^{2}\sum_{i = 0}^{d - 1}{\rho_{r,\tau,f,\text{Fsh}}^{2i}} = \sigma_{r,\tau,f,\text{Fsh}}^{2}\frac{1 - \rho_{r,\tau,f,\text{Fsh}}^{2d}}{1 - \rho_{r,\tau,f,\text{Fsh}}^{2}}
 ```
-is the exact variance of the sum of the $`d`$ intervening (unestimated)
-innovations that would have occurred during the closed years, and
-$`\rho_{r,\tau,f,\text{Fsh}}^{d}`$ is the corresponding decay of the
-mean across the same gap. As with the random walk, this reduces exactly
-to the standard single-step AR1 transition when $`d = 1`$.
+is the variance over the gap of $`d`$ years.
 
 ##### Discard Mortality Rate Deviations
 
@@ -4345,40 +3124,18 @@ specified about a given parameter, assuming a normal distribution:
 \end{matrix} \right.\ 
 ```
 
-where process error deviations for the first year are initialized with
-their own standard deviation $`\sigma_{0,j}`$ (`sel_rw_init_sigma`),
-which defaults to a large value ($`5`$) that leaves the first year
-effectively unconstrained. Setting it to `NA` instead starts the walk at
-zero under the walk’s own $`\sigma_{Sel}`$, which is what a first
-difference taken against a selectivity of one amounts to and makes the
-first year’s deviation as smooth as every later step. Following the
-first year, process error deviations follow a random walk process with a
-mean conditional on the previous year’s value
+where the first-year deviations have their own standard deviation
+$`\sigma_{0,j}`$ (`sel_rw_init_sigma`, default 5). Following the first
+year, process error deviations follow a random walk process with a mean
+conditional on the previous year’s value
 ($`\epsilon_{r,y - 1,i,s,j}^{\text{Sel}}`$) and a variance of
 $`\sigma_{r,i,s,j,Sel}^{2}`$.
 
-Each fleet’s process error contribution is additionally scaled by a
-per-fleet weight $`\lambda_{j}^{\text{SelPE}}`$ (`fishsel_pe_wt`,
-`retsel_pe_wt`, `srvsel_pe_wt`; default $`1`$) before entering the joint
-likelihood. A weight of zero removes the process error penalty for that
-fleet entirely while its deviations remain estimated, which is how a
-model reproduces assessments that let selectivity deviations float
-subject only to explicit smoothness penalties rather than a
-distributional assumption.
-
-A deviation shared over regions or fleets (`est_shared_r`,
-`est_shared_f_x`) is a single parameter appearing in several of the
-region and fleet terms above. Its penalty is therefore divided equally
-between the $`n`$ region and fleet units holding it, each contributing
-$`1/n`$ of the density, so the series is penalized once, and those units
-share its standard deviation.
-
-The bin-override deviations described in the selectivity section have
-their own process error (`cont_tv_sel_bin_devs`), either iid or a random
-walk of exactly the forms above, with their own estimated $`\sigma`$ per
-overridden bin and their own first-year standard deviation
-(`sel_bin_devs_rw_init_sigma`). An overridden bin that is free of the
-functional form is thereby still smoothed in time when asked to be.
+Each fleet’s process error is also scaled by a weight
+$`\lambda_{j}^{\text{SelPE}}`$ (`fishsel_pe_wt`, `retsel_pe_wt`,
+`srvsel_pe_wt`; default 1), and a deviation shared over regions or
+fleets is penalized once. The bin-override deviations
+(`cont_tv_sel_bin_devs`) use the same iid or random walk forms.
 
 In addition to being constrained by a normal distribution, both iid and
 random walk cases have an optional additional smoothness penalty
@@ -4460,111 +3217,58 @@ years and bins, respectively.
 
 ##### Selectivity Smoothness Penalties
 
-A set of six penalty terms, evaluated directly on a fleet’s realized
-selectivity-at-bin-at-year surface rather than on any particular
-selectivity parameterization, can be independently weighted and applied
-to any selectivity functional form.
-
-The dome-shape penalty discourages the selectivity curve from decreasing
-across adjacent bins within a year (i.e., encourages flat-topped or
-asymptotic rather than dome-shaped curves, when desired), applied only
-where an actual decrease occurs:
+Six penalties can also be applied to a fleet’s realized selectivity,
+regardless of the selectivity form. The dome-shape penalty penalizes
+decreases across adjacent bins:
 
 ``` math
 P_{SelSmoothDome} = \sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{y}{\sum_{b}{\left\lbrack \max\left( \log\left( {Sel}_{r,y,b,s,j} \right) - \log\left( {Sel}_{r,y,b + 1,s,j} \right),\ 0 \right) \right\rbrack^{2}}}}}}
 ```
 
-The bin (age or length) curvature penalty is a second-difference
-smoothness penalty across bins, normalized by the number of fitted bins
-$`n_{b}^{\text{fit}}`$:
+The bin curvature penalty is a second-difference penalty across bins
+($`n_{b}^{\text{fit}}`$ is the number of fitted bins):
 
 ``` math
 P_{SelSmoothBinCurve} = \frac{1}{n_{b}^{\text{fit}}}\sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{y}{\sum_{b}\left( \log\left( {Sel}_{r,y,b + 1,s,j} \right) - 2\log\left( {Sel}_{r,y,b,s,j} \right) + \log\left( {Sel}_{r,y,b - 1,s,j} \right) \right)^{2}}}}}
 ```
 
-A related, unconditional first-difference penalty across bins where both
-increases and decreases contribute, unlike the dome-shape penalty above
-which is normalized the same way:
+and the bin first-difference penalty is:
 
 ``` math
 P_{SelSmoothBinDiff} = \frac{1}{n_{b}^{\text{fit}}}\sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{y}{\sum_{b}\left( \log\left( {Sel}_{r,y,b,s,j} \right) - \log\left( {Sel}_{r,y,b + 1,s,j} \right) \right)^{2}}}}}
 ```
 
 Inter-annual variation is penalized with a first-difference penalty
-across years, normalized by the number of fitted years
-$`n_{y}^{\text{fit}}`$:
+across years ($`n_{y}^{\text{fit}}`$ is the number of fitted years):
 
 ``` math
 P_{SelSmoothYrDiff} = \frac{1}{n_{y}^{\text{fit}}}\sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{b}{\sum_{y}\left( \log\left( {Sel}_{r,y,b,s,j} \right) - \log\left( {Sel}_{r,y - 1,b,s,j} \right) \right)^{2}}}}}
 ```
 
-and inter-annual smoothness with an analogous second-difference penalty
-across years:
+and inter-annual smoothness with a second-difference penalty:
 
 ``` math
 P_{SelSmoothYrCurve} = \frac{1}{n_{y}^{\text{fit}}}\sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{b}{\sum_{y}\left( \log\left( {Sel}_{r,y + 1,b,s,j} \right) - 2\log\left( {Sel}_{r,y,b,s,j} \right) + \log\left( {Sel}_{r,y - 1,b,s,j} \right) \right)^{2}}}}}
 ```
 
-Finally, because some selectivity forms (e.g. the bicubic spline) have
-no built-in scale identifiability constraint (a uniform per-year shift
-in log-selectivity trades off exactly against that year’s fishing
-mortality), a mean-centering penalty regularizes the per-year mean of
-log-selectivity toward zero:
+Finally, a mean-centering penalty pushes the per-year mean of
+log-selectivity toward zero (e.g., for the bicubic spline):
 
 ``` math
 P_{SelSmoothMeanCenter} = \sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}^{n_{s}}{\sum_{y}\left\lbrack \frac{1}{n_{b}^{\text{fit}}}\sum_{b}{\log\left( {Sel}_{r,y,b,s,j} \right)} \right\rbrack^{2}}}}
 ```
 
-Each of the six terms above ($`P_{SelSmoothDome}`$,
-$`P_{SelSmoothBinCurve}`$, $`P_{SelSmoothBinDiff}`$,
-$`P_{SelSmoothYrDiff}`$, $`P_{SelSmoothYrCurve}`$,
-$`P_{SelSmoothMeanCenter}`$) is scaled by its own
-independently-specified weight before being added to the joint negative
-log-likelihood, allowing each to be turned on or off and tuned
-separately. In code, these six weights use a `smooth_` prefix
-(e.g. `smooth_bin_curve`, `smooth_yr_diff`) rather than referencing the
-bicubic spline specifically, since, as described above, they apply to
-any selectivity form.
-
-Several generalizations of these penalties are available, specified per
-fleet (a single specification is shared by every fleet, or an unnamed
-list gives each fleet its own):
-
-- Per-year weights. Every weight $`w`$ may be a vector with one value
-  per model year, $`w_{y}`$, so a penalty can act only in the years
-  where selectivity is allowed to change, or act with a different
-  strength in each year. Years with $`w_{y} = 0`$ are skipped entirely.
-  With `normalize = FALSE` (below), a per-year first-difference weight
-  of $`w_{y} = 1/(2\sigma_{y}^{2})`$ makes $`P_{SelSmoothYrDiff}`$
-  exactly the negative log-kernel of a random walk with year-specific
-  standard deviation $`\sigma_{y}`$, expressed as a penalty on the
-  realized curve rather than on deviation parameters.
-- Bin range. `bin_range` restricts the bins the penalties act over to
-  $`\lbrack b_{lo}, b_{hi} \rbrack`$, either one range shared by every
-  term or a named list giving each term its own. This is how a shape
-  penalty (e.g., the dome or curvature penalty) is confined to the older
-  ages where the curve is expected to flatten, without constraining the
-  ascending limb.
-- Normalization. `normalize` controls whether the bin-wise weights are
-  divided by the number of penalized bins and the year-wise weights by
-  the number of years (the default, `TRUE`); it can likewise be set per
-  term. Turn it off when weights are calibrated as explicit variances,
-  as in the random walk correspondence above.
-- First-year reference. The year first-difference walk has no
-  predecessor in its first penalized year, so that year is normally left
-  unpenalized. `yr_diff_ref` supplies one: the first penalized year is
-  kept toward a reference log-selectivity vector, anchoring an otherwise
-  free series to a known selectivity before the data begin.
+Each term is scaled by its own weight (e.g., `smooth_bin_curve`,
+`smooth_yr_diff`), which can be a vector by year. These penalties can be
+specified by fleet, restricted to a range of bins (`bin_range`), and
+normalized or not (`normalize`), and the first year of the
+first-difference penalty can be penalized toward a reference curve
+(`yr_diff_ref`).
 
 ##### Growth Deviations
 
-Growth has two deviation surfaces, and both are penalized by the same
-process error routines the selectivity deviations use, so the vocabulary
-above is reused unchanged.
-
-A time-varying growth parameter has one deviation per year, a surface
-one column wide. Under `"iid"` each is drawn independently and under
-`"rw"` they form a random walk:
+A time-varying growth parameter has one deviation per year, which are
+independent (`"iid"`) or follow a random walk (`"rw"`):
 
 ``` math
 \begin{matrix}
@@ -4573,30 +3277,16 @@ one column wide. Under `"iid"` each is drawn independently and under
 \end{matrix}
 ```
 
-with one $`\sigma_{k}`$ per varying parameter $`k`$, kept in the
-time-varying half of `growth_pe_pars` and estimated under
-`growth_tv_sigma_spec = "est"`, and the first year of a walk given its
-own standard deviation (`growth_rw_init_sigma`). Only the years named in
-`growth_tv_years` have a deviation; the rest are kept at zero, so a
-parameter can be constant early in a series and varying once the data
-can support it.
+with one $`\sigma_{k}`$ per varying parameter $`k`$ (`growth_pe_pars`),
+and the first year of a walk having its own standard deviation
+(`growth_rw_init_sigma`).
 
-The semi-parametric surface $`\varepsilon_{p,r,y,a,s}`$ runs over years
-and ages, so all five structures are available to it: `"iid"` and `"rw"`
-as above, `"2dar1"` for a separable first-order autoregression over ages
-and years, and `"3dmarg"`/`"3dcond"` for the three-dimensional Gaussian
-Markov random field over age, year and cohort described for selectivity,
-on the marginal or conditional variance. The correlated forms are the
-ones that make a growth surface estimable in practice: the deviations
-are not identified year by year and age by age from length data alone,
-and it is the correlation that lets neighboring ages and years share
-information. Its hyperparameters live in the semi-parametric half of
-`growth_pe_pars`, in the same slots the selectivity forms use, and the
-surface can be restricted to the ages and years the length data inform
-through `growth_semipar_ages` and `growth_semipar_years`.
-
-Both enter the objective unweighted, reported as $`L_{\text{GrowthTV}}`$
-and $`L_{\text{GrowthSemipar}}`$.
+The semi-parametric surface $`\varepsilon_{p,r,y,a,s}`$ can take the
+`"iid"`, `"rw"`, `"2dar1"`, and `"3dmarg"`/`"3dcond"` forms described
+for selectivity. The correlated forms are the ones that make a growth
+surface estimable in practice: the deviations are not identified year by
+year and age by age from length data alone, and it is the correlation
+that lets neighboring ages and years share information.
 
 ##### Movement
 
@@ -4609,22 +3299,15 @@ formulation, but their stochastic structure is shared.
 
 Each origin $`r`$ and destination $`r'`$ (each region under CTMC
 movement) has one deviation surface
-$`\boldsymbol{\epsilon}^{\text{Move}}_{r,r'}`$ over population $`p`$,
-year $`y`$, season $`\tau`$, age $`a`$ and sex $`s`$, and five switches
-say how the deviations vary over each dim: `move_year_re` and
-`move_age_re` take `"none"` (one value shared across the dim), `"iid"`
-(independent) or `"ar1"` (first order autoregressive), and
-`move_pop_re`, `move_seas_re` and `move_sex_re` take `"none"`, `"iid"`
-or `"us"` (an unstructured correlation). Every switch `"none"` is no
-deviations. `move_re_years`, `move_re_seas` and `move_re_ages` restrict
-the surface to those slots, and every other cell is zero.
+$`\boldsymbol{\epsilon}^{\text{Move}}_{r,r'}`$ over population, year,
+season, age and sex, where `move_year_re` and `move_age_re` take
+`"none"`, `"iid"` or `"ar1"`, and `move_pop_re`, `move_seas_re` and
+`move_sex_re` take `"none"`, `"iid"` or `"us"` (unstructured).
 
-Each surface is a stationary process whose covariance is the Kronecker
-product of the dims’ correlations, the composition the numbers at age
-state uses, at the marginal sd
+Each surface has a Kronecker product covariance, with marginal standard
+deviation
 $`\sigma^{*}_{r,r'} = \sigma_{r,r'} / \sqrt{(1 - \rho_{y,r,r'}^2)(1 - \rho_{a,r,r'}^2)}`$,
-where $`\sigma_{r,r'}`$ is the conditional sd the parameter holds, as
-$`\sigma_{\text{NAA}}`$ is:
+where $`\sigma_{r,r'}`$ is the estimated conditional standard deviation:
 
 ``` math
 \boldsymbol{\epsilon}^{\text{Move}}_{r,r'}
@@ -4638,27 +3321,11 @@ $`\sigma_{\text{NAA}}`$ is:
 ```
 
 where $`\mathbf{C}_{y}`$ and $`\mathbf{C}_{a}`$ are AR1 correlation
-matrices over years and ages, with $`\rho`$ estimated where the dim is
-`"ar1"` and zero where it is `"iid"`; $`\mathbf{C}_{p}`$,
-$`\mathbf{C}_{\tau}`$ and $`\mathbf{C}_{s}`$ are unstructured
-correlation matrices shared by every surface under `"us"` and identity
-under `"iid"`; and a dim that is `"none"` has one row. The density is
-evaluated as the numbers at age state penalty evaluates the state: the
-population, season and sex dims are whitened by the Cholesky factors of
-their correlations, and the year by age core of each remaining cell is
-the product of two AR1 densities with unit marginal variance
-(`dseparable` with `dautoreg` factors), with the deviations divided by
-$`\sigma^{*}`$. With no correlation on any dim $`\sigma^{*} = \sigma`$,
-this is a sum of independent normals, and each cell is penalized on its
-own.
-
-`move_pe_pars` holds $`\log \sigma_{r,r'}`$ and the two AR1 correlations
-on an unconstrained scale, $`\rho = 2 / (1 + e^{-2x}) - 1`$, one set per
-surface, and `move_pop_corr_pars`, `move_seas_corr_pars` and
-`move_sex_corr_pars` the unstructured ones. Under unstructured movement
-only pairs the adjacency matrix connects have a surface; under CTMC
-movement a deviation belongs to a single region, so $`r'`$ has one level
-and only a region no edge touches is left out.
+matrices over years and ages, $`\mathbf{C}_{p}`$, $`\mathbf{C}_{\tau}`$
+and $`\mathbf{C}_{s}`$ are unstructured correlation matrices under
+`"us"` and identity otherwise, and a dimension that is `"none"` has one
+row. Under unstructured movement, only pairs connected in the adjacency
+matrix have a surface.
 
 ###### Unstructured Markov Movement
 
@@ -4679,9 +3346,8 @@ transform.
 
 ###### CTMC Movement
 
-For CTMC movement, deviations act on habitat preference rather than on
-rates. A deviation is added to its own region’s preference before the
-taxis gradient is taken:
+For CTMC movement, deviations are added to the habitat preference of
+their region:
 
 ``` math
 h_{p,r,y,\tau,a,s}
@@ -4697,18 +3363,8 @@ $`y^ = \min(y, n_{\text{yrs}})`$), -
 $`\epsilon^{\text{Move}}_{p,r,y,\tau,a,s}`$ is the deviation, one per
 region rather than one per origin-destination pair.
 
-The taxis component of the generator is then built from $`h`$ exactly as
-it is without deviations, $`\dot{P} \propto h_{r'} - h_r`$ along the
-edge from $`r`$ to $`r'`$, and the diffusion rates $`\theta`$ are left
-alone. This formulation implies that: - one deviation moves every edge
-that touches its region, raising the rates into it and lowering the
-rates out of it, - the perturbed taxis is still the gradient of a
-preference surface, so the deviations describe where fish want to be
-rather than how fast they swap, - only differences in preference reach
-the generator, so adding a constant to every region’s deviation changes
-nothing and the level of the field is held only by the process error
-penalty, - time variation persists into projection years even when
-baseline covariates are kept fixed.
+The taxis component is then built from $`h`$ as without deviations, so
+one deviation changes every edge that touches its region.
 
 Deviations are applied only to off-diagonal elements (i.e., actual
 transitions), and the diagonal of the generator matrix is recomputed to
@@ -4742,46 +3398,25 @@ which with every switch `"iid"` or `"none"` reduces to
 \right]
 ```
 
-over the active cells. Under `move_year_re = "dsem"` every cell of every
-surface takes its density from the DSEM arrows instead and
-$`\ell_{\text{Move}}`$ is zero.
+over the active cells. Under `move_year_re = "dsem"`, the deviations
+take their density from the DSEM instead and $`\ell_{\text{Move}}`$ is
+zero.
 
 ##### Dynamic Structural Equation Model
 
-Any deviation process above (recruitment, the numbers at age state,
-growth, the semi-parametric growth surface, movement) can take its
-density from a dynamic structural equation model (DSEM; Thorson et
-al. 2024) instead of its own penalty, and covariate series can be
-brought in beside it. The DSEM is a grid $`x_{t,j}`$ of years
-$`t = 1, \ldots, T`$ by series $`j = 1, \ldots, J`$, where a series is a
-covariate, a latent state observed with error or missingness, or a
-deviation series such as `ln_RecDevs[p, r, t]`. Arrow lines
-(`from -> to, lag, name` for a path, `a <-> a, 0, name` for an
-innovation sd, `a <-> b, 0, name` for a covariance) build a precision
-matrix $`Q`$ over the whole grid, and a series’ cells are evaluated as a
-Gaussian Markov random field against it.
+Any deviation process above (recruitment, the numbers-at-age state,
+growth, the semi-parametric growth surface, movement) can instead take
+its density from a dynamic structural equation model (DSEM; Thorson et
+al. 2024), along with covariate series. Here, arrow lines
+(`from -> to, lag, name`) build a precision matrix $`Q`$ over a grid of
+years by series (covariates, latent states, and deviation series), which
+is evaluated as a Gaussian Markov random field.
 
-A deviation series linked to the DSEM leaves its own penalty through the
-parameter’s map mirror (`data$map_<parameter>`, `NA` at the linked
-cells), so no cell is charged twice, and a process module that declares
-`"dsem"` (`RecDevs_model`, `NAA_re`, `growth_tv_model`,
-`growth_semipar`, `move_year_re`) hands over every estimated cell and
-fixes the sd its own penalty would have read; for recruitment,
-$`\sigma_R`$ is then the series’ own sd line in the arrows. The DSEM’s
-log likelihood enters the joint objective as
-$`\ell^{\text{DSEM}} + \ell^{\text{DSEM,obs}}`$, the second term
-covering any covariate observed with error.
-
-With `n_proj_yrs_devs` set, every deviation array and the grid run past
-the last data year; those cells are random effects with no data behind
-them, so their conditional modes are the DSEM’s forecast and their
-Laplace standard errors its uncertainty, with no forecast code of its
-own. The operating model draws the grid jointly for every replicate from
-$`Q`$ (or year by year when an arrow is moderated) and writes each
-linked series into the array the population loop reads. See the “Dynamic
-Structural Equation Model” vignette for the full density, arrow
-notation, moderated and projected series, the observation families, and
-the recruitment bias correction.
+A deviation series linked to the DSEM is removed from its own penalty
+through the parameter’s map, and the DSEM log likelihood enters the
+objective function as $`\ell^{\text{DSEM}} + \ell^{\text{DSEM,obs}}`$,
+where the second term is for covariates observed with error. See the
+“Dynamic Structural Equation Model” vignette for further details.
 
 #### Joint Likelihood
 
@@ -4797,13 +3432,10 @@ above:
 
 Note that some of these components may be zero (i.e., if no priors are
 used) depending on the configuration of the model. The recruitment and
-initial age deviation penalties enter with their own separate weights
-($`\lambda^{\text{Rec}}`$, possibly per deviation, and
-$`\lambda^{\text{InitRec}}`$), while the recruitment level penalty and
-the stock-recruit residual penalty
-$`\sum_{p,r,y}^{}{-\log\ell\left( \xi_{p,r,y}^{\text{SR}} \right)}`$,
-when enabled, each enter as their own additional component with no
-weight of their own.
+initial age deviation penalties have their own weights
+($`\lambda^{\text{Rec}}`$ and $`\lambda^{\text{InitRec}}`$), while the
+recruitment level penalty and the stock-recruit residual penalty enter
+unweighted.
 
 ## References
 

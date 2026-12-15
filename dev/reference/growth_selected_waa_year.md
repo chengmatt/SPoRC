@@ -1,9 +1,9 @@
-# Selection-weighted weight at age for one year
+# Selectivity-weighted weight at age for one year
 
-A length-selective gear does not take fish evenly across an age, so the
-mean weight of what it takes is the weight averaged over the fleet's key
-re-weighted by selectivity, not the population mean. Applied only to the
-fleets that ask for it. Used for fishery and survey fleets alike.
+A length-selective gear does not catch fish evenly within an age, so the
+mean weight of its catch is the weight averaged over the fleet's key
+weighted by selectivity, rather than the population mean weight. Applied
+to fishery and survey fleets with `waa_selected = 1`.
 
 ## Usage
 
@@ -27,29 +27,32 @@ growth_selected_waa_year(
 
 - WAA_fleet:
 
-  Array `[pop, region, year, season, age, sex, fleet]` of the fleet
-  type's weight at age, returned with year `y` overwritten for the
-  fleets named in `waa_selected`.
+  Weight at age of the fleet type
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]`.
 
 - SizeAgeTrans_fleet:
 
-  Each fleet's size-age key.
+  Age-length key of each fleet
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]`.
 
 - sel_l:
 
-  Array `[region, year, len, sex, fleet]` of selectivity at length.
+  Selectivity at length
+  `[n_regions x n_yrs x n_lens x n_sexes x n_fleets]`.
 
 - wt_len_pars:
 
-  Array `[pop, region, sex, 2]` of weight-length parameters.
+  Weight-length parameters `[n_pop x n_regions x n_sexes x 2]`.
 
 - len_mid:
 
-  Bin midpoints the weight-length relationship is read at.
+  Length bin midpoints, where the weight-length relationship is
+  evaluated.
 
 - waa_selected:
 
-  Integer vector `[fleet]` (0/1).
+  Whether each fleet uses selectivity-weighted weight at age (`0` or
+  `1`), of length `n_fleets`.
 
 - y:
 
@@ -57,8 +60,8 @@ growth_selected_waa_year(
 
 - n_pop, n_regions, n_seas, n_sexes:
 
-  Dimensions.
+  Model dimensions.
 
 ## Value
 
-`WAA_fleet` with year `y` updated.
+`WAA_fleet` with year `y` updated for fleets with `waa_selected = 1`.

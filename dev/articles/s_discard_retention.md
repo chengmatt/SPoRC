@@ -457,8 +457,8 @@ legend("bottomright",
 We also compute relative error in SSB across all simulations and years
 to evaluate estimation performance. In general, we see that the model is
 unbiased and is able to recover the true spawning stock biomass values,
-though estiamtes later on demonstrate slightly larger biases (as
-expected, given data availiability in an age-structured model).
+though estimates later on demonstrate slightly larger biases (as
+expected, given data availability in an age-structured model).
 
 ``` r
 

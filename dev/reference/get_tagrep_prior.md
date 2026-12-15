@@ -1,8 +1,7 @@
-# Beta prior on tag reporting rate
+# Beta prior on tag reporting rates
 
-Called once from the "Tag Reporting Rate (Prior)" section of
-`SPoRC_rtmb.R`. Supports both a symmetric-beta parameterization
-(`type == 0`) and a mean/sd beta parameterization (`type == 1`).
+Beta prior on the fishery tag reporting rates, either symmetric
+(`type = 0`) or with a given mean and sd (`type = 1`).
 
 ## Usage
 
@@ -19,30 +18,33 @@ get_tagrep_prior(
 
 - conv_tag_fishrep_prior:
 
-  Data frame with columns `region`, `block`, `fleet`, `type` (0 =
-  symmetric beta, 1 = mean/sd beta), `mu`, `sd`, one row per penalized
-  parameter.
+  Data frame with columns `region`, `block`, `fleet`, `type`, `mu` and
+  `sd`, one row per parameter. Options for `type`:
+
+  - `0`: Symmetric beta on (0, 1), with `sd` as its concentration (see
+    [`dbeta_symmetric`](https://chengmatt.github.io/SPoRC/dev/reference/dbeta_symmetric.md))
+
+  - `1`: Beta with mean `mu` and standard deviation `sd`
 
 - conv_tag_fish_reporting_pars:
 
-  Array `[region, block, fish_fleet]` of tag reporting rate parameters
-  on the logit scale.
+  Tag reporting rates `[n_regions x n_blocks x n_fish_fleets]`, logit
+  scale.
 
 - prior_jacobian:
 
-  Integer. `1` adds the log-Jacobian of the logit to each row of either
-  type, see
+  Whether to add the log Jacobian of the logit to each row (default =
+  `0`), see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-  `0` (default) adds nothing.
 
 - jacobian_rows:
 
-  A `0` or `1` for each row, from
+  Whether each row adds the Jacobian (`0` or `1`), from
   [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md),
-  so the Jacobian is added once for each estimated parameter. `NULL`
-  (default) adds it on every row.
+  so it is added once per estimated parameter (default = `NULL`, every
+  row).
 
 ## Value
 
-Numeric scalar negative log-likelihood contribution, summed across all
-rows of `conv_tag_fishrep_prior`.
+Negative log likelihood, summed over the rows of
+`conv_tag_fishrep_prior`.

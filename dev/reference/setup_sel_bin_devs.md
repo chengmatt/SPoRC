@@ -1,10 +1,9 @@
-# Set up bin-override selectivity deviations for one selectivity data source
+# Set up selectivity bin deviations for one selectivity type
 
-Creates the bin-override deviation parameter array, its factor map, and
-its process-error hyperparameters, and records which bins each fleet
-overrides. Bins named here take a free annual selectivity value in place
-of the one the fleet's functional form gives, so an otherwise parametric
-curve can have a few freely estimated bins.
+Helper function that builds the bin deviation parameters, their map and
+their process error parameters. A bin named here gets a freely estimated
+selectivity value each year in place of the value from the fleet's
+functional form.
 
 ## Usage
 
@@ -24,34 +23,35 @@ setup_sel_bin_devs(
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - bin_dev_bins:
 
-  List with one element per fleet, each a vector of bins to override or
-  `NULL` for none, or `NULL` for no overrides anywhere.
+  List with one element per fleet (bins to replace, or `NULL` for none),
+  or `NULL` for none.
 
 - pe_model:
 
-  Character vector `[n_fleets]` giving the process-error structure of
-  the override deviations: `"none"`, `"iid"`, or `"rw"`.
+  Process error of the bin deviations for each fleet, `"none"`, `"iid"`
+  or `"rw"`.
 
 - prefix:
 
-  One of `"fish"`, `"ret"`, `"srv"`.
+  Selectivity type, `"fish"`, `"ret"` or `"srv"`.
 
 - n_fleets:
 
-  Integer. Number of fleets in this data source.
+  Number of fleets.
 
 - bins:
 
-  Integer. Number of age or length bins.
+  Number of age or length bins.
 
 - starting_values:
 
-  Named list of user-supplied starting values.
+  List of user starting values (default =
+  [`list()`](https://rdrr.io/r/base/list.html)).
 
 ## Value
 
-`input_list` with the parameter, map, and data entries added.
+Updated `input_list` with the bin deviation parameters, map and data.

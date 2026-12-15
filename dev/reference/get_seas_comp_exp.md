@@ -1,9 +1,8 @@
-# Predicted composition numbers for the seasons a data source is fit against
+# Expected composition numbers for the seasons an observation is fit to
 
-A composition set to `"aggSeas"` has one observation for the year, so
-the numbers behind it are summed over every season before they are
-turned into proportions. One set to `"spltSeas"` reads its own season
-alone.
+A composition fit as `"aggSeas"` is compared to numbers summed over all
+seasons of the year before they are made into proportions, while one fit
+as `"spltSeas"` uses its own season.
 
 ## Usage
 
@@ -15,21 +14,30 @@ get_seas_comp_exp(ExpArr, y, seas, f, seas_agg, p = NULL)
 
 - ExpArr:
 
-  Prediction array `[pop, region, year, season, bin, sex, fleet]`.
+  Predicted numbers
+  `[n_pop x n_regions x n_yrs x n_seas x n_bins x n_sexes x n_fleets]`.
 
-- y, seas, f:
+- y:
 
-  Year, season and fleet of the observation.
+  Year index of the observation.
+
+- seas:
+
+  Season index of the observation.
+
+- f:
+
+  Fleet index of the observation.
 
 - seas_agg:
 
-  Integer, `1` for a season total and `0` otherwise.
+  Whether the observation is a total over seasons (`1`) or not (`0`).
 
 - p:
 
-  Population index, or `NULL` for a regional data source, which sums
-  over populations.
+  Population index (default = `NULL`, summed over populations for a
+  regional data source).
 
 ## Value
 
-Array of predicted numbers with region, bin and sex left.
+Predicted numbers `[n_regions x n_bins x n_sexes]`.

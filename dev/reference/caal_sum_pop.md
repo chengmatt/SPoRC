@@ -1,10 +1,8 @@
 # Sum a conditional age-at-length array across populations
 
-The conditional age-at-length arrays have a population dimension the
-likelihood does not use, so it is summed away before the comparison. A
-single population needs only a reshape, which avoids an apply over a
-degenerate dim. With `caal_len_bin_map`, each age-at-length row then
-sums the model length bins it covers.
+Sums the population dimension, which the likelihood does not use, for
+one year, season and fleet. With `caal_len_bin_map`, each age-at-length
+row then sums the model length bins it covers.
 
 ## Usage
 
@@ -27,8 +25,8 @@ caal_sum_pop(
 
 - arr:
 
-  Array indexed population, region, year, season, length, age, sex,
-  fleet.
+  Array
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]`.
 
 - y, seas, f:
 
@@ -40,10 +38,9 @@ caal_sum_pop(
 
 - caal_len_bin_map:
 
-  Optional 0/1 matrix `[n_lens x n_caal_lens]`, the model length bins
-  each age-at-length row covers. `NULL` (default) keeps one row per
-  model bin.
+  Model length bins each age-at-length row covers, as 0 or 1
+  `[n_lens x n_caal_lens]` (default = `NULL`, one row per model bin).
 
 ## Value
 
-An array indexed region, length row, age, sex.
+Array `[n_regions x n_length_rows x n_ages x n_sexes]`.

@@ -1,12 +1,11 @@
-# Set up sex offsets on selectivity for one selectivity data source
+# Set up selectivity sex offsets for one selectivity type
 
-Parses the per-fleet sex-offset specification, stores the model flags,
-and creates the curve scale-offset parameters with their factor map.
-Under a `"par"` offset the sexes beyond the first store additive offsets
-on the first sex's transformed-scale fixed-effect parameters, which
-needs no new parameters, only the flag. Under a `"scale"` offset each
-sex beyond the first has a constant log-scale offset on its whole
-realized curve, estimated per region and block.
+Helper function that reads each fleet's sex offset, stores the flags,
+and builds the scale offset parameters and their map. A `"par"` offset
+makes the parameters of the later sexes offsets on the first sex's
+parameters, a `"scale"` offset is a constant log-scale offset on a later
+sex's whole curve, and an `"apical"` offset is an offset on the height
+of the double normal, each estimated by region and block.
 
 ## Usage
 
@@ -30,60 +29,55 @@ setup_sel_sex_offset(
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - sex_offset:
 
-  Character vector `[n_fleets]`: `"none"`, `"par"`, `"scale"`,
-  `"par_scale"`, `"apical"`, or `"par_apical"`.
+  Sex offset of each fleet, `"none"`, `"par"`, `"scale"`, `"par_scale"`,
+  `"apical"` or `"par_apical"`.
 
 - prefix:
 
-  One of `"fish"`, `"ret"`, or `"srv"`.
+  Selectivity type, `"fish"`, `"ret"` or `"srv"`.
 
 - n_fleets:
 
-  Integer. Number of fleets in this data source.
+  Number of fleets.
 
 - fleet_label:
 
-  Character used in messages.
+  Fleet label used in messages.
 
 - sel_model_arr:
 
-  Integer array `[region, year, fleet]` of functional forms, used to
-  refuse a scale offset on forms whose standardization would cancel it
-  (non-parametric forms 5 and 9).
+  Selectivity forms `[n_regions x n_years x n_fleets]`, used to refuse a
+  scale offset on the mean-standardized forms (`5` and `9`) and an
+  apical offset on any form but the double normal.
 
 - cont_tv_mat:
 
-  Integer matrix `[region, fleet]` of continuous time-varying
-  structures, used to refuse a scale offset under the semi-parametric
-  structures (3-5) for the same reason.
+  Time variation of each region and fleet `[n_regions x n_fleets]`, used
+  to refuse a scale offset under the semi-parametric forms (`3` to `5`).
 
 - max_blks:
 
-  Integer. Maximum number of selectivity blocks, sizing the scale
-  parameter array.
+  Maximum number of selectivity blocks.
 
 - sel_blocks:
 
-  Integer array `[region, year, fleet]` of selectivity block indices, so
-  a scale offset is only estimated for the blocks a fleet actually has
-  (the array is padded to `max_blks`).
+  Selectivity blocks `[n_regions x n_years x n_fleets]`, so offsets are
+  only estimated for the blocks a fleet has (default = `NULL`).
 
 - fixed_spec:
 
-  Character vector `[n_fleets]` of fixed-parameter sharing
-  specifications, or `NULL`. A `"par"` offset reads the later sexes'
-  slots as offsets on the first sex's, so a specification that shares
-  those slots across sexes (`"est_shared_s"`, `"est_shared_r_s"`) would
-  silently double the first sex's parameters and is refused.
+  Fixed parameter specification of each fleet (default = `NULL`), used
+  to refuse a par offset with `"est_shared_s"` or `"est_shared_r_s"`.
 
 - starting_values:
 
-  Named list of user-supplied starting values.
+  List of user starting values (default =
+  [`list()`](https://rdrr.io/r/base/list.html)).
 
 ## Value
 
-`input_list` with the flags, scale parameters, and map added.
+Updated `input_list` with the offset flags, scale parameters and map.

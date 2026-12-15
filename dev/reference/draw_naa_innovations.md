@@ -1,10 +1,10 @@
-# Draw state-space numbers-at-age innovations
+# Draw state-space numbers at age innovations
 
-Draws \\\eta\\ for a whole replicate at once. Drawing year by year would
-only work when the year dim is independent or Markov; a separable
-autoregression or a three-dimensional field correlates the whole span,
-so the array is built up front and applied as the year loop reaches each
-boundary.
+Draws \\\eta\\ for a whole replicate at once, since a separable AR1 or a
+three-dimensional field correlates the whole span of years. Correlation
+is applied one dimension at a time with each dimension's Cholesky
+factor, except under the three-dimensional forms, where age and year are
+drawn together from the sparse precision.
 
 ## Usage
 
@@ -17,25 +17,17 @@ draw_naa_innovations(sim_env, sim = NULL)
 - sim_env:
 
   Simulation environment with the settings from
-  [`Setup_Sim_NAA_state`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_NAA_state.md)
-  and the dimensions.
+  [`Setup_Sim_NAA_state`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_NAA_state.md).
 
 - sim:
 
-  Replicate whose standard normals, `naa_z[,,,,,,sim]` from
-  [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md),
-  are colored and scaled. `NULL`, or an environment without `naa_z`,
-  draws new ones.
+  Replicate whose standard normals (`naa_z[,,,,,,sim]` from
+  [`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md))
+  are used (default = `NULL`). `NULL`, or an environment without
+  `naa_z`, draws new ones.
 
 ## Value
 
-Array `[pop, region, year, season, age, sex]` of innovations, zero
-outside the active ages, years and seasons.
-
-## Details
-
-Correlation is imposed dim by dim on independent normals, applying each
-dim's Cholesky factor in turn, which is the reverse of how the penalty
-whitens them. The three-dimensional field is the exception: its cohort
-term couples age and year, so those two dims are drawn together from the
-sparse precision rather than separately.
+Array of innovations
+`[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`, zero outside
+the ages, years and seasons the state covers.

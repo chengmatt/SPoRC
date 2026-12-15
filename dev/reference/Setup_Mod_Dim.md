@@ -1,12 +1,9 @@
-# Initialize model dimension settings
+# Set up dimensions for the estimation model
 
-Creates the foundational `input_list` object used throughout the
-estimation model setup. All downstream configuration functions
-([`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md),
-etc.) expect an `input_list` produced by this function. Dimension
-vectors and scalars are stored in `$data`, with empty `$par` and `$map`
-sublists ready to be populated by subsequent setup calls. Optionally, a
-`$config` sublist can be stored to retain model configuration options.
+Creates the `input_list` used by the other model setup functions, with
+model dimensions in `$data` and empty `$par` and `$map` lists. This is
+the first function called when setting up a model, followed by
+[`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md).
 
 ## Usage
 
@@ -38,154 +35,142 @@ Setup_Mod_Dim(
 
 - years:
 
-  Numeric vector of calendar years included in the model (e.g.,
-  `1990:2024`). The length of this vector determines `n_years`
-  throughout the model.
+  Model years (required), e.g., `1960:2024`.
 
 - ages:
 
-  Numeric vector of modeled age classes (e.g., `2:31` for a model
-  spanning ages 2-31). The final element is treated as a plus-group.
+  Modeled ages (required), e.g., `2:31`. The last age is a plus group.
 
 - lens:
 
-  Numeric vector of length bin midpoints. Set to `NULL` when length data
-  are not modeled; a scalar placeholder of `1` is stored internally in
-  that case.
+  Length bins (required). `NULL` when lengths are not modeled.
 
 - n_pop:
 
-  Positive integer. Number of distinct populations (default `1`).
-  Populations can have independent stock-recruit relationships and natal
-  regions but share the spatial domain defined by `n_regions`.
+  Number of populations (default = `1`). Populations can have their own
+  stock-recruitment relationship and natal region.
 
 - natal_region:
 
-  Integer vector of length `n_pop` mapping each population to its natal
-  region (1-indexed). Defaults are applied when `NULL`:
+  Natal region of each population, a vector of length `n_pop` (default =
+  `NULL`). When `NULL`:
 
-  - `n_regions == 1`: all populations assigned to region 1.
+  - `n_regions = 1`: All populations are in region 1
 
-  - `n_pop == n_regions`: one-to-one mapping (`1:n_pop`).
+  - `n_pop = n_regions`: One population per region (`1:n_pop`)
 
-  - `n_pop == 1`: assigned to region 1.
+  - `n_pop = 1`: The population is in region 1
 
-  Must be supplied explicitly when `n_pop > 1`, `n_pop != n_regions`,
-  and `n_regions > 1`, as no sensible default exists when populations
-  must share a natal region.
+  Must be supplied when `n_pop > 1`, `n_regions > 1` and
+  `n_pop != n_regions`.
 
 - n_seas:
 
-  Positive integer. Number of seasons within each year (default `1`).
+  Number of seasons in a year (default = `1`).
 
 - seasdur:
 
-  Numeric vector of length `n_seas` giving the duration of each season
-  as a fraction of a year (values should sum to 1). Defaults to `1` for
-  a single season or `rep(1 / n_seas, n_seas)` for equal-length seasons
-  when `n_seas > 1`.
+  Duration of each season as a fraction of a year, a vector of length
+  `n_seas` summing to one (default = `1` for one season, otherwise equal
+  seasons).
 
 - n_regions:
 
-  Positive integer. Number of spatial regions.
+  Number of regions (required).
 
 - n_sexes:
 
-  Integer. Number of sexes; must be `1` (sex-aggregated) or `2`
-  (sex-structured).
+  Number of sexes, `1` or `2` (required).
 
 - n_fish_fleets:
 
-  Positive integer. Number of fishery fleets.
+  Number of fishery fleets (required).
 
 - n_srv_fleets:
 
-  Positive integer. Number of survey fleets.
+  Number of survey fleets (required).
 
 - n_proj_yrs_devs:
 
-  Non-negative integer. Number of projection years for which deviation
-  parameters (`ln_RecDevs`, `move_devs`, `ln_fishsel_devs`,
-  `ln_srvsel_devs`) are allocated. Set to `0` (default) when projections
-  beyond the assessment period are not required.
+  Number of projection years for which deviations (e.g., `ln_RecDevs`,
+  `move_devs`, `ln_fishsel_devs`, `ln_srvsel_devs`) are estimated
+  (default = `0`).
 
 - do_internal_comp_osa:
 
-  Logical. If `TRUE`, allows OSA residuals for composition datasets.
-  Default `FALSE`.
+  Whether OSA residuals can be computed for composition data (default =
+  `FALSE`).
 
 - do_internal_conv_tag_osa:
 
-  Logical. If `TRUE`, allows OSA residuals for tagging datasets. Default
-  `FALSE`.
+  Whether OSA residuals can be computed for conventional tagging data
+  (default = `FALSE`).
 
 - bias_correct_pe:
 
-  Which log scale process deviations are centered on minus half their
-  marginal variance, so the process they act on keeps its mean. `"rec"`
-  (default) the recruitment and initial age deviations, which is every
-  model's behavior before this existed; `"all"` those plus the numbers
-  at age state; `"none"` nothing. The bias ramp (`do_rec_bias_ramp`,
-  `bias_year`) still scales the recruitment part.
+  Which log-scale process deviations are bias corrected, by centering
+  them on minus half their variance (default = `"rec"`). Options:
+
+  - `"none"` (`0`): None
+
+  - `"rec"` (`1`): Recruitment and initial age deviations
+
+  - `"all"` (`2`): Recruitment, initial age and numbers at age
+    deviations
+
+  The recruitment bias ramp (`do_rec_bias_ramp` in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md))
+  still applies to recruitment.
 
 - bias_correct_oe:
 
-  Whether a lognormally fit observation is predicted at its mean rather
-  than its median, by subtracting sigma^2/2 from the log prediction. `0`
-  (default) predicts the median, every model's behavior before this
-  existed.
+  Whether lognormal observations are predicted at their mean (`1`) or
+  median (`0`), by subtracting \\\sigma^2/2\\ from the log prediction
+  (default = `0`).
 
 - prior_jacobian:
 
-  Whether a prior stated on the natural scale of a parameter estimated
-  on a log or logit scale adds the log-Jacobian of that transformation.
-  `0` (default) adds nothing, every model's behavior before this
-  existed, and is what a penalized likelihood fit should use. `1` adds
-  it, which sampling the posterior (MCMC) needs for the prior to be the
-  one stated: the `"par_normal"` selectivity prior, the beta priors on
-  steepness, stray rate and tag reporting rate, and the Dirichlet priors
-  on recruitment apportionment and unstructured movement. The lognormal
-  priors (catchability, natural mortality, R0, `"par"` selectivity rows)
-  need none. A `"value"` selectivity row and the Dirichlet prior on
-  continuous-time movement have no closed form and get none. The term is
-  added once for each parameter the map leaves estimated: a row on a
-  fixed parameter, or on one an earlier row reads, adds none, and a
-  Dirichlet row leaves out the proportions whose logits the map fixes.
+  Whether a prior on the natural scale of a parameter estimated on the
+  log or logit scale adds the log-Jacobian of that transformation
+  (default = `0`). Options:
+
+  - `0`: No, for penalized likelihood fits
+
+  - `1`: Yes, for MCMC
+
+  This applies to the `"par_normal"` selectivity prior, the beta priors
+  on steepness, stray rate and tag reporting rate, and the Dirichlet
+  priors on recruitment apportionment and unstructured movement.
 
 - verbose:
 
-  Logical. If `TRUE`, prints a summary of all dimension settings to the
-  console via [`message()`](https://rdrr.io/r/base/message.html) after
-  setup. Default `FALSE`.
+  Whether setup messages are printed (default = `FALSE`).
 
 - store_config:
 
-  Logical. If `TRUE`, stores configuration of the model. Default is
-  `FALSE`
+  Whether the setup options are stored in `input_list$config` (default =
+  `FALSE`).
 
 ## Value
 
-A named list (`input_list`) with three sublists:
+An `input_list` containing:
 
 - `$data`:
 
-  Dimension scalars and vectors stored for use by the TMB/RTMB objective
-  function: `years`, `ages`, `lens`, `n_pop`, `n_regions`,
+  Model dimensions (`years`, `ages`, `lens`, `n_pop`, `n_regions`,
   `natal_region`, `n_seas`, `seasdur`, `n_sexes`, `n_fish_fleets`,
-  `n_srv_fleets`, `n_proj_yrs_devs`.
+  `n_srv_fleets`, `n_proj_yrs_devs`) and the bias correction and prior
+  Jacobian settings.
 
 - `$par`:
 
-  Empty list to be populated with parameter starting values by
-  downstream setup functions.
+  Empty list for parameter starting values.
 
 - `$map`:
 
-  Empty list to be populated with TMB/RTMB factor maps by downstream
-  setup functions.
+  Empty list for parameter mapping.
 
-The top-level `$verbose` flag is also set and respected by all
-subsequent setup functions.
+`$verbose` and `$store_config` are also stored.
 
 ## See also
 

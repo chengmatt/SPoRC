@@ -1,12 +1,13 @@
 # Penalty on catchability deviations
 
-Annual deviations from a fleet's block catchability, taken as
-independent, a random walk or an ar1. A fleet whose deviations a dsem
-has taken over gets no penalty here, since the mirror blanks those
-cells. A region and fleet's first estimated year, wherever
-`map_ln_q_devs` puts it (e.g. under `q_re_years`), gets a random walk's
-diffuse `q_rw_init_sigma` start or an ar1's stationary marginal sd; a
-later fixed year is passed through at its fixed value instead.
+Penalty on the annual deviations from each fleet's block catchability,
+as iid, a random walk or an AR(1) (see
+[`get_dev_pe_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_dev_pe_nLL.md)).
+Fleets whose deviations are taken over by a dsem are not penalized here.
+The first estimated year of each region and fleet (set by
+`map_ln_q_devs`, e.g., under `q_re_years`) uses `q_rw_init_sigma` for a
+random walk or the stationary sd for an AR(1), while a later fixed year
+is passed through at its fixed value.
 
 ## Usage
 
@@ -25,34 +26,43 @@ Get_q_dev_penalty(
 
 - ln_q_devs:
 
-  Array `[n_regions, n_yrs_total, n_fleets]` of log-scale catchability
-  deviations.
+  Catchability deviations `[n_regions x n_yrs_total x n_fleets]`, log
+  scale (required).
 
 - ln_sigma_q:
 
-  Array `[n_regions, n_fleets]` of log-scale deviation standard
-  deviations.
+  Deviation sd `[n_regions x n_fleets]`, log scale (required).
 
 - q_rho:
 
-  Array `[n_regions, n_fleets]` of unconstrained ar1 correlations, read
-  only where `q_model` is ar1.
+  AR(1) correlation `[n_regions x n_fleets]`, unconstrained (required).
+  Only used for AR(1) fleets.
 
 - q_model:
 
-  Integer vector `[n_fleets]`: 1 none, 2 iid, 3 random walk, 4 ar1, 5
-  dsem.
+  Deviation structure of each fleet, of length `n_fleets` (required).
+  Options:
+
+  - `1`: None
+
+  - `2`: iid
+
+  - `3`: Random walk
+
+  - `4`: AR(1)
+
+  - `5`: dsem (penalized by the dsem, not here)
 
 - map_ln_q_devs:
 
-  Numeric array of map levels the same shape as `ln_q_devs`, `NA` where
-  a cell is not penalized.
+  Map of `ln_q_devs`, `NA` where a cell is not penalized (default =
+  `NULL`).
 
 - q_rw_init_sigma:
 
-  Standard deviation of the first estimated year of a random walk, or
-  `NA` to start it at zero under its own sigma.
+  Standard deviation of the first estimated year of a random walk
+  (default = `NA`, which starts the walk at zero with its own sigma).
 
 ## Value
 
-Negative log density, summed over regions, years and fleets.
+Negative log likelihood, summed over regions, years and fleets.

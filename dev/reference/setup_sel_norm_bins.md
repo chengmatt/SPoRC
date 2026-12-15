@@ -1,8 +1,9 @@
-# Build the selectivity standardization window
+# Set up the bins selectivity is standardized over
 
-Records which bins the mean-one standardization averages over for each
-fleet. Every bin is the default; a fleet whose catchability is defined
-against only part of the bin range standardizes over that part instead.
+Helper function that records which bins the mean-one standardization of
+selectivity averages over for each fleet. Every bin is the default,
+while a fleet whose catchability is defined against part of the bin
+range is standardized over that part.
 
 ## Usage
 
@@ -14,20 +15,25 @@ setup_sel_norm_bins(input_list, sel_norm_bins, prefix, n_fleets, bins)
 
 - input_list:
 
-  Input list to append to
+  Input list with `$data`.
 
 - sel_norm_bins:
 
-  List with one element per fleet, or NULL for every bin
+  List with one element per fleet (bin indices, or `NULL` for all bins),
+  or `NULL` for all bins.
 
 - prefix:
 
-  One of "fish", "ret" or "srv"
+  Selectivity type, `"fish"`, `"ret"` or `"srv"`.
 
 - n_fleets:
 
-  Number of fleets
+  Number of fleets.
 
 - bins:
 
-  Number of bins
+  Number of bins.
+
+## Value
+
+Updated `input_list` with `$data$<prefix>_sel_norm_bins`.

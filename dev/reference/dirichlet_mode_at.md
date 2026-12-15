@@ -1,9 +1,8 @@
-# A Dirichlet moved so its mode sits at given fractions
+# Move a Dirichlet prior so its mode is at given fractions
 
-The concentration (the sum of `alpha`) is kept, so the prior keeps its
-strength and loses its pull at `frac`. A Dirichlet whose concentration
-is at or below its number of cells has no interior mode and is returned
-as given.
+The concentration (`sum(alpha)`) is kept. A Dirichlet with no interior
+mode (concentration at or below the number of cells) is returned as
+given.
 
 ## Usage
 
@@ -19,13 +18,13 @@ dirichlet_mode_at(alpha, frac, prior_jacobian = 0)
 
 - frac:
 
-  Fractions summing to one, the same length.
+  Fractions summing to one, the same length as `alpha`.
 
 - prior_jacobian:
 
-  Integer. `1` when the fit adds the multinomial logit's Jacobian to the
-  prior, which puts its peak on the logit scale at the mean, so the mean
-  is put at `frac`. `0` (default) puts the mode there.
+  Whether the fit adds the Jacobian of the multinomial logit to the
+  prior (default = `0`). Under `1`, the mean rather than the mode is
+  moved to `frac`.
 
 ## Value
 

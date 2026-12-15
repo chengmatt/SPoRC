@@ -132,12 +132,12 @@ executed, assuming that data are available every fifth year.
 Accordingly, assessments will be conducted every five years, with catch
 advice set five years in advance. Future recruitment will be sampled
 from the burn-in period, while uncertainty in the composition data
-(input sample sizes) will follow the fishing mortality pattern. If the
-assessment estimated a state-space process on numbers at age, its
-standard deviations and correlations are reused as well and the state
-stays active through the projection, so the operating model keeps
-generating process error rather than running deterministically once the
-data stop.</p>
+(input sample sizes) will follow the fishing mortality pattern.
+Additionally, if the state was turned on in the assessment (numbers at
+age estimated as a state-space process), its standard deviations and
+correlations are also used, and the state remains on throughout the
+closed-loop years, such that the operating model continues to generate
+process error rather than being deterministic once the data end.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">closed_loop_yrs</span> <span class="op">&lt;-</span> <span class="fl">30</span> <span class="co"># number of closed loop years to do</span></span>
 <span><span class="va">burnin_years</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">data</span><span class="op">$</span><span class="va">years</span><span class="op">)</span> <span class="co"># number of conditioning years</span></span>
@@ -435,12 +435,14 @@ Project the population forward to determine catch advice using either
 true OM values or EM estimates.<br>
 8. <strong>Convert Catch Advice to Fishing Mortality</strong> TACs are
 converted to fishing mortality rates for the simulation to use in the
-next year, completing the feedback loop. <code><a href="../reference/catch_to_F_om.html">catch_to_F_om()</a></code>
-finds the F by region, season and fleet that takes each TAC from the
-simulated population, with fleets in a region sharing total mortality
-and earlier seasons’ catch removed before later seasons are fished. TACs
-are in biomass by default; set <code>target_units = "abd"</code> for a
-fleet managed in numbers.</p>
+next year, completing the feedback loop. Here,
+<code><a href="../reference/catch_to_F_om.html">catch_to_F_om()</a></code> solves for the fishing mortality rate by
+region, season, and fleet that removes each TAC from the simulated
+population, where fleets within a region share total mortality and catch
+from earlier seasons is removed before later seasons are fished. Note
+that TACs are assumed to be in biomass by default, although
+<code>target_units = "abd"</code> can be specified for fleets managed in
+numbers.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span> <span class="co"># set seed</span></span>
 <span><span class="va">sim_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_sim_env.html">Setup_sim_env</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">)</span> <span class="co"># Setup simulation environment using conditioned values</span></span>

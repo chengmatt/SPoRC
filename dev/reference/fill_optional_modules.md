@@ -1,15 +1,15 @@
-# Handle the optional modules when they were not set up
+# Fill in the optional modules when they were not set up
 
-Movement, tagging and the dsem are all optional. A model with one region
-has no movement to estimate and a model with no tagging data needs none
-of the tagging settings, so
-[`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-calls those two setups with their off settings rather than requiring the
-user to. Movement is only defaulted for one region, since more than one
-has no population dynamics without it. The dsem needs no settings when
-it was not set up, since the objective skips its density entirely, so
-the only case to catch is a module that declared `"dsem"` without one
-being given.
+Helper function used by
+[`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
+Movement and tagging are optional, so a one-region model without
+[`Setup_Mod_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)
+and a model without
+[`Setup_Mod_Tagging`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Tagging.md)
+get those modules turned off, while a model with more than one region
+and no movement stops. A module that declared `"dsem"` without a call to
+[`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+also stops.
 
 ## Usage
 
@@ -19,11 +19,20 @@ fill_optional_modules(data, parameters, mapping)
 
 ## Arguments
 
-- data, parameters, mapping:
+- data:
 
-  The three lists
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md)
-  was given.
+  List of data given to
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
+
+- parameters:
+
+  Parameter list given to
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
+
+- mapping:
+
+  Map list given to
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 ## Value
 

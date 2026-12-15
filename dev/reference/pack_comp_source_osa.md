@@ -1,10 +1,15 @@
-# Pack one composition data source's observations for OSA residuals
+# Pack one composition data source for OSA residuals
 
-Builds the two flat observation vectors
-[`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-needs, one holding the fleets on a discrete likelihood and one the
-fleets on a continuous one. Either is `NULL` when no fleet uses that
-family.
+Builds the two observation vectors for
+[`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html), one
+for fleets with a discrete likelihood and one for fleets with a
+continuous likelihood (either is `NULL` when no fleet uses that family).
+The vectors are registered with
+[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html) where this
+function is called, since `OBS` names each observation after the
+variable it is called on, which
+[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
+uses to find each data source.
 
 ## Usage
 
@@ -40,52 +45,62 @@ pack_comp_source_osa(
 
 - WtArr:
 
-  Likelihood weight applied to a multinomial.
+  Multinomial weight.
 
 - UseArr:
 
-  Integer array flagging which cells are fit.
+  Indicator of the cells that are fit.
 
 - TypeMat:
 
-  Integer codes naming how each year and fleet's compositions are split,
-  over year by fleet.
+  Composition type of each year and fleet `[n_yrs x n_fleets]`, see
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md).
 
 - LikeTypeVec:
 
-  Integer likelihood per fleet.
+  Likelihood code of each fleet.
 
 - comp_bins_spec:
 
-  Array of 0/1 flags over bin by fleet naming the bins this data source
-  is fit over. All ones means the whole range.
+  Bins each fleet is fit over `[n_obs_bins x n_fleets]`, `0` or `1`. All
+  ones fits every bin.
+
+- n_yrs:
+
+  Number of years.
+
+- n_seas:
+
+  Number of seasons.
+
+- n_fleets:
+
+  Number of fleets.
+
+- n_sexes:
+
+  Number of sexes.
+
+- n_pop:
+
+  Number of populations.
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source, whose arrays
-  have a leading population dimension and are never summed over
-  populations.
+  Whether this is a population-specific data source, with a leading
+  population dimension (default = `FALSE`).
 
 - addtocomp:
 
-  Small constant added to a composition.
+  Constant added to compositions (default = `0`).
 
 - do_internal_comp_osa:
 
-  Logical. `TRUE` sends the data source to
-  [`eval_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_comp_source_osa.md),
-  which reads the vectors `pack_comp_source_osa` built.
+  Whether to evaluate the data source from the OSA observation vectors
+  with
+  [`eval_comp_source_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_comp_source_osa.md)
+  (default = `FALSE`).
 
 ## Value
 
 A list with `discrete` and `continuous`.
-
-## Details
-
-The result is registered with
-[`OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html) at the call
-site rather than here. `OBS` takes an observation's name from the
-variable it is called on, and
-[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-looks each data source up under that name, so registering inside this
-function would give every data source the same one.

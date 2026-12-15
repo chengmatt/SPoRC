@@ -1,11 +1,9 @@
-# Map an estimated index observation error standard deviation
+# Map the estimated index observation error
 
-Shared by
+Maps the estimated index standard deviation (one value per fleet) for
 [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
 and
-[`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md),
-which hold the same parameter under different names and over a different
-fleet dimension.
+[`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md).
 
 ## Usage
 
@@ -17,39 +15,28 @@ do_sigmaIdx_mapping(input_list, spec, fleet_field, par_name, fleet_map = NULL)
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists.
+  Input list with `$data`, `$par` and `$map`.
 
 - spec:
 
-  Character scalar. One of `"fix"`, `"est_additive"`, `"est_quadrature"`
-  or `"est_replace"`.
+  How the estimated standard deviation is used. Options: `"fix"`,
+  `"est_additive"` (added to the standard errors), `"est_quadrature"`
+  (added in quadrature) or `"est_replace"` (replaces the standard
+  errors).
 
 - fleet_field:
 
-  Character. Name of the `$data` field giving the number of fleets,
   `"n_fish_fleets"` or `"n_srv_fleets"`.
 
 - par_name:
 
-  Character. Name of the parameter to map, e.g. `"ln_sigmaSrvIdx"`.
+  Parameter name, e.g., `"ln_sigmaSrvIdx"`.
 
 - fleet_map:
 
-  Optional integer vector of length `n_fleets`. Fleets sharing a value
-  share a parameter, and `NA` fixes that fleet at its starting value.
-  Defaults to one free parameter per fleet. Useful when a reference
-  assessment estimated some fleets and pinned others at a bound.
+  Integer vector with one value per fleet, where equal values share a
+  parameter and `NA` fixes a fleet (default = `NULL`, one per fleet).
 
 ## Value
 
-The input `input_list` with `$map$<par_name>` set.
-
-## Details
-
-The parameter is one value per fleet. Index standard errors are reported
-per observation, so a year-resolved estimated standard deviation would
-place one parameter on one observation and drive the likelihood to
-negative infinity; see
-[`check_spec_map_identifiable`](https://chengmatt.github.io/SPoRC/dev/reference/check_spec_map_identifiable.md)
-for the same problem in the catch and fishing mortality sigmas, which
-are dimensioned that way for other reasons.
+Updated `input_list` with the parameter mapping.

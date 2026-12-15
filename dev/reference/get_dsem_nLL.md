@@ -1,9 +1,11 @@
 # Negative log density of the dsem grid
 
-The grid is a multivariate normal with mean \\\mu\\ and precision \\Q =
-(I - B)^{\top} V^{-1} (I - B)\\: \$\$-\ell = -\tfrac{1}{2}\log\|Q\| +
-\tfrac{1}{2}(x - \mu)^{\top} Q (x - \mu) + \tfrac{n}{2}\log 2\pi,\$\$
-evaluated by [`RTMB::dgmrf`](https://rdrr.io/pkg/RTMB/man/MVgauss.html).
+The grid is multivariate normal with mean \\\mu\\ and precision \\Q =
+(I - B)^{T} V^{-1} (I - B)\\, evaluated with
+[`RTMB::dgmrf`](https://rdrr.io/pkg/RTMB/man/MVgauss.html). When a
+series has an sd of zero, its cells are solved from the others and the
+density is on the remaining cells, with the precision from
+[`get_dsem_Q_oo`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_Q_oo.md).
 
 ## Usage
 
@@ -22,42 +24,44 @@ get_dsem_nLL(
 
 ## Arguments
 
-- dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid:
+- dsem_beta:
 
-  As in
-  [`get_dsem_matrices`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_matrices.md).
+  Estimated path and covariance coefficients, one per line.
+
+- ln_dsem_sd:
+
+  Estimated sds, one per sd line, log scale.
+
+- x_grid:
+
+  Grid values `[year x series]`.
 
 - mu_grid:
 
-  Matrix `[year, series]` of series means: a covariate's mean, zero for
-  a deviation series, and the log deterministic prediction for a numbers
-  at age series. The density reads `x_grid - mu_grid`, so for numbers at
-  age that difference is the innovation, which is stored nowhere.
+  Series means `[year x series]`: the covariate mean, zero for a
+  deviation series, and the log deterministic prediction for a numbers
+  at age series.
+
+- dsem_model:
+
+  Output of
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md).
+
+- dsem_cells:
+
+  Output of
+  [`get_dsem_cells`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_cells.md).
 
 - delta0:
 
-  Optional numeric vector, one first-year offset per series.
+  First-year offset for each series (default = `NULL`).
 
 - grid:
 
-  Optional output of
+  Output of
   [`get_dsem_grid`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_grid.md)
-  for this call, which the objective already holds, so the projection is
-  not repeated.
+  for this call, if already computed (default = `NULL`).
 
 ## Value
 
-Scalar negative log density.
-
-## Details
-
-A first-year offset \\\delta_0\\ shifts year one of each series and is
-propagated through the paths by \\(I - B)^{-1}\\, which is how an AR1
-started off its mean decays back at \\\rho^{t-1}\\.
-
-A series whose sd is fixed at zero makes \\V\\ singular, so that \\Q\\
-does not exist and the model is reduced rank. Its cells are solved out
-of the others instead and the density is on what is left, with the
-precision
-[`get_dsem_Q_oo`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_Q_oo.md)
-builds.
+Negative log density (scalar).

@@ -1,10 +1,11 @@
 # Write years of one replicate's growth into the operating model
 
-Weight at age, the size-age keys, and then what the fit forms from them
-in `compute_mortality_year`: a fleet asking for it gets the weight of
-what it selects, and with selectivity at length each fleet's selectivity
-at age is its curve read through the key. Weight at age is left alone
-when the fit takes it as data (`derive_waa = 0`).
+Writes weight at age, the size-age transition matrix, and what the
+estimation model forms from them in
+[`compute_mortality_year`](https://chengmatt.github.io/SPoRC/dev/reference/compute_mortality_year.md):
+the weight of what each fleet selects, and under selectivity at length,
+each fleet's selectivity at age. Weight at age is left as is when it is
+supplied as data (`derive_waa = 0`).
 
 ## Usage
 
@@ -16,16 +17,21 @@ take_sim_growth_years(sim_env, sim, growth, yrs)
 
 - sim_env:
 
-  Simulation environment holding `growth_length_sel` from
-  `Setup_Sim_Growth_RE` or `Setup_Sim_DSEM`.
+  Simulation environment with `growth_length_sel` from
+  [`Setup_Sim_Growth_RE`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md)
+  or
+  [`Setup_Sim_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md).
 
 - sim:
 
-  Replicate.
+  Replicate index.
 
 - growth:
 
-  Growth list from `Get_Growth` or `Get_Growth_Year`.
+  Growth list from
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+  or
+  [`Get_Growth_Year`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md).
 
 - yrs:
 
@@ -33,4 +39,4 @@ take_sim_growth_years(sim_env, sim, growth, yrs)
 
 ## Value
 
-`invisible(NULL)`; `sim_env` is modified in place.
+`invisible(NULL)`. `sim_env` is modified in place.

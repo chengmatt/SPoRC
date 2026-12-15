@@ -1,11 +1,10 @@
-# Make the data effectively exact
+# Make the simulated data near perfect
 
-Every observation gets a standard deviation of `obs_sd` and every
-composition a sample size of `iss`. Process error is left alone, being
-part of the truth. That covers the population-specific at-age sources,
-the estimated part of an index sd, and a multivariate normal index,
-whose covariance keeps its correlations at a marginal sd of `obs_sd`.
-Tag recaptures are counts and keep their error.
+Sets every observation sd to `obs_sd` and every nonzero input sample
+size to `iss`, including the population-specific and at-age data sources
+and the estimated part of an index sd. Process error is left as is. A
+multivariate normal index keeps its correlations at a marginal sd of
+`obs_sd`, and tag recaptures keep their error.
 
 ## Usage
 
@@ -17,15 +16,15 @@ make_data_perfect(sim_list, obs_sd = 0.001, iss = 1e+06)
 
 - sim_list:
 
-  The simulation list, once the setup routines have filled it.
+  Simulation list after the `Setup_Sim_*` functions.
 
 - obs_sd:
 
-  Observation standard deviation to impose. Default `1e-3`.
+  Observation sd to use (default = `1e-3`).
 
 - iss:
 
-  Input sample size to impose on every composition. Default `1e6`.
+  Input sample size to use for every composition (default = `1e6`).
 
 ## Value
 

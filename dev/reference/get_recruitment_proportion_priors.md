@@ -1,9 +1,8 @@
-# Dirichlet/beta priors on recruitment apportionment
+# Priors on recruitment apportionment and stray rates
 
-Combines the recruitment regional apportionment prior, seasonal
-apportionment prior, and stray rate prior, since all three feed the
-single `rec_prop_nLL` accumulator in `SPoRC_rtmb.R`. Called once from
-the "Recruitment Proportions (Prior)" / "Stray Rates (Prior)" sections.
+Combines the Dirichlet priors on the regional and seasonal apportionment
+of recruitment and the beta prior on stray rates, which all go into
+`rec_prop_nLL`.
 
 ## Usage
 
@@ -33,75 +32,78 @@ get_recruitment_proportion_priors(
 
 - use_rec_region_prop_prior:
 
-  Integer (0/1) switch for the regional apportionment prior.
+  Whether to use the regional apportionment prior (`0` or `1`).
 
 - rec_region_prop_prior:
 
-  Data frame with columns `pop` and `alpha` (list column of Dirichlet
+  Data frame with columns `pop` and `alpha` (a list column of Dirichlet
   concentration vectors).
 
 - rec_region_prop:
 
-  Array `[pop, region]` of recruitment regional apportionment.
+  Regional apportionment of recruitment `[n_pop x n_regions]`.
 
-- use_rec_seas_prop_prior, use_fixed_rec_seas_prop:
+- use_rec_seas_prop_prior:
 
-  Integer (0/1) switches; the seasonal apportionment prior is skipped
-  when seasonal apportionment is fixed rather than estimated.
+  Whether to use the seasonal apportionment prior (`0` or `1`).
+
+- use_fixed_rec_seas_prop:
+
+  Whether seasonal apportionment is fixed (`0` or `1`). The seasonal
+  prior is not used when it is fixed.
 
 - rec_seas_prop_prior:
 
-  Data frame with columns `pop` and `alpha` (list column of Dirichlet
+  Data frame with columns `pop` and `alpha` (a list column of Dirichlet
   concentration vectors).
 
 - rec_seas_prop:
 
-  Array `[pop, season]` of recruitment seasonal apportionment.
+  Seasonal apportionment of recruitment `[n_pop x n_seas]`.
 
 - rec_lag, spawn_seas, n_seas:
 
-  Integers controlling which seasons are structurally zero (age-0
-  recruits before the spawning event) and so excluded from the seasonal
-  Dirichlet prior.
+  Recruitment lag, spawning season and number of seasons, used to drop
+  seasons with no recruits (age-0 recruits before spawning) from the
+  seasonal prior.
 
 - use_stray_rate_prior:
 
-  Integer (0/1) switch for the stray rate prior.
+  Whether to use the stray rate prior (`0` or `1`).
 
 - stray_rate_prior:
 
   Data frame with columns `pop`, `block`, `mu` (prior mean, natural
-  scale), `sd` (prior SD, natural scale).
+  scale) and `sd` (prior sd, natural scale).
 
 - stray_rate_pars:
 
-  Array `[pop, block]` of stray rate parameters on the logit scale.
+  Stray rate parameters `[n_pop x n_blocks]`, logit scale.
 
 - prior_jacobian:
 
-  Integer. `1` adds the log-Jacobian of the multinomial logit to each
-  Dirichlet row and of the scaled logit to each stray rate row, see
+  Whether to add the log Jacobian of the multinomial logit to each
+  Dirichlet row and of the scaled logit to each stray rate row (default
+  = `0`), see
   [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-  `0` (default) adds nothing.
 
 - rec_region_jacobian_props:
 
-  For each regional apportionment row, a `0` or `1` for each region, `1`
-  where its logit is estimated, from
-  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md).
-  `NULL` (default) takes every proportion as estimated.
+  For each regional apportionment row, whether the logit of each region
+  is estimated (`0` or `1`), from
+  [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md)
+  (default = `NULL`, all estimated).
 
 - rec_seas_jacobian_props:
 
-  The same for each seasonal apportionment row, over the seasons the
-  prior reads.
+  The same for each seasonal apportionment row, over the seasons in the
+  prior (default = `NULL`).
 
 - stray_jacobian_rows:
 
-  A `0` or `1` for each stray rate row, so the Jacobian is added once
-  for each estimated parameter. `NULL` (default) adds it on every row.
+  Whether each stray rate row adds the Jacobian (`0` or `1`), so it is
+  added once per estimated parameter (default = `NULL`, every row).
 
 ## Value
 
-Numeric scalar negative log-likelihood contribution, summed across all
-three prior sources.
+Negative log likelihood, summed over the three priors.

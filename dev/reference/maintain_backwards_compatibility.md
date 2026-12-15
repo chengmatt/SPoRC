@@ -1,9 +1,8 @@
-# Fill in defaults for input lists built by older versions of SPoRC
+# Fill in defaults for input lists from older versions of SPoRC
 
-Assigns any data or parameter objects that a current `SPoRC_rtmb` call
-expects but that older input lists predate, so previously built objects
-keep evaluating unchanged. Values are written into `env` only when
-absent and are never overwritten.
+Helper function that adds any data or parameters the current
+`SPoRC_rtmb` expects but an older input list does not have, so those
+lists evaluate as before. Values are only added when missing.
 
 ## Usage
 
@@ -15,11 +14,12 @@ maintain_backwards_compatibility(env = parent.frame())
 
 - env:
 
-  Environment holding the unpacked data and parameters, i.e. the
-  `SPoRC_rtmb` frame after
-  [`RTMB::getAll`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html).
-  Defaults to the caller.
+  Environment with the unpacked data and parameters, the `SPoRC_rtmb`
+  frame after
+  [`RTMB::getAll`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html)
+  (default =
+  [`parent.frame()`](https://rdrr.io/r/base/sys.parent.html)).
 
 ## Value
 
-`NULL`, invisibly. Called for its side effects on `env`.
+`NULL`, invisibly.

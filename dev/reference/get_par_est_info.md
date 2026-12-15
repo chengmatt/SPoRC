@@ -1,12 +1,8 @@
-# Extract and tabulate parameter estimates and metadata from a fitted SPoRC model
+# Tabulate parameter estimates from a fitted SPoRC model
 
-Joins the parameter list, factor map, and `sdreport` to produce two tidy
-data frames: one for estimated parameters (with initial values,
-posterior estimates, standard errors, and absolute gradients) and one
-for fixed (non-estimated) parameters. Parameter indices are re-sequenced
-to match the sequential numbering used internally by RTMB's `sdreport`,
-and map entries of `NA` (i.e., parameters fixed via `mapping`) are
-labeled `"NE"` (not estimated).
+Joins the parameter list, the mapping list and the `sdreport` into one
+table of estimated parameters and one of parameters that were not
+estimated (mapped off with `NA`).
 
 ## Usage
 
@@ -18,37 +14,33 @@ get_par_est_info(parameters, mapping, sd_rep)
 
 - parameters:
 
-  Named list of parameter starting values passed to `RTMB::MakeADFun`.
+  Parameter list used to build the model.
 
 - mapping:
 
-  Named list of factor maps passed to `RTMB::MakeADFun`. Parameters
-  absent from `mapping` are treated as freely estimated. Elements with
-  `NA` factor levels are treated as fixed.
+  The mapping list used to build the model. Parameters not in `mapping`
+  are treated as estimated.
 
 - sd_rep:
 
-  `sdreport` object returned by `RTMB::sdreport`. Must contain
-  `$par.fixed`, `$par.random`, `$cov.fixed`, `$diag.cov.random`, and
-  `$gradient.fixed`.
+  Output of `RTMB::sdreport` for the fitted model.
 
 ## Value
 
-A named list with two elements:
+A list containing:
 
 - `est_pars`:
 
-  Data frame of estimated parameters, with columns `Par` (parameter
-  name), `Est_Val` (estimated value on the native scale), `SE_Val`
-  (standard error), `Abs_Grad_Val` (absolute gradient; `NA` for random
-  effects), `Init_Val` (starting value), and dimension columns `Dim1`,
-  `Dim2`, ... indicating the array indices of each element.
+  Data frame of estimated parameters, with `Par` (parameter name),
+  `Est_Val` (estimate, on the estimation scale), `SE_Val` (standard
+  error), `Abs_Grad_Val` (absolute gradient, `NA` for random effects),
+  `Init_Val` (starting value) and `Dim1`, `Dim2`, ... (array indices of
+  each value).
 
 - `non_est_pars`:
 
-  Data frame of non-estimated (fixed) parameters with the same dimension
-  and `Init_Val` columns, plus `map = "NE"` indicating they were
-  excluded from estimation.
+  Data frame of parameters that were not estimated, with the same
+  `Init_Val` and dimension columns and `map = "NE"`.
 
 ## See also
 

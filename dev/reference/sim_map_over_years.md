@@ -1,9 +1,8 @@
-# A deviation map run map_out over the operating model's years
+# Extend a deviation map over the operating model's years
 
-Years past the fit are active in every column the fit varies, under
-fresh levels that share what that column's last active fitted year
-shares, as projection years are always active for movement. Years the
-operating model does not run are cut.
+Years past the fit are active in every column the fit varies, under new
+levels that follow the sharing of that column's last active fitted year.
+Years the operating model does not run are dropped.
 
 ## Usage
 
@@ -15,12 +14,12 @@ sim_map_over_years(map, n_yrs)
 
 - map:
 
-  Integer array `[pop, region, year, bin, sex]`, `NA` where a cell is
-  fixed.
+  Deviation levels `[n_pop x n_regions x n_yrs x n_bins x n_sexes]`,
+  `NA` where fixed.
 
 - n_yrs:
 
-  Years the operating model runs.
+  Number of years in the operating model.
 
 ## Value
 

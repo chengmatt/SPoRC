@@ -1,12 +1,10 @@
-# Grow a mean length forward by a fraction of a year
+# Grow mean length forward by a fraction of a year
 
-The increment of the Richards (or von Bertalanffy, `rho = 1`) curve over
-an elapsed time `e` from a current mean length `L`: \$\$L(t + e)^\rho =
-L\_\infty^\rho + (L^\rho - L\_\infty^\rho) e^{-K e}\$\$ Applied to a
-length that sits on the curve it returns the curve's value `e` later, so
-splitting a year into seasons changes nothing; applied to a length kept
-from an earlier year's parameters it is how a cohort keeps its own
-history.
+Returns the mean length after an elapsed time \\e\\ from a current mean
+length \\L\\, along the Richards curve (von Bertalanffy when `rho = 1`):
+\$\$L(t + e)^\rho = L\_\infty^\rho + (L^\rho - L\_\infty^\rho) e^{-K
+e}\$\$ For a length on the curve, this gives the curve's value \\e\\
+later, so splitting a year into seasons does not change mean length.
 
 ## Usage
 
@@ -18,16 +16,24 @@ grow_increment(L, e, K, Linf, rho = 1)
 
 - L:
 
-  Mean length(s) at the start, possibly AD.
+  Mean length at the start.
 
 - e:
 
-  Elapsed time in years (data).
+  Elapsed time, in years.
 
-- K, Linf, rho:
+- K:
 
-  Growth rate, asymptote and Richards coefficient in effect.
+  Growth rate.
+
+- Linf:
+
+  Asymptotic length.
+
+- rho:
+
+  Richards coefficient (default = `1`, von Bertalanffy).
 
 ## Value
 
-Mean length(s) after the increment.
+Mean length after the elapsed time.

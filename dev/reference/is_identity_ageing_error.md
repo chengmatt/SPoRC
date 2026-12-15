@@ -1,7 +1,7 @@
-# Is one fleet's ageing error the identity in every year?
+# Check whether a fleet's ageing error is the identity in every year
 
-An identity matrix reads every age as itself, so a fleet with one is
-predicted on the model's own ages without passing through the map.
+A fleet whose ageing error is the identity reads every age as itself, so
+it is predicted on the model ages without applying the matrix.
 
 ## Usage
 
@@ -13,7 +13,7 @@ is_identity_ageing_error(ageing_error)
 
 - ageing_error:
 
-  Array `[n_years, n_ages, n_obs_ages]` for one fleet.
+  Ageing error `[n_years x n_ages x n_obs_ages]` for one fleet.
 
 ## Value
 

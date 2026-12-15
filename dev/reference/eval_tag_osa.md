@@ -1,9 +1,13 @@
-# Evaluate conventional-tag OSA likelihood from a tracked vector
+# Evaluate the conventional tag likelihood for OSA residuals
 
-Evaluates the one-step-ahead (OSA) negative log-likelihood for a single
-conventional-tag likelihood family from a flat tracked observation
-vector. Fills `nLL_arr` in the same grid order used by
-[`pack_tag_osa()`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md).
+Evaluates the negative log-likelihood of one tag likelihood family from
+the observation vector built by
+[`pack_tag_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md),
+in the same order. As in the fitted likelihood, the
+Dirichlet-multinomial total is the number of tags released for the
+release-conditioned forms (`2` and `4`) and the number recaptured for
+the recapture-conditioned forms (`3` and `5`). Both totals come from the
+data (`tagged_fish` and `obs_recap`) rather than the observation vector.
 
 ## Usage
 
@@ -41,41 +45,42 @@ eval_tag_osa(
 
 - nLL_arr:
 
-  Array of negative log-likelihood values to update.
+  Negative log-likelihood array, filled here.
 
 - tracked:
 
-  Flat tracked observation vector produced by
-  [`pack_tag_osa()`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md).
+  Observation vector from
+  [`pack_tag_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md).
 
 - family:
 
-  Character, either `"count"` or `"comp"`.
+  Likelihood family, `"count"` or `"comp"`.
 
 - like_type:
 
-  Integer likelihood type code (0-5).
+  Tag likelihood code (`0` to `5`, see
+  [`get_conv_tag_likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/get_conv_tag_likelihoods.md)).
 
 - pred_recap:
 
-  Predicted recapture array.
+  Predicted recaptures.
 
 - obs_recap:
 
-  Observed recapture array. Used to derive the recapture total \\N\\ for
-  recapture-conditioned Dirichlet-multinomial (`like_type` 5).
+  Observed recaptures, used for the recapture total under
+  `like_type = 5`.
 
 - tagged_fish:
 
-  Array of numbers of tagged fish released.
+  Numbers of tagged fish released.
 
 - conv_tag_release_indicator:
 
-  Matrix giving release region, year, season for each cohort.
+  Release region, year and season of each cohort.
 
 - conv_tag_max_liberty:
 
-  Maximum years at liberty to evaluate.
+  Maximum years at liberty evaluated.
 
 - n_conv_tag_cohorts:
 
@@ -83,75 +88,65 @@ eval_tag_osa(
 
 - n_yrs:
 
-  Total number of modeled years.
+  Number of years.
 
 - n_seas:
 
-  Number of seasons per year.
+  Number of seasons.
 
 - n_regions:
 
-  Number of spatial regions.
+  Number of regions.
 
 - n_fish_fleets:
 
-  Number of fishing fleets.
+  Number of fishery fleets.
 
 - n_pop_pool:
 
-  Number of population pooling groups.
+  Number of population pools.
 
 - n_age_pool:
 
-  Number of age pooling groups.
+  Number of age pools.
 
 - n_sex_pool:
 
-  Number of sex pooling groups.
+  Number of sex pools.
 
 - pop_pool:
 
-  List of population index pools.
+  List of the populations in each pool.
 
 - age_pool:
 
-  List of age index pools.
+  List of the ages in each pool.
 
 - sex_pool:
 
-  List of sex index pools.
+  List of the sexes in each pool.
 
 - use_fish_tagging:
 
-  Vector indicating which fleets use conventional tagging.
+  Whether each fleet has tagging data (`0` or `1`).
 
 - conv_tag_mixing_period:
 
-  Minimum seasons at liberty before tags are modeled.
+  Number of seasons at liberty before tags are fit.
 
 - addtotag:
 
-  Small constant added to avoid zeros.
+  Small constant added so that zeros can be fit.
 
 - ln_theta:
 
-  Log overdispersion parameter for the Dirichlet-multinomial composition
-  family.
+  Log overdispersion for the negative binomial and Dirichlet-multinomial
+  (default = `0`).
 
 - zero_init:
 
-  Logical; if `TRUE`, zero `nLL_arr` on entry.
+  Whether `nLL_arr` is set to zero first (default = `TRUE`).
 
 ## Value
 
-Updated `nLL_arr` array with OSA negative log-likelihood contributions
-filled in loop/grid order.
-
-## Details
-
-The Dirichlet-multinomial concentration matches the fitting likelihood:
-the total \\N\\ is the number of tags released for release-conditioned
-families (`like_type` 2, 4) and the total recaptures for
-recapture-conditioned families (`like_type` 3, 5). Both totals are taken
-from raw data (`tagged_fish`, `obs_recap`) rather than from the tracked
-observation, since summing an OSA-tagged S4 object is not permitted.
+Updated `nLL_arr`.

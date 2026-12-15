@@ -1,12 +1,9 @@
-# Construct and populate a simulation execution environment
+# Set up the simulation environment
 
-Creates a new R environment populated with all objects from `sim_list`
-and binds the SPoRC simulation functions required by
-[`run_annual_cycle`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md).
-Keeping the simulation state in its own environment lets the annual
-cycle helpers update shared arrays in place from inside
-[`with()`](https://rdrr.io/r/base/with.html) blocks, without threading
-them through every call.
+Constructs a new environment holding every object in `sim_list`, along
+with the SPoRC functions
+[`run_annual_cycle`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md)
+uses, so the annual cycle can update the simulation arrays in place.
 
 ## Usage
 
@@ -18,32 +15,32 @@ Setup_sim_env(sim_list)
 
 - sim_list:
 
-  Named list returned by
-  [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
-  (or the last upstream setup function called). All elements are copied
-  into the new environment via `list2env`.
+  Simulation list from the `Setup_Sim_*` functions.
 
 ## Value
 
-A new environment (parent = calling frame) containing every element of
-`sim_list` as a named object, plus bound references to the following
-SPoRC simulation functions: `generate_initial_age_structure`,
-`generate_recruitment`, `apply_pop_dy`, `compute_biom_y_sim`,
-`generate_fishery_catch_comp_idx`, `generate_survey_comp_idx`,
-`release_conv_tags`, `generate_fishery_conv_tags_recap`,
-`Get_Det_Recruitment`, `Get_Init_NAA`, `predict_sim_fish_iss_fmort`,
-`rho_trans`, `simulate_comps`, `simulate_conv_tag_fish_recaptures`,
-`draw_index_obs`, `resolve_idx_factor`, `draw_at_age_sources`,
-`collapse_seas_discards`, `redraw_year_total_comps`, `seas_agg_season`.
-It also holds the standard normals the process error of every replicate
-is scaled from, drawn here unless `sim_list` gives them: `rec_devs_z`
-`[n_pop, n_regions, n_yrs, n_sims]`, `init_devs_z`
-`[n_pop, n_regions, n_ages - 1, n_sexes, n_sims]` without an
-`ln_InitDevs_input`, `naa_z`
-`[n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_sims]` under a
-state-space numbers at age, and `fish_q_z` and `srv_q_z`, the size of
-`fish_q` and `srv_q`, when a fleet draws iid, random walk or ar1
-catchability deviations.
+A new environment with every element of `sim_list` and the simulation
+functions. It also holds the standard normals each replicate's process
+error is scaled from, drawn here unless `sim_list` supplies them:
+
+- `rec_devs_z`:
+
+  `[n_pop x n_regions x n_yrs x n_sims]`
+
+- `init_devs_z`:
+
+  `[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]`, when no
+  `ln_InitDevs_input` is supplied
+
+- `naa_z`:
+
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_sims]`,
+  under state-space numbers at age
+
+- `fish_q_z`, `srv_q_z`:
+
+  Dimensioned as `fish_q` and `srv_q`, when a fleet has iid, random walk
+  or AR1 catchability deviations
 
 ## See also
 

@@ -417,33 +417,33 @@ self_test <- simulation_self_test(
 )
 ```
 
-`simulation_self_test` has two designs. Under `sim_type = "conditional"`
-(the default) every replicate runs at the fitted parameters and the
-fitted process deviations, and only the observations are drawn again, so
-the self test asks how well the data return the population the fit
-describes. In theory the process sds come back low under it, since the
-replicates run on deviations the fit has already shrunk toward zero.
-Under `sim_type = "joint"` each replicate draws its parameters from the
-fit’s joint precision (`RTMB::sdreport(obj, getJointPrecision = TRUE)`,
-passed with `obj`), then every process from the penalty the estimation
-model puts on it, then the observations, and is compared with its own
-truth, so the self test asks whether the model recovers a population it
-could itself have generated, process sds included. F deviations
-estimated as penalized fixed effects are not redrawn: they come from the
-parameter draw, and are drawn from their penalty only when the fit
-integrates them out.
+Note that `simulation_self_test` can be conducted using two designs.
+Under `sim_type = "conditional"` (default), every replicate is simulated
+at the fitted parameters and process deviations, and only the
+observations are redrawn. Thus, this design evaluates how well the data
+recover the population described by the fitted model, although process
+error standard deviations would in theory be estimated lower, since the
+fitted deviations have already been shrunk toward zero. Under
+`sim_type = "joint"`, each replicate draws its parameters from the joint
+precision of the fitted model
+(`RTMB::sdreport(obj, getJointPrecision = TRUE)`, passed with `obj`),
+then every process from its penalty in the estimation model, and then
+the observations, and is compared to its own truth. Thus, this design
+evaluates whether the model can recover a population it could have
+generated itself (including the process error standard deviations).
 
-A fit with movement random effects (`move_*_re` in
+Models with movement random effects (`move_*_re` in
 [`Setup_Mod_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md))
-needs no additional setup. A conditional self test and a closed loop’s
-fitted years keep the fit’s deviations; a joint self test, and a closed
-loop’s projection years, draw them from the process the estimation model
-penalizes and rebuild the movement matrix before the population is run.
-An operating model built by hand takes the same step through
+do not require any additional setup. A conditional self test (and the
+fitted years of a closed loop simulation) uses the fitted movement
+deviations, while a joint self test (and the projection years of a
+closed loop simulation) draws them from their penalty in the estimation
+model and rebuilds the movement matrix before the population is
+simulated. For an operating model built by hand, this is done with
 [`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md),
 or
 [`Setup_Sim_DSEM()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_DSEM.md)
-when a dsem holds the deviations.
+when the deviations are modeled with a dsem.
 
 ``` r
 
@@ -458,16 +458,19 @@ sim_list <- Setup_Sim_Movement(sim_list, fit$data, fit$env$parList())
 sim_env <- Setup_sim_env(sim_list) # every replicate now holds its own move_devs and Movement
 ```
 
-A fit with growth deviations (`growth_tv_model` or `growth_semipar` in
+Growth deviations (`growth_tv_model` or `growth_semipar` in
 [`Setup_Mod_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md))
-is treated the same way, under the form the penalty gives them and the
-fit’s maps, with weight at age, the size-age keys and selectivity at age
-rebuilt through the fit’s own
-[`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md);
-under cohort growth the annual cycle advances growth from each
-replicate’s own numbers at age. By hand the step is
+are handled in the same way, where deviations are drawn under the form
+of their penalty and the mapping of the fitted model, and weight-at-age,
+the size-age transition matrices, and selectivity-at-age are rebuilt
+using
+[`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+from the fitted model. Under cohort-based growth, the annual cycle
+updates growth using the numbers-at-age of each replicate. For an
+operating model built by hand, this is done with
 [`Setup_Sim_Growth_RE()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md),
-which needs the fit’s report under selectivity at length.
+which requires the report from the fitted model when selectivity is
+length-based.
 
 ``` r
 
@@ -481,107 +484,121 @@ sim_list <- Setup_Sim_Growth_RE(sim_list, fit$data, fit$env$parList(), rep = fit
 sim_env <- Setup_sim_env(sim_list) # every replicate now holds its own ln_growth_devs and weight at age
 ```
 
-Recruitment is treated the same way. A conditional self test runs each
-replicate on the fit’s recruitment; a joint self test draws the
-recruitment and initial age deviations from the penalties the fit puts
-on them, under their form, bias ramp, sigma switch and weight, and a
-deviation the fit leaves unpenalized or fixed keeps its value. An
-operating model built by hand passes deviations of its own through
+Recruitment is handled in the same way, where a conditional self test
+uses the fitted recruitment, while a joint self test draws recruitment
+and initial age deviations from their penalties in the fitted model
+(with the same form, bias ramp, sigmaR switch, and weights). Deviations
+that are unpenalized or fixed keep their values. For an operating model
+built by hand, recruitment deviations can be supplied through
 `ln_RecDevs_input` in
 [`Setup_Sim_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md).
 
-Priors and penalties need separate treatment. A prior’s mean is data
-each refit reads but the self test does not redraw, so wherever the data
-pulled the fit away from a prior every replicate is pulled back toward
-it, a bias of the design rather than of the estimator.
-`prior_means = "truth"` moves every prior onto the value the replicate
-ran on and keeps its strength (the mean of a normal, the mode of a
-Dirichlet or beta), `"off"` turns them off, and the default
-`"assessment"` keeps them as given. A penalty that describes a process
-is drawn from, as above; a penalty that regularizes, such as the
-smoothing penalties on a bicubic selectivity surface, has nothing to
-draw from, so any bias it shows is real. Recruitment deviations
-estimated as penalized fixed effects rather than integrated out tend to
-show a real bias too, an R0 that rises to reproduce the indices from
-shrunk deviations, while spawning biomass, F and mean recruitment stay
-close to the truth.
+Priors and penalties are handled differently. The mean of a prior is
+treated as data in each refit, but is not redrawn in the self test.
+Thus, if the data pulled the fitted model away from a prior, every
+replicate is pulled back toward it, which is a bias from the self test
+design rather than from the estimation model. This is controlled with
+`prior_means`, which can be specified as:
 
-A fit with catchability deviations (`fish_q_model` or `srv_q_model`) is
-treated the same way, each year the fit estimates drawn under its form
-and each fixed year kept; by hand the step is
-[`Setup_Sim_q_devs()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_q_devs.md).
+1.  `"assessment"` (default), where priors are kept as specified,
+2.  `"truth"`, where every prior is centered on the value used to
+    simulate the replicate, while keeping its strength (the mean of a
+    normal, or the mode of a Dirichlet or beta), and
+3.  `"off"`, where priors are turned off.
 
-A fit with selectivity deviations (`cont_tv_*_sel` or the bin-override
-deviations) is treated the same way, selectivity at age rebuilt through
-the fit’s own
+Penalties that describe a process are drawn from (as above), while
+penalties that regularize (e.g., smoothing penalties on a bicubic
+selectivity surface) cannot be drawn from, such that any bias they show
+is real. Recruitment deviations estimated as penalized fixed effects
+(rather than random effects) also tend to show a real bias, where R0 is
+estimated higher to reproduce the indices with shrunk deviations, while
+spawning biomass, fishing mortality, and mean recruitment remain close
+to the truth.
+
+Catchability deviations (`fish_q_model` or `srv_q_model`) are handled in
+the same way, where deviations in estimated years are drawn under their
+form and fixed years keep their values
+([`Setup_Sim_q_devs()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_q_devs.md)
+for an operating model built by hand).
+
+Selectivity deviations (`cont_tv_*_sel` or the bin-override deviations)
+are also handled in the same way, where selectivity-at-age is rebuilt
+using
 [`Get_Selex_Array()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md)
-and, at length, read through each replicate’s own size-age key. F and
-discard mortality deviations are drawn only when the fit integrates them
-out; as fixed effects they come from the parameter draw, since their
-penalty is a loose constraint rather than a description of how F varies
-(`F_devs_draw = "all"` in
+from the fitted model, and selectivity-at-length is converted to age
+using the size-age transition matrix of each replicate. In contrast,
+fishing mortality and discard mortality deviations are only drawn when
+estimated as random effects. When estimated as penalized fixed effects,
+they come from the parameter draw, since their penalty is only a loose
+constraint (although `F_devs_draw = "all"` in
 [`Setup_Sim_Fleet_Devs()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fleet_Devs.md)
-draws them anyway). Three rules hold for every process: a penalty
-weighted by `Wt_*` or `*_pe_wt` is drawn at its sd over the square root
-of the weight and the refits keep the weight; a random walk’s diffuse
-first year keeps the replicate’s own value, since that start leaves the
-level to the data; and a cell the fit’s map fixes keeps its value. A
-closed loop draws selectivity deviations on through its projection years
-while F past the fit stays the control rule’s.
-[`Simulate_Pop_Static()`](https://chengmatt.github.io/SPoRC/dev/reference/Simulate_Pop_Static.md)
-returns every draw.
+draws them regardless). Additionally, for every process:
 
-The observations are drawn under the likelihood the fit evaluates them
-with, so a self test refits data of the kind it was fit to: year totals
-into the season the fit holds them in, an index with a partly estimated
-sd at the sd the fit forms, a multivariate normal index over its whole
-covariance, and pooled tag recaptures once per pool.
-[`simulation_data_to_SPoRC()`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_data_to_SPoRC.md)
-returns all of them.
+1.  A penalty weighted by `Wt_*` or `*_pe_wt` is drawn with its standard
+    deviation divided by the square root of the weight, and the refits
+    keep the weight,
+2.  The diffuse first year of a random walk keeps the value of the
+    replicate, and
+3.  Any value fixed by the mapping of the fitted model keeps its value.
 
-A fit whose length compositions are recorded on coarser bins than the
+In a closed loop simulation, selectivity deviations continue to be drawn
+through the projection years, while fishing mortality after the fitted
+years is set by the harvest control rule. All draws are returned by
+[`Simulate_Pop_Static()`](https://chengmatt.github.io/SPoRC/dev/reference/Simulate_Pop_Static.md).
+
+Observations are simulated under the same likelihood used in the fitted
+model, such that the self test refits the same kind of data. For
+example, annual totals are simulated in the season the fitted model
+assigns them to, an index with a partially estimated standard deviation
+uses the standard deviation formed in the fitted model, a multivariate
+normal index uses its full covariance, and pooled tag recaptures are
+simulated once per pool. All of these are returned by
+[`simulation_data_to_SPoRC()`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_data_to_SPoRC.md).
+
+Models where length compositions are recorded on coarser bins than the
 population (`LenBinMap` in
 [`Setup_Mod_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)),
-or are selected at length (`FishLenComps_sel` or `SrvLenComps_sel` set
-to `"length"`), also comes into the self test and the closed loop
-without additional setup. The operating model maps each expected length
-composition onto the recorded bins before drawing it, as the estimation
-model maps it before evaluating the likelihood, and reads each expected
-age composition and each age-at-length row through the fleet’s ageing
-error the same way, so a simulated composition comes from the
-distribution the fit evaluates. Under selectivity at length it spreads
-the fish at each age over length and selects them length by length from
-the fit’s selectivity at length, as the estimation model does, and the
-conditional age-at-length is drawn from that same catch or index at
-length and age. An operating model built by hand takes the map through
-`n_obs_lens` in
+or are selected by length (`FishLenComps_sel` or `SrvLenComps_sel` set
+to `"length"`), also do not require any additional setup for self tests
+or closed loop simulations. Here, the operating model maps each expected
+length composition onto the recorded bins before it is simulated, and
+passes each expected age composition and age-at-length row through the
+ageing error matrix of the fleet, in the same way as the estimation
+model, such that simulated compositions come from the same distribution
+evaluated in the fitted model. Under length-based selectivity, fish at
+each age are likewise distributed across lengths and selected by length
+using the selectivity-at-length of the fitted model, and conditional
+age-at-length is simulated from that same catch or index at length and
+age. For an operating model built by hand, the length bin map is
+supplied through `n_obs_lens` in
 [`Setup_Sim_Dim()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md)
 and `LenBinMap_input` in
 [`Setup_Sim_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Biologicals.md),
-and the selectivity at length through `fish_sel_l_input` and
+and selectivity-at-length through `fish_sel_l_input` and
 `ret_sel_l_input` in
 [`Setup_Sim_Fishing()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
 and `srv_sel_l_input` in
 [`Setup_Sim_Survey()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Survey.md).
 
-Neither
+Note that neither
 [`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md)
 nor
 [`Setup_Sim_Growth_RE()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md)
-is required to read anything that an optimizer produced; both only need
-`data` and a parameter list in a fit’s own array shape, so a process
-error series can be specified manually in place of an estimated one.
-This can be done with the function
-[`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md)’s
-own replicate loop calls, matched to `data` and `pars` by
-[`match_model_args()`](https://chengmatt.github.io/SPoRC/dev/reference/match_model_args.md)
-the same way; although both functions are internal. Movement is
-self-contained enough that
+requires output from a fitted model, and both only need `data` and a
+parameter list with the same array dimensions as a fitted model. Thus, a
+process error series can be specified manually rather than estimated, by
+calling the same internal functions that
+[`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md)
+uses within its replicate loop
+([`Get_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Movement.md),
+with arguments matched to `data` and `pars` using
+[`match_model_args()`](https://chengmatt.github.io/SPoRC/dev/reference/match_model_args.md)).
+For movement,
 [`Setup_Mod_Dim()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
 and
 [`Setup_Mod_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)
-alone give it everything it reads, with no `input_list` needed
-beforehand either, the same way a pure cross-test never uses one:
+alone provide everything that is needed, without any other `input_list`
+setup (similar to the cross-test above):
 
 ``` r
 
@@ -607,14 +624,13 @@ sim_env <- Setup_sim_env(sim_list) # every replicate now holds its own move_devs
 
 Growth setup needs a little bit more, since
 [`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
-also reads `t_srv`, `spawn_seas` and `t_spawn`, the within-season timing
-that
+also requires `t_srv`, `spawn_seas`, and `t_spawn` (the within-season
+timing that
 [`Setup_Mod_SrvIdx_and_Comps()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
 and
 [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
-would otherwise supply from real fleet data. Plain placeholders for that
-timing, written onto `data` directly, serve just as well when nothing is
-actually being fit:
+would otherwise supply from fleet data). Given that nothing is being
+fit, placeholders for these values can be written directly into `data`:
 
 ``` r
 
@@ -635,17 +651,14 @@ sim_list <- Setup_Sim_Growth_RE(sim_list, input_list$data, input_list$par, rep =
 sim_env <- Setup_sim_env(sim_list) # every replicate now holds its own ln_growth_devs and weight at age
 ```
 
-When no process error is wanted at all, none of this internal stuff is
-needed either: `sim_list$Movement` and growth’s `sim_list$WAA` /
-`WAA_fish` / `WAA_srv` / `SizeAgeTrans_fish` / `SizeAgeTrans_srv` can be
-filled in directly, the same way the cross-test example above sets a
-flat `sim_list$Movement` by hand.
-[`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md)
-and
-[`Setup_Sim_Growth_RE()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md)
-exist only to draw and rebuild a deviation series around those arrays;
-skip both, and the internal calls above, once the arrays themselves are
-what is being specified.
+If no process error is desired, `sim_list$Movement` and the growth
+arrays (`sim_list$WAA`, `WAA_fish`, `WAA_srv`, `SizeAgeTrans_fish`, and
+`SizeAgeTrans_srv`) can be specified directly (similar to the flat
+`sim_list$Movement` in the cross-test example above). In this case,
+[`Setup_Sim_Movement()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Movement.md),
+[`Setup_Sim_Growth_RE()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Growth_RE.md),
+and the internal calls above can be skipped, since these are only used
+to draw and rebuild a deviation series around those arrays.
 
 The self-test indicates that the model is generally able to recover the
 overall trends well. However, some biases manifest in the early and late

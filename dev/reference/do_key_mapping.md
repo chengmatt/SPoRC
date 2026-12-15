@@ -1,11 +1,9 @@
-# Map an at-age observation error from a key matrix
+# Map an at-age observation error from a key
 
-The key is an integer array `[n_obs_ages, n_sexes, n_fleets]` in which
-equal entries share a parameter and `NA` excludes one. This is the key
-matrix convention ICES age-structured assessments use for coupling. One
-structure covers every sharing pattern that would otherwise need its own
-spec string: one parameter per age, one per age group, or one for the
-whole fleet.
+Maps the observation error of at-age data (catch, discards and survey
+indices, and their population-specific forms) from a key, where equal
+values share a parameter and `NA` excludes a cell. Each parameter must
+be informed by at least two observations.
 
 ## Usage
 
@@ -27,14 +25,12 @@ do_key_mapping(
 
 - input_list:
 
-  Named list with `$data`, `$par` and `$map`.
+  Input list with `$data`, `$par` and `$map`.
 
 - key:
 
-  Integer array `[n_obs_ages, n_sexes, n_fleets]`, or `NULL` for the
-  default given by `default_shared`. Gains a leading population
-  dimension when `pop` is `TRUE`. The sex dim is required: a key
-  coupling the sexes says so by repeating its entries across them.
+  Integer array `[n_obs_ages x n_sexes x n_fleets]`, with `n_pop` first
+  when `pop = TRUE`, or `NULL` for the default set by `default_shared`.
 
 - spec:
 
@@ -42,7 +38,7 @@ do_key_mapping(
 
 - par_name:
 
-  Name of the parameter to map, e.g. `"ln_sigmaCAA"`.
+  Parameter name, e.g., `"ln_sigmaCAA"`.
 
 - fleet_field:
 
@@ -50,33 +46,23 @@ do_key_mapping(
 
 - use_field:
 
-  Name of the use array informing this parameter, e.g. `"UseCatchAA"`.
-  An age a fleet never observes is excluded whatever the key says.
+  Name of the use array, e.g., `"UseCatchAA"`. Ages a fleet never
+  observes are excluded.
 
 - starting_values:
 
-  Named list from the caller's `...`, read for `par_name`.
+  Named list of starting values (default =
+  [`list()`](https://rdrr.io/r/base/list.html)).
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source.
+  Whether the data are population-specific (default = `FALSE`).
 
 - default_shared:
 
-  Logical. When `key` is `NULL`, `TRUE` gives one parameter per fleet
-  shared across ages and `FALSE` gives one per age and fleet.
+  When `key` is `NULL`, whether there is one parameter per fleet
+  (`TRUE`) or one per age and fleet (`FALSE`) (default = `TRUE`).
 
 ## Value
 
-`input_list` with `$par$<par_name>` and `$map$<par_name>` set.
-
-## Details
-
-Shared by every at-age data source: the catch, discard and survey index
-observation errors and their population-specific counterparts.
-
-Coupled parameters are checked against the observations informing them.
-A standard deviation with a single observation is not merely poorly
-determined: the likelihood is unbounded, since it collapses onto
-whatever residual the model can fit exactly and the `log(sigma)` term
-runs to negative infinity. The optimizer reports convergence either way.
+Updated `input_list` with the parameter and its mapping.

@@ -1,10 +1,13 @@
-# Fishing mortality, discard mortality and selectivity deviations in the operating model
+# Set up fleet deviations for the operating model
 
-Stores what each replicate needs to draw these deviations and rebuild
-the fleet arrays from them, and
+Sets up fishing mortality, discard mortality and selectivity deviations
+in the operating model. These are drawn for each replicate, and the
+fleet arrays rebuilt from them, by
 [`draw_sim_fleet_devs`](https://chengmatt.github.io/SPoRC/dev/reference/draw_sim_fleet_devs.md)
-does so in `Setup_sim_env`, keeping the fit's deviations over the
-simulation list's `n_cond_yrs` and drawing the fitted years after them.
+in
+[`Setup_sim_env`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md).
+Deviations are kept at the fit over `n_cond_yrs` and drawn in the fitted
+years after them.
 
 ## Usage
 
@@ -28,7 +31,7 @@ Setup_Sim_Fleet_Devs(
 
 - data:
 
-  Data list of the fit.
+  Data list from the fitted model.
 
 - pars:
 
@@ -36,56 +39,53 @@ Setup_Sim_Fleet_Devs(
 
 - random:
 
-  Character vector of the fit's random effects. Default `NULL`.
+  Character vector of random effects in the fit (default = `NULL`).
 
 - pars_by_sim:
 
-  Optional list of one parameter list per replicate, for replicates that
-  each run on their own parameter draw (`sim_type = "joint"` in
-  [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)).
-  `NULL` (default) gives every replicate `pars`.
+  List of parameter lists, one per replicate, when each replicate has
+  its own parameter draw (`sim_type = "joint"` in
+  [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md))
+  (default = `NULL`, `pars` for all).
 
 - F_devs_draw:
 
-  `"random"` (default) draws F and discard mortality deviations only
-  when `random` integrates them out; `"all"` also draws them when the
-  fit holds them as fixed effects, from their penalty.
+  Which F and discard mortality deviations are drawn (default =
+  `"random"`). Options:
+
+  - `"random"`: Only when they are random effects in `random`
+
+  - `"all"`: Also when they are fixed effects, drawn from their penalty
 
 ## Value
 
-`sim_list` with `fleet_devs_on` (which of `F`, `dmr`, `fish`, `ret` and
-`srv` are drawn), `fleet_dev_data` and `fleet_dev_pars` added, or
+Updated `sim_list` with `fleet_devs_on` (which of `F`, `dmr`, `fish`,
+`ret` and `srv` are drawn), `fleet_dev_data` and `fleet_dev_pars`, or
 unchanged when nothing is drawn.
 
 ## Details
 
-Selectivity deviations are drawn wherever the fit varies selectivity,
-under the process
-[`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
-penalizes, as growth and movement deviations are. F and discard
-mortality deviations are drawn by default only when the fit integrates
-them out (`random`): as fixed effects their penalty is usually a loose
-constraint, `sigmaF = 1` by default, and drawing from it would replace
-the fitted F with noise. `F_devs_draw = "all"` draws them as fixed
-effects too, from the same penalty. Either way they are kept at the fit
-when the penalty is off or centered on the deviations' own mean, neither
-of which is a density to draw from.
+- Selectivity deviations are drawn wherever the fit has time-varying
+  selectivity, from the process
+  [`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
+  penalizes, as growth and movement deviations are. Selectivity at
+  length (`*_selex_type = 1`) is drawn at length, and selectivity at age
+  is the curve read through each replicate's own size-age transition
+  matrix
 
-A penalty weighted by `Wt_F`, `Wt_D` or `*_pe_wt` is the density of the
-same process with its variance divided by the weight, and that is what
-is drawn; a self test keeps the weight in its refits.
+- F and discard mortality deviations are drawn by default only when they
+  are random effects. As fixed effects, their penalty is usually a loose
+  constraint (`sigmaF = 1` by default), and drawing from it would
+  replace the fitted F with noise. They are kept at the fit when the
+  penalty is turned off or centered on the deviations' own mean
 
-Selectivity at length (`*_selex_type = 1`) is drawn and rebuilt at
-length, and its selectivity at age is the curve read through each
-replicate's own size-age transition matrix, by the growth rebuild when
-the operating model rebuilds growth and directly otherwise. A penalty
-weight `w` (`*_pe_wt`) scales the penalty to the density of a process
-whose variance is divided by `w`, which is what is drawn. When the
-operating model runs past the fit, as a closed loop does, selectivity
-deviations are drawn in those years too, on from the fitted ones (see
-[`draw_sim_fleet_devs`](https://chengmatt.github.io/SPoRC/dev/reference/draw_sim_fleet_devs.md)).
-F and discard mortality never are, since a closed loop sets F in its
-projection years by its control rule.
+- A penalty weighted by `Wt_F`, `Wt_D` or `*_pe_wt` is drawn as the same
+  process with its variance divided by the weight
+
+- When the operating model runs past the fit, as in a closed loop,
+  selectivity deviations are drawn in those years as well. F and discard
+  mortality deviations are not, since the harvest control rule sets F in
+  those years
 
 ## See also
 

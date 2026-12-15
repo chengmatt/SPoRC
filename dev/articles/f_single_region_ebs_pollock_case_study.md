@@ -10,12 +10,12 @@ the assessment document for official results.*
 In this vignette, we will demonstrate how the base model of the 2026
 eastern Bering Sea (EBS) walleye pollock assessment (Model 26.0; Ianelli
 et al. 2026) can be set up in `SPoRC`, and compare model outputs from
-`SPoRC` to the same model fit in `Rceattle` (Adams et al. 2022), the
-age-structured framework the assessment moved to in 2026. We use the
-September 2026 version of Model 26.0, whose input file is public, with
-data from 1964 to 2024. The stock is assessed as a single region with
-one sex, ages 1 to 15 (with a plus group), one fishery, and four survey
-indices, together with an early fishery CPUE.
+`SPoRC` to the same model fit in `Rceattle` (Adams et al. 2022), which
+the assessment moved to in 2026. We use the September 2026 version of
+Model 26.0 (the input file is public), with data from 1964 to 2024. The
+EBS pollock assessment is a single-region, single-sex model with ages 1
+to 15 (plus group), one fishery fleet, four survey indices, and an early
+fishery CPUE.
 
 | Data source | Years | Observations | Likelihood |
 |----|----|----|----|
@@ -28,30 +28,33 @@ indices, together with an early fishery CPUE.
 | Acoustic trawl survey, age 1 numbers | 1994 to 2022 | 18 | Lognormal |
 
 There are a couple of features in this model that are worth noting
-before we set it up. First, every fleet has selectivity that changes
-from year to year. The fishery and the acoustic survey have a
-non-parametric curve that follows a random walk, and the bottom trawl
-survey has a logistic curve whose age at 50% selectivity and slope are
-estimated in every year, with a value of its own at age 1. These curves
-are constrained by penalties on their shape and on how much they change
-between years, and most of the setup below is about reproducing those.
-Second, the bottom trawl index is fit with a full covariance matrix and
-its catchability is solved for rather than estimated. Lastly, the
-fishery CPUE is predicted from the numbers at the start of the year in
-`Rceattle`, whereas `SPoRC` predicts a fishery index from the average
-numbers available over the year. Along with the form of the bottom trawl
-age 1 selectivity, this is the only part of the model that we do not
-reproduce exactly.
+before we set it up.
 
-Note that the acoustic age 1 numbers are fit as their own index, with
+1.  Selectivity is time-varying for every fleet. The fishery and
+    acoustic survey have non-parametric selectivity that follows a
+    random walk, while the bottom trawl survey has logistic selectivity
+    where the age at 50% selectivity and slope are estimated in every
+    year, along with a separate value at age 1. These curves are
+    constrained by penalties on their shape and on how much they change
+    between years, and most of the setup below is used to reproduce
+    these penalties,
+2.  The bottom trawl index is fit with a full covariance matrix and its
+    catchability is solved for rather than estimated, and
+3.  The fishery CPUE is predicted from the numbers at the start of the
+    year in `Rceattle`, but from the average numbers available over the
+    year in `SPoRC`. Along with the form of the bottom trawl age 1
+    selectivity, this is the only part of the model that we do not
+    reproduce exactly.
+
+Note that the acoustic age 1 numbers are fit as their own index with
 their own catchability, separately from the acoustic biomass index and
-its age compositions. `SPoRC` attaches one index to one survey fleet, so
-this index is a fourth survey fleet that shares the acoustic selectivity
-and is restricted to age 1.
+age compositions. Given that `SPoRC` attaches one index to one survey
+fleet, this index is set up as a fourth survey fleet that is restricted
+to age 1.
 
 First, let us load in any necessary packages and data. The data object
-holds the model inputs (`inputs`) and the `Rceattle` estimates
-(`rceattle`), which we use to start the model and to compare against.
+contains the model inputs (`inputs`) and the `Rceattle` estimates
+(`rceattle`), which are used as starting values and for comparison.
 
 ``` r
 
@@ -68,13 +71,14 @@ n_srv <- inputs$n_srv_fleets
 
 ## Model dimensions
 
-To initially set the model up, we use `Setup_Mod_Dim`, where we specify
-the years and ages modeled, as well as the number of regions, sexes,
-fishery fleets, and survey fleets. The four survey fleets are the bottom
-trawl survey, the acoustic trawl survey, the acoustic vessels of
-opportunity, and the acoustic age 1 index. We also turn off bias
-correction of the recruitment and initial age deviations, since
-`Rceattle` was fit without it.
+To initially set the model up, we use `Setup_Mod_Dim`, where users
+specify a vector of years and ages, as well as the number of regions,
+sexes, fishery fleets, and survey fleets. In this case, we are modeling
+four survey fleets, where fleet 1 is the bottom trawl survey, fleet 2 is
+the acoustic trawl survey, fleet 3 is the acoustic vessel of opportunity
+survey, and fleet 4 is the acoustic age 1 index. Bias correction of the
+recruitment and initial age deviations is also turned off
+(`bias_correct_pe = "none"`), since `Rceattle` was fit without it.
 
 ``` r
 
@@ -98,11 +102,12 @@ case of EBS pollock, recruitment is parameterized as such:
 
 1.  Mean recruitment, with no stock recruitment relationship assumed,
 2.  Recruitment deviations are estimated for all years, with no bias
-    ramp and a fixed standard deviation of 1,
-3.  The initial age structure is a geometric series from mean
-    recruitment under natural mortality alone, with an initial age
-    deviation estimated for every age including the plus group, and
-4.  Spawning takes place in March.
+    ramp (`do_rec_bias_ramp = 0`) and a fixed `sigmaR` of 1,
+3.  Initial age structure is derived by assuming a geometric series from
+    mean recruitment under natural mortality alone
+    (`init_age_strc = 1`), with initial age deviations estimated for all
+    ages, including the plus group (`equil_init_age_strc = 2`), and
+4.  Individuals are assumed to spawn during March (`t_spawn = 3 / 12`).
 
 ``` r
 
@@ -121,12 +126,14 @@ input_list <- Setup_Mod_Rec(input_list = input_list, # input data list from abov
 
 ## Biological dynamics
 
-Weight at age is fixed and changes by year, with separate weights for
-spawning biomass, the catch, and each survey index. The acoustic age 1
+In the case of EBS pollock, weight-at-age is fixed and time-varying,
+with separate weights for spawning biomass (`WAA`), the catch
+(`WAA_fish`), and each survey index (`WAA_srv`). The acoustic age 1
 index is in numbers, so its weights are not used. Maturity is fixed and
-constant over time, and `SPoRC` takes half of the spawning biomass of a
-one sex model as female. Natural mortality is fixed at 0.9 for age 1,
-0.45 for age 2, and 0.3 for older ages.
+constant over time, and note that in a single-sex model, `SPoRC` takes
+half of the spawning biomass as female. Natural mortality is
+age-specific and fixed at 0.9 for age 1, 0.45 for age 2, and 0.3 for
+older ages.
 
 ``` r
 
@@ -143,8 +150,8 @@ input_list <- Setup_Mod_Biologicals(input_list = input_list,
 
 ## Movement and tagging
 
-This is a single region model, so there is no movement and no tagging
-data.
+Given that this is a single-region model, no movement dynamics are
+specified and no tagging data are used.
 
 ``` r
 
@@ -159,11 +166,12 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The catch (thousand tons) is fit with a lognormal standard deviation of
-0.05. `Rceattle` estimates log fishing mortality in each year with no
-penalty, so we fix the mean of log fishing mortality at zero and leave
-the annual deviations free, which together are the log fishing mortality
-of each year.
+Catch (thousand tons) is fit with a fixed lognormal standard deviation
+of 0.05. `Rceattle` estimates log fishing mortality in each year with no
+penalty. Thus, we turn off the fishing mortality penalty
+(`Use_F_pen = 0`) and fix the mean of log fishing mortality at zero
+(`ln_F_mean_spec = "fix"`), so that the annual deviations are the log
+fishing mortality in each year.
 
 ``` r
 
@@ -179,14 +187,14 @@ input_list <- Setup_Mod_Catch_and_F(input_list = input_list,
 
 ## Fishery indices and compositions
 
-The fishery CPUE covers 1965 to 1976 and is fit as biomass with a normal
-likelihood on the arithmetic scale. A fishery index in `SPoRC` is
-predicted from the average numbers available over the year, times
-fishery selectivity, fishery weight at age, and catchability. `Rceattle`
-instead treats the CPUE as a survey at the start of the year with the
-fishery’s selectivity, so it is predicted from the numbers before any
-mortality takes place. We come back to this difference when comparing
-the two models. Fishery age compositions are multinomial.
+The fishery CPUE covers 1965 to 1976, is biomass-based, and is fit with
+a normal likelihood on the arithmetic scale. In `SPoRC`, a fishery index
+is predicted from the average numbers available over the year,
+multiplied by fishery selectivity, fishery weight-at-age, and
+catchability. By contrast, `Rceattle` treats the CPUE as a survey at the
+start of the year with fishery selectivity, so it is predicted from the
+numbers before any mortality occurs. Multinomial likelihoods are used
+for fishery age compositions.
 
 ``` r
 
@@ -211,21 +219,21 @@ input_list <- Setup_Mod_FishIdx_and_Comps(input_list = input_list,
 
 ## Survey indices and compositions
 
-Each survey index has its own error structure. The bottom trawl index is
-fit with a multivariate normal likelihood on the arithmetic scale, with
-the covariance matrix of the survey estimates supplied in `SrvIdx_Cov`.
-The acoustic trawl index and the age 1 index are lognormal, and the
-vessel of opportunity index is normal. The bottom trawl and acoustic
-trawl surveys take place in July, and the vessel of opportunity index is
+Each survey index has its own likelihood. The bottom trawl index is fit
+with a multivariate normal likelihood on the arithmetic scale, where the
+covariance matrix of the survey estimates is supplied in `SrvIdx_Cov`.
+The acoustic trawl index and age 1 index are lognormal, and the vessel
+of opportunity index is normal. The bottom trawl and acoustic trawl
+surveys occur in July, while the vessel of opportunity index is
 predicted from the numbers at the start of the year.
 
-`Rceattle` sets the acoustic selectivity at age 1 to zero, so the
-acoustic biomass index, the vessel of opportunity index, and the
-acoustic age compositions are all of ages 2 to 15. Here, `srv_idx_ages`
-restricts those indices to ages 2 to 15, and `SrvAgeComps_bins` fits the
-acoustic compositions over the same ages, so that the acoustic
-selectivity at age 1 is never used. `srv_idx_ages` also restricts the
-fourth fleet to age 1, which makes it the age 1 index.
+Note that `Rceattle` sets acoustic selectivity at age 1 to zero, so the
+acoustic biomass index, vessel of opportunity index, and acoustic age
+compositions only include ages 2 to 15. Here, `srv_idx_ages` restricts
+those indices to ages 2 to 15, and `SrvAgeComps_bins` fits the acoustic
+compositions over the same ages, so that acoustic selectivity at age 1
+is never used. Similarly, `srv_idx_ages` restricts the fourth fleet to
+age 1, which makes it the age 1 index.
 
 ``` r
 
@@ -255,19 +263,20 @@ input_list <- Setup_Mod_SrvIdx_and_Comps(input_list = input_list,
 
 ## Fishery selectivity and catchability
 
-Fishery selectivity is non-parametric on the log scale, with one
-coefficient for each age up to age 11 and one shared by ages 12 to 15,
-and it follows a random walk over years with a standard deviation of
-0.5. The walk starts at zero under the same standard deviation
-(`fishsel_rw_init_sigma = NA`), so that every annual change is penalized
-equally.
+Fishery selectivity is non-parametric on the log scale (`nonparlog`),
+with a coefficient for each age up to age 11 and a coefficient shared by
+ages 12 to 15. Selectivity follows a random walk over years with a fixed
+standard deviation of 0.5, which starts at zero with the same standard
+deviation (`fishsel_rw_init_sigma = NA`), so that every annual change is
+penalized equally.
 
-In `Rceattle`, the base coefficients that the walk starts from are fixed
-under a random walk, and the change in the first year (1964) from that
-base is penalized with a weight of 1. Here, the coefficients are the
-1964 curve, so we put a normal prior on them, centered on the `Rceattle`
-base with a standard deviation of $`1/\sqrt{2}`$, which is the same
-penalty. Catchability of the fishery CPUE is estimated.
+In `Rceattle`, the base coefficients that the random walk starts from
+are fixed, and the change from that base in the first year (1964) is
+penalized with a weight of 1. Here, the coefficients represent the 1964
+selectivity curve, so we place a normal prior on them, centered on the
+`Rceattle` base coefficients with a standard deviation of
+$`1/\sqrt{2}`$, which gives the same penalty. Lastly, a single
+catchability term is estimated to fit to the early fishery CPUE.
 
 ``` r
 
@@ -299,33 +308,33 @@ input_list <- Setup_Mod_Fishsel_and_Q(input_list = input_list,
 
 ## Survey selectivity and catchability
 
-The bottom trawl survey is logistic, where the age at 50% selectivity
-and the slope are estimated in every year from 1982. In `Rceattle`,
-these are a base value with an annual deviation, and the deviations are
-constrained only by a penalty on the change in the curve between years
-(set in the weighting section below). Here, the annual deviations
-(`cont_tv_srv_sel = "iid"`) hold the whole curve, and the base pair is
-kept at zero in the mapping below. The value at age 1 is estimated
-separately in each year (`srv_sel_bin_dev_bins`), and follows a random
-walk.
+Survey selectivity is set up in a similar way. The bottom trawl survey
+is logistic, where the age at 50% selectivity and slope are estimated in
+every year from 1982. In `Rceattle`, these are a base value with an
+annual deviation. Here, the annual deviations
+(`cont_tv_srv_sel = "iid"`) represent the whole curve, and the base
+values are kept at zero in the mapping below. Selectivity at age 1 is
+estimated separately in each year (`srv_sel_bin_dev_bins`), and follows
+a random walk.
 
 The acoustic trawl survey is non-parametric on the log scale, with
-coefficients for ages 2 to 8 and ages 9 to 15 following age 8, and
-follows a random walk from 1995. The vessel of opportunity index shares
-the acoustic selectivity, and so does the age 1 index, which only reads
-age 1 and so needs no selectivity of its own.
+coefficients for ages 2 to 8 (ages 9 to 15 follow age 8), and follows a
+random walk from 1995. The vessel of opportunity index shares the
+acoustic selectivity (`est_shared_f_2`), while the age 1 index only
+includes age 1, so it needs no selectivity of its own (`"fix"`).
 
-In `Rceattle`, the survey selectivity deviations are only constrained by
-penalties on the shape of the curve and on its change between years,
-which we set in the weighting section below. `srvsel_pe_wt = 0` turns
-off the process error likelihood that `SPoRC` would otherwise give these
-deviations, so they enter the objective only through the data and those
+Given that the survey selectivity deviations in `Rceattle` are only
+constrained by penalties on the shape of the curve and on its change
+between years (set in the weighting section below), `srvsel_pe_wt = 0`
+is used to turn off the process error likelihood for these deviations.
+Thus, the deviations only enter the objective through the data and these
 penalties.
 
-Catchability of the bottom trawl survey is solved for as the ratio of
-the mean observed to the mean predicted index (`"arith"`), and
-catchability of the age 1 index as the geometric mean of their ratio
-(`"geo"`). Catchability of the other two indices is estimated.
+Catchability for the bottom trawl survey is solved for as the ratio of
+the mean observed to the mean predicted index (`"arith"`), while
+catchability for the age 1 index is solved for as the geometric mean of
+their ratio (`"geo"`). Catchability for the other two indices is
+estimated.
 
 ``` r
 
@@ -353,12 +362,12 @@ input_list <- Setup_Mod_Srvsel_and_Q(input_list = input_list,
 
 ## Weighting and selectivity penalties
 
-All likelihood components are given a weight of 1, and there is no F
-penalty. `Rceattle` adds $`10^{-3}`$ to the observed and predicted
-compositions, and nothing to the indices, so we use the same constants
-here.
+All $`\lambda`$ values are set at 1, and the fishing mortality penalty
+is turned off (`Wt_F = 0`). Following `Rceattle`, a constant of
+$`10^{-3}`$ is added to the observed and predicted compositions, while
+nothing is added to the indices.
 
-The selectivity penalties are the ones in the `Rceattle` input file,
+The selectivity penalties follow those in the `Rceattle` input file,
 each with its own weight:
 
 1.  Fishery: declines in log selectivity from one age to the next are
@@ -372,13 +381,13 @@ each with its own weight:
     with its curvature over age (weight 1), and the random walk has a
     standard deviation of 0.138 from 1995.
 
-`SPoRC` penalizes declines (`smooth_dome`) and differences in either
-direction (`smooth_bin_diff`), but not increases on their own. Since a
-difference in either direction is either an increase or a decline, the
-acoustic penalty on increases is written as a difference penalty with
-weight 1 and a decline penalty with weight $`-1`$. The vessel of
-opportunity index shares the acoustic curve, so it is not penalized
-again.
+Note that `SPoRC` penalizes declines (`smooth_dome`) and differences in
+either direction (`smooth_bin_diff`), but not increases alone. Given
+that a difference in either direction is either an increase or a
+decline, the acoustic penalty on increases is specified as a difference
+penalty with a weight of 1 and a decline penalty with a weight of
+$`-1`$. The vessel of opportunity index shares the acoustic selectivity
+curve, so it is not penalized again.
 
 ``` r
 
@@ -420,17 +429,17 @@ input_list <- Setup_Mod_Weighting(input_list = input_list,
 
 ## Mapping
 
-Lastly, we set which selectivity deviations are estimated. `SPoRC`
-writes the selectivity deviations as levels (the total change since the
-first year), while `Rceattle` writes them as annual changes. The two are
-the same model, but the first year’s level is the same as the base
-coefficients, so it is kept at zero, and the ages that share a
-coefficient must also share their deviations. The bottom trawl
-deviations start in 1982 with the survey, the fishery deviations start
-in 1965, and the acoustic deviations start in 1995. The vessel of
-opportunity index uses the same acoustic deviations, not only the same
-coefficients. The maps are also passed into the data list (`map_ln_*`),
-which the penalties read to tell which deviations are estimated.
+Lastly, we specify which selectivity deviations are estimated. In
+`SPoRC`, selectivity deviations are the total change since the first
+year, while `Rceattle` specifies them as annual changes. The two are the
+same model, but the first year’s deviation is kept at zero (since it is
+the same as the base coefficients), and ages that share a coefficient
+must also share their deviations. The bottom trawl deviations start in
+1982 with the survey, the fishery deviations start in 1965, and the
+acoustic deviations start in 1995. The vessel of opportunity index uses
+the same acoustic deviations, in addition to the same coefficients. The
+maps are also passed into the data list (`map_ln_*`), which the
+penalties use to determine which deviations are estimated.
 
 ``` r
 
@@ -477,7 +486,7 @@ input_list$data$map_ln_srvsel_bin_devs <- map_bindev
 input_list$map$srvsel_bin_devs_pe_pars <- factor(rep(NA, length(input_list$par$srvsel_bin_devs_pe_pars)))
 ```
 
-This leaves us with 1218 estimated parameters.
+This leaves us with a total of 1218 estimated parameters.
 
 ## Differences from Rceattle
 
@@ -487,26 +496,26 @@ This leaves us with 1218 estimated parameters.
 | Bottom trawl selectivity at age 1 | Log selectivity is a base value times the exponential of an annual deviation, and the change in the deviation between years is penalized with a weight of 8 | Log selectivity is the annual value itself, and its change between years is penalized with a weight of 8 divided by the square of the `Rceattle` base value |
 | Acoustic selectivity at age 1 | Set to zero | Not used, since the acoustic indices and compositions are of ages 2 to 15 |
 
-The second difference needs a short explanation. In `Rceattle`, log
-selectivity at age 1 is $`b_1 e^{d_y}`$, where $`b_1`$ is a base value
-(about $`-3.2`$) and $`d_y`$ is the annual deviation, and the penalty is
-$`8\sum_y (d_y - d_{y-1})^2`$. A change in $`d_y`$ is a proportional
-change in log selectivity, so the same change in log selectivity is
-penalized less when age 1 selectivity is small than when it is large.
-Here, the penalty is on the change in log selectivity itself, with its
-weight set so that the two penalties agree when log selectivity is at
-the base value.
+To explain the second difference, log selectivity at age 1 in `Rceattle`
+is $`b_1 e^{d_y}`$, where $`b_1`$ is a base value (about $`-3.2`$) and
+$`d_y`$ is the annual deviation, with a penalty of
+$`8\sum_y (d_y - d_{y-1})^2`$. Given that a change in $`d_y`$ is a
+proportional change in log selectivity, the same change in log
+selectivity is penalized less when age 1 selectivity is small than when
+it is large. Here, the penalty is on the change in log selectivity
+itself, where its weight is set so that the two penalties agree when log
+selectivity is at the base value.
 
 ## Starting at the Rceattle estimate
 
-We start the fit at the `Rceattle` estimate, which shortens the fit and
-lets us check the setup before optimizing. Most values move across
-directly. The fishery coefficients are the base plus the 1964 change,
-and the fishery deviations are the running sum of the later changes. The
-acoustic deviations are set from the `Rceattle` selectivity in each
-year, relative to 1994. `Rceattle` evaluates the bottom trawl logistic
-at the middle of each age (age + 0.5), so the age at 50% selectivity is
-shifted down by 0.5 here.
+We start the model at the `Rceattle` estimates, which shortens the fit
+and allows us to check the setup before optimizing. Most values can be
+used directly, while the fishery coefficients are the base plus the 1964
+change, and the fishery deviations are the cumulative sum of the later
+changes. The acoustic deviations are set from the `Rceattle` selectivity
+in each year, relative to 1994. Note that `Rceattle` evaluates the
+bottom trawl logistic curve at the middle of each age (age + 0.5), so
+the age at 50% selectivity is shifted down by 0.5 here.
 
 ``` r
 
@@ -545,29 +554,29 @@ input_list$par$ln_srv_q[1,,3] <- rce$log_q["avo"]
 input_list$par$ln_fish_q[1,,1] <- rce$log_q["cpue"]
 ```
 
-Evaluated at the `Rceattle` estimate without optimizing, numbers at age,
-spawning biomass, recruitment, and the fishery, bottom trawl, and
-acoustic selectivity all agree with `Rceattle`, and so do the catch,
-recruitment, initial age, and composition likelihoods. The gradient of
-the objective is zero there for the survey selectivity and catchability
-parameters, and is not zero only for the parameters that the fishery
-CPUE and the bottom trawl age 1 penalty reach. Predicted from the
-average numbers over the year, the fishery CPUE is lower than when
-predicted from the numbers at the start of the year, which catchability
-takes up, but it also falls more over 1965 to 1976, as fishing mortality
-increases.
+When evaluated at the `Rceattle` estimates without optimizing,
+numbers-at-age, spawning biomass, recruitment, and fishery, bottom
+trawl, and acoustic selectivity all agree with `Rceattle`, as do the
+catch, recruitment, initial age, and composition likelihoods. The
+gradient of the objective is zero for the survey selectivity and
+catchability parameters, and is only non-zero for the parameters
+affected by the fishery CPUE and the bottom trawl age 1 penalty. When
+predicted from the average numbers over the year, the fishery CPUE is
+lower than when predicted from the numbers at the start of the year,
+which is absorbed by catchability. However, it also declines more over
+1965 to 1976, as fishing mortality increases.
 
-As a check, we also refit the model in a development copy of `SPoRC`,
-with the fishery CPUE predicted from the numbers at the start of the
-year and the `Rceattle` form of the bottom trawl age 1 selectivity. That
-fit lands on the `Rceattle` estimate, with spawning biomass and
-recruitment within a thousandth of a percent in every year, so these two
-are the only differences between the models.
+As a check, we also refit the model in a development version of `SPoRC`,
+where the fishery CPUE is predicted from the numbers at the start of the
+year and the bottom trawl age 1 selectivity follows the `Rceattle` form.
+This model matches the `Rceattle` estimates, with spawning biomass and
+recruitment within a thousandth of a percent in every year. Thus, these
+two are the only differences between the models.
 
 ## Fitting and comparison
 
-We then fit the model with two Newton steps, and get standard errors
-with `sdreport`.
+We are finally done with the setup! We can then fit the model with two
+Newton steps, and obtain standard errors with `RTMB::sdreport`.
 
 ``` r
 
@@ -581,7 +590,7 @@ ebs_pollock_model <- fit_model(input_list$data,
 ebs_pollock_model$sdrep <- RTMB::sdreport(ebs_pollock_model)
 ```
 
-The fit converges with a negligible gradient and a positive definite
+The model converges with a negligible gradient and a positive definite
 Hessian. The table below shows the largest differences in spawning
 biomass and recruitment from `Rceattle`.
 
@@ -598,13 +607,14 @@ Spawning biomass (thousand tons) and recruitment (millions) from SPoRC,
 with 95% intervals, and from Rceattle, left, and the percent difference,
 right.
 
-Most of the difference is before 1980 and comes from the fishery CPUE.
-Since the CPUE predicted from the average numbers over the year falls
-more than one predicted from the start of the year, `SPoRC` fits the
-same observations with a population that is lower in the 1960s and
-higher by the mid 1970s. Both models fit the CPUE about as well. The
-smaller differences after 2000 come mostly from the bottom trawl age 1
-selectivity, which informs the size of the most recent year classes.
+Most of the differences occur before 1980 and come from the fishery
+CPUE. Given that the CPUE predicted from the average numbers over the
+year declines more than when predicted from the start of the year,
+`SPoRC` fits the same observations with a population that is lower in
+the 1960s and higher by the mid 1970s, although both models fit the CPUE
+similarly. The smaller differences after 2000 are mostly due to the
+bottom trawl age 1 selectivity, which informs the size of the most
+recent year classes.
 
 ![Observed fishery CPUE with 95% intervals, and the predictions from
 SPoRC and from Rceattle.](figures/f_ebs_pol_m26_cpue.png)
@@ -612,10 +622,10 @@ SPoRC and from Rceattle.](figures/f_ebs_pol_m26_cpue.png)
 Observed fishery CPUE with 95% intervals, and the predictions from SPoRC
 and from Rceattle.
 
-Selectivity is close to the `Rceattle` estimate for all three fleets, in
+Selectivity estimates are similar to `Rceattle` for all three fleets in
 every year. Note that fishery and acoustic selectivity are scaled so
-that their mean over ages is 1 in each year (for the acoustic survey,
-before age 1 is set to zero), so they can be above 1.
+that their mean across ages is 1 in each year (for the acoustic survey,
+before age 1 is set to zero), so selectivity can exceed 1.
 
 ![Selectivity by year at ages 1, 2, 3, 4, 6 and 8 for the fishery, the
 bottom trawl survey, and the acoustic trawl survey, from SPoRC and

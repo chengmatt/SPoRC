@@ -1,10 +1,9 @@
-# Get Fishery and Survey Selectivity Plots
+# Plot fishery and survey selectivity across models
 
-Generates age- or length-based selectivity plots for all fishery and
-survey fleets across one or more SPoRC model runs. Selectivity curves
-are faceted by sex, region, and fleet, and colored by year when multiple
-years are requested, allowing visualization of time-varying selectivity
-alongside model comparisons.
+Plots age- or length-based selectivity for all fishery and survey fleets
+across one or more SPoRC models. When several years are plotted, curves
+are colored by year, so that time-varying selectivity can be compared
+across models.
 
 ## Usage
 
@@ -16,43 +15,34 @@ get_selex_plot(rep, model_names, Selex_Type = "age", year_indx = NULL)
 
 - rep:
 
-  List of length `n_models`, where each element is a SPoRC report list
-  (i.e. the output of `obj$report()` after optimization). Must contain
-  `fish_sel` and `srv_sel` (age-based) and/or `fish_sel_l` and
-  `srv_sel_l` (length-based) depending on `Selex_Type`.
+  List of length `n_models` of SPoRC report lists (`obj$rep`).
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as the linetype legend label.
+  Character vector of length `n_models` with a name for each model, used
+  for the linetype legend.
 
 - Selex_Type:
 
-  Character string specifying whether to plot age- or length-based
-  selectivity. One of `"age"` (default) or `"length"`. Must match the
-  `Selex_Type` used when fitting the model (i.e. `fish_sel_l` /
-  `srv_sel_l` are only populated when `Selex_Type = 1` in the model).
+  Whether to plot age- or length-based selectivity (default = `"age"`).
+  Options:
+
+  - `"age"`: Age-based selectivity (`fish_sel`, `srv_sel`), faceted by
+    population and sex, and by region, fleet and season
+
+  - `"length"`: Length-based selectivity (`fish_sel_l`, `srv_sel_l`),
+    faceted by sex, and by region and fleet. Requires a model with
+    length-based selectivity
 
 - year_indx:
 
-  Integer or integer vector of year indices to include in the plot. When
-  multiple years are supplied, curves are colored by year on a
-  continuous viridis scale, making time-variation in selectivity
-  visible. If `NULL` (default), only the terminal year is plotted.
+  Year index, or vector of year indices, to plot (default = `NULL`, the
+  terminal year).
 
 ## Value
 
-A list of two `ggplot` objects:
-
-- \[\[1\]\] fish_sel_plot:
-
-  Fishery selectivity curves faceted by Sex × (Region + Fleet). Lines
-  are colored by year and distinguished by linetype across models.
-
-- \[\[2\]\] srv_sel_plot:
-
-  Survey selectivity curves with identical faceting and aesthetic
-  structure as the fishery plot.
+An unnamed list of two `ggplot` objects: fishery selectivity, then
+survey selectivity.
 
 ## See also
 

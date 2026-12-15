@@ -1,8 +1,7 @@
-# Keep-subset for internal OSA residuals
+# Get the observations kept for internal OSA residuals
 
-Elements flagged `last_in_group == TRUE` are the statistically
-determined/reference cell of their group (excluded from the discrete OSA
-evaluation).
+Helper function that drops the last bin of each composition, which is
+determined by the others and so has no residual.
 
 ## Usage
 
@@ -14,9 +13,9 @@ osa_keep_subset(last_in_group)
 
 - last_in_group:
 
-  Logical vector (with possible NAs), as produced by
-  `pack_comp_osa(..., return_labels = TRUE)` or
-  `pack_tag_osa(..., return_labels = TRUE)`.
+  Logical vector (may contain `NA`) flagging the last bin of each
+  composition, from `pack_comp_osa` or `pack_tag_osa` with
+  `return_labels = TRUE`.
 
 ## Value
 

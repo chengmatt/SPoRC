@@ -1,14 +1,13 @@
 # Fishery observation model
 
-Converts realized fishing mortality and population state into predicted
-catch-at-age/length, discards, and fishery indices. A fishery index is
-formed from the mean numbers available over the season, \\N (1 - e^{-Z})
-/ Z\\ with \\Z\\ the season's total mortality (the season integral under
-`move_timing = 2`), which are the numbers the catch equation applies
-fishing mortality to. Called once from the "Fishery Observation Model"
-section of `SPoRC_rtmb.R`. All array arguments matching an output name
-(e.g. `fish_q`, `CAA`) are passed in already dimensioned (typically
-all-zero) and returned fully populated over `1:n_yrs`.
+Computes predicted catch and discards (at age, at length and in total)
+and fishery indices from fishing mortality and the population. A fishery
+index is taken from the mean numbers available over the season, \\N (1 -
+e^{-Z}) / Z\\ (the season integral under `move_timing = 2`), which are
+the numbers fishing mortality is applied to in the catch equation.
+Arrays named as outputs (e.g., `fish_q`, `CAA`) are passed in with their
+dimensions set and returned filled over `1:n_yrs`. Called from
+[`SPoRC_rtmb`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md).
 
 ## Usage
 
@@ -72,143 +71,204 @@ get_fishery_observation_model(
 
 - n_pop, n_regions, n_yrs, n_seas, n_fish_fleets, n_sexes:
 
-  Dimension sizes.
+  Model dimensions.
 
 - fish_q_blocks:
 
-  Array `[region, year, fish_fleet]` of time-block catchability indices.
+  Catchability time block `[n_regions x n_yrs x n_fish_fleets]`.
 
 - ln_fish_q:
 
-  Array `[region, block, fish_fleet]` of log fishery catchability.
+  Log fishery catchability `[n_regions x n_blocks x n_fish_fleets]`.
 
 - fish_q:
 
-  Array `[region, year, fish_fleet]`, output container.
+  Fishery catchability `[n_regions x n_yrs x n_fish_fleets]`, filled
+  here.
 
 - ret_FAA, disc_FAA:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` of
-  retained/discarded fishing mortality at age.
+  Retained and discarded fishing mortality at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
 
 - ZAA:
 
-  Array `[pop, region, year, season, age, sex]` of total mortality at
-  age.
+  Total mortality at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - NAA:
 
-  Array `[pop, region, year, season, age, sex]` of numbers at age.
+  Numbers at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - CAA, DAA:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` for
-  retained/discarded catch at age, replaced whole by
-  `ret_FAA`/`disc_FAA` times the abundance available.
+  Retained and discarded catch at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`,
+  replaced here by `ret_FAA` and `disc_FAA` times the numbers available.
 
 - CAL, DAL:
 
-  Arrays `[pop, region, year, season, len, sex, fish_fleet]`, output
-  containers for retained/discarded catch at length.
+  Retained and discarded catch at length
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fish_fleets]`,
+  filled here.
 
 - PredCatch, PredDiscard, PredFishIdx:
 
-  Arrays `[pop, region, year, season, fish_fleet]`, output containers.
+  Predicted catch, discards and fishery index
+  `[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]`, filled here.
 
 - fit_lengths:
 
-  Integer (0/1) switch for computing length compositions.
+  Whether length compositions are computed (`0` or `1`).
 
 - SizeAgeTrans:
 
-  Array `[pop, region, year, season, len, age, sex]` age-to-length
-  transition matrix.
+  Size-age transition matrix
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]`.
 
-- catch_units, discard_units:
+- catch_units:
 
-  Integer vectors `[fish_fleet]` selecting abundance/biomass/fraction
-  units.
+  Units of catch by fleet `[n_fish_fleets]`: `0` = abundance, `1` =
+  biomass.
+
+- discard_units:
+
+  Units of discards by fleet `[n_fish_fleets]`: `0` = abundance, `1` =
+  biomass, `2` = fraction of the total catch discarded, in abundance,
+  `3` = fraction of the total catch discarded, in biomass.
 
 - WAA_fish:
 
-  Array `[pop, region, year, season, age, sex, fish_fleet]` of fishery
-  weight at age.
+  Fishery weight at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
 
 - dmr:
 
-  Array `[region, year, season, fish_fleet]` of discard mortality rate.
+  Discard mortality rate `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
 - fish_idx_type:
 
-  Integer vector `[fish_fleet]` selecting abundance/biomass fishery
-  index type.
+  Fishery index type by fleet `[n_fish_fleets]`: `0` = abundance, `1` =
+  biomass.
 
 - fish_sel, ret_sel:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` of
-  total/retained fishery selectivity.
+  Total and retained fishery selectivity at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
+
+- Mrate:
+
+  Instantaneous movement rates
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
+  (default = `NULL`). Used under `move_timing = 2` when `NAA_int` is not
+  given.
+
+- move_timing:
+
+  Order of movement and mortality within a season (default = `0`), see
+  [`build_seas_operator`](https://chengmatt.github.io/SPoRC/dev/reference/build_seas_operator.md).
+  Under `2`, catch is taken from the season-integrated abundance
+  (`NAA_int`).
+
+- seasdur:
+
+  Season durations `[n_seas]` (default = `rep(1, n_seas)`), used to
+  scale `Mrate` under `move_timing = 2`.
+
+- NAA_int:
+
+  Season-integrated abundance
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]` from
+  [`get_population_projection`](https://chengmatt.github.io/SPoRC/dev/reference/get_population_projection.md)
+  (default = `NULL`, computed here under `move_timing = 2`).
+
+- fish_idx_ages:
+
+  Ages summed in each fleet's index, as 0 or 1 weights
+  `[n_ages x n_fish_fleets]` (default = `NULL`, all ages).
+
+- fish_q_type:
+
+  How catchability is obtained by fleet `[n_fish_fleets]` (default =
+  `NULL`, all estimated): `0` = estimated as `exp(ln_fish_q)`, `1` =
+  solved analytically as the ratio of mean observed to mean predicted,
+  `2` = solved analytically on the log scale (see
+  [`get_blocked_analytic_q`](https://chengmatt.github.io/SPoRC/dev/reference/get_blocked_analytic_q.md)).
 
 - ln_fish_q_devs:
 
-  Array `[region, year, fish_fleet]` of log-scale annual catchability
-  deviations, or `NULL` for none.
+  Log-scale annual catchability deviations
+  `[n_regions x n_yrs x n_fish_fleets]` (default = `NULL`, none).
+
+- ObsFishIdx, UseFishIdx:
+
+  Observed fishery index and whether each value is used
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]` (default = `NULL`).
+  Only needed when a fleet solves catchability analytically.
 
 - FishIdx_seas_Type:
 
-  Integer vector `[fish_fleet]`, `1` where a fleet's index is fit as a
-  year total, so an analytic catchability is solved against that total.
-  `NULL` means every fleet is fit by season.
+  Whether each fleet's index is fit by season (`0`) or as a year total
+  (`1`), in which case an analytic catchability is solved against that
+  total, `[n_fish_fleets]` (default = `NULL`, all by season).
 
 - fish_idx_seas_wt:
 
-  Array `[region, year, season, fish_fleet]` of each season's weight in
-  a year total, from
-  [`get_fish_idx_seas_wt`](https://chengmatt.github.io/SPoRC/dev/reference/get_fish_idx_seas_wt.md),
-  or `NULL` when no fleet is fit as one.
+  Weight of each season in a year total
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]`, from
+  [`get_fish_idx_seas_wt`](https://chengmatt.github.io/SPoRC/dev/reference/get_fish_idx_seas_wt.md)
+  (default = `NULL`, when no fleet is fit as a year total).
 
 - do_caal:
 
-  Integer (0/1) switch for building the joint catch at length and age
-  arrays. Off by default.
+  Whether the catch at length and age arrays are built (default = `0`).
 
 - Fish_caal, Fish_caal_discard:
 
-  Arrays `[pop, region, year, season, len, age, sex, fish_fleet]`,
-  output containers for retained/discarded catch at length and age. Only
-  written when `do_caal == 1` and `fit_lengths == 1`.
+  Retained and discarded catch at length and age
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`). Only filled when `do_caal = 1` and
+  `fit_lengths = 1`.
 
 - SizeAgeTrans_fish:
 
-  Array `[pop, region, year, season, len, age, sex, fish_fleet]`, each
-  fleet's own key from the growth module, or `NULL` to read the shared
-  data key.
+  Each fleet's own size-age transition matrix from the growth module
+  `[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`, the shared `SizeAgeTrans` is used).
 
 - fish_len_comp_sel:
 
-  Integer vector `[fish_fleet]`. `0` (default) selects the catch at age
-  and spreads it over lengths afterwards, so every fish of an age is
-  equally catchable. `1` selects at length instead: the fish at each age
-  are spread over the lengths of the composition key and then selected
-  length by length, \\C_l = s(l) \sum_a P(l \mid a)\\ N_a (1 - e^{-Z_a})
-  F / Z_a\\, so the long fish of an age are taken more often. Requires
-  `fish_selex_type == 1`.
+  How catch at length is selected, by fleet `[n_fish_fleets]` (default =
+  `NULL`, all `0`): `0` = selected at age and then spread over lengths,
+  so every fish of an age is equally catchable, `1` = spread over
+  lengths and then selected at length, \\C_l = s(l) \sum_a P(l \mid a)\\
+  N_a (1 - e^{-Z_a}) F / Z_a\\, so longer fish of an age are caught more
+  often. `1` requires `fish_selex_type = 1`.
 
 - fish_selex_type, ret_selex_type:
 
-  Integer (0 age, 1 length), the scale total and retention selectivity
-  are defined on.
+  Whether total and retention selectivity are by age (`0`) or length
+  (`1`) (default = `0`).
 
 - fish_sel_l, ret_sel_l:
 
-  Arrays `[region, year, len, sex, fish_fleet]` of selectivity at
-  length, read under `fish_len_comp_sel == 1`.
+  Total and retained selectivity at length
+  `[n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets]` (default =
+  `NULL`). Used under `fish_len_comp_sel = 1`.
 
 - Fmort:
 
-  Array `[region, year, season, fish_fleet]` of fishing mortality, read
-  under `fish_len_comp_sel == 1`.
+  Fishing mortality `[n_regions x n_yrs x n_seas x n_fish_fleets]`
+  (default = `NULL`). Used under `fish_len_comp_sel = 1`.
+
+- expm_nsub:
+
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`). See
+  [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
-List with elements `fish_q`, `CAA`, `DAA`, `CAL`, `DAL`, `Fish_caal`,
-`Fish_caal_discard`, `PredCatch`, `PredDiscard`, `PredFishIdx`.
+List of `fish_q`, `CAA`, `DAA`, `CAL`, `DAL`, `Fish_caal`,
+`Fish_caal_discard`, `PredCatch`, `PredDiscard` and `PredFishIdx`.

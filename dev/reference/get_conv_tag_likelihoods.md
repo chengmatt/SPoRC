@@ -1,8 +1,8 @@
-# Conventional Tagging Likelihood Block
+# Conventional tagging likelihood
 
-Computes the negative log-likelihood contribution from conventional fish
-tagging data under Poisson, negative binomial, multinomial, or
-Dirichlet-multinomial likelihoods.
+Computes the negative log-likelihood of conventional tagging data,
+looping over tag cohorts, recapture years, seasons, fleets and the
+population, region, age and sex pools.
 
 ## Usage
 
@@ -42,98 +42,96 @@ get_conv_tag_likelihoods(
 
 - conv_tag_release_indicator:
 
-  Matrix giving release region, year, season for each cohort.
+  Release region, year and season of each cohort.
 
 - conv_tag_max_liberty:
 
-  Maximum years at liberty to evaluate.
+  Maximum years at liberty evaluated.
 
 - n_yrs:
 
-  Total number of modeled years.
+  Number of years.
 
 - n_seas:
 
-  Number of seasons per year.
+  Number of seasons.
 
 - conv_tag_mixing_period:
 
-  Minimum seasons at liberty before tags are modeled.
+  Number of seasons at liberty before tags are fit.
 
 - n_fish_fleets:
 
-  Number of fishing fleets.
+  Number of fishery fleets.
 
 - use_conv_fish_tagging:
 
-  Vector indicating which fleets use conventional tagging.
+  Whether each fleet has conventional tagging data (`0` or `1`).
 
 - n_conv_tag_pop_pool:
 
-  Number of population pooling groups.
+  Number of population pools.
 
 - n_regions:
 
-  Number of spatial regions.
+  Number of regions.
 
 - n_conv_tag_age_pool:
 
-  Number of age pooling groups.
+  Number of age pools.
 
 - n_conv_tag_sex_pool:
 
-  Number of sex pooling groups.
+  Number of sex pools.
 
 - conv_tag_pop_pool:
 
-  List of population index pools.
+  List of the populations in each pool.
 
 - conv_tag_age_pool:
 
-  List of age index pools.
+  List of the ages in each pool.
 
 - conv_tag_sex_pool:
 
-  List of sex index pools.
+  List of the sexes in each pool.
 
 - conv_fish_tag_like:
 
-  Likelihood type indicator (0-5).
+  Tag recapture likelihood: `0` = Poisson, `1` = negative binomial, `2`
+  = multinomial (release conditioned), `3` = multinomial (recapture
+  conditioned), `4` = Dirichlet-multinomial (release conditioned), `5` =
+  Dirichlet-multinomial (recapture conditioned).
 
 - conv_fish_tag_nLL:
 
-  Array of negative log-likelihood values to update.
+  Negative log-likelihood array, filled here.
 
 - obs_conv_tag_fish_recap:
 
-  Observed recapture array.
+  Observed recaptures.
 
 - pred_conv_tag_fish_recap:
 
-  Predicted recapture array.
+  Predicted recaptures.
 
 - addtotag:
 
-  Small constant added to avoid zeros.
+  Small constant added so that zeros can be fit.
 
 - ln_conv_fish_tag_theta:
 
-  Log overdispersion parameter for NB/Dirichlet-multinomial.
+  Log overdispersion for the negative binomial and
+  Dirichlet-multinomial.
 
 - conv_tagged_fish:
 
-  Array of numbers of tagged fish released.
+  Numbers of tagged fish released.
 
 - zero_init:
 
-  Whether to zero the nLL array on entry.
+  Whether `conv_fish_tag_nLL` is set to zero first (default = `TRUE`).
 
 ## Value
 
-Updated \`conv_fish_tag_nLL\` array.
-
-## Details
-
-This function loops over tag cohorts, recapture years, seasons, fleets,
-population pools, regions, age pools, and sex pools, accumulating
-likelihood contributions into \`conv_fish_tag_nLL\`.
+Updated `conv_fish_tag_nLL`.

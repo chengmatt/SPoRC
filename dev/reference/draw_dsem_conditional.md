@@ -12,7 +12,8 @@ draw_dsem_conditional(dsem_cond, n_sims)
 
 - dsem_cond:
 
-  Output of `get_dsem_conditional`.
+  Output of
+  [`get_dsem_conditional`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_conditional.md).
 
 - n_sims:
 
@@ -20,4 +21,4 @@ draw_dsem_conditional(dsem_cond, n_sims)
 
 ## Value
 
-Matrix `[unknown cell, sim]`.
+Matrix `[n_unknown_cells x n_sims]`.

@@ -1,9 +1,12 @@
-# Setup Simulation Fishing Inputs
+# Set up fishery inputs for the operating model
 
-Sets and validates the fishing inputs of a \`sim_list\`: fishing
-mortality, selectivity, catchability, observation error, and the age and
-length composition settings for the aggregate and population-specific
-data sources.
+Sets up fishing mortality, fishery selectivity, catchability, retention
+and discard mortality, and how catch, discards, fishery indices and
+compositions are simulated in the operating model. Most data sources
+have a population-specific counterpart (`_pop`), which is drawn from
+each population's own numbers and never summed over populations. Call
+after
+[`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
 ## Usage
 
@@ -219,367 +222,984 @@ Setup_Sim_Fishing(
 
 - sim_list:
 
-  Simulation list holding \`n_pop\`, \`n_regions\`, \`n_yrs\`,
-  \`n_seas\`, \`n_ages\`, \`n_sexes\`, \`n_fish_fleets\` and \`n_sims\`.
+  Simulation list from
+  [`Setup_Sim_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Dim.md).
 
-- ln_sigmaC, ln_sigmaC_pop:
+- ln_sigmaC:
 
-  Log-scale observation sd for total and population-specific catch,
-  \`n_regions x n_yrs x n_seas x n_fish_fleets\` with a leading
-  \`n_pop\` for the second. Default log(0.02).
+  Observation error for catch, log scale
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]` (default =
+  `log(0.02)`).
 
-- ln_sigmaCAA, ln_sigmaDAA:
+- ln_sigmaC_pop:
 
-  Log-scale observation error for the at-age data sources, \`n_obs_ages
-  x n_sexes x n_fish_fleets\`. The sex dim is required.
+  Observation error for population-specific catch, log scale
+  `[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]` (default =
+  `log(0.02)`).
 
-- UseCatchAA, UseDiscardAA:
+- ln_sigmaCAA:
 
-  Integer arrays \`n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x
-  n_fish_fleets\`, \`1\` where an at-age observation is drawn. The draws
-  sit on the observed ages from \`Setup_Sim_Dim\`, read through
-  \`AgeingError_fish_input\` the way the estimation model reads them.
-  The sex dim is required: a data source summed over sexes has its flag
-  in sex slot one.
+  Observation error for catch at age, log scale
+  `[n_obs_ages x n_sexes x n_fish_fleets]` (default = `log(0.2)`). The
+  sex dimension is required.
 
-- ObsCatchAA_SE, ObsDiscardAA_SE:
+- ln_sigmaDAA:
 
-  Reported standard errors shaped like the use arrays, read only when
-  the data source's \`sigma_form\` asks for them.
+  Observation error for discards at age, log scale
+  `[n_obs_ages x n_sexes x n_fish_fleets]` (default = `log(0.2)`).
 
-- CatchAA_Type, DiscardAA_Type:
+- UseCatchAA:
 
-  Which dims each fleet reports separately: \`"agg"\`, \`"spltRaggS"\`
-  (default), \`"aggRspltS"\` or \`"spltRspltS"\`. A summed dim is drawn
-  once, into slot one.
+  Indicator for whether catch at age is simulated (`1`) or not (`0`)
+  `[n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = `0`). Catch at age is read through `AgeingError_fish_input`
+  onto the observed ages, as in the estimation model. A data source
+  summed over sexes has its flag in the first sex.
 
-- CatchAA_LikeType, DiscardAA_LikeType:
+- UseDiscardAA:
 
-  \`"lognormal"\` (default) or \`"normal"\`, per fleet.
+  Indicator for whether discards at age are simulated, dimensioned as
+  `UseCatchAA` (default = `0`).
 
-- CatchAA_sigma_form, DiscardAA_sigma_form:
+- ObsCatchAA_SE:
 
-  Where the observation error comes from: \`"none"\` (default),
-  \`"data"\`, \`"est_additive"\` or \`"est_quadrature"\`.
+  Reported standard errors for catch at age, dimensioned as `UseCatchAA`
+  (default = `NULL`, zeros). Only read when `CatchAA_sigma_form` uses
+  the data.
 
-- use_catch_aa, use_discard_aa:
+- ObsDiscardAA_SE:
 
-  Integer vectors \`n_fish_fleets\`, \`1\` for fleets whose at-age data
-  sources are drawn.
+  Reported standard errors for discards at age, dimensioned as
+  `UseDiscardAA` (default = `NULL`, zeros).
 
-- AgeObsCorr_catch, AgeObsCorr_discard:
+- CatchAA_Type:
 
-  How each fleet's at-age residuals are correlated, as in
-  \[Setup_Mod_Catch_and_F()\]: \`"iid"\` (default), \`"1dar1"\` across
-  ages, \`"us"\` across ages, or \`"2dar1"\` across ages and the
-  observed years. A correlated fleet's standardized residuals are drawn
-  before the first year, so its years and ages are drawn together.
+  Which dimensions catch at age is reported by (default =
+  `"spltRaggS"`). One value for all fleets, one per fleet, or year and
+  fleet specifications such as `"spltRaggS_Year_1-20_Fleet_1"`. Options:
 
-- trans_rho_catch, trans_rho_catch_year, trans_rho_catch_us,
-  trans_rho_discard, trans_rho_discard_year, trans_rho_discard_us:
+  - `"agg"` (`0`): Summed over regions and sexes
 
-  Unconstrained correlations under the estimation model's names and
-  shapes: across ages and across years \`\[n_regions, n_sexes,
-  n_fish_fleets\]\`, and the unstructured parameters \`\[n_pairs,
-  n_regions, n_sexes, n_fish_fleets\]\` over pairs of observed ages.
-  \`NULL\` (default) is zero.
+  - `"spltRaggS"` (`1`): Split by region, summed over sexes
 
-- CatchAA_seas_Type, DiscardAA_seas_Type, CatchAA_pop_seas_Type,
-  DiscardAA_pop_seas_Type:
+  - `"aggRspltS"` (`2`): Summed over regions, split by sex
 
-  Per fleet, \`1\` where the at-age observation is a year total, as
-  \`"aggSeas"\` in \[Setup_Mod_Catch_and_F()\]: drawn once a year from
-  every season summed, into the season its use flags name. \`0\`
-  (default) draws each season.
+  - `"spltRspltS"` (`3`): Split by region and sex
 
-- UseCatchAA_pop, UseDiscardAA_pop, ln_sigmaCAA_pop, ln_sigmaDAA_pop,
-  ObsCatchAA_pop_SE, ObsDiscardAA_pop_SE, CatchAA_pop_Type,
-  DiscardAA_pop_Type, CatchAA_pop_LikeType, DiscardAA_pop_LikeType,
-  CatchAA_pop_sigma_form, DiscardAA_pop_sigma_form:
+  A summed dimension is stored in its first region or sex.
 
-  The population-specific at-age data sources, as the aggregated ones
-  with a leading \`n_pop\` dim on the arrays: each population is drawn
-  on its own from its own numbers, never summed over populations.
-  \`NULL\` draws none.
+- DiscardAA_Type:
 
-- AgeObsCorr_catch_pop, AgeObsCorr_discard_pop, trans_rho_catch_pop,
-  trans_rho_catch_pop_year, trans_rho_catch_pop_us,
-  trans_rho_discard_pop, trans_rho_discard_pop_year,
-  trans_rho_discard_pop_us:
+  Which dimensions discards at age are reported by, with the options of
+  `CatchAA_Type` (default = `"spltRaggS"`).
 
-  Their correlation across ages, as the aggregated settings with a
-  leading \`n_pop\` dim on the parameters.
+- CatchAA_LikeType:
+
+  Error distribution for catch at age, one value for all fleets or one
+  per fleet (default = `"lognormal"`). Options:
+
+  - `"lognormal"` (`0`): Lognormal
+
+  - `"normal"` (`1`): Normal
+
+- DiscardAA_LikeType:
+
+  Error distribution for discards at age, with the options of
+  `CatchAA_LikeType` (default = `"lognormal"`).
+
+- CatchAA_sigma_form:
+
+  Where the observation error for catch at age comes from (default =
+  `"none"`). Options:
+
+  - `"none"` (`0`): `ln_sigmaCAA` alone
+
+  - `"data"` (`1`): `ObsCatchAA_SE` alone
+
+  - `"est_additive"` (`2`): The sum of both
+
+  - `"est_quadrature"` (`3`): Both, added in quadrature
+
+- DiscardAA_sigma_form:
+
+  Where the observation error for discards at age comes from, with the
+  options of `CatchAA_sigma_form` (default = `"none"`).
+
+- use_catch_aa:
+
+  Indicator for whether each fleet's catch at age is simulated
+  `[n_fish_fleets]` (default = `0`).
+
+- use_discard_aa:
+
+  Indicator for whether each fleet's discards at age are simulated
+  `[n_fish_fleets]` (default = `0`).
+
+- AgeObsCorr_catch:
+
+  Correlation of the catch at age residuals, one value for all fleets or
+  one per fleet, as in
+  [`Setup_Mod_Catch_and_F`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Catch_and_F.md)
+  (default = `"iid"`). Options:
+
+  - `"iid"` (`0`): Independent across ages
+
+  - `"1dar1"` (`1`): AR1 across ages
+
+  - `"us"` (`2`): Unstructured across ages
+
+  - `"2dar1"` (`3`): AR1 across ages and observed years
+
+  For a correlated fleet, the residuals for every year and age are drawn
+  together before the first year.
+
+- AgeObsCorr_discard:
+
+  Correlation of the discards at age residuals, with the options of
+  `AgeObsCorr_catch` (default = `"iid"`).
+
+- trans_rho_catch:
+
+  Correlation across ages for catch at age, unconstrained
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `NULL`, zero).
+
+- trans_rho_catch_year:
+
+  Correlation across years for catch at age, unconstrained
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `NULL`, zero).
+
+- trans_rho_catch_us:
+
+  Unstructured correlation parameters for catch at age, one per pair of
+  observed ages, unconstrained
+  `[n_pairs x n_regions x n_sexes x n_fish_fleets]` (default = `NULL`,
+  zero).
+
+- trans_rho_discard:
+
+  Correlation across ages for discards at age, as `trans_rho_catch`
+  (default = `NULL`, zero).
+
+- trans_rho_discard_year:
+
+  Correlation across years for discards at age, as
+  `trans_rho_catch_year` (default = `NULL`, zero).
+
+- trans_rho_discard_us:
+
+  Unstructured correlation parameters for discards at age, as
+  `trans_rho_catch_us` (default = `NULL`, zero).
+
+- CatchAA_seas_Type:
+
+  Whether catch at age is drawn each season or once a year, one value
+  for all fleets or one per fleet (default = `0`). Options:
+
+  - `"spltSeas"` (`0`): Drawn each season
+
+  - `"aggSeas"` (`1`): Drawn once a year from all seasons summed, into
+    the season its `UseCatchAA` flags name
+
+- DiscardAA_seas_Type:
+
+  Whether discards at age are drawn each season or once a year, with the
+  options of `CatchAA_seas_Type` (default = `0`).
+
+- UseCatchAA_pop:
+
+  Indicator for whether population-specific catch at age is simulated
+  `[n_pop x n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x n_fish_fleets]`
+  (default = `NULL`, none).
+
+- UseDiscardAA_pop:
+
+  Indicator for whether population-specific discards at age are
+  simulated, dimensioned as `UseCatchAA_pop` (default = `NULL`, none).
+
+- ln_sigmaCAA_pop:
+
+  Observation error for population-specific catch at age, log scale
+  `[n_pop x n_obs_ages x n_sexes x n_fish_fleets]` (default = `NULL`,
+  `log(0.2)`).
+
+- ln_sigmaDAA_pop:
+
+  Observation error for population-specific discards at age, log scale
+  `[n_pop x n_obs_ages x n_sexes x n_fish_fleets]` (default = `NULL`,
+  `log(0.2)`).
+
+- ObsCatchAA_pop_SE:
+
+  Reported standard errors for population-specific catch at age,
+  dimensioned as `UseCatchAA_pop` (default = `NULL`, zeros).
+
+- ObsDiscardAA_pop_SE:
+
+  Reported standard errors for population-specific discards at age,
+  dimensioned as `UseDiscardAA_pop` (default = `NULL`, zeros).
+
+- CatchAA_pop_Type:
+
+  Which dimensions population-specific catch at age is reported by, with
+  the options of `CatchAA_Type` (default = `"spltRaggS"`).
+
+- DiscardAA_pop_Type:
+
+  Which dimensions population-specific discards at age are reported by,
+  with the options of `CatchAA_Type` (default = `"spltRaggS"`).
+
+- CatchAA_pop_LikeType:
+
+  Error distribution for population-specific catch at age, with the
+  options of `CatchAA_LikeType` (default = `"lognormal"`).
+
+- DiscardAA_pop_LikeType:
+
+  Error distribution for population-specific discards at age, with the
+  options of `CatchAA_LikeType` (default = `"lognormal"`).
+
+- CatchAA_pop_sigma_form:
+
+  Where the observation error for population-specific catch at age comes
+  from, with the options of `CatchAA_sigma_form` (default = `"none"`).
+
+- DiscardAA_pop_sigma_form:
+
+  Where the observation error for population-specific discards at age
+  comes from, with the options of `CatchAA_sigma_form` (default =
+  `"none"`).
+
+- CatchAA_pop_seas_Type:
+
+  Whether population-specific catch at age is drawn each season or once
+  a year, with the options of `CatchAA_seas_Type` (default = `0`).
+
+- DiscardAA_pop_seas_Type:
+
+  Whether population-specific discards at age are drawn each season or
+  once a year, with the options of `CatchAA_seas_Type` (default = `0`).
+
+- AgeObsCorr_catch_pop:
+
+  Correlation of the population-specific catch at age residuals, with
+  the options of `AgeObsCorr_catch` (default = `"iid"`).
+
+- AgeObsCorr_discard_pop:
+
+  Correlation of the population-specific discards at age residuals, with
+  the options of `AgeObsCorr_catch` (default = `"iid"`).
+
+- trans_rho_catch_pop:
+
+  Correlation across ages for population-specific catch at age,
+  unconstrained `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default
+  = `NULL`, zero).
+
+- trans_rho_catch_pop_year:
+
+  Correlation across years for population-specific catch at age,
+  unconstrained `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default
+  = `NULL`, zero).
+
+- trans_rho_catch_pop_us:
+
+  Unstructured correlation parameters for population-specific catch at
+  age, unconstrained
+  `[n_pairs x n_pop x n_regions x n_sexes x n_fish_fleets]` (default =
+  `NULL`, zero).
+
+- trans_rho_discard_pop:
+
+  Correlation across ages for population-specific discards at age, as
+  `trans_rho_catch_pop` (default = `NULL`, zero).
+
+- trans_rho_discard_pop_year:
+
+  Correlation across years for population-specific discards at age, as
+  `trans_rho_catch_pop_year` (default = `NULL`, zero).
+
+- trans_rho_discard_pop_us:
+
+  Unstructured correlation parameters for population-specific discards
+  at age, as `trans_rho_catch_pop_us` (default = `NULL`, zero).
 
 - catch_units:
 
-  Catch units per fleet, 0 = abundance, 1 = biomass (default).
+  Catch units for each fleet `[n_fish_fleets]` (default = `1`). Options:
+
+  - `"abd"` (`0`): Abundance
+
+  - `"biom"` (`1`): Biomass
 
 - init_F_val:
 
-  Initial fishing mortality, \`n_regions x n_seas x n_fish_fleets\`.
-  Default 0.
+  Initial fishing mortality used to set up the initial age structure
+  `[n_regions x n_seas x n_fish_fleets]` (default = `0`).
 
 - Fmort_input:
 
-  Fishing mortality, \`n_regions x n_yrs x n_seas x n_fish_fleets x
-  n_sims\`. Default 0.1.
+  Fishing mortality
+  `[n_regions x n_yrs x n_seas x n_fish_fleets x n_sims]` (default =
+  `0.1`).
 
 - fish_sel_input:
 
-  Fishery selectivity, \`n_pop x n_regions x n_yrs x n_seas x n_ages x
-  n_sexes x n_fish_fleets x n_sims\`.
+  Fishery selectivity at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x n_sims]`
+  (required).
 
 - fish_q_input:
 
-  Catchability, \`n_regions x n_yrs x n_fish_fleets x n_sims\`. Default
-  1.
+  Fishery catchability `[n_regions x n_yrs x n_fish_fleets x n_sims]`
+  (default = `1`).
 
-- ObsFishIdx_SE, ObsFishIdx_pop_SE:
+- ObsFishIdx_SE:
 
-  Observation sd for the fishery indices, \`n_regions x n_yrs x n_seas x
-  n_fish_fleets\` with a leading \`n_pop\` for the second. Default 0.2.
+  Observation error for the fishery index
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]` (default = `0.2`).
+
+- ObsFishIdx_pop_SE:
+
+  Observation error for the population-specific fishery index
+  `[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]` (default =
+  `0.2`).
 
 - fish_idx_type:
 
-  Index type, 0 = abundance, 1 = biomass (default), \`n_regions x
-  n_fish_fleets\`.
+  Fishery index type `[n_regions x n_fish_fleets]` (default = `1`).
+  Options:
+
+  - `"abd"` (`0`): Abundance index
+
+  - `"biom"` (`1`): Biomass index
+
+  - `"none"` (`999`): No index
 
 - fish_idx_ages:
 
-  Ages counted in each fleet's index total, a 0/1 array \`n_ages x
-  n_fish_fleets\`, the estimation model's \`fish_idx_ages\`. \`NULL\`
-  (default) counts every age.
+  Ages counted in each fleet's index, a 0/1 array
+  `[n_ages x n_fish_fleets]`, as `fish_idx_ages` in the estimation model
+  (default = `NULL`, all ages).
 
 - FishIdx_LikeType:
 
-  Error structure each fleet's index is drawn under: \`"lognormal"\` (0,
-  default), \`"normal"\` (1) or \`"mvn"\` (2), matching the estimation
-  model. An mvn fleet draws from \`FishIdx_Cov\` through a common-factor
-  decomposition (see
-  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md))
-  instead of \`ObsFishIdx_SE\`, and its population-specific data source
-  stays lognormal.
+  Error distribution for each fleet's index `[n_fish_fleets]` (default =
+  `0`). Options:
 
-- sigmaFishIdx_form, sigmaFishIdx_pop_form:
+  - `"lognormal"` (`0`): Lognormal
 
-  How the index sd combines the reported errors with an estimated part,
-  as `sigmaFishIdx_spec` in
-  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md):
-  \`"fix"\` (0, default) draws at \`ObsFishIdx_SE\`,
-  \`"est_additive"\` (1) at \`SE + sigma\`, \`"est_quadrature"\` (2) at
-  \`sqrt(SE^2 + sigma^2)\` and \`"est_replace"\` (3) at \`sigma\`. The
-  reported errors stay in \`ObsFishIdx_SE\`, so a refit reading them
-  estimates the same part.
+  - `"normal"` (`1`): Normal
 
-- ln_sigmaFishIdx, ln_sigmaFishIdx_pop:
+  - `"mvn"` (`2`): Multivariate normal, drawn from `FishIdx_Cov` instead
+    of `ObsFishIdx_SE` (see
+    [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md))
 
-  Log of the estimated part, one per fleet, read under a form other than
-  \`"fix"\`. Default \`NULL\`.
+  The population-specific index of an `"mvn"` fleet stays lognormal.
 
-- Catch_seas_Type, Catch_pop_seas_Type, Discard_seas_Type,
-  Discard_pop_seas_Type, FishIdx_seas_Type, FishIdx_pop_seas_Type,
-  FishAgeComps_seas_Type, FishLenComps_seas_Type,
-  FishAgeComps_pop_seas_Type, FishLenComps_pop_seas_Type,
-  FishAgeComps_discard_seas_Type, FishLenComps_discard_seas_Type,
-  FishAgeComps_discard_pop_seas_Type,
-  FishLenComps_discard_pop_seas_Type:
+- sigmaFishIdx_form:
 
-  Whether the operating model reports a data source once a season
-  (\`"spltSeas"\`, the default) or once a year as a season total
-  (\`"aggSeas"\`), one value for every fleet or one per fleet. An annual
-  total is written into the season \`seas_agg_slot\` names, season one
-  by default, with the other seasons left at zero and the observation
-  error applied once to that total. A discard fraction is the year's
-  discards over the year's catch, and a composition is drawn from the
-  numbers summed over the year. An estimation model reading it should
-  mark the same season in its \`Use\` array and set the matching
-  argument in
+  How the fishery index sd combines `ObsFishIdx_SE` with an estimated
+  part, as `sigmaFishIdx_spec` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  (default = `"fix"`). Options:
+
+  - `"fix"` (`0`): `ObsFishIdx_SE` alone
+
+  - `"est_additive"` (`1`): `SE + sigma`
+
+  - `"est_quadrature"` (`2`): `sqrt(SE^2 + sigma^2)`
+
+  - `"est_replace"` (`3`): `sigma` alone
+
+  `ObsFishIdx_SE` keeps the reported errors, so a refit estimates the
+  same part.
+
+- ln_sigmaFishIdx:
+
+  Estimated part of the fishery index sd, log scale `[n_fish_fleets]`
+  (default = `NULL`). Required when `sigmaFishIdx_form` is not `"fix"`.
+
+- sigmaFishIdx_pop_form:
+
+  How the population-specific fishery index sd is formed, with the
+  options of `sigmaFishIdx_form` (default = `"fix"`).
+
+- ln_sigmaFishIdx_pop:
+
+  Estimated part of the population-specific fishery index sd, log scale
+  `[n_fish_fleets]` (default = `NULL`).
+
+- Catch_seas_Type:
+
+  Whether catch is drawn each season or once a year, one value for all
+  fleets or one per fleet (default = `NULL`, `"spltSeas"`). Options:
+
+  - `"spltSeas"` (`0`): Drawn each season
+
+  - `"aggSeas"` (`1`): Drawn once a year as the season total, into the
+    season named in `seas_agg_slot`
+
+  Under `"aggSeas"`, the other seasons are left at zero and the
+  observation error is applied once to the total. An estimation model
+  fit to these data should flag the same season in its `Use` array and
+  set the matching argument in
   [`Setup_Mod_Catch_and_F`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Catch_and_F.md)
   or
   [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md).
 
+- Catch_pop_seas_Type:
+
+  Whether population-specific catch is drawn each season or once a year,
+  with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishIdx_seas_Type:
+
+  Whether the fishery index is drawn each season or once a year, with
+  the options of `Catch_seas_Type` (default = `NULL`). Cannot be
+  `"aggSeas"` for an `"mvn"` fleet.
+
+- FishIdx_pop_seas_Type:
+
+  Whether the population-specific fishery index is drawn each season or
+  once a year, with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishAgeComps_seas_Type:
+
+  Whether fishery age compositions are drawn each season or once a year,
+  with the options of `Catch_seas_Type` (default = `NULL`). A year total
+  is drawn from the numbers summed over the year.
+
+- Discard_seas_Type:
+
+  Whether discards are drawn each season or once a year, with the
+  options of `Catch_seas_Type` (default = `NULL`). A discard fraction is
+  then the year's discards over the year's catch.
+
+- Discard_pop_seas_Type:
+
+  Whether population-specific discards are drawn each season or once a
+  year, with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishLenComps_seas_Type:
+
+  Whether fishery length compositions are drawn each season or once a
+  year, with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishAgeComps_pop_seas_Type:
+
+  Whether population-specific fishery age compositions are drawn each
+  season or once a year, with the options of `Catch_seas_Type` (default
+  = `NULL`).
+
+- FishLenComps_pop_seas_Type:
+
+  Whether population-specific fishery length compositions are drawn each
+  season or once a year, with the options of `Catch_seas_Type` (default
+  = `NULL`).
+
+- FishAgeComps_discard_seas_Type:
+
+  Whether discard age compositions are drawn each season or once a year,
+  with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishLenComps_discard_seas_Type:
+
+  Whether discard length compositions are drawn each season or once a
+  year, with the options of `Catch_seas_Type` (default = `NULL`).
+
+- FishAgeComps_discard_pop_seas_Type:
+
+  Whether population-specific discard age compositions are drawn each
+  season or once a year, with the options of `Catch_seas_Type` (default
+  = `NULL`).
+
+- FishLenComps_discard_pop_seas_Type:
+
+  Whether population-specific discard length compositions are drawn each
+  season or once a year, with the options of `Catch_seas_Type` (default
+  = `NULL`).
+
 - seas_agg_slot:
 
-  Named list, by data source (\`"Catch"\`, \`"FishIdx_pop"\`,
-  \`"FishAgeComps_discard"\` and so on), of the season each fleet's year
-  total is written into, an integer matrix \`n_yrs x n_fleets\`. A data
-  source left out writes into season one.
+  Named list, by data source (`"Catch"`, `"FishIdx_pop"`,
+  `"FishAgeComps_discard"`, and so on), of the season each fleet's year
+  total is written into, each an integer matrix
+  `[n_yrs x n_fish_fleets]` (default = `NULL`, season 1).
   [`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)
   and
   [`condition_closed_loop_simulations`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md)
-  fill it from the fit's \`Use\` arrays, so a total the fit holds in
-  season two is drawn there. Default \`NULL\`.
+  fill this from the estimation model's `Use` arrays.
 
 - FishIdx_Cov:
 
-  List with one element per fleet holding the fixed covariance over that
-  fleet's fitted index observations, ordered by scanning \`UseFishIdx\`
-  in array order. Required for mvn fleets. Default \`NULL\`.
+  List with one fixed covariance matrix per fleet, over that fleet's
+  fitted index observations in the order they appear in `UseFishIdx`
+  (default = `NULL`). Required for `"mvn"` fleets.
 
 - UseFishIdx:
 
-  Fit flags \`n_regions x n_yrs x n_seas x n_fish_fleets\` from the
-  estimation model, used to place each simulated cell in the covariance.
-  Its year dim may be shorter than the simulation, in which case later
-  years draw with the mean factor scale and loading. Required for mvn
-  fleets. Default \`NULL\`.
+  Indicator array from the estimation model
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]`, used to place each
+  simulated observation in `FishIdx_Cov` (default = `NULL`). Required
+  for `"mvn"` fleets. The year dimension may be shorter than `n_yrs`, in
+  which case later years use the mean scale and loading from
+  [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md).
 
 - comp_fish_caal_like:
 
-  Conditional age-at-length likelihood per fleet: \`"Multinomial"\` (0),
-  \`"Dirichlet-Multinomial"\` (1) or \`"none"\` (999, default). Only
-  these two families exist for CAAL, since a CAAL row is the age
-  composition of the otoliths from one length bin, usually a small and
-  mostly zero sample.
+  Conditional age-at-length likelihood for each fleet `[n_fish_fleets]`
+  (default = `999`). Options:
+
+  - `"Multinomial"` (`0`): Multinomial
+
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
+
+  - `"none"` (`999`): Not simulated
 
 - ISS_Fish_caal:
 
-  Number of fish aged within each length row, \`n_regions x n_yrs x
-  n_seas x n_caal_lens x n_sexes x n_fish_fleets x n_sims\`. A bin whose
-  sample size rounds to zero is skipped. \`NULL\` (default) draws no
-  CAAL; supplying it alongside a likelihood other than \`"none"\` is
-  what switches \`do_fish_caal\` on. Requires \`n_lens\`.
+  Number of fish aged in each length bin
+  `[n_regions x n_yrs x n_seas x n_caal_lens x n_sexes x n_fish_fleets x n_sims]`
+  (default = `NULL`, no conditional age-at-length). Conditional
+  age-at-length is simulated when this is supplied and
+  `comp_fish_caal_like` is not `"none"`. A bin whose sample size rounds
+  to zero is skipped. Requires `n_lens`.
 
 - ln_Fish_caal_theta:
 
-  Log overdispersion for the Dirichlet-multinomial, \`n_regions x
-  n_sexes x n_fish_fleets\`. Read under the split types, \`\[r, s, f\]\`
-  when sexes are split and \`\[r, 1, f\]\` when they are joint, and
-  ignored under the multinomial. Default log(1).
+  Overdispersion for the Dirichlet-multinomial, log scale
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `NULL`, `log(1)`).
+  Read at `[r, s, f]` when sexes are split and at `[r, 1, f]` when
+  joint.
 
 - ln_Fish_caal_theta_agg:
 
-  The aggregated type's counterpart, length \`n_fish_fleets\`. Default
-  log(1).
+  Overdispersion for aggregated conditional age-at-length, log scale
+  `[n_fish_fleets]` (default = `NULL`, `log(1)`).
 
 - Fish_caal_Type:
 
-  Composition structure per year and fleet, \`n_yrs x n_fish_fleets\`:
-  \`"agg"\` (0) pools regions and sexes and is drawn once when the
-  region loop reaches the last region, \`"spltRspltS"\` (1) draws each
-  sex in a bin as its own sample, \`"spltRjntS"\` (2) draws one sample
-  across the age by sex stack, and \`"none"\` (999, default) skips the
-  fleet that year. The simulator takes the year by fleet array directly
-  rather than the estimation model's \`"CompType_Year_x-y_Fleet_z"\`
-  strings.
+  Conditional age-at-length structure `[n_yrs x n_fish_fleets]` (default
+  = `999`). Options:
 
-- comp_fishage_like, comp_fishlen_like, comp_fishage_pop_like,
-  comp_fishlen_pop_like, comp_fishage_discard_like,
-  comp_fishlen_discard_like, comp_fishage_discard_pop_like,
-  comp_fishlen_discard_pop_like:
+  - `"agg"` (`0`): Pooled across regions and sexes
 
-  Composition likelihood per fleet for the eight fishery composition
-  data sources: 0 = multinomial (default), 1 = Dirichlet-multinomial,
-  2-4 = logistic-normal, 999 = none.
+  - `"spltRspltS"` (`1`): Split by region and sex, each sex in a length
+    bin drawn as its own sample
 
-- ISS_FishAgeComps, ISS_FishLenComps, ISS_FishAgeComps_discard,
-  ISS_FishLenComps_discard:
+  - `"spltRjntS"` (`2`): Split by region, one sample across ages and
+    sexes
 
-  Input sample sizes, \`n_regions x n_yrs x n_seas x n_sexes x
-  n_fish_fleets x n_sims\`. Default 100.
+  - `"none"` (`999`): Not simulated
 
-- ln_FishAge_theta, ln_FishLen_theta, ln_FishAge_discard_theta,
-  ln_FishLen_discard_theta:
+- comp_fishage_like:
 
-  Log-scale overdispersion, \`n_regions x n_sexes x n_fish_fleets\`.
-  Default log(1).
+  Fishery age composition likelihood for each fleet `[n_fish_fleets]`
+  (default = `0`). Options:
 
-- ln_FishAge_theta_agg, ln_FishLen_theta_agg,
-  ln_FishAge_discard_theta_agg, ln_FishLen_discard_theta_agg:
+  - `"Multinomial"` (`0`): Multinomial
 
-  The aggregated types' counterparts, length \`n_fish_fleets\`. Default
-  log(1).
+  - `"Dirichlet-Multinomial"` (`1`): Dirichlet-multinomial
 
-- FishAge_corr_pars_agg, FishLen_corr_pars_agg,
-  FishAge_discard_corr_pars_agg, FishLen_discard_corr_pars_agg:
+  - `"iid-Logistic-Normal"` (`2`): Logistic-normal, independent bins
 
-  Their aggregated counterparts, length \`n_fish_fleets\`. Default 0.01.
+  - `"1d-Logistic-Normal"` (`3`): Logistic-normal, AR1 across bins
 
-- FishAge_corr_pars, FishLen_corr_pars, FishAge_discard_corr_pars,
-  FishLen_discard_corr_pars:
+  - `"2d-Logistic-Normal"` (`4`): Logistic-normal, AR1 across bins and a
+    constant correlation across sexes. Requires `"spltRjntS"`
+    compositions
 
-  Correlation parameters, \`n_regions x n_sexes x n_fish_fleets x 2\`.
-  Default 0.01.
+  - `"iid-Logistic-Normal-miss0"` (`5`): As `2`, with the variance
+    divided by the input sample size
 
-- FishAgeComps_Type, FishLenComps_Type, FishAgeComps_pop_Type,
-  FishLenComps_pop_Type, FishAgeComps_discard_Type,
-  FishLenComps_discard_Type, FishAgeComps_discard_pop_Type,
-  FishLenComps_discard_pop_Type:
+  - `"1d-Logistic-Normal-miss0"` (`6`): As `3`, with the variance
+    divided by the input sample size and a positive correlation
 
-  Composition structure per year and fleet, \`n_yrs x n_fish_fleets\`: 0
-  = aggregated, 1 = split region and sex, 2 = split region joint sex
-  (default), 999 = none.
+  - `"2d-Logistic-Normal-miss0"` (`7`): As `4`, with the variance
+    divided by the input sample size and positive correlations
 
-- ISS_FishAgeComps_pop, ISS_FishLenComps_pop,
-  ISS_FishAgeComps_discard_pop, ISS_FishLenComps_discard_pop:
+  - `"none"` (`999`): Not simulated
 
-  The population-specific counterparts, with a leading \`n_pop\` dim.
-  Default 100.
+- ISS_FishAgeComps:
 
-- ln_FishAge_pop_theta, ln_FishLen_pop_theta,
-  ln_FishAge_discard_pop_theta, ln_FishLen_discard_pop_theta:
+  Input sample size for fishery age compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
 
-  Log-scale overdispersion for the population-specific data sources,
-  \`n_pop x n_regions x n_sexes x n_fish_fleets\`. Default log(1).
+- ln_FishAge_theta:
 
-- ln_FishAge_pop_theta_agg, ln_FishLen_pop_theta_agg,
-  ln_FishAge_discard_pop_theta_agg, ln_FishLen_discard_pop_theta_agg:
+  Overdispersion (Dirichlet-multinomial) or sd (logistic-normal) for
+  fishery age compositions, log scale
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
 
-  Their aggregated counterparts, \`n_pop x n_fish_fleets\`. Default
-  log(1).
+- ln_FishAge_theta_agg:
 
-- FishAge_pop_corr_pars, FishLen_pop_corr_pars,
-  FishAge_discard_pop_corr_pars, FishLen_discard_pop_corr_pars:
+  Overdispersion or sd for aggregated fishery age compositions, log
+  scale `[n_fish_fleets]` (default = `log(1)`).
 
-  Correlation parameters for the population-specific data sources,
-  \`n_pop x n_regions x n_sexes x n_fish_fleets x 2\`. Default 0.01.
+- FishAge_corr_pars_agg:
 
-- FishAge_pop_corr_pars_agg, FishLen_pop_corr_pars_agg,
-  FishAge_discard_pop_corr_pars_agg, FishLen_discard_pop_corr_pars_agg:
+  Correlation across bins for aggregated fishery age compositions,
+  unconstrained `[n_fish_fleets]` (default = `0.01`).
 
-  Their aggregated counterparts, \`n_pop x n_fish_fleets\`. Default
-  0.01.
+- FishAge_corr_pars:
+
+  Correlation parameters for fishery age compositions, unconstrained
+  `[n_regions x n_sexes x n_fish_fleets x 2]` (default = `0.01`). The
+  first is the correlation across bins and the second the correlation
+  across sexes.
+
+- FishAgeComps_Type:
+
+  Fishery age composition structure `[n_yrs x n_fish_fleets]` (default =
+  `2`). Options:
+
+  - `"agg"` (`0`): Aggregated across regions and sexes
+
+  - `"spltRspltS"` (`1`): Split by region and sex
+
+  - `"spltRjntS"` (`2`): Split by region, joint by sex
+
+  - `"none"` (`999`): Not simulated
+
+- comp_fishlen_like:
+
+  Fishery length composition likelihood for each fleet, with the options
+  of `comp_fishage_like` (default = `0`).
+
+- ISS_FishLenComps:
+
+  Input sample size for fishery length compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishLen_theta:
+
+  Overdispersion or sd for fishery length compositions, log scale
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
+
+- ln_FishLen_theta_agg:
+
+  Overdispersion or sd for aggregated fishery length compositions, log
+  scale `[n_fish_fleets]` (default = `log(1)`).
+
+- FishLen_corr_pars_agg:
+
+  Correlation across bins for aggregated fishery length compositions,
+  unconstrained `[n_fish_fleets]` (default = `0.01`).
+
+- FishLen_corr_pars:
+
+  Correlation parameters for fishery length compositions, as
+  `FishAge_corr_pars` `[n_regions x n_sexes x n_fish_fleets x 2]`
+  (default = `0.01`).
+
+- FishLenComps_Type:
+
+  Fishery length composition structure, with the options of
+  `FishAgeComps_Type` `[n_yrs x n_fish_fleets]` (default = `2`).
+
+- comp_fishage_pop_like:
+
+  Population-specific fishery age composition likelihood, with the
+  options of `comp_fishage_like` (default = `0`).
+
+- ISS_FishAgeComps_pop:
+
+  Input sample size for population-specific fishery age compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishAge_pop_theta:
+
+  Overdispersion or sd for population-specific fishery age compositions,
+  log scale `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default =
+  `log(1)`).
+
+- ln_FishAge_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific fishery age
+  compositions, log scale `[n_pop x n_fish_fleets]` (default =
+  `log(1)`).
+
+- FishAge_pop_corr_pars:
+
+  Correlation parameters for population-specific fishery age
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_fish_fleets x 2]` (default =
+  `0.01`).
+
+- FishAge_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific fishery age
+  compositions, unconstrained `[n_pop x n_fish_fleets]` (default =
+  `0.01`).
+
+- FishAgeComps_pop_Type:
+
+  Population-specific fishery age composition structure, with the
+  options of `FishAgeComps_Type` (default = `2`).
+
+- comp_fishlen_pop_like:
+
+  Population-specific fishery length composition likelihood, with the
+  options of `comp_fishage_like` (default = `0`).
+
+- ISS_FishLenComps_pop:
+
+  Input sample size for population-specific fishery length compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishLen_pop_theta:
+
+  Overdispersion or sd for population-specific fishery length
+  compositions, log scale
+  `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
+
+- ln_FishLen_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific fishery length
+  compositions, log scale `[n_pop x n_fish_fleets]` (default =
+  `log(1)`).
+
+- FishLen_pop_corr_pars:
+
+  Correlation parameters for population-specific fishery length
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_fish_fleets x 2]` (default =
+  `0.01`).
+
+- FishLen_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific fishery
+  length compositions, unconstrained `[n_pop x n_fish_fleets]` (default
+  = `0.01`).
+
+- FishLenComps_pop_Type:
+
+  Population-specific fishery length composition structure, with the
+  options of `FishAgeComps_Type` (default = `2`).
 
 - FishLenComps_sel:
 
-  Character vector \`\[n_fish_fleets\]\`, \`"age"\` (default) or
-  \`"length"\`, as in \[Setup_Mod_FishIdx_and_Comps()\]. \`"length"\`
-  spreads the fish available at each age over length and selects them
-  length by length, so the length compositions read
-  \`fish_sel_l_input\`. Integer codes also work: \`0\` = \`"age"\`,
-  \`1\` = \`"length"\`.
+  Whether fishery length compositions are selected at age or at length,
+  as in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  `[n_fish_fleets]` (default = `"age"`). Options:
 
-- fish_sel_l_input, ret_sel_l_input:
+  - `"age"` (`0`): Selected at age
 
-  Fishery and retention selectivity at length, \`n_regions x n_yrs x
-  n_lens x n_sexes x n_fish_fleets x n_sims\`, read under
-  \`FishLenComps_sel = "length"\`. \`ret_sel_l_input = NULL\` (default)
-  keeps retention at age.
+  - `"length"` (`1`): The fish available at each age are spread over
+    length and selected with `fish_sel_l_input`
+
+- fish_sel_l_input:
+
+  Fishery selectivity at length
+  `[n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims]`
+  (default = `NULL`). Required when any `FishLenComps_sel = "length"`.
+
+- ret_sel_l_input:
+
+  Retention at length, dimensioned as `fish_sel_l_input` (default =
+  `NULL`, retention stays at age). Only read under
+  `FishLenComps_sel = "length"`.
 
 - ret_sel_input:
 
-  Retained selectivity at age, \`n_pop x n_regions x n_yrs x n_seas x
-  n_ages x n_sexes x n_fish_fleets x n_sims\`. Default 1.
+  Retention at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x n_sims]`
+  (default = `1`).
 
 - dmr_input:
 
-  Discard mortality rate, \`n_regions x n_yrs x n_seas x n_fish_fleets x
-  n_sims\`. Default 0.
+  Discard mortality rate
+  `[n_regions x n_yrs x n_seas x n_fish_fleets x n_sims]` (default =
+  `0`).
 
 - discard_units:
 
-  Discard units per fleet: 0 = abundance, 1 = biomass, 2 = abundance
-  fraction, 3 = biomass fraction (default).
+  Discard units for each fleet `[n_fish_fleets]` (default = `3`).
+  Options:
 
-- ln_sigmaD, ln_sigmaD_pop:
+  - `"abd"` (`0`): Abundance
 
-  Log-scale observation sd for discards, \`n_regions x n_yrs x n_seas x
-  n_fish_fleets\` with a leading \`n_pop\` for the second. Default
-  log(0.02).
+  - `"biom"` (`1`): Biomass
+
+  - `"abd_frac"` (`2`): Fraction of the catch in abundance
+
+  - `"biom_frac"` (`3`): Fraction of the catch in biomass
+
+- ln_sigmaD:
+
+  Observation error for discards, log scale
+  `[n_regions x n_yrs x n_seas x n_fish_fleets]` (default =
+  `log(0.02)`).
+
+- ln_sigmaD_pop:
+
+  Observation error for population-specific discards, log scale
+  `[n_pop x n_regions x n_yrs x n_seas x n_fish_fleets]` (default =
+  `log(0.02)`).
+
+- comp_fishage_discard_like:
+
+  Discard age composition likelihood, with the options of
+  `comp_fishage_like` (default = `0`).
+
+- ISS_FishAgeComps_discard:
+
+  Input sample size for discard age compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishAge_discard_theta:
+
+  Overdispersion or sd for discard age compositions, log scale
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
+
+- ln_FishAge_discard_theta_agg:
+
+  Overdispersion or sd for aggregated discard age compositions, log
+  scale `[n_fish_fleets]` (default = `log(1)`).
+
+- FishAge_discard_corr_pars:
+
+  Correlation parameters for discard age compositions, unconstrained
+  `[n_regions x n_sexes x n_fish_fleets x 2]` (default = `0.01`).
+
+- FishAge_discard_corr_pars_agg:
+
+  Correlation across bins for aggregated discard age compositions,
+  unconstrained `[n_fish_fleets]` (default = `0.01`).
+
+- FishAgeComps_discard_Type:
+
+  Discard age composition structure, with the options of
+  `FishAgeComps_Type` (default = `2`).
+
+- comp_fishlen_discard_like:
+
+  Discard length composition likelihood, with the options of
+  `comp_fishage_like` (default = `0`).
+
+- ISS_FishLenComps_discard:
+
+  Input sample size for discard length compositions
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishLen_discard_theta:
+
+  Overdispersion or sd for discard length compositions, log scale
+  `[n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
+
+- ln_FishLen_discard_theta_agg:
+
+  Overdispersion or sd for aggregated discard length compositions, log
+  scale `[n_fish_fleets]` (default = `log(1)`).
+
+- FishLen_discard_corr_pars:
+
+  Correlation parameters for discard length compositions, unconstrained
+  `[n_regions x n_sexes x n_fish_fleets x 2]` (default = `0.01`).
+
+- FishLen_discard_corr_pars_agg:
+
+  Correlation across bins for aggregated discard length compositions,
+  unconstrained `[n_fish_fleets]` (default = `0.01`).
+
+- FishLenComps_discard_Type:
+
+  Discard length composition structure, with the options of
+  `FishAgeComps_Type` (default = `2`).
+
+- comp_fishage_discard_pop_like:
+
+  Population-specific discard age composition likelihood, with the
+  options of `comp_fishage_like` (default = `0`).
+
+- ISS_FishAgeComps_discard_pop:
+
+  Input sample size for population-specific discard age compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishAge_discard_pop_theta:
+
+  Overdispersion or sd for population-specific discard age compositions,
+  log scale `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default =
+  `log(1)`).
+
+- ln_FishAge_discard_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific discard age
+  compositions, log scale `[n_pop x n_fish_fleets]` (default =
+  `log(1)`).
+
+- FishAge_discard_pop_corr_pars:
+
+  Correlation parameters for population-specific discard age
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_fish_fleets x 2]` (default =
+  `0.01`).
+
+- FishAge_discard_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific discard age
+  compositions, unconstrained `[n_pop x n_fish_fleets]` (default =
+  `0.01`).
+
+- FishAgeComps_discard_pop_Type:
+
+  Population-specific discard age composition structure, with the
+  options of `FishAgeComps_Type` (default = `2`).
+
+- comp_fishlen_discard_pop_like:
+
+  Population-specific discard length composition likelihood, with the
+  options of `comp_fishage_like` (default = `0`).
+
+- ISS_FishLenComps_discard_pop:
+
+  Input sample size for population-specific discard length compositions
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_fish_fleets x n_sims]`
+  (default = `100`).
+
+- ln_FishLen_discard_pop_theta:
+
+  Overdispersion or sd for population-specific discard length
+  compositions, log scale
+  `[n_pop x n_regions x n_sexes x n_fish_fleets]` (default = `log(1)`).
+
+- ln_FishLen_discard_pop_theta_agg:
+
+  Overdispersion or sd for aggregated population-specific discard length
+  compositions, log scale `[n_pop x n_fish_fleets]` (default =
+  `log(1)`).
+
+- FishLen_discard_pop_corr_pars:
+
+  Correlation parameters for population-specific discard length
+  compositions, unconstrained
+  `[n_pop x n_regions x n_sexes x n_fish_fleets x 2]` (default =
+  `0.01`).
+
+- FishLen_discard_pop_corr_pars_agg:
+
+  Correlation across bins for aggregated population-specific discard
+  length compositions, unconstrained `[n_pop x n_fish_fleets]` (default
+  = `0.01`).
+
+- FishLenComps_discard_pop_Type:
+
+  Population-specific discard length composition structure, with the
+  options of `FishAgeComps_Type` (default = `2`).
 
 ## Value
 
-A modified \`sim_list\` with validated fishing inputs.
+Updated `sim_list` with the fishery inputs, character options converted
+to integer codes.
 
 ## See also
 

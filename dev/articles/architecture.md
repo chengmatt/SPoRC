@@ -1,28 +1,26 @@
 # Architecture
 
-This document is for people editing the `SPoRC` codebase, whether they
-are current contributors or picking it up later. Its purpose is to keep
-the package navigable as it grows, particularly as spatial model
-development adds further moving parts. It should be updated whenever the
-pipeline below changes shape, for example with a new `Setup_Mod_*`
-stage, a new section of the objective function, or a new post fit
-diagnostic. A document that no longer matches the code will mislead the
-next person to read it.
+The purpose of this document is to describe how the `SPoRC` code is
+organized, for anyone editing the package now or picking it up later. It
+should be updated whenever the structure below changes (e.g., a new
+`Setup_Mod_*` function, a new section of the objective function, or a
+new post-fit diagnostic), since a document that no longer matches the
+code will mislead the next person who reads it.
 
-## Mental model
+## Overview
 
-`SPoRC` runs in three phases, in this order.
+`SPoRC` runs in three phases:
 
-1.  **Setup.** A chain of R functions builds up three plain lists:
-    `data`, `parameters` and `mapping`. No likelihood is evaluated yet.
-    This phase is data wrangling and input validation only.
-2.  **Fit.** `data` and `parameters` go to `RTMB::MakeADFun` wrapped
-    around a single objective function,
+1.  Setup: a sequence of R functions builds three lists (`data`,
+    `parameters`, and `mapping`). No likelihood is evaluated yet, and
+    this phase only formats and checks the inputs.
+2.  Fit: `data` and `parameters` are passed to `RTMB::MakeADFun` with a
+    single objective function,
     [`SPoRC_rtmb()`](https://chengmatt.github.io/SPoRC/dev/reference/SPoRC_rtmb.md),
-    which is optimized with `nlminb` plus Newton refinement.
-3.  **Post fit.** The fitted object (`obj$rep`, `obj$sdrep`,
-    `obj$optim`) is passed to diagnostics, reference points, plotting
-    and resampling routines.
+    which is optimized with `nlminb` followed by Newton steps.
+3.  Post-fit: the fitted object (`obj$rep`, `obj$sdrep`, `obj$optim`) is
+    passed to diagnostics, reference points, plotting, and resampling
+    functions.
 
 &nbsp;
 
@@ -52,119 +50,118 @@ next person to read it.
             +--> do_retrospective(), do_jitter(), do_likelihood_profile(), run_francis()
             +--> Do_Population_Projection(), condition_closed_loop_simulations()
 
-### The `input_list` accumulator
+### The `input_list`
 
-Every `Setup_Mod_*` function takes an `input_list` (initialized by
+Each `Setup_Mod_*` function takes an `input_list` (initialized by
 [`Setup_Mod_Dim()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
 as `list(data = list(), par = list(), map = list())`) and returns it
-with more keys filled in. This is the central structure of the package:
-setup functions are pipeline stages that thread one growing list through
-each other, not independent builders.
+with more elements filled in. Thus, the setup functions are not
+independent of each other, but are run in sequence, with each one adding
+to the same list.
 
-The order of these stages matters, because later stages read dimensions
-(`input_list$data$n_regions` and friends) set by earlier ones, and
-default arguments frequently reference `input_list$data$...` in their
-own definitions. See
-[`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)’s
-defaults for an example.
+The order of these functions matters, since later functions use
+dimensions (e.g., `input_list$data$n_regions`) set by earlier ones, and
+default arguments often refer to `input_list$data$...` (see the defaults
+of
+[`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+for an example).
 
-At the end of the chain `input_list$data`, `input_list$par` and
-`input_list$map` are unpacked and passed to
+After the last setup function, `input_list$data`, `input_list$par`, and
+`input_list$map` are passed to
 [`fit_model()`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
-The `Setup_Sim_*` functions live in the same files as their
-`Setup_Mod_*` counterparts and follow the identical accumulator pattern,
-but build inputs for the operating model instead of for fitting.
+The `Setup_Sim_*` functions are in the same files as their `Setup_Mod_*`
+counterparts and work the same way, but build inputs for the operating
+model instead.
 
 ### The objective function
 
-`R/model_objective.R` holds the one RTMB objective function for every
-model configuration the package supports. There is no per model
-branching at the file level. The objective always runs end to end and is
-regulated by the switches set during setup, such as `rec_model`,
-`move_type`, and the likelihood and OSA flags.
+`R/model_objective.R` contains a single RTMB objective function for
+every model configuration (i.e., there are no separate files for
+different models). The objective function always runs from start to end,
+and which parts are used is controlled by the options set during setup
+(e.g., `rec_model`, `move_type`, and the likelihood and OSA flags).
 
-It moves through, in order: parameter transforms (movement, natural
-mortality, selectivity), then mortality, recruitment, initial age
-structure, population projection, the observation models (fishery,
+In order, it computes parameter transformations (movement, natural
+mortality, selectivity), mortality, recruitment, the initial age
+structure, the population projection, the observation models (fishery,
 survey, tagging), the likelihood components (retained and discarded
-catch, indices, compositions, tags), and finally priors and penalties.
+catch, indices, compositions, tags), and lastly priors and penalties.
 
-Each section hands off to a module in one of the other `model_*.R`
-files, so the objective reads as an order of operations rather than as
-the arithmetic itself. If you are adding a new data source or process,
-this is where its likelihood contribution gets wired in, and the
-matching `Setup_Mod_*` function is where its data, parameters and
-mapping get prepared beforehand.
+Each section calls functions in one of the other `model_*.R` files, so
+that the objective function reads as an order of operations rather than
+as the calculations themselves. When adding a new data source or
+process, its likelihood is added here, while its data, parameters, and
+mapping are prepared in the matching `Setup_Mod_*` function.
 
-Within `model_objective.R` the `## Section` and `### Subsection` comment
-banner style is used consistently. Keep using it if you extend the file,
-since it is the only navigation aid inside a function of this size.
+Within `model_objective.R`, `## Section` and `### Subsection` comments
+are used throughout, and should be kept when the file is extended, since
+they are the only way to navigate a function of this size.
 
-Read `R/model_transition.R` first. It computes what happens to a vector
-of abundance over one season, given movement, mortality, season duration
-and a movement timing. Eleven other files go through it, including the
-objective function’s dynamics, the reference point solvers and the
-operating model.
+We would recommend reading `R/model_transition.R` first, which computes
+what happens to a vector of abundance over one season, given movement,
+mortality, season duration, and the timing of movement. Eleven other
+files use it, including the population dynamics in the objective
+function, the reference point calculations, and the operating model.
 
 ## Naming conventions
 
 ### Files
 
-The prefix on a file name says which phase it belongs to.
+The prefix of a file name indicates which phase it belongs to.
 
 | Prefix | Phase |
 |----|----|
-| `setup_` | Builds `data`, `parameters` and `mapping`, one process or data source per file. A source large enough to warrant it is split by topic, as `setup_fishery_*.R` and `setup_survey_*.R` are |
-| `model_` | The objective function and the modules it delegates to |
-| `refpts_`, `projection` | Reference points and forward projection off a fitted model |
+| `setup_` | Builds `data`, `parameters`, and `mapping`, with one process or data source per file. Larger sources are split by topic (e.g., `setup_fishery_*.R` and `setup_survey_*.R`) |
+| `model_` | The objective function and the functions it calls |
+| `refpts_`, `projection` | Reference points and projections from a fitted model |
 | `sim_` | The operating model: self testing and closed loop simulation |
-| `diag_` | Post fit diagnostics and residuals |
+| `diag_` | Post-fit diagnostics and residuals |
 | `plot_` | Figures and summary tables |
-| `utils_` | Helpers shared across phases |
+| `utils_` | Helper functions shared across phases |
 | `data_` | Roxygen documentation for the bundled datasets |
 
 ### Functions
 
 | Prefix | Role |
 |----|----|
-| `Setup_Mod_*` | Builds inputs for a fitted object |
-| `Setup_Sim_*` | Same, for the operating model. Lives beside its `Setup_Mod_*` counterpart, except for the fishery and survey, whose operating model inputs span several topic files and so share `setup_sim_fleets.R` |
-| `do_*_mapping` | Internal helper that builds the RTMB `map` for one parameter block. This is how parameters get fixed, shared across blocks, or turned into random effect deviations |
-| `Get_*` | Pulls a derived quantity out of set up data, parameters or a fitted object |
-| `do_*` (top level) | A post fit procedure that refits or perturbs a fitted model |
-| `get_*_plot`, `get_*_fits` | Post fit plotting and tabulation |
+| `Setup_Mod_*` | Builds inputs for the estimation model |
+| `Setup_Sim_*` | Builds inputs for the operating model. Found in the same file as its `Setup_Mod_*` counterpart, except for the fishery and survey, which share `setup_sim_fleets.R` |
+| `do_*_mapping` | Internal helper function that builds the RTMB `map` for one parameter block, which specifies whether parameters are fixed, shared across blocks, or turned into random effect deviations |
+| `Get_*` | Extracts a derived quantity from the setup data, parameters, or a fitted object |
+| `do_*` (top level) | A post-fit procedure that refits or perturbs a fitted model |
+| `get_*_plot`, `get_*_fits` | Post-fit figures and tables |
 
-A `do_*_mapping` helper lives in `setup_mapping.R` only if more than one
-`setup_*` file calls it. Single caller helpers stay in the file that
-uses them.
+A `do_*_mapping` helper function is only placed in `setup_mapping.R` if
+more than one `setup_*` file calls it. Otherwise, it stays in the file
+that uses it.
 
 ## File map
 
-Every script, what it defines, and what it talks to. This table is
-generated from the actual call graph, and shows “what interacts with
-what”. “Calls into” lists the files whose functions this one calls;
-“called from” is the reverse.
+The table below lists every script, what it defines, and how it
+interacts with other scripts, and is generated from the call graph of
+the package. Here, “calls into” lists the files whose functions a given
+file calls, while “called from” lists the files that call it.
 
 ![Directed graph of SPoRC pipeline stages, with arrows pointing from
 each stage to the stages it calls
 into.](figures/arch_stage_diagram-1.png)
 
-Edge labels count how many file to file dependencies sit behind each
-arrow. `Helpers` is a pure sink and `Plotting` a pure source, which is
-the shape you want: the objective function never reaches up into the
-post fit routines.
+The number on each arrow is the number of file-to-file dependencies it
+represents. `Helpers` only receives calls and `Plotting` only makes
+them, which is what we want, since the objective function should never
+call the post-fit functions.
 
-Below the same information at file resolution. A filled cell means the
-file on that row calls a function defined in the file in that column,
-and cells are grouped by stage. Empty rows call nothing else in the
-package, empty columns are called by nothing.
+Below, the same information is shown for each file. A filled cell
+indicates that the file in that row calls a function defined in the file
+in that column, and cells are grouped by stage. Empty rows call nothing
+else in the package, while empty columns are not called by anything.
 
 ![Dependency matrix of the 52 files in R/, grouped by pipeline stage,
 where a filled cell means the row file calls a function defined in the
 column file.](figures/arch_dependency_matrix-1.png)
 
-The `model_transition` column is the densest in the matrix: everything
-that moves fish through a season goes through that one file.
+The `model_transition` column is the most filled in the matrix, since
+everything that moves fish through a season uses that file.
 
 ### Per stage detail
 
@@ -284,19 +281,19 @@ that moves fish through a season goes through that one file.
 
 ## Module walkthroughs
 
-The file map above shows what calls what. It does not show *why* a
-module is split into the particular functions it has, which matters more
-once you are adding to one. Two modules below are worked through in full
-as examples of the pattern; most others in `model_*.R`/`setup_*.R`
-follow the same shape.
+The file map above shows which files call each other, but not why a
+module is split into the functions it has, which is more important when
+adding to one. In the following, we walk through two modules (growth and
+selectivity) as examples, and most other `model_*.R` and `setup_*.R`
+files follow the same structure.
 
 ### Growth
 
-Growth is the mean length (and its spread) at age, built from up to six
-parameters (`L1`, `L2`, `K`, `CV1`, `CV2`, and `rho` under the Richards
-form) and turned into the size-age transition matrix every length
-composition, conditional age-at-length observation, and length-based
-selectivity reads.
+Growth is the mean length (and its variability) at age, computed from up
+to six parameters (`L1`, `L2`, `K`, `CV1`, `CV2`, and `rho` under the
+Richards form), and is used to build the size-age transition matrix used
+by length compositions, conditional age-at-length observations, and
+length-based selectivity.
 
     Setup_Mod_Biologicals()                                    [setup_biologicals.R]
       validates growth_model/growth_tv_model/growth_semipar, populates $data and $par
@@ -329,60 +326,54 @@ selectivity reads.
            penalizes ln_growth_devs and ln_growth_semipar_devs under the process
            they are supposed to follow, the same function selectivity uses
 
-| Function | Why it is its own function |
+| Function | Why it is a separate function |
 |----|----|
-| [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) | The pure closed-form curve: mean length and spread at a vector of real ages, from the six parameters alone. No notion of years, fleets, or cohorts, so it is unit-testable against the textbook von Bertalanffy/Richards formula directly (`test-model_growth.R` does exactly that) without any model scaffolding around it. |
-| [`growth_start_state()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_start_state.md) | The state a year starts from: [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) at every integer age, with the plus group adjusted. Both `growth_tv_type`s need a “year 1 initial state” and need it built identically, so it is factored out rather than duplicated in [`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md) and [`Get_Growth_Year()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md). |
-| [`growth_laa_at()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_laa_at.md) | The within-year evaluator at one elapsed time `e`. Under `"curve"` growth every age is just [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) at its real age; under `"cohort"` growth, ages already propagated have a length history the closed form does not know about, so they instead grow from `L_beg` via [`grow_increment()`](https://chengmatt.github.io/SPoRC/dev/reference/grow_increment.md). One function, branching on `cohort`, rather than two, because everything else in it (the plus group, the CV, the semi-parametric deviation) is identical either way. |
-| [`grow_increment()`](https://chengmatt.github.io/SPoRC/dev/reference/grow_increment.md) | The one piece of math with no dependency on ages, `A1`, or `A2` at all: grow a length `e` further given `K`, `Linf`, `rho`. Reused in two different contexts, evaluating a fleet’s within-year timing (`growth_laa_at`) and advancing a cohort a full year (`Get_Growth_Year`), which is why it is not inlined into either. |
-| [`growth_fill_year()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_fill_year.md) | Works out mean length at age and the age-length key for one year, at each time of year the model needs them: mid season for the fishery, the survey date (`t_srv`) for each survey, and the spawning date. Used by both [`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md) and [`Get_Growth_Year()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md). |
-| [`plus_group_size()`](https://chengmatt.github.io/SPoRC/dev/reference/plus_group_size.md) | The survivorship-weighted mixture for a plus group’s mean length. Kept out of [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) because it needs `Linf` and the curve’s own last-age value together, plus the `growth_plus_group` flag; [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md)’s job is only ever the raw curve. |
-| [`get_growth_pars_year()`](https://chengmatt.github.io/SPoRC/dev/reference/get_growth_pars_year.md) | Applies a year’s time-varying deviations (log or logit link) to the base parameters once, before anything else runs, so [`growth_start_state()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_start_state.md), [`growth_laa_at()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_laa_at.md), and [`growth_fill_year()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_fill_year.md) never have to know deviations exist; they only ever see “this year’s realized parameters.” |
-| [`do_growth_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_growth_mapping.md) | Setup side: builds every growth map (parameters, time-varying deviations, semi-parametric surface) in one place, called from [`Setup_Mod_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)’s `# Mapping Options` section next to [`do_natmort_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_natmort_mapping.md), so that function’s own body stays validate-then-hand-off like every other `Setup_Mod_*`. |
+| [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) | The closed-form curve: mean length and its variability at a vector of ages, from the six parameters alone. It has no years, fleets, or cohorts, so `test-model_growth.R` can test it directly against the von Bertalanffy and Richards formulas without building a model. |
+| [`growth_start_state()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_start_state.md) | The starting state for a year: [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) at every integer age, with the plus group adjusted. Both `growth_tv_type` options need the same initial state in year 1, so it is a separate function rather than repeated in [`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md) and [`Get_Growth_Year()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md). |
+| [`growth_laa_at()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_laa_at.md) | Computes length at age at one elapsed time `e` within a year. Under `"curve"` growth, every age is [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) at its real age, while under `"cohort"` growth, ages that were already projected have a length history that the closed form does not account for, so they grow from `L_beg` with [`grow_increment()`](https://chengmatt.github.io/SPoRC/dev/reference/grow_increment.md) instead. This is one function with a `cohort` switch rather than two, since everything else in it (the plus group, the CV, the semi-parametric deviations) is the same for both. |
+| [`grow_increment()`](https://chengmatt.github.io/SPoRC/dev/reference/grow_increment.md) | Grows a length forward by `e` given `K`, `Linf`, and `rho`, with no dependence on ages, `A1`, or `A2`. It is used both for a fleet’s timing within a year (`growth_laa_at`) and for advancing a cohort a full year (`Get_Growth_Year`), which is why it is not written into either. |
+| [`growth_fill_year()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_fill_year.md) | Computes mean length at age and the age-length key for one year, at each time of year the model needs them (mid-season for the fishery, the survey timing `t_srv` for each survey, and the spawning time). Used by both [`Get_Growth()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md) and [`Get_Growth_Year()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md). |
+| [`plus_group_size()`](https://chengmatt.github.io/SPoRC/dev/reference/plus_group_size.md) | Computes the mean length of the plus group as a survivorship-weighted mixture. It is kept out of [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) since it needs `Linf`, the last-age value of the curve, and the `growth_plus_group` flag, while [`get_laa_curve()`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md) only computes the curve. |
+| [`get_growth_pars_year()`](https://chengmatt.github.io/SPoRC/dev/reference/get_growth_pars_year.md) | Applies a year’s time-varying deviations (log or logit link) to the base parameters before anything else is computed, so [`growth_start_state()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_start_state.md), [`growth_laa_at()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_laa_at.md), and [`growth_fill_year()`](https://chengmatt.github.io/SPoRC/dev/reference/growth_fill_year.md) only see that year’s parameters and do not need to know about the deviations. |
+| [`do_growth_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_growth_mapping.md) | On the setup side, builds every growth map (parameters, time-varying deviations, semi-parametric deviations) in one place. It is called from the `# Mapping Options` section of [`Setup_Mod_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md) next to [`do_natmort_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_natmort_mapping.md), so that [`Setup_Mod_Biologicals()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md) itself only checks inputs and calls mapping functions, like every other `Setup_Mod_*` function. |
 
-Two separate things are going on here, worth telling apart.
+Note that growth is only computed within the population loop (one year
+at a time) because of the plus group. Under `growth_tv_type = "cohort"`,
+the mean size of the plus group is a mixture of fish that were already
+in the plus group and fish that just entered it, weighted by their
+abundance, which is only known once the population loop reaches that
+year. This is the case regardless of selectivity, since a model with
+age-based selectivity still needs growth for weight-at-age, spawning
+biomass, and length compositions. Under `growth_tv_type = "curve"`,
+there is no length history from year to year, so growth is computed for
+every year before the population loop starts.
 
-Growth has to run *inside* the population loop at all, one year at a
-time, only because of the plus group. Under `growth_tv_type = "cohort"`,
-the plus group’s mean size is a mix of the fish that were already old
-and the fish that just grew into being old, weighted by how many of each
-there are, and that count is only known once the population loop has
-actually reached that year. This is true whatever selectivity looks
-like: even a model with plain age-based selectivity still needs growth
-for weight at age, spawning biomass, and length compositions, and still
-has this same plus-group problem. `growth_tv_type = "curve"` has no such
-problem (nothing has a length history from year to year) and so builds
-every year’s growth up front, before the population loop even starts.
-
-Rebuilding that year’s mortality right alongside growth, though, *is*
-specifically about length-based selectivity.
+Separately, recomputing that year’s mortality along with growth is
+needed for length-based selectivity.
 [`get_population_projection()`](https://chengmatt.github.io/SPoRC/dev/reference/get_population_projection.md)
-(in `model_population_dynamics.R`) takes an argument that lets it call
-back out to the objective once a year; `model_objective.R` uses it to
-run growth for that year, copy the results in, and then also rerun that
-year’s fishing and total mortality before handing control back to the
-population loop. That last step only changes anything when a fleet’s
-selectivity is defined on length rather than age, since that is the one
-case where a fleet’s age-specific selectivity is read off growth’s key
-and so moves whenever growth does. Under purely age-based selectivity
-the rerun leaves mortality exactly as it already was; the code does not
-bother telling the two cases apart, since redoing an unchanged
-calculation is cheap and the alternative is a second, more complicated
-code path only for a case that costs nothing to just repeat.
+(in `model_population_dynamics.R`) takes an argument that allows it to
+call a function from the objective once a year, which
+`model_objective.R` uses to compute growth for that year, store the
+results, and recompute that year’s fishing and total mortality before
+the population loop continues. This last step only changes anything when
+a fleet’s selectivity is defined on length rather than age, since that
+is the only case where a fleet’s age-based selectivity is derived from
+the age-length key and so changes whenever growth does. Under age-based
+selectivity, recomputing leaves mortality unchanged, but the code does
+not distinguish between the two cases, since repeating the calculation
+is cheap and avoids a second, more complicated code path.
 
 ### Selectivity (fishery, retention, survey)
 
-A model has up to three kinds of selectivity: the fishery’s, retention’s
-(what fraction of what the fishery catches is kept vs. thrown back), and
-the survey’s. All three are set up and evaluated by the exact same code,
-run three separate times with a short label (`"fish"`, `"ret"`, `"srv"`)
-telling it which fleet count and which set of fields to read and write.
-This is not three similar-looking implementations; it is one
-implementation called three times, which is why retention setup
+A model has up to three types of selectivity: fishery, retention (the
+fraction of the fishery catch that is kept rather than discarded), and
+survey. All three are set up and computed by the same code, which is run
+three times with a short label (`"fish"`, `"ret"`, `"srv"`) indicating
+which number of fleets and which set of inputs to use. Thus, retention
+setup
 ([`Setup_Mod_Retsel()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Retsel.md))
-simply calls the same functions fishery setup
-([`Setup_Mod_Fishsel_and_Q()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md))
-does.
+calls the same functions as fishery setup
+([`Setup_Mod_Fishsel_and_Q()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md)).
 
     Setup_Mod_Fishsel_and_Q()/Setup_Mod_Retsel()/Setup_Mod_Srvsel_and_Q()
                                                   [setup_fishery_selectivity.R / setup_survey_selectivity.R]
@@ -413,48 +404,40 @@ does.
       ### Selectivity (Prior) / Parameter Centering (Penalty)
         -> get_selex_prior() / get_selex_fixed_penalty()            [model_priors_penalties.R]
 
-| Function | Why it is its own function |
+| Function | Why it is a separate function |
 |----|----|
-| [`do_fixed_sel_pars_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_fixed_sel_pars_mapping.md), [`do_sel_pe_pars_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.md), [`do_sel_devs_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_devs_mapping.md) | Three separate functions because a fleet can turn each piece on independently: the curve’s own parameters, whether it varies over time and under what process, and the actual deviation values. A fleet might hold the curve fixed with no deviations, vary it under one process with the process’s own settings fixed, or estimate both together. Keeping the three apart means each one’s sharing options do not have to be reconciled against the other two inside a single function. |
-| [`Get_Selex_Array()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md) | The only place that knows about SPoRC’s blocks, year-by-year deviations, and fleet counts. Works out which block and which deviation apply to a given region/year/fleet, then hands off to [`Get_Selex()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md). |
-| [`Get_Selex()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md) | Given one functional form and its parameters, the selectivity at a vector of bins, nothing else. Because it does not know about years, blocks, or fleets, `test-model_selectivity.R` can check every functional form directly against its formula without building a whole model around it, and [`Get_Selex_Array()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md)’s only job is the block/year/fleet residual tracking around it. |
-| [`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md) | Lives in `model_priors_penalties.R`, not `model_selectivity.R` or `model_growth.R`, because it does not need to know which one is calling it: give it a deviation array, its map, and a code for which process (iid, random walk, …) it is supposed to follow, and it penalizes that array under that process. Growth and selectivity therefore call the same function with the same five arguments. |
+| [`do_fixed_sel_pars_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_fixed_sel_pars_mapping.md), [`do_sel_pe_pars_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.md), [`do_sel_devs_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_devs_mapping.md) | Three separate functions, since a fleet can specify each part independently: the parameters of the curve, whether and how it varies over time, and the deviations themselves. For example, a fleet might fix the curve with no deviations, allow it to vary over time with fixed process parameters, or estimate both. Keeping the three separate means the sharing options of each do not need to be reconciled with the other two within a single function. |
+| [`Get_Selex_Array()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md) | The only function that deals with time blocks, annual deviations, and the number of fleets. Determines which block and deviation apply to a given region, year, and fleet, and then calls [`Get_Selex()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md). |
+| [`Get_Selex()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex.md) | Computes selectivity at a vector of bins for one functional form and its parameters. Since it does not deal with years, blocks, or fleets, `test-model_selectivity.R` can check every functional form directly against its formula without building a model, while [`Get_Selex_Array()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Array.md) handles the blocks, years, and fleets. |
+| [`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md) | Found in `model_priors_penalties.R` rather than `model_selectivity.R` or `model_growth.R`, since it does not depend on which process calls it. Given a deviation array, its map, and the process it follows (iid, random walk, …), it computes the penalty for that array. Thus, growth and selectivity call the same function with the same five arguments. |
 
-### The same shape shows up elsewhere too
+### Other modules
 
-The setup side of this pattern is used everywhere in the package: every
-`Setup_Mod_*` function ends by handing its parameter blocks to one or
-more `do_*_mapping` helpers
-([`do_RecDevs_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_RecDevs_mapping.md)
+The setup side of this structure is used throughout the package, where
+every `Setup_Mod_*` function ends by passing its parameter blocks to one
+or more `do_*_mapping` helper functions (e.g.,
+[`do_RecDevs_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_RecDevs_mapping.md)
 for recruitment,
 [`do_conv_tag_fish_reporting_pars_mapping()`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_fish_reporting_pars_mapping.md)
-for tagging, and so on). Each one stays in the topic’s own `setup_*.R`
-file unless more than one file needs it, in which case it moves to the
-shared `setup_mapping.R`.
+for tagging).
 
-The penalizing side is not as uniform. Growth and selectivity’s
-year-by-year deviations both go through the same
-[`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md).
-Movement’s own deviations (`move_devs`) instead have their own penalty
-function,
-[`Get_move_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_move_PE_loglik.md),
-sitting right next to
+However, penalties are not as uniform. Annual deviations for growth and
+selectivity both use
+[`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md),
+while movement deviations (`move_devs`) have their own penalty function,
+[`Get_move_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_move_PE_loglik.md)
+(also in `model_priors_penalties.R`), since a movement deviation depends
+on which regions are adjacent and the type of movement model used,
+neither of which
 [`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
-in `model_priors_penalties.R` rather than sharing it, because a movement
-deviation has to know about which regions are adjacent to which and what
-kind of movement model is in use, which
-[`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
-has no way to be told about. Tagging’s reporting rate is different
-again: it is a single estimated number rather than something that varies
-by year or bin, so it gets a plain prior
+takes as arguments. The tag reporting rate is a single estimated rate
+rather than something that varies by year or bin, so it has a prior
 ([`get_tagrep_prior()`](https://chengmatt.github.io/SPoRC/dev/reference/get_tagrep_prior.md))
-instead of a deviation series at all, since it is a single estimated
-rate rather than something that varies by year or bin. When adding a new
-time-varying process, the question to ask is which of these three shapes
-it actually is, and whether it truly fits
-[`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)’s
-five arguments or needs a sibling function the way movement’s does,
-rather than assuming growth and selectivity’s choice generalizes.
+instead of a deviation penalty. Thus, when adding a new time-varying
+process, one should check which of these three cases it falls under, and
+whether it fits the five arguments of
+[`Get_PE_loglik()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md)
+or needs its own function (as movement does).
 
 ## How the code is layered
 
@@ -469,21 +452,21 @@ fashion. Reading it as layers, lowest first:
     `model_init_naa.R`, `model_movement.R`, `model_selectivity.R`,
     `model_obs_*.R`, `model_lik_*.R`, `model_priors_penalties.R`,
     `model_population_dynamics.R`).
-3.  `model_objective.R`, which calls only downward into layer 2.
-4.  The post fit and simulation module: reference points, projection,
-    diagnostics, plotting, operating model.
+3.  `model_objective.R`, which only calls functions in layer 2.
+4.  The post-fit and simulation functions: reference points,
+    projections, diagnostics, plotting, and the operating model.
 
 ## Tests
 
-About half the test files in `tests/testthat/` hold the same prefixes as
-`R/`, so the tests for a given source file sort next to each other. The
-rest are named for the kind of check (`selftest_`, `regression_`) or the
-feature (`dsem_`, `naa_state_`). Either way the name says what is under
-test rather than which stock the test setup happens to use. The table
-groups the files by the part of the model they cover, and
+About half the test files in `tests/testthat/` use the same prefixes as
+`R/`, so the tests for a given file are listed next to each other. The
+rest are named for the type of check (`selftest_`, `regression_`) or the
+feature (`dsem_`, `naa_state_`), so that the name describes what is
+being tested rather than which stock the test uses. The table below
+groups the files by the part of the model they cover, while
 [Testing](https://chengmatt.github.io/SPoRC/dev/articles/testing.md)
-lists every file, what it checks, and which ones to run when you change
-a file in `R/`.
+lists every file, what it checks, and which ones to run when a file in
+`R/` changes.
 
 | Area | Files | What it covers |
 |----|----|----|
@@ -497,50 +480,50 @@ a file in `R/`.
 | Fitting | 9 | [`fit_model()`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md): the Newton steps, the `sdreport` checks, the tape settings and the `sporc_fit` methods |
 | dsem | 25 | Dynamic structural equation models for the process deviations |
 | State-space numbers at age | 7 | Numbers at age as random effects |
-| Setup, mapping and utilities | 35 | Input building: the `map` factor builders, the `Setup_Mod_*` validation, and shared numerical helpers |
+| Setup, mapping and utilities | 36 | Input building: the `map` factor builders, the `Setup_Mod_*` validation, and shared numerical helpers |
 | Package upkeep | 5 | The reference index, the option reference, vignette calls and replaced dependencies stay in step with the code |
-| Model components and whole-model checks | 107 | One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective |
+| Model components and whole-model checks | 108 | One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective |
 
-That is 349 test files in total.
+That is 351 test files in total.
 
-Two groups are worth calling out. The `test-regression_*` files compare
-whole models with known answers: the bridges with the original
-assessment at its own estimate, and the refits with an earlier `SPoRC`
-fit. They are the ones most likely to catch an accidental change in the
-objective function’s numerics. The `test-integration_move_timing_*`
-files are the tightest constraint on `model_transition.R` and everything
-built on it: they check that the reference points, the forward
-projection and the operating model all agree under each movement timing,
-to a tolerance that leaves no room for a sequencing mistake.
+Two groups of tests should be noted. The `test-regression_*` files
+compare whole models with known answers (the bridges with the original
+assessment at its own estimates, and the refits with an earlier `SPoRC`
+fit), and are the most likely to catch an unintended change in the
+objective function. The `test-integration_move_timing_*` files are the
+strictest checks on `model_transition.R` and everything that uses it,
+and check that the reference points, the projection, and the operating
+model all agree under each movement timing, to a tolerance that would
+catch a mistake in the order of operations.
 
 ## Extending the model
 
-Adding a new process, fleet type or data source interacts with a
-predictable set of places.
+Adding a new process, fleet type, or data source generally involves the
+following steps:
 
-1.  **Setup.** Add or extend a `Setup_Mod_*` function to accept the new
-    spec, validate it, and append the results to `input_list$data`,
-    `$par` and `$map`. If parameters need fixing or sharing, add a
-    `do_*_mapping` helper in the same file, or use the shared builders
-    in `setup_mapping.R` if the pattern already exists.
-2.  **Objective.** Add a `## Section` in `model_objective.R` that
-    consumes the new entries and contributes to `jnll` or `nll`. Put it
-    in the section it belongs to (transform, observation model, or
-    likelihood and prior) rather than appending at the end. If the logic
-    runs to more than a few lines, extract it into a `model_*.R` module
-    instead of growing the objective inline.
-3.  **Simulation.** If the process should be simulateable, add the
-    matching `Setup_Sim_*` inputs and the generation logic in
-    `sim_population.R` or `sim_observations.R`.
-4.  **Post fit.** Expose derived output through a `Get_*` function if
-    other code needs to reuse it, and through `plot_figures_tables.R` or
-    `diag_fits.R` if it needs to be seen.
-5.  **Tests.** Add a targeted test near the feature, and check whether
-    the regression tests need updated reference values.
-6.  **Vignette.** If the feature is user facing, document it in the
-    relevant lettered vignette rather than only in code comments.
+1.  Setup: add or extend a `Setup_Mod_*` function to accept the new
+    specification, check it, and add the results to `input_list$data`,
+    `$par`, and `$map`. If parameters need to be fixed or shared, add a
+    `do_*_mapping` helper function in the same file, or use the shared
+    functions in `setup_mapping.R` if the pattern already exists.
+2.  Objective: add a `## Section` in `model_objective.R` that uses the
+    new inputs and contributes to `jnll` or `nll`. Place it in the
+    section it belongs to (transformations, observation models, or
+    likelihoods and priors) rather than at the end. If the calculation
+    is more than a few lines, move it into a `model_*.R` file instead of
+    adding it to the objective function directly.
+3.  Simulation: if the process should be simulated, add the matching
+    `Setup_Sim_*` inputs and the simulation code in `sim_population.R`
+    or `sim_observations.R`.
+4.  Post-fit: provide derived outputs through a `Get_*` function if
+    other code needs to use them, and through `plot_figures_tables.R` or
+    `diag_fits.R` if they need to be plotted.
+5.  Tests: add a test for the feature, and check whether the regression
+    tests need updated reference values.
+6.  Vignettes: if the feature is used directly by users, document it in
+    the relevant lettered vignette rather than only in code comments.
 
-For the mechanics of getting a change in (branch naming, running tests
-locally, opening a PR) see the
+For branch naming, running tests locally, and opening a pull request,
+see the
 [Contributing](https://chengmatt.github.io/SPoRC/dev/articles/contributing.md)
 guide.

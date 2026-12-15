@@ -422,12 +422,13 @@ apply_catch_constraints <- function(tmp_TAC, catch_opt_func) {
 
 The next function converts the (possibly constrained) TAC into a
 corresponding fishing mortality rate (`Fmort`) used by the operating
-model. It calls
-[`catch_to_F_om()`](https://chengmatt.github.io/SPoRC/dev/reference/catch_to_F_om.md),
-which finds the fishing mortality by region, season and fleet that takes
-each TAC from the operating model, with fleets in a region sharing total
-mortality. The updated `Fmort` values are then stored in the simulation
-environment for use in the next time step of the closed-loop cycle.
+model. Here,
+[`catch_to_F_om()`](https://chengmatt.github.io/SPoRC/dev/reference/catch_to_F_om.md)
+solves for the fishing mortality rates (by region, season, and fleet)
+that remove each TAC from the operating model, where fleets within a
+region share total mortality. The updated `Fmort` values are then stored
+in the simulation environment for use in the next time step of the
+closed-loop cycle.
 
 ``` r
 

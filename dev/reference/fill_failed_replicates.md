@@ -1,10 +1,7 @@
-# Give failed replicates the shape of the ones that refit
+# Fill failed replicates with NA
 
-A replicate whose refit fails is left empty or a single `NA`, and
-`simplify2array` returns a list rather than an array as soon as one
-replicate does. Each failed replicate becomes `NA` in the shape of a
-replicate that refit, so the results keep their replicate dim and
-arithmetic against the truth runs, `NA` where a refit failed.
+A replicate that fails to refit becomes an `NA` array shaped like one
+that refit, so the results keep their replicate dimension.
 
 ## Usage
 
@@ -16,8 +13,8 @@ fill_failed_replicates(x)
 
 - x:
 
-  List of one result per replicate.
+  List with one result per replicate.
 
 ## Value
 
-`x`, failed replicates filled.
+`x` with failed replicates filled.

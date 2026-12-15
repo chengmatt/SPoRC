@@ -1,8 +1,8 @@
-# Store one at-age data source's observations, use flags and standard errors
+# Store at-age observations, use flags and standard errors
 
-Shared by the three data sources and their population-specific forms. An
-absent data source is given a zeroed array so the objective can index it
-unconditionally.
+Used for catch, discards and indices at age and their
+population-specific forms. Data that are not supplied are stored as
+arrays of zeros.
 
 ## Usage
 
@@ -22,16 +22,23 @@ do_at_age_data_setup(
 
 - input_list:
 
-  Named list with `$data`.
+  Input list with `$data`.
 
-- obs, use, se:
+- obs:
 
-  Observation, use and reported standard error arrays, any of them
-  `NULL`.
+  Observations, or `NULL`.
+
+- use:
+
+  The use flags, or `NULL`.
+
+- se:
+
+  Standard errors, or `NULL`.
 
 - data_source:
 
-  Data source tag naming the data elements, e.g. `"CatchAA"`.
+  Name of the data, e.g., `"CatchAA"`.
 
 - fleet_field:
 
@@ -39,8 +46,9 @@ do_at_age_data_setup(
 
 - pop:
 
-  Logical. `TRUE` for the population-specific data source.
+  Whether the data are population-specific (default = `FALSE`).
 
 ## Value
 
-`input_list` with the data source's three data elements set.
+Updated `input_list` with the observations, use flags and standard
+errors.

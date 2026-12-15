@@ -1,12 +1,10 @@
 # Simulate age or length compositions
 
-Draws composition samples for one region, year, fleet, season and
-replicate under the multinomial, Dirichlet-multinomial or
-logistic-normal likelihoods. The expected composition is mapped onto the
-bins the data are recorded on before the draw, through the ageing error
-for ages and the length bin map for lengths, so the draw comes from the
-distribution the fit evaluates. A `comp_type` or `comp_like` of `999`
-returns `Obs` unchanged.
+Draws compositions for one region, year, fleet, season and replicate.
+The expected composition is mapped onto the observed bins first (through
+ageing error for ages and the length bin map for lengths), so the draw
+comes from the distribution the estimation model fits. Aggregated
+compositions are drawn once, at the last region.
 
 ## Usage
 
@@ -53,108 +51,123 @@ simulate_comps(
 - Exp:
 
   Expected compositions
-  `[n_pop × n_regions × n_yrs × n_seas × n_cat × n_sexes × n_fleets × n_sims]`.
+  `[n_pop x n_regions x n_yrs x n_seas x n_cat x n_sexes x n_fleets x n_sims]`.
 
 - ISS:
 
-  Integer sample sizes
-  `[n_regions × n_yrs × n_seas × n_sexes × n_fleets × n_sims]`, read
-  when `pop_specific = FALSE`.
+  Input sample sizes
+  `[n_regions x n_yrs x n_seas x n_sexes x n_fleets x n_sims]` (default
+  = `NULL`). Read when `pop_specific = FALSE`.
 
 - AgeingError:
 
-  Ageing error matrices `[n_yrs × n_ages × n_obs_ages × n_sims]`. For
-  length compositions, the length bin map `[n_lens × n_obs_lens]`, or
-  `NULL` when the lengths are recorded on the model's bins.
+  Ageing error `[n_yrs x n_ages x n_obs_ages x n_sims]`. For length
+  compositions, the length bin map `[n_lens x n_obs_lens]`, or `NULL`
+  when lengths are recorded on the model's bins.
 
 - comp_like:
 
-  Integer vector `[n_fleets]` of the likelihood per fleet: `0`
-  multinomial, `1` Dirichlet-multinomial, `2`-`4` the logistic-normal
-  forms.
+  Composition likelihood for each fleet `[n_fleets]` (default = `NULL`).
+  Options:
+
+  - `0`: Multinomial
+
+  - `1`: Dirichlet-multinomial
+
+  - `2`, `3`, `4`: Logistic-normal (iid, 1d AR1, 2d AR1)
+
+  - `5`, `6`, `7`: Logistic-normal with empty bins dropped, with the
+    variance divided by `ISS`
+
+  - `999`: None
 
 - ln_theta:
 
-  Log overdispersion `[n_regions × n_sexes × n_fleets]`, read when
-  `pop_specific = FALSE`.
+  Log overdispersion (Dirichlet-multinomial) or log sd (logistic-normal)
+  `[n_regions x n_sexes x n_fleets]` (default = `NULL`).
 
 - corr_pars:
 
-  Logistic-normal correlation parameters
-  `[n_regions × n_sexes × n_fleets × n_corr_pars]`.
+  Logistic-normal correlation parameters, unconstrained
+  `[n_regions x n_sexes x n_fleets x n_corr_pars]` (default = `NULL`).
 
-- ln_theta_agg, corr_pars_agg:
+- ln_theta_agg:
 
-  Their counterparts for the aggregated compositions, each of length
-  `n_fleets`.
+  `ln_theta` for aggregated compositions `[n_fleets]` (default =
+  `NULL`).
+
+- corr_pars_agg:
+
+  `corr_pars` for aggregated compositions `[n_fleets]` (default =
+  `NULL`).
 
 - comp_type:
 
-  Integer matrix `[n_yrs × n_fleets]`: `0` aggregated across regions,
-  `1` split by sex, `2` joint across sexes, `999` no data.
+  Composition type `[n_yrs x n_fleets]`: `0` aggregated, `1` split by
+  region and sex, `2` split by region and joint by sex, `999` none
+  (default = `NULL`).
 
 - n_sexes, n_pop, n_regions, n_cat:
 
-  Model dimensions, `n_cat` being the number of ages or lengths.
+  Model dimensions, where `n_cat` is the number of ages or lengths.
 
 - Obs:
 
-  Observed composition container, dimensioned like `Exp` with the
-  observed bins in place of `n_cat`, written in place.
+  Observed compositions, dimensioned as `Exp` with the observed bins in
+  place of `n_cat`.
 
 - pop_specific:
 
-  Logical. `TRUE` simulates each population separately from
-  population-specific inputs.
+  Whether each population is drawn from its own inputs (default =
+  `FALSE`).
 
 - ISS_pop:
 
-  Population-specific sample sizes
-  `[n_pop × n_regions × n_yrs × n_seas × n_sexes × n_fleets × n_sims]`,
-  read when `pop_specific = TRUE`.
+  Population-specific input sample sizes
+  `[n_pop x n_regions x n_yrs x n_seas x n_sexes x n_fleets x n_sims]`
+  (default = `NULL`). Read when `pop_specific = TRUE`.
 
-- pop_comp_like, pop_comp_type:
+- pop_comp_like:
 
-  The likelihood and aggregation structure for the population-specific
-  compositions, shaped as their aggregate counterparts.
+  `comp_like` for population-specific compositions (default = `NULL`).
+
+- pop_comp_type:
+
+  `comp_type` for population-specific compositions (default = `NULL`).
 
 - ln_pop_theta:
 
-  Log overdispersion `[n_pop × n_regions × n_sexes × n_fleets]`.
+  `ln_theta` for population-specific compositions
+  `[n_pop x n_regions x n_sexes x n_fleets]` (default = `NULL`).
 
 - pop_corr_pars:
 
-  Logistic-normal correlation parameters
-  `[n_pop × n_regions × n_sexes × n_fleets × n_corr_pars]`.
+  `corr_pars` for population-specific compositions
+  `[n_pop x n_regions x n_sexes x n_fleets x n_corr_pars]` (default =
+  `NULL`).
 
-- ln_pop_theta_agg, pop_corr_pars_agg:
+- ln_pop_theta_agg:
 
-  Their counterparts for the population-specific aggregated
-  compositions, each `[n_pop × n_fleets]`.
+  `ln_theta_agg` for population-specific compositions
+  `[n_pop x n_fleets]` (default = `NULL`).
+
+- pop_corr_pars_agg:
+
+  `corr_pars_agg` for population-specific compositions
+  `[n_pop x n_fleets]` (default = `NULL`).
 
 - age_or_len:
 
-  Integer. `0` for age compositions, which take ageing error, `1` for
-  length compositions, which take the length bin map.
+  `0` for age compositions (ageing error) or `1` for length compositions
+  (length bin map) (default = `0`).
 
 - exp_seas:
 
   Seasons whose expected numbers are summed into the composition drawn
-  in `seas`. The drawn season alone by default; every season for a data
-  source reported as a year total.
+  in `seas` (default = `seas`). Every season for a data source reported
+  as a year total.
 
 ## Value
 
-`Obs` with the draws filled in at `[r, y, seas, , , f, sim]`, or
-`[p, r, y, seas, , , f, sim]` under `pop_specific = TRUE`. Every other
-slice is unchanged.
-
-## Details
-
-Joint compositions (`comp_type = 2`) map each sex's ages or lengths on
-their own before one draw across the stack. Aggregated compositions
-(`comp_type = 0`) are drawn only on the final region pass, from expected
-proportions marginalized over regions and sexes. Under
-`pop_specific = TRUE` each population is drawn separately from its own
-sample sizes, dispersion and correlations, and that aggregation happens
-within a population.
+`Obs` with the draws at `[r, y, seas, , , f, sim]`, or
+`[p, r, y, seas, , , f, sim]` under `pop_specific = TRUE`.

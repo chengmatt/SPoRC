@@ -1,9 +1,7 @@
-# Is a fleet's selectivity informed by data in some year?
+# Whether a fleet's selectivity is informed by data
 
-Reads both the aggregated use array and its at-age counterpart. A fleet
-fitting catch at age or an index at age has no aggregated observations,
-so keying only off the aggregated array maps its selectivity off and
-silently holds it at the starting value.
+Checks both the aggregated use array and the at-age use array, since a
+fleet fit to catch or an index at age has no aggregated observations.
 
 ## Usage
 
@@ -19,12 +17,16 @@ sel_has_data(data, use_field, r, f)
 
 - use_field:
 
-  Stub, `"Catch"`, `"Discard"`, `"FishIdx"` or `"SrvIdx"`.
+  `"Catch"`, `"Discard"`, `"FishIdx"` or `"SrvIdx"`.
 
-- r, f:
+- r:
 
-  Region and fleet.
+  Region index.
+
+- f:
+
+  Fleet index.
 
 ## Value
 
-`TRUE` when any data source for that region and fleet is fit.
+`TRUE` when any data for that region and fleet are fit.

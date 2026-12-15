@@ -1,10 +1,10 @@
-# A mean and sd beta moved so its mode sits at a given value
+# Move a mean and sd beta prior so its mode is at a given value
 
-The concentration `mu * (1 - mu) / sd^2 - 1` is kept and the mean and sd
-are read back from the moved shape parameters, as
-[`get_tagrep_prior`](https://chengmatt.github.io/SPoRC/dev/reference/get_tagrep_prior.md)
-forms them. A beta whose concentration is at or below two has no
-interior mode and is returned as given.
+The concentration `mu * (1 - mu) / sd^2 - 1` is kept, and the mean and
+sd are recovered as in
+[`get_tagrep_prior`](https://chengmatt.github.io/SPoRC/dev/reference/get_tagrep_prior.md).
+A beta with no interior mode (concentration at or below two) is returned
+as given.
 
 ## Usage
 
@@ -14,19 +14,22 @@ beta_mode_at(mu, sd, x, prior_jacobian = 0)
 
 ## Arguments
 
-- mu, sd:
+- mu:
 
-  The prior's mean and sd on the natural scale.
+  Prior mean, natural scale.
+
+- sd:
+
+  Prior sd, natural scale.
 
 - x:
 
-  Value in (0, 1) the mode is put at.
+  Value in (0, 1) to move the mode to.
 
 - prior_jacobian:
 
-  Integer. `1` when the fit adds the logit's Jacobian to the prior,
-  which puts its peak on the logit scale at the mean, so the mean is put
-  at `x`. `0` (default) puts the mode there.
+  Whether the fit adds the Jacobian of the logit to the prior (default =
+  `0`). Under `1`, the mean rather than the mode is moved to `x`.
 
 ## Value
 

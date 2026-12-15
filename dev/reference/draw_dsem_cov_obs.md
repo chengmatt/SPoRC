@@ -1,9 +1,8 @@
 # Draw covariate observations from their family and link
 
-One draw per cell: the state through the link is the mean, and the
-family draws about it, as
+One draw per cell, with the state through the link as the mean, as
 [`get_dsem_obs_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_obs_nLL.md)
-evaluates it. Fixed returns the state itself.
+evaluates it. The `"fixed"` family returns the state.
 
 ## Usage
 
@@ -15,11 +14,11 @@ draw_dsem_cov_obs(state, family, link, obs_sd, tweedie_p, fixed_sd = NULL)
 
 - state:
 
-  Array `[year, 1, sim]` of link-scale cells.
+  Link-scale cells `[n_yrs x 1 x n_sims]`.
 
 - family:
 
-  Family code as in
+  Family code, as in
   [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md).
 
 - link:
@@ -28,17 +27,16 @@ draw_dsem_cov_obs(state, family, link, obs_sd, tweedie_p, fixed_sd = NULL)
 
 - obs_sd:
 
-  Spread parameter on the family's own scale.
+  Observation error on the family's scale.
 
 - tweedie_p:
 
-  Tweedie power in (1, 2).
+  Tweedie power between 1 and 2.
 
 - fixed_sd:
 
-  Known sd per year for gaussian_fixed_sd, recycled over replicates;
-  NULL otherwise.
+  Known sd for each year under `"gaussian_fixed_sd"` (default = `NULL`).
 
 ## Value
 
-Array shaped like `state`.
+Array dimensioned as `state`.

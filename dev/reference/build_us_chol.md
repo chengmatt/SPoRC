@@ -1,13 +1,10 @@
-# Cholesky factor of an unstructured correlation matrix
+# Build the Cholesky factor of an unstructured correlation matrix
 
-The factor behind
-[`build_us_corr`](https://chengmatt.github.io/SPoRC/dev/reference/build_us_corr.md),
-returned in its own right for callers that need to whiten rather than to
-form the correlation. Whitening a dim, \\z = L^{-1} x\\, is what lets a
-correlation over one dim compose with an arbitrary structure over the
-others: the transformed dim is independent, so each slice can then be
-evaluated by whatever density the remaining dims call for, separable or
-not.
+Fills the lower triangle of a matrix (ones on the diagonal) with `pars`
+and scales each row to unit length, which gives the Cholesky factor of a
+correlation matrix for any parameter values. Used directly where a
+dimension is decorrelated (\\z = L^{-1} x\\) rather than the correlation
+matrix being formed.
 
 ## Usage
 
@@ -19,19 +16,12 @@ build_us_chol(pars, n)
 
 - pars:
 
-  Numeric vector of length \\n(n-1)/2\\, unconstrained.
+  Unconstrained parameters, of length \\n(n-1)/2\\.
 
 - n:
 
-  Dimension of the dim.
+  Matrix dimension.
 
 ## Value
 
-An \\n imes n\\ lower triangular matrix with unit-length rows.
-
-## Details
-
-Rows are normalized to unit length, which makes the lower triangular
-matrix a Cholesky factor of a correlation matrix for any parameter
-values, so no positive-definiteness constraint is needed on the
-parameters themselves.
+An \\n \times n\\ lower triangular matrix with unit-length rows.

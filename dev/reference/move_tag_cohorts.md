@@ -1,12 +1,12 @@
-# Movement for every tag cohort at liberty in a season
+# Movement of every tag cohort at liberty in a season
 
-Every cohort at liberty goes through the season's movement matrix, or
-its seasonal operator under `move_timing = 2`, through
-`move_tag_vectors`. Under `move_timing = 0` the cohorts' tags are moved
-in place, and mortality follows in `end_tag_cohort_season`. Under
-`move_timing = 1` each cohort is survived and then moved. Under
-`move_timing = 2` the cohorts of a shedding group with the same time at
-liberty share one seasonal operator and its integral.
+Moves each cohort at liberty with the season's movement matrix (or its
+seasonal operator under `move_timing = 2`). Under `move_timing = 0`,
+tags are moved first and mortality follows in
+[`end_tag_cohort_season`](https://chengmatt.github.io/SPoRC/dev/reference/end_tag_cohort_season.md).
+Under `move_timing = 1`, each cohort is survived and then moved. Under
+`move_timing = 2`, cohorts in the same shedding group with the same time
+at liberty share one seasonal operator.
 
 ## Usage
 
@@ -33,33 +33,35 @@ move_tag_cohorts(
 
 - tag_avail_cohort:
 
-  List `[cohort]` of each cohort's tags.
+  List of each cohort's tags.
 
 - cohort_seas_vals:
 
-  List `[cohort]` of `seas_vals` from `start_tag_cohort_season`.
+  List of each cohort's `seas_vals`, from
+  [`start_tag_cohort_season`](https://chengmatt.github.io/SPoRC/dev/reference/start_tag_cohort_season.md).
 
 - cohorts_at_liberty:
 
-  Integer vector of the cohorts at liberty this season.
+  Cohorts at liberty this season.
 
 - rseas:
 
-  Season.
+  Season index.
 
 - move_seas:
 
-  Array `[pop, region_from, region_to, age, sex]`, the season's movement
-  matrices.
+  Movement matrices of the season
+  `[n_pop x region from x region to x n_ages x n_sexes]`.
 
 - rate_seas:
 
-  Array `[pop, region_from, region_to, age, sex]`, the season's movement
-  rates under `move_timing = 2`, else `NULL`.
+  Movement rates of the season, the same dimensions as `move_seas`,
+  under `move_timing = 2` (otherwise `NULL`).
 
 - tag_shed_group:
 
-  Integer vector `[cohort]` from `get_tag_shed_group`.
+  Shedding group of each cohort, from
+  [`get_tag_shed_group`](https://chengmatt.github.io/SPoRC/dev/reference/get_tag_shed_group.md).
 
 - move_timing, do_recruits_move, expm_nsub:
 
@@ -67,10 +69,11 @@ move_tag_cohorts(
 
 - n_pop, n_regions, n_ages, n_sexes:
 
-  Dimension sizes.
+  Model dimensions.
 
 ## Value
 
-List with `tag_avail_cohort` (moved under `move_timing = 0`), and
-`tag_step_cohort` and `tag_int_cohort`, each cohort's tags at the end of
-the season and integrated over it under `move_timing` 1 and 2.
+A list with `tag_avail_cohort` (moved under `move_timing = 0`), and
+`tag_step_cohort` and `tag_int_cohort` (each cohort's tags at the end of
+the season and integrated over the season, under `move_timing` of `1` or
+`2`).

@@ -1,10 +1,8 @@
-# Draw samples from a Dirichlet-multinomial distribution
+# Draw from a Dirichlet-multinomial distribution
 
-Generates `n` independent draws from a Dirichlet-multinomial
-distribution with total count `N` and concentration parameter vector
-`alpha`. Each draw is produced by first sampling a Dirichlet-
-distributed probability vector from `Gamma(alpha)` variates and then
-drawing multinomial counts conditioned on that probability vector.
+Each draw samples proportions from a Dirichlet (through gamma variates),
+then counts from a multinomial with those proportions. In SPoRC, `alpha`
+is generally \\\theta N \hat{p}\\, so \\\theta\\ is the overdispersion.
 
 ## Usage
 
@@ -16,31 +14,17 @@ rdirM(n, N, alpha)
 
 - n:
 
-  Integer. Number of independent draws to generate.
+  Number of draws.
 
 - N:
 
-  Integer. Total count per draw (multinomial sample size). Zero, a year
-  with no sample, returns zeros.
+  Sample size of each draw. Zero (a year with no sample) returns zeros.
 
 - alpha:
 
-  Numeric vector of length \\K\\. Dirichlet concentration parameters,
-  none negative. A category at zero is never drawn, and a vector of
-  zeros returns zeros. Larger values relative to \\N\\ produce draws
-  closer to the expected proportions \\\alpha / \sum \alpha\\.
+  Dirichlet concentration parameters, none negative. A bin at zero is
+  never drawn, and all zeros returns zeros.
 
 ## Value
 
-Integer matrix of dimensions \\K \times n\\. Each column is one draw: a
-vector of category counts summing to `N`.
-
-## Details
-
-The Dirichlet-multinomial arises naturally as an overdispersed
-alternative to the multinomial: the marginal variance of each category
-count is \\N \bar{p}\_k (1 - \bar{p}\_k) (N + \theta) / (1 + \theta)\\,
-where \\\theta = \sum \alpha_k\\ controls overdispersion. In SPoRC,
-`alpha` is typically supplied as \\\exp(\ln\theta) \times N \times
-\hat{p}\\ so that \\\exp(\ln\theta)\\ is the per-observation
-overdispersion scalar.
+Matrix of counts `[n_bins x n]`, each column summing to `N`.

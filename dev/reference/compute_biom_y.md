@@ -1,7 +1,8 @@
-# Compute Biomass
+# Compute biomass
 
-Spawning-time biomass quantities for year `y` from the annual cycle's
-current state at season `seas`, always the spawning season.
+Computes the biomass quantities at spawning for year `y` and season
+`seas` (always the spawning season), using
+[`biom_at_spawn`](https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.md).
 
 ## Usage
 
@@ -37,21 +38,21 @@ compute_biom_y(
 
 - y:
 
-  Year integer
+  Year index.
 
 - seas:
 
-  Season integer
+  Season index.
 
 - NAA, NAA0:
 
-  Abundance arrays `[pop, region, year, season, age, sex]`, fished and
-  unfished.
+  Fished and unfished numbers at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - WAA, MatAA, ZAA, natmort:
 
-  Weight, maturity, total mortality and the natural mortality rate on
-  the same dims.
+  Weight, maturity, total mortality and natural mortality rate at age,
+  with the same dimensions.
 
 - t_spawn:
 
@@ -59,7 +60,7 @@ compute_biom_y(
 
 - seasdur:
 
-  Numeric vector of season durations.
+  Season durations.
 
 - n_seas, n_pop, n_regions, n_ages, n_sexes:
 
@@ -67,25 +68,28 @@ compute_biom_y(
 
 - sgl_seas_spawning_movement:
 
-  Natal homing movement `[pop, region, region, year, age, sex]`.
+  Natal homing movement
+  `[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes]`.
 
 - natal_region:
 
-  Integer vector of each population's natal region.
+  Natal region of each population.
 
 - stray_rate:
 
-  Matrix `[pop, year]` of stray rates.
+  Stray rates `[n_pop x n_yrs]`.
 
 - Movement, Mrate:
 
-  Movement fractions and generator
-  `[pop, region, region, year, season, age, sex]`, or `NULL`.
+  Movement and movement rates
+  `[n_pop x n_regions x n_regions x n_yrs x n_seas x n_ages x n_sexes]`
+  (default = `NULL`).
 
 - move_timing, do_recruits_move, expm_nsub:
 
-  Movement timing, whether age one moves, and substeps for the implicit
-  matrix exponential.
+  Movement timing, whether age-1 fish move, and how the matrix
+  exponential is computed, as in
+  [`biom_at_spawn`](https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.md).
 
 ## Value
 

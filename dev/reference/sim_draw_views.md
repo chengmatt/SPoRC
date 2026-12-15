@@ -1,8 +1,10 @@
-# Parameters each replicate's operating model runs on
+# Parameters each replicate's operating model is run with
 
-Conditional gives every replicate the fitted parameters, so one truth
-covers them all and only the data change. Joint gives each replicate its
-own draw, so each has its own truth.
+Under `"conditional"`, every replicate uses the fitted parameters, so
+only the data change. Under `"joint"`, each replicate's parameters are
+drawn from the joint precision at the fitted parameter vector, so each
+replicate has its own truth. A fit with no random effects uses the
+inverse of the fixed effect covariance instead.
 
 ## Usage
 
@@ -23,7 +25,7 @@ sim_draw_views(
 
 - sim_type:
 
-  Either `"conditional"` or `"joint"`.
+  `"conditional"` or `"joint"`.
 
 - n_sims:
 
@@ -39,7 +41,7 @@ sim_draw_views(
 
 - mapping:
 
-  Factor maps the model was built with.
+  Mapping list the model was built with.
 
 - sd_rep:
 
@@ -47,19 +49,13 @@ sim_draw_views(
 
 - random:
 
-  Character vector of random effect names.
+  Character vector of random effects.
 
 - obj:
 
-  Fitted object, needed only under `"joint"`.
+  Fitted model object, only needed under `"joint"`.
 
 ## Value
 
-`reps` and `pars`, one per replicate, plus `fit_pars` at the fit.
-
-## Details
-
-The draw is taken at the fitted parameter vector, the order the joint
-precision is in, and `parList` puts the map back. A fit with no random
-effects has no joint precision, so the fixed effect covariance is
-inverted in its place.
+List with `reps` and `pars` (one per replicate) and `fit_pars` (the
+fitted parameters).

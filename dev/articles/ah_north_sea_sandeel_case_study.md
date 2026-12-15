@@ -7,17 +7,17 @@ assessment can be set up in `SPoRC`. It is not an official stock
 assessment and should not be used for management advice. Please refer to
 the assessment document for official results.*
 
-This case study bridges `smsR`, the seasonal assessment model used for
-four North Sea sandeel stocks and for sprat, into `SPoRC`. The stock is
-sandeel in area 1r, 1983 to 2021, ages 0 to 4, two seasons, one region
-and one sex.
+In this vignette, we will demonstrate how `smsR`, the seasonal
+assessment model used for four North Sea sandeel stocks and for sprat,
+can be bridged into `SPoRC`. The stock is sandeel in area 1r, from 1983
+to 2021, with ages 0 to 4, two seasons, one region and one sex.
 
 `smsR` is an ICES model rather than one of the US assessments the other
 case studies here bridge, and it is built differently in two ways.
-Fishing mortality is driven by an observed effort series rather than
-estimated year by year, and there are no composition data at all: catch
-at age and survey at age enter directly as lognormal observations, each
-age with its own catchability and its own standard deviation.
+First, fishing mortality is driven by an observed effort series rather
+than estimated year by year. Second, there are no composition data, and
+catch at age and survey at age enter directly as lognormal observations,
+each age with its own catchability and standard deviation.
 
 `SPoRC` can fit both forms directly, so this reads as an ordinary
 specification rather than a translation. Catch at age goes in through
@@ -32,8 +32,8 @@ error and age-specific catchability.
 | Recruitment deviations                 | 1983 to 2021 | 39           | Lognormal  |
 
 Because the model is single region and single sex, the population,
-region and sex subscripts collapse to one and are dropped from the
-notation below. The season subscript is retained in the following.
+region and sex subscripts are dropped from the notation below. The
+season subscript is retained in the following.
 
 ``` r
 
@@ -51,9 +51,10 @@ lhs <- sandeel_1r$lhs
 
 ## Model dimensions
 
-Two seasons of equal duration, one fishery fleet per season, and the two
-surveys. A fleet per season is what gives each season its own catch
-observation error.
+We first set up the model dimensions with `Setup_Mod_Dim`. Two seasons
+of equal duration, one fishery fleet per season, and the two surveys. A
+fleet per season is what gives each season its own catch observation
+error.
 
 ``` r
 
@@ -74,11 +75,13 @@ input_list <- Setup_Mod_Dim(
 
 ## Recruitment
 
-Recruitment is a mean with annual deviations. `smsR` treats its as a
-hockey stick, but the population dynamics set recruitment to a free
-parameter each year and the hockey stick enters only as a penalty on
-those deviations, with a weight of 0.05. Spawning is at the start of
-season 1 and recruits enter in season 2, one season later.
+Following the initialization of `input_list`, we can pass it into
+`Setup_Mod_Rec` to parameterize recruitment dynamics. Recruitment is a
+mean with annual deviations. `smsR` treats it as a hockey stick, but the
+population dynamics set recruitment to a free parameter each year and
+the hockey stick enters only as a penalty on those deviations, with a
+weight of 0.05. Spawning is at the start of season 1 and recruits enter
+in season 2, one season later.
 
 ``` r
 
@@ -103,20 +106,20 @@ input_list$map$ln_InitDevs <- factor(seq_along(input_list$map$ln_InitDevs))
 
 ## Biological dynamics
 
-`smsR` stores natural mortality as a free array over age, year and
-season, and so does `SPoRC`. But `smsR` stores the mortality accumulated
-within a season, while `SPoRC` stores an instantaneous rate per year and
-multiplies it by the season’s duration. The rate is therefore the `smsR`
-number divided by that duration, and with two half-year seasons that is
-a factor of two.
+Next, we parameterize the biological dynamics with
+`Setup_Mod_Biologicals`. `smsR` stores natural mortality as a free array
+over age, year and season, and so does `SPoRC`. But `smsR` stores the
+mortality accumulated within a season, while `SPoRC` stores an
+instantaneous rate per year and multiplies it by the season’s duration.
+The rate is therefore the `smsR` number divided by that duration, and
+with two half-year seasons that is a factor of two.
 
 Maturity is doubled. `SPoRC` multiplies spawning biomass by 0.5 for
 single sex models, on the reasoning that a single sex model represents
 both sexes combined, whereas the `smsR` ogive already gives spawning
-biomass directly. Doubling maturity cancels that convention and leaves
-the likelihood untouched. In a two season model this factor is
-numerically identical to `seasdur[1]`, which is a coincidence and not
-the reason it is there.
+biomass directly. Doubling maturity cancels this and leaves the
+likelihood unchanged. Note that in a two season model this factor is
+numerically identical to `seasdur[1]`, which is a coincidence.
 
 ``` r
 
@@ -177,12 +180,12 @@ input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging =
 
 ## Catch and fishing mortality
 
-The observation error is coupled by a key matrix over age and fleet,
-wjere equal entries share a parameter and `NA` excludes one. `smsR`
-groups ages 1 and 2 against ages 3 and above, separately by season,
-which is four standard deviations. With a fleet per season that is a
-plain age by fleet key. Age 0 is never caught, so it is represented with
-an `NA`.
+Fishery dynamics are then set up with `Setup_Mod_Catch_and_F`. The
+observation error is coupled by a key matrix over age and fleet, where
+equal entries share a parameter and `NA` excludes one. `smsR` groups
+ages 1 and 2 against ages 3 and above, separately by season, which is
+four standard deviations. With a fleet per season that is a plain age by
+fleet key. Age 0 is never caught, so it is represented with an `NA`.
 
 ``` r
 
@@ -220,11 +223,11 @@ input_list <- Setup_Mod_Catch_and_F(
 )
 ```
 
-A fleet fits the aggregated catch or the catch at age, never both.
-Supplying both is an error rather than a warning: they are the same
-information stated twice, and the factorization of an at-age observation
-into a total and a composition is exact for multinomial counts but not
-for the lognormal used here.
+Note that a fleet fits either the aggregated catch or the catch at age,
+never both. Supplying both is an error, since they are the same
+information stated twice, and splitting an at-age observation into a
+total and a composition is exact for multinomial counts but not for the
+lognormal used here.
 
 ### Effort driven fishing mortality
 
@@ -235,7 +238,7 @@ pattern times observed effort:
 F^{\text{smsR}}_{a,y,\tau} = E_{y,\tau} \cdot S_{a,b(y)} \cdot \exp(\mu_{\tau})
 ```
 
-`SPoRC` builds it as selectivity times a mean and a deviation:
+while `SPoRC` writes it as selectivity times a mean and a deviation:
 
 ``` math
 F_{a,y,\tau,f} = S_{a,b(y),f} \cdot \exp\!\left(\mu_{f} + \varepsilon_{y,\tau,f}\right)
@@ -256,8 +259,8 @@ where
 | $`\mu_{f}`$ | log of the fleet’s scale, `ln_F_mean` | 2 estimated values |
 | $`\varepsilon_{y,\tau,f}`$ | fishing mortality deviation, `ln_F_devs` | kept at $`\log E_{y,\tau}`$, not estimated |
 
-Setting $`\varepsilon_{y,\tau,f} = \log E_{y,\tau}`$ and holding it
-there makes the two identical, because
+Setting $`\varepsilon_{y,\tau,f} = \log E_{y,\tau}`$ and keeping it
+there makes the two identical, since
 $`\exp(\mu + \log E) = E \exp(\mu)`$.
 
 Written that way $`\exp(\mu_f)`$ is a catchability. This is basically
@@ -294,7 +297,7 @@ and 4 sharing a parameter, in each of the two blocks.
 
 Also, `smsR` writes its age pattern relative to a reference: ages 3 and
 above are the top of the curve and the younger ages are ratios to them,
-with the overall level living in the seasonal scale. To mimick this, we
+with the overall level living in the seasonal scale. To mimic this, we
 use a free non-parametric selectivity curve on log scale, without
 standardization:
 
@@ -302,12 +305,11 @@ standardization:
 S_{a,b} = \exp\!\left(\theta_{a,b}\right)
 ```
 
-with $`S_{a,b}`$ the selectivity at age $`a`$ in block $`b`$ and
-$`\theta_{a,b}`$ the estimated parameter behind it. Because nothing is
-divided out, $`\theta = 0`$ is a selectivity of exactly one and a large
-negative $`\theta`$ is a selectivity of zero, so both of the things
-`smsR` fixes are set by fixing $`\theta`$ rather than by any extra
-routines:
+where $`S_{a,b}`$ is the selectivity at age $`a`$ in block $`b`$ and
+$`\theta_{a,b}`$ is the estimated parameter. Since nothing is divided
+out, $`\theta = 0`$ is a selectivity of exactly one and a large negative
+$`\theta`$ is a selectivity of zero, so both things `smsR` fixes are set
+by fixing $`\theta`$:
 
 ``` math
 \theta_{0,b} = -10 \;\Rightarrow\; S_{0,b} \approx 0,
@@ -315,18 +317,17 @@ routines:
 \theta_{3,1} = \theta_{4,1} = 0 \;\Rightarrow\; S_{3,1} = S_{4,1} = 1
 ```
 
-The first line is age 0, never fished. The second is block one’s
+The first is age 0, which is never fished. The second is block one’s
 reference, kept at one so the level of fishing stays in $`q`$.
-Everything else is estimated, and what it estimates is a ratio to that
-reference. Putting it together with the effort model above, fishing
-mortality at age is
+Everything else is estimated as a ratio to that reference. Together with
+the effort model above, fishing mortality at age is
 
 ``` math
 F_{a,y,\tau} = \underbrace{\exp\!\left(\theta_{a,b(y)}\right)}_{S_{a,b(y)}}
 \; \underbrace{\exp\!\left(\mu_{f}\right)}_{q_{f}} \; E_{y,\tau}
 ```
 
-There is no fishery index here, so that data source is declared empty.
+There is no fishery index here, so it is declared empty.
 
 ``` r
 
@@ -384,40 +385,38 @@ input_list$map$fish_fixed_sel_pars <- factor(sel_map)
 ## Survey index
 
 `smsR` fits each survey age as its own lognormal series with its own
-catchability: the Dredge over ages 0 and 1 in season 2, the RTM over
-ages 1 to 3 in season 1, five catchabilities in total. `SPoRC` does that
-through `ObsSrvIdxAA`.
-
-Those five catchabilities do not need a parameter of their own. `smsR`
-predicts a survey observation as
+catchability: the Dredge survey over ages 0 and 1 in season 2, and the
+RTM survey over ages 1 to 3 in season 1, which is five catchabilities in
+total. However, these five catchabilities do not need parameters of
+their own. `smsR` predicts a survey observation as
 
 ``` math
 I_{a,y,k} = q_{a,k} \, N_{a,y} \, e^{-t_{k} Z_{a,y}}
 ```
 
-with $`I`$ the index at age, $`q_{a,k}`$ a catchability estimated
-separately at every age $`a`$ of survey $`k`$, $`N`$ the numbers at age,
-$`t_{k}`$ how far into its season the survey happens, and $`Z`$ total
-mortality. `SPoRC` predicts the same thing as
+where $`I`$ is the index at age, $`q_{a,k}`$ is a catchability estimated
+separately at every age $`a`$ of survey $`k`$, $`N`$ is numbers at age,
+$`t_{k}`$ is how far into its season the survey occurs, and $`Z`$ is
+total mortality. `SPoRC` predicts the same thing as
 
 ``` math
 I_{a,y,k} = S^{\text{Srv}}_{a,k} \, N_{a,y} \, e^{-t_{k} Z_{a,y}},
 \qquad S^{\text{Srv}}_{a,k} = \exp\!\left(\theta^{\text{Srv}}_{a,k}\right)
 ```
 
-which is the same equation with the age multiplier called selectivity
-instead of catchability. A free catchability per age and a selectivity
-estimated at age are one quantity written two ways, and estimating both
-would be estimating it twice. So the age shape goes in selectivity,
-again through `"nonparfree"`, and there is no age-specific $`q`$ at all:
+which is the same equation, with the age multiplier called selectivity
+instead of catchability. Estimating both a free catchability per age and
+a selectivity at age would estimate the same quantity twice. Thus, the
+age shape goes in selectivity (again with `"nonparfree"`), and there is
+no age-specific $`q`$:
 
 ``` math
 q_{a,k} \;\equiv\; S^{\text{Srv}}_{a,k}
 ```
 
-`srv_sel_nonpar_est_bins` then does the grouping a catchability key
-would, and an age left out of the list gets no parameter, which is what
-an age a survey never sees wants.
+`srv_sel_nonpar_est_bins` then groups ages as a catchability key would,
+and an age left out of the list (i.e., an age a survey never observes)
+gets no parameter.
 
 ``` r
 
@@ -510,6 +509,8 @@ input_list <- Setup_Mod_Weighting(
 
 ## Fitting
 
+We are finally done with the setup, and can now fit the model.
+
 ``` r
 
 input_list$par$ln_sigmaR[] <- log(1)
@@ -524,11 +525,11 @@ est <- fit_model(input_list$data, input_list$par, input_list$map,
 | Numbers at ages 1 to 4 | 0.9985 to 0.9994 | 3.58 to 4.22 % | 10.02 to 15.26 % |
 | Fbar, ages 1 and 2 | 0.9997 | 2.68 % | 3.27 % |
 
-Seeded at `smsR`’s own MLE rather than refitted, the population dynamics
-agree to 4e-11 %, so the table shows where the two likelihoods disagree,
-not where the population models do. The biggest recruitment differences
-land in the years the `smsR` hockey stick penalty pulls hardest, the
-structural difference noted below.
+When started at `smsR`’s own estimate rather than refitted, the
+population dynamics agree to 4e-11 %, so the table shows where the two
+likelihoods disagree, not where the population models do. The largest
+recruitment differences are in the years the `smsR` hockey stick penalty
+has the most influence (see below).
 
 ![](figures/ah_sandeel_ts_refit.png)
 

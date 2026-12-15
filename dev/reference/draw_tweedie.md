@@ -1,9 +1,8 @@
-# Draw from a tweedie as a poisson sum of gammas
+# Draw from a tweedie distribution
 
-A tweedie with power between 1 and 2 is a poisson number of gamma jumps:
-the count has rate \\\mu^{2-p} / (\phi (2-p))\\, each jump shape
-\\(2-p)/(p-1)\\ and scale \\\phi (p-1) \mu^{p-1}\\, and no jumps is a
-zero. Mean \\\mu\\, variance \\\phi \mu^p\\.
+A tweedie with power between 1 and 2 is drawn as a poisson number of
+gamma jumps, with mean \\\mu\\ and variance \\\phi \mu^p\\. No jumps
+gives a zero.
 
 ## Usage
 
@@ -23,8 +22,8 @@ draw_tweedie(mu, phi, p)
 
 - p:
 
-  Power in (1, 2).
+  Power between 1 and 2.
 
 ## Value
 
-Numeric vector, one draw per mean.
+Numeric vector with one draw per mean.

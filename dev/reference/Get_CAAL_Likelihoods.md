@@ -1,10 +1,9 @@
-# Conditional Age-at-Length Likelihood
+# Conditional age-at-length likelihood
 
-Computes the negative log-likelihood contribution for conditional
-age-at-length (CAAL) data for a single year, season and fleet. A CAAL
-observation is the age composition of the fish sampled from one length
-bin, so each length bin is treated as an independent age composition and
-evaluated through
+Computes the negative log-likelihood of conditional age-at-length (CAAL)
+data for one year, season and fleet. A CAAL observation is the age
+composition of the fish sampled from one length bin, so each length bin
+is treated as its own age composition and evaluated with
 [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md).
 
 ## Usage
@@ -36,31 +35,29 @@ Get_CAAL_Likelihoods(
 
 - Exp:
 
-  Expected joint numbers at length and age (a `Fish_caal`,
-  `Fish_caal_discard` or `Srv_caal` slice), indexed by \\\[region \times
-  len \times model\\age \times sex\]\\.
+  Expected numbers at length and age (from `Fish_caal`,
+  `Fish_caal_discard` or `Srv_caal`)
+  `[n_regions x n_lens x n_model_bins x n_sexes]`.
 
 - Obs:
 
-  Observed CAAL counts or proportions indexed by \\\[region \times len
-  \times observed\\age \times sex\]\\.
+  Observed CAAL counts or proportions
+  `[n_regions x n_lens x n_obs_bins x n_sexes]`.
 
 - ISS:
 
-  Input sample size indexed by \\\[region \times len \times sex\]\\.
-  This is the number aged within the length bin, not the number
-  measured.
+  Input sample size `[n_regions x n_lens x n_sexes]`. This is the number
+  aged within the length bin, not the number measured.
 
 - Wt_Mltnml:
 
-  Multinomial weighting indexed by \\\[region \times len \times sex\]\\.
+  Multinomial weights `[n_regions x n_lens x n_sexes]`.
 
 - ln_theta:
 
-  Log overdispersion for the Dirichlet-multinomial, indexed by
-  \\\[region \times sex\]\\. One value per region and sex is shared
-  across length bins, since the bins come from one length-stratified
-  sample rather than from independent surveys.
+  Log overdispersion for the Dirichlet-multinomial
+  `[n_regions x n_sexes]`. One value per region and sex is shared across
+  length bins, since the bins come from one length-stratified sample.
 
 - ln_theta_agg:
 
@@ -68,19 +65,19 @@ Get_CAAL_Likelihoods(
 
 - Comp_Type:
 
-  Integer specifying the composition parameterization, as in
-  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md)
-  (0 aggregated, 1 split by region and sex, 2 joint across sexes and
-  split by region).
+  Composition structure, as in
+  [`Get_Comp_Likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Comp_Likelihoods.md):
+  `0` = aggregated, `1` = split by region and sex, `2` = joint across
+  sexes and split by region.
 
 - Likelihood_Type:
 
-  Integer specifying the likelihood family. Only `0` (multinomial) and
-  `1` (Dirichlet-multinomial) are supported.
+  Likelihood: `0` = multinomial, `1` = Dirichlet-multinomial. No other
+  families are supported for CAAL data.
 
 - n_regions:
 
-  Number of regions modeled.
+  Number of regions.
 
 - n_lens:
 
@@ -88,7 +85,7 @@ Get_CAAL_Likelihoods(
 
 - n_model_bins:
 
-  Number of age bins used internally in the model.
+  Number of model age bins.
 
 - n_obs_bins:
 
@@ -96,37 +93,34 @@ Get_CAAL_Likelihoods(
 
 - n_sexes:
 
-  Number of sexes modeled.
+  Number of sexes.
 
 - AgeingError:
 
-  Ageing error matrix mapping model ages to observed ages.
+  Ageing error matrix from model ages to observed ages.
 
 - use:
 
-  Integer matrix \\\[region \times len\]\\ indicating which cells have
-  observations (`1` = use, `0` = ignore). A length bin with no aged fish
-  in any region is skipped entirely.
+  Whether each cell is used (`1`) or ignored (`0`)
+  `[n_regions x n_lens]`. A length bin with no aged fish in any region
+  is skipped.
 
 - addtocomp:
 
-  Small constant added to compositions to avoid numerical issues when
-  zeros are present.
+  Small constant added to the compositions so that zeros can be fit.
 
 - comp_bins:
 
-  Integer vector of age bins the composition is fitted over, or `NULL`
-  (default) for all of them. Applied to every length bin's row of ages
-  alike, so a fleet that only ages part of its age range is fitted over
-  that range at each length. Indices refer to observed age bins, that is
-  after ageing error has mapped model ages onto observed ones.
+  Observed age bins the composition is fit over (default = `NULL`, all
+  bins). The same bins are used at every length, and refer to observed
+  ages (after ageing error).
 
 - comp_const_obs:
 
-  Integer (0 or 1). Whether `addtocomp` is added to the observed
-  proportions that weight the multinomial.
+  Whether `addtocomp` is added to the observed proportions that weight
+  the multinomial (default = `1`).
 
 ## Value
 
-Array \\\[region \times len \times sex\]\\ of negative log-likelihood
-contributions. Length bins with no observations stay at zero.
+Negative log-likelihood `[n_regions x n_lens x n_sexes]`. Length bins
+with no observations stay at zero.

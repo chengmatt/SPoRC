@@ -1,10 +1,11 @@
-# Validate Dimensions of Model Input Objects
+# Check the dimensions of an estimation model input
 
-Internal utility that verifies the dimensional structure of model input
-objects. The function checks that the supplied object `x` has the
-expected dimensions for the specified object type `what`. Expected
-dimension ordering depends on the data structure used in the population
-model (e.g., population, region, year, season, age, sex, fleet).
+Checks that `x` has the dimensions expected for the input named in
+`what` (biological inputs, movement, fishery and survey observations, or
+tagging data), and stops with an error if it does not. The dimension
+arguments default to `NULL`, and only those used by `what` are needed.
+Dimensions that depend on the observed data, such as observed ages or
+length bins, are not always checked.
 
 ## Usage
 
@@ -30,87 +31,56 @@ check_data_dimensions(
 
 - x:
 
-  Object to evaluate. Typically a numeric array (or vector) whose
-  dimensions must match the expected structure associated with `what`.
+  Array or vector to check.
 
 - n_pop:
 
-  Integer. Number of populations.
+  Number of populations.
 
 - n_regions:
 
-  Integer. Number of spatial regions.
+  Number of regions.
 
 - n_years:
 
-  Integer. Number of model years.
+  Number of model years.
 
 - n_ages:
 
-  Integer. Number of age classes.
+  Number of ages.
 
 - n_seas:
 
-  Integer. Number of seasons.
+  Number of seasons.
 
 - n_lens:
 
-  Integer. Number of length bins.
+  Number of length bins.
 
 - n_sexes:
 
-  Integer. Number of sexes.
+  Number of sexes.
 
 - n_fish_fleets:
 
-  Integer. Number of fishery fleets.
+  Number of fishery fleets.
 
 - n_srv_fleets:
 
-  Integer. Number of survey fleets.
+  Number of survey fleets.
 
 - conv_tag_max_liberty:
 
-  Integer. Maximum tag liberty for conventional tagging data (number of
-  seasons between release and recapture).
+  Maximum number of seasons at liberty for conventional tags.
 
 - n_conv_tag_cohorts:
 
-  Integer. Number of conventional tagging cohorts.
+  Number of conventional tag cohorts.
 
 - what:
 
-  Character string identifying the type of object being validated. This
-  determines the expected dimension ordering (e.g., biological inputs,
-  fishery observations, survey observations, or tagging data).
+  Name of the input being checked, which sets the expected dimensions.
 
 ## Value
 
-No return value. The function is used for validation and will terminate
-execution with an error if the dimensions of `x` do not match the
-expected structure.
-
-## Details
-
-The argument `what` determines which dimension template is applied. If
-the dimensions of `x` do not match the required structure, the function
-stops with an informative error message.
-
-The function supports validation of several model input classes
-including:
-
-- Biological quantities (e.g., weight-at-age, maturity, natural
-  mortality)
-
-- Movement and spatial processes
-
-- Fishery observations (catch, indices, composition data)
-
-- Survey observations (indices and compositions)
-
-- Conventional tagging data and recaptures
-
-Some objects (e.g., ageing-error matrices or age compositions) may
-contain additional dimensions representing observed ages or length bins.
-These dimensions are not always validated explicitly because they depend
-on the structure of the observed data.
+No return value. Called for its error.

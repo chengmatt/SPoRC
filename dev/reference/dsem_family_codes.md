@@ -1,10 +1,11 @@
-# Covariate family and link codes
+# Get covariate family and link codes
 
-Family and link codes. Families: fixed 0, gaussian 1 (normal is the
-same), bernoulli 2 (binomial is the same), poisson 3, gamma 4,
-gaussian_fixed_sd 5, lognormal 6, tweedie 7. Links: identity 0, log 1,
-logit 2, cloglog 3. `dsem_default_link` gives each family its usual
-link, except the gamma, which gets the log rather than the inverse.
+Helper functions with the codes of the covariate families (fixed `0`,
+gaussian or normal `1`, bernoulli or binomial `2`, poisson `3`, gamma
+`4`, gaussian_fixed_sd `5`, lognormal `6`, tweedie `7`) and links
+(identity `0`, log `1`, logit `2`, cloglog `3`). `dsem_default_link`
+gives each family its usual link, except the gamma, which gets the log
+rather than the inverse.
 
 ## Usage
 
@@ -20,7 +21,7 @@ dsem_default_link(family)
 
 - family:
 
-  Family code, for `dsem_default_link`.
+  Code of the covariate family, for `dsem_default_link`.
 
 ## Value
 

@@ -1,10 +1,8 @@
-# Construct a logistic-normal covariance matrix
+# Build the logistic normal covariance matrix
 
-Builds the covariance matrix \\\Sigma\\ used in logistic-normal
-composition likelihoods for a given correlation structure. Three
-structures are supported, matching the `comp_like` codes used throughout
-SPoRC: iid (`2`), AR(1) across bins (`3`), and AR(1) across bins with
-constant correlation across sexes via a Kronecker product (`4`).
+Returns the covariance matrix \\\Sigma\\ of a logistic normal
+composition likelihood, for the correlation structure given by
+`comp_like`.
 
 ## Usage
 
@@ -23,42 +21,41 @@ get_logistN_Sigma(
 
 - comp_like:
 
-  Integer. Covariance structure: `2` = iid (diagonal \\\theta^2 I\\),
-  `3` = AR(1) across bins (\\\theta^2 C\_{\text{AR1}}\\), `4` =
-  Kronecker product of constant sex correlation and AR(1) bin
-  correlation (\\\theta^2 (C\_{\text{sex}} \otimes C\_{\text{AR1}})\\).
+  Covariance structure (required). Options:
+
+  - `2`: iid, \\\theta^2 I\\
+
+  - `3`: AR(1) across bins, \\\theta^2 C\_{AR1}\\
+
+  - `4`: Constant correlation across sexes and AR(1) across bins,
+    \\\theta^2 (C\_{sex} \otimes C\_{AR1})\\
 
 - n_bins:
 
-  Integer. Number of composition categories (ages or lengths). The
-  resulting matrix has dimension `n_bins` for `comp_like` `2` and `3`,
-  or `n_bins × n_sexes` for `comp_like = 4`.
+  Number of composition bins, ages or lengths (required).
 
 - n_sexes:
 
-  Integer. Number of sexes. Required for `comp_like = 4`; ignored
-  otherwise.
+  Number of sexes (required). Only used when `comp_like = 4`.
 
 - theta:
 
-  Numeric. Marginal standard deviation \\\theta \> 0\\ controlling the
-  overall scale of \\\Sigma\\.
+  Marginal standard deviation, \\\theta \> 0\\ (required).
 
 - corr_b:
 
-  Numeric. AR(1) correlation across bins in \\(-1, 1)\\. Required for
-  `comp_like` `3` and `4`; ignored for `comp_like = 2`.
+  AR(1) correlation across bins, in \\(-1, 1)\\ (default = `NULL`). Used
+  when `comp_like` is `3` or `4`.
 
 - corr_s:
 
-  Numeric. Constant (exchangeable) correlation across sexes in \\(-1,
-  1)\\. Required for `comp_like = 4`; ignored otherwise.
+  Constant correlation across sexes, in \\(-1, 1)\\ (default = `NULL`).
+  Used when `comp_like = 4`.
 
 ## Value
 
-Numeric covariance matrix \\\Sigma\\ of dimension `n_bins × n_bins`
-(`comp_like` `2`, `3`) or `(n_bins × n_sexes) × (n_bins × n_sexes)`
-(`comp_like = 4`).
+Covariance matrix dimensioned `[n_bins x n_bins]` (`comp_like` of `2` or
+`3`) or `[(n_bins * n_sexes) x (n_bins * n_sexes)]` (`comp_like = 4`).
 
 ## See also
 

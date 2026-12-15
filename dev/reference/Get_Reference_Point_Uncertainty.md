@@ -1,8 +1,10 @@
 # Confidence intervals for reference points
 
-Attaches uncertainty to
+Computes standard errors and confidence intervals for the reference
+points from
 [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
-which returns point estimates only.
+which only returns point estimates. Intervals use either the delta
+method or draws from the joint covariance of the fitted model.
 
 ## Usage
 
@@ -36,157 +38,166 @@ Get_Reference_Point_Uncertainty(
 
 - obj:
 
-  Fitted RTMB model object from
+  Fitted model from
   [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - SPR_x:
 
-  Numeric. Target spawning potential ratio fraction.
+  Target spawning potential ratio (default = `NULL`). Required for the
+  SPR methods.
 
 - t_spawn:
 
-  Numeric. Spawning season fraction elapsed before spawning. Default
-  `NULL` reads the fitted model's own, as
-  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
-  does.
+  Fraction of the spawning season elapsed before spawning (default =
+  `NULL`, which uses the value the model was fitted with).
 
 - sex_ratio_f:
 
-  Numeric array `[n_pop, n_regions]`. Defaults to 0.5.
+  Female sex ratio at recruitment `[n_pop x n_regions]` (default =
+  `NULL`, which uses `0.5`).
 
 - calc_rec_st_yr:
 
-  Integer. First year of the mean recruitment window. Default = 1.
+  First model year of the mean recruitment (default = `1`).
 
 - rec_age:
 
-  Integer. Recruitment lag in years. Default = 1.
+  Age at recruitment, used as the number of most recent years left out
+  of the mean recruitment (default = `1`).
 
 - calc_rec_yrs:
 
-  Integer vector. Model years of the mean recruitment window, overriding
-  `calc_rec_st_yr` and `rec_age`. Default = `NULL`.
+  Model years to average recruitment over (default = `NULL`). Overrides
+  `calc_rec_st_yr` and `rec_age` when supplied.
 
 - type:
 
-  Character. `"single_region"` or `"multi_region"`.
+  Spatial structure, `"single_region"` or `"multi_region"` (required).
 
 - what:
 
-  Character. Reference point method, as in
+  Reference point method (required). See
   [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md).
 
 - n_avg_yrs:
 
-  Integer. Terminal years averaged for demographic rates. Default = 1.
+  Number of terminal years that the demographic rates are averaged over
+  (default = `1`).
 
 - local_bh_msy_newton_steps:
 
-  Integer. Newton steps for `"local_MSY"`. Default = 6.
+  Number of Newton steps under `what = "local_MSY"` (default = `6`).
 
 - is_discard_fleet:
 
-  Integer vector `[n_fish_fleets]`. Defaults to all zeros.
+  Indicator for fleets left out of the yield `[n_fish_fleets]` (default
+  = `NULL`, which uses `0` for all fleets).
 
 - sd_rep:
 
-  Optional `sdreport` to reuse. Default `NULL`.
+  `sdreport` of the fitted model to reuse (default = `NULL`). When the
+  model has random effects, it must be made with
+  `getJointPrecision = TRUE`.
 
 - method:
 
-  Character. `"delta"`, `"mvn"`, or `"both"`. Default `"delta"`.
+  Method for the intervals (default = `"delta"`). Options:
+
+  - `"delta"`: Delta method
+
+  - `"mvn"`: Draws parameter vectors from the joint covariance and
+    solves the reference points for each draw
+
+  - `"both"`: Both of the above
+
+  `"mvn"` can be used to check the delta method, e.g., when a reference
+  point is near \\F\_{crash}\\.
 
 - rel_step:
 
-  Numeric. Difference step as a multiple of each parameter's standard
-  error. Default 1e-3. Vary it and confirm `d` is unchanged.
+  Step for the central differences, as a multiple of each parameter's
+  standard error (default = `1e-3`). Users should check that `d` does
+  not change when this is varied.
 
 - min_step:
 
-  Numeric. Floor on the absolute step. Default 1e-7.
+  Smallest absolute step for the central differences (default = `1e-7`).
 
 - n_draw:
 
-  Integer. Draws for `"mvn"` and `"both"`. Default 300.
+  Number of draws under `method = "mvn"` or `"both"` (default = `300`).
 
 - seed:
 
-  Integer or `NULL`. Seed for the draws. Default `NULL`.
+  Random seed for the draws (default = `NULL`).
 
 - level:
 
-  Numeric. Confidence level. Default 0.95.
+  Confidence level (default = `0.95`).
 
 - extra_quantities:
 
-  Optional `function(rep, refpts)` returning a named vector of extra
-  positive quantities to propagate through, e.g. stock status.
+  Function of `(rep, refpts)` returning a named vector of extra positive
+  quantities to include, such as stock status (default = `NULL`).
 
 - par_subset:
 
-  Optional character vector of parameter names to perturb. This is the
-  lever for a large model if taking too long. Everything left out is
-  asserted to have exactly zero effect, which is a claim about the model
-  rather than a shortcut. Make sure to check any subset against
-  `method = "mvn"`, whose draws perturb everything.
+  Names of the parameters to perturb (default = `NULL`, which perturbs
+  all). Can be used to speed up a large model, but every parameter left
+  out is assumed to have no effect, so a subset should be checked
+  against `method = "mvn"`, which perturbs every parameter.
 
 ## Value
 
-A named list:
+A list containing:
 
 - `refpts`:
 
-  Delta method estimates, log scale SE, bounds, and CV.
+  Data frame of delta method results, with `quantity`, `est`, `log_se`,
+  `lwr`, `upr` and `cv` (`NULL` under `method = "mvn"`).
 
 - `mvn`:
 
-  Draw based estimates and quantiles, when requested.
+  Data frame of results from the draws, with `quantity`, `est`,
+  `log_sd`, `lwr`, `upr` and `n_draw` (`NULL` under `method = "delta"`).
 
 - `d`:
 
-  Sensitivities `[n_quantity, n_par]`.
+  Sensitivities of each log quantity to each parameter
+  `[n_quantity x n_par]`.
 
 - `log_cov`:
 
-  Covariance of the log quantities `[n_quantity, n_quantity]`, needed
-  for anything combining two of them.
+  Covariance of the log quantities `[n_quantity x n_quantity]`, used
+  when combining two of them.
 
 - `draws`:
 
-  Log scale draws `[n_draw, n_quantity]`, when requested.
+  Log scale draws that solved `[n_draw x n_quantity]`, when requested.
 
 - `n_par`:
 
-  Parameters perturbed.
+  Number of parameters perturbed.
 
 - `n_zero_par`:
 
-  How many of those had no effect on any quantity.
+  Number of parameters with no effect on any quantity (including any
+  left out by `par_subset`).
 
 - `step`:
 
-  Absolute step used per parameter.
+  Absolute step used for each parameter.
 
 ## Details
 
-Write \\\mathbf{p}\\ for everything the fit estimates and \\x^\ast =
-\log F^\ast\\ for the reference point. The reference point has no closed
-form, so its sensitivity \\d_j = \partial x^\ast / \partial p_j\\ is
-taken by central differences of the solved value, using a step of
-`rel_step` times each parameter's own standard error. The delta method
-then gives \\\mathrm{Var}(x^\ast) = d \Sigma d'\\ with \\\Sigma\\ the
-joint covariance of the fit. Intervals are built on the log scale and
-exponentiated, so they stay positive and are asymmetric.
-
-`method = "mvn"` skips the linearization and draws parameter vectors
-from \\\Sigma\\ instead, re-solving the reference point at each. Use it
-to check the delta method when a reference point sits near
-\\F\_{crash}\\ or the stock recruit curve is depensatory.
-
-Only estimated quantities contribute. Anything the model holds fixed,
-including maturity, fixed \\M\\, fixed steepness, and anything turned
-off through `mapping`, gives exactly zero, so an interval can look tight
-simply because what drives it was fixed.
+The sensitivity of each log reference point to each parameter is taken
+by central differences, and the delta method gives its variance from the
+joint covariance of the fitted model. Intervals are built on the log
+scale and exponentiated, so they are positive and asymmetric. Note that
+only estimated quantities contribute. Anything that is fixed (e.g.,
+maturity, natural mortality or steepness) or mapped off adds no
+uncertainty, so an interval can look tight because what drives it was
+fixed.
 
 ## References
 

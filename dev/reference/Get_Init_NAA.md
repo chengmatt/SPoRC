@@ -1,9 +1,9 @@
-# Initial Numbers-at-Age (NAA)
+# Initial numbers at age
 
 Numbers at age in the first model year, by population, region, age and
-sex, at the equilibrium implied by constant recruitment, mortality and
-movement. `init_age_strc` chooses how that equilibrium is solved, and
-`ln_InitDevs` then deviates each age away from it.
+sex, at the equilibrium given by constant recruitment, mortality and
+movement. `init_age_strc` sets how this equilibrium is solved, and
+`ln_InitDevs` then deviates each age from it.
 
 ## Usage
 
@@ -40,109 +40,112 @@ Get_Init_NAA(
 
 - init_age_strc:
 
-  Integer, how the initial age structure is solved: `0` iterates the
-  annual cycle `init_iter` times, `1` scalar geometric series with no
-  movement at any age, `2` matrix geometric series with movement at
-  every age, `3` movement below the plus group and a scalar series for
-  the plus group, `4` no equilibrium at all, ages 2 and older are
-  `exp(ln_InitDevs)` apportioned by sex ratio.
+  How the initial age structure is solved:
+
+  - `"iterative"` (`0`): The annual cycle is run `init_iter` times
+
+  - `"scalar_no_move"` (`1`): Scalar geometric series, with no movement
+    at any age
+
+  - `"matrix"` (`2`): Matrix geometric series, with movement at every
+    age
+
+  - `"scalar_plus_only"` (`3`): Movement below the plus group, and a
+    scalar series for the plus group
+
+  - `"free"` (`4`): No equilibrium. Ages 2 and older are
+    `exp(ln_InitDevs)`, split by sex ratio
 
 - init_iter:
 
-  Integer, annual cycles run when `init_age_strc = 0`.
+  Number of annual cycles run when `init_age_strc = 0`.
 
 - n_regions, n_pop, n_sexes, n_ages, n_seas, n_fish_fleets:
 
-  Integer dimensions. `n_ages` includes the plus group.
+  Model dimensions (`n_ages` includes the plus group).
 
 - seasdur:
 
-  Numeric vector (`n_seas`) of each season's fraction of a year.
+  Season durations, as fractions of a year `[n_seas]`.
 
 - rec_seas_prop:
 
-  Matrix (`n_pop x n_seas`) of the share of annual recruitment entering
-  in each season.
+  Proportion of annual recruitment entering in each season
+  `[n_pop x n_seas]`.
 
 - natmort:
 
-  Array (`n_pop x n_regions x n_seas x n_ages x n_sexes`) of natural
-  mortality, a rate per year applied within each season.
+  Natural mortality as a rate per year within each season
+  `[n_pop x n_regions x n_seas x n_ages x n_sexes]`.
 
 - natmort_annual:
 
-  Array (`n_pop x n_regions x n_ages x n_sexes`) of the annual total,
-  the duration weighted sum over seasons, read by the steps that advance
-  a whole year at once. Defaults to that sum.
+  Annual natural mortality, the sum over seasons weighted by duration
+  `[n_pop x n_regions x n_ages x n_sexes]`, used by the steps that
+  advance a whole year at once (default = that sum from `natmort`).
 
 - init_F:
 
-  Numeric array (`n_regions x n_seas x n_fish_fleets`) of fully selected
-  fishing mortality during initialization. Zero for an unfished
+  Fully selected fishing mortality during initialization
+  `[n_regions x n_seas x n_fish_fleets]`. Zero gives an unfished
   population.
 
 - dmr:
 
-  Numeric array (`n_regions x n_seas x n_fish_fleets`) of the discard
-  mortality rate during initialization.
+  Discard mortality rate during initialization
+  `[n_regions x n_seas x n_fish_fleets]`.
 
 - fish_sel, ret_sel:
 
-  Arrays
-  (`n_pop x n_regions x n_seas x n_ages x n_sexes x n_fish_fleets`) of
-  total fishery selectivity at age and of the proportion of those fish
-  retained.
+  Total fishery selectivity at age and the proportion of those fish
+  retained
+  `[n_pop x n_regions x n_seas x n_ages x n_sexes x n_fish_fleets]`.
 
 - R0_r:
 
-  Matrix (`n_pop x n_regions`) of unfished recruitment allocated to each
-  region.
+  Unfished recruitment in each region `[n_pop x n_regions]`.
 
 - sexratio:
 
-  Array (`n_pop x n_regions x n_sexes`) of the proportion of recruits by
-  sex.
+  Proportion of recruits by sex `[n_pop x n_regions x n_sexes]`.
 
 - Movement:
 
-  Array (`n_pop x n_regions x n_regions x n_seas x n_ages x n_sexes`) of
-  seasonal movement probabilities, where `Movement[p,r,r2,,,]` is the
-  fraction of the fish in region `r` that move to region `r2`.
+  Seasonal movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages x n_sexes]`.
 
 - do_recruits_move:
 
-  Integer, `0` recruits stay in their region for their first year, `1`
-  recruits move with every other age.
+  Whether recruits move in their first year: `0` = no (they stay in
+  their region), `1` = yes (they move with every other age).
 
 - ln_InitDevs:
 
-  Array (`n_pop x n_regions x (n_ages - 1) x n_sexes`) of log scale
-  deviations for ages 2 and older. A 3-D array without the sex dimension
-  is expanded across sexes as one shared curve. Under
-  `init_age_strc = 4` these are the numbers themselves rather than
-  multipliers on an equilibrium.
+  Log deviations for ages 2 and older
+  `[n_pop x n_regions x (n_ages - 1) x n_sexes]`. A 3D array without the
+  sex dimension is shared across sexes. Under `init_age_strc = 4` these
+  are the numbers themselves rather than deviations from an equilibrium.
 
 - Mrate:
 
-  Array dimensioned like `Movement` of instantaneous movement rates.
-  Required when `move_timing = 2`, ignored otherwise.
+  Instantaneous movement rates, with the same dimensions as `Movement`
+  (default = `NULL`). Required under `move_timing = 2`.
 
 - move_timing:
 
-  Integer ordering of movement and mortality within a season: `0`
-  movement then mortality, `1` mortality then movement, `2` both at
+  Order of movement and mortality within a season (default = `0`): `0` =
+  movement then mortality, `1` = mortality then movement, `2` = both at
   once. See
   [`build_seas_operator`](https://chengmatt.github.io/SPoRC/dev/reference/build_seas_operator.md).
 
 - expm_nsub:
 
-  Integer, how the matrix exponential is taken under `move_timing = 2`:
-  `0` uses
+  How the matrix exponential is computed under `move_timing = 2`
+  (default = `0`): `0` uses
   [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
-  \\n \ge 1\\ the implicit backward Euler scheme. See
+  and \\n \ge 1\\ uses the implicit backward Euler form. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
-Array (`n_pop x n_regions x n_ages x n_sexes`) of initial numbers at
-age.
+Initial numbers at age `[n_pop x n_regions x n_ages x n_sexes]`.

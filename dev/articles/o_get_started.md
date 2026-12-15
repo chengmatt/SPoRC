@@ -834,13 +834,13 @@ model is optimized using three Newton loops, and parallel processing
 with 8 cores is used to enhance computational speed. We can then plot
 the jitter results to understand the number of times the model has
 converged, whether a better solution was achieved, and trajectories of
-spawning biomass and recruitment from these jitter results. Setting
-`return_start_values = TRUE` makes `do_jitter` return a list instead,
-with these results as `jitter_df` and the values each run started from
-as `start_values`, one row per jitter. If a run finds a lower negative
-log-likelihood than the fitted model, its row of `start_values` can be
-passed back to `do_jitter` as `par_vec` with `sd = 0` and `n_jitter = 1`
-to repeat that run.
+spawning biomass and recruitment from these jitter results. Note that if
+`return_start_values = TRUE`, `do_jitter` instead returns a list, where
+`jitter_df` contains the jitter results and `start_values` contains the
+starting values for each jitter run (one row per jitter). Thus, if a
+jitter run finds a lower negative log-likelihood than the fitted model,
+its row in `start_values` can be passed back into `do_jitter` as
+`par_vec` (with `sd = 0` and `n_jitter = 1`) to repeat that run.
 
 ``` r
 
@@ -931,26 +931,27 @@ library(SparseNUTS)
 
 ### Priors and MCMC
 
-Several priors in `SPoRC` are specified on the natural scale of a
-parameter that is estimated on a log or logit scale: the `"par_normal"`
-selectivity prior, the beta priors on steepness, stray rates and tag
-reporting rates, and the Dirichlet priors on movement and recruitment
-proportions. A sampler moves the log or logit parameter, so these priors
-need the log-Jacobian of that transformation to be sampled as specified,
-and neither `SparseNUTS` nor `tmbstan` adds it for a transformation
-written inside the model. This is switched on with `prior_jacobian = 1`.
-It is off by default, because a penalized likelihood fit should not use
-it (it would move the estimates). The lognormal priors (natural
-mortality, catchability, R0 and the default selectivity prior) need no
-adjustment, because they are specified as a normal density on the log of
-the parameter, which is the parameter being estimated, so the model in
-this vignette, whose only prior is on survey catchability, can be
-sampled as it is.
+Note that several priors in `SPoRC` are specified on the natural scale
+of a parameter, while the parameter itself is estimated on the log or
+logit scale. These include the `"par_normal"` selectivity prior, the
+beta priors on steepness, stray rates, and tag reporting rates, and the
+Dirichlet priors on movement and recruitment proportions. Given that the
+sampler moves the log or logit parameter, these priors require the
+log-Jacobian of that transformation to be sampled as specified, which
+neither `SparseNUTS` nor `tmbstan` adds for a transformation within the
+model. The log-Jacobian is turned on with `prior_jacobian = 1`, and is
+turned off by default, since it should not be used in a penalized
+likelihood fit (it would change the estimates). The lognormal priors
+(natural mortality, catchability, R0, and the default selectivity prior)
+do not need this adjustment, since they are specified as a normal
+density on the log of the parameter, which is the parameter being
+estimated. Thus, the model in this vignette (where the only prior is on
+survey catchability) can be sampled as is.
 
-For a model that does use one of those priors, the switch is part of the
-data, so the fitted model cannot be given to the sampler directly.
-Instead, the model is rebuilt at its fitted values with the switch on,
-and the rebuilt model is the one that is sampled:
+For models that do use one of these priors, `prior_jacobian` is part of
+the data, such that the fitted model cannot be passed to the sampler
+directly. Instead, the model is rebuilt at its fitted values with
+`prior_jacobian = 1`, and the rebuilt model is then sampled:
 
 ``` r
 
@@ -970,12 +971,13 @@ mcmc_model <- fit_model(mcmc_data,
 mcmc <- sample_snuts(mcmc_model, num_samples = 1e4, control = list(adapt_delta = 0.99))
 ```
 
-Point estimates are then reported from the fit with the switch off, and
-posterior summaries from the rebuilt model. Note that parameters without
-a prior are sampled with a flat prior on the scale they are estimated on
-(e.g., flat on log natural mortality), which the switch does not change.
-Setting `prior_jacobian = 1` in `Setup_Mod_Dim` when the model is first
-set up does the same as the data line above.
+Point estimates are then reported from the original fit
+(`prior_jacobian = 0`), and posterior summaries from the rebuilt model.
+Note that parameters without a prior are sampled with a flat prior on
+the scale they are estimated on (e.g., flat on log natural mortality),
+which is unaffected by `prior_jacobian`. Alternatively,
+`prior_jacobian = 1` can be specified in `Setup_Mod_Dim` when the model
+is first set up, which is equivalent to the data line above.
 
 ### Running MCMC
 

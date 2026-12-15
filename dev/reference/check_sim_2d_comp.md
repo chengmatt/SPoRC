@@ -1,10 +1,9 @@
-# Refuse a 2d logistic normal composition that is not joint by sex
+# Check that a 2d logistic normal composition is joint by sex
 
-The 2d logistic normal correlates bins within and across sexes, so it
-reads one composition stacked over sexes. Aggregated or split by sex,
-the operating model would cut the bins in half as if they were two
-sexes, or fail inside the draw. The estimation model refuses the same
-pairing.
+Helper function that stops operating model setup when a 2d logistic
+normal composition is not joint across sexes, since the 2d form
+correlates bins within and across sexes. The estimation model refuses
+the same pairing.
 
 ## Usage
 
@@ -16,16 +15,20 @@ check_sim_2d_comp(comp_like, comp_type, like_name, type_name)
 
 - comp_like:
 
-  Likelihood code per fleet, 4 and 7 the 2d forms.
+  Likelihood code of each fleet, where `4` and `7` are the 2d forms.
 
 - comp_type:
 
-  Composition type per year and fleet, or per fleet.
+  Composition type by year and fleet, or by fleet.
 
-- like_name, type_name:
+- like_name:
 
-  Argument names, for the message.
+  Name of the likelihood argument, for the message.
+
+- type_name:
+
+  Name of the composition type argument, for the message.
 
 ## Value
 
-`NULL`, invisibly. Called for the error it raises.
+`NULL`, invisibly.

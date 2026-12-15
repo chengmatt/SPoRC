@@ -1,13 +1,23 @@
-# Pack observed CAAL data into a single flat OBS vector (OSA)
+# Pack observed CAAL data into one vector for OSA residuals
 
-Produces the flat tracked OBS vector required by
+Builds the vector of observations that
 [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-for conditional age-at-length data. Mirrors
-[`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md)
-with a length-bin loop inserted inside the season loop, so each length
-bin becomes its own tracked group of age bins. Only the discrete
-families are handled, since those are the only ones the CAAL likelihood
-supports.
+needs for conditional age-at-length data. This follows
+[`pack_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_comp_osa.md),
+with a loop over length bins inside the season loop, so each length bin
+is its own group of age bins. Only the multinomial and
+Dirichlet-multinomial are handled, since these are the only ones the
+CAAL likelihood supports. Counts are formed as for the marginal
+compositions:
+
+- Multinomial (`0`): counts = round(prop x ISS x Wt)
+
+- Dirichlet-multinomial (`1`): counts = round(prop x ISS)
+
+The order is year, fleet, season, length bin, then region fastest within
+the group, which is the order
+[`eval_caal_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_caal_osa.md)
+reads the vector in.
 
 ## Usage
 
@@ -34,38 +44,38 @@ pack_caal_osa(
 
 - ObsArr:
 
-  Observed CAAL array \\\[region \times year \times season \times len
-  \times age \times sex \times fleet\]\\.
+  Observed CAAL
+  `[n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes x n_fleets]`.
 
 - ISSArr:
 
-  Input sample sizes \\\[region \times year \times season \times len
-  \times sex \times fleet\]\\.
+  Input sample sizes
+  `[n_regions x n_yrs x n_seas x n_lens x n_sexes x n_fleets]`.
 
 - WtArr:
 
-  Multinomial weights, same shape as `ISSArr`.
+  Multinomial weights, the same dimensions as `ISSArr`.
 
 - UseArr:
 
-  Use flags \\\[region \times year \times season \times len \times
-  fleet\]\\.
+  Whether each observation is used
+  `[n_regions x n_yrs x n_seas x n_lens x n_fleets]`.
 
 - TypeMat:
 
-  Composition type matrix \\\[year \times fleet\]\\.
+  Composition structure `[n_yrs x n_fleets]`.
 
 - LikeTypeVec:
 
-  Likelihood type per fleet.
+  Likelihood type by fleet.
 
 - n_yrs:
 
-  Number of model years.
+  Number of years.
 
 - n_seas:
 
-  Number of seasons per year.
+  Number of seasons.
 
 - n_lens:
 
@@ -81,37 +91,21 @@ pack_caal_osa(
 
 - addtocomp:
 
-  Small constant added to proportions before normalization.
+  Small constant added to the proportions before normalizing.
 
 - return_labels:
 
-  Logical; if `TRUE`, also builds a per-element label data.frame
-  identifying the origin of every entry, in the same order, for post-hoc
-  relabeling of
+  Whether a data frame labeling each element (in the same order) is also
+  returned, for labeling
   [`TMB::oneStepPredict()`](https://rdrr.io/pkg/TMB/man/oneStepPredict.html)
-  residuals.
+  residuals afterwards (default = `FALSE`).
 
 - BinsArr:
 
-  Optional `[n_obs_bins x n_fleets]` 0/1 array naming the observed age
-  bins each fleet is fitted over, or `NULL` (default) for all bins.
-  Restricted fleets pack a shorter block at every length bin.
+  Observed age bins each fleet is fit over, as 0 or 1
+  `[n_obs_bins x n_fleets]` (default = `NULL`, all bins).
 
 ## Value
 
-If `return_labels = FALSE` (default), the flat OBS vector, or `NULL`
-when no fleet has CAAL data. If `return_labels = TRUE`, a list with
-`vec` and `labels`.
-
-## Details
-
-Counts are formed the same way as for the marginal compositions:
-
-- Multinomial (0): counts = round(prop x ISS x Wt)
-
-- Dirichlet-multinomial (1): counts = round(prop x ISS)
-
-The order is year, fleet, season, length bin, then region-fastest within
-the group, and
-[`eval_caal_osa`](https://chengmatt.github.io/SPoRC/dev/reference/eval_caal_osa.md)
-walks the vector in exactly that order.
+The vector of observations, or `NULL` when no fleet has CAAL data. Under
+`return_labels = TRUE`, a list with `vec` and `labels`.

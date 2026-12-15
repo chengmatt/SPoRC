@@ -1,6 +1,7 @@
-# Refuse covariate values outside their family's support
+# Check covariate values against their family
 
-Refuse covariate values outside their family's support
+Helper function that stops setup when a covariate has a value its family
+cannot produce.
 
 ## Usage
 
@@ -12,11 +13,11 @@ check_dsem_cov_support(y, family, name)
 
 - y:
 
-  Observations with NA for missing years.
+  Observations, with `NA` for missing years.
 
 - family:
 
-  Family code.
+  Code of the covariate family.
 
 - name:
 
@@ -24,4 +25,4 @@ check_dsem_cov_support(y, family, name)
 
 ## Value
 
-`invisible(NULL)`; stops on a value the family cannot produce.
+`invisible(NULL)`.

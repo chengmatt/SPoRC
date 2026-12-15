@@ -310,25 +310,21 @@ are then computed as:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mrow><mi>p</mi><mo>,</mo><mi>x</mi></mrow></msub><mo>=</mo><mi>S</mi><mi>S</mi><msubsup><mrow><mi>B</mi><mi>P</mi><mi>R</mi></mrow><mi>p</mi><mtext mathvariant="normal">fished</mtext></msubsup><mo>⋅</mo><mfrac><mn>1</mn><msub><mi>n</mi><mi>𝒴</mi></msub></mfrac><munder><mo>∑</mo><mrow><mi>y</mi><mo>∈</mo><mi>𝒴</mi></mrow></munder><msub><mrow><mi>R</mi><mi>e</mi><mi>c</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">B_{p,x} = SS{BPR}_{p}^{\text{fished}} \cdot \frac{1}{n_{\mathcal{Y}}}\sum_{y \in \mathcal{Y}}{Rec}_{p,y}</annotation></semantics></math></p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><msubsup><mrow><mi>B</mi><mi>P</mi><mi>R</mi></mrow><mi>p</mi><mtext mathvariant="normal">fished</mtext></msubsup><mspace width="0.222em"></mspace></mrow><annotation encoding="application/x-tex">SS{BPR}_{p}^{\text{fished}}\ </annotation></semantics></math>is
-multiplied by mean recruitment over the set of recruitment years
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒴</mi><annotation encoding="application/x-tex">\mathcal{Y}</annotation></semantics></math>,
-which has
+multiplied by mean recruitment over the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>𝒴</mi></msub><annotation encoding="application/x-tex">n_{\mathcal{Y}}</annotation></semantics></math>
-years. By default
+recruitment years in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒴</mi><annotation encoding="application/x-tex">\mathcal{Y}</annotation></semantics></math>.
+By default,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒴</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>R</mi><mi>e</mi><mi>c</mi><mi>Y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>n</mi><mi>y</mi></msub><mo>−</mo><mi>R</mi><mi>e</mi><mi>c</mi><mi>A</mi><mi>g</mi><mi>e</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mathcal{Y} = \{RecYear, \ldots, n_{y} - RecAge\}</annotation></semantics></math>,
-so that
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>𝒴</mi></msub><mo>=</mo><msub><mi>n</mi><mi>y</mi></msub><mo>−</mo><mi>R</mi><mi>e</mi><mi>c</mi><mi>A</mi><mi>g</mi><mi>e</mi><mo>−</mo><mi>R</mi><mi>e</mi><mi>c</mi><mi>Y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_{\mathcal{Y}} = n_{y} - RecAge - RecYear + 1</annotation></semantics></math>,
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>y</mi></msub><annotation encoding="application/x-tex">n_{y}</annotation></semantics></math>
 is the number of model years,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>Y</mi><mi>e</mi><mi>a</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">RecYear</annotation></semantics></math>
-the first model year averaged over, and
+is the first year averaged over, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>A</mi><mi>g</mi><mi>e</mi></mrow><annotation encoding="application/x-tex">RecAge</annotation></semantics></math>
-the number of most recent years left out.
+is the number of most recent years left out, although
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒴</mi><annotation encoding="application/x-tex">\mathcal{Y}</annotation></semantics></math>
-can instead be given directly, for a mean that runs to the terminal year
-or leaves out years whose recruitment is poorly estimated. The mean
-recruitment is returned alongside the reference points.</p>
+can also be supplied directly.</p>
 </div>
 <div class="section level5">
 <h5 id="maximum-sustainable-yield-beverton-holt">Maximum Sustainable Yield (Beverton-Holt)<a class="anchor" aria-label="anchor" href="#maximum-sustainable-yield-beverton-holt"></a>
@@ -555,31 +551,25 @@ and age
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a = 1</annotation></semantics></math>,
 additional recruits are added proportional to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\chi_{p,\tau}</annotation></semantics></math>.</p>
-<p><strong>Seasonal transition operator.</strong> Movement and mortality
-are applied together over each season by a single operator, whose form
-depends on the movement timing
+<p>Movement and mortality are then applied over each season with a
+single transition operator, which depends on the movement timing
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-(<code>move_timing</code>). Writing
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{Z}_{p,a,\tau}</annotation></semantics></math>
-for the vector of total mortality over the season (retained and dead
-discard components as defined above),
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">\mathbf{M}_{p,\tau,a,s=1}</annotation></semantics></math>
-for the movement fractions and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐐</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">\mathbf{Q}_{p,\tau,a,s=1}</annotation></semantics></math>
-for the instantaneous rate matrix (generator), both stored as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mtext mathvariant="normal">from</mtext><mo>,</mo><mtext mathvariant="normal">to</mtext><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\text{from},\text{to}]</annotation></semantics></math>:</p>
+(<code>move_timing</code>):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><mspace width="0.167em"></mspace><mtext mathvariant="normal">diag</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>0</mn><mspace width="1.0em"></mspace><mtext mathvariant="normal">(movement, then mortality)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mtext mathvariant="normal">diag</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>1</mn><mspace width="1.0em"></mspace><mtext mathvariant="normal">(mortality, then movement)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msup><mrow><mo stretchy="true" form="prefix">[</mo><mi mathvariant="normal">exp</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐀</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>⊤</mi></msup><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>𝐀</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mo>=</mo><msubsup><mi>𝐐</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mi>⊤</mi></msubsup><mi mathvariant="normal">Δ</mi><msub><mi>τ</mi><mi>τ</mi></msub><mo>−</mo><mtext mathvariant="normal">diag</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>2</mn><mspace width="1.0em"></mspace><mtext mathvariant="normal">(continuous)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable></mrow><mspace width="0.222em"></mspace></mrow><annotation encoding="application/x-tex">\mathbf{T}_{p,\tau,a} = \left\{ \begin{matrix}
 \mathbf{M}_{p,\tau,a,s=1} \, \text{diag}\left(e^{-\mathbf{Z}_{p,a,\tau}}\right) &amp; \kappa = 0 \quad \text{(movement, then mortality)} \\
 \text{diag}\left(e^{-\mathbf{Z}_{p,a,\tau}}\right) \mathbf{M}_{p,\tau,a,s=1} &amp; \kappa = 1 \quad \text{(mortality, then movement)} \\
 \left[\exp\left(\mathbf{A}_{p,\tau,a}\right)\right]^{\top}, \quad \mathbf{A}_{p,\tau,a} = \mathbf{Q}_{p,\tau,a,s=1}^{\top}\Delta\tau_\tau - \text{diag}\left(\mathbf{Z}_{p,a,\tau}\right) &amp; \kappa = 2 \quad \text{(continuous)} \\
 \end{matrix} \right.\ </annotation></semantics></math></p>
-<p>Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>
-movement and mortality act simultaneously, so the two cannot be
-separated into an ordered pair of steps;
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐐</mi><mi>⊤</mi></msup><annotation encoding="application/x-tex">\mathbf{Q}^{\top}</annotation></semantics></math>
-converts the stored convention to the column convention used by the
-matrix exponential. Abundance is advanced by</p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{Z}_{p,a,\tau}</annotation></semantics></math>
+is the vector of total mortality over the season (retained and dead
+discard components),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">\mathbf{M}_{p,\tau,a,s=1}</annotation></semantics></math>
+are the movement fractions, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐐</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">\mathbf{Q}_{p,\tau,a,s=1}</annotation></semantics></math>
+is the instantaneous movement rate matrix, both dimensioned
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mtext mathvariant="normal">from</mtext><mo>,</mo><mtext mathvariant="normal">to</mtext><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[\text{from},\text{to}]</annotation></semantics></math>.
+Abundance is then advanced by</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><mo>←</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">for </mtext><mspace width="0.333em"></mspace></mrow><mi>a</mi><mo>=</mo><msub><mi>a</mi><mi mathvariant="normal">min</mi></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>a</mi><mi mathvariant="normal">min</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mtext mathvariant="normal">if recruits move</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mtext mathvariant="normal">otherwise</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable></mrow><mspace width="0.222em"></mspace></mrow><annotation encoding="application/x-tex">\mathbf{N}_{p,a} \leftarrow \left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{T}_{p,\tau,a}\quad\text{for }a = a_{\min},\ldots,a_+,\quad a_{\min} = \left\{ \begin{matrix}
 1 &amp; \text{if  recruits move} \\
 2 &amp; \text{otherwise} \\
@@ -588,35 +578,16 @@ matrix exponential. Abundance is advanced by</p>
 the final season. Ages that do not move take
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐌</mi><mo>=</mo><mi>𝐈</mi></mrow><annotation encoding="application/x-tex">\mathbf{M} = \mathbf{I}</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐐</mi><mo>=</mo><mn>𝟎</mn></mrow><annotation encoding="application/x-tex">\mathbf{Q} = \mathbf{0}</annotation></semantics></math>,
-which leaves survival unchanged under every
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>.
-The three timings coincide exactly when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐙</mi><annotation encoding="application/x-tex">\mathbf{Z}</annotation></semantics></math>
-is constant across regions, because a scalar multiple of the identity
-commutes with the generator.</p>
-<p><strong>Spawning state.</strong> Spawners are propagated a fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐐</mi><mo>=</mo><mn>𝟎</mn></mrow><annotation encoding="application/x-tex">\mathbf{Q} = \mathbf{0}</annotation></semantics></math>.</p>
+<p>Next, spawners are propagated a fraction
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">t^{spawn}</annotation></semantics></math>
-into the spawning season, which fixes both where they spawn and how much
-mortality they have experienced:</p>
+into the spawning season, which determines both where they spawn and how
+much mortality they have experienced:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>⊙</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup></mrow></msub></mrow></msup></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><mo>⊙</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup></mrow></msub></mrow></msup></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><msub><mi>𝐀</mi><mrow><mi>p</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable></mrow><mspace width="0.222em"></mspace></mrow><annotation encoding="application/x-tex">\mathbf{N}_{p,a}^{spawn} = \left\{ \begin{matrix}
 \left[\left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{M}_{p,\tau^{spawn},a,s=1}\right] \odot e^{-t^{spawn}\mathbf{Z}_{p,a,\tau^{spawn}}} &amp; \kappa = 0 \\
 \mathbf{N}_{p,a} \odot e^{-t^{spawn}\mathbf{Z}_{p,a,\tau^{spawn}}} &amp; \kappa = 1 \\
 \exp\left(t^{spawn}\mathbf{A}_{p,\tau^{spawn},a}\right)\mathbf{N}_{p,a} &amp; \kappa = 2 \\
 \end{matrix} \right.\ </annotation></semantics></math></p>
-<p>Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\kappa = 0</annotation></semantics></math>
-fish move at the start of the season and spawn at their post-movement
-location; under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\kappa = 1</annotation></semantics></math>
-movement follows spawning, so they spawn where they started; under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>
-they are partially redistributed by the time they spawn. The
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">t^{spawn}</annotation></semantics></math>
-mortality discount is kept inside
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐍</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">\mathbf{N}^{spawn}</annotation></semantics></math>
-in all three cases rather than applied separately to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><mi>B</mi><mi>P</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">SSBPR</annotation></semantics></math>.</p>
 <p>When
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>τ</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_\tau = 1</annotation></semantics></math>
 and
@@ -626,15 +597,14 @@ and
 then redistributes fish to natal grounds. Under
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\kappa = 1</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>
-it is applied to the spawning state above:</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>,
+this is applied to the spawning state above:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo>←</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><msubsup><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">\mathbf{N}^{spawn}_{p,a} \leftarrow \left(\mathbf{N}^{spawn}_{p,a}\right)^{\top} \mathbf{M}^{spawn}_{p,a,s=1}</annotation></semantics></math></p>
 <p>Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\kappa = 0</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\kappa = 0</annotation></semantics></math>,
 fish move, then home, and the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">t^{spawn}</annotation></semantics></math>
-mortality discount is taken afterwards at the natal grounds, as in the
-population dynamics:</p>
+mortality is applied at the natal grounds:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><msubsup><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo stretchy="true" form="postfix">]</mo></mrow><mo>⊙</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup></mrow></msub></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{N}_{p,a}^{spawn} = \left[\left(\mathbf{N}_{p,a}\right)^{\top}\mathbf{M}_{p,\tau^{spawn},a,s=1}\mathbf{M}^{spawn}_{p,a,s=1}\right] \odot e^{-t^{spawn}\mathbf{Z}_{p,a,\tau^{spawn}}}</annotation></semantics></math></p>
 <p><strong>Analytical plus-group solution.</strong> For the spatial
 case, the scalar geometric series does not correctly accumulate the plus
@@ -643,20 +613,11 @@ group under movement. Instead, the plus-group abundance vector
 is solved analytically using four annual transition matrices that
 accumulate the effects of seasonal survival and movement for both the
 penultimate age and the plus-group age under fished and unfished
-conditions. Each annual matrix
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{T}_{p,a}</annotation></semantics></math>
-is the year-long composition of the seasonal operators
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{T}_{p,\tau,a}</annotation></semantics></math>
-defined above, transposed into the column convention so it acts on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐍</mi><annotation encoding="application/x-tex">\mathbf{N}</annotation></semantics></math>
-directly:</p>
+conditions. Each annual matrix is the product of the seasonal operators
+defined above:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo>=</mo><munderover><mo>∏</mo><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>τ</mi></msub></munderover><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{T}_{p,a}^{\text{fished}} = \prod_{\tau=1}^{n_\tau} \left(\mathbf{T}_{p,\tau,a}\right)^{\top}</annotation></semantics></math></p>
-<p>where the product is ordered sequentially across seasons, season 1
-applied first. Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\kappa = 0</annotation></semantics></math>
-this reduces to the familiar
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∏</mo><mi>τ</mi></msub><mtext mathvariant="normal">diag</mtext><mo stretchy="false" form="prefix">(</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>𝐙</mi><mrow><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow></msup><mo stretchy="false" form="postfix">)</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐌</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\prod_\tau \text{diag}(e^{-\mathbf{Z}_{p,a,\tau}}) \left(\mathbf{M}_{p,\tau,a,s=1}\right)^{\top}</annotation></semantics></math>.
-The plus-group equilibrium vector satisfies
+<p>where the product is ordered sequentially across seasons. The
+plus-group equilibrium vector satisfies
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow></msub><mo>=</mo><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow></msub><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow></msub><mo>+</mo><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf{N}_{p,a_+} = \mathbf{T}_{p,a_+} \mathbf{N}_{p,a_+} + \mathbf{T}_{p,a_+-1} \mathbf{N}_{p,a_+-1}</annotation></semantics></math>,
 which rearranges to the linear system:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐈</mi><mo>−</mo><msubsup><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo>=</mo><msubsup><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub><mo>−</mo><mn>1</mn></mrow><mtext mathvariant="normal">fished</mtext></msubsup><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub><mo>−</mo><mn>1</mn></mrow><mtext mathvariant="normal">fished</mtext></msubsup></mrow><annotation encoding="application/x-tex">\left(\mathbf{I} - \mathbf{T}_{p,a_+}^{\text{fished}}\right) \mathbf{N}_{p,a_+}^{\text{fished}} = \mathbf{T}_{p,a_+-1}^{\text{fished}} \mathbf{N}_{p,a_+-1}^{\text{fished}}</annotation></semantics></math></p>
@@ -670,10 +631,9 @@ this is written as:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><msubsup><mrow><mi>B</mi><mi>P</mi><mi>R</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo>=</mo><munderover><mo>∑</mo><mi>a</mi><mrow></mrow></munderover><msubsup><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>a</mi></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi><mo>,</mo><mtext mathvariant="normal">fished</mtext></mrow></msubsup><mo>⋅</mo><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msubsup><mo>⋅</mo><msub><mtext mathvariant="normal">Mat</mtext><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">SS{BPR}_{p,r}^{\text{fished}} = \sum_{a}^{}N_{p,r,a}^{spawn,\text{fished}} \cdot W_{p,r,\tau^{spawn},a,s = 1}^{spawn} \cdot \text{Mat}_{p,r,\tau^{spawn},a,s = 1}</annotation></semantics></math></p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">N^{spawn}</annotation></semantics></math>
-is the spawning state defined above; the
+is the spawning state defined above, which already includes the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">t^{spawn}</annotation></semantics></math>
-mortality discount is already inside it and is not applied again
-here.</p>
+mortality.</p>
 <p>Regional unfished
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><mi>B</mi><mi>P</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">SSBPR</annotation></semantics></math>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><msubsup><mrow><mi>B</mi><mi>P</mi><mi>R</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi></mrow><mtext mathvariant="normal">unfished</mtext></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">SS{BPR}_{p,r}^{\text{unfished}})</annotation></semantics></math>
@@ -786,43 +746,25 @@ replaced by
 Additionally, catch-at-age per recruit is accumulated each season using
 only the landed fishing mortality,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐅</mi><mrow><mi>a</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">land</mtext></msubsup><mo>=</mo><munder><mo>∑</mo><mrow><mi>f</mi><mo>∈</mo><msup><mi>ℱ</mi><mtext mathvariant="normal">land</mtext></msup></mrow></munder><msub><mtext mathvariant="normal">Frat</mtext><mrow><mi>r</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>⋅</mo><msub><mi>F</mi><mtext mathvariant="normal">msy</mtext></msub><mo>⋅</mo><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>⋅</mo><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Ret</mtext></msubsup></mrow><annotation encoding="application/x-tex">\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}</annotation></semantics></math></p>
-<p>taken from the fish where they actually are during the season:</p>
+<p>which is applied to fish where they are during the season:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msubsup><mover><mi>N</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>a</mi></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo>⋅</mo><mstyle displaystyle="true"><mfrac><msubsup><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">land</mtext></msubsup><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mfrac></mstyle><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><msubsup><mover><mi>𝐍</mi><mo accent="true">̃</mo></mover><mi>a</mi><mtext mathvariant="normal">fished</mtext></msubsup><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>𝐍</mi><mi>a</mi><mtext mathvariant="normal">fished</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mi>⊤</mi></msup><msub><mi>𝐌</mi><mrow><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msubsup><mi>N</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi></mrow><mtext mathvariant="normal">fished</mtext></msubsup><mo>⋅</mo><mstyle displaystyle="true"><mfrac><msubsup><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">land</mtext></msubsup><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mfrac></mstyle><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>Z</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msubsup><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">land</mtext></msubsup><mo>⋅</mo><msub><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><msup><mi>e</mi><mrow><msub><mi>𝐀</mi><mrow><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mi>u</mi></mrow></msup><mspace width="0.167em"></mspace><mi>d</mi><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>𝐍</mi><mi>a</mi><mtext mathvariant="normal">fished</mtext></msubsup><mo stretchy="true" form="postfix">]</mo></mrow><mi>r</mi></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>κ</mi><mo>=</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable></mrow><mspace width="0.222em"></mspace></mrow><annotation encoding="application/x-tex">C_{r,a,\tau} = \left\{ \begin{matrix}
 \widetilde{N}_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \cdot \left(1 - e^{-Z_{r,a,\tau}}\right), \quad \widetilde{\mathbf{N}}_{a}^{\text{fished}} = \left(\mathbf{N}_{a}^{\text{fished}}\right)^{\top}\mathbf{M}_{\tau,a,s=1} &amp; \kappa = 0 \\
 N_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \cdot \left(1 - e^{-Z_{r,a,\tau}}\right) &amp; \kappa = 1 \\
 F^{\text{land}}_{r,a,\tau} \cdot \left[\left(\int_{0}^{1} e^{\mathbf{A}_{\tau,a}u}\,du\right)\mathbf{N}_{a}^{\text{fished}}\right]_{r} &amp; \kappa = 2 \\
 \end{matrix} \right.\ </annotation></semantics></math></p>
-<p>Catch is taken at the post-movement location under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\kappa = 0</annotation></semantics></math>,
-where movement happens at the start of the season, and at the
-pre-movement location under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\kappa = 1</annotation></semantics></math>,
-where it happens at the end.</p>
 <p>Under
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>
-fish redistribute among regions while they are being caught, so the
-region-local
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="false"><mfrac><mi>F</mi><mi>Z</mi></mfrac></mstyle><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>Z</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tfrac{F}{Z}(1 - e^{-Z})</annotation></semantics></math>
-form is not valid and the season-integrated (spatial Baranov) abundance
-is required instead. The integral runs over elapsed fraction of the
-season, since
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐀</mi><mrow><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{A}_{\tau,a}</annotation></semantics></math>
-already has
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>τ</mi><mi>τ</mi></msub></mrow><annotation encoding="application/x-tex">\Delta\tau_\tau</annotation></semantics></math>
-in both of its terms, and is evaluated together with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\kappa = 2</annotation></semantics></math>,
+catch is computed from the season-integrated abundance, where the
+integral runs over the elapsed fraction of the season and is evaluated
+together with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>𝐀</mi><mrow><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\mathbf{A}_{\tau,a})</annotation></semantics></math>
-from the single block exponential</p>
+from a single block exponential:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>𝐀</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>𝐈</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msup><mi>e</mi><mi>𝐀</mi></msup></mtd><mtd columnalign="center" style="text-align: center"><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><msup><mi>e</mi><mrow><mi>𝐀</mi><mi>u</mi></mrow></msup><mspace width="0.167em"></mspace><mi>d</mi><mi>u</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>𝐈</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\exp\begin{pmatrix} \mathbf{A} &amp; \mathbf{I} \\ \mathbf{0} &amp; \mathbf{0} \end{pmatrix} = \begin{pmatrix} e^{\mathbf{A}} &amp; \int_{0}^{1} e^{\mathbf{A}u}\,du \\ \mathbf{0} &amp; \mathbf{I} \end{pmatrix}</annotation></semantics></math></p>
-<p>In every case
+<p>Note that in every case,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>𝐍</mi><mi>a</mi><mtext mathvariant="normal">fished</mtext></msubsup><annotation encoding="application/x-tex">\mathbf{N}_{a}^{\text{fished}}</annotation></semantics></math>
-is abundance at the <em>start</em> of season
+is abundance at the start of season
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
-advanced across seasons by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐓</mi><mrow><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{T}_{\tau,a}</annotation></semantics></math>.
-This applies to the penultimate age and the plus group as well as to the
-ages advanced through the main loop: their catch is accumulated over the
-same seasonal sweep, so each season’s catch is taken from the survivors
-of the preceding ones.</p>
+including for the penultimate age and the plus group.</p>
 <p>After computing
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><msubsup><mrow><mi>B</mi><mi>P</mi><mi>R</mi></mrow><mi>r</mi><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi><mi>e</mi><mi>d</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">SS{BPR}_{r}^{fished}</annotation></semantics></math>
 and
@@ -920,19 +862,11 @@ are applied, with cohorts tracked by both origin
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>o</mi><annotation encoding="application/x-tex">o</annotation></semantics></math>
 and destination
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>.
-Catch-at-age per-recruit takes the same three forms in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
-given for global
+Catch-at-age per-recruit is computed as for global
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">MSY</annotation></semantics></math>,
-applied to each origin cohort
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>𝐍</mi><mrow><mi>p</mi><mo>,</mo><mi>o</mi><mo>,</mo><mi>⋅</mi><mo>,</mo><mi>a</mi></mrow><mtext mathvariant="normal">fished</mtext></msubsup><annotation encoding="application/x-tex">\mathbf{N}_{p,o,\cdot,a}^{\text{fished}}</annotation></semantics></math>
-separately and with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>m</mi><mi>s</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">F_{r,msy}</annotation></semantics></math>
-now region-specific:</p>
+for each origin cohort separately, with a region-specific
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>m</mi><mi>s</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">F_{r,msy}</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐅</mi><mrow><mi>a</mi><mo>,</mo><mi>τ</mi></mrow><mtext mathvariant="normal">land</mtext></msubsup><mo>=</mo><munder><mo>∑</mo><mrow><mi>f</mi><mo>∈</mo><msup><mi>ℱ</mi><mtext mathvariant="normal">land</mtext></msup></mrow></munder><msub><mtext mathvariant="normal">Frat</mtext><mrow><mi>r</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>⋅</mo><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>m</mi><mi>s</mi><mi>y</mi></mrow></msub><mo>⋅</mo><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo>⋅</mo><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>r</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Ret</mtext></msubsup></mrow><annotation encoding="application/x-tex">\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{r,msy} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}</annotation></semantics></math></p>
-<p>Each origin cohort is advanced across seasons by its own
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐓</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{T}_{p,\tau,a}</annotation></semantics></math>
-before its next season’s catch is taken.</p>
 <p>Regional equilibrium recruitment is computed by solving a non-linear
 Beverton-Holt stock-recruitment relationship that ensures internal
 consistency. The specific formulation differs between single-population
@@ -1007,35 +941,29 @@ are then defined as:</p>
 <div class="section level4">
 <h4 id="uncertainty-in-reference-points">Uncertainty in Reference Points<a class="anchor" aria-label="anchor" href="#uncertainty-in-reference-points"></a>
 </h4>
-<p>Every reference point above is solved with the estimated quantities
-handed in as fixed data, so each comes back as a single number. However,
-we also note that projections can be done internally to obtain standard
-errors from associated reference points. Nonetheless, in cases where
-reference points and projections are not computed internally inside the
-model, they are not fixed quantities and are built from selectivity,
-natural mortality, weight at age, and where a stock recruitment curve is
-used,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
-and steepness, all of which the assessment estimated with error.</p>
+<p>Every reference point above is solved with the estimates passed in as
+fixed values, although these estimates (e.g., selectivity, natural
+mortality, weight at age,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>,
+and steepness) are uncertain. This uncertainty can be propagated by
+solving reference points inside the model (see <em>Projecting Inside the
+Model</em>), or with the approaches below.</p>
 <p>Let
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐩</mi><annotation encoding="application/x-tex">\boldsymbol{p}</annotation></semantics></math>
-be everything the model estimated stacked into one vector, and
+be the vector of estimated parameters, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math>
-its covariance matrix from <code>sdreport</code>. Every reference point
-in this vignette is the value of
+its covariance matrix from <code>sdreport</code>. Each reference point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mo>*</mo></msup><annotation encoding="application/x-tex">F^*</annotation></semantics></math>
+is the value of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
 that minimizes some criterion
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>𝐩</mi><mo>,</mo><mi>F</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h(\boldsymbol{p}, F)</annotation></semantics></math>,
-a curve built so that its lowest point sits at the answer we want: for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>m</mi><mi>s</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">F_{msy}</annotation></semantics></math>
-that criterion is negative equilibrium yield, and for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>x</mi><mi>%</mi></mrow></msub><annotation encoding="application/x-tex">F_{x\%}</annotation></semantics></math>
-it is the squared distance between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>𝐩</mi><mo>,</mo><mi>F</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h(\boldsymbol{p}, F)</annotation></semantics></math>
+(negative equilibrium yield for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>m</mi><mi>s</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">F_{msy}</annotation></semantics></math>,
+and the squared distance between
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><mi>B</mi><mi>P</mi><msub><mi>R</mi><mi>F</mi></msub><mi>/</mi><mi>S</mi><mi>S</mi><mi>B</mi><mi>P</mi><msub><mi>R</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">SSBPR_F / SSBPR_0</annotation></semantics></math>
-and the target. There is no formula for the answer, which is what makes
-the uncertainty awkward.
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mo>*</mo></msup><annotation encoding="application/x-tex">F^*</annotation></semantics></math>
-exists only as the solution to that minimization.</p>
+and the target for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>x</mi><mi>%</mi></mrow></msub><annotation encoding="application/x-tex">F_{x\%}</annotation></semantics></math>).</p>
 <div class="section level5">
 <h5 id="delta-method">Delta method<a class="anchor" aria-label="anchor" href="#delta-method"></a>
 </h5>
@@ -1054,60 +982,19 @@ Collecting the
 into a row vector
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐝</mi><annotation encoding="application/x-tex">\boldsymbol{d}</annotation></semantics></math>,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>a</mi><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>F</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>≈</mo><mi>𝐝</mi><mi mathvariant="normal">Σ</mi><msup><mi>𝐝</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">Var(\log F^*) \approx \boldsymbol{d} \Sigma \boldsymbol{d}^\top</annotation></semantics></math></p>
-<p>which says that the uncertainty in the reference point is the
-uncertainty in the parameters, weighted by how strongly each one moves
-it. This is the variance of a weighted sum (i.e., the matrix algebra),
-with the sensitivities as weights and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math>
-supplying the covariance between every pair of parameters. A 95%
-interval is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mo>*</mo></msup><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>±</mi><mn>1.96</mn><msqrt><mrow><mi>𝐝</mi><mi mathvariant="normal">Σ</mi><msup><mi>𝐝</mi><mi>⊤</mi></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F^* \exp\left(\pm 1.96 \sqrt{\boldsymbol{d} \Sigma \boldsymbol{d}^\top}\right)</annotation></semantics></math>,
-which stays positive and is asymmetric on the natural scale.</p>
-<p>Writing the same quantity out term by term shows what earns a
-parameter a place in that interval:</p>
+<p>and a 95% interval is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mo>*</mo></msup><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>±</mi><mn>1.96</mn><msqrt><mrow><mi>𝐝</mi><mi mathvariant="normal">Σ</mi><msup><mi>𝐝</mi><mi>⊤</mi></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F^* \exp\left(\pm 1.96 \sqrt{\boldsymbol{d} \Sigma \boldsymbol{d}^\top}\right)</annotation></semantics></math>.
+Written out term by term:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐝</mi><mi mathvariant="normal">Σ</mi><msup><mi>𝐝</mi><mi>⊤</mi></msup><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>d</mi><mi>j</mi><mn>2</mn></msubsup><msub><mi mathvariant="normal">Σ</mi><mrow><mi>j</mi><mi>j</mi></mrow></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>k</mi></mrow></munder><msub><mi>d</mi><mi>j</mi></msub><msub><mi>d</mi><mi>k</mi></msub><msub><mi mathvariant="normal">Σ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\boldsymbol{d} \Sigma \boldsymbol{d}^\top = \sum_j d_j^2 \Sigma_{jj} + \sum_{j \neq k} d_j d_k \Sigma_{jk}</annotation></semantics></math></p>
-<p>which says that each parameter contributes on its own, and then every
-pair contributes again through its correlation. The first sum is a
-product rather than a trade off, so a parameter widens the interval only
-if it both moves the reference point and is itself uncertain, and either
-factor near zero removes it entirely. Recruitment scale is a good
-example: it is estimated with real uncertainty, but it cannot move a
-per-recruit quantity like
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>x</mi><mi>%</mi></mrow></msub><annotation encoding="application/x-tex">F_{x\%}</annotation></semantics></math>,
-so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>j</mi></msub><annotation encoding="application/x-tex">d_j</annotation></semantics></math>
-is zero and it drops out no matter how uncertain it is. The second sum
-then adds to or subtracts from the total, so parameters that are
-correlated and push the reference point in opposite directions partly
-offset one another.</p>
-<p>The sensitivities come from the minimization itself. The argument is
-easiest to follow as a walk along the criterion curve.</p>
-<p>Start at the solution. The criterion is flat there, because that is
-what being at the bottom means: its slope is zero.</p>
-<p>Now change
+<p>Thus, a parameter only widens the interval if it both moves the
+reference point and is itself uncertain, while correlated parameters
+that push the reference point in opposite directions partly offset one
+another.</p>
+<p>The sensitivities come from the minimization itself, where changing
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>j</mi></msub><annotation encoding="application/x-tex">p_j</annotation></semantics></math>
-a little. The whole curve deforms, and the place you are standing is no
-longer the bottom, so the slope underneath you is no longer zero. Say it
-has become
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.3</mn><annotation encoding="application/x-tex">0.3</annotation></semantics></math>,
-meaning the criterion now rises as
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-increases.</p>
-<p>To find the new bottom, walk until the slope is back to zero. Walking
-changes the slope, at a rate set by how sharply the curve bends. Say the
-slope changes by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>2</mn><annotation encoding="application/x-tex">2</annotation></semantics></math>
-for every unit of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-you cover. You need to shed
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.3</mn><annotation encoding="application/x-tex">0.3</annotation></semantics></math>
-of slope, so you walk
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.3</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>0.15</mn></mrow><annotation encoding="application/x-tex">0.3 / 2 = 0.15</annotation></semantics></math>,
-and you walk to the left, since the slope was positive and you need to
-bring it down.</p>
-<p>That distance is the sensitivity. The solution moves by the slope the
-parameter gave you, divided by the rate the slope changes as you walk,
-with the minus sign giving the direction:</p>
+leaves a non-zero slope at the old solution, and the solution moves by
+that slope divided by the rate at which the slope changes in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>j</mi></msub><mo>=</mo><mi>−</mi><mspace width="0.222em"></mspace><mfrac><mrow><mrow><mtext mathvariant="normal">slope gained per unit of </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>p</mi><mi>j</mi></msub></mrow><mrow><mrow><mtext mathvariant="normal">slope shed per unit of </mtext><mspace width="0.333em"></mspace></mrow><mi>x</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">d_j = -\ \frac{\text{slope gained per unit of } p_j}{\text{slope shed per unit of } x}</annotation></semantics></math></p>
 <div class="float">
 <img src="figures/i_refpt_sensitivity.png" alt="Changing a parameter changes the criterion (dashed) away from its fitted shape (solid), leaving a non-zero slope (blue) at the old solution. The new solution is how far you must walk to get rid of that slope. Both panels get the same parameter change, so both pick up the same slope, but the flatter curve on the right gets rid of it four times more slowly and the solution travels four times further."><div class="figcaption">Changing a parameter changes the criterion
@@ -1118,23 +1005,10 @@ both pick up the same slope, but the flatter curve on the right gets rid
 of it four times more slowly and the solution travels four times
 further.</div>
 </div>
-<p>Both quantities in that fraction are rates of change of the slope, so
-both are second derivatives of the criterion. Writing them that way,</p>
+<p>Both quantities are second derivatives of the criterion:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>j</mi></msub><mo>=</mo><mi>−</mi><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>h</mi><mi>/</mi><mi>∂</mi><mi>x</mi><mi>∂</mi><msub><mi>p</mi><mi>j</mi></msub></mrow><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>h</mi><mi>/</mi><mi>∂</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">d_j = -\frac{\partial^2 h / \partial x \partial p_j}{\partial^2 h / \partial x^2}</annotation></semantics></math></p>
-<p>which is the same statement: the numerator is the slope gained,
-measured per unit of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>j</mi></msub><annotation encoding="application/x-tex">p_j</annotation></semantics></math>,
-and the denominator is the slope shed, measured per unit of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
-Their ratio has units of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
-per unit of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>j</mi></msub><annotation encoding="application/x-tex">p_j</annotation></semantics></math>,
-which is what a sensitivity should be.</p>
-<p>This is where the familiar intuition about flat topped yield curves
-becomes a number. A curve that bends slowly sheds slope slowly, so the
-solution has to travel a long way before it is flat again, and the
-interval widens accordingly.</p>
+<p>so a flat topped criterion (e.g., a flat yield curve) gives a large
+sensitivity and a wide interval.</p>
 </div>
 <div class="section level5">
 <h5 id="simulation">Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a>
@@ -1142,42 +1016,34 @@ interval widens accordingly.</p>
 <p>The delta method replaces the reference point with a straight line in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐩</mi><annotation encoding="application/x-tex">\boldsymbol{p}</annotation></semantics></math>
 (i.e., because it is a derivative), which is accurate near the estimates
-but can mislead where the reference point minmization criterion is
-strongly curved. The alternative drops the linearization entirely and
-instead does a random draw:</p>
+but can mislead where the reference point minimization criterion is
+strongly curved. Alternatively, parameters can be drawn at random:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐩</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>∼</mo><mi>M</mi><mi>V</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mover><mi>𝐩</mi><mo accent="true">̂</mo></mover><mo>,</mo><mi mathvariant="normal">Σ</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>b</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">\boldsymbol{p}^{(b)} \sim MVN(\hat{\boldsymbol{p}}, \Sigma), \qquad b = 1, \ldots, B</annotation></semantics></math></p>
-<p>Then for each draw rebuild the population dynamics, re-solve the
-reference point, and take the interval from the quantiles of the
-resulting
+<p>where for each draw the population dynamics are rebuilt, the
+reference point is re-solved, and the interval is taken from the
+quantiles of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mrow><mi>*</mi><mo stretchy="false" form="prefix">(</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><annotation encoding="application/x-tex">F^{*(b)}</annotation></semantics></math>.
-Where the linearization holds the two approaches agree closely, and a
-disagreement is the signal that the delta method interval should not be
+If the two approaches disagree, the delta method interval should not be
 trusted.</p>
 </div>
 <div class="section level5">
 <h5 id="correlated-quantities">Correlated quantities<a class="anchor" aria-label="anchor" href="#correlated-quantities"></a>
 </h5>
-<p>Stock status compares a current quantity against a reference point,
-and the two are built from the same parameters.
+<p>Stock status compares a current quantity against a reference point
+built from the same parameters (e.g.,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>S</mi><msub><mi>B</mi><msub><mi>n</mi><mi>y</mi></msub></msub></mrow><annotation encoding="application/x-tex">SSB_{n_y}</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-both rise when estimated recruitment scale rises, so much of the error
-cancels in their ratio. Treating their intervals as independent
-overstates the uncertainty in status, sometimes by a factor of two or
-more. Both methods propagate the ratio through the same calculation
-rather than combining intervals afterwards, so the cancellation is
-retained.</p>
+both increase with recruitment scale), so much of the error cancels in
+their ratio. Both methods keep this cancellation.</p>
 </div>
 <div class="section level5">
 <h5 id="what-is-not-propagated">What is not propagated<a class="anchor" aria-label="anchor" href="#what-is-not-propagated"></a>
 </h5>
-<p>Only estimated quantities contribute. Maturity at age, natural
-mortality where it is fixed, steepness where it is fixed, and anything
-switched off through <code>mapping</code> are treated as known and
-contribute exactly zero. An interval can therefore be tight because the
-quantities driving it were fixed rather than because the reference point
-is well determined, which is worth checking before reporting one.</p>
+<p>Only estimated quantities contribute, so an interval can be tight
+because the quantities driving it (e.g., maturity at age, or natural
+mortality and steepness when fixed) were fixed rather than because the
+reference point is well determined.</p>
 </div>
 </div>
 </div>
@@ -1231,17 +1097,8 @@ Frat_{r,f,\tau} = \underbrace{\frac{\sum_f Fmort_{r,y=term,\tau,f}}{\sum_\tau \s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,y}</annotation></semantics></math>
 is distributed as
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>=</mo><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>⋅</mo><msub><mi>ϕ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,\tau,y} = projF_{r,y} \cdot \phi_{r,\tau}</annotation></semantics></math>.
-Writing it this way changes nothing for the options below, since
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>⋅</mo><mi>φ</mi></mrow><annotation encoding="application/x-tex">\phi \cdot \varphi</annotation></semantics></math>
-recovers
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>r</mi><mi>a</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">Frat</annotation></semantics></math>
-exactly, but it separates the two allocations so that catch-constrained
-projections can solve for a seasonal fishing mortality while holding the
-fleet split fixed (see <em>Projecting on a Catch Target</em>). Seasons
-the terminal year did not fish have
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\phi_{r,\tau} = 0</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>φ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\varphi_{r,\tau,f} = 0</annotation></semantics></math>.</p>
+Seasons not fished in the terminal year have
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>=</mo><msub><mi>φ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\phi_{r,\tau} = \varphi_{r,\tau,f} = 0</annotation></semantics></math>.</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>f</mi></munder><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>+</mo><mi>N</mi><mi>a</mi><mi>t</mi><mi>M</mi><mi>o</mi><mi>r</mi><msub><mi>t</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>⋅</mo><mi mathvariant="normal">Δ</mi><msub><mi>τ</mi><mi>τ</mi></msub></mrow><annotation encoding="application/x-tex">
 Z_{p,r,\tau,y,a,s} = \sum_f F_{r,\tau,y,a,s,f} + NatMort_{p,r,y,a,s} \cdot \Delta\tau_\tau
 </annotation></semantics></math></p>
@@ -1264,17 +1121,13 @@ projN_{p,r,1,y+1,a+1,s} &amp;= projN_{p,r,n_\tau,y,a,s}\exp(-Z_{p,r,n_\tau,y,a,s
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>S</mi><mi>S</mi><msub><mi>B</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>a</mi></munder><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><msub><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub><mi>M</mi><mi>a</mi><msub><mi>t</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>=</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">
 projSSB_{p,r,y} = \sum_a projN_{p,r,\tau^{spawn},y,a,s=1}W_{p,r,\tau^{spawn},y,a,s=1}Mat_{p,r,\tau^{spawn},y,a,s=1}
 </annotation></semantics></math></p>
-<p>Projected total biomass is accumulated at the same point in the
-season, but over all ages and both sexes rather than mature females
-only, and without the maturity weighting:</p>
+<p>Projected total biomass (<code>proj_Total_Biom</code>) is computed at
+the same point in the season, but summed across sexes and without
+maturity, following the definition of total biomass in the estimation
+model:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>T</mi><mi>o</mi><mi>t</mi><mi>B</mi><mi>i</mi><mi>o</mi><msub><mi>m</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mi>s</mi><msub><mi>n</mi><mi>s</mi></msub></munderover><munderover><mo>∑</mo><mi>a</mi><msub><mi>a</mi><mo>+</mo></msub></munderover><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><msub><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
 projTotBiom_{p,r,y} = \sum_s^{n_s} \sum_a^{a_+} projN_{p,r,\tau^{spawn},y,a,s}W_{p,r,\tau^{spawn},y,a,s}
 </annotation></semantics></math></p>
-<p>This is the same definition the estimation model uses for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mi>o</mi><mi>t</mi><mi>B</mi><mi>i</mi><mi>o</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">TotBiom</annotation></semantics></math>,
-so the projected series continues the estimated one without a
-discontinuity at the terminal year. It is returned as
-<code>proj_Total_Biom</code>.</p>
 <p>Additionally, quantities of projected catch can be derived using
 Baranov’s catch equation:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msubsup><mi>C</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><mo>=</mo><mfrac><mrow><mi>F</mi><mi>m</mi><mi>o</mi><mi>r</mi><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mi>S</mi><mi>e</mi><msubsup><mi>l</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>F</mi><mi>s</mi><mi>h</mi></mrow></msubsup></mrow><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub></mfrac><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mi mathvariant="normal">exp</mi><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">
@@ -1306,102 +1159,6 @@ can be a user defined matrix of fishing mortality rates to use during
 the projection period across regions. Projected fishing mortality is
 then summed with natural mortality to compute the projected total
 mortality in a given projection year.</p>
-<p>Both of these options set fishing mortality for year
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">y+1</annotation></semantics></math>
-from quantities known at the end of year
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.
-A third option instead constrains the catch itself, and is described
-next.</p>
-<div class="section level3">
-<h3 id="projecting-on-a-catch-target">Projecting on a Catch Target<a class="anchor" aria-label="anchor" href="#projecting-on-a-catch-target"></a>
-</h3>
-<p>Rather than specifying fishing mortality, users may specify the catch
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{C}_{r,y}</annotation></semantics></math>
-to be removed and solve for the fishing mortality that removes it. All
-estimated quantities and demographic assumptions are unchanged; only
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>
-moves. Formally, we require</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>f</mi></munder><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>=</mo><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
-\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\big(projF_{r,y}\big) = \tilde{C}_{r,y}
-</annotation></semantics></math></p>
-<p>This cannot be inverted in closed form. Projected catch in region
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
-is a function of fishing mortality in <em>every</em> region, because
-movement redistributes fish between the seasons over which catch
-accumulates; under continuous movement (<code>move_timing = 2</code>)
-catch is built on a season-integrated abundance that couples regions
-within a season as well. Where age-0 Beverton-Holt recruitment is used,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,y}</annotation></semantics></math>
-additionally alters
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>S</mi><mi>S</mi><msub><mi>B</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projSSB_{p,r,y}</annotation></semantics></math>
-and hence the recruitment entering that same year. The left hand side is
-therefore the entire seasonal projection cycle, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>
-is obtained numerically by evaluating that cycle at trial values until
-the equality holds.</p>
-<p>Because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><mi>h</mi></mrow><annotation encoding="application/x-tex">projCatch</annotation></semantics></math>
-increases monotonically in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>,
-a single unconstrained region is bracketed on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><msup><mi>F</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, F^{max}]</annotation></semantics></math>
-and bisected, where failure to reach
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{C}_{r,y}</annotation></semantics></math>
-at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">F^{max}</annotation></semantics></math>
-identifies the target as unattainable. Where several regions are solved
-together, the system is solved jointly on the log scale, so that
-residuals are relative catch errors,</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>r</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>f</mi></munder><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
-\varepsilon_r = \log\left(\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\right) - \log \tilde{C}_{r,y}
-</annotation></semantics></math></p>
-<p>Targets may be specified annually or seasonally. Given annual
-targets, a single
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,y}</annotation></semantics></math>
-is solved per region and allocated over seasons using the terminal year
-seasonal split
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\phi_{r,\tau}</annotation></semantics></math>
-defined above. Given seasonal targets
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{C}_{r,\tau,y}</annotation></semantics></math>,
-that allocation is released and a separate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,\tau,y}</annotation></semantics></math>
-is solved for each season, subject to the fleet split
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>φ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\varphi_{r,\tau,f}</annotation></semantics></math>
-remaining fixed. In the seasonal case the year is solved sequentially
-over
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
-which is exact because catch in season
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-depends only on fishing mortality in seasons
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>τ</mi><mo>′</mo></msup><mo>≤</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau' \leq \tau</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><mspace width="0.167em"></mspace><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><mi>∂</mi><mspace width="0.167em"></mspace><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mo>′</mo></msup><mo>,</mo><mi>y</mi></mrow></msub></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><msup><mi>τ</mi><mo>′</mo></msup><mo>&gt;</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">
-\frac{\partial\, projCatch_{p,r,\tau,y,f}}{\partial\, projF_{r,\tau',y}} = 0, \quad \tau' &gt; \tau
-</annotation></semantics></math></p>
-<p>Targets are set on regions, not on populations. Fishing mortality has
-no population index, so where several populations occupy a region there
-is a single rate
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,y}</annotation></semantics></math>
-to solve against several targets, and the division of catch between them
-follows their relative abundance and selectivity:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><msup><mi>p</mi><mo>′</mo></msup><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow></mfrac><mspace width="0.278em"></mspace><mspace width="0.278em"></mspace><mrow><mtext mathvariant="normal">is set by </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>N</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> and </mtext><mspace width="0.333em"></mspace></mrow><mi>S</mi><mi>e</mi><msup><mi>l</mi><mrow><mi>F</mi><mi>s</mi><mi>h</mi></mrow></msup><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> not by </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
-\frac{projCatch_{p,r,\tau,y,f}}{projCatch_{p',r,\tau,y,f}} \;\; \text{is set by } projN \text{ and } Sel^{Fsh}, \text{ not by } projF_{r,y}
-</annotation></semantics></math></p>
-<p>which is the expected behavior of a fishery that cannot select on
-population identity. Population-specific catch should therefore be
-summed to a regional total before being supplied. The realized split is
-still available in <code>proj_Catch</code>, which retains its population
-dimension, and comparing it against an expected split is a useful
-diagnostic of movement and relative abundance. Where populations are
-region-exclusive the two quantities coincide and no aggregation is
-needed.</p>
-<p>Years in which no target is supplied revert to the harvest control
-rule or user-specified fishing mortality described above, so that a
-projection may combine a period of prescribed catch with a subsequent
-period under a management procedure. Projection year 1 reproduces the
-terminal assessment year at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>f</mi></msub><mi>F</mi><mi>m</mi><mi>o</mi><mi>r</mi><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>=</mo><mi>t</mi><mi>e</mi><mi>r</mi><mi>m</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sum_f Fmort_{r,y=term,\tau,f}</annotation></semantics></math>
-unless it too is constrained, which is appropriate where the terminal
-year is incomplete and its catch is itself projected.</p>
 <p>Recruitment dynamics are then projected in each year following the
 initial projection year. In particular, several recruitment projection
 options are available. These include both deterministic predictions as
@@ -1475,13 +1232,10 @@ and simulated recruitment is defined as:</p>
 <p>Thus, this inverse Gaussian mixture ensures the simulated values have
 approximately the correct mean and variability based on historical
 recruitment values.</p>
-<p>Recruitment is the only stochastic element of a projection. The
-state-space numbers at age (<code>NAA_re</code>, see the model options
-vignette) are <strong>not</strong> projected: numbers past the terminal
-year advance deterministically, so a projection run from a state-space
-fit leaves that process error out and its spread is understated by it.
-The closed loop operating model is a separate path and does hold the
-state into the future.</p>
+<p>Note that recruitment is the only stochastic element of these
+projections, so when the state-space numbers at age are turned on
+(<code>NAA_re</code>), that process error is not projected and the
+spread of the projection is understated.</p>
 <p>After recruitment processes occur, movement is applied (only in
 projected years
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">y &gt; 1</annotation></semantics></math>,
@@ -1492,47 +1246,74 @@ mortality in subsequent years is updated accordingly. Catch advice for
 the year following the terminal assessment year corresponds to the
 projected catch in projection year 2 (i.e.,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>=</mo><mn>2</mn><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projCatch_{r, y = 2, f}</annotation></semantics></math>).</p>
+<div class="section level3">
+<h3 id="projecting-on-a-catch-target">Projecting on a Catch Target<a class="anchor" aria-label="anchor" href="#projecting-on-a-catch-target"></a>
+</h3>
+<p>Rather than specifying fishing mortality, users may specify the catch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{C}_{r,y}</annotation></semantics></math>
+to be removed and solve for the fishing mortality that removes it, with
+all other quantities unchanged:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>f</mi></munder><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>=</mo><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\big(projF_{r,y}\big) = \tilde{C}_{r,y}
+</annotation></semantics></math></p>
+<p>Given that projected catch in region
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+depends on fishing mortality in every region through movement (and on
+same-year recruitment under age-0 Beverton-Holt recruitment),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>
+is solved numerically, by bisection on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><msup><mi>F</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0, F^{max}]</annotation></semantics></math>
+for a single region, or jointly on the log scale when several regions
+are solved together, so that residuals are relative catch errors:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>r</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>f</mi></munder><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+\varepsilon_r = \log\left(\sum_p \sum_\tau \sum_f projCatch_{p,r,\tau,y,f}\right) - \log \tilde{C}_{r,y}
+</annotation></semantics></math></p>
+<p>Targets may be specified annually or seasonally. Given annual
+targets, a single
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,y}</annotation></semantics></math>
+is solved per region and allocated over seasons with the seasonal split
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\phi_{r,\tau}</annotation></semantics></math>.
+Given seasonal targets
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>C</mi><mo accent="true">̃</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{C}_{r,\tau,y}</annotation></semantics></math>,
+a separate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,\tau,y}</annotation></semantics></math>
+is solved for each season with the fleet split
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>φ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\varphi_{r,\tau,f}</annotation></semantics></math>
+kept fixed, and seasons are solved in order, since catch in season
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+does not depend on later seasons:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><mspace width="0.167em"></mspace><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><mi>∂</mi><mspace width="0.167em"></mspace><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><msup><mi>τ</mi><mo>′</mo></msup><mo>,</mo><mi>y</mi></mrow></msub></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><msup><mi>τ</mi><mo>′</mo></msup><mo>&gt;</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">
+\frac{\partial\, projCatch_{p,r,\tau,y,f}}{\partial\, projF_{r,\tau',y}} = 0, \quad \tau' &gt; \tau
+</annotation></semantics></math></p>
+<p>Note that targets are set on regions, not on populations. Fishing
+mortality has no population index, so where several populations occupy a
+region, the division of catch between them follows their relative
+abundance and selectivity:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>C</mi><mi>a</mi><mi>t</mi><mi>c</mi><msub><mi>h</mi><mrow><msup><mi>p</mi><mo>′</mo></msup><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow></mfrac><mspace width="0.278em"></mspace><mspace width="0.278em"></mspace><mrow><mtext mathvariant="normal">is set by </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>N</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> and </mtext><mspace width="0.333em"></mspace></mrow><mi>S</mi><mi>e</mi><msup><mi>l</mi><mrow><mi>F</mi><mi>s</mi><mi>h</mi></mrow></msup><mo>,</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> not by </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">
+\frac{projCatch_{p,r,\tau,y,f}}{projCatch_{p',r,\tau,y,f}} \;\; \text{is set by } projN \text{ and } Sel^{Fsh}, \text{ not by } projF_{r,y}
+</annotation></semantics></math></p>
+<p>Thus, population-specific catch should be summed to a regional total
+before being supplied, and the realized split can be found in
+<code>proj_Catch</code>. Years without a target revert to the harvest
+control rule or user-specified fishing mortality described above.</p>
 </div>
 <div class="section level3">
 <h3 id="how-the-projection-module-is-organized">How the Projection Module is Organized<a class="anchor" aria-label="anchor" href="#how-the-projection-module-is-organized"></a>
 </h3>
-<p><code><a href="../reference/Do_Population_Projection.html">Do_Population_Projection()</a></code> is a loop over projection
-years. Within each year it does four things in order, which determines
-what each <code>fmort_opt</code> setting is able to condition on.</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Generate this year’s recruitment.</strong> For all
-recruitment options other than age-0 Beverton-Holt
-(<code>bh_rec_opt$rec_lag = 0</code>), the year’s recruitment is known
-before the year runs, because it depends on a previous year’s spawning
-biomass. It is apportioned across regions, sexes, and seasons and
-inserted into the first age class.</li>
-<li>
-<strong>Figure out this year’s fishing mortality</strong>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,\tau,y}</annotation></semantics></math>,
-by region and season. Which rule does this is what
-<code>fmort_opt</code> selects; see the table below.</li>
-<li>
-<strong>Run the season loop.</strong> For each season in turn:
-insert any seasonal recruits, build
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">F_{r,\tau,y,a,s,f}</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">Z_{p,r,\tau,y,a,s}</annotation></semantics></math>,
-apply movement, apply mortality and (in the last season) ageing, derive
-spawning biomass in the spawning season, and derive catch with the
-Baranov equation.</li>
-<li>
-<strong>Set next year’s fishing mortality</strong>, where the rule
-is one that works off this year’s outcome (the harvest control rule
-options).</li>
-</ol>
+<p>Within each projection year, <code><a href="../reference/Do_Population_Projection.html">Do_Population_Projection()</a></code>
+first generates recruitment (which, other than under age-0 Beverton-Holt
+recruitment with <code>srr_opt$rec_lag = 0</code>, depends on a previous
+year’s spawning biomass), then determines fishing mortality
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">projF_{r,\tau,y}</annotation></semantics></math>),
+runs the season loop, and lastly sets the next year’s fishing mortality
+if a harvest control rule is used.</p>
 <div class="section level4">
 <h4 id="setting-projected-fishing-mortality">Setting Projected Fishing Mortality<a class="anchor" aria-label="anchor" href="#setting-projected-fishing-mortality"></a>
 </h4>
-<p>Four options are available, and they differ in <em>when</em>
+<p>Four options are available for <code>fmort_opt</code>, which differ
+in when
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>
-can be known and therefore in where in the annual cycle they are
-applied.</p>
+is set:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -1590,120 +1371,70 @@ own SSB in year
 </tr>
 </tbody>
 </table>
-<p>The first three depend only on the <em>previous</em> year’s
-quantities, so they are computed at the end of the previous year. This
-is why <code>f_ref_pt[r, y]</code> sets the fishing mortality applied in
-year
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">y+1</annotation></semantics></math>
-rather than year
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.</p>
-<p><strong><code>catch_input</code> does not have that lag.</strong>
-<code>catch_input[r, y]</code> is the catch taken <em>during</em>
+<p>The first three depend only on the previous year’s quantities, so
+<code>f_ref_pt[r, y]</code> sets the fishing mortality applied in year
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">y+1</annotation></semantics></math>,
+while <code>catch_input[r, y]</code> is the catch taken during
 projection year
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>,
-aligned with <code>proj_Catch[, r, y, , ]</code> in the returned list.
-The two conventions differ, so take care when mixing them.</p>
-<p>Under every option, projection year 1 replays the terminal assessment
-year at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>f</mi></msub><mi>F</mi><mi>m</mi><mi>o</mi><mi>r</mi><msub><mi>t</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>=</mo><mi>t</mi><mi>e</mi><mi>r</mi><mi>m</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sum_f Fmort_{r,y=term,\tau,f}</annotation></semantics></math>,
-and the first actual projected year is year 2. The one exception is
-<code>catch_terminal_yr = TRUE</code>, described below.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.
+Under every option, projection year 1 replays the terminal assessment
+year (unless <code>catch_terminal_yr = TRUE</code>), and the first
+projected year is year 2.</p>
 </div>
 <div class="section level4">
 <h4 id="arguments-for-catch-targets">Arguments for Catch Targets<a class="anchor" aria-label="anchor" href="#arguments-for-catch-targets"></a>
 </h4>
-<p>The equations of the catch solve is given under <em>Projecting on a
-Catch Target</em> above. The arguments controlling it are:</p>
-<ul>
+<p>The catch solve is controlled by the following arguments (see
+<code><a href="../reference/Do_Population_Projection.html">?Do_Population_Projection</a></code>):</p>
+<ol style="list-style-type: decimal">
 <li>
-<strong><code>catch_input</code></strong> holds the targets, and its
-shape selects annual or seasonal targeting. Given
-<code>[n_regions, n_proj_yrs]</code>, one annual fishing mortality per
-region is solved and distributed at the terminal year seasonal splits.
-Given <code>[n_regions, n_proj_yrs, n_seas]</code>, a separate fishing
-mortality is solved per region and season. Either way the fleet split
-within a season is kept at terminal year ratios, so fleet-specific
-targets are not supported. <code>catch_input[r, y]</code> is the catch
-taken <em>in</em> year <code>y</code>, which is not the same convention
-as <code>f_ref_pt[r, y]</code>, which sets fishing mortality in year
-<code>y + 1</code>.</li>
+<code>catch_input</code>, which holds the targets, dimensioned by
+<code>n_regions</code> and <code>n_proj_yrs</code> for annual targets,
+or by <code>n_regions</code>, <code>n_proj_yrs</code>, and
+<code>n_seas</code> for seasonal targets,</li>
 <li>
-<strong><code>catch_fallback_opt</code></strong>
-(<code>"HCR"</code>, <code>"HCR_global"</code>, or <code>"Input"</code>)
-governs years left <code>NA</code>. Note that <code>NA</code> (no
-target, use the fallback) and <code>0</code> (a target of no fishing)
-mean different things, and that a year must be either fully specified or
-fully <code>NA</code> across regions and seasons.</li>
+<code>catch_fallback_opt</code> (<code>"HCR"</code>,
+<code>"HCR_global"</code>, or <code>"Input"</code>), which determines
+how years left <code>NA</code> are fished (note that <code>NA</code> is
+no target, while <code>0</code> is a target of no catch),</li>
 <li>
-<strong><code>catch_terminal_yr</code></strong> additionally solves
-projection year 1. This overrides the fishing mortality the assessment
-estimated for that year, and so changes the numbers-at-age entering year
-2. With
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>τ</mi></msub><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_\tau &gt; 1</annotation></semantics></math>
-the terminal year takes all of its seasons from the terminal
-numbers-at-age rather than propagating them, so only the last season’s
-fishing mortality feeds into year 2; earlier seasons still take their
-catch but do not otherwise feed forward.</li>
+<code>catch_terminal_yr</code>, which also solves projection year 1,
+overriding the fishing mortality estimated for the terminal year,
+and</li>
 <li>
-<strong><code>catch_f_max</code></strong> bounds the search, and
-<strong><code>catch_tol</code></strong> and
-<strong><code>catch_max_iter</code></strong> control convergence.</li>
-</ul>
-<p>Two returned quantities support the option. <code>proj_F_seas</code>
-<code>[n_regions, n_proj_yrs + 1, n_seas]</code> breaks
-<code>proj_F</code> out by season, and is the only place the answer
-lives when seasonal targets are used. <code>proj_catch_resid</code>,
-shaped like <code>catch_input</code>, holds the relative miss
+<code>catch_f_max</code>, <code>catch_tol</code>, and
+<code>catch_max_iter</code>, which bound the search and control
+convergence.</li>
+</ol>
+<p>Two additional quantities are returned: <code>proj_F_seas</code>,
+which is <code>proj_F</code> by season, and
+<code>proj_catch_resid</code> (dimensioned as <code>catch_input</code>),
+which is the relative miss
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ε</mi><mi>r</mi></msub><annotation encoding="application/x-tex">\varepsilon_r</annotation></semantics></math>
-on each target and is <code>NA</code> for years without one. It should
-be checked directly rather than relying on warnings alone.</p>
+on each target and should be checked directly.</p>
 </div>
 <div class="section level4">
 <h4 id="constraining-the-rules-catch">Constraining the Rule’s Catch<a class="anchor" aria-label="anchor" href="#constraining-the-rules-catch"></a>
 </h4>
-<p>A control rule returns a fishing mortality before the year has run,
-and the only catch it can see is the previous year’s. A cap on the
-catch, or a limit on how far the catch may move from one year to the
-next, therefore cannot be written inside the rule exactly (i.e., limits
-on catch itself on the control rule). <code>F_constraint</code> applies
-such a constraint at the start of the year instead, where the year’s
-numbers at age are known: each constraint is a function of the fishing
-mortality vector the rule (or <code>f_ref_pt</code> under
-<code>"Input"</code>) gave and a <code>state</code> list, and returns
-the fishing mortality to fish at. It runs from projection year 2 on,
-since year 1 replays the terminal year, and never in a year solved to a
-catch target.</p>
-<p>The <code>state</code> list holds <code>y</code>, the rule’s fishing
-mortality <code>F_rule</code>, the previous year’s retained catch by
-region <code>last_catch</code> and spawning biomass <code>SSB</code>,
-this year’s starting numbers at age <code>NAA</code>, and two functions
-built on this year’s numbers. <code>catch_at_F(F)</code> returns the
-retained catch each region would take at an annual fishing mortality,
-and <code>F_at_catch(target, F)</code> returns the fishing mortality
-that takes <code>target</code> where it is given and keeps
-<code>F</code> where it is <code>NA</code>, solved jointly across
-regions the same way a catch target is. Catch is in the units of
-<code>proj_Catch</code>, summed over populations, seasons and
-fleets.</p>
-<p>Two constraints are built in. <code>catch_cap(cap)</code> lowers the
-fishing mortality wherever the catch the rule would take is above the
-cap; the cap is one value, one per region, or a matrix by region and
-year indexed as <code>catch_input</code> is.
-<code>catch_stability(down, up)</code> keeps each year’s catch within a
-band of the previous year’s, lowering or raising the fishing mortality
-to the nearer edge, and leaves a region alone when it took no catch the
-year before. Both take <code>scope = "region"</code> (the default),
-applied to each region’s own catch, or <code>scope = "global"</code>,
-applied to the catch summed over regions with the allowed total shared
-across regions in proportion to the catch the rule would have taken.
-Note that <code>"global"</code> is the companion to
-<code>fmort_opt = "HCR_global"</code>, which reads one stock status
-across regions, but either scope runs under either rule. A list of
-constraints is applied in the order given, each reading the fishing
-mortality the one before it returned, so a cap goes last when nothing is
-to exceed it. <code>proj_F_rule</code> in the returned list holds the
-fishing mortality before any constraint, so a year where it differs from
-<code>proj_F</code> is a year a constraint was invoked.</p>
+<p>Given that a harvest control rule sets fishing mortality before the
+year has run, a cap on catch, or a limit on how far catch can change
+between years, cannot be written exactly inside the rule. Instead,
+<code>F_constraint</code> applies these constraints at the start of the
+year, when the year’s numbers at age are known, by modifying the fishing
+mortality from the rule (or <code>f_ref_pt</code> under
+<code>"Input"</code>) from projection year 2 on (and never in a year
+solved to a catch target). Users can also write their own constraints,
+as described in <code><a href="../reference/Do_Population_Projection.html">?Do_Population_Projection</a></code>.</p>
+<p>Two constraints are available: <code>catch_cap(cap)</code>, which
+lowers fishing mortality wherever the rule’s catch is above the cap, and
+<code>catch_stability(down, up)</code>, which keeps each year’s catch
+within a band of the previous year’s catch. Both take
+<code>scope = "region"</code> (default), applied to each region’s catch,
+or <code>scope = "global"</code>, applied to the catch summed across
+regions. A list of constraints is applied in order, so a cap should go
+last. <code>proj_F_rule</code> is the fishing mortality before any
+constraint, so years where it differs from <code>proj_F</code> are years
+where a constraint was applied.</p>
 </div>
 </div>
 </div>
@@ -1740,23 +1471,22 @@ the recruitment age (which excludes the last <code>rec_age</code> years
 when computing the mean), the timing of spawning, and the sex ratio used
 in the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-calculation. Alternatively, <code>calc_rec_yrs</code> takes the model
-years to average recruitment over directly (e.g.,
-<code>calc_rec_yrs = 1:65</code> for every year of the sablefish model),
-overriding <code>calc_rec_st_yr</code> and <code>rec_age</code>. The
-mean recruitment used is returned as <code>mean_rec</code>, by
-population and region. Note that the sablefish example does not utilize
-a stock recruitment relationship. However, if a Beverton-Holt stock
-recruitment relationship is utilized and users want to estimate
-MSY-based reference points, this can be derived by setting
-<code>what = 'BH_MSY'</code>. The <code>n_avg_yrs</code> argument
-controls how many terminal years of demographic rates (selectivity,
-natural mortality, weight, maturity) are averaged before computing
-reference points; the default is 1 (terminal year only). The
-<code>is_discard_fleet</code> argument (relevant only for MSY methods)
-is an integer vector of length <code>n_fish_fleets</code> indicating
-which fleets should be excluded from landed yield calculations (0 =
-landing fleet, 1 = discard-only fleet).</p>
+calculation. Alternatively, the recruitment years can be supplied
+directly with <code>calc_rec_yrs</code> (overriding
+<code>calc_rec_st_yr</code> and <code>rec_age</code>), and the mean
+recruitment used is returned as <code>mean_rec</code>. Note that the
+sablefish example does not utilize a stock recruitment relationship.
+However, if a Beverton-Holt stock recruitment relationship is utilized
+and users want to estimate MSY-based reference points, this can be
+derived by setting <code>what = 'BH_MSY'</code>. The
+<code>n_avg_yrs</code> argument controls how many terminal years of
+demographic rates (selectivity, natural mortality, weight, maturity) are
+averaged before computing reference points; the default is 1 (terminal
+year only). The <code>is_discard_fleet</code> argument (relevant only
+for MSY methods) is an integer vector of length
+<code>n_fish_fleets</code> indicating which fleets should be excluded
+from landed yield calculations (0 = landing fleet, 1 = discard-only
+fleet).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"sgl_rg_sable_rep"</span><span class="op">)</span> <span class="co"># read in single region report</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"sgl_rg_sable_data"</span><span class="op">)</span> <span class="co"># read in single region data</span></span>
@@ -1847,15 +1577,12 @@ still allowing them to contribute to total mortality.</p>
 <div class="section level4">
 <h4 id="reference-point-uncertainty">Reference Point Uncertainty<a class="anchor" aria-label="anchor" href="#reference-point-uncertainty"></a>
 </h4>
-<p><code>Get_Reference_Point_Uncertainty</code> attaches confidence
-intervals to any of the reference points above. Unlike
-<code>Get_Reference_Points</code>, it takes the fitted model object
-rather than a report file, because it needs the parameter covariance and
-the ability to rebuild the report at perturbed parameter values. All the
-reference point arguments are passed through unchanged, so a call
-mirrors the one you would make to <code>Get_Reference_Points</code>.
-Here we use the fitted dusky rockfish model that ships with the
-package.</p>
+<p>Confidence intervals for any of the reference points above can be
+obtained with <code>Get_Reference_Point_Uncertainty</code>, which takes
+the fitted model object rather than a report file (since it needs the
+parameter covariance), along with the same arguments as
+<code>Get_Reference_Points</code>. Here, we use the fitted dusky
+rockfish model included in the package:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"dusky_rtmb_model"</span><span class="op">)</span> <span class="co"># read in fitted dusky rockfish model</span></span>
 <span></span>
@@ -1865,30 +1592,23 @@ package.</p>
 <span>                                      what <span class="op">=</span> <span class="st">'SPR'</span></span>
 <span>                                      <span class="op">)</span></span>
 <span><span class="va">rp</span><span class="op">$</span><span class="va">refpts</span></span></code></pre></div>
-<p>The <code>log_se</code> column is the standard error of
+<p>Here, <code>log_se</code> is the standard error of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msup><mi>F</mi><mo>*</mo></msup></mrow><annotation encoding="application/x-tex">\log F^*</annotation></semantics></math>,
-<code>cv</code> is the coefficient of variation, and <code>lwr</code>
-and <code>upr</code> are the exponentiated bounds. The <code>d</code>
-element holds the sensitivities, which are worth inspecting because many
-are structurally zero.
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-is a per-recruit quantity, so the scale of recruitment cannot move it,
-and with one fleet and one season the fleet apportionment of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
-is fixed at one regardless of the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
-deviations.</p>
+<code>cv</code> is the coefficient of variation, while <code>lwr</code>
+and <code>upr</code> are the bounds of the interval. The sensitivities
+are returned in <code>d</code>, and many of these are zero (e.g., the
+scale of recruitment cannot move a per-recruit quantity like
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># which parameters actually move F40</span></span>
 <span><span class="va">contrib</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">rp</span><span class="op">$</span><span class="va">d</span><span class="op">[</span><span class="st">'f_ref_pt'</span>, <span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="va">dusky_rtmb_model</span><span class="op">$</span><span class="va">sdrep</span><span class="op">$</span><span class="va">cov.fixed</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">contrib</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">rp</span><span class="op">$</span><span class="va">d</span><span class="op">[</span><span class="st">'f_ref_pt'</span>, <span class="op">]</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="co"># parameters with no effect at all</span></span></code></pre></div>
-<p>To propagate stock status through the same calculation, pass a
-function of the report and the reference points to
-<code>extra_quantities</code>. Setting <code>method = 'both'</code> also
-runs the simulation version, which draws parameter vectors from the
-joint covariance and re-solves the reference point at each draw.</p>
+<p>Stock status can also be propagated through the same calculation by
+passing a function of the report and the reference points to
+<code>extra_quantities</code>, while <code>method = 'both'</code> also
+runs the simulation approach:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># terminal spawning biomass and its ratio to B40</span></span>
 <span><span class="va">status</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">rep</span>, <span class="va">refpts</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1910,13 +1630,11 @@ joint covariance and re-solves the reference point at each draw.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>quantity <span class="op">=</span> <span class="va">rp_both</span><span class="op">$</span><span class="va">refpts</span><span class="op">$</span><span class="va">quantity</span>,</span>
 <span>           delta_se <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rp_both</span><span class="op">$</span><span class="va">refpts</span><span class="op">$</span><span class="va">log_se</span>, <span class="fl">4</span><span class="op">)</span>,</span>
 <span>           sim_sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">rp_both</span><span class="op">$</span><span class="va">mvn</span><span class="op">$</span><span class="va">log_sd</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The two columns agree closely here, indicating that the linearizing
-approximation is fine model. A large disagreement would point to a
-strongly curved reference point minimization criteria and argue for
-reporting the simulation interval instead. Terminal spawning biomass and
+<p>In this case, the two columns agree closely, indicating that the
+linearizing approximation is fine for this model. Additionally, terminal
+spawning biomass and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-are each considerably more uncertain than their ratio, because the
-parameters that raise one raise the other.</p>
+are each more uncertain than their ratio:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">rp_both</span><span class="op">$</span><span class="va">refpts</span><span class="op">$</span><span class="va">log_se</span>, <span class="va">rp_both</span><span class="op">$</span><span class="va">refpts</span><span class="op">$</span><span class="va">quantity</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>SSB_terminal <span class="op">=</span> <span class="va">se</span><span class="op">[[</span><span class="st">'SSB_terminal'</span><span class="op">]</span><span class="op">]</span>,</span>
@@ -2076,13 +1794,8 @@ initialization step for the projection.</p>
 <div class="section level4">
 <h4 id="capping-and-stabilizing-the-catch-advice">Capping and Stabilizing the Catch Advice<a class="anchor" aria-label="anchor" href="#capping-and-stabilizing-the-catch-advice"></a>
 </h4>
-<p>A cap on the catch, or a limit on how far the advice may move from
-one year to the next, is applied through <code>F_constraint</code>. The
-rule still sets the fishing mortality. Each constraint then reads the
-catch that rate would take in the coming year and modifies the rate
-wherever that catch falls outside what is allowed, solving for the rate
-the same way a catch target is solved. Here the advice is kept within
-15% of the previous year’s catch and capped at 25 kt, with the cap
+<p>Here, we use <code>F_constraint</code> to keep the catch advice
+within 15% of the previous year’s catch and below 25 kt, with the cap
 applied last so that nothing exceeds it:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out_constrained</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Do_Population_Projection.html">Do_Population_Projection</a></span><span class="op">(</span>n_proj_yrs <span class="op">=</span> <span class="va">n_proj_yrs</span>,</span>
@@ -2117,31 +1830,13 @@ applied last so that nothing exceeds it:</p>
 <span></span>
 <span><span class="co"># catch by projection year; year 2 is the first year the constraints apply</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">out_constrained</span><span class="op">$</span><span class="va">proj_Catch</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,,<span class="fl">1</span>,<span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p>For a multi-region projection, defining <code>scope = "global"</code>
-in <code>catch_cap</code> or <code>catch_stability</code> (e.g.,
-<code>catch_cap(cap = 25, scope = 'global')</code>) applies the cap or
-the band to the catch summed over regions and shares the allowed total
-across regions in proportion to the catch the rule would have taken,
-which pairs with <code>fmort_opt = "HCR_global"</code>. The default
-<code>scope = "region"</code> constrains each region’s catch on its own.
-Either scope runs under either rule.</p>
 </div>
 <div class="section level4">
 <h4 id="projecting-on-a-specified-catch">Projecting on a Specified Catch<a class="anchor" aria-label="anchor" href="#projecting-on-a-specified-catch"></a>
 </h4>
-<p>Rather than allowing a harvest control rule to determine fishing
-mortality, catch can be specified directly, with the projection solving
-for the fishing mortality required to remove the specified catch. This
-approach is particularly useful for harvest projections in years when
-catch information has been updated but a new assessment has not been
-conducted. In such cases, the most recent assessment provides the
-initial conditions for the projection, and observed catches are applied
-directly to the projected population in the corresponding years. No
-other components of the model are changed. The projection retains the
-same terminal-year numbers-at-age, demographic rates, and recruitment
-assumptions from the most recent assessment; only
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>r</mi><mi>o</mi><mi>j</mi><mi>F</mi></mrow><annotation encoding="application/x-tex">projF</annotation></semantics></math>
-is adjusted to achieve the specified catch. For demonstration, we apply
+<p>Catch can also be specified directly, which is particularly useful
+for harvest projections in years when catch information has been updated
+but a new assessment has not been conducted. For demonstration, we apply
 the observed catch from the most recent five years to the first five
 years of the projection, after which the harvest control rule
 resumes.</p>
@@ -2149,26 +1844,10 @@ resumes.</p>
 <h5 id="lining-catch-up-with-projection-years-for-harvest-projection-updates">Lining Catch Up With Projection Years for Harvest Projection
 Updates<a class="anchor" aria-label="anchor" href="#lining-catch-up-with-projection-years-for-harvest-projection-updates"></a>
 </h5>
-<p>Note that <strong>projection year 1 is the terminal assessment year
-replayed, not a projected year.</strong> It reproduces the terminal year
-at the fishing mortality the assessment estimated, and exists to pass
-the terminal numbers-at-age into year 2. The first projected year is
-index 2. This is the same reason catch advice is read from
-<code>proj_Catch[, , 2, , ]</code> rather than index 1 in the harvest
-control rule example above.</p>
-<p>Note also that <strong><code>catch_input</code> is indexed by the
-year the catch is taken.</strong> <code>catch_input[r, y]</code> is the
-catch removed during projection year <code>y</code>, so it lines up
-directly with <code>proj_Catch[, r, y, , ]</code> and
-<code>proj_SSB[, r, y]</code>. This is deliberately <em>not</em> the
-convention <code>f_ref_pt</code> uses: <code>f_ref_pt[r, y]</code> sets
-fishing mortality in year <code>y + 1</code>, because a harvest control
-rule reads year <code>y</code>’s spawning biomass to set the following
-year’s rate. A catch target has no such lag, since the fishing mortality
-that takes a given catch is solved against that same year’s
-numbers-at-age.</p>
-<p>For the sablefish model the terminal assessment year is 2024 and
-<code>n_proj_yrs</code> is 15, so
+<p>Recall that <code>catch_input[r, y]</code> is the catch removed
+during projection year <code>y</code>, where projection year 1 is the
+terminal assessment year. For the sablefish model, the terminal
+assessment year is 2024 and <code>n_proj_yrs</code> is 15, so
 <code>catch_input[1, 2:6] &lt;- recent_catch</code> maps as:</p>
 <table class="table">
 <colgroup>
@@ -2238,17 +1917,11 @@ numbers-at-age.</p>
 </tbody>
 </table>
 <p>Column 1 is left <code>NA</code> because
-<code>catch_terminal_yr</code> defaults to <code>FALSE</code>, which
-leaves the terminal year fished at its estimated rate. Setting it to
-<code>TRUE</code> instead solves column 1 against its own target, which
-is the appropriate choice when the terminal year is not yet complete and
-its catch is itself a projection, as is often the case when an
-assessment is conducted partway through a year. Be aware that doing so
-overrides the fishing mortality the assessment estimated for that year
-and therefore changes the numbers-at-age entering year 2, so the two
-runs are not directly comparable.</p>
-<p>Every input below is the one defined for the single-region example
-above:</p>
+<code>catch_terminal_yr</code> defaults to <code>FALSE</code>. Setting
+it to <code>TRUE</code> solves column 1 against its own target, which is
+useful when the terminal year is incomplete (e.g., an assessment
+conducted partway through a year). All other inputs are the same as in
+the single-region example above:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_yrs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">years</span><span class="op">)</span> <span class="co"># terminal year index</span></span>
 <span></span>
@@ -2290,10 +1963,9 @@ above:</p>
 <span>                                      b_ref_pt <span class="op">=</span> <span class="va">b_ref_pt</span>,</span>
 <span>                                      HCR_function <span class="op">=</span> <span class="va">HCR_function</span>,</span>
 <span>                                      t_spawn <span class="op">=</span> <span class="va">t_spawn</span><span class="op">)</span></span></code></pre></div>
-<p>Always confirm the solver landed on the targets before interpreting
-anything else. <code>proj_catch_resid</code> holds how much the
-specified catch is missed by and is <code>NA</code> in years without a
-target:</p>
+<p>We can first check that the specified catches were met with
+<code>proj_catch_resid</code>, which is <code>NA</code> in years without
+a target:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out_catch</span><span class="op">$</span><span class="va">proj_catch_resid</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="co"># ~1e-7 in years 2 to 6, NA in year 1 and years 7 to 15</span></span>
 <span><span class="va">out_catch</span><span class="op">$</span><span class="va">proj_F</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span>        <span class="co"># 0.0331 0.0372 0.0475 0.0455 0.0424</span></span>
@@ -2302,10 +1974,9 @@ target:</p>
 <span><span class="va">sgl_ref_pt</span><span class="op">$</span><span class="va">f_ref_pt</span>             <span class="co"># 0.0863</span></span></code></pre></div>
 <p>The fishing mortality implied by recent catch is roughly half of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>,
-so this is a considerably less aggressive trajectory than the harvest
-control rule would have prescribed. We can see the implications of this
-by plotting spawning biomass and total biomass against the harvest
-control rule projection from the previous section.</p>
+and we can see the implications of this by plotting spawning biomass and
+total biomass against the harvest control rule projection from the
+previous section:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_hist</span> <span class="op">&lt;-</span> <span class="va">n_yrs</span> <span class="op">-</span> <span class="fl">1</span> <span class="co"># projection year 1 reproduces the terminal year, so drop it here</span></span>
 <span><span class="va">years</span> <span class="op">&lt;-</span> <span class="fl">1960</span><span class="op">:</span><span class="op">(</span><span class="fl">2023</span> <span class="op">+</span> <span class="va">n_proj_yrs</span><span class="op">)</span></span>
@@ -2329,12 +2000,10 @@ control rule projection from the previous section.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/i_sgl_catch_proj_biomass.png"></p>
-<p>Because catch is pinned for the first five projected years, the two
-runs differ only in fishing mortality over that period, and spawning
-biomass under the recent-catch trajectory sits above the harvest control
-rule run. Once the targets run out the harvest control rule takes over,
-and it responds to the higher biomass the constrained years produced
-rather than to the trajectory it would have followed on its own:</p>
+<p>Given that catch is specified for the first five projected years,
+spawning biomass under recent catch is higher than under the harvest
+control rule, which then responds to this higher biomass once the
+specified catches end:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">catch_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>Year <span class="op">=</span> <span class="va">years</span><span class="op">[</span><span class="op">-</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="va">n_hist</span><span class="op">)</span><span class="op">]</span>, Catch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">out</span><span class="op">$</span><span class="va">proj_Catch</span><span class="op">[</span>,<span class="fl">1</span>,,,, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, <span class="fl">3</span>, <span class="va">sum</span><span class="op">)</span>,</span>
@@ -2353,11 +2022,10 @@ rather than to the trajectory it would have followed on its own:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="figures/i_sgl_catch_proj_catch.png"></p>
-<p>A target larger than can be taken at <code>catch_f_max</code>
-(default 5) is unreachable. In that case fishing mortality is capped
-there, a warning names the affected regions, and
-<code>proj_catch_resid</code> records how far short the catch fell, so
-an infeasible request is never silently reported as met.</p>
+<p>Note that if a target cannot be taken at <code>catch_f_max</code>
+(default 5), fishing mortality is set at <code>catch_f_max</code>, a
+warning is given, and <code>proj_catch_resid</code> records how far
+short the catch fell.</p>
 </div>
 </div>
 <div class="section level4">
@@ -2680,31 +2348,25 @@ results:</p>
 <div class="section level3">
 <h3 id="projecting-inside-the-model">Projecting Inside the Model<a class="anchor" aria-label="anchor" href="#projecting-inside-the-model"></a>
 </h3>
-<p>The projections above run after the model is fitted, with the
-estimates passed in as fixed numbers, so the projected spawning biomass
-and catch come back as single values with no standard errors.
-<code>Setup_Mod_Projection</code> instead adds the projection to the
-model itself. The model is fitted without it, since the projection adds
-nothing to the likelihood, and is then rebuilt at the estimates with the
-projection included. The estimates are therefore the same as those from
-a fit without the projection, but <code>sdreport</code> now also gives
-standard errors for the projected spawning biomass, catch, fishing
-mortality and total biomass, and for the reference points when they are
-solved inside the model.</p>
+<p>The projections above are conducted after the model is fit, so
+projected quantities have no standard errors. Alternatively,
+<code>Setup_Mod_Projection</code> adds the projection to the model
+itself, so that <code>sdreport</code> also gives standard errors for
+projected spawning biomass, catch, fishing mortality, and total biomass
+(and for reference points solved inside the model). Given that the
+projection does not contribute to the likelihood, the estimates are
+unchanged.</p>
 <div class="section level4">
 <h4 id="setting-up-the-projection">Setting Up the Projection<a class="anchor" aria-label="anchor" href="#setting-up-the-projection"></a>
 </h4>
-<p><code>Setup_Mod_Projection</code> is called last, after the other
-<code>Setup_Mod_*</code> functions. Recruitment in the projection years
-is mean recruitment times a deviation. Under the default
-<code>rec_opt = "propagate"</code>, these deviations are parameters of
-the model with no data to inform them, so they stay at zero and the
-projection runs at mean recruitment. However, each has the recruitment
-process error as its standard error, so the projected intervals widen
-over time as a forecast’s should. These deviations need to be declared
-when the model is dimensioned, one for each projection year after the
-first, since the first projection year replays the terminal year. Using
-the single region sablefish model built in
+<p><code>Setup_Mod_Projection</code> is called after the other
+<code>Setup_Mod_*</code> functions. Under the default
+<code>rec_opt = "propagate"</code>, recruitment in the projection years
+is mean recruitment multiplied by a deviation, which stays at zero but
+has the recruitment process error as its standard error, so the
+projected intervals widen over time. These deviations are specified when
+the model is dimensioned (one for each projection year after the first),
+so for the single region sablefish model from
 <code><a href="../articles/e_single_region_sablefish_case_study.html">vignette("e_single_region_sablefish_case_study")</a></code>, a 15 year
 projection needs 14 deviations:</p>
 <div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
@@ -2722,52 +2384,50 @@ projection needs 14 deviations:</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The rest of the model is set up as in that vignette. Alternatively,
 <code>rec_opt = "mean"</code> projects at mean recruitment with no
-deviations and does not need <code>n_proj_yrs_devs</code>, although the
-projected uncertainty then only reflects uncertainty in the mean itself,
-which is small.</p>
+deviations (and does not need <code>n_proj_yrs_devs</code>), although
+the projected uncertainty then only reflects the uncertainty in mean
+recruitment, which is small.</p>
 <p><code>f_opt</code> determines how fishing mortality is set in the
-projection years. <code>"terminal"</code> fishes at the terminal year’s
-fishing mortality, and <code>"input"</code> fishes at the values given
-in <code>f_input</code>. <code>"hcr"</code> fishes at reference points
-the user supplies through <code>f_ref_pt</code> and
-<code>b_ref_pt</code> (e.g., from <code>Get_Reference_Points</code>),
-which are treated as known numbers. Lastly, <code>"refpt"</code> fishes
-at reference points the model solves from its own estimates, so the
-uncertainty in
+projection years:</p>
+<ol style="list-style-type: decimal">
+<li>
+<code>"terminal"</code>, which fishes at the terminal year’s fishing
+mortality,</li>
+<li>
+<code>"input"</code>, which fishes at the values given in
+<code>f_input</code>,</li>
+<li>
+<code>"hcr"</code>, which fishes at reference points supplied
+through <code>f_ref_pt</code> and <code>b_ref_pt</code> (e.g., from
+<code>Get_Reference_Points</code>), treated as known values, and</li>
+<li>
+<code>"refpt"</code>, which fishes at reference points solved inside
+the model, so that the uncertainty in
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-is propagated into the projection’s standard errors. Under
-<code>"refpt"</code>, the reference points are defined with
+is propagated into the projection.</li>
+</ol>
+<p>Under <code>"refpt"</code>, the reference points are defined with
 <code>refpt_type</code>, <code>refpt_what</code> and <code>SPR_x</code>,
-named as in <code>Get_Reference_Points</code>. Under either option,
-there is no harvest control rule unless one is given through
-<code>hcr_function</code>, so every projection year is fished at the F
-reference point (e.g.,
+named as in <code>Get_Reference_Points</code>. Under either of the last
+two options, there is no harvest control rule unless one is given
+through <code>hcr_function</code>, so every projection year is fished at
+the F reference point (e.g.,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>)
 regardless of stock status.</p>
 </div>
 <div class="section level4">
 <h4 id="reference-points-solved-inside-the-model">Reference Points Solved Inside the Model<a class="anchor" aria-label="anchor" href="#reference-points-solved-inside-the-model"></a>
 </h4>
-<p>Here, we project 15 years under a harvest control rule on
+<p>Here, we project 15 years under a harvest control rule
+(<code>hcr_threshold</code>, the same threshold rule as
+<code>HCR_function</code> above) on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-solved inside the model. The rule is given by <code>hcr_function</code>,
-here <code>hcr_threshold</code>, which is the same threshold rule as
-<code>HCR_function</code> defined above. In each projection year, the
-rule reads that year’s spawning biomass and sets the next year’s fishing
-mortality:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-at or above
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>,
-decreasing linearly to zero at 5% of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>.
-Note that the window mean recruitment is averaged over defaults to the
-first model year through the second-to-last year. In the example below,
-we set it to match the projections above, which average recruitment from
-the 20th model year and leave off the two most recent year classes:</p>
+solved inside the model, with mean recruitment calculated as in the
+projections above:</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>                                   n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
@@ -2786,11 +2446,10 @@ the 20th model year and leave off the two most recent year classes:</p>
 <span>                        newton_loops <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>                        silent <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                        do_sdrep <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>The reference points and the projection are then reported like any
-other derived quantity. The reference points equal those from
-<code>Get_Reference_Points</code> with the same recruitment window, and
-as with the projections above, catch advice is read from the second
-projection year:</p>
+<p>The reference points (which equal those from
+<code>Get_Reference_Points</code> with the same recruitment years) and
+projected quantities are then reported like any other derived quantity,
+and catch advice is again taken from the second projection year:</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_f_ref_pt</span> <span class="co"># F40</span></span>
 <span><span class="va">proj_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_b_ref_pt</span> <span class="co"># B40</span></span>
@@ -2821,41 +2480,31 @@ single region sablefish model, with 95% intervals from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
 solved inside the model.</div>
 </div>
-<p>Note that the threshold rule is applied in every projection year, but
-sablefish spawning biomass stays above
+<p>In this case, sablefish spawning biomass stays above
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-throughout (see <code>proj_model$rep$proj_status</code>), so the rule
-returns
+throughout (see <code>proj_model$rep$proj_status</code>), so
+<code>proj_F</code> is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-in each year and <code>proj_F</code> is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-from the second projection year on. The ramp below
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>
-would only lower fishing mortality for a stock projected under its
-target. The projected intervals include uncertainty in terminal numbers
-at age, in the reference points, and in future recruitment. Other
-projected quantities are reported as <code>log_proj_Catch</code> (by
-region and year), <code>log_proj_F</code>,
-<code>log_proj_Total_Biom</code> and <code>log_proj_status</code>
-(spawning biomass relative to
+from the second projection year on. The projected intervals include
+uncertainty in terminal numbers at age, the reference points, and future
+recruitment. Other projected quantities are reported as
+<code>log_proj_Catch</code> (by region and year),
+<code>log_proj_F</code>, <code>log_proj_Total_Biom</code> and
+<code>log_proj_status</code> (spawning biomass relative to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>).</p>
 </div>
 <div class="section level4">
 <h4 id="writing-a-control-rule-for-the-model">Writing a Control Rule for the Model<a class="anchor" aria-label="anchor" href="#writing-a-control-rule-for-the-model"></a>
 </h4>
-<p><code>hcr_threshold</code> is one rule that can be given to
-<code>hcr_function</code>. A rule of your own can be passed instead, but
-it runs inside the model, where the spawning biomass <code>x</code> and,
-under <code>f_opt = "refpt"</code>, the reference points
-<code>frp</code> and <code>brp</code> are quantities the model is
-differentiating. Such quantities cannot be compared with
-<code>&gt;</code> or <code>&lt;</code>. As such, passing
-<code>HCR_function</code> from above stops with the error
-<code>Comparison is generally unsafe for AD types</code>. Instead, the
-comparison should be made on <code><a href="../reference/ad_value.html">ad_value()</a></code> of each quantity,
-which returns the plain number, while the arithmetic that follows is
-kept on <code>x</code> itself so that the rule still has a
-derivative:</p>
+<p>Users can also pass their own rule to <code>hcr_function</code>.
+However, inside the model, spawning biomass <code>x</code> (and under
+<code>f_opt = "refpt"</code>, the reference points <code>frp</code> and
+<code>brp</code>) cannot be compared with <code>&gt;</code> or
+<code>&lt;</code>, so passing <code>HCR_function</code> from above stops
+with the error <code>Comparison is generally unsafe for AD types</code>.
+Instead, comparisons should be made on <code><a href="../reference/ad_value.html">ad_value()</a></code> of each
+quantity, while the arithmetic is kept on <code>x</code> so that the
+rule still has a derivative:</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">HCR_function</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">frp</span>, <span class="va">brp</span>, <span class="va">alpha</span> <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">stock_status</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ad_value.html">ad_value</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="../reference/ad_value.html">ad_value</a></span><span class="op">(</span><span class="va">brp</span><span class="op">)</span> <span class="co"># plain numbers, only for picking the branch</span></span>
@@ -2871,25 +2520,21 @@ derivative:</p>
 <span>                                   SPR_x <span class="op">=</span> <span class="fl">0.4</span>,</span>
 <span>                                   calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>                                   rec_age <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/ad_value.html">ad_value()</a></code> returns a plain number unchanged, so this
-version also works in <code>Do_Population_Projection</code>. Note that
-the branch of the rule is picked at the estimates, so the standard
-errors describe the part of the rule the stock is estimated to be in.
-They do not reflect how the advice would change if the stock were on the
-other side of
+<p>This version also works in <code>Do_Population_Projection</code>.
+Note that the branch of the rule is chosen at the estimates, so the
+standard errors do not reflect how the advice would change if the stock
+were on the other side of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mn>40</mn></msub><annotation encoding="application/x-tex">B_{40}</annotation></semantics></math>.</p>
 </div>
 <div class="section level4">
 <h4 id="capping-and-stabilizing-the-catch">Capping and Stabilizing the Catch<a class="anchor" aria-label="anchor" href="#capping-and-stabilizing-the-catch"></a>
 </h4>
-<p><code>F_constraint</code> takes the same <code>catch_cap</code> and
-<code>catch_stability</code> constraints as
-<code>Do_Population_Projection</code>, and applies them inside the
-model. They apply with or without a harvest control rule. Here, no rule
-is given, so each year starts from
+<p><code>F_constraint</code> can also be applied inside the model, with
+or without a harvest control rule. Here, no rule is given, so each year
+starts from
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>,
-and the catch is kept within 15% of the previous year’s and capped at 40
-kt, with the cap applied last so that nothing exceeds it:</p>
+and catch is kept within 15% of the previous year’s catch and below 40
+kt, with the cap applied last:</p>
 <div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_con</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>                                  n_proj_yrs <span class="op">=</span> <span class="fl">15</span>,</span>
@@ -2913,31 +2558,17 @@ kt, with the cap applied last so that nothing exceeds it:</p>
 <span></span>
 <span><span class="co"># catch by projection year</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">con_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">proj_Catch</span>, <span class="fl">3</span>, <span class="va">sum</span><span class="op">)</span></span></code></pre></div>
-<p>For sablefish,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-would take a much larger catch than the terminal year’s. The stability
-constraint therefore raises the catch by 15% a year until it reaches the
-cap, the cap then binds for a few years, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-is fished once the catch it takes falls below the cap. With no rule
-given, <code>proj_F_rule</code> is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-from the second projection year on, so the differences between
-<code>proj_F_rule</code> and <code>proj_F</code> come from the
-constraints alone. In years where the cap binds, the catch is fixed at
-the cap and its standard error is zero, so the uncertainty instead moves
-into the fishing mortality and spawning biomass.</p>
+<p>Note that in years where the cap is applied, catch has no standard
+error, and the uncertainty is instead in fishing mortality and spawning
+biomass.</p>
 </div>
 <div class="section level4">
 <h4 id="projecting-on-a-specified-catch-1">Projecting on a Specified Catch<a class="anchor" aria-label="anchor" href="#projecting-on-a-specified-catch-1"></a>
 </h4>
-<p><code>catch_input</code> gives the catch directly, as described for
-<code>Do_Population_Projection</code> above, and the model solves for
-the fishing mortality that removes it. Years left <code>NA</code> are
-fished under <code>f_opt</code>, with any <code>F_constraint</code>
-applied, so known catch in the first years can be followed by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mn>40</mn></msub><annotation encoding="application/x-tex">F_{40}</annotation></semantics></math>
-(or by a rule, if <code>hcr_function</code> is given):</p>
+<p>Catch can also be specified with <code>catch_input</code>, as in
+<code>Do_Population_Projection</code>, where years left <code>NA</code>
+are fished under <code>f_opt</code> (with any <code>F_constraint</code>
+applied):</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">catch_input</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="cn">NA</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span> <span class="co"># [n_regions, n_proj_yrs]</span></span>
 <span><span class="va">catch_input</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">30</span> <span class="co"># 30 kt taken in terminal year + 1 and + 2</span></span>
@@ -2949,11 +2580,9 @@ applied, so known catch in the first years can be followed by
 <span>                                  calc_rec_st_yr <span class="op">=</span> <span class="fl">20</span>,</span>
 <span>                                  rec_age <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>                                  catch_input <span class="op">=</span> <span class="va">catch_input</span><span class="op">)</span></span></code></pre></div>
-<p>As with a binding cap, the specified catch has no standard error, and
-its uncertainty moves into the fishing mortality that takes it and the
-projected spawning biomass. Note that when every year is filled in, the
-projection becomes a constant catch scenario, and the reference points
-(and any rule) are not used.</p>
+<p>Similarly, the specified catch has no standard error. Note that when
+every year is specified, the reference points (and any rule) are not
+used.</p>
 </div>
 </div>
 </div>

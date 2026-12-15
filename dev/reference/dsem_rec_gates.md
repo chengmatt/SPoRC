@@ -1,12 +1,12 @@
 # Gates on a linked recruitment series
 
-One definition of each, read by the objective and by the operating
-model, so the two cannot decide either differently. The arrows take over
-an iid recruitment penalty: `dsem_rec_margvar_on` says that penalty's
-marginal variance is the one in force, which is what the initial age
-deviations are held at, and `dsem_rec_correction_on` says the lognormal
-correction is applied on top. They part company where a model asks for
-no correction but still takes its initial age spread from the arrows.
+Helper functions read by both the objective and the operating model, so
+the two cannot decide differently. `dsem_rec_margvar_on` says the
+arrows' marginal variance stands in for an iid recruitment penalty
+(which the initial age deviations use), and `dsem_rec_correction_on`
+says the lognormal correction is also applied. The bias ramp has no part
+in either, since a linked deviation is a random effect that takes the
+whole correction or none.
 
 ## Usage
 
@@ -29,25 +29,18 @@ dsem_rec_correction_on(
 
 - RecDevs_model:
 
-  The deviations' own form, 1 for iid. A declared dsem stores 1, since
-  the arrows stand in for that penalty.
+  Form of the recruitment deviations, `1` for iid (a declared dsem
+  stores `1`).
 
 - RecDevs_pen_center:
 
-  1 when the penalty centers on the deviations' own mean, which leaves
-  nothing to correct.
+  `1` when the penalty is centered on the deviations' own mean, which
+  leaves nothing to correct.
 
 - bias_correct_pe:
 
-  0 for `"none"`, which does the same.
+  `0` for no correction.
 
 ## Value
 
-`TRUE` when that gate is open.
-
-## Details
-
-The bias ramp has no part in either. A linked deviation is a random
-effect, which takes the whole correction or none, so `Setup_Mod_Rec`
-refuses a ramp alongside a declared dsem and `bias_correct_pe` decides
-alone.
+`TRUE` when the gate is open.

@@ -1,7 +1,7 @@
 # ggplot2 theme for SPoRC plots
 
-A clean `theme_bw`-based ggplot2 theme with enlarged text elements
-suitable for publication-quality SPoRC diagnostic and results figures.
+The `ggplot2` theme used by the SPoRC plotting functions, which is
+`theme_bw()` with larger text and the legend at the top.
 
 ## Usage
 

@@ -1,10 +1,9 @@
 # Set likelihood and penalty weights for the estimation model
 
-Assigns the \\\lambda\\ multiplier on each likelihood component and
-penalty term, which is how a noisy data source is down-weighted, how an
-iterative reweighting such as Francis is applied, and how a component is
-switched off entirely, with a weight of `0`. Call after every data setup
-function.
+Sets the weight on each likelihood component and penalty. Weights can be
+used to down-weight a data source, apply an iterative reweighting such
+as Francis, or turn a component off with a weight of `0`. Call after all
+of the data setup functions.
 
 ## Usage
 
@@ -83,171 +82,243 @@ Setup_Mod_Weighting(
 
 - input_list:
 
-  Named list with `$data`, `$par`, `$map` and `$verbose`.
+  Input list with `$data`, `$par` and `$map`.
 
 - addtocomp:
 
-  Small constant added to the composition proportions to avoid `log(0)`.
-  Default `1e-3`. Ignored by the logistic normal, which handles zeros
-  itself.
+  Constant added to the composition proportions to avoid `log(0)`
+  (default = `1e-3`). Not used by the logistic normal.
 
 - comp_const_obs:
 
-  Integer switch for where `addtocomp` enters the multinomial, not a
-  constant to tune. `1` (default) adds it to the observed proportions
-  that weight the likelihood as well as inside the logarithms, so the
-  likelihood is stationary at `pred = obs`; `0` weights by the raw
-  observed proportions. With a Dirichlet-multinomial conditional
-  age-at-length fleet, `1` warns, since the constant biases theta upward
-  when most age bins in a length bin are structurally empty.
+  Indicator for where `addtocomp` enters the multinomial (default =
+  `1`). Options:
 
-- addtofishidx, addtosrvidx:
+  - `0`: Likelihood weighted by the raw observed proportions
 
-  Small constants added to the fishery and survey indices. Default
-  `1e-4`.
+  - `1`: `addtocomp` is also added to the observed proportions that
+    weight the likelihood, so the best fit is at `pred = obs`
+
+  A warning is given for `1` with a Dirichlet-multinomial conditional
+  age-at-length fleet, since the constant biases theta upward when most
+  age bins are empty.
+
+- addtofishidx:
+
+  Constant added to the fishery indices (default = `1e-4`).
+
+- addtosrvidx:
+
+  Constant added to the survey indices (default = `1e-4`).
 
 - addtotag:
 
-  Small constant added to the tag recovery observations. Default
-  `1e-10`.
+  Constant added to the tag recovery observations (default = `1e-10`).
 
-- Wt_Catch, Wt_FishIdx:
+- Wt_Catch:
 
-  Weights on the catch and fishery index likelihoods, a scalar or an
-  array `[n_regions × n_years × n_seas × n_fish_fleets]`. Default `1`.
+  Weight on the catch likelihood, a scalar or an array
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (default = `1`).
+
+- Wt_FishIdx:
+
+  Weight on the fishery index likelihood, a scalar or an array
+  `[n_regions x n_years x n_seas x n_fish_fleets]` (default = `1`).
+  Should be `1` when the index observation error is estimated, and must
+  be constant within a fleet that uses a multivariate normal likelihood.
 
 - Wt_SrvIdx:
 
   Weight on the survey index likelihood, a scalar or an array
-  `[n_regions × n_years × n_seas × n_srv_fleets]`. Default `1`.
+  `[n_regions x n_years x n_seas x n_srv_fleets]` (default = `1`). Same
+  requirements as `Wt_FishIdx`.
 
-- Wt_Catch_pop, Wt_FishIdx_pop:
+- Wt_Catch_pop:
 
-  The population-specific catch and fishery index weights, a scalar or
-  an array `[n_pop × n_regions × n_years × n_seas × n_fish_fleets]`.
-  Default `1`.
+  Weight on the population-specific catch likelihood, a scalar or an
+  array `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = `1`).
+
+- Wt_FishIdx_pop:
+
+  Weight on the population-specific fishery index likelihood, a scalar
+  or an array `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = `1`).
 
 - Wt_SrvIdx_pop:
 
-  The population-specific survey index weight, a scalar or an array
-  `[n_pop × n_regions × n_years × n_seas × n_srv_fleets]`. Default `1`.
+  Weight on the population-specific survey index likelihood, a scalar or
+  an array `[n_pop x n_regions x n_years x n_seas x n_srv_fleets]`
+  (default = `1`).
 
 - Wt_Rec:
 
   Weight on the recruitment deviation penalty, a scalar or an array
-  `[n_pop × n_regions × n_est_rec_devs]`, where the third dim is
-  `ln_RecDevs`'s own rather than the number of years, since
-  `dont_est_recdev_last` and `n_proj_yrs_devs` both move it. Default
-  `1`. A zero leaves a deviation estimated but takes it out of the
-  penalty, which is how a stock-recruit relationship is fit over a
-  window of years while recruitment stays free in every year;
-  `dont_est_recdev_last` instead removes the deviations, so recruitment
-  reverts to the deterministic prediction.
+  `[n_pop x n_regions x (n_years - dont_est_recdev_last + n_proj_yrs_devs)]`,
+  the dimensions of `ln_RecDevs` (default = `1`). A weight of `0` keeps
+  a deviation estimated but removes it from the penalty.
 
 - Wt_Init_Rec:
 
   Weight on the initial age deviation penalty, a scalar or an array
-  `[n_pop × n_regions × (n_ages - 1) × n_sexes]`. `NULL` (default) takes
-  `Wt_Rec` when that is a scalar; supply it explicitly when `Wt_Rec` is
-  an array, since the two penalties are dimensioned differently.
+  `[n_pop x n_regions x (n_ages - 1) x n_sexes]` (default = `NULL`,
+  which uses `Wt_Rec`). Must be supplied when `Wt_Rec` is an array.
 
 - Wt_F:
 
-  Scalar weight on the fishing mortality deviation penalty. Default `1`.
+  Weight on the fishing mortality deviation penalty, a scalar (default =
+  `1`).
 
 - Wt_Tagging:
 
-  Scalar weight on the tag recovery likelihood. Default `1`.
+  Weight on the tag recovery likelihood, a scalar (default = `1`).
 
-- Wt_FishAgeComps, Wt_FishLenComps, Wt_FishAgeComps_discard,
-  Wt_FishLenComps_discard:
+- Wt_FishAgeComps:
 
-  Weights on the fishery and discard composition likelihoods, a scalar
-  or an array
-  `[n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`. Default
-  one everywhere.
+  Weight on the fishery age composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  all `1`).
 
-- Wt_SrvAgeComps, Wt_SrvLenComps:
+- Wt_SrvAgeComps:
 
-  Weights on the survey composition likelihoods, a scalar or an array
-  `[n_regions × n_years × n_seas × n_sexes × n_srv_fleets]`. Default one
-  everywhere.
+  Weight on the survey age composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_srv_fleets]` (default =
+  all `1`).
 
-- Wt_FishAgeComps_pop, Wt_FishLenComps_pop, Wt_FishAgeComps_discard_pop,
-  Wt_FishLenComps_discard_pop:
+- Wt_FishLenComps:
 
-  The population-specific fishery and discard composition weights, a
-  scalar or an array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_fish_fleets]`.
-  Default one everywhere.
+  Weight on the fishery length composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  all `1`).
 
-- Wt_SrvAgeComps_pop, Wt_SrvLenComps_pop:
+- Wt_SrvLenComps:
 
-  The population-specific survey composition weights, a scalar or an
-  array
-  `[n_pop × n_regions × n_years × n_seas × n_sexes × n_srv_fleets]`.
-  Default one everywhere.
+  Weight on the survey length composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_srv_fleets]` (default =
+  all `1`).
+
+- Wt_FishAgeComps_pop:
+
+  Weight on the population-specific fishery age composition likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = all `1`).
+
+- Wt_SrvAgeComps_pop:
+
+  Weight on the population-specific survey age composition likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_srv_fleets]`
+  (default = all `1`).
+
+- Wt_FishLenComps_pop:
+
+  Weight on the population-specific fishery length composition
+  likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = all `1`).
+
+- Wt_SrvLenComps_pop:
+
+  Weight on the population-specific survey length composition likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_srv_fleets]`
+  (default = all `1`).
 
 - Wt_Discard:
 
-  Weight on the aggregated discard amount or fraction likelihood, a
-  scalar or an array `[n_regions × n_years × n_seas × n_fish_fleets]`.
-  Default `1`.
+  Weight on the aggregated discard (amount or fraction) likelihood, a
+  scalar or an array `[n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = `1`).
 
 - Wt_Discard_pop:
 
-  The population-specific discard weight, a scalar or an array with a
-  leading `n_pop` dim. Default `1`.
+  Weight on the population-specific discard likelihood, a scalar or an
+  array `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`
+  (default = `1`).
 
 - Wt_D:
 
-  Scalar weight on the discard mortality rate deviation penalty. Default
-  `1`.
+  Weight on the discard mortality rate deviation penalty, a scalar
+  (default = `1`).
+
+- Wt_FishAgeComps_discard:
+
+  Weight on the discard age composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  all `1`).
+
+- Wt_FishLenComps_discard:
+
+  Weight on the discard length composition likelihood
+  `[n_regions x n_years x n_seas x n_sexes x n_fish_fleets]` (default =
+  all `1`).
+
+- Wt_FishAgeComps_discard_pop:
+
+  Weight on the population-specific discard age composition likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = all `1`).
+
+- Wt_FishLenComps_discard_pop:
+
+  Weight on the population-specific discard length composition
+  likelihood
+  `[n_pop x n_regions x n_years x n_seas x n_sexes x n_fish_fleets]`
+  (default = all `1`).
 
 - Wt_Fish_caal:
 
-  Weight on the fishery conditional age-at-length likelihood,
-  multiplying each length row's input sample size. Array
+  Weight on the fishery conditional age-at-length likelihood
   `[n_regions x n_years x n_seas x n_caal_lens x n_sexes x n_fish_fleets]`,
-  the shape of `ISS_Fish_caal`. Default one everywhere.
+  the dimensions of `ISS_Fish_caal` (default = all `1`).
 
 - Wt_Srv_caal:
 
-  The survey counterpart, with `n_srv_fleets` last. Default one
-  everywhere.
+  Weight on the survey conditional age-at-length likelihood
+  `[n_regions x n_years x n_seas x n_caal_lens x n_sexes x n_srv_fleets]`,
+  the dimensions of `ISS_Srv_caal` (default = all `1`).
 
 - fish_sel_pen_wts:
 
-  `NULL` (default), or a named numeric vector or list weighting any
-  subset of six selectivity smoothness penalties, which are evaluated on
-  the fleet's realized selectivity by bin and year surface and so apply
-  to any functional form: `"smooth_bin_curve"` and `"smooth_bin_diff"`
-  are the second and first difference across bins, `"smooth_yr_diff"`
-  and `"smooth_yr_curve"` the same across years, `"smooth_dome"`
-  penalizes non-monotonicity across bins, and `"smooth_mean_center"`
-  regularizes each year's mean. See
+  Weights on the fishery selectivity smoothness penalties, as a named
+  numeric vector or list (default = `NULL`, no penalties). Names left
+  out get a weight of `0`. Options:
+
+  - `"smooth_bin_curve"`: Second differences across bins
+
+  - `"smooth_bin_diff"`: First differences across bins
+
+  - `"smooth_yr_diff"`: First differences across years
+
+  - `"smooth_yr_curve"`: Second differences across years
+
+  - `"smooth_dome"`: Decreases across bins (dome shape)
+
+  - `"smooth_mean_center"`: Mean of each year
+
+  Each weight is a scalar or a vector with one value per model year, and
+  the list may also hold `"bin_range"` (the first and last bin the
+  penalties act over), `"normalize"` (whether the difference terms are
+  divided by the number of bins or years, default `TRUE`) and
+  `"yr_diff_ref"` (a reference log selectivity the first penalized year
+  is pulled toward). An unnamed list of these, one per fleet, gives each
+  fleet its own. The penalties act on the realized log selectivity, so
+  they apply to any selectivity form. See
   [`resolve_sel_pen_wts`](https://chengmatt.github.io/SPoRC/dev/reference/resolve_sel_pen_wts.md)
   and
   [`Get_Selex_Smoothness_Penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Smoothness_Penalty.md).
-  A name left out is `0`. Each weight may instead be a vector with one
-  value per model year, so a penalty can act in some years only or at a
-  different strength in each. The specification may also hold
-  `"bin_range"`, the first and last bin the penalties act over. Pass an
-  unnamed list of per-fleet specifications to give each fleet its own.
-  Call after `Setup_Mod_Fishsel_and_Q`.
 
 - ret_sel_pen_wts:
 
-  As `fish_sel_pen_wts`, for retained fishery selectivity.
+  Weights on the retained fishery selectivity smoothness penalties, in
+  the same form as `fish_sel_pen_wts` (default = `NULL`).
 
 - srv_sel_pen_wts:
 
-  As `fish_sel_pen_wts`, for survey selectivity. Call after
-  `Setup_Mod_Srvsel_and_Q`.
+  Weights on the survey selectivity smoothness penalties, in the same
+  form as `fish_sel_pen_wts` (default = `NULL`).
 
 ## Value
 
-`input_list` with every weight stored in `$data` under its own name.
+Updated `input_list` with the likelihood and penalty weights in `$data`.
 
 ## See also
 

@@ -1,12 +1,11 @@
-# One replicate's data and parameters for its refit
+# Data and parameters for one replicate's refit
 
-The fit's data with replicate `i`'s simulated observations in place of
-the real ones, its priors set by
+The fit's data with replicate `i`'s simulated observations, priors set
+by
 [`self_test_priors`](https://chengmatt.github.io/SPoRC/dev/reference/self_test_priors.md),
-its data weights at one and its observation error at what the operating
-model drew with. The sequential and parallel paths of
-[`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md)
-both build each refit from it.
+data weights set to 1 and observation error set to what the operating
+model used. Used by both the sequential and parallel runs of
+[`simulation_self_test`](https://chengmatt.github.io/SPoRC/dev/reference/simulation_self_test.md).
 
 ## Usage
 
@@ -26,11 +25,15 @@ self_test_refit_inputs(
 
 - i:
 
-  Replicate.
+  Replicate index.
 
-- data, parameters:
+- data:
 
-  The fit's data and parameter lists.
+  Data list from the fitted model.
+
+- parameters:
+
+  Parameter list from the fitted model.
 
 - prior_means:
 
@@ -44,12 +47,12 @@ self_test_refit_inputs(
 
 - sim_obj:
 
-  Simulated data, from
+  Simulated data from
   [`Simulate_Pop_Static`](https://chengmatt.github.io/SPoRC/dev/reference/Simulate_Pop_Static.md).
 
 - sim_list:
 
-  The simulation list the operating model ran from.
+  Simulation list the operating model was run from.
 
 ## Value
 

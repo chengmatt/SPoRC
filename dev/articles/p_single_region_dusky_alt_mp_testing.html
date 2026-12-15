@@ -523,11 +523,12 @@ advice based on management procedures defined later.</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p>The next function converts the (possibly constrained) TAC into a
 corresponding fishing mortality rate (<code>Fmort</code>) used by the
-operating model. It calls <code><a href="../reference/catch_to_F_om.html">catch_to_F_om()</a></code>, which finds the
-fishing mortality by region, season and fleet that takes each TAC from
-the operating model, with fleets in a region sharing total mortality.
-The updated <code>Fmort</code> values are then stored in the simulation
-environment for use in the next time step of the closed-loop cycle.</p>
+operating model. Here, <code><a href="../reference/catch_to_F_om.html">catch_to_F_om()</a></code> solves for the
+fishing mortality rates (by region, season, and fleet) that remove each
+TAC from the operating model, where fleets within a region share total
+mortality. The updated <code>Fmort</code> values are then stored in the
+simulation environment for use in the next time step of the closed-loop
+cycle.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#' Convert TAC to Fishing Mortality</span></span>
 <span><span class="co">#'</span></span>

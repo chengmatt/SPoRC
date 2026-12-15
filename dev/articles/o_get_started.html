@@ -890,14 +890,15 @@ model is optimized using three Newton loops, and parallel processing
 with 8 cores is used to enhance computational speed. We can then plot
 the jitter results to understand the number of times the model has
 converged, whether a better solution was achieved, and trajectories of
-spawning biomass and recruitment from these jitter results. Setting
-<code>return_start_values = TRUE</code> makes <code>do_jitter</code>
-return a list instead, with these results as <code>jitter_df</code> and
-the values each run started from as <code>start_values</code>, one row
-per jitter. If a run finds a lower negative log-likelihood than the
-fitted model, its row of <code>start_values</code> can be passed back to
-<code>do_jitter</code> as <code>par_vec</code> with <code>sd = 0</code>
-and <code>n_jitter = 1</code> to repeat that run.</p>
+spawning biomass and recruitment from these jitter results. Note that if
+<code>return_start_values = TRUE</code>, <code>do_jitter</code> instead
+returns a list, where <code>jitter_df</code> contains the jitter results
+and <code>start_values</code> contains the starting values for each
+jitter run (one row per jitter). Thus, if a jitter run finds a lower
+negative log-likelihood than the fitted model, its row in
+<code>start_values</code> can be passed back into <code>do_jitter</code>
+as <code>par_vec</code> (with <code>sd = 0</code> and
+<code>n_jitter = 1</code>) to repeat that run.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># get jitter results</span></span>
 <span><span class="va">jitter_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/do_jitter.html">do_jitter</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">francis_data</span>, <span class="co"># francis data list</span></span>
@@ -975,26 +976,28 @@ install and load in the relevant packages.</p>
 <div class="section level3">
 <h3 id="priors-and-mcmc">Priors and MCMC<a class="anchor" aria-label="anchor" href="#priors-and-mcmc"></a>
 </h3>
-<p>Several priors in <code>SPoRC</code> are specified on the natural
-scale of a parameter that is estimated on a log or logit scale: the
-<code>"par_normal"</code> selectivity prior, the beta priors on
-steepness, stray rates and tag reporting rates, and the Dirichlet priors
-on movement and recruitment proportions. A sampler moves the log or
-logit parameter, so these priors need the log-Jacobian of that
-transformation to be sampled as specified, and neither
-<code>SparseNUTS</code> nor <code>tmbstan</code> adds it for a
-transformation written inside the model. This is switched on with
-<code>prior_jacobian = 1</code>. It is off by default, because a
-penalized likelihood fit should not use it (it would move the
-estimates). The lognormal priors (natural mortality, catchability, R0
-and the default selectivity prior) need no adjustment, because they are
-specified as a normal density on the log of the parameter, which is the
-parameter being estimated, so the model in this vignette, whose only
-prior is on survey catchability, can be sampled as it is.</p>
-<p>For a model that does use one of those priors, the switch is part of
-the data, so the fitted model cannot be given to the sampler directly.
-Instead, the model is rebuilt at its fitted values with the switch on,
-and the rebuilt model is the one that is sampled:</p>
+<p>Note that several priors in <code>SPoRC</code> are specified on the
+natural scale of a parameter, while the parameter itself is estimated on
+the log or logit scale. These include the <code>"par_normal"</code>
+selectivity prior, the beta priors on steepness, stray rates, and tag
+reporting rates, and the Dirichlet priors on movement and recruitment
+proportions. Given that the sampler moves the log or logit parameter,
+these priors require the log-Jacobian of that transformation to be
+sampled as specified, which neither <code>SparseNUTS</code> nor
+<code>tmbstan</code> adds for a transformation within the model. The
+log-Jacobian is turned on with <code>prior_jacobian = 1</code>, and is
+turned off by default, since it should not be used in a penalized
+likelihood fit (it would change the estimates). The lognormal priors
+(natural mortality, catchability, R0, and the default selectivity prior)
+do not need this adjustment, since they are specified as a normal
+density on the log of the parameter, which is the parameter being
+estimated. Thus, the model in this vignette (where the only prior is on
+survey catchability) can be sampled as is.</p>
+<p>For models that do use one of these priors,
+<code>prior_jacobian</code> is part of the data, such that the fitted
+model cannot be passed to the sampler directly. Instead, the model is
+rebuilt at its fitted values with <code>prior_jacobian = 1</code>, and
+the rebuilt model is then sampled:</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># turn on prior jacobians in a copy of the data</span></span>
 <span><span class="va">mcmc_data</span> <span class="op">&lt;-</span> <span class="va">francis_data</span></span>
@@ -1010,13 +1013,14 @@ and the rebuilt model is the one that is sampled:</p>
 <span></span>
 <span><span class="co"># sample from the rebuilt model</span></span>
 <span><span class="va">mcmc</span> <span class="op">&lt;-</span> <span class="fu">sample_snuts</span><span class="op">(</span><span class="va">mcmc_model</span>, num_samples <span class="op">=</span> <span class="fl">1e4</span>, control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>adapt_delta <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Point estimates are then reported from the fit with the switch off,
-and posterior summaries from the rebuilt model. Note that parameters
-without a prior are sampled with a flat prior on the scale they are
-estimated on (e.g., flat on log natural mortality), which the switch
-does not change. Setting <code>prior_jacobian = 1</code> in
-<code>Setup_Mod_Dim</code> when the model is first set up does the same
-as the data line above.</p>
+<p>Point estimates are then reported from the original fit
+(<code>prior_jacobian = 0</code>), and posterior summaries from the
+rebuilt model. Note that parameters without a prior are sampled with a
+flat prior on the scale they are estimated on (e.g., flat on log natural
+mortality), which is unaffected by <code>prior_jacobian</code>.
+Alternatively, <code>prior_jacobian = 1</code> can be specified in
+<code>Setup_Mod_Dim</code> when the model is first set up, which is
+equivalent to the data line above.</p>
 </div>
 <div class="section level3">
 <h3 id="running-mcmc">Running MCMC<a class="anchor" aria-label="anchor" href="#running-mcmc"></a>

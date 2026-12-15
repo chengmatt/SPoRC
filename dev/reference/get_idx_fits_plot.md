@@ -1,10 +1,9 @@
-# Get Index Fits Plot
+# Plot index fits across models
 
-Plots observed survey and fishery indices alongside model-predicted
-values for one or more SPoRC model runs. Observed values are shown as
-points with approximate 95 lines colored by model. Years where the
-observed index is zero (i.e. `Use*Idx = 0`) are excluded from both the
-points and lines.
+Plots observed survey and fishery indices (points with 95% confidence
+intervals) against the predicted indices of one or more SPoRC models
+(lines colored by model). Years where the observed index is zero are
+left out.
 
 ## Usage
 
@@ -16,27 +15,22 @@ get_idx_fits_plot(data, rep, model_names)
 
 - data:
 
-  List of length `n_models`, where each element is a SPoRC data list.
-  Passed to `get_idx_fits` along with `rep[[i]]`; year labels are taken
-  from `data[[i]]$years`.
+  List of length `n_models` of SPoRC data lists (`input_list$data`).
 
 - rep:
 
-  List of length `n_models`, where each element is a SPoRC report list
-  (i.e. the output of `obj$report()` after optimization). Predicted
-  index values are extracted internally via `get_idx_fits`.
+  List of length `n_models` of SPoRC report lists (`obj$rep`). The
+  observed and predicted indices are extracted with
+  [`get_idx_fits`](https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits.md).
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as the color legend label on predicted trajectories.
+  Character vector of length `n_models` with a name for each model, used
+  in the legend.
 
 ## Value
 
-A single `ggplot` object. Observed indices are shown as
-`geom_pointrange` (black) with lower and upper confidence interval
-bounds from `get_idx_fits`. Predicted indices are shown as `geom_line`
-colored by model.
+A `ggplot` object faceted by index and region.
 
 ## See also
 

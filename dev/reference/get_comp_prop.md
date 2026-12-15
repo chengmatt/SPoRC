@@ -1,11 +1,10 @@
-# Get Composition Proportions from RTMB Output
+# Get observed and predicted composition proportions
 
-Extracts and standardizes age and length composition data for fishery
-and survey fleets from RTMB model output. The function processes both
-observed and expected compositions for pooled (all populations combined)
-and population-specific data sources, returning results in both
-long-format data frames and array formats suitable for diagnostics and
-likelihood evaluation.
+Gets the observed and predicted fishery (retained and discarded) and
+survey age and length compositions from a fitted model, for both pooled
+and population-specific data. Compositions are normalized by composition
+type with ageing error applied, as the likelihood fits them, and only
+years and fleets that are used are filled in.
 
 ## Usage
 
@@ -17,68 +16,50 @@ get_comp_prop(data, rep, age_labels, len_labels, year_labels)
 
 - data:
 
-  List. RTMB input data containing observed compositions, usage flags,
-  composition types, ageing error matrices, and fleet/region/season/
-  population dimensions.
+  Data list used to fit the model, with the observed compositions,
+  `Use*` indicators, composition types and ageing error.
 
 - rep:
 
-  List. RTMB model output containing predicted compositions (`CAA`,
-  `CAL`, `DAA`, `DAL`, `SrvIAA`, `SrvIAL`) with a leading population
-  dimension that is summed to produce pooled outputs.
+  Report list from the fitted model, with the predicted compositions
+  (`CAA`, `CAL`, `DAA`, `DAL`, `SrvIAA`, `SrvIAL`). Pooled compositions
+  are summed across populations.
 
 - age_labels:
 
-  Vector. Age bin labels used in composition data.
+  Vector of age bins. Its length should match the age dimension of the
+  observed age compositions.
 
 - len_labels:
 
-  Vector. Length bin labels used in composition data.
+  Vector of length bins.
 
 - year_labels:
 
-  Vector. Labels for model years corresponding to projection or
-  estimation periods.
+  Vector of model years.
 
 ## Value
 
 A named list containing:
 
-- Fishery_Ages, Fishery_Lens:
+- `Fishery_Ages`, `Fishery_Lens`, `Fishery_Discard_Ages`,
+  `Fishery_Discard_Lens`, `Survey_Ages`, `Survey_Lens`:
 
-  Long-format data frames of observed and predicted pooled fishery age
-  and length compositions, including metadata (Region, Year, Season,
-  Age/Len, Sex, Fleet, Type).
+  Data frames of the pooled compositions, with columns `Region`, `Year`,
+  `Seas`, `Age` or `Len`, `Sex`, `Fleet`, `obs`, `pred`, `Type` and
+  `Pop` (`NA`).
 
-- Fishery_Discard_Ages, Fishery_Discard_Lens:
+- `Pop_Fishery_Ages`, `Pop_Fishery_Lens`, `Pop_Fishery_Discard_Ages`,
+  `Pop_Fishery_Discard_Lens`, `Pop_Survey_Ages`, `Pop_Survey_Lens`:
 
-  Long-format data frames for discard compositions.
+  The same for the population-specific compositions, with `Pop` filled
+  in.
 
-- Survey_Ages, Survey_Lens:
+- `Obs_*_mat`, `Pred_*_mat`:
 
-  Long-format data frames for survey-based compositions.
-
-- Pop_Fishery_Ages, Pop_Fishery_Lens, Pop_Survey_Ages, Pop_Survey_Lens:
-
-  Population-specific long-format composition outputs with an additional
-  Pop column.
-
-- Obs\_\*\_mat:
-
-  Arrays of observed compositions indexed by Region × Year × Season ×
-  Bin × Sex × Fleet (and Pop where applicable).
-
-- Pred\_\*\_mat:
-
-  Arrays of model-predicted compositions with matching dimensions to
-  observed arrays.
-
-## Details
-
-Compositions include retained catch, discard catch, and survey
-observations, and are aligned across regions, years, seasons, fleets,
-sexes, and age/length bins. Observed compositions are optionally
-filtered by usage flags defined in the input data object.
+  Arrays of observed and predicted proportions
+  `[n_regions x n_years x n_seas x n_bins x n_sexes x n_fleets]`, with a
+  leading `n_pop` dimension for the `_pop_mat` arrays.
 
 ## See also
 

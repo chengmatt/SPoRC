@@ -1,9 +1,7 @@
-# Get Plots of Biological Quantities
+# Plot biological inputs across models
 
-Generates plots of movement probabilities, natural mortality,
-weight-at-age, and maturity-at-age across one or more SPoRC model runs.
-All plots use a user-specified year index; movement plots additionally
-show all seasons and are returned as a separate plot per population.
+Plots movement, natural mortality, spawning weight-at-age and
+maturity-at-age in the terminal year across one or more SPoRC models.
 
 ## Usage
 
@@ -15,49 +13,35 @@ get_biological_plot(data, rep, model_names)
 
 - data:
 
-  List of length `n_models`, where each element is a SPoRC data list.
-  Used to extract `WAA`, `MatAA`, `ages`, `n_pop`, and
-  `do_recruits_move`.
+  List of length `n_models` of SPoRC data lists (`input_list$data`),
+  used for `WAA`, `MatAA`, `ages`, `n_pop` and `do_recruits_move`.
 
 - rep:
 
-  List of length `n_models`, where each element is a SPoRC report list
-  (i.e. the output of `obj$report()` after optimization). Must contain
+  List of length `n_models` of SPoRC report lists (`obj$rep`), used for
   `Movement` and `natmort`.
 
 - model_names:
 
-  Character vector of length `n_models` giving display names for each
-  model run. Used as color legend labels across all plots.
+  Character vector of length `n_models` with a name for each model, used
+  in the legend.
 
 ## Value
 
-A list of four elements:
+An unnamed list of four elements:
 
-- \[\[1\]\] move_plot:
+1.  A list of `n_pop` movement plots (one per population), faceted by
+    the region moved to, and by the region moved from and season. The
+    first age is left out when `do_recruits_move = 0`
 
-  A list of `n_pop` `ggplot` objects, one per population. Each plot
-  shows age-specific movement probabilities for all seasons at
-  `year_indx`, faceted by Region_To × (Region_From + Season), with lines
-  colored by model and distinguished by sex linetype. If
-  `do_recruits_move = 0`, age-1 fish are excluded. Y-axis is fixed to
-  \[0, 1\].
+2.  Natural mortality at age
 
-- \[\[2\]\] natmort_plot:
+3.  Spawning weight-at-age
 
-  Natural mortality at age at `year_indx`, faceted by Region × Sex.
-  Lines colored by model and distinguished by population linetype.
+4.  Maturity-at-age
 
-- \[\[3\]\] waa_plot:
-
-  Spawning weight-at-age at `year_indx`, faceted by Region × (Sex +
-  Season). Lines colored by model and distinguished by population
-  linetype.
-
-- \[\[4\]\] mataa_plot:
-
-  Maturity-at-age at `year_indx`, faceted by Region × (Sex + Season).
-  Lines colored by model and distinguished by population linetype.
+Plots 2 to 4 are faceted by region, and by sex and season, with one line
+type per population.
 
 ## See also
 
@@ -76,8 +60,7 @@ if (FALSE) { # \dontrun{
   plots <- get_biological_plot(
     data        = list(data1, data2),
     rep         = list(rep1, rep2),
-    model_names = c("Base", "Sensitivity"),
-    year_indx   = 40
+    model_names = c("Base", "Sensitivity")
   )
 
   plots[[1]][[1]]  # movement plot for population 1

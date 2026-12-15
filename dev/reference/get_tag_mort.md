@@ -1,11 +1,12 @@
-# Fishing and natural mortality by tagged fish in one year and season
+# Mortality of tagged fish in one year and season
 
-Builds the mortality-at-age components a tag cohort experiences over a
-single season. These depend only on the year and season, not on which
-cohort is at liberty, so both
+Returns the fishing and natural mortality at age a tag cohort
+experiences in one season. These do not depend on the cohort, so
 [`get_tagging_observation_model`](https://chengmatt.github.io/SPoRC/dev/reference/get_tagging_observation_model.md)
-and the simulation's `generate_fishery_conv_tags_recap` work them out
-once per year and season and read them back for every cohort.
+and the simulation compute them once per year and season. Only fleets
+with tagging data (`use_conv_fish_tagging = 1`) are filled, and the rest
+are zero. Tag shedding is not included in `Z_before_shed`, since it
+depends on the release cohort.
 
 ## Usage
 
@@ -32,57 +33,51 @@ get_tag_mort(
 
 - y:
 
-  Integer year index.
+  Year index.
 
 - rseas:
 
-  Integer season index.
+  Season index.
 
 - n_pop, n_regions, n_ages, n_sexes, n_fish_fleets:
 
-  Dimension sizes.
+  Model dimensions.
 
 - use_conv_fish_tagging:
 
-  Integer vector `[fish_fleet]` (0/1) flagging fleets with tagging data.
+  Whether each fishery fleet has tagging data (`0` or `1`), of length
+  `n_fish_fleets`.
 
 - Fmort:
 
-  Array `[region, year, season, fish_fleet]` of fishing mortality.
+  Fishing mortality `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
-- fish_sel, ret_sel:
+- fish_sel:
 
-  Arrays `[pop, region, year, season, age, sex, fish_fleet]` of
-  total/retained fishery selectivity.
+  Fishery selectivity
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets]`.
+
+- ret_sel:
+
+  Retention, the same dimensions as `fish_sel`.
 
 - dmr:
 
-  Array `[region, year, season, fish_fleet]` of discard mortality rate.
+  Discard mortality rate `[n_regions x n_yrs x n_seas x n_fish_fleets]`.
 
 - natmort:
 
-  Array `[pop, region, year, season, age, sex]` of natural mortality at
-  age.
+  Natural mortality at age
+  `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]`.
 
 - seasdur:
 
-  Numeric vector `[season]` of season duration (fraction of year).
+  Season durations, as fractions of a year.
 
 ## Value
 
-List with elements `FAA`, `ret_FAA`, `disc_DAA`, each
-`[pop, region, 1, age, sex, fish_fleet]`, and `Z_before_shed`,
-`[pop, region, 1, age, sex]`.
-
-## Details
-
-Only fleets flagged in `use_conv_fish_tagging` contribute; the others
-are left at zero, since tags are only ever returned by fleets that
-report them.
-
-`Z_before_shed` excludes tag shedding, which is a property of the
-release cohort rather than of the year and season. Callers add
-`exp(ln_conv_tag_shed[tc]) * seasdur[rseas]` to it.
-
-Every array argument is expected without a trailing simulation
-dimension, so the operating model slices by `sim` before calling.
+A list with `FAA`, `ret_FAA` and `disc_DAA` (total, retained and dead
+discard fishing mortality)
+`[n_pop x n_regions x 1 x n_ages x n_sexes x n_fish_fleets]`, and
+`Z_before_shed` (total mortality without shedding)
+`[n_pop x n_regions x 1 x n_ages x n_sexes]`.

@@ -1,6 +1,6 @@
-# Set the solved cells from the cells that keep an innovation
+# Set the solved dsem cells from the cells with an innovation
 
-Set the solved cells from the cells that keep an innovation
+Set the solved dsem cells from the cells with an innovation
 
 ## Usage
 
@@ -12,11 +12,11 @@ set_dsem_solved_cells(x_grid, mu_grid, solve_mat, dsem_cells)
 
 - x_grid:
 
-  Matrix `[year, series]`, the solved cells overwritten.
+  Grid values `[year x series]`.
 
 - mu_grid:
 
-  Matrix `[year, series]` of series means.
+  Series means `[year x series]`.
 
 - solve_mat:
 

@@ -1,9 +1,10 @@
-# Build annual transition matrices for the plus-group analytical solution
+# Build annual transition matrices for the plus group
 
-Constructs the four annual transition matrices needed to solve for the
-equilibrium plus-group abundance analytically. Each matrix accumulates
-survival and movement across all seasons for either the penultimate age
-or the plus-group age, under either unfished or fished conditions.
+Builds the annual survival and movement matrices for the penultimate age
+and the plus group, under unfished and fished conditions, by combining
+each season in turn. These are used by
+[`solve_plus_group`](https://chengmatt.github.io/SPoRC/dev/reference/solve_plus_group.md)
+to solve for the equilibrium plus group. Inputs are for one population.
 
 ## Usage
 
@@ -29,104 +30,74 @@ build_plus_group_T(
 
 - M_penult:
 
-  Numeric matrix `[n_regions, n_seas]`. Natural mortality for the
-  penultimate age, a rate per year, scaled by `seasdur` inside.
+  Natural mortality for the penultimate age, as an annual rate
+  `[n_regions x n_seas]`.
 
 - M_plus:
 
-  Numeric matrix `[n_regions, n_seas]`. The same for the plus group.
+  Natural mortality for the plus group, as an annual rate
+  `[n_regions x n_seas]`.
 
 - F_penult:
 
-  Numeric matrix `[n_regions, n_seas]`. Total fishing mortality per
-  season for the penultimate age, already summed across fleets.
+  Fishing mortality per season for the penultimate age, summed across
+  fleets `[n_regions x n_seas]`.
 
 - F_plus:
 
-  Numeric matrix `[n_regions, n_seas]`. Total fishing mortality per
-  season for the plus-group age.
+  Fishing mortality per season for the plus group, summed across fleets
+  `[n_regions x n_seas]`.
 
 - Mov_penult:
 
-  Numeric array `[n_regions, n_regions, n_seas]`. Movement transition
-  matrices for the penultimate age. Entry `[r1, r2, s]` is the
-  probability of moving from region `r1` to region `r2` in season `s`.
+  Movement matrices for the penultimate age, from region (rows) to
+  region (columns) `[n_regions x n_regions x n_seas]`.
 
 - Mov_plus:
 
-  Numeric array `[n_regions, n_regions, n_seas]`. Movement transition
-  matrices for the plus-group age.
+  Movement matrices for the plus group
+  `[n_regions x n_regions x n_seas]`.
 
 - n_regions:
 
-  Integer. Number of spatial regions.
+  Number of regions.
 
 - n_seas:
 
-  Integer. Number of seasons.
+  Number of seasons.
 
 - seasdur:
 
-  Numeric vector `[n_seas]`. Fractional duration of each season (must
-  sum to one).
+  Duration of each season as a fraction of the year `[n_seas]`.
 
 - Mrate_penult:
 
-  Numeric array `[n_regions, n_regions, n_seas]`. Instantaneous movement
-  rate matrices (generator \\Q\\) for the penultimate age, in the same
-  `[from, to]` convention as `Mov_penult`. Required when
-  `move_timing = 2`, ignored otherwise.
+  Instantaneous movement rates for the penultimate age
+  `[n_regions x n_regions x n_seas]` (default = `NULL`). Required when
+  `move_timing = 2`.
 
 - Mrate_plus:
 
-  Numeric array `[n_regions, n_regions, n_seas]`. Instantaneous movement
-  rate matrices for the plus-group age. Required when `move_timing = 2`,
-  ignored otherwise.
+  Instantaneous movement rates for the plus group
+  `[n_regions x n_regions x n_seas]` (default = `NULL`). Required when
+  `move_timing = 2`.
 
 - move_timing:
 
-  Integer flag for movement/mortality sequencing: `0` = movement then
-  mortality (default), `1` = mortality then movement, `2` = continuous.
+  Order of movement and mortality within a season (default = `0`): `0`
+  movement then mortality, `1` mortality then movement, `2` continuous.
   See
   [`build_seas_operator`](https://chengmatt.github.io/SPoRC/dev/reference/build_seas_operator.md).
 
 - expm_nsub:
 
-  Integer controlling how the matrix exponential is evaluated under
-  `move_timing = 2`: `0` uses
+  Matrix exponential method under `move_timing = 2` (default = `0`): `0`
+  uses
   [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
-  \\n \ge 1\\ uses \\n\\ implicit backward Euler substeps. See
+  while a value \\n \ge 1\\ uses \\n\\ backward Euler substeps. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
-A named list with four transition matrices, each of dimension
-`[n_regions, n_regions]`:
-
-- `T_penult_unfished`:
-
-  Annual transition for the penultimate age under unfished conditions.
-
-- `T_plus_unfished`:
-
-  Annual transition for the plus-group age under unfished conditions.
-
-- `T_penult_fished`:
-
-  Annual transition for the penultimate age under fished conditions.
-
-- `T_plus_fished`:
-
-  Annual transition for the plus-group age under fished conditions.
-
-## Details
-
-The equilibrium plus-group vector \\N\_+\\ satisfies \$\$N\_+ = T\_+
-N\_+ + T\_{n-1} N\_{n-1}\$\$ which rearranges to \\(I - T\_+) N\_+ =
-T\_{n-1} N\_{n-1}\\, solved in
-[`solve_plus_group`](https://chengmatt.github.io/SPoRC/dev/reference/solve_plus_group.md).
-
-All arguments are sliced by the caller to remove the population
-dimension, so this helper works identically for the single-population
-spatial case (`global_Fmsy`, `local_Fmsy_sglpop`) and the
-multi-population case (`global_SPR`, `local_Fmsy_multipop`).
+A list of four `[n_regions x n_regions]` matrices: `T_penult_unfished`,
+`T_plus_unfished`, `T_penult_fished` and `T_plus_fished`.

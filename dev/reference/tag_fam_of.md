@@ -1,7 +1,7 @@
-# Classify conventional tag likelihood family
+# Classify the conventional tag likelihood family
 
-Maps a conventional tag likelihood type code to a coarse family label
-used for OSA packing and evaluation.
+Maps a tag likelihood code to the family used when packing and
+evaluating OSA residuals.
 
 ## Usage
 
@@ -13,13 +13,10 @@ tag_fam_of(like_type)
 
 - like_type:
 
-  Integer likelihood type code:
-
-  - 0, 1: count-based (Poisson / NB)
-
-  - 2, 3, 4, 5: composition-based (multinomial / Dirichlet-multinomial)
+  Tag likelihood code: `0` and `1` (Poisson, negative binomial) are
+  counts, and `2` to `5` (multinomial, Dirichlet-multinomial) are
+  compositions.
 
 ## Value
 
-A character scalar: \`"count"\`, \`"comp"\`, or \`NA\` if the code is
-not recognized.
+`"count"`, `"comp"`, or `NA` if the code is not recognized.

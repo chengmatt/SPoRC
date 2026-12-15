@@ -1,7 +1,8 @@
-# Derive relative difference from terminal year from a retrospective analysis.
+# Get relative differences from the terminal year of a retrospective analysis
 
-Derive relative difference from terminal year from a retrospective
-analysis.
+Computes the relative difference of each peel from the full-data model
+(the peel's estimate minus the full-data estimate, divided by the
+full-data estimate) for spawning stock biomass and recruitment.
 
 ## Usage
 
@@ -13,12 +14,16 @@ get_retrospective_relative_difference(retro_data)
 
 - retro_data:
 
-  Dataframe outputted from do_retrospective function
+  Data frame from
+  [`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md)
+  (the `retro_df` element when `return_models = TRUE`).
 
 ## Value
 
-Returns a data frame with relative difference of SSB and recruitment
-from the terminal year
+A data frame with columns `Pop` and `Region` (as labels such as
+`"Region 1"`), `Year`, `Type` (`"SSB"` or `"Recruitment"`), `peel` (peel
+number, as character), and `rd` (relative difference from the full-data
+model, `NA` for years a peel removed).
 
 ## See also
 

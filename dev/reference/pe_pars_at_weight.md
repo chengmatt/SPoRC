@@ -1,9 +1,9 @@
-# Process error parameters a weighted penalty draws at
+# Process error parameters at a penalty weight
 
-A penalty multiplied by `wt` is, up to a constant, the density of the
-same process with its variance divided by `wt`: each log sd is lowered
-by `log(wt) / 2` under iid, a random walk or the separable AR1, and the
-3D GMRF's log variance by `log(wt)`. The correlations are unchanged.
+A penalty multiplied by `wt` is the density of the same process with its
+variance divided by `wt`. Each log sd is lowered by `log(wt) / 2` under
+iid, random walk or separable AR1, and the 3D GMRF log variance by
+`log(wt)`. Correlations are unchanged.
 
 ## Usage
 
@@ -15,11 +15,13 @@ pe_pars_at_weight(pe_pars, PE_model, wt)
 
 - pe_pars:
 
-  Array `[1, 1, slot, sex]` for one region and fleet.
+  Process error parameters for one region and fleet
+  `[1 x 1 x n_pars x n_sexes]`.
 
 - PE_model:
 
-  Integer process code, as `Get_PE_loglik` reads it.
+  Process code, as in
+  [`Get_PE_loglik`](https://chengmatt.github.io/SPoRC/dev/reference/Get_PE_loglik.md).
 
 - wt:
 

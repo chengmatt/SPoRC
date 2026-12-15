@@ -1,10 +1,9 @@
-# Year's discards of a fleet in one region
+# A fleet's discards for the year in one region
 
 Total discards, or the discarded fraction of the total catch, summed
-over every season and the populations given before any ratio is taken,
-so a fraction is the year's discards over the year's catch rather than a
-sum of seasonal fractions. Mirrors `get_discard_pred` in the estimation
-model.
+over seasons and populations before any fraction is taken, as
+[`get_discard_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_discard_pred.md)
+in the estimation model.
 
 ## Usage
 
@@ -20,13 +19,13 @@ year_discard_total(sim_env, r, y, f, sim, pops)
 
 - r, y, f, sim:
 
-  Region, year, fleet and replicate.
+  Region, year, fleet and replicate indices.
 
 - pops:
 
-  Populations summed: all of them for the regional data source, one for
+  Populations to sum: all of them for the regional data source, one for
   the population-specific one.
 
 ## Value
 
-Scalar, in the fleet's `discard_units`.
+Discards in the fleet's `discard_units`.

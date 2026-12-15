@@ -1,14 +1,12 @@
-# Map unstructured Markov movement parameters
+# Map the movement mean parameters
 
-Internal helper called by
+Helper function used by
 [`Setup_Mod_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)
-to construct the TMB/RTMB factor maps for `move_pars` (unstructured
-Markov transitions), `log_move_diffusion_pars` (CTMC diffusion), and
-`move_preference_pars` (CTMC taxis). Under the unstructured Markov
-formulation (`move_type = 0`), parameters within each block combination
-share a common estimation index; for CTMC (`move_type = 1`), `move_pars`
-is mapped entirely to `NA` and only the CTMC-specific arrays are
-activated.
+to build the maps for `move_pars` (unstructured movement),
+`log_move_diffusion_pars` and `move_preference_pars` (CTMC movement).
+Under unstructured movement, cells in the same combination of blocks
+share a parameter and the CTMC parameters are mapped off, while under
+CTMC movement `move_pars` is mapped off.
 
 ## Usage
 
@@ -28,57 +26,34 @@ do_move_pars_mapping(
 
 - input_list:
 
-  Named list with `$data`, `$par`, and `$map` sublists, as constructed
-  by upstream setup functions.
+  Input list with `$data`, `$par` and `$map`.
 
 - Movement_popblk_spec:
 
-  `"constant"` for population-invariant movement, or a list of integer
-  vectors partitioning populations into blocks that share parameters.
+  Population blocks, `"constant"` or a list of population indices.
 
 - Movement_ageblk_spec:
 
-  `"constant"` for age-invariant movement, or a list of integer vectors
-  defining age blocks.
+  Age blocks, `"constant"` or a list of age indices.
 
 - Movement_yearblk_spec:
 
-  `"constant"` for time-invariant movement, or a list of integer vectors
-  defining year blocks.
+  Year blocks, `"constant"` or a list of year indices.
 
 - Movement_sexblk_spec:
 
-  `"constant"` for sex-invariant movement, or a list of integer vectors
-  defining sex blocks.
+  Sex blocks, `"constant"` or a list of sex indices.
 
 - Movement_seasblk_spec:
 
-  `"constant"` for season-invariant movement, or a list of integer
-  vectors defining season blocks.
+  Season blocks, `"constant"` or a list of season indices.
 
 - use_fixed_movement:
 
-  Integer flag. `1` = movement rates are externally supplied; all
-  `move_pars` are mapped to `NA` and not estimated. `0` = movement is
-  estimated.
+  Whether movement is fixed (`1`), in which case every `move_pars` is
+  mapped off, or estimated (`0`).
 
 ## Value
 
-The input `input_list` with three `$map` entries updated:
-
-- `$map$move_pars`:
-
-  Factor vector for unstructured Markov transition parameters. Under
-  `move_type = 0` with estimated movement, cells within the same block
-  receive the same integer index; cells outside a spatial model or with
-  fixed movement are `NA`. Entirely `NA` under `move_type = 1`.
-
-- `$map$log_move_diffusion_pars`:
-
-  Factor vector for CTMC diffusion parameters. Active (sequential
-  integers) under `move_type = 1`; entirely `NA` under `move_type = 0`.
-
-- `$map$move_preference_pars`:
-
-  Factor vector for CTMC preference (taxis) parameters. Active under
-  `move_type = 1`; entirely `NA` under `move_type = 0`.
+Updated `input_list` with the maps of `move_pars`,
+`log_move_diffusion_pars` and `move_preference_pars`.

@@ -88,10 +88,10 @@
 <code>SPoRC::Setup_x</code> functions. Note that when
 <code>n_sexes &gt; 1</code>, the first dimension will always be females
 and the second dimension will always be males.</p>
-<p><code>label_dims(input_list$par, input_list$data)</code> returns a
-copy of the parameter list with these dimensions named and labeled with
-calendar years and ages; see the model report article for the
-details.</p>
+<p>Note that <code>label_dims(input_list$par, input_list$data)</code>
+can be used to return a copy of <code>input_list$par</code>, where these
+dimensions are named and labeled with calendar years and ages (see the
+model report vignette for further details).</p>
 <div class="section level2">
 <h2 id="fishery-removals">Fishery Removals<a class="anchor" aria-label="anchor" href="#fishery-removals"></a>
 </h2>
@@ -128,19 +128,18 @@ likelihood. Only used when
 <td><code>ln_sigmaF</code></td>
 <td><code>n_regions × n_seas × n_fish_fleets</code></td>
 <td>Log-scale standard deviation for fishing mortality process error
-(used under all three <code>Fdev_model</code> structures:
-<code>"iid"</code>, <code>"rw"</code>, <code>"ar1"</code>)</td>
+(used for all <code>Fdev_model</code> options: <code>"iid"</code>,
+<code>"rw"</code>, <code>"ar1"</code>)</td>
 <td>0</td>
 </tr>
 <tr class="even">
 <td><code>Fdev_rho</code></td>
 <td><code>n_regions × n_seas × n_fish_fleets</code></td>
 <td>Unconstrained AR1 correlation parameter for fishing mortality
-deviations, transformed to <code>(-1, 1)</code> via
+deviations, transformed to <code>(-1, 1)</code> with
 <code>2 / (1 + exp(-2x)) - 1</code>. Only used when
-<code>Fdev_model = "ar1"</code>; mapped to <code>NA</code> (unused)
-otherwise regardless of <code>Fdev_rho_spec</code>
-</td>
+<code>Fdev_model = "ar1"</code>, and mapped off otherwise (regardless of
+<code>Fdev_rho_spec</code>)</td>
 <td>0</td>
 </tr>
 <tr class="odd">
@@ -152,25 +151,24 @@ otherwise regardless of <code>Fdev_rho_spec</code>
 <tr class="even">
 <td><code>init_F_par</code></td>
 <td><code>n_regions × n_seas × n_fish_fleets</code></td>
-<td>Initial fishing mortality applied to the equilibrium age structure.
-Under <code>init_F_form = "prop"</code> (default) it is a logit-scale
-proportion of <code>exp(ln_F_mean)</code>; under <code>"abs"</code> it
-is the log of the initial F itself. Estimated only under
-<code>init_F_spec = "est"</code>
+<td>Initial fishing mortality used to derive the equilibrium age
+structure. When <code>init_F_form = "prop"</code> (default), this is a
+logit-scale proportion of <code>exp(ln_F_mean)</code>, while when
+<code>init_F_form = "abs"</code>, this is the log of the initial fishing
+mortality. Only estimated when <code>init_F_spec = "est"</code>
 </td>
-<td>Effectively zero: <code>qlogis(1e-10)</code> under
-<code>"prop"</code>, <code>log(1e-100)</code> under
-<code>"abs"</code>
-</td>
+<td>Effectively zero (<code>qlogis(1e-10)</code> for
+<code>"prop"</code>, <code>log(1e-100)</code> for
+<code>"abs"</code>)</td>
 </tr>
 <tr class="odd">
 <td><code>ln_F_devs</code></td>
 <td><code>n_regions × n_years × n_seas × n_fish_fleets</code></td>
 <td>Log-scale annual fishing mortality deviations (can be specified as
-random effects). Process error structure set via
-<code>Fdev_model</code>: <code>"iid"</code> (default),
-<code>"rw"</code>, or <code>"ar1"</code>; catch-active years need not be
-contiguous for <code>"rw"</code>/<code>"ar1"</code> (see
+random effects). The process error structure is specified with
+<code>Fdev_model</code> (<code>"iid"</code> (default),
+<code>"rw"</code>, or <code>"ar1"</code>), and years with catch do not
+need to be contiguous for <code>"rw"</code> and <code>"ar1"</code> (see
 <code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>)</td>
 <td>0</td>
 </tr>
@@ -205,9 +203,10 @@ error</td>
 <td><code>logit_dmr_devs</code></td>
 <td><code>n_regions × n_years × n_seas × n_fish_fleets</code></td>
 <td>Logit-scale annual discard mortality rate deviations (can be
-specified as random effects). Fixed at zero by default;
-<code>dmr_dev_spec = "est_all"</code> estimates a deviation in every
-fished cell, whether or not discard data are present there (see
+specified as random effects). Fixed at zero by default, while
+<code>dmr_dev_spec = "est_all"</code> estimates a deviation for every
+region, year, season, and fleet with fishing, regardless of whether
+discard data are available (see
 <code><a href="../articles/t_model_options.html">vignette("t_model_options")</a></code>)</td>
 <td>0</td>
 </tr>
@@ -217,14 +216,15 @@ fished cell, whether or not discard data are present there (see
 <div class="section level2">
 <h2 id="age-disaggregated-observations">Age-Disaggregated Observations<a class="anchor" aria-label="anchor" href="#age-disaggregated-observations"></a>
 </h2>
-<p>Estimated only when a fleet fits catch, discards or an index at age.
-Each is keyed by age and fleet through an integer matrix in which equal
-entries share a parameter and <code>NA</code> excludes one, so one
-structure gives a standard deviation per age, per age group, or per
-fleet. See <code><a href="../articles/t_model_options.html">vignette("t_model_options")</a></code>. The age dimension
-is the observed ages, <code>n_obs_ages</code>, the columns of the
-fleet’s ageing error matrix, which equals <code>n_ages</code> under the
-default identity matrix.</p>
+<p>These parameters are only estimated when a fleet is fit to catch,
+discards, or an index at age. Each is shared across ages and fleets
+using an integer matrix, where equal values share a parameter and
+<code>NA</code> excludes a parameter, such that a standard deviation can
+be estimated for each age, age group, or fleet (see
+<code><a href="../articles/t_model_options.html">vignette("t_model_options")</a></code>). The age dimension is the
+number of observed ages (<code>n_obs_ages</code>), which are the columns
+of the ageing error matrix for that fleet, and is equal to
+<code>n_ages</code> under the default identity matrix.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -242,15 +242,15 @@ default identity matrix.</p>
 <tr class="odd">
 <td><code>ln_sigmaCAA</code></td>
 <td><code>n_obs_ages × n_sexes × n_fish_fleets</code></td>
-<td>Log-scale standard deviation for the catch-at-age likelihood. Keyed
-by <code>sigmaCAA_key</code>
+<td>Log-scale standard deviation for the catch-at-age likelihood, shared
+according to <code>sigmaCAA_key</code>
 </td>
 <td>log(0.5)</td>
 </tr>
 <tr class="even">
 <td><code>ln_sigmaCAA_pop</code></td>
 <td><code>n_pop × n_obs_ages × n_sexes × n_fish_fleets</code></td>
-<td>Population-specific counterpart, keyed by
+<td>Population-specific counterpart, shared according to
 <code>sigmaCAA_pop_key</code>
 </td>
 <td>log(0.5)</td>
@@ -259,14 +259,14 @@ by <code>sigmaCAA_key</code>
 <td><code>ln_sigmaDAA</code></td>
 <td><code>n_obs_ages × n_sexes × n_fish_fleets</code></td>
 <td>Log-scale standard deviation for the discard-at-age likelihood,
-keyed by <code>sigmaDAA_key</code>
+shared according to <code>sigmaDAA_key</code>
 </td>
 <td>log(0.5)</td>
 </tr>
 <tr class="even">
 <td><code>ln_sigmaDAA_pop</code></td>
 <td><code>n_pop × n_obs_ages × n_sexes × n_fish_fleets</code></td>
-<td>Population-specific counterpart, keyed by
+<td>Population-specific counterpart, shared according to
 <code>sigmaDAA_pop_key</code>
 </td>
 <td>log(0.5)</td>
@@ -274,8 +274,8 @@ keyed by <code>sigmaDAA_key</code>
 <tr class="odd">
 <td><code>ln_sigmaSrvIdxAA</code></td>
 <td><code>n_obs_ages × n_sexes × n_srv_fleets</code></td>
-<td>Log-scale standard deviation for the survey index at age, keyed by
-<code>sigmaSrvIdxAA_key</code>
+<td>Log-scale standard deviation for the survey index-at-age likelihood,
+shared according to <code>sigmaSrvIdxAA_key</code>
 </td>
 <td>log(0.5)</td>
 </tr>
@@ -288,10 +288,10 @@ keyed by <code>sigmaDAA_key</code>
 <tr class="odd">
 <td><code>trans_rho_catch</code></td>
 <td><code>n_regions × n_sexes × n_fish_fleets</code></td>
-<td>Unconstrained AR(1) correlation across ages for catch at age.
-Transformed to <code>(-1, 1)</code> by <code><a href="../reference/rho_trans.html">rho_trans()</a></code>. Shared
-according to <code>rho_catch_spec</code>, one per fleet by default, and
-mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
+<td>Unconstrained AR(1) correlation across ages for catch-at-age,
+transformed to <code>(-1, 1)</code> with <code><a href="../reference/rho_trans.html">rho_trans()</a></code>.
+Shared according to <code>rho_catch_spec</code> (one per fleet by
+default), and mapped off unless <code>AgeObsCorr_catch</code> is
 <code>"1dar1"</code> or <code>"2dar1"</code>
 </td>
 <td>0</td>
@@ -299,7 +299,7 @@ mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
 <tr class="even">
 <td><code>trans_rho_catch_year</code></td>
 <td><code>n_regions × n_sexes × n_fish_fleets</code></td>
-<td>Correlation across years, read only under
+<td>Correlation across years for catch-at-age, only used when
 <code>AgeObsCorr_catch = "2dar1"</code>
 </td>
 <td>0</td>
@@ -307,9 +307,9 @@ mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
 <tr class="odd">
 <td><code>trans_rho_catch_us</code></td>
 <td><code>n_pairs × n_regions × n_sexes × n_fish_fleets</code></td>
-<td>Unconstrained entries of the unstructured across-age correlation,
-<code>n_pairs = n_obs_ages(n_obs_ages - 1)/2</code>. Read only under
-<code>AgeObsCorr_catch = "us"</code>
+<td>Unconstrained parameters for the unstructured correlation across
+ages, where <code>n_pairs = n_obs_ages(n_obs_ages - 1)/2</code>. Only
+used when <code>AgeObsCorr_catch = "us"</code>
 </td>
 <td>0</td>
 </tr>
@@ -319,7 +319,7 @@ mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
 <code>trans_rho_discard_us</code>
 </td>
 <td>as above</td>
-<td>As above, for discards at age</td>
+<td>Same as above, for discards-at-age</td>
 <td>0</td>
 </tr>
 <tr class="odd">
@@ -330,7 +330,7 @@ mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
 <td>
 <code>n_regions × n_sexes × n_srv_fleets</code> (and
 <code>n_pairs × …</code>)</td>
-<td>As above, for the survey index at age</td>
+<td>Same as above, for the survey index-at-age</td>
 <td>0</td>
 </tr>
 <tr class="even">
@@ -341,9 +341,9 @@ mapped to <code>NA</code> unless <code>AgeObsCorr_catch</code> is
 </td>
 <td>as above with a leading <code>n_pop</code>
 </td>
-<td>Population-specific counterparts, with their own <code>_year</code>
-and <code>_us</code> forms. The <code>_pop</code> data sources have
-their own correlation rather than borrowing the aggregated one</td>
+<td>Population-specific counterparts (with their own <code>_year</code>
+and <code>_us</code> forms), which are estimated separately from the
+region-aggregated correlations</td>
 <td>0</td>
 </tr>
 </tbody>
@@ -375,12 +375,12 @@ their own correlation rather than borrowing the aggregated one</td>
 <tr class="even">
 <td><code>fishsel_pe_pars</code></td>
 <td><code>n_regions × max(4, n_sel_pars) × n_sexes × n_fish_fleets</code></td>
-<td>Process error parameters for time-varying selectivity: sigma
-(iid/rw), or partial correlations + log-variance (semi-parametric
-forms), see [Fishery and Survey Selectivity] in
-<code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>. Second dimension is 4 unless
-the selectivity form itself needs more parameters (e.g. double-normal,
-non-parametric)</td>
+<td>Process error parameters for time-varying selectivity, which include
+sigma (iid and random walk), or partial correlations and the log
+variance (semi-parametric forms). See Fishery and Survey Selectivity in
+<code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>. The second dimension is 4,
+unless the selectivity form requires more parameters (e.g., double
+normal, non-parametric)</td>
 <td>0</td>
 </tr>
 <tr class="odd">
@@ -394,29 +394,29 @@ random effects)</td>
 <tr class="even">
 <td><code>ln_fishsel_bin_devs</code></td>
 <td><code>n_regions × (n_years + n_proj_yrs_devs) × n_bins × n_sexes × n_fish_fleets</code></td>
-<td>Log-scale bin-override selectivity deviations. Bins named in
-<code>fish_sel_bin_dev_bins</code> take <code>exp(deviation)</code> as
-their selectivity outright, replacing the functional form for that bin;
-all other cells are fixed at zero and unused (can be specified as random
-effects)</td>
+<td>Log-scale bin-override selectivity deviations (can be specified as
+random effects). Bins specified in <code>fish_sel_bin_dev_bins</code>
+use <code>exp(deviation)</code> as their selectivity, replacing the
+functional form for that bin, while all other deviations are fixed at
+zero and not used</td>
 <td>0</td>
 </tr>
 <tr class="odd">
 <td><code>fishsel_bin_devs_pe_pars</code></td>
 <td><code>n_regions × n_bins × n_sexes × n_fish_fleets</code></td>
 <td>Log-scale process error standard deviations for the bin-override
-deviations. Only estimated for overridden bins whose fleet requests iid
-or random walk structure via <code>cont_tv_fishsel_bin_devs</code>
-</td>
+deviations. Only estimated for bin-override bins where
+<code>cont_tv_fishsel_bin_devs</code> specifies an iid or random walk
+structure</td>
 <td>0</td>
 </tr>
 <tr class="even">
 <td><code>ln_fishsel_sex_scale</code></td>
 <td><code>n_regions × n_blocks × n_sexes × n_fish_fleets</code></td>
-<td>Log-scale constant multiplying the realized selectivity curve of
-every sex beyond the first (<code>fish_sel_sex_offset = "scale"</code>
-or <code>"par_scale"</code>). The first sex is the reference and its
-slots are never estimated; only the blocks a fleet has are</td>
+<td>Log-scale constant multiplied with the selectivity curve of each sex
+after the first (<code>fish_sel_sex_offset = "scale"</code> or
+<code>"par_scale"</code>). The first sex is the reference and is never
+estimated, and only blocks used by a fleet are estimated</td>
 <td>0</td>
 </tr>
 <tr class="odd">
@@ -449,9 +449,9 @@ be specified as random effects)</td>
 <tr class="odd">
 <td><code>ln_retsel_sex_scale</code></td>
 <td><code>n_regions × n_blocks × n_sexes × n_fish_fleets</code></td>
-<td>Log-scale curve multiplier for sexes beyond the first on retention
-selectivity (see <code>ln_fishsel_sex_scale</code> above;
-<code>ret_sel_sex_offset</code>)</td>
+<td>Log-scale constant multiplied with the retention selectivity curve
+of each sex after the first (see <code>ln_fishsel_sex_scale</code>
+above, <code>ret_sel_sex_offset</code>)</td>
 <td>0</td>
 </tr>
 <tr class="even">
@@ -463,12 +463,13 @@ bin-override deviations</td>
 </tr>
 </tbody>
 </table>
-<p>Note that <code>fish_fixed_sel_pars</code> holds parameters on the
-scale of the chosen functional form: log scale for most forms, logit
-scale for the <code>"nonpar"</code> form and for asymptote parameters,
-and log scale per bin for the <code>"nonparlog"</code> form (where each
-year’s curve is standardized to average one over the bins named in
-<code>fish_sel_norm_bins</code>, every bin by default).</p>
+<p>Note that <code>fish_fixed_sel_pars</code> are on the scale of the
+selectivity functional form, which is the log scale for most forms, the
+logit scale for the <code>"nonpar"</code> form and for asymptote
+parameters, and the log scale for each bin under the
+<code>"nonparlog"</code> form (where selectivity in each year is
+standardized to average one across the bins specified in
+<code>fish_sel_norm_bins</code>, which defaults to all bins).</p>
 </div>
 <div class="section level2">
 <h2 id="fishery-catchability">Fishery Catchability<a class="anchor" aria-label="anchor" href="#fishery-catchability"></a>
@@ -496,8 +497,8 @@ year’s curve is standardized to average one over the bins named in
 <tr class="even">
 <td><code>ln_fish_q_devs</code></td>
 <td><code>n_regions × n_years × n_fish_fleets</code></td>
-<td>Log-scale annual deviations about the mean fishery catchability,
-under <code>fish_q_model</code>
+<td>Log-scale annual deviations from the mean fishery catchability, with
+the process error structure specified by <code>fish_q_model</code>
 </td>
 <td>0</td>
 </tr>
@@ -511,8 +512,8 @@ deviations</td>
 <tr class="even">
 <td><code>fish_q_rho</code></td>
 <td><code>n_regions × n_fish_fleets</code></td>
-<td>Unconstrained ar1 correlation of the fishery catchability
-deviations, read only under <code>fish_q_model = "ar1"</code>
+<td>Unconstrained AR1 correlation of the fishery catchability
+deviations, only used when <code>fish_q_model = "ar1"</code>
 </td>
 <td>0</td>
 </tr>
@@ -520,17 +521,17 @@ deviations, read only under <code>fish_q_model = "ar1"</code>
 <td><code>ln_sigmaFishIdx</code></td>
 <td><code>n_fish_fleets</code></td>
 <td>Log-scale estimated component of the region-aggregated fishery index
-standard deviation. It is added to the reported standard errors, added
-in quadrature, or replaces them under
-<code>sigmaFishIdx_spec = "est_additive"</code>,
-<code>"est_quadrature"</code> or <code>"est_replace"</code>, and is not
-used under <code>"fix"</code> (default)</td>
+standard deviation. This is added to the supplied standard errors
+(<code>sigmaFishIdx_spec = "est_additive"</code>), added in quadrature
+(<code>"est_quadrature"</code>), or replaces them
+(<code>"est_replace"</code>), and is not used when
+<code>sigmaFishIdx_spec = "fix"</code> (default)</td>
 <td>log(0.01)</td>
 </tr>
 <tr class="even">
 <td><code>ln_sigmaFishIdx_pop</code></td>
 <td><code>n_fish_fleets</code></td>
-<td>Population-specific counterpart, under
+<td>Population-specific counterpart, specified with
 <code>sigmaFishIdx_pop_spec</code>
 </td>
 <td>log(0.01)</td>
@@ -799,9 +800,10 @@ bin correlations</td>
 <tr class="odd">
 <td><code>ln_Fish_caal_theta</code></td>
 <td><code>n_regions × n_sexes × n_fish_fleets</code></td>
-<td>Log-scale overdispersion for fishery conditional age-at-length data,
-one per region and sex and shared across length bins. Estimated only
-under <code>Fish_caal_LikeType = "Dirichlet-Multinomial"</code>
+<td>Log-scale overdispersion parameter for fishery conditional
+age-at-length data, with one per region and sex (shared across length
+bins). Only estimated when
+<code>Fish_caal_LikeType = "Dirichlet-Multinomial"</code>
 </td>
 <td>0</td>
 </tr>
@@ -864,8 +866,8 @@ random effects)</td>
 <tr class="odd">
 <td><code>ln_srvsel_sex_scale</code></td>
 <td><code>n_regions × n_blocks × n_sexes × n_srv_fleets</code></td>
-<td>Log-scale curve multiplier for sexes beyond the first on survey
-selectivity (see <code>ln_fishsel_sex_scale</code> in <a href="#fishery-selectivity">Fishery Selectivity</a>;
+<td>Log-scale constant multiplied with the survey selectivity curve of
+each sex after the first (see <code>ln_fishsel_sex_scale</code> in <a href="#fishery-selectivity">Fishery Selectivity</a>,
 <code>srv_sel_sex_offset</code>)</td>
 <td>0</td>
 </tr>
@@ -908,8 +910,8 @@ estimated) for fleets whose catchability is solved analytically via
 <tr class="even">
 <td><code>ln_srv_q_devs</code></td>
 <td><code>n_regions × n_years × n_srv_fleets</code></td>
-<td>Log-scale annual deviations about the mean survey catchability,
-under <code>srv_q_model</code>
+<td>Log-scale annual deviations from the mean survey catchability, with
+the process error structure specified by <code>srv_q_model</code>
 </td>
 <td>0</td>
 </tr>
@@ -923,8 +925,8 @@ deviations</td>
 <tr class="even">
 <td><code>srv_q_rho</code></td>
 <td><code>n_regions × n_srv_fleets</code></td>
-<td>Unconstrained ar1 correlation of the survey catchability deviations,
-read only under <code>srv_q_model = "ar1"</code>
+<td>Unconstrained AR1 correlation of the survey catchability deviations,
+only used when <code>srv_q_model = "ar1"</code>
 </td>
 <td>0</td>
 </tr>
@@ -932,17 +934,17 @@ read only under <code>srv_q_model = "ar1"</code>
 <td><code>ln_sigmaSrvIdx</code></td>
 <td><code>n_srv_fleets</code></td>
 <td>Log-scale estimated component of the region-aggregated survey index
-standard deviation. It is added to the reported standard errors, added
-in quadrature, or replaces them under
-<code>sigmaSrvIdx_spec = "est_additive"</code>,
-<code>"est_quadrature"</code> or <code>"est_replace"</code>, and is not
-used under <code>"fix"</code> (default)</td>
+standard deviation. This is added to the supplied standard errors
+(<code>sigmaSrvIdx_spec = "est_additive"</code>), added in quadrature
+(<code>"est_quadrature"</code>), or replaces them
+(<code>"est_replace"</code>), and is not used when
+<code>sigmaSrvIdx_spec = "fix"</code> (default)</td>
 <td>log(0.01)</td>
 </tr>
 <tr class="even">
 <td><code>ln_sigmaSrvIdx_pop</code></td>
 <td><code>n_srv_fleets</code></td>
-<td>Population-specific counterpart, under
+<td>Population-specific counterpart, specified with
 <code>sigmaSrvIdx_pop_spec</code>
 </td>
 <td>log(0.01)</td>
@@ -1093,9 +1095,10 @@ bin correlations</td>
 <tr class="odd">
 <td><code>ln_Srv_caal_theta</code></td>
 <td><code>n_regions × n_sexes × n_srv_fleets</code></td>
-<td>Log-scale overdispersion for survey conditional age-at-length data,
-one per region and sex and shared across length bins. Estimated only
-under <code>Srv_caal_LikeType = "Dirichlet-Multinomial"</code>
+<td>Log-scale overdispersion parameter for survey conditional
+age-at-length data, with one per region and sex (shared across length
+bins). Only estimated when
+<code>Srv_caal_LikeType = "Dirichlet-Multinomial"</code>
 </td>
 <td>0</td>
 </tr>
@@ -1137,11 +1140,11 @@ blocks)</td>
 <div class="section level2">
 <h2 id="growth">Growth<a class="anchor" aria-label="anchor" href="#growth"></a>
 </h2>
-<p>Estimated only when <code>growth_model</code> is
-<code>"vb_schnute"</code> or <code>"richards"</code>, which build the
-size-age transition inside the model. <code>n_growth_pars</code> is 5
-under <code>"vb_schnute"</code> (L1, L2, K, CV1, CV2) and 6 under
-<code>"richards"</code>, which adds rho.</p>
+<p>These parameters are only estimated when <code>growth_model</code> is
+<code>"vb_schnute"</code> or <code>"richards"</code>, where the size-age
+transition matrix is computed within the model. Here,
+<code>n_growth_pars</code> is 5 under <code>"vb_schnute"</code> (L1, L2,
+K, CV1, CV2) and 6 under <code>"richards"</code> (adds rho).</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -1159,39 +1162,39 @@ under <code>"vb_schnute"</code> (L1, L2, K, CV1, CV2) and 6 under
 <tr class="odd">
 <td><code>ln_growth_pars</code></td>
 <td><code>n_pop × n_regions × n_sexes × n_growth_pars</code></td>
-<td>Log-scale growth parameters in the order L1, L2, K, CV1, CV2 and
-rho. Shared according to <code>growth_spec</code>
+<td>Log-scale growth parameters in the order of L1, L2, K, CV1, CV2, and
+rho, shared according to <code>growth_spec</code>
 </td>
-<td>The log of L1 and L2 at the smallest and largest length bins, K of
-0.15, CVs of 0.1 and rho of 1</td>
+<td>Log of the smallest (L1) and largest (L2) length bins, K = 0.15, CVs
+= 0.1, and rho = 1</td>
 </tr>
 <tr class="even">
 <td><code>ln_growth_devs</code></td>
 <td><code>n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_growth_pars × n_sexes</code></td>
-<td>Annual deviations of each growth parameter under
-<code>growth_tv_model</code>, entering on the scale
-<code>growth_tv_link</code> sets</td>
+<td>Annual deviations for each growth parameter
+(<code>growth_tv_model</code>), applied on the scale specified by
+<code>growth_tv_link</code>
+</td>
 <td>0</td>
 </tr>
 <tr class="odd">
 <td><code>ln_growth_semipar_devs</code></td>
 <td><code>n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_ages × n_sexes</code></td>
-<td>Year by age deviations multiplying the parametric mean length under
-<code>growth_semipar</code>
-</td>
+<td>Year and age deviations multiplied with the parametric mean
+length-at-age (<code>growth_semipar</code>)</td>
 <td>0</td>
 </tr>
 <tr class="even">
 <td><code>growth_pe_pars</code></td>
 <td><code>n_pop × n_regions × max(4, n_ages, n_growth_pars) × n_sexes × 2</code></td>
-<td>Process error for growth. The first half (last index 1) holds one
-log sigma per time-varying growth parameter. The second holds the
-semi-parametric surface’s correlations by age, year and cohort in slots
-one to three and its log scale in slot four, or one log sigma per age
-under <code>"iid"</code> and <code>"rw"</code>
+<td>Growth process error parameters. The first index of the last
+dimension contains the log sigma for each time-varying growth parameter.
+The second index contains the semi-parametric correlations by age, year,
+and cohort (indices 1 to 3) and the log scale (index 4), or one log
+sigma per age under <code>"iid"</code> and <code>"rw"</code>
 </td>
-<td>log(0.1) in the first half and log(0.05) in the second, with
-correlations of 0.3 where a form reads them</td>
+<td>log(0.1) for the first index and log(0.05) for the second, with
+correlations of 0.3 where used</td>
 </tr>
 </tbody>
 </table>
@@ -1216,34 +1219,33 @@ correlations of 0.3 where a form reads them</td>
 <tr class="odd">
 <td><code>ln_global_R0</code></td>
 <td><code>n_pop × n_R0_blocks</code></td>
-<td>Log-scale unfished/mean recruitment per population and R0 time
-block. One column unless <code>R0_blocks</code> asks for more, so a
-model without R0 blocks is unchanged. Only the recruitment computed each
-year reads that year’s block; the initial age structure, the regional
-apportionment, the R0 prior, the <code>ln_rinit</code> penalty and the
-stock-recruit scale all read <code>R0_ref_block</code>. Also supplies
-the scale of the stock-recruit penalty curve when
-<code>sr_R0_spec = "shared"</code> (the default)</td>
+<td>Log-scale unfished or mean recruitment for each population and R0
+time block (one column unless <code>R0_blocks</code> specifies more).
+Annual recruitment uses the block for that year, while the initial age
+structure, regional apportionment, R0 prior, <code>ln_rinit</code>
+penalty, and stock-recruitment scale use <code>R0_ref_block</code>. Also
+provides the scale of the stock-recruitment penalty curve when
+<code>sr_R0_spec = "shared"</code> (default)</td>
 <td>15</td>
 </tr>
 <tr class="even">
 <td><code>ln_rinit</code></td>
 <td><code>n_pop</code></td>
-<td>Log-scale initial recruitment scalar per population. Initializes the
-equilibrium age structure when <code>use_rinit = 1</code>, and
-additionally supplies the scale of the stock-recruit penalty curve when
-<code>sr_R0_spec = "rinit"</code>, so one parameter sets both; ignored
-when <code>use_rinit = 0</code>.</td>
+<td>Log-scale initial recruitment scalar for each population. Used to
+initialize the equilibrium age structure when
+<code>use_rinit = 1</code>, and also provides the scale of the
+stock-recruitment penalty curve when <code>sr_R0_spec = "rinit"</code>.
+Ignored when <code>use_rinit = 0</code>
+</td>
 <td>15</td>
 </tr>
 <tr class="odd">
 <td><code>ln_sr_R0</code></td>
 <td><code>n_pop</code></td>
-<td>Log-scale asymptote of the stock-recruit curve fitted as a penalty
-under <code>rec_model = "mean_rec"</code>. Estimated only when
+<td>Log-scale asymptote of the stock-recruitment curve fitted as a
+penalty under <code>rec_model = "mean_rec"</code>. Only estimated when
 <code>sr_R0_spec = "est"</code> and <code>sr_penalty</code> is not
-<code>"none"</code>; mapped off in every other configuration, so it
-never enters the parameter vector by accident</td>
+<code>"none"</code>, and mapped off otherwise</td>
 <td><code>ln_global_R0</code></td>
 </tr>
 <tr class="even">
@@ -1266,11 +1268,11 @@ parameterization; omitted when
 <td><code>steepness_h</code></td>
 <td><code>n_pop × n_regions</code></td>
 <td>Steepness of the stock-recruitment relationship (logit scale,
-bounded 0.2 to 1). Used by both <code>"bh_rec"</code> and
-<code>"ricker_rec"</code>, and by the curve fitted as a penalty under
-<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code>; mapped
-off under mean recruitment with no such curve. Steepness values are not
-interchangeable between the two curves (see
+bounded between 0.2 and 1). Used by <code>"bh_rec"</code>,
+<code>"ricker_rec"</code>, and the curve fitted as a penalty under
+<code>rec_model = "mean_rec"</code> (<code>sr_penalty</code>), and
+mapped off under mean recruitment otherwise. Note that steepness is not
+interchangeable between Beverton-Holt and Ricker (see
 <code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>)</td>
 <td>0</td>
 </tr>
@@ -1285,9 +1287,10 @@ recruitment periods</td>
 <td><code>ln_InitDevs</code></td>
 <td><code>n_pop × n_regions × (n_ages - 1) × n_sexes</code></td>
 <td>Log-scale initial age structure deviations (can be specified as
-random effects). Under <code>InitDevs_sex_spec = "est_shared_s"</code>
-(default) every sex reads one shared curve; under <code>"est_all"</code>
-each sex has its own</td>
+random effects). Deviations are shared across sexes when
+<code>InitDevs_sex_spec = "est_shared_s"</code> (default), and
+sex-specific when <code>InitDevs_sex_spec = "est_all"</code>
+</td>
 <td>0</td>
 </tr>
 <tr class="odd">
@@ -1301,9 +1304,9 @@ specified as random effects)</td>
 <td><code>RecDevs_rho</code></td>
 <td><code>n_pop × n_regions</code></td>
 <td>Unconstrained AR1 correlation of the recruitment deviations,
-transformed to <code>(-1, 1)</code> via
-<code>2 / (1 + exp(-2x)) - 1</code>. Read only under
-<code>RecDevs_model = "ar1"</code> and shared according to
+transformed to <code>(-1, 1)</code> with
+<code>2 / (1 + exp(-2x)) - 1</code>. Only used when
+<code>RecDevs_model = "ar1"</code>, and shared according to
 <code>RecDevs_rho_spec</code>
 </td>
 <td>0</td>
@@ -1314,23 +1317,23 @@ transformed to <code>(-1, 1)</code> via
 <code>n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes</code>,
 with <code>n_years + n_proj_yrs_devs</code> years when the state reaches
 the terminal year</td>
-<td>Log-scale numbers at the start of a season when <code>NAA_re</code>
-is on. A centered state, the log numbers themselves rather than a
-deviation, estimated for ages two and older in years two onward
-including the plus group; cells outside <code>NAA_re_ages</code>,
-<code>NAA_re_years</code> and <code>NAA_re_seasons</code> are mapped
-off. Season one is the year boundary, so the default
-<code>NAA_re_seasons = "annual"</code> leaves the numbers deterministic
-within a year.</td>
+<td>Log-scale numbers-at-age at the start of a season when the state is
+turned on (<code>NAA_re</code>). These are the log numbers themselves
+rather than deviations, and are estimated for ages 2 and older
+(including the plus group) in years 2 onward. Values outside of
+<code>NAA_re_ages</code>, <code>NAA_re_years</code>, and
+<code>NAA_re_seasons</code> are mapped off. Season 1 is the start of the
+year, such that the default (<code>NAA_re_seasons = "annual"</code>)
+keeps numbers-at-age deterministic within a year</td>
 <td></td>
 </tr>
 <tr class="even">
 <td><code>ln_sigmaNAA</code></td>
 <td><code>n_pop_block × n_regions_block × n_years_block × n_seasons_block × n_ages_block × n_sexes_block</code></td>
 <td>Log-scale process error standard deviation for <code>ln_NAA</code>,
-dimensioned by the <code>NAA_sigma_*blk_spec</code> blocks as
-<code>ln_M</code> is. Only <code>NAA_re = "iid"</code> admits variation
-over the year and age dims; the season dim varies freely unless
+dimensioned by the <code>NAA_sigma_*blk_spec</code> blocks (similar to
+<code>ln_M</code>). Only <code>NAA_re = "iid"</code> allows variation
+across years and ages, while seasons can vary freely unless
 <code>NAA_re_season = "us"</code>
 </td>
 <td>log(0.3)</td>
@@ -1338,9 +1341,9 @@ over the year and age dims; the season dim varies freely unless
 <tr class="odd">
 <td><code>NAA_pe_pars</code></td>
 <td><code>n_pop × n_regions × 3 × n_sexes</code></td>
-<td>Unconstrained correlations over the age-year grid for
-<code>ln_NAA</code>, read as age, year and cohort. Only the slots the
-chosen <code>NAA_re</code> form uses are estimated</td>
+<td>Unconstrained correlations by age, year, and cohort for
+<code>ln_NAA</code>. Only the correlations used by the
+<code>NAA_re</code> form are estimated</td>
 <td>0</td>
 </tr>
 <tr class="even">
@@ -1364,15 +1367,16 @@ active seasons, shared according to <code>NAA_re_season_spec</code>
 <td><code>NAA_pop_corr_pars</code></td>
 <td><code>n_pop(n_pop - 1)/2</code></td>
 <td>Unconstrained parameters for an unstructured correlation across
-populations, global to the model</td>
+populations (one set for the whole model)</td>
 <td>0</td>
 </tr>
 <tr class="odd">
 <td><code>NAA_sex_corr_pars</code></td>
 <td><code>n_sexes(n_sexes - 1)/2</code></td>
 <td>Unconstrained parameters for an unstructured correlation across
-sexes, global to the model. One parameter with two sexes, and weakly
-identified unless sex-structured compositions hold the contrast</td>
+sexes (one set for the whole model). There is one parameter with two
+sexes, which is weakly identified unless sex-specific compositions are
+available</td>
 <td>0</td>
 </tr>
 <tr class="even">
@@ -1399,9 +1403,9 @@ be fixed or given an informative prior.</td>
 <div class="section level2">
 <h2 id="dynamic-structural-equation-model">Dynamic Structural Equation Model<a class="anchor" aria-label="anchor" href="#dynamic-structural-equation-model"></a>
 </h2>
-<p>Only present when <code><a href="../reference/Setup_Mod_DSEM.html">Setup_Mod_DSEM()</a></code> was called. The grid
-has one column per series, covariates first, then the linked deviation
-series.</p>
+<p>These parameters are only present when <code><a href="../reference/Setup_Mod_DSEM.html">Setup_Mod_DSEM()</a></code>
+is used. The dsem grid has one column per series, with covariates first,
+followed by the linked deviation series.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -1419,57 +1423,60 @@ series.</p>
 <tr class="odd">
 <td><code>dsem_beta</code></td>
 <td><code>n_paths</code></td>
-<td>Path coefficients, one per named path or covariance arrow, in the
-order the arrows name them (<code>data$dsem_model$beta_names</code>). A
-fixed arrow (<code>NA</code> name, value in the fourth field) has no
-entry here.</td>
+<td>Path coefficients, with one per named path or covariance arrow, in
+the order the arrows are specified
+(<code>data$dsem_model$beta_names</code>). Fixed arrows (<code>NA</code>
+name, value in the fourth field) are not included</td>
 <td>0, or the arrow’s start value</td>
 </tr>
 <tr class="even">
 <td><code>ln_dsem_sd</code></td>
 <td><code>n_sd_lines</code></td>
-<td>Log innovation standard deviations, one per sd line
-(<code>data$dsem_model$ln_sd_names</code>).</td>
+<td>Log innovation standard deviations, with one per sd line
+(<code>data$dsem_model$ln_sd_names</code>)</td>
 <td>log(1), or the arrow’s start value</td>
 </tr>
 <tr class="odd">
 <td><code>dsem_mu</code></td>
 <td><code>n_series</code></td>
-<td>Series means. Estimated for the covariates <code>dsem_mu_spec</code>
-names, kept at the observed mean otherwise, and always zero for a
-deviation series.</td>
+<td>Series means, which are estimated for covariates specified in
+<code>dsem_mu_spec</code>, fixed at the observed mean otherwise, and
+always zero for a deviation series</td>
 <td>observed mean, 0</td>
 </tr>
 <tr class="even">
 <td><code>dsem_x</code></td>
 <td><code>n_grid_years × n_series</code></td>
-<td>The dsem grid. Known covariate cells and linked deviation cells are
-mapped off (the objective writes the deviations in); missing covariate
-years, <code>"normal"</code> covariates and the rows a linked series
-does not reach (the forecast) are estimated.</td>
+<td>The dsem grid. Observed covariate values and linked deviations are
+mapped off (the deviations are filled in within the model), while
+missing covariate years, <code>"normal"</code> covariates, and years not
+covered by a linked series (the forecast) are estimated</td>
 <td>the series means</td>
 </tr>
 <tr class="odd">
 <td><code>logit_dsem_tweedie_p</code></td>
 <td><code>n_covariates</code></td>
-<td>Tweedie power as <code>1 + plogis(.)</code>, estimated for
-<code>dsem_family = "tweedie"</code> only.</td>
+<td>Tweedie power parameter (<code>1 + plogis(.)</code>), only estimated
+when <code>dsem_family = "tweedie"</code>
+</td>
 <td></td>
 </tr>
 <tr class="even">
 <td><code>ln_dsem_obs_sd</code></td>
 <td><code>n_covariates</code></td>
-<td>Log spread of each covariate’s observations on its family’s scale:
-sd (<code>"normal"</code>), CV (<code>"gamma"</code>), sd of the log
-(<code>"lognormal"</code>), dispersion (<code>"tweedie"</code>); mapped
-off for <code>"fixed"</code>.</td>
+<td>Log observation error for each covariate, on the scale of its
+family: sd (<code>"normal"</code>), CV (<code>"gamma"</code>), sd of the
+log (<code>"lognormal"</code>), or dispersion (<code>"tweedie"</code>).
+Mapped off for <code>"fixed"</code>
+</td>
 <td>log(sd / 2)</td>
 </tr>
 <tr class="odd">
 <td><code>dsem_delta0</code></td>
 <td><code>n_series</code></td>
-<td>First-year offset of each series, estimated for those
-<code>dsem_delta0_spec</code> names.</td>
+<td>First year offset for each series, estimated for series specified in
+<code>dsem_delta0_spec</code>
+</td>
 <td>0</td>
 </tr>
 </tbody>
@@ -1516,25 +1523,24 @@ off for <code>"fixed"</code>.</td>
 <td><code>move_devs</code></td>
 <td>
 <code>n_pop × n_regions × (n_regions - 1) × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes</code>,
-the third dim <code>1</code> under CTMC movement</td>
+where the third dimension is <code>1</code> under CTMC movement</td>
 <td>Movement deviations w/ projection years (can be specified as random
-effects); offsets on the logit of a region pair (unstructured) or on a
-region’s preference (CTMC); one surface per pair whose density is the sd
-times a Kronecker product over the dims, set by
-<code>move_year_re</code>, <code>move_age_re</code>,
-<code>move_pop_re</code>, <code>move_seas_re</code> and
-<code>move_sex_re</code>
-</td>
+effects). These are offsets on the logit of a region pair (unstructured)
+or on the preference of a region (CTMC), with one set per pair, whose
+density is the sd times a Kronecker product across dimensions (specified
+by <code>move_year_re</code>, <code>move_age_re</code>,
+<code>move_pop_re</code>, <code>move_seas_re</code>, and
+<code>move_sex_re</code>)</td>
 <td>0</td>
 </tr>
 <tr class="odd">
 <td><code>move_pe_pars</code></td>
 <td>
-<code>n_regions × (n_regions - 1) × 3</code>, the second dim
-<code>1</code> under CTMC movement</td>
-<td>Log sd, age correlation and year correlation of each movement
-process error block of pairs; a correlation is estimated only where its
-dim is <code>ar1</code>
+<code>n_regions × (n_regions - 1) × 3</code>, where the second
+dimension is <code>1</code> under CTMC movement</td>
+<td>Log sd, age correlation, and year correlation for each movement
+process error block. A correlation is only estimated when its dimension
+is <code>ar1</code>
 </td>
 <td>0</td>
 </tr>
@@ -1546,8 +1552,8 @@ dim is <code>ar1</code>
 <td>
 <code>n(n - 1) / 2</code> each, at least 1</td>
 <td>Unstructured correlation of the movement deviations across
-populations, seasons and sexes, shared by every pair; estimated only
-under <code>us</code>
+populations, seasons, and sexes, shared across all pairs. Only estimated
+under <code>"us"</code>
 </td>
 <td>0</td>
 </tr>
@@ -1574,15 +1580,15 @@ under <code>us</code>
 <tr class="odd">
 <td><code>ln_init_conv_tag_mort</code></td>
 <td><code>n_conv_tag_cohorts</code></td>
-<td>Log-scale initial tagging mortality rate, one per release event; a
-scalar is recycled</td>
+<td>Log-scale initial tagging mortality rate, with one per release event
+(a scalar is applied to all release events)</td>
 <td>-1000</td>
 </tr>
 <tr class="even">
 <td><code>ln_conv_tag_shed</code></td>
 <td><code>n_conv_tag_cohorts</code></td>
-<td>Log-scale chronic tag shedding rate, one per release event; a scalar
-is recycled</td>
+<td>Log-scale chronic tag shedding rate, with one per release event (a
+scalar is applied to all release events)</td>
 <td>-1000</td>
 </tr>
 <tr class="odd">

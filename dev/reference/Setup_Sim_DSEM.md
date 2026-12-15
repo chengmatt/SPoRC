@@ -1,10 +1,12 @@
-# Set up dsem series in a simulation list
+# Set up dsem series in the operating model
 
-Two ways in. From a fit: pass `data` and `pars` and the operating model
-draws from the fitted arrows at their estimates, either every year or
-with the fitted years kept and only later years drawn. From scratch:
-pass `dsem_arrows` and `dsem_values` and it draws from arrows you wrote
-at values you chose, which is how a self test states its truth.
+Sets up dynamic structural equation model (dsem) series in a simulation
+list, either from a fit or from scratch. From a fit, users supply `data`
+and `pars`, and the operating model draws from the fitted arrows at
+their estimates, either for every year or with the fitted years kept at
+their estimates (`condition_on_fit = TRUE`). From scratch, users supply
+`dsem_arrows` and `dsem_values`, and the operating model draws from
+those arrows at those values, which is how a self-test sets its truth.
 
 ## Usage
 
@@ -35,167 +37,180 @@ Setup_Sim_DSEM(
 
 - sim_list:
 
-  Simulation list, for example from `condition_closed_loop_simulations`
-  or the `Setup_Sim_*` calls.
+  Simulation list from the `Setup_Sim_*` functions or
+  [`condition_closed_loop_simulations`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md).
 
 - data:
 
-  Data list of the fitted model, set up by `Setup_Mod_DSEM`. `NULL` from
-  scratch.
+  Data list from the fitted model, set up with
+  [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+  (default = `NULL`, from scratch).
 
 - pars:
 
-  Parameter list at the fitted values, as `get_optim_param_list` or
-  `obj$env$parList()` returns it. `NULL` from scratch.
+  Parameter list at the fitted values, from
+  [`get_optim_param_list`](https://chengmatt.github.io/SPoRC/dev/reference/get_optim_param_list.md)
+  or `obj$env$parList()` (default = `NULL`, from scratch).
 
 - rep:
 
-  Report of the fit. Needed for a numbers at age series, whose
-  `NAA_pred` turns the fitted log state into innovations, and for a
-  growth series linked under selectivity at length, which the rebuilt
-  keys are read through.
+  Report list from the fitted model (default = `NULL`). Required for a
+  numbers at age series, whose innovations are taken from `NAA_pred`,
+  and for a growth series under selectivity at length.
 
 - dsem_cov_use:
 
-  Optional matrix `[year, covariate]` of 0/1 flags for the years each
-  covariate is observed in the simulation. Defaults to the fitted
-  pattern for fitted years and every year after, or every year from
-  scratch.
+  Indicator for the years each covariate is observed in the simulation
+  `[n_yrs x n_covariates]` (default = `NULL`). By default, fitted years
+  follow the fitted pattern and later years are all observed, or every
+  year is observed from scratch.
 
 - condition_on_fit:
 
-  `TRUE` keeps every fitted year at its estimate and draws later years
-  given them. `FALSE` (default) draws every year.
+  Whether fitted years are kept at their estimates and only later years
+  are drawn (`TRUE`), or every year is drawn (`FALSE`) (default =
+  `FALSE`).
 
 - dsem_arrows:
 
-  From scratch: the arrow lines, one per element or one per line of a
-  string, naming covariates and deviation series.
+  From scratch, the arrow lines naming covariates and deviation series,
+  one per element or one per line of a string (default = `NULL`).
 
 - dsem_values:
 
-  From scratch: named vector giving every arrow parameter its value, sds
-  on the natural scale, for example
-  `c(b_env = 0.5, rho_env = 0.6, sd_env = 1, sd_rec = 0.8)`.
+  From scratch, a named vector with the value of every arrow parameter,
+  sds on the natural scale, e.g.,
+  `c(b_env = 0.5, rho_env = 0.6, sd_env = 1, sd_rec = 0.8)` (default =
+  `NULL`).
 
 - pars_by_sim:
 
-  List of one parameter list per replicate, as `parList` returns them,
-  used when every replicate has its own draw so the conditioning years
-  read that replicate's values rather than the fit's. `NULL` (default)
-  uses `pars` for all of them.
+  List of parameter lists, one per replicate, so the fitted years use
+  each replicate's own draw (default = `NULL`, `pars` for all).
 
 - rep_by_sim:
 
-  List of one report per replicate, alongside `pars_by_sim`. `NULL`
-  (default) uses `rep` for all of them.
+  List of report lists, one per replicate, used with `pars_by_sim`
+  (default = `NULL`, `rep` for all).
 
 - dsem_processes:
 
-  From scratch: processes the arrows may name, `"rec"` (default),
-  `"NAA"`, `"fish_q"` or `"srv_q"`, in any combination.
+  From scratch, the processes the arrows can name, in any combination
+  (default = `"rec"`). Options:
+
+  - `"rec"`: Recruitment deviations
+
+  - `"NAA"`: Numbers at age
+
+  - `"fish_q"`: Fishery catchability
+
+  - `"srv_q"`: Survey catchability
 
 - dsem_cov_mu:
 
-  From scratch: named vector of covariate means, one per covariate the
-  arrows name. Default zero for each.
+  From scratch, a named vector of covariate means, one per covariate
+  (default = `NULL`, zero).
 
 - dsem_cov_obs_sd:
 
-  From scratch: named vector, one per covariate, of the spread of its
-  observations on its family's own scale: the sd for `"normal"`, the CV
-  for `"gamma"`, the sd of the log for `"lognormal"`, the dispersion for
-  `"tweedie"`; `NA` for a covariate observed without error. Default
-  `NA`.
+  From scratch, a named vector of each covariate's observation error on
+  its family's scale: the sd for `"normal"`, the CV for `"gamma"`, the
+  log-scale sd for `"lognormal"` and the dispersion for `"tweedie"`
+  (default = `NULL`, `NA`, observed without error).
 
 - dsem_cov_family:
 
-  From scratch: named character vector, one per covariate, of the family
-  the replicates' observations are drawn from, as in
-  [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md).
-  Default `"normal"` where `dsem_cov_obs_sd` is given and `"fixed"`
-  otherwise. A link-scale family reads `dsem_cov_mu` and the arrows on
-  that scale.
+  From scratch, a named vector of the family each covariate's
+  observations are drawn from, as `dsem_family` in
+  [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+  (default = `NULL`, `"normal"` where `dsem_cov_obs_sd` is given and
+  `"fixed"` otherwise). Options:
+
+  - `"fixed"`: Observed without error
+
+  - `"normal"`: Normal
+
+  - `"bernoulli"`: 0/1 observations
+
+  - `"poisson"`: Counts
+
+  - `"gamma"`: Positive values
+
+  - `"lognormal"`: Positive values
+
+  - `"tweedie"`: Non-negative values with zeros
+
+  - `"gaussian_fixed_sd"`: Normal, with one known sd from
+    `dsem_cov_obs_sd` for every year
+
+  Under a link other than the identity, `dsem_cov_mu` and the arrows are
+  on the link scale.
 
 - dsem_cov_tweedie_p:
 
-  From scratch: named vector of tweedie powers, strictly between 1
-  and 2. Default 1.5.
+  From scratch, a named vector of tweedie powers between 1 and 2
+  (default = `NULL`, `1.5`).
 
 - dsem_cov_link:
 
-  From scratch: named character vector of links, as in
-  [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md).
-  Default each family's own. A `"gaussian_fixed_sd"` covariate from
-  scratch takes its one sd from `dsem_cov_obs_sd` for every year.
+  From scratch, a named vector of links, `"identity"`, `"log"`,
+  `"logit"` or `"cloglog"`, as `dsem_link` in
+  [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+  (default = `NULL`, each family's own).
 
 - mod_var_logscale:
 
-  From scratch: passed to `read_dsem_arrows`.
+  From scratch, whether a moderated sd is the exponential of its series,
+  passed to
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md)
+  (default = `FALSE`).
 
 - dsem_variance:
 
-  From scratch: passed to `read_dsem_arrows` as `variance`,
-  `"conditional"` (default) or `"diagonal"`. From a fit the data list's
-  own setting is used.
+  From scratch, what an sd line means, passed to
+  [`read_dsem_arrows`](https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.md)
+  as `variance` (default = `"conditional"`). Options:
+
+  - `"conditional"`: The innovation sd
+
+  - `"diagonal"`, `"marginal"`: The series' marginal sd
+
+  From a fit, the data list's setting is used.
 
 ## Value
 
-`sim_list` with the dsem arrows, values and observation pattern added,
-plus the deviation arrays and the growth or movement arguments the
-operating model needs to consume a drawn series.
+Updated `sim_list` with the dsem arrows, values and observation pattern,
+and the deviation arrays and growth or movement arguments the operating
+model needs.
 
-## What a drawn series feeds
+## Details
 
-Each linked series is written into the array the operating model reads,
-at the cells the fit linked, so those cells are never copied from the
-report:
+Each linked series is written into the array the operating model reads:
 
-- recruitment into `ln_RecDevs`, which `generate_recruitment` reads.
-  Linking recruitment also replaces both rows of the operating model's
-  `ln_sigmaR` with the series' settled marginal sd under the arrows,
-  since that is what the fit's initial age deviation penalty reads:
-  whatever
-  [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
-  was given is overwritten, and the initial age deviations are then
-  drawn at the same spread the fit assumes. A moderated variance arrow
-  on recruitment leaves `ln_sigmaR` as given, since the initial ages
-  need one number and a series whose variance is driven by another never
-  settles on one. Only the hand off is skipped: every deviation is still
-  bias corrected, the initial ages at whatever `ln_sigmaR` holds and the
-  recruitment cells year by year off the marginal variance. Both sides
-  read the same gate, so a moderated series still has the operating
-  model and the fit agreeing, on the supplied `ln_sigmaR` rather than on
-  an arrow derived value.
+- Recruitment into `ln_RecDevs`. Linking recruitment also replaces
+  `ln_sigmaR` with the series' marginal sd under the arrows, so the
+  initial age deviations are drawn at the same sd the fit assumes. A
+  moderated variance arrow on recruitment leaves `ln_sigmaR` as given
 
-- catchability into `ln_fish_q_devs` or `ln_srv_q_devs`, and
+- Catchability into `ln_fish_q_devs` or `ln_srv_q_devs`, which scale the
+  block mean catchability in
   [`draw_sim_q_devs`](https://chengmatt.github.io/SPoRC/dev/reference/draw_sim_q_devs.md)
-  scales that fleet's catchability by them whatever the operating
-  model's own `fish_q_model` or `srv_q_model` says. The catchability the
-  deviations scale is the block mean, so the series drives the
-  conditioning years and every year past them alike.
 
-- the numbers at age into `naa_eta_all`, as the log state less its
-  deterministic prediction, replacing those cells of the replicate's own
-  innovations.
+- Numbers at age into `naa_eta_all`, as the log state minus its
+  deterministic prediction
 
-- growth and movement into arrays built here, since the operating model
-  has none of its own: fitted years at their estimates and later years
-  at zero. The fit's own `Get_Growth` or `Get_Movement` is then rerun
-  per replicate to rebuild weight at age, the size-age keys and the
-  movement matrix, reading every argument from `data` and `pars` by
-  name. Under selectivity at length a fleet's selectivity at age is its
-  curve read through the rebuilt key, as in the fit.
+- Growth and movement into arrays built here (fitted years at their
+  estimates and later years at zero), after which the fit's `Get_Growth`
+  or `Get_Movement` is rerun for each replicate. Cohort growth
+  (`growth_tv_type = 1`) is advanced one year at a time in
+  [`run_annual_cycle`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md)
 
-Growth propagated cohort by cohort (`growth_tv_type = 1`) runs the way
-the fit runs it: the years before `growth_cohort_styr` are built up
-front, and from there `run_annual_cycle` advances each replicate one
-year at a time from its own start of year numbers. From scratch
-recruitment, the numbers at age and catchability can be linked, since
-those are the arrays the operating model has itself, and a catchability
-series there needs its fleet set to `"dsem"` in
-[`Setup_Sim_q_devs`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_q_devs.md)
-to be read.
+From scratch, only recruitment, numbers at age and catchability can be
+linked. A numbers at age series needs
+[`Setup_Sim_NAA_state`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_NAA_state.md)
+called first, and a catchability series needs its fleet set to `"dsem"`
+in
+[`Setup_Sim_q_devs`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_q_devs.md).
 
 ## See also
 

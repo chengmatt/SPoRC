@@ -1,17 +1,11 @@
-# Run internal (model-based) OSA residuals for conditional age-at-length data
+# Run internal OSA residuals for conditional age-at-length data
 
-Internal counterpart to
-[`run_internal_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/run_internal_comp_osa.md)
-for CAAL data packed via
-[`pack_caal_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_caal_osa.md)
-(requires `do_internal_comp_osa = TRUE` in
-[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)).
-Called by
+Helper function used within
 [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-when `comp_source` is `"Fish_caal"` or `"Srv_caal"`. CAAL has only the
-discrete families, so there is no family argument; the residuals come
-back with an extra `len` column giving the length bin each age
-composition was conditioned on.
+when `comp_source` is `"Fish_caal"` or `"Srv_caal"`. Conditional
+age-at-length data only use discrete likelihoods, and require
+`do_internal_comp_osa = TRUE` in
+[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
 
 ## Usage
 
@@ -32,37 +26,44 @@ run_internal_caal_osa(
 
 - model:
 
-  Fitted model object.
+  Fitted model from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - data:
 
-  The data list the model was built from.
+  Data list used to build `model`.
 
 - comp_source:
 
-  Either `"Fish_caal"` or `"Srv_caal"`.
+  Conditional age-at-length data source, `"Fish_caal"` or `"Srv_caal"`.
 
 - bins:
 
-  Age bins, used to label the residuals. Must span every observed bin of
-  the data source, not just the ones a `*_bins` restriction fits:
-  residuals are labeled by true observed bin number, so a subset here
-  shifts every label.
+  Vector of age bins used to label the residuals. Must cover every
+  observed bin, not only those fit under a `*_bins` restriction.
 
 - bin_label:
 
-  Label for the bin axis, typically `"Age"`.
+  Label for the bins, usually `"Age"`.
 
 - osa_method:
 
-  Optional override for the `oneStepPredict` method.
+  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+  method (default = `NULL`, which uses `"oneStepGeneric"`).
 
 - parallel:
 
-  Logical, passed to `oneStepPredict`.
+  Whether to compute OSA residuals in parallel (default = `FALSE`).
+
+- seed:
+
+  Seed for the uniform draws used for discrete residuals (default =
+  `123`).
 
 ## Value
 
-A list with one element `res`, matching
-[`run_internal_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/run_internal_comp_osa.md)'s
-columns plus a `len` column.
+A list (class `"sporc_osa"`) with `res`, a data frame with the same
+columns as
+[`run_internal_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/run_internal_comp_osa.md)
+plus `len` (the first model length bin of each row), or `NULL` (with a
+warning) if there are no data.

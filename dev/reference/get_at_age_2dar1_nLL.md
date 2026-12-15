@@ -1,10 +1,8 @@
-# Evaluate an at-age observation block correlated over both age and year
+# Negative log likelihood of at-age observations correlated over age and year
 
-A separable first-order autoregression treats the residual surface as an
-AR(1) across ages and an AR(1) across years, with the covariance the
-Kronecker product of the two. It is defined over a complete grid, so the
-caller supplies a rectangular block and the whole block's density is
-returned as one number.
+Evaluates a separable AR(1) across ages and AR(1) across years (the
+covariance is the Kronecker product of the two) on a complete block of
+standardized residuals.
 
 ## Usage
 
@@ -16,20 +14,24 @@ get_at_age_2dar1_nLL(resid, sigma, trans_rho_age, trans_rho_year)
 
 - resid:
 
-  Matrix of residuals, years by ages.
+  Residuals `[year x age]`.
 
 - sigma:
 
-  Matrix of standard deviations, shaped like `resid`.
+  Standard deviations, the same dimensions as `resid`.
 
 - trans_rho_age:
 
-  Unconstrained correlation between adjacent ages.
+  Correlation between neighboring ages, unconstrained (back-transformed
+  with
+  [`rho_trans`](https://chengmatt.github.io/SPoRC/dev/reference/rho_trans.md)).
 
 - trans_rho_year:
 
-  Unconstrained correlation between adjacent years.
+  Correlation between neighboring years, unconstrained (back-transformed
+  with
+  [`rho_trans`](https://chengmatt.github.io/SPoRC/dev/reference/rho_trans.md)).
 
 ## Value
 
-The negative log likelihood of the whole block, a scalar.
+Negative log likelihood of the block (scalar).

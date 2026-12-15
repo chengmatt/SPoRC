@@ -1,9 +1,9 @@
-# Every argument the setup stages accept
+# List every argument of the model setup functions
 
-Assembled from [`formals()`](https://rdrr.io/r/base/formals.html) and
-the package's own Rd, so it covers every argument as the package
-currently defines them, not as someone last wrote them down.
-Regenerating the vignette regenerates this.
+Builds a table of every argument of the `Setup_Mod_*` functions (except
+`input_list` and `verbose`), with its default and the description from
+its help page. This table is used to generate the option reference
+vignette (`ta_option_reference`).
 
 ## Usage
 
@@ -22,18 +22,19 @@ option_reference(
 
 - stages:
 
-  Function names to document. Defaults to every setup stage, in the
-  order a model is built.
+  Character vector of setup functions to include (default = every
+  `Setup_Mod_*` function, in the order a model is set up).
 
 - guide:
 
-  Path to the hand-written options guide, checked so the reference can
-  report which settings it also discusses. `NULL` skips the check.
+  Path to the options vignette (e.g., `"t_model_options.Rmd"`), used to
+  flag which arguments it mentions (default = `NULL`, no check).
 
 ## Value
 
-A data frame with one row per argument: `stage`, `argument`, `default`,
-`description`, and `in_guide`.
+A data frame with one row per argument and columns `stage`, `argument`,
+`default` (`"required"` when there is none), `description` and
+`in_guide` (`NA` when `guide` is not given).
 
 ## Examples
 

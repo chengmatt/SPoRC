@@ -1,10 +1,15 @@
-# Construct Movement Matrices for Unstructured or CTMC Movement
+# Construct movement matrices for unstructured or CTMC movement
 
-Movement fractions under unstructured multinomial logit movement, a CTMC
-generator, or a fixed matrix, plus the movement penalty. Under CTMC
-movement the covariate lookups are capped at `n_yrs`, so the parameters
-are frozen at their last historical values through the projection unless
-`ctmc_move_dat` holds projection-year rows.
+Computes movement under unstructured (multinomial logit) movement, a
+continuous time Markov chain (CTMC), or a fixed matrix, and the movement
+penalty. Fixed movement uses `Fixed_Movement` as given, unstructured
+movement takes a softmax of `move_pars + move_devs`, and CTMC movement
+builds a generator \\Q\\ from its diffusion and taxis parts and
+exponentiates it with
+[`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+Under CTMC movement, the covariates are taken from year `n_yrs` at most,
+so movement stays at its last historical value through the projection
+unless `ctmc_move_dat` has rows for the projection years.
 
 ## Usage
 
@@ -42,164 +47,165 @@ Get_Movement(
 
 - move_type:
 
-  Integer: 0 unstructured Markov, 1 CTMC.
+  Movement type: `0` = unstructured, `1` = CTMC.
 
 - do_recruits_move:
 
-  Integer: 0 keeps recruits (age 1) in place, 1 moves them.
+  Whether recruits (age 1) move: `0` = no, `1` = yes.
 
-- n_regions, n_ages, n_sexes, n_seas, n_pop:
+- n_pop, n_regions, n_ages, n_sexes, n_seas:
 
   Model dimensions.
 
 - n_yrs:
 
-  Number of observed (historical) years.
+  Number of historical years.
 
 - n_proj_yrs_devs:
 
-  Number of projected years, extending the year dim of the movement
-  array beyond `n_yrs`. CTMC covariate lookups stay capped at `n_yrs`
-  unless `ctmc_move_dat` holds projection-year rows.
+  Number of projected years, which extend the year dimension of the
+  movement array past `n_yrs`.
 
 - move_pars:
 
   Unstructured movement parameters
-  `[pop, from_region, counter, year, seas, age, sex]`, `counter`
-  indexing the `n_regions - 1` non-reference destinations. Ignored when
-  `move_type == 1` or `use_fixed_movement == 1`.
+  `[n_pop x n_regions (from) x (n_regions - 1) x n_yrs x n_seas x n_ages x n_sexes]`,
+  where the third dimension is the destinations other than the reference
+  region. Not used under CTMC or fixed movement.
 
 - move_devs:
 
-  Movement deviations `[pop, region, counter, year, seas, age, sex]`,
-  always indexed on the actual (possibly projected) year. Under
-  unstructured movement `counter` indexes the non-reference destinations
-  and the deviations are additive on the logit scale. Under CTMC
-  movement they sit on each region's preference instead, so `counter`
-  has length one and `region` is the region whose preference is shifted.
+  Movement deviations
+  `[n_pop x n_regions x n_dest x n_yrs x n_seas x n_ages x n_sexes]`,
+  indexed on the actual (possibly projected) year. Under unstructured
+  movement, `n_dest` is the destinations other than the reference region
+  and the deviations are added on the logit scale. Under CTMC movement,
+  `n_dest` is one and the deviations are added to each region's
+  preference.
 
 - use_fixed_movement:
 
-  Integer: 0 estimates movement, 1 uses `Fixed_Movement`.
+  Whether movement is estimated (`0`) or taken from `Fixed_Movement`
+  (`1`).
 
 - Fixed_Movement:
 
-  Fixed movement matrix
-  `[pop, from_region, to_region, year, seas, age, sex]`, read when
-  `use_fixed_movement == 1`.
+  Fixed movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
+  (default = `NULL`). Used when `use_fixed_movement = 1`.
 
 - ctmc_move_dat:
 
-  Data frame of CTMC covariates, required when `move_type == 1`, with
-  columns `pop`, `regions`, `years`, `seas`, `ages`, `sexes` and any
-  covariate the formulas name.
+  Data frame of CTMC covariates, with columns `pop`, `regions`, `years`,
+  `seas`, `ages`, `sexes` and any covariate in the formulas (default =
+  `NULL`). Required under `move_type = 1`.
 
 - preference_formula, diffusion_formula:
 
-  Formulas for the preference (taxis) and diffusion covariates. Required
-  when `move_type == 1`.
+  Formulas for the preference (taxis) and diffusion covariates (default
+  = `NULL`). Required under `move_type = 1`.
 
 - log_move_diffusion_pars:
 
-  Log-scale diffusion parameters (\\\theta_k\\), exponentiated and
-  squared internally as `exp(2 * log_theta)`. Required when
-  `move_type == 1`.
+  Diffusion parameters (\\\theta_k\\) on the log scale, used as
+  `exp(2 * log_theta)`. Required under `move_type = 1`.
 
 - move_preference_pars:
 
   Preference (taxis) parameters (\\\gamma_k\\) on the natural scale.
-  Required when `move_type == 1`.
+  Required under `move_type = 1`.
 
 - area_r:
 
-  Numeric vector `[n_regions]` of region areas, scaling the diffusion
-  rates. Required when `move_type == 1`.
+  Region areas `[n_regions]`, which scale the diffusion rates. Required
+  under `move_type = 1`.
 
 - adjacency_mat:
 
-  Square `[n_regions x n_regions]` connectivity matrix, 1 for adjacent
-  and 0 for not. Required when `move_type == 1`.
+  Adjacency matrix `[n_regions x n_regions]`, `1` for adjacent regions
+  and `0` otherwise. Required under `move_type = 1`.
 
 - ctmc_diffusion_bounds:
 
-  How the off-diagonal generator entries are kept non-negative. Every
-  form is evaluated on the adjacency edges only, so non-edges stay
-  exactly zero. With \\d\\ the preference gradient \\\gamma_i -
-  \gamma_j\\ along the edge from \\j\\ to \\i\\ and \\\theta_j\\ the
-  diffusion rate out of \\j\\: `"none"` (or `0`) is \\q = \theta_j +
-  d\\, valid only where diffusion outweighs taxis everywhere;
-  `"softplus"` (or `1`) is a softplus of that of width
-  `ctmc_diffusion_eps`, smooth, but an edge where taxis cancels
-  diffusion has a floor of `eps * log(2)`, so the width is a minimum
-  exchange rate and not only a smoothing constant; `"upwind"` (or `2`)
-  is the finite volume upwind flux \\q = \theta_j + \max(d, 0)\\, which
-  keeps diffusion whole and adds only the down-gradient half of the
-  taxis flux, so positivity never depends on the two canceling; `"sg"`
-  (or `3`) is the Scharfetter-Gummel flux \\q = \theta_j B(-d /
-  \theta_j)\\ with \\B(x) = x / (e^x - 1)\\, which is positive and
-  smooth everywhere, the central difference \\\theta_j + d / 2\\ at
-  small \\d / \theta_j\\ and upwind at large, with no hinge, floor or
-  width, and a net flow along the edge of exactly \\d\\ when the
-  diffusion rates of its two ends are equal.
+  How the off-diagonal generator entries are kept non-negative, with \\d
+  = \gamma_i - \gamma_j\\ the preference gradient along the edge from
+  \\j\\ to \\i\\ and \\\theta_j\\ the diffusion rate out of \\j\\.
+  Options:
+
+  - `"none"` (`0`): \\q = \theta_j + d\\, only valid where diffusion is
+    larger than taxis everywhere
+
+  - `"softplus"` (`1`): A softplus of \\\theta_j + d\\ with width
+    `ctmc_diffusion_eps`. An edge where taxis cancels diffusion has a
+    floor of `eps * log(2)`, so the width is also a minimum exchange
+    rate
+
+  - `"upwind"` (`2`): \\q = \theta_j + \max(d, 0)\\, which keeps all of
+    the diffusion and adds only the downhill half of the taxis
+
+  - `"sg"` (`3`): Scharfetter-Gummel, \\q = \theta_j B(-d / \theta_j)\\
+    with \\B(x) = x / (e^x - 1)\\, which is positive and smooth
+    everywhere, close to \\\theta_j + d / 2\\ when \\d / \theta_j\\ is
+    small and to upwind when it is large
+
+  Every form is only evaluated on adjacent regions, so non-adjacent
+  entries stay zero.
 
 - ctmc_diffusion_eps:
 
-  Positive width of the softplus under
-  `ctmc_diffusion_bounds = "softplus"`. Default 0.1.
+  Width of the softplus under `ctmc_diffusion_bounds = "softplus"`
+  (default = `0.1`).
 
 - seasdur:
 
-  Numeric vector `[n_seas]` of season durations summing to 1, used to
-  scale the generator when `ctmc_scale_by_seasdur == 1`. Defaults to
-  `rep(1, n_seas)`, the unscaled behavior.
+  Season durations `[n_seas]`, summing to 1, used to scale the generator
+  when `ctmc_scale_by_seasdur = 1` (default = `rep(1, n_seas)`).
 
 - ctmc_scale_by_seasdur:
 
-  Integer flag for the generator's time units. `1` treats \\Q\\ as an
-  annual rate and exponentiates \\Q \cdot \mathrm{seasdur}\[s\]\\ each
-  season; `0` treats it as a per season rate and exponentiates it once
-  per season. Only matters under `move_type == 1` with `n_seas > 1`.
-  Defaults to `0` here so a caller passing an unscaled generator gets
-  the arithmetic it expects; the user facing default is `1`, set by
-  `Setup_Mod_Movement`.
+  Whether the generator is an annual rate scaled by `seasdur[s]` each
+  season (`1`) or a rate per season (`0`) (default = `0`). Only matters
+  under `move_type = 1` with `n_seas > 1`. Note that
+  [`Setup_Mod_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)
+  sets `1` by default.
 
 - expm_nsub:
 
-  How the generator is exponentiated into movement fractions. `0`
-  (default) uses
-  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html);
-  \\n \ge 1\\ uses the implicit backward Euler scheme \\(I -
-  Q\Delta/n)^{-n}\\, cheaper to differentiate but first order. Read when
-  `move_type == 1` and `use_fixed_movement == 0`. See
+  How the generator is exponentiated (default = `0`): `0` uses
+  [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
+  and \\n \ge 1\\ uses the implicit backward Euler form \\(I -
+  Q\Delta/n)^{-n}\\, which is cheaper to differentiate but first order.
+  See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
 ## Value
 
-A list with `Movement`, the movement fractions
-`[pop, from_region, to_region, year, seas, age, sex]`, populated under
-every configuration; `Mrate`, the generator \\Q\\ on the same dims,
-populated only when `move_type == 1` and `use_fixed_movement == 0` and
-stored unscaled by season duration, so a consumer combining it with
-mortality applies `seasdur[seas]` itself (see `build_seas_operator`);
-and `move_pen`, the penalty, which under CTMC movement is \\\sum_k
-\gamma_k^2\\, a ridge on the preference coefficients applied once rather
-than per stratum that pins the otherwise unidentified level and spread,
-and is zero for unstructured or fixed movement.
+A list with
+
+- `Movement`:
+
+  Movement
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
+
+- `Mrate`:
+
+  The generator \\Q\\ with the same dimensions, only filled under
+  estimated CTMC movement. It is not scaled by season duration, so
+  `seasdur[seas]` is applied where it is combined with mortality (see
+  `build_seas_operator`)
+
+- `move_pen`:
+
+  The movement penalty. Under CTMC movement this is \\\sum_k
+  \gamma_k^2\\, a ridge penalty on the preference parameters, which
+  fixes their otherwise unidentified level and spread. Zero otherwise
 
 ## Details
 
-Fixed movement (`use_fixed_movement == 1`) uses `Fixed_Movement`
-directly. Unstructured movement (`move_type == 0`) takes a softmax of
-`move_pars + move_devs`. CTMC movement (`move_type == 1`) builds a
-generator \\Q = D + Z\\ from its diffusion and taxis components and
-exponentiates it through
-[`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
-
-Under CTMC movement a deviation is added to its own region's preference,
-\\h_r + \epsilon_r\\, before the gradient \\d = h_i - h_j\\ is taken
-along each edge. One deviation therefore moves every edge that touches
-that region, raising the rates into it and lowering the rates out of it,
-and the perturbed taxis is still the gradient of a surface. Only
-differences reach the generator, so a constant added to every region's
-deviation leaves movement unchanged and the level of the field is held
-only by the process error penalty.
+Under CTMC movement, a deviation is added to its own region's
+preference, \\h_r + \epsilon_r\\, before the gradient \\d = h_i - h_j\\
+is taken along each edge. One deviation then changes every edge of that
+region, raising the rates into it and lowering the rates out of it.
+Since only differences enter the generator, adding a constant to every
+region's deviation leaves movement unchanged, and the level is set only
+by the process error penalty.

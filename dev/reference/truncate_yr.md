@@ -1,10 +1,10 @@
-# Truncate Model Inputs for Retrospective Diagnostics
+# Truncate model inputs for one retrospective peel
 
-Removes the last `j` years from the model inputs and updates the data,
-parameter arrays, maps, block structures and anything else dimensioned
-by the number of years, so the result can go straight into the model as
-one retrospective peel. Called by
-[`do_retrospective()`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md).
+Helper function used within
+[`do_retrospective`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md).
+Removes the last `j` years from the data, parameters and mapping,
+including block structures and anything else dimensioned by the number
+of years.
 
 ## Usage
 
@@ -16,21 +16,22 @@ truncate_yr(j, data, parameters, mapping)
 
 - j:
 
-  Integer terminal years to remove. `0` returns the full dataset.
+  Number of years to remove from the terminal year. `0` returns the full
+  data.
 
 - data:
 
-  List of model data supplied to the RTMB model.
+  List of data inputs used for the RTMB model.
 
 - parameters:
 
-  List of model parameters.
+  Parameter list used for the RTMB model.
 
 - mapping:
 
-  List of parameter mappings used during estimation.
+  List of parameter mappings used for the RTMB model.
 
 ## Value
 
-A list of `retro_data`, `retro_parameters` and `retro_mapping`, each
-truncated to the shortened series.
+A list of `retro_data`, `retro_parameters` and `retro_mapping`,
+truncated by `j` years.

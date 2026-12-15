@@ -1,14 +1,10 @@
-# Run internal (model-based) OSA residuals for conventional tagging data
+# Run internal OSA residuals for conventional tagging data
 
-Internal counterpart to
-[`run_internal_comp_osa`](https://chengmatt.github.io/SPoRC/dev/reference/run_internal_comp_osa.md)
-for conventional tag recapture data packed via
-[`pack_tag_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md)
-(requires `do_internal_conv_tag_osa = TRUE` in
-[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)).
-Called by
+Helper function used within
 [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-when `tag = TRUE` and a fitted `model` is supplied.
+when `tag = TRUE` and a fitted `model` is supplied. Requires
+`do_internal_conv_tag_osa = TRUE` in
+[`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
 
 ## Usage
 
@@ -26,37 +22,35 @@ run_internal_tag_osa(
 
 - model:
 
-  A fitted RTMB model object from
-  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md),
-  built with `do_internal_conv_tag_osa = TRUE`.
+  Fitted model from
+  [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
 - data:
 
-  The model `data` list (e.g. `input_list$data`) used to build `model`.
+  Data list used to build `model`.
 
 - osa_method:
 
-  Optional override for
-  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)'s
-  `method`. Must be one of `"oneStepGeneric"`,
-  `"oneStepGaussianOffMode"`, or `"oneStepGaussian"` (the `"cdf"` method
-  is not permitted). Defaults to `"oneStepGeneric"` (tag recapture data
-  are always discrete/count-valued).
+  [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
+  method (default = `NULL`, which uses `"oneStepGeneric"`, since tag
+  recoveries are counts). See
+  [`validate_osa_method`](https://chengmatt.github.io/SPoRC/dev/reference/validate_osa_method.md)
+  for the allowed values.
 
 - parallel:
 
-  Whether or not to parallelize OSA computation. Defaults to `FALSE`.
+  Whether to compute OSA residuals in parallel (default = `FALSE`).
 
 - seed:
 
-  Seed for the discrete residuals' uniform draw, as
-  [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-  takes it.
+  Seed for the uniform draws used for discrete residuals (default =
+  `123`).
 
 ## Value
 
-A list with one element `res`: columns `fleet`, `region`, `pop_pool`,
-`age_pool`, `sex_pool`, `cohort`, `release_year`, `release_region`,
-`release_season`, `recovery_year`, `recovery_season`,
-`years_at_liberty`, `is_tail`, `resid`, `family`, `comp_type = "Tag"`,
-or `NULL` if no tagging data is present.
+A list (class `"sporc_osa"`) with `res`, a data frame with columns
+`fleet`, `region`, `pop_pool`, `age_pool`, `sex_pool`, `cohort`,
+`release_year`, `release_region`, `release_season`, `recovery_year`,
+`recovery_season`, `years_at_liberty`, `is_tail`, `resid`, `family` and
+`comp_type` (`"Tag"`), or `NULL` (with a warning) if there are no
+tagging data.

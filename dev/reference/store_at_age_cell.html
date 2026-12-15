@@ -69,29 +69,29 @@
 
 
 <dl><dt id="arg-sim-env">sim_env<a class="anchor" aria-label="anchor" href="#arg-sim-env"></a></dt>
-<dd><p>Environment holding the simulation containers.</p></dd>
+<dd><p>Simulation environment.</p></dd>
 
 
 <dt id="arg-data-source">data_source<a class="anchor" aria-label="anchor" href="#arg-data-source"></a></dt>
-<dd><p>Data source tag, e.g. <code>"CatchAA"</code>.</p></dd>
+<dd><p>Data source, such as <code>"CatchAA"</code>.</p></dd>
 
 
 <dt id="arg-drawn">drawn<a class="anchor" aria-label="anchor" href="#arg-drawn"></a></dt>
-<dd><p>List returned by <code><a href="sim_at_age_cell.html">sim_at_age_cell</a></code>.</p></dd>
+<dd><p>List from <code><a href="sim_at_age_cell.html">sim_at_age_cell</a></code>.</p></dd>
 
 
 <dt id="arg-r-y-seas-f-sim">r, y, seas, f, sim<a class="anchor" aria-label="anchor" href="#arg-r-y-seas-f-sim"></a></dt>
-<dd><p>Region, year, season, fleet and replicate.</p></dd>
+<dd><p>Region, year, season, fleet and replicate indices.</p></dd>
 
 
 <dt id="arg-p">p<a class="anchor" aria-label="anchor" href="#arg-p"></a></dt>
-<dd><p>Population, for a population-specific data source, whose containers
-have a leading population dim. <code>NULL</code> (default) for the aggregated one.</p></dd>
+<dd><p>Population index, for a population-specific data source (default = <code>NULL</code>,
+the aggregated one).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>invisible(NULL)</code>, called for its side effect.</p>
+    <p><code>invisible(NULL)</code>. <code>sim_env</code> is modified in place.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

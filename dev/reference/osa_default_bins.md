@@ -1,13 +1,11 @@
-# Default bin labels for an internal OSA call
+# Get default bin labels for internal OSA residuals
 
-`bins` and `bin_label` label the residual's bin axis, and
-[`plot_resids`](https://chengmatt.github.io/SPoRC/dev/reference/plot_resids.md)
-draws its second panel against them. Left empty the label columns never
-reach the residual frame and that panel errors when it is printed, so
-they are filled from the data here: the observed age bins for an age or
-conditional age-at-length source and the length bins for a length
-source. The observed bins are read off the observation array, since
-ageing error can leave fewer of them than the model has.
+Helper function that fills in `bins` and `bin_label` from the data when
+they are not supplied to
+[`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md).
+Uses the model ages (or length bins) when the observations have all of
+them, and the observed bin index otherwise (e.g., when ageing error
+gives fewer observed ages than model ages).
 
 ## Usage
 
@@ -23,17 +21,17 @@ osa_default_bins(data, comp_source, pop = FALSE, discard = FALSE)
 
 - comp_source:
 
-  Composition source name, as
-  [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-  takes it.
+  Composition data source, as in
+  [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md).
 
-- pop, discard:
+- pop:
 
-  Whether the source is population-specific or the discard data source,
-  as
-  [`get_osa`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md)
-  takes them.
+  Whether the data source is population-specific (default = `FALSE`).
+
+- discard:
+
+  Whether the data source is discards (default = `FALSE`).
 
 ## Value
 
-List with `bins` and `bin_label`.
+List with `bins` and `bin_label` (`"Age"` or `"Length"`).

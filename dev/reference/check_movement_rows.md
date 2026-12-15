@@ -1,8 +1,7 @@
 # Check that every row of a movement array sums to one
 
-A row is where the fish in one region go, so its fractions sum to one.
-Rows that do not would add or remove fish every time the matrix is
-applied.
+Each row gives where the fish in one region move to, so a row that does
+not sum to one would add or remove fish.
 
 ## Usage
 
@@ -14,13 +13,13 @@ check_movement_rows(x, arg_name)
 
 - x:
 
-  Movement array whose second dim is the region fish leave and whose
-  third is the region they arrive in.
+  Movement array, with the region fish move from in the second dimension
+  and the region they move to in the third.
 
 - arg_name:
 
-  Character. The argument `x` was given as, for the error message.
+  Name of the argument `x` was given as, used in the error message.
 
 ## Value
 
-No return value. Stops when a row does not sum to one (1e-6).
+No return value. Stops when a row is more than `1e-6` from one.

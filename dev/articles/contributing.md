@@ -77,22 +77,27 @@ path, so the prefix should be used on its own rather than anchored with
 
 Most test files are narrow in scope (`test-model_movement.R`,
 `test-setup_fishery_fdev.R`, `test-model_selectivity.R`, …), but the
-`test-regression_*.R` files fit a full model to a bundled example
-dataset and compare the resulting `obj$rep` values (e.g., `SSB`, `Rec`)
-against stored reference values. These tests are the most likely to
-catch an unintended change in the calculations of `model_objective.R`,
-but are also the slowest (each one runs an optimization), and running
-just this subset locally can take several minutes to tens of minutes. If
-anything in `model_objective.R` or a function it calls is changed, at
-least one of these should be run before opening a pull request, even if
-the change is only meant to move code around, since a mistake in
-argument order or indexing will not show up any other way.
+`test-regression_*.R` refits (`test-regression_dusky.R` and the `_sgl`
+files) fit a full model to a bundled example dataset and compare the
+resulting `obj$rep` values (e.g., `SSB`, `Rec`) against stored reference
+values. The `test-regression_*_bridge.R` files instead evaluate a case
+study at the original assessment’s estimates without optimizing, and
+compare against the quantities that assessment reported. These tests are
+the most likely to catch an unintended change in the calculations of
+`model_objective.R`, but are also the slowest (the refits each run an
+optimization), and running just this subset locally can take several
+minutes to tens of minutes. If anything in `model_objective.R` or a
+function it calls is changed, at least one of these should be run before
+opening a pull request, even if the change is only meant to move code
+around, since a mistake in argument order or indexing will not show up
+any other way.
 
-For a new feature, add a test for it, and check whether the reference
-values in the `test-regression_*.R` tests need updating. These should
-only change if the feature is expected to change model output for the
-bundled example data. If a change that only reorganizes code changes
-them, that is a bug in the change, not a test that needs updating.
+For a new feature, add a test for it, and check whether the stored
+reference values in the `test-regression_*.R` refits need updating.
+These should only change if the feature is expected to change model
+output for the bundled example data. If a change that only reorganizes
+code changes them, that is a bug in the change, not a test that needs
+updating.
 
 ## Documentation
 

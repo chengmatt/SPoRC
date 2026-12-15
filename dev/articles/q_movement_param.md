@@ -415,9 +415,10 @@ Note that because preference enters the movement rates additively, a
 deviation larger than the diffusion rate across a boundary can
 potentially make that rate negative. With
 `ctmc_diffusion_bounds = "none"`, the resulting movement fractions can
-then fall outside of `[0, 1]` while still summing to one (so abundance
-is not conserved). Thus, it is recommended to use a bounded form
-(`"upwind"` or `"softplus"`) whenever CTMC deviations are estimated.
+then fall outside of `[0, 1]` while still summing to one (so total
+abundance is conserved, but numbers in a region can become negative).
+Thus, it is recommended to use a bounded form (`"upwind"` or
+`"softplus"`) whenever CTMC deviations are estimated.
 
 ``` r
 

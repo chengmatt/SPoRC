@@ -47,7 +47,7 @@ n_srv <- dat$n_srv_fleets
 
 ### What Stock Synthesis says differently
 
-Seven conventions hold the whole bridge, and each of them can easily be
+Five conventions hold the whole bridge, and each of them can easily be
 forgotten if missed.
 
 1.  Age 0 fish spawn in the equilibrium year only. Spawning biomass is

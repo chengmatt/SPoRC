@@ -458,7 +458,9 @@ blocks that is used for sablefish to help stabilize the model, which
 cannot be specified with the <code>_spec</code> arguments. Thus, the
 <code>map</code> list is modified by hand (last part of this code
 chunk), where the first fixed-gear block shares its slope between sexes,
-and the trawl fleet shares parameters across all blocks.</p>
+and the trawl fleet, which has a single block, shares
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+between sexes.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>

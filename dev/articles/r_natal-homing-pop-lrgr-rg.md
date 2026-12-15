@@ -249,7 +249,7 @@ seasonal structure captures two distinct behavioral phases:
   probability of remaining in its current region, with the remainder
   spread uniformly to other regions.
 - Season 2 (natal return): strong homing back to the natal region with a
-  small rate of homing natally.
+  small rate of not homing natally.
 
 Because a proportion of individuals do not natally home, a stray rate
 can be specified to represent components of the population that

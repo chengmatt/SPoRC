@@ -1280,7 +1280,7 @@ supplied directly with `calc_rec_yrs` (overriding `calc_rec_st_yr` and
 Note that the sablefish example does not utilize a stock recruitment
 relationship. However, if a Beverton-Holt stock recruitment relationship
 is utilized and users want to estimate MSY-based reference points, this
-can be derived by setting `what = 'BH_MSY'`. The `n_avg_yrs` argument
+can be derived by setting `what = 'MSY'`. The `n_avg_yrs` argument
 controls how many terminal years of demographic rates (selectivity,
 natural mortality, weight, maturity) are averaged before computing
 reference points; the default is 1 (terminal year only). The
@@ -1374,8 +1374,8 @@ mlt_ref_pt_global$b_ref_pt # B40
 Similarly, MSY-based reference points assuming a Beverton-Holt stock
 recruitment function can be specified as well. This can be easily
 specified and involves either assuming independent populations
-(`what = 'independent_BH_MSY'`) or a population with global density
-dependence (`what = 'global_BH_MSY'`). For MSY-based methods, the
+(`what = 'independent_MSY'`) or a population with global density
+dependence (`what = 'global_MSY'`). For MSY-based methods, the
 `is_discard_fleet` argument can be used to exclude discard-only fleets
 from the landed yield calculation while still allowing them to
 contribute to total mortality.

@@ -387,8 +387,8 @@ There is some more nuanced parameter sharing across sexes and time
 blocks that is used for sablefish to help stabilize the model, which
 cannot be specified with the `_spec` arguments. Thus, the `map` list is
 modified by hand (last part of this code chunk), where the first
-fixed-gear block shares its slope between sexes, and the trawl fleet
-shares parameters across all blocks.
+fixed-gear block shares its slope between sexes, and the trawl fleet,
+which has a single block, shares $`\gamma`$ between sexes.
 
 ``` r
 

@@ -481,9 +481,10 @@ deviation larger than the diffusion rate across a boundary can
 potentially make that rate negative. With
 <code>ctmc_diffusion_bounds = "none"</code>, the resulting movement
 fractions can then fall outside of <code>[0, 1]</code> while still
-summing to one (so abundance is not conserved). Thus, it is recommended
-to use a bounded form (<code>"upwind"</code> or <code>"softplus"</code>)
-whenever CTMC deviations are estimated.</p>
+summing to one (so total abundance is conserved, but numbers in a region
+can become negative). Thus, it is recommended to use a bounded form
+(<code>"upwind"</code> or <code>"softplus"</code>) whenever CTMC
+deviations are estimated.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># spline age preference with iid year deviations</span></span>
 <span><span class="va">diffusion_formula</span>  <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">1</span></span>

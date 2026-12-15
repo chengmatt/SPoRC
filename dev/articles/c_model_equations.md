@@ -258,7 +258,8 @@ estimated in bounded logit space. $`\text{SSB0}_{p,r}`$ is a derived
 variable that represents the unfished spawning stock biomass.
 $`{SSB}_{p,r,y - RecLag}`$ is the spawning stock biomass for population
 $`p`$ in region $`r`$, and $`\text{effSSB}_{p,y}`$ is the effective
-spawning stock biomass (see Spawning Biomass section below).
+spawning stock biomass (see Effective Spawning Biomass and
+Multi-Population Dynamics below).
 
 A Ricker stock-recruit relationship can alternatively be specified
 (`rec_model = "ricker_rec"`), written in a depletion form. For localized
@@ -1706,8 +1707,8 @@ directly to the selectivity-at-length values before conversion to the
 age domain via the size-age transition matrix. The log-scale
 non-parametric form is excluded from this, since it is already
 standardized within each year. Further details on how selectivity
-deviations arise can be found in the “Selectivity Process Error” section
-of this document.
+deviations arise can be found in the “Fishery and Survey Selectivity”
+section under Process Error Penalties.
 
 Finally, individual bins can be given their own annual deviations
 (`_sel_bin_dev_bins`), regardless of the fleet’s functional form:

@@ -86,11 +86,9 @@
 <p>This document records what <code>SPoRC</code> development is working
 towards, what is saved for later to be revisited, and what is likely not
 in the development plan (out of scope).</p>
-<p>Three tracks are under active development: structural equation models
-linking the deviation processes to each other and to environmental
-covariates, process error on the remaining parameter blocks, and
-electronic tagging. Close-kin mark-recapture is planned, but has not
-been started.</p>
+<p>Two tracks are under active development: process error on the
+remaining parameter blocks, and electronic tagging. Close-kin
+mark-recapture is planned, but has not been started.</p>
 <p>Work to date has involved the following released versions:</p>
 <div class="section level2">
 <h2 id="released-versions">Released versions<a class="anchor" aria-label="anchor" href="#released-versions"></a>
@@ -126,8 +124,8 @@ functions.</td>
 <td>Population specific (natal homing) and seasonal dynamics, discarding
 and retention, time varying and semi-parametric growth, conditional age
 at length, at age data sources, estimated index observation error, per
-fleet ageing error, numbers at age as a state space process, and
-catchability process error.</td>
+fleet ageing error, numbers at age as a state space process,
+catchability process error, and dynamic structural equation models.</td>
 </tr>
 </tbody>
 </table>
@@ -135,17 +133,6 @@ catchability process error.</td>
 <div class="section level2">
 <h2 id="in-progress">In progress<a class="anchor" aria-label="anchor" href="#in-progress"></a>
 </h2>
-<div class="section level3">
-<h3 id="structural-equation-models-and-environmental-covariates">Structural equation models and environmental covariates<a class="anchor" aria-label="anchor" href="#structural-equation-models-and-environmental-covariates"></a>
-</h3>
-<p>Recruitment, the state-space numbers at age, time-varying and
-semi-parametric growth, continuous movement, and catchability each
-estimate annual deviations, and each of these has its own penalty.
-Estimating these deviations jointly with environmental covariates, with
-estimated paths between them, would allow a covariate to affect any of
-these processes, and one process to inform another. Structural equation
-models are under consideration for this.</p>
-</div>
 <div class="section level3">
 <h3 id="process-error-on-the-remaining-parameter-blocks">Process error on the remaining parameter blocks<a class="anchor" aria-label="anchor" href="#process-error-on-the-remaining-parameter-blocks"></a>
 </h3>
@@ -187,6 +174,18 @@ of each season as well as each year. Note that the state is not advanced
 in the deterministic projection, so a forecast from a state-space model
 does not include that process error, while the closed loop operating
 model does advance the state.</p>
+</div>
+<div class="section level3">
+<h3 id="structural-equation-models-and-environmental-covariates">Structural equation models and environmental covariates<a class="anchor" aria-label="anchor" href="#structural-equation-models-and-environmental-covariates"></a>
+</h3>
+<p>Recruitment, the state-space numbers at age, time-varying and
+semi-parametric growth, continuous movement, and catchability each
+estimate annual deviations, and each of these has its own penalty.
+<code>Setup_Mod_DSEM</code> estimates these deviations jointly with
+environmental covariates through a dynamic structural equation model,
+with estimated paths between them, which allows a covariate to affect
+any of these processes, and one process to inform another (see the
+<code>ag_dsem</code> vignette).</p>
 </div>
 </div>
 <div class="section level2">

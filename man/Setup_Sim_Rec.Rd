@@ -28,6 +28,8 @@ Setup_Sim_Rec(
   init_dd = "global",
   use_rinit = 0,
   init_age_strc = 2,
+  InitDevs_type = NULL,
+  InitDevs_ages = NULL,
   spawn_seas = 1,
   t_spawn = 0,
   rec_lag = 1,
@@ -101,16 +103,39 @@ Must be \code{"local"} when \code{n_pop > 1} under \code{"bh_rec"}.}
 \item{use_rinit}{Whether \code{rinit_input} is used for the initial age structure instead
 of \code{R0_input} (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
 
-\item{init_age_strc}{Method for the initial age structure (default = \code{2}). Options:
+\item{init_age_strc}{How the equilibrium initial age structure is solved
+(default = \code{2}). Options:
 \itemize{
   \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
   \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
   \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
   \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
     geometric series for the plus group
-  \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
-    log numbers at age for ages 2 and older, split by sex ratio
+}
+The older \code{"free"} (\code{4}) is still read, as \code{InitDevs_type = "free"}.}
+
+\item{InitDevs_type}{How the initial abundance is set (default = \code{NULL}, which is
+\code{"free"} under \code{init_age_strc = "free"} and \code{"devs"} otherwise). Options:
+\itemize{
+  \item \code{"equil"} (\code{0}): Strict equilibrium, no initial deviations. The same
+    as passing zeros in \code{ln_InitDevs_input}, so that argument is not used
+  \item \code{"devs"} (\code{1}): Log deviations from the equilibrium, drawn from the
+    early \code{ln_sigmaR} unless \code{ln_InitDevs_input} is given
+  \item \code{"free"} (\code{2}): No equilibrium. \code{ln_InitDevs_input} are the
+    initial log numbers at age for ages 2 and older, split by sex ratio, and must be
+    given
 }}
+
+\item{InitDevs_ages}{Which ages get a drawn initial deviation under
+\code{InitDevs_type = "devs"} (default = \code{NULL}, which is \code{"all"}). Options:
+\itemize{
+  \item \code{"all"}: All ages including the plus group
+  \item \code{"no_plus"}: All ages except the plus group, which follows the equilibrium
+  \item Integer vector of length \code{n_ages - 1}: Ages with the same value share the
+    draw at the first of those ages, and \code{NA} fixes an age at zero
+}
+Note that the default differs from \code{\link{Setup_Mod_Rec}}, which leaves out the
+plus group. Not used when \code{ln_InitDevs_input} is given.}
 
 \item{spawn_seas}{Season in which spawning occurs (default = \code{1}).}
 
@@ -132,7 +157,7 @@ biomass per recruit (default = \code{1}). Should match \code{SR_ref_yr} in
 \item{ln_InitDevs_input}{Initial age deviations on the log scale, either
 \code{[n_pop x n_regions x (n_ages - 1) x n_sims]} for one curve shared by sex or
 \code{[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]} (default = \code{NULL},
-drawn). Pass zeros to start in equilibrium.}
+drawn). Pass zeros, or use \code{InitDevs_type = "equil"}, to start in equilibrium.}
 
 \item{ln_RecDevs_input}{Recruitment deviations on the log scale
 \code{[n_pop x n_regions x n_input_yrs x n_sims]} (default = \code{NULL}, drawn). Used

@@ -27,7 +27,9 @@ Deviations are shared as in the estimation model: one draw per population when
 \code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
 sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
 while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from
-\code{\link{Setup_sim_env}}. An \code{ln_InitDevs_input} is used as is, and populations
-with \code{R0 = 0} get zero deviations.
+\code{\link{Setup_sim_env}}. Under \code{InitDevs_ages} in \code{\link{Setup_Sim_Rec}},
+an age left out is zero and a shared age takes the draw at its first age. An
+\code{ln_InitDevs_input} is used as is, and populations with \code{R0 = 0} get zero
+deviations.
 }
 \keyword{internal}

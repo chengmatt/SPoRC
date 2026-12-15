@@ -56,16 +56,37 @@
 #'   \code{rec_dd} (default = \code{"global"}).
 #' @param use_rinit Whether \code{rinit_input} is used for the initial age structure instead
 #'   of \code{R0_input} (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
-#' @param init_age_strc Method for the initial age structure (default = \code{2}). Options:
+#' @param init_age_strc How the equilibrium initial age structure is solved
+#'   (default = \code{2}). Options:
 #'   \itemize{
 #'     \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
 #'     \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
 #'     \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
 #'     \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
 #'       geometric series for the plus group
-#'     \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
-#'       log numbers at age for ages 2 and older, split by sex ratio
 #'   }
+#'   The older \code{"free"} (\code{4}) is still read, as \code{InitDevs_type = "free"}.
+#' @param InitDevs_type How the initial abundance is set (default = \code{NULL}, which is
+#'   \code{"free"} under \code{init_age_strc = "free"} and \code{"devs"} otherwise). Options:
+#'   \itemize{
+#'     \item \code{"equil"} (\code{0}): Strict equilibrium, no initial deviations. The same
+#'       as passing zeros in \code{ln_InitDevs_input}, so that argument is not used
+#'     \item \code{"devs"} (\code{1}): Log deviations from the equilibrium, drawn from the
+#'       early \code{ln_sigmaR} unless \code{ln_InitDevs_input} is given
+#'     \item \code{"free"} (\code{2}): No equilibrium. \code{ln_InitDevs_input} are the
+#'       initial log numbers at age for ages 2 and older, split by sex ratio, and must be
+#'       given
+#'   }
+#' @param InitDevs_ages Which ages get a drawn initial deviation under
+#'   \code{InitDevs_type = "devs"} (default = \code{NULL}, which is \code{"all"}). Options:
+#'   \itemize{
+#'     \item \code{"all"}: All ages including the plus group
+#'     \item \code{"no_plus"}: All ages except the plus group, which follows the equilibrium
+#'     \item Integer vector of length \code{n_ages - 1}: Ages with the same value share the
+#'       draw at the first of those ages, and \code{NA} fixes an age at zero
+#'   }
+#'   Note that the default differs from \code{\link{Setup_Mod_Rec}}, which leaves out the
+#'   plus group. Not used when \code{ln_InitDevs_input} is given.
 #' @param spawn_seas Season in which spawning occurs (default = \code{1}).
 #' @param t_spawn Fraction of \code{spawn_seas} elapsed before spawning
 #'   (default = \code{0}). \code{0} spawns before any mortality and \code{1} after all of
@@ -81,7 +102,7 @@
 #' @param ln_InitDevs_input Initial age deviations on the log scale, either
 #'   \code{[n_pop x n_regions x (n_ages - 1) x n_sims]} for one curve shared by sex or
 #'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes x n_sims]} (default = \code{NULL},
-#'   drawn). Pass zeros to start in equilibrium.
+#'   drawn). Pass zeros, or use \code{InitDevs_type = "equil"}, to start in equilibrium.
 #' @param ln_RecDevs_input Recruitment deviations on the log scale
 #'   \code{[n_pop x n_regions x n_input_yrs x n_sims]} (default = \code{NULL}, drawn). Used
 #'   as given in the years they cover, with later years drawn as usual. Years covered by
@@ -131,6 +152,8 @@ Setup_Sim_Rec <- function(
   init_dd = 'global',
   use_rinit = 0,
   init_age_strc = 2,
+  InitDevs_type = NULL,
+  InitDevs_ages = NULL,
   spawn_seas = 1,
   t_spawn = 0,
   rec_lag = 1,
@@ -219,6 +242,19 @@ Setup_Sim_Rec <- function(
     }
   }
 
+  # initial abundance: equilibrium, deviations from it, or free numbers at age
+  init_devs_options <- read_sim_init_devs_options(
+    init_age_strc = init_age_strc,
+    InitDevs_type = InitDevs_type,
+    InitDevs_ages = InitDevs_ages,
+    has_input = !is.null(ln_InitDevs_input),
+    n_ages = sim_list$n_ages
+  )
+  init_age_strc <- init_devs_options$init_age_strc
+  if(init_devs_options$InitDevs_type == "equil") { # starts in equilibrium, as zero deviations do
+    ln_InitDevs_input <- array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_ages - 1, sim_list$n_sexes, sim_list$n_sims))
+  }
+
   # age-0 recruits produced by this year's spawning cannot appear before spawn_seas in the same
   # year, since SSB and recruitment are not known yet at that point
   if(rec_lag == 0 && spawn_seas > 1 && any(rec_seas_prop_input[, seq_len(spawn_seas - 1), , drop = FALSE] != 0)) {
@@ -271,6 +307,7 @@ Setup_Sim_Rec <- function(
   sim_list$t_spawn <- t_spawn
   sim_list$rec_seas_prop <- rec_seas_prop_input
   sim_list$init_age_strc <- init_age_strc
+  sim_list$init_devs_age_idx <- init_devs_options$age_idx # NULL draws every age
   if(!InitDevs_sex_spec %in% c("est_shared_s", "est_all")) stop("InitDevs_sex_spec must be est_shared_s or est_all")
   if(InitDevs_sex_spec == "est_all" && sim_list$n_sexes == 1) {
     stop("InitDevs_sex_spec = 'est_all' draws a curve per sex, so it needs n_sexes > 1 (with one sex, est_shared_s is the same thing)")
@@ -498,6 +535,93 @@ read_init_devs_options <- function(
     init_age_devs_shared = if(shared_ages) InitDevs_ages else NULL,
     Use_InitDevs_pen = Use_InitDevs_pen
   ))
+} # end function
+
+#' Read the operating model's initial abundance options
+#'
+#' Reads \code{InitDevs_type} and \code{InitDevs_ages} for \code{\link{Setup_Sim_Rec}}, or
+#' the older \code{init_age_strc = "free"} when neither is given, which then draws every age
+#' as before. Under \code{"devs"}, the ages are returned as an index into the drawn
+#' deviations: each age takes the draw at the position given, and \code{NA} is zero.
+#'
+#' @param init_age_strc Integer code from \code{\link{Setup_Sim_Rec}}.
+#' @param InitDevs_type,InitDevs_ages As given to \code{\link{Setup_Sim_Rec}}.
+#' @param has_input Whether \code{ln_InitDevs_input} was given.
+#' @param n_ages Number of ages, including the plus group.
+#'
+#' @return A list with \code{init_age_strc} (\code{4} under \code{"free"}),
+#'   \code{InitDevs_type}, and \code{age_idx} (\code{NULL} when every age is drawn).
+#'
+#' @keywords internal
+read_sim_init_devs_options <- function(
+  init_age_strc,
+  InitDevs_type,
+  InitDevs_ages,
+  has_input,
+  n_ages
+) {
+
+  # older scripts give neither, and every age is drawn as before
+  if(is.null(InitDevs_type) && is.null(InitDevs_ages)) {
+    if(init_age_strc == 4 && !has_input) {
+      collect_message("init_age_strc = 'free' with no ln_InitDevs_input draws the initial log numbers at age around zero, ",
+                      "about one fish at age. InitDevs_type = 'free' requires ln_InitDevs_input.")
+    }
+    return(list(init_age_strc = init_age_strc, InitDevs_type = if(init_age_strc == 4) "free" else "devs", age_idx = NULL))
+  }
+
+  # how the initial abundance is set. the older init_age_strc = 'free' is InitDevs_type = 'free'
+  if(is.null(InitDevs_type)) InitDevs_type <- if(init_age_strc == 4) "free" else "devs"
+  InitDevs_type <- convert_to_name(InitDevs_type, list(equil = 0, devs = 1, free = 2), "InitDevs_type")
+  if(!(length(InitDevs_type) == 1 && InitDevs_type %in% c("equil", "devs", "free"))) {
+    stop("InitDevs_type must be 'equil', 'devs' or 'free', but was: ", paste(InitDevs_type, collapse = ", "))
+  }
+  if(init_age_strc == 4 && InitDevs_type != "free") {
+    stop("init_age_strc = 'free' is the older form of InitDevs_type = 'free', but InitDevs_type is '", InitDevs_type,
+         "'. Set init_age_strc to an equilibrium method.")
+  }
+
+  # equilibrium and free numbers at age draw nothing, so the ages have nothing to act on
+  if(InitDevs_type != "devs" && !is.null(InitDevs_ages)) {
+    stop("InitDevs_ages sets which ages are drawn under InitDevs_type = 'devs', so it is not used under '", InitDevs_type, "'. Leave it at NULL.")
+  }
+  if(InitDevs_type == "equil") {
+    if(has_input) stop("InitDevs_type = 'equil' starts at zero deviations, so ln_InitDevs_input is not used. Give one or the other.")
+    return(list(init_age_strc = init_age_strc, InitDevs_type = "equil", age_idx = NULL))
+  }
+  if(InitDevs_type == "free") {
+    if(!has_input) stop("InitDevs_type = 'free' takes the initial log numbers at age from ln_InitDevs_input, so it must be given.")
+    return(list(init_age_strc = 4, InitDevs_type = "free", age_idx = NULL))
+  }
+
+  # which ages are drawn: every age, every age but the plus group, or shared ages
+  if(is.null(InitDevs_ages)) InitDevs_ages <- "all"
+  if(has_input && !identical(InitDevs_ages, "all")) {
+    stop("InitDevs_ages sets which ages are drawn, and ln_InitDevs_input is used as given. Give one or the other.")
+  }
+  shared_ages <- !is.character(InitDevs_ages)
+  if(!shared_ages && !(length(InitDevs_ages) == 1 && InitDevs_ages %in% c("all", "no_plus"))) {
+    stop("InitDevs_ages must be 'all', 'no_plus', or an integer vector of length n_ages - 1 = ", n_ages - 1)
+  }
+  if(identical(InitDevs_ages, "all")) return(list(init_age_strc = init_age_strc, InitDevs_type = "devs", age_idx = NULL))
+  if(identical(InitDevs_ages, "no_plus")) {
+    return(list(init_age_strc = init_age_strc, InitDevs_type = "devs", age_idx = c(seq_len(n_ages - 2), NA)))
+  }
+  if(length(InitDevs_ages) != n_ages - 1) {
+    stop("InitDevs_ages must have length n_ages - 1 = ", n_ages - 1, " but has length ", length(InitDevs_ages))
+  }
+  shared_values <- InitDevs_ages[!is.na(InitDevs_ages)]
+  if(length(shared_values) == 0 || any(shared_values < 1) || any(shared_values %% 1 != 0)) {
+    stop("InitDevs_ages as shared ages must be positive integers, with NA for an age fixed at zero")
+  }
+
+  # each shared age takes the draw at the first age with its value, as the estimation model penalizes it there
+  age_idx <- rep(NA, n_ages - 1)
+  for(a in seq_len(n_ages - 1)) {
+    if(!is.na(InitDevs_ages[a])) age_idx[a] <- match(InitDevs_ages[a], InitDevs_ages)
+  } # end a loop
+
+  return(list(init_age_strc = init_age_strc, InitDevs_type = "devs", age_idx = age_idx))
 } # end function
 
 #' Map initial age deviation parameters

@@ -16,8 +16,10 @@
 #' \code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
 #' sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
 #' while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from
-#' \code{\link{Setup_sim_env}}. An \code{ln_InitDevs_input} is used as is, and populations
-#' with \code{R0 = 0} get zero deviations.
+#' \code{\link{Setup_sim_env}}. Under \code{InitDevs_ages} in \code{\link{Setup_Sim_Rec}},
+#' an age left out is zero and a shared age takes the draw at its first age. An
+#' \code{ln_InitDevs_input} is used as is, and populations with \code{R0 = 0} get zero
+#' deviations.
 #'
 #' @param y Year index, which must be \code{1}.
 #' @param sim Replicate index.
@@ -72,6 +74,13 @@ generate_initial_age_structure <- function(y,
             init_z <- if(is.null(sim_env$init_devs_z)) stats::rnorm(n_dev_draws * (n_ages - 1)) else as.vector(sim_env$init_devs_z[p,r,,seq_len(n_dev_draws),sim]) # standard normals from Setup_sim_env
             init_draws <- init_center + init_sigma * init_z
             tmp_ln_init_devs <- array(init_draws, dim = c(n_ages - 1, n_sexes)) # recycled across sexes when one curve was drawn
+
+            # InitDevs_ages: an age left out is zero, and a shared age takes the draw at its first age
+            age_idx <- sim_env$init_devs_age_idx
+            if(!is.null(age_idx)) {
+              tmp_ln_init_devs <- tmp_ln_init_devs[age_idx, , drop = FALSE]
+              tmp_ln_init_devs[is.na(age_idx), ] <- 0
+            }
           }
         }
 

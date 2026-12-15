@@ -187,6 +187,12 @@ Older scripts set the same options with `equil_init_age_strc`, `init_age_devs_sh
 
 With `init_age_strc = "free"`, each of these becomes `InitDevs_type = "free"` with the same ages and penalty. Note that `equil_init_age_strc = "equil"` under `"free"` keeps the deviations at zero, which is one fish at every initial age, and the model still fits (`"stoch_no_plus"` does the same to the plus group).
 
+In the operating model, `Setup_Sim_Rec()` takes `InitDevs_type` and `InitDevs_ages` with the same options. There is no penalty in the operating model, so there is no `Use_InitDevs_pen`. Under `"devs"` the deviations are drawn from the early $\sigma_R$ unless `ln_InitDevs_input` is given, and `"free"` requires `ln_InitDevs_input`, which are then the initial log numbers-at-age. Note that `InitDevs_ages` defaults to `"all"` in the operating model, which is what it has always drawn, so we would set `InitDevs_ages = "no_plus"` for an operating model that should match an estimation model left at its default:
+
+```{r, eval = FALSE, purl = FALSE}
+sim_list <- Setup_Sim_Rec(sim_list, ..., InitDevs_type = "devs", InitDevs_ages = "no_plus")
+```
+
 `init_F_par` (array `[n_regions × n_seas × n_fish_fleets]`) optionally introduces fishing mortality into the equilibrium calculation, producing a fished initial condition. `init_F_form` sets its scale, either a proportion of the mean fishing mortality (`"prop"`) or an absolute rate independent of mean F (`"abs"`), and `init_F_spec` sets whether it is estimated. We would prefer `"abs"` when historical fishing mortality differs from the mean F of the modeled period.
 
 ---

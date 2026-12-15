@@ -32,6 +32,9 @@ Setup_Mod_Rec(
   dont_est_recdev_last = 0,
   dont_pen_recdev_first = 0,
   init_age_strc = 2,
+  InitDevs_type = NULL,
+  InitDevs_ages = NULL,
+  Use_InitDevs_pen = NULL,
   equil_init_age_strc = 1,
   init_F_prop = array(0, dim = c(input_list$data$n_regions, input_list$data$n_seas,
     input_list$data$n_fish_fleets)),
@@ -193,28 +196,66 @@ not allowed under \code{RecDevs_model = "dsem"}.}
 \item{dont_pen_recdev_first}{Number of leading years where recruitment deviations are
 estimated but not penalized (default = \code{0}).}
 
-\item{init_age_strc}{Method for the initial age structure (default = \code{2}). Options:
+\item{init_age_strc}{How the equilibrium initial age structure is solved
+(default = \code{2}). Options:
 \itemize{
   \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
   \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
   \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
   \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
     geometric series for the plus group
-  \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
-    log numbers at age for ages 2 and older, split by sex ratio
+}
+Not used under \code{InitDevs_type = "free"}. The older \code{"free"} (\code{4}) is
+still accepted: with the new arguments it is \code{InitDevs_type = "free"}, and on its
+own it is read with \code{equil_init_age_strc} as before.}
+
+\item{InitDevs_type}{How the initial abundance is estimated (default = \code{NULL},
+\code{"devs"}). Options:
+\itemize{
+  \item \code{"equil"} (\code{0}): Not estimated, the initial age structure is at
+    equilibrium
+  \item \code{"devs"} (\code{1}): Estimated as log deviations (\code{ln_InitDevs}) from
+    the equilibrium
+  \item \code{"free"} (\code{2}): Estimated as free parameters, with no equilibrium.
+    \code{ln_InitDevs} are the initial log numbers at age for ages 2 and older, split by
+    sex ratio
 }}
 
-\item{equil_init_age_strc}{Which initial age deviations are estimated
+\item{InitDevs_ages}{Which ages have an initial deviation (default = \code{NULL},
+\code{"no_plus"} under \code{"devs"} and \code{"all"} under \code{"free"}). Options:
+\itemize{
+  \item \code{"all"}: Every age from 2 up, including the plus group
+  \item \code{"no_plus"}: Every age from 2 up except the plus group, which follows the
+    equilibrium. Not allowed under \code{"free"}
+  \item An integer vector of length \code{n_ages - 1} (shared ages): ages with the same
+    value share one parameter, and \code{NA} fixes an age at zero, e.g.
+    \code{c(1:42, rep(42, 9))}. \code{NA} is not allowed under \code{"free"}
+}
+Not used under \code{"equil"}.}
+
+\item{Use_InitDevs_pen}{Whether the initial deviations are penalized, as normal
+deviations with the early \code{sigmaR} (default = \code{NULL}, \code{1} under
+\code{"devs"} and \code{0} under \code{"free"}). Options: \code{0} (no) or \code{1}
+(yes). A shared age is penalized once, at its first age. Under \code{"free"} the
+penalty acts as a prior on initial abundance, so we would pair it with
+\code{InitDevs_pen_center = "own_mean"}.}
+
+\item{equil_init_age_strc}{Older form of \code{InitDevs_type}, \code{InitDevs_ages} and
+\code{Use_InitDevs_pen}, read only when none of those three are given
 (default = \code{1}). Options:
 \itemize{
-  \item \code{"equil"} (\code{0}): None, the initial age structure is at equilibrium
-  \item \code{"stoch_no_plus"} (\code{1}): All ages but the plus group
-  \item \code{"stoch_all"} (\code{2}): All ages
-  \item \code{"stoch_shared_ages"} (\code{3}): Ages shared through
+  \item \code{"equil"} (\code{0}): \code{InitDevs_type = "equil"}
+  \item \code{"stoch_no_plus"} (\code{1}): \code{"devs"} with
+    \code{InitDevs_ages = "no_plus"}
+  \item \code{"stoch_all"} (\code{2}): \code{"devs"} with \code{InitDevs_ages = "all"}
+  \item \code{"stoch_shared_ages"} (\code{3}): \code{"devs"} with the shared ages in
     \code{init_age_devs_shared}
-  \item \code{"stoch_all_no_pen"} (\code{4}): All ages, not penalized (for use with
-    \code{init_age_strc = "free"})
-}}
+  \item \code{"stoch_all_no_pen"} (\code{4}): \code{"devs"} with \code{"all"} and
+    \code{Use_InitDevs_pen = 0}
+}
+With \code{init_age_strc = "free"}, \code{"stoch_all_no_pen"} is
+\code{InitDevs_type = "free"}, and \code{"equil"} or \code{"stoch_no_plus"} fix every
+initial age or the plus group at one fish.}
 
 \item{init_F_prop}{Initial fishing mortality as a proportion of mean F
 \code{[n_regions x n_seas x n_fish_fleets]} (default = \code{0}). Non-zero values must
@@ -230,15 +271,16 @@ be below one, require \code{init_F_form = "prop"}, and are converted to
 \item{init_F_spec}{Whether \code{init_F_par} is estimated (default = \code{"fix"}).
 Options: \code{"fix"} or \code{"est"}. \code{"est"} requires a starting value for
 \code{init_F_par} \code{[n_regions x n_seas x n_fish_fleets]}, passed through
-\code{...}, and is not allowed with \code{init_age_strc = "free"}.}
+\code{...}, and is not allowed under \code{InitDevs_type = "free"}.}
 
 \item{sigmaR_spec}{How \code{ln_sigmaR} \code{[2 x n_pop x n_regions]} is estimated
 (default = \code{"est_all"}). Index 1 is the initial period and index 2 the annual
 period. See \code{\link{do_sigmaR_mapping}}.}
 
 \item{InitDevs_spec}{How \code{ln_InitDevs}
-\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is estimated
-(default = \code{NULL}, all estimated). See \code{\link{do_InitDevs_mapping}}.}
+\code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is shared across populations and
+regions (default = \code{NULL}, estimated for each). See
+\code{\link{do_InitDevs_mapping}}.}
 
 \item{InitDevs_sex_spec}{How initial age deviations are shared across sexes
 (default = \code{"est_shared_s"}). Options:
@@ -371,10 +413,9 @@ end year.}
 \item{use_rinit}{Whether a separate initial recruitment \code{ln_rinit} is estimated for
 the initial age structure (default = \code{0}, \code{ln_global_R0} is used).}
 
-\item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1}; ages with the
-same value share one initial age deviation (default = \code{NULL}). Required under
-\code{equil_init_age_strc = "stoch_shared_ages"}, and also used by the shared options
-of \code{InitDevs_spec}.}
+\item{init_age_devs_shared}{Older form of shared ages in \code{InitDevs_ages}, an
+integer vector of length \code{n_ages - 1} (default = \code{NULL}). Required under
+\code{equil_init_age_strc = "stoch_shared_ages"}.}
 
 \item{R0_blocks}{Time blocks for \code{R0}, one per population (default = \code{NULL},
 one block). Specified as \code{"none_Pop_p"} or \code{"Block_b_Year_a-e_Pop_p"} with

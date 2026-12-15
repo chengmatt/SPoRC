@@ -72,7 +72,7 @@ utils::globalVariables(c(
   "ln_fishsel_sex_scale", "fishsel_sex_par_offset", "fishsel_sex_scale_offset",
   "ln_srvsel_sex_scale", "srvsel_sex_par_offset", "srvsel_sex_scale_offset", "init_devs_pen_use",
   "ln_retsel_sex_scale", "retsel_sex_par_offset", "retsel_sex_scale_offset",
-  "Use_init_sex_pen", "ln_sigma_init_sex",
+  "Use_init_sex_pen", "ln_sigma_init_sex", "Use_InitDevs_pen",
   "map_ln_InitDevs", "Use_rinit_pen", "rinit_pen_sd",
   "ln_global_R0", "ln_init_conv_tag_mort", "ln_InitDevs", "ln_M", "ln_RecDevs",
   "ln_retsel_bin_devs", "ln_retsel_devs", "ln_rinit", "ln_sigma_dmr", "ln_sigma_rec_level",

@@ -111,6 +111,7 @@
 - The zeros dropped logistic normal (types 5 and 6) is written bin by bin, a sum of normals or a chain of conditional normals, without forming its covariance. 
 - The operating model draws the standard normals behind every recruitment, initial age, numbers at age and catchability deviation in `Setup_sim_env()`, before the first year, so management procedures run at one seed see the same process error. Simulations at an existing seed give different draws than before.
 - abind, data.table, here, randtests, cowplot, gridExtra and igraph are no longer needed to install SPoRC; the last three are suggested, for the nLL and key quantities tables and `plot_dsem_dag()`. `get_model_rep_from_mcmc()` now returns data frames, and `plot_all_basic()` reads a relative `out_path` from the working directory.
+- The initial abundance in `Setup_Mod_Rec()` is set by `InitDevs_type` (`"equil"`, `"devs"`, `"free"`), `InitDevs_ages` (`"all"`, `"no_plus"`, or shared ages) and `Use_InitDevs_pen`. `equil_init_age_strc`, `init_age_devs_shared` and `init_age_strc = "free"` are still read when none of these are given.
 
 ## Bug Fixes
 - Fixed `virgin_pop_b_ref_pt` under `what = "independent_MSY"` with several populations scaling a population's own unfished spawning biomass by its total R0, where every other term uses its R0 in that region.
@@ -133,6 +134,8 @@
 - Fixed `rec_seas_prop_spec = "est_shared_pop"` sharing one parameter across every season, rather than one per season shared across populations.
 - Fixed selectivity bin overrides (`*_sel_bin_dev_bins`) reading fleet 1's deviations for every fleet.
 - Fixed `get_optim_param_list()` returning `NA` for a random effect with no `mapping` entry.
+- Fixed `equil_init_age_strc = "equil"` with `InitDevs_spec = "est_shared_r"` or `"est_shared_pop_r"` estimating one unpenalized parameter across every initial age, rather than none.
+- Fixed shared initial ages reading the shared values as age positions in the penalty and the self-test draw, which left a shared age unpenalized when the values did not match its first age (e.g., `c(1, 1, 2, 2)`). The self test now also gives the later ages of a shared age its first age's draw.
 
 # version 1.1.0
 Release Date: 2026-3-31

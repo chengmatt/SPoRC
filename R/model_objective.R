@@ -3106,6 +3106,7 @@ SPoRC_rtmb = function(pars, data) {
     map_ln_InitDevs = map_ln_InitDevs,
     Use_init_sex_pen = Use_init_sex_pen,
     ln_sigma_init_sex = ln_sigma_init_sex,
+    Use_InitDevs_pen = Use_InitDevs_pen,
     init_sigmaR_dsem = init_sigmaR_dsem,
     init_sigmaR_dsem_use = init_sigmaR_dsem_use
   )

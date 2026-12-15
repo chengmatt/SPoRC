@@ -889,14 +889,14 @@ dev_own_mean <- function(devs, wt) {
 #'     \item \code{0}: None
 #'     \item \code{1}: All but the plus group
 #'     \item \code{2}: All
-#'     \item \code{3}: The shared subset in \code{init_age_devs_shared}
+#'     \item \code{3}: The shared ages in \code{init_age_devs_shared}, each at its first age
 #'     \item \code{4}: None
 #'   }
 #' @param ln_InitDevs Initial age deviations
 #'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. A 3D array without sex is treated
 #'   as one curve shared by the sexes.
-#' @param init_age_devs_shared Indices of the shared initial age deviations, used when
-#'   \code{equil_init_age_strc = 3}.
+#' @param init_age_devs_shared Shared ages, one value per initial age with \code{NA} for a
+#'   fixed age, used when \code{equil_init_age_strc = 3}.
 #' @param ln_sigmaR Recruitment sigma \code{[2 x n_pop x n_regions]}, log scale. Initial
 #'   ages use the early value (index 1).
 #' @param bias_ramp Bias ramp by year.
@@ -923,6 +923,8 @@ dev_own_mean <- function(devs, wt) {
 #'   \code{3} (AR(1)), initial ages use the stationary sd \eqn{\sigma_R / \sqrt{1 - \rho^2}}.
 #' @param RecDevs_rho AR(1) correlation of the recruitment deviations, unconstrained
 #'   (default = \code{NULL}).
+#' @param Use_InitDevs_pen Whether the initial deviations are penalized (default = \code{1}).
+#'   \code{0} returns zeros, as \code{equil_init_age_strc} \code{0} and \code{4} do.
 #'
 #' @return A list with \code{Init_Rec_nLL} and \code{Init_Sex_nLL} (the sex tie, zero for
 #'   the first sex and when the tie is off), each
@@ -951,7 +953,8 @@ get_init_devs_penalty <- function(
   init_sigmaR_dsem = NULL,
   init_sigmaR_dsem_use = NULL,
   RecDevs_model = 1,
-  RecDevs_rho = NULL
+  RecDevs_rho = NULL,
+  Use_InitDevs_pen = 1
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -971,13 +974,13 @@ get_init_devs_penalty <- function(
   Init_Rec_nLL <- array(0, dim = dim(ln_InitDevs)) # deviations against their center
   Init_Sex_nLL <- array(0, dim = dim(ln_InitDevs)) # later sexes against the first sex
 
-  # equil_init_age_strc 0 and 4 penalize nothing, so return zeros
-  if(!equil_init_age_strc %in% c(1,2,3)) return(list(Init_Rec_nLL = Init_Rec_nLL, Init_Sex_nLL = Init_Sex_nLL))
+  # equil_init_age_strc 0 and 4, or the penalty turned off, penalize nothing, so return zeros
+  if(!equil_init_age_strc %in% c(1,2,3) || Use_InitDevs_pen == 0) return(list(Init_Rec_nLL = Init_Rec_nLL, Init_Sex_nLL = Init_Sex_nLL))
 
-  # ages the penalty covers: all but the plus group, all of them, or the shared subset
+  # ages the penalty covers: all but the plus group, all of them, or the first age of each shared age
   if(equil_init_age_strc == 1) init_idx <- 1:(n_ages - 2)
   else if(equil_init_age_strc == 2) init_idx <- 1:n_init_ages
-  else init_idx <- unique(init_age_devs_shared[!is.na(init_age_devs_shared)])
+  else init_idx <- which(!is.na(init_age_devs_shared) & !duplicated(init_age_devs_shared))
 
   # a cell outside the penalty takes no share of it, so drop it from the map before splitting
   init_map_active <- map_ln_InitDevs
@@ -1220,7 +1223,8 @@ get_recruitment_penalty <- function(
   init_bias_ramp = NULL,
   map_ln_InitDevs = NULL,
   init_sigmaR_dsem = NULL,
-  init_sigmaR_dsem_use = NULL
+  init_sigmaR_dsem_use = NULL,
+  Use_InitDevs_pen = 1
 ) {
 
   init_pen <- get_init_devs_penalty(
@@ -1243,7 +1247,8 @@ get_recruitment_penalty <- function(
     init_sigmaR_dsem = init_sigmaR_dsem, # settled marginal sd of the recruitment series under the arrows
     init_sigmaR_dsem_use = init_sigmaR_dsem_use, # cells that read it in place of ln_sigmaR
     RecDevs_model = RecDevs_model, # an ar1 hands the initial ages its stationary sd
-    RecDevs_rho = RecDevs_rho
+    RecDevs_rho = RecDevs_rho,
+    Use_InitDevs_pen = Use_InitDevs_pen # whether the initial deviations are penalized at all
   )
 
   Rec_nLL <- get_rec_devs_penalty(

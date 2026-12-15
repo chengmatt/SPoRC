@@ -24,13 +24,14 @@ do_InitDevs_mapping(
   \item \code{"fix"}: All deviations fixed at zero
 }
 When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
-must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.}
+must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}. Under
+\code{equil_init_age_strc = 0} every deviation is fixed at zero, whatever the option.}
 
 \item{rec_dd}{Recruitment density dependence from \code{\link{Setup_Mod_Rec}}.}
 
 \item{init_age_devs_shared}{Integer vector of length \code{n_ages - 1}; ages with the
-same value share one parameter. Used under \code{equil_init_age_strc = 3} and by the
-shared options of \code{InitDevs_spec}.}
+same value share one parameter, and \code{NA} fixes an age. Read under
+\code{equil_init_age_strc = 3}.}
 
 \item{InitDevs_sex_spec}{How initial age deviations are shared across sexes
 (default = \code{"est_shared_s"}). Options: \code{"est_shared_s"} (one curve for all

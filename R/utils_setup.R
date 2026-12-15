@@ -2016,6 +2016,10 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   # older list cannot be using that case
   if(!has("init_age_devs_shared")) set("init_age_devs_shared", NULL)
 
+  # the switch that turns the initial age penalty off came later. an older list penalized whatever
+  # equil_init_age_strc penalized, which is what 1 keeps
+  if(!has("Use_InitDevs_pen")) set("Use_InitDevs_pen", 1)
+
   # the initial age penalty used to share Wt_Rec, which worked only while both were scalars
   if(!has("Wt_Init_Rec")) set("Wt_Init_Rec", get("Wt_Rec", envir = env))
   # an array weight from before the sex dim is one weight per age, so repeat it across sexes

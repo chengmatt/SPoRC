@@ -365,7 +365,8 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
 #' sex's draw.
 #'
 #' Deviations the fit does not penalize keep the fit's value, which is all of them under
-#' \code{equil_init_age_strc} \code{0} or \code{4}, and cells sharing a level get one draw.
+#' \code{equil_init_age_strc} \code{0} or \code{4} or \code{Use_InitDevs_pen = 0}, and cells
+#' sharing a level get one draw.
 #'
 #' @param data Data list from the fitted model, or one replicate's version of it.
 #' @param pars Parameter list from the fitted model, or one replicate's version of it.
@@ -382,12 +383,14 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
   if(length(dim(fit_devs)) == 3) fit_devs <- array(fit_devs, dim = c(dim(fit_devs), 1)) # one curve shared by every sex
   devs <- fit_devs
   structure <- if(is.null(data$equil_init_age_strc)) 2 else data$equil_init_age_strc
-  if(!structure %in% c(1, 2, 3)) return(devs) # nothing penalized, so nothing to draw from
+  if(!structure %in% c(1, 2, 3) || isTRUE(data$Use_InitDevs_pen == 0)) return(devs) # nothing penalized, so nothing to draw from
 
   dev_dim <- dim(fit_devs)
   n_init_ages <- dev_dim[3]
   n_init_sexes <- dev_dim[4]
-  init_idx <- if(structure == 1) seq_len(length(data$ages) - 2) else if(structure == 2) seq_len(n_init_ages) else unique(data$init_age_devs_shared[!is.na(data$init_age_devs_shared)])
+  # the ages the penalty covers, with the first age of each shared age, as get_init_devs_penalty reads them
+  shared <- data$init_age_devs_shared
+  init_idx <- if(structure == 1) seq_len(length(data$ages) - 2) else if(structure == 2) seq_len(n_init_ages) else which(!is.na(shared) & !duplicated(shared))
 
   # which cells the penalty reads, how they share, and the weight it takes
   pen_use <- array(0, dim = dev_dim)
@@ -442,6 +445,9 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
       } # end s loop
     } # end r loop
   } # end p loop
+
+  # the later ages of a shared age read the same parameter as its first age, so they take its draw
+  for(level in names(shared_draw)) devs[!is.na(pen_map) & as.character(pen_map) == level] <- shared_draw[[level]]
 
   devs
 

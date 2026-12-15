@@ -389,6 +389,117 @@ get_rec_bias_ramp <- function(do_rec_bias_ramp, bias_year, n_est_rec_devs, max_b
 
 } # end function
 
+#' Read the initial abundance options into the codes the model reads
+#'
+#' Reads \code{InitDevs_type}, \code{InitDevs_ages} and \code{Use_InitDevs_pen}, or the
+#' older \code{equil_init_age_strc} and \code{init_age_devs_shared} when none of those three
+#' are given. Both forms give the same codes: \code{init_age_strc} (\code{4} under
+#' \code{"free"}), \code{equil_init_age_strc} (\code{0} no deviations, \code{1} all ages but
+#' the plus group, \code{2} all ages, \code{3} shared ages, \code{4} all ages and no
+#' penalty), \code{init_age_devs_shared} and \code{Use_InitDevs_pen}.
+#'
+#' @param init_age_strc,equil_init_age_strc Integer codes from \code{\link{Setup_Mod_Rec}}.
+#' @param init_age_devs_shared,InitDevs_type,InitDevs_ages,Use_InitDevs_pen As given to
+#'   \code{\link{Setup_Mod_Rec}}.
+#' @param n_ages Number of ages, including the plus group.
+#'
+#' @return A list with \code{init_age_strc}, \code{equil_init_age_strc},
+#'   \code{init_age_devs_shared} and \code{Use_InitDevs_pen}.
+#'
+#' @keywords internal
+read_init_devs_options <- function(
+  init_age_strc,
+  equil_init_age_strc,
+  init_age_devs_shared,
+  InitDevs_type,
+  InitDevs_ages,
+  Use_InitDevs_pen,
+  n_ages
+) {
+
+  # older scripts give none of the three, and are read as before
+  if(is.null(InitDevs_type) && is.null(InitDevs_ages) && is.null(Use_InitDevs_pen)) {
+    if(init_age_strc == 4 && equil_init_age_strc %in% c(0, 1)) {
+      fixed_ages <- if(equil_init_age_strc == 0) "every initial age" else "the plus group"
+      collect_message("init_age_strc = 'free' with equil_init_age_strc = ", equil_init_age_strc, " fixes ", fixed_ages,
+                      " at one fish. InitDevs_type = 'free' estimates every age.")
+    }
+    return(list(
+      init_age_strc = init_age_strc,
+      equil_init_age_strc = equil_init_age_strc,
+      init_age_devs_shared = init_age_devs_shared,
+      Use_InitDevs_pen = as.numeric(equil_init_age_strc %in% c(1, 2, 3))
+    ))
+  }
+
+  # the older arguments stay at their defaults alongside the new ones
+  if(equil_init_age_strc != 1 || !is.null(init_age_devs_shared)) {
+    stop("InitDevs_type, InitDevs_ages and Use_InitDevs_pen replace equil_init_age_strc and init_age_devs_shared. ",
+         "Give one form or the other.")
+  }
+
+  # how the initial abundance is estimated. the older init_age_strc = 'free' is InitDevs_type = 'free'
+  if(is.null(InitDevs_type)) InitDevs_type <- if(init_age_strc == 4) "free" else "devs"
+  InitDevs_type <- convert_to_name(InitDevs_type, list(equil = 0, devs = 1, free = 2), "InitDevs_type")
+  if(!(length(InitDevs_type) == 1 && InitDevs_type %in% c("equil", "devs", "free"))) {
+    stop("InitDevs_type must be 'equil', 'devs' or 'free', but was: ", paste(InitDevs_type, collapse = ", "))
+  }
+  if(init_age_strc == 4 && InitDevs_type != "free") {
+    stop("init_age_strc = 'free' is the older form of InitDevs_type = 'free', but InitDevs_type is '", InitDevs_type,
+         "'. Set init_age_strc to an equilibrium method.")
+  }
+
+  # equilibrium: nothing is estimated, so the ages and the penalty have nothing to act on
+  if(InitDevs_type == "equil") {
+    if(!is.null(InitDevs_ages) || isTRUE(Use_InitDevs_pen == 1)) {
+      stop("InitDevs_type = 'equil' estimates no initial deviations, so InitDevs_ages and Use_InitDevs_pen are not used. Leave them at NULL.")
+    }
+    return(list(init_age_strc = init_age_strc, equil_init_age_strc = 0, init_age_devs_shared = NULL, Use_InitDevs_pen = 0))
+  }
+
+  # which ages: every age, every age but the plus group, or shared ages
+  if(is.null(InitDevs_ages)) InitDevs_ages <- if(InitDevs_type == "free") "all" else "no_plus"
+  shared_ages <- !is.character(InitDevs_ages)
+  if(!shared_ages && !(length(InitDevs_ages) == 1 && InitDevs_ages %in% c("all", "no_plus"))) {
+    stop("InitDevs_ages must be 'all', 'no_plus', or an integer vector of length n_ages - 1 = ", n_ages - 1)
+  }
+  if(shared_ages) {
+    if(length(InitDevs_ages) != n_ages - 1) {
+      stop("InitDevs_ages must have length n_ages - 1 = ", n_ages - 1, " but has length ", length(InitDevs_ages))
+    }
+    shared_values <- InitDevs_ages[!is.na(InitDevs_ages)]
+    if(length(shared_values) == 0 || any(shared_values < 1) || any(shared_values %% 1 != 0)) {
+      stop("InitDevs_ages as shared ages must be positive integers, with NA for an age fixed at zero")
+    }
+  }
+
+  # under 'free' the deviations are the numbers, so an age without one would be one fish
+  if(InitDevs_type == "free" && identical(InitDevs_ages, "no_plus")) {
+    stop("InitDevs_type = 'free' has no equilibrium for the plus group to follow, so InitDevs_ages = 'no_plus' would fix it at one fish. Use 'all' or shared ages.")
+  }
+  if(InitDevs_type == "free" && shared_ages && anyNA(InitDevs_ages)) {
+    stop("InitDevs_type = 'free' has no equilibrium, so an NA in InitDevs_ages would fix that age at one fish. Give every age a parameter.")
+  }
+
+  # penalized as deviations under 'devs', and not under 'free' unless asked
+  if(is.null(Use_InitDevs_pen)) Use_InitDevs_pen <- if(InitDevs_type == "devs") 1 else 0
+  if(!(length(Use_InitDevs_pen) == 1 && Use_InitDevs_pen %in% c(0, 1))) stop("Use_InitDevs_pen must be 0 or 1")
+  Use_InitDevs_pen <- as.numeric(Use_InitDevs_pen)
+
+  # the code the model reads for these ages, with 4 for every age left unpenalized
+  if(shared_ages) equil_init_age_strc <- 3
+  else if(InitDevs_ages == "no_plus") equil_init_age_strc <- 1
+  else if(Use_InitDevs_pen == 1) equil_init_age_strc <- 2
+  else equil_init_age_strc <- 4
+
+  return(list(
+    init_age_strc = if(InitDevs_type == "free") 4 else init_age_strc,
+    equil_init_age_strc = equil_init_age_strc,
+    init_age_devs_shared = if(shared_ages) InitDevs_ages else NULL,
+    Use_InitDevs_pen = Use_InitDevs_pen
+  ))
+} # end function
+
 #' Map initial age deviation parameters
 #'
 #' Builds the map for \code{ln_InitDevs}
@@ -405,11 +516,12 @@ get_rec_bias_ramp <- function(do_rec_bias_ramp, bias_year, n_est_rec_devs, max_b
 #'     \item \code{"fix"}: All deviations fixed at zero
 #'   }
 #'   When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
-#'   must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.
+#'   must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}. Under
+#'   \code{equil_init_age_strc = 0} every deviation is fixed at zero, whatever the option.
 #' @param rec_dd Recruitment density dependence from \code{\link{Setup_Mod_Rec}}.
 #' @param init_age_devs_shared Integer vector of length \code{n_ages - 1}; ages with the
-#'   same value share one parameter. Used under \code{equil_init_age_strc = 3} and by the
-#'   shared options of \code{InitDevs_spec}.
+#'   same value share one parameter, and \code{NA} fixes an age. Read under
+#'   \code{equil_init_age_strc = 3}.
 #' @param InitDevs_sex_spec How initial age deviations are shared across sexes
 #'   (default = \code{"est_shared_s"}). Options: \code{"est_shared_s"} (one curve for all
 #'   sexes) or \code{"est_all"} (one curve per sex).
@@ -452,14 +564,6 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
     "Initial age deviations are estimated for all ages including the plus group, and none of them are penalized."
   else "Initial age deviations are stochastic and estimated for all ages, including the plus group"
 
-  # Initial age deviations (equilibrium)
-  if(input_list$data$equil_init_age_strc == 0) {
-    # override starting values if previously specified
-    input_list$par$ln_InitDevs <- array(0, dim = c(n_pop, n_regions, length(input_list$data$ages) - 1))
-    input_list$map$ln_InitDevs <- factor(rep(NA, length(input_list$par$ln_InitDevs))) # set mapping
-    collect_message("Initial Age Structure is specified to be in equilibrium. No initial age deviations are estimated.")
-  }
-
   # Initial age deviations (stochastic for all ages, including plus group)
   if(!is.null(InitDevs_spec)) {
 
@@ -471,7 +575,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
     if(!InitDevs_spec %in% c("est_shared_pop_r", "est_shared_r", "fix")) {
       stop("Please specify a valid initial deviations option. These include: fix, est_shared_r, est_shared_pop_r. Conversely, leave at NULL to estimate all initial deviations.")
     }
-    else collect_message("Initial Deviations is stochastic and specified as: ", InitDevs_spec)
+    else if(input_list$data$equil_init_age_strc != 0) collect_message("Initial Deviations is stochastic and specified as: ", InitDevs_spec)
 
     # set up mapping for initial age deviations
     map_InitDevs <- input_list$par$ln_InitDevs
@@ -600,6 +704,15 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
     }
 
 
+  }
+
+  # Initial age deviations (equilibrium). this comes after the sharing options, which would otherwise
+  # map the zero starting values to one shared parameter
+  if(input_list$data$equil_init_age_strc == 0) {
+    # override starting values if previously specified
+    input_list$par$ln_InitDevs <- array(0, dim = c(n_pop, n_regions, length(input_list$data$ages) - 1))
+    input_list$map$ln_InitDevs <- factor(rep(NA, length(input_list$par$ln_InitDevs))) # set mapping
+    collect_message("Initial Age Structure is specified to be in equilibrium. No initial age deviations are estimated.")
   }
 
   # When no_dispersal, non-natal regions have no recruitment so their
@@ -1314,27 +1427,62 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   not allowed under \code{RecDevs_model = "dsem"}.
 #' @param dont_pen_recdev_first Number of leading years where recruitment deviations are
 #'   estimated but not penalized (default = \code{0}).
-#' @param init_age_strc Method for the initial age structure (default = \code{2}). Options:
+#' @param init_age_strc How the equilibrium initial age structure is solved
+#'   (default = \code{2}). Options:
 #'   \itemize{
 #'     \item \code{"iterative"} (\code{0}): Iterates forward to approximate equilibrium
 #'     \item \code{"scalar_no_move"} (\code{1}): Scalar geometric series, no movement
 #'     \item \code{"matrix"} (\code{2}): Matrix geometric series with movement
 #'     \item \code{"scalar_plus_only"} (\code{3}): Movement below the plus group, scalar
 #'       geometric series for the plus group
-#'     \item \code{"free"} (\code{4}): No equilibrium. \code{ln_InitDevs} are the initial
-#'       log numbers at age for ages 2 and older, split by sex ratio
 #'   }
-#' @param equil_init_age_strc Which initial age deviations are estimated
+#'   Not used under \code{InitDevs_type = "free"}. The older \code{"free"} (\code{4}) is
+#'   still accepted: with the new arguments it is \code{InitDevs_type = "free"}, and on its
+#'   own it is read with \code{equil_init_age_strc} as before.
+#' @param InitDevs_type How the initial abundance is estimated (default = \code{NULL},
+#'   \code{"devs"}). Options:
+#'   \itemize{
+#'     \item \code{"equil"} (\code{0}): Not estimated, the initial age structure is at
+#'       equilibrium
+#'     \item \code{"devs"} (\code{1}): Estimated as log deviations (\code{ln_InitDevs}) from
+#'       the equilibrium
+#'     \item \code{"free"} (\code{2}): Estimated as free parameters, with no equilibrium.
+#'       \code{ln_InitDevs} are the initial log numbers at age for ages 2 and older, split by
+#'       sex ratio
+#'   }
+#' @param InitDevs_ages Which ages have an initial deviation (default = \code{NULL},
+#'   \code{"no_plus"} under \code{"devs"} and \code{"all"} under \code{"free"}). Options:
+#'   \itemize{
+#'     \item \code{"all"}: Every age from 2 up, including the plus group
+#'     \item \code{"no_plus"}: Every age from 2 up except the plus group, which follows the
+#'       equilibrium. Not allowed under \code{"free"}
+#'     \item An integer vector of length \code{n_ages - 1} (shared ages): ages with the same
+#'       value share one parameter, and \code{NA} fixes an age at zero, e.g.
+#'       \code{c(1:42, rep(42, 9))}. \code{NA} is not allowed under \code{"free"}
+#'   }
+#'   Not used under \code{"equil"}.
+#' @param Use_InitDevs_pen Whether the initial deviations are penalized, as normal
+#'   deviations with the early \code{sigmaR} (default = \code{NULL}, \code{1} under
+#'   \code{"devs"} and \code{0} under \code{"free"}). Options: \code{0} (no) or \code{1}
+#'   (yes). A shared age is penalized once, at its first age. Under \code{"free"} the
+#'   penalty acts as a prior on initial abundance, so we would pair it with
+#'   \code{InitDevs_pen_center = "own_mean"}.
+#' @param equil_init_age_strc Older form of \code{InitDevs_type}, \code{InitDevs_ages} and
+#'   \code{Use_InitDevs_pen}, read only when none of those three are given
 #'   (default = \code{1}). Options:
 #'   \itemize{
-#'     \item \code{"equil"} (\code{0}): None, the initial age structure is at equilibrium
-#'     \item \code{"stoch_no_plus"} (\code{1}): All ages but the plus group
-#'     \item \code{"stoch_all"} (\code{2}): All ages
-#'     \item \code{"stoch_shared_ages"} (\code{3}): Ages shared through
+#'     \item \code{"equil"} (\code{0}): \code{InitDevs_type = "equil"}
+#'     \item \code{"stoch_no_plus"} (\code{1}): \code{"devs"} with
+#'       \code{InitDevs_ages = "no_plus"}
+#'     \item \code{"stoch_all"} (\code{2}): \code{"devs"} with \code{InitDevs_ages = "all"}
+#'     \item \code{"stoch_shared_ages"} (\code{3}): \code{"devs"} with the shared ages in
 #'       \code{init_age_devs_shared}
-#'     \item \code{"stoch_all_no_pen"} (\code{4}): All ages, not penalized (for use with
-#'       \code{init_age_strc = "free"})
+#'     \item \code{"stoch_all_no_pen"} (\code{4}): \code{"devs"} with \code{"all"} and
+#'       \code{Use_InitDevs_pen = 0}
 #'   }
+#'   With \code{init_age_strc = "free"}, \code{"stoch_all_no_pen"} is
+#'   \code{InitDevs_type = "free"}, and \code{"equil"} or \code{"stoch_no_plus"} fix every
+#'   initial age or the plus group at one fish.
 #' @param init_F_prop Initial fishing mortality as a proportion of mean F
 #'   \code{[n_regions x n_seas x n_fish_fleets]} (default = \code{0}). Non-zero values must
 #'   be below one, require \code{init_F_form = "prop"}, and are converted to
@@ -1347,13 +1495,14 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #' @param init_F_spec Whether \code{init_F_par} is estimated (default = \code{"fix"}).
 #'   Options: \code{"fix"} or \code{"est"}. \code{"est"} requires a starting value for
 #'   \code{init_F_par} \code{[n_regions x n_seas x n_fish_fleets]}, passed through
-#'   \code{...}, and is not allowed with \code{init_age_strc = "free"}.
+#'   \code{...}, and is not allowed under \code{InitDevs_type = "free"}.
 #' @param sigmaR_spec How \code{ln_sigmaR} \code{[2 x n_pop x n_regions]} is estimated
 #'   (default = \code{"est_all"}). Index 1 is the initial period and index 2 the annual
 #'   period. See \code{\link{do_sigmaR_mapping}}.
 #' @param InitDevs_spec How \code{ln_InitDevs}
-#'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is estimated
-#'   (default = \code{NULL}, all estimated). See \code{\link{do_InitDevs_mapping}}.
+#'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is shared across populations and
+#'   regions (default = \code{NULL}, estimated for each). See
+#'   \code{\link{do_InitDevs_mapping}}.
 #' @param InitDevs_sex_spec How initial age deviations are shared across sexes
 #'   (default = \code{"est_shared_s"}). Options:
 #'   \itemize{
@@ -1455,10 +1604,9 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   end year.
 #' @param use_rinit Whether a separate initial recruitment \code{ln_rinit} is estimated for
 #'   the initial age structure (default = \code{0}, \code{ln_global_R0} is used).
-#' @param init_age_devs_shared Integer vector of length \code{n_ages - 1}; ages with the
-#'   same value share one initial age deviation (default = \code{NULL}). Required under
-#'   \code{equil_init_age_strc = "stoch_shared_ages"}, and also used by the shared options
-#'   of \code{InitDevs_spec}.
+#' @param init_age_devs_shared Older form of shared ages in \code{InitDevs_ages}, an
+#'   integer vector of length \code{n_ages - 1} (default = \code{NULL}). Required under
+#'   \code{equil_init_age_strc = "stoch_shared_ages"}.
 #' @param R0_blocks Time blocks for \code{R0}, one per population (default = \code{NULL},
 #'   one block). Specified as \code{"none_Pop_p"} or \code{"Block_b_Year_a-e_Pop_p"} with
 #'   year indices, where \code{"terminal"} can be used as the end year. Under a
@@ -1519,8 +1667,11 @@ Setup_Mod_Rec <- function(input_list,
                           dont_est_recdev_last = 0,
                           dont_pen_recdev_first = 0,
                           init_age_strc = 2,
+                          InitDevs_type = NULL,
+                          InitDevs_ages = NULL,
+                          Use_InitDevs_pen = NULL,
                           equil_init_age_strc = 1,
-                          init_F_prop = array(0, dim = c(input_list$data$n_regions, input_list$data$n_seas, input_list$data$n_fish_fleets)),
+                          init_F_prop =array(0, dim = c(input_list$data$n_regions, input_list$data$n_seas, input_list$data$n_fish_fleets)),
                           init_F_form = "prop",
                           init_F_spec = "fix",
                           sigmaR_spec = "est_all",
@@ -1592,6 +1743,21 @@ Setup_Mod_Rec <- function(input_list,
   equil_init_age_strc <- convert_to_numeric(equil_init_age_strc, list(equil = 0, stoch_no_plus = 1, stoch_all = 2,
                                                                       stoch_shared_ages = 3, stoch_all_no_pen = 4))
 
+  # the initial abundance options, in the new form or the older one, read into the codes the model reads
+  init_devs_codes <- read_init_devs_options(
+    init_age_strc = init_age_strc,
+    equil_init_age_strc = equil_init_age_strc,
+    init_age_devs_shared = init_age_devs_shared,
+    InitDevs_type = InitDevs_type,
+    InitDevs_ages = InitDevs_ages,
+    Use_InitDevs_pen = Use_InitDevs_pen,
+    n_ages = n_ages
+  )
+  init_age_strc <- init_devs_codes$init_age_strc
+  equil_init_age_strc <- init_devs_codes$equil_init_age_strc
+  init_age_devs_shared <- init_devs_codes$init_age_devs_shared
+  Use_InitDevs_pen <- init_devs_codes$Use_InitDevs_pen
+
   # options can be names or integer codes, so codes become names here
   rec_model_codes <- list(mean_rec = 0, bh_rec = 1, ricker_rec = 2)
   rec_dd_codes <- list(local = 0, global = 1)
@@ -1614,7 +1780,7 @@ Setup_Mod_Rec <- function(input_list,
   # a free initial age structure has no equilibrium to project under an initial F, so init_F_par
   # would never be used
   if(init_F_est == 1 && init_age_strc == 4)
-    stop("init_F_spec = 'est' with init_age_strc = 'free' leaves init_F_par unidentified: the free ",
+    stop("init_F_spec = 'est' with init_age_strc = 'free' (InitDevs_type = 'free') leaves init_F_par unidentified: the free ",
          "initialization takes the numbers at age 2 and older as exp(ln_InitDevs), so no ",
          "equilibrium is projected under an initial F and init_F_par never reaches the objective. ",
          "Use init_F_spec = 'fix' here, or an equilibrium init_age_strc if the initial F is meant to ",
@@ -2009,6 +2175,7 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$init_F_form <- init_F_form_num
   input_list$data$t_spawn <- t_spawn
   input_list$data$equil_init_age_strc <- equil_init_age_strc
+  input_list$data$Use_InitDevs_pen <- Use_InitDevs_pen
   input_list$data$max_bias_ramp_fct <- max_bias_ramp_fct
   input_list$data$use_rec_region_prop_prior <- use_rec_region_prop_prior
   input_list$data$rec_region_prop_spec <- if(is.null(rec_region_prop_spec)) 0 else 1 # 0 = Full dispersal, 1 = no dispersal

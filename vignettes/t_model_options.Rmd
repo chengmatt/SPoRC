@@ -131,9 +131,18 @@ Additional simulation dimensions (OM only)
 
 # Population Initialization
 
-Controlled via `Setup_Mod_Rec()` (argument `init_age_strc`) and `Setup_Sim_Rec()`.
+Controlled via `Setup_Mod_Rec()` and `Setup_Sim_Rec()`. In the estimation model, the initial abundance is set by four questions, each with its own argument:
 
-SPoRC offers four methods for deriving equilibrium numbers-at-age, plus a fifth, non-equilibrium option. The equilibrium methods project a constant recruitment ($R_0$, or `ln_rinit` when `use_rinit = 1`) through seasonal mortality, fishing, and (optionally) movement until the age structure stabilizes. After the equilibrium is computed, multiplicative log-scale initial deviations (`ln_InitDevs`) are applied to ages $2, \ldots, A$. When `use_rinit = 1`, `ln_rinit` is treated as median recruitment and bias-corrected, $\zeta_{p,r}\,\text{rinit}_p\exp(-\sigma_{\text{Rec,early}}^2/2)$, as is done in the operating model.
+| Question | Argument | Options |
+|---|---|---|
+| How is the equilibrium solved? | `init_age_strc` | `"iterative"`, `"scalar_no_move"`, `"matrix"` (default), `"scalar_plus_only"` |
+| How is the initial abundance estimated? | `InitDevs_type` | `"equil"`, `"devs"` (default), `"free"` |
+| Which ages have a deviation? | `InitDevs_ages` | `"no_plus"`, `"all"`, or shared ages |
+| Are the deviations penalized? | `Use_InitDevs_pen` | `0` or `1` |
+
+Sharing across populations and regions is set by `InitDevs_spec`, and across sexes by `InitDevs_sex_spec` (see [Recruitment and Initial age deviations]).
+
+SPoRC offers four methods for deriving equilibrium numbers-at-age. The equilibrium methods project a constant recruitment ($R_0$, or `ln_rinit` when `use_rinit = 1`) through seasonal mortality, fishing, and (optionally) movement until the age structure stabilizes. After the equilibrium is computed, multiplicative log-scale initial deviations (`ln_InitDevs`) are applied to ages $2, \ldots, A$. When `use_rinit = 1`, `ln_rinit` is treated as median recruitment and bias-corrected, $\zeta_{p,r}\,\text{rinit}_p\exp(-\sigma_{\text{Rec,early}}^2/2)$, as is done in the operating model.
 
 ### Equilibrium solution method (`init_age_strc`)
 
@@ -143,26 +152,40 @@ SPoRC offers four methods for deriving equilibrium numbers-at-age, plus a fifth,
 | 1 | `"scalar_no_move"` | Closed-form geometric series assuming no movement at any age. Plus group: $N_{A^+} = N_{A-1} e^{-Z_{A-1}} / (1 - e^{-Z_{A^+}})$ |
 | 2 | `"matrix"` | Builds seasonal transition matrices $\mathbf{T}_a = \prod_\tau \mathbf{M}_{a,\tau} \mathbf{S}_{a,\tau}$ that combine movement and survival, then solves $\mathbf{N}_{A^+} = (\mathbf{I} - \mathbf{T}_{A^+})^{-1} \mathbf{T}_{A-1} \mathbf{N}_{A-1}$. Default |
 | 3 | `"scalar_plus_only"` | The matrix approach below the plus group and the scalar geometric series for the plus group |
-| 4 | `"free"` | No equilibrium: `ln_InitDevs` are the initial log numbers-at-age (ages 2+), with age 1 from recruitment |
 
-For spatial models we would generally use the default `"matrix"` (2), while `"scalar_no_move"` (1) is adequate, and marginally cheaper, for single-region models. `"free"` (4) is for assessments where initial numbers-at-age are freely estimated, and since a penalty on the deviations then acts as a prior on initial abundance, we would pair it with `InitDevs_pen_center = "own_mean"`, or with `equil_init_age_strc = "stoch_all_no_pen"` for no prior at all:
+For spatial models we would generally use the default `"matrix"` (2), while `"scalar_no_move"` (1) is adequate, and marginally cheaper, for single-region models.
+
+### Initial abundance (`InitDevs_type`, `InitDevs_ages`, `Use_InitDevs_pen`)
+
+| Value | String | How the initial abundance is estimated |
+|---|---|---|
+| 0 | `"equil"` | Not estimated, strict equilibrium |
+| 1 | `"devs"` | As log deviations (`ln_InitDevs`) from the equilibrium. Default |
+| 2 | `"free"` | As free parameters, with no equilibrium: `ln_InitDevs` are the initial log numbers-at-age (ages 2+), with age 1 from recruitment |
+
+| `InitDevs_ages` | Which ages receive initial deviations |
+|---|---|
+| `"no_plus"` | All ages except the plus group, which follows the equilibrium. Default under `"devs"`, not allowed under `"free"` |
+| `"all"` | All ages including the plus group. Default under `"free"` |
+| Integer vector | Shared ages, of length `n_ages - 1`: ages with the same value share one parameter, and `NA` fixes an age at zero (e.g. `c(1:42, rep(42, 9))`) |
+
+`Use_InitDevs_pen` sets whether the deviations are penalized, as normal deviations with the early $\sigma_R$, and a shared age is penalized once, at its first age. It is `1` by default under `"devs"` and `0` under `"free"`. `"free"` is for assessments where initial numbers-at-age are freely estimated, and since a penalty on the deviations then acts as a prior on initial abundance, we would leave it off for no prior at all, or pair `Use_InitDevs_pen = 1` with `InitDevs_pen_center = "own_mean"`:
 
 ```{r, eval = FALSE, purl = FALSE}
-input_list <- Setup_Mod_Rec(input_list, ..., init_age_strc = "free",
-                            equil_init_age_strc = "stoch_all_no_pen")
+input_list <- Setup_Mod_Rec(input_list, ..., InitDevs_type = "free")
 ```
 
-Note that `equil_init_age_strc = "equil"` under `"free"` keeps the deviations at zero, which is one fish at every initial age, and the model still fits.
+Older scripts set the same options with `equil_init_age_strc`, `init_age_devs_shared` and `init_age_strc = "free"`, which are still read when none of the three arguments above are given:
 
-### Initial deviation structure (`equil_init_age_strc`)
+| `equil_init_age_strc` | Same as |
+|---|---|
+| `"equil"` (0) | `InitDevs_type = "equil"` |
+| `"stoch_no_plus"` (1) | `InitDevs_ages = "no_plus"`. Default |
+| `"stoch_all"` (2) | `InitDevs_ages = "all"` |
+| `"stoch_shared_ages"` (3) | `InitDevs_ages = init_age_devs_shared` |
+| `"stoch_all_no_pen"` (4) | `InitDevs_ages = "all"`, `Use_InitDevs_pen = 0` |
 
-| Value | String | Which ages receive initial deviations |
-|---|---|---|
-| 0 | `"equil"` | None, strict equilibrium |
-| 1 | `"stoch_no_plus"` | All ages except the plus group. Default |
-| 2 | `"stoch_all"` | All ages including the plus group |
-| 3 | `"stoch_shared_ages"` | User-defined age sharing via `init_age_devs_shared` |
-| 4 | `"stoch_all_no_pen"` | All ages including the plus group, estimated but not penalized. Pairs with `init_age_strc = "free"` |
+With `init_age_strc = "free"`, each of these becomes `InitDevs_type = "free"` with the same ages and penalty. Note that `equil_init_age_strc = "equil"` under `"free"` keeps the deviations at zero, which is one fish at every initial age, and the model still fits (`"stoch_no_plus"` does the same to the plus group).
 
 `init_F_par` (array `[n_regions × n_seas × n_fish_fleets]`) optionally introduces fishing mortality into the equilibrium calculation, producing a fished initial condition. `init_F_form` sets its scale, either a proportion of the mean fishing mortality (`"prop"`) or an absolute rate independent of mean F (`"abs"`), and `init_F_spec` sets whether it is estimated. We would prefer `"abs"` when historical fishing mortality differs from the mean F of the modeled period.
 
@@ -211,20 +234,21 @@ Controlled via `Setup_Mod_Rec()` (EM) or `Setup_Sim_Rec()` (OM).
 | Argument | Description |
 |---|---|
 | `RecDevs_spec` | Estimation structure for annual $\ln(\text{RecDevs})$ |
-| `InitDevs_spec` | Estimation structure for initial age deviations |
+| `InitDevs_spec` | Sharing of the initial age deviations across populations and regions: `NULL` (default, each estimated), `"est_shared_r"`, `"est_shared_pop_r"`, or `"fix"` |
 | `InitDevs_sex_spec` | `"est_shared_s"` (default): one initial age curve for all sexes. `"est_all"`: one curve per sex. Requires `n_sexes > 1` |
 | `sigmaR_spec` | Recruitment variability: `"est_all"`, `"est_shared_r"`, `"fix_early_est_late"`, `"est_shared_all"`, `"fix"` |
 | `sigmaR_switch` | Year index separating the early and late $\sigma_R$ periods |
 | `do_rec_bias_ramp` | Methot & Taylor bias adjustment (0 = off, 1 = on) |
 | `bias_year`, `max_bias_ramp_fct` | Bias ramp breakpoints and maximum correction factor |
 | `dont_est_recdev_last` | Number of terminal-year recruitment deviations to fix at zero |
-| `equil_init_age_strc` | Which initial age deviations are estimated and penalized (see Population Initialization) |
+| `InitDevs_type`, `InitDevs_ages`, `Use_InitDevs_pen` | How the initial abundance is estimated, which ages have a deviation, and whether they are penalized (see [Population Initialization]) |
+| `equil_init_age_strc` | Older form of `InitDevs_type`, `InitDevs_ages` and `Use_InitDevs_pen` (see [Population Initialization]) |
 | `dont_pen_recdev_first` | Number of leading recruitment deviations that are estimated but not penalized. Default `0` |
 | `RecDevs_model` | Process error on the recruitment deviations: `"iid"` (default), `"rw"`, or `"ar1"`. See [Recruitment process error (`RecDevs_model`)] |
 | `RecDevs_rho_spec` | Sharing of the AR1 correlation `RecDevs_rho`; only used under `RecDevs_model = "ar1"` |
 | `RecDevs_rw_init_sigma` | Standard deviation on the first deviation of a random walk (default 5). `NA` starts the walk at zero |
 | `ln_global_R0_spec` | `"est"` (default) or `"fix"`. `"fix"` makes the recruitment deviations log recruitment outright |
-| `init_age_devs_shared` | Integer vector of length `n_ages - 1`; positions with the same value share one `ln_InitDevs` parameter (e.g. `c(1:42, rep(42, 9))`). Required when `equil_init_age_strc = 3` |
+| `init_age_devs_shared` | Older form of shared ages in `InitDevs_ages`. Required when `equil_init_age_strc = 3` |
 | `use_rinit` | 0 = population initialized using `ln_global_R0` (default); 1 = separate `ln_rinit` used for initialization, with `ln_global_R0` governing only the recruitment relationship |
 | `R0_blocks` | Time blocks for R0, one entry per population: `"none_Pop_<p>"` (default) or `"Block_<b>_Year_<a>-<e>_Pop_<p>"`. A productivity regime under `"mean_rec"`, a time-varying curve scale otherwise |
 | `R0_ref_block` | Block that supplies R0 where a single value is needed (initial age structure, regional apportionment, R0 prior, `ln_rinit` penalty). Default 1 |

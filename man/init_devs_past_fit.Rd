@@ -30,6 +30,7 @@ sex's draw.
 }
 \details{
 Deviations the fit does not penalize keep the fit's value, which is all of them under
-\code{equil_init_age_strc} \code{0} or \code{4}, and cells sharing a level get one draw.
+\code{equil_init_age_strc} \code{0} or \code{4} or \code{Use_InitDevs_pen = 0}, and cells
+sharing a level get one draw.
 }
 \keyword{internal}

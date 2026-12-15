@@ -33,7 +33,8 @@ get_recruitment_penalty(
   init_bias_ramp = NULL,
   map_ln_InitDevs = NULL,
   init_sigmaR_dsem = NULL,
-  init_sigmaR_dsem_use = NULL
+  init_sigmaR_dsem_use = NULL,
+  Use_InitDevs_pen = 1
 )
 }
 \arguments{
@@ -51,7 +52,7 @@ with a fixed recruitment proportion of zero are not penalized.}
   \item \code{0}: None
   \item \code{1}: All but the plus group
   \item \code{2}: All
-  \item \code{3}: The shared subset in \code{init_age_devs_shared}
+  \item \code{3}: The shared ages in \code{init_age_devs_shared}, each at its first age
   \item \code{4}: None
 }}
 
@@ -59,8 +60,8 @@ with a fixed recruitment proportion of zero are not penalized.}
 \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}. A 3D array without sex is treated
 as one curve shared by the sexes.}
 
-\item{init_age_devs_shared}{Indices of the shared initial age deviations, used when
-\code{equil_init_age_strc = 3}.}
+\item{init_age_devs_shared}{Shared ages, one value per initial age with \code{NA} for a
+fixed age, used when \code{equil_init_age_strc = 3}.}
 
 \item{ln_sigmaR}{Recruitment sigma \code{[2 x n_pop x n_regions]}, log scale. Initial
 ages use the early value (index 1).}
@@ -124,6 +125,9 @@ penalty.}
 
 \item{init_sigmaR_dsem_use}{Where \code{init_sigmaR_dsem} is used in place of
 \code{ln_sigmaR} (\code{1}), \code{[n_pop x n_regions]} (default = \code{NULL}).}
+
+\item{Use_InitDevs_pen}{Whether the initial deviations are penalized (default = \code{1}).
+\code{0} returns zeros, as \code{equil_init_age_strc} \code{0} and \code{4} do.}
 }
 \value{
 A list with \code{Init_Rec_nLL} and \code{Init_Sex_nLL}

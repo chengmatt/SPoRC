@@ -443,6 +443,9 @@
   populations.
 - Fixed selectivity bin overrides (`*_sel_bin_dev_bins`) reading fleet
   1’s deviations for every fleet.
+- Fixed
+  [`get_optim_param_list()`](https://chengmatt.github.io/SPoRC/dev/reference/get_optim_param_list.md)
+  returning `NA` for a random effect with no `mapping` entry.
 
 ## version 1.1.0
 

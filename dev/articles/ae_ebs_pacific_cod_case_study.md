@@ -115,6 +115,19 @@ The bias ramp years are given as indices of the recruitment deviations
 (1 is the first model year), and each early deviation uses the ramp at
 its own birth year.
 
+Note that the assessment estimates initial fishing mortality (0.087) by
+fitting it to an equilibrium catch of 42,500 t a year before 1977, with
+a standard error of 0.01, so that catch informs it as closely as the
+annual catches inform each year’s fishing mortality. `SPoRC` does not
+have a likelihood for an equilibrium catch, so initial fishing mortality
+could only be informed by the first year’s age structure. However, each
+of the first year’s ages 1 to 20 has its own estimated deviation, and
+any change in initial fishing mortality can be absorbed by those
+deviations. Its estimate would then be determined by the penalty on the
+deviations rather than by any data. Thus, initial fishing mortality is
+kept at the assessment’s estimate (`init_F_spec = "fix"`), which is one
+fewer parameter in the comparison below.
+
 ## Biological dynamics
 
 Next, we parameterize the biological dynamics with
@@ -425,19 +438,19 @@ est <- fit_model(input_list$data, input_list$par, input_list$map,
 est$sdrep <- RTMB::sdreport(est, hessian.fixed = est$he(est$env$last.par.best))
 ```
 
-`SPoRC` estimates 220 parameters against the assessment’s 174: 48 annual
+`SPoRC` estimates 221 parameters against the assessment’s 174: 48 annual
 fishing mortality deviations where the hybrid method estimates none,
-less two parameters the assessment estimates and `SPoRC` keeps fixed
-(initial fishing mortality and the survey’s extra standard deviation),
-so $`174 + 48 - 1 - 1 = 220`$. Every other set of parameters is the
-same, including the 50 growth deviations, the 43 survey selectivity
-deviations and the 20 initial age deviations. The objective function
-falls 0.73 from the assessment’s estimate, with a maximum gradient of
-$`1.3\times10^{-9}`$ and a positive definite Hessian.
+less the initial fishing mortality, which the assessment estimates and
+`SPoRC` keeps fixed, so $`174 + 48 - 1 = 221`$. Every other set of
+parameters is the same, including the 50 growth deviations, the 43
+survey selectivity deviations and the 20 initial age deviations. The
+objective function falls 0.73 from the assessment’s estimate, with a
+maximum gradient of $`1.3\times10^{-9}`$ and a positive definite
+Hessian.
 
 |                  | Median  | Maximum |
 |------------------|---------|---------|
-| Spawning biomass | +0.55 % | +3.2 %  |
+| Spawning biomass | +0.57 % | +3.2 %  |
 | Recruitment      | +0.19 % | -10.1 % |
 
 Every growth parameter is close to the assessment’s, which is the main
@@ -445,10 +458,10 @@ check for this case study:
 
 |                          | `SPoRC`   | Assessment |
 |--------------------------|-----------|------------|
-| $`L_{1}`$ at age 1.5     | 13.83635  | 13.85056   |
-| $`L_{2}`$, the asymptote | 112.22362 | 112.26005  |
-| $`K`$                    | 0.11432   | 0.11453    |
-| Richards $`\rho`$        | 1.48810   | 1.48560    |
+| $`L_{1}`$ at age 1.5     | 13.83646  | 13.85056   |
+| $`L_{2}`$, the asymptote | 112.22302 | 112.26005  |
+| $`K`$                    | 0.11431   | 0.11453    |
+| Richards $`\rho`$        | 1.48812   | 1.48560    |
 
 ![](figures/ae_ebs_pcod_ts_comparison.png)![](figures/ae_ebs_pcod_ts_refit.png)
 
@@ -465,14 +478,11 @@ the penalty, so $`R_{0}`$ and their mean can change together: after
 refitting, the mean deviation is $`-0.105`$ and $`\ln R_{0}`$ falls by
 about the same amount, leaving their product almost unchanged.
 
-The survey’s extra standard deviation differs in the same way. The
-assessment estimates it along with everything else, while in the fit
-reported here it is added to the observed standard errors and kept at
-the assessment’s value. This roughly doubles the observed standard
-errors (0.093, against 0.044 to 0.094), and the index likelihood does
-not match without it. Keeping it fixed changes nothing at the
-assessment’s estimate, but it fixes the index’s weight where the
-assessment could still change it.
+The survey’s extra standard deviation is added to the observed standard
+errors and estimated, as in the assessment. This roughly doubles the
+observed standard errors (0.093, against 0.044 to 0.094), and the index
+likelihood does not match without it. After refitting, it moves only
+from 0.0933 to 0.0934.
 
 The gradient at the assessment’s estimate is a bit larger on the growth
 parameters, the recruitment deviations and the fishing mortality

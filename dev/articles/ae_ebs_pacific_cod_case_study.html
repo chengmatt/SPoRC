@@ -235,6 +235,19 @@ over the average age, and</li>
 <p>The bias ramp years are given as indices of the recruitment
 deviations (1 is the first model year), and each early deviation uses
 the ramp at its own birth year.</p>
+<p>Note that the assessment estimates initial fishing mortality (0.087)
+by fitting it to an equilibrium catch of 42,500 t a year before 1977,
+with a standard error of 0.01, so that catch informs it as closely as
+the annual catches inform each year’s fishing mortality.
+<code>SPoRC</code> does not have a likelihood for an equilibrium catch,
+so initial fishing mortality could only be informed by the first year’s
+age structure. However, each of the first year’s ages 1 to 20 has its
+own estimated deviation, and any change in initial fishing mortality can
+be absorbed by those deviations. Its estimate would then be determined
+by the penalty on the deviations rather than by any data. Thus, initial
+fishing mortality is kept at the assessment’s estimate
+(<code>init_F_spec = "fix"</code>), which is one fewer parameter in the
+comparison below.</p>
 </div>
 <div class="section level2">
 <h2 id="biological-dynamics">Biological dynamics<a class="anchor" aria-label="anchor" href="#biological-dynamics"></a>
@@ -572,12 +585,11 @@ mortality on it.</p>
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                 do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">est</span><span class="op">$</span><span class="va">sdrep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">est</span>, hessian.fixed <span class="op">=</span> <span class="va">est</span><span class="op">$</span><span class="fu">he</span><span class="op">(</span><span class="va">est</span><span class="op">$</span><span class="va">env</span><span class="op">$</span><span class="va">last.par.best</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code>SPoRC</code> estimates 220 parameters against the assessment’s
+<p><code>SPoRC</code> estimates 221 parameters against the assessment’s
 174: 48 annual fishing mortality deviations where the hybrid method
-estimates none, less two parameters the assessment estimates and
-<code>SPoRC</code> keeps fixed (initial fishing mortality and the
-survey’s extra standard deviation), so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>174</mn><mo>+</mo><mn>48</mn><mo>−</mo><mn>1</mn><mo>−</mo><mn>1</mn><mo>=</mo><mn>220</mn></mrow><annotation encoding="application/x-tex">174 + 48 - 1 - 1 = 220</annotation></semantics></math>.
+estimates none, less the initial fishing mortality, which the assessment
+estimates and <code>SPoRC</code> keeps fixed, so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>174</mn><mo>+</mo><mn>48</mn><mo>−</mo><mn>1</mn><mo>=</mo><mn>221</mn></mrow><annotation encoding="application/x-tex">174 + 48 - 1 = 221</annotation></semantics></math>.
 Every other set of parameters is the same, including the 50 growth
 deviations, the 43 survey selectivity deviations and the 20 initial age
 deviations. The objective function falls 0.73 from the assessment’s
@@ -593,7 +605,7 @@ and a positive definite Hessian.</p>
 <tbody>
 <tr class="odd">
 <td>Spawning biomass</td>
-<td>+0.55 %</td>
+<td>+0.57 %</td>
 <td>+3.2 %</td>
 </tr>
 <tr class="even">
@@ -616,26 +628,26 @@ main check for this case study:</p>
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mn>1</mn></msub><annotation encoding="application/x-tex">L_{1}</annotation></semantics></math>
 at age 1.5</td>
-<td>13.83635</td>
+<td>13.83646</td>
 <td>13.85056</td>
 </tr>
 <tr class="even">
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mn>2</mn></msub><annotation encoding="application/x-tex">L_{2}</annotation></semantics></math>,
 the asymptote</td>
-<td>112.22362</td>
+<td>112.22302</td>
 <td>112.26005</td>
 </tr>
 <tr class="odd">
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
-<td>0.11432</td>
+<td>0.11431</td>
 <td>0.11453</td>
 </tr>
 <tr class="even">
 <td>Richards
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
 </td>
-<td>1.48810</td>
+<td>1.48812</td>
 <td>1.48560</td>
 </tr>
 </tbody>
@@ -663,14 +675,11 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln R_{0}</annotation></semantics></math>
 falls by about the same amount, leaving their product almost
 unchanged.</p>
-<p>The survey’s extra standard deviation differs in the same way. The
-assessment estimates it along with everything else, while in the fit
-reported here it is added to the observed standard errors and kept at
-the assessment’s value. This roughly doubles the observed standard
-errors (0.093, against 0.044 to 0.094), and the index likelihood does
-not match without it. Keeping it fixed changes nothing at the
-assessment’s estimate, but it fixes the index’s weight where the
-assessment could still change it.</p>
+<p>The survey’s extra standard deviation is added to the observed
+standard errors and estimated, as in the assessment. This roughly
+doubles the observed standard errors (0.093, against 0.044 to 0.094),
+and the index likelihood does not match without it. After refitting, it
+moves only from 0.0933 to 0.0934.</p>
 <p>The gradient at the assessment’s estimate is a bit larger on the
 growth parameters, the recruitment deviations and the fishing mortality
 deviations even though every reported quantity matches. This is again

@@ -538,7 +538,9 @@ value (zero on the log scale unless supplied), such that
 and the deviations are annual log fishing mortality. This must be paired
 with a penalty that leaves the level of $`F`$ free
 (`Fdev_pen_center = "own_mean"`, `Fdev_model = "rw"`, or
-`Use_F_pen = 0`).
+`Use_F_pen = 0`). An `"iid"` or `"ar1"` penalty centered on zero would
+shrink the deviations toward $`F = 1`$, so that combination is stopped
+at setup.
 
 The discard mortality rate is parameterized analogously via logistic
 deviations about a mean logit-scale discard mortality rate:
@@ -2352,9 +2354,10 @@ fish aged from that bin:
 ```
 
 with $`\theta`$ shared across the length bins of a fleet under the
-Dirichlet-multinomial. Note that when fit together with marginal length
-compositions, marginal ages should not also be fit, since this would
-count the same fish twice.
+Dirichlet-multinomial. The logistic-normal families are not available,
+since a bin’s age sample is small and mostly zeros. Note that when fit
+together with marginal length compositions, marginal ages should not
+also be fit, since this would count the same fish twice.
 
 #### Tagging
 
@@ -3048,7 +3051,10 @@ Fishing mortality deviations are assumed to arise from a normal
 distribution with variance $`\sigma_{r,\tau,f,\text{Fsh}}^{2}`$. The
 penalty mean $`\mu^{\text{Fsh}}`$ is either zero
 (`Fdev_pen_center = "fixed"`, the default) or the mean of the estimated
-deviations (`"own_mean"`).
+deviations (`"own_mean"`). Note that `"own_mean"` with an estimated mean
+can leave $`\mu_{r,\tau,f}^{\text{Fsh}}`$ and the level of the
+deviations unidentified (setup warns when this is the case), which
+`ln_F_mean_spec = "fix"` avoids.
 
 ###### Random Walk
 

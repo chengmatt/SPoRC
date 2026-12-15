@@ -205,6 +205,7 @@
 <li>Fixed <code><a href="../reference/get_logistN_Sigma.html">get_logistN_Sigma()</a></code> with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.</li>
 <li>Fixed <code>rec_seas_prop_spec = "est_shared_pop"</code> sharing one parameter across every season, rather than one per season shared across populations.</li>
 <li>Fixed selectivity bin overrides (<code>*_sel_bin_dev_bins</code>) reading fleet 1’s deviations for every fleet.</li>
+<li>Fixed <code><a href="../reference/get_optim_param_list.html">get_optim_param_list()</a></code> returning <code>NA</code> for a random effect with no <code>mapping</code> entry.</li>
 </ul></div>
 </div>
     <div class="section level2">

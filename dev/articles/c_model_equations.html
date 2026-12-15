@@ -697,7 +697,11 @@ that</p>
 paired with a penalty that leaves the level of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
 free (<code>Fdev_pen_center = "own_mean"</code>,
-<code>Fdev_model = "rw"</code>, or <code>Use_F_pen = 0</code>).</p>
+<code>Fdev_model = "rw"</code>, or <code>Use_F_pen = 0</code>). An
+<code>"iid"</code> or <code>"ar1"</code> penalty centered on zero would
+shrink the deviations toward
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">F = 1</annotation></semantics></math>,
+so that combination is stopped at setup.</p>
 <p>The discard mortality rate is parameterized analogously via logistic
 deviations about a mean logit-scale discard mortality rate:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><mtext mathvariant="normal">logistic</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>μ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow><mi>δ</mi></msubsup><mo>+</mo><msubsup><mi>ϵ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow><mi>δ</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\delta_{r,y,\tau,f} = \text{logistic}\left(\mu_{r,\tau,f}^{\delta} + \epsilon_{r,y,\tau,f}^{\delta}\right)</annotation></semantics></math></p>
@@ -2470,9 +2474,10 @@ number of fish aged from that bin:</p>
 <p>with
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
 shared across the length bins of a fleet under the
-Dirichlet-multinomial. Note that when fit together with marginal length
-compositions, marginal ages should not also be fit, since this would
-count the same fish twice.</p>
+Dirichlet-multinomial. The logistic-normal families are not available,
+since a bin’s age sample is small and mostly zeros. Note that when fit
+together with marginal length compositions, marginal ages should not
+also be fit, since this would count the same fish twice.</p>
 </div>
 </div>
 <div class="section level4">
@@ -3291,7 +3296,11 @@ distribution with variance
 The penalty mean
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>μ</mi><mtext mathvariant="normal">Fsh</mtext></msup><annotation encoding="application/x-tex">\mu^{\text{Fsh}}</annotation></semantics></math>
 is either zero (<code>Fdev_pen_center = "fixed"</code>, the default) or
-the mean of the estimated deviations (<code>"own_mean"</code>).</p>
+the mean of the estimated deviations (<code>"own_mean"</code>). Note
+that <code>"own_mean"</code> with an estimated mean can leave
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>μ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><annotation encoding="application/x-tex">\mu_{r,\tau,f}^{\text{Fsh}}</annotation></semantics></math>
+and the level of the deviations unidentified (setup warns when this is
+the case), which <code>ln_F_mean_spec = "fix"</code> avoids.</p>
 </div>
 <div class="section level6">
 <h6 id="random-walk">Random Walk<a class="anchor" aria-label="anchor" href="#random-walk"></a>

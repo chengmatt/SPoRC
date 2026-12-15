@@ -867,7 +867,7 @@ Flat biology gives the same phi0.</td>
 <td>Test setup for the option sweeps: one model with every data source
 turned on, so that an option doing nothing cannot be blamed on missing
 data.</td>
-<td>76 files, including <code>test-at_age_type_year_varying</code>,
+<td>77 files, including <code>test-at_age_type_year_varying</code>,
 <code>test-biomass_maturity_one_female_share</code>,
 <code>test-block_numbering</code>,
 <code>test-blocks_equal_values_constant</code>,
@@ -3567,98 +3567,107 @@ whose rows do not sum to one, or that is only partly given, naming the
 argument, and builds when every row sums to one.</td>
 </tr>
 <tr class="even">
+<td><code>setup_rec_init_devs_layout</code></td>
+<td>The initial abundance options in Setup_Mod_Rec: InitDevs_type,
+InitDevs_ages and Use_InitDevs_pen, and the older equil_init_age_strc
+and init_age_devs_shared they replace. Each new form builds the same
+model as its older form, and the two defects fixed alongside them stay
+fixed: “equil” with a shared InitDevs_spec estimated one parameter, and
+the shared ages penalty read the shared values as age positions.</td>
+</tr>
+<tr class="odd">
 <td><code>setup_rec_init_F_free</code></td>
 <td>A free initial age structure takes ages two and older from the
 deviations outright, so no equilibrium is projected and the initial F
 never reaches the objective. Estimating the two together is
 refused.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>setup_rec_recdevs</code></td>
 <td>Process error on the recruitment deviations: independent, random
 walk, or AR1. Checks the density against a walk written out here, what
 the setup arguments refuse, and that a data list written before the
 option existed still gets the independent penalty. Tolerance 1e-10.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>setup_rec_seas_prop_shared</code></td>
 <td>Seasonal recruitment proportions shared across populations. Under
 rec_seas_prop_spec = “est_shared_pop”, each season gets its own
 parameter and every population uses it. The counter was never advanced,
 so every season once shared parameter 1.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>setup_sel_devs_first_year</code></td>
 <td>Dropping year one of a selectivity deviation series. A
 non-parametric form has one free base parameter per bin, so year one’s
 deviation is that value written twice. Checks the map, the penalty it
 removes, and the refusal for the field forms.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>setup_sizeagetrans_fish_srv</code></td>
 <td>SizeAgeTrans_fish/SizeAgeTrans_srv: fixed per-fleet size-age keys,
 the growth_model = “none” counterpart of derived per-fleet keys and of
 WAA_fish/WAA_srv overriding the shared WAA.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>setup_weighting_selex_penalties</code></td>
 <td>The selectivity smoothness penalties: how the weights are resolved
 per fleet, the per-year weights and bin ranges, and the dome penalty
 under RTMB. What each term adds is checked by hand in
 test-selex_smoothness_penalty_hand.R.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sweep_option_wiring</code></td>
 <td>Sweeps the options that choose a form rather than a sharing
 structure: the likelihood a data source is fit under, how its
 observations are split, what an index measures, how a catchability is
 computed.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sweep_spec_maps</code></td>
 <td>Sweeps every “<par><em>spec” argument in the Setup_Mod</em>* API
 across the values it says are legal, and checks the map it builds
 against what its name claims.</par>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_math_logistnormal</code></td>
 <td>The correlation matrices behind the logistic normal: AR1 over bins,
 a constant correlation, and the covariance each composition likelihood
 builds from them.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_math_rmvnorm_prec</code></td>
 <td>rmvnorm_prec takes a precision as a base matrix or a Matrix object,
 dense or sparse. A dense one once gave wrong draws without an error,
 because the solves inside need a sparse factor.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_math_spline_weights</code></td>
 <td>Natural cubic spline weights against stats::splinefun, with the
 degenerate node counts and the clamping outside the node range.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_postfit_mcmc_report</code></td>
 <td>get_model_rep_from_mcmc() replays the report at every posterior
 draw. A real ADFun is not needed: the function only calls the report, so
 a stand-in echoing its input fixes the warmup handling, the chain
 collapse and the draw ordering exactly.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_postfit_par_est_info</code></td>
 <td>Checks the standard errors get_par_est_info reports against RTMB’s
 own summary of the sdreport, for fixed effects and for random effects,
 whose variances the sdreport stores.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_postfit_sanity_checks</code></td>
 <td>post_optim_sanity_checks() decides whether a fit is reported as
 converged, and its criteria only fire on a bad fit, so they are driven
 here with hand-built sdreport stand-ins. Also marg_AIC and
 get_optim_param_list.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_setup_data_indicator</code></td>
 <td>set_data_indicator_unused() is how a closed loop and a retrospective
 peel withhold data from the estimating model. Failing to zero an
@@ -3666,13 +3675,13 @@ indicator leaks future data into the fit without saying so, so every
 data type is checked, including the tag cohorts released in a withheld
 year.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>utils_setup_helpers</code></td>
 <td>extend_years() and convert_to_numeric() need no model to run, so
 each fill rule, each label lookup and each refusal is driven
 directly.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>utils_year_fleet_spec</code></td>
 <td>The year-by-fleet specification grammar, which twelve composition
 data sources each parsed with their own copy of the same forty lines,
@@ -4480,7 +4489,7 @@ do not move.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 351 test files and 37 helpers.</p>
+<p>That is 352 test files and 37 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

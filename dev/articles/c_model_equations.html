@@ -315,7 +315,7 @@ is introduced because users can determine whether initial age deviations
 are estimated up to the penultimate age class, or across all classes
 including the plus group.</p>
 <p>Finally, the initial age structure can be specified as fully free
-(<code>init_age_strc = "free"</code>), in which case no equilibrium is
+(<code>InitDevs_type = "free"</code>), in which case no equilibrium is
 projected and the deviations are the initial numbers themselves:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>a</mi><mo>≠</mo><mn>1</mn><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>ψ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>s</mi></mrow></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>i</mi></mrow><mtext mathvariant="normal">Init</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">N_{p,r,y = 1,a \neq 1,s} = \psi_{p,r,y=1,s}\exp\left( \epsilon_{p,r,i}^{\text{Init}} \right)</annotation></semantics></math></p>
 <p>with the first age still taken from the recruitment process. Under
@@ -3062,11 +3062,13 @@ the mean of the estimated deviations. The penalty has its own weight
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>λ</mi><mtext mathvariant="normal">InitRec</mtext></msup><annotation encoding="application/x-tex">\lambda^{\text{InitRec}}</annotation></semantics></math>
 (<code>Wt_Init_Rec</code>).</p>
 <p>A deviation shared across sexes, regions, or ages (e.g.,
-<code>InitDevs_spec = "est_shared_r"</code>) is penalized once, and only
-estimated cells are penalized (e.g., the plus group under
-<code>equil_init_age_strc = "stoch_no_plus"</code> is neither estimated
-nor penalized). Sex-specific curves can also be penalized against one
-another (<code>Use_init_sex_pen</code>):</p>
+<code>InitDevs_spec = "est_shared_r"</code>) is penalized once, a shared
+age at its first age, and only estimated cells are penalized (e.g., the
+plus group under <code>InitDevs_ages = "no_plus"</code> is neither
+estimated nor penalized). The penalty is turned off with
+<code>Use_InitDevs_pen = 0</code>, the default under
+<code>InitDevs_type = "free"</code>. Sex-specific curves can also be
+penalized against one another (<code>Use_init_sex_pen</code>):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>i</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">Init</mtext></msubsup><mo>−</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>i</mi><mo>,</mo><mn>1</mn></mrow><mtext mathvariant="normal">Init</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><msqrt><mrow><mn>2</mn><mi>π</mi><msubsup><mi>σ</mi><mtext mathvariant="normal">InitSex</mtext><mn>2</mn></msubsup></mrow></msqrt><mspace width="0.167em"></mspace></mrow></mfrac><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>i</mi><mo>,</mo><mi>s</mi></mrow><mtext mathvariant="normal">Init</mtext></msubsup><mo>−</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>i</mi><mo>,</mo><mn>1</mn></mrow><mtext mathvariant="normal">Init</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msubsup><mi>σ</mi><mtext mathvariant="normal">InitSex</mtext><mn>2</mn></msubsup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mi>s</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\ell\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{InitSex}}^{2}}\,}\exp\left( - \frac{\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right)^{2}}{2\sigma_{\text{InitSex}}^{2}} \right), \quad s &gt; 1</annotation></semantics></math></p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">InitSex</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{InitSex}}</annotation></semantics></math>

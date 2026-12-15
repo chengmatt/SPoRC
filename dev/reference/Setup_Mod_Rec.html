@@ -95,6 +95,9 @@ age structure, and the regional and seasonal apportionment of recruitment. Call 
 <span>  dont_est_recdev_last <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  dont_pen_recdev_first <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  init_age_strc <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  InitDevs_type <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  InitDevs_ages <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Use_InitDevs_pen <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  equil_init_age_strc <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  init_F_prop <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_regions</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_seas</span>,</span>
 <span>    <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -289,26 +292,63 @@ estimated but not penalized (default = <code>0</code>).</p></dd>
 
 
 <dt id="arg-init-age-strc">init_age_strc<a class="anchor" aria-label="anchor" href="#arg-init-age-strc"></a></dt>
-<dd><p>Method for the initial age structure (default = <code>2</code>). Options:</p><ul><li><p><code>"iterative"</code> (<code>0</code>): Iterates forward to approximate equilibrium</p></li>
+<dd><p>How the equilibrium initial age structure is solved
+(default = <code>2</code>). Options:</p><ul><li><p><code>"iterative"</code> (<code>0</code>): Iterates forward to approximate equilibrium</p></li>
 <li><p><code>"scalar_no_move"</code> (<code>1</code>): Scalar geometric series, no movement</p></li>
 <li><p><code>"matrix"</code> (<code>2</code>): Matrix geometric series with movement</p></li>
 <li><p><code>"scalar_plus_only"</code> (<code>3</code>): Movement below the plus group, scalar
     geometric series for the plus group</p></li>
-<li><p><code>"free"</code> (<code>4</code>): No equilibrium. <code>ln_InitDevs</code> are the initial
-    log numbers at age for ages 2 and older, split by sex ratio</p></li>
+</ul><p>Not used under <code>InitDevs_type = "free"</code>. The older <code>"free"</code> (<code>4</code>) is
+still accepted: with the new arguments it is <code>InitDevs_type = "free"</code>, and on its
+own it is read with <code>equil_init_age_strc</code> as before.</p></dd>
+
+
+<dt id="arg-initdevs-type">InitDevs_type<a class="anchor" aria-label="anchor" href="#arg-initdevs-type"></a></dt>
+<dd><p>How the initial abundance is estimated (default = <code>NULL</code>,
+<code>"devs"</code>). Options:</p><ul><li><p><code>"equil"</code> (<code>0</code>): Not estimated, the initial age structure is at
+    equilibrium</p></li>
+<li><p><code>"devs"</code> (<code>1</code>): Estimated as log deviations (<code>ln_InitDevs</code>) from
+    the equilibrium</p></li>
+<li><p><code>"free"</code> (<code>2</code>): Estimated as free parameters, with no equilibrium.
+    <code>ln_InitDevs</code> are the initial log numbers at age for ages 2 and older, split by
+    sex ratio</p></li>
 </ul></dd>
+
+
+<dt id="arg-initdevs-ages">InitDevs_ages<a class="anchor" aria-label="anchor" href="#arg-initdevs-ages"></a></dt>
+<dd><p>Which ages have an initial deviation (default = <code>NULL</code>,
+<code>"no_plus"</code> under <code>"devs"</code> and <code>"all"</code> under <code>"free"</code>). Options:</p><ul><li><p><code>"all"</code>: Every age from 2 up, including the plus group</p></li>
+<li><p><code>"no_plus"</code>: Every age from 2 up except the plus group, which follows the
+    equilibrium. Not allowed under <code>"free"</code></p></li>
+<li><p>An integer vector of length <code>n_ages - 1</code> (shared ages): ages with the same
+    value share one parameter, and <code>NA</code> fixes an age at zero, e.g.
+    <code>c(1:42, rep(42, 9))</code>. <code>NA</code> is not allowed under <code>"free"</code></p></li>
+</ul><p>Not used under <code>"equil"</code>.</p></dd>
+
+
+<dt id="arg-use-initdevs-pen">Use_InitDevs_pen<a class="anchor" aria-label="anchor" href="#arg-use-initdevs-pen"></a></dt>
+<dd><p>Whether the initial deviations are penalized, as normal
+deviations with the early <code>sigmaR</code> (default = <code>NULL</code>, <code>1</code> under
+<code>"devs"</code> and <code>0</code> under <code>"free"</code>). Options: <code>0</code> (no) or <code>1</code>
+(yes). A shared age is penalized once, at its first age. Under <code>"free"</code> the
+penalty acts as a prior on initial abundance, so we would pair it with
+<code>InitDevs_pen_center = "own_mean"</code>.</p></dd>
 
 
 <dt id="arg-equil-init-age-strc">equil_init_age_strc<a class="anchor" aria-label="anchor" href="#arg-equil-init-age-strc"></a></dt>
-<dd><p>Which initial age deviations are estimated
-(default = <code>1</code>). Options:</p><ul><li><p><code>"equil"</code> (<code>0</code>): None, the initial age structure is at equilibrium</p></li>
-<li><p><code>"stoch_no_plus"</code> (<code>1</code>): All ages but the plus group</p></li>
-<li><p><code>"stoch_all"</code> (<code>2</code>): All ages</p></li>
-<li><p><code>"stoch_shared_ages"</code> (<code>3</code>): Ages shared through
+<dd><p>Older form of <code>InitDevs_type</code>, <code>InitDevs_ages</code> and
+<code>Use_InitDevs_pen</code>, read only when none of those three are given
+(default = <code>1</code>). Options:</p><ul><li><p><code>"equil"</code> (<code>0</code>): <code>InitDevs_type = "equil"</code></p></li>
+<li><p><code>"stoch_no_plus"</code> (<code>1</code>): <code>"devs"</code> with
+    <code>InitDevs_ages = "no_plus"</code></p></li>
+<li><p><code>"stoch_all"</code> (<code>2</code>): <code>"devs"</code> with <code>InitDevs_ages = "all"</code></p></li>
+<li><p><code>"stoch_shared_ages"</code> (<code>3</code>): <code>"devs"</code> with the shared ages in
     <code>init_age_devs_shared</code></p></li>
-<li><p><code>"stoch_all_no_pen"</code> (<code>4</code>): All ages, not penalized (for use with
-    <code>init_age_strc = "free"</code>)</p></li>
-</ul></dd>
+<li><p><code>"stoch_all_no_pen"</code> (<code>4</code>): <code>"devs"</code> with <code>"all"</code> and
+    <code>Use_InitDevs_pen = 0</code></p></li>
+</ul><p>With <code>init_age_strc = "free"</code>, <code>"stoch_all_no_pen"</code> is
+<code>InitDevs_type = "free"</code>, and <code>"equil"</code> or <code>"stoch_no_plus"</code> fix every
+initial age or the plus group at one fish.</p></dd>
 
 
 <dt id="arg-init-f-prop">init_F_prop<a class="anchor" aria-label="anchor" href="#arg-init-f-prop"></a></dt>
@@ -328,7 +368,7 @@ be below one, require <code>init_F_form = "prop"</code>, and are converted to
 <dd><p>Whether <code>init_F_par</code> is estimated (default = <code>"fix"</code>).
 Options: <code>"fix"</code> or <code>"est"</code>. <code>"est"</code> requires a starting value for
 <code>init_F_par</code> <code>[n_regions x n_seas x n_fish_fleets]</code>, passed through
-<code>...</code>, and is not allowed with <code>init_age_strc = "free"</code>.</p></dd>
+<code>...</code>, and is not allowed under <code>InitDevs_type = "free"</code>.</p></dd>
 
 
 <dt id="arg-sigmar-spec">sigmaR_spec<a class="anchor" aria-label="anchor" href="#arg-sigmar-spec"></a></dt>
@@ -339,8 +379,9 @@ period. See <code><a href="do_sigmaR_mapping.html">do_sigmaR_mapping</a></code>.
 
 <dt id="arg-initdevs-spec">InitDevs_spec<a class="anchor" aria-label="anchor" href="#arg-initdevs-spec"></a></dt>
 <dd><p>How <code>ln_InitDevs</code>
-<code>[n_pop x n_regions x (n_ages - 1) x n_sexes]</code> is estimated
-(default = <code>NULL</code>, all estimated). See <code><a href="do_InitDevs_mapping.html">do_InitDevs_mapping</a></code>.</p></dd>
+<code>[n_pop x n_regions x (n_ages - 1) x n_sexes]</code> is shared across populations and
+regions (default = <code>NULL</code>, estimated for each). See
+<code><a href="do_InitDevs_mapping.html">do_InitDevs_mapping</a></code>.</p></dd>
 
 
 <dt id="arg-initdevs-sex-spec">InitDevs_sex_spec<a class="anchor" aria-label="anchor" href="#arg-initdevs-sex-spec"></a></dt>
@@ -526,10 +567,9 @@ the initial age structure (default = <code>0</code>, <code>ln_global_R0</code> i
 
 
 <dt id="arg-init-age-devs-shared">init_age_devs_shared<a class="anchor" aria-label="anchor" href="#arg-init-age-devs-shared"></a></dt>
-<dd><p>Integer vector of length <code>n_ages - 1</code>; ages with the
-same value share one initial age deviation (default = <code>NULL</code>). Required under
-<code>equil_init_age_strc = "stoch_shared_ages"</code>, and also used by the shared options
-of <code>InitDevs_spec</code>.</p></dd>
+<dd><p>Older form of shared ages in <code>InitDevs_ages</code>, an
+integer vector of length <code>n_ages - 1</code> (default = <code>NULL</code>). Required under
+<code>equil_init_age_strc = "stoch_shared_ages"</code>.</p></dd>
 
 
 <dt id="arg-r-blocks">R0_blocks<a class="anchor" aria-label="anchor" href="#arg-r-blocks"></a></dt>

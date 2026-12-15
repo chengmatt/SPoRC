@@ -36,7 +36,9 @@ do_InitDevs_mapping(
   - `"fix"`: All deviations fixed at zero
 
   When `rec_dd = "global"` and `n_regions > 1`, a value other than
-  `NULL` must be `"est_shared_r"` or `"est_shared_pop_r"`.
+  `NULL` must be `"est_shared_r"` or `"est_shared_pop_r"`. Under
+  `equil_init_age_strc = 0` every deviation is fixed at zero, whatever
+  the option.
 
 - rec_dd:
 
@@ -46,8 +48,8 @@ do_InitDevs_mapping(
 - init_age_devs_shared:
 
   Integer vector of length `n_ages - 1`; ages with the same value share
-  one parameter. Used under `equil_init_age_strc = 3` and by the shared
-  options of `InitDevs_spec`.
+  one parameter, and `NA` fixes an age. Read under
+  `equil_init_age_strc = 3`.
 
 - InitDevs_sex_spec:
 

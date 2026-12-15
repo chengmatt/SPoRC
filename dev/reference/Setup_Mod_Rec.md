@@ -38,6 +38,9 @@ rec_seas_prop[, 1] <- 1
   dont_est_recdev_last = 0,
   dont_pen_recdev_first = 0,
   init_age_strc = 2,
+  InitDevs_type = NULL,
+  InitDevs_ages = NULL,
+  Use_InitDevs_pen = NULL,
   equil_init_age_strc = 1,
   init_F_prop = array(0, dim = c(input_list$data$n_regions, input_list$data$n_seas,
     input_list$data$n_fish_fleets)),
@@ -252,7 +255,8 @@ rec_seas_prop[, 1] <- 1
 
 - init_age_strc:
 
-  Method for the initial age structure (default = `2`). Options:
+  How the equilibrium initial age structure is solved (default = `2`).
+  Options:
 
   - `"iterative"` (`0`): Iterates forward to approximate equilibrium
 
@@ -263,24 +267,70 @@ rec_seas_prop[, 1] <- 1
   - `"scalar_plus_only"` (`3`): Movement below the plus group, scalar
     geometric series for the plus group
 
-  - `"free"` (`4`): No equilibrium. `ln_InitDevs` are the initial log
-    numbers at age for ages 2 and older, split by sex ratio
+  Not used under `InitDevs_type = "free"`. The older `"free"` (`4`) is
+  still accepted: with the new arguments it is `InitDevs_type = "free"`,
+  and on its own it is read with `equil_init_age_strc` as before.
+
+- InitDevs_type:
+
+  How the initial abundance is estimated (default = `NULL`, `"devs"`).
+  Options:
+
+  - `"equil"` (`0`): Not estimated, the initial age structure is at
+    equilibrium
+
+  - `"devs"` (`1`): Estimated as log deviations (`ln_InitDevs`) from the
+    equilibrium
+
+  - `"free"` (`2`): Estimated as free parameters, with no equilibrium.
+    `ln_InitDevs` are the initial log numbers at age for ages 2 and
+    older, split by sex ratio
+
+- InitDevs_ages:
+
+  Which ages have an initial deviation (default = `NULL`, `"no_plus"`
+  under `"devs"` and `"all"` under `"free"`). Options:
+
+  - `"all"`: Every age from 2 up, including the plus group
+
+  - `"no_plus"`: Every age from 2 up except the plus group, which
+    follows the equilibrium. Not allowed under `"free"`
+
+  - An integer vector of length `n_ages - 1` (shared ages): ages with
+    the same value share one parameter, and `NA` fixes an age at zero,
+    e.g. `c(1:42, rep(42, 9))`. `NA` is not allowed under `"free"`
+
+  Not used under `"equil"`.
+
+- Use_InitDevs_pen:
+
+  Whether the initial deviations are penalized, as normal deviations
+  with the early `sigmaR` (default = `NULL`, `1` under `"devs"` and `0`
+  under `"free"`). Options: `0` (no) or `1` (yes). A shared age is
+  penalized once, at its first age. Under `"free"` the penalty acts as a
+  prior on initial abundance, so we would pair it with
+  `InitDevs_pen_center = "own_mean"`.
 
 - equil_init_age_strc:
 
-  Which initial age deviations are estimated (default = `1`). Options:
+  Older form of `InitDevs_type`, `InitDevs_ages` and `Use_InitDevs_pen`,
+  read only when none of those three are given (default = `1`). Options:
 
-  - `"equil"` (`0`): None, the initial age structure is at equilibrium
+  - `"equil"` (`0`): `InitDevs_type = "equil"`
 
-  - `"stoch_no_plus"` (`1`): All ages but the plus group
+  - `"stoch_no_plus"` (`1`): `"devs"` with `InitDevs_ages = "no_plus"`
 
-  - `"stoch_all"` (`2`): All ages
+  - `"stoch_all"` (`2`): `"devs"` with `InitDevs_ages = "all"`
 
-  - `"stoch_shared_ages"` (`3`): Ages shared through
+  - `"stoch_shared_ages"` (`3`): `"devs"` with the shared ages in
     `init_age_devs_shared`
 
-  - `"stoch_all_no_pen"` (`4`): All ages, not penalized (for use with
-    `init_age_strc = "free"`)
+  - `"stoch_all_no_pen"` (`4`): `"devs"` with `"all"` and
+    `Use_InitDevs_pen = 0`
+
+  With `init_age_strc = "free"`, `"stoch_all_no_pen"` is
+  `InitDevs_type = "free"`, and `"equil"` or `"stoch_no_plus"` fix every
+  initial age or the plus group at one fish.
 
 - init_F_prop:
 
@@ -304,7 +354,7 @@ rec_seas_prop[, 1] <- 1
   Whether `init_F_par` is estimated (default = `"fix"`). Options:
   `"fix"` or `"est"`. `"est"` requires a starting value for `init_F_par`
   `[n_regions x n_seas x n_fish_fleets]`, passed through `...`, and is
-  not allowed with `init_age_strc = "free"`.
+  not allowed under `InitDevs_type = "free"`.
 
 - sigmaR_spec:
 
@@ -316,7 +366,8 @@ rec_seas_prop[, 1] <- 1
 - InitDevs_spec:
 
   How `ln_InitDevs` `[n_pop x n_regions x (n_ages - 1) x n_sexes]` is
-  estimated (default = `NULL`, all estimated). See
+  shared across populations and regions (default = `NULL`, estimated for
+  each). See
   [`do_InitDevs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_InitDevs_mapping.md).
 
 - InitDevs_sex_spec:
@@ -515,10 +566,9 @@ rec_seas_prop[, 1] <- 1
 
 - init_age_devs_shared:
 
-  Integer vector of length `n_ages - 1`; ages with the same value share
-  one initial age deviation (default = `NULL`). Required under
-  `equil_init_age_strc = "stoch_shared_ages"`, and also used by the
-  shared options of `InitDevs_spec`.
+  Older form of shared ages in `InitDevs_ages`, an integer vector of
+  length `n_ages - 1` (default = `NULL`). Required under
+  `equil_init_age_strc = "stoch_shared_ages"`.
 
 - R0_blocks:
 

@@ -99,7 +99,8 @@ was born) or the deviations' own weighted mean. Called from
 <span>  init_sigmaR_dsem <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  init_sigmaR_dsem_use <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  RecDevs_model <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  RecDevs_rho <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  RecDevs_rho <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  Use_InitDevs_pen <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -124,7 +125,7 @@ with a fixed recruitment proportion of zero are not penalized.</p></dd>
 <dd><p>Which initial age deviations are penalized. Options:</p><ul><li><p><code>0</code>: None</p></li>
 <li><p><code>1</code>: All but the plus group</p></li>
 <li><p><code>2</code>: All</p></li>
-<li><p><code>3</code>: The shared subset in <code>init_age_devs_shared</code></p></li>
+<li><p><code>3</code>: The shared ages in <code>init_age_devs_shared</code>, each at its first age</p></li>
 <li><p><code>4</code>: None</p></li>
 </ul></dd>
 
@@ -136,8 +137,8 @@ as one curve shared by the sexes.</p></dd>
 
 
 <dt id="arg-init-age-devs-shared">init_age_devs_shared<a class="anchor" aria-label="anchor" href="#arg-init-age-devs-shared"></a></dt>
-<dd><p>Indices of the shared initial age deviations, used when
-<code>equil_init_age_strc = 3</code>.</p></dd>
+<dd><p>Shared ages, one value per initial age with <code>NA</code> for a
+fixed age, used when <code>equil_init_age_strc = 3</code>.</p></dd>
 
 
 <dt id="arg-ln-sigmar">ln_sigmaR<a class="anchor" aria-label="anchor" href="#arg-ln-sigmar"></a></dt>
@@ -200,6 +201,11 @@ penalty.</p></dd>
 <dt id="arg-recdevs-rho">RecDevs_rho<a class="anchor" aria-label="anchor" href="#arg-recdevs-rho"></a></dt>
 <dd><p>AR(1) correlation of the recruitment deviations, unconstrained
 (default = <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-use-initdevs-pen">Use_InitDevs_pen<a class="anchor" aria-label="anchor" href="#arg-use-initdevs-pen"></a></dt>
+<dd><p>Whether the initial deviations are penalized (default = <code>1</code>).
+<code>0</code> returns zeros, as <code>equil_init_age_strc</code> <code>0</code> and <code>4</code> do.</p></dd>
 
 </dl></div>
     <div class="section level2">

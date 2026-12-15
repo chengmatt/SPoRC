@@ -90,10 +90,10 @@ Options</a> explains why each option exists and which ones to
 specify.</p>
 <div class="optref">
 <div class="optref-controls">
-<p><input type="search" id="optref-q" placeholder="Search 596 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
+<p><input type="search" id="optref-q" placeholder="Search 599 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
 <option value="Dim">Dim
 (18)</option>
-<option value="Rec">Rec (65)</option>
+<option value="Rec">Rec (68)</option>
 <option value="Biologicals">Biologicals (73)</option>
 <option value="Movement">Movement (32)</option>
 <option value="Tagging">Tagging (19)</option>
@@ -324,7 +324,7 @@ Whether the setup options are stored in input_list<span class="math inline">$con
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Rec"&gt;
 &lt;h3&gt;Setup_Mod_Rec&lt;/h3&gt;
-&lt;p class="optref-n"&gt;65 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;68 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -491,35 +491,89 @@ recruitment deviations are estimated but not penalized (default =
 class="optref-arg"&gt;dont_pen_recdev_first&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Number
 of leading years where recruitment deviations are estimated but not
 penalized (default = 0).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="init_age_strc 2 method for the initial age structure
-(default = 2). options: "iterative" (0): iterates forward to approximate
-equilibrium "scalar_no_move" (1): scalar geometric series, no movement
-"matrix" (2): matrix geometric series with movement "scalar_plus_only"
-(3): movement below the plus group, scalar geometric series for the plus
-group "free" (4): no equilibrium. ln_initdevs are the initial log
+&lt;tr data-k="init_age_strc 2 how the equilibrium initial age structure
+is solved (default = 2). options: "iterative" (0): iterates forward to
+approximate equilibrium "scalar_no_move" (1): scalar geometric series,
+no movement "matrix" (2): matrix geometric series with movement
+"scalar_plus_only" (3): movement below the plus group, scalar geometric
+series for the plus group not used under initdevs_type = "free". the
+older "free" (4) is still accepted: with the new arguments it is
+initdevs_type = "free", and on its own it is read with
+equil_init_age_strc as before."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;init_age_strc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;2&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
+the equilibrium initial age structure is solved (default = 2). Options:
+"iterative" (0): Iterates forward to approximate equilibrium
+"scalar_no_move" (1): Scalar geometric series, no movement "matrix" (2):
+Matrix geometric series with movement "scalar_plus_only" (3): Movement
+below the plus group, scalar geometric series for the plus group Not
+used under InitDevs_type = "free". The older "free" (4) is still
+accepted: with the new arguments it is InitDevs_type = "free", and on
+its own it is read with equil_init_age_strc as
+before.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="initdevs_type null how the initial abundance is estimated
+(default = null, "devs"). options: "equil" (0): not estimated, the
+initial age structure is at equilibrium "devs" (1): estimated as log
+deviations (ln_initdevs) from the equilibrium "free" (2): estimated as
+free parameters, with no equilibrium. ln_initdevs are the initial log
 numbers at age for ages 2 and older, split by sex
 ratio"&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;init_age_strc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;2&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Method
-for the initial age structure (default = 2). Options: "iterative" (0):
-Iterates forward to approximate equilibrium "scalar_no_move" (1): Scalar
-geometric series, no movement "matrix" (2): Matrix geometric series with
-movement "scalar_plus_only" (3): Movement below the plus group, scalar
-geometric series for the plus group "free" (4): No equilibrium.
-ln_InitDevs are the initial log numbers at age for ages 2 and older,
-split by sex ratio&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="equil_init_age_strc 1 which initial age deviations are
-estimated (default = 1). options: "equil" (0): none, the initial age
-structure is at equilibrium "stoch_no_plus" (1): all ages but the plus
-group "stoch_all" (2): all ages "stoch_shared_ages" (3): ages shared
-through init_age_devs_shared "stoch_all_no_pen" (4): all ages, not
-penalized (for use with init_age_strc = "free")"&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;equil_init_age_strc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Which
-initial age deviations are estimated (default = 1). Options: "equil"
-(0): None, the initial age structure is at equilibrium "stoch_no_plus"
-(1): All ages but the plus group "stoch_all" (2): All ages
-"stoch_shared_ages" (3): Ages shared through init_age_devs_shared
-"stoch_all_no_pen" (4): All ages, not penalized (for use with
-init_age_strc = "free")&lt;/td&gt;&lt;/tr&gt;
+class="optref-arg"&gt;InitDevs_type&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
+the initial abundance is estimated (default = NULL, "devs"). Options:
+"equil" (0): Not estimated, the initial age structure is at equilibrium
+"devs" (1): Estimated as log deviations (ln_InitDevs) from the
+equilibrium "free" (2): Estimated as free parameters, with no
+equilibrium. ln_InitDevs are the initial log numbers at age for ages 2
+and older, split by sex ratio&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="initdevs_ages null which ages have an initial deviation
+(default = null, "no_plus" under "devs" and "all" under "free").
+options: "all": every age from 2 up, including the plus group "no_plus":
+every age from 2 up except the plus group, which follows the
+equilibrium. not allowed under "free" an integer vector of length n_ages
+- 1 (shared ages): ages with the same value share one parameter, and na
+fixes an age at zero, e.g. c(1:42, rep(42, 9)). na is not allowed under
+"free" not used under "equil"."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;InitDevs_ages&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Which
+ages have an initial deviation (default = NULL, "no_plus" under "devs"
+and "all" under "free"). Options: "all": Every age from 2 up, including
+the plus group "no_plus": Every age from 2 up except the plus group,
+which follows the equilibrium. Not allowed under "free" An integer
+vector of length n_ages - 1 (shared ages): ages with the same value
+share one parameter, and NA fixes an age at zero, e.g. c(1:42, rep(42,
+9)). NA is not allowed under "free" Not used under
+"equil".&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="use_initdevs_pen null whether the initial deviations are
+penalized, as normal deviations with the early sigmar (default = null, 1
+under "devs" and 0 under "free"). options: 0 (no) or 1 (yes). a shared
+age is penalized once, at its first age. under "free" the penalty acts
+as a prior on initial abundance, so we would pair it with
+initdevs_pen_center = "own_mean"."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;Use_InitDevs_pen&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
+the initial deviations are penalized, as normal deviations with the
+early sigmaR (default = NULL, 1 under "devs" and 0 under "free").
+Options: 0 (no) or 1 (yes). A shared age is penalized once, at its first
+age. Under "free" the penalty acts as a prior on initial abundance, so
+we would pair it with InitDevs_pen_center =
+"own_mean".&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="equil_init_age_strc 1 older form of initdevs_type,
+initdevs_ages and use_initdevs_pen, read only when none of those three
+are given (default = 1). options: "equil" (0): initdevs_type = "equil"
+"stoch_no_plus" (1): "devs" with initdevs_ages = "no_plus" "stoch_all"
+(2): "devs" with initdevs_ages = "all" "stoch_shared_ages" (3): "devs"
+with the shared ages in init_age_devs_shared "stoch_all_no_pen" (4):
+"devs" with "all" and use_initdevs_pen = 0 with init_age_strc = "free",
+"stoch_all_no_pen" is initdevs_type = "free", and "equil" or
+"stoch_no_plus" fix every initial age or the plus group at one
+fish."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;equil_init_age_strc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Older
+form of InitDevs_type, InitDevs_ages and Use_InitDevs_pen, read only
+when none of those three are given (default = 1). Options: "equil" (0):
+InitDevs_type = "equil" "stoch_no_plus" (1): "devs" with InitDevs_ages =
+"no_plus" "stoch_all" (2): "devs" with InitDevs_ages = "all"
+"stoch_shared_ages" (3): "devs" with the shared ages in
+init_age_devs_shared "stoch_all_no_pen" (4): "devs" with "all" and
+Use_InitDevs_pen = 0 With init_age_strc = "free", "stoch_all_no_pen" is
+InitDevs_type = "free", and "equil" or "stoch_no_plus" fix every initial
+age or the plus group at one fish.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="init_f_prop array(0, dim =
 c(input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions, input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>a</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_seas,      input_list</annotation></semantics></math>data<span class="math inline">$n_fish_fleets)) initial fishing mortality as a
 proportion of mean f [n_regions x n_seas x n_fish_fleets] (default = 0).
@@ -545,13 +599,13 @@ exp(init_F_par), independent of ln_F_mean&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="init_f_spec "fix" whether init_f_par is estimated
 (default = "fix"). options: "fix" or "est". "est" requires a starting
 value for init_f_par [n_regions x n_seas x n_fish_fleets], passed
-through ..., and is not allowed with init_age_strc =
+through ..., and is not allowed under initdevs_type =
 "free"."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;init_F_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
 init_F_par is estimated (default = "fix"). Options: "fix" or "est".
 "est" requires a starting value for init_F_par [n_regions x n_seas x
-n_fish_fleets], passed through ..., and is not allowed with
-init_age_strc = "free".&lt;/td&gt;&lt;/tr&gt;
+n_fish_fleets], passed through ..., and is not allowed under
+InitDevs_type = "free".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmar_spec "est_all" how ln_sigmar [2 x n_pop x
 n_regions] is estimated (default = "est_all"). index 1 is the initial
 period and index 2 the annual period. see
@@ -561,11 +615,12 @@ ln_sigmaR [2 x n_pop x n_regions] is estimated (default = "est_all").
 Index 1 is the initial period and index 2 the annual period. See
 do_sigmaR_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_spec null how ln_initdevs [n_pop x n_regions x
-(n_ages - 1) x n_sexes] is estimated (default = null, all estimated).
-see do_initdevs_mapping."&gt;&lt;td&gt;&lt;code
+(n_ages - 1) x n_sexes] is shared across populations and regions
+(default = null, estimated for each). see
+do_initdevs_mapping."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;InitDevs_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_InitDevs [n_pop x n_regions x (n_ages - 1) x n_sexes] is estimated
-(default = NULL, all estimated). See
+ln_InitDevs [n_pop x n_regions x (n_ages - 1) x n_sexes] is shared
+across populations and regions (default = NULL, estimated for each). See
 do_InitDevs_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_sex_spec "est_shared_s" how initial age
 deviations are shared across sexes (default = "est_shared_s"). options:
@@ -796,15 +851,14 @@ ln_global_r0 is used)."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;use_rinit&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
 a separate initial recruitment ln_rinit is estimated for the initial age
 structure (default = 0, ln_global_R0 is used).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="init_age_devs_shared null integer vector of length n_ages
-- 1; ages with the same value share one initial age deviation (default =
-null). required under equil_init_age_strc = "stoch_shared_ages", and
-also used by the shared options of initdevs_spec."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;init_age_devs_shared&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Integer
-vector of length n_ages - 1; ages with the same value share one initial
-age deviation (default = NULL). Required under equil_init_age_strc =
-"stoch_shared_ages", and also used by the shared options of
-InitDevs_spec.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="init_age_devs_shared null older form of shared ages in
+initdevs_ages, an integer vector of length n_ages - 1 (default = null).
+required under equil_init_age_strc =
+"stoch_shared_ages"."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;init_age_devs_shared&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Older
+form of shared ages in InitDevs_ages, an integer vector of length n_ages
+- 1 (default = NULL). Required under equil_init_age_strc =
+"stoch_shared_ages".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="r0_blocks null time blocks for r0, one per population
 (default = null, one block). specified as "none_pop_p" or
 "block_b_year_a-e_pop_p" with year indices, where "terminal" can be used

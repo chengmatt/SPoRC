@@ -186,7 +186,7 @@ up to the penultimate age class, or across all classes including the
 plus group.
 
 Finally, the initial age structure can be specified as fully free
-(`init_age_strc = "free"`), in which case no equilibrium is projected
+(`InitDevs_type = "free"`), in which case no equilibrium is projected
 and the deviations are the initial numbers themselves:
 
 ``` math
@@ -2853,11 +2853,12 @@ deviations. The penalty has its own weight $`\lambda^{\text{InitRec}}`$
 (`Wt_Init_Rec`).
 
 A deviation shared across sexes, regions, or ages (e.g.,
-`InitDevs_spec = "est_shared_r"`) is penalized once, and only estimated
-cells are penalized (e.g., the plus group under
-`equil_init_age_strc = "stoch_no_plus"` is neither estimated nor
-penalized). Sex-specific curves can also be penalized against one
-another (`Use_init_sex_pen`):
+`InitDevs_spec = "est_shared_r"`) is penalized once, a shared age at its
+first age, and only estimated cells are penalized (e.g., the plus group
+under `InitDevs_ages = "no_plus"` is neither estimated nor penalized).
+The penalty is turned off with `Use_InitDevs_pen = 0`, the default under
+`InitDevs_type = "free"`. Sex-specific curves can also be penalized
+against one another (`Use_init_sex_pen`):
 
 ``` math
 \ell\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{InitSex}}^{2}}\,}\exp\left( - \frac{\left( \epsilon_{p,r,i,s}^{\text{Init}} - \epsilon_{p,r,i,1}^{\text{Init}} \right)^{2}}{2\sigma_{\text{InitSex}}^{2}} \right), \quad s > 1

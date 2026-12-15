@@ -370,6 +370,12 @@
   now returns data frames, and
   [`plot_all_basic()`](https://chengmatt.github.io/SPoRC/dev/reference/plot_all_basic.md)
   reads a relative `out_path` from the working directory.
+- The initial abundance in
+  [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  is set by `InitDevs_type` (`"equil"`, `"devs"`, `"free"`),
+  `InitDevs_ages` (`"all"`, `"no_plus"`, or shared ages) and
+  `Use_InitDevs_pen`. `equil_init_age_strc`, `init_age_devs_shared` and
+  `init_age_strc = "free"` are still read when none of these are given.
 
 ### Bug Fixes
 
@@ -446,6 +452,14 @@
 - Fixed
   [`get_optim_param_list()`](https://chengmatt.github.io/SPoRC/dev/reference/get_optim_param_list.md)
   returning `NA` for a random effect with no `mapping` entry.
+- Fixed `equil_init_age_strc = "equil"` with
+  `InitDevs_spec = "est_shared_r"` or `"est_shared_pop_r"` estimating
+  one unpenalized parameter across every initial age, rather than none.
+- Fixed shared initial ages reading the shared values as age positions
+  in the penalty and the self-test draw, which left a shared age
+  unpenalized when the values did not match its first age (e.g.,
+  `c(1, 1, 2, 2)`). The self test now also gives the later ages of a
+  shared age its first age’s draw.
 
 ## version 1.1.0
 

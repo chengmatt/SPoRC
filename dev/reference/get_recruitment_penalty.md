@@ -38,7 +38,8 @@ get_recruitment_penalty(
   init_bias_ramp = NULL,
   map_ln_InitDevs = NULL,
   init_sigmaR_dsem = NULL,
-  init_sigmaR_dsem_use = NULL
+  init_sigmaR_dsem_use = NULL,
+  Use_InitDevs_pen = 1
 )
 ```
 
@@ -71,7 +72,8 @@ get_recruitment_penalty(
 
   - `2`: All
 
-  - `3`: The shared subset in `init_age_devs_shared`
+  - `3`: The shared ages in `init_age_devs_shared`, each at its first
+    age
 
   - `4`: None
 
@@ -82,8 +84,8 @@ get_recruitment_penalty(
 
 - init_age_devs_shared:
 
-  Indices of the shared initial age deviations, used when
-  `equil_init_age_strc = 3`.
+  Shared ages, one value per initial age with `NA` for a fixed age, used
+  when `equil_init_age_strc = 3`.
 
 - ln_sigmaR:
 
@@ -186,6 +188,11 @@ get_recruitment_penalty(
 
   Where `init_sigmaR_dsem` is used in place of `ln_sigmaR` (`1`),
   `[n_pop x n_regions]` (default = `NULL`).
+
+- Use_InitDevs_pen:
+
+  Whether the initial deviations are penalized (default = `1`). `0`
+  returns zeros, as `equil_init_age_strc` `0` and `4` do.
 
 ## Value
 

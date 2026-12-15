@@ -181,6 +181,7 @@
 <li>The zeros dropped logistic normal (types 5 and 6) is written bin by bin, a sum of normals or a chain of conditional normals, without forming its covariance.</li>
 <li>The operating model draws the standard normals behind every recruitment, initial age, numbers at age and catchability deviation in <code><a href="../reference/Setup_sim_env.html">Setup_sim_env()</a></code>, before the first year, so management procedures run at one seed see the same process error. Simulations at an existing seed give different draws than before.</li>
 <li>abind, data.table, here, randtests, cowplot, gridExtra and igraph are no longer needed to install SPoRC; the last three are suggested, for the nLL and key quantities tables and <code><a href="../reference/plot_dsem_dag.html">plot_dsem_dag()</a></code>. <code><a href="../reference/get_model_rep_from_mcmc.html">get_model_rep_from_mcmc()</a></code> now returns data frames, and <code><a href="../reference/plot_all_basic.html">plot_all_basic()</a></code> reads a relative <code>out_path</code> from the working directory.</li>
+<li>The initial abundance in <code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> is set by <code>InitDevs_type</code> (<code>"equil"</code>, <code>"devs"</code>, <code>"free"</code>), <code>InitDevs_ages</code> (<code>"all"</code>, <code>"no_plus"</code>, or shared ages) and <code>Use_InitDevs_pen</code>. <code>equil_init_age_strc</code>, <code>init_age_devs_shared</code> and <code>init_age_strc = "free"</code> are still read when none of these are given.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-1-2-0-9000">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-2-0-9000"></a></h3>
@@ -206,6 +207,8 @@
 <li>Fixed <code>rec_seas_prop_spec = "est_shared_pop"</code> sharing one parameter across every season, rather than one per season shared across populations.</li>
 <li>Fixed selectivity bin overrides (<code>*_sel_bin_dev_bins</code>) reading fleet 1’s deviations for every fleet.</li>
 <li>Fixed <code><a href="../reference/get_optim_param_list.html">get_optim_param_list()</a></code> returning <code>NA</code> for a random effect with no <code>mapping</code> entry.</li>
+<li>Fixed <code>equil_init_age_strc = "equil"</code> with <code>InitDevs_spec = "est_shared_r"</code> or <code>"est_shared_pop_r"</code> estimating one unpenalized parameter across every initial age, rather than none.</li>
+<li>Fixed shared initial ages reading the shared values as age positions in the penalty and the self-test draw, which left a shared age unpenalized when the values did not match its first age (e.g., <code>c(1, 1, 2, 2)</code>). The self test now also gives the later ages of a shared age its first age’s draw.</li>
 </ul></div>
 </div>
     <div class="section level2">

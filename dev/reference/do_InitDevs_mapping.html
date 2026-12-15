@@ -91,7 +91,8 @@ equilibrium initial age structure.</p>
 <li><p><code>"est_shared_pop_r"</code>: One set shared across populations and regions</p></li>
 <li><p><code>"fix"</code>: All deviations fixed at zero</p></li>
 </ul><p>When <code>rec_dd = "global"</code> and <code>n_regions &gt; 1</code>, a value other than <code>NULL</code>
-must be <code>"est_shared_r"</code> or <code>"est_shared_pop_r"</code>.</p></dd>
+must be <code>"est_shared_r"</code> or <code>"est_shared_pop_r"</code>. Under
+<code>equil_init_age_strc = 0</code> every deviation is fixed at zero, whatever the option.</p></dd>
 
 
 <dt id="arg-rec-dd">rec_dd<a class="anchor" aria-label="anchor" href="#arg-rec-dd"></a></dt>
@@ -100,8 +101,8 @@ must be <code>"est_shared_r"</code> or <code>"est_shared_pop_r"</code>.</p></dd>
 
 <dt id="arg-init-age-devs-shared">init_age_devs_shared<a class="anchor" aria-label="anchor" href="#arg-init-age-devs-shared"></a></dt>
 <dd><p>Integer vector of length <code>n_ages - 1</code>; ages with the
-same value share one parameter. Used under <code>equil_init_age_strc = 3</code> and by the
-shared options of <code>InitDevs_spec</code>.</p></dd>
+same value share one parameter, and <code>NA</code> fixes an age. Read under
+<code>equil_init_age_strc = 3</code>.</p></dd>
 
 
 <dt id="arg-initdevs-sex-spec">InitDevs_sex_spec<a class="anchor" aria-label="anchor" href="#arg-initdevs-sex-spec"></a></dt>

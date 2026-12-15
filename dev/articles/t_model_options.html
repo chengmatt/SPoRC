@@ -513,11 +513,58 @@ for open-loop simulation</td>
 <div class="section level2">
 <h2 id="population-initialization">Population Initialization<a class="anchor" aria-label="anchor" href="#population-initialization"></a>
 </h2>
-<p>Controlled via <code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> (argument
-<code>init_age_strc</code>) and <code><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec()</a></code>.</p>
-<p>SPoRC offers four methods for deriving equilibrium numbers-at-age,
-plus a fifth, non-equilibrium option. The equilibrium methods project a
-constant recruitment
+<p>Controlled via <code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code> and
+<code><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec()</a></code>. In the estimation model, the initial
+abundance is set by four questions, each with its own argument:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Question</th>
+<th>Argument</th>
+<th>Options</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>How is the equilibrium solved?</td>
+<td><code>init_age_strc</code></td>
+<td>
+<code>"iterative"</code>, <code>"scalar_no_move"</code>,
+<code>"matrix"</code> (default), <code>"scalar_plus_only"</code>
+</td>
+</tr>
+<tr class="even">
+<td>How is the initial abundance estimated?</td>
+<td><code>InitDevs_type</code></td>
+<td>
+<code>"equil"</code>, <code>"devs"</code> (default),
+<code>"free"</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Which ages have a deviation?</td>
+<td><code>InitDevs_ages</code></td>
+<td>
+<code>"no_plus"</code>, <code>"all"</code>, or shared ages</td>
+</tr>
+<tr class="even">
+<td>Are the deviations penalized?</td>
+<td><code>Use_InitDevs_pen</code></td>
+<td>
+<code>0</code> or <code>1</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Sharing across populations and regions is set by
+<code>InitDevs_spec</code>, and across sexes by
+<code>InitDevs_sex_spec</code> (see <a href="#recruitment-and-initial-age-deviations">Recruitment and Initial
+age deviations</a>).</p>
+<p>SPoRC offers four methods for deriving equilibrium numbers-at-age.
+The equilibrium methods project a constant recruitment
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>,
 or <code>ln_rinit</code> when <code>use_rinit = 1</code>) through
 seasonal mortality, fishing, and (optionally) movement until the age
@@ -574,32 +621,15 @@ Default</td>
 <td>The matrix approach below the plus group and the scalar geometric
 series for the plus group</td>
 </tr>
-<tr class="odd">
-<td>4</td>
-<td><code>"free"</code></td>
-<td>No equilibrium: <code>ln_InitDevs</code> are the initial log
-numbers-at-age (ages 2+), with age 1 from recruitment</td>
-</tr>
 </tbody>
 </table>
 <p>For spatial models we would generally use the default
 <code>"matrix"</code> (2), while <code>"scalar_no_move"</code> (1) is
-adequate, and marginally cheaper, for single-region models.
-<code>"free"</code> (4) is for assessments where initial numbers-at-age
-are freely estimated, and since a penalty on the deviations then acts as
-a prior on initial abundance, we would pair it with
-<code>InitDevs_pen_center = "own_mean"</code>, or with
-<code>equil_init_age_strc = "stoch_all_no_pen"</code> for no prior at
-all:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span><span class="va">input_list</span>, <span class="va">...</span>, init_age_strc <span class="op">=</span> <span class="st">"free"</span>,</span>
-<span>                            equil_init_age_strc <span class="op">=</span> <span class="st">"stoch_all_no_pen"</span><span class="op">)</span></span></code></pre></div>
-<p>Note that <code>equil_init_age_strc = "equil"</code> under
-<code>"free"</code> keeps the deviations at zero, which is one fish at
-every initial age, and the model still fits.</p>
+adequate, and marginally cheaper, for single-region models.</p>
 </div>
 <div class="section level4">
-<h4 id="initial-deviation-structure-equil_init_age_strc">Initial deviation structure (<code>equil_init_age_strc</code>)<a class="anchor" aria-label="anchor" href="#initial-deviation-structure-equil_init_age_strc"></a>
+<h4 id="initial-abundance-initdevs_type-initdevs_ages-use_initdevs_pen">Initial abundance (<code>InitDevs_type</code>,
+<code>InitDevs_ages</code>, <code>Use_InitDevs_pen</code>)<a class="anchor" aria-label="anchor" href="#initial-abundance-initdevs_type-initdevs_ages-use_initdevs_pen"></a>
 </h4>
 <table class="table">
 <colgroup>
@@ -610,39 +640,123 @@ every initial age, and the model still fits.</p>
 <thead><tr class="header">
 <th>Value</th>
 <th>String</th>
-<th>Which ages receive initial deviations</th>
+<th>How the initial abundance is estimated</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td>0</td>
 <td><code>"equil"</code></td>
-<td>None, strict equilibrium</td>
+<td>Not estimated, strict equilibrium</td>
 </tr>
 <tr class="even">
 <td>1</td>
-<td><code>"stoch_no_plus"</code></td>
-<td>All ages except the plus group. Default</td>
+<td><code>"devs"</code></td>
+<td>As log deviations (<code>ln_InitDevs</code>) from the equilibrium.
+Default</td>
 </tr>
 <tr class="odd">
 <td>2</td>
-<td><code>"stoch_all"</code></td>
-<td>All ages including the plus group</td>
+<td><code>"free"</code></td>
+<td>As free parameters, with no equilibrium: <code>ln_InitDevs</code>
+are the initial log numbers-at-age (ages 2+), with age 1 from
+recruitment</td>
+</tr>
+</tbody>
+</table>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th><code>InitDevs_ages</code></th>
+<th>Which ages receive initial deviations</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"no_plus"</code></td>
+<td>All ages except the plus group, which follows the equilibrium.
+Default under <code>"devs"</code>, not allowed under
+<code>"free"</code>
+</td>
 </tr>
 <tr class="even">
-<td>3</td>
-<td><code>"stoch_shared_ages"</code></td>
-<td>User-defined age sharing via <code>init_age_devs_shared</code>
+<td><code>"all"</code></td>
+<td>All ages including the plus group. Default under
+<code>"free"</code>
 </td>
 </tr>
 <tr class="odd">
-<td>4</td>
-<td><code>"stoch_all_no_pen"</code></td>
-<td>All ages including the plus group, estimated but not penalized.
-Pairs with <code>init_age_strc = "free"</code>
+<td>Integer vector</td>
+<td>Shared ages, of length <code>n_ages - 1</code>: ages with the same
+value share one parameter, and <code>NA</code> fixes an age at zero
+(e.g. <code>c(1:42, rep(42, 9))</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>Use_InitDevs_pen</code> sets whether the deviations are
+penalized, as normal deviations with the early
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_R</annotation></semantics></math>,
+and a shared age is penalized once, at its first age. It is
+<code>1</code> by default under <code>"devs"</code> and <code>0</code>
+under <code>"free"</code>. <code>"free"</code> is for assessments where
+initial numbers-at-age are freely estimated, and since a penalty on the
+deviations then acts as a prior on initial abundance, we would leave it
+off for no prior at all, or pair <code>Use_InitDevs_pen = 1</code> with
+<code>InitDevs_pen_center = "own_mean"</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span><span class="va">input_list</span>, <span class="va">...</span>, InitDevs_type <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span></span></code></pre></div>
+<p>Older scripts set the same options with
+<code>equil_init_age_strc</code>, <code>init_age_devs_shared</code> and
+<code>init_age_strc = "free"</code>, which are still read when none of
+the three arguments above are given:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th><code>equil_init_age_strc</code></th>
+<th>Same as</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>"equil"</code> (0)</td>
+<td><code>InitDevs_type = "equil"</code></td>
+</tr>
+<tr class="even">
+<td>
+<code>"stoch_no_plus"</code> (1)</td>
+<td>
+<code>InitDevs_ages = "no_plus"</code>. Default</td>
+</tr>
+<tr class="odd">
+<td>
+<code>"stoch_all"</code> (2)</td>
+<td><code>InitDevs_ages = "all"</code></td>
+</tr>
+<tr class="even">
+<td>
+<code>"stoch_shared_ages"</code> (3)</td>
+<td><code>InitDevs_ages = init_age_devs_shared</code></td>
+</tr>
+<tr class="odd">
+<td>
+<code>"stoch_all_no_pen"</code> (4)</td>
+<td>
+<code>InitDevs_ages = "all"</code>,
+<code>Use_InitDevs_pen = 0</code>
 </td>
 </tr>
 </tbody>
 </table>
+<p>With <code>init_age_strc = "free"</code>, each of these becomes
+<code>InitDevs_type = "free"</code> with the same ages and penalty. Note
+that <code>equil_init_age_strc = "equil"</code> under
+<code>"free"</code> keeps the deviations at zero, which is one fish at
+every initial age, and the model still fits
+(<code>"stoch_no_plus"</code> does the same to the plus group).</p>
 <p><code>init_F_par</code> (array
 <code>[n_regions × n_seas × n_fish_fleets]</code>) optionally introduces
 fishing mortality into the equilibrium calculation, producing a fished
@@ -832,7 +946,11 @@ recruit age must be immature</td>
 </tr>
 <tr class="even">
 <td><code>InitDevs_spec</code></td>
-<td>Estimation structure for initial age deviations</td>
+<td>Sharing of the initial age deviations across populations and
+regions: <code>NULL</code> (default, each estimated),
+<code>"est_shared_r"</code>, <code>"est_shared_pop_r"</code>, or
+<code>"fix"</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>InitDevs_sex_spec</code></td>
@@ -870,57 +988,63 @@ periods</td>
 <td>Number of terminal-year recruitment deviations to fix at zero</td>
 </tr>
 <tr class="odd">
-<td><code>equil_init_age_strc</code></td>
-<td>Which initial age deviations are estimated and penalized (see
-Population Initialization)</td>
+<td>
+<code>InitDevs_type</code>, <code>InitDevs_ages</code>,
+<code>Use_InitDevs_pen</code>
+</td>
+<td>How the initial abundance is estimated, which ages have a deviation,
+and whether they are penalized (see <a href="#population-initialization">Population Initialization</a>)</td>
 </tr>
 <tr class="even">
+<td><code>equil_init_age_strc</code></td>
+<td>Older form of <code>InitDevs_type</code>, <code>InitDevs_ages</code>
+and <code>Use_InitDevs_pen</code> (see <a href="#population-initialization">Population Initialization</a>)</td>
+</tr>
+<tr class="odd">
 <td><code>dont_pen_recdev_first</code></td>
 <td>Number of leading recruitment deviations that are estimated but not
 penalized. Default <code>0</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>RecDevs_model</code></td>
 <td>Process error on the recruitment deviations: <code>"iid"</code>
 (default), <code>"rw"</code>, or <code>"ar1"</code>. See <a href="#recruitment-process-error-recdevs_model">Recruitment process
 error (<code>RecDevs_model</code>)</a>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>RecDevs_rho_spec</code></td>
 <td>Sharing of the AR1 correlation <code>RecDevs_rho</code>; only used
 under <code>RecDevs_model = "ar1"</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>RecDevs_rw_init_sigma</code></td>
 <td>Standard deviation on the first deviation of a random walk (default
 5). <code>NA</code> starts the walk at zero</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ln_global_R0_spec</code></td>
 <td>
 <code>"est"</code> (default) or <code>"fix"</code>.
 <code>"fix"</code> makes the recruitment deviations log recruitment
 outright</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>init_age_devs_shared</code></td>
-<td>Integer vector of length <code>n_ages - 1</code>; positions with the
-same value share one <code>ln_InitDevs</code> parameter
-(e.g. <code>c(1:42, rep(42, 9))</code>). Required when
-<code>equil_init_age_strc = 3</code>
+<td>Older form of shared ages in <code>InitDevs_ages</code>. Required
+when <code>equil_init_age_strc = 3</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>use_rinit</code></td>
 <td>0 = population initialized using <code>ln_global_R0</code>
 (default); 1 = separate <code>ln_rinit</code> used for initialization,
 with <code>ln_global_R0</code> governing only the recruitment
 relationship</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>R0_blocks</code></td>
 <td>Time blocks for R0, one entry per population:
 <code>"none_Pop_&lt;p&gt;"</code> (default) or
@@ -928,13 +1052,13 @@ relationship</td>
 productivity regime under <code>"mean_rec"</code>, a time-varying curve
 scale otherwise</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>R0_ref_block</code></td>
 <td>Block that supplies R0 where a single value is needed (initial age
 structure, regional apportionment, R0 prior, <code>ln_rinit</code>
 penalty). Default 1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>Use_rinit_pen</code>, <code>rinit_pen_sd</code>
 </td>

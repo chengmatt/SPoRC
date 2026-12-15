@@ -43,5 +43,5 @@ Initial age deviations `[n_pop x n_regions x (n_ages - 1) x n_sexes]`.
 ## Details
 
 Deviations the fit does not penalize keep the fit's value, which is all
-of them under `equil_init_age_strc` `0` or `4`, and cells sharing a
-level get one draw.
+of them under `equil_init_age_strc` `0` or `4` or
+`Use_InitDevs_pen = 0`, and cells sharing a level get one draw.

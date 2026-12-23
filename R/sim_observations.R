@@ -2,7 +2,7 @@
 
 #' Draw one at-age data source for one region, year, season and fleet
 #'
-#' Draws an at-age observation as the estimation model reads it: summed over the regions
+#' Draws an at-age observation as the estimation model reads it, summed over the regions
 #' and sexes the fleet reports together, read through the fleet's ageing error onto the
 #' observed ages, with the fleet's own likelihood and sd. A data source summed over regions
 #' is one value, so it is only drawn at region 1.
@@ -49,41 +49,63 @@ sim_at_age_cell <- function(numbers, weight, use, se, ln_sigma, type_code, like_
          "in Setup_Sim_Dim to the observed ages of AgeingError_input.")
   }
 
-  split <- at_age_split(type_code)
+  # whether this fleet reports its regions and sexes apart or summed
+  type_split <- at_age_split(type_code)
+
+  # containers, NA where nothing is drawn
   out_true <- array(NA, dim = c(n_obs_ages, n_sexes))
-  out_obs <- out_true
+  out_obs <- array(NA, dim = c(n_obs_ages, n_sexes))
 
   # summed over regions the observation is one number, drawn once
-  if(!split$region && r != 1) return(list(true = out_true, obs = out_obs))
-  r_idx <- if(split$region) r else seq_len(n_regions)
+  if(!type_split$region && r != 1) return(list(true = out_true, obs = out_obs))
+  region_idx <- if(type_split$region) r else 1:n_regions
 
-  for(s in seq_len(n_sexes)) {
+  for(s in 1:n_sexes) {
 
-    if(!split$sex && s > 1) next
-    s_idx <- if(split$sex) s else seq_len(n_sexes)
+    if(!type_split$sex && s > 1) next # sexes summed, so drawn once
+    sex_idx <- if(type_split$sex) s else 1:n_sexes
 
     # quantity at each model age, summed over the dims this fleet reports together
-    at_model_age <- vapply(seq_len(n_ages), function(a) {
-      if(use_weight) sum(numbers[,r_idx,a,s_idx] * weight[,r_idx,a,s_idx]) else sum(numbers[,r_idx,a,s_idx])
-    }, numeric(1))
+    at_model_age <- rep(0, n_ages)
+    for(a in 1:n_ages) {
+      if(use_weight) {
+        at_model_age[a] <- sum(numbers[,region_idx,a,sex_idx] * weight[,region_idx,a,sex_idx]) # biomass
+      } else {
+        at_model_age[a] <- sum(numbers[,region_idx,a,sex_idx]) # numbers
+      }
+    } # end a loop
 
-    for(a in seq_len(n_obs_ages)) {
-      if(use[r,a,s] != 1) next
+    for(a in 1:n_obs_ages) {
+
+      if(use[r,a,s] != 1) next # not observed
+
+      # true value at this observed age, through the ageing error
       read_as <- which(ageing_error[,a] != 0) # model ages read as this observed age
-      val <- sum(at_model_age[read_as] * ageing_error[read_as,a])
-      sd <- exp(ln_sigma[a,s])
-      if(form_code != 0) sd <- at_age_obs_sd(se[r,a,s], sd, form_code)
-      out_true[a,s] <- val
-      oe <- if(bias_correct_oe == 1) -0.5 * sd^2 else 0 # lognormal centered so the truth is its mean
-      eps <- if(is.null(std_resid)) stats::rnorm(1) else std_resid[a,s] # this age's standardized residual
-      out_obs[a,s] <- if(like_code == 0) val * exp(oe + sd * eps)
-                      else val + sd * eps
+      true_val <- sum(at_model_age[read_as] * ageing_error[read_as,a])
+      out_true[a,s] <- true_val
+
+      # observation error sd
+      obs_sd <- exp(ln_sigma[a,s]) # estimated sd
+      if(form_code != 0) obs_sd <- at_age_obs_sd(se[r,a,s], obs_sd, form_code) # with the reported sd
+
+      # this age's standardized residual, already drawn when ages are correlated
+      tmp_resid <- if(is.null(std_resid)) stats::rnorm(1) else std_resid[a,s]
+
+      # draw the observation
+      if(like_code == 0) {
+        bias_corr <- if(bias_correct_oe == 1) -0.5 * obs_sd^2 else 0 # centered so the truth is its mean
+        out_obs[a,s] <- true_val * exp(bias_corr + obs_sd * tmp_resid) # lognormal
+      } else {
+        out_obs[a,s] <- true_val + obs_sd * tmp_resid # normal
+      }
+
     } # end a loop
 
   } # end s loop
 
   return(list(true = out_true, obs = out_obs))
-}
+
+} # end function
 
 #' Write a simulated at-age cell into its true and observed containers
 #'
@@ -99,21 +121,33 @@ sim_at_age_cell <- function(numbers, weight, use, se, ln_sigma, type_code, like_
 #' @keywords internal
 store_at_age_cell <- function(sim_env, data_source, drawn, r, y, seas, f, sim, p = NULL) {
 
+  # names of the true and observed arrays for this data source
+  true_name <- paste0("True", data_source)
+  obs_name <- paste0("Obs", data_source)
+
+  # only the ages and sexes that were drawn, so the rest keep what they hold
   drawn_cells <- which(!is.na(drawn$true), arr.ind = TRUE)
+
   for(k in seq_len(nrow(drawn_cells))) {
-    a <- drawn_cells[k,1]
-    s <- drawn_cells[k,2]
+
+    a <- drawn_cells[k,1] # observed age
+    s <- drawn_cells[k,2] # sex
+
     if(is.null(p)) {
-      sim_env[[paste0("True", data_source)]][r,y,seas,a,s,f,sim] <- drawn$true[a,s]
-      sim_env[[paste0("Obs", data_source)]][r,y,seas,a,s,f,sim] <- drawn$obs[a,s]
+      # aggregated over populations
+      sim_env[[true_name]][r,y,seas,a,s,f,sim] <- drawn$true[a,s]
+      sim_env[[obs_name]][r,y,seas,a,s,f,sim] <- drawn$obs[a,s]
     } else {
-      sim_env[[paste0("True", data_source)]][p,r,y,seas,a,s,f,sim] <- drawn$true[a,s]
-      sim_env[[paste0("Obs", data_source)]][p,r,y,seas,a,s,f,sim] <- drawn$obs[a,s]
+      # population-specific
+      sim_env[[true_name]][p,r,y,seas,a,s,f,sim] <- drawn$true[a,s]
+      sim_env[[obs_name]][p,r,y,seas,a,s,f,sim] <- drawn$obs[a,s]
     }
+
   } # end k loop
 
   return(invisible(NULL))
-}
+
+} # end function
 
 #' Quantity at model age an at-age data source is drawn from
 #'
@@ -134,20 +168,41 @@ store_at_age_cell <- function(sim_env, data_source, drawn, r, y, seas, f, sim, p
 #' @keywords internal
 at_age_quantity <- function(sim_env, source, y, seasons, f, sim) {
 
-  aa_dim <- c(sim_env$n_pop, sim_env$n_regions, sim_env$n_ages, sim_env$n_sexes)
-  total <- array(0, dim = aa_dim)
+  # container, [pop, region, age, sex]
+  at_age_dim <- c(sim_env$n_pop, sim_env$n_regions, sim_env$n_ages, sim_env$n_sexes)
+  total_at_age <- array(0, dim = at_age_dim)
+
   for(seas in seasons) {
+
+    # survey numbers at age, already selected
     if(source == "srv_idx") {
-      total <- total + array(sim_env$SrvIAA[,,y,seas,,,f,sim], dim = aa_dim) # survey available numbers
-      next
+      tmp_at_age <- array(sim_env$SrvIAA[,,y,seas,,,f,sim], dim = at_age_dim)
+      in_weight <- FALSE
     }
-    numbers <- array(if(source == "catch") sim_env$CAA[,,y,seas,,,f,sim] else sim_env$DAA[,,y,seas,,,f,sim], dim = aa_dim)
-    if(source == "discard") for(r in seq_len(sim_env$n_regions)) numbers[,r,,] <- numbers[,r,,] / sim_env$dmr[r,y,seas,f,sim] # dead discards raised to the total
-    in_weight <- if(source == "catch") sim_env$catch_units[f] != 0 else sim_env$discard_units[f] != 0
-    if(in_weight) numbers <- numbers * array(sim_env$WAA_fish[,,y,seas,,,f,sim], dim = aa_dim)
-    total <- total + numbers
+
+    # retained catch at age
+    if(source == "catch") {
+      tmp_at_age <- array(sim_env$CAA[,,y,seas,,,f,sim], dim = at_age_dim)
+      in_weight <- sim_env$catch_units[f] != 0
+    }
+
+    # discards at age
+    if(source == "discard") {
+      tmp_at_age <- array(sim_env$DAA[,,y,seas,,,f,sim], dim = at_age_dim)
+      for(r in 1:sim_env$n_regions) {
+        tmp_at_age[,r,,] <- tmp_at_age[,r,,] / sim_env$dmr[r,y,seas,f,sim] # dead discards raised to all discards
+      } # end r loop
+      in_weight <- sim_env$discard_units[f] != 0
+    }
+
+    # numbers to weight, for a fleet reporting weight
+    if(in_weight) tmp_at_age <- tmp_at_age * array(sim_env$WAA_fish[,,y,seas,,,f,sim], dim = at_age_dim)
+
+    total_at_age <- total_at_age + tmp_at_age
+
   } # end seas loop
-  total
+
+  return(total_at_age)
 
 } # end function
 
@@ -168,53 +223,138 @@ at_age_quantity <- function(sim_env, source, y, seasons, f, sim) {
 #' @keywords internal
 draw_at_age_sources <- function(sim_env, source, y, seas, r, f, sim, bias_correct_oe = 0) {
 
-  tag <- c(catch = "CatchAA", discard = "DiscardAA", srv_idx = "SrvIdxAA")[[source]]
-  sigma_name <- c(catch = "ln_sigmaCAA", discard = "ln_sigmaDAA", srv_idx = "ln_sigmaSrvIdxAA")[[source]]
-  use_flag <- sim_env[[c(catch = "use_catch_aa", discard = "use_discard_aa", srv_idx = "use_srv_idx_aa")[[source]]]]
-  ageing_error <- if(source == "srv_idx") sim_env$AgeingError_srv else sim_env$AgeingError_fish
-  ae <- array(ageing_error[y,,,f,sim], dim = dim(ageing_error)[2:3]) # model age by observed age
+  # names this source goes by in sim_env, and its fleets' ageing error
+  if(source == "catch") {
+    source_name <- "CatchAA"
+    sigma_name <- "ln_sigmaCAA"
+    use_fleet <- sim_env$use_catch_aa # whether each fleet has catch at age
+    ageing_error <- sim_env$AgeingError_fish
+  }
+  if(source == "discard") {
+    source_name <- "DiscardAA"
+    sigma_name <- "ln_sigmaDAA"
+    use_fleet <- sim_env$use_discard_aa
+    ageing_error <- sim_env$AgeingError_fish
+  }
+  if(source == "srv_idx") {
+    source_name <- "SrvIdxAA"
+    sigma_name <- "ln_sigmaSrvIdxAA"
+    use_fleet <- sim_env$use_srv_idx_aa
+    ageing_error <- sim_env$AgeingError_srv
+  }
+
+  tmp_ageing_error <- array(ageing_error[y,,,f,sim], dim = dim(ageing_error)[2:3]) # model age by observed age
   obs_dim <- c(sim_env$n_regions, sim_env$n_obs_ages, sim_env$n_sexes) # use flags and errors sit on the observed ages
 
-  for(name in c(tag, paste0(tag, "_pop"))) {
+  # aggregated over populations first, then population-specific
+  for(data_source in c(source_name, paste0(source_name, "_pop"))) {
 
-    pop_source <- name != tag
-    use <- sim_env[[paste0("Use", name)]]
+    pop_source <- data_source != source_name
+    use <- sim_env[[paste0("Use", data_source)]]
     if(is.null(use)) next
-    fleet_on <- if(pop_source) any(use[,,,,,,f] == 1) else !is.null(use_flag) && use_flag[f] == 1
+
+    # skip a fleet without this data source
+    if(pop_source) {
+      fleet_on <- any(use[,,,,,,f] == 1)
+    } else {
+      fleet_on <- !is.null(use_fleet) && use_fleet[f] == 1
+    }
     if(!fleet_on) next
 
-    # a year total waits for the last season and goes in the season its flags name
-    seas_agg <- sim_env[[paste0(name, "_seas_Type")]]
+    # a year total waits for the last season
+    seas_agg <- sim_env[[paste0(data_source, "_seas_Type")]]
     year_total <- !is.null(seas_agg) && seas_agg[f] == 1
     if(year_total && seas != sim_env$n_seas) next
-    slots <- if(!year_total) seas
-             else if(pop_source) which(apply(use[,r,y,,,,f,drop = FALSE] == 1, 4, any))
-             else which(apply(use[r,y,,,,f,drop = FALSE] == 1, 3, any))
-    quantity <- at_age_quantity(sim_env, source, y, if(year_total) seq_len(sim_env$n_seas) else seas, f, sim)
-    se_all <- sim_env[[paste0("Obs", name, "_SE")]] # reported errors, every cell
-    sigma_all <- if(pop_source) sim_env[[paste0(sigma_name, "_pop")]] else sim_env[[sigma_name]] # log-scale sd, every age, sex and fleet
 
-    for(slot in slots) {
-      for(p in if(pop_source) seq_len(sim_env$n_pop) else 0) {
-        cell <- if(pop_source) array(quantity[p,,,], dim = c(1, dim(quantity)[-1])) else quantity
-        drawn <- sim_at_age_cell(numbers = cell,
-                                 weight = cell, # already in the reported units
-                                 use = array(if(pop_source) use[p,,y,slot,,,f] else use[,y,slot,,,f], dim = obs_dim),
-                                 se = array(if(pop_source) se_all[p,,y,slot,,,f] else se_all[,y,slot,,,f], dim = obs_dim),
-                                 ln_sigma = array(if(pop_source) sigma_all[p,,,f] else sigma_all[,,f], dim = obs_dim[2:3]),
-                                 type_code = sim_env[[paste0(name, "_Type")]][y,f],
-                                 like_code = sim_env[[paste0(name, "_LikeType")]][f],
-                                 form_code = sim_env[[paste0(name, "_sigma_form")]][f],
+    # seasons summed into the observation, and the season it is stored in
+    sum_seas <- seas
+    store_seas <- seas
+    if(year_total) {
+      sum_seas <- 1:sim_env$n_seas
+      if(pop_source) {
+        store_seas <- which(apply(use[,r,y,,,,f,drop = FALSE] == 1, 4, any)) # the season its flags name
+      } else {
+        store_seas <- which(apply(use[r,y,,,,f,drop = FALSE] == 1, 3, any))
+      }
+    }
+
+    # true quantity at age, [pop, region, age, sex]
+    true_at_age <- at_age_quantity(sim_env = sim_env,
+                                   source = source,
+                                   y = y,
+                                   seasons = sum_seas,
+                                   f = f,
+                                   sim = sim)
+
+    # reported and estimated error, every cell
+    se_all <- sim_env[[paste0("Obs", data_source, "_SE")]]
+    if(pop_source) {
+      ln_sigma_all <- sim_env[[paste0(sigma_name, "_pop")]]
+      pops <- 1:sim_env$n_pop
+    } else {
+      ln_sigma_all <- sim_env[[sigma_name]]
+      pops <- 0 # one pass, populations summed
+    }
+
+    for(tmp_seas in store_seas) {
+      for(p in pops) {
+
+        # this population's quantity, use flags and errors
+        tmp_se <- NULL # stays NULL when no errors are reported
+        if(pop_source) {
+          tmp_pop <- p
+          tmp_at_age <- array(true_at_age[p,,,], dim = c(1, dim(true_at_age)[-1]))
+          tmp_use <- array(use[p,,y,tmp_seas,,,f], dim = obs_dim)
+          if(!is.null(se_all)) tmp_se <- array(se_all[p,,y,tmp_seas,,,f], dim = obs_dim)
+          tmp_ln_sigma <- array(ln_sigma_all[p,,,f], dim = obs_dim[2:3])
+        } else {
+          tmp_pop <- NULL
+          tmp_at_age <- true_at_age
+          tmp_use <- array(use[,y,tmp_seas,,,f], dim = obs_dim)
+          if(!is.null(se_all)) tmp_se <- array(se_all[,y,tmp_seas,,,f], dim = obs_dim)
+          tmp_ln_sigma <- array(ln_sigma_all[,,f], dim = obs_dim[2:3])
+        }
+
+        # residuals drawn beforehand for a fleet with correlated ages, NULL otherwise
+        tmp_std_resid <- at_age_cell_std_resid(sim_env = sim_env,
+                                               data_source = data_source,
+                                               r = r,
+                                               y = y,
+                                               seas = tmp_seas,
+                                               f = f,
+                                               sim = sim,
+                                               p = tmp_pop)
+
+        # draw the observations at age
+        drawn <- sim_at_age_cell(numbers = tmp_at_age,
+                                 weight = tmp_at_age, # already in the reported units
+                                 use = tmp_use,
+                                 se = tmp_se,
+                                 ln_sigma = tmp_ln_sigma,
+                                 type_code = sim_env[[paste0(data_source, "_Type")]][y,f],
+                                 like_code = sim_env[[paste0(data_source, "_LikeType")]][f],
+                                 form_code = sim_env[[paste0(data_source, "_sigma_form")]][f],
                                  use_weight = FALSE,
                                  r = r,
-                                 ageing_error = ae,
+                                 ageing_error = tmp_ageing_error,
                                  bias_correct_oe = bias_correct_oe,
-                                 std_resid = at_age_cell_std_resid(sim_env, name, r, y, slot, f, sim, p = if(pop_source) p))
-        store_at_age_cell(sim_env, name, drawn, r, y, slot, f, sim, p = if(pop_source) p)
-      } # end p loop
-    } # end slot loop
+                                 std_resid = tmp_std_resid)
 
-  } # end name loop
+        # input into the true and observed arrays
+        store_at_age_cell(sim_env = sim_env,
+                          data_source = data_source,
+                          drawn = drawn,
+                          r = r,
+                          y = y,
+                          seas = tmp_seas,
+                          f = f,
+                          sim = sim,
+                          p = tmp_pop)
+
+      } # end p loop
+    } # end tmp_seas loop
+
+  } # end data_source loop
 
   return(invisible(NULL))
 
@@ -240,65 +380,102 @@ draw_at_age_sources <- function(sim_env, source, y, seas, r, f, sim, bias_correc
 #' @keywords internal
 draw_sim_at_age_corr <- function(sim_env) {
 
-  sources <- c(CatchAA = "catch", DiscardAA = "discard", SrvIdxAA = "srv_idx",
-               CatchAA_pop = "catch_pop", DiscardAA_pop = "discard_pop", SrvIdxAA_pop = "srv_idx_pop") # data source and its correlation tag
-  ar1_chol <- function(n, rho) t(chol(rho^abs(outer(seq_len(n), seq_len(n), "-")))) # lower Cholesky factor of an ar1 correlation
+  # data sources, and the name each one's correlation parameters go by
+  data_sources <- c("CatchAA", "DiscardAA", "SrvIdxAA", "CatchAA_pop", "DiscardAA_pop", "SrvIdxAA_pop")
+  corr_names <- c("catch", "discard", "srv_idx", "catch_pop", "discard_pop", "srv_idx_pop")
 
-  for(data_source in names(sources)) {
+  for(i in 1:length(data_sources)) {
 
-    tag <- sources[[data_source]]
-    codes <- sim_env[[paste0("AgeObsCorr_", tag)]]
+    data_source <- data_sources[i]
+    corr_name <- corr_names[i]
+
+    # skip a data source with no correlated fleet
+    corr_type <- sim_env[[paste0("AgeObsCorr_", corr_name)]] # 0 none, 1 ar1 ages, 2 unstructured ages, 3 ar1 years and ages
     use <- sim_env[[paste0("Use", data_source)]]
-    if(is.null(codes) || is.null(use) || all(codes == 0)) next
+    if(is.null(corr_type) || is.null(use) || all(corr_type == 0)) next
+
+    # dimensions
     pop_source <- grepl("_pop$", data_source)
     if(!pop_source) use <- array(use, dim = c(1, dim(use))) # a single population, so one loop serves both
-    # correlation across ages, [pop, region, sex, fleet]
-    rho <- array(sim_env[[paste0("trans_rho_", tag)]], dim = c(dim(use)[1], dim(use)[2], dim(use)[6], dim(use)[7]))
-    rho_year <- array(sim_env[[paste0("trans_rho_", tag, "_year")]], dim = dim(rho)) # across years
-    us_pars <- sim_env[[paste0("trans_rho_", tag, "_us")]]
-    us_pars <- array(us_pars, dim = c(dim(us_pars)[1], dim(rho))) # unstructured, [pair, pop, region, sex, fleet]
     use_dim <- dim(use) # pop, region, year, season, observed age, sex, fleet
+    n_pop <- use_dim[1]
+    n_regions <- use_dim[2]
+    n_yrs <- use_dim[3]
+    n_seas <- use_dim[4]
     n_obs_ages <- use_dim[5]
+    n_sexes <- use_dim[6]
+    n_fleets <- use_dim[7]
+
+    # correlation parameters, unconstrained
+    trans_rho_age <- array(sim_env[[paste0("trans_rho_", corr_name)]],
+                           dim = c(n_pop, n_regions, n_sexes, n_fleets)) # across ages
+    trans_rho_year <- array(sim_env[[paste0("trans_rho_", corr_name, "_year")]],
+                            dim = c(n_pop, n_regions, n_sexes, n_fleets)) # across years
+    us_pars <- sim_env[[paste0("trans_rho_", corr_name, "_us")]]
+    us_pars <- array(us_pars, dim = c(dim(us_pars)[1], n_pop, n_regions, n_sexes, n_fleets)) # unstructured, one per pair of ages
+
+    # container
     std_resid <- array(0, dim = c(use_dim, sim_env$n_sims))
 
-    for(sim in seq_len(sim_env$n_sims)) {
-      for(f in which(codes > 0)) {
-        for(p in seq_len(use_dim[1])) for(r in seq_len(use_dim[2])) for(seas in seq_len(use_dim[4])) for(s in seq_len(use_dim[6])) {
+    for(sim in 1:sim_env$n_sims) {
+      for(f in which(corr_type > 0)) {
+        for(p in 1:n_pop) {
+          for(r in 1:n_regions) {
+            for(seas in 1:n_seas) {
+              for(s in 1:n_sexes) {
 
-          block <- base::matrix(use[p,r,,seas,,s,f], nrow = use_dim[3], ncol = n_obs_ages) # year by observed age
-          if(!any(block == 1)) next
-          rho_age <- rho_trans(rho[p,r,s,f])
+                # what was observed, year by observed age
+                tmp_use <- base::matrix(use[p,r,,seas,,s,f], nrow = n_yrs, ncol = n_obs_ages)
+                if(!any(tmp_use == 1)) next
+                obs_years <- which(base::rowSums(tmp_use) > 0)
+                rho_age <- rho_trans(trans_rho_age[p,r,s,f])
 
-          # the whole block of observed years by observed ages at once
-          if(codes[f] == 3) {
-            obs_years <- which(base::rowSums(block) > 0)
-            obs_ages <- which(base::colSums(block) > 0)
-            noise <- base::matrix(stats::rnorm(length(obs_years) * length(obs_ages)), length(obs_years), length(obs_ages))
-            year_chol <- ar1_chol(length(obs_years), rho_trans(rho_year[p,r,s,f])) # ar1 over the observed years
-            age_chol <- ar1_chol(length(obs_ages), rho_age) # ar1 over the observed ages
-            std_resid[p,r,obs_years,seas,obs_ages,s,f,sim] <- year_chol %*% noise %*% t(age_chol)
-            next
-          }
+                # ar1 over years and ages, every observed year and age drawn at once
+                if(corr_type[f] == 3) {
 
-          # each observed year's ages together
-          if(codes[f] == 1) {
-            corr_ages <- rho_age^abs(outer(seq_len(n_obs_ages), seq_len(n_obs_ages), "-")) # ar1 across ages
-          } else {
-            corr_ages <- build_us_corr(us_pars[,p,r,s,f], n_obs_ages) # unstructured
-          }
-          for(y in which(base::rowSums(block) > 0)) {
-            ages <- which(block[y,] == 1)
-            std_resid[p,r,y,seas,ages,s,f,sim] <- as.vector(t(chol(corr_ages[ages,ages,drop = FALSE])) %*% stats::rnorm(length(ages)))
-          } # end y loop
+                  obs_ages <- which(base::colSums(tmp_use) > 0)
+                  n_tmp_yrs <- length(obs_years)
+                  n_tmp_ages <- length(obs_ages)
 
-        } # end p, r, seas, s loop
+                  # correlation over the observed years, and over the observed ages
+                  rho_year <- rho_trans(trans_rho_year[p,r,s,f])
+                  corr_years <- rho_year^abs(outer(1:n_tmp_yrs, 1:n_tmp_yrs, "-"))
+                  corr_ages <- rho_age^abs(outer(1:n_tmp_ages, 1:n_tmp_ages, "-"))
+
+                  # independent normals, then correlated by row (years) and by column (ages)
+                  std_normals <- base::matrix(stats::rnorm(n_tmp_yrs * n_tmp_ages), nrow = n_tmp_yrs, ncol = n_tmp_ages)
+                  std_resid[p,r,obs_years,seas,obs_ages,s,f,sim] <- t(chol(corr_years)) %*% std_normals %*% chol(corr_ages)
+
+                } else {
+
+                  # correlation across ages
+                  if(corr_type[f] == 1) {
+                    corr_ages <- rho_age^abs(outer(1:n_obs_ages, 1:n_obs_ages, "-")) # ar1
+                  } else {
+                    corr_ages <- build_us_corr(us_pars[,p,r,s,f], n_obs_ages) # unstructured
+                  }
+
+                  # each observed year's ages drawn together
+                  for(y in obs_years) {
+                    obs_ages <- which(tmp_use[y,] == 1)
+                    chol_lower <- t(chol(corr_ages[obs_ages,obs_ages,drop = FALSE])) # lower Cholesky factor
+                    std_resid[p,r,y,seas,obs_ages,s,f,sim] <- as.vector(chol_lower %*% stats::rnorm(length(obs_ages)))
+                  } # end y loop
+
+                } # end if ar1 over years and ages
+
+              } # end s loop
+            } # end seas loop
+          } # end r loop
+        } # end p loop
       } # end f loop
     } # end sim loop
 
     # the aggregated data source's residuals go back to its own shape, without the population dim
-    sim_env[[paste0(data_source, "_std_resid")]] <- if(pop_source) std_resid else array(std_resid, dim = c(use_dim[-1], sim_env$n_sims))
+    if(!pop_source) std_resid <- array(std_resid, dim = c(use_dim[-1], sim_env$n_sims))
+    sim_env[[paste0(data_source, "_std_resid")]] <- std_resid
 
-  } # end data_source loop
+  } # end i loop
 
   return(invisible(NULL))
 
@@ -318,14 +495,26 @@ draw_sim_at_age_corr <- function(sim_env) {
 #'
 #' @keywords internal
 at_age_cell_std_resid <- function(sim_env, data_source, r, y, seas, f, sim, p = NULL) {
+
+  # no residuals drawn beforehand for this data source
   std_resid <- sim_env[[paste0(data_source, "_std_resid")]]
-  tag <- c(CatchAA = "catch", DiscardAA = "discard", SrvIdxAA = "srv_idx",
-           CatchAA_pop = "catch_pop", DiscardAA_pop = "discard_pop", SrvIdxAA_pop = "srv_idx_pop")[[data_source]]
-  if(is.null(std_resid) || sim_env[[paste0("AgeObsCorr_", tag)]][f] == 0) return(NULL)
-  n_obs_ages <- sim_env$n_obs_ages
-  if(is.null(p)) return(base::matrix(std_resid[r,y,seas,,,f,sim], nrow = n_obs_ages))
-  base::matrix(std_resid[p,r,y,seas,,,f,sim], nrow = n_obs_ages)
-}
+  if(is.null(std_resid)) return(NULL)
+
+  # this fleet's ages are independent, so each is drawn on its own
+  corr_name <- c(CatchAA = "catch", DiscardAA = "discard", SrvIdxAA = "srv_idx",
+                 CatchAA_pop = "catch_pop", DiscardAA_pop = "discard_pop", SrvIdxAA_pop = "srv_idx_pop")[[data_source]]
+  if(sim_env[[paste0("AgeObsCorr_", corr_name)]][f] == 0) return(NULL)
+
+  # observed age by sex, population-specific when p is given
+  if(is.null(p)) {
+    tmp_std_resid <- std_resid[r,y,seas,,,f,sim]
+  } else {
+    tmp_std_resid <- std_resid[p,r,y,seas,,,f,sim]
+  }
+
+  return(base::matrix(tmp_std_resid, nrow = sim_env$n_obs_ages))
+
+} # end function
 
 # Index Error Structures ----------------------------------------------------
 
@@ -337,21 +526,27 @@ at_age_cell_std_resid <- function(sim_env, data_source, r, y, seas, f, sim, p = 
 #' \eqn{u} shared across years and \eqn{e_t} independent. Projection years past the
 #' covariance use the mean \eqn{d} and \eqn{\lambda} with the same \eqn{u}.
 #'
-#' @param S Covariance matrix over a fleet's observations.
+#' @param cov_mat Covariance matrix over a fleet's observations.
 #'
 #' @return List with \code{d} (marginal sd of each observation) and \code{lambda} (factor
 #'   loading of each observation, between -1 and 1).
 #'
 #' @keywords internal
-cov_to_factor <- function(S) {
-  d <- sqrt(diag(S))
-  R <- S / outer(d, d)
-  e <- eigen(R, symmetric = TRUE)
-  lam <- e$vectors[, 1] * sqrt(max(e$values[1], 0))
-  if(mean(lam) < 0) lam <- -lam                 # sign of an eigenvector is arbitrary
-  lam <- pmin(pmax(lam, -0.99), 0.99)           # keep 1 - lambda^2 strictly positive
-  list(d = as.vector(d), lambda = as.vector(lam))
-}
+cov_to_factor <- function(cov_mat) {
+
+  # covariance to marginal sd and correlation
+  marginal_sd <- sqrt(diag(cov_mat))
+  corr_mat <- cov_mat / outer(marginal_sd, marginal_sd)
+
+  # loadings on the one common factor, from the leading eigenvector
+  eigen_corr <- eigen(corr_mat, symmetric = TRUE)
+  lambda <- eigen_corr$vectors[,1] * sqrt(max(eigen_corr$values[1], 0))
+  if(mean(lambda) < 0) lambda <- -lambda # sign of an eigenvector is arbitrary
+  lambda <- pmin(pmax(lambda, -0.99), 0.99) # keep 1 - lambda^2 strictly positive
+
+  return(list(d = as.vector(marginal_sd), lambda = as.vector(lambda)))
+
+} # end function
 
 #' Set up common-factor draws for multivariate normal index fleets
 #'
@@ -384,25 +579,39 @@ cov_to_factor <- function(S) {
 #'
 #' @keywords internal
 build_idx_factor <- function(cov_list, like_type_vals, use_arr, n_fleets, what) {
+
+  # check each covariance against the cells its fleet observes
   cov_parsed <- parse_idx_cov(cov_list, like_type_vals, use_arr, n_fleets, what)
-  out <- vector("list", n_fleets)
+
+  # container, NULL for fleets that are not multivariate normal
+  idx_factor <- vector("list", n_fleets)
+
   for(f in seq_len(n_fleets)) {
-    if(like_type_vals[f] != 2) next
-    fac <- cov_to_factor(cov_parsed[[f]])
-    use_f <- array(use_arr[,,,f], dim = dim(use_arr)[1:3])
-    row_arr <- array(NA, dim = dim(use_f))
-    row_arr[which(use_f == 1)] <- seq_len(sum(use_f == 1))
-    out[[f]] <- list(
-      d = fac$d,
-      lambda = fac$lambda,
-      row = row_arr,
-      d_mean = mean(fac$d),
-      lambda_mean = mean(fac$lambda),
+
+    if(like_type_vals[f] != 2) next # not multivariate normal
+
+    # sd and loading of each observation
+    tmp_factor <- cov_to_factor(cov_mat = cov_parsed[[f]])
+
+    # each observed cell's row in the covariance, NA where nothing is observed
+    tmp_use <- array(use_arr[,,,f], dim = dim(use_arr)[1:3])
+    cov_row <- array(NA, dim = dim(tmp_use))
+    cov_row[which(tmp_use == 1)] <- seq_len(sum(tmp_use == 1))
+
+    idx_factor[[f]] <- list(
+      d = tmp_factor$d,
+      lambda = tmp_factor$lambda,
+      row = cov_row,
+      d_mean = mean(tmp_factor$d), # for cells outside the covariance
+      lambda_mean = mean(tmp_factor$lambda),
       chol_lower = t(chol(cov_parsed[[f]])) # the full covariance, for the cells it covers
     )
+
   } # end f loop
-  return(out)
-}
+
+  return(idx_factor)
+
+} # end function
 
 #' Factor sd and loading for one simulated index cell
 #'
@@ -418,12 +627,17 @@ build_idx_factor <- function(cov_list, like_type_vals, use_arr, n_fleets, what) 
 #'
 #' @keywords internal
 resolve_idx_factor <- function(mvn, r, y, seas) {
+
+  # inside the covariance, the cell's own sd and loading
   if(y <= dim(mvn$row)[2]) {
-    i <- mvn$row[r, y, seas]
-    if(!is.na(i)) return(list(d = mvn$d[i], lambda = mvn$lambda[i], row = i))
+    cov_row <- mvn$row[r,y,seas]
+    if(!is.na(cov_row)) return(list(d = mvn$d[cov_row], lambda = mvn$lambda[cov_row], row = cov_row))
   }
-  list(d = mvn$d_mean, lambda = mvn$lambda_mean, row = NA)
-}
+
+  # outside it, the mean sd and loading
+  return(list(d = mvn$d_mean, lambda = mvn$lambda_mean, row = NA))
+
+} # end function
 
 #' Draw each multivariate normal index fleet's errors over its covariance
 #'
@@ -444,23 +658,28 @@ draw_sim_idx_mvn <- function(sim_env) {
 
   for(prefix in c("fish", "srv")) {
 
-    mvn <- sim_env[[paste0(prefix, "_idx_mvn")]]
-    eps <- vector("list", length(mvn))
+    idx_mvn <- sim_env[[paste0(prefix, "_idx_mvn")]]
+    idx_errors <- vector("list", length(idx_mvn)) # container, one matrix per fleet
 
-    for(f in seq_along(mvn)) {
-      chol_lower <- mvn[[f]]$chol_lower
+    for(f in seq_along(idx_mvn)) {
+
+      chol_lower <- idx_mvn[[f]]$chol_lower
       if(is.null(chol_lower)) next # not an mvn fleet, or a list built before the full draw existed
+
+      # independent normals, then correlated through the covariance
       n_cells <- nrow(chol_lower)
-      eps[[f]] <- chol_lower %*% base::matrix(stats::rnorm(n_cells * sim_env$n_sims), nrow = n_cells) # cells by replicates
+      std_normals <- base::matrix(stats::rnorm(n_cells * sim_env$n_sims), nrow = n_cells) # cells by replicates
+      idx_errors[[f]] <- chol_lower %*% std_normals
+
     } # end f loop
 
-    sim_env[[paste0(prefix, "_idx_mvn_eps")]] <- eps
+    sim_env[[paste0(prefix, "_idx_mvn_eps")]] <- idx_errors
 
   } # end prefix loop
 
   return(invisible(NULL))
 
-} # end draw_sim_idx_mvn
+} # end function
 
 #' Draw an observed index under its likelihood
 #'
@@ -488,27 +707,34 @@ draw_sim_idx_mvn <- function(sim_env) {
 #'
 #' @keywords internal
 draw_index_obs <- function(true, se, like_type = 0, d = NULL, lambda = NULL, u = NULL, bias_correct_oe = 0) {
-  n <- length(true)
+
+  n_obs <- length(true)
+
+  # multivariate normal, a shared factor plus independent error
   if(like_type == 2) {
     if(is.null(d) || is.null(lambda) || is.null(u)) stop("A multivariate normal index draw needs d, lambda and u from cov_to_factor().")
-    return(true + d * (lambda * u + sqrt(1 - lambda^2) * stats::rnorm(n, 0, 1)))
+    indep_error <- stats::rnorm(n_obs, 0, 1)
+    return(true + d * (lambda * u + sqrt(1 - lambda^2) * indep_error))
   }
-  # guard against non-finite values
-  se_n <- rep_len(se, n)
-  ok <- is.finite(se_n) & se_n >= 0
-  eps <- rep(NA, n)
-  if(any(ok)) eps[ok] <- stats::rnorm(sum(ok), 0, se_n[ok])
 
-  if(like_type == 1) return(true + eps)
+  # one error per observation, NA where the sd is missing or negative
+  obs_sd <- rep_len(se, n_obs)
+  valid_sd <- is.finite(obs_sd) & obs_sd >= 0
+  obs_error <- rep(NA, n_obs)
+  if(any(valid_sd)) obs_error[valid_sd] <- stats::rnorm(sum(valid_sd), 0, obs_sd[valid_sd])
 
-  # setup bias correction
-  oe <- if(isTRUE(bias_correct_oe == 1)) 0.5 * se_n^2 else 0
-  if(like_type == 0) return(true * exp(eps - oe))
-}
+  # normal
+  if(like_type == 1) return(true + obs_error)
+
+  # lognormal, centered so the true index is its mean when bias corrected
+  bias_corr <- if(isTRUE(bias_correct_oe == 1)) -0.5 * obs_sd^2 else 0
+  if(like_type == 0) return(true * exp(obs_error + bias_corr))
+
+} # end function
 
 # Operating model
 #
-# Generates the data an assessment would see from the operating model's true state: catch and
+# Generates the data an assessment would see from the operating model's true state, including catch and
 # survey compositions and indices, and tag releases and recaptures, each with its own error.
 
 # Composition and Age-at-Length Draws ---------------------------------------
@@ -613,51 +839,73 @@ simulate_comps <- function(r,
   if(!pop_specific && (comp_type[y,f] == 999 || comp_like[f] == 999)) return(Obs)
   if(pop_specific && (pop_comp_type[y,f] == 999 || pop_comp_like[f] == 999)) return(Obs)
 
-  # helper functions
-  get_expected <- function(prob_vec) prob_vec / sum(prob_vec)
-
   # ageing error for ages, the length bin map for lengths (NULL when lengths sit on the model bins)
-  bin_map <- if(age_or_len == 0) array(AgeingError[y,,,sim], dim = dim(AgeingError)[2:3]) else AgeingError
+  if(age_or_len == 0) {
+    bin_map <- array(AgeingError[y,,,sim], dim = dim(AgeingError)[2:3])
+  } else {
+    bin_map <- AgeingError
+  }
 
   # map the expected composition onto the recorded bins before the draw, as the fit does. one column per sex
   map_bins <- function(prob) {
     if(is.null(bin_map)) return(prob)
-    as.vector(t(bin_map) %*% matrix(prob, nrow = nrow(bin_map)))
+    return(as.vector(t(bin_map) %*% matrix(prob, nrow = nrow(bin_map))))
   }
 
-  # one draw of N fish across the bins of prob: multinomial (0), dirichlet-multinomial (1) or logistic normal (2 to 7).
-  # theta and corr are read only by the families that use them; any other code returns NULL and nothing is written
-  draw_comp <- function(prob, N, like, theta, corr) {
-    if(like == 0) return(stats::rmultinom(n = 1, N, get_expected(prob)))
-    if(like == 1) return(rdirM(n = 1, N = N, alpha = (theta * N) * get_expected(prob)))
+  # one composition draw. theta and corr are read only by the likelihoods that use them, and any other
+  # code returns NULL so nothing is written
+  draw_comp <- function(prob, n_samp, like, theta, corr) {
+
+    exp_props <- prob / sum(prob) # expected proportions
+
+    # multinomial
+    if(like == 0) return(stats::rmultinom(n = 1, size = n_samp, prob = exp_props))
+
+    # dirichlet-multinomial
+    if(like == 1) return(rdirM(n = 1, N = n_samp, alpha = (theta * n_samp) * exp_props))
+
+    # logistic normal
     if(like %in% 2:7) {
-      return(rlogistnormal(exp = get_expected(prob), # expected proportions
+      return(rlogistnormal(exp = exp_props,
                            pars = c(theta, comp_corr_natural(corr, like)), # dispersion, then correlations
                            comp_like = like,
                            n_sexes = n_sexes,
-                           ISS = N))
+                           ISS = n_samp))
     }
-    NULL
+
+    return(NULL)
   }
 
   if(pop_specific == FALSE) {
 
-    # split by sex: each sex is its own sample
+    # split by sex, so each sex is its own sample
     if(comp_type[y,f] == 1) {
       for(s in 1:n_sexes) {
         tmp_prob <- apply(Exp[,r,y,exp_seas,,s,f,sim, drop = FALSE], 5, sum) # expected numbers at age or length
         tmp_prob <- map_bins(tmp_prob) # onto the recorded bins
-        drawn <- draw_comp(tmp_prob, ISS[r,y,seas,s,f,sim], comp_like[f], exp(ln_theta[r,s,f]), corr_pars[r,s,f,])
-        if(!is.null(drawn)) Obs[r,y,seas,,s,f,sim] <- array(as.vector(drawn), dim = dim(Obs[r,y,seas,,s,f,sim, drop = FALSE]))
+        drawn <- draw_comp(prob = tmp_prob,
+                           n_samp = ISS[r,y,seas,s,f,sim],
+                           like = comp_like[f],
+                           theta = exp(ln_theta[r,s,f]),
+                           corr = corr_pars[r,s,f,])
+        if(!is.null(drawn)) {
+          Obs[r,y,seas,,s,f,sim] <- array(as.vector(drawn), dim = dim(Obs[r,y,seas,,s,f,sim, drop = FALSE]))
+        }
       } # end s loop
     } # end split by sex
 
-    # joint compositions: one sample across the bin by sex stack
+    # joint compositions, one sample across the bin by sex stack
     if(comp_type[y,f] == 2) {
       tmp_prob <- apply(Exp[,r,y,exp_seas,,,f,sim, drop = FALSE], c(5,6), sum) # expected numbers, bin by sex
       tmp_prob <- map_bins(tmp_prob) # onto the recorded bins, sex by sex
-      drawn <- draw_comp(tmp_prob, ISS[r,y,seas,1,f,sim], comp_like[f], exp(ln_theta[r,1,f]), corr_pars[r,1,f,])
-      if(!is.null(drawn)) Obs[r,y,seas,,,f,sim] <- array(as.vector(drawn), dim = dim(Obs[r,y,seas,,,f,sim, drop = FALSE]))
+      drawn <- draw_comp(prob = tmp_prob,
+                         n_samp = ISS[r,y,seas,1,f,sim],
+                         like = comp_like[f],
+                         theta = exp(ln_theta[r,1,f]),
+                         corr = corr_pars[r,1,f,])
+      if(!is.null(drawn)) {
+        Obs[r,y,seas,,,f,sim] <- array(as.vector(drawn), dim = dim(Obs[r,y,seas,,,f,sim, drop = FALSE]))
+      }
     } # end joint compositions
 
     # aggregated across regions and sexes, drawn once when the last region arrives
@@ -665,8 +913,14 @@ simulate_comps <- function(r,
       tmp_prob <- apply(Exp[,,y,exp_seas,,,f,sim, drop = FALSE], 5, sum) # expected numbers, every region and sex summed
       tmp_prob <- tmp_prob / sum(tmp_prob)
       tmp_prob <- map_bins(tmp_prob) # onto the recorded bins
-      drawn <- draw_comp(tmp_prob, ISS[1,y,seas,1,f,sim], comp_like[f], exp(ln_theta_agg[f]), corr_pars_agg[f])
-      if(!is.null(drawn)) Obs[1,y,seas,,1,f,sim] <- array(as.vector(drawn), dim = dim(Obs[1,y,seas,,1,f,sim, drop = FALSE]))
+      drawn <- draw_comp(prob = tmp_prob,
+                         n_samp = ISS[1,y,seas,1,f,sim],
+                         like = comp_like[f],
+                         theta = exp(ln_theta_agg[f]),
+                         corr = corr_pars_agg[f])
+      if(!is.null(drawn)) {
+        Obs[1,y,seas,,1,f,sim] <- array(as.vector(drawn), dim = dim(Obs[1,y,seas,,1,f,sim, drop = FALSE]))
+      }
     } # end aggregated compositions
 
   } # end if not pop-specific
@@ -674,22 +928,34 @@ simulate_comps <- function(r,
   if(pop_specific == TRUE) {
     for(p in 1:n_pop) {
 
-      # split by sex: each sex is its own sample
+      # split by sex, so each sex is its own sample
       if(pop_comp_type[y,f] == 1) {
         for(s in 1:n_sexes) {
           tmp_prob <- apply(Exp[p,r,y,exp_seas,,s,f,sim, drop = FALSE], 5, sum) # expected numbers at age or length
           tmp_prob <- map_bins(tmp_prob) # onto the recorded bins
-          drawn <- draw_comp(tmp_prob, ISS_pop[p,r,y,seas,s,f,sim], pop_comp_like[f], exp(ln_pop_theta[p,r,s,f]), pop_corr_pars[p,r,s,f,])
-          if(!is.null(drawn)) Obs[p,r,y,seas,,s,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,r,y,seas,,s,f,sim, drop = FALSE]))
+          drawn <- draw_comp(prob = tmp_prob,
+                             n_samp = ISS_pop[p,r,y,seas,s,f,sim],
+                             like = pop_comp_like[f],
+                             theta = exp(ln_pop_theta[p,r,s,f]),
+                             corr = pop_corr_pars[p,r,s,f,])
+          if(!is.null(drawn)) {
+            Obs[p,r,y,seas,,s,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,r,y,seas,,s,f,sim, drop = FALSE]))
+          }
         } # end s loop
       } # end split by sex
 
-      # joint compositions: one sample across the bin by sex stack
+      # joint compositions, one sample across the bin by sex stack
       if(pop_comp_type[y,f] == 2) {
         tmp_prob <- apply(Exp[p,r,y,exp_seas,,,f,sim, drop = FALSE], c(5,6), sum) # expected numbers, bin by sex
         tmp_prob <- map_bins(tmp_prob) # onto the recorded bins, sex by sex
-        drawn <- draw_comp(tmp_prob, ISS_pop[p,r,y,seas,1,f,sim], pop_comp_like[f], exp(ln_pop_theta[p,r,1,f]), pop_corr_pars[p,r,1,f,])
-        if(!is.null(drawn)) Obs[p,r,y,seas,,,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,r,y,seas,,,f,sim, drop = FALSE]))
+        drawn <- draw_comp(prob = tmp_prob,
+                           n_samp = ISS_pop[p,r,y,seas,1,f,sim],
+                           like = pop_comp_like[f],
+                           theta = exp(ln_pop_theta[p,r,1,f]),
+                           corr = pop_corr_pars[p,r,1,f,])
+        if(!is.null(drawn)) {
+          Obs[p,r,y,seas,,,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,r,y,seas,,,f,sim, drop = FALSE]))
+        }
       } # end joint compositions
 
       # aggregated across regions and sexes, drawn once when the last region arrives
@@ -697,15 +963,22 @@ simulate_comps <- function(r,
         tmp_prob <- apply(Exp[p,,y,exp_seas,,,f,sim, drop = FALSE], 5, sum) # expected numbers, every region and sex summed
         tmp_prob <- tmp_prob / sum(tmp_prob)
         tmp_prob <- map_bins(tmp_prob) # onto the recorded bins
-        drawn <- draw_comp(tmp_prob, ISS_pop[p,1,y,seas,1,f,sim], pop_comp_like[f], exp(ln_pop_theta_agg[p,f]), pop_corr_pars_agg[p,f])
-        if(!is.null(drawn)) Obs[p,1,y,seas,,1,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,1,y,seas,,1,f,sim, drop = FALSE]))
+        drawn <- draw_comp(prob = tmp_prob,
+                           n_samp = ISS_pop[p,1,y,seas,1,f,sim],
+                           like = pop_comp_like[f],
+                           theta = exp(ln_pop_theta_agg[p,f]),
+                           corr = pop_corr_pars_agg[p,f])
+        if(!is.null(drawn)) {
+          Obs[p,1,y,seas,,1,f,sim] <- array(as.vector(drawn), dim = dim(Obs[p,1,y,seas,,1,f,sim, drop = FALSE]))
+        }
       } # end aggregated compositions
 
     } # end p loop
   } # end if pop-specific
 
   return(Obs)
-}
+
+} # end function
 
 #' Simulate conditional age-at-length observations
 #'
@@ -742,56 +1015,81 @@ simulate_caal <- function(r, y, f, seas, sim, Joint, ISS, AgeingError,
                           n_sexes, n_regions, n_lens, Obs, CAAL_LenBinMap = NULL) {
 
   if(comp_type[y,f] == 999 || comp_like[f] == 999) return(Obs)
+  if(comp_type[y,f] == 0 && r != n_regions) return(Obs) # aggregated, so drawn once when the last region arrives
 
+  # dimensions
   n_pop <- dim(Joint)[1]
-  n_rows <- if(is.null(CAAL_LenBinMap)) n_lens else ncol(CAAL_LenBinMap) # age-at-length rows
-  ae <- array(AgeingError[y,,,sim], dim = dim(AgeingError)[2:3]) # model age by observed age
+  n_caal_lens <- if(is.null(CAAL_LenBinMap)) n_lens else ncol(CAAL_LenBinMap) # age-at-length rows
+  tmp_ageing_error <- array(AgeingError[y,,,sim], dim = dim(AgeingError)[2:3]) # model age by observed age
+  n_obs_ages <- ncol(tmp_ageing_error)
 
-  # numbers at observed age for one region, length row and sex, summed over populations and the bins the row covers
-  joint_row <- function(rr, l, s) {
-    bins <- if(is.null(CAAL_LenBinMap)) l else which(CAAL_LenBinMap[,l] != 0)
-    out <- 0
-    for(p in 1:n_pop) for(bin in bins) out <- out + Joint[p,rr,bin,,s]
-    return(as.vector(out %*% ae))
+  # numbers at observed age by region, length row and sex, for the regions this draw reads
+  numbers_at_len <- array(0, dim = c(n_regions, n_caal_lens, n_obs_ages, n_sexes))
+  tmp_regions <- if(comp_type[y,f] == 0) 1:n_regions else r
+  for(rr in tmp_regions) {
+    for(l in 1:n_caal_lens) {
+
+      len_bins <- if(is.null(CAAL_LenBinMap)) l else which(CAAL_LenBinMap[,l] != 0) # model length bins this row covers
+
+      for(s in 1:n_sexes) {
+        tmp_at_age <- 0 # numbers at model age
+        for(p in 1:n_pop) {
+          for(len_bin in len_bins) {
+            tmp_at_age <- tmp_at_age + Joint[p,rr,len_bin,,s]
+          } # end len_bin loop
+        } # end p loop
+        numbers_at_len[rr,l,,s] <- as.vector(tmp_at_age %*% tmp_ageing_error) # onto the observed ages
+      } # end s loop
+
+    } # end l loop
+  } # end rr loop
+
+  # one draw of n_samp fish across ages, zeros when no fish are aged or none are there
+  draw_ages <- function(numbers, n_samp, ln_theta) {
+    n_samp <- round(n_samp)
+    if(n_samp <= 0 || sum(numbers) <= 0) return(rep(0, length(numbers)))
+    exp_props <- numbers / sum(numbers) # expected proportions
+    if(comp_like[f] == 0) return(as.vector(stats::rmultinom(n = 1, size = n_samp, prob = exp_props))) # multinomial
+    return(as.vector(rdirM(n = 1, N = n_samp, alpha = (exp(ln_theta) * n_samp) * exp_props))) # dirichlet-multinomial
   }
 
-  # one draw of N fish across the cells of prob, under the fleet's family
-  draw <- function(N, prob, theta) {
-    N <- round(N)
-    if(N <= 0 || sum(prob) <= 0) return(rep(0, length(prob)))
-    prob <- prob / sum(prob)
-    if(comp_like[f] == 0) return(as.vector(stats::rmultinom(1, N, prob)))
-    return(as.vector(rdirM(n = 1, N = N, alpha = (exp(theta) * N) * prob)))
-  }
+  for(l in 1:n_caal_lens) {
 
-  for(l in 1:n_rows) {
-
-    # Split by region and sex: each sex in this bin is its own sample
+    # split by region and sex, so each sex in this row is its own sample
     if(comp_type[y,f] == 1) {
       for(s in 1:n_sexes) {
-        Obs[r,y,seas,l,,s,f,sim] <- draw(ISS[r,y,seas,l,s,f,sim], joint_row(r, l, s), ln_theta[r,s,f])
+        Obs[r,y,seas,l,,s,f,sim] <- draw_ages(numbers = numbers_at_len[r,l,,s],
+                                              n_samp = ISS[r,y,seas,l,s,f,sim],
+                                              ln_theta = ln_theta[r,s,f])
       } # end s loop
-    }
+    } # end split by region and sex
 
-    # Joint by sex: one sample across the age by sex stack, age fastest then sex
+    # joint by sex, one sample across the age by sex stack, age fastest then sex
     if(comp_type[y,f] == 2) {
-      prob <- c()
-      for(s in 1:n_sexes) prob <- c(prob, joint_row(r, l, s))
-      counts <- draw(ISS[r,y,seas,l,1,f,sim], prob, ln_theta[r,1,f])
-      Obs[r,y,seas,l,,,f,sim] <- array(counts, dim = c(ncol(ae), n_sexes))
-    }
+      drawn <- draw_ages(numbers = as.vector(numbers_at_len[r,l,,]),
+                         n_samp = ISS[r,y,seas,l,1,f,sim],
+                         ln_theta = ln_theta[r,1,f])
+      Obs[r,y,seas,l,,,f,sim] <- array(drawn, dim = c(n_obs_ages, n_sexes))
+    } # end joint by sex
 
-    # Aggregated across regions and sexes, drawn once when the last region arrives
-    if(r == n_regions && comp_type[y,f] == 0) {
-      prob <- 0
-      for(rr in 1:n_regions) for(s in 1:n_sexes) prob <- prob + joint_row(rr, l, s)
-      Obs[1,y,seas,l,,1,f,sim] <- draw(ISS[1,y,seas,l,1,f,sim], prob, ln_theta_agg[f])
-    }
+    # aggregated, one sample over every region and sex
+    if(comp_type[y,f] == 0) {
+      tmp_numbers <- 0
+      for(rr in 1:n_regions) {
+        for(s in 1:n_sexes) {
+          tmp_numbers <- tmp_numbers + numbers_at_len[rr,l,,s]
+        } # end s loop
+      } # end rr loop
+      Obs[1,y,seas,l,,1,f,sim] <- draw_ages(numbers = tmp_numbers,
+                                            n_samp = ISS[1,y,seas,l,1,f,sim],
+                                            ln_theta = ln_theta_agg[f])
+    } # end aggregated
 
   } # end l loop
 
   return(Obs)
-}
+
+} # end function
 
 # Tag Recapture Draws -------------------------------------------------------
 
@@ -868,7 +1166,7 @@ simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
     5                             # fleet always kept
   )
 
-  # get obs slice indices: full range if dim is kept, fixed at 1 if marginalized out
+  # get obs slice indices, full range if dim is kept, fixed at 1 if marginalized out
   pop_idx <- if("p" %in% attr_parts) seq_len(n_pop)   else 1
   age_idx <- if("a" %in% attr_parts) seq_len(n_ages)  else 1
   sex_idx <- if("s" %in% attr_parts) seq_len(n_sexes) else 1
@@ -878,8 +1176,9 @@ simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
   # Function to marginalize tag recaptures. If dims == 5, then keep dimensions, otherwise,
   # marginalize and retain the kept dimensions
   marginalize <- function(vals) {
-    tmp <- array(vals, dim = full_dims)
-    if(length(keep_dims) < 5) apply(tmp, keep_dims, sum) else tmp
+    tmp_vals <- array(vals, dim = full_dims)
+    if(length(keep_dims) < 5) tmp_vals <- apply(tmp_vals, keep_dims, sum)
+    return(tmp_vals)
   }
 
   # a negative binomial over a pooled group is one draw, since the sum of several is not the negative
@@ -887,40 +1186,56 @@ simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
   attended_groups <- function(dim_tag, pool, n_levels) {
     if(!dim_tag %in% attr_parts) return(list(seq_len(n_levels))) # summed into level one
     if(is.null(pool)) return(as.list(seq_len(n_levels))) # one group per level
-    pool
+    return(pool)
   }
+
+  # the groups each dimension is pooled over, and whether any resolved one holds more than one level
   pools <- list(pop = attended_groups("p", tag_pools$pop, n_pop),
                 age = attended_groups("a", tag_pools$age, n_ages),
                 sex = attended_groups("s", tag_pools$sex, n_sexes))
   pooled_attended <- (("p" %in% attr_parts) && any(lengths(pools$pop) > 1)) ||
                      (("a" %in% attr_parts) && any(lengths(pools$age) > 1)) ||
                      (("s" %in% attr_parts) && any(lengths(pools$sex) > 1))
+
+  # negative binomial with pooled groups, one draw per group into its first level
   if(conv_fish_tag_like == 1 && pooled_attended) {
-    pred <- array(pred_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim], dim = full_dims) # pop, region, age, sex, fleet
-    counts <- array(0, dim = full_dims)
-    for(pop_group in pools$pop) for(age_group in pools$age) for(sex_group in pools$sex) {
-      for(r in seq_len(n_regions)) {
-        for(f in seq_len(n_fish_fleets)) {
-          group_mu <- sum(pred[pop_group, r, age_group, sex_group, f]) # the group's expected recaptures
-          counts[pop_group[1], r, age_group[1], sex_group[1], f] <- stats::rnbinom(1, mu = group_mu, size = exp(ln_conv_fish_tag_theta))
-        } # end f loop
-      } # end r loop
-    } # end group loops
-    obs_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim] <- counts
+
+    tmp_pred_recap <- array(pred_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim], dim = full_dims) # pop, region, age, sex, fleet
+    tmp_sim_recap <- array(0, dim = full_dims)
+
+    for(pop_group in pools$pop) {
+      for(age_group in pools$age) {
+        for(sex_group in pools$sex) {
+          for(r in 1:n_regions) {
+            for(f in 1:n_fish_fleets) {
+              group_mu <- sum(tmp_pred_recap[pop_group, r, age_group, sex_group, f]) # the group's expected recaptures
+              tmp_sim_recap[pop_group[1], r, age_group[1], sex_group[1], f] <- stats::rnbinom(n = 1,
+                                                                                              mu = group_mu,
+                                                                                              size = exp(ln_conv_fish_tag_theta))
+            } # end f loop
+          } # end r loop
+        } # end sex_group loop
+      } # end age_group loop
+    } # end pop_group loop
+
+    obs_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim] <- tmp_sim_recap
     return(obs_conv_tag_fish_recap)
   } # end pooled negative binomial
 
   # Poisson or Neg Bin
   if(conv_fish_tag_like %in% c(0, 1)) {
     lambda <- marginalize(pred_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim]) # get lambda / mu parameter
-    # input and simulate
-    obs_conv_tag_fish_recap[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim] <-
-      if(conv_fish_tag_like == 0) {
-        stats::rpois(n = length(lambda), lambda = lambda)
-      } else {
-        stats::rnbinom(n = length(lambda), mu = lambda, size = exp(ln_conv_fish_tag_theta))
-      }
-  }
+
+    # simulate
+    if(conv_fish_tag_like == 0) {
+      tmp_sim_recap <- stats::rpois(n = length(lambda), lambda = lambda)
+    } else {
+      tmp_sim_recap <- stats::rnbinom(n = length(lambda), mu = lambda, size = exp(ln_conv_fish_tag_theta))
+    }
+
+    # input
+    obs_conv_tag_fish_recap[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim] <- tmp_sim_recap
+  } # end Poisson or negative binomial
 
   # Multinomial or Dirichlet Multinomial (Release conditioned)
   if(conv_fish_tag_like %in% c(2, 4)) {
@@ -930,44 +1245,42 @@ simulate_conv_tag_fish_recaptures <- function(conv_fish_tag_like,
     tmp_probs      <- c(tmp_recap, 1 - sum(tmp_recap)) # get non-recaptured state
 
     # simulate
-    tmp_sim_recap <-
-      if(conv_fish_tag_like == 2) {
-        stats::rmultinom(1, tmp_n_tags_rel, tmp_probs)
-      } else {
-        rdirM(n = 1, N = tmp_n_tags_rel, exp(ln_conv_fish_tag_theta) * tmp_n_tags_rel * tmp_probs)
-      }
+    if(conv_fish_tag_like == 2) {
+      tmp_sim_recap <- stats::rmultinom(n = 1, size = tmp_n_tags_rel, prob = tmp_probs)
+    } else {
+      tmp_sim_recap <- rdirM(n = 1, N = tmp_n_tags_rel, alpha = exp(ln_conv_fish_tag_theta) * tmp_n_tags_rel * tmp_probs)
+    }
 
     # Drop the "not recaptured" bin and restore array shape
     tmp_sim_recap <- array(tmp_sim_recap[-length(tmp_sim_recap)], dim(tmp_recap))
     obs_conv_tag_fish_recap[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim] <- tmp_sim_recap
-  }
+  } # end release conditioned
 
   # Multinomial or Dirichlet Multinomial (Recovery conditioned)
   if(conv_fish_tag_like %in% c(3, 5)) {
     # the estimation model conditions on the recaptures of the fleets that report tags, so only they share the total
-    pred_ev <- array(pred_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim], dim = full_dims) # pop, region, age, sex, fleet
-    reporting <- if(is.null(tag_fleets)) seq_len(n_fish_fleets) else tag_fleets
-    not_reporting <- setdiff(seq_len(n_fish_fleets), reporting)
-    if(length(not_reporting) > 0) pred_ev[,,,,not_reporting] <- 0
-    tmp_n_tags_recap <- round(sum(pred_ev)) # get sample size
+    tmp_pred_recap <- array(pred_conv_tag_fish_recap[ry, rseas, tc, , , , , , sim], dim = full_dims) # pop, region, age, sex, fleet
+    reporting <- if(is.null(tag_fleets)) 1:n_fish_fleets else tag_fleets
+    not_reporting <- setdiff(1:n_fish_fleets, reporting)
+    if(length(not_reporting) > 0) tmp_pred_recap[,,,,not_reporting] <- 0
+    tmp_n_tags_recap <- round(sum(tmp_pred_recap)) # get sample size
     if(tmp_n_tags_recap == 0) return(obs_conv_tag_fish_recap) # under half a recapture expected, so none drawn
-    tmp_probs        <- marginalize(pred_ev / tmp_n_tags_recap)
+    tmp_probs        <- marginalize(tmp_pred_recap / tmp_n_tags_recap) # share of the recaptures in each cell
 
     # simulate
-    tmp_sim_recap <-
-      if(conv_fish_tag_like == 3) {
-        stats::rmultinom(1, tmp_n_tags_recap, c(tmp_probs))
-      } else {
-        rdirM(n = 1, N = tmp_n_tags_recap, exp(ln_conv_fish_tag_theta) * tmp_n_tags_recap * c(tmp_probs))
-      }
+    if(conv_fish_tag_like == 3) {
+      tmp_sim_recap <- stats::rmultinom(n = 1, size = tmp_n_tags_recap, prob = c(tmp_probs))
+    } else {
+      tmp_sim_recap <- rdirM(n = 1, N = tmp_n_tags_recap, alpha = exp(ln_conv_fish_tag_theta) * tmp_n_tags_recap * c(tmp_probs))
+    }
 
     # input
     obs_conv_tag_fish_recap[ry, rseas, tc, pop_idx, reg_idx, age_idx, sex_idx, flt_idx, sim] <- tmp_sim_recap
-  }
+  } # end recovery conditioned
 
   return(obs_conv_tag_fish_recap)
 
-}
+} # end function
 
 #' Sum tag counts over the dimensions the recapture likelihood does not resolve
 #'
@@ -1013,7 +1326,8 @@ marginalize_conv_fish_tags <- function(vals,
   }
 
   return(tmp)
-}
+
+} # end function
 
 # Annual Observation Generators ---------------------------------------------
 
@@ -1044,7 +1358,7 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
   sim_env$sim_env <- sim_env # rename to make sure with() finds it
 
   with(sim_env, {
-    oe_use <- if(exists("bias_correct_oe")) bias_correct_oe else 0
+    use_bias_corr <- if(exists("bias_correct_oe")) bias_correct_oe else 0
     has_fish_key <- exists("SizeAgeTrans_fish") && !is.null(SizeAgeTrans_fish) # a size-age key of the fishery's own
     has_fish_lengths <- (exists("SizeAgeTrans") && !is.null(SizeAgeTrans)) || has_fish_key # catch at length can be formed
     fish_caal_on <- exists("do_fish_caal") && isTRUE(do_fish_caal) # fishery age-at-length is drawn
@@ -1054,10 +1368,21 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
       # what's available for removals
       if(move_timing == 2) {
         Avail <- array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
-        for(p in 1:n_pop) for(a in 1:n_ages) for(s in 1:n_sexes) {
-          Avail[p,,a,s] <- integrate_seas_abundance(NAA[p,,y,seas,a,s,sim], ZAA[p,,y,seas,a,s,sim],
-                                                    Mrate[p,,,y,seas,a,s,sim], seasdur[seas], expm_nsub = expm_nsub)
-        }
+        seas_steps <- move_steps
+        if(is.null(seas_steps)) seas_steps <- list(seas = 1:n_seas, len = rep(1, n_seas), Mrate = Mrate) # each season one step unless it is split
+        step_idx <- which(seas_steps$seas == seas) # the season's steps
+        for(p in 1:n_pop) {
+          for(a in 1:n_ages) {
+            for(s in 1:n_sexes) {
+              Avail[p,,a,s] <- integrate_seas_abundance(NAA[p,,y,seas,a,s,sim], # numbers at the start of the season
+                                                        ZAA[p,,y,seas,a,s,sim], # total mortality
+                                                        seas_steps$Mrate[p,,,y,step_idx,a,s,sim], # movement rates
+                                                        seasdur[seas], # season duration
+                                                        expm_nsub = expm_nsub,
+                                                        len = seas_steps$len[step_idx])
+            } # end s loop
+          } # end a loop
+        } # end p loop
       } else {
         Avail <- array(NAA[,,y,seas,,,sim] * (1 - exp(-ZAA[,,y,seas,,,sim])) / ZAA[,,y,seas,,,sim],
                        dim = c(n_pop, n_regions, n_ages, n_sexes))
@@ -1070,15 +1395,15 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
         for(f in 1:n_fish_fleets) {
 
           # this fleet's ageing error, built once and kept in sim_env since it costs a lot to build
-          ae_key_f <- paste0(".AgeingError_fish_cache_", f)
-          if(is.null(sim_env[[ae_key_f]])) {
-            sim_env[[ae_key_f]] <- array(AgeingError_fish[,,,f,], dim = dim(AgeingError))
+          ageing_error_name <- paste0(".AgeingError_fish_cache_", f)
+          if(is.null(sim_env[[ageing_error_name]])) {
+            sim_env[[ageing_error_name]] <- array(AgeingError_fish[,,,f,], dim = dim(AgeingError))
           }
-          AgeingError_f <- sim_env[[ae_key_f]]
+          AgeingError_f <- sim_env[[ageing_error_name]]
 
           for(p in 1:n_pop) {
 
-            # Baranov's catch equation: retained and dead discard catch at age
+            # Baranov's catch equation for retained and dead discard catch at age
             F_sel_at_age <- Fmort[r,y,seas,f,sim] * fish_sel[p,r,y,seas,,,f,sim] # fishing mortality at age and sex
             sim_env$CAA[p,r,y,seas,,,f,sim] <- (F_sel_at_age * ret_sel[p,r,y,seas,,,f,sim]) * Avail[p,r,,] # retained
             sim_env$DAA[p,r,y,seas,,,f,sim] <- (F_sel_at_age * (1 - ret_sel[p,r,y,seas,,,f,sim]) * dmr[r,y,seas,f,sim]) * Avail[p,r,,] # dead discards
@@ -1088,28 +1413,32 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
               for(s in 1:n_sexes) {
 
                 # size-age key, P(len | age), for this population, region, year, season and sex
-                key_values <- if(has_fish_key) SizeAgeTrans_fish[p,r,y,seas,,,s,f,sim] else SizeAgeTrans[p,r,y,seas,,,s,sim]
-                key_f <- matrix(key_values, n_lens, n_ages) # [len, age]
+                if(has_fish_key) {
+                  tmp_size_age <- SizeAgeTrans_fish[p,r,y,seas,,,s,f,sim]
+                } else {
+                  tmp_size_age <- SizeAgeTrans[p,r,y,seas,,,s,sim]
+                }
+                size_age_key <- matrix(tmp_size_age, n_lens, n_ages) # [len, age]
 
                 if(!isTRUE(sim_env$fish_len_comp_sel[f] == 1)) {
-                  # selectivity at age: the catch at each age spread over length by the key
-                  joint_ret <- key_f * rep(CAA[p,r,y,seas,,s,f,sim], each = n_lens) # [len, age]
-                  joint_disc <- key_f * rep(DAA[p,r,y,seas,,s,f,sim], each = n_lens)
+                  # selectivity at age, with the catch at each age spread over length by the key
+                  joint_retained <- size_age_key * rep(CAA[p,r,y,seas,,s,f,sim], each = n_lens) # [len, age]
+                  joint_discarded <- size_age_key * rep(DAA[p,r,y,seas,,s,f,sim], each = n_lens)
                 } else {
-                  # selectivity at length: the fish available at each age spread over length, then selected length by length
-                  avail <- Avail[p,r,,s] * Fmort[r,y,seas,f,sim]
-                  ret_l <- if(is.null(sim_env$ret_sel_l)) rep(1, n_lens) else sim_env$ret_sel_l[r,y,,s,f,sim] # retention at length
-                  ret_a <- if(is.null(sim_env$ret_sel_l)) ret_sel[p,r,y,seas,,s,f,sim] else rep(1, n_ages) # or at age
-                  sel_at_l <- sim_env$fish_sel_l[r,y,,s,f,sim]
-                  kept <- rep(ret_l, n_ages) * rep(ret_a, each = n_lens) # fraction retained by length and age, one of the two is 1
-                  joint_ret <- (key_f * rep(avail, each = n_lens)) * sel_at_l * kept # [len, age]
-                  joint_disc <- (key_f * rep(avail, each = n_lens)) * sel_at_l * (1 - kept) * dmr[r,y,seas,f,sim]
+                  # selectivity at length, with the fish available at each age spread over length, then selected length by length
+                  fished_at_age <- Avail[p,r,,s] * Fmort[r,y,seas,f,sim]
+                  ret_at_len <- if(is.null(sim_env$ret_sel_l)) rep(1, n_lens) else sim_env$ret_sel_l[r,y,,s,f,sim] # retention at length
+                  ret_at_age <- if(is.null(sim_env$ret_sel_l)) ret_sel[p,r,y,seas,,s,f,sim] else rep(1, n_ages) # or at age
+                  sel_at_len <- sim_env$fish_sel_l[r,y,,s,f,sim]
+                  frac_retained <- rep(ret_at_len, n_ages) * rep(ret_at_age, each = n_lens) # fraction retained by length and age, one of the two is 1
+                  joint_retained <- (size_age_key * rep(fished_at_age, each = n_lens)) * sel_at_len * frac_retained # [len, age]
+                  joint_discarded <- (size_age_key * rep(fished_at_age, each = n_lens)) * sel_at_len * (1 - frac_retained) * dmr[r,y,seas,f,sim]
                 }
 
                 # catch at length, retained and discarded
-                sim_env$CAL[p,r,y,seas,,s,f,sim] <- rowSums(joint_ret) # retained catch at length
-                sim_env$DAL[p,r,y,seas,,s,f,sim] <- rowSums(joint_disc) # discarded catch at length
-                if(fish_caal_on) fish_caal_joint[p,r,,,s,f] <- joint_ret # joint caal
+                sim_env$CAL[p,r,y,seas,,s,f,sim] <- rowSums(joint_retained) # retained catch at length
+                sim_env$DAL[p,r,y,seas,,s,f,sim] <- rowSums(joint_discarded) # discarded catch at length
+                if(fish_caal_on) fish_caal_joint[p,r,,,s,f] <- joint_retained # joint caal
 
               } # end s loop
             } # end if size-age key
@@ -1120,12 +1449,26 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
           if(catch_units[f] == 0) sim_env$TrueCatch[r,y,seas,f,sim] <- sum(CAA[,r,y,seas,,,f,sim])
           if(catch_units[f] == 1) sim_env$TrueCatch[r,y,seas,f,sim] <- sum(CAA[,r,y,seas,,,f,sim] * WAA_fish[,r,y,seas,,,f,sim])
           catch_sd <- exp(ln_sigmaC[r,y,seas,f]) # lognormal sd
-          catch_oe <- if(isTRUE(oe_use == 1)) -0.5 * catch_sd^2 else 0 # centers the draw so the true catch is its mean
-          sim_env$ObsCatch[r,y,seas,f,sim] <- TrueCatch[r,y,seas,f,sim] * exp(stats::rnorm(1, catch_oe, catch_sd))
+          catch_bias_corr <- if(isTRUE(use_bias_corr == 1)) -0.5 * catch_sd^2 else 0 # centers the draw so the true catch is its mean
+          sim_env$ObsCatch[r,y,seas,f,sim] <- TrueCatch[r,y,seas,f,sim] * exp(stats::rnorm(1, catch_bias_corr, catch_sd))
 
           # catch and discards at age, the aggregated and the population-specific data sources
-          draw_at_age_sources(sim_env, "catch", y, seas, r, f, sim, bias_correct_oe = oe_use)
-          draw_at_age_sources(sim_env, "discard", y, seas, r, f, sim, bias_correct_oe = oe_use)
+          draw_at_age_sources(sim_env = sim_env,
+                              source = "catch",
+                              y = y,
+                              seas = seas,
+                              r = r,
+                              f = f,
+                              sim = sim,
+                              bias_correct_oe = use_bias_corr)
+          draw_at_age_sources(sim_env = sim_env,
+                              source = "discard",
+                              y = y,
+                              seas = seas,
+                              r = r,
+                              f = f,
+                              sim = sim,
+                              bias_correct_oe = use_bias_corr)
 
           # population-specific retained catch
           if(catch_units[f] == 0) sim_env$TrueCatch_pop[,r,y,seas,f,sim] <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
@@ -1133,85 +1476,88 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
             sim_env$TrueCatch_pop[,r,y,seas,f,sim] <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE] * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
           }
           catch_pop_sd <- exp(ln_sigmaC_pop[,r,y,seas,f]) # lognormal sd, one per population
-          catch_pop_oe <- if(isTRUE(oe_use == 1)) -0.5 * catch_pop_sd^2 else 0
-          sim_env$ObsCatch_pop[,r,y,seas,f,sim] <- sim_env$TrueCatch_pop[,r,y,seas,f,sim] * exp(stats::rnorm(n_pop, catch_pop_oe, catch_pop_sd))
+          catch_pop_bias_corr <- if(isTRUE(use_bias_corr == 1)) -0.5 * catch_pop_sd^2 else 0
+          sim_env$ObsCatch_pop[,r,y,seas,f,sim] <- sim_env$TrueCatch_pop[,r,y,seas,f,sim] * exp(stats::rnorm(n_pop, catch_pop_bias_corr, catch_pop_sd))
 
-          # regional discards: numbers (0), weight (1), or the discarded fraction of the catch in numbers (2) or weight (3).
+          # regional discards in numbers (0), weight (1), or the discarded fraction of the catch in numbers (2) or weight (3).
           # dead discards are raised by the discard mortality rate to all discards
-          all_disc <- DAA[,r,y,seas,,,f,sim, drop = FALSE] / dmr[r,y,seas,f,sim] # all discards at age
+          all_discards <- DAA[,r,y,seas,,,f,sim, drop = FALSE] / dmr[r,y,seas,f,sim] # all discards at age
           if(discard_units[f] == 0) sim_env$TrueDiscard[r,y,seas,f,sim] <- sum(DAA[,r,y,seas,,,f,sim]  / dmr[r,y,seas,f,sim])
           if(discard_units[f] == 1) sim_env$TrueDiscard[r,y,seas,f,sim] <- sum((DAA[,r,y,seas,,,f,sim]  / dmr[r,y,seas,f,sim]) * WAA_fish[,r,y,seas,,,f,sim])
           if(discard_units[f] == 2) {
-            total_catch <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_disc # retained plus all discards
+            total_catch <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_discards # retained plus all discards
             sim_env$TrueDiscard[r,y,seas,f,sim] <- 1 - sum(CAA[,r,y,seas,,,f,sim]) / sum(total_catch)
           }
           if(discard_units[f] == 3) {
-            total_catch <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_disc
-            retained_wt <- sum(CAA[,r,y,seas,,,f,sim] * WAA_fish[,r,y,seas,,,f,sim]) # retained catch in weight
-            sim_env$TrueDiscard[r,y,seas,f,sim] <- 1 - retained_wt / sum(total_catch * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE])
+            total_catch <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_discards
+            retained_weight <- sum(CAA[,r,y,seas,,,f,sim] * WAA_fish[,r,y,seas,,,f,sim]) # retained catch in weight
+            sim_env$TrueDiscard[r,y,seas,f,sim] <- 1 - retained_weight / sum(total_catch * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE])
           }
-          disc_sd <- exp(ln_sigmaD[r,y,seas,f]) # lognormal sd
-          disc_oe <- if(oe_use == 1) -0.5 * disc_sd^2 else 0 # centers the draw so the true discards are its mean, as for catch
-          sim_env$ObsDiscard[r,y,seas,f,sim] <- TrueDiscard[r,y,seas,f,sim] * exp(stats::rnorm(1, disc_oe, disc_sd))
+          discard_sd <- exp(ln_sigmaD[r,y,seas,f]) # lognormal sd
+          discard_bias_corr <- if(use_bias_corr == 1) -0.5 * discard_sd^2 else 0 # centers the draw so the true discards are its mean, as for catch
+          sim_env$ObsDiscard[r,y,seas,f,sim] <- TrueDiscard[r,y,seas,f,sim] * exp(stats::rnorm(1, discard_bias_corr, discard_sd))
 
           # population-specific discards, in the same units
-          if(discard_units[f] == 0) sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- apply(all_disc, 1, sum)
-          if(discard_units[f] == 1) sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- apply(all_disc * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
+          if(discard_units[f] == 0) sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- apply(all_discards, 1, sum)
+          if(discard_units[f] == 1) sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- apply(all_discards * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
           if(discard_units[f] == 2) {
-            total_catch_pop <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_disc
-            tmp_c <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE], 1, sum) # retained, by population
+            total_catch_pop <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_discards
+            tmp_retained <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE], 1, sum) # retained, by population
             tmp_total <- apply(total_catch_pop, 1, sum) # retained plus discards, by population
-            sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- 1 - tmp_c / tmp_total
+            sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- 1 - tmp_retained / tmp_total
           }
           if(discard_units[f] == 3) {
-            total_catch_pop <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_disc
-            tmp_c <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE] * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
+            total_catch_pop <- CAA[,r,y,seas,,,f,sim, drop = FALSE] + all_discards
+            tmp_retained <- apply(CAA[,r,y,seas,,,f,sim, drop = FALSE] * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
             tmp_total <- apply(total_catch_pop * WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], 1, sum)
-            sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- 1 - tmp_c / tmp_total
+            sim_env$TrueDiscard_pop[,r,y,seas,f,sim] <- 1 - tmp_retained / tmp_total
           }
-          disc_pop_sd <- exp(ln_sigmaD_pop[,r,y,seas,f]) # lognormal sd, one per population
-          disc_pop_oe <- if(oe_use == 1) -0.5 * disc_pop_sd^2 else 0
-          sim_env$ObsDiscard_pop[,r,y,seas,f,sim] <- sim_env$TrueDiscard_pop[,r,y,seas,f,sim] * exp(stats::rnorm(n_pop, disc_pop_oe, disc_pop_sd))
+          discard_pop_sd <- exp(ln_sigmaD_pop[,r,y,seas,f]) # lognormal sd, one per population
+          discard_pop_bias_corr <- if(use_bias_corr == 1) -0.5 * discard_pop_sd^2 else 0
+          sim_env$ObsDiscard_pop[,r,y,seas,f,sim] <- sim_env$TrueDiscard_pop[,r,y,seas,f,sim] * exp(stats::rnorm(n_pop, discard_pop_bias_corr, discard_pop_sd))
 
           # fishery index, from the mean numbers available over the season, the ones the catch is taken from
           tmp_NAA <- array(Avail[,r,,, drop = FALSE], dim = c(n_pop, 1, 1, 1, n_ages, n_sexes, 1))
           idx_ages <- if(is.null(sim_env$fish_idx_ages)) rep(1, n_ages) else sim_env$fish_idx_ages[,f] # 1 for ages in the index total
           tmp_NAA <- tmp_NAA * array(rep(rep(idx_ages, each = n_pop), times = n_sexes), dim = dim(tmp_NAA))
-          tmp_expl_abd <- sweep(tmp_NAA, c(1,5,6), fish_sel[,r,y,seas,,,f,sim, drop = FALSE] * ret_sel[,r,y,seas,,,f,sim, drop = FALSE], "*") # exploitable numbers
-          tmp_expl_biom <- sweep(tmp_expl_abd, c(1,5,6), WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], "*") # exploitable biomass
-          if(fish_idx_type[f] == 0) sim_env$TrueFishIdx[r,y,seas,f,sim] <- fish_q[r,y,f,sim] * sum(tmp_expl_abd) # abundance index
-          if(fish_idx_type[f] == 1) sim_env$TrueFishIdx[r,y,seas,f,sim] <- fish_q[r,y,f,sim] * sum(tmp_expl_biom) # biomass index
+          tmp_exploit_abd <- sweep(tmp_NAA, c(1,5,6), fish_sel[,r,y,seas,,,f,sim, drop = FALSE] * ret_sel[,r,y,seas,,,f,sim, drop = FALSE], "*") # exploitable numbers
+          tmp_exploit_biom <- sweep(tmp_exploit_abd, c(1,5,6), WAA_fish[,r,y,seas,,,f,sim, drop = FALSE], "*") # exploitable biomass
+          if(fish_idx_type[f] == 0) sim_env$TrueFishIdx[r,y,seas,f,sim] <- fish_q[r,y,f,sim] * sum(tmp_exploit_abd) # abundance index
+          if(fish_idx_type[f] == 1) sim_env$TrueFishIdx[r,y,seas,f,sim] <- fish_q[r,y,f,sim] * sum(tmp_exploit_biom) # biomass index
 
           # observed index. an mvn fleet's cells inside its covariance take the replicate's joint draw;
           # outside it the covariance's factor decomposition, with one factor draw per replicate
-          fidx_like <- if(exists("FishIdx_LikeType")) FishIdx_LikeType[f] else 0
-          if(fidx_like == 2) {
+          fish_idx_like <- if(exists("FishIdx_LikeType")) FishIdx_LikeType[f] else 0
+          if(fish_idx_like == 2) {
             if(is.na(fish_idx_u[f,sim])) sim_env$fish_idx_u[f,sim] <- stats::rnorm(1) # the replicate's factor draw
-            fidx_fac <- resolve_idx_factor(fish_idx_mvn[[f]], r, y, seas)
-            if(!is.na(fidx_fac$row) && !is.null(fish_idx_mvn_eps[[f]])) {
-              sim_env$ObsFishIdx[r,y,seas,f,sim] <- TrueFishIdx[r,y,seas,f,sim] + fish_idx_mvn_eps[[f]][fidx_fac$row,sim] # inside the covariance
+            fish_idx_factor <- resolve_idx_factor(fish_idx_mvn[[f]], r, y, seas)
+            if(!is.na(fish_idx_factor$row) && !is.null(fish_idx_mvn_eps[[f]])) {
+              sim_env$ObsFishIdx[r,y,seas,f,sim] <- TrueFishIdx[r,y,seas,f,sim] + fish_idx_mvn_eps[[f]][fish_idx_factor$row,sim] # inside the covariance
             } else {
               sim_env$ObsFishIdx[r,y,seas,f,sim] <- draw_index_obs(true = TrueFishIdx[r,y,seas,f,sim],
                                                                    se = NA,
                                                                    like_type = 2,
-                                                                   d = fidx_fac$d, # factor scale
-                                                                   lambda = fidx_fac$lambda, # factor loading
+                                                                   d = fish_idx_factor$d, # factor scale
+                                                                   lambda = fish_idx_factor$lambda, # factor loading
                                                                    u = fish_idx_u[f,sim]) # shared factor draw
             }
           } else {
-            fidx_sd <- combine_idx_sd(ObsFishIdx_SE[r,y,seas,f], exp(ln_sigmaFishIdx[f]), sigmaFishIdx_form) # reported and estimated sd
-            sim_env$ObsFishIdx[r,y,seas,f,sim] <- draw_index_obs(TrueFishIdx[r,y,seas,f,sim], fidx_sd, fidx_like, bias_correct_oe = oe_use)
+            fish_idx_sd <- combine_idx_sd(ObsFishIdx_SE[r,y,seas,f], exp(ln_sigmaFishIdx[f]), sigmaFishIdx_form) # reported and estimated sd
+            sim_env$ObsFishIdx[r,y,seas,f,sim] <- draw_index_obs(true = TrueFishIdx[r,y,seas,f,sim],
+                                                                 se = fish_idx_sd,
+                                                                 like_type = fish_idx_like,
+                                                                 bias_correct_oe = use_bias_corr)
           }
 
           # population-specific index. the covariance describes the regional series only, so an mvn
           # fleet's population data source keeps lognormal error, mirroring the estimation model
-          if(fish_idx_type[f] == 0) sim_env$TrueFishIdx_pop[,r,y,seas,f,sim] <- fish_q[r,y,f,sim] * apply(tmp_expl_abd[,1,1,1,,,1, drop = FALSE], 1, sum) # abundance
-          if(fish_idx_type[f] == 1) sim_env$TrueFishIdx_pop[,r,y,seas,f,sim] <- fish_q[r,y,f,sim] * apply(tmp_expl_biom[,1,1,1,,,1, drop = FALSE], 1, sum) # biomass
-          fidx_pop_sd <- combine_idx_sd(ObsFishIdx_pop_SE[,r,y,seas,f], exp(ln_sigmaFishIdx_pop[f]), sigmaFishIdx_pop_form)
+          if(fish_idx_type[f] == 0) sim_env$TrueFishIdx_pop[,r,y,seas,f,sim] <- fish_q[r,y,f,sim] * apply(tmp_exploit_abd[,1,1,1,,,1, drop = FALSE], 1, sum) # abundance
+          if(fish_idx_type[f] == 1) sim_env$TrueFishIdx_pop[,r,y,seas,f,sim] <- fish_q[r,y,f,sim] * apply(tmp_exploit_biom[,1,1,1,,,1, drop = FALSE], 1, sum) # biomass
+          fish_idx_pop_sd <- combine_idx_sd(ObsFishIdx_pop_SE[,r,y,seas,f], exp(ln_sigmaFishIdx_pop[f]), sigmaFishIdx_pop_form)
           sim_env$ObsFishIdx_pop[,r,y,seas,f,sim] <- draw_index_obs(true = sim_env$TrueFishIdx_pop[,r,y,seas,f,sim],
-                                                                    se = fidx_pop_sd,
-                                                                    like_type = if(fidx_like == 1) 1 else 0, # normal stays normal, else lognormal
-                                                                    bias_correct_oe = oe_use)
+                                                                    se = fish_idx_pop_sd,
+                                                                    like_type = if(fish_idx_like == 1) 1 else 0, # normal stays normal, else lognormal
+                                                                    bias_correct_oe = use_bias_corr)
 
           # fishery compositions, only where the fleet fishes
           if(Fmort[r,y,seas,f,sim] > 0) {
@@ -1220,31 +1566,43 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
             # once a season at the first region and fleet
             if(exists("ISS_FishAgeComps_fill") && isTRUE(ISS_FishAgeComps_fill == "F_pattern") &&
                isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
-              sim_env$ISS_FishAgeComps[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishAgeComps, Fmort = Fmort,
-                                                                                    y = y, sim = sim, seas = seas)
+              sim_env$ISS_FishAgeComps[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishAgeComps,
+                                                                                      Fmort = Fmort,
+                                                                                      y = y,
+                                                                                      seas = seas,
+                                                                                      sim = sim)
             }
             if(exists("ISS_FishAgeComps_pop_fill") && isTRUE(ISS_FishAgeComps_pop_fill == "F_pattern") &&
                isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
               for(p in 1:n_pop) {
                 # one population, every replicate
-                iss_p <- array(ISS_FishAgeComps_pop[p,,1:y,,,,, drop = FALSE],
+                tmp_iss_pop <- array(ISS_FishAgeComps_pop[p,,1:y,,,,, drop = FALSE],
                                dim = c(n_regions, length(1:y), n_seas, n_sexes, n_fish_fleets, n_sims))
-                sim_env$ISS_FishAgeComps_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = iss_p, Fmort = Fmort,
-                                                                                            y = y, sim = sim, seas = seas)
+                sim_env$ISS_FishAgeComps_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = tmp_iss_pop,
+                                                                                              Fmort = Fmort,
+                                                                                              y = y,
+                                                                                              seas = seas,
+                                                                                              sim = sim)
               } # end p loop
             }
             if(exists("ISS_FishLenComps_fill") && isTRUE(ISS_FishLenComps_fill == "F_pattern") &&
                isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
-              sim_env$ISS_FishLenComps[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishLenComps, Fmort = Fmort,
-                                                                                    y = y, sim = sim, seas = seas)
+              sim_env$ISS_FishLenComps[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishLenComps,
+                                                                                      Fmort = Fmort,
+                                                                                      y = y,
+                                                                                      seas = seas,
+                                                                                      sim = sim)
             }
             if(exists("ISS_FishLenComps_pop_fill") && isTRUE(ISS_FishLenComps_pop_fill == "F_pattern") &&
                isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
               for(p in 1:n_pop) {
-                iss_p <- array(ISS_FishLenComps_pop[p,,1:y,,,,, drop = FALSE],
+                tmp_iss_pop <- array(ISS_FishLenComps_pop[p,,1:y,,,,, drop = FALSE],
                                dim = c(n_regions, length(1:y), n_seas, n_sexes, n_fish_fleets, n_sims))
-                sim_env$ISS_FishLenComps_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = iss_p, Fmort = Fmort,
-                                                                                            y = y, sim = sim, seas = seas)
+                sim_env$ISS_FishLenComps_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = tmp_iss_pop,
+                                                                                              Fmort = Fmort,
+                                                                                              y = y,
+                                                                                              seas = seas,
+                                                                                              sim = sim)
               } # end p loop
             }
 
@@ -1371,30 +1729,42 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
               # discard sample sizes filled by "F_pattern", as for the retained ones above
               if(exists("ISS_FishAgeComps_discard_fill") && isTRUE(ISS_FishAgeComps_discard_fill == "F_pattern") &&
                  isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
-                sim_env$ISS_FishAgeComps_discard[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishAgeComps_discard, Fmort = Fmort,
-                                                                                              y = y, sim = sim, seas = seas)
+                sim_env$ISS_FishAgeComps_discard[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishAgeComps_discard,
+                                                                                                Fmort = Fmort,
+                                                                                                y = y,
+                                                                                                seas = seas,
+                                                                                                sim = sim)
               }
               if(exists("ISS_FishAgeComps_discard_pop_fill") && isTRUE(ISS_FishAgeComps_discard_pop_fill == "F_pattern") &&
                  isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
                 for(p in 1:n_pop) {
-                  iss_p <- array(ISS_FishAgeComps_discard_pop[p,,1:y,,,,, drop = FALSE],
+                  tmp_iss_pop <- array(ISS_FishAgeComps_discard_pop[p,,1:y,,,,, drop = FALSE],
                                  dim = c(n_regions, length(1:y), n_seas, n_sexes, n_fish_fleets, n_sims))
-                  sim_env$ISS_FishAgeComps_discard_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = iss_p, Fmort = Fmort,
-                                                                                                      y = y, sim = sim, seas = seas)
+                  sim_env$ISS_FishAgeComps_discard_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = tmp_iss_pop,
+                                                                                                        Fmort = Fmort,
+                                                                                                        y = y,
+                                                                                                        seas = seas,
+                                                                                                        sim = sim)
                 } # end p loop
               }
               if(exists("ISS_FishLenComps_discard_fill") && isTRUE(ISS_FishLenComps_discard_fill == "F_pattern") &&
                  isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
-                sim_env$ISS_FishLenComps_discard[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishLenComps_discard, Fmort = Fmort,
-                                                                                              y = y, sim = sim, seas = seas)
+                sim_env$ISS_FishLenComps_discard[,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = ISS_FishLenComps_discard,
+                                                                                                Fmort = Fmort,
+                                                                                                y = y,
+                                                                                                seas = seas,
+                                                                                                sim = sim)
               }
               if(exists("ISS_FishLenComps_discard_pop_fill") && isTRUE(ISS_FishLenComps_discard_pop_fill == "F_pattern") &&
                  isTRUE(run_feedback) && y >= feedback_start_yr + 1 && r == 1 && f == 1) {
                 for(p in 1:n_pop) {
-                  iss_p <- array(ISS_FishLenComps_discard_pop[p,,1:y,,,,, drop = FALSE],
+                  tmp_iss_pop <- array(ISS_FishLenComps_discard_pop[p,,1:y,,,,, drop = FALSE],
                                  dim = c(n_regions, length(1:y), n_seas, n_sexes, n_fish_fleets, n_sims))
-                  sim_env$ISS_FishLenComps_discard_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = iss_p, Fmort = Fmort,
-                                                                                                      y = y, sim = sim, seas = seas)
+                  sim_env$ISS_FishLenComps_discard_pop[p,,1:y,seas,,,sim] <- predict_sim_fish_iss_fmort(ISS_FishComps = tmp_iss_pop,
+                                                                                                        Fmort = Fmort,
+                                                                                                        y = y,
+                                                                                                        seas = seas,
+                                                                                                        sim = sim)
                 } # end p loop
               }
 
@@ -1503,49 +1873,88 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
     # observation error applied to that total rather than to each season
     if(n_seas > 1) {
 
-      catch_agg <- collapse_seas_obs(TrueCatch, ObsCatch, exp(ln_sigmaC), Catch_seas_Type,
-                                     rep(0, n_fish_fleets), y, sim, n_seas, n_regions, n_fish_fleets, bias_correct_oe = oe_use,
+      catch_agg <- collapse_seas_obs(true_arr = TrueCatch,
+                                     obs_arr = ObsCatch,
+                                     se_arr = exp(ln_sigmaC),
+                                     seas_agg = Catch_seas_Type,
+                                     like_type = rep(0, n_fish_fleets),
+                                     y = y,
+                                     sim = sim,
+                                     n_seas = n_seas,
+                                     n_regions = n_regions,
+                                     n_fleets = n_fish_fleets,
+                                     bias_correct_oe = use_bias_corr,
                                      slot = seas_agg_season(sim_env, "Catch", y, n_fish_fleets))
       sim_env$TrueCatch <- catch_agg$true
       sim_env$ObsCatch <- catch_agg$obs
 
-      catch_pop_agg <- collapse_seas_obs(sim_env$TrueCatch_pop, sim_env$ObsCatch_pop, exp(ln_sigmaC_pop),
-                                         Catch_pop_seas_Type, rep(0, n_fish_fleets), y, sim, n_seas,
-                                         n_regions, n_fish_fleets, pop = TRUE, bias_correct_oe = oe_use,
+      catch_pop_agg <- collapse_seas_obs(true_arr = sim_env$TrueCatch_pop,
+                                         obs_arr = sim_env$ObsCatch_pop,
+                                         se_arr = exp(ln_sigmaC_pop),
+                                         seas_agg = Catch_pop_seas_Type,
+                                         like_type = rep(0, n_fish_fleets),
+                                         y = y,
+                                         sim = sim,
+                                         n_seas = n_seas,
+                                         n_regions = n_regions,
+                                         n_fleets = n_fish_fleets,
+                                         pop = TRUE,
+                                         bias_correct_oe = use_bias_corr,
                                          slot = seas_agg_season(sim_env, "Catch_pop", y, n_fish_fleets))
       sim_env$TrueCatch_pop <- catch_pop_agg$true
       sim_env$ObsCatch_pop <- catch_pop_agg$obs
 
       # discards summed over the year before any fraction is taken
-      collapse_seas_discards(sim_env, y, sim, bias_correct_oe = oe_use)
+      collapse_seas_discards(sim_env, y, sim, bias_correct_oe = use_bias_corr)
 
       # a year's fishery index weighs each season by its fishing mortality, as the estimation model does
-      fidx_wt <- array(1, dim = c(n_regions, n_seas, n_fish_fleets))
-      for(r in 1:n_regions) for(f in 1:n_fish_fleets) fidx_wt[r,,f] <- get_fish_idx_seas_wt(Fmort[r,y,,f,sim])
+      fish_idx_seas_wt <- array(1, dim = c(n_regions, n_seas, n_fish_fleets))
+      for(r in 1:n_regions) {
+        for(f in 1:n_fish_fleets) {
+          fish_idx_seas_wt[r,,f] <- get_fish_idx_seas_wt(Fmort[r,y,,f,sim])
+        } # end f loop
+      } # end r loop
 
-      fidx_agg <- collapse_seas_obs(sim_env$TrueFishIdx, sim_env$ObsFishIdx,
-                                    build_idx_sd(ObsFishIdx_SE, ln_sigmaFishIdx, sigmaFishIdx_form),
-                                    FishIdx_seas_Type, FishIdx_LikeType, y, sim, n_seas,
-                                    n_regions, n_fish_fleets, bias_correct_oe = oe_use,
-                                    slot = seas_agg_season(sim_env, "FishIdx", y, n_fish_fleets), seas_wt = fidx_wt)
-      sim_env$TrueFishIdx <- fidx_agg$true
-      sim_env$ObsFishIdx <- fidx_agg$obs
+      fish_idx_agg <- collapse_seas_obs(true_arr = sim_env$TrueFishIdx,
+                                        obs_arr = sim_env$ObsFishIdx,
+                                        se_arr = build_idx_sd(ObsFishIdx_SE, ln_sigmaFishIdx, sigmaFishIdx_form),
+                                        seas_agg = FishIdx_seas_Type,
+                                        like_type = FishIdx_LikeType,
+                                        y = y,
+                                        sim = sim,
+                                        n_seas = n_seas,
+                                        n_regions = n_regions,
+                                        n_fleets = n_fish_fleets,
+                                        bias_correct_oe = use_bias_corr,
+                                        slot = seas_agg_season(sim_env, "FishIdx", y, n_fish_fleets),
+                                        seas_wt = fish_idx_seas_wt)
+      sim_env$TrueFishIdx <- fish_idx_agg$true
+      sim_env$ObsFishIdx <- fish_idx_agg$obs
 
-      fidx_pop_agg <- collapse_seas_obs(sim_env$TrueFishIdx_pop, sim_env$ObsFishIdx_pop,
-                                        build_idx_sd(ObsFishIdx_pop_SE, ln_sigmaFishIdx_pop, sigmaFishIdx_pop_form),
-                                        FishIdx_pop_seas_Type, FishIdx_LikeType, y, sim, n_seas,
-                                        n_regions, n_fish_fleets, pop = TRUE, bias_correct_oe = oe_use,
-                                        slot = seas_agg_season(sim_env, "FishIdx_pop", y, n_fish_fleets), seas_wt = fidx_wt)
-      sim_env$TrueFishIdx_pop <- fidx_pop_agg$true
-      sim_env$ObsFishIdx_pop <- fidx_pop_agg$obs
+      fish_idx_pop_agg <- collapse_seas_obs(true_arr = sim_env$TrueFishIdx_pop,
+                                            obs_arr = sim_env$ObsFishIdx_pop,
+                                            se_arr = build_idx_sd(ObsFishIdx_pop_SE, ln_sigmaFishIdx_pop, sigmaFishIdx_pop_form),
+                                            seas_agg = FishIdx_pop_seas_Type,
+                                            like_type = FishIdx_LikeType,
+                                            y = y,
+                                            sim = sim,
+                                            n_seas = n_seas,
+                                            n_regions = n_regions,
+                                            n_fleets = n_fish_fleets,
+                                            pop = TRUE,
+                                            bias_correct_oe = use_bias_corr,
+                                            slot = seas_agg_season(sim_env, "FishIdx_pop", y, n_fish_fleets),
+                                            seas_wt = fish_idx_seas_wt)
+      sim_env$TrueFishIdx_pop <- fish_idx_pop_agg$true
+      sim_env$ObsFishIdx_pop <- fish_idx_pop_agg$obs
 
       # compositions are redrawn from the year's numbers rather than from one season's
       redraw_year_total_comps(sim_env, "fish", y, sim)
 
     } # end if more than one season
-  })
+  }) # end with sim_env
 
-}
+} # end function
 
 
 #' Season a fleet's year total is drawn into
@@ -1564,10 +1973,13 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
 #'
 #' @keywords internal
 seas_agg_season <- function(sim_env, data_name, y, n_fleets) {
-  slot <- sim_env$seas_agg_slot[[data_name]]
-  if(is.null(slot)) return(rep(1, n_fleets))
-  slot[y,]
-} # end seas_agg_season
+
+  seas_slot <- sim_env$seas_agg_slot[[data_name]] # year by fleet
+  if(is.null(seas_slot)) return(rep(1, n_fleets)) # season 1 without one
+
+  return(seas_slot[y,])
+
+} # end function
 
 #' Collapse a year's seasonal observations into one annual observation
 #'
@@ -1605,31 +2017,52 @@ collapse_seas_obs <- function(true_arr, obs_arr, se_arr, seas_agg, like_type,
   if(is.null(seas_wt)) seas_wt <- array(1, dim = c(n_regions, n_seas, n_fleets))
 
   for(f in which(seas_agg == 1)) {
-    s_obs <- slot[f] # the season the fit holds this fleet's year total in
+
+    store_seas <- slot[f] # the season the fit holds this fleet's year total in
+
     for(r in 1:n_regions) {
 
       if(pop) {
-        seas_vals <- sweep(matrix(true_arr[,r,y,,f,sim], ncol = n_seas), 2, seas_wt[r,,f], "*") # each season at its weight
-        year_total <- rowSums(seas_vals) # one total per population
+
+        # one total per population, each season at its weight
+        seas_vals <- sweep(matrix(true_arr[,r,y,,f,sim], ncol = n_seas), 2, seas_wt[r,,f], "*")
+        year_total <- rowSums(seas_vals)
+
+        # clear the seasons, then input the year's true total
         true_arr[,r,y,,f,sim] <- 0
-        true_arr[,r,y,s_obs,f,sim] <- year_total
+        true_arr[,r,y,store_seas,f,sim] <- year_total
+
+        # observation error on the total
         obs_arr[,r,y,,f,sim] <- 0
-        obs_arr[,r,y,s_obs,f,sim] <- draw_index_obs(year_total, se_arr[,r,y,s_obs,f], like_type[f], bias_correct_oe = bias_correct_oe)
+        obs_arr[,r,y,store_seas,f,sim] <- draw_index_obs(true = year_total,
+                                                         se = se_arr[,r,y,store_seas,f],
+                                                         like_type = like_type[f],
+                                                         bias_correct_oe = bias_correct_oe)
 
       } else {
-        year_total <- sum(true_arr[r,y,,f,sim] * seas_wt[r,,f]) # each season at its weight
+
+        # each season at its weight
+        year_total <- sum(true_arr[r,y,,f,sim] * seas_wt[r,,f])
+
+        # clear the seasons, then input the year's true total
         true_arr[r,y,,f,sim] <- 0
-        true_arr[r,y,s_obs,f,sim] <- year_total
+        true_arr[r,y,store_seas,f,sim] <- year_total
+
+        # observation error on the total
         obs_arr[r,y,,f,sim] <- 0
-        obs_arr[r,y,s_obs,f,sim] <- draw_index_obs(year_total, se_arr[r,y,s_obs,f], like_type[f], bias_correct_oe = bias_correct_oe)
-      }
+        obs_arr[r,y,store_seas,f,sim] <- draw_index_obs(true = year_total,
+                                                        se = se_arr[r,y,store_seas,f],
+                                                        like_type = like_type[f],
+                                                        bias_correct_oe = bias_correct_oe)
+
+      } # end if population-specific
 
     } # end r loop
   } # end f loop
 
-  list(true = true_arr, obs = obs_arr)
+  return(list(true = true_arr, obs = obs_arr))
 
-} # end collapse_seas_obs
+} # end function
 
 #' A fleet's discards for the year in one region
 #'
@@ -1639,7 +2072,7 @@ collapse_seas_obs <- function(true_arr, obs_arr, se_arr, seas_agg, like_type,
 #'
 #' @param sim_env Simulation environment, after the year's dynamics.
 #' @param r,y,f,sim Region, year, fleet and replicate indices.
-#' @param pops Populations to sum: all of them for the regional data source, one for the
+#' @param pops Populations to sum, either all of them for the regional data source, one for the
 #'   population-specific one.
 #'
 #' @return Discards in the fleet's \code{discard_units}.
@@ -1653,18 +2086,20 @@ year_discard_total <- function(sim_env, r, y, f, sim, pops) {
 
   for(seas in seq_len(sim_env$n_seas)) {
 
-    dmr <- sim_env$dmr[r,y,seas,f,sim]
-    if(dmr == 0) next # nothing discarded dies, so the season adds no discards
+    tmp_dmr <- sim_env$dmr[r,y,seas,f,sim]
+    if(tmp_dmr == 0) next # nothing discarded dies, so the season adds no discards
 
-    wt <- if(units %in% c(1, 3)) sim_env$WAA_fish[pops,r,y,seas,,,f,sim] else 1 # weight units weigh each fish
-    retained <- retained + sum(sim_env$CAA[pops,r,y,seas,,,f,sim] * wt) # landed
-    discarded <- discarded + sum(sim_env$DAA[pops,r,y,seas,,,f,sim] / dmr * wt) # dead discards raised to all discards
+    weight <- if(units %in% c(1, 3)) sim_env$WAA_fish[pops,r,y,seas,,,f,sim] else 1 # weight units weigh each fish
+    retained <- retained + sum(sim_env$CAA[pops,r,y,seas,,,f,sim] * weight) # landed
+    discarded <- discarded + sum(sim_env$DAA[pops,r,y,seas,,,f,sim] / tmp_dmr * weight) # dead discards raised to all discards
 
   } # end seas loop
 
-  if(units %in% c(0, 1)) discarded else discarded / (retained + discarded)
+  if(units %in% c(0, 1)) return(discarded) # numbers or weight
 
-} # end year_discard_total
+  return(discarded / (retained + discarded)) # fraction of the total catch
+
+} # end function
 
 #' Collapse a year's seasonal discards into one annual observation
 #'
@@ -1683,37 +2118,41 @@ collapse_seas_discards <- function(sim_env, y, sim, bias_correct_oe = 0) {
 
   n_fleets <- sim_env$n_fish_fleets
   discard_seas <- if(is.null(sim_env$Discard_seas_Type)) rep(0, n_fleets) else sim_env$Discard_seas_Type
-  discard_pop_seas <- if(is.null(sim_env$Discard_pop_seas_Type)) rep(0, n_fleets) else sim_env$Discard_pop_seas_Type
+  if(is.null(sim_env$Discard_pop_seas_Type)) {
+    discard_pop_seas <- rep(0, n_fleets)
+  } else {
+    discard_pop_seas <- sim_env$Discard_pop_seas_Type
+  }
 
   # regional discards, every population summed
-  slot <- seas_agg_season(sim_env, "Discard", y, n_fleets)
+  store_seas <- seas_agg_season(sim_env, "Discard", y, n_fleets)
   for(f in which(discard_seas == 1)) {
     for(r in seq_len(sim_env$n_regions)) {
 
-      sigma <- exp(sim_env$ln_sigmaD[r,y,slot[f],f])
-      oe <- if(bias_correct_oe == 1) -0.5 * sigma^2 else 0 # centers the draw on the true discards
+      discard_sd <- exp(sim_env$ln_sigmaD[r,y,store_seas[f],f])
+      bias_corr <- if(bias_correct_oe == 1) -0.5 * discard_sd^2 else 0 # centers the draw on the true discards
       year_total <- year_discard_total(sim_env, r, y, f, sim, pops = seq_len(sim_env$n_pop))
       sim_env$TrueDiscard[r,y,,f,sim] <- 0
-      sim_env$TrueDiscard[r,y,slot[f],f,sim] <- year_total
+      sim_env$TrueDiscard[r,y,store_seas[f],f,sim] <- year_total
       sim_env$ObsDiscard[r,y,,f,sim] <- 0
-      sim_env$ObsDiscard[r,y,slot[f],f,sim] <- year_total * exp(stats::rnorm(1, oe, sigma))
+      sim_env$ObsDiscard[r,y,store_seas[f],f,sim] <- year_total * exp(stats::rnorm(1, bias_corr, discard_sd))
 
     } # end r loop
   } # end f loop
 
   # population-specific discards, one population at a time
-  slot <- seas_agg_season(sim_env, "Discard_pop", y, n_fleets)
+  store_seas <- seas_agg_season(sim_env, "Discard_pop", y, n_fleets)
   for(f in which(discard_pop_seas == 1)) {
     for(r in seq_len(sim_env$n_regions)) {
       for(p in seq_len(sim_env$n_pop)) {
 
-        sigma <- exp(sim_env$ln_sigmaD_pop[p,r,y,slot[f],f])
-        oe <- if(bias_correct_oe == 1) -0.5 * sigma^2 else 0
+        discard_sd <- exp(sim_env$ln_sigmaD_pop[p,r,y,store_seas[f],f])
+        bias_corr <- if(bias_correct_oe == 1) -0.5 * discard_sd^2 else 0
         year_total <- year_discard_total(sim_env, r, y, f, sim, pops = p)
         sim_env$TrueDiscard_pop[p,r,y,,f,sim] <- 0
-        sim_env$TrueDiscard_pop[p,r,y,slot[f],f,sim] <- year_total
+        sim_env$TrueDiscard_pop[p,r,y,store_seas[f],f,sim] <- year_total
         sim_env$ObsDiscard_pop[p,r,y,,f,sim] <- 0
-        sim_env$ObsDiscard_pop[p,r,y,slot[f],f,sim] <- year_total * exp(stats::rnorm(1, oe, sigma))
+        sim_env$ObsDiscard_pop[p,r,y,store_seas[f],f,sim] <- year_total * exp(stats::rnorm(1, bias_corr, discard_sd))
 
       } # end p loop
     } # end r loop
@@ -1721,7 +2160,7 @@ collapse_seas_discards <- function(sim_env, y, sim, bias_correct_oe = 0) {
 
   return(invisible(NULL))
 
-} # end collapse_seas_discards
+} # end function
 
 #' Redraw the compositions a fleet reports once a year
 #'
@@ -1745,8 +2184,8 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
   size_age <- if(platform == "fish") sim_env$SizeAgeTrans_fish else sim_env$SizeAgeTrans_srv
   has_lengths <- !is.null(sim_env$SizeAgeTrans) || !is.null(size_age) # length compositions are drawn only with a size-age key
 
-  # each composition source: observed array, expected numbers, then its sample sizes and likelihood settings
-  comp_sources <- if(platform == "fish") list(
+  # each composition source has its observed array, expected numbers, then its sample sizes and likelihood settings
+  if(platform == "fish") comp_sources <- list(
     list(obs = "ObsFishAgeComps", exp = "CAA", iss = "ISS_FishAgeComps",
          like = "comp_fishage_like", theta = "ln_FishAge_theta", corr = "FishAge_corr_pars",
          type = "FishAgeComps_Type", pop = FALSE, len = FALSE),
@@ -1771,7 +2210,8 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
     list(obs = "ObsFishLenComps_discard_pop", exp = "DAL", iss = "ISS_FishLenComps_discard_pop",
          like = "comp_fishlen_discard_pop_like", theta = "ln_FishLen_discard_pop_theta", corr = "FishLen_discard_pop_corr_pars",
          type = "FishLenComps_discard_pop_Type", pop = TRUE, len = TRUE)
-  ) else list(
+  )
+  if(platform == "srv") comp_sources <- list(
     list(obs = "ObsSrvAgeComps", exp = "SrvIAA", iss = "ISS_SrvAgeComps",
          like = "comp_srvage_like", theta = "ln_SrvAge_theta", corr = "SrvAge_corr_pars",
          type = "SrvAgeComps_Type", pop = FALSE, len = FALSE),
@@ -1791,16 +2231,22 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
     data_name <- sub("^Obs", "", comp_source$obs) # the data source, as its seas_Type and seas_agg_slot name it
     seas_agg <- sim_env[[paste0(data_name, "_seas_Type")]]
     if(is.null(seas_agg) || !any(seas_agg == 1) || (comp_source$len && !has_lengths)) next
-    slot <- seas_agg_season(sim_env, data_name, y, length(seas_agg))
+    store_seas <- seas_agg_season(sim_env, data_name, y, length(seas_agg)) # season each fleet's draw goes in
+    n_cat <- if(comp_source$len) sim_env$n_lens else sim_env$n_ages # model bins
+    age_or_len <- if(comp_source$len) 1 else 0
     obs <- sim_env[[comp_source$obs]]
     exp_numbers <- sim_env[[comp_source$exp]] # expected numbers at age or length, every season
 
     for(f in which(seas_agg == 1)) {
 
       # the fleet's ageing error for ages, the length bin map for lengths
-      bin_map <- if(comp_source$len) sim_env$LenBinMap
-                 else if(platform == "fish") array(sim_env$AgeingError_fish[,,,f,], dim = dim(sim_env$AgeingError))
-                 else array(sim_env$AgeingError_srv[,,,f,], dim = dim(sim_env$AgeingError))
+      if(comp_source$len) {
+        bin_map <- sim_env$LenBinMap
+      } else if(platform == "fish") {
+        bin_map <- array(sim_env$AgeingError_fish[,,,f,], dim = dim(sim_env$AgeingError))
+      } else {
+        bin_map <- array(sim_env$AgeingError_srv[,,,f,], dim = dim(sim_env$AgeingError))
+      }
 
       # clear the season by season draws, then one draw a region from the year's numbers
       if(comp_source$pop) obs[,,y,,,,f,sim] <- 0 else obs[,y,,,,f,sim] <- 0
@@ -1808,13 +2254,18 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
 
         # nothing caught or discarded in the year leaves nothing to sample, as the seasonal draws skip it
         pooled_regions <- sim_env[[comp_source$type]][y,f] == 0 # one composition over every region
-        year_numbers <- if(pooled_regions) sum(exp_numbers[,,y,,,,f,sim]) else sum(exp_numbers[,r,y,,,,f,sim])
+        sum_regions <- if(pooled_regions) 1:n_regions else r
+        year_numbers <- sum(exp_numbers[,sum_regions,y,,,,f,sim])
         if(year_numbers == 0) next
 
         if(comp_source$pop) {
-          obs <- simulate_comps(r = r, y = y, f = f, seas = slot[f], sim = sim,
+          obs <- simulate_comps(r = r,
+                                y = y,
+                                f = f,
+                                seas = store_seas[f],
+                                sim = sim,
                                 Exp = exp_numbers,
-                                exp_seas = seq_len(n_seas), # every season summed
+                                exp_seas = 1:n_seas, # every season summed
                                 ISS_pop = sim_env[[comp_source$iss]],
                                 AgeingError = bin_map,
                                 pop_comp_like = sim_env[[comp_source$like]],
@@ -1826,14 +2277,18 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
                                 n_sexes = sim_env$n_sexes,
                                 n_regions = n_regions,
                                 n_pop = sim_env$n_pop,
-                                n_cat = if(comp_source$len) sim_env$n_lens else sim_env$n_ages,
+                                n_cat = n_cat,
                                 Obs = obs,
                                 pop_specific = TRUE,
-                                age_or_len = if(comp_source$len) 1 else 0)
+                                age_or_len = age_or_len)
         } else {
-          obs <- simulate_comps(r = r, y = y, f = f, seas = slot[f], sim = sim,
+          obs <- simulate_comps(r = r,
+                                y = y,
+                                f = f,
+                                seas = store_seas[f],
+                                sim = sim,
                                 Exp = exp_numbers,
-                                exp_seas = seq_len(n_seas), # every season summed
+                                exp_seas = 1:n_seas, # every season summed
                                 ISS = sim_env[[comp_source$iss]],
                                 AgeingError = bin_map,
                                 comp_like = sim_env[[comp_source$like]],
@@ -1844,10 +2299,10 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
                                 comp_type = sim_env[[comp_source$type]],
                                 n_sexes = sim_env$n_sexes,
                                 n_regions = n_regions,
-                                n_cat = if(comp_source$len) sim_env$n_lens else sim_env$n_ages,
+                                n_cat = n_cat,
                                 Obs = obs,
                                 pop_specific = FALSE,
-                                age_or_len = if(comp_source$len) 1 else 0)
+                                age_or_len = age_or_len)
         }
 
       } # end r loop
@@ -1860,7 +2315,7 @@ redraw_year_total_comps <- function(sim_env, platform, y, sim) {
 
   return(invisible(NULL))
 
-} # end redraw_year_total_comps
+} # end function
 
 #' Generate survey indices and compositions for a year
 #'
@@ -1887,7 +2342,7 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
 
   with(sim_env, {
     # simulation lists that predate the observation error correction draw at the median, as before
-    oe_use <- if(exists("bias_correct_oe")) bias_correct_oe else 0
+    use_bias_corr <- if(exists("bias_correct_oe")) bias_correct_oe else 0
     has_srv_key <- exists("SizeAgeTrans_srv") && !is.null(SizeAgeTrans_srv) # a size-age key of the survey's own
     has_srv_lengths <- (exists("SizeAgeTrans") && !is.null(SizeAgeTrans)) || has_srv_key # index at length can be formed
     srv_caal_on <- exists("do_srv_caal") && isTRUE(do_srv_caal) # survey age-at-length is drawn
@@ -1898,11 +2353,26 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
       # movement the fish are moved and killed part way through it
       if(move_timing == 2) {
         SrvN_sim <- array(0, dim = c(n_pop, n_regions, n_ages, n_sexes, n_srv_fleets))
-        for(p in 1:n_pop) for(sf in 1:n_srv_fleets) for(a in 1:n_ages) for(s in 1:n_sexes) {
-          SrvN_sim[p,,a,s,sf] <- survey_state(NAA[p,,y,seas,a,s,sim], NULL, ZAA[p,,y,seas,a,s,sim],
-                                              Mrate[p,,,y,seas,a,s,sim], seasdur[seas],
-                                              t_srv[,seas,sf], move_timing, expm_nsub = expm_nsub)
-        }
+        seas_steps <- move_steps
+        if(is.null(seas_steps)) seas_steps <- list(seas = 1:n_seas, len = rep(1, n_seas), Mrate = Mrate) # each season one step unless it is split
+        step_idx <- which(seas_steps$seas == seas) # the season's steps
+        for(p in 1:n_pop) {
+          for(sf in 1:n_srv_fleets) {
+            for(a in 1:n_ages) {
+              for(s in 1:n_sexes) {
+                SrvN_sim[p,,a,s,sf] <- survey_state(NAA[p,,y,seas,a,s,sim], # numbers at the start of the season
+                                                    NULL, # movement matrix, not read under continuous movement
+                                                    ZAA[p,,y,seas,a,s,sim], # total mortality
+                                                    seas_steps$Mrate[p,,,y,step_idx,a,s,sim], # movement rates
+                                                    seasdur[seas], # season duration
+                                                    t_srv[,seas,sf], # survey timing
+                                                    move_timing,
+                                                    expm_nsub = expm_nsub,
+                                                    len = seas_steps$len[step_idx])
+              } # end s loop
+            } # end a loop
+          } # end sf loop
+        } # end p loop
       }
 
       # this season's index at length and age, filled region by region and read by the age-at-length draw
@@ -1912,15 +2382,15 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
         for(sf in 1:n_srv_fleets) {
 
           # this fleet's ageing error, built once and kept in sim_env since it costs a lot to build
-          ae_key_sf <- paste0(".AgeingError_srv_cache_", sf)
-          if(is.null(sim_env[[ae_key_sf]])) {
-            sim_env[[ae_key_sf]] <- array(AgeingError_srv[,,,sf,], dim = dim(AgeingError))
+          ageing_error_name <- paste0(".AgeingError_srv_cache_", sf)
+          if(is.null(sim_env[[ageing_error_name]])) {
+            sim_env[[ageing_error_name]] <- array(AgeingError_srv[,,,sf,], dim = dim(AgeingError))
           }
-          AgeingError_sf <- sim_env[[ae_key_sf]]
+          AgeingError_sf <- sim_env[[ageing_error_name]]
 
           for(p in 1:n_pop) {
 
-            # survey index at age: the selected numbers at survey timing
+            # survey index at age, the selected numbers at survey timing
             if(move_timing == 2) {
               sim_env$SrvIAA[p,r,y,seas,,,sf,sim] <- SrvN_sim[p,r,,,sf] * srv_sel[p,r,y,seas,,,sf,sim]
             } else {
@@ -1933,16 +2403,24 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
               for(s in 1:n_sexes) {
 
                 # size-age key, P(len | age), for this population, region, year, season and sex
-                key_values <- if(has_srv_key) SizeAgeTrans_srv[p,r,y,seas,,,s,sf,sim] else SizeAgeTrans[p,r,y,seas,,,s,sim]
-                key_sf <- matrix(key_values, n_lens, n_ages) # [len, age]
+                if(has_srv_key) {
+                  tmp_size_age <- SizeAgeTrans_srv[p,r,y,seas,,,s,sf,sim]
+                } else {
+                  tmp_size_age <- SizeAgeTrans[p,r,y,seas,,,s,sim]
+                }
+                size_age_key <- matrix(tmp_size_age, n_lens, n_ages) # [len, age]
 
                 if(!isTRUE(sim_env$srv_len_comp_sel[sf] == 1)) {
-                  # selectivity at age: the index at each age spread over length by the key
-                  joint_srv <- key_sf * rep(SrvIAA[p,r,y,seas,,s,sf,sim], each = n_lens)
+                  # selectivity at age, with the index at each age spread over length by the key
+                  joint_srv <- size_age_key * rep(SrvIAA[p,r,y,seas,,s,sf,sim], each = n_lens)
                 } else {
-                  # selectivity at length: the fish present at each age spread over length, then selected length by length
-                  present <- if(move_timing == 2) SrvN_sim[p,r,,s,sf] else NAA[p,r,y,seas,,s,sim] * exp(-t_srv[r,seas,sf] * ZAA[p,r,y,seas,,s,sim])
-                  joint_srv <- (key_sf * rep(present, each = n_lens)) * sim_env$srv_sel_l[r,y,,s,sf,sim] # [len, age]
+                  # selectivity at length, with the fish present at each age spread over length, then selected length by length
+                  if(move_timing == 2) {
+                    present_at_age <- SrvN_sim[p,r,,s,sf]
+                  } else {
+                    present_at_age <- NAA[p,r,y,seas,,s,sim] * exp(-t_srv[r,seas,sf] * ZAA[p,r,y,seas,,s,sim])
+                  }
+                  joint_srv <- (size_age_key * rep(present_at_age, each = n_lens)) * sim_env$srv_sel_l[r,y,,s,sf,sim] # [len, age]
                 }
                 sim_env$SrvIAL[p,r,y,seas,,s,sf,sim] <- rowSums(joint_srv) # survey index at length
                 if(srv_caal_on) srv_caal_joint[p,r,,,s,sf] <- joint_srv # joint caal
@@ -1954,44 +2432,54 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
 
           # regional survey index, over the ages the index counts
           idx_ages <- if(is.null(sim_env$srv_idx_ages)) rep(1, n_ages) else sim_env$srv_idx_ages[,sf] # 1 for ages in the index total
-          idx_ages_arr <- array(rep(rep(idx_ages, each = n_pop), times = n_sexes), dim = c(n_pop, 1, 1, 1, n_ages, n_sexes, 1, 1))
-          srv_idx_n <- SrvIAA[,r,y,seas,,,sf,sim, drop = FALSE] * idx_ages_arr # index numbers at age
-          if(srv_idx_type[sf] == 0) sim_env$TrueSrvIdx[r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * sum(srv_idx_n) # abundance index
-          if(srv_idx_type[sf] == 1) sim_env$TrueSrvIdx[r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * sum(srv_idx_n * WAA_srv[,r,y,seas,,,sf,sim, drop = FALSE]) # biomass index
+          idx_ages_array <- array(rep(rep(idx_ages, each = n_pop), times = n_sexes), dim = c(n_pop, 1, 1, 1, n_ages, n_sexes, 1, 1))
+          srv_idx_at_age <- SrvIAA[,r,y,seas,,,sf,sim, drop = FALSE] * idx_ages_array # index numbers at age
+          if(srv_idx_type[sf] == 0) sim_env$TrueSrvIdx[r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * sum(srv_idx_at_age) # abundance index
+          if(srv_idx_type[sf] == 1) sim_env$TrueSrvIdx[r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * sum(srv_idx_at_age * WAA_srv[,r,y,seas,,,sf,sim, drop = FALSE]) # biomass index
 
           # observed index. an mvn fleet's cells inside its covariance take the replicate's joint draw;
           # outside it the covariance's factor decomposition, with one factor draw per replicate
-          sidx_like <- if(exists("SrvIdx_LikeType")) SrvIdx_LikeType[sf] else 0
-          if(sidx_like == 2) {
+          srv_idx_like <- if(exists("SrvIdx_LikeType")) SrvIdx_LikeType[sf] else 0
+          if(srv_idx_like == 2) {
             if(is.na(srv_idx_u[sf,sim])) sim_env$srv_idx_u[sf,sim] <- stats::rnorm(1) # the replicate's factor draw
-            sidx_fac <- resolve_idx_factor(srv_idx_mvn[[sf]], r, y, seas)
-            if(!is.na(sidx_fac$row) && !is.null(srv_idx_mvn_eps[[sf]])) {
-              sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- TrueSrvIdx[r,y,seas,sf,sim] + srv_idx_mvn_eps[[sf]][sidx_fac$row,sim] # inside the covariance
+            srv_idx_factor <- resolve_idx_factor(srv_idx_mvn[[sf]], r, y, seas)
+            if(!is.na(srv_idx_factor$row) && !is.null(srv_idx_mvn_eps[[sf]])) {
+              sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- TrueSrvIdx[r,y,seas,sf,sim] + srv_idx_mvn_eps[[sf]][srv_idx_factor$row,sim] # inside the covariance
             } else {
               sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- draw_index_obs(true = TrueSrvIdx[r,y,seas,sf,sim],
                                                                    se = NA,
                                                                    like_type = 2,
-                                                                   d = sidx_fac$d, # factor scale
-                                                                   lambda = sidx_fac$lambda, # factor loading
+                                                                   d = srv_idx_factor$d, # factor scale
+                                                                   lambda = srv_idx_factor$lambda, # factor loading
                                                                    u = srv_idx_u[sf,sim]) # shared factor draw
             }
           } else {
-            sidx_sd <- combine_idx_sd(ObsSrvIdx_SE[r,y,seas,sf], exp(ln_sigmaSrvIdx[sf]), sigmaSrvIdx_form) # reported and estimated sd
-            sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- draw_index_obs(TrueSrvIdx[r,y,seas,sf,sim], sidx_sd, sidx_like, bias_correct_oe = oe_use)
+            srv_idx_sd <- combine_idx_sd(ObsSrvIdx_SE[r,y,seas,sf], exp(ln_sigmaSrvIdx[sf]), sigmaSrvIdx_form) # reported and estimated sd
+            sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- draw_index_obs(true = TrueSrvIdx[r,y,seas,sf,sim],
+                                                                 se = srv_idx_sd,
+                                                                 like_type = srv_idx_like,
+                                                                 bias_correct_oe = use_bias_corr)
           }
 
           # survey index at age, the aggregated and the population-specific data sources
-          draw_at_age_sources(sim_env, "srv_idx", y, seas, r, sf, sim, bias_correct_oe = oe_use)
+          draw_at_age_sources(sim_env = sim_env,
+                              source = "srv_idx",
+                              y = y,
+                              seas = seas,
+                              r = r,
+                              f = sf,
+                              sim = sim,
+                              bias_correct_oe = use_bias_corr)
 
           # population-specific index. the covariance describes the regional series only, so an mvn
           # fleet's population data source keeps lognormal error, mirroring the estimation model
-          if(srv_idx_type[sf] == 0) sim_env$TrueSrvIdx_pop[,r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * apply(srv_idx_n, 1, sum) # abundance
-          if(srv_idx_type[sf] == 1) sim_env$TrueSrvIdx_pop[,r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * apply(srv_idx_n * WAA_srv[,r,y,seas,,,sf,sim, drop = FALSE], 1, sum) # biomass
-          sidx_pop_sd <- combine_idx_sd(ObsSrvIdx_pop_SE[,r,y,seas,sf], exp(ln_sigmaSrvIdx_pop[sf]), sigmaSrvIdx_pop_form)
+          if(srv_idx_type[sf] == 0) sim_env$TrueSrvIdx_pop[,r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * apply(srv_idx_at_age, 1, sum) # abundance
+          if(srv_idx_type[sf] == 1) sim_env$TrueSrvIdx_pop[,r,y,seas,sf,sim] <- srv_q[r,y,sf,sim] * apply(srv_idx_at_age * WAA_srv[,r,y,seas,,,sf,sim, drop = FALSE], 1, sum) # biomass
+          srv_idx_pop_sd <- combine_idx_sd(ObsSrvIdx_pop_SE[,r,y,seas,sf], exp(ln_sigmaSrvIdx_pop[sf]), sigmaSrvIdx_pop_form)
           sim_env$ObsSrvIdx_pop[,r,y,seas,sf,sim] <- draw_index_obs(true = TrueSrvIdx_pop[,r,y,seas,sf,sim],
-                                                                    se = sidx_pop_sd,
-                                                                    like_type = if(sidx_like == 1) 1 else 0, # normal stays normal, else lognormal
-                                                                    bias_correct_oe = oe_use)
+                                                                    se = srv_idx_pop_sd,
+                                                                    like_type = if(srv_idx_like == 1) 1 else 0, # normal stays normal, else lognormal
+                                                                    bias_correct_oe = use_bias_corr)
 
           # Survey Compositions
           # Sample survey ages
@@ -2116,29 +2604,45 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
     # surveys reporting once a year keep the year's total in the season the fit holds it in
     if(n_seas > 1) {
 
-      sidx_agg <- collapse_seas_obs(sim_env$TrueSrvIdx, sim_env$ObsSrvIdx,
-                                    build_idx_sd(ObsSrvIdx_SE, ln_sigmaSrvIdx, sigmaSrvIdx_form),
-                                    SrvIdx_seas_Type, SrvIdx_LikeType, y, sim, n_seas,
-                                    n_regions, n_srv_fleets, bias_correct_oe = oe_use,
-                                    slot = seas_agg_season(sim_env, "SrvIdx", y, n_srv_fleets))
-      sim_env$TrueSrvIdx <- sidx_agg$true
-      sim_env$ObsSrvIdx <- sidx_agg$obs
+      srv_idx_agg <- collapse_seas_obs(true_arr = sim_env$TrueSrvIdx,
+                                       obs_arr = sim_env$ObsSrvIdx,
+                                       se_arr = build_idx_sd(ObsSrvIdx_SE, ln_sigmaSrvIdx, sigmaSrvIdx_form),
+                                       seas_agg = SrvIdx_seas_Type,
+                                       like_type = SrvIdx_LikeType,
+                                       y = y,
+                                       sim = sim,
+                                       n_seas = n_seas,
+                                       n_regions = n_regions,
+                                       n_fleets = n_srv_fleets,
+                                       bias_correct_oe = use_bias_corr,
+                                       slot = seas_agg_season(sim_env, "SrvIdx", y, n_srv_fleets))
+      sim_env$TrueSrvIdx <- srv_idx_agg$true
+      sim_env$ObsSrvIdx <- srv_idx_agg$obs
 
-      sidx_pop_agg <- collapse_seas_obs(sim_env$TrueSrvIdx_pop, sim_env$ObsSrvIdx_pop,
-                                        build_idx_sd(ObsSrvIdx_pop_SE, ln_sigmaSrvIdx_pop, sigmaSrvIdx_pop_form),
-                                        SrvIdx_pop_seas_Type, SrvIdx_LikeType, y, sim, n_seas,
-                                        n_regions, n_srv_fleets, pop = TRUE, bias_correct_oe = oe_use,
-                                        slot = seas_agg_season(sim_env, "SrvIdx_pop", y, n_srv_fleets))
-      sim_env$TrueSrvIdx_pop <- sidx_pop_agg$true
-      sim_env$ObsSrvIdx_pop <- sidx_pop_agg$obs
+      srv_idx_pop_agg <- collapse_seas_obs(true_arr = sim_env$TrueSrvIdx_pop,
+                                           obs_arr = sim_env$ObsSrvIdx_pop,
+                                           se_arr = build_idx_sd(ObsSrvIdx_pop_SE, ln_sigmaSrvIdx_pop, sigmaSrvIdx_pop_form),
+                                           seas_agg = SrvIdx_pop_seas_Type,
+                                           like_type = SrvIdx_LikeType,
+                                           y = y,
+                                           sim = sim,
+                                           n_seas = n_seas,
+                                           n_regions = n_regions,
+                                           n_fleets = n_srv_fleets,
+                                           pop = TRUE,
+                                           bias_correct_oe = use_bias_corr,
+                                           slot = seas_agg_season(sim_env, "SrvIdx_pop", y, n_srv_fleets))
+      sim_env$TrueSrvIdx_pop <- srv_idx_pop_agg$true
+      sim_env$ObsSrvIdx_pop <- srv_idx_pop_agg$obs
 
       # compositions are redrawn from the year's numbers rather than from one season's
       redraw_year_total_comps(sim_env, "srv", y, sim)
 
     } # end if more than one season
 
-  })
-}
+  }) # end with sim_env
+
+} # end function
 
 #' Release conventional tags for a year
 #'
@@ -2177,40 +2681,48 @@ release_conv_tags <- function(y, sim, sim_env) {
           tr <- conv_tag_release_indicator[tag_rel,1] # tag release region
           ty <- conv_tag_release_indicator[tag_rel,2] # tag release year
           tseas <- conv_tag_release_indicator[tag_rel,3] # tag release season
-          tplat <- conv_tag_release_platform[tag_rel, 1] # tagging platform
-          tplat_f <- as.numeric(conv_tag_release_platform[tag_rel, 2]) # tagging fleet
+          tag_platform <- conv_tag_release_platform[tag_rel, 1] # tagging platform
+          tag_platform_fleet <- as.numeric(conv_tag_release_platform[tag_rel, 2]) # tagging fleet
 
-          # survey or fishery platform: tags go out in proportion to the numbers the platform's fleet selects
-          if(tplat[1] %in% c('survey', 'fishery')) {
-            on_survey <- tplat[1] == 'survey'
+          # survey or fishery platform, so tags go out in proportion to the numbers the platform's fleet selects
+          if(tag_platform[1] %in% c('survey', 'fishery')) {
+            on_survey <- tag_platform[1] == 'survey'
             NAA_slice  <- NAA_bef[, tr, ty, tseas, , , sim, drop = FALSE]
             dim(NAA_slice) <- c(n_pop, n_ages, n_sexes)
             NAA_sel <- array(0, dim = c(n_pop, n_ages, n_sexes)) # selected numbers in the release region
             for(p in 1:n_pop) {
-              sel_values <- if(on_survey) srv_sel[p, tr, ty, tseas, , , tplat_f, sim] else fish_sel[p, tr, ty, tseas, , , tplat_f, sim]
-              sel_slice <- array(sel_values, dim = c(n_ages, n_sexes))
+              if(on_survey) {
+                tmp_sel <- srv_sel[p, tr, ty, tseas, , , tag_platform_fleet, sim]
+              } else {
+                tmp_sel <- fish_sel[p, tr, ty, tseas, , , tag_platform_fleet, sim]
+              }
+              sel_slice <- array(tmp_sel, dim = c(n_ages, n_sexes))
               NAA_sel[p,,] <- NAA_slice[p,,] * sel_slice
             } # end p loop
             if(!exists("n_tags_rel_input")) {
               # the release region's share of the selected numbers over every region
-              denom <- 0
+              total_selected <- 0
               for(p in 1:n_pop) {
                 NAA_denom_p <- array(NAA_bef[p, , ty, tseas, , , sim], dim = c(n_regions, n_ages, n_sexes))
                 for(rr in 1:n_regions) {
-                  sel_values <- if(on_survey) srv_sel[p, rr, ty, tseas, , , tplat_f, sim] else fish_sel[p, rr, ty, tseas, , , tplat_f, sim]
-                  sel_d <- array(sel_values, dim = c(n_ages, n_sexes))
-                  denom <- denom + sum(NAA_denom_p[rr,,] * sel_d)
+                  if(on_survey) {
+                    tmp_sel <- srv_sel[p, rr, ty, tseas, , , tag_platform_fleet, sim]
+                  } else {
+                    tmp_sel <- fish_sel[p, rr, ty, tseas, , , tag_platform_fleet, sim]
+                  }
+                  sel_slice_rr <- array(tmp_sel, dim = c(n_ages, n_sexes))
+                  total_selected <- total_selected + sum(NAA_denom_p[rr,,] * sel_slice_rr)
                 } # end rr loop
               } # end p loop
-              n_tags_rel <- round(sum(NAA_sel) / denom * n_tags)
+              n_tags_rel <- round(sum(NAA_sel) / total_selected * n_tags)
             } else {
               n_tags_rel <- n_tags_rel_input[tag_rel] # releases given by cohort
             }
             tmp_props <- NAA_sel / sum(NAA_sel) # share of the releases by population, age and sex
           }
 
-          # population platform: tags go out in proportion to the numbers in the release region
-          if(tplat[1] == 'population') {
+          # population platform, so tags go out in proportion to the numbers in the release region
+          if(tag_platform[1] == 'population') {
             if(!exists("n_tags_rel_input")) {
               n_tags_rel <- round(sum(NAA_bef[,tr,ty,tseas,,,sim]) / sum(NAA_bef[,,ty,tseas,,,sim]) * n_tags) # the region's share of the tags
             } else {
@@ -2220,20 +2732,34 @@ release_conv_tags <- function(y, sim, sim_env) {
           }
 
           # spread the region's tags across populations, ages and sexes, unless the event's releases are given by age
-          given_releases <- if(is.null(sim_env$conv_tagged_fish_input)) NA else sim_env$conv_tagged_fish_input[tag_rel,,,]
-          sim_env$conv_tagged_fish[tag_rel, , , , sim] <- if(!anyNA(given_releases)) array(given_releases, dim = c(n_pop, n_ages, n_sexes))
-                                                          else array(round(tmp_props * n_tags_rel), dim = c(n_pop, n_ages, n_sexes))
+          if(is.null(sim_env$conv_tagged_fish_input)) {
+            given_releases <- NA
+          } else {
+            given_releases <- sim_env$conv_tagged_fish_input[tag_rel,,,]
+          }
+          if(!anyNA(given_releases)) {
+            tmp_tagged_fish <- array(given_releases, dim = c(n_pop, n_ages, n_sexes))
+          } else {
+            tmp_tagged_fish <- array(round(tmp_props * n_tags_rel), dim = c(n_pop, n_ages, n_sexes))
+          }
+          sim_env$conv_tagged_fish[tag_rel, , , , sim] <- tmp_tagged_fish
 
           # releases at the resolution the recapture likelihood reads
-          sim_env$conv_tagged_fish_attr[tag_rel, , , , sim] <- marginalize_conv_fish_tags(conv_tagged_fish[tag_rel, , , , sim],
-                                                                                              conv_fish_tag_attr[tag_rel], n_pop, n_ages, n_sexes)
+          sim_env$conv_tagged_fish_attr[tag_rel, , , , sim] <- marginalize_conv_fish_tags(
+            vals = conv_tagged_fish[tag_rel, , , , sim],
+            tag_recaptures_attr = conv_fish_tag_attr[tag_rel],
+            n_pop = n_pop,
+            n_ages = n_ages,
+            n_sexes = n_sexes
+          )
 
         } # end if no tag releases
 
       } # end r loop
     } # end seas loop
-  })
-}
+  }) # end with sim_env
+
+} # end function
 
 #' Generate conventional tag recaptures from fisheries for a year
 #'
@@ -2340,7 +2866,14 @@ generate_fishery_conv_tags_recap <- function(y, sim, sim_env) {
 
       # Movement, every cohort at liberty together
       move_seas <- array(Movement[,,,y,rseas,,,sim], dim = c(n_pop, n_regions, n_regions, n_ages, n_sexes))
-      rate_seas <- if(move_timing == 2) array(Mrate[,,,y,rseas,,,sim], dim = c(n_pop, n_regions, n_regions, n_ages, n_sexes)) else NULL
+      seas_steps <- move_steps
+      if(is.null(seas_steps)) seas_steps <- list(seas = 1:n_seas, len = rep(1, n_seas), Mrate = Mrate) # each season one step unless it is split
+      step_idx <- which(seas_steps$seas == rseas) # the season's steps
+      rate_seas <- NULL # movement rates, only under continuous movement
+      if(move_timing == 2) {
+        rate_seas <- array(seas_steps$Mrate[,,,y,step_idx,,,sim],
+                           dim = c(n_pop, n_regions, n_regions, length(step_idx), n_ages, n_sexes))
+      }
 
       # move cohorts here
       moved <- move_tag_cohorts(tag_avail_cohort = tag_avail_cohort, # each cohort's tags
@@ -2349,6 +2882,7 @@ generate_fishery_conv_tags_recap <- function(y, sim, sim_env) {
                                 rseas = rseas, # season
                                 move_seas = move_seas, # movement matrices this season
                                 rate_seas = rate_seas, # movement rates this season (move_timing 2)
+                                len_seas = seas_steps$len[step_idx], # each of the season's steps' share of it
                                 tag_shed_group = tag_shed_group, # shedding groups
                                 move_timing = move_timing, # movement timing
                                 do_recruits_move = do_recruits_move, # whether age one moves
@@ -2409,8 +2943,9 @@ generate_fishery_conv_tags_recap <- function(y, sim, sim_env) {
 
       } # end tc loop
     } # end rseas loop
-  })
-}
+  }) # end with sim_env
+
+} # end function
 
 # Sample Size Prediction ----------------------------------------------------
 
@@ -2459,12 +2994,16 @@ predict_sim_fish_iss_fmort <- function(ISS_FishComps,
   for(r in 1:n_regions) {
     for(s in 1:n_sexes) {
       for(f in 1:n_fish_fleets) {
+
         # get ISS and Fmort
         iss_vec <- tmp_iss[r, , 1, s, f, ]
         fmort_vec <- tmp_fmort[r, , 1, f, ]
+
         # remove zeros/NAs
         valid_idx <- which(iss_vec > 0 & !is.na(iss_vec) & !is.na(fmort_vec))
+
         if(length(valid_idx) > 0) {
+
           iss_valid <- iss_vec[valid_idx]
           fmort_valid <- fmort_vec[valid_idx]
           # min and max ISS from conditioning period
@@ -2474,6 +3013,7 @@ predict_sim_fish_iss_fmort <- function(ISS_FishComps,
           max_fmort_hist <- max(fmort_valid)
           # new Fmort
           fmort_new <- Fmort[r, y, seas, f, sim]
+
           # scale ISS proportionally to Fmort relative to historical max
           if(max_fmort_hist > 0 && fmort_new >= 0) {
             # linear scaling between min and max ISS
@@ -2484,12 +3024,15 @@ predict_sim_fish_iss_fmort <- function(ISS_FishComps,
             new_iss <- mean(iss_valid)
           }
           iss_container[r, y, 1, s, f] <- new_iss
+
         } else {
-          iss_container[r, y, 1, s, f] <- 0
+          iss_container[r, y, 1, s, f] <- 0 # no past sample sizes
         }
+
       } # end f loop
     } # end s loop
   } # end r loop
 
   return(iss_container)
-}
+
+} # end function

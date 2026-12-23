@@ -15,7 +15,8 @@ setup_sel_sex_offset(
   max_blks,
   sel_blocks = NULL,
   fixed_spec = NULL,
-  starting_values = list()
+  starting_values = list(),
+  sel_mean_std = rep(1, n_fleets)
 )
 }
 \arguments{
@@ -46,6 +47,10 @@ are only estimated for the blocks a fleet has (default = \code{NULL}).}
 used to refuse a par offset with \code{"est_shared_s"} or \code{"est_shared_r_s"}.}
 
 \item{starting_values}{List of user starting values (default = \code{list()}).}
+
+\item{sel_mean_std}{Whether each fleet's semi-parametric selectivity is mean
+standardized, \code{0} or \code{1} (default = \code{1} for every fleet). A scale offset
+is allowed when it is not.}
 }
 \value{
 Updated \code{input_list} with the offset flags, scale parameters and map.

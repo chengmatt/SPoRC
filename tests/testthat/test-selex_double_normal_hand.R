@@ -1,4 +1,4 @@
-# Double normal selectivity against the documented equations written out by hand (1e-10): both limbs anchored at
+# Double normal selectivity against the documented equations written out by hand (1e-10), with both limbs anchored at
 # the end bins, either limb left as its own curve, a plateau height below one, and a start bin above the first.
 
 library(SPoRC)

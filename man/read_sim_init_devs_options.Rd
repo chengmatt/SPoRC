@@ -29,6 +29,6 @@ A list with \code{init_age_strc} (\code{4} under \code{"free"}),
 Reads \code{InitDevs_type} and \code{InitDevs_ages} for \code{\link{Setup_Sim_Rec}}, or
 the older \code{init_age_strc = "free"} when neither is given, which then draws every age
 as before. Under \code{"devs"}, the ages are returned as an index into the drawn
-deviations: each age takes the draw at the position given, and \code{NA} is zero.
+deviations. Each age takes the draw at the position given, and \code{NA} is zero.
 }
 \keyword{internal}

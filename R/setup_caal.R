@@ -30,12 +30,14 @@ parse_caal_type <- function(CAAL_Type, n_yrs, n_fleets, what) {
     comps_type_tmp <- tmp_vec[1]
     fleet <- as.numeric(tmp_vec[5])
 
-    if(!comps_type_tmp %in% c("agg", "spltRspltS", "spltRjntS", "none"))
+    if(!comps_type_tmp %in% c("agg", "spltRspltS", "spltRjntS", "none")) {
       stop(what, " is '", tmp, "'. Give it as CompType_Year_x-y_Fleet_x, where CompType is ",
            "one of agg, spltRspltS, spltRjntS, none and the last year may be 'terminal', ",
            "for example agg_Year_1-terminal_Fleet_1.")
-    if(!fleet %in% 1:n_fleets)
+    }
+    if(!fleet %in% 1:n_fleets) {
       stop(paste("Invalid fleet specified for", what, ". This needs to be specified as CompType_Year_x-y_Fleet_x"))
+    }
 
     if(!stringr::str_detect(tmp, "terminal")) {
       year_range <- as.numeric(unlist(strsplit(tmp_vec[3], "-")))
@@ -54,7 +56,8 @@ parse_caal_type <- function(CAAL_Type, n_yrs, n_fleets, what) {
   } # end i loop
 
   return(type_mat)
-}
+
+} # end function
 
 
 #' Set up a conditional age-at-length data source
@@ -90,7 +93,7 @@ setup_caal_source <- function(input_list, ObsCAAL, UseCAAL, ISS_CAAL,
   n_regions <- input_list$data$n_regions
   n_yrs <- length(input_list$data$years)
   n_seas <- input_list$data$n_seas
-  n_lens <- length(caal_row_lens(input_list$data)) # age-at-length rows, one per model length bin without CAAL_LenBinMap
+  n_lens <- length(len_bin_labels(input_list$data, "CAAL_LenBinMap")) # age-at-length rows, one per model length bin without CAAL_LenBinMap
   n_ages <- length(input_list$data$ages)
   n_sexes <- input_list$data$n_sexes
   n_fleets <- if(fleet_type == "Fish") input_list$data$n_fish_fleets else input_list$data$n_srv_fleets
@@ -117,14 +120,16 @@ setup_caal_source <- function(input_list, ObsCAAL, UseCAAL, ISS_CAAL,
   # Input Validation --------------------------------------------------------
   # checked here because check_data_dimensions works from a fixed list of names with no CAAL entries
   dim_msg <- function(x, want, what, labels) {
-    if(length(dim(x)) != length(want) || !all(dim(x) == want))
+    if(length(dim(x)) != length(want) || !all(dim(x) == want)) {
       stop(paste0("Dimensions of ", what, " are not correct. Should be ", paste(labels, collapse = ", "),
                   " (", paste(want, collapse = " x "), "), but are (", paste(dim(x), collapse = " x "), ")"))
+    }
   }
 
   if(any(UseCAAL == 1)) {
-    if(input_list$data$fit_lengths != 1)
+    if(input_list$data$fit_lengths != 1) {
       stop(paste0(use_data_field, " has observations, but fit_lengths is 0. Conditional age-at-length needs the size-age transition matrix, so set fit_lengths = 1 in Setup_Mod_Biologicals"))
+    }
     # The observed age bins need not be the model ages; the ageing error matrix maps
     # one onto the other, as it does for the marginal age compositions
     n_obs_ages <- dim(ObsCAAL)[5]
@@ -152,7 +157,9 @@ setup_caal_source <- function(input_list, ObsCAAL, UseCAAL, ISS_CAAL,
   # sanity check lives there instead.
 
   # A fleet with no likelihood contributes nothing, so make sure its use flags are off
-  for(f in 1:n_fleets) if(like_vals[f] == 999) UseCAAL[,,,,f] <- 0
+  for(f in 1:n_fleets) {
+    if(like_vals[f] == 999) UseCAAL[,,,,f] <- 0
+  } # end f loop
 
   # Input sample size and weighting -------------------------------------------
   if(is.null(ISS_CAAL)) {
@@ -165,13 +172,25 @@ setup_caal_source <- function(input_list, ObsCAAL, UseCAAL, ISS_CAAL,
             # aggregated (0) and joint across sexes (2) draw one sample per cell, so the
             # count belongs in the first slot the likelihood reads
             if(type_mat[y,f] == 0) ISS_CAAL[1,y,seas,l,1,f] <- sum(ObsCAAL[,y,seas,l,,,f])
-            if(type_mat[y,f] == 2) for(r in 1:n_regions) ISS_CAAL[r,y,seas,l,1,f] <- sum(ObsCAAL[r,y,seas,l,,,f])
-            if(type_mat[y,f] == 1) for(r in 1:n_regions) for(s in 1:n_sexes) ISS_CAAL[r,y,seas,l,s,f] <- sum(ObsCAAL[r,y,seas,l,,s,f])
+            if(type_mat[y,f] == 2) {
+              for(r in 1:n_regions) {
+                ISS_CAAL[r,y,seas,l,1,f] <- sum(ObsCAAL[r,y,seas,l,,,f])
+              } # end r loop
+            }
+            if(type_mat[y,f] == 1) {
+              for(r in 1:n_regions) {
+                for(s in 1:n_sexes) {
+                  ISS_CAAL[r,y,seas,l,s,f] <- sum(ObsCAAL[r,y,seas,l,,s,f])
+                } # end s loop
+              } # end r loop
+            }
           } # end l loop
         } # end seas loop
       } # end f loop
     } # end y loop
-  } else dim_msg(ISS_CAAL, iss_dim, iss_data_field, c("n_regions", "n_years", "n_seas", "n_caal_lens", "n_sexes", "n_fleets"))
+  } else {
+    dim_msg(ISS_CAAL, iss_dim, iss_data_field, c("n_regions", "n_years", "n_seas", "n_caal_lens", "n_sexes", "n_fleets"))
+  }
 
   # reconcile the use flags with any bin restriction so the fitting likelihood and the residual
   # routines agree on which length bins have aged fish. the bins array is set before this runs
@@ -238,4 +257,5 @@ setup_caal_source <- function(input_list, ObsCAAL, UseCAAL, ISS_CAAL,
   input_list$map[[theta_agg_par_name]] <- factor(map_theta_agg)
 
   return(input_list)
-}
+
+} # end function

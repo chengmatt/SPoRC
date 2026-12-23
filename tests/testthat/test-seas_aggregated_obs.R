@@ -125,7 +125,7 @@ test_that("aggregating the catch leaves the population dynamics alone", {
 
 test_that("a fishery index reported once a year weighs each season by its fishing mortality", {
 
-  # season one fished at F = 0.3 with an index of 100 and season two closed with 60: the year's catch
+  # season one fished at F = 0.3 with an index of 100 and season two closed with 60, so the year's catch
   # over the year's effort sees season one alone, where adding the seasons would give 160
   wt <- SPoRC:::get_fish_idx_seas_wt(c(0.3, 0))
   pred <- array(c(100, 60), dim = c(1, 1, 1, 2, 1))

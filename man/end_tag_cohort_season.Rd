@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{end_tag_cohort_season}
 \alias{end_tag_cohort_season}
-\title{End of a season for one tag cohort: ageing and recaptures}
+\title{End of a season for one tag cohort (ageing and recaptures)}
 \usage{
 end_tag_cohort_season(
   avail_tc,

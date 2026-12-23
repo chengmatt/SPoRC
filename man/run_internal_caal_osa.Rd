@@ -29,7 +29,7 @@ bin, not only those fit under a \code{*_bins} restriction.}
 \item{bin_label}{Label for the bins, usually \code{"Age"}.}
 
 \item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-\code{"oneStepGeneric"}).}
+the method from \code{\link{osa_discrete_method}}).}
 
 \item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 

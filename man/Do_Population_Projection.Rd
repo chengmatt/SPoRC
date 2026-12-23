@@ -28,6 +28,7 @@ Do_Population_Projection(
     n_fish_fleets)),
   Movement,
   sgl_seas_spawning_movement = NULL,
+  use_spawning_movement = NULL,
   stray_rate = NULL,
   f_ref_pt = NULL,
   b_ref_pt = NULL,
@@ -57,7 +58,8 @@ Do_Population_Projection(
   expm_nsub = 0,
   rec_devs = NULL,
   naa_devs = NULL,
-  F_constraint = NULL
+  F_constraint = NULL,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -127,7 +129,12 @@ for catch biomass.}
 
 \item{sgl_seas_spawning_movement}{Spawning movement to natal regions before spawning
 biomass is computed \code{[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]}
-(default = \code{NULL}). Only used when \code{n_seas = 1} and \code{n_pop > 1}.}
+(default = \code{NULL}). Only used when \code{n_pop > 1} and \code{use_spawning_movement}
+turns it on.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} applies: \code{1} or
+\code{0}, as stored by \code{\link{Setup_Mod_Rec}} (default = \code{NULL}, on only when
+\code{n_seas = 1}).}
 
 \item{stray_rate}{Stray rate \code{[n_pop x n_proj_yrs]}, used for effective spawning
 biomass across populations (default = \code{NULL}). Only used when \code{n_pop > 1}.}
@@ -226,12 +233,14 @@ to \code{\link{Get_Det_Recruitment}}. It should hold:
     be given without the season dimension)
   \item \code{Movement} \code{[n_pop x n_regions x n_regions x n_seas x n_ages]}, and
     \code{Mrate} dimensioned the same under \code{move_timing} \code{1} or \code{2}
+  \item \code{move_steps}, when seasons are split into steps (see \code{move_steps}
+    below)
   \item \code{stray_rate} \code{[n_pop]} and \code{sex_ratio_f} \code{[n_pop x n_regions]}
   \item \code{init_F} and \code{dmr} \code{[n_regions x n_seas x n_fish_fleets]}
   \item \code{fish_sel} and \code{ret_sel} \code{[n_pop x n_regions x n_seas x n_ages x
     n_fish_fleets]}
   \item \code{sgl_seas_spawning_movement} \code{[n_pop x n_regions x n_regions x n_ages]},
-    under natal homing with one season
+    under natal homing
 }}
 
 \item{bh_rec_opt}{Former name of \code{srr_opt} (default = \code{NULL}). Supplying it gives
@@ -295,6 +304,13 @@ the usual ones. Applied from year 2 on, and not in years solved to a catch targe
 }
 Catch is in the units of \code{proj_Catch}, summed over populations, seasons and fleets.
 A user-written constraint should make its comparisons through \code{\link{ad_value}}.}
+
+\item{move_steps}{Seasons split into steps under \code{move_timing = 2} (default =
+\code{NULL}, none), a list with each step's season and share of it (\code{seas},
+\code{len}, as in a fit's \code{data$move_step_dat}, from \code{\link{make_move_steps}}) and
+its rates (\code{Mrate}, as in a fit's \code{rep$Mrate_step} over the projection years, laid
+out like \code{Mrate} with the steps in place of the seasons). Each season then moves
+through its steps in order, as in the fit; \code{Mrate} is still needed.}
 }
 \value{
 A named list of projected quantities, where year 1 is the terminal assessment year

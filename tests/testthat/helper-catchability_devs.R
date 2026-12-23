@@ -12,7 +12,7 @@ q_devs_sim <- function(form = "none", sigma_q = 0.25, rho = 0, n_yrs = 60, seed 
                       n_fish_fleets = 1, n_srv_fleets = 1, n_seas = 1, n_pop = 1)
   sl <- Setup_Sim_Containers(sl)
 
-  # exact: catch and indices measured to a tenth of a percent, compositions from a hundred thousand fish,
+  # exact data, with catch and indices measured to a tenth of a percent, compositions from a hundred thousand fish,
   # so an estimate lands on its replicate's own truth and replicates can be compared to each other
   obs_sd <- if(exact) 0.001 else 0.2
   iss <- if(exact) 1e5 else 100
@@ -53,7 +53,7 @@ q_devs_em <- function(sim_obj, form, sigma_start = 0.25) {
   il
 }
 
-# parList() takes no argument on purpose: given last.par.best it mis-reads a vector of
+# parList() takes no argument on purpose, since given last.par.best it mis-reads a vector of
 # fixed and random parameters together
 q_devs_fit <- function(il, random = "ln_srv_q_devs") {
   fit <- suppressWarnings(suppressMessages(fit_model(il$data, il$par, il$map, random = random,
@@ -61,7 +61,7 @@ q_devs_fit <- function(il, random = "ln_srv_q_devs") {
   list(fit = fit, pars = fit$env$parList(), grad = max(abs(fit$gr(fit$optim$par))))
 }
 
-# one dsem driven survey catchability, fitted once and reused: 40 years, one region, one
+# one dsem driven survey catchability, fitted once and reused, with 40 years, one region, one
 # survey, with the covariate effect and the process error both on the catchability series
 q_dsem_cache <- new.env(parent = emptyenv())
 

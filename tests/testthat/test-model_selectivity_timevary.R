@@ -1,4 +1,4 @@
-# Deviations on the selectivity parameters, one form at a time: which parameters each moves, on
+# Deviations on the selectivity parameters, one form at a time, i.e. which parameters each moves, on
 # what scale, and that a deviation of zero leaves every form as it was. The rest of the suite
 # covers the deviations only on the logistic and non-parametric curves.
 
@@ -10,7 +10,7 @@ n_regions <- 2
 n_years <- 5
 n_sexes <- 1
 
-# Deviations array: [region, year, par, sex, 1]
+# Deviations array [region, year, par, sex, 1]
 make_devs <- function(vals, region = 1, year = 2, sex = 1) {
   d <- array(0, dim = c(n_regions, n_years, length(vals), n_sexes, 1))
   d[region, year, , sex, 1] <- vals

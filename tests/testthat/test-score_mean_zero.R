@@ -3,7 +3,7 @@
 # If the data really were drawn from the model at some parameter value, the gradient of the negative log
 # likelihood there is a mean-zero random vector, maximum or not, so it can be checked without fitting.
 #
-# It catches a likelihood that is not the density it simulates from: a missing Jacobian, an SD on the wrong
+# It catches a likelihood that is not the density it simulates from, e.g. a missing Jacobian, an SD on the wrong
 # scale, a parameter-dependent normalizing constant. None move jnLL; all bias the score away from zero.
 #
 # Only data sources the objective registers with RTMB::OBS are regenerated, which rules out the composition

@@ -21,14 +21,14 @@ test_that("length compositions are drawn on the recorded bins through the map th
   }
   by_sex <- matrix(exp_len, 6, n_sexes) # [len, sex]
 
-  # split by sex: each sex's composition normalized, then mapped, as Get_Comp_Likelihoods does
+  # split by sex, with each sex's composition normalized, then mapped, as Get_Comp_Likelihoods does
   split_obs <- draw(1)
   for(s in 1:n_sexes) {
     expected <- as.vector(by_sex[,s] %*% len_bin_map)
     expect_equal(split_obs[1,1,1,,s,1,1] / sum(split_obs[1,1,1,,s,1,1]), expected / sum(expected), tolerance = 1e-3)
   }
 
-  # joint across sexes: one composition over the length by sex stack, each sex mapped on its own
+  # joint across sexes, with one composition over the length by sex stack, each sex mapped on its own
   joint_obs <- draw(2)
   expected <- as.vector(as.vector(by_sex) %*% kronecker(diag(n_sexes), len_bin_map))
   expect_equal(as.vector(joint_obs[1,1,1,,,1,1]) / sum(joint_obs), expected / sum(expected), tolerance = 1e-3)
@@ -82,7 +82,7 @@ test_that("growth deviations keep the fit's values over the conditioned years an
   map <- array(1:n_years, dim = c(1, 1, n_years, 1, 1))
   fit_devs <- array(c(0.2, -0.1, 0.5, 0, 0, 0), dim = c(1, 1, n_years, 1, 1))
 
-  # separable AR1 over years: past the conditioned years the mean decays from the fit's last value
+  # separable AR1 over years, where past the conditioned years the mean decays from the fit's last value
   rho_year <- 0.8
   cond_sd <- 0.3
   ar1_pars <- array(0, dim = c(1, 1, 4, 1))

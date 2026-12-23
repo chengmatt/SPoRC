@@ -46,7 +46,7 @@ test_that("the simulator draws only in the seasons the state is active over", {
 
 test_that("the penalty recovers the seasonal process the simulator drew from", {
   # given the true states, maximizing the penalty has to return the process parameters, which is
-  # what catches a swapped season dimension: it still gives a finite optimum, just the wrong one
+  # this catches a swapped season dimension, since it still gives a finite optimum, just the wrong one
   set.seed(33)
   nk <- 3
   ny <- 40

@@ -112,7 +112,7 @@ test_that("integrating out the projected cells leaves the marginal likelihood un
   expect_equal(fixed_named(fits$f1), fixed_named(fits$f0), tolerance = 1e-6)
   expect_equal(fits$f1$rep$SSB, fits$f0$rep$SSB, tolerance = 1e-8)
 
-  # iid, no bias correction: each projected cell is at zero with the process sd as its standard error
+  # iid with no bias correction, so each projected cell is at zero with the process sd as its standard error
   ln_NAA <- fits$f1$env$parList()$ln_NAA
   expect_equal(max(abs(ln_NAA[1,1,n_yrs + seq_len(naaproj_n_proj),1,,1])), 0, tolerance = 1e-8)
   sr <- summary(RTMB::sdreport(fits$f1), "random")

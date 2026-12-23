@@ -68,9 +68,13 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
   "c"   <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  d = dim(conv_fish_tag_nLL)
-  if(zero_init) conv_fish_tag_nLL = RTMB::AD(as.vector(conv_fish_tag_nLL) * 0) else conv_fish_tag_nLL = RTMB::AD(as.vector(conv_fish_tag_nLL))
-  dim(conv_fish_tag_nLL) = d
+  nLL_dim = dim(conv_fish_tag_nLL)
+  if(zero_init) {
+    conv_fish_tag_nLL = RTMB::AD(as.vector(conv_fish_tag_nLL) * 0)
+  } else {
+    conv_fish_tag_nLL = RTMB::AD(as.vector(conv_fish_tag_nLL))
+  }
+  dim(conv_fish_tag_nLL) = nLL_dim
 
   # recapture arrays are [liberty, season, cohort, pop, region, age, sex, fleet],
   # so a single recovery event is the trailing five dimensions
@@ -161,7 +165,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
           # gathered in a list and joined in one go rather than written one at a time
           tmp_pred_cells = vector("list", n_cells)
           tmp_obs_c_all = numeric(n_cells)
-          ci = 0 # counter
+          cell_count = 0 # counter
 
           # number of tags released for a given tag cohort
           tmp_n_tags_released = sum(conv_tagged_fish[tc,,,] + addtotag)
@@ -180,16 +184,16 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
                     # Pool observed and expected if any pooling. the constant goes on once per pooled cell, after the sum
                     n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
                     for(r in 1:n_regions) {
-                      ci = ci + 1
-                      tmp_pred_cells[[ci]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag
-                      tmp_obs_c_all[ci]    = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
-                    }
+                      cell_count = cell_count + 1
+                      tmp_pred_cells[[cell_count]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag
+                      tmp_obs_c_all[cell_count]    = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
+                    } # end r loop
 
                   } # end s loop
                 } # end a loop
               } # end p loop
             }
-          }
+          } # end f loop
 
           tmp_pred_c_all = do.call(c, tmp_pred_cells) / tmp_n_tags_released
           tmp_obs_c_all = tmp_obs_c_all / tmp_n_tags_released
@@ -197,10 +201,11 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
           tmp_pred = c(tmp_pred_c_all, 1 - sum(tmp_pred_c_all))
           tmp_obs = c(tmp_obs_c_all, 1 - sum(tmp_obs_c_all))
 
-          if(conv_fish_tag_like == 2)
+          if(conv_fish_tag_like == 2) {
             conv_fish_tag_nLL[ry,rseas,tc,1,1] = -tmp_n_tags_released * sum((tmp_obs) * log(tmp_pred))
+          }
 
-          if(conv_fish_tag_like == 4)
+          if(conv_fish_tag_like == 4) {
             conv_fish_tag_nLL[ry,rseas,tc,1,1] =
             -1 * ddirmult(
               obs = tmp_obs,
@@ -209,6 +214,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
               ln_theta = ln_conv_fish_tag_theta,
               TRUE
             )
+          }
 
         } # end release conditioned
 
@@ -218,7 +224,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
           # setup containers
           tmp_pred_cells = vector("list", n_cells)
           tmp_obs_all = numeric(n_cells)
-          ci = 0 # counter
+          cell_count = 0 # counter
 
 
           for(f in 1:n_fish_fleets) {
@@ -233,16 +239,16 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
                     n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
 
                     for(r in 1:n_regions) {
-                      ci = ci + 1
-                      tmp_pred_cells[[ci]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag # constant once per pooled cell
-                      tmp_obs_all[ci]      = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
-                    }
+                      cell_count = cell_count + 1
+                      tmp_pred_cells[[cell_count]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag # constant once per pooled cell
+                      tmp_obs_all[cell_count]      = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
+                    } # end r loop
 
-                  }
-                }
-              }
+                  } # end s loop
+                } # end a loop
+              } # end p loop
             }
-          }
+          } # end f loop
 
           # the total is the recaptures in the cells fit, so a fleet that reports no tags adds none to it
           tmp_n_tags_recap = sum(tmp_obs_all)
@@ -250,11 +256,12 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
           tmp_pred_all = tmp_pred_all / sum(tmp_pred_all)
           tmp_obs_all = tmp_obs_all / tmp_n_tags_recap
 
-          if(conv_fish_tag_like == 3)
+          if(conv_fish_tag_like == 3) {
             conv_fish_tag_nLL[ry,rseas,tc,1,1] =
             -1 * tmp_n_tags_recap * sum(tmp_obs_all * log(tmp_pred_all))
+          }
 
-          if(conv_fish_tag_like == 5)
+          if(conv_fish_tag_like == 5) {
             conv_fish_tag_nLL[ry,rseas,tc,1,1] =
             -1 * ddirmult(
               obs = tmp_obs_all,
@@ -263,6 +270,7 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
               ln_theta = ln_conv_fish_tag_theta,
               TRUE
             )
+          }
 
         } # end recapture conditioned
 
@@ -271,8 +279,9 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
 
   } # end tc
 
-  conv_fish_tag_nLL
-}
+  return(conv_fish_tag_nLL)
+
+} # end function
 
 
 # Tag Likelihood Helpers ----------------------------------------------------
@@ -289,10 +298,14 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
 #' @return \code{"count"}, \code{"comp"}, or \code{NA} if the code is not recognized.
 #' @keywords internal
 tag_fam_of = function(like_type) {
-  if(like_type %in% c(0,1)) "count"
-  else if(like_type %in% c(2,3,4,5)) "comp"
-  else NA
-}
+  if(like_type %in% c(0,1)) {
+    "count"
+  } else if(like_type %in% c(2,3,4,5)) {
+    "comp"
+  } else {
+    NA
+  }
+} # end function
 
 #' List the conventional tag recovery events that are fit
 #'
@@ -312,6 +325,7 @@ tag_fam_of = function(like_type) {
 #' @keywords internal
 tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
                     conv_tag_max_liberty, n_yrs, n_seas, conv_tag_mixing_period) {
+
   rows = list()
   for(tc in 1:n_conv_tag_cohorts) {
     tr    = conv_tag_release_indicator[tc,1]
@@ -330,11 +344,18 @@ tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
           ty = ty,
           tseas = tseas
         )
-      }
-    }
-  }
-  do.call(rbind, lapply(rows, function(z) as.data.frame(as.list(z))))
-}
+      } # end rseas loop
+    } # end ry loop
+  } # end tc loop
+
+  if(length(rows) == 0) return(NULL) # no events to fit
+
+  # one row per event
+  events = as.data.frame(do.call(rbind, rows))
+
+  return(events)
+
+} # end function
 
 #' Pack conventional tag observations for OSA residuals
 #'
@@ -387,6 +408,7 @@ pack_tag_osa = function(family, like_type,
                         pop_pool, age_pool, sex_pool,
                         use_fish_tagging, conv_tag_mixing_period, addtotag,
                         return_labels = FALSE) {
+
   "c" <- RTMB::ADoverload("c")
 
   grid = tag_grid(n_conv_tag_cohorts, conv_tag_release_indicator,
@@ -402,7 +424,7 @@ pack_tag_osa = function(family, like_type,
   # one label row per element, mirroring the exact loop order used to build 'clean'
   tag_label_row = function(fleet, region, pop_pool_i, age_pool_i, sex_pool_i,
                            tc, ry, rseas, tr, ty, tseas, is_tail, last_in_group) {
-    data.frame(
+    return(data.frame(
       family = family,
       like_type = like_type,
       tc = tc,
@@ -418,16 +440,16 @@ pack_tag_osa = function(family, like_type,
       sex_pool = sex_pool_i,
       is_tail = is_tail,
       last_in_group = last_in_group
-    )
+    ))
   }
 
-  for(g in seq_len(nrow(grid))) {
-    tc = grid$tc[g]
-    ry = grid$ry[g]
-    rseas = grid$rseas[g]
-    tr = grid$tr[g]
-    ty = grid$ty[g]
-    tseas = grid$tseas[g]
+  for(grid_row in seq_len(nrow(grid))) {
+    tc = grid$tc[grid_row]
+    ry = grid$ry[grid_row]
+    rseas = grid$rseas[grid_row]
+    tr = grid$tr[grid_row]
+    ty = grid$ty[grid_row]
+    tseas = grid$tseas[grid_row]
 
     if(family == "count") {
       # one cell per [f,p,r,a,s], mirroring get_conv_tag_likelihoods(). summing pools first would
@@ -438,8 +460,8 @@ pack_tag_osa = function(family, like_type,
           for(r in 1:n_regions) {
             for(a in 1:n_age_pool) {
               for(s in 1:n_sex_pool) {
-                v = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
-                clean[[length(clean) + 1]] = round(v)   # integer count for cdf
+                tmp_recap = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
+                clean[[length(clean) + 1]] = round(tmp_recap)   # integer count for cdf
                 pos = pos + 1
                 if(return_labels) {
                   label_rows[[length(label_rows) + 1]] = tag_label_row(
@@ -458,51 +480,55 @@ pack_tag_osa = function(family, like_type,
                     last_in_group = NA
                   )
                 }
-              }
-            }
-          }
-        }
-      }
+              } # end s loop
+            } # end a loop
+          } # end r loop
+        } # end p loop
+      } # end f loop
       lengths = c(lengths, 0)  # count has no per-group determined bin
 
     } else {
 
-      # composition (multinomial or dm): build recap-cell vector in fit-loop order (f,p,a,s,r). Preallocate to avoid 'growing'
+      # composition (multinomial or dm), build recap-cell vector in fit-loop order (f,p,a,s,r). Preallocate to avoid 'growing'
       n_active_f = sum(use_fish_tagging[1:n_fish_fleets] == 1)
       n_cells = n_active_f * n_pop_pool * n_age_pool * n_sex_pool * n_regions
       obs_cells = numeric(n_cells)
-      ci = 0 # counter
+      cell_count = 0 # counter
 
       if(return_labels) cell_labels = vector("list", n_cells)
       for(f in 1:n_fish_fleets) {
         if(use_fish_tagging[f] != 1) next
-        for(p in 1:n_pop_pool) for(a in 1:n_age_pool) for(s in 1:n_sex_pool) {
-          for(r in 1:n_regions) {
-            ci = ci + 1
-            obs_cells[ci] = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
-            if(return_labels) {
-              cell_labels[[ci]] = tag_label_row(
-                fleet = f,
-                region = r,
-                pop_pool_i = p,
-                age_pool_i = a,
-                sex_pool_i = s,
-                tc = tc,
-                ry = ry,
-                rseas = rseas,
-                tr = tr,
-                ty = ty,
-                tseas = tseas,
-                is_tail = FALSE,
-                last_in_group = FALSE
-              )
-            }
-          }
-        }
-      }
+        for(p in 1:n_pop_pool) {
+          for(a in 1:n_age_pool) {
+            for(s in 1:n_sex_pool) {
+              for(r in 1:n_regions) {
+                cell_count = cell_count + 1
+                obs_cells[cell_count] = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
+                if(return_labels) {
+                  cell_labels[[cell_count]] = tag_label_row(
+                    fleet = f,
+                    region = r,
+                    pop_pool_i = p,
+                    age_pool_i = a,
+                    sex_pool_i = s,
+                    tc = tc,
+                    ry = ry,
+                    rseas = rseas,
+                    tr = tr,
+                    ty = ty,
+                    tseas = tseas,
+                    is_tail = FALSE,
+                    last_in_group = FALSE
+                  )
+                }
+              } # end r loop
+            } # end s loop
+          } # end a loop
+        } # end p loop
+      } # end f loop
 
       if(like_type %in% c(2,4)) {
-        # release-conditioned: normalize by tags released, append non-recap
+        # release-conditioned, normalize by tags released, append non-recap
         n_rel = sum(tagged_fish[tc,,,] + addtotag)
         prop  = obs_cells / n_rel
         tail  = 1 - sum(prop)
@@ -528,26 +554,27 @@ pack_tag_osa = function(family, like_type,
           )
         }
       } else {
-        # recapture-conditioned: normalize by total recaptures, no tail
+        # recapture-conditioned, normalize by total recaptures, no tail
         n_recap = sum(obs_recap[ry, rseas, tc, , , , , ] + addtotag)
         prop = obs_cells / n_recap
         g_counts = round(prop * n_recap)          # last cell determined
         if(return_labels) cell_labels[[n_cells]]$last_in_group = TRUE
       }
 
-      L = length(g_counts)
+      n_cats = length(g_counts)
       clean[[length(clean) + 1]] = g_counts
-      lengths = c(lengths, L)
-      grp_end = c(grp_end, pos + L)               # determined bin = last element
-      pos = pos + L
+      lengths = c(lengths, n_cats)
+      grp_end = c(grp_end, pos + n_cats)               # determined bin = last element
+      pos = pos + n_cats
       if(return_labels) label_rows[[length(label_rows) + 1]] = do.call(rbind, cell_labels)
     }
-  }
+  } # end grid_row loop
 
   vec = do.call(c, clean)
   labels = if(return_labels) do.call(rbind, label_rows) else NULL
-  list(vec = vec, grp_end = grp_end, lengths = lengths, labels = labels)
-}
+  return(list(vec = vec, grp_end = grp_end, lengths = lengths, labels = labels))
+
+} # end function
 
 #' Evaluate the conventional tag likelihood for OSA residuals
 #'
@@ -614,10 +641,10 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
   d_recap = dim(pred_recap)[4:8]
 
   k = 1
-  for(g in seq_len(nrow(grid))) {
-    tc = grid$tc[g]
-    ry = grid$ry[g]
-    rseas = grid$rseas[g]
+  for(grid_row in seq_len(nrow(grid))) {
+    tc = grid$tc[grid_row]
+    ry = grid$ry[grid_row]
+    rseas = grid$rseas[grid_row]
 
     # this event's predicted recaptures, pooled by both branches below
     pred_ev = array(pred_recap[ry,rseas,tc,,,,,], dim = d_recap)
@@ -634,7 +661,7 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
                 mu = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
                 if(like_type == 0) {          # Poisson
                   term = -RTMB::dpois(tracked[k], mu, log = TRUE)
-                } else {                      # NB (robust): var = mu + mu^2/theta -> size = exp(ln_theta)
+                } else {                      # NB (robust), var = mu + mu^2/theta -> size = exp(ln_theta)
                   term = -RTMB::dnbinom_robust(
                     x = tracked[k],
                     log_mu = log(mu),
@@ -644,31 +671,35 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
                 }
                 nLL_arr[ry,rseas,tc,r,f] = nLL_arr[ry,rseas,tc,r,f] + term
                 k = k + 1
-              }
-            }
-          }
-        }
-      }
+              } # end s loop
+            } # end a loop
+          } # end r loop
+        } # end p loop
+      } # end f loop
 
     } else {
-      # composition: rebuild predicted proportions in the same order, then
+      # composition, rebuild predicted proportions in the same order, then
       # dmultinom_osa / ddirmult_osa. build as a list rather than grow as a vec, to reduce overhead
       n_active_f = sum(use_fish_tagging[1:n_fish_fleets] == 1)
       n_cells = n_active_f * n_pop_pool * n_age_pool * n_sex_pool * n_regions
       cells = vector("list", n_cells)
-      ci = 0
+      cell_count = 0
       for(f in 1:n_fish_fleets) {
         if(use_fish_tagging[f] != 1) next
-        for(p in 1:n_pop_pool) for(a in 1:n_age_pool) for(s in 1:n_sex_pool) {
-          for(r in 1:n_regions) {
-            ci = ci + 1
-            cells[[ci]] = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
-          }
-        }
-      }
+        for(p in 1:n_pop_pool) {
+          for(a in 1:n_age_pool) {
+            for(s in 1:n_sex_pool) {
+              for(r in 1:n_regions) {
+                cell_count = cell_count + 1
+                cells[[cell_count]] = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
+              } # end r loop
+            } # end s loop
+          } # end a loop
+        } # end p loop
+      } # end f loop
       pred_cells = do.call(c, cells)
 
-      # DM total N matches fitting: released (2,4) vs total recaptures (3,5).
+      # DM total N matches fitting, released (2,4) vs total recaptures (3,5).
       # Both taken from RAW data, never sum(tracked[idx]) (S4 not summable).
       if(like_type %in% c(2,4)) {
         Ntot_dm = sum(tagged_fish[tc, , , ] + addtotag)          # tags released
@@ -680,16 +711,17 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
       }
       pprop = pprop / sum(pprop)                                  # ensure sums to 1
 
-      L   = length(pprop)
-      idx = k:(k + L - 1)
+      n_cats = length(pprop)
+      idx = k:(k + n_cats - 1)
 
       if(like_type %in% c(2,3)) {                   # Multinomial (discrete)
         nLL_arr[ry,rseas,tc,1,1] = -dmultinom_osa(tracked[idx], pprop, log = TRUE)
       } else {                                      # Dirichlet-multinomial (4,5)
         nLL_arr[ry,rseas,tc,1,1] = -ddirmult_osa(tracked[idx], pprop * exp(ln_theta) * Ntot_dm, log = TRUE)
       }
-      k = k + L
+      k = k + n_cats
     }
-  }
-  nLL_arr
-}
+  } # end grid_row loop
+  return(nLL_arr)
+
+} # end function

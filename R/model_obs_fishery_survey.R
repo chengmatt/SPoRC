@@ -52,7 +52,7 @@ get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_b
   for(b in 1:n_blk) {
     num[[b]] = 0
     den[[b]] = 0
-  }
+  } # end b loop
   for(i in 1:n_obs) {
     b = blk_yr[yr_obs[i]]
     if(q_type == 1) {
@@ -69,16 +69,21 @@ get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_b
   for(b in which(n_in_blk == 0)) {
     num[[b]] = pool_num
     den[[b]] = pool_den
-  }
+  } # end b loop
 
   q_blk = vector("list", n_blk)
-  for(b in 1:n_blk) q_blk[[b]] = if(q_type == 1) num[[b]] / den[[b]] else exp(num[[b]] / den[[b]])
+  for(b in 1:n_blk) {
+    q_blk[[b]] = if(q_type == 1) num[[b]] / den[[b]] else exp(num[[b]] / den[[b]])
+  } # end b loop
 
   q_yr = vector("list", n_yrs)
-  for(y in 1:n_yrs) q_yr[[y]] = q_blk[[blk_yr[y]]]
+  for(y in 1:n_yrs) {
+    q_yr[[y]] = q_blk[[blk_yr[y]]]
+  } # end y loop
 
-  do.call(c, q_yr)
-}
+  return(do.call(c, q_yr))
+
+} # end function
 
 #' Fishery observation model
 #'
@@ -129,6 +134,9 @@ get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_b
 #' @param Mrate Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
 #'   (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Used under
 #'   \code{move_timing = 2} when \code{NAA_int} is not given.
+#' @param move_steps The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+#'   (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+#'   season one step at \code{Mrate}).
 #' @param move_timing Order of movement and mortality within a season
 #'   (default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, catch is
 #'   taken from the season-integrated abundance (\code{NAA_int}).
@@ -219,6 +227,7 @@ get_fishery_observation_model <- function(
   fish_sel,
   ret_sel,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   seasdur = rep(1, n_seas),
   NAA_int = NULL,
@@ -245,6 +254,7 @@ get_fishery_observation_model <- function(
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  if(is.null(move_steps)) move_steps <- list(seas = seq_len(dim(NAA)[4]), len = rep(1, dim(NAA)[4]), Mrate = Mrate) # each season one step
   if(is.null(fish_q_type)) fish_q_type <- rep(0, n_fish_fleets)
   if(is.null(fish_len_comp_sel)) fish_len_comp_sel <- rep(0, n_fish_fleets)
   if(is.null(FishIdx_seas_Type)) FishIdx_seas_Type <- rep(0, n_fish_fleets)
@@ -260,10 +270,11 @@ get_fishery_observation_model <- function(
     for(p in 1:n_pop) {
       for(y in 1:n_yrs) {
         for(seas in 1:n_seas) {
+          step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
           for(a in 1:n_ages) {
             for(s in 1:n_sexes) {
               NAA_int[p,,y,seas,a,s] <- integrate_seas_abundance(NAA[p,,y,seas,a,s], ZAA[p,,y,seas,a,s],
-                                                                 Mrate[p,,,y,seas,a,s], seasdur[seas], expm_nsub = expm_nsub)
+                                                                 move_steps$Mrate[p,,,y,step_idx,a,s], seasdur[seas], expm_nsub = expm_nsub, len = move_steps$len[step_idx])
             } # end s loop
           } # end a loop
         } # end seas loop
@@ -276,7 +287,7 @@ get_fishery_observation_model <- function(
     array(NAA[,,1:n_yrs,,,, drop = FALSE] * (1 - exp(-ZAA)) / ZAA, dim = dim(ZAA))
   }
 
-  # Retained and dead discarded catch at age: F times the season-available abundance, spatial Baranov (season-integrated) under move_timing == 2
+  # Retained and dead discarded catch at age, F times the season-available abundance, spatial Baranov (season-integrated) under move_timing == 2
   # one product each, Avail repeating over fleets (the last dim); filling a slice at a time copies the whole array every time
   CAA <- ret_FAA * as.vector(Avail)
   DAA <- disc_FAA * as.vector(Avail)
@@ -288,8 +299,9 @@ get_fishery_observation_model <- function(
 
           # Analytically solved fleets read no ln_fish_q at all and get their
           # catchability filled in after the unscaled index exists, so hold them at 1.
-          if(fish_q_type[f] != 0) fish_q[r,y,f] <- 1
-          else {
+          if(fish_q_type[f] != 0) {
+            fish_q[r,y,f] <- 1
+          } else {
             fish_q_blk_idx <- fish_q_blocks[r,y,f] # get time-block catchability index
             ln_q_y <- ln_fish_q[r,fish_q_blk_idx,f]
             dev_y <- if(is.null(ln_fish_q_devs)) 0 else ln_fish_q_devs[r,y,f] # devs
@@ -302,7 +314,11 @@ get_fishery_observation_model <- function(
               for(s in 1:n_sexes) {
 
                 # the fleet's own key when the growth module built one, the shared data key otherwise
-                key_f <- if(is.null(SizeAgeTrans_fish)) SizeAgeTrans[p,r,y,seas,,,s] else SizeAgeTrans_fish[p,r,y,seas,,,s,f]
+                if(is.null(SizeAgeTrans_fish)) {
+                  key_f <- SizeAgeTrans[p,r,y,seas,,,s]
+                } else {
+                  key_f <- SizeAgeTrans_fish[p,r,y,seas,,,s,f]
+                }
                 if(fish_len_comp_sel[f] == 0) {
                   CAL[p,r,y,seas,,s,f] <- key_f %*% CAA[p,r,y,seas,,s,f] # Retained Catch at length
                   DAL[p,r,y,seas,,s,f] <- key_f %*% DAA[p,r,y,seas,,s,f] # Discarded Catch at length
@@ -315,7 +331,7 @@ get_fishery_observation_model <- function(
 
                 } else {
 
-                  # selectivity applied at length: the fish available over the season at each age are spread over length by the composition key, then taken length by length
+                  # selectivity applied at length. the fish available over the season at each age are spread over length by the composition key, then taken length by length
                   avail <- Avail[p,r,y,seas,,s] * Fmort[r,y,seas,f]
                   if(ret_selex_type == 1) { # if length based selex
                     ret_l <- ret_sel_l[r,y,,s,f]
@@ -428,7 +444,8 @@ get_fishery_observation_model <- function(
     PredDiscard = PredDiscard,
     PredFishIdx = PredFishIdx
   ))
-}
+
+} # end function
 
 #' Survey observation model
 #'
@@ -476,6 +493,9 @@ get_fishery_observation_model <- function(
 #' @param Mrate Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
 #'   (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Required under
 #'   \code{move_timing = 2}.
+#' @param move_steps The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+#'   (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+#'   season one step at \code{Mrate}).
 #' @param move_timing Order of movement and mortality within a season
 #'   (default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, the
 #'   numbers are advanced to the survey time with \code{\link{survey_state}}.
@@ -541,6 +561,7 @@ get_survey_observation_model <- function(
   WAA_srv,
   PredSrvIdx,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   seasdur = rep(1, n_seas),
   srv_idx_ages = NULL,
@@ -558,6 +579,7 @@ get_survey_observation_model <- function(
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  if(is.null(move_steps)) move_steps <- list(seas = seq_len(dim(NAA)[4]), len = rep(1, dim(NAA)[4]), Mrate = Mrate) # each season one step
   n_ages <- dim(NAA)[5]
   n_lens <- dim(SrvIAL)[5] # length bins, read off a container that is always allocated
 
@@ -574,12 +596,13 @@ get_survey_observation_model <- function(
     for(p in 1:n_pop) {
       for(y in 1:n_yrs) {
         for(seas in 1:n_seas) {
+          step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
           for(sf in 1:n_srv_fleets) {
             for(a in 1:n_ages_srv) {
               for(s in 1:n_sexes) {
                 SrvN[p,,y,seas,a,s,sf] <- survey_state(NAA[p,,y,seas,a,s], NULL, ZAA[p,,y,seas,a,s],
-                                                       Mrate[p,,,y,seas,a,s], seasdur[seas],
-                                                       t_srv[,seas,sf], move_timing, expm_nsub = expm_nsub)
+                                                       move_steps$Mrate[p,,,y,step_idx,a,s], seasdur[seas],
+                                                       t_srv[,seas,sf], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
               } # end s loop
             } # end a loop
           } # end sf loop
@@ -595,8 +618,9 @@ get_survey_observation_model <- function(
 
           # Analytically solved fleets read no ln_srv_q at all and get their
           # catchability filled in after the unscaled index exists, so hold them at 1.
-          if(srv_q_type[sf] != 0) srv_q[r,y,sf] <- 1
-          else {
+          if(srv_q_type[sf] != 0) {
+            srv_q[r,y,sf] <- 1
+          } else {
             srv_q_blk_idx <- srv_q_blocks[r,y,sf] # get time-block catchability index
             ln_q_y <- ln_srv_q[r,srv_q_blk_idx,sf]
             dev_y <- if(is.null(ln_srv_q_devs)) 0 else ln_srv_q_devs[r,y,sf] # devs
@@ -608,7 +632,11 @@ get_survey_observation_model <- function(
             # Convert length-selex to age-selex
             # the survey's own key when the growth module built one, the shared data key otherwise
             key_sf <- function(s) if(is.null(SizeAgeTrans_srv)) SizeAgeTrans[p,r,y,seas,,,s] else SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
-            if(srv_selex_type == 1) for(s in 1:n_sexes) srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
+            if(srv_selex_type == 1) {
+              for(s in 1:n_sexes) {
+                srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
+              } # end s loop
+            }
 
             if(move_timing == 2) {
               # Selectivity applies at the destination region, after propagation
@@ -621,13 +649,17 @@ get_survey_observation_model <- function(
               for(s in 1:n_sexes) {
                 if(is.null(srv_len_comp_sel) || srv_len_comp_sel[sf] == 0) {
                   SrvIAL[p,r,y,seas,,s,sf] <- key_sf(s) %*% SrvIAA[p,r,y,seas,,s,sf] # Survey index at length
-                  # joint survey index at length and age, built like the fishery arrays: each age
+                  # joint survey index at length and age, built like the fishery arrays, with each age
                   # column of P(len | age) scaled by the index at that age
                   if(do_caal == 1) Srv_caal[p,r,y,seas,,,s,sf] <- key_sf(s) * rep(SrvIAA[p,r,y,seas,,s,sf], each = n_lens) # Survey index at length and age
                 } else {
-                  # selectivity applied at length: the numbers present at the survey's timing spread
+                  # selectivity applied at length. the numbers present at the survey's timing spread
                   # over length by the composition key, then selected length by length
-                  present <- if(move_timing == 2) SrvN[p,r,y,seas,,s,sf] else NAA[p,r,y,seas,,s] * exp(-t_srv[r,seas,sf] * ZAA[p,r,y,seas,,s])
+                  if(move_timing == 2) {
+                    present <- SrvN[p,r,y,seas,,s,sf]
+                  } else {
+                    present <- NAA[p,r,y,seas,,s] * exp(-t_srv[r,seas,sf] * ZAA[p,r,y,seas,,s])
+                  }
                   joint <- (key_sf(s) * rep(present, each = n_lens)) * srv_sel_l[r,y,,s,sf] # [len, age]
                   SrvIAL[p,r,y,seas,,s,sf] <- rowSums(joint)
                   if(do_caal == 1) Srv_caal[p,r,y,seas,,,s,sf] <- joint
@@ -696,4 +728,5 @@ get_survey_observation_model <- function(
     Srv_caal = Srv_caal,
     PredSrvIdx = PredSrvIdx
   ))
-}
+
+} # end function

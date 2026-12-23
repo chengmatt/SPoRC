@@ -1,4 +1,4 @@
-# Initial age deviations read the marginal variance of the recruitment process, not its sd line: the settled
+# Initial age deviations read the marginal variance of the recruitment process, not its sd line, i.e. the settled
 # value under the arrows, or an ar1's stationary sd. Oracle is dense_dsem_margvar in helper-dsem.R at 1e-8.
 
 data("dusky_rtmb_model")
@@ -120,7 +120,7 @@ test_that("bias_year moves the init devs' center and not their spread", {
   expect_equal(on$settled, stat^2, tolerance = 1e-6)
   expect_equal(off$settled, stat^2, tolerance = 1e-6)
 
-  # only the center moves: the bias-corrected mean with the correction on, zero with it off
+  # only the center moves, to the bias-corrected mean with the correction on, zero with it off
   expect_equal(on$nLL, init_nLL_at(on$dev, stat), tolerance = 1e-10)
   expect_equal(off$nLL, -stats::dnorm(off$dev, 0, stat, log = TRUE), tolerance = 1e-10)
   expect_gt(max(abs(off$nLL - -stats::dnorm(off$dev, 0, sd_line, log = TRUE))), 1e-3)

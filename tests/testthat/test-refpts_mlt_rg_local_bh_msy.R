@@ -1,5 +1,5 @@
 # Beverton-Holt MSY solved region by region rather than over the whole stock, checked the same
-# way: a 500 year projection under the control rule settles exactly at Fmsy and Bmsy.
+# way, where a 500 year projection under the control rule settles exactly at Fmsy and Bmsy.
 
 library(SPoRC)
 library(testthat)

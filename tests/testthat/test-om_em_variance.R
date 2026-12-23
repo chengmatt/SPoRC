@@ -94,18 +94,18 @@ test_that("a dsem recruitment deviation carries half its marginal variance under
   sd_line <- 0.4
   rho <- 0.5
 
-  # conditional: the sd line is the innovation sd, so the settled correction exceeds half its square
+  # under conditional, the sd line is the innovation sd, so the settled correction exceeds half its square
   cond <- 0.5 * em_dsem_margvar(sd_line = sd_line, rho = rho, dsem_variance = "conditional")
   expect_equal(cond[1], 0.5 * sd_line^2, tolerance = 1e-8)                       # year one holds only its own shock
   expect_equal(cond[length(cond)], 0.5 * sd_line^2 / (1 - rho^2), tolerance = 1e-4) # settled on the stationary value
   expect_gt(cond[length(cond)], cond[1])
 
-  # marginal: every cell sits on the sd line, so the correction is flat and matches the iid form
+  # under marginal, every cell sits on the sd line, so the correction is flat and matches the iid form
   marg <- 0.5 * em_dsem_margvar(sd_line = sd_line, rho = rho, dsem_variance = "marginal")
   expect_equal(unique(round(marg, 8)), 0.5 * sd_line^2, tolerance = 1e-8)
 
   # a linked cell's penalty is the dsem density rather than Rec_nLL, so it cannot be profiled the way
-  # the other models are. test-dsem_objective.R holds the equivalence instead: a bare sd line at sigmaR
+  # the other models are. test-dsem_objective.R holds the equivalence instead, where a bare sd line at sigmaR
   # gives the same objective as the iid penalty, center included
 })
 

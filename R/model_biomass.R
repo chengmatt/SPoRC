@@ -17,8 +17,8 @@
 #' @param ZAA_s Total mortality over the season, with the same dimensions.
 #' @param natmort_s Natural mortality rate, with the same dimensions.
 #' @param spawn_move_s Natal homing movement
-#'   \code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, only used by a
-#'   single-season model with more than one population (\code{NULL} otherwise).
+#'   \code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, given when
+#'   \code{\link{spawn_move_on}} is true and \code{NULL} when fish spawn where they are.
 #' @param stray_rate_y This year's stray rates \code{[n_pop]}, only used by a model with
 #'   more than one population (\code{NULL} otherwise).
 #' @param t_spawn Fraction of the season elapsed at spawning.
@@ -28,8 +28,9 @@
 #' @param Movement_s Movement
 #'   \code{[n_pop x n_regions x n_regions x 1 x 1 x n_ages x n_sexes]}
 #'   (default = \code{NULL}, when movement does not happen at spawning).
-#' @param Mrate_s Movement rates, with the same dimensions as \code{Movement_s}
-#'   (default = \code{NULL}).
+#' @param Mrate_s The season's steps' movement rates
+#'   \code{[n_pop x n_regions x n_regions x 1 x n_steps x n_ages x n_sexes]} (default = \code{NULL}). A season
+#'   not split into steps is one step.
 #' @param move_timing Order of movement and mortality within a season
 #'   (default = \code{0}). Under \code{0} movement has already happened, while under
 #'   \code{1} and \code{2} the fish are advanced to the spawning time with
@@ -37,6 +38,7 @@
 #' @param do_recruits_move Whether age-1 fish move (default = \code{1}).
 #' @param expm_nsub How the matrix exponential is computed (default = \code{0}). See
 #'   \code{\link{mat_exp}}.
+#' @param len_s Each of the season's steps' share of it (default = \code{1}, the season is one step).
 #'
 #' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
 #'   \code{eff_SSB_y}.
@@ -64,7 +66,8 @@ biom_at_spawn = function(
   Mrate_s = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  len_s = 1
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -80,24 +83,28 @@ biom_at_spawn = function(
       for(a in 1:n_ages) {
         moves = (do_recruits_move == 1 || a > 1)
         for(s in 1:n_sexes) {
-          Mv = if(moves) Movement_s[p,,,1,1,a,s] else diag(n_regions)
-          Qv = if(moves) Mrate_s[p,,,1,1,a,s] else matrix(0, n_regions, n_regions)
-          tmp_NAA_spawn[p,,1,1,a,s] = spawn_state(tmp_NAA_spawn[p,,1,1,a,s], Mv,
-                                                  ZAA_s[p,,1,1,a,s], Qv, seasdur_seas, t_spawn, move_timing, expm_nsub = expm_nsub)
-          tmp_NAA0_spawn[p,,1,1,a,s] = spawn_state(tmp_NAA0_spawn[p,,1,1,a,s], Mv,
-                                                   natmort_s[p,,1,1,a,s] * seasdur_seas, Qv, seasdur_seas, t_spawn, move_timing, expm_nsub = expm_nsub)
+          tmp_move = if(moves) Movement_s[p,,,1,1,a,s] else diag(n_regions)
+          tmp_rate = if(moves) Mrate_s[p,,,1,,a,s] else array(0, c(n_regions, n_regions, length(len_s)))
+          tmp_NAA_spawn[p,,1,1,a,s] = spawn_state(tmp_NAA_spawn[p,,1,1,a,s], tmp_move,
+                                                  ZAA_s[p,,1,1,a,s], tmp_rate, seasdur_seas, t_spawn, move_timing, expm_nsub = expm_nsub, len = len_s)
+          tmp_NAA0_spawn[p,,1,1,a,s] = spawn_state(tmp_NAA0_spawn[p,,1,1,a,s], tmp_move,
+                                                   natmort_s[p,,1,1,a,s] * seasdur_seas, tmp_rate, seasdur_seas, t_spawn, move_timing, expm_nsub = expm_nsub, len = len_s)
         } # end s loop
       } # end a loop
     } # end p loop
   }
 
-  # If we are natal homing with 1 season
-  if(n_seas == 1 && n_pop > 1) {
+  # If fish move onto their spawning grounds before spawning biomass is counted
+  if(!is.null(spawn_move_s)) {
     # Get NAA during spawning
-    for(p in 1:n_pop) for(a in 1:n_ages) for(s in 1:n_sexes) {
-      tmp_NAA_spawn[p,,1,1,a,s] = tmp_NAA_spawn[p,,1,1,a,s] %*% spawn_move_s[p,,,1,a,s]
-      tmp_NAA0_spawn[p,,1,1,a,s] = tmp_NAA0_spawn[p,,1,1,a,s] %*% spawn_move_s[p,,,1,a,s]
-    } # end s loop
+    for(p in 1:n_pop) {
+      for(a in 1:n_ages) {
+        for(s in 1:n_sexes) {
+          tmp_NAA_spawn[p,,1,1,a,s] = tmp_NAA_spawn[p,,1,1,a,s] %*% spawn_move_s[p,,,1,a,s]
+          tmp_NAA0_spawn[p,,1,1,a,s] = tmp_NAA0_spawn[p,,1,1,a,s] %*% spawn_move_s[p,,,1,a,s]
+        } # end s loop
+      } # end a loop
+    } # end p loop
   }
 
   # Mortality discount up to spawning. Already folded into spawn_state above when
@@ -121,7 +128,9 @@ biom_at_spawn = function(
   if(move_timing == 0 || n_regions == 1) {
     mort_spawn = exp(-natmort_s[,, 1, 1, , 1, drop = FALSE] * t_spawn * seasdur_seas)
     mort_spawn = array(mort_spawn, dim = dim(SSB0_array)) # coerce array
-  } else mort_spawn = 1
+  } else {
+    mort_spawn = 1
+  }
   Dynamic_SSB0_y = apply(SSB0_array * mort_spawn, c(1,2), sum) # Dynamic B0
 
   if(n_sexes == 1) { # If single sex model, multiply SSB calculations by 0.5
@@ -136,7 +145,9 @@ biom_at_spawn = function(
 
     # get number of pops in a given region
     n_pop_in_region = array(0, dim = n_regions)
-    for(p in 1:n_pop) n_pop_in_region[natal_region[p]] = n_pop_in_region[natal_region[p]] + 1
+    for(p in 1:n_pop) {
+      n_pop_in_region[natal_region[p]] = n_pop_in_region[natal_region[p]] + 1
+    } # end p loop
 
     for(p2 in 1:n_pop) {
       for(p in 1:n_pop) {
@@ -146,17 +157,20 @@ biom_at_spawn = function(
           n_receivers = n_pop_in_region[natal_region[p2]]
           eff_SSB_y[p2] = eff_SSB_y[p2] + (stray_rate_y[p] / n_receivers) * SSB_y[p, natal_region[p2]]
         }
-      }
-    }
-  } else eff_SSB_y[1] = sum(SSB_y[1,])
+      } # end p loop
+    } # end p2 loop
+  } else {
+    eff_SSB_y[1] = sum(SSB_y[1,])
+  }
 
-  list(
+  return(list(
     Total_Biom_y = Total_Biom_y,
     SSB_y = SSB_y,
     Dynamic_SSB0_y = Dynamic_SSB0_y,
     eff_SSB_y = eff_SSB_y
-  )
-}
+  ))
+
+} # end function
 
 #' Compute biomass
 #'
@@ -181,6 +195,11 @@ biom_at_spawn = function(
 #'   (default = \code{NULL}).
 #' @param move_timing,do_recruits_move,expm_nsub Movement timing, whether age-1 fish move,
 #'   and how the matrix exponential is computed, as in \code{\link{biom_at_spawn}}.
+#' @param use_spawning_movement Whether \code{sgl_seas_spawning_movement} applies, as in
+#'   \code{\link{spawn_move_on}} (default = \code{NULL}).
+#' @param move_steps The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+#'   (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+#'   season one step at \code{Mrate}).
 #'
 #' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
 #'   \code{eff_SSB_y}.
@@ -208,13 +227,18 @@ compute_biom_y = function(
   Mrate = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 ) {
 
+  # which kinds of movement happen before spawning
   propagates = move_timing != 0 && n_regions > 1 # if movement happening
-  homes = n_seas == 1 && n_pop > 1 # if there is natal homing here
+  homes = spawn_move_on(use_spawning_movement, n_pop, n_seas) # if there is natal homing here
+  if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+  step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
-  biom_at_spawn(
+  return(biom_at_spawn(
     NAA_s = NAA[,,y,seas,,, drop = FALSE],
     NAA0_s = NAA0[,,y,seas,,, drop = FALSE],
     WAA_s = WAA[,,y,seas,,, drop = FALSE],
@@ -232,9 +256,28 @@ compute_biom_y = function(
     n_sexes = n_sexes,
     natal_region = natal_region,
     Movement_s = if(propagates) Movement[,,,y,seas,,, drop = FALSE] else NULL,
-    Mrate_s = if(propagates) Mrate[,,,y,seas,,, drop = FALSE] else NULL,
+    Mrate_s = if(propagates) move_steps$Mrate[,,,y,step_idx,,, drop = FALSE] else NULL,
     move_timing = move_timing,
     do_recruits_move = do_recruits_move,
-    expm_nsub = expm_nsub
-  )
-}
+    expm_nsub = expm_nsub,
+    len_s = move_steps$len[step_idx]
+  ))
+
+} # end function
+
+#' Whether fish move onto their spawning grounds before spawning biomass is counted
+#'
+#' The spawning movement in \code{sgl_seas_spawning_movement} only applies with more than one
+#' population. \code{use_spawning_movement} turns it on or off. A list built before that switch
+#' existed has none, and then the movement applies only in a single-season model, as it always did.
+#'
+#' @param use_spawning_movement \code{1} to apply the spawning movement, \code{0} not to, or
+#'   \code{NULL} to apply it only when \code{n_seas = 1}.
+#' @param n_pop,n_seas Number of populations and seasons.
+#'
+#' @return \code{TRUE} or \code{FALSE}.
+#' @keywords internal
+spawn_move_on = function(use_spawning_movement, n_pop, n_seas) {
+  if(is.null(use_spawning_movement)) use_spawning_movement = as.numeric(n_seas == 1) # lists built before the switch
+  return(n_pop > 1 && use_spawning_movement == 1)
+} # end function

@@ -1,4 +1,4 @@
-# A model with the population-specific data sources on: catch, fishery index, fishery comps,
+# A model with the population-specific data sources on, i.e. catch, fishery index, fishery comps,
 # survey index and survey comps. Nothing else in the suite turns those five on together.
 
 #' Build a model with the population-specific data sources fit
@@ -7,7 +7,7 @@
 #' regional ones, so a likelihood reading the wrong one of the pair moves a number.
 #'
 #' @param n_pop,n_regions,n_yrs,n_ages,n_seas,n_sexes,n_fish,n_srv Dimensions.
-#' @param like Index likelihood: \code{"lognormal"}, \code{"normal"} or \code{"mvn"}.
+#' @param like Index likelihood, \code{"lognormal"}, \code{"normal"} or \code{"mvn"}.
 #'   The regional and population-specific blocks split them up differently.
 #'
 #' @return An input list ready for \code{fit_model}.

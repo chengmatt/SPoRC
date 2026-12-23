@@ -1,6 +1,6 @@
 # Starting values stated on a bin scale have to be read on the bin scale the model is using.
 #
-# A double normal seeds its peak at the middle of the bin vector, which differs between ages and lengths:
+# A double normal seeds its peak at the middle of the bin vector, which differs between ages and lengths, so
 # on ages 1-6 and lengths 20-100, a peak read off the wrong vector lands at 3.5, below every length bin.
 
 selex_seed_input <- function(selex_type = "length", n_lens = 9) {

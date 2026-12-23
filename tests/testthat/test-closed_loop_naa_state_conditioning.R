@@ -1,4 +1,4 @@
-# Conditioning a closed loop on a fit with a state on the numbers at age: given the fit's random effects, the
+# Conditioning a closed loop on a fit with a state on the numbers at age, where, given the fit's random effects, the
 # operating model is handed each state cell's innovation, the fitted state over its prediction on the log scale
 # (1e-12). Without them nothing is handed over and a warning says the conditioning years will draw their own.
 
@@ -33,7 +33,7 @@ test_that("the fit's state innovations are handed to the operating model only wh
     list(closed_loop = closed_loop, warnings_seen = warnings_seen)
   }
 
-  # with the random effects: the innovation of every state cell, the same in both replicates
+  # with the random effects, this is the innovation of every state cell, the same in both replicates
   with_re <- condition(full[is_random])
   eta <- with_re$closed_loop$naa_eta_input # [pop, region, fitted year, season, age, sex, replicate]
   expect_equal(dim(eta), c(1, 1, dims$n_yrs, 1, dims$n_ages, 1, 2))
@@ -42,7 +42,7 @@ test_that("the fit's state innovations are handed to the operating model only wh
   expect_gt(max(abs(by_hand)), 0.1) # the state sits off its prediction
   expect_false(any(grepl("draw their own", with_re$warnings_seen)))
 
-  # without them: nothing to read, and the user is told
+  # without them, there is nothing to read, and the user is told
   without_re <- condition(NULL)
   expect_null(without_re$closed_loop$naa_eta_input)
   expect_true(any(grepl("draw their own", without_re$warnings_seen)))

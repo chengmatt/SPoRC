@@ -131,7 +131,7 @@ build_om <- function(move_timing, seed = 1234) {
     use_rinit = 0,
     ln_sigmaR = array(log(1e-4), dim = c(2, 1, N_REGIONS)),  # deterministic recruitment
     recruitment_opt = "mean_rec",
-    init_age_strc = 2   # iterative equilibrium: the general path, valid with movement
+    init_age_strc = 2   # iterative equilibrium, the general path, valid with movement
   )
 
   # Setup_Sim_Rec resets the movement fields, so assert them afterwards

@@ -1,4 +1,4 @@
-# The years mean recruitment is averaged over for SPR biomass reference points: calc_rec_yrs against the
+# The years mean recruitment is averaged over for SPR biomass reference points, with calc_rec_yrs against the
 # calc_rec_st_yr / rec_age window, the mean_rec it reports, and refusal of years outside the model.
 
 library(SPoRC)

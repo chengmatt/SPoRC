@@ -127,7 +127,7 @@ The MSY options need a model fit with a stock-recruitment relationship.}
 
 \item{sex_ratio_f}{Female proportion of recruits used in the per-recruit calculations
 for the reference points \code{[n_pop x n_regions]} (default = \code{NULL}). When
-\code{NULL}, it is taken from the model: the recruitment sex ratio averaged over the
+\code{NULL}, it is taken from the model, as the recruitment sex ratio averaged over the
 last \code{n_avg_yrs} years in a two-sex model, or 0.5 in a single-sex model.}
 
 \item{is_discard_fleet}{Indicator for whether each fishery fleet's catch is discarded

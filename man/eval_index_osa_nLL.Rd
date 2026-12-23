@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{eval_index_osa_nLL}
 \alias{eval_index_osa_nLL}
-\title{Lognormal index likelihoods for observations registered for OSA residuals}
+\title{Index likelihoods for observations registered for OSA residuals}
 \usage{
 eval_index_osa_nLL(
   nLL_arr,
@@ -14,19 +14,21 @@ eval_index_osa_nLL(
   const,
   pop,
   bias_correct_oe = 0,
-  seas_wt = NULL
+  seas_wt = NULL,
+  LikeType = NULL
 )
 }
 \arguments{
 \item{nLL_arr}{Likelihood array, regional or population-specific.}
 
-\item{obs_vec}{Observations, flattened and log scale, as returned by \code{RTMB::OBS}.}
+\item{obs_vec}{Observations, flattened, as returned by \code{RTMB::OBS}. Log scale
+unless the fleet is fit with a normal.}
 
 \item{obs_map}{Array index of each observation, from \code{arrayInd}.}
 
 \item{Pred}{Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.}
 
-\item{SD}{Index standard deviation, log scale.}
+\item{SD}{Index standard deviation, on the same scale as \code{obs_vec}.}
 
 \item{seas_Type}{Whether each fleet is fit to a total over seasons.}
 
@@ -38,13 +40,16 @@ eval_index_osa_nLL(
 \eqn{\sigma^2 / 2} from the log prediction (default = \code{0}).}
 
 \item{seas_wt}{Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).}
+
+\item{LikeType}{Likelihood code of each fleet, see \code{\link{get_index_nLL}} (default =
+\code{NULL}, every fleet lognormal). Fleets other than normal are fit on the log scale.}
 }
 \value{
 \code{nLL_arr} with the fitted cells filled.
 }
 \description{
 Evaluated after \code{RTMB::OBS} has replaced the observation vector, so the likelihood
-uses the same values the residuals are computed from. Observations are flattened and on
-the log scale.
+uses the same values the residuals are computed from. Observations are flattened, and are
+on the log scale unless the fleet is fit with a normal.
 }
 \keyword{internal}

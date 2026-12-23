@@ -11,7 +11,7 @@ year_discard_total(sim_env, r, y, f, sim, pops)
 
 \item{r, y, f, sim}{Region, year, fleet and replicate indices.}
 
-\item{pops}{Populations to sum: all of them for the regional data source, one for the
+\item{pops}{Populations to sum, either all of them for the regional data source, one for the
 population-specific one.}
 }
 \value{

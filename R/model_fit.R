@@ -27,19 +27,9 @@
 #'   gradients down (default = \code{3}). A step that would raise the largest absolute
 #'   gradient is not taken and the steps stop there. If a step fails, or the Hessian is
 #'   not finite (generally in a model that has not converged), the steps also stop without
-#'   a message, and the solution before that step is kept.
-#' @param newton_hessian How the Hessian for each Newton step is computed
-#'   (default = \code{"exact"}). Options:
-#'   \itemize{
-#'     \item \code{"exact"}: The exact Hessian (\code{obj$he}) for a fixed effects model,
-#'       or \code{\link[stats]{optimHess}} on the gradient when \code{random} is set
-#'     \item \code{"diff"}: \code{\link[stats]{optimHess}} on the gradient, for models
-#'       whose exact Hessian is too large to build. In place of a Newton step,
-#'       \code{nlminb} is rerun with the parameters rescaled by the Cholesky factor of the
-#'       inverse Hessian
-#'   }
-#'   The last Hessian is returned as \code{$hessian}, which can be passed to
-#'   \code{RTMB::sdreport(obj, hessian.fixed = obj$hessian)}.
+#'   a message, and the solution before that step is kept. The Hessian is exact
+#'   (\code{obj$he}) for a fixed effects model, and is from
+#'   \code{\link[stats]{optimHess}} on the gradient when \code{random} is set.
 #' @param silent Whether RTMB and optimizer output is suppressed (default = \code{FALSE}).
 #' @param do_optim Whether the model is optimized (default = \code{TRUE}). If
 #'   \code{FALSE}, the model is built and returned at the starting values without
@@ -133,7 +123,8 @@
 #'     \item{\code{provenance}}{Package version and commit that built the fit, see
 #'       \code{\link{fit_provenance}}}
 #'     \item{\code{hessian}}{Hessian from the last Newton step (\code{NULL} if none was
-#'       taken)}
+#'       taken), which can be passed to
+#'       \code{RTMB::sdreport(obj, hessian.fixed = obj$hessian)}}
 #'     \item{\code{sd_rep}}{The \code{sdreport} (only under \code{do_sdrep = TRUE})}
 #'     \item{\code{post_optim_sanity_checks}}{\code{TRUE} if every check passed and
 #'       \code{FALSE} otherwise (only under \code{do_sdrep = TRUE})}
@@ -154,7 +145,6 @@ fit_model <- function(
   mapping,
   random = NULL,
   newton_loops = 3,
-  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12),
@@ -205,7 +195,7 @@ fit_model <- function(
   data_fit <- data # new data object for fitting only
   if(proj_on) data_fit$proj_n_yrs <- 0 # set projection years to zero here if actually projection since the devs aren't actually fit
 
-  # tape settings are global to the session, so set them for the builds, newton steps and sdreport below and put the old ones back on exit
+  # tape settings are global to the session, so set them for the builds, newton steps and sdreport below and put the old ones back after
   if(!is.null(tape_config)) {
     old_tape_config <- RTMB::TapeConfig() # no arguments reads the current settings
     on.exit(RTMB::TapeConfig(old_tape_config), add = TRUE) # a list as the only argument restores all seven
@@ -245,42 +235,24 @@ fit_model <- function(
     )
 
     # newton steps
-    if(!newton_hessian %in% c("exact", "diff")) stop("newton_hessian must be exact or diff")
     tryCatch(expr =
                for(i in seq_len(newton_loops)) { # 1:0 would run two steps when asked for none
-                 g = as.numeric(obj$gr(optim$par))
+                 grad = as.numeric(obj$gr(optim$par))
 
-                 # differenced Hessian: nlminb again with each parameter in its own standard errors, par + C y, where the
-                 # surface is round; the remaining gain is tiny, so a tight tolerance
-                 if(newton_hessian == "diff") {
-                   h = stats::optimHess(optim$par, fn = obj$fn, gr = obj$gr, control = list(ndeps = rep(1e-5, length(g))))
-                   if(!all(is.finite(h))) break
-                   obj$hessian = h
-                   C = t(chol(solve(h)))
-                   x0 = optim$par
-                   scaled = stats::nlminb(0 * x0, function(y) obj$fn(x0 + C %*% y), function(y) as.numeric(obj$gr(x0 + C %*% y) %*% C),
-                                          control = utils::modifyList(nlminb_control, list(rel.tol = 1e-14)))
-                   optim$par[] = pmax(lower, pmin(upper, as.numeric(x0 + C %*% scaled$par)))
-                   optim$objective = as.numeric(obj$fn(optim$par))
-                   next
-                 }
-
-                 # the tape gives the Hessian exactly in one call; optimHess
-                 # differences the gradient once per parameter
-
+                 # the tape gives the Hessian exactly in one call while optimHess differences the gradient once per parameter
                  if(is.null(random)) {
-                   h = as.matrix(obj$he(optim$par)) # analytical hessian from obj
+                   hess = as.matrix(obj$he(optim$par)) # analytical hessian from obj
                  } else {
-                   h = stats::optimHess(optim$par, fn = obj$fn, gr = obj$gr)
+                   hess = stats::optimHess(optim$par, fn = obj$fn, gr = obj$gr) # do finite difference if re present
                  } # end if else for hessian source
 
                  # some second derivatives are undefined where the objective and
                  # gradient still are, showing up as a non-finite Hessian
-                 if(!all(is.finite(h))) break
+                 if(!all(is.finite(hess))) break
 
-                 obj$hessian = h
-                 new_par = pmax(lower, pmin(upper, optim$par - solve(h,g))) # keep Newton step within bounds
-                 if(max(abs(obj$gr(new_par))) >= max(abs(g))) break # a step that raises the gradient (an indefinite Hessian) is not taken
+                 obj$hessian = hess
+                 new_par = pmax(lower, pmin(upper, optim$par - solve(hess,grad))) # keep Newton step within bounds
+                 if(max(abs(obj$gr(new_par))) >= max(abs(grad))) break # a step that raises the gradient (an indefinite Hessian) is not taken
                  optim$par = new_par
                  optim$objective = as.numeric(obj$fn(optim$par))
                }
@@ -308,9 +280,8 @@ fit_model <- function(
     names(obj$env$last.par.best) <- names(obj$par)
   }
 
-  # RTMB records arithmetic only and an if in the an HCR or a cap is decided by R on the plain numbers (ad_value) while
-  # recording, so the record keeps the estiamtes bascially held at the starting values (B/B40 above one, catch over the cap).
-  # rebuild at the estimates
+  # RTMB records arithmetic only and an if statement in the an HCR or a cap is decided by R on the plain numbers (ad_value) while
+  # recording, so the record keeps the estiamtes bascially held at the starting values / optimized mle values
   if(proj_on) {
     obj_proj <- RTMB::MakeADFun(
       cmb(model, data), # use actual data (fitting + projection options to do the projections)
@@ -360,7 +331,8 @@ fit_model <- function(
   class(obj) <- c("sporc_fit", class(obj))
 
   return(obj)
-}
+
+} # end function
 
 #' Combine a model function and a data list for RTMB
 #'
@@ -376,63 +348,47 @@ fit_model <- function(
 #' @keywords internal
 cmb <- function(f, d) {
   function(p) f(p, d)
-}
+} # end function
 
 #' Check the tape settings passed to fit_model
-#'
-#' Checks \code{tape_config} and \code{tmb_config} before the model is built, so that a
-#' misspelled name or a bad value stops with an error naming the argument.
 #'
 #' @param tape_config \code{NULL} or a named list of \code{comparison}, \code{atomic} and
 #'   \code{vectorize}, as in \code{\link{fit_model}}.
 #' @param tmb_config \code{NULL} or a named list of TMB settings, as in
 #'   \code{\link{fit_model}}.
 #'
-#' @return \code{NULL}, invisibly. Stops on any name or value not allowed.
+#' @return \code{NULL}, invisibly. Stops if a name or value is not allowed.
 #'
 #' @keywords internal
 check_fit_tape_settings <- function(tape_config,
                                     tmb_config) {
 
-  # rtmb tape settings, each with the values RTMB::TapeConfig accepts
+  # check RTMB settings
   if(!is.null(tape_config)) {
-    tape_values <- list(comparison = c("NA", "forbid", "tape", "allow"), # how a comparison of two model quantities is recorded
-                        atomic = c("NA", "enable", "disable"), # matrix products and multivariate normal densities
-                        vectorize = c("NA", "disable", "enable")) # arithmetic, math functions, sums and sparse products
-
     if(!is.list(tape_config)) stop("tape_config must be NULL or a named list, such as list(vectorize = 'enable').")
-    tape_names <- names(tape_config)
-    if(is.null(tape_names)) tape_names <- rep("", length(tape_config))
-    bad_tape_names <- setdiff(tape_names, names(tape_values))
-    if(length(bad_tape_names) > 0) stop("tape_config takes only comparison, atomic and vectorize, not: ",
-                                        paste0("'", bad_tape_names, "'", collapse = ", "))
 
-    for(i in seq_along(tape_config)) {
-      setting_name <- tape_names[i] # comparison, atomic or vectorize
-      setting_value <- tape_config[[i]] # value asked for
-      if(!(is.character(setting_value) && length(setting_value) == 1 && setting_value %in% tape_values[[setting_name]])) {
-        stop("tape_config$", setting_name, " must be one of ",
-             paste0("'", tape_values[[setting_name]], "'", collapse = ", "), ".")
-      }
-    } # end i loop
+    # number of settings with an allowed name should be all of them
+    n_allowed <- sum(names(tape_config) %in% c("comparison", "atomic", "vectorize"))
+    if(n_allowed != length(tape_config)) stop("tape_config takes only comparison, atomic and vectorize.")
+
+    # check values
+    if(!all(tape_config$comparison %in% c("NA", "forbid", "tape", "allow"))) stop("tape_config$comparison must be one of 'NA', 'forbid', 'tape', 'allow'.")
+    if(!all(tape_config$atomic %in% c("NA", "enable", "disable"))) stop("tape_config$atomic must be one of 'NA', 'enable', 'disable'.")
+    if(!all(tape_config$vectorize %in% c("NA", "enable", "disable"))) stop("tape_config$vectorize must be one of 'NA', 'enable', 'disable'.")
   } # end if tape_config
 
-  # tmb settings, named as TMB::config reads them back for the RTMB library
+  # check TMB settings (TMB ignores a misspelled name without an error)
   if(!is.null(tmb_config)) {
-    tmb_names_allowed <- names(TMB::config(DLL = "RTMB")) # no settings reads the current ones
-
     if(!is.list(tmb_config)) stop("tmb_config must be NULL or a named list, such as list(tmbad.sparse_hessian_compress = 1).")
-    tmb_names <- names(tmb_config)
-    if(is.null(tmb_names)) tmb_names <- rep("", length(tmb_config))
-    bad_tmb_names <- setdiff(tmb_names, tmb_names_allowed)
-    if(length(bad_tmb_names) > 0) stop("tmb_config takes only ", paste0("'", sort(tmb_names_allowed), "'", collapse = ", "),
-                                       ", not: ", paste0("'", bad_tmb_names, "'", collapse = ", "))
 
+    tmb_names <- names(TMB::config(DLL = "RTMB")) # all TMB settings
+    n_allowed <- sum(names(tmb_config) %in% tmb_names)
+    if(n_allowed != length(tmb_config)) stop("tmb_config takes only ", paste(tmb_names, collapse = ", "), ".")
+
+    # check values
     for(i in seq_along(tmb_config)) {
-      setting_value <- tmb_config[[i]] # value asked for, 0 or 1 for a switch, a count for nthreads
-      if(!((is.numeric(setting_value) || is.logical(setting_value)) && length(setting_value) == 1 && !is.na(setting_value))) {
-        stop("tmb_config$", tmb_names[i], " must be a single number or TRUE/FALSE.")
-      }
+      tmb_value <- tmb_config[[i]]
+      if(length(tmb_value) != 1 || is.na(tmb_value) || is.character(tmb_value)) stop("tmb_config$", names(tmb_config)[i], " must be a single number or TRUE/FALSE.")
     } # end i loop
   } # end if tmb_config
 
@@ -440,47 +396,44 @@ check_fit_tape_settings <- function(tape_config,
 
 } # end function
 
-#' Record which SPoRC build produced a fit
+#' Get the SPoRC version and commit used for a fit
 #'
-#' Reads the package version and, for an install from GitHub (through remotes or pak), the
-#' commit it was built from. Under \code{devtools::load_all} from a git checkout, the
-#' commit is that checkout's current commit, and a plain local install gives \code{NA}. A
-#' saved fit then shows which code made it.
+#' The commit comes from the GitHub install, or from the local git repository under
+#' \code{devtools::load_all}. It is \code{NA} for any other install.
 #'
-#' @return Named list: \code{package_version}, \code{commit_sha} (40 character hash or
-#'   \code{NA}), \code{commit_source} (\code{"github"}, \code{"local_git"} or
-#'   \code{"unknown"}), \code{r_version}, \code{rtmb_version} and \code{fit_time}.
+#' @return Named list: \code{package_version}, \code{commit_sha}, \code{commit_source}
+#'   (\code{"github"}, \code{"local_git"} or \code{"unknown"}), \code{r_version},
+#'   \code{rtmb_version} and \code{fit_time}.
 #'
 #' @keywords internal
 fit_provenance <- function() {
-  sha <- utils::packageDescription("SPoRC")$RemoteSha
-  source <- if(is.null(sha)) "unknown" else "github"
 
-  # load_all carries no remote fields and points system.file at inst/, so look for the
-  # checkout there and one level up, and ask git for its HEAD
-  if(is.null(sha)) {
-    root <- system.file(package = "SPoRC")
-    repo <- c(root, dirname(root))
-    repo <- repo[file.exists(file.path(repo, ".git"))]
-    if(length(repo) > 0 && nzchar(Sys.which("git"))) {
-      head <- tryCatch(
-        suppressWarnings(system2("git", c("-C", shQuote(repo[1]), "rev-parse", "HEAD"),
-                                 stdout = TRUE, stderr = FALSE)),
-        error = function(e) character(0)
-      )
-      if(length(head) == 1 && grepl("^[0-9a-f]{40}$", head)) {
-        sha <- head
-        source <- "local_git"
-      }
+  commit_sha <- utils::packageDescription("SPoRC")$RemoteSha # only there if installed from GitHub
+  commit_source <- "github"
+
+  # not installed from GitHub, so look for a local git repository
+  if(is.null(commit_sha)) {
+    commit_sha <- NA
+    commit_source <- "unknown"
+    pkg_dir <- find.package("SPoRC") # the repository itself under load_all
+
+    if(file.exists(file.path(pkg_dir, ".git"))) {
+      # NA if git is not installed or fails, so that a finished fit is still returned
+      commit_sha <- tryCatch(system2("git", c("-C", shQuote(pkg_dir), "rev-parse", "HEAD"), stdout = TRUE, stderr = FALSE),
+                             error = function(e) NA, warning = function(w) NA)
+      if(!is.na(commit_sha)) commit_source <- "local_git"
     }
-  }
+  } # end if not from GitHub
 
-  list(
+  provenance <- list(
     package_version = as.character(utils::packageVersion("SPoRC")),
-    commit_sha = if(is.null(sha)) NA_character_ else sha,
-    commit_source = source,
+    commit_sha = commit_sha,
+    commit_source = commit_source,
     r_version = R.version.string,
     rtmb_version = as.character(utils::packageVersion("RTMB")),
     fit_time = Sys.time()
   )
-}
+
+  return(provenance)
+
+} # end function

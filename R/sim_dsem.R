@@ -1,6 +1,6 @@
 # Operating model
 #
-# dsem series in the operating model: covariates and linked deviations drawn jointly for every
+# dsem series in the operating model, with covariates and linked deviations drawn jointly for every
 # replicate in Setup_sim_env, then written into the arrays the population loop reads.
 
 #' Set up dsem series in the operating model
@@ -69,7 +69,7 @@
 #' @param dsem_cov_mu From scratch, a named vector of covariate means, one per covariate
 #'   (default = \code{NULL}, zero).
 #' @param dsem_cov_obs_sd From scratch, a named vector of each covariate's observation error
-#'   on its family's scale: the sd for \code{"normal"}, the CV for \code{"gamma"}, the
+#'   on its family's scale, which is the sd for \code{"normal"}, the CV for \code{"gamma"}, the
 #'   log-scale sd for \code{"lognormal"} and the dispersion for \code{"tweedie"}
 #'   (default = \code{NULL}, \code{NA}, observed without error).
 #' @param dsem_cov_family From scratch, a named vector of the family each covariate's
@@ -132,7 +132,7 @@ Setup_Sim_DSEM <- function(sim_list,
 
   # From Scratch ------------------------------------------------------------
 
-  # arrows and values stand in for a fit: a data list and parameter list are built from them, with the
+  # arrows and values stand in for a fit. a data list and parameter list are built from them, with the
   # link table read off the operating model's own arrays, and the rest of the function runs as from a fit
   if(is.null(data)) {
 
@@ -166,7 +166,10 @@ Setup_Sim_DSEM <- function(sim_list,
   n_cov <- length(data$dsem_cov_var_idx)
 
   process_table <- dsem_process_table()
-  table_par <- vapply(process_table, function(entry) entry$par, "")
+  table_par <- rep("", length(process_table)) # the parameter array of each process
+  for(i in seq_along(process_table)) {
+    table_par[i] <- process_table[[i]]$par
+  } # end i loop
   link_entry <- process_table[match(data$dsem_link_par, table_par)] # the process each linked series belongs to
 
   growth_linked <- any(data$dsem_link_par %in% c("ln_growth_devs", "ln_growth_semipar_devs"))
@@ -249,7 +252,11 @@ Setup_Sim_DSEM <- function(sim_list,
   } # end if recruitment is declared
 
   sim_list$dsem_cov_family <- data$dsem_cov_family
-  sim_list$dsem_cov_link <- if(is.null(data$dsem_cov_link)) dsem_default_link(data$dsem_cov_family) else data$dsem_cov_link
+  if(is.null(data$dsem_cov_link)) {
+    sim_list$dsem_cov_link <- dsem_default_link(data$dsem_cov_family)
+  } else {
+    sim_list$dsem_cov_link <- data$dsem_cov_link
+  }
   sim_list$dsem_cov_var_idx <- data$dsem_cov_var_idx
 
   # a known sd per year for the fixed-sd normal, reused past the fit at its last given value
@@ -273,7 +280,11 @@ Setup_Sim_DSEM <- function(sim_list,
     sim_list[[field_name]] <- data[[field_name]]
   } # end field_name loop
 
-  sim_list$dsem_link_sim_par <- vapply(link_entry, function(entry) entry$sim_par, "") # the array each series is written into
+  dsem_link_sim_par <- rep("", length(link_entry)) # the array each series is written into
+  for(s in seq_along(link_entry)) {
+    dsem_link_sim_par[s] <- link_entry[[s]]$sim_par
+  } # end s loop
+  sim_list$dsem_link_sim_par <- dsem_link_sim_par
   sim_list$dsem_cov_use <- dsem_cov_use
   sim_list$dsem_n_cond_yrs <- if(condition_on_fit) n_fit_yrs else 0 # leading years kept at the fit
 
@@ -282,8 +293,12 @@ Setup_Sim_DSEM <- function(sim_list,
   # the correction on a linked recruitment cell uses the covariate years the estimation model is
   # given, and the years before a linked series starts
   x_known <- matrix(FALSE, n_sim_yrs, length(data$dsem_model$variables))
-  for(k in seq_len(n_cov)) x_known[dsem_cov_use[,k] == 1, data$dsem_cov_var_idx[k]] <- TRUE
-  for(s in seq_along(data$dsem_link_par)) x_known[seq_len(min(data$dsem_link_row[[s]]) - 1), data$dsem_link_col[s]] <- TRUE
+  for(k in seq_len(n_cov)) {
+    x_known[dsem_cov_use[,k] == 1, data$dsem_cov_var_idx[k]] <- TRUE
+  } # end k loop
+  for(s in seq_along(data$dsem_link_par)) {
+    x_known[seq_len(min(data$dsem_link_row[[s]]) - 1), data$dsem_link_col[s]] <- TRUE
+  } # end s loop
   sim_list$dsem_x_known <- x_known
 
   # a ramp cannot sit alongside a declared dsem, so the switch alone decides, on both sides
@@ -299,7 +314,9 @@ Setup_Sim_DSEM <- function(sim_list,
   if(isTRUE(sim_list$rec_margvar_on) && "rec" %in% data$dsem_declared && !is.null(sim_list$ln_sigmaR)) {
 
     init_mu_grid <- matrix(0, n_sim_yrs, length(data$dsem_model$variables)) # a moderating series sits at its mean
-    for(k in seq_len(n_cov)) init_mu_grid[,data$dsem_cov_var_idx[k]] <- pars$dsem_mu[data$dsem_cov_var_idx[k]]
+    for(k in seq_len(n_cov)) {
+      init_mu_grid[,data$dsem_cov_var_idx[k]] <- pars$dsem_mu[data$dsem_cov_var_idx[k]]
+    } # end k loop
 
     init_margvar <- get_dsem_margvar(pars$dsem_beta, pars$ln_dsem_sd, init_mu_grid, data$dsem_model,
                                      get_dsem_cells(data$dsem_model, n_sim_yrs), as.vector(x_known))
@@ -314,34 +331,41 @@ Setup_Sim_DSEM <- function(sim_list,
   } # end if recruitment is linked
 
   # fitted values of every series, the cells a conditioned draw is given
-  one_x_fit <- function(pr, rp) {
+  one_x_fit <- function(par_fit, rep_fit) {
 
     x_fit <- matrix(0, n_fit_yrs, length(data$dsem_model$variables))
-    for(k in seq_len(n_cov)) x_fit[,data$dsem_cov_var_idx[k]] <- pr$dsem_x[1:n_fit_yrs,data$dsem_cov_var_idx[k]]
+    for(k in seq_len(n_cov)) {
+      x_fit[,data$dsem_cov_var_idx[k]] <- par_fit$dsem_x[1:n_fit_yrs,data$dsem_cov_var_idx[k]]
+    } # end k loop
 
     for(s in seq_along(data$dsem_link_par)) {
 
       fit_rows <- data$dsem_link_row[[s]][data$dsem_link_row[[s]] <= n_fit_yrs]
       cells <- data$dsem_link_cell[[s]][seq_along(fit_rows)]
-      value <- pr[[data$dsem_link_par[s]]][cells]
+      value <- par_fit[[data$dsem_link_par[s]]][cells]
 
       # the arrows describe the state less its prediction, not the state
-      if(data$dsem_link_par[s] == "ln_NAA" && !is.null(rp$NAA_pred)) value <- value - log(rp$NAA_pred[cells])
+      if(data$dsem_link_par[s] == "ln_NAA" && !is.null(rep_fit$NAA_pred)) value <- value - log(rep_fit$NAA_pred[cells])
 
       x_fit[fit_rows,data$dsem_link_col[s]] <- value
 
     } # end s loop
 
-    x_fit
+    return(x_fit)
 
   } # end one_x_fit
 
   # one grid per replicate, or the single fitted grid when nothing is given per replicate
-  sim_list$dsem_x_fit <- if(is.null(pars_by_sim)) one_x_fit(pars, rep) else {
-    array(unlist(lapply(seq_along(pars_by_sim), function(i)
-            one_x_fit(pars_by_sim[[i]], if(is.null(rep_by_sim)) rep else rep_by_sim[[i]]))),
-          dim = c(n_fit_yrs, length(data$dsem_model$variables), length(pars_by_sim)))
-  }
+  if(is.null(pars_by_sim)) {
+    sim_list$dsem_x_fit <- one_x_fit(pars, rep)
+  } else {
+    dsem_x_fit <- array(0, dim = c(n_fit_yrs, length(data$dsem_model$variables), length(pars_by_sim)))
+    for(i in seq_along(pars_by_sim)) {
+      tmp_rep <- if(is.null(rep_by_sim)) rep else rep_by_sim[[i]]
+      dsem_x_fit[,,i] <- one_x_fit(pars_by_sim[[i]], tmp_rep)
+    } # end i loop
+    sim_list$dsem_x_fit <- dsem_x_fit
+  } # end if one grid per replicate
 
   # Deviation Arrays the Operating Model Lacks ------------------------------
 
@@ -357,11 +381,7 @@ Setup_Sim_DSEM <- function(sim_list,
     n_fit_dev_yrs <- dim(dev_array)[yr_dim]
 
     # cut the years the operating model does not run
-    if(n_fit_dev_yrs > n_sim_yrs) {
-      keep_levels <- lapply(dim(dev_array), seq_len)
-      keep_levels[[yr_dim]] <- seq_len(n_sim_yrs)
-      dev_array <- do.call("[", c(list(dev_array), keep_levels, list(drop = FALSE)))
-    }
+    if(n_fit_dev_yrs > n_sim_yrs) dev_array <- truncate_years(dev_array, n_sim_yrs, yr_dim)
 
     if(n_fit_dev_yrs < n_sim_yrs) dev_array <- extend_years(dev_array, n_sim_yrs - n_fit_dev_yrs, yr_dim, "zeros")
     sim_list[[par_name]] <- array(dev_array, dim = c(dim(dev_array), sim_list$n_sims)) # replicate dim last
@@ -482,7 +502,11 @@ scratch_dsem_fit <- function(sim_list,
 
   # every name in the arrows that is not a series is a covariate, given a mean and, when asked, a measurement sd
   tokens <- unique(unlist(regmatches(arrow_text, gregexpr("[A-Za-z][A-Za-z0-9_.]*", arrow_text))))
-  cov_names <- if(is.null(dsem_cov_mu)) setdiff(tokens, c(link$offered, "NA", names(dsem_values))) else names(dsem_cov_mu)
+  if(is.null(dsem_cov_mu)) {
+    cov_names <- setdiff(tokens, c(link$offered, "NA", names(dsem_values)))
+  } else {
+    cov_names <- names(dsem_cov_mu)
+  }
 
   if(is.null(dsem_cov_mu)) dsem_cov_mu <- stats::setNames(rep(0, length(cov_names)), cov_names)
   if(is.null(dsem_cov_obs_sd)) dsem_cov_obs_sd <- stats::setNames(rep(NA, length(cov_names)), cov_names)
@@ -506,16 +530,16 @@ scratch_dsem_fit <- function(sim_list,
     stop("An sd in dsem_values must be positive; sds are given on the natural scale.")
   }
 
-  # the family each covariate is observed through: without one, an sd means normal error and NA means known
+  # the family each covariate is observed through. without one, an sd means normal error and NA means known
   if(is.null(dsem_cov_family)) {
     dsem_cov_family <- stats::setNames(ifelse(is.na(dsem_cov_obs_sd[cov_names]), "fixed", "normal"), cov_names)
   }
 
-  family_code <- unname(dsem_family_codes()[dsem_cov_family[cov_names]])
+  family_code <- unname(dsem_family_codes[dsem_cov_family[cov_names]])
 
   if(any(is.na(family_code))) {
     stop("dsem_cov_family should name every covariate with one of '",
-         paste(names(dsem_family_codes()), collapse = "', '"), "'.")
+         paste(names(dsem_family_codes), collapse = "', '"), "'.")
   }
 
   needs_sd <- family_code %in% c(1, 4, 5, 6, 7) & is.na(dsem_cov_obs_sd[cov_names]) # every family but fixed, binomial and poisson
@@ -526,11 +550,15 @@ scratch_dsem_fit <- function(sim_list,
          paste(cov_names[needs_sd], collapse = ", "))
   }
 
-  link_code <- if(is.null(dsem_cov_link)) dsem_default_link(family_code) else unname(dsem_link_codes()[dsem_cov_link[cov_names]])
+  if(is.null(dsem_cov_link)) {
+    link_code <- dsem_default_link(family_code)
+  } else {
+    link_code <- unname(dsem_link_codes[dsem_cov_link[cov_names]])
+  }
 
   if(any(is.na(link_code))) {
     stop("dsem_cov_link should name every covariate with one of '",
-         paste(names(dsem_link_codes()), collapse = "', '"), "'.")
+         paste(names(dsem_link_codes), collapse = "', '"), "'.")
   }
 
   if(is.null(dsem_cov_tweedie_p)) dsem_cov_tweedie_p <- stats::setNames(rep(1.5, length(cov_names)), cov_names)
@@ -546,7 +574,9 @@ scratch_dsem_fit <- function(sim_list,
 
   # the fixed-sd normal takes one sd in every year, and no other family has one
   cov_fixed_sd <- matrix(NA, n_yrs, length(cov_names))
-  for(k in seq_along(cov_names)) if(family_code[k] == 5) cov_fixed_sd[,k] <- dsem_cov_obs_sd[cov_names[k]]
+  for(k in seq_along(cov_names)) {
+    if(family_code[k] == 5) cov_fixed_sd[,k] <- dsem_cov_obs_sd[cov_names[k]]
+  } # end k loop
 
   data <- list(years = seq_len(n_yrs),
                n_pop = sim_list$n_pop,
@@ -584,7 +614,9 @@ scratch_dsem_fit <- function(sim_list,
 
   pars$ln_RecDevs <- fit_input$par$ln_RecDevs
   if(!is.null(fit_input$par$ln_NAA)) pars$ln_NAA <- fit_input$par$ln_NAA
-  for(nm in q_dev_par_names()) if(!is.null(fit_input$par[[nm]])) pars[[nm]] <- fit_input$par[[nm]]
+  for(nm in q_dev_par_names()) {
+    if(!is.null(fit_input$par[[nm]])) pars[[nm]] <- fit_input$par[[nm]]
+  } # end nm loop
 
   return(list(data = data, pars = pars))
 
@@ -622,7 +654,11 @@ draw_dsem_recursive <- function(dsem_model,
   if(any(arrows$lag < 0)) stop("An arrow reads a later year, so the grid cannot be drawn forward in time. Draw from the precision instead.")
 
   x <- array(0, dim = c(n_yrs, n_vars, n_sims))
-  if(n_cond > 0) for(sim in 1:n_sims) x[1:n_cond,,sim] <- x_known[1:n_cond,]
+  if(n_cond > 0) {
+    for(sim in 1:n_sims) {
+      x[1:n_cond,,sim] <- x_known[1:n_cond,]
+    } # end sim loop
+  }
 
   for(yr in seq_len(n_yrs)) {
 
@@ -645,7 +681,9 @@ draw_dsem_recursive <- function(dsem_model,
       if(arrows$mod_idx[i_sd] > 0) {
         sd_yr <- x[yr,arrows$mod_idx[i_sd],]
         if(isTRUE(dsem_model$mod_var_logscale)) sd_yr <- exp(sd_yr)
-      } else sd_yr <- arrow_value[i_sd]
+      } else {
+        sd_yr <- arrow_value[i_sd]
+      }
 
       x[yr,j,] <- value + stats::rnorm(n_sims, 0, abs(sd_yr))
 
@@ -685,7 +723,9 @@ draw_dsem_sim <- function(sim_env) {
 
   # zero for a linked series, since it is a deviation (for the state series, its innovation)
   mu_grid <- matrix(0, n_yrs, n_vars)
-  for(k in seq_len(n_cov)) mu_grid[,sim_env$dsem_cov_var_idx[k]] <- sim_env$dsem_mu[sim_env$dsem_cov_var_idx[k]]
+  for(k in seq_len(n_cov)) {
+    mu_grid[,sim_env$dsem_cov_var_idx[k]] <- sim_env$dsem_mu[sim_env$dsem_cov_var_idx[k]]
+  } # end k loop
 
   # extract out indexing stuff
   rec_links <- which(sim_env$dsem_link_par == "ln_RecDevs")
@@ -754,9 +794,10 @@ draw_dsem_sim <- function(sim_env) {
     arrow_value <- get_dsem_arrow_values(sim_env$dsem_beta, sim_env$ln_dsem_sd, sim_env$dsem_model)
 
     if(one_grid_per_sim) {
-      per_sim <- lapply(seq_len(n_sims), function(sim)
-        draw_dsem_recursive(sim_env$dsem_model, arrow_value, mu_grid, 1, n_cond, x_known[,,sim]))
-      x_sim <- array(unlist(per_sim), dim = c(n_yrs, n_vars, n_sims))
+      x_sim <- array(0, dim = c(n_yrs, n_vars, n_sims))
+      for(sim in seq_len(n_sims)) {
+        x_sim[,,sim] <- draw_dsem_recursive(sim_env$dsem_model, arrow_value, mu_grid, 1, n_cond, x_known[,,sim])
+      } # end sim loop
     } else {
       x_sim <- draw_dsem_recursive(sim_env$dsem_model, arrow_value, mu_grid, n_sims, n_cond, x_known[,,1])
     } # end if one grid per replicate
@@ -881,8 +922,16 @@ draw_dsem_sim <- function(sim_env) {
 
   for(k in seq_len(n_cov)) {
     state <- x_sim[,sim_env$dsem_cov_var_idx[k],,drop = FALSE] # [year, 1, sim]
-    tweedie_p <- if(is.null(sim_env$logit_dsem_tweedie_p)) 1.5 else 1 + stats::plogis(sim_env$logit_dsem_tweedie_p[k])
-    link <- if(is.null(sim_env$dsem_cov_link)) dsem_default_link(sim_env$dsem_cov_family[k]) else sim_env$dsem_cov_link[k]
+    if(is.null(sim_env$logit_dsem_tweedie_p)) {
+      tweedie_p <- 1.5
+    } else {
+      tweedie_p <- 1 + stats::plogis(sim_env$logit_dsem_tweedie_p[k])
+    }
+    if(is.null(sim_env$dsem_cov_link)) {
+      link <- dsem_default_link(sim_env$dsem_cov_family[k])
+    } else {
+      link <- sim_env$dsem_cov_link[k]
+    }
     fixed_sd <- if(is.null(sim_env$dsem_cov_fixed_sd)) NULL else sim_env$dsem_cov_fixed_sd[,k]
     observed <- draw_dsem_cov_obs(state, sim_env$dsem_cov_family[k], link, exp(sim_env$ln_dsem_obs_sd[k]), tweedie_p, fixed_sd)
     observed[sim_env$dsem_cov_use[,k] == 0,,] <- NA # years this covariate is not observed
@@ -947,9 +996,9 @@ draw_dsem_conditional <- function(dsem_cond,
                                   n_sims) {
 
   n_unknown <- length(dsem_cond$cond_mean)
-  z <- matrix(stats::rnorm(n_unknown * n_sims), n_unknown, n_sims) # independent standard normals
-  w <- Matrix::solve(dsem_cond$chol_uu, z, system = "Lt") # t(L)^-1 z
-  dev <- Matrix::solve(dsem_cond$chol_uu, w, system = "Pt") # t(P) t(L)^-1 z, covariance Q_uu^-1
+  std_devs <- matrix(stats::rnorm(n_unknown * n_sims), n_unknown, n_sims) # independent standard normals
+  scaled_devs <- Matrix::solve(dsem_cond$chol_uu, std_devs, system = "Lt") # t(L)^-1 z
+  dev <- Matrix::solve(dsem_cond$chol_uu, scaled_devs, system = "Pt") # t(P) t(L)^-1 z, covariance Q_uu^-1
 
   return(dsem_cond$cond_mean + as.matrix(dev))
 
@@ -980,7 +1029,7 @@ draw_dsem_cov_obs <- function(state,
 
   n <- length(state)
 
-  # the mean on the covariate's own scale: identity unless a link was asked for
+  # the mean on the covariate's own scale, identity unless a link was asked for
   mu <- switch(as.character(link),
                "1" = exp(state), # log
                "2" = stats::plogis(state), # logit

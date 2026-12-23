@@ -4,7 +4,7 @@
 # The question is what the assessment gets wrong, and how fast that goes away with substeps.
 #
 # The operating model is the one from test-integration_move_timing_diffusion.R, built by
-# helper-spatial_ctmc_om.R: everything the estimating model needs is known exactly, the generator is
+# helper-spatial_ctmc_om.R, where everything the estimating model needs is known exactly, the generator is
 # passed to the simulator directly, and the diffusion rate is the only free parameter.
 
 library(SPoRC)
@@ -16,7 +16,7 @@ library(Matrix)
 oms <- list("2" = build_om(2), "0" = build_om(0))
 
 # Report SSB at the generating parameters, with no estimation involved. This isolates the
-# forward distortion: how far the implicit operator moves the population itself.
+# forward distortion, i.e. how far the implicit operator moves the population itself.
 ssb_rel_err <- function(om, move_timing, nsub) {
   em <- build_em(om, move_timing, em_expm_nsub = nsub)
   pinned <- pin_at_truth(em, TRUE_LOG_THETA)
@@ -59,7 +59,7 @@ test_that("under move_timing 0 only the movement fractions are approximated", {
 
 test_that("an implicit estimation model inflates diffusion, and substeps remove the bias", {
   # the implicit solve spreads fish further per step at the same rate, so the likelihood answers
-  # by raising the rate, and that direction matters: a rate biased high is not a safe error
+  # by raising the rate, and that direction matters, since a rate biased high is not a safe error
   fit_theta <- function(nsub) {
     em <- build_em(oms[["2"]], 2, em_expm_nsub = nsub)
     pinned <- pin_at_truth(em, START_LOG_THETA)

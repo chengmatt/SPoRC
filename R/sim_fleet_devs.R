@@ -25,42 +25,44 @@ sim_sel_prefixes <- c(fish = "fishsel", ret = "retsel", srv = "srvsel")
 #' @keywords internal
 sim_selex_args <- function(type, data, pars) {
 
+  # names of this platform's fields
   stem <- sim_sel_prefixes[[type]] # fishsel, retsel or srvsel
   selex_type <- data[[paste0(type, "_selex_type")]]
-  list(selex_type = selex_type,
-       bins = if(isTRUE(selex_type == 1)) data$lens else data$ages, # selectivity at length runs over length bins
-       sel_blocks = data[[paste0(type, "_sel_blocks")]],
-       sel_model = data[[paste0(type, "_sel_model")]],
-       fixed_sel_pars = pars[[paste0(type, "_fixed_sel_pars")]],
-       cont_tv_sel = data[[paste0("cont_tv_", type, "_sel")]],
-       ln_seldevs = pars[[paste0("ln_", stem, "_devs")]],
-       use_fixed_sel = data[[paste0("use_fixed_", type, "_sel")]],
-       bin_devs = pars[[paste0("ln_", stem, "_bin_devs")]],
-       bin_dev_bins = data[[paste0(type, "_sel_bin_dev_bins")]],
-       sel_norm_bins = data[[paste0(type, "_sel_norm_bins")]],
-       sex_par_offset = data[[paste0(stem, "_sex_par_offset")]],
-       sex_scale_offset = data[[paste0(stem, "_sex_scale_offset")]],
-       sex_apical_offset = data[[paste0(stem, "_sex_apical_offset")]],
-       sex_scale = pars[[paste0("ln_", stem, "_sex_scale")]],
-       nselbins = data[[paste0(type, "_sel_bicubic_nselbins")]],
-       dbnrml_raw = data[[paste0(type, "_dbnrml_raw")]],
-       dbnrml_startbin = data[[paste0(type, "_dbnrml_startbin")]],
-       devs_additive = data[[paste0(type, "_sel_devs_additive")]],
-       zero_bins = data[[paste0(type, "_sel_zero_bins")]],
-       sel_input = data[[paste0(type, "_sel_input")]],
-       bicubic_Wbin = data[[paste0(type, "_sel_bicubic_Wbin")]],
-       bicubic_Wyr = data[[paste0(type, "_sel_bicubic_Wyr")]],
-       bicubic_binnodes = data[[paste0(type, "_sel_bicubic_binnodes")]],
-       bicubic_yrnodes = data[[paste0(type, "_sel_bicubic_yrnodes")]],
-       n_pop = data$n_pop,
-       n_regions = data$n_regions,
-       n_yrs = length(data$years),
-       n_proj_yrs_devs = if(is.null(data$n_proj_yrs_devs)) 0 else data$n_proj_yrs_devs,
-       n_seas = data$n_seas,
-       n_ages = length(data$ages),
-       n_lens = length(data$lens),
-       n_sexes = data$n_sexes,
-       n_fleets = if(type == "srv") data$n_srv_fleets else data$n_fish_fleets)
+  return(list(selex_type = selex_type,
+              bins = if(isTRUE(selex_type == 1)) data$lens else data$ages, # selectivity at length runs over length bins
+              sel_blocks = data[[paste0(type, "_sel_blocks")]],
+              sel_model = data[[paste0(type, "_sel_model")]],
+              fixed_sel_pars = pars[[paste0(type, "_fixed_sel_pars")]],
+              cont_tv_sel = data[[paste0("cont_tv_", type, "_sel")]],
+              ln_seldevs = pars[[paste0("ln_", stem, "_devs")]],
+              use_fixed_sel = data[[paste0("use_fixed_", type, "_sel")]],
+              bin_devs = pars[[paste0("ln_", stem, "_bin_devs")]],
+              bin_dev_bins = data[[paste0(type, "_sel_bin_dev_bins")]],
+              sel_norm_bins = data[[paste0(type, "_sel_norm_bins")]],
+              sex_par_offset = data[[paste0(stem, "_sex_par_offset")]],
+              sex_scale_offset = data[[paste0(stem, "_sex_scale_offset")]],
+              sex_apical_offset = data[[paste0(stem, "_sex_apical_offset")]],
+              sex_scale = pars[[paste0("ln_", stem, "_sex_scale")]],
+              nselbins = data[[paste0(type, "_sel_bicubic_nselbins")]],
+              dbnrml_raw = data[[paste0(type, "_dbnrml_raw")]],
+              dbnrml_startbin = data[[paste0(type, "_dbnrml_startbin")]],
+              devs_additive = data[[paste0(type, "_sel_devs_additive")]],
+              zero_bins = data[[paste0(type, "_sel_zero_bins")]],
+              sel_mean_std = data[[paste0(type, "_sel_mean_std")]],
+              sel_input = data[[paste0(type, "_sel_input")]],
+              bicubic_Wbin = data[[paste0(type, "_sel_bicubic_Wbin")]],
+              bicubic_Wyr = data[[paste0(type, "_sel_bicubic_Wyr")]],
+              bicubic_binnodes = data[[paste0(type, "_sel_bicubic_binnodes")]],
+              bicubic_yrnodes = data[[paste0(type, "_sel_bicubic_yrnodes")]],
+              n_pop = data$n_pop,
+              n_regions = data$n_regions,
+              n_yrs = length(data$years),
+              n_proj_yrs_devs = if(is.null(data$n_proj_yrs_devs)) 0 else data$n_proj_yrs_devs,
+              n_seas = data$n_seas,
+              n_ages = length(data$ages),
+              n_lens = length(data$lens),
+              n_sexes = data$n_sexes,
+              n_fleets = if(type == "srv") data$n_srv_fleets else data$n_fish_fleets))
 
 } # end function
 
@@ -145,30 +147,26 @@ Setup_Sim_Fleet_Devs <- function(sim_list, data, pars, random = NULL, pars_by_si
   # the data each draw reads, and the parameters, one list per replicate under a joint self test
   sim_list$fleet_devs_on <- c(F = F_on, dmr = dmr_on, sel_on)
   sim_list$fleet_dev_data <- data
-  par_list <- function(p) p[intersect(names(p), c("ln_F_mean", "ln_F_devs", "ln_sigmaF", "Fdev_rho", "logit_dmr_mean", "logit_dmr_devs", "ln_sigma_dmr",
-                                                  unlist(lapply(names(sim_sel_prefixes), function(type) {
-                                                    stem <- sim_sel_prefixes[[type]]
-                                                    c(paste0(type, "_fixed_sel_pars"), paste0("ln_", stem, c("_devs", "_bin_devs", "_sex_scale")),
-                                                      paste0(stem, c("_pe_pars", "_bin_devs_pe_pars")))
-                                                  }))))]
-  sim_list$fleet_dev_pars <- if(is.null(pars_by_sim)) list(par_list(pars)) else lapply(pars_by_sim, par_list)
+  fleet_par_names <- c(
+    "ln_F_mean", "ln_F_devs", "ln_sigmaF", "Fdev_rho", # fishing mortality
+    "logit_dmr_mean", "logit_dmr_devs", "ln_sigma_dmr", # discard mortality
+    "fish_fixed_sel_pars", "ln_fishsel_devs", "ln_fishsel_bin_devs", "ln_fishsel_sex_scale", "fishsel_pe_pars", "fishsel_bin_devs_pe_pars", # total selectivity
+    "ret_fixed_sel_pars", "ln_retsel_devs", "ln_retsel_bin_devs", "ln_retsel_sex_scale", "retsel_pe_pars", "retsel_bin_devs_pe_pars", # retained selectivity
+    "srv_fixed_sel_pars", "ln_srvsel_devs", "ln_srvsel_bin_devs", "ln_srvsel_sex_scale", "srvsel_pe_pars", "srvsel_bin_devs_pe_pars" # survey selectivity
+  )
+
+  # keep only the fleet parameters
+  if(is.null(pars_by_sim)) pars_by_sim <- list(pars)
+  fleet_dev_pars <- vector("list", length(pars_by_sim))
+  for(i in seq_along(pars_by_sim)) {
+    keep_names <- intersect(names(pars_by_sim[[i]]), fleet_par_names)
+    fleet_dev_pars[[i]] <- pars_by_sim[[i]][keep_names]
+  } # end i loop
+  sim_list$fleet_dev_pars <- fleet_dev_pars
+
   return(sim_list)
 
 } # end function
-
-#' One replicate's parameter list for the fleet deviations
-#'
-#' @param sim_env Simulation environment.
-#' @param sim Replicate index.
-#'
-#' @return The replicate's own parameter list under a joint self-test, otherwise the one
-#'   all replicates share.
-#'
-#' @keywords internal
-sim_fleet_dev_pars <- function(sim_env, sim) {
-  pars <- sim_env$fleet_dev_pars
-  if(length(pars) == 1) pars[[1]] else pars[[sim]]
-}
 
 #' Draw an F deviation series from the estimation model's process
 #'
@@ -195,8 +193,9 @@ draw_F_dev_series <- function(devs, is_est, PE_model, sigma, rho, n_cond) {
       if(PE_model == 1) devs[y] <- stats::rnorm(1, 0, sigma)
       if(PE_model == 2 && !is.na(last_y)) devs[y] <- stats::rnorm(1, devs[last_y], sigma * sqrt(y - last_y)) # the diffuse first year keeps its value
       if(PE_model == 3) {
-        if(is.na(last_y)) devs[y] <- stats::rnorm(1, 0, sigma / sqrt(1 - rho^2)) # stationary
-        else {
+        if(is.na(last_y)) {
+          devs[y] <- stats::rnorm(1, 0, sigma / sqrt(1 - rho^2)) # stationary
+        } else {
           gap <- y - last_y # elapsed years
           devs[y] <- stats::rnorm(1, rho^gap * devs[last_y], sigma * sqrt((1 - rho^(2 * gap)) / (1 - rho^2)))
         }
@@ -204,7 +203,7 @@ draw_F_dev_series <- function(devs, is_est, PE_model, sigma, rho, n_cond) {
     } # end if drawn
     last_y <- y
   } # end y loop
-  devs
+  return(devs)
 
 } # end function
 
@@ -228,8 +227,8 @@ pe_pars_at_weight <- function(pe_pars, PE_model, wt) {
   if(PE_model %in% c(1, 2)) pe_pars[] <- pe_pars - 0.5 * log(wt) # every slot is a log sd
   if(PE_model == 5) pe_pars[,,4,] <- pe_pars[,,4,] - 0.5 * log(wt) # log sd
   if(PE_model %in% c(3, 4)) pe_pars[,,4,] <- pe_pars[,,4,] - log(wt) # log variance
-  pe_pars
-}
+  return(pe_pars)
+} # end function
 
 #' Draw one fleet type's selectivity deviations
 #'
@@ -284,7 +283,7 @@ draw_sel_dev_surface <- function(PE_codes, map, pe_pars, fit_devs, bins, n_cond,
     devs[cells] <- devs[cells[1]]
   } # end level loop
 
-  devs
+  return(devs)
 
 } # end function
 
@@ -320,12 +319,25 @@ sim_sel_at_length <- function(sim_env, type, sel_l, yrs, sim) {
   # otherwise through the keys the operating model was given, the fleet's own or the shared one
   key_name <- if(type == "srv") "SizeAgeTrans_srv" else "SizeAgeTrans_fish"
   sel_name <- paste0(type, "_sel")
-  for(p in seq_len(sim_env$n_pop)) for(r in seq_len(sim_env$n_regions)) for(y in yrs) for(seas in seq_len(sim_env$n_seas)) {
-    for(s in seq_len(sim_env$n_sexes)) for(f in seq_len(dim(sel_l)[5])) {
-      key <- if(!is.null(sim_env[[key_name]])) sim_env[[key_name]][p,r,y,seas,,,s,f,sim] else sim_env$SizeAgeTrans[p,r,y,seas,,,s,sim] # [len, age]
-      sim_env[[sel_name]][p,r,y,seas,,s,f,sim] <- sel_l[r,y,,s,f] %*% key
-    } # end s, f loop
-  } # end p, r, y, seas loop
+  for(p in seq_len(sim_env$n_pop)) {
+    for(r in seq_len(sim_env$n_regions)) {
+      for(y in yrs) {
+        for(seas in seq_len(sim_env$n_seas)) {
+          for(s in seq_len(sim_env$n_sexes)) {
+            for(f in seq_len(dim(sel_l)[5])) {
+              # [len, age]
+              if(!is.null(sim_env[[key_name]])) {
+                key <- sim_env[[key_name]][p,r,y,seas,,,s,f,sim]
+              } else {
+                key <- sim_env$SizeAgeTrans[p,r,y,seas,,,s,sim]
+              }
+              sim_env[[sel_name]][p,r,y,seas,,s,f,sim] <- sel_l[r,y,,s,f] %*% key
+            } # end f loop
+          } # end s loop
+        } # end seas loop
+      } # end y loop
+    } # end r loop
+  } # end p loop
 
   return(invisible(NULL))
 
@@ -353,7 +365,7 @@ sim_sel_at_length <- function(sim_env, type, sel_l, yrs, sim) {
 draw_sim_fleet_devs <- function(sim_env) {
 
   data <- sim_env$fleet_dev_data
-  on <- sim_env$fleet_devs_on
+  devs_on <- sim_env$fleet_devs_on
   n_sims <- sim_env$n_sims
   n_yrs <- min(sim_env$n_yrs, length(data$years)) # fitted years the operating model runs
   n_cond <- min(n_yrs, if(is.null(sim_env$n_cond_yrs)) 0 else sim_env$n_cond_yrs) # years that keep the fit's deviations
@@ -361,24 +373,35 @@ draw_sim_fleet_devs <- function(sim_env) {
 
   for(sim in seq_len(n_sims)) {
 
-    pars <- sim_fleet_dev_pars(sim_env, sim)
+    # all replicates share one parameter list, unless a joint self-test gave each its own
+    if(length(sim_env$fleet_dev_pars) == 1) {
+      pars <- sim_env$fleet_dev_pars[[1]]
+    } else {
+      pars <- sim_env$fleet_dev_pars[[sim]]
+    }
 
     # F deviations, each region, season and fleet's estimated years in sequence
-    if(on[["F"]]) {
+    if(devs_on[["F"]]) {
       if(sim == 1) sim_env$ln_F_devs <- array(0, dim = c(dim(pars$ln_F_devs), n_sims))
       F_devs <- pars$ln_F_devs
       is_est <- !is.na(data$map_ln_F_devs)
       F_wt <- if(is.null(data$Wt_F)) 1 else data$Wt_F # the penalty's weight, a density at the sd over its root
-      for(r in seq_len(dim(F_devs)[1])) for(seas in seq_len(dim(F_devs)[3])) for(f in seq_len(dim(F_devs)[4])) {
-        rho <- if(data$Fdev_model == 3) rho_trans(pars$Fdev_rho[r,seas,f]) else 0
-        F_devs[r,yrs,seas,f] <- draw_F_dev_series(F_devs[r,yrs,seas,f], is_est[r,yrs,seas,f], data$Fdev_model, exp(pars$ln_sigmaF[r,seas,f]) / sqrt(F_wt), rho, n_cond)
-        for(y in which(is_est[r,yrs,seas,f] & yrs > n_cond)) sim_env$Fmort[r,y,seas,f,sim] <- exp(pars$ln_F_mean[r,seas,f] + F_devs[r,y,seas,f])
-      } # end r, seas, f loop
+      for(r in seq_len(dim(F_devs)[1])) {
+        for(seas in seq_len(dim(F_devs)[3])) {
+          for(f in seq_len(dim(F_devs)[4])) {
+            rho <- if(data$Fdev_model == 3) rho_trans(pars$Fdev_rho[r,seas,f]) else 0
+            F_devs[r,yrs,seas,f] <- draw_F_dev_series(F_devs[r,yrs,seas,f], is_est[r,yrs,seas,f], data$Fdev_model, exp(pars$ln_sigmaF[r,seas,f]) / sqrt(F_wt), rho, n_cond)
+            for(y in which(is_est[r,yrs,seas,f] & yrs > n_cond)) {
+              sim_env$Fmort[r,y,seas,f,sim] <- exp(pars$ln_F_mean[r,seas,f] + F_devs[r,y,seas,f])
+            } # end y loop
+          } # end f loop
+        } # end seas loop
+      } # end r loop
       sim_env$ln_F_devs[,,,,sim] <- F_devs
     } # end F deviations
 
     # discard mortality deviations, iid
-    if(on[["dmr"]]) {
+    if(devs_on[["dmr"]]) {
       if(sim == 1) sim_env$logit_dmr_devs <- array(0, dim = c(dim(pars$logit_dmr_devs), n_sims))
       dmr_devs <- pars$logit_dmr_devs
       dmr_wt <- if(is.null(data$Wt_D)) 1 else data$Wt_D
@@ -393,7 +416,7 @@ draw_sim_fleet_devs <- function(sim_env) {
 
     # selectivity, each fleet type's deviations then the array rebuilt from them
     for(type in names(sim_sel_prefixes)) {
-      if(!on[[type]]) next
+      if(!devs_on[[type]]) next
       stem <- sim_sel_prefixes[[type]]
       dev_name <- paste0("ln_", stem, "_devs")
       bin_name <- paste0("ln_", stem, "_bin_devs")
@@ -418,8 +441,11 @@ draw_sim_fleet_devs <- function(sim_env) {
                                             n_cond = n_cond,
                                             rw_init_sigma = data[[paste0(stem, "_bin_devs_rw_init_sigma")]])
       selex <- do.call(Get_Selex_Array, args)
-      if(isTRUE(data[[paste0(type, "_selex_type")]] == 1)) sim_sel_at_length(sim_env, type, selex$sel_l, yrs, sim)
-      else sim_env[[paste0(type, "_sel")]][,,yrs,,,,,sim] <- selex$sel[,,yrs,,,,,drop = FALSE]
+      if(isTRUE(data[[paste0(type, "_selex_type")]] == 1)) {
+        sim_sel_at_length(sim_env, type, selex$sel_l, yrs, sim)
+      } else {
+        sim_env[[paste0(type, "_sel")]][,,yrs,,,,,sim] <- selex$sel[,,yrs,,,,,drop = FALSE]
+      }
       sim_env[[dev_name]][,,,,,sim] <- args$ln_seldevs
       sim_env[[bin_name]][,,,,,sim] <- args$bin_devs
 
@@ -467,9 +493,11 @@ extend_devs_past_fit <- function(devs, map, n_fit, n_total) {
   if(!length(est_yrs)) return(list(devs = ext_devs, map = ext_map))
   last_pattern <- map[,max(est_yrs),,,,drop = FALSE]
   level_step <- max(map, na.rm = TRUE) # keeps each projection year's levels apart from the fit's and from each other's
-  for(y in n_fit + seq_len(n_total - n_fit)) ext_map[,y,,,] <- last_pattern + level_step * (y - n_fit)
+  for(y in n_fit + seq_len(n_total - n_fit)) {
+    ext_map[,y,,,] <- last_pattern + level_step * (y - n_fit)
+  } # end y loop
 
-  list(devs = ext_devs, map = ext_map)
+  return(list(devs = ext_devs, map = ext_map))
 
 } # end extend_devs_past_fit
 
@@ -534,19 +562,29 @@ draw_sel_devs_past_fit <- function(sim_env, type, data, pars, args, selex, n_pro
   # scale each region, sex and fleet's projection years to the fit's standardization, then write them
   if(isTRUE(data[[paste0(type, "_selex_type")]] == 1)) {
     sel_l <- proj$sel_l # [region, year, len, sex, fleet]
-    for(r in seq_len(dim(sel_l)[1])) for(s in seq_len(dim(sel_l)[4])) for(f in seq_len(dim(sel_l)[5])) {
-      to_fit <- sum(selex$sel_l[r,n_fit,,s,f]) / sum(sel_l[r,n_fit,,s,f]) # 1 unless the form is centered over its years
-      if(is.finite(to_fit)) sel_l[r,proj_yrs,,s,f] <- sel_l[r,proj_yrs,,s,f] * to_fit
-    } # end r, s, f loop
+    for(r in seq_len(dim(sel_l)[1])) {
+      for(s in seq_len(dim(sel_l)[4])) {
+        for(f in seq_len(dim(sel_l)[5])) {
+          to_fit <- sum(selex$sel_l[r,n_fit,,s,f]) / sum(sel_l[r,n_fit,,s,f]) # 1 unless the form is centered over its years
+          if(is.finite(to_fit)) sel_l[r,proj_yrs,,s,f] <- sel_l[r,proj_yrs,,s,f] * to_fit
+        } # end f loop
+      } # end s loop
+    } # end r loop
     sim_sel_at_length(sim_env, type, sel_l, proj_yrs, sim)
   } else {
     sel <- proj$sel # [pop, region, year, season, age, sex, fleet]
-    for(p in seq_len(dim(sel)[1])) for(r in seq_len(dim(sel)[2])) for(seas in seq_len(dim(sel)[4])) {
-      for(s in seq_len(dim(sel)[6])) for(f in seq_len(dim(sel)[7])) {
-        to_fit <- sum(selex$sel[p,r,n_fit,seas,,s,f]) / sum(sel[p,r,n_fit,seas,,s,f]) # 1 unless the form is centered over its years
-        if(is.finite(to_fit)) sel[p,r,proj_yrs,seas,,s,f] <- sel[p,r,proj_yrs,seas,,s,f] * to_fit
-      } # end s, f loop
-    } # end p, r, seas loop
+    for(p in seq_len(dim(sel)[1])) {
+      for(r in seq_len(dim(sel)[2])) {
+        for(seas in seq_len(dim(sel)[4])) {
+          for(s in seq_len(dim(sel)[6])) {
+            for(f in seq_len(dim(sel)[7])) {
+              to_fit <- sum(selex$sel[p,r,n_fit,seas,,s,f]) / sum(sel[p,r,n_fit,seas,,s,f]) # 1 unless the form is centered over its years
+              if(is.finite(to_fit)) sel[p,r,proj_yrs,seas,,s,f] <- sel[p,r,proj_yrs,seas,,s,f] * to_fit
+            } # end f loop
+          } # end s loop
+        } # end seas loop
+      } # end r loop
+    } # end p loop
     sim_env[[paste0(type, "_sel")]][,,proj_yrs,,,,,sim] <- sel[,,proj_yrs,,,,,drop = FALSE]
   }
 

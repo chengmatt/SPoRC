@@ -2,7 +2,7 @@
 # a surface set here, and the estimating model recovers it from the parametric curve.
 #
 # The surface is smooth in year and age rather than white noise, which is what the
-# correlated process errors are for: they borrow strength across neighboring cells.
+# correlated process errors are for, since they borrow strength across neighboring cells.
 
 spcfg <- list(
   n_yrs = 30,
@@ -21,7 +21,7 @@ sp_pars <- c(L1 = 14, L2 = 68, K = 0.25, CV1 = 0.12, CV2 = 0.07)
 
 # The Deviation Surface and the Curve ----------------------------------------
 
-#' The true deviation surface: a wave over years scaled by a gradient over ages
+#' The true deviation surface, a wave over years scaled by a gradient over ages
 #'
 #' Older fish deviate more than young ones, and the deviation swings slowly over
 #' the series, so a correlated process error has real structure to find.
@@ -134,7 +134,7 @@ semipar_simulate <- function(seed = 11) {
     ln_Srv_caal_theta_agg = log(1)
   )
 
-  # the size-age transition the operating model runs on: one key per year, built
+  # the size-age transition the operating model runs on, with one key per year, built
   # from the parametric curve times the true deviation surface
   devs <- sp_true_devs()
   g <- sp_growth(devs)

@@ -108,7 +108,7 @@ test_that("own-mean centering with an estimated mean warns only when nothing rea
 
   # an absolute initial F, so nothing fixes the level
   expect_true(ridge_warning(mk_base(init_F_form = "abs"), Fdev_pen_center = "own_mean"))
-  # free initial age structure: likewise
+  # likewise for a free initial age structure
   expect_true(ridge_warning(mk_base(init_age_strc = 4), Fdev_pen_center = "own_mean"))
   # proportional initialization F reads exp(ln_F_mean), so the mean is identified
   expect_false(ridge_warning(mk_base(init_F_form = "prop"), Fdev_pen_center = "own_mean"))

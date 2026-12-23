@@ -71,25 +71,26 @@ Get_3d_precision <- function(n_ages, n_yrs, pcorr_age, pcorr_year, pcorr_cohort,
   # Solve Omega recursively for stationary variance (accumulator function)
   if(Var_Type == 0) {
     L = solve(I - B) # solve to get accumulator function for stationary variance
-    d = rep(0, nrow(index))
+    node_var = rep(0, nrow(index))
     for(n in seq_len(nrow(index))){
       if(n == 1) {
-        d[n] = var_value
+        node_var[n] = var_value
       }else{
-        cumvar = sum(L[n,seq_len(n - 1)] * d[seq_len(n - 1)] * L[n,seq_len(n - 1)])
-        d[n] = (var_value - cumvar) / L[n,n]^2
+        cumvar = sum(L[n,seq_len(n - 1)] * node_var[seq_len(n - 1)] * L[n,seq_len(n - 1)])
+        node_var[n] = (var_value - cumvar) / L[n,n]^2
       }
     } # end n loop
   } # end marginal variance (stationary variance)
 
-  if(Var_Type == 1) d = var_value # conditional variance (non-stationary variance)
+  if(Var_Type == 1) node_var = var_value # conditional variance (non-stationary variance)
 
   # omega matrix
-  Omega_inv = diag(1 / d, n_ages * n_yrs, n_ages * n_yrs)
+  Omega_inv = diag(1 / node_var, n_ages * n_yrs, n_ages * n_yrs)
   Q = as((I - Matrix::t(B)) %*% Omega_inv %*% (I - B), "sparseMatrix") # solve for precision
 
   return(Q)
-}
+
+} # end function
 
 #' Get the value of each dsem arrow from the parameter vectors
 #'
@@ -117,10 +118,15 @@ get_dsem_arrow_values = function(dsem_beta,
 
   # fill in paths, covariances and sds, one branch each so a fixed arrow is not read again as estimated
   for(i in 1:nrow(arrows)) {
-    if(arrows$mod_idx[i] > 0) next # moderated, so its value changes year to year
-    else if(arrows$par[i] == 0) arrow_value[i] = arrows$start[i] # fixed arrow
-    else if(arrows$type[i] == "sd") arrow_value[i] = exp(ln_dsem_sd[arrows$par[i]]) # sd, estimated on the log scale
-    else arrow_value[i] = dsem_beta[arrows$par[i]] # path coefficient or covariance term
+    if(arrows$mod_idx[i] > 0) {
+      next # moderated, so its value changes year to year
+    } else if(arrows$par[i] == 0) {
+      arrow_value[i] = arrows$start[i] # fixed arrow
+    } else if(arrows$type[i] == "sd") {
+      arrow_value[i] = exp(ln_dsem_sd[arrows$par[i]]) # sd, estimated on the log scale
+    } else {
+      arrow_value[i] = dsem_beta[arrows$par[i]] # path coefficient or covariance term
+    }
   } # end i loop
 
   return(arrow_value)
@@ -166,7 +172,7 @@ get_dsem_matrices <- function(dsem_beta,
   arrow_value = get_dsem_arrow_values(dsem_beta, ln_dsem_sd, dsem_model)
 
   if(dsem_cells$has_mod && is.null(x_grid)) {
-    stop("An arrow is named after a series, so its value comes from x_grid. Pass x_grid to get_dsem_precision.")
+    stop("An arrow is named after a series, so its value comes from x_grid, which was not given.")
   }
 
   # get I - B (has the path coeffs)
@@ -191,10 +197,14 @@ get_dsem_matrices <- function(dsem_beta,
   if(length(gamma_mod) > 0) {
     mod_series = arrows$mod_idx[dsem_cells$Gamma$entry_arrow[gamma_mod]]
     gamma_mod_cell = (mod_series - 1) * dsem_cells$n_grid_yrs + dsem_cells$Gamma$entry_yr[gamma_mod]
-    gamma_value[gamma_mod] = if(dsem_model$mod_var_logscale) exp(x_grid[gamma_mod_cell]) else x_grid[gamma_mod_cell]
+    if(dsem_model$mod_var_logscale) {
+      gamma_value[gamma_mod] = exp(x_grid[gamma_mod_cell])
+    } else {
+      gamma_value[gamma_mod] = x_grid[gamma_mod_cell]
+    }
   } # end if any moderated sd or covariance
 
-  # the diagonal / marginal form: each sd line is the marginal sd of its cell
+  # the diagonal / marginal form, where each sd line is the marginal sd of its cell
   if(isTRUE(dsem_model$variance %in% c("diagonal", "marginal"))) {
 
     # setup stuff
@@ -261,32 +271,6 @@ get_dsem_matrices <- function(dsem_beta,
   } # end if covariance arrows
 
   return(list(IminusB = IminusB, Vinv = Vinv, V = V, sd_cell = sd_cell))
-
-} # end function
-
-#' Get the precision matrix of the dsem grid
-#'
-#' Returns \eqn{Q = (I - B)^{T} V^{-1} (I - B)}, the inverse covariance of the grid (the
-#' same form as \code{\link{Get_3d_precision}}).
-#'
-#' @inheritParams get_dsem_matrices
-#'
-#' @return A sparse precision matrix dimensioned by \code{n_grid_yrs * n_series}.
-#'
-#' @keywords internal
-get_dsem_precision <- function(dsem_beta,
-                               ln_dsem_sd,
-                               dsem_model,
-                               dsem_cells,
-                               x_grid = NULL) {
-
-  "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  parts <- get_dsem_matrices(dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid)
-  Q <- Matrix::t(parts$IminusB) %*% parts$Vinv %*% parts$IminusB
-
-  return(Q)
 
 } # end function
 
@@ -499,7 +483,7 @@ get_dsem_grid = function(dsem_beta,
 #' @param dsem_beta Estimated path and covariance coefficients, one per line.
 #' @param ln_dsem_sd Estimated sds, one per sd line, log scale.
 #' @param x_grid Grid values \code{[year x series]}.
-#' @param mu_grid Series means \code{[year x series]}: the covariate mean, zero for a
+#' @param mu_grid Series means \code{[year x series]}, which are the covariate mean, zero for a
 #'   deviation series, and the log deterministic prediction for a numbers at age series.
 #' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
 #' @param dsem_cells Output of \code{\link{get_dsem_cells}}.
@@ -604,7 +588,7 @@ pack_dsem_cov_osa = function(dsem_cov_obs,
   map = arrayInd(cell, dim(use_mat))
   colnames(map) = c("grid_yr", "cov")
 
-  list(vec = dsem_cov_obs[cell], map = map)
+  return(list(vec = dsem_cov_obs[cell], map = map))
 
 } # end function
 

@@ -13,6 +13,7 @@
 #'
 #' @keywords internal
 rd_database <- function() {
+
   db <- tryCatch(tools::Rd_db("SPoRC"), error = function(e) NULL)
   if(!is.null(db) && length(db) > 0) return(db)
 
@@ -25,9 +26,10 @@ rd_database <- function() {
     parent <- dirname(dir)
     if(identical(parent, dir)) break
     dir <- parent
-  }
-  list()
-}
+  } # end i loop
+  return(list())
+
+} # end function
 
 #' Read argument descriptions from a help page
 #'
@@ -41,29 +43,35 @@ rd_database <- function() {
 #'
 #' @keywords internal
 rd_argument_text <- function(topic, db) {
+
   key <- paste0(topic, ".Rd")
   if(!key %in% names(db)) return(character(0))
-  rd <- db[[key]]
+  topic_rd <- db[[key]]
 
-  tags <- vapply(rd, function(x) {
-    t <- attr(x, "Rd_tag")
-    if(is.null(t)) NA else t
-  }, character(1))
-  i <- which(tags == "\\arguments")
-  if(length(i) == 0) return(character(0))
+  # find the arguments section
+  arguments_idx <- c()
+  for(i in seq_along(topic_rd)) {
+    if(identical(attr(topic_rd[[i]], "Rd_tag"), "\\arguments")) arguments_idx <- c(arguments_idx, i)
+  } # end i loop
+  if(length(arguments_idx) == 0) return(character(0))
+  arguments_section <- topic_rd[[arguments_idx[1]]]
 
+  # an Rd entry is a nested list of text, so this pastes all of it together
   flat <- function(x) paste(rapply(x, as.character, how = "unlist"), collapse = "")
-  items <- Filter(function(x) identical(attr(x, "Rd_tag"), "\\item"), rd[[i[1]]])
 
   out <- character(0)
-  for(it in items) {
-    if(length(it) < 2) next
-    names_i <- trimws(strsplit(trimws(flat(it[[1]])), ",")[[1]])
-    text_i <- gsub("[[:space:]]+", " ", trimws(flat(it[[2]])))
-    for(arg_name in names_i[nzchar(names_i)]) out[arg_name] <- text_i
-  }
-  out
-}
+  for(arg_item in arguments_section) {
+    if(!identical(attr(arg_item, "Rd_tag"), "\\item")) next # text between the arguments
+    if(length(arg_item) < 2) next
+    names_i <- trimws(strsplit(trimws(flat(arg_item[[1]])), ",")[[1]])
+    text_i <- gsub("[[:space:]]+", " ", trimws(flat(arg_item[[2]])))
+    for(arg_name in names_i[nzchar(names_i)]) {
+      out[arg_name] <- text_i
+    } # end arg_name loop
+  } # end arg_item loop
+  return(out)
+
+} # end function
 
 #' List every argument of the model setup functions
 #'
@@ -100,30 +108,39 @@ option_reference <- function(stages = c("Setup_Mod_Dim", "Setup_Mod_Rec", "Setup
     paste(readLines(guide, warn = FALSE), collapse = "\n")
   } else NA
 
-  rows <- lapply(stages, function(s) {
-    f <- tryCatch(formals(get(s, envir = asNamespace("SPoRC"))), error = function(e) NULL)
-    if(is.null(f)) return(NULL)
-    desc <- rd_argument_text(s, db)
-    args <- setdiff(names(f), c("input_list", "...", "verbose"))
-    if(length(args) == 0) return(NULL)
+  out <- NULL
+  for(stage in stages) {
 
-    default <- vapply(args, function(a) {
-      d <- tryCatch(paste(deparse(f[[a]]), collapse = " "), error = function(e) "")
-      if(!nzchar(d)) "required" else d
-    }, character(1))
+    # get the function's arguments
+    stage_formals <- tryCatch(formals(get(stage, envir = asNamespace("SPoRC"))), error = function(e) NULL)
+    if(is.null(stage_formals)) next
+    arg_names <- setdiff(names(stage_formals), c("input_list", "...", "verbose"))
+    if(length(arg_names) == 0) next
+    arg_text <- rd_argument_text(stage, db) # descriptions from the help page
 
-    data.frame(
-      stage = sub("^Setup_Mod_", "", s),
-      argument = args,
-      default = unname(default),
-      description = unname(ifelse(args %in% names(desc), desc[args], "")),
-      in_guide = if(is.na(guide_text)) NA else
-        vapply(args, function(a) grepl(a, guide_text, fixed = TRUE), logical(1)),
-      stringsAsFactors = FALSE,
-      row.names = NULL
+    # default, description and whether the guide mentions each argument
+    default <- rep("required", length(arg_names))
+    description <- rep("", length(arg_names))
+    in_guide <- rep(NA, length(arg_names))
+    for(i in seq_along(arg_names)) {
+      tmp_default <- tryCatch(paste(deparse(stage_formals[[arg_names[i]]]), collapse = " "), error = function(e) "")
+      if(nzchar(tmp_default)) default[i] <- tmp_default # empty when there is no default
+      if(arg_names[i] %in% names(arg_text)) description[i] <- arg_text[[arg_names[i]]]
+      if(!is.na(guide_text)) in_guide[i] <- grepl(arg_names[i], guide_text, fixed = TRUE)
+    } # end i loop
+
+    tmp_stage <- data.frame(
+      stage = sub("^Setup_Mod_", "", stage),
+      argument = arg_names,
+      default = default,
+      description = description,
+      in_guide = in_guide,
+      stringsAsFactors = FALSE
     )
-  })
+    out <- rbind(out, tmp_stage)
 
-  out <- do.call(rbind, rows)
-  out[order(match(out$stage, sub("^Setup_Mod_", "", stages))), ]
-}
+  } # end stage loop
+
+  return(out[order(match(out$stage, sub("^Setup_Mod_", "", stages))), ])
+
+} # end function

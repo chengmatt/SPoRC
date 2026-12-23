@@ -1,4 +1,4 @@
-# A selectivity deviation series shared over fleets (est_shared_f_x) or regions is one series with one variance:
+# A selectivity deviation series shared over fleets (est_shared_f_x) or regions is one series with one variance, so
 # penalized once, and its sigmas shared the same way, so no sigma is left that no penalty reads.
 
 dev_value_fs <- 0.3 # every estimated deviation set here, so the penalty has a closed form

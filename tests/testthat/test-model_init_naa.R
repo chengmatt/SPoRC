@@ -1,4 +1,4 @@
-# The initial age structure by iterating the annual cycle (init_age_strc 0): enough passes reach the unfished ages
+# The initial age structure by iterating the annual cycle (init_age_strc 0), where enough passes reach the unfished ages
 # worked by hand, and one pass does not. Every option against a long run is in test-init_naa_brute_force.R.
 
 library(testthat)

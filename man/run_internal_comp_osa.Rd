@@ -44,8 +44,9 @@ observed bin, not only those fit under a \code{*_bins} restriction.}
 \item{bin_label}{Label for the bins, \code{"Age"} or \code{"Length"}.}
 
 \item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-\code{"oneStepGeneric"} for discrete and \code{"oneStepGaussianOffMode"} for
-continuous data). See \code{\link{validate_osa_method}} for the allowed values.}
+the method from \code{\link{osa_discrete_method}} for discrete and
+\code{"oneStepGaussianOffMode"} for continuous data). See
+\code{\link{validate_osa_method}} for the allowed values.}
 
 \item{seed}{Seed for the uniform draws used for discrete residuals
 (default = \code{123}).}

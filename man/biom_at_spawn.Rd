@@ -25,7 +25,8 @@ biom_at_spawn(
   Mrate_s = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  len_s = 1
 )
 }
 \arguments{
@@ -43,8 +44,8 @@ biom_at_spawn(
 \item{natmort_s}{Natural mortality rate, with the same dimensions.}
 
 \item{spawn_move_s}{Natal homing movement
-\code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, only used by a
-single-season model with more than one population (\code{NULL} otherwise).}
+\code{[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]}, given when
+\code{\link{spawn_move_on}} is true and \code{NULL} when fish spawn where they are.}
 
 \item{stray_rate_y}{This year's stray rates \code{[n_pop]}, only used by a model with
 more than one population (\code{NULL} otherwise).}
@@ -61,8 +62,9 @@ more than one population (\code{NULL} otherwise).}
 \code{[n_pop x n_regions x n_regions x 1 x 1 x n_ages x n_sexes]}
 (default = \code{NULL}, when movement does not happen at spawning).}
 
-\item{Mrate_s}{Movement rates, with the same dimensions as \code{Movement_s}
-(default = \code{NULL}).}
+\item{Mrate_s}{The season's steps' movement rates
+\code{[n_pop x n_regions x n_regions x 1 x n_steps x n_ages x n_sexes]} (default = \code{NULL}). A season
+not split into steps is one step.}
 
 \item{move_timing}{Order of movement and mortality within a season
 (default = \code{0}). Under \code{0} movement has already happened, while under
@@ -73,6 +75,8 @@ more than one population (\code{NULL} otherwise).}
 
 \item{expm_nsub}{How the matrix exponential is computed (default = \code{0}). See
 \code{\link{mat_exp}}.}
+
+\item{len_s}{Each of the season's steps' share of it (default = \code{1}, the season is one step).}
 }
 \value{
 List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and

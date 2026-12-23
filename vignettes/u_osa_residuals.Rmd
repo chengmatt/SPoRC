@@ -27,8 +27,8 @@ In `SPoRC`, OSA residuals are computed with `get_osa()`, which supports two comp
 | Conventional tag recoveries | `tag = TRUE` | discrete (count or comp-conditioned) |
 | Catch | `index_source = "Catch"` | continuous (log-normal) |
 | Discards | `index_source = "Discard"` | continuous (log-normal) |
-| Fishery index | `index_source = "FishIdx"` | continuous (log-normal) |
-| Survey index | `index_source = "SrvIdx"` | continuous (log-normal) |
+| Fishery index | `index_source = "FishIdx"` | continuous (log-normal or normal) |
+| Survey index | `index_source = "SrvIdx"` | continuous (log-normal or normal) |
 | Any index source, population-specific | add `pop = TRUE` | continuous (log-normal) |
 
 Each `get_osa()` call returns a list with a single element (`res`), which is a data frame of residuals that can be passed directly to `plot_resids()`. This produces a QQ-plot (with SDNR annotated) and a second diagnostic plot (a bubble plot for compositions and tags, or residuals by year for index data).
@@ -96,7 +96,7 @@ input_list <- Setup_Mod_Biologicals(
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 
@@ -260,7 +260,7 @@ input_list <- Setup_Mod_Biologicals(
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 
@@ -358,7 +358,7 @@ resid_int <- plot_resids(fishages_int)
 
 ![](figures/u_internal_comp.png)
 
-For index data, `index_source` is used instead of `comp_source` and `family`, given that these are (currently) always continuous log-normal observations, and no `bins` or `bin_label` are needed since there is no bin dimension. Here, `plot_resids()` pairs the QQ-plot with residuals by year instead of a bubble plot. The residuals for catch appear visually 'odd' likely due to a change in the variance of the distribution between early and late periods, reflecting a change in catch observations for Dusky rockfish during these periods (i.e., catches were recorded as a mix of different rockfish species earlier in the time series, and the variance is adjusted to reflect increased uncertainty in the catch observation).
+For index data, `index_source` is used instead of `comp_source` and `family`, given that these are always continuous (log-normal or normal) observations, and no `bins` or `bin_label` are needed since there is no bin dimension. Here, `plot_resids()` pairs the QQ-plot with residuals by year instead of a bubble plot. The residuals for catch appear visually 'odd' likely due to a change in the variance of the distribution between early and late periods, reflecting a change in catch observations for Dusky rockfish during these periods (i.e., catches were recorded as a mix of different rockfish species earlier in the time series, and the variance is adjusted to reflect increased uncertainty in the catch observation).
 
 ```{r, eval = FALSE}
 catch_int  <- get_osa(model = model, data = input_list$data, index_source = "Catch")

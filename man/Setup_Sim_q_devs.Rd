@@ -12,8 +12,8 @@ Setup_Sim_q_devs(
   sigma_srv_q = 0,
   fish_q_rho = 0,
   srv_q_rho = 0,
-  fish_q_rw_init_sigma = NA,
-  srv_q_rw_init_sigma = NA
+  fish_q_rw_init_sigma = NULL,
+  srv_q_rw_init_sigma = NULL
 )
 }
 \arguments{
@@ -50,12 +50,12 @@ dimensioned as \code{sigma_fish_q} (default = \code{0}). Only read under
 dimensioned as \code{sigma_srv_q} (default = \code{0}). Only read under \code{"ar1"}.}
 
 \item{fish_q_rw_init_sigma}{Sd the estimation model gives the first estimated year of a
-fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NA}). When
-supplied, that year keeps each replicate's own deviation. Under \code{NA}, it is
+fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NULL}). When
+supplied, that year keeps each replicate's own deviation. Under \code{NULL}, it is
 drawn from zero at the random walk sd.}
 
 \item{srv_q_rw_init_sigma}{Sd the estimation model gives the first estimated year of a
-survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NA}).}
+survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NULL}).}
 }
 \value{
 Updated \code{sim_list} with the catchability deviation settings.

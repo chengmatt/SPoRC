@@ -1,4 +1,4 @@
-# Growth options no other test checks: seasons, several strata, the plus group choice, cohort growth
+# Growth options no other test checks, i.e. seasons, several strata, the plus group choice, cohort growth
 # with no deviations, and the parameter, sharing and year maps Setup_Mod_Biologicals builds.
 
 library(SPoRC)
@@ -92,7 +92,7 @@ map_levels <- function(input, par_name) array(as.integer(input$map[[par_name]]),
 test_that("splitting the year into seasons leaves size at a given point in the year unchanged", {
   n_ages <- opt_cfg$n_ages
 
-  # two seasons of 0.4 and 0.6 of a year: the second season's mid point and a survey half way
+  # two seasons of 0.4 and 0.6 of a year, with the second season's mid point and a survey half way
   # through it both fall at 0.7 of the year, and spawning half way through it too
   g2 <- opt_growth_call(
     n_seas = 2,
@@ -250,7 +250,7 @@ test_that("time-varying deviations are estimated only in growth_tv_years and sha
   )
   expect_equal(input$data$growth_tv_model, c(0, 0, 1, 0, 0))
 
-  # deviations [pop, region, year, parameter, sex]: K only, years 3 to 6, regions shared, sexes not
+  # deviations [pop, region, year, parameter, sex] on K only, years 3 to 6, regions shared, sexes not
   dev_map <- map_levels(input, "ln_growth_devs")
   expect_true(all(is.na(dev_map[, , , -3, ])))
   expect_true(all(is.na(dev_map[, , -(3:6), 3, ])))

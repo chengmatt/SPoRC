@@ -8,7 +8,7 @@ library(dplyr)
 
 test_that("Age-0 (rec_lag = 0) recruitment with spawning after season 1 is concordant between OM and EM", {
 
-  # the case recruiting at age 0 was built for: spawning in the second of two seasons, so
+  # the case recruiting at age 0 was built for, i.e. spawning in the second of two seasons, so
   # recruits can only enter in the spawning season itself.
   #
   # simulated under Beverton-Holt parameters set here and refit at the same timing, so nothing
@@ -59,7 +59,7 @@ test_that("Age-0 (rec_lag = 0) recruitment with spawning after season 1 is conco
     )
   )
 
-  # Maturity: age-0 (first age class) must be immature for rec_lag = 0
+  # Maturity, age-0 (first age class) must be immature for rec_lag = 0
   MatAA_ogive <- c(0, 1 / (1 + exp(-2 * ((2:sim_list$n_ages) - 4))))
 
   sim_list <- suppressWarnings(
@@ -84,7 +84,7 @@ test_that("Age-0 (rec_lag = 0) recruitment with spawning after season 1 is conco
   sim_list$Movement <- array(1, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_regions, sim_list$n_yrs,
                                         sim_list$n_seas, sim_list$n_ages, sim_list$n_sexes, sim_list$n_sims))
 
-  ### Setup Recruitment: age-0, spawning in season 2 of 2 ----------------------
+  ### Setup Recruitment at age-0, spawning in season 2 of 2 ----------------------
   # rec_seas_prop is zero before the spawning season, since all recruits enter in
   # spawn_seas itself here, since there's no season after it.
   rec_seas_prop_input <- array(0, dim = c(sim_list$n_pop, sim_list$n_seas, sim_list$n_sims))
@@ -107,7 +107,7 @@ test_that("Age-0 (rec_lag = 0) recruitment with spawning after season 1 is conco
   ## Simulate Data -----------------------------------------------------------
   sim_obj <- Simulate_Pop_Static(sim_list = sim_list, output_path = NULL)
 
-  # Sanity check: no recruits should ever appear in season 1 (pre-spawn)
+  # Sanity check that no recruits should ever appear in season 1 (pre-spawn)
   expect_true(all(sim_obj$NAA[1, 1, , 1, 1, 1, ] == 0))
   # ... and recruitment should be strictly positive in spawn_seas (season 2)
   expect_true(all(sim_obj$Rec[1, 1, , ] > 0))

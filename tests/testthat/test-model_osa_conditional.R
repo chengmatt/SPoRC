@@ -1,6 +1,6 @@
 # The conditional factorizations behind the one-step-ahead composition residuals. Each peeled bin
 # has to be the exact conditional of the likelihood being fit at every candidate value
-# oneStepPredict sweeps over, not only at the observed one, which is why these run on a tape: off
+# oneStepPredict sweeps over, not only at the observed one, which is why these run on a tape, since off
 # the tape the frozen observed counts and the candidate are the same numbers and nothing is tested.
 
 library(SPoRC)
@@ -66,20 +66,25 @@ test_that("the one-step-ahead conditional densities", {
   })
 
   test_that("a candidate past the last trial carries no mass", {
+    # finite, since -Inf turns into NaN under the Laplace approximation, but zero once
+    # exponentiated against the last trial
     for (a in seq_len(A - 1)) {
       beyond <- trials(a) + c(1, 5, 40)
       mn <- conditional(function(o) dmultinom_osa(o, p), a)
       dm <- conditional(function(o) ddirmult_osa(o, alpha), a)
-      expect_equal(vapply(beyond, mn, numeric(1)), rep(-Inf, 3),
+      mn_beyond <- vapply(beyond, mn, numeric(1))
+      dm_beyond <- vapply(beyond, dm, numeric(1))
+      expect_true(all(is.finite(c(mn_beyond, dm_beyond))), label = sprintf("bin %d finite", a))
+      expect_equal(exp(mn_beyond - mn(trials(a))), rep(0, 3),
                    label = sprintf("multinomial bin %d", a))
-      expect_equal(vapply(beyond, dm, numeric(1)), rep(-Inf, 3),
+      expect_equal(exp(dm_beyond - dm(trials(a))), rep(0, 3),
                    label = sprintf("Dirichlet-multinomial bin %d", a))
     }
   })
 
   test_that("whole-numbered concentrations do not turn that into NaN", {
-    # the pole in -lgamma(rest + 1) is what refuses the candidate, and a whole-numbered
-    # concentration for the remaining bins is where a second pole could cancel it
+    # whole-numbered concentrations for the remaining bins put poles of lgamma(rest + shape2)
+    # past the last trial, which the candidate has to be kept off
     whole <- c(20, 16, 12, 8, 6, 4)
     dm <- RTMB::MakeTape(function(candidate) {
       "[<-" <- RTMB::ADoverload("[<-")
@@ -87,7 +92,37 @@ test_that("the one-step-ahead conditional densities", {
       values[2] <- candidate
       ddirmult_osa(peel(values, 2), whole)
     }, x[2])
-    expect_equal(vapply(trials(2) + c(1, 5, 40), dm, numeric(1)), rep(-Inf, 3))
+    dm_beyond <- vapply(trials(2) + c(1, 5, 40), dm, numeric(1))
+    expect_true(all(is.finite(dm_beyond)))
+    expect_equal(exp(dm_beyond - dm(trials(2))), rep(0, 3))
+  })
+
+  test_that("a random effect leaves every residual finite", {
+    # compositions of different sizes, so the counts swept run past the trials left in most bins.
+    # a -Inf density there gives NaN from the Laplace approximation
+    comps <- rbind(x, c(3, 2, 2, 1, 1, 0), c(6, 4, 3, 2, 1, 1))
+    densities <- list(multinomial = function(o, prob) dmultinom_osa(o, prob),
+                      dirichlet_multinomial = function(o, prob) ddirmult_osa(o, prob * 5))
+    for (dens_name in names(densities)) {
+      dens <- densities[[dens_name]]
+      dat <- list(obs = as.vector(t(comps)))
+      f <- function(par) {
+        RTMB::getAll(dat, par)
+        obs <- RTMB::OBS(obs)
+        nll <- -sum(RTMB::dnorm(u, 0, 0.5, log = TRUE))
+        for (y in seq_len(nrow(comps))) {
+          prob <- p * exp(c(u[y], rep(0, A - 1)))   # the random effect moves the first bin
+          nll <- nll - dens(obs[(y - 1) * A + 1:A], prob / sum(prob))
+        }
+        nll
+      }
+      obj <- RTMB::MakeADFun(f, list(u = rep(0, nrow(comps))), random = "u", silent = TRUE)
+      res <- RTMB::oneStepPredict(obj, observation.name = "obs", method = "oneStepGeneric",
+                                  discrete = TRUE, discreteSupport = 0:max(rowSums(comps)),
+                                  subset = which(rep(seq_len(A), nrow(comps)) != A),
+                                  seed = 1, trace = FALSE)$residual
+      expect_true(all(is.finite(res)), label = dens_name)
+    }
   })
 
   test_that("the residuals are the ones RTMB's own multinomial method gives", {
@@ -106,6 +141,38 @@ test_that("the one-step-ahead conditional densities", {
     expect_equal(residual(function(o) dmultinom_osa(o, p, log = TRUE)),
                  residual(function(o) RTMB::dmultinom(o, prob = p, log = TRUE)),
                  tolerance = 1e-8)
+  })
+
+  test_that("the cdf method gives the residuals oneStepGeneric gives, far tails included", {
+    # compositions far from p in both directions, so some residuals sit near -8 and above 7, where a tail
+    # taken as one minus the other has lost its digits
+    comps <- rbind(x, c(0, 60, 19, 14, 5, 2), c(55, 2, 1, 30, 10, 2), c(1, 1, 1, 1, 1, 95))
+    residual <- function(dens, method) {
+      dat <- list(obs = as.vector(t(comps)))
+      f <- function(par) {
+        RTMB::getAll(dat, par)
+        obs <- RTMB::OBS(obs)
+        nll <- dummy^2
+        for (y in seq_len(nrow(comps))) nll <- nll - dens(obs[(y - 1) * A + 1:A])
+        nll
+      }
+      obj <- RTMB::MakeADFun(f, list(dummy = 0), silent = TRUE)
+      RTMB::oneStepPredict(obj, observation.name = "obs", method = method, discrete = TRUE,
+                           discreteSupport = if (method == "cdf") NULL else 0:N,
+                           subset = which(rep(seq_len(A), nrow(comps)) != A),
+                           seed = 1, trace = FALSE)$residual
+    }
+    mn <- function(o) dmultinom_osa(o, p)
+    mn_generic <- residual(mn, "oneStepGeneric")
+    expect_gt(max(abs(mn_generic[is.finite(mn_generic)])), 7)
+    expect_equal(residual(mn, "cdf"), mn_generic, tolerance = 1e-8)
+    # the Dirichlet-multinomial at its own concentration and at 20 times it, which puts residuals below -10
+    for(scale in c(1, 20)) {
+      dm <- function(o) ddirmult_osa(o, alpha * scale)
+      dm_generic <- residual(dm, "oneStepGeneric")
+      expect_equal(residual(dm, "cdf"), dm_generic, tolerance = 1e-8)
+    }
+    expect_lt(min(dm_generic), -10)
   })
 
   test_that("the bins are taken in the order they are peeled in", {

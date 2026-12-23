@@ -100,14 +100,14 @@ input_list <- Setup_Mod_Biologicals(
 ```
 
 ## Setup Movement and Tagging
-Because this vignette illustrates a single-region model, movement dynamics are not included. However, users must specify how movement is parameterized. In this example, movement is not estimated (`use_fixed_movement = 1`), the movement matrix is set to identity (`Fixed_Movement = NA`), and recruits are assumed not to move (`do_recruits_move = 0`). Tagging dynamics are defined similarly: the `input_list` is updated and the `UseTagging` argument is set to 0.
+Because this vignette illustrates a single-region model, movement dynamics are not included. However, users must specify how movement is parameterized. In this example, movement is not estimated (`use_fixed_movement = 1`), the movement matrix is set to identity (`Fixed_Movement = NULL`), and recruits are assumed not to move (`do_recruits_move = 0`). Tagging dynamics are defined similarly: the `input_list` is updated and the `UseTagging` argument is set to 0.
 
 ```{r eval = FALSE}
 # setup movement
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 

@@ -38,6 +38,7 @@ get_tagging_observation_model(
   conv_tag_fish_avail,
   pred_conv_tag_fish_recap,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   expm_nsub = 0,
   NAA_scalar = NULL,
@@ -117,6 +118,10 @@ n_fish_fleets]}.}
 
 \item{Mrate}{Instantaneous movement rates, the same dimensions as \code{Movement}
 (default = \code{NULL}). Only used when \code{move_timing = 2}.}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}).}
 
 \item{move_timing}{Order of movement and mortality within a season (default = \code{0}).
 Options:

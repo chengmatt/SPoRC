@@ -1,7 +1,7 @@
 # Independent implementations of the equations in vignettes/c_model_equations.Rmd, written from the
 # vignette rather than from R/, so the two agree only if both are right.
 #
-# Deliberately slow and literal: every loop written out, nothing vectorized, each function holding the
+# Deliberately slow and literal, with every loop written out, nothing vectorized, each function holding the
 # equation it implements. One population, region, season, sex and fleet, as the equations are printed.
 
 #' Reduce a reported array to a year-by-age matrix

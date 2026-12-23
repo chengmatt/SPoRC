@@ -4,7 +4,7 @@
 # The projection writes into preallocated numeric arrays, which quietly turn AD values back
 # into doubles. The failure is silent, so these read the gradient rather than the call.
 #
-# Two options are refused rather than allowed to return a wrong gradient: inverse gaussian
+# Two options are refused rather than allowed to return a wrong gradient, i.e. inverse gaussian
 # recruitment draws random numbers, and a catch target is inverted by a numerical solve.
 
 library(SPoRC)

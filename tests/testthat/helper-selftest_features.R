@@ -1,4 +1,4 @@
-# Shared routines for the feature self-tests: normal/mvn index likelihoods, concentrated catchability,
+# Shared routines for the feature self-tests, i.e. normal/mvn index likelihoods, concentrated catchability,
 # Ricker recruitment, and the Ricker reference point check.
 #
 # Each fits a small single-region model with one feature on, passes it to
@@ -275,7 +275,7 @@ selftest_run <- function(input_list, what, sim_type = "conditional", seed = 1) {
   list(fit = fit, res = res, summ = summ)
 }
 
-# The mvn blocks share this covariance: a survey-wide scaling error with a
+# The mvn blocks share this covariance, i.e. a survey-wide scaling error with a
 # strong common factor and marginal sd at fraction `scale` of the index level.
 
 # The Multivariate Normal Covariance -----------------------------------------

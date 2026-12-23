@@ -1,4 +1,4 @@
-# Checks a drawn dsem series reaches the population when it is not a recruitment deviation: growth rebuilt
+# Checks a drawn dsem series reaches the population when it is not a recruitment deviation, with growth rebuilt
 # by Get_Growth, and by Get_Growth_Year from the OM's own numbers (1e-10), movement by Get_Movement, the NAA state kept.
 
 data("sgl_rg_ebs_pcod_data")
@@ -23,7 +23,7 @@ derived_growth_om <- function(n_sims = 2, closed_loop_yrs = 3, condition_on_fit 
   list(obj = obj, pars = pars, sim_list = sim_list, sim_env = Setup_sim_env(sim_list), n_yrs = n_yrs)
 }
 
-# what the fit forms after growth, for one year: the fishery weight of what its length selectivity takes, and
+# what the fit forms after growth, for one year, i.e. the fishery weight of what its length selectivity takes, and
 # fishery and survey selectivity at age read through the keys. om_sel_l is a replicate's own selectivity at
 # length, whose time-varying survey curve the closed loop draws past the fit
 pcod_after_growth <- function(dd, rep, pars, growth, y, n_ages, om_sel_l = NULL) {
@@ -70,7 +70,7 @@ test_that("a drawn growth series rebuilds weight at age and the keys through Get
   for(sim in 1:2) expect_equal(se$ln_growth_devs[1,1,1:om$n_yrs,-1,1,sim], om$pars$ln_growth_devs[1,1,1:om$n_yrs,-1,1], tolerance = 1e-12)
 
   # weight at age and the size-age keys are Get_Growth at that replicate's deviations, over every simulated year,
-  # and what the fit forms after growth follows: the fishery weighs what it selects, selectivity at age reads the key
+  # and what the fit forms after growth follows, so the fishery weighs what it selects, selectivity at age reads the key
   for(sim in 1:2) {
     by_hand <- pcod_growth_by_hand(om$obj$data, om$pars, array(se$ln_growth_devs[,,,,,sim], dim = dim(se$ln_growth_devs)[-6]),
                                    array(se$ln_growth_semipar_devs[,,,,,sim], dim = dim(se$ln_growth_semipar_devs)[-6]), n_sim_yrs)
@@ -197,7 +197,7 @@ test_that("a drawn movement series rebuilds the movement matrix through Get_Move
   pars <- obj$env$parList()
   dd <- obj$data
 
-  # the smallest operating model list the draw needs: the dims and the report's movement for every replicate
+  # the smallest operating model list the draw needs, i.e. the dims and the report's movement for every replicate
   n_sims <- 3
   sim_list <- list(n_pop = 1, n_regions = 3, n_yrs = n_yrs, n_seas = 1, n_ages = 7, n_sexes = 2, n_sims = n_sims, Movement = replicate(n_sims, obj$rep$Movement))
   sim_list <- Setup_Sim_DSEM(sim_list, dd, pars)

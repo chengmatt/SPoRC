@@ -51,7 +51,7 @@ Tag releases \code{[n_pop x n_ages x n_sexes]}.
 }
 \description{
 Tag releases recorded at less than full resolution are spread to
-\code{[n_pop x n_ages x n_sexes]} with weights from the release platform: numbers at age
+\code{[n_pop x n_ages x n_sexes]} with weights from the release platform, which are numbers at age
 under \code{"population"}, or numbers at age times fishery or survey selectivity, all at
 the release region, year and season. The weights are normalized within the recorded
 dimensions, so the totals of \code{tagged_fish} along each recorded dimension are kept.

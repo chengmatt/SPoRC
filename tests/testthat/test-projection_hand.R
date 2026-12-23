@@ -1,4 +1,4 @@
-# Do_Population_Projection at input fishing mortality, against a hand calculation written from the equations (1e-8):
+# Do_Population_Projection at input fishing mortality, against a hand calculation written from the equations (1e-8), i.e.
 # numbers at age, retained and discard fishing mortality, catch, discards, spawning biomass and dynamic B0. Two fleets that
 # discard, mortality that differs by age, and spawning half way through the year.
 

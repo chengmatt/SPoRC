@@ -1,4 +1,4 @@
-# A retrospective peel of a fit with projected deviation years: every extended parameter and data array keeps its
+# A retrospective peel of a fit with projected deviation years, where every extended parameter and data array keeps its
 # projected cells after the kept fitted years, the projection's mean recruitment window follows the new terminal
 # year, and the peeled model fits with the projection on. Dusky covers recruitment, selectivity and catchability
 # deviations, a two-region toy movement, and the Pacific cod bridge growth.

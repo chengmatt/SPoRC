@@ -23,7 +23,7 @@ fished and unfished numbers at age in year 1, season 1. Called once per replicat
 \code{y = 1} by \code{\link{run_annual_cycle}}.
 }
 \details{
-Deviations are shared as in the estimation model: one draw per population when
+Deviations are shared as in the estimation model, with one draw per population when
 \code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
 sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
 while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from

@@ -35,7 +35,7 @@ Updated \code{sim_list} with \code{growth_args} and the growth deviation
   settings.
 }
 \description{
-Sets up what each replicate needs to rebuild growth from its own deviations: the fit's
+Sets up what each replicate needs to rebuild growth from its own deviations, including the fit's
 time-varying and semi-parametric growth settings, deviation maps, process error
 parameters, \code{\link{Get_Growth}} arguments and, under selectivity at length, the
 reported selectivity at length. When the fit penalizes its own growth deviations,

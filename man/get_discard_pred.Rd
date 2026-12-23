@@ -41,14 +41,14 @@ fraction of weight.}
   \item \code{3}: Fraction of weight
 }}
 
-\item{pops}{Populations summed: all populations for a regional observation, or one for a
+\item{pops}{Populations summed, either all populations for a regional observation, or one for a
 population-specific observation.}
 
 \item{r}{Region index of the observation.}
 
 \item{y}{Year index of the observation.}
 
-\item{seasons}{Seasons summed: the observation's season, or every season for a yearly
+\item{seasons}{Seasons summed, either the observation's season, or every season for a yearly
 total.}
 
 \item{f}{Fleet index of the observation.}

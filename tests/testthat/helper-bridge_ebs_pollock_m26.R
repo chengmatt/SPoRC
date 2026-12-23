@@ -254,13 +254,13 @@ seed_ebs_pollock_m26_rceattle <- function(input_list, rce) {
   input_list$par$ln_InitDevs[1,1,,1] <- rce$init_dev
   input_list$par$ln_F_devs[1,,1,1] <- rce$log_F
 
-  # fishery: the base plus the first year's increment, then the running sum of the later increments
+  # fishery is the base plus the first year's increment, then the running sum of the later increments
   bin_f <- c(1:12, 12, 12, 12) # bin of each age
   input_list$par$fish_fixed_sel_pars[1,,1,1,1] <- (rce$fish_sel_coff + rce$fish_sel_coff_dev[1,])[bin_f]
   input_list$par$ln_fishsel_devs[1,2:n_yrs,,1,1] <- apply(rce$fish_sel_coff_dev[-1,], 2, cumsum)[,bin_f]
   input_list$par$fishsel_pe_pars[1,,1,1] <- log(1 / sqrt(2)) # sum of squares of the increments
 
-  # acoustic: log selectivity relative to age 1, where age 1 before it is zeroed is 15 less the sum of ages 2 - 15
+  # acoustic is log selectivity relative to age 1, where age 1 before it is zeroed is 15 less the sum of ages 2 - 15
   log_sel_ats <- log(cbind(n_ages - rowSums(rce$ats_sel[,2:n_ages]), rce$ats_sel[,2:n_ages]))
   log_sel_ats <- log_sel_ats - log_sel_ats[,1]
   y_94 <- which(years == 1994)
@@ -269,12 +269,12 @@ seed_ebs_pollock_m26_rceattle <- function(input_list, rce) {
     for(y in which(years > 1994)) input_list$par$ln_srvsel_devs[1,y,,1,f] <- log_sel_ats[y,] - log_sel_ats[y_94,]
   } # end f loop
 
-  # bottom trawl: logistic at age + 0.5 with a multiplicative a50 deviation, so a50 - 0.5 on the ages here
+  # bottom trawl is logistic at age + 0.5 with a multiplicative a50 deviation, so a50 - 0.5 on the ages here
   input_list$par$srv_fixed_sel_pars[1,1:2,1,1,1] <- 0
   input_list$par$ln_srvsel_devs[1,,1,1,1] <- log(rce$bts_a50 * exp(rce$bts_a50_dev) - 0.5)
   input_list$par$ln_srvsel_devs[1,,2,1,1] <- rce$bts_log_slope + rce$bts_log_slope_dev
 
-  # bottom trawl age 1: log selectivity is b1 * exp(dev) in rceattle, with weight 8 on the change in dev
+  # bottom trawl age 1 log selectivity is b1 * exp(dev) in rceattle, with weight 8 on the change in dev
   input_list$par$ln_srvsel_bin_devs[1,,1,1,1] <- rce$bts_age1 * exp(rce$bts_age1_dev)
   input_list$par$srvsel_bin_devs_pe_pars[1,,1,1] <- log(abs(rce$bts_age1) / 4) # weight 8 / b1^2 on the change in log selectivity
 

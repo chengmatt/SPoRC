@@ -1,4 +1,4 @@
-# build_pe_map and build_shared_spec_map: a sharing setting collapses ids along the dimensions it
+# build_pe_map and build_shared_spec_map, where a sharing setting collapses ids along the dimensions it
 # names and no others, and an unrecognized setting errors with the list of valid ones.
 
 library(SPoRC)

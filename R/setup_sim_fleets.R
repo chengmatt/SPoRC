@@ -790,8 +790,9 @@ Setup_Sim_Fishing <- function(sim_list,
   fish_idx_mvn <- NULL
   if(any(FishIdx_LikeType == 2)) {
     if(is.null(UseFishIdx)) stop("UseFishIdx must be supplied when any FishIdx_LikeType is mvn, to position each observation in the covariance.")
-    if(length(dim(UseFishIdx)) != 4 || any(dim(UseFishIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_fish_fleets)) || dim(UseFishIdx)[2] > sim_list$n_yrs)
+    if(length(dim(UseFishIdx)) != 4 || any(dim(UseFishIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_fish_fleets)) || dim(UseFishIdx)[2] > sim_list$n_yrs) {
       stop("UseFishIdx must be an n_regions x (at most n_yrs) x n_seas x n_fish_fleets array.")
+    }
     fish_idx_mvn <- build_idx_factor(FishIdx_Cov, FishIdx_LikeType, UseFishIdx, sim_list$n_fish_fleets, "FishIdx_Cov")
   }
 
@@ -1188,8 +1189,12 @@ Setup_Sim_Fishing <- function(sim_list,
   aa_use_dim <- c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_obs_ages,
                   sim_list$n_sexes, sim_list$n_fish_fleets)
   aa_sigma_dim <- c(sim_list$n_obs_ages, sim_list$n_sexes, sim_list$n_fish_fleets)
-  for(data_name in c("ln_sigmaCAA", "ln_sigmaDAA")) check_at_age_shape(get(data_name), aa_sigma_dim, data_name)
-  for(data_name in c("UseCatchAA", "UseDiscardAA")) check_at_age_shape(get(data_name), aa_use_dim, data_name)
+  for(data_name in c("ln_sigmaCAA", "ln_sigmaDAA")) {
+    check_at_age_shape(get(data_name), aa_sigma_dim, data_name)
+  } # end data_name loop
+  for(data_name in c("UseCatchAA", "UseDiscardAA")) {
+    check_at_age_shape(get(data_name), aa_use_dim, data_name)
+  } # end data_name loop
   sim_list$ln_sigmaCAA <- ln_sigmaCAA
   sim_list$ln_sigmaDAA <- ln_sigmaDAA
   sim_list$UseCatchAA <- UseCatchAA
@@ -1205,14 +1210,22 @@ Setup_Sim_Fishing <- function(sim_list,
   sim_list$UseDiscardAA_pop <- or_default(UseDiscardAA_pop, array(0, dim = aa_pop_use_dim))
   sim_list$ln_sigmaCAA_pop <- or_default(ln_sigmaCAA_pop, array(log(0.2), dim = aa_pop_sigma_dim))
   sim_list$ln_sigmaDAA_pop <- or_default(ln_sigmaDAA_pop, array(log(0.2), dim = aa_pop_sigma_dim))
-  for(data_name in c("UseCatchAA_pop", "UseDiscardAA_pop")) check_at_age_shape(sim_list[[data_name]], aa_pop_use_dim, data_name)
-  for(data_name in c("ln_sigmaCAA_pop", "ln_sigmaDAA_pop")) check_at_age_shape(sim_list[[data_name]], aa_pop_sigma_dim, data_name)
+  for(data_name in c("UseCatchAA_pop", "UseDiscardAA_pop")) {
+    check_at_age_shape(sim_list[[data_name]], aa_pop_use_dim, data_name)
+  } # end data_name loop
+  for(data_name in c("ln_sigmaCAA_pop", "ln_sigmaDAA_pop")) {
+    check_at_age_shape(sim_list[[data_name]], aa_pop_sigma_dim, data_name)
+  } # end data_name loop
 
   for(data_name in c("CatchAA", "DiscardAA", "CatchAA_pop", "DiscardAA_pop")) {
     se <- get(paste0("Obs", data_name, "_SE"))
     check_at_age_shape(se, if(grepl("_pop$", data_name)) aa_pop_use_dim else aa_use_dim, paste0("Obs", data_name, "_SE"))
     use_dim <- dim(sim_list[[paste0("Use", data_name)]])
-    sim_list[[paste0("Obs", data_name, "_SE")]] <- if(is.null(se) && !is.null(use_dim)) array(0, dim = use_dim) else se
+    if(is.null(se) && !is.null(use_dim)) {
+      sim_list[[paste0("Obs", data_name, "_SE")]] <- array(0, dim = use_dim)
+    } else {
+      sim_list[[paste0("Obs", data_name, "_SE")]] <- se
+    }
     # a year total is drawn once a year from every season summed
     sim_list[[paste0(data_name, "_seas_Type")]] <- parse_seas_agg_spec(get(paste0(data_name, "_seas_Type")), paste0(data_name, "_seas_Type"), sim_list$n_fish_fleets)
     sim_list[[paste0(data_name, "_Type")]] <- at_age_type_matrix(or_default(get(paste0(data_name, "_Type")), "spltRaggS"),
@@ -1238,7 +1251,12 @@ Setup_Sim_Fishing <- function(sim_list,
   sim_list$ObsFishIdx_SE <- ObsFishIdx_SE # fishery index SE
   sim_list$ObsFishIdx_pop_SE <- ObsFishIdx_pop_SE # fishery index SE pop-specific
   sim_list$fish_idx_type <- fish_idx_type # fishery index type
-  sim_list$fish_idx_ages <- if(is.null(fish_idx_ages)) array(1, dim = c(sim_list$n_ages, sim_list$n_fish_fleets)) else fish_idx_ages # ages in the index total
+  # ages in the index total
+  if(is.null(fish_idx_ages)) {
+    sim_list$fish_idx_ages <- array(1, dim = c(sim_list$n_ages, sim_list$n_fish_fleets))
+  } else {
+    sim_list$fish_idx_ages <- fish_idx_ages
+  }
   sim_list$FishIdx_LikeType <- FishIdx_LikeType # fishery index error structure
   sim_list <- store_idx_sigma(sim_list, "FishIdx", sigmaFishIdx_form, ln_sigmaFishIdx, sim_list$n_fish_fleets) # estimated part of the index sd
   sim_list <- store_idx_sigma(sim_list, "FishIdx_pop", sigmaFishIdx_pop_form, ln_sigmaFishIdx_pop, sim_list$n_fish_fleets)
@@ -1265,8 +1283,9 @@ Setup_Sim_Fishing <- function(sim_list,
   if(sim_list$do_fish_caal) {
     if(is.null(sim_list$n_lens)) stop("ISS_Fish_caal was supplied, but the simulation has no length bins (n_lens is NULL)")
     n_caal_lens <- if(is.null(sim_list$n_caal_lens)) sim_list$n_lens else sim_list$n_caal_lens # age-at-length rows
-    if(length(dim(ISS_Fish_caal)) != 7 || !all(dim(ISS_Fish_caal) == c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, n_caal_lens, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims)))
+    if(length(dim(ISS_Fish_caal)) != 7 || !all(dim(ISS_Fish_caal) == c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, n_caal_lens, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims))) {
       stop("Dimensions of ISS_Fish_caal are not correct. Should be n_regions, n_years, n_seas, n_caal_lens, n_sexes, n_fish_fleets, and n_sims")
+    }
   }
   sim_list$comp_fish_caal_like <- comp_fish_caal_like
   sim_list$ISS_Fish_caal <- ISS_Fish_caal
@@ -1367,13 +1386,15 @@ Setup_Sim_Fishing <- function(sim_list,
   sim_list <- store_seas_agg_slot(sim_list, seas_agg_slot, n_fish)
 
   # an mvn index is one draw over a covariance the season layout defines, so it cannot be collapsed
-  if(any(sim_list$FishIdx_seas_Type == 1 & FishIdx_LikeType == 2))
+  if(any(sim_list$FishIdx_seas_Type == 1 & FishIdx_LikeType == 2)) {
     stop("FishIdx_seas_Type is 'aggSeas' for a fleet whose FishIdx_LikeType is 'mvn'. A multivariate ",
          "normal index is drawn once over a covariance built from the observed cells, so its seasons ",
          "cannot be summed after the draw. Use a lognormal or normal index for an annual total.")
+  }
 
   return(sim_list)
-}
+
+} # end function
 
 #' Set up survey inputs for the operating model
 #'
@@ -1834,8 +1855,9 @@ Setup_Sim_Survey <- function(sim_list,
   srv_idx_mvn <- NULL
   if(any(SrvIdx_LikeType == 2)) {
     if(is.null(UseSrvIdx)) stop("UseSrvIdx must be supplied when any SrvIdx_LikeType is mvn, to position each observation in the covariance.")
-    if(length(dim(UseSrvIdx)) != 4 || any(dim(UseSrvIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_srv_fleets)) || dim(UseSrvIdx)[2] > sim_list$n_yrs)
+    if(length(dim(UseSrvIdx)) != 4 || any(dim(UseSrvIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_srv_fleets)) || dim(UseSrvIdx)[2] > sim_list$n_yrs) {
       stop("UseSrvIdx must be an n_regions x (at most n_yrs) x n_seas x n_srv_fleets array.")
+    }
     srv_idx_mvn <- build_idx_factor(SrvIdx_Cov, SrvIdx_LikeType, UseSrvIdx, sim_list$n_srv_fleets, "SrvIdx_Cov")
   }
 
@@ -2016,8 +2038,11 @@ Setup_Sim_Survey <- function(sim_list,
   check_at_age_shape(ObsSrvIdxAA_SE, srv_aa_dim, "ObsSrvIdxAA_SE")
   sim_list$ln_sigmaSrvIdxAA <- ln_sigmaSrvIdxAA
   sim_list$UseSrvIdxAA <- UseSrvIdxAA
-  sim_list$ObsSrvIdxAA_SE <- if(is.null(ObsSrvIdxAA_SE) && !is.null(dim(sim_list$UseSrvIdxAA))) array(0, dim = dim(sim_list$UseSrvIdxAA))
-                             else ObsSrvIdxAA_SE
+  if(is.null(ObsSrvIdxAA_SE) && !is.null(dim(sim_list$UseSrvIdxAA))) {
+    sim_list$ObsSrvIdxAA_SE <- array(0, dim = dim(sim_list$UseSrvIdxAA))
+  } else {
+    sim_list$ObsSrvIdxAA_SE <- ObsSrvIdxAA_SE
+  }
   # a conditioned model built before these settings existed passes them through
   # as NULL, which means the default rather than an error
   if(is.null(SrvIdxAA_Type)) SrvIdxAA_Type <- "spltRaggS"
@@ -2034,8 +2059,16 @@ Setup_Sim_Survey <- function(sim_list,
   srv_aa_pop_dim <- c(sim_list$n_pop, srv_aa_dim)
   srv_sigma_pop_dim <- c(sim_list$n_pop, sim_list$n_obs_ages, sim_list$n_sexes, sim_list$n_srv_fleets)
   sim_list$UseSrvIdxAA_pop <- if(is.null(UseSrvIdxAA_pop)) array(0, dim = srv_aa_pop_dim) else UseSrvIdxAA_pop
-  sim_list$ln_sigmaSrvIdxAA_pop <- if(is.null(ln_sigmaSrvIdxAA_pop)) array(log(0.2), dim = srv_sigma_pop_dim) else ln_sigmaSrvIdxAA_pop
-  sim_list$ObsSrvIdxAA_pop_SE <- if(is.null(ObsSrvIdxAA_pop_SE)) array(0, dim = srv_aa_pop_dim) else ObsSrvIdxAA_pop_SE
+  if(is.null(ln_sigmaSrvIdxAA_pop)) {
+    sim_list$ln_sigmaSrvIdxAA_pop <- array(log(0.2), dim = srv_sigma_pop_dim)
+  } else {
+    sim_list$ln_sigmaSrvIdxAA_pop <- ln_sigmaSrvIdxAA_pop
+  }
+  if(is.null(ObsSrvIdxAA_pop_SE)) {
+    sim_list$ObsSrvIdxAA_pop_SE <- array(0, dim = srv_aa_pop_dim)
+  } else {
+    sim_list$ObsSrvIdxAA_pop_SE <- ObsSrvIdxAA_pop_SE
+  }
   check_at_age_shape(sim_list$UseSrvIdxAA_pop, srv_aa_pop_dim, "UseSrvIdxAA_pop")
   check_at_age_shape(sim_list$ln_sigmaSrvIdxAA_pop, srv_sigma_pop_dim, "ln_sigmaSrvIdxAA_pop")
   check_at_age_shape(sim_list$ObsSrvIdxAA_pop_SE, srv_aa_pop_dim, "ObsSrvIdxAA_pop_SE")
@@ -2050,7 +2083,12 @@ Setup_Sim_Survey <- function(sim_list,
   sim_list$ObsSrvIdx_pop_SE <- ObsSrvIdx_pop_SE
   sim_list$t_srv <- t_srv
   sim_list$srv_idx_type <- srv_idx_type
-  sim_list$srv_idx_ages <- if(is.null(srv_idx_ages)) array(1, dim = c(sim_list$n_ages, sim_list$n_srv_fleets)) else srv_idx_ages # ages in the index total
+  # ages in the index total
+  if(is.null(srv_idx_ages)) {
+    sim_list$srv_idx_ages <- array(1, dim = c(sim_list$n_ages, sim_list$n_srv_fleets))
+  } else {
+    sim_list$srv_idx_ages <- srv_idx_ages
+  }
   sim_list$SrvIdx_LikeType <- SrvIdx_LikeType # survey index error structure
   sim_list <- store_idx_sigma(sim_list, "SrvIdx", sigmaSrvIdx_form, ln_sigmaSrvIdx, sim_list$n_srv_fleets) # estimated part of the index sd
   sim_list <- store_idx_sigma(sim_list, "SrvIdx_pop", sigmaSrvIdx_pop_form, ln_sigmaSrvIdx_pop, sim_list$n_srv_fleets)
@@ -2077,8 +2115,9 @@ Setup_Sim_Survey <- function(sim_list,
   if(sim_list$do_srv_caal) {
     if(is.null(sim_list$n_lens)) stop("ISS_Srv_caal was supplied, but the simulation has no length bins (n_lens is NULL)")
     n_caal_lens <- if(is.null(sim_list$n_caal_lens)) sim_list$n_lens else sim_list$n_caal_lens # age-at-length rows
-    if(length(dim(ISS_Srv_caal)) != 7 || !all(dim(ISS_Srv_caal) == c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, n_caal_lens, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims)))
+    if(length(dim(ISS_Srv_caal)) != 7 || !all(dim(ISS_Srv_caal) == c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, n_caal_lens, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))) {
       stop("Dimensions of ISS_Srv_caal are not correct. Should be n_regions, n_years, n_seas, n_caal_lens, n_sexes, n_srv_fleets, and n_sims")
+    }
   }
   sim_list$comp_srv_caal_like <- comp_srv_caal_like
   sim_list$ISS_Srv_caal <- ISS_Srv_caal
@@ -2123,10 +2162,11 @@ Setup_Sim_Survey <- function(sim_list,
   sim_list <- store_seas_agg_slot(sim_list, seas_agg_slot, n_srv)
 
   # an mvn index is one draw over a covariance the season layout defines, so it cannot be collapsed
-  if(any(sim_list$SrvIdx_seas_Type == 1 & SrvIdx_LikeType == 2))
+  if(any(sim_list$SrvIdx_seas_Type == 1 & SrvIdx_LikeType == 2)) {
     stop("SrvIdx_seas_Type is 'aggSeas' for a survey whose SrvIdx_LikeType is 'mvn'. A multivariate ",
          "normal index is drawn once over a covariance built from the observed cells, so its seasons ",
          "cannot be summed after the draw. Use a lognormal or normal index for an annual total.")
+  }
 
   return(sim_list)
 

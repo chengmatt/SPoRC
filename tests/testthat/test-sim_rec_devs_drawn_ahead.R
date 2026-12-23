@@ -1,4 +1,4 @@
-# Under rec_lag 0 the operating model draws next year's recruitment deviations at the end of each year:
+# Under rec_lag 0 the operating model draws next year's recruitment deviations at the end of each year, so
 # the drawn deviation is the one used, random numbers used in between leave it alone, and spawning
 # biomass from trial numbers matches the stored one. Exact equality throughout.
 

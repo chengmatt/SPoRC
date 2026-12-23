@@ -10,7 +10,6 @@ fit_model(
   mapping,
   random = NULL,
   newton_loops = 3,
-  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e+05, eval.max = 1e+05, rel.tol = 1e-12),
@@ -40,20 +39,9 @@ fit_model(
 gradients down (default = \code{3}). A step that would raise the largest absolute
 gradient is not taken and the steps stop there. If a step fails, or the Hessian is
 not finite (generally in a model that has not converged), the steps also stop without
-a message, and the solution before that step is kept.}
-
-\item{newton_hessian}{How the Hessian for each Newton step is computed
-(default = \code{"exact"}). Options:
-\itemize{
-  \item \code{"exact"}: The exact Hessian (\code{obj$he}) for a fixed effects model,
-    or \code{\link[stats]{optimHess}} on the gradient when \code{random} is set
-  \item \code{"diff"}: \code{\link[stats]{optimHess}} on the gradient, for models
-    whose exact Hessian is too large to build. In place of a Newton step,
-    \code{nlminb} is rerun with the parameters rescaled by the Cholesky factor of the
-    inverse Hessian
-}
-The last Hessian is returned as \code{$hessian}, which can be passed to
-\code{RTMB::sdreport(obj, hessian.fixed = obj$hessian)}.}
+a message, and the solution before that step is kept. The Hessian is exact
+(\code{obj$he}) for a fixed effects model, and is from
+\code{\link[stats]{optimHess}} on the gradient when \code{random} is set.}
 
 \item{silent}{Whether RTMB and optimizer output is suppressed (default = \code{FALSE}).}
 
@@ -159,7 +147,8 @@ The RTMB \code{MakeADFun} object, of class \code{sporc_fit} (with \code{print},
     \item{\code{provenance}}{Package version and commit that built the fit, see
       \code{\link{fit_provenance}}}
     \item{\code{hessian}}{Hessian from the last Newton step (\code{NULL} if none was
-      taken)}
+      taken), which can be passed to
+      \code{RTMB::sdreport(obj, hessian.fixed = obj$hessian)}}
     \item{\code{sd_rep}}{The \code{sdreport} (only under \code{do_sdrep = TRUE})}
     \item{\code{post_optim_sanity_checks}}{\code{TRUE} if every check passed and
       \code{FALSE} otherwise (only under \code{do_sdrep = TRUE})}

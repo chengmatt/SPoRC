@@ -12,7 +12,8 @@ osa_extract_cdf(xobs, n)
 \item{n}{Length of the indicators when they are all zero (plain numeric \code{xobs}).}
 }
 \value{
-A list with vectors \code{lower} and \code{upper}.
+A list with vectors \code{lower} and \code{upper}, and \code{on}, which is
+  \code{TRUE} only under the \code{"cdf"} method.
 }
 \description{
 Returns the \code{cdf_lower} and \code{cdf_upper} indicators that the \code{"cdf"}

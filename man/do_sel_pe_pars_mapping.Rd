@@ -58,7 +58,7 @@ Updated \code{input_list} with \code{$map$<prefix>sel_pe_pars}.
 }
 \description{
 Maps \code{fishsel_pe_pars}, \code{retsel_pe_pars} or \code{srvsel_pe_pars} under
-continuous time-varying selectivity: up to two log standard deviations under \code{"iid"}
+continuous time-varying selectivity, with up to two log standard deviations under \code{"iid"}
 and \code{"rw"}, three parameters under \code{"2dar1"}, and four under \code{"3dmarg"}
 and \code{"3dcond"}. Deviations shared across regions, sexes or fleets share these
 parameters the same way.

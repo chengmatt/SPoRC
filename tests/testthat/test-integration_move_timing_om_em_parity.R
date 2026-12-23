@@ -1,12 +1,12 @@
 # A self test can only recover the truth if the simulator applies move_timing everywhere the
 # estimating model does. Three places once defaulted to movement before mortality inside the
-# simulator: spawning-time biomass, the initial age structure, and the SSB0 behind the curve.
+# simulator, i.e. spawning-time biomass, the initial age structure, and the SSB0 behind the curve.
 
 library(SPoRC)
 library(testthat)
 library(Matrix)
 
-# Shared test setup: a three-region CTMC generator with region-varying mortality, which is
+# Shared test setup, with a three-region CTMC generator with region-varying mortality, which is
 # the only regime where the three timings actually differ.
 make_setup <- function(n_regions = 3, n_ages = 8, n_seas = 1, n_sexes = 1, n_yrs = 3) {
   seasdur <- rep(1 / n_seas, n_seas)
@@ -103,7 +103,7 @@ test_that("simulator and estimation model agree on spawning biomass under every 
                                  sgl, natal_region = 1, stray,
                                  Mov, Mra, tm, do_recruits_move = 0)
 
-    # Minimal simulation environment: one replicate, everything with a trailing sim dim
+    # Minimal simulation environment, with one replicate, everything with a trailing sim dim
     sim_env <- new.env()
     sim_env$NAA <- array(NAA, dim = c(dim(NAA), 1))
     sim_env$NAA0 <- array(NAA0, dim = c(dim(NAA0), 1))
@@ -138,7 +138,7 @@ test_that("simulator and estimation model agree on spawning biomass under every 
 })
 
 test_that("spawning biomass actually depends on move_timing when mortality varies by region", {
-  # without this the test above would hold for nothing: if all three timings gave
+  # without this the test above would hold for nothing, since if all three timings gave
   # the same answer, a simulator that ignored move_timing would still pass.
   set.seed(12)
   fx <- make_setup()

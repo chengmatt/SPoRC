@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Constraints on the fishing mortality a control rule or input gives the projection: a catch cap and a
+# Constraints on the fishing mortality a control rule or input gives the projection, which are a catch cap and a
 # stability band, built as functions that Do_Population_Projection applies through F_constraint.
 
 #' Get the plain values of model quantities
@@ -28,7 +28,9 @@ ad_value <- function(x) {
   # do list objects
   if(is.list(x)) {
     out <- x
-    for(i in seq_along(x)) if(!is.null(x[[i]])) out[[i]] <- ad_value(x[[i]]) # NULL elements are kept, not dropped
+    for(i in seq_along(x)) {
+      if(!is.null(x[[i]])) out[[i]] <- ad_value(x[[i]]) # NULL elements are kept, not dropped
+    } # end i loop
     return(out)
   }
 
@@ -36,13 +38,16 @@ ad_value <- function(x) {
   if(!inherits(x, "advector")) return(x)
   get_values <- utils::getFromNamespace("getValues", "RTMB")
   values <- get_values(x)
-  if(is.null(dim(x))) names(values) <- names(x) else {
+  if(is.null(dim(x))) {
+    names(values) <- names(x)
+  } else {
     dim(values) <- dim(x)
     dimnames(values) <- dimnames(x)
   }
 
   return(values)
-}
+
+} # end function
 
 
 #' Cap the catch in a projection
@@ -120,7 +125,8 @@ catch_cap <- function(cap, scope = "region") {
 
     return(F_out)
   }
-}
+
+} # end function
 
 
 #' Keep the catch in a projection within a band of last year's catch
@@ -195,8 +201,11 @@ catch_stability <- function(down = 0.2, up = 0.2, scope = "region") {
     for(pass in 1:n_regions) {
       target <- as.numeric(rep(NA, n_regions)) # numeric, since a model quantity written into a logical NA comes back as complex numbers
       for(r in which(outside)) { # the nearer edge of the band
-        if(abs(catch_values[r] - lower_values[r]) < abs(catch_values[r] - upper_values[r])) target[r] <- lower[r]
-        else target[r] <- upper[r]
+        if(abs(catch_values[r] - lower_values[r]) < abs(catch_values[r] - upper_values[r])) {
+          target[r] <- lower[r]
+        } else {
+          target[r] <- upper[r]
+        }
       } # end r loop
       F_out <- state$F_at_catch(target, F) # figure out what f is at a given catch
       catch_values <- ad_value(state$catch_at_F(F_out)) # figure out what catch it actually gives
@@ -207,7 +216,8 @@ catch_stability <- function(down = 0.2, up = 0.2, scope = "region") {
 
     return(F_out)
   }
-}
+
+} # end function
 
 
 #' Get a constraint's value in one projection year
@@ -220,6 +230,7 @@ catch_stability <- function(down = 0.2, up = 0.2, scope = "region") {
 #' @keywords internal
 #' @noRd
 constraint_year_value <- function(x, y, n_regions, name) {
+
   if(is.matrix(x)) {
     if(nrow(x) != n_regions) stop(paste0(name, " has ", nrow(x), " rows, but the projection has ", n_regions, " regions."))
     if(y > ncol(x)) stop(paste0(name, " has ", ncol(x), " years, but the projection reached year ", y, "."))
@@ -228,7 +239,8 @@ constraint_year_value <- function(x, y, n_regions, name) {
   if(length(x) == 1) return(rep(x, n_regions))
   if(length(x) == n_regions) return(as.numeric(x))
   stop(paste0(name, " should be one value, a vector [n_regions], or a matrix [n_regions, n_proj_yrs], not length ", length(x), " for ", n_regions, " regions."))
-}
+
+} # end function
 
 
 #' Apply the constraints to one projection year's F
@@ -320,7 +332,9 @@ constrain_proj_F <- function(y, F_rule, F_constraint, seas_share, state, tmp_rec
 
   # last year's retained catch and spawning biomass, this year's starting numbers
   last_catch <- rep(0, n_regions)
-  for(r in 1:n_regions) last_catch[r] <- sum(state$proj_Catch[,r,y - 1,,])
+  for(r in 1:n_regions) {
+    last_catch[r] <- sum(state$proj_Catch[,r,y - 1,,])
+  } # end r loop
   constraint_state <- list(y = y,
                            F_rule = F_rule,
                            last_catch = last_catch,
@@ -334,10 +348,12 @@ constrain_proj_F <- function(y, F_rule, F_constraint, seas_share, state, tmp_rec
   for(i in seq_along(F_constraint)) {
     F_out <- F_constraint[[i]](F_out, constraint_state)
     F_out_values <- ad_value(F_out)
-    if(!is.numeric(F_out_values) || length(F_out_values) != n_regions || any(!is.finite(F_out_values)) || any(F_out_values < 0))
+    if(!is.numeric(F_out_values) || length(F_out_values) != n_regions || any(!is.finite(F_out_values)) || any(F_out_values < 0)) {
       stop(paste0("F_constraint[[", i, "]] should return finite, non-negative F of length ", n_regions, " in projection year ", y, "."))
+    }
     if(!inherits(F_out, "advector")) F_out <- as.numeric(F_out)
   } # end i loop
 
   return(F_out)
+
 } # end constrain_proj_F

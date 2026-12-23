@@ -14,11 +14,17 @@
 #'
 #' @keywords internal
 flatten_refpt <- function(x, prefix) {
+
   x <- as.array(x)
-  if(length(x) == 1) return(stats::setNames(as.numeric(x), prefix))
-  idx <- expand.grid(lapply(dim(x), seq_len)) # index grid, one column per dimension
-  stats::setNames(as.numeric(x), paste0(prefix, "_", apply(idx, 1, paste, collapse = "_")))
-}
+  if(length(x) == 1) return(stats::setNames(as.numeric(x), prefix)) # one value takes the prefix alone
+
+  # name every value by its indices
+  value_idx <- arrayInd(seq_along(x), dim(x)) # indices of every value, one column per dimension
+  value_names <- paste0(prefix, "_", apply(value_idx, 1, paste, collapse = "_"))
+
+  return(stats::setNames(as.numeric(x), value_names))
+
+} # end function
 
 #' Joint covariance of the fitted parameters and random effects
 #'
@@ -38,54 +44,46 @@ flatten_refpt <- function(x, prefix) {
 #' @keywords internal
 refpt_par_cov <- function(obj, sd_rep = NULL) {
 
-  m <- length(obj$env$last.par.best)
+  n_fit_pars <- length(obj$env$last.par.best) # fixed effects, plus random effects if there are any
 
+  # covariance of the fixed effects
   if(is.null(obj$random)) {
 
-    sr <- if(!is.null(sd_rep)) sd_rep else if(!is.null(obj$sdrep)) obj$sdrep else RTMB::sdreport(obj)
+    # use the sdreport passed in, then the one stored in the fit, and compute one otherwise
+    if(is.null(sd_rep)) sd_rep <- obj$sdrep
+    if(is.null(sd_rep)) sd_rep <- RTMB::sdreport(obj)
 
-    if(is.null(sr$cov.fixed) || any(!is.finite(sr$cov.fixed)))
+    if(is.null(sd_rep$cov.fixed) || any(!is.finite(sd_rep$cov.fixed))) {
       stop("cov.fixed is missing or non-finite, so the Hessian is not positive definite. ",
            "Try sdreport(obj, hessian.fixed = obj$he(obj$env$last.par.best)).", call. = FALSE)
+    }
 
-    if(nrow(sr$cov.fixed) != m)
-      stop("cov.fixed is ", nrow(sr$cov.fixed), " x ", ncol(sr$cov.fixed), " but the fit has ",
-           m, " parameters. The sdreport does not belong to this model.", call. = FALSE)
+    if(nrow(sd_rep$cov.fixed) != n_fit_pars) {
+      stop("cov.fixed is ", nrow(sd_rep$cov.fixed), " x ", ncol(sd_rep$cov.fixed), " but the fit has ",
+           n_fit_pars, " parameters. The sdreport does not belong to this model.", call. = FALSE)
+    }
 
-    return(list(kind = "cov", mat = sr$cov.fixed, n = m))
+    return(list(kind = "cov", mat = sd_rep$cov.fixed, n = n_fit_pars))
 
   } # end fixed effects only
 
-  sr <- if(!is.null(sd_rep)) sd_rep else RTMB::sdreport(obj, getJointPrecision = TRUE)
+  # joint precision of the fixed and random effects
+  if(is.null(sd_rep)) sd_rep <- RTMB::sdreport(obj, getJointPrecision = TRUE)
 
-  if(is.null(sr$jointPrecision))
+  if(is.null(sd_rep$jointPrecision)) {
     stop("This fit has random effects. Pass sd_rep = sdreport(obj, getJointPrecision = TRUE).",
          call. = FALSE)
+  }
 
-  if(nrow(sr$jointPrecision) != m)
-    stop("jointPrecision is ", nrow(sr$jointPrecision), " x ", ncol(sr$jointPrecision),
-         " but the fit has ", m, " parameters and states. The sdreport does not belong to this model.",
+  if(nrow(sd_rep$jointPrecision) != n_fit_pars) {
+    stop("jointPrecision is ", nrow(sd_rep$jointPrecision), " x ", ncol(sd_rep$jointPrecision),
+         " but the fit has ", n_fit_pars, " parameters and states. The sdreport does not belong to this model.",
          call. = FALSE)
+  }
 
-  list(kind = "prec", mat = sr$jointPrecision, n = m)
+  return(list(kind = "prec", mat = sd_rep$jointPrecision, n = n_fit_pars))
 
-}
-
-#' Delta method covariance of derived quantities
-#'
-#' Computes \eqn{d \Sigma d'}. When \code{cov_obj} holds a precision matrix, it is solved
-#' with rather than inverted.
-#'
-#' @param cov_obj Output of \code{\link{refpt_par_cov}}.
-#' @param d Sensitivities of each quantity to each parameter \code{[n_quantity x n_par]}.
-#'
-#' @return Covariance matrix \code{[n_quantity x n_quantity]}.
-#'
-#' @keywords internal
-refpt_quad_form <- function(cov_obj, d) {
-  if(cov_obj$kind == "cov") return(d %*% cov_obj$mat %*% t(d)) # if covariance
-  as.matrix(d %*% Matrix::solve(cov_obj$mat, t(d))) # if precision
-}
+} # end function
 
 #' Draw parameter deviations from the joint covariance
 #'
@@ -100,33 +98,35 @@ refpt_quad_form <- function(cov_obj, d) {
 #' @keywords internal
 refpt_draw_devs <- function(cov_obj, n_draw) {
 
-  m <- cov_obj$n
-  z <- matrix(stats::rnorm(n_draw * m), nrow = m, ncol = n_draw)
+  # standard normal draws, one column per draw
+  n_fit_pars <- cov_obj$n
+  std_devs <- matrix(stats::rnorm(n_draw * n_fit_pars), nrow = n_fit_pars, ncol = n_draw)
 
   # sparse Cholesky of the precision, so the dense inverse is not constructed
   if(cov_obj$kind == "prec") {
-    ch <- Matrix::Cholesky(cov_obj$mat, super = TRUE)
-    z <- Matrix::solve(ch, z, system = "Lt")
-    return(t(as.matrix(Matrix::solve(ch, z, system = "Pt"))))
-  }
+    chol_prec <- Matrix::Cholesky(cov_obj$mat, super = TRUE)
+    tmp_devs <- Matrix::solve(chol_prec, std_devs, system = "Lt") # give the draws their covariance
+    tmp_devs <- Matrix::solve(chol_prec, tmp_devs, system = "Pt") # undo the reordering of the sparse Cholesky
+    return(t(as.matrix(tmp_devs)))
+  } # end if precision
 
-  # a nearly singular covariance fails the Cholesky on rounding alone
-  R <- tryCatch(chol(cov_obj$mat), error = function(e) {
-    ev <- eigen(cov_obj$mat, symmetric = TRUE)
-    t(ev$vectors %*% diag(sqrt(pmax(ev$values, 0))) %*% t(ev$vectors))
+  # a nearly singular covariance fails the Cholesky on rounding alone, so take the eigen square root there
+  chol_cov <- tryCatch(chol(cov_obj$mat), error = function(e) {
+    eigen_cov <- eigen(cov_obj$mat, symmetric = TRUE)
+    return(t(eigen_cov$vectors %*% diag(sqrt(pmax(eigen_cov$values, 0))) %*% t(eigen_cov$vectors)))
   })
 
-  t(z) %*% R
+  return(t(std_devs) %*% chol_cov)
 
-}
+} # end function
 
 #' Evaluate reference point quantities at a trial parameter vector
 #'
-#' Rebuilds the report at \code{p}, calls \code{\link{Get_Reference_Points}}, and returns
+#' Rebuilds the report at \code{par_vec}, calls \code{\link{Get_Reference_Points}}, and returns
 #' the reference points (and any extra quantities) on the log scale.
 #'
 #' @param obj Fitted model from \code{\link{fit_model}}.
-#' @param p Parameter vector, ordered as \code{obj$env$last.par.best}.
+#' @param par_vec Parameter vector, ordered as \code{obj$env$last.par.best}.
 #' @param refpt_args List of arguments passed to \code{\link{Get_Reference_Points}}.
 #' @param extra_quantities Function of \code{(rep, refpts)} returning a named vector of
 #'   extra positive quantities (default = \code{NULL}).
@@ -135,29 +135,37 @@ refpt_draw_devs <- function(cov_obj, n_draw) {
 #' @return Named numeric vector on the log scale.
 #'
 #' @keywords internal
-eval_refpt_log_quantities <- function(obj, p, refpt_args, extra_quantities = NULL, keep = NULL) {
+eval_refpt_log_quantities <- function(obj,
+                                      par_vec,
+                                      refpt_args,
+                                      extra_quantities = NULL,
+                                      keep = NULL) {
 
-  rep_p <- obj$report(p) # rebuild derived quantities at p
-  rp <- suppressMessages(do.call(Get_Reference_Points, c(list(data = obj$data, rep = rep_p), refpt_args)))
+  # rebuild derived quantities at these parameters, then solve the reference points
+  tmp_rep <- obj$report(par_vec)
+  tmp_refpts <- suppressMessages(do.call(Get_Reference_Points, c(list(data = obj$data, rep = tmp_rep), refpt_args)))
 
-  out <- c(flatten_refpt(rp$f_ref_pt, "f_ref_pt"),
-           flatten_refpt(rp$b_ref_pt, "b_ref_pt"),
-           flatten_refpt(rp$virgin_b_ref_pt, "virgin_b_ref_pt"),
-           flatten_refpt(rp$pop_b_ref_pt, "pop_b_ref_pt"),
-           flatten_refpt(rp$virgin_pop_b_ref_pt, "virgin_pop_b_ref_pt"))
+  # one named vector of every reference point
+  quantities <- c(flatten_refpt(tmp_refpts$f_ref_pt, "f_ref_pt"),
+                  flatten_refpt(tmp_refpts$b_ref_pt, "b_ref_pt"),
+                  flatten_refpt(tmp_refpts$virgin_b_ref_pt, "virgin_b_ref_pt"),
+                  flatten_refpt(tmp_refpts$pop_b_ref_pt, "pop_b_ref_pt"),
+                  flatten_refpt(tmp_refpts$virgin_pop_b_ref_pt, "virgin_pop_b_ref_pt"))
 
+  # anything else asked for, e.g. stock status
   if(!is.null(extra_quantities)) {
-    ex <- extra_quantities(rep_p, rp)
-    if(is.null(names(ex)) || any(names(ex) == ""))
+    tmp_extra <- extra_quantities(tmp_rep, tmp_refpts)
+    if(is.null(names(tmp_extra)) || any(names(tmp_extra) == "")) {
       stop("extra_quantities must return a fully named numeric vector.", call. = FALSE)
-    out <- c(out, ex)
+    }
+    quantities <- c(quantities, tmp_extra)
   }
 
-  if(!is.null(keep)) out <- out[keep]
+  if(!is.null(keep)) quantities <- quantities[keep]
 
-  log(out)
+  return(log(quantities))
 
-}
+} # end function
 
 #' Confidence intervals for reference points
 #'
@@ -291,13 +299,16 @@ Get_Reference_Point_Uncertainty <- function(obj,
 
   method <- match.arg(method, c("delta", "mvn", "both"))
 
-  if(is.null(obj$data) || is.null(obj$report) || is.null(obj$env$last.par.best))
+  if(is.null(obj$data) || is.null(obj$report) || is.null(obj$env$last.par.best)) {
     stop("obj must be a fitted model object from fit_model, not a report list.", call. = FALSE)
+  }
 
+  # defaults that need the dimensions
   data <- obj$data
   if(is.null(sex_ratio_f)) sex_ratio_f <- array(0.5, dim = c(data$n_pop, data$n_regions))
   if(is.null(is_discard_fleet)) is_discard_fleet <- array(0, dim = data$n_fish_fleets)
 
+  # arguments passed to Get_Reference_Points at every evaluation
   refpt_args <- list(
     SPR_x = SPR_x,
     t_spawn = t_spawn,
@@ -312,111 +323,150 @@ Get_Reference_Point_Uncertainty <- function(obj,
     is_discard_fleet = is_discard_fleet
   )
 
-  p <- obj$env$last.par.best
-  m <- length(p)
+  # estimates and their joint covariance (or precision)
+  par_est <- obj$env$last.par.best
+  n_fit_pars <- length(par_est)
   cov_obj <- refpt_par_cov(obj, sd_rep)
 
   # steps scale with each parameter's own standard error, so every parameter is
   # probed over the range its uncertainty spans
-  se_p <- if(cov_obj$kind == "cov") sqrt(pmax(diag(cov_obj$mat), 0)) else sqrt(pmax(Matrix::diag(Matrix::solve(cov_obj$mat)), 0))
-  step <- pmax(rel_step * se_p, min_step)
+  if(cov_obj$kind == "cov") {
+    par_var <- diag(cov_obj$mat)
+  } else {
+    par_var <- Matrix::diag(Matrix::solve(cov_obj$mat))
+  }
+  par_se <- sqrt(pmax(par_var, 0))
+  step <- pmax(rel_step * par_se, min_step)
 
   # base case w/ no perturbation
-  base_raw <- eval_refpt_log_quantities(obj, p, refpt_args, extra_quantities)
-  keep <- names(base_raw)[is.finite(base_raw)] # get values in the base case
+  base_all <- eval_refpt_log_quantities(obj = obj,
+                                        par_vec = par_est,
+                                        refpt_args = refpt_args,
+                                        extra_quantities = extra_quantities)
+  keep <- names(base_all)[is.finite(base_all)] # quantities that solve in the base case
 
-  if(length(keep) == 0)
+  if(length(keep) == 0) {
     stop("No reference point quantity was finite and positive at the estimates.", call. = FALSE)
+  }
 
-  base <- base_raw[keep]
+  base_log <- base_all[keep]
 
-  idx <- seq_len(m)
+  # parameters to perturb, all of them unless a subset is asked for
+  par_idx <- seq_len(n_fit_pars)
   if(!is.null(par_subset)) {
-    idx <- which(names(p) %in% par_subset)
-    if(length(idx) == 0) stop("par_subset matched none of the fitted parameter names.", call. = FALSE)
+    par_idx <- which(names(par_est) %in% par_subset)
+    if(length(par_idx) == 0) stop("par_subset matched none of the fitted parameter names.", call. = FALSE)
   }
 
   # central differences of the solved reference point. The criterion curvature is
   # never formed, since the measured movement already has it divided out.
-  d <- matrix(0, nrow = length(keep), ncol = m, dimnames = list(keep, names(p)))
+  jacobian <- matrix(0, nrow = length(keep), ncol = n_fit_pars, dimnames = list(keep, names(par_est)))
 
-  for(k in seq_along(idx)) {
+  for(k in seq_along(par_idx)) {
 
-    j <- idx[k]
-
-    # subtract step
-    pp <- p
-    pp[j] <- pp[j] + step[j]
+    j <- par_idx[k] # position in the parameter vector
 
     # add step
-    pm <- p
-    pm[j] <- pm[j] - step[j]
+    par_up <- par_est
+    par_up[j] <- par_up[j] + step[j]
+
+    # subtract step
+    par_down <- par_est
+    par_down[j] <- par_down[j] - step[j]
 
     # what reference points give after perturbation
-    up <- eval_refpt_log_quantities(obj, pp, refpt_args, extra_quantities, keep)
-    dn <- eval_refpt_log_quantities(obj, pm, refpt_args, extra_quantities, keep)
+    log_up <- eval_refpt_log_quantities(obj = obj,
+                                        par_vec = par_up,
+                                        refpt_args = refpt_args,
+                                        extra_quantities = extra_quantities,
+                                        keep = keep)
+    log_down <- eval_refpt_log_quantities(obj = obj,
+                                          par_vec = par_down,
+                                          refpt_args = refpt_args,
+                                          extra_quantities = extra_quantities,
+                                          keep = keep)
 
-    if(any(!is.finite(up)) || any(!is.finite(dn)))
-      stop("Reference point solve failed while perturbing ", names(p)[j], ". Try a smaller rel_step.", call. = FALSE)
+    if(any(!is.finite(log_up)) || any(!is.finite(log_down))) {
+      stop("Reference point solve failed while perturbing ", names(par_est)[j], ". Try a smaller rel_step.", call. = FALSE)
+    }
 
-    # get sensitivity to perturbaiton (the jacobian)
-    d[, j] <- (up - dn) / (2 * step[j])
+    # get sensitivity to perturbation (the jacobian)
+    jacobian[,j] <- (log_up - log_down) / (2 * step[j])
 
   } # end k loop
 
-  log_cov <- refpt_quad_form(cov_obj, d) # get covariance of reference point (weighted variance sum basically)
+  # get covariance of reference point (weighted variance sum basically)
+  if(cov_obj$kind == "cov") {
+    log_cov <- jacobian %*% cov_obj$mat %*% t(jacobian) # if covariance
+  } else {
+    log_cov <- as.matrix(jacobian %*% Matrix::solve(cov_obj$mat, t(jacobian))) # if precision
+  }
   dimnames(log_cov) <- list(keep, keep)
   log_se <- sqrt(pmax(diag(log_cov), 0))
-  z <- stats::qnorm(1 - (1 - level) / 2) # get cis
 
+  # parameters that move none of the quantities
+  no_effect <- apply(jacobian, 2, function(par_effect) all(par_effect == 0))
+
+  # output list
   out <- list(
     refpts = NULL,
     mvn = NULL,
-    d = d,
+    d = jacobian,
     log_cov = log_cov,
     draws = NULL,
-    n_par = length(idx),
-    n_zero_par = sum(apply(d, 2, function(col) all(col == 0))),
+    n_par = length(par_idx),
+    n_zero_par = sum(no_effect),
     step = step
   )
 
+  # delta method, built on the log scale and exponentiated
   if(method %in% c("delta", "both")) {
+    z_crit <- stats::qnorm(1 - (1 - level) / 2) # normal quantile for the interval
     out$refpts <- data.frame(quantity = keep,
-                             est = as.numeric(exp(base)),
+                             est = as.numeric(exp(base_log)),
                              log_se = as.numeric(log_se),
-                             lwr = as.numeric(exp(base - z * log_se)),
-                             upr = as.numeric(exp(base + z * log_se)),
+                             lwr = as.numeric(exp(base_log - z_crit * log_se)),
+                             upr = as.numeric(exp(base_log + z_crit * log_se)),
                              cv = as.numeric(sqrt(exp(log_se^2) - 1)),
                              row.names = NULL)
-  }
+  } # end delta method
 
+  # draws from the joint covariance, solving the reference points for each
   if(method %in% c("mvn", "both")) {
 
     if(!is.null(seed)) set.seed(seed)
-    devs <- refpt_draw_devs(cov_obj, n_draw)
+    par_devs <- refpt_draw_devs(cov_obj, n_draw)
 
+    # container, a draw that fails to solve stays NA
     draws <- matrix(NA, nrow = n_draw, ncol = length(keep), dimnames = list(NULL, keep))
     for(b in seq_len(n_draw)) {
-      draws[b, ] <- tryCatch(eval_refpt_log_quantities(obj, p + devs[b, ], refpt_args, extra_quantities, keep),
-                             error = function(e) rep(NA, length(keep)))
+      draws[b,] <- tryCatch(eval_refpt_log_quantities(obj = obj,
+                                                      par_vec = par_est + par_devs[b,],
+                                                      refpt_args = refpt_args,
+                                                      extra_quantities = extra_quantities,
+                                                      keep = keep),
+                            error = function(e) rep(NA, length(keep)))
     } # end b loop
 
     # a draw far enough into the tail can fail to solve, so keep only the usable ones
-    ok <- stats::complete.cases(draws)
-    draws <- draws[ok, , drop = FALSE]
+    solved <- stats::complete.cases(draws)
+    draws <- draws[solved,,drop = FALSE]
     out$draws <- draws
+
+    # summarize the draws
+    alpha_tail <- (1 - level) / 2 # probability in each tail
     out$mvn <- data.frame(
       quantity = keep,
-      est = as.numeric(exp(base)),
+      est = as.numeric(exp(base_log)),
       log_sd = apply(draws, 2, stats::sd),
-      lwr = as.numeric(exp(apply(draws, 2, stats::quantile, probs = (1 - level) / 2))),
-      upr = as.numeric(exp(apply(draws, 2, stats::quantile, probs = 1 - (1 - level) / 2))),
+      lwr = as.numeric(exp(apply(draws, 2, stats::quantile, probs = alpha_tail))),
+      upr = as.numeric(exp(apply(draws, 2, stats::quantile, probs = 1 - alpha_tail))),
       n_draw = nrow(draws),
       row.names = NULL
     )
 
   } # end mvn draws
 
-  out
+  return(out)
 
-}
+} # end function

@@ -314,15 +314,15 @@ dimensions as \code{ObsCatch_pop} (default = \code{0}).}
 (default = \code{1}). Options: \code{0} (no) or \code{1} (yes).}
 
 \item{sigmaC_spec}{How \code{ln_sigmaC}, the aggregated catch observation error, is
-estimated (default = \code{"fix"}). See \code{\link{do_sigmaC_mapping}}. When fixed,
+estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 the value is \code{log(0.01)} unless supplied through \code{...}.}
 
 \item{sigmaC_pop_spec}{How \code{ln_sigmaC_pop}, the population-specific catch
 observation error, is estimated (default = \code{"fix"}). See
-\code{\link{do_sigmaC_pop_mapping}}.}
+\code{\link{do_catch_par_mapping}}.}
 
 \item{sigmaF_spec}{How \code{ln_sigmaF}, the fishing mortality process error, is
-estimated (default = \code{"fix"}). See \code{\link{do_sigmaF_mapping}}. When fixed,
+estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 the value is \code{log(1)} unless supplied through \code{...}.}
 
 \item{Fdev_model}{Process error model for the fishing mortality deviations
@@ -372,19 +372,19 @@ under \code{dmr_dev_spec = "est_all"} (a warning is given otherwise), and must b
 \code{0} under \code{dmr_dev_spec = "fix"}.}
 
 \item{sigmaD_spec}{How \code{ln_sigmaD}, the aggregated discard observation error, is
-estimated (default = \code{"fix"}). See \code{\link{do_sigmaD_mapping}}. When fixed,
+estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 the value is \code{log(0.01)} unless supplied through \code{...}.}
 
 \item{sigmaD_pop_spec}{How \code{ln_sigmaD_pop}, the population-specific discard
 observation error, is estimated (default = \code{"fix"}). See
-\code{\link{do_sigmaD_pop_mapping}}.}
+\code{\link{do_catch_par_mapping}}.}
 
 \item{sigma_dmr_spec}{How \code{ln_sigma_dmr}, the discard mortality process error, is
-estimated (default = \code{"fix"}). See \code{\link{do_sigma_dmr_mapping}}. When fixed,
+estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 the value is \code{log(1)} unless supplied through \code{...}.}
 
 \item{dmr_mean_spec}{How \code{logit_dmr_mean}, the mean discard mortality rate, is
-estimated (default = \code{"fix"}). See \code{\link{do_dmr_mean_mapping}}. When fixed,
+estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 the value is \code{0} (a rate of 0.5) unless supplied through \code{...}.}
 
 \item{dmr_dev_spec}{Whether \code{logit_dmr_devs}, the discard mortality deviations, are

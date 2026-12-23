@@ -1,4 +1,4 @@
-# Movement random effects end to end: the operating model draws AR1 deviations around the fit's mean
+# Movement random effects end to end, where the operating model draws AR1 deviations around the fit's mean
 # movement and rebuilds it, the estimation model at those deviations agrees, and a refit recovers the sd.
 
 library(SPoRC)

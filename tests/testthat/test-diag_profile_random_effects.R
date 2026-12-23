@@ -1,5 +1,5 @@
 # A profile with random effects warns that the data components cannot be read on their own, and its
-# jnLL_df is the marginal: profiling R0 at the fitted value gives back the fit's own objective.
+# jnLL_df is the marginal, so profiling R0 at the fitted value gives back the fit's own objective.
 
 library(SPoRC)
 library(testthat)

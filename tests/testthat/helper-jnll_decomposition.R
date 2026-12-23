@@ -98,7 +98,7 @@ jnLL_rep_and_data <- function(model) {
 #'
 #' @param model Fitted object from \code{fit_model}, or \code{list(rep =, data =)}.
 #'
-#' @return Data frame with one row per component: the component name, the weight
+#' @return Data frame with one row per component, with the component name, the weight
 #'   applied, and that component's contribution to jnLL.
 #'
 #' @keywords internal

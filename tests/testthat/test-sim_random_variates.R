@@ -1,4 +1,4 @@
-# The samplers the operating model draws with: the logistic normal, the Dirichlet-multinomial and
+# The samplers the operating model draws with, i.e. the logistic normal, the Dirichlet-multinomial and
 # the inverse Gaussian recruitment, each against the moments it should have.
 
 library(SPoRC)
@@ -74,7 +74,7 @@ test_that("Custom Random Samplers produce consistent results", {
     alpha <- c(1, 1, 1)   # high overdispersion (small alpha)
     N <- 100
     result_dm <- rdirM(n = 3000, N = N, alpha = alpha)
-    # multinomial variance for p=1/3: N * p * (1-p) = 100 * 1/3 * 2/3 ~ 22.2
+    # multinomial variance for p=1/3 is N * p * (1-p) = 100 * 1/3 * 2/3 ~ 22.2
     multinom_var <- N * (1 / 3) * (2 / 3)
     dm_var <- var(result_dm[1, ])
     expect_gt(dm_var, multinom_var)

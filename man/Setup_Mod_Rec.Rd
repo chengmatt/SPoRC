@@ -26,7 +26,7 @@ Setup_Mod_Rec(
      rec_seas_prop
  },
   do_rec_bias_ramp = 0,
-  bias_year = NA,
+  bias_year = NULL,
   max_bias_ramp_fct = 1,
   sigmaR_switch = 1,
   dont_est_recdev_last = 0,
@@ -60,7 +60,8 @@ Setup_Mod_Rec(
   sr_R0_spec = "shared",
   InitDevs_pen_center = "fixed",
   h_spec = NULL,
-  sgl_seas_spawning_movement = NA,
+  sgl_seas_spawning_movement = NULL,
+  use_spawning_movement = NULL,
   t_spawn = 0,
   stray_rate_spec = "fix",
   stray_rate_blocks = paste0("none_Pop_", seq_len(input_list$data$n_pop)),
@@ -173,7 +174,7 @@ estimates the proportions.}
   \item \code{1}: Bias ramp following Methot and Taylor (2011), set by \code{bias_year}
 }}
 
-\item{bias_year}{The four breakpoints of the bias ramp (default = \code{NA}). Required
+\item{bias_year}{The four breakpoints of the bias ramp (default = \code{NULL}). Required
 when \code{do_rec_bias_ramp = 1}:
 \itemize{
   \item Element 1: Start of the ascending ramp (no correction before it)
@@ -206,7 +207,7 @@ estimated but not penalized (default = \code{0}).}
     geometric series for the plus group
 }
 Not used under \code{InitDevs_type = "free"}. The older \code{"free"} (\code{4}) is
-still accepted: with the new arguments it is \code{InitDevs_type = "free"}, and on its
+still accepted. With the new arguments it is \code{InitDevs_type = "free"}, and on its
 own it is read with \code{equil_init_age_strc} as before.}
 
 \item{InitDevs_type}{How the initial abundance is estimated (default = \code{NULL},
@@ -370,7 +371,24 @@ Ignored under \code{rec_model = "mean_rec"}. See \code{\link{do_h_mapping}}.}
 \item{sgl_seas_spawning_movement}{Spawning movement
 \code{[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]}, where the
 proportions leaving a region sum to one over the regions they arrive in
-(default = \code{NA}, complete natal homing).}
+(default = \code{NULL}, complete natal homing). Used when \code{use_spawning_movement}
+turns it on.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} is applied when
+spawning biomass is counted, with more than one population (default =
+\code{NULL}).
+\describe{
+  \item{\code{NULL}}{On in a single-season model and off in a seasonal one, where fish
+    reach their natal region through the movement matrices.}
+  \item{\code{1} or \code{TRUE}}{On. In a seasonal model it applies in \code{spawn_seas},
+    so a population counts its fish in several regions toward the spawning biomass at
+    its natal region while they stay where they are, exposed to that region's fleets.}
+  \item{\code{0} or \code{FALSE}}{Off. Fish spawn where they are.}
+}
+Under \code{move_timing = 0} fish are counted in the spawning region before the
+mortality up to \code{t_spawn}, which then takes that region's rates; under \code{1} and
+\code{2} after it. Must be \code{0} or \code{NULL} when \code{n_pop = 1}, where
+\code{rec_dd = "global"} sums spawning biomass over regions instead.}
 
 \item{t_spawn}{Fraction of \code{spawn_seas} elapsed before spawning
 (default = \code{0}). \code{0} spawns before any mortality and \code{1} after all of

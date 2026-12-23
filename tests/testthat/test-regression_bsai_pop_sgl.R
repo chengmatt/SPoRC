@@ -86,9 +86,9 @@ test_that("Single-region BSAI Pacific ocean perch RTMB model produces expected r
   # exp(mean_log_rec + sigmaR^2 / 2), while SPoRC builds them as exp(R0).
   #
   # R0 is seeded with that same bias correction, so unlike northern rockfish the two do not
-  # differ by it here: the bias ramp runs at one and leaves R0 where it was put.
+  # differ by it here, since the bias ramp runs at one and leaves R0 where it was put.
   #
-  # what is left is a level shift: the assessment's deviations sum to zero and cannot slide the
+  # what is left is a level shift, since the assessment's deviations sum to zero and cannot slide the
   # level, while SPoRC's are free and do, by about 1.6 percent in log space.
   #
   # that lands as 6.8 percent in the three terminal recruits and 0.17 percent in terminal

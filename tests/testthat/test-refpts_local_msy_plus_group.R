@@ -1,4 +1,4 @@
-# Local MSY quantities for two populations with a plus group: the same stock written with 6 ages and with 9 ages,
+# Local MSY quantities for two populations with a plus group. The same stock written with 6 ages and with 9 ages,
 # where ages 7 to 9 are copies of age 6, gives the same spawning biomass per recruit, equilibrium recruitment and
 # yield (1e-10). Two seasons, either spawning season, each movement timing, and movement, mortality, weight and
 # selectivity that differ between the last two distinct ages, so the age before the plus group has to be read as itself.

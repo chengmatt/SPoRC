@@ -69,7 +69,7 @@ test_that("a discard fraction over populations or seasons is a ratio of sums", {
   expect_equal(get_discard_pred(pred, caa, daa, dmr, waa, 2, 1:2, 1, 1, 1, 1), 0.3)
   expect_equal(get_discard_pred(pred, caa, daa, dmr, waa, 2, 1:2, 1, 1, 1:2, 1), 0.3)
 
-  # unequal seasons weigh by their catch: 18 of 60 fish discarded in season one and 1 of 40 in season
+  # unequal seasons weigh by their catch, with 18 of 60 fish discarded in season one and 1 of 40 in season
   # two make 19 of 100 for the year, where averaging the two fractions would give 0.1625
   caa[,,,2,,,] <- 39 / (2 * n_ages)
   daa[,,,2,,,] <- 1 / (2 * n_ages)

@@ -1,4 +1,4 @@
-# A self test of the dsem end to end: the operating model sets its own arrows and values,
+# A self test of the dsem end to end, where the operating model sets its own arrows and values,
 # recruitment follows an AR1 covariate, and the estimating model declares a dsem.
 #
 # With near-exact data and almost no process error the effect and R0 come back within 2%
@@ -11,7 +11,7 @@ dsem_selftest_om <- function(arrows, values, cov_obs_sd = c(env = NA), n_sims = 
   sim_list <- Setup_Sim_Containers(sim_list)
   logistic <- function(slope, infl) 1 / (1 + exp(-slope * ((1:10) - infl)))
   yearly <- function(v, dims) replicate(sim_list$n_sims, array(rep(v, each = n_yrs), dim = dims))
-  # exact: catch and indices measured to a tenth of a percent, compositions from a hundred thousand fish
+  # exact data, with catch and indices measured to a tenth of a percent, compositions from a hundred thousand fish
   obs_sd <- if(exact) 0.001 else 0.2
   iss <- if(exact) 1e5 else 100
   sim_list <- Setup_Sim_Fishing(sim_list, fish_sel_input = yearly(logistic(3, 5), c(1, 1, n_yrs, 1, 10, 1, 1)),
@@ -36,7 +36,7 @@ dsem_selftest_om <- function(arrows, values, cov_obs_sd = c(env = NA), n_sims = 
                             init_age_strc = 1,
                             ln_InitDevs_input = array(0, dim = c(1, 1, 9, 1, sim_list$n_sims))) # the population starts in equilibrium
 
-  # the dsem written from scratch: these arrows and values are the truth the refit is judged against
+  # the dsem written from scratch, where these arrows and values are the truth the refit is judged against
   sim_list <- Setup_Sim_DSEM(sim_list, dsem_arrows = arrows, dsem_values = values, dsem_cov_obs_sd = cov_obs_sd, mod_var_logscale = mod_var_logscale)
   set.seed(seed)
   Simulate_Pop_Static(sim_list = sim_list, output_path = NULL)
@@ -50,7 +50,7 @@ dsem_selftest_em <- function(sim_obj, sim, arrows, cov_family = c(env = "fixed")
   sim_data <- simulation_data_to_SPoRC(sim_env = sim_obj, y = sim_obj$n_years, sim = sim)
   il <- Setup_Mod_Dim(years = 1:sim_obj$n_years, ages = 1:sim_obj$n_ages, lens = sim_obj$n_lens, n_regions = 1, n_sexes = 1,
                       n_fish_fleets = 1, n_srv_fleets = 1, n_pop = 1, natal_region = 1, verbose = FALSE)
-  # with the dsem, the declaration: the deviations' density is the arrows and sigmaR is fixed. without it, plain
+  # with the dsem, the declaration means the deviations' density is the arrows and sigmaR is fixed. without it, plain
   # independent deviations with the one sigmaR the years read estimated, which is the marginal sd the covariate explains part of
   il <- if(dsem) Setup_Mod_Rec(il, do_rec_bias_ramp = 0, sigmaR_switch = 1, ln_sigmaR = array(log(1), c(2, 1, 1)), rec_model = "mean_rec", use_rinit = 1,
                                init_age_strc = 1, equil_init_age_strc = 2, ln_global_R0 = log(5), ln_rinit = log(2), RecDevs_model = "dsem")
@@ -99,7 +99,7 @@ test_that("with near-exact data and almost no process error the refit returns th
   truth <- c(b_env = 0.6, rho_env = 0.5, sd_env = 1, sd_rec = 0.02) # recruitment is the covariate's effect and almost nothing else
   om <- dsem_selftest_om(arrows, truth, n_sims = 3, exact = TRUE)
 
-  # the truth went in: recruitment deviations are the drawn grid column, the covariate is the state itself, no initial deviations
+  # the truth went in, so recruitment deviations are the drawn grid column, the covariate is the state itself, no initial deviations
   expect_equal(om$ln_RecDevs[1,1,,1], om$dsem_x_sim[,2,1], tolerance = 1e-12)
   expect_equal(om$dsem_cov_obs_sim[,1,1], om$dsem_x_sim[,1,1], tolerance = 1e-12)
   expect_true(all(om$dsem_drawn$ln_RecDevs))
@@ -149,7 +149,7 @@ test_that("with real process error the effect is recovered within its standard e
 
 test_that("the covariate takes variance out of recruitment: the dsem's innovation sd sits below the plain sigmaR", {
 
-  # the same replicates fit twice: with the arrows (innovation sd estimated) and as plain independent deviations
+  # the same replicates fit twice, with the arrows (innovation sd estimated) and as plain independent deviations
   # (sigmaR estimated). the marginal sd the plain fit sees is sqrt(b^2 var(env) + sd_rec^2), about 0.85 here
   arrows <- c("env -> rec, 0, b_env", "env -> env, 1, rho_env", "env <-> env, 0, sd_env", "rec <-> rec, 0, sd_rec")
   truth <- c(b_env = 0.6, rho_env = 0.5, sd_env = 1, sd_rec = 0.5)

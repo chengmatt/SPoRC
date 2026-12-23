@@ -38,7 +38,9 @@ Get_Det_Recruitment(
   Mrate = NULL,
   move_timing = 0,
   expm_nsub = 0,
-  sbpr_table = NULL
+  sbpr_table = NULL,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -84,8 +86,9 @@ Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.}
 \item{Movement}{Seasonal movement
 \code{[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]}.}
 
-\item{sgl_seas_spawning_movement}{Spawning movement when a single season is used and
-\code{n_pop > 1} \code{[n_pop x n_regions (from) x n_regions (to) x n_ages]}.}
+\item{sgl_seas_spawning_movement}{Spawning movement onto natal grounds when
+\code{n_pop > 1} \code{[n_pop x n_regions (from) x n_regions (to) x n_ages]}, applied
+when \code{\link{spawn_move_on}} is true.}
 
 \item{stray_rate}{Stray rate by population, which scales each other population's
 contribution to recruitment in a natal region.}
@@ -130,6 +133,13 @@ contribution to recruitment in a natal region.}
 built from the other arguments). A caller that runs this repeatedly with everything
 but \code{R0}, \code{SSB_vals} and \code{y} kept fixed (the usual case across years)
 can build the table once and pass it here.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} applies, as in
+\code{\link{spawn_move_on}} (default = \code{NULL}).}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}).}
 }
 \value{
 Recruitment \code{[n_pop x n_regions]}.

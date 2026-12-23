@@ -1,5 +1,5 @@
 # Length compositions selected at length (FishLenComps_sel / SrvLenComps_sel = "length") in the operating
-# model: conditioned on the EBS Pacific cod fit, catch and index at length match the fit exactly, age-at-length
+# model, where, conditioned on the EBS Pacific cod fit, catch and index at length match the fit exactly, age-at-length
 # rows follow the length-selected joint, and retention at length splits catch and discards as the fit does.
 
 library(SPoRC)
@@ -79,7 +79,7 @@ test_that("selectivity at length forms catch, index and age-at-length as the fit
   expect_lt(max(abs(srv_rows - srv_by_length)), 0.002)
   expect_gt(max(abs(srv_rows - srv_by_age)), 0.1)
 
-  # retention at length: what is selected at each length is kept or discarded by length, and half the discards die
+  # retention at length, where what is selected at each length is kept or discarded by length, and half the discards die
   n_at_age <- sim_env$NAA[1,1,y,1,,1,2]
   z_at_age <- sim_env$ZAA[1,1,y,1,,1,2]
   selected <- as.vector(sim_env$SizeAgeTrans_fish[1,1,y,1,,,1,1,2] %*% (n_at_age * (1 - exp(-z_at_age)) / z_at_age)) *

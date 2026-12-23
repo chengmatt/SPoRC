@@ -61,7 +61,7 @@ List with \code{true} and \code{obs}, both \code{[n_obs_ages x n_sexes]}, with
   \code{NA} where nothing was drawn.
 }
 \description{
-Draws an at-age observation as the estimation model reads it: summed over the regions
+Draws an at-age observation as the estimation model reads it, summed over the regions
 and sexes the fleet reports together, read through the fleet's ageing error onto the
 observed ages, with the fleet's own likelihood and sd. A data source summed over regions
 is one value, so it is only drawn at region 1.

@@ -16,8 +16,8 @@ get_ctmc_bound_form <- function(x) {
   forms <- c("none", "softplus", "upwind", "sg") # codes 0, 1, 2 and 3 in this order
   if(is.numeric(x) && length(x) == 1 && x %in% (seq_along(forms) - 1)) return(forms[x + 1])
   if(is.character(x) && length(x) == 1 && x %in% forms) return(x)
-  NA
-}
+  return(NA)
+} # end function
 
 #' Get design matrices for CTMC movement
 #'
@@ -43,6 +43,7 @@ get_movement_dp_design_matrix <- function(data,
                                           preference_formula,
                                           diffusion_formula
 ) {
+
   X_zk = stats::model.matrix(diffusion_formula, data) # diffusion design matrix
   W_zk = stats::model.matrix(preference_formula, data) # preference design matrix
   return(list(
@@ -51,7 +52,8 @@ get_movement_dp_design_matrix <- function(data,
     X_zk = X_zk,
     W_zk = W_zk
   ))
-}
+
+} # end function
 
 #' Construct movement matrices for unstructured or CTMC movement
 #'
@@ -91,8 +93,10 @@ get_movement_dp_design_matrix <- function(data,
 #'   \code{move_type = 1}.
 #' @param preference_formula,diffusion_formula Formulas for the preference (taxis) and
 #'   diffusion covariates (default = \code{NULL}). Required under \code{move_type = 1}.
-#' @param log_move_diffusion_pars Diffusion parameters (\eqn{\theta_k}) on the log scale,
-#'   used as \code{exp(2 * log_theta)}. Required under \code{move_type = 1}.
+#' @param log_move_diffusion_pars Diffusion parameters on the log scale. Each row's diffusion
+#'   is \code{exp(2 * X \%*\% log_move_diffusion_pars)}, with \code{X} the
+#'   \code{diffusion_formula}'s design matrix (with \code{~ 1} or one factor, a row's
+#'   \code{exp(2 * par)}). Required under \code{move_type = 1}.
 #' @param move_preference_pars Preference (taxis) parameters (\eqn{\gamma_k}) on the
 #'   natural scale. Required under \code{move_type = 1}.
 #' @param area_r Region areas \code{[n_regions]}, which scale the diffusion rates.
@@ -129,6 +133,9 @@ get_movement_dp_design_matrix <- function(data,
 #'   \code{Matrix::expm}, and \eqn{n \ge 1} uses the implicit backward Euler form
 #'   \eqn{(I - Q\Delta/n)^{-n}}, which is cheaper to differentiate but first order. See
 #'   \code{\link{mat_exp}}.
+#' @param move_step_dat Seasons split into steps, from \code{\link{make_move_steps}}
+#'   (default = \code{NULL}, none). \code{ctmc_move_dat} then holds a row for each step, and
+#'   each step gets its own generator.
 #'
 #' @return A list with
 #' \describe{
@@ -141,6 +148,10 @@ get_movement_dp_design_matrix <- function(data,
 #'   \item{\code{move_pen}}{The movement penalty. Under CTMC movement this is
 #'     \eqn{\sum_k \gamma_k^2}, a ridge penalty on the preference parameters, which fixes
 #'     their otherwise unidentified level and spread. Zero otherwise}
+#'   \item{\code{move_steps}}{The steps' seasons (\code{seas}) and shares of their season (\code{len}), and
+#'     each step's generator (\code{Mrate}, \code{[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_steps x
+#'     n_ages x n_sexes]}). Without \code{move_step_dat} each season is one step at \code{Mrate}; with it,
+#'     \code{Movement} is the product of a season's steps in order, and \code{Mrate} their average over the season}
 #' }
 #'
 #' @details
@@ -176,7 +187,8 @@ Get_Movement <- function(move_type,
                          ctmc_diffusion_eps = 0.1,
                          seasdur = rep(1, n_seas),
                          ctmc_scale_by_seasdur = 0,
-                         expm_nsub = 0
+                         expm_nsub = 0,
+                         move_step_dat = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -239,11 +251,28 @@ Get_Movement <- function(move_type,
     loop = expand.grid(dims[-(2:3)]) # get pop, year, age, and sexes to loop through
     if(do_recruits_move == 0) loop = loop[-which(loop$ages == 1),] # remove age 1, if recruits don't move
 
-    # ctmc_move_dat holds one row per pop, region, year, season, age and sex, so rows are found
+    # ctmc_move_dat holds one row per pop, region, year, season (or step), age and sex, so rows are found
     # by position. the year axis is sized to the covariates, which may include projection years
-    ctmc_key = sapply(c('pop','regions','years','seas','ages','sexes'), function(v) as.integer(ctmc_move_dat[,v])) # convert ctmc dataframe to matrix
-    ctmc_row = array(NA, dim = pmax(c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes), apply(ctmc_key, 2, max))) # pmax to get projection year if there are any
+    has_steps = !is.null(move_step_dat) # seasons split into steps, each with its own rows
+    if(!has_steps && "step" %in% names(ctmc_move_dat)) stop("ctmc_move_dat has a step column but move_step_dat is missing. Pass the data's move_step_dat.")
+    n_time = if(has_steps) nrow(move_step_dat) else n_seas
+    time_col = if(has_steps) 'step' else 'seas'
+
+    # convert ctmc dataframe to matrix. bound together rather than filled in, since filling in makes it an AD object
+    ctmc_key = cbind(
+      as.integer(ctmc_move_dat[,'pop']),
+      as.integer(ctmc_move_dat[,'regions']),
+      as.integer(ctmc_move_dat[,'years']),
+      as.integer(ctmc_move_dat[,time_col]), # season, or step if seasons are split
+      as.integer(ctmc_move_dat[,'ages']),
+      as.integer(ctmc_move_dat[,'sexes'])
+    )
+    ctmc_row = array(NA, dim = pmax(c(n_pop, n_regions, n_yrs, n_time, n_ages, n_sexes), apply(ctmc_key, 2, max))) # pmax to get projection year if there are any
     ctmc_row[ctmc_key] = seq_len(nrow(ctmc_move_dat))
+    if(has_steps) {
+      step_dims = c(dims[1:4], list(steps = seq_len(n_time)), dims[6:7]) # as Mrate, with the steps in place of the seasons
+      Mrate_step = array(0, dim = sapply(step_dims, length), dimnames = step_dims) # each step's rates
+    }
 
     # setup design matrix
     design_mat = get_movement_dp_design_matrix(ctmc_move_dat, preference_formula, diffusion_formula)
@@ -251,15 +280,18 @@ Get_Movement <- function(move_type,
     W_zk = design_mat$W_zk # preference
 
     # diffusion rate from each region
-    theta_k = exp(2 * log_move_diffusion_pars) # get diffusion parameter
-    theta_z = (X_zk %*% theta_k)[,1] # multiply diffusion parameter by design matrix
+    # on the log scale, so any covariate keeps it positive; with ~ 1 or one factor each row is one parameter's exp(2 * par)
+    theta_z = exp(2 * (X_zk %*% log_move_diffusion_pars)[,1])
     theta_z = theta_z / area_r[ctmc_move_dat[,'regions']]  # scale diffusion matrix by area
 
     # preference for each region. a formula with no terms (~ 0) gives a zero-column design matrix,
     # which is how pure diffusion is requested, so treat it as zero preference everywhere
     gamma_k = move_preference_pars # get preference parameters
-    if(design_mat$n_gamma == 0) gamma_z = rep(0, nrow(ctmc_move_dat))
-    else gamma_z = (W_zk %*% gamma_k)[,1] # multiply preference parameters by design matrix
+    if(design_mat$n_gamma == 0) {
+      gamma_z = rep(0, nrow(ctmc_move_dat))
+    } else {
+      gamma_z = (W_zk %*% gamma_k)[,1] # multiply preference parameters by design matrix
+    }
 
     # ridge on the preference coefficients, applied once; pins both level and spread
     move_pen = move_pen + sum(gamma_k^2)
@@ -272,24 +304,12 @@ Get_Movement <- function(move_type,
     edge_from = edge_ij[,2] # origin region
     edge_lin = edge_to + (edge_from - 1) * n_regions # linear index into [dest, origin]
 
-    # Make instantaneous diffusion rate matrix
-    for(index in seq_len(nrow(loop))){
-
-      # stratum indices. Deviations always use the actual year
-      pop_idx = loop$pop[index]
-      y_idx = loop$years[index]
-      seas_idx = loop$seas[index]
-      a_idx = loop$ages[index]
-      s_idx = loop$sexes[index]
-
-      # Cap year spline look up parameters at n_yrs
-      y_lookup = min(y_idx, n_yrs)
-
-      # rows of ctmc_move_dat holding this stratum, one per region in region order
-      which_index = ctmc_row[cbind(pop_idx, 1:n_regions, y_lookup, seas_idx, a_idx, s_idx)]
+    # the generator from one stratum's rows of ctmc_move_dat (one per region, in region order), with
+    # each region's preference shifted by its deviation. indexed [destination, origin]
+    stratum_generator = function(which_index, pref_dev) {
 
       # deviations shift a region's own preference, so one moves every edge that touches that region
-      pref_s = gamma_z[which_index] + move_devs[pop_idx,,1,y_idx,seas_idx,a_idx,s_idx] # get corresponding gammas
+      pref_s = gamma_z[which_index] + pref_dev # get corresponding gammas
       theta_base = theta_z[which_index] # get corresponding thetas
 
       d_e = pref_s[edge_to] - pref_s[edge_from]
@@ -300,7 +320,7 @@ Get_Movement <- function(move_type,
       if(bound_form == "softplus") {
         u_e = t_e + d_e
         eps = ctmc_diffusion_eps # softplus width; softplus(0) = eps * log(2)
-        q_e = (u_e + abs(u_e)) / 2 + eps * log1p(exp(-abs(u_e) / eps))   # log1p: a small flow stays positive instead of rounding to 0
+        q_e = (u_e + abs(u_e)) / 2 + eps * log1p(exp(-abs(u_e) / eps))   # log1p, so a small flow stays positive instead of rounding to 0
       }
 
       # discontinuous Galerkin (upwind) flux
@@ -318,18 +338,57 @@ Get_Movement <- function(move_type,
       Q_ss = adjacency_mat * 0
       Q_ss[edge_lin] = q_e
       diag(Q_ss) = -1 * Matrix::colSums(Q_ss) # diag to enforce sum to 0
-      Q_ss = as(Q_ss, "sparseMatrix") # force sparse
+      return(as(Q_ss, "sparseMatrix")) # force sparse
+    }
+
+    # Make instantaneous diffusion rate matrix
+    for(index in seq_len(nrow(loop))){
+
+      # stratum indices. Deviations always use the actual year
+      pop_idx = loop$pop[index]
+      y_idx = loop$years[index]
+      seas_idx = loop$seas[index]
+      a_idx = loop$ages[index]
+      s_idx = loop$sexes[index]
+
+      # Cap year spline look up parameters at n_yrs
+      y_lookup = min(y_idx, n_yrs)
+      pref_dev = move_devs[pop_idx,,1,y_idx,seas_idx,a_idx,s_idx] # each region's deviation this season
 
       # Time units for turning the generator into fractions.
       dur = if(ctmc_scale_by_seasdur == 1) seasdur[seas_idx] else 1
-      M_ss = mat_exp(Q_ss * dur, expm_nsub) # turn rate matrix into fractions
 
-      # populate matrices
-      Movement[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = t(M_ss)
-      Mrate[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = t(as.matrix(Q_ss))
+      if(!has_steps) {
+        # one generator for the season, from the rows holding this stratum
+        Q_ss = stratum_generator(ctmc_row[cbind(pop_idx, 1:n_regions, y_lookup, seas_idx, a_idx, s_idx)], pref_dev)
+        M_ss = mat_exp(Q_ss * dur, expm_nsub) # turn rate matrix into fractions
+
+        # populate matrices
+        Movement[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = t(M_ss)
+        Mrate[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = t(as.matrix(Q_ss))
+      } else {
+        # the season's steps in order, each with its own generator. the season's movement is their product,
+        # and Mrate their average over the season
+        M_seas = diag(n_regions)
+        Q_avg = matrix(0, n_regions, n_regions)
+        for(k in which(move_step_dat$seas == seas_idx)) {
+          Q_k = stratum_generator(ctmc_row[cbind(pop_idx, 1:n_regions, y_lookup, k, a_idx, s_idx)], pref_dev)
+          M_seas = M_seas %*% t(mat_exp(Q_k * (dur * move_step_dat$len[k]), expm_nsub))
+          Q_avg = Q_avg + t(as.matrix(Q_k)) * move_step_dat$len[k]
+          Mrate_step[pop_idx,,,y_idx,k,a_idx,s_idx] = t(as.matrix(Q_k))
+        } # end k loop
+        Movement[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = M_seas
+        Mrate[pop_idx,,,y_idx,seas_idx,a_idx,s_idx] = Q_avg
+      }
 
     } # end index loop
   }
 
-  return(list(Movement = Movement, Mrate = Mrate, move_pen = move_pen))
-}
+  # the steps, with each one's season, share of its season and rates. a season not split into steps is one step at the
+  # season's rates (none without CTMC movement)
+  out = list(Movement = Movement, Mrate = Mrate, move_pen = move_pen,
+             move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate))
+  if(move_type == 1 && use_fixed_movement != 1 && !is.null(move_step_dat)) out$move_steps = list(seas = move_step_dat$seas, len = move_step_dat$len, Mrate = Mrate_step)
+  return(out)
+
+} # end function

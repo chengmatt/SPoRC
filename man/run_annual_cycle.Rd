@@ -17,7 +17,7 @@ run_annual_cycle(y, sim, sim_env)
 \code{invisible(NULL)}.
 }
 \description{
-Runs the operating model for year \code{y} and replicate \code{sim}, in order: initial
+Runs the operating model for year \code{y} and replicate \code{sim}, in order, starting with initial
 age structure and first-year recruitment at \code{y = 1}, population dynamics, fishery
 catch, indices and compositions, survey indices and compositions, tag releases and
 recaptures (when \code{use_conv_fish_tagging = 1}), and next year's recruitment.

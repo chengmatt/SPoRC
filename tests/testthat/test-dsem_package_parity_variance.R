@@ -84,7 +84,7 @@ test_that("without a covariance line the marginal form matches dsem's C++ and la
   expect_equal(cell_variance(ours$Q), target, tolerance = 1e-8, ignore_attr = TRUE)
   expect_equal(cell_variance(theirs$Q), target, tolerance = 1e-8, ignore_attr = TRUE)
 
-  # the conditional form is the one that differs: a self path of 0.5 widens x to sx^2 / (1 - rho^2)
+  # the conditional form is the one that differs, since a self path of 0.5 widens x to sx^2 / (1 - rho^2)
   cond <- our_variance_joint(sem_plain, xy, values, mu, "conditional")
   expect_equal(cond$nLL, dsem_variance_joint(sem_plain, xy, values, mu, "conditional")$nLL, tolerance = 1e-10)
   expect_equal(cell_variance(cond$Q)[n_t], values[["sx"]]^2 / (1 - values[["rho"]]^2), tolerance = 1e-4, ignore_attr = TRUE)
@@ -118,7 +118,7 @@ test_that("under iid arrows the three forms are one model, ours and dsem's", {
 
   skip_if_not_installed("dsem")
 
-  # with no path, I - B is the identity: the innovation sd and the marginal sd are the same number,
+  # with no path, I - B is the identity. the innovation sd and the marginal sd are the same number,
   # so there is nothing for the diagonal or marginal solve to change
   forms <- c("conditional", "diagonal", "marginal")
   ours <- theirs <- stats::setNames(rep(0, 3), forms)

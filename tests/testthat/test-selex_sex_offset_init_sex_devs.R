@@ -279,7 +279,7 @@ test_that("do_InitDevs_mapping expands its single-sex logic across sexes per Ini
     )
   }
 
-  # est_shared_s: one parameter per age, read by both sexes, penalized once
+  # est_shared_s has one parameter per age, read by both sexes, penalized once
   shared <- do_InitDevs_mapping(
     make_input(),
     InitDevs_spec = NULL,
@@ -293,7 +293,7 @@ test_that("do_InitDevs_mapping expands its single-sex logic across sexes per Ini
   expect_equal(sum(shared$data$init_devs_pen_use), 4)
   expect_equal(as.numeric(shared$data$init_devs_pen_use[1,1,,2]), rep(0, 4))
 
-  # est_all: each sex has its own parameters, every copy penalized
+  # under est_all, each sex has its own parameters, every copy penalized
   distinct <- do_InitDevs_mapping(
     make_input(),
     InitDevs_spec = NULL,
@@ -640,8 +640,8 @@ test_that("sex offsets refuse a sex-shared fixed specification under par and map
     fixed_spec = c("est_all", "est_all")
   )
   map_scale <- array(as.numeric(as.character(out$map$ln_fishsel_sex_scale)), dim = c(1, 2, 2, 2))
-  expect_false(any(is.na(map_scale[1, 1:2, 2, 1]))) # fleet 1: both blocks, second sex
-  expect_false(is.na(map_scale[1, 1, 2, 2]))        # fleet 2: its one block
+  expect_false(any(is.na(map_scale[1, 1:2, 2, 1]))) # fleet 1, both blocks, second sex
+  expect_false(is.na(map_scale[1, 1, 2, 2]))        # fleet 2, its one block
   expect_true(is.na(map_scale[1, 2, 2, 2]))         # fleet 2 has no second block
   expect_true(all(is.na(map_scale[1, , 1, ])))      # the first sex is the reference
   expect_equal(sum(!is.na(map_scale)), 3)
@@ -688,7 +688,7 @@ test_that("the simulator draws initial age deviations per sex only when asked, a
   expect_error(make_sim("est_all", n_sexes = 1), "n_sexes > 1")
   expect_error(make_sim("distinct"), "est_shared_s or est_all")
 
-  # the draws themselves: shared repeats across sexes, est_all does not, and the
+  # for the draws themselves, shared repeats across sexes, est_all does not, and the
   # shared draw is the same numbers the simulator drew before the option existed
   draw <- function(spec) {
     set.seed(42)

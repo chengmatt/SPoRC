@@ -1,4 +1,4 @@
-# The observation models: the Baranov catch equation, catch and discards in numbers or biomass,
+# The observation models, i.e. the Baranov catch equation, catch and discards in numbers or biomass,
 # the index at mid-season survival, catchability, and selectivity at length.
 
 library(SPoRC)
@@ -116,7 +116,7 @@ test_that("get_fishery_observation_model: fish_q and fishery index (abundance vs
   out_b <- do.call(SPoRC:::get_fishery_observation_model, il_b)
   expect_equal(out_b$PredFishIdx[1,1,1,1,1], 0.001 * sum(n_mean * c(1.5, 3.0)), tolerance = 1e-8)
 
-  # the same numbers the catch is taken from: catch at age over F at age
+  # the same numbers the catch is taken from, i.e. catch at age over F at age
   expect_equal(as.numeric(out$CAA[1,1,1,1,,1,1]) / c(0.2, 0.1), n_mean, tolerance = 1e-10)
 })
 

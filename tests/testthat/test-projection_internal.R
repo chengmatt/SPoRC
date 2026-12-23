@@ -1,4 +1,4 @@
-# The projection inside the objective on dusky: off leaves the fit alone; terminal F, input F and the
+# The projection inside the objective on dusky, where off leaves the fit alone; terminal F, input F and the
 # threshold rule with a cap each reproduce the post hoc projection (1e-6); sdreport gives the terminal
 # SE in year one (1e-3), a catch SE of zero where the cap binds, and the tape branches as the report does.
 
@@ -13,7 +13,7 @@ input_base <- build_ext(sgl_rg_dusky_data)
 n_yrs <- length(input_base$data$years)
 rec_yrs <- 1:(n_yrs - 1) # the setup's default window, calc_rec_st_yr 1 and rec_age 1
 
-# the post hoc projection at a fit's own values: terminal year demographics and the fit's projected deviations,
+# the post hoc projection at a fit's own values, with terminal year demographics and the fit's projected deviations,
 # built by hand since dusky is one population, region, season and sex
 post_hoc_projection <- function(fit, fmort_opt, f = 0, f_ref_pt = 0, b_ref_pt = 1, HCR_function = NULL, F_constraint = NULL, rec_devs = NULL) {
 

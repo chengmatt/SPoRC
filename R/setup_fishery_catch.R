@@ -3,38 +3,65 @@
 # Catch and fishing mortality inputs, plus discard mortality rate. Setup_Mod_Catch_and_F builds the
 # maps for F, its deviations, the catch and discard observation error, and the discard mortality rate.
 
-#' Map fishing mortality process error (sigmaF) parameters
+#' Map a catch or fishing mortality parameter
 #'
-#' Builds the map for \code{ln_sigmaF} \code{[n_regions x n_seas x n_fish_fleets]}, the
-#' log-scale standard deviation of the fishing mortality deviations.
+#' Builds the map for one parameter of \code{\link{Setup_Mod_Catch_and_F}}, such as the observation
+#' error of catch and discards, the process error of fishing and discard mortality, or the
+#' mean discard mortality rate.
 #'
 #' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigmaF_spec How \code{ln_sigmaF} is estimated. Options: \code{"est_all"} (by
-#'   region, season and fleet), \code{"fix"}, or \code{"est_shared_"} followed by the
-#'   dimensions shared across, from \code{r} (region), \code{seas} (season) and \code{f}
-#'   (fleet) in that order and joined by underscores (e.g., \code{"est_shared_r_seas"}).
+#' @param par_name Parameter to map, such as \code{"ln_sigmaC"}.
+#' @param spec How the parameter is estimated. Options: \code{"est_all"} (one value for each
+#'   element), \code{"fix"}, or \code{"est_shared_"} followed by the dimensions shared
+#'   across, from \code{pop} (population), \code{r} (region), \code{y} (year), \code{seas}
+#'   (season) and \code{f} (fleet) in that order and joined by underscores (e.g.,
+#'   \code{"est_shared_r_y"}). Only dimensions in \code{dims} can be shared across.
+#' @param dims Dimensions of the parameter in order, from \code{"pop"}, \code{"region"},
+#'   \code{"year"}, \code{"season"} and \code{"fleet"}.
+#' @param use Array with the dimensions of the parameter, non-zero where an observation is
+#'   used (default = \code{NULL}). When given, there is an error if a parameter is informed
+#'   by fewer than two observations, and a warning if fewer than five.
 #'
-#' @return Updated \code{input_list} with \code{$map$ln_sigmaF}.
+#' @return Updated \code{input_list} with the map for \code{par_name}.
 #'
 #' @keywords internal
-do_sigmaF_mapping <- function(input_list, sigmaF_spec) {
+do_catch_par_mapping <- function(input_list,
+                                 par_name,
+                                 spec,
+                                 dims,
+                                 use = NULL
+                                 ) {
 
-  # Sigma F -----------------------------------------------------------------
-  dims <- c(region = input_list$data$n_regions,
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
+  # size of every dimension a catch parameter can have
+  dim_sizes <- c(
+    pop = input_list$data$n_pop,
+    region = input_list$data$n_regions,
+    year = length(input_list$data$years),
+    season = input_list$data$n_seas,
+    fleet = input_list$data$n_fish_fleets
+  )
 
-  input_list$map$ln_sigmaF <- build_shared_spec_map(
-    dims = dims,
-    spec = sigmaF_spec,
-    dim_abbrev = c(r = "region", seas = "season", f = "fleet")
+  # abbreviations used in the est_shared options
+  dim_abbrev <- c(pop = "pop", r = "region", y = "year", seas = "season", f = "fleet")
+
+  # drop the scale from the parameter name for messages (e.g., ln_sigmaC is sigmaC)
+  par_label <- sub("^(ln|logit)_", "", par_name)
+
+  # build map with only the dimensions this parameter has
+  input_list$map[[par_name]] <- build_shared_spec_map(
+    dims = dim_sizes[dims],
+    spec = spec,
+    dim_abbrev = dim_abbrev[dim_abbrev %in% dims],
+    use = use, # NULL skips the check on number of observations
+    what = par_label
   )
 
   # Print Message
-  collect_message("sigmaF is specified as: ", sigmaF_spec)
+  collect_message(par_label, " is specified as: ", spec)
 
   return(input_list)
-}
+
+} # end function
 
 #' Map the AR1 correlation of fishing mortality deviations
 #'
@@ -43,7 +70,7 @@ do_sigmaF_mapping <- function(input_list, sigmaF_spec) {
 #'
 #' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
 #' @param Fdev_rho_spec How \code{Fdev_rho} is estimated, with the same options as
-#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
+#'   \code{spec} in \code{\link{do_catch_par_mapping}}.
 #'
 #' @return Updated \code{input_list} with \code{$map$Fdev_rho}.
 #'
@@ -67,46 +94,8 @@ do_Fdev_rho_mapping <- function(input_list, Fdev_rho_spec) {
   collect_message("Fdev_rho is specified as: ", Fdev_rho_spec)
 
   return(input_list)
-}
 
-#' Map catch observation error (sigmaC) parameters
-#'
-#' Builds the map for \code{ln_sigmaC}
-#' \code{[n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard deviation
-#' of the aggregated catch observations. An error is given when a parameter is informed by
-#' fewer than two catch observations, and a warning when fewer than five.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigmaC_spec How \code{ln_sigmaC} is estimated. Options: \code{"est_all"} (by
-#'   region, year, season and fleet), \code{"fix"}, or \code{"est_shared_"} followed by the
-#'   dimensions shared across, from \code{r} (region), \code{y} (year), \code{seas} (season)
-#'   and \code{f} (fleet) in that order and joined by underscores (e.g.,
-#'   \code{"est_shared_r_y"}).
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigmaC}.
-#'
-#' @keywords internal
-do_sigmaC_mapping <- function(input_list, sigmaC_spec) {
-
-  # Sigma C -----------------------------------------------------------------
-  dims <- c(region = input_list$data$n_regions,
-            year   = length(input_list$data$years),
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$ln_sigmaC <- build_shared_spec_map(
-    dims = dims,
-    spec = sigmaC_spec,
-    dim_abbrev = c(r = "region", y = "year", seas = "season", f = "fleet"),
-    use = input_list$data$UseCatch,
-    what = "sigmaC"
-  )
-
-  # Print Message
-  collect_message("sigmaC is specified as: ", sigmaC_spec)
-
-  return(input_list)
-}
+} # end function
 
 #' Map fishing mortality parameters
 #'
@@ -130,7 +119,7 @@ do_Fmort_mapping <- function(input_list) {
             fleet  = input_list$data$n_fish_fleets)
 
   # estimate F devs if any catch is used, or if the aggregate catch is missing rather than a
-  # recorded zero: fishing is assumed to continue through a missing observation
+  # recorded zero, since fishing is assumed to continue through a missing observation
   has_catch <- input_list$data$UseCatch == 1 |
     apply(input_list$data$UseCatch_pop == 1, c(2,3,4,5), any) |
     is.na(input_list$data$ObsCatch)
@@ -154,7 +143,9 @@ do_Fmort_mapping <- function(input_list) {
 
   for(f in which(apply(seas_agg == 1, 2, any))) {
     fished_year <- apply(has_catch[,,,f, drop = FALSE], c(1,2), any) # region by year
-    for(seas in seq_len(dims[["season"]])) has_catch[,,seas,f] <- fished_year
+    for(seas in seq_len(dims[["season"]])) {
+      has_catch[,,seas,f] <- fished_year
+    } # end seas loop
   } # end f loop
 
   F_dev_map <- build_pe_map(dims, share_over = character(0))
@@ -177,104 +168,8 @@ do_Fmort_mapping <- function(input_list) {
   input_list$data$map_ln_F_devs <- array(as.numeric(input_list$map$ln_F_devs), dim = dims)
 
   return(input_list)
-}
 
-#' Map population-specific catch observation error parameters
-#'
-#' Builds the map for \code{ln_sigmaC_pop}
-#' \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard
-#' deviation of the population-specific catch observations.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigmaC_pop_spec How \code{ln_sigmaC_pop} is estimated. Options: \code{"est_all"},
-#'   \code{"fix"}, or \code{"est_shared_"} followed by the dimensions shared across, from
-#'   \code{pop} (population), \code{r} (region), \code{y} (year), \code{seas} (season) and
-#'   \code{f} (fleet) in that order and joined by underscores (e.g.,
-#'   \code{"est_shared_pop_r"}).
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigmaC_pop}.
-#'
-#' @keywords internal
-do_sigmaC_pop_mapping <- function(input_list, sigmaC_pop_spec) {
-
-  dims <- c(pop    = input_list$data$n_pop,
-            region = input_list$data$n_regions,
-            year   = length(input_list$data$years),
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$ln_sigmaC_pop <- build_shared_spec_map(
-    dims = dims,
-    spec = sigmaC_pop_spec,
-    dim_abbrev = c(pop = "pop", r = "region", y = "year", seas = "season", f = "fleet")
-  )
-
-  collect_message("sigmaC_pop is specified as: ", sigmaC_pop_spec)
-  return(input_list)
-}
-
-#' Map discard mortality process error (sigma_dmr) parameters
-#'
-#' Builds the map for \code{ln_sigma_dmr} \code{[n_regions x n_seas x n_fish_fleets]}, the
-#' log-scale standard deviation of the discard mortality deviations (which are on the logit
-#' scale).
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigma_dmr_spec How \code{ln_sigma_dmr} is estimated, with the same options as
-#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigma_dmr}.
-#'
-#' @keywords internal
-do_sigma_dmr_mapping <- function(input_list, sigma_dmr_spec) {
-
-  dims <- c(region = input_list$data$n_regions,
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$ln_sigma_dmr <- build_shared_spec_map(
-    dims = dims,
-    spec = sigma_dmr_spec,
-    dim_abbrev = c(r = "region", seas = "season", f = "fleet")
-  )
-
-  # Print Message
-  collect_message("sigma_dmr is specified as: ", sigma_dmr_spec)
-
-  return(input_list)
-}
-
-#' Map discard observation error (sigmaD) parameters
-#'
-#' Builds the map for \code{ln_sigmaD}
-#' \code{[n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard deviation
-#' of the aggregated discard observations.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigmaD_spec How \code{ln_sigmaD} is estimated, with the same options as
-#'   \code{sigmaC_spec} in \code{\link{do_sigmaC_mapping}}.
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigmaD}.
-#'
-#' @keywords internal
-do_sigmaD_mapping <- function(input_list, sigmaD_spec) {
-
-  dims <- c(region = input_list$data$n_regions,
-            year   = length(input_list$data$years),
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$ln_sigmaD <- build_shared_spec_map(
-    dims = dims,
-    spec = sigmaD_spec,
-    dim_abbrev = c(r = "region", y = "year", seas = "season", f = "fleet")
-  )
-
-  # Print Message
-  collect_message("sigmaD is specified as: ", sigmaD_spec)
-
-  return(input_list)
-}
+} # end function
 
 #' Map discard mortality deviation parameters
 #'
@@ -293,9 +188,10 @@ do_sigmaD_mapping <- function(input_list, sigmaD_spec) {
 do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
 
   valid_specs <- c("fix", "est_all")
-  if(!dmr_dev_spec %in% valid_specs)
+  if(!dmr_dev_spec %in% valid_specs) {
     stop("dmr_dev_spec '", dmr_dev_spec, "' not recognized. Valid options: ",
          paste(valid_specs, collapse = ", "))
+  }
 
   dims <- c(region = input_list$data$n_regions,
             year   = length(input_list$data$years),
@@ -309,7 +205,7 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
     return(input_list)
   }
 
-  # estimate a deviation wherever dmr enters the dynamics: any catch used, or the aggregate catch
+  # estimate a deviation wherever dmr enters the dynamics, so with any catch used, or the aggregate catch
   # missing rather than a recorded zero. get_dmr_penalty() keys on the resulting map
   has_catch <- input_list$data$UseCatch == 1 |
     apply(input_list$data$UseCatch_pop == 1, c(2,3,4,5), any) |
@@ -326,66 +222,8 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
 
   collect_message("dmr_devs is specified as: est_all")
   return(input_list)
-}
 
-#' Map population-specific discard observation error parameters
-#'
-#' Builds the map for \code{ln_sigmaD_pop}
-#' \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, the log-scale standard
-#' deviation of the population-specific discard observations.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param sigmaD_pop_spec How \code{ln_sigmaD_pop} is estimated, with the same options as
-#'   \code{sigmaC_pop_spec} in \code{\link{do_sigmaC_pop_mapping}}.
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_sigmaD_pop}.
-#'
-#' @keywords internal
-do_sigmaD_pop_mapping <- function(input_list, sigmaD_pop_spec) {
-
-  dims <- c(pop    = input_list$data$n_pop,
-            region = input_list$data$n_regions,
-            year   = length(input_list$data$years),
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$ln_sigmaD_pop <- build_shared_spec_map(
-    dims = dims,
-    spec = sigmaD_pop_spec,
-    dim_abbrev = c(pop = "pop", r = "region", y = "year", seas = "season", f = "fleet")
-  )
-
-  collect_message("sigmaD_pop is specified as: ", sigmaD_pop_spec)
-  return(input_list)
-}
-
-#' Map mean discard mortality parameters
-#'
-#' Builds the map for \code{logit_dmr_mean} \code{[n_regions x n_seas x n_fish_fleets]}, the
-#' mean discard mortality rate on the logit scale.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param dmr_mean_spec How \code{logit_dmr_mean} is estimated, with the same options as
-#'   \code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.
-#'
-#' @return Updated \code{input_list} with \code{$map$logit_dmr_mean}.
-#'
-#' @keywords internal
-do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
-
-  dims <- c(region = input_list$data$n_regions,
-            season = input_list$data$n_seas,
-            fleet  = input_list$data$n_fish_fleets)
-
-  input_list$map$logit_dmr_mean <- build_shared_spec_map(
-    dims = dims,
-    spec = dmr_mean_spec,
-    dim_abbrev = c(r = "region", seas = "season", f = "fleet")
-  )
-
-  collect_message("dmr_mean is specified as: ", dmr_mean_spec)
-  return(input_list)
-}
+} # end function
 
 #' Set up catch, discards and fishing mortality for the estimation model
 #'
@@ -565,13 +403,13 @@ do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
 #' @param Use_F_pen Whether the penalty on the fishing mortality deviations is used
 #'   (default = \code{1}). Options: \code{0} (no) or \code{1} (yes).
 #' @param sigmaC_spec How \code{ln_sigmaC}, the aggregated catch observation error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaC_mapping}}. When fixed,
+#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 #'   the value is \code{log(0.01)} unless supplied through \code{...}.
 #' @param sigmaC_pop_spec How \code{ln_sigmaC_pop}, the population-specific catch
 #'   observation error, is estimated (default = \code{"fix"}). See
-#'   \code{\link{do_sigmaC_pop_mapping}}.
+#'   \code{\link{do_catch_par_mapping}}.
 #' @param sigmaF_spec How \code{ln_sigmaF}, the fishing mortality process error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaF_mapping}}. When fixed,
+#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 #'   the value is \code{log(1)} unless supplied through \code{...}.
 #' @param Fdev_model Process error model for the fishing mortality deviations
 #'   (default = \code{"iid"}). Options:
@@ -611,16 +449,16 @@ do_dmr_mean_mapping <- function(input_list, dmr_mean_spec) {
 #'   under \code{dmr_dev_spec = "est_all"} (a warning is given otherwise), and must be
 #'   \code{0} under \code{dmr_dev_spec = "fix"}.
 #' @param sigmaD_spec How \code{ln_sigmaD}, the aggregated discard observation error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_sigmaD_mapping}}. When fixed,
+#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 #'   the value is \code{log(0.01)} unless supplied through \code{...}.
 #' @param sigmaD_pop_spec How \code{ln_sigmaD_pop}, the population-specific discard
 #'   observation error, is estimated (default = \code{"fix"}). See
-#'   \code{\link{do_sigmaD_pop_mapping}}.
+#'   \code{\link{do_catch_par_mapping}}.
 #' @param sigma_dmr_spec How \code{ln_sigma_dmr}, the discard mortality process error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_sigma_dmr_mapping}}. When fixed,
+#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 #'   the value is \code{log(1)} unless supplied through \code{...}.
 #' @param dmr_mean_spec How \code{logit_dmr_mean}, the mean discard mortality rate, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_dmr_mean_mapping}}. When fixed,
+#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
 #'   the value is \code{0} (a rate of 0.5) unless supplied through \code{...}.
 #' @param dmr_dev_spec Whether \code{logit_dmr_devs}, the discard mortality deviations, are
 #'   estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est_all"}. See
@@ -812,38 +650,52 @@ Setup_Mod_Catch_and_F <- function(input_list,
   }
 
   # Fishing Mortality checking
-  if(!Use_F_pen %in% c(0,1)) stop("Use_F_pen incorrectly specified. Either set at 0 (don't use F penalty) or 1 (use F penalty)")
-  else collect_message("Fishing mortality penalty is: ", ifelse(Use_F_pen == 0, 'Not Used', "Used"))
+  if(!Use_F_pen %in% c(0,1)) {
+    stop("Use_F_pen incorrectly specified. Either set at 0 (don't use F penalty) or 1 (use F penalty)")
+  } else {
+    collect_message("Fishing mortality penalty is: ", ifelse(Use_F_pen == 0, 'Not Used', "Used"))
+  }
   if(sigmaC_spec == "fix" && !("ln_sigmaC" %in% names(starting_values))) warning("sigmaC is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
   if(sigmaC_pop_spec == "fix" && !("ln_sigmaC_pop" %in% names(starting_values))) warning("sigmaC_pop is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
   if(sigmaF_spec == "fix" && !("ln_sigmaF" %in% names(starting_values))) warning("sigmaF_spec is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
 
   # Fdev_model checking
-  if(!Fdev_model %in% c("iid", "rw", "ar1")) stop("Fdev_model incorrectly specified. Must be one of 'iid', 'rw', or 'ar1'")
-  else collect_message("Fdev_model is specified as: ", Fdev_model)
+  if(!Fdev_model %in% c("iid", "rw", "ar1")) {
+    stop("Fdev_model incorrectly specified. Must be one of 'iid', 'rw', or 'ar1'")
+  } else {
+    collect_message("Fdev_model is specified as: ", Fdev_model)
+  }
 
-  if(Fdev_model %in% c("rw", "ar1") && Use_F_pen == 0)
+  if(Fdev_model %in% c("rw", "ar1") && Use_F_pen == 0) {
     warning("Fdev_model = '", Fdev_model, "' but Use_F_pen = 0; the fishing mortality deviation penalty is never evaluated, so the ", Fdev_model, " process error structure has no effect on the model. Set Use_F_pen = 1 to actually apply it.")
+  }
 
-  if(Fdev_model %in% c("rw", "ar1") && sigmaF_spec == "fix")
+  if(Fdev_model %in% c("rw", "ar1") && sigmaF_spec == "fix") {
     warning("Fdev_model = '", Fdev_model, "' but sigmaF_spec = 'fix'; the process error standard deviation (ln_sigmaF) driving the ", Fdev_model, " process is not being estimated. This may be intentional (e.g. fixing sigma at a known value), but if not, consider estimating ln_sigmaF via sigmaF_spec.")
+  }
 
-  if(Fdev_model == "ar1" && Fdev_rho_spec == "fix")
+  if(Fdev_model == "ar1" && Fdev_rho_spec == "fix") {
     warning("Fdev_model = 'ar1' but Fdev_rho_spec = 'fix'; the AR1 correlation parameter (Fdev_rho) is not being estimated. This may be intentional (e.g. fixing rho at a known value), but if not, consider estimating Fdev_rho via Fdev_rho_spec.")
+  }
 
   # Discard Mortality checking
-  if(!Use_dmr_pen %in% c(0,1)) stop("Use_dmr_pen incorrectly specified. Either set at 0 (don't use D penalty) or 1 (use D penalty)")
-  else collect_message("Discard mortality penalty is: ", ifelse(Use_dmr_pen == 0, 'Not Used', "Used"))
+  if(!Use_dmr_pen %in% c(0,1)) {
+    stop("Use_dmr_pen incorrectly specified. Either set at 0 (don't use D penalty) or 1 (use D penalty)")
+  } else {
+    collect_message("Discard mortality penalty is: ", ifelse(Use_dmr_pen == 0, 'Not Used', "Used"))
+  }
   if(sigmaD_spec == "fix" && !("ln_sigmaD" %in% names(starting_values))) warning("sigmaD is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
   if(sigmaD_pop_spec == "fix" && !("ln_sigmaD_pop" %in% names(starting_values))) warning("sigmaD_pop is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
   if(sigma_dmr_spec == "fix" && !("ln_sigma_dmr" %in% names(starting_values))) warning("sigma_dmr_spec is specified as fix, but no starting values / fixed values are provided. Either do this post-hoc, or use the ... argument if you do not want to use default values")
 
   # Validation checks for dmr_dev_spec and Use_dmr_pen consistency
-  if(dmr_dev_spec == "est_all" && Use_dmr_pen == 0)
+  if(dmr_dev_spec == "est_all" && Use_dmr_pen == 0) {
     warning("dmr_dev_spec is 'est_all' but Use_dmr_pen is 0. Estimating dmr deviations without a penalty will likely cause convergence issues.")
+  }
 
-  if(dmr_dev_spec == "fix" && Use_dmr_pen == 1)
+  if(dmr_dev_spec == "fix" && Use_dmr_pen == 1) {
     stop("dmr_dev_spec is 'fix' but Use_dmr_pen is 1. Cannot apply a penalty on deviations that are not estimated.")
+  }
 
   # Catch units
   catch_units[catch_units == 'abd'] <- 0
@@ -860,7 +712,7 @@ Setup_Mod_Catch_and_F <- function(input_list,
   # Populate Data List ------------------------------------------------------
 
   # catch at age. a fleet fits either the aggregated catch with compositions or the catch at age,
-  # never both: they are the same information stated twice
+  # never both, since they are the same information stated twice
   input_list <- do_at_age_data_setup(input_list, ObsCatchAA, UseCatchAA, ObsCatchAA_SE,
                                      "CatchAA", "n_fish_fleets")
   input_list <- do_at_age_data_setup(input_list, ObsCatchAA_pop, UseCatchAA_pop, ObsCatchAA_pop_SE,
@@ -977,14 +829,16 @@ Setup_Mod_Catch_and_F <- function(input_list,
 
   # a fixed zero mean with a penalty centered on that mean shrinks the deviations toward F = 1,
   # a prior nobody intends, so the combination is rejected rather than warned about
-  if(ln_F_mean_spec == "fix" && Use_F_pen == 1 && Fdev_pen_center == "fixed" && Fdev_model %in% c("iid", "ar1"))
+  if(ln_F_mean_spec == "fix" && Use_F_pen == 1 && Fdev_pen_center == "fixed" && Fdev_model %in% c("iid", "ar1")) {
     stop("ln_F_mean_spec = 'fix' with a zero-centered '", Fdev_model, "' penalty shrinks the deviations toward F = 1. Pair it with Fdev_pen_center = 'own_mean', Fdev_model = 'rw', or Use_F_pen = 0.")
+  }
 
   # under own-mean centering the penalty no longer sets the level of log F, so ln_F_mean and the
   # deviations' mean trade along a flat ridge unless "prop" initialization F reads the mean
   if(Fdev_pen_center == "own_mean" && ln_F_mean_spec == "est" &&
-     (isTRUE(input_list$data$init_F_form == 1) || isTRUE(input_list$data$init_age_strc == 4)))
+     (isTRUE(input_list$data$init_F_form == 1) || isTRUE(input_list$data$init_age_strc == 4))) {
     warning("Fdev_pen_center = 'own_mean' with an estimated ln_F_mean leaves the mean and the deviations' level mutually unidentified in this configuration, since nothing else reads ln_F_mean. Consider ln_F_mean_spec = 'fix'.")
+  }
 
   # Discarded Catch Stuff
   input_list$data$ObsDiscard <- ObsDiscard
@@ -1042,24 +896,75 @@ Setup_Mod_Catch_and_F <- function(input_list,
   # Mapping Options ---------------------------------------------------------
 
   # Retained Catch Stuff
-  input_list <- do_sigmaC_mapping(input_list, sigmaC_spec)
-  input_list <- do_sigmaC_pop_mapping(input_list, sigmaC_pop_spec)
-  input_list <- do_sigmaF_mapping(input_list, sigmaF_spec)
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigmaC",
+    spec = sigmaC_spec,
+    dims = c("region", "year", "season", "fleet"),
+    use = input_list$data$UseCatch
+  ) # catch observation error
+
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigmaC_pop",
+    spec = sigmaC_pop_spec,
+    dims = c("pop", "region", "year", "season", "fleet"),
+    use = input_list$data$UseCatch_pop
+  ) # population-specific catch observation error
+
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigmaF",
+    spec = sigmaF_spec,
+    dims = c("region", "season", "fleet")
+  ) # fishing mortality process error
+
   input_list <- do_Fdev_rho_mapping(input_list, Fdev_rho_spec)
   input_list <- do_Fmort_mapping(input_list)
-  # Free log-F parameterization: the mean is fixed at its starting value and the
+  # Free log-F parameterization, where the mean is fixed at its starting value and the
   # deviations have all of log F.
   if(ln_F_mean_spec == "fix") input_list$map$ln_F_mean <- factor(rep(NA, length(input_list$par$ln_F_mean)))
 
   # Discard Catch Stuff
-  input_list <- do_sigmaD_mapping(input_list, sigmaD_spec)
-  input_list <- do_sigmaD_pop_mapping(input_list, sigmaD_pop_spec)
-  input_list <- do_sigma_dmr_mapping(input_list, sigma_dmr_spec)
-  input_list <- do_dmr_mean_mapping(input_list, dmr_mean_spec)
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigmaD",
+    spec = sigmaD_spec,
+    dims = c("region", "year", "season", "fleet"),
+    use = input_list$data$UseDiscard
+  ) # discard observation error
+
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigmaD_pop",
+    spec = sigmaD_pop_spec,
+    dims = c("pop", "region", "year", "season", "fleet"),
+    use = input_list$data$UseDiscard_pop
+  ) # population-specific discard observation error
+
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "ln_sigma_dmr",
+    spec = sigma_dmr_spec,
+    dims = c("region", "season", "fleet")
+  ) # discard mortality process error
+
+  input_list <- do_catch_par_mapping(
+    input_list = input_list,
+    par_name = "logit_dmr_mean",
+    spec = dmr_mean_spec,
+    dims = c("region", "season", "fleet")
+  ) # mean discard mortality
+
   input_list <- do_dmr_dev_mapping(input_list, dmr_dev_spec)
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

@@ -95,7 +95,7 @@ test_that("missing (NA) catch counts as fished, matching the ln_F_devs rule", {
   ObsCatch <- array(0, dim = c(n_reg, n_yrs, n_seas, n_ff))
   UseCatch[1, , 1, 1] <- 1
   ObsCatch[1, , 1, 1] <- 5
-  ObsCatch[2, 3, 1, 1] <- NA  # region 2: no catch fit, but one missing obs
+  ObsCatch[2, 3, 1, 1] <- NA  # region 2 has no catch fit, but one missing obs
 
   out <- SPoRC:::do_Fmort_mapping(mk_input(UseCatch, ObsCatch))
   expect_false(any(is.na(out$map$ln_F_mean)))

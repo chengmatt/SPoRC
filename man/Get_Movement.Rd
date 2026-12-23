@@ -29,7 +29,8 @@ Get_Movement(
   ctmc_diffusion_eps = 0.1,
   seasdur = rep(1, n_seas),
   ctmc_scale_by_seasdur = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_step_dat = NULL
 )
 }
 \arguments{
@@ -71,8 +72,10 @@ covariate in the formulas (default = \code{NULL}). Required under
 \item{preference_formula, diffusion_formula}{Formulas for the preference (taxis) and
 diffusion covariates (default = \code{NULL}). Required under \code{move_type = 1}.}
 
-\item{log_move_diffusion_pars}{Diffusion parameters (\eqn{\theta_k}) on the log scale,
-used as \code{exp(2 * log_theta)}. Required under \code{move_type = 1}.}
+\item{log_move_diffusion_pars}{Diffusion parameters on the log scale. Each row's diffusion
+is \code{exp(2 * X \%*\% log_move_diffusion_pars)}, with \code{X} the
+\code{diffusion_formula}'s design matrix (with \code{~ 1} or one factor, a row's
+\code{exp(2 * par)}). Required under \code{move_type = 1}.}
 
 \item{move_preference_pars}{Preference (taxis) parameters (\eqn{\gamma_k}) on the
 natural scale. Required under \code{move_type = 1}.}
@@ -117,6 +120,10 @@ Note that \code{\link{Setup_Mod_Movement}} sets \code{1} by default.}
 \code{Matrix::expm}, and \eqn{n \ge 1} uses the implicit backward Euler form
 \eqn{(I - Q\Delta/n)^{-n}}, which is cheaper to differentiate but first order. See
 \code{\link{mat_exp}}.}
+
+\item{move_step_dat}{Seasons split into steps, from \code{\link{make_move_steps}}
+(default = \code{NULL}, none). \code{ctmc_move_dat} then holds a row for each step, and
+each step gets its own generator.}
 }
 \value{
 A list with
@@ -130,6 +137,10 @@ A list with
   \item{\code{move_pen}}{The movement penalty. Under CTMC movement this is
     \eqn{\sum_k \gamma_k^2}, a ridge penalty on the preference parameters, which fixes
     their otherwise unidentified level and spread. Zero otherwise}
+  \item{\code{move_steps}}{The steps' seasons (\code{seas}) and shares of their season (\code{len}), and
+    each step's generator (\code{Mrate}, \code{[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_steps x
+    n_ages x n_sexes]}). Without \code{move_step_dat} each season is one step at \code{Mrate}; with it,
+    \code{Movement} is the product of a season's steps in order, and \code{Mrate} their average over the season}
 }
 }
 \description{

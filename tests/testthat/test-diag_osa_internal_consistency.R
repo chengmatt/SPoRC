@@ -9,7 +9,7 @@ data("mlt_rg_goa_rex_data")
 
 test_that("the internal OSA path is the ordinary composition likelihood up to a constant", {
 
-  # pcod: lengths on recorded bins through LenBinMap and survey ages through ageing error, joint, aggregated
+  # pcod has lengths on recorded bins through LenBinMap and survey ages through ageing error, joint, aggregated
   # and Dirichlet-multinomial
   pcod <- seed_ebs_pcod_mle(suppressWarnings(suppressMessages(build_ebs_pcod_input(sgl_rg_ebs_pcod_data))), sgl_rg_ebs_pcod_data)
   aggregated <- pcod$data
@@ -39,7 +39,7 @@ test_that("the internal OSA path is the ordinary composition likelihood up to a 
     expect_lt(max(gaps[[1]][["gradient"]], gaps[[2]][["gradient"]]), 1e-5)
   } # end like_type loop
 
-  # rex: two regions and two sexes, ages and lengths joint across sexes, and age-at-length split by sex on
+  # rex has two regions and two sexes, ages and lengths joint across sexes, and age-at-length split by sex on
   # rows merging pairs of model length bins
   rex <- rex_caal_input()
   merged <- caal_on_rows(rex$data, bin_pairs(length(rex$data$lens)))
@@ -52,11 +52,11 @@ test_that("the internal OSA path is the ordinary composition likelihood up to a 
 test_that("recorded length bins and age-at-length rows are labeled by the model lengths they cover", {
 
   data <- list(lens = c(12.5, 17.5, 22.5, 27.5, 32.5), LenBinMap = bin_pairs(5), CAAL_LenBinMap = bin_pairs(5))
-  expect_equal(obs_len_labels(data), c(12.5, 22.5, 32.5))
-  expect_equal(caal_row_lens(data), c(12.5, 22.5, 32.5))
+  expect_equal(len_bin_labels(data, "LenBinMap"), c(12.5, 22.5, 32.5))
+  expect_equal(len_bin_labels(data, "CAAL_LenBinMap"), c(12.5, 22.5, 32.5))
   data$LenBinMap <- data$CAAL_LenBinMap <- NULL
-  expect_equal(obs_len_labels(data), data$lens)
-  expect_equal(caal_row_lens(data), data$lens)
+  expect_equal(len_bin_labels(data, "LenBinMap"), data$lens)
+  expect_equal(len_bin_labels(data, "CAAL_LenBinMap"), data$lens)
 
 })
 

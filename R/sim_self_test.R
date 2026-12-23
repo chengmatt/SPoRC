@@ -1,6 +1,6 @@
 # Operating model
 #
-# Self testing: simulate from known parameters, fit back, and compare. simulation_data_to_SPoRC
+# Self testing. Simulates from known parameters, fits back, and compares. simulation_data_to_SPoRC
 # turns operating model output into the data and par lists fit_model expects.
 
 #' Warn when the estimation and operating models start from different R0
@@ -18,6 +18,7 @@
 #'
 #' @keywords internal
 warn_R0_ref_block_om <- function(data, where) {
+
   if(is.null(data$R0_blocks) || isTRUE(data$use_rinit == 1)) return(invisible(NULL))
   ref <- if(is.null(data$R0_ref_block)) 1 else data$R0_ref_block
   yr1 <- unique(as.vector(data$R0_blocks[, 1, , drop = FALSE]))
@@ -29,7 +30,8 @@ warn_R0_ref_block_om <- function(data, where) {
           "different numbers at age and the fit cannot recover the operating model. Set R0_ref_block to ",
           "the block covering year one, which is the default, or use_rinit = 1.")
   invisible(NULL)
-}
+
+} # end function
 
 #' Stack one array per replicate
 #'
@@ -39,10 +41,10 @@ warn_R0_ref_block_om <- function(data, where) {
 #'
 #' @keywords internal
 bind_sims <- function(parts) {
-  d <- dim(parts[[1]])
-  if(is.null(d)) d <- length(parts[[1]])
-  array(unlist(parts), dim = c(d, length(parts)))
-}
+  part_dim <- dim(parts[[1]])
+  if(is.null(part_dim)) part_dim <- length(parts[[1]])
+  return(array(unlist(parts), dim = c(part_dim, length(parts))))
+} # end function
 
 #' Make the simulated data near perfect
 #'
@@ -104,9 +106,9 @@ make_data_perfect <- function(sim_list, obs_sd = 1e-3, iss = 1e6) {
     sim_list[[iss_name]] <- sample_size
   } # end iss_name loop
 
-  sim_list
+  return(sim_list)
 
-}
+} # end function
 
 #' Fill failed replicates with NA
 #'
@@ -120,11 +122,24 @@ make_data_perfect <- function(sim_list, obs_sd = 1e-3, iss = 1e6) {
 #' @keywords internal
 fill_failed_replicates <- function(x) {
 
-  failed <- vapply(x, function(res) length(res) == 0 || (length(res) == 1 && is.na(res)), logical(1))
+  # a failed replicate is empty or a single NA
+  failed <- rep(FALSE, length(x))
+  for(i in seq_along(x)) {
+    failed[i] <- length(x[[i]]) == 0 || (length(x[[i]]) == 1 && is.na(x[[i]]))
+  } # end i loop
   if(!any(failed) || all(failed)) return(x)
+
+  # shape of a replicate that did refit
   template <- x[[which(!failed)[1]]]
-  for(i in which(failed)) x[[i]] <- array(NA, dim = if(is.null(dim(template))) length(template) else dim(template))
-  x
+  template_dim <- dim(template)
+  if(is.null(template_dim)) template_dim <- length(template)
+
+  # fill in failed replicates
+  for(i in which(failed)) {
+    x[[i]] <- array(NA, dim = template_dim)
+  } # end i loop
+
+  return(x)
 
 } # end fill_failed_replicates
 
@@ -163,7 +178,9 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     prior_flags <- c("Use_fish_q_prior", "Use_srv_q_prior", "Use_M_prior", "Use_h_prior", "use_r0_prior",
                      "Use_fish_selex_prior", "Use_srv_selex_prior", "Use_ret_selex_prior", "Use_Movement_Prior",
                      "use_conv_tag_fishrep_prior", "use_rec_region_prop_prior", "use_rec_seas_prop_prior", "use_stray_rate_prior")
-    for(flag in intersect(prior_flags, names(data))) data[[flag]][] <- 0
+    for(flag in intersect(prior_flags, names(data))) {
+      data[[flag]][] <- 0
+    } # end flag loop
     return(data)
   }
 
@@ -175,7 +192,9 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     if(!isTRUE(any(data[[paste0("Use_", prefix, "_q_prior")]] == 1))) next
     q_prior <- data[[paste0(prefix, "_q_prior")]]
     ln_q <- pars[[paste0("ln_", prefix, "_q")]]
-    for(i in seq_len(nrow(q_prior))) q_prior$mu[i] <- exp(ln_q[q_prior$region[i], q_prior$block[i], q_prior$fleet[i]])
+    for(i in seq_len(nrow(q_prior))) {
+      q_prior$mu[i] <- exp(ln_q[q_prior$region[i], q_prior$block[i], q_prior$fleet[i]])
+    } # end i loop
     data[[paste0(prefix, "_q_prior")]] <- q_prior
   } # end prefix loop
 
@@ -193,10 +212,14 @@ self_test_priors <- function(data, prior_means, pars, rep) {
 
   # steepness and R0, both with their means on the natural scale
   if(isTRUE(any(data$Use_h_prior == 1))) {
-    for(i in seq_len(nrow(data$h_prior))) data$h_prior$mu[i] <- rep$h_trans[data$h_prior$pop[i], data$h_prior$region[i]]
+    for(i in seq_len(nrow(data$h_prior))) {
+      data$h_prior$mu[i] <- rep$h_trans[data$h_prior$pop[i], data$h_prior$region[i]]
+    } # end i loop
   }
   if(isTRUE(any(data$use_r0_prior == 1))) {
-    for(i in seq_len(nrow(data$r0_prior))) data$r0_prior$mu[i] <- rep$R0[data$r0_prior$pop[i]]
+    for(i in seq_len(nrow(data$r0_prior))) {
+      data$r0_prior$mu[i] <- rep$R0[data$r0_prior$pop[i]]
+    } # end i loop
   }
 
   # selectivity, a parameter on the log scale or the selectivity in the first year of its block
@@ -229,6 +252,12 @@ self_test_priors <- function(data, prior_means, pars, rep) {
   # movement, a Dirichlet on the annual fractions out of a region
   if(isTRUE(data$Use_Movement_Prior == 1) && !is.null(data$Movement_prior)) {
     move_prior <- data$Movement_prior
+    # each season one step unless it is split
+    if(is.null(rep$Mrate_step) || is.null(data$move_step_dat)) {
+      fit_steps <- list(seas = seq_len(data$n_seas), len = rep(1, data$n_seas), Mrate = rep$Mrate)
+    } else {
+      fit_steps <- list(seas = data$move_step_dat$seas, len = data$move_step_dat$len, Mrate = rep$Mrate_step)
+    }
     for(i in seq_len(nrow(move_prior))) {
       p <- move_prior$pop[i]
       r_from <- move_prior$region_from[i]
@@ -240,8 +269,8 @@ self_test_priors <- function(data, prior_means, pars, rep) {
         frac <- rep$Movement[p,r_from,,y,seas,a,s]
         move_jacobian <- prior_jacobian
       } else {
-        rate_matrix <- methods::as(rep$Mrate[p,,,y,seas,a,s], "sparseMatrix")
-        frac <- as.matrix(Matrix::expm(rate_matrix))[r_from,] # annual fractions out of the region
+        step_idx <- which(fit_steps$seas == seas) # the season's steps
+        frac <- ctmc_year_fractions(fit_steps$Mrate[p,,,y,step_idx,a,s], fit_steps$len[step_idx])[r_from,] # annual fractions out of the region
         move_jacobian <- 0 # CTMC gets no jacobian
       }
       move_prior$alpha[[i]] <- dirichlet_mode_at(move_prior$alpha[[i]], frac, prior_jacobian = move_jacobian)
@@ -258,7 +287,11 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     } # end i loop
   }
   if(isTRUE(data$use_rec_seas_prop_prior == 1) && isTRUE(data$use_fixed_rec_seas_prop == 0) && !is.null(data$rec_seas_prop_prior)) {
-    seas_read <- if(isTRUE(data$rec_lag == 0) && isTRUE(data$spawn_seas > 1)) data$spawn_seas:data$n_seas else seq_len(data$n_seas)
+    if(isTRUE(data$rec_lag == 0) && isTRUE(data$spawn_seas > 1)) {
+      seas_read <- data$spawn_seas:data$n_seas
+    } else {
+      seas_read <- seq_len(data$n_seas)
+    }
     for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
       p <- data$rec_seas_prop_prior$pop[i]
       alpha <- data$rec_seas_prop_prior$alpha[[i]]
@@ -286,7 +319,7 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     data$conv_tag_fishrep_prior <- tag_prior
   }
 
-  data
+  return(data)
 
 } # end self_test_priors
 
@@ -307,8 +340,8 @@ self_test_priors <- function(data, prior_means, pars, rep) {
 dirichlet_mode_at <- function(alpha, frac, prior_jacobian = 0) {
   if(prior_jacobian == 1) return(sum(alpha) * frac) # mean at frac, concentration kept
   if(sum(alpha) <= length(alpha)) return(alpha)
-  1 + (sum(alpha) - length(alpha)) * frac
-}
+  return(1 + (sum(alpha) - length(alpha)) * frac)
+} # end function
 
 #' Move a mean and sd beta prior so its mode is at a given value
 #'
@@ -331,8 +364,8 @@ beta_mode_at <- function(mu, sd, x, prior_jacobian = 0) {
   if(prior_jacobian == 1) return(c(x, sqrt(x * (1 - x) / (conc + 1)))) # mean at x, concentration kept
   if(conc <= 2) return(c(mu, sd))
   mu_new <- (1 + (conc - 2) * x) / conc
-  c(mu_new, sqrt(mu_new * (1 - mu_new) / (conc + 1)))
-}
+  return(c(mu_new, sqrt(mu_new * (1 - mu_new) / (conc + 1))))
+} # end function
 
 #' True value of a reported quantity or parameter for one replicate
 #'
@@ -361,7 +394,7 @@ om_truth <- function(om_arr, fit_arr, sim, n_sims) {
   replicate_cells <- array(om_arr[slice.index(om_arr, n_om) == sim], dim = rep_dim)
   if(all(fit_dim == rep_dim)) return(array(replicate_cells, dim = fit_dim))
 
-  # one array runs longer along one dim: the operating model's leading part when it is the longer one
+  # one array runs longer along one dim, the operating model's leading part when it is the longer one
   longer <- which(fit_dim != rep_dim)
   if(length(longer) != 1) return(fit_arr)
   if(fit_dim[longer] < rep_dim[longer]) {
@@ -372,7 +405,7 @@ om_truth <- function(om_arr, fit_arr, sim, n_sims) {
   # otherwise the fit's array runs longer, and the operating model fills its leading part
   truth <- array(fit_arr, dim = fit_dim)
   truth[slice.index(truth, longer) <= rep_dim[longer]] <- replicate_cells
-  truth
+  return(truth)
 
 } # end om_truth
 
@@ -394,11 +427,15 @@ om_truth <- function(om_arr, fit_arr, sim, n_sims) {
 #' @keywords internal
 seas_agg_slot_list <- function(data, n_yrs, platform) {
 
-  data_names <- if(platform == "fish") c("Catch", "Catch_pop", "Discard", "Discard_pop", "FishIdx", "FishIdx_pop",
-                                         "FishAgeComps", "FishLenComps", "FishAgeComps_pop", "FishLenComps_pop",
-                                         "FishAgeComps_discard", "FishLenComps_discard",
-                                         "FishAgeComps_discard_pop", "FishLenComps_discard_pop")
-                else c("SrvIdx", "SrvIdx_pop", "SrvAgeComps", "SrvLenComps", "SrvAgeComps_pop", "SrvLenComps_pop")
+  # every data source that can be a year total
+  if(platform == "fish") {
+    data_names <- c("Catch", "Catch_pop", "Discard", "Discard_pop", "FishIdx", "FishIdx_pop",
+                                           "FishAgeComps", "FishLenComps", "FishAgeComps_pop", "FishLenComps_pop",
+                                           "FishAgeComps_discard", "FishLenComps_discard",
+                                           "FishAgeComps_discard_pop", "FishLenComps_discard_pop")
+  } else {
+    data_names <- c("SrvIdx", "SrvIdx_pop", "SrvAgeComps", "SrvLenComps", "SrvAgeComps_pop", "SrvLenComps_pop")
+  }
   n_fleets <- if(platform == "fish") data$n_fish_fleets else data$n_srv_fleets
   slots <- list()
 
@@ -411,17 +448,22 @@ seas_agg_slot_list <- function(data, n_yrs, platform) {
     n_fit_yrs <- dim(use)[if(pop_source) 3 else 2]
     slot <- matrix(1, nrow = n_yrs, ncol = n_fleets) # season one unless the fit says otherwise
 
+    # season the fit puts the fleet's year total in
     for(f in which(seas_agg == 1)) {
       for(y in seq_len(n_yrs)) {
 
         y_fit <- min(y, n_fit_yrs) # past the fit, the last fitted year
-        season_on <- if(pop_source) apply(use[,,y_fit,,f,drop = FALSE] == 1, 4, any)
-                     else apply(use[,y_fit,,f,drop = FALSE] == 1, 3, any)
+        if(pop_source) {
+          season_on <- apply(use[,,y_fit,,f,drop = FALSE] == 1, 4, any)
+        } else {
+          season_on <- apply(use[,y_fit,,f,drop = FALSE] == 1, 3, any)
+        }
         seasons <- which(season_on)
-        if(length(seasons) > 1)
+        if(length(seasons) > 1) {
           stop("Use", data_name, " puts fleet ", f, "'s year total for year ", y_fit, " in seasons ",
                paste(seasons, collapse = " and "), " across its regions or populations. The operating model ",
                "draws a fleet's year total into one season, so put every region's and population's in the same one.")
+        }
         if(length(seasons) == 1) slot[y,f] <- seasons
 
       } # end y loop
@@ -431,7 +473,7 @@ seas_agg_slot_list <- function(data, n_yrs, platform) {
 
   } # end data_name loop
 
-  slots
+  return(slots)
 
 } # end seas_agg_slot_list
 
@@ -478,11 +520,17 @@ sim_draw_views <- function(sim_type, n_sims, fit_rep, parameters, mapping, sd_re
   # make draws
   draws <- rmvnorm_prec(obj$env$last.par.best, prec, n_sims = n_sims)
 
-  # output
-  list(reps = lapply(seq_len(n_sims), function(i) obj$report(draws[, i])),
-       pars = lapply(seq_len(n_sims), function(i) obj$env$parList(par = draws[, i])),
-       fit_pars = fit_pars)
-}
+  # get report and parameters at each draw
+  reps <- vector("list", n_sims)
+  pars <- vector("list", n_sims)
+  for(i in seq_len(n_sims)) {
+    reps[[i]] <- obj$report(draws[,i])
+    pars[[i]] <- obj$env$parList(par = draws[,i]) # name the argument, the bare first one is fixed effects only
+  } # end i loop
+
+  return(list(reps = reps, pars = pars, fit_pars = fit_pars))
+
+} # end function
 
 #' Data and parameters for one replicate's refit
 #'
@@ -608,12 +656,15 @@ self_test_refit_inputs <- function(i, data, parameters, prior_means, views, sim_
   tmp_data$ObsFishIdx_SE[] <- sim_list$ObsFishIdx_SE
   tmp_data$ObsSrvIdx_SE[] <- sim_list$ObsSrvIdx_SE
   # only a data source the model fits takes the draws, so an unused one keeps its own shape
-  if(!is.null(tmp_data$ObsCatchAA) && !is.null(sim_obj$ObsCatchAA) && any(tmp_data$UseCatchAA == 1))
+  if(!is.null(tmp_data$ObsCatchAA) && !is.null(sim_obj$ObsCatchAA) && any(tmp_data$UseCatchAA == 1)) {
     tmp_data$ObsCatchAA[] <- sim_obj$ObsCatchAA[,,,,,,i]
-  if(!is.null(tmp_data$ObsDiscardAA) && !is.null(sim_obj$ObsDiscardAA) && any(tmp_data$UseDiscardAA == 1))
+  }
+  if(!is.null(tmp_data$ObsDiscardAA) && !is.null(sim_obj$ObsDiscardAA) && any(tmp_data$UseDiscardAA == 1)) {
     tmp_data$ObsDiscardAA[] <- sim_obj$ObsDiscardAA[,,,,,,i]
-  if(!is.null(tmp_data$ObsSrvIdxAA) && !is.null(sim_obj$ObsSrvIdxAA) && any(tmp_data$UseSrvIdxAA == 1))
+  }
+  if(!is.null(tmp_data$ObsSrvIdxAA) && !is.null(sim_obj$ObsSrvIdxAA) && any(tmp_data$UseSrvIdxAA == 1)) {
     tmp_data$ObsSrvIdxAA[] <- sim_obj$ObsSrvIdxAA[,,,,,,i]
+  }
   # population-specific at-age data sources, wherever the fit observes them
   for(name in c("CatchAA_pop", "DiscardAA_pop", "SrvIdxAA_pop")) {
     if(is.null(tmp_data[[paste0("Obs", name)]]) || !any(tmp_data[[paste0("Use", name)]] == 1)) next
@@ -824,10 +875,10 @@ simulation_self_test <- function(
   deweight <- function(sd, wt) {
     w <- wt
     w[!is.finite(w) | w <= 0] <- 1
-    sd / sqrt(w)
+    return(sd / sqrt(w))
   }
 
-  # an index sd with an estimated part (sigma*Idx_form) is drawn unweighted: a weight scales the likelihood, so it
+  # an index sd with an estimated part (sigma*Idx_form) is drawn unweighted. a weight scales the likelihood, so it
   # cancels from that sd's estimate, which already matches the fit's residual spread
   idx_draw_se <- function(se, wt, form) if(is.null(form) || form == 0) deweight(se, wt) else se
 
@@ -869,7 +920,7 @@ simulation_self_test <- function(
                             n_lens = length(data$lens), # number of lengths
                             # length bins the comps are recorded on
                             n_obs_lens = if(is.null(data$LenBinMap)) length(data$lens) else ncol(data$LenBinMap),
-                            n_caal_lens = length(caal_row_lens(data)), # age-at-length rows, each covering the bins CAAL_LenBinMap gives it
+                            n_caal_lens = length(len_bin_labels(data, "CAAL_LenBinMap")), # age-at-length rows, each covering the bins CAAL_LenBinMap gives it
                             n_sexes = data$n_sexes, # number of sexes
                             n_fish_fleets = data$n_fish_fleets, # number of fishery fleets
                             n_srv_fleets = data$n_srv_fleets, # number of survey fleets
@@ -892,18 +943,42 @@ simulation_self_test <- function(
   n_sexes <- sim_list$n_sexes
   n_fish_fleets <- sim_list$n_fish_fleets
   n_srv_fleets <- sim_list$n_srv_fleets
+  n_ages <- length(data$ages)
+  n_lens <- length(data$lens)
   fit_yrs <- seq_along(data$years) # years of the fit
 
   # Setup Simulation Containers ---------------------------------------------
   sim_list <- Setup_Sim_Containers(sim_list)
 
-  # Catchability: the reported value is the mean times the fit's deviation, and the OM wants those split
-  fish_q_fit <- lapply(seq_len(n_sims), function(i)
-    split_reported_q(views$reps[[i]]$fish_q[,fit_yrs,,drop = FALSE], views$pars[[i]]$ln_fish_q,
-                     data$fish_q_blocks[,fit_yrs,,drop = FALSE], data$fish_q_type))
-  srv_q_fit <- lapply(seq_len(n_sims), function(i)
-    split_reported_q(views$reps[[i]]$srv_q[,fit_yrs,,drop = FALSE], views$pars[[i]]$ln_srv_q,
-                     data$srv_q_blocks[,fit_yrs,,drop = FALSE], data$srv_q_type))
+  # Catchability. the reported value is the mean times the fit's deviation, and the OM wants those split
+  fish_q_input <- array(0, dim = c(n_regions, n_yrs, n_fish_fleets, n_sims)) # mean catchability
+  srv_q_input <- array(0, dim = c(n_regions, n_yrs, n_srv_fleets, n_sims))
+  ln_fish_q_devs <- array(0, dim = c(n_regions, n_yrs, n_fish_fleets, n_sims)) # deviations from the mean
+  ln_srv_q_devs <- array(0, dim = c(n_regions, n_yrs, n_srv_fleets, n_sims))
+
+  for(i in 1:n_sims) {
+
+    # fishery catchability
+    tmp_fish_q <- split_reported_q(
+      rep_q = views$reps[[i]]$fish_q[,fit_yrs,,drop = FALSE],
+      ln_q = views$pars[[i]]$ln_fish_q,
+      q_blocks = data$fish_q_blocks[,fit_yrs,,drop = FALSE],
+      q_type = data$fish_q_type
+    )
+    fish_q_input[,,,i] <- tmp_fish_q$q_mean
+    ln_fish_q_devs[,,,i] <- tmp_fish_q$devs
+
+    # survey catchability
+    tmp_srv_q <- split_reported_q(
+      rep_q = views$reps[[i]]$srv_q[,fit_yrs,,drop = FALSE],
+      ln_q = views$pars[[i]]$ln_srv_q,
+      q_blocks = data$srv_q_blocks[,fit_yrs,,drop = FALSE],
+      q_type = data$srv_q_type
+    )
+    srv_q_input[,,,i] <- tmp_srv_q$q_mean
+    ln_srv_q_devs[,,,i] <- tmp_srv_q$devs
+
+  } # end i loop
 
   # Setup Fishing Processes -------------------------------------------------
 
@@ -942,20 +1017,28 @@ simulation_self_test <- function(
   srv_idx_aa_pop_used <- any(data$UseSrvIdxAA_pop == 1) # population-specific survey index at age
 
   # each replicate's fishing mortality, discard mortality and selectivity over the fit's years
-  Fmort_input <- bind_sims(lapply(views$reps, function(rp) rp$Fmort[,fit_yrs,,,drop = FALSE]))
-  dmr_input <- bind_sims(lapply(views$reps, function(rp) rp$dmr[,fit_yrs,,,drop = FALSE]))
-  fish_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$fish_sel[,,fit_yrs,,,,,drop = FALSE]))
-  ret_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$ret_sel[,,fit_yrs,,,,,drop = FALSE]))
+  Fmort_input <- array(0, dim = c(n_regions, n_yrs, n_seas, n_fish_fleets, n_sims))
+  dmr_input <- array(0, dim = c(n_regions, n_yrs, n_seas, n_fish_fleets, n_sims))
+  fish_sel_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
+  ret_sel_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
 
   # and its selectivity at length, which length comps selected at length read
+  use_fish_sel_l <- any(data$fish_len_comp_sel == 1)
+  use_ret_sel_l <- use_fish_sel_l && isTRUE(data$ret_selex_type == 1)
   fish_sel_l_input <- NULL
   ret_sel_l_input <- NULL
-  if(any(data$fish_len_comp_sel == 1)) {
-    fish_sel_l_input <- bind_sims(lapply(views$reps, function(rp) rp$fish_sel_l[,fit_yrs,,,,drop = FALSE]))
-    if(isTRUE(data$ret_selex_type == 1)) {
-      ret_sel_l_input <- bind_sims(lapply(views$reps, function(rp) rp$ret_sel_l[,fit_yrs,,,,drop = FALSE]))
-    }
-  }
+  if(use_fish_sel_l) fish_sel_l_input <- array(0, dim = c(n_regions, n_yrs, n_lens, n_sexes, n_fish_fleets, n_sims))
+  if(use_ret_sel_l) ret_sel_l_input <- array(0, dim = c(n_regions, n_yrs, n_lens, n_sexes, n_fish_fleets, n_sims))
+
+  for(i in 1:n_sims) {
+    tmp_rep <- views$reps[[i]] # report for this replicate
+    Fmort_input[,,,,i] <- tmp_rep$Fmort[,fit_yrs,,]
+    dmr_input[,,,,i] <- tmp_rep$dmr[,fit_yrs,,]
+    fish_sel_input[,,,,,,,i] <- tmp_rep$fish_sel[,,fit_yrs,,,,]
+    ret_sel_input[,,,,,,,i] <- tmp_rep$ret_sel[,,fit_yrs,,,,]
+    if(use_fish_sel_l) fish_sel_l_input[,,,,,i] <- tmp_rep$fish_sel_l[,fit_yrs,,,]
+    if(use_ret_sel_l) ret_sel_l_input[,,,,,i] <- tmp_rep$ret_sel_l[,fit_yrs,,,]
+  } # end i loop
 
   # setup fishery simulation processes
   sim_list <- Setup_Sim_Fishing(
@@ -1038,7 +1121,7 @@ simulation_self_test <- function(
     FishLenComps_sel = if(is.null(data$fish_len_comp_sel)) rep("age", data$n_fish_fleets) else ifelse(data$fish_len_comp_sel == 1, "length", "age"),
     fish_sel_l_input = fish_sel_l_input,
     ret_sel_l_input = ret_sel_l_input,
-    fish_q_input = bind_sims(lapply(fish_q_fit, function(q) q$q_mean)),
+    fish_q_input = fish_q_input,
     # the reported errors, with any estimated part of the sd drawn on top as the fit forms it
     ObsFishIdx_SE = idx_draw_se(data$ObsFishIdx_SE, data$Wt_FishIdx, data$sigmaFishIdx_form),
     sigmaFishIdx_form = if(is.null(data$sigmaFishIdx_form)) 0 else data$sigmaFishIdx_form,
@@ -1159,17 +1242,24 @@ simulation_self_test <- function(
   # Setup Survey Processes --------------------------------------------------
 
   # each replicate's survey selectivity over the fit's years
-  srv_sel_input <- bind_sims(lapply(views$reps, function(rp) rp$srv_sel[,,fit_yrs,,,,,drop = FALSE]))
+  use_srv_sel_l <- any(data$srv_len_comp_sel == 1) # whether length comps are selected at length
+  srv_sel_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_srv_fleets, n_sims))
+  srv_sel_l_input <- NULL
+  if(use_srv_sel_l) srv_sel_l_input <- array(0, dim = c(n_regions, n_yrs, n_lens, n_sexes, n_srv_fleets, n_sims))
+
+  for(i in 1:n_sims) {
+    tmp_rep <- views$reps[[i]] # report for this replicate
+    srv_sel_input[,,,,,,,i] <- tmp_rep$srv_sel[,,fit_yrs,,,,]
+    if(use_srv_sel_l) srv_sel_l_input[,,,,,i] <- tmp_rep$srv_sel_l[,fit_yrs,,,]
+  } # end i loop
 
   sim_list <- Setup_Sim_Survey(
     sim_list = sim_list,
     srv_sel_input = srv_sel_input,
     # length comps selected at length read the fit's selectivity at length
     SrvLenComps_sel = if(is.null(data$srv_len_comp_sel)) rep("age", data$n_srv_fleets) else ifelse(data$srv_len_comp_sel == 1, "length", "age"),
-    srv_sel_l_input = if(any(data$srv_len_comp_sel == 1)) {
-      bind_sims(lapply(views$reps, function(rp) rp$srv_sel_l[,fit_yrs,,,,drop = FALSE]))
-    } else NULL,
-    srv_q_input = bind_sims(lapply(srv_q_fit, function(q) q$q_mean)),
+    srv_sel_l_input = srv_sel_l_input,
+    srv_q_input = srv_q_input,
     # the reported errors, with any estimated part of the sd drawn on top as the fit forms it
     ObsSrvIdx_SE = idx_draw_se(data$ObsSrvIdx_SE, data$Wt_SrvIdx, data$sigmaSrvIdx_form),
     sigmaSrvIdx_form = if(is.null(data$sigmaSrvIdx_form)) 0 else data$sigmaSrvIdx_form,
@@ -1276,32 +1366,41 @@ simulation_self_test <- function(
 
   # Setup Biological Dynamics -----------------------------------------------
 
-  # each replicate's natural mortality over the fit's years
-  natmort_input <- bind_sims(lapply(views$reps, function(rp) truncate_years(expand_natmort_seasons(rp$natmort, data$n_seas), n_yrs)))
-
-  # weight at age, derived by the growth module when present, otherwise the data the model was given
-  WAA_input <- bind_sims(lapply(views$reps, function(rp) {
-    WAA_rep <- if(is.null(rp$WAA)) data$WAA else rp$WAA
-    WAA_rep[,,fit_yrs,,,,drop = FALSE]
-  }))
-  WAA_fish_input <- bind_sims(lapply(views$reps, function(rp) {
-    WAA_fish_rep <- if(is.null(rp$WAA_fish)) data$WAA_fish else rp$WAA_fish
-    WAA_fish_rep[,,fit_yrs,,,,,drop = FALSE]
-  }))
-  WAA_srv_input <- bind_sims(lapply(views$reps, function(rp) {
-    WAA_srv_rep <- if(is.null(rp$WAA_srv)) data$WAA_srv else rp$WAA_srv
-    WAA_srv_rep[,,fit_yrs,,,,,drop = FALSE]
-  }))
+  # each replicate's natural mortality and weight at age over the fit's years
+  natmort_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_sims))
+  WAA_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_sims))
+  WAA_fish_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
+  WAA_srv_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_srv_fleets, n_sims))
 
   # size-age keys per fleet from the growth module, each at its fleet's own timing
+  use_SizeAgeTrans_fish <- !is.null(rep$SizeAgeTrans_fish)
+  use_SizeAgeTrans_srv <- !is.null(rep$SizeAgeTrans_srv)
   SizeAgeTrans_fish_input <- NULL
   SizeAgeTrans_srv_input <- NULL
-  if(!is.null(rep$SizeAgeTrans_fish)) {
-    SizeAgeTrans_fish_input <- bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_fish[,,fit_yrs,,,,,,drop = FALSE]))
-  }
-  if(!is.null(rep$SizeAgeTrans_srv)) {
-    SizeAgeTrans_srv_input <- bind_sims(lapply(views$reps, function(rp) rp$SizeAgeTrans_srv[,,fit_yrs,,,,,,drop = FALSE]))
-  }
+  if(use_SizeAgeTrans_fish) SizeAgeTrans_fish_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_fish_fleets, n_sims))
+  if(use_SizeAgeTrans_srv) SizeAgeTrans_srv_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_srv_fleets, n_sims))
+
+  for(i in 1:n_sims) {
+
+    tmp_rep <- views$reps[[i]] # report for this replicate
+
+    # natural mortality, with a season dimension if the fit predates it
+    tmp_natmort <- expand_natmort_seasons(tmp_rep$natmort, data$n_seas)
+    natmort_input[,,,,,,i] <- tmp_natmort[,,fit_yrs,,,]
+
+    # weight at age, derived by the growth module when present, otherwise the data the model was given
+    tmp_WAA <- if(is.null(tmp_rep$WAA)) data$WAA else tmp_rep$WAA
+    tmp_WAA_fish <- if(is.null(tmp_rep$WAA_fish)) data$WAA_fish else tmp_rep$WAA_fish
+    tmp_WAA_srv <- if(is.null(tmp_rep$WAA_srv)) data$WAA_srv else tmp_rep$WAA_srv
+    WAA_input[,,,,,,i] <- tmp_WAA[,,fit_yrs,,,]
+    WAA_fish_input[,,,,,,,i] <- tmp_WAA_fish[,,fit_yrs,,,,]
+    WAA_srv_input[,,,,,,,i] <- tmp_WAA_srv[,,fit_yrs,,,,]
+
+    # size-age keys
+    if(use_SizeAgeTrans_fish) SizeAgeTrans_fish_input[,,,,,,,,i] <- tmp_rep$SizeAgeTrans_fish[,,fit_yrs,,,,,]
+    if(use_SizeAgeTrans_srv) SizeAgeTrans_srv_input[,,,,,,,,i] <- tmp_rep$SizeAgeTrans_srv[,,fit_yrs,,,,,]
+
+  } # end i loop
 
   sim_list <- Setup_Sim_Biologicals(
     sim_list = sim_list, # simualtion list
@@ -1332,15 +1431,39 @@ simulation_self_test <- function(
                                   rep_by_sim = if(sim_type == "joint") views$reps)
 
   # Movement
-  sim_list$Movement <- bind_sims(lapply(views$reps, function(rp) rp$Movement[,,,fit_yrs,,,,drop = FALSE]))
-  sim_list$sgl_seas_spawning_movement <- bind_sims(lapply(views$reps, function(rp) rp$sgl_seas_spawning_movement[,,,fit_yrs,,,drop = FALSE]))
+  tmp_Movement <- vector("list", n_sims)
+  tmp_spawning_movement <- vector("list", n_sims)
+  for(i in 1:n_sims) {
+    tmp_Movement[[i]] <- views$reps[[i]]$Movement[,,,fit_yrs,,,,drop = FALSE]
+    tmp_spawning_movement[[i]] <- views$reps[[i]]$sgl_seas_spawning_movement[,,,fit_yrs,,,drop = FALSE]
+  } # end i loop
+  sim_list$Movement <- bind_sims(tmp_Movement)
+  sim_list$sgl_seas_spawning_movement <- bind_sims(tmp_spawning_movement)
+
   # Movement / mortality sequencing; absent for models built before this option existed
   sim_list$move_timing <- if(is.null(data$move_timing)) 0 else data$move_timing
   # How the matrix exponential is evaluated
   sim_list$expm_nsub <- if(is.null(data$move_expm_nsub)) 0 else data$move_expm_nsub
   # The instantaneous rate matrix only exists for an estimated CTMC, and is only needed for continuous movement
   if(sim_list$move_timing == 2) {
-    sim_list$Mrate <- bind_sims(lapply(views$reps, function(rp) rp$Mrate[,,,fit_yrs,,,,drop = FALSE]))
+    tmp_Mrate <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      tmp_Mrate[[i]] <- views$reps[[i]]$Mrate[,,,fit_yrs,,,,drop = FALSE]
+    } # end i loop
+    sim_list$Mrate <- bind_sims(tmp_Mrate)
+
+    # each step's rates and the steps, if the fit split its seasons
+    if(!is.null(data$move_step_dat) && !is.null(views$reps[[1]]$Mrate_step)) {
+      tmp_Mrate_step <- vector("list", n_sims)
+      for(i in 1:n_sims) {
+        tmp_Mrate_step[[i]] <- views$reps[[i]]$Mrate_step[,,,fit_yrs,,,,drop = FALSE]
+      } # end i loop
+      sim_list$move_steps <- list(
+        seas = data$move_step_dat$seas,
+        len = data$move_step_dat$len,
+        Mrate = bind_sims(tmp_Mrate_step)
+      )
+    } # end if seasons are split into steps
   } else {
     sim_list$Mrate <- NULL
   }
@@ -1358,25 +1481,71 @@ simulation_self_test <- function(
   # under joint recruitment and the initial ages are drawn fresh from each replicate's penalty, unless a dsem links them
   draw_rec <- sim_type == "joint" && !("rec" %in% data$dsem_declared)
 
-  # each replicate's steepness and sex ratio
-  h_input <- bind_sims(lapply(views$reps, function(rp) array(rp$h_trans, dim = c(n_pop, n_regions, n_yrs))))
-  sexratio_input <- bind_sims(lapply(views$reps, function(rp) rp$sexratio[,,fit_yrs,,drop = FALSE]))
+  # each replicate's steepness, sex ratio, recruitment and seasonal recruitment apportionment
+  h_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
+  sexratio_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sexes, n_sims))
+  fit_Rec <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
+  rec_seas_prop_input <- array(0, dim = c(n_pop, n_seas, n_sims))
+  for(i in 1:n_sims) {
+    tmp_rep <- views$reps[[i]] # report for this replicate
+    h_input[,,,i] <- tmp_rep$h_trans # same steepness in every year
+    sexratio_input[,,,,i] <- tmp_rep$sexratio[,,fit_yrs,]
+    fit_Rec[,,,i] <- tmp_rep$Rec[,,fit_yrs]
+    rec_seas_prop_input[,,i] <- tmp_rep$rec_seas_prop
+  } # end i loop
+
+  # under conditional recruitment goes in year by year as the fit has it; under joint drawn deviations go on the stock-recruit curve
+  Rec_input <- NULL
+  if(sim_type == "conditional") Rec_input <- fit_Rec
+
+  # recruitment and initial age deviations, drawn from each replicate's penalty or kept at the replicate's own
+  tmp_RecDevs <- vector("list", n_sims)
+  tmp_InitDevs <- vector("list", n_sims)
+  if(draw_rec) {
+    # initial ages are drawn before recruitment, so a given seed gives the same draws
+    for(i in 1:n_sims) {
+      tmp_InitDevs[[i]] <- init_devs_past_fit(
+        data = data,
+        pars = views$pars[[i]],
+        rep = views$reps[[i]],
+        map_InitDevs = mapping$ln_InitDevs
+      )
+    } # end i loop
+    for(i in 1:n_sims) {
+      tmp_RecDevs[[i]] <- rec_devs_past_fit(
+        data = data,
+        pars = views$pars[[i]],
+        rep = views$reps[[i]],
+        n_cond_yrs = 0, # draw every year
+        n_yrs = n_yrs,
+        map_RecDevs = mapping$ln_RecDevs
+      )
+    } # end i loop
+  } else {
+    for(i in 1:n_sims) {
+      tmp_InitDevs[[i]] <- views$pars[[i]]$ln_InitDevs
+    } # end i loop
+  } # end if drawing deviations
+
+  ln_RecDevs_input <- NULL
+  if(draw_rec) ln_RecDevs_input <- bind_sims(tmp_RecDevs)
+  ln_InitDevs_input <- bind_sims(tmp_InitDevs)
 
   # R0 can have time blocks, so the operating model takes the year-by-year value rather than
   # R0's single reference-block value. identical in an unblocked model
   R0_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
   rinit_input <- array(0, dim = c(n_pop, n_regions, n_sims))
   for(i in seq_len(n_sims)) {
-    rp <- views$reps[[i]]
-    if(is.null(rp$R0_yr)) {
-      R0_by_yr <- matrix(rp$R0, n_pop, n_yrs)
+    rep_i <- views$reps[[i]]
+    if(is.null(rep_i$R0_yr)) {
+      R0_by_yr <- matrix(rep_i$R0, n_pop, n_yrs)
     } else {
-      R0_by_yr <- matrix(rp$R0_yr, n_pop, ncol(rp$R0_yr))[, pmin(1:n_yrs, ncol(rp$R0_yr)), drop = FALSE] # years past its end take its last year
+      R0_by_yr <- matrix(rep_i$R0_yr, n_pop, ncol(rep_i$R0_yr))[, pmin(1:n_yrs, ncol(rep_i$R0_yr)), drop = FALSE] # years past its end take its last year
     }
     for(p in 1:n_pop) {
       for(r in 1:n_regions) {
-        R0_input[p,r,,i] <- R0_by_yr[p,] * rp$rec_region_prop[p,r]
-        rinit_input[p,r,i] <- rp$rinit[p] * rp$rec_region_prop[p,r]
+        R0_input[p,r,,i] <- R0_by_yr[p,] * rep_i$rec_region_prop[p,r]
+        rinit_input[p,r,i] <- rep_i$rinit[p] * rep_i$rec_region_prop[p,r]
       } # end r loop
     } # end p loop
   } # end i loop
@@ -1395,18 +1564,12 @@ simulation_self_test <- function(
     # the fit's own; recruitment and the initial ages are supplied below, drawn under Wt_Rec and Wt_Init_Rec where they are drawn
     ln_sigmaR = optim_parameters_list$ln_sigmaR,
     sigmaR_switch = if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch, # first year on the late sigmaR, as the fit reads it
-    # under conditional recruitment goes in year by year as the fit has it; under joint drawn deviations go on the stock-recruit curve
-    Rec_input = if(sim_type == "conditional") bind_sims(lapply(views$reps, function(rp) rp$Rec[,,fit_yrs,drop = FALSE])),
-    ln_RecDevs_input = if(draw_rec) {
-      bind_sims(lapply(seq_len(n_sims), function(i) rec_devs_past_fit(data, views$pars[[i]], views$reps[[i]], 0, n_yrs, mapping$ln_RecDevs)))
-    },
-    ln_InitDevs_input = if(draw_rec) {
-      bind_sims(lapply(seq_len(n_sims), function(i) init_devs_past_fit(data, views$pars[[i]], views$reps[[i]], mapping$ln_InitDevs)))
-    } else bind_sims(lapply(views$pars, function(pr) pr$ln_InitDevs)),
+    Rec_input = Rec_input, # recruitment
+    ln_RecDevs_input = ln_RecDevs_input, # recruitment deviations
+    ln_InitDevs_input = ln_InitDevs_input, # initial age deviations
     stray_rate_input = replicate(n_sims, data$stray_rate[,fit_yrs, drop = FALSE]),
-    rec_seas_prop_input = array(
-      unlist(lapply(views$reps, function(rp) rp$rec_seas_prop)),
-      dim = c(data$n_pop, data$n_seas, n_sims)), # seasonal recruitment apportionment
+    use_spawning_movement = data$use_spawning_movement, # whether the spawning movement applies, as in the fit
+    rec_seas_prop_input = rec_seas_prop_input, # seasonal recruitment apportionment
 
     # Not needed; already specified in Rec_input and ln_InitDevs_input
     recruitment_opt = data$rec_model,
@@ -1431,7 +1594,16 @@ simulation_self_test <- function(
     # figure out eta from NAA PE
     naa_codes <- c("none", "iid", "1dar1_a", "1dar1_y", "2dar1", "3dcond", "3dmarg")
     ny_state <- n_yrs
-    eta <- bind_sims(lapply(seq_len(n_sims), function(i) naa_eta_from_fit(views$pars[[i]]$ln_NAA, views$reps[[i]]$NAA_pred, data, ny_state)))
+    tmp_eta <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      tmp_eta[[i]] <- naa_eta_from_fit(
+        ln_NAA = views$pars[[i]]$ln_NAA,
+        NAA_pred = views$reps[[i]]$NAA_pred,
+        data = data,
+        n_yrs = ny_state
+      )
+    } # end i loop
+    eta <- bind_sims(tmp_eta)
 
     sim_list <- Setup_Sim_NAA_state(
       sim_list = sim_list,
@@ -1445,25 +1617,43 @@ simulation_self_test <- function(
     # the fit's process, its sd and correlations, and under joint each replicate's own, which its fresh draw reads
     naa_process <- naa_process_from_fit(data, optim_parameters_list)
     sim_list[names(naa_process)] <- naa_process
-    if(sim_type == "joint") sim_list$naa_process_by_sim <- lapply(views$pars, function(pr) naa_process_from_fit(data, pr))
+    if(sim_type == "joint") {
+      sim_list$naa_process_by_sim <- vector("list", n_sims)
+      for(i in 1:n_sims) {
+        sim_list$naa_process_by_sim[[i]] <- naa_process_from_fit(data, views$pars[[i]])
+      } # end i loop
+    } # end if joint
   }
 
   # Catchability Stuff -------------------------------------------------
   sim_list$n_cond_yrs <- n_cond_yrs # the leading years whose catchability, movement and growth deviations are the fit's
-  sim_list$ln_fish_q_devs <- bind_sims(lapply(fish_q_fit, function(q) q$devs))
-  sim_list$ln_srv_q_devs <- bind_sims(lapply(srv_q_fit, function(q) q$devs))
+  sim_list$ln_fish_q_devs <- ln_fish_q_devs
+  sim_list$ln_srv_q_devs <- ln_srv_q_devs
 
-  # under joint the process the fit penalizes: its forms, each replicate's own sigma and correlation, and only the cells it estimates
+  # under joint the process the fit penalizes, with its forms, each replicate's own sigma and correlation, and only the cells it estimates
   if(sim_type == "joint" && any(c(data$fish_q_model, data$srv_q_model) %in% c(2, 3, 4))) {
+
+    # each replicate's own process error parameters
+    sigma_fish_q <- vector("list", n_sims)
+    sigma_srv_q <- vector("list", n_sims)
+    fish_q_rho <- vector("list", n_sims)
+    srv_q_rho <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      sigma_fish_q[[i]] <- exp(views$pars[[i]]$ln_sigma_fish_q)
+      sigma_srv_q[[i]] <- exp(views$pars[[i]]$ln_sigma_srv_q)
+      fish_q_rho[[i]] <- rho_trans(views$pars[[i]]$fish_q_rho)
+      srv_q_rho[[i]] <- rho_trans(views$pars[[i]]$srv_q_rho)
+    } # end i loop
+
     q_forms <- c("none", "iid", "rw", "ar1", "dsem") # the fit's codes, in order
     sim_list <- Setup_Sim_q_devs(
       sim_list = sim_list,
       fish_q_model = q_forms[data$fish_q_model],
       srv_q_model = q_forms[data$srv_q_model],
-      sigma_fish_q = bind_sims(lapply(views$pars, function(pr) exp(pr$ln_sigma_fish_q))),
-      sigma_srv_q = bind_sims(lapply(views$pars, function(pr) exp(pr$ln_sigma_srv_q))),
-      fish_q_rho = bind_sims(lapply(views$pars, function(pr) rho_trans(pr$fish_q_rho))),
-      srv_q_rho = bind_sims(lapply(views$pars, function(pr) rho_trans(pr$srv_q_rho))),
+      sigma_fish_q = bind_sims(sigma_fish_q),
+      sigma_srv_q = bind_sims(sigma_srv_q),
+      fish_q_rho = bind_sims(fish_q_rho),
+      srv_q_rho = bind_sims(srv_q_rho),
       fish_q_rw_init_sigma = if(is.null(data$fish_q_rw_init_sigma)) NA else data$fish_q_rw_init_sigma,
       srv_q_rw_init_sigma = if(is.null(data$srv_q_rw_init_sigma)) NA else data$srv_q_rw_init_sigma
     )
@@ -1498,7 +1688,11 @@ simulation_self_test <- function(
   # each replicate's tag reporting rates
   conv_tag_fish_reporting_input <- NULL
   if(!is.null(rep$conv_tag_fish_reporting)) {
-    conv_tag_fish_reporting_input <- bind_sims(lapply(views$reps, function(rp) rp$conv_tag_fish_reporting))
+    tmp_reporting <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      tmp_reporting[[i]] <- views$reps[[i]]$conv_tag_fish_reporting
+    } # end i loop
+    conv_tag_fish_reporting_input <- bind_sims(tmp_reporting)
   }
 
   sim_list <- Setup_Sim_Tagging(
@@ -1535,7 +1729,9 @@ simulation_self_test <- function(
   n_store <- length(what) + length(what_par) + 1
   store_res_list <- vector("list", n_store) # get list
   names(store_res_list) <- c(what, what_par, "sd_rep") # name list
-  for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- vector("list", n_sims) # stick in n_sims lists into storage
+  for(j in seq_along(c(what, what_par))) {
+    store_res_list[[j]] <- vector("list", n_sims) # stick in n_sims lists into storage
+  } # end j loop
   if(do_sdrep == TRUE) store_res_list[[n_store]] <- vector("list", n_sims)
   sim_obj <- Simulate_Pop_Static(sim_list = sim_list, output_path = output_path) # get simulated datasets
 
@@ -1578,10 +1774,14 @@ simulation_self_test <- function(
         )
 
         # Populate results into store list
-        for(j in seq_along(what)) store_res_list[[j]][[i]] <- fit_i$rep[[what[j]]]
+        for(j in seq_along(what)) {
+          store_res_list[[j]][[i]] <- fit_i$rep[[what[j]]]
+        } # end j loop
         if(length(what_par) > 0) {
           est_pars <- fit_i$env$parList(par = fit_i$env$last.par.best) # name the argument, the bare first one is fixed effects only
-          for(j in seq_along(what_par)) store_res_list[[length(what) + j]][[i]] <- est_pars[[what_par[j]]]
+          for(j in seq_along(what_par)) {
+            store_res_list[[length(what) + j]][[i]] <- est_pars[[what_par[j]]]
+          } # end j loop
         }
 
         # a failed sdreport is NA
@@ -1596,14 +1796,18 @@ simulation_self_test <- function(
 
       # a failed refit is NA throughout
       if(!refit_ok) {
-        for(j in seq_along(c(what, what_par))) store_res_list[[j]][[i]] <- NA
+        for(j in seq_along(c(what, what_par))) {
+          store_res_list[[j]][[i]] <- NA
+        } # end j loop
         if(do_sdrep == TRUE) store_res_list[[n_store]][[i]] <- NA
       }
 
     } # end i loop
 
     # Convert result lists to array
-    for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))
+    for(j in seq_along(c(what, what_par))) {
+      store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))
+    } # end j loop
 
   } # not doing parallelization
 
@@ -1637,10 +1841,14 @@ simulation_self_test <- function(
 
           # Extract what we need and return
           result <- list()
-          for(j in seq_along(what)) result[[what[j]]] <- fit_i$rep[[what[j]]]
+          for(j in seq_along(what)) {
+            result[[what[j]]] <- fit_i$rep[[what[j]]]
+          } # end j loop
           if(length(what_par) > 0) {
             est_pars <- fit_i$env$parList(par = fit_i$env$last.par.best) # name the argument, the bare first one is fixed effects only
-            for(j in seq_along(what_par)) result[[what_par[j]]] <- est_pars[[what_par[j]]]
+            for(j in seq_along(what_par)) {
+              result[[what_par[j]]] <- est_pars[[what_par[j]]]
+            } # end j loop
           }
 
           # a failed sdreport is NA
@@ -1653,8 +1861,12 @@ simulation_self_test <- function(
           # Skip failed simulations, saying why
           warning(sprintf("simulation %d failed: %s", i, conditionMessage(e)), call. = FALSE)
           result <- list()
-          for(j in seq_along(what)) result[[what[j]]] <- NA
-          for(j in seq_along(what_par)) result[[what_par[j]]] <- NA
+          for(j in seq_along(what)) {
+            result[[what[j]]] <- NA
+          } # end j loop
+          for(j in seq_along(what_par)) {
+            result[[what_par[j]]] <- NA
+          } # end j loop
           if(do_sdrep == TRUE) result[[n_store]] <- NA
 
           p() # update progress
@@ -1668,12 +1880,16 @@ simulation_self_test <- function(
 
     # Populate results from parallel run
     for(i in 1:n_sims) {
-      for(j in seq_along(c(what, what_par))) store_res_list[[j]][[i]] <- sim_results[[i]][[c(what, what_par)[j]]]
+      for(j in seq_along(c(what, what_par))) {
+        store_res_list[[j]][[i]] <- sim_results[[i]][[c(what, what_par)[j]]]
+      } # end j loop
       if(do_sdrep == TRUE) store_res_list[[n_store]][[i]] <- sim_results[[i]][[n_store]]
     } # end i loop
 
     # Convert result lists to array
-    for(j in seq_along(c(what, what_par))) store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))
+    for(j in seq_along(c(what, what_par))) {
+      store_res_list[[j]] <- simplify2array(fill_failed_replicates(store_res_list[[j]]))
+    } # end j loop
   }
 
   # truth is the OM's own value where it holds one, else the fit's (under joint the replicate's draw). parameters with
@@ -1684,26 +1900,45 @@ simulation_self_test <- function(
   deweighted <- what_par %in% c("ln_sigmaC", "ln_sigmaC_pop", "ln_sigmaD", "ln_sigmaD_pop")
   fit_value <- function(w, j) {
     if(deweighted[j] && !is.null(sim_list[[w]]) && identical(dim(sim_list[[w]]), dim(views$fit_pars[[w]]))) return(sim_list[[w]])
-    views$fit_pars[[w]]
+    return(views$fit_pars[[w]])
   }
 
   # each replicate's true reported quantities
-  truth_what <- lapply(what, function(w) {
-    truth_by_sim <- lapply(seq_len(n_sims), function(i) om_truth(sim_obj[[w]], views$reps[[i]][[w]], i, n_sims))
-    simplify2array(truth_by_sim)
-  })
+  truth_what <- vector("list", length(what))
+  names(truth_what) <- what
+  for(j in seq_along(what)) {
+    truth_by_sim <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      tmp_truth <- om_truth(
+        om_arr = sim_obj[[what[j]]],
+        fit_arr = views$reps[[i]][[what[j]]],
+        sim = i,
+        n_sims = n_sims
+      )
+      if(!is.null(tmp_truth)) truth_by_sim[[i]] <- tmp_truth # assigning NULL would drop the replicate
+    } # end i loop
+    truth_what[[j]] <- simplify2array(truth_by_sim)
+  } # end j loop
 
   # and true parameters
-  truth_par <- lapply(seq_along(what_par), function(j) {
-    w <- what_par[j]
-    truth_by_sim <- lapply(seq_len(n_sims), function(i) {
-      fit_arr <- if(fit_valued[j]) fit_value(w, j) else views$pars[[i]][[w]]
-      om_truth(sim_obj[[w]], fit_arr, i, n_sims)
-    })
-    simplify2array(truth_by_sim)
-  })
+  truth_par <- vector("list", length(what_par))
+  names(truth_par) <- what_par
+  for(j in seq_along(what_par)) {
+    truth_by_sim <- vector("list", n_sims)
+    for(i in 1:n_sims) {
+      fit_arr <- if(fit_valued[j]) fit_value(what_par[j], j) else views$pars[[i]][[what_par[j]]]
+      tmp_truth <- om_truth(
+        om_arr = sim_obj[[what_par[j]]],
+        fit_arr = fit_arr,
+        sim = i,
+        n_sims = n_sims
+      )
+      if(!is.null(tmp_truth)) truth_by_sim[[i]] <- tmp_truth
+    } # end i loop
+    truth_par[[j]] <- simplify2array(truth_by_sim)
+  } # end j loop
 
-  store_res_list$truth <- c(stats::setNames(truth_what, what), stats::setNames(truth_par, what_par))
+  store_res_list$truth <- c(truth_what, truth_par)
 
   # perfect data were drawn at make_data_perfect's sd rather than the fit's, so that is the true observation sd
   if(isTRUE(perfect_data)) {
@@ -1711,12 +1946,14 @@ simulation_self_test <- function(
                           "ln_sigmaCAA", "ln_sigmaDAA", "ln_sigmaSrvIdxAA",
                           "ln_sigmaCAA_pop", "ln_sigmaDAA_pop", "ln_sigmaSrvIdxAA_pop",
                           "ln_sigmaFishIdx", "ln_sigmaFishIdx_pop", "ln_sigmaSrvIdx", "ln_sigmaSrvIdx_pop")
-    for(w in intersect(what_par, perfect_sd_names)) store_res_list$truth[[w]][] <- log(1e-3)
+    for(w in intersect(what_par, perfect_sd_names)) {
+      store_res_list$truth[[w]][] <- log(1e-3)
+    } # end w loop
   }
 
   return(store_res_list)
 
-}
+} # end function
 
 #' Extract simulated data into SPoRC estimation model format
 #'
@@ -1983,7 +2220,9 @@ simulation_data_to_SPoRC <- function(sim_env,
     ISS_Fish_caal <- array(sim_env$ISS_Fish_caal[,yrs,,,,,sim, drop = FALSE], dim = fish_caal_iss_dim)
     UseFish_caal <- apply(ObsFish_caal, c(1,2,3,4,7), sum)
     UseFish_caal[] <- as.numeric(!is.na(UseFish_caal) & UseFish_caal > 0)
-  } else ObsFish_caal <- ISS_Fish_caal <- UseFish_caal <- NULL
+  } else {
+    ObsFish_caal <- ISS_Fish_caal <- UseFish_caal <- NULL
+  }
   if(isTRUE(sim_env$do_srv_caal)) {
     srv_caal_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_obs_ages, n_sexes, n_srv_fleets)
     srv_caal_iss_dim <- c(n_regions, n_yrs, n_seas, n_caal_lens, n_sexes, n_srv_fleets)
@@ -1991,7 +2230,9 @@ simulation_data_to_SPoRC <- function(sim_env,
     ISS_Srv_caal <- array(sim_env$ISS_Srv_caal[,yrs,,,,,sim, drop = FALSE], dim = srv_caal_iss_dim)
     UseSrv_caal <- apply(ObsSrv_caal, c(1,2,3,4,7), sum)
     UseSrv_caal[] <- as.numeric(!is.na(UseSrv_caal) & UseSrv_caal > 0)
-  } else ObsSrv_caal <- ISS_Srv_caal <- UseSrv_caal <- NULL
+  } else {
+    ObsSrv_caal <- ISS_Srv_caal <- UseSrv_caal <- NULL
+  }
 
   # At-age data keep the operating model's use flags, since a normal likelihood can draw a value at or
   # below zero. A data source the operating model never draws comes back NULL.
@@ -2179,4 +2420,4 @@ simulation_data_to_SPoRC <- function(sim_env,
     UseSrvIdxAA_pop = UseSrvIdxAA_pop
   ))
 
-}
+} # end function

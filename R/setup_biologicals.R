@@ -169,9 +169,9 @@ Setup_Sim_Biologicals <- function(
 
   # expand seasonal array for backwards compatibility
   if(length(dim(natmort_input)) == 6) {
-    d <- dim(natmort_input)
-    natmort_input <- array(expand_natmort_seasons(array(natmort_input, dim = c(d[1], d[2], d[3], d[4], d[5] * d[6])), sim_list$n_seas),
-                           dim = c(d[1], d[2], d[3], sim_list$n_seas, d[4], d[5], d[6]))
+    natmort_dim <- dim(natmort_input)
+    natmort_input <- array(expand_natmort_seasons(array(natmort_input, dim = c(natmort_dim[1], natmort_dim[2], natmort_dim[3], natmort_dim[4], natmort_dim[5] * natmort_dim[6])), sim_list$n_seas),
+                           dim = c(natmort_dim[1], natmort_dim[2], natmort_dim[3], sim_list$n_seas, natmort_dim[4], natmort_dim[5], natmort_dim[6]))
   }
 
   sim_list$natmort <- natmort_input
@@ -195,11 +195,16 @@ Setup_Sim_Biologicals <- function(
     }
     sim_list$SizeAgeTrans_srv <- SizeAgeTrans_srv_input
   }
-  if(!is.null(AgeingError_input)) sim_list$AgeingError <- AgeingError_input
-  else {
+  if(!is.null(AgeingError_input)) {
+    sim_list$AgeingError <- AgeingError_input
+  } else {
     # if null, create an identity matrix
     identity_AgeingError <- array(0, dim = c(sim_list$n_yrs, sim_list$n_ages, sim_list$n_ages, sim_list$n_sims))
-    for(i in 1:sim_list$n_yrs) for(sim in 1:sim_list$n_sims) diag(identity_AgeingError[i,,,sim]) <- 1 # create identity matrix for each year
+    for(i in 1:sim_list$n_yrs) {
+      for(sim in 1:sim_list$n_sims) {
+        diag(identity_AgeingError[i,,,sim]) <- 1 # create identity matrix for each year
+      } # end sim loop
+    } # end i loop
     sim_list$AgeingError <- identity_AgeingError
     warning("No ageing error matrix was provided. A default identity matrix was used, which assumes that the number and structure of modeled age bins exactly match the observed age bins. If the observed age composition data includes fewer age bins than the model (e.g., observed ages 2-10 while modeled ages are 1-10), this default assumption will cause a dimensional mismatch and potentially misalign the modeled and observed compositions. To avoid this, please provide an ageing error matrix of dimension n_model_ages x n_obs_ages that correctly maps modeled ages to observed age bins. For example, if observed ages are 2-10, supply a matrix that drops the first model age by using a shifted identity matrix: diag(1, 10)[, 2:10]. This will ensure the age bins are correctly aligned for likelihood calculations.")
   }
@@ -207,15 +212,17 @@ Setup_Sim_Biologicals <- function(
   # expand fleet-specific ageing error for the OM for backwards compatbility
   expand_sim_ae <- function(x, n_fleets, what) {
     shared <- sim_list$AgeingError
-    d <- dim(shared)   # [n_yrs, n_ages, n_obs_ages, n_sims]
+    natmort_dim <- dim(shared)   # [n_yrs, n_ages, n_obs_ages, n_sims]
     if(is.null(x)) {
-      out <- array(0, dim = c(d[1], d[2], d[3], n_fleets, d[4]))
-      for(f in seq_len(n_fleets)) out[,,,f,] <- shared
+      out <- array(0, dim = c(natmort_dim[1], natmort_dim[2], natmort_dim[3], n_fleets, natmort_dim[4]))
+      for(f in seq_len(n_fleets)) {
+        out[,,,f,] <- shared
+      } # end f loop
       return(out)
     }
     if(length(dim(x)) != 5) stop(what, " must be dimensioned n_yrs x n_ages x n_obs_ages x n_fleets x n_sims")
     if(dim(x)[4] != n_fleets) stop(what, " has ", dim(x)[4], " fleets but the operating model has ", n_fleets, ".")
-    if(!all(dim(x)[c(1,2,3,5)] == d)) stop(what, " must match AgeingError on years, ages, observed ages and sims.")
+    if(!all(dim(x)[c(1,2,3,5)] == natmort_dim)) stop(what, " must match AgeingError on years, ages, observed ages and sims.")
     return(x)
   }
   sim_list$AgeingError_fish <- expand_sim_ae(AgeingError_fish_input, sim_list$n_fish_fleets, "AgeingError_fish_input")
@@ -223,7 +230,7 @@ Setup_Sim_Biologicals <- function(
 
   return(sim_list)
 
-}
+} # end function
 
 #' Map natural mortality parameters to blocks
 #'
@@ -312,7 +319,8 @@ do_natmort_mapping <- function(input_list,
   input_list$data$M_blocks <- M_blocks
 
   return(input_list)
-}
+
+} # end function
 
 #' Map growth parameters
 #'
@@ -373,7 +381,11 @@ do_growth_mapping <- function(input_list,
   # one index per estimated cell, shared across regions and sexes as growth_spec
   # says, NA wherever the parameter is kept fixed
   map_growth <- array(NA, dim = dim(input_list$par$ln_growth_pars))
-  active_k <- which(!vapply(seq_len(n_growth_pars), function(k) isTRUE(growth_fix[k]), logical(1)))
+  is_active <- rep(TRUE, n_growth_pars)
+  for(k in seq_len(n_growth_pars)) {
+    if(isTRUE(growth_fix[k])) is_active[k] <- FALSE
+  } # end k loop
+  active_k <- which(is_active) # growth parameters that are estimated
 
   if(growth_spec != "fix" && length(active_k) > 0) {
     dims_growth <- c(pop = n_pop, region = n_regions, sex = n_sexes, growth_par = length(active_k))
@@ -394,14 +406,19 @@ do_growth_mapping <- function(input_list,
 
     dims_devs <- c(pop = n_pop, region = n_regions, year = dim(map_devs)[3], growth_par = length(tv_k), sex = n_sexes)
     map_tv <- build_pe_map(dims_devs, share_over = shared_dims(growth_tv_spec))
-    for(i in seq_along(tv_k)) map_tv[, , tv_active[, tv_k[i]] == 0, i, ] <- NA # inactive years
+    for(i in seq_along(tv_k)) {
+      map_tv[, , tv_active[, tv_k[i]] == 0, i, ] <- NA # inactive years
+    } # end i loop
     map_devs[, , , tv_k, ] <- map_tv
 
     if(growth_tv_sigma_spec == "est") {
 
       dims_pe <- c(pop = n_pop, region = n_regions, growth_par = length(tv_k), sex = n_sexes)
       map_tv_pe <- build_pe_map(dims_pe, share_over = shared_dims(growth_tv_spec))
-      held_by_dsem <- vapply(tv_k, function(k) isTRUE(input_list$data$growth_tv_dsem[k] == 1), logical(1))
+      held_by_dsem <- rep(FALSE, length(tv_k))
+      for(i in seq_along(tv_k)) {
+        held_by_dsem[i] <- isTRUE(input_list$data$growth_tv_dsem[tv_k[i]] == 1)
+      } # end i loop
       map_tv_pe[, , held_by_dsem, ] <- NA # a dsem supplies its own variance, no parameter to estimate here
       map_pe[, , tv_k, , 1] <- map_tv_pe
       counter_pe <- max(c(0, map_tv_pe), na.rm = TRUE) + 1 # the semipar half below continues numbering from here
@@ -462,7 +479,8 @@ do_growth_mapping <- function(input_list,
   input_list$data$map_ln_growth_semipar_devs <- array(as.numeric(input_list$map$ln_growth_semipar_devs), dim = dim(map_semi))
 
   return(input_list)
-}
+
+} # end function
 
 #' Set up biological inputs for the estimation model
 #'
@@ -512,13 +530,13 @@ do_growth_mapping <- function(input_list,
 #'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
 #' @param M_prior Data frame of natural mortality priors with columns \code{popblk},
 #'   \code{regionblk}, \code{yearblk}, \code{ageblk}, \code{sexblk}, \code{mu} (natural
-#'   scale), \code{sd}, and optionally \code{seasblk} (default = \code{NA}). The block
+#'   scale), \code{sd}, and optionally \code{seasblk} (default = \code{NULL}). The block
 #'   columns are block numbers from the \code{M_*blk_spec} arguments, not ages or years.
 #' @param fit_lengths Whether length compositions are fit (default = \code{0}). Options:
 #'   \code{0} (no) or \code{1} (yes). Requires \code{SizeAgeTrans} or a growth model.
 #' @param SizeAgeTrans Size-age transition
 #'   \code{[n_pop x n_regions x n_years x n_seas x n_lens x n_ages x n_sexes]}, which sums
-#'   to one over lengths for each age (default = \code{NA}). Required when
+#'   to one over lengths for each age (default = \code{NULL}). Required when
 #'   \code{fit_lengths = 1} and \code{growth_model = "none"}.
 #' @param SizeAgeTrans_fish Fleet-specific size-age transition for fishery fleets,
 #'   dimensioned as \code{SizeAgeTrans} with \code{n_fish_fleets} added at the end
@@ -763,9 +781,9 @@ Setup_Mod_Biologicals <- function(input_list,
                                   AgeingError_fish = NULL,
                                   AgeingError_srv = NULL,
                                   Use_M_prior = 0,
-                                  M_prior = NA,
+                                  M_prior = NULL,
                                   fit_lengths = 0,
-                                  SizeAgeTrans = NA,
+                                  SizeAgeTrans = NULL,
                                   SizeAgeTrans_fish = NULL,
                                   SizeAgeTrans_srv = NULL,
                                   do_caal = 0,
@@ -830,6 +848,10 @@ Setup_Mod_Biologicals <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Biologicals <- mget(names(formals()))[-1]
+
+  # left NULL, these are stored as NA, which is how the model reads an input that is not given
+  if(is.null(M_prior)) M_prior <- NA
+  if(is.null(SizeAgeTrans)) SizeAgeTrans <- NA
 
   # Growth Options ---------------------------------------------------------
 
@@ -917,7 +939,9 @@ Setup_Mod_Biologicals <- function(input_list,
       growth_par_arr[] <- exp(sv_growth)
       if(any(!is.finite(growth_par_arr))) stop("starting_values$ln_growth_pars must be finite; the growth parameters are estimated on the log scale")
     } else {
-      for(k in 1:n_growth_pars) growth_par_arr[, , , k] <- growth_par_default[[growth_par_names[k]]]
+      for(k in 1:n_growth_pars) {
+        growth_par_arr[, , , k] <- growth_par_default[[growth_par_names[k]]]
+      } # end k loop
       collect_message("No starting_values$ln_growth_pars supplied; starting from the length bins with K = 0.15")
     }
     # the size-age transition is built inside the model, so this is only a placeholder for the checks
@@ -934,12 +958,16 @@ Setup_Mod_Biologicals <- function(input_list,
         if(length(bad) > 0) {
           stop("growth_tv_model names not growth parameters: ", paste(bad, collapse = ", "), ". Use ", paste(growth_par_names[1:n_growth_pars], collapse = ", "))
         }
-        for(name in names(growth_tv_model)) tv_vals[name] <- growth_tv_model_codes[[growth_tv_model[[name]]]]
+        for(name in names(growth_tv_model)) {
+          tv_vals[name] <- growth_tv_model_codes[[growth_tv_model[[name]]]]
+        } # end name loop
       } else {
         if(length(growth_tv_model) != n_growth_pars) {
           stop("an unnamed growth_tv_model must have one entry per growth parameter (", n_growth_pars, "), or be named by parameter")
         }
-        for(k in 1:n_growth_pars) tv_vals[k] <- growth_tv_model_codes[[growth_tv_model[k]]]
+        for(k in 1:n_growth_pars) {
+          tv_vals[k] <- growth_tv_model_codes[[growth_tv_model[k]]]
+        } # end k loop
       }
     }
 
@@ -953,8 +981,10 @@ Setup_Mod_Biologicals <- function(input_list,
         if(any(growth_par_arr[,,,k] <= growth_par_bounds[k, 1] | growth_par_arr[,,,k] >= growth_par_bounds[k, 2])) {
           stop("growth_pars for ", growth_par_names[k], " must lie strictly inside growth_par_bounds under the logit link")
         }
-      }
-    } else growth_par_bounds <- matrix(0, n_growth_pars, 2)
+      } # end k loop
+    } else {
+      growth_par_bounds <- matrix(0, n_growth_pars, 2)
+    }
     if(!growth_tv_type %in% c("curve", "cohort")) stop("growth_tv_type must be curve or cohort")
     growth_tv_type_val <- growth_tv_type_codes[[growth_tv_type]]
     if(!growth_tv_spec %in% c("est_all", "est_shared_r", "est_shared_s", "est_shared_r_s")) {
@@ -967,8 +997,9 @@ Setup_Mod_Biologicals <- function(input_list,
     if(!is.null(growth_tv_model)) {
       if(!is.null(names(growth_tv_model)) && all(names(growth_tv_model) != "")) {
         tv_dsem[names(growth_tv_model)] <- as.numeric(growth_tv_model == "dsem")
+      } else {
+        tv_dsem[] <- as.numeric(growth_tv_model == "dsem")
       }
-      else tv_dsem[] <- as.numeric(growth_tv_model == "dsem")
     }
 
     if(any(tv_dsem == 1)) {
@@ -993,7 +1024,7 @@ Setup_Mod_Biologicals <- function(input_list,
       if(!all(yrs_k %in% input_list$data$years)) stop("growth_tv_years for ", growth_par_names[k], " has years outside the model years")
       tv_active[match(yrs_k, input_list$data$years), k] <- 1
       if(n_proj_yrs_devs > 0) tv_active[n_yrs + seq_len(n_proj_yrs_devs), k] <- 1 # projected years, penalized toward zero and read by the projection
-    }
+    } # end k loop
 
     growth_cohort_styr <- if(any(tv_vals > 0)) min(which(rowSums(tv_active) > 0)) else 1
     tv_labels <- c("none", "iid", "rw")[tv_vals + 1]
@@ -1009,7 +1040,9 @@ Setup_Mod_Biologicals <- function(input_list,
       wl_arr <- array(NA, dim = c(n_pop, n_regions, n_sexes, 2))
       if(is.null(dim(wt_len_pars))) {
         if(length(wt_len_pars) != 2) stop("wt_len_pars must be two values (a, b) or an array [n_pop, n_regions, n_sexes, 2]")
-        for(k in 1:2) wl_arr[,,,k] <- wt_len_pars[k]
+        for(k in 1:2) {
+          wl_arr[,,,k] <- wt_len_pars[k]
+        } # end k loop
       } else {
         if(!all(dim(wt_len_pars) == c(n_pop, n_regions, n_sexes, 2))) stop("wt_len_pars array must be [n_pop, n_regions, n_sexes, 2]")
         wl_arr[] <- wt_len_pars
@@ -1020,7 +1053,7 @@ Setup_Mod_Biologicals <- function(input_list,
       collect_message("Weight at age (spawning, fishery, survey) is derived from growth and the weight-length relationship")
     }
 
-    # Semi-parametric growth: a deviation surface over years and ages ---------
+    # Semi-parametric growth, a deviation surface over years and ages ---------
     if(length(growth_semipar) != 1 || !growth_semipar %in% names(growth_semipar_codes)) {
       stop("growth_semipar must be one of: ", paste(names(growth_semipar_codes), collapse = ", "))
     }
@@ -1257,11 +1290,12 @@ Setup_Mod_Biologicals <- function(input_list,
     for(col_name in names(n_M_blks)) {
       if(is.null(M_prior[[col_name]])) next
       bad_blk <- unique(M_prior[[col_name]][!M_prior[[col_name]] %in% seq_len(n_M_blks[[col_name]])])
-      if(length(bad_blk) > 0)
+      if(length(bad_blk) > 0) {
         stop("M_prior$", col_name, " has ", paste(bad_blk, collapse = ", "), ", but M_", col_name, "_spec makes ",
              n_M_blks[[col_name]], if(n_M_blks[[col_name]] == 1) " block" else " blocks",
              ". The prior columns are block numbers (the order of the blocks in the spec list), not ages, years or ",
              "other positions in the model.")
+      }
     } # end col_name loop
   }
 
@@ -1279,7 +1313,9 @@ Setup_Mod_Biologicals <- function(input_list,
         n_years = n_yrs,
         what = 'AgeingError_t'
       )
-      for(i in seq_len(dim(AgeingError)[1])) check_bin_map(AgeingError[i,,], n_ages, paste0("AgeingError year ", i), strict = FALSE, tol = 0.05)
+      for(i in seq_len(dim(AgeingError)[1])) {
+        check_bin_map(AgeingError[i,,], n_ages, paste0("AgeingError year ", i), strict = FALSE, tol = 0.05)
+      } # end i loop
     } # end i loop
   }
 
@@ -1289,14 +1325,18 @@ Setup_Mod_Biologicals <- function(input_list,
   # setup fishery and survey specific weight at age (if not specified - just uses the WAA (spawning) already supplied)
   if(is.null(WAA_fish)) { # if no fishery WAA provided, use spawning WAA supplied
     WAA_fish <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas = n_seas, n_ages, n_sexes, input_list$data$n_fish_fleets))
-    for(f in 1:input_list$data$n_fish_fleets) WAA_fish[,,,,,,f] <- WAA
+    for(f in 1:input_list$data$n_fish_fleets) {
+      WAA_fish[,,,,,,f] <- WAA
+    } # end f loop
     collect_message("WAA_fish was specified at NULL. Using the spawning WAA for WAA_fish")
   }
 
   # if no survey WAA provided, use spawning WAA supplied
   if(is.null(WAA_srv)) {
     WAA_srv <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas = n_seas, n_ages, n_sexes, input_list$data$n_srv_fleets))
-    for(f in 1:input_list$data$n_srv_fleets) WAA_srv[,,,,,,f] <- WAA
+    for(f in 1:input_list$data$n_srv_fleets) {
+      WAA_srv[,,,,,,f] <- WAA
+    } # end f loop
     collect_message("WAA_srv was specified at NULL. Using the spawning WAA for WAA_srv")
   }
 
@@ -1306,11 +1346,15 @@ Setup_Mod_Biologicals <- function(input_list,
   if(is.null(AgeingError)) {
     AgeingError <- diag(1, n_ages) # if no inputs for ageing error, then create identity matrix
     AgeingError_t <- array(0, dim = c(n_yrs, dim(AgeingError)))
-    for(i in seq_along(input_list$data$years)) AgeingError_t[i,,] <- AgeingError
+    for(i in seq_along(input_list$data$years)) {
+      AgeingError_t[i,,] <- AgeingError
+    } # end i loop
     warning("No ageing error matrix was provided. A default identity matrix was used, which assumes that the number and structure of modeled age bins exactly match the observed age bins. If the observed age composition data includes fewer age bins than the model (e.g., observed ages 2-10 while modeled ages are 1-10), this default assumption will cause a dimensional mismatch and potentially misalign the modeled and observed compositions. To avoid this, please provide an ageing error matrix of dimension n_model_ages x n_obs_ages that correctly maps modeled ages to observed age bins. For example, if observed ages are 2-10, supply a matrix that drops the first model age by using a shifted identity matrix: diag(1, 10)[, 2:10]. This will ensure the age bins are correctly aligned for likelihood calculations.")
   } else if(length(dim(AgeingError)) == 2) {   # setup ageing error if user-supplied is not year specific
     AgeingError_t <- array(0, dim = c(n_yrs, dim(AgeingError)))
-    for(i in seq_along(input_list$data$years)) AgeingError_t[i,,] <- AgeingError
+    for(i in seq_along(input_list$data$years)) {
+      AgeingError_t[i,,] <- AgeingError
+    } # end i loop
     collect_message("Ageing Error is specified to be time-invariant")
   } else if(length(dim(AgeingError)) == 3) {   # ageing error if it is year specific (just reassigning)
     AgeingError_t <- AgeingError
@@ -1323,8 +1367,11 @@ Setup_Mod_Biologicals <- function(input_list,
 
   ## Natural Mortality ------------------------------------------------------
   # Input indicator for estimating or not estimating M
-  if(is.null(M_spec) || M_spec == "est_ln_M") input_list$data$use_fixed_natmort <- 0
-  else if(M_spec == "fix") input_list$data$use_fixed_natmort <- 1
+  if(is.null(M_spec) || M_spec == "est_ln_M") {
+    input_list$data$use_fixed_natmort <- 0
+  } else if(M_spec == "fix") {
+    input_list$data$use_fixed_natmort <- 1
+  }
 
   # Populate Data List ------------------------------------------------------
 
@@ -1354,7 +1401,11 @@ Setup_Mod_Biologicals <- function(input_list,
     input_list$data$growth_dist <- growth_dist_codes[[growth_dist]]
     input_list$data$growth_plus_group <- growth_plus_group_codes[[growth_plus_group]]
     input_list$data$derive_waa <- waa_model_codes[[waa_model]]
-    input_list$data$wt_len_pars <- if(waa_model == "wt_len") wt_len_pars else array(0, dim = c(n_pop, n_regions, n_sexes, 2))
+    if(waa_model == "wt_len") {
+      input_list$data$wt_len_pars <- wt_len_pars
+    } else {
+      input_list$data$wt_len_pars <- array(0, dim = c(n_pop, n_regions, n_sexes, 2))
+    }
     # time variation of the growth parameters
     input_list$data$growth_tv_model <- as.numeric(tv_vals)
     input_list$data$growth_tv_link <- growth_tv_link_val
@@ -1380,8 +1431,13 @@ Setup_Mod_Biologicals <- function(input_list,
     addtosrvidx = addtosrvidx,
     addtotag = addtotag
   )
-  if(any(!vapply(legacy_weighting, is.null, logical(1))))
+  used_legacy <- FALSE
+  for(i in seq_along(legacy_weighting)) {
+    if(!is.null(legacy_weighting[[i]])) used_legacy <- TRUE
+  } # end i loop
+  if(used_legacy) {
     collect_message("addtocomp/comp_const_obs/addtofishidx/addtosrvidx/addtotag passed to Setup_Mod_Biologicals are deprecated; pass them to Setup_Mod_Weighting instead.")
+  }
   input_list$.legacy_weighting <- legacy_weighting
 
   # Populate Parameter List -------------------------------------------------
@@ -1390,37 +1446,49 @@ Setup_Mod_Biologicals <- function(input_list,
   if(is.character(M_ageblk_spec)) {
     if(!identical(M_ageblk_spec, "constant")) stop("M_ageblk_spec must be \"constant\" or a list of age blocks, but was: ", M_ageblk_spec)
     M_ageblk_spec_vals <- list(seq_along(input_list$data$ages))
-  } else M_ageblk_spec_vals <- M_ageblk_spec
+  } else {
+    M_ageblk_spec_vals <- M_ageblk_spec
+  }
 
   # If M is constant across years
   if(is.character(M_yearblk_spec)) {
     if(!identical(M_yearblk_spec, "constant")) stop("M_yearblk_spec must be \"constant\" or a list of year blocks, but was: ", M_yearblk_spec)
     M_yearblk_spec_vals <- list(seq_along(input_list$data$years))
-  } else M_yearblk_spec_vals <- M_yearblk_spec
+  } else {
+    M_yearblk_spec_vals <- M_yearblk_spec
+  }
 
   # If M is constant across seasons
   if(is.character(M_seasblk_spec)) {
     if(!identical(M_seasblk_spec, "constant")) stop("M_seasblk_spec must be \"constant\" or a list of season blocks, but was: ", M_seasblk_spec)
     M_seasblk_spec_vals <- list(1:n_seas)
-  } else M_seasblk_spec_vals <- M_seasblk_spec
+  } else {
+    M_seasblk_spec_vals <- M_seasblk_spec
+  }
 
   # If M is constant across sexes
   if(is.character(M_sexblk_spec)) {
     if(!identical(M_sexblk_spec, "constant")) stop("M_sexblk_spec must be \"constant\" or a list of sex blocks, but was: ", M_sexblk_spec)
     M_sexblk_spec_vals <- list(1:n_sexes)
-  } else M_sexblk_spec_vals <- M_sexblk_spec
+  } else {
+    M_sexblk_spec_vals <- M_sexblk_spec
+  }
 
   # If M is constant across regions
   if(is.character(M_regionblk_spec)) {
     if(!identical(M_regionblk_spec, "constant")) stop("M_regionblk_spec must be \"constant\" or a list of region blocks, but was: ", M_regionblk_spec)
     M_regionblk_spec_vals <- list(1:n_regions)
-  } else M_regionblk_spec_vals <- M_regionblk_spec
+  } else {
+    M_regionblk_spec_vals <- M_regionblk_spec
+  }
 
   # If M is constant across populations
   if(is.character(M_popblk_spec)) {
     if(!identical(M_popblk_spec, "constant")) stop("M_popblk_spec must be \"constant\" or a list of population blocks, but was: ", M_popblk_spec)
     M_popblk_spec_vals <- list(1:n_pop)
-  } else M_popblk_spec_vals <- M_popblk_spec
+  } else {
+    M_popblk_spec_vals <- M_popblk_spec
+  }
 
   input_list$par$ln_M <- array(log(0.5), dim = c(length(M_popblk_spec_vals),
                                                       length(M_regionblk_spec_vals),
@@ -1445,16 +1513,16 @@ Setup_Mod_Biologicals <- function(input_list,
     if("growth_pe_pars" %in% names(starting_values)) {
       input_list$par$growth_pe_pars <- starting_values$growth_pe_pars
     } else {
-      pe <- array(0, dim = c(n_pop, n_regions, max(4, n_ages, n_growth_pars), n_sexes, 2))
-      pe[, , , , 1] <- log(0.1)  # time-varying growth parameters
-      pe[, , , , 2] <- log(0.05) # the surface's scale, and its per-age sigmas
+      tmp_pe_pars <- array(0, dim = c(n_pop, n_regions, max(4, n_ages, n_growth_pars), n_sexes, 2))
+      tmp_pe_pars[, , , , 1] <- log(0.1)  # time-varying growth parameters
+      tmp_pe_pars[, , , , 2] <- log(0.05) # the surface's scale, and its per-age sigmas
       # the correlated forms read correlations in the first three slots
       if(semipar_val %in% 3:5) {
-        pe[, , 1, , 2] <- rho_untrans(0.3)
-        pe[, , 2, , 2] <- rho_untrans(0.3)
-        if(semipar_val %in% 3:4) pe[, , 3, , 2] <- rho_untrans(0.3)
+        tmp_pe_pars[, , 1, , 2] <- rho_untrans(0.3)
+        tmp_pe_pars[, , 2, , 2] <- rho_untrans(0.3)
+        if(semipar_val %in% 3:4) tmp_pe_pars[, , 3, , 2] <- rho_untrans(0.3)
       }
-      input_list$par$growth_pe_pars <- pe
+      input_list$par$growth_pe_pars <- tmp_pe_pars
     }
   }
 
@@ -1464,16 +1532,14 @@ Setup_Mod_Biologicals <- function(input_list,
                              M_sexblk_spec_vals) # natural mortality mapping
 
   # State-space numbers at age
-  NAA_sigma_blk_vals <- lapply(
-    list(
-      pop = NAA_sigma_popblk_spec,
-      region = NAA_sigma_regionblk_spec,
-      year = NAA_sigma_yearblk_spec,
-      seas = NAA_sigma_seasblk_spec,
-      age = NAA_sigma_ageblk_spec,
-      sex = NAA_sigma_sexblk_spec
-    ),
-    function(x) x)
+  NAA_sigma_blk_vals <- list(
+    pop = NAA_sigma_popblk_spec,
+    region = NAA_sigma_regionblk_spec,
+    year = NAA_sigma_yearblk_spec,
+    seas = NAA_sigma_seasblk_spec,
+    age = NAA_sigma_ageblk_spec,
+    sex = NAA_sigma_sexblk_spec
+  )
   n_by_dim <- list(
     pop = n_pop,
     region = n_regions,
@@ -1484,9 +1550,10 @@ Setup_Mod_Biologicals <- function(input_list,
   )
   for(name in names(NAA_sigma_blk_vals)) {
     if(is.character(NAA_sigma_blk_vals[[name]])) {
-      if(!identical(NAA_sigma_blk_vals[[name]], "constant"))
+      if(!identical(NAA_sigma_blk_vals[[name]], "constant")) {
         stop("NAA_sigma_", name, "blk_spec must be \"constant\" or a list of blocks, but was: ",
              NAA_sigma_blk_vals[[name]])
+      }
       NAA_sigma_blk_vals[[name]] <- list(1:n_by_dim[[name]])
     }
   } # end name loop
@@ -1520,10 +1587,15 @@ Setup_Mod_Biologicals <- function(input_list,
                                                             semipar_age_idx, semipar_yr_idx) # growth mapping
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function
 
 
 #' Set up the state-space numbers at age
@@ -1633,8 +1705,9 @@ do_NAAstate_mapping <- function(input_list,
          "since the cohort term is not separable. Use NAA_re = '3dmarg', whose sd is already the marginal, ",
          "or bias_correct_pe = 'rec', which leaves the state uncorrected.")
   }
-  if(length(NAA_re) != 1 || !NAA_re %in% names(naa_codes))
+  if(length(NAA_re) != 1 || !NAA_re %in% names(naa_codes)) {
     stop("NAA_re is '", NAA_re, "'. Valid options: ", paste(names(naa_codes), collapse = ", "))
+  }
   naa_val <- naa_codes[[NAA_re]]
 
   # turn off objects associated w/ original naa penalty, and make sure all densities go thorugh the dsem module
@@ -1701,62 +1774,79 @@ do_NAAstate_mapping <- function(input_list,
   # Ages and years the state runs over
   age_use <- if(is.null(NAA_re_ages)) ages[-1] else NAA_re_ages
   yr_use <- if(is.null(NAA_re_years)) years[-1] else NAA_re_years
-  if(!all(age_use %in% ages))
+  if(!all(age_use %in% ages)) {
     stop("NAA_re_ages has ages the model does not have: ", paste(setdiff(age_use, ages), collapse = ", "),
          ". Model ages run ", ages[1], " to ", ages[n_ages],
          ", and NAA_re_ages is read as ages, not as indices into them.")
-  if(!all(yr_use %in% years))
+  }
+  if(!all(yr_use %in% years)) {
     stop("NAA_re_years has years the model does not have: ", paste(setdiff(yr_use, years), collapse = ", "),
          ". Model years run ", years[1], " to ", years[n_yrs],
          ", and NAA_re_years is read as calendar years, not as indices into them.")
+  }
 
   age_idx <- sort(match(age_use, ages))
   yr_idx <- sort(match(yr_use, years))
 
-  if(any(age_idx < 2))
+  if(any(age_idx < 2)) {
     stop("NAA_re_ages includes age ", ages[1], ", the first age, which is recruitment and belongs ",
          "to ln_RecDevs. The state covers ages ", ages[2], " to ", ages[n_ages], ".")
-  if(any(yr_idx < 2))
+  }
+  if(any(yr_idx < 2)) {
     stop("NAA_re_years includes year ", years[1], ", the first year, whose ages ", ages[2],
          " and older belong to ln_InitDevs. The state covers years ", years[2], " to ", years[n_yrs], ".")
-  if(length(age_idx) > 1 && !all(diff(age_idx) == 1))
+  }
+  if(length(age_idx) > 1 && !all(diff(age_idx) == 1)) {
     stop("NAA_re_ages must be a contiguous run of ages. The state is penalized as one rectangular ",
          "slice, so a gap would leave penalized cells the dynamics never wrote.")
-  if(length(yr_idx) > 1 && !all(diff(yr_idx) == 1))
+  }
+  if(length(yr_idx) > 1 && !all(diff(yr_idx) == 1)) {
     stop("NAA_re_years must be a contiguous run of years. The state is penalized as one rectangular ",
          "slice, so a gap would leave penalized cells the dynamics never wrote.")
+  }
 
   # the projection years at attacthed to the state after the terminal year
   if(n_ext > 0) yr_idx <- c(yr_idx, n_yrs + seq_len(n_ext))
   if(n_proj_devs > 0 && n_ext == 0) {
     if(NAA_re == "dsem") {
       collect_message("NAA_re = 'dsem': ln_NAA stays on the fitted years, and the dsem grid's rows past the terminal year forecast the state over the ", n_proj_devs, " projection years.")
+    } else {
+      collect_message("The numbers at age state stops before the terminal year, so it does not run over the ", n_proj_devs, " projection years.")
     }
-    else collect_message("The numbers at age state stops before the terminal year, so it does not run over the ", n_proj_devs, " projection years.")
   }
 
   # the seasons the state runs over. season one is the year boundary, so it alone is the annual state
-  seas_idx <- if(identical(NAA_re_seasons, "annual")) 1 else
-              if(identical(NAA_re_seasons, "all")) seq_len(n_seas) else
-              sort(unique(as.integer(NAA_re_seasons)))
-  if(length(seas_idx) == 0 || anyNA(seas_idx) || !all(seas_idx %in% seq_len(n_seas)))
+  if(identical(NAA_re_seasons, "annual")) {
+    seas_idx <- 1
+  } else if(identical(NAA_re_seasons, "all")) {
+    seas_idx <- seq_len(n_seas)
+  } else {
+    seas_idx <- sort(unique(as.integer(NAA_re_seasons)))
+  }
+  if(length(seas_idx) == 0 || anyNA(seas_idx) || !all(seas_idx %in% seq_len(n_seas))) {
     stop("NAA_re_seasons is read as season indices into 1:", n_seas, ", or the strings ",
          "\"annual\" and \"all\". It was: ", paste(NAA_re_seasons, collapse = ", "))
+  }
 
   # the population and region cells the state runs over. a natal homing population never reaches
   # some regions, so it has no numbers there to penalize
   if(is.null(NAA_re_where)) NAA_re_where <- base::matrix(1, n_pop, n_regions)
   NAA_re_where <- base::matrix(as.integer(NAA_re_where), n_pop, n_regions)
-  if(!all(NAA_re_where %in% c(0, 1)))
+  if(!all(NAA_re_where %in% c(0, 1))) {
     stop("NAA_re_where holds values other than 0 and 1. Give a population by region matrix, 1 where ",
          "the numbers at age state runs and 0 where a population never occupies that region.")
+  }
   input_list$data$naa_re_where <- NAA_re_where
 
-  # Map: estimate the active rectangle, hold everything else
+  # Map to estimate the active rectangle and hold everything else
   map_naa <- array(NA, dim = dim(input_list$par$ln_NAA))
   n_active <- n_pop * n_regions * length(yr_idx) * length(seas_idx) * length(age_idx) * n_sexes
   map_naa[,,yr_idx,seas_idx,age_idx,] <- seq_len(n_active)
-  for(p in 1:n_pop) for(r in 1:n_regions) if(NAA_re_where[p,r] == 0) map_naa[p,r,,,,] <- NA
+  for(p in 1:n_pop) {
+    for(r in 1:n_regions) {
+      if(NAA_re_where[p,r] == 0) map_naa[p,r,,,,] <- NA
+    } # end r loop
+  } # end p loop
   input_list$map$ln_NAA <- factor(map_naa)
   input_list$data$map_ln_NAA <- array(as.numeric(input_list$map$ln_NAA), dim = dim(map_naa))
 
@@ -1786,23 +1876,26 @@ do_NAAstate_mapping <- function(input_list,
 
     # a position the dim does not have
     bad_idx <- unique(all_idx[is.na(all_idx) | !all_idx %in% seq_len(n_dim)])
-    if(length(bad_idx) > 0)
+    if(length(bad_idx) > 0) {
       stop(arg_name, " names ", if(length(bad_idx) > 1) "positions " else "position ",
            paste(bad_idx, collapse = ", "), ", but the model has ", n_dim, " ", dim_words[[dim_name]],
            ". Blocks hold positions 1 to ", n_dim, " in the model's ", dim_words[[dim_name]], ", not the ",
            dim_words[[dim_name]], " themselves.")
+    }
 
     # a position no block covers. the first age and first year have no state, but still need a block
     missing_idx <- setdiff(seq_len(n_dim), all_idx)
     if(length(missing_idx) > 0) {
       first_tip <- ""
-      if(dim_name == "age" && 1 %in% missing_idx && n_dim > 2)
+      if(dim_name == "age" && 1 %in% missing_idx && n_dim > 2) {
         first_tip <- paste0(" The first age is recruitment, so the state never reads its block. Put it with the ",
                             "second age, e.g. list(1:2, 3:", n_dim, "), or c(list(1:2), as.list(3:", n_dim,
                             ")) for one block per age.")
-      if(dim_name == "year" && 1 %in% missing_idx && n_dim > 2)
+      }
+      if(dim_name == "year" && 1 %in% missing_idx && n_dim > 2) {
         first_tip <- paste0(" The first year's numbers come from ln_InitDevs, so the state never reads its block. ",
                             "Put it with the second year, e.g. list(1:2, 3:", n_dim, ").")
+      }
       stop(arg_name, " leaves ", if(length(missing_idx) > 1) "positions " else "position ",
            paste(idx_label[missing_idx], collapse = ", "), " out of every block. The blocks must cover all ",
            n_dim, " ", dim_words[[dim_name]], ", including any the state does not run over.", first_tip)
@@ -1810,10 +1903,11 @@ do_NAAstate_mapping <- function(input_list,
 
     # a position in two blocks, where the later block would silently take it
     dup_idx <- unique(all_idx[duplicated(all_idx)])
-    if(length(dup_idx) > 0)
+    if(length(dup_idx) > 0) {
       stop(arg_name, " puts ", if(length(dup_idx) > 1) "positions " else "position ",
            paste(idx_label[dup_idx], collapse = ", "), " in more than one block. ",
            "Each position belongs to exactly one block.")
+    }
 
   } # end dim_name loop
 
@@ -1847,7 +1941,9 @@ do_NAAstate_mapping <- function(input_list,
   if(n_ext > 0) {
     sigma_blocks_ext <- array(0, dim = c(n_pop, n_regions, n_yrs + n_ext, n_seas, n_ages, n_sexes))
     sigma_blocks_ext[,,seq_len(n_yrs),,,] <- sigma_blocks
-    for(k in seq_len(n_ext)) sigma_blocks_ext[,,n_yrs + k,,,] <- sigma_blocks[,,n_yrs,,,]
+    for(k in seq_len(n_ext)) {
+      sigma_blocks_ext[,,n_yrs + k,,,] <- sigma_blocks[,,n_yrs,,,]
+    } # end k loop
     sigma_blocks <- sigma_blocks_ext
   }
 
@@ -1859,8 +1955,9 @@ do_NAAstate_mapping <- function(input_list,
                                                         length(NAA_sigma_sexblk_spec_vals)))
 
   # checking valid options
-  if(!NAA_sigma_spec %in% c("est", "fix"))
+  if(!NAA_sigma_spec %in% c("est", "fix")) {
     stop("NAA_sigma_spec is '", NAA_sigma_spec, "'. Valid options: est, fix")
+  }
   if(NAA_sigma_spec == "est") input_list$map$ln_sigmaNAA <- factor(seq_along(input_list$par$ln_sigmaNAA))
   if(NAA_sigma_spec == "fix") input_list$map$ln_sigmaNAA <- factor(rep(NA, length(input_list$par$ln_sigmaNAA)))
 
@@ -1907,8 +2004,9 @@ do_NAAstate_mapping <- function(input_list,
   # the same parameter, then renumbers in column-major order so "est_all" gives a plain sequence
   valid_pe_spec <- c("est_all", "est_shared_p", "est_shared_r", "est_shared_s", "est_shared_p_r",
                      "est_shared_p_s", "est_shared_r_s", "est_shared_p_r_s", "fix")
-  if(length(NAA_pe_spec) != 1 || !NAA_pe_spec %in% valid_pe_spec)
+  if(length(NAA_pe_spec) != 1 || !NAA_pe_spec %in% valid_pe_spec) {
     stop("NAA_pe_spec is '", NAA_pe_spec, "'. Valid options: ", paste(valid_pe_spec, collapse = ", "))
+  }
 
   share_p <- NAA_pe_spec %in% c("est_shared_p", "est_shared_p_r", "est_shared_p_s", "est_shared_p_r_s")
   share_r <- NAA_pe_spec %in% c("est_shared_r", "est_shared_p_r", "est_shared_r_s", "est_shared_p_r_s")
@@ -1932,13 +2030,15 @@ do_NAAstate_mapping <- function(input_list,
   input_list$map$NAA_pe_pars <- factor(map_pe)
 
   # Correlation across regions
-  if(length(NAA_re_region) != 1 || !NAA_re_region %in% names(region_codes))
+  if(length(NAA_re_region) != 1 || !NAA_re_region %in% names(region_codes)) {
     stop("NAA_re_region is '", NAA_re_region, "'. Valid options: ", paste(names(region_codes), collapse = ", "))
+  }
   region_val <- region_codes[[NAA_re_region]]
 
-  if(region_val > 0 && n_regions == 1)
+  if(region_val > 0 && n_regions == 1) {
     stop("NAA_re_region = \"", NAA_re_region, "\" needs more than one region, but the model has one. ",
          "There is nothing for a cross-region correlation to describe; leave it at \"iid\".")
+  }
 
   n_pairs <- max(1, n_regions * (n_regions - 1) / 2)
   input_list$par$NAA_region_corr_pars <- array(0, dim = c(n_pop, n_pairs, n_sexes))
@@ -1948,16 +2048,21 @@ do_NAAstate_mapping <- function(input_list,
   # The correlation sits over population and sex, so "est_shared_p_s" gives one correlation matrix for the whole
   # model and "est_all" a free one per population and sex.
   valid_spec <- c("est_all", "est_shared_p", "est_shared_s", "est_shared_p_s", "fix")
-  if(length(NAA_re_region_spec) != 1 || !NAA_re_region_spec %in% valid_spec)
+  if(length(NAA_re_region_spec) != 1 || !NAA_re_region_spec %in% valid_spec) {
     stop("NAA_re_region_spec is '", NAA_re_region_spec, "'. Valid options: ",
          paste(valid_spec, collapse = ", "))
+  }
 
   map_rc <- array(NA, dim = c(n_pop, n_pairs, n_sexes))
   if(region_val > 0 && NAA_re_region_spec != "fix") {
 
     # fig out which cell shsould have same label
     pop_level <- if(NAA_re_region_spec %in% c("est_shared_p", "est_shared_p_s")) rep(1, n_pop) else seq_len(n_pop)
-    sex_level <- if(NAA_re_region_spec %in% c("est_shared_s", "est_shared_p_s")) rep(1, n_sexes) else seq_len(n_sexes)
+    if(NAA_re_region_spec %in% c("est_shared_s", "est_shared_p_s")) {
+      sex_level <- rep(1, n_sexes)
+    } else {
+      sex_level <- seq_len(n_sexes)
+    }
 
     label <- array(NA, dim = dim(map_rc))
     for(p1 in 1:n_pop) {
@@ -1975,38 +2080,46 @@ do_NAAstate_mapping <- function(input_list,
   input_list$data$NAA_re_region <- region_val
 
   # Correlation across the active seasons, sitting over population and sex as the region one does
-  if(length(NAA_re_season) != 1 || !NAA_re_season %in% names(region_codes))
+  if(length(NAA_re_season) != 1 || !NAA_re_season %in% names(region_codes)) {
     stop("NAA_re_season is '", NAA_re_season, "'. Valid options: ", paste(names(region_codes), collapse = ", "))
+  }
   season_val <- region_codes[[NAA_re_season]]
 
   n_seas_re <- length(seas_idx)
-  if(season_val > 0 && n_seas_re == 1)
+  if(season_val > 0 && n_seas_re == 1) {
     stop("NAA_re_season = \"", NAA_re_season, "\" needs more than one active season, but the state ",
          "runs over ", n_seas_re, ". Widen NAA_re_seasons, or leave NAA_re_season at \"iid\".")
+  }
 
   # the season dim is handled outside the age and year density, so its standard deviation may vary
   # by season. only a correlation across seasons needs a single scale
-  if(season_val > 0 && length(NAA_sigma_seasblk_spec_vals) > 1)
+  if(season_val > 0 && length(NAA_sigma_seasblk_spec_vals) > 1) {
     stop("NAA_re_season = \"", NAA_re_season, "\" correlates the season dim, but the process ",
          "error standard deviation is blocked over ", length(NAA_sigma_seasblk_spec_vals),
          " season blocks. A correlation has one standard deviation across the dim it spans. ",
          "Hold NAA_sigma_seasblk_spec at \"constant\", or leave NAA_re_season at \"iid\".")
+  }
 
   n_seas_pairs <- max(1, n_seas_re * (n_seas_re - 1) / 2)
   input_list$par$NAA_season_corr_pars <- array(0, dim = c(n_pop, n_seas_pairs, n_sexes))
   input_list$par$NAA_season_corr_pars <- use_starting_value(input_list$par$NAA_season_corr_pars,
                                                             starting_values, "NAA_season_corr_pars")
 
-  if(length(NAA_re_season_spec) != 1 || !NAA_re_season_spec %in% valid_spec)
+  if(length(NAA_re_season_spec) != 1 || !NAA_re_season_spec %in% valid_spec) {
     stop("NAA_re_season_spec is '", NAA_re_season_spec, "'. Valid options: ",
          paste(valid_spec, collapse = ", "))
+  }
 
   map_kc <- array(NA, dim = c(n_pop, n_seas_pairs, n_sexes))
   if(season_val > 0 && NAA_re_season_spec != "fix") {
 
     # fig out which cells should have same label
     pop_level <- if(NAA_re_season_spec %in% c("est_shared_p", "est_shared_p_s")) rep(1, n_pop) else seq_len(n_pop)
-    sex_level <- if(NAA_re_season_spec %in% c("est_shared_s", "est_shared_p_s")) rep(1, n_sexes) else seq_len(n_sexes)
+    if(NAA_re_season_spec %in% c("est_shared_s", "est_shared_p_s")) {
+      sex_level <- rep(1, n_sexes)
+    } else {
+      sex_level <- seq_len(n_sexes)
+    }
 
     label <- array(NA, dim = dim(map_kc))
     for(p1 in 1:n_pop) {
@@ -2024,12 +2137,14 @@ do_NAAstate_mapping <- function(input_list,
   input_list$data$NAA_re_season <- season_val
 
   # Population correlation
-  if(length(NAA_re_pop) != 1 || !NAA_re_pop %in% names(region_codes))
+  if(length(NAA_re_pop) != 1 || !NAA_re_pop %in% names(region_codes)) {
     stop("NAA_re_pop is '", NAA_re_pop, "'. Valid options: ", paste(names(region_codes), collapse = ", "))
+  }
   pop_val <- region_codes[[NAA_re_pop]]
-  if(pop_val > 0 && n_pop == 1)
+  if(pop_val > 0 && n_pop == 1) {
     stop("NAA_re_pop = \"", NAA_re_pop, "\" needs more than one population, but the model has one. ",
          "There is nothing for the correlation to describe; leave it at \"iid\".")
+  }
 
   input_list$par$NAA_pop_corr_pars <- rep(0, max(1, n_pop * (n_pop - 1) / 2))
   input_list$par$NAA_pop_corr_pars <- use_starting_value(input_list$par$NAA_pop_corr_pars, starting_values, "NAA_pop_corr_pars")
@@ -2038,12 +2153,14 @@ do_NAAstate_mapping <- function(input_list,
   input_list$data$NAA_re_pop <- pop_val
 
   # Sex correlation
-  if(length(NAA_re_sex) != 1 || !NAA_re_sex %in% names(region_codes))
+  if(length(NAA_re_sex) != 1 || !NAA_re_sex %in% names(region_codes)) {
     stop("NAA_re_sex is '", NAA_re_sex, "'. Valid options: ", paste(names(region_codes), collapse = ", "))
+  }
   sex_val <- region_codes[[NAA_re_sex]]
-  if(sex_val > 0 && n_sexes == 1)
+  if(sex_val > 0 && n_sexes == 1) {
     stop("NAA_re_sex = \"", NAA_re_sex, "\" needs more than one sex, but the model has one. ",
          "There is nothing for the correlation to describe; leave it at \"iid\".")
+  }
 
   input_list$par$NAA_sex_corr_pars <- rep(0, max(1, n_sexes * (n_sexes - 1) / 2))
   input_list$par$NAA_sex_corr_pars <- use_starting_value(input_list$par$NAA_sex_corr_pars, starting_values, "NAA_sex_corr_pars")
@@ -2064,5 +2181,6 @@ do_NAAstate_mapping <- function(input_list,
                   length(age_idx), " ages (", n_active, " states), season correlation ",
                   NAA_re_season, ", process error ", NAA_sigma_spec)
 
-  input_list
-}
+  return(input_list)
+
+} # end function

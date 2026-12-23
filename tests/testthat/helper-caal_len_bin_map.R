@@ -1,4 +1,4 @@
-# Shared routines for the conditional age-at-length row tests: rex sole at the assessment's estimate, its survey
+# Shared routines for the conditional age-at-length row tests, with rex sole at the assessment's estimate, its survey
 # age-at-length summed onto coarser rows, and a map pairing adjacent model length bins.
 
 rex_caal_input <- function() seed_goa_rex_mle(suppressWarnings(suppressMessages(build_goa_rex_input(mlt_rg_goa_rex_data))), mlt_rg_goa_rex_data)

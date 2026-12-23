@@ -22,7 +22,7 @@ get_dsem_nLL(
 
 \item{x_grid}{Grid values \code{[year x series]}.}
 
-\item{mu_grid}{Series means \code{[year x series]}: the covariate mean, zero for a
+\item{mu_grid}{Series means \code{[year x series]}, which are the covariate mean, zero for a
 deviation series, and the log deterministic prediction for a numbers at age series.}
 
 \item{dsem_model}{Output of \code{\link{read_dsem_arrows}}.}

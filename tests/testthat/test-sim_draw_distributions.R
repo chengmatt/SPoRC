@@ -1,4 +1,4 @@
-# Operating model draws, measured over many replicates: AR1 catchability deviations start at the stationary sd and
+# Operating model draws, measured over many replicates, where AR1 catchability deviations start at the stationary sd and
 # step at sigma (5 pct), resampled recruitment keeps the arithmetic and harmonic means of its series (1 pct), AR1
 # recruitment deviations follow the bias ramp (5 pct), fishing mortality deviations keep the fitted years and step
 # on from the last one (5 pct), and a bias-corrected lognormal index is centered on the truth (0.5 pct).
@@ -113,20 +113,20 @@ test_that("fishing mortality deviations keep the fitted years and are drawn on f
     draws
   }
 
-  # independent: the fitted years are returned as they were, the last of them included, and the rest are drawn about zero
+  # independent, so the fitted years are returned as they were, the last of them included, and the rest are drawn about zero
   draws <- draw_series(PE_model = 1, is_est = all_years, seed = 51)
   for(y in 1:n_cond) expect_equal(draws[y,], rep(fit_devs[y], n_sims))
   expect_lt(abs(mean(draws[4,])), 4 * sigma / sqrt(n_sims))
   expect_equal(stats::sd(draws[4,]), sigma, tolerance = 0.05)
 
-  # random walk: year 4 steps from the fit's year 3, and year 5 from year 4
+  # random walk, so year 4 steps from the fit's year 3, and year 5 from year 4
   draws <- draw_series(PE_model = 2, is_est = all_years, seed = 52)
   expect_equal(draws[3,], rep(fit_devs[3], n_sims))
   expect_lt(abs(mean(draws[4,]) - fit_devs[3]), 4 * sigma / sqrt(n_sims))
   expect_equal(stats::sd(draws[4,]), sigma, tolerance = 0.05)
   expect_equal(stats::sd(draws[5,] - draws[4,]), sigma, tolerance = 0.05)
 
-  # AR1: year 4 is rho times the fit's year 3, plus an innovation at sigma
+  # AR1, so year 4 is rho times the fit's year 3, plus an innovation at sigma
   draws <- draw_series(PE_model = 3, is_est = all_years, seed = 53)
   expect_lt(abs(mean(draws[4,]) - rho * fit_devs[3]), 4 * sigma / sqrt(n_sims))
   expect_equal(stats::sd(draws[4,]), sigma, tolerance = 0.05)

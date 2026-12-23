@@ -10,7 +10,7 @@ do_Fdev_rho_mapping(input_list, Fdev_rho_spec)
 \item{input_list}{Input list with \code{$data}, \code{$par} and \code{$map}.}
 
 \item{Fdev_rho_spec}{How \code{Fdev_rho} is estimated, with the same options as
-\code{sigmaF_spec} in \code{\link{do_sigmaF_mapping}}.}
+\code{spec} in \code{\link{do_catch_par_mapping}}.}
 }
 \value{
 Updated \code{input_list} with \code{$map$Fdev_rho}.

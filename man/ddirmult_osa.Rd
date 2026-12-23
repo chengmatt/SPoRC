@@ -20,12 +20,8 @@ fitting.}
 The (log-)density.
 }
 \description{
-Writes an \eqn{A}-bin Dirichlet-multinomial as a sequence of conditional beta-binomials
-for \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
-first \eqn{A-1} bins is a beta-binomial given the remainder, used according to its
-\code{keep} element. The conditional beta-binomial CDF is also added through
-\code{cdf_lower} and \code{cdf_upper}, so this works with both \code{method = "cdf"}
-and \code{method = "oneStepGeneric"}. The number of trials is kept fixed as in
-\code{\link{dmultinom_osa}}.
+Same as \code{\link{dmultinom_osa}}, but each bin is a beta-binomial out of the fish
+left after the earlier bins. Works with \code{method = "cdf"} and
+\code{method = "oneStepGeneric"} in \code{\link[RTMB]{oneStepPredict}}.
 }
 \keyword{internal}

@@ -1,4 +1,4 @@
-# An unfished three-region run, regions differing in weight and maturity, stays at equilibrium in every year: SSB
+# An unfished three-region run, regions differing in weight and maturity, stays at equilibrium in every year, so SSB
 # and Dynamic_SSB0 equal S0 from the per recruit table and recruitment equals R0 (1e-10), and the self test's OM agrees.
 
 library(SPoRC)

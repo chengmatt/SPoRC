@@ -1,6 +1,6 @@
 # Stage 1 of 3: model setup
 #
-# Movement inputs: how fish redistribute among regions and when in the season. Chooses unstructured matrices
+# Movement inputs, which set how fish redistribute among regions and when in the season. Chooses unstructured matrices
 # (move_type 0) or a continuous time generator (move_type 1), sets move_timing, and builds the map.
 
 #' Map the movement mean parameters
@@ -46,32 +46,42 @@ do_move_pars_mapping <- function(input_list, Movement_popblk_spec,
     if(is.character(Movement_popblk_spec)) {
       if(!identical(Movement_popblk_spec, "constant")) stop("Movement_popblk_spec must be \"constant\" or a list of population blocks, but was: ", Movement_popblk_spec)
       Movement_popblk_spec_vals <- list(1:input_list$data$n_pop)
-    } else Movement_popblk_spec_vals <- Movement_popblk_spec
+    } else {
+      Movement_popblk_spec_vals <- Movement_popblk_spec
+    }
 
 
     # If movement is constant for ages
     if(is.character(Movement_ageblk_spec)) {
       if(!identical(Movement_ageblk_spec, "constant")) stop("Movement_ageblk_spec must be \"constant\" or a list of age blocks, but was: ", Movement_ageblk_spec)
       Movement_ageblk_spec_vals <- list(seq_along(input_list$data$ages))
-    } else Movement_ageblk_spec_vals <- Movement_ageblk_spec
+    } else {
+      Movement_ageblk_spec_vals <- Movement_ageblk_spec
+    }
 
     # If movement is constant across years
     if(is.character(Movement_yearblk_spec)) {
       if(!identical(Movement_yearblk_spec, "constant")) stop("Movement_yearblk_spec must be \"constant\" or a list of year blocks, but was: ", Movement_yearblk_spec)
       Movement_yearblk_spec_vals <- list(seq_along(input_list$data$years))
-    } else Movement_yearblk_spec_vals <- Movement_yearblk_spec
+    } else {
+      Movement_yearblk_spec_vals <- Movement_yearblk_spec
+    }
 
     # If movement is constant across sexes
     if(is.character(Movement_sexblk_spec)) {
       if(!identical(Movement_sexblk_spec, "constant")) stop("Movement_sexblk_spec must be \"constant\" or a list of sex blocks, but was: ", Movement_sexblk_spec)
       Movement_sexblk_spec_vals <- list(1:input_list$data$n_sexes)
-    } else Movement_sexblk_spec_vals <- Movement_sexblk_spec
+    } else {
+      Movement_sexblk_spec_vals <- Movement_sexblk_spec
+    }
 
     # If movement is constant across seasons
     if(is.character(Movement_seasblk_spec)) {
       if(!identical(Movement_seasblk_spec, "constant")) stop("Movement_seasblk_spec must be \"constant\" or a list of season blocks, but was: ", Movement_seasblk_spec)
       Movement_seasblk_spec_vals <- list(1:input_list$data$n_seas)
-    } else Movement_seasblk_spec_vals <- Movement_seasblk_spec
+    } else {
+      Movement_seasblk_spec_vals <- Movement_seasblk_spec
+    }
 
     # If spatial model
     if(input_list$data$n_regions > 1 &&
@@ -113,7 +123,17 @@ do_move_pars_mapping <- function(input_list, Movement_popblk_spec,
                 } # end i loop
 
                 # Input unique counters into unique pop, age, year, season, and sex blocks
-                for(p in map_p) for(a in map_a) for(y in map_y) for(seas in map_seas) for(s in map_s) map_Movement_Pars[p,,,y,seas,a,s] <- map_idx
+                for(p in map_p) {
+                  for(a in map_a) {
+                    for(y in map_y) {
+                      for(seas in map_seas) {
+                        for(s in map_s) {
+                          map_Movement_Pars[p,,,y,seas,a,s] <- map_idx
+                        } # end s loop
+                      } # end seas loop
+                    } # end y loop
+                  } # end a loop
+                } # end p loop
 
               } # end sex block
             } # end season block
@@ -143,7 +163,8 @@ do_move_pars_mapping <- function(input_list, Movement_popblk_spec,
   input_list$map$move_preference_pars <- factor(map_move_preference_pars)
 
   return(input_list)
-}
+
+} # end function
 
 #' Find preference terms that vary over years
 #'
@@ -170,13 +191,13 @@ get_yr_varying_pref_terms <- function(input_list) {
 
   # rows of one stratum differ only in their year, so comparing each with the first finds every
   # column the formula lets vary from year to year
-  key <- do.call(paste, c(lapply(c("pop", "regions", "seas", "ages", "sexes"), function(v) dat[,v]), sep = "_"))
+  key <- paste(dat[,"pop"], dat[,"regions"], dat[,"seas"], dat[,"ages"], dat[,"sexes"], sep = "_")
   first <- match(key, key)
   varies <- apply(W_zk != W_zk[first,,drop = FALSE], 2, any)
 
   return(colnames(W_zk)[varies])
 
-}
+} # end function
 
 #' Get the blocks of one movement deviation dimension
 #'
@@ -198,7 +219,9 @@ move_dim_blocks <- function(switch, active, n_levels, dsem = FALSE) {
 
   block_of <- rep(NA, n_levels)
   if(is.list(switch)) {
-    for(b in seq_along(switch)) block_of[switch[[b]]] <- b
+    for(b in seq_along(switch)) {
+      block_of[switch[[b]]] <- b
+    } # end b loop
   } else if(switch == "none" && !dsem) {
     block_of[active] <- 1
   } else {
@@ -206,7 +229,7 @@ move_dim_blocks <- function(switch, active, n_levels, dsem = FALSE) {
   }
   return(block_of)
 
-}
+} # end function
 
 #' Map the movement deviations and their process error parameters
 #'
@@ -269,12 +292,15 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 
   if(deviations_on) {
 
-    # the pair table: every origin and destination with an edge, in origin then destination order. under the
+    # the pair table has every origin and destination with an edge, in origin then destination order. under the
     # ctmc a pair is a region, and one no edge touches is left out
     for(region_from in 1:n_regions) {
       for(region_to in 1:n_regions_to) {
-        has_edge <- if(data$move_type == 0) data$adjacency_collapsed[region_from, region_to] == 1
-                    else any(data$adjacency_mat[region_from,] == 1) || any(data$adjacency_mat[,region_from] == 1)
+        if(data$move_type == 0) {
+          has_edge <- data$adjacency_collapsed[region_from, region_to] == 1
+        } else {
+          has_edge <- any(data$adjacency_mat[region_from,] == 1) || any(data$adjacency_mat[,region_from] == 1)
+        }
         if(has_edge) move_pairs <- rbind(move_pairs, c(region_from, region_to))
       } # end region_to loop
     } # end region_from loop
@@ -301,18 +327,25 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 
     # figure out process error parameter mapping
     fix_pe <- identical(move_pe_spec, "fix")
-    pe_block <- if(is.list(move_pe_spec)) move_dim_blocks(move_pe_spec, seq_len(n_pairs), n_pairs)
-                else if(move_pe_spec == "est_shared") rep(1, n_pairs) else seq_len(n_pairs)
+    if(is.list(move_pe_spec)) {
+      pe_block <- move_dim_blocks(move_pe_spec, seq_len(n_pairs), n_pairs)
+    } else if(move_pe_spec == "est_shared") {
+      pe_block <- rep(1, n_pairs)
+    } else {
+      pe_block <- seq_len(n_pairs)
+    }
     if(any(is.na(pe_block))) stop("move_pe_spec blocks must cover each of the ", n_pairs, " pairs exactly once.")
     if(!dsem) {
       n_pe_blocks <- n_blocks(pe_block)
-      if(!fix_pe) for(i in 1:n_pairs) {
-        region_from <- move_pairs[i, 1]
-        region_to <- move_pairs[i, 2]
-        map_move_pe_pars[region_from, region_to, 1] <- pe_block[i] # log sd
-        if(!is.list(move_age_re) && move_age_re == "ar1") map_move_pe_pars[region_from, region_to, 2] <- n_pe_blocks + pe_block[i] # age correlation
-        if(!is.list(move_year_re) && move_year_re == "ar1") map_move_pe_pars[region_from, region_to, 3] <- 2 * n_pe_blocks + pe_block[i] # year correlation
-      } # end i loop
+      if(!fix_pe) {
+        for(i in 1:n_pairs) {
+          region_from <- move_pairs[i, 1]
+          region_to <- move_pairs[i, 2]
+          map_move_pe_pars[region_from, region_to, 1] <- pe_block[i] # log sd
+          if(!is.list(move_age_re) && move_age_re == "ar1") map_move_pe_pars[region_from, region_to, 2] <- n_pe_blocks + pe_block[i] # age correlation
+          if(!is.list(move_year_re) && move_year_re == "ar1") map_move_pe_pars[region_from, region_to, 3] <- 2 * n_pe_blocks + pe_block[i] # year correlation
+        } # end i loop
+      }
       if(identical(move_pop_re, "us")) map_pop_corr <- seq_along(map_pop_corr)
       if(identical(move_seas_re, "us")) map_seas_corr <- seq_along(map_seas_corr)
       if(identical(move_sex_re, "us")) map_sex_corr <- seq_along(map_sex_corr)
@@ -336,7 +369,7 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
   input_list$data$move_sex_block <- sex_block
   return(input_list)
 
-}
+} # end function
 
 #' Set up movement among regions
 #'
@@ -411,7 +444,7 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 #'   }
 #' @param Fixed_Movement Fixed movement fractions
 #'   \code{[n_pop x n_regions x n_regions x n_years x n_seas x n_ages x n_sexes]}, where
-#'   each row (the fish leaving one region) sums to one (default = \code{NA}, no movement).
+#'   each row (the fish leaving one region) sums to one (default = \code{NULL}, no movement).
 #'   Required when \code{use_fixed_movement = 1}, where a matrix with only some values
 #'   missing is refused.
 #' @param Use_Movement_Prior Whether Dirichlet priors from \code{Movement_prior} are placed
@@ -515,9 +548,12 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 #'   a fully connected matrix is \code{1 - diag(n_regions)}.
 #' @param area_r Region areas \code{[n_regions]}, used to scale the CTMC diffusion rates
 #'   (default = \code{rep(1, n_regions)}). Only used under \code{move_type = 1}.
-#' @param diffusion_formula Formula for the CTMC diffusion linear predictor, such as
-#'   \code{~ bs(depth, df = 4)} (default = \code{NULL}). Required under
-#'   \code{move_type = 1}, and every variable must be in \code{ctmc_move_dat}.
+#' @param diffusion_formula Formula for the CTMC diffusion linear predictor, on the log scale
+#'   (diffusion = \code{exp(2 * X \%*\% log_move_diffusion_pars)}), such as
+#'   \code{~ bs(depth, df = 4)} or, with \code{move_steps}, \code{~ 0 + factor(regions) +
+#'   factor(regions):(cospi(2 * doy) + sinpi(2 * doy))} for each region's speed over the year (default =
+#'   \code{NULL}). Required under \code{move_type = 1}, and every variable must be in
+#'   \code{ctmc_move_dat}.
 #' @param preference_formula Formula for the CTMC preference (taxis) linear predictor
 #'   (default = \code{NULL}). Required under \code{move_type = 1}. A formula with no terms
 #'   gives pure diffusion.
@@ -562,6 +598,22 @@ do_move_re_mapping <- function(input_list, move_year_re, move_age_re, move_pop_r
 #'   uses \eqn{n} implicit backward Euler substeps, \eqn{(I - A/n)^{-n}}, which gives a
 #'   faster gradient but is a first-order approximation. Only used under
 #'   \code{move_type = 1} with \code{use_fixed_movement = 0}.
+#' @param move_steps Splits seasons into steps, so movement rates can change within a season
+#'   while catch, fishing and data stay by season (default = \code{NULL}, one set of rates per
+#'   season). A vector of step lengths in time order from 1 January, where only the relative
+#'   lengths matter: \code{rep(1, 12)} for equal months, \code{rep(1, 365)} for days. A step
+#'   that spans two seasons is cut where the first one ends. Requires \code{move_type = 1}, and
+#'   is meant for \code{move_timing = 2}. Under 0 and 1 only the season's movement matrix changes.
+#'
+#'   Each row of \code{ctmc_move_dat} is repeated for every step in its season, with columns
+#'   \code{step} and \code{doy} (the middle of the step, as a fraction of the year) that the
+#'   formulas can use, for example \code{~ 0 + factor(regions) +
+#'   factor(regions):(cospi(2 * doy) + sinpi(2 * doy))} for a yearly cycle in each region. To use
+#'   covariates that change by step, supply \code{ctmc_move_dat} with its own \code{step} column.
+#'
+#'   The report gives each step's rates in \code{Mrate_step} and their season averages in
+#'   \code{Mrate}. Projections and simulations need \code{Mrate_step} and \code{move_step_dat} to
+#'   move fish by step, and use the season average otherwise. More steps take longer to run.
 #' @param ... Starting values by name:
 #'   \itemize{
 #'     \item \code{move_pars}:
@@ -588,7 +640,7 @@ Setup_Mod_Movement <- function(input_list,
                                move_type = 0,
                                do_recruits_move = 0,
                                use_fixed_movement = 0,
-                               Fixed_Movement = NA,
+                               Fixed_Movement = NULL,
                                Use_Movement_Prior = 0,
                                Movement_prior = NULL,
                                Movement_popblk_spec = 'constant',
@@ -617,36 +669,46 @@ Setup_Mod_Movement <- function(input_list,
                                move_timing = 0,
                                ctmc_scale_by_seasdur = 1,
                                move_expm_nsub = 0,
+                               move_steps = NULL,
                                ...
 ) {
 
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...) # get starting values if there are any
+  move_step_dat <- NULL # seasons not split into steps unless move_steps is given
   if(input_list$store_config) input_list$config$Setup_Mod_Movement <- mget(names(formals()))[-1]
+  if(is.null(Fixed_Movement)) Fixed_Movement <- NA # left NULL, filled in as no movement below
 
   # options can be names or integer codes, so names become codes here
   move_type <- convert_to_numeric(move_type, list(unstructured = 0, ctmc = 1))
   move_timing <- convert_to_numeric(move_timing, list(movement_first = 0, mortality_first = 1, simultaneous = 2))
+  if(!is.null(move_steps) && move_type != 1) stop("move_steps needs CTMC movement (move_type = 1).")
 
   # Input Validation --------------------------------------------------------
 
   # a matrix that is used and only partly given is refused, since filling in no movement would hide the gap
   movement_missing <- is.na(Fixed_Movement)
-  if(any(movement_missing) && !all(movement_missing) && isTRUE(use_fixed_movement == 1))
+  if(any(movement_missing) && !all(movement_missing) && isTRUE(use_fixed_movement == 1)) {
     stop("Fixed_Movement has ", sum(movement_missing), " missing values among its ", length(Fixed_Movement),
-         " fractions. Give every fraction, or Fixed_Movement = NA for no movement.")
+         " fractions. Give every fraction, or Fixed_Movement = NULL for no movement.")
+  }
 
   # If no movement matrix is provided
   if(any(movement_missing)) {
     Fixed_Movement <- array(0, dim = c(input_list$data$n_pop, input_list$data$n_regions, input_list$data$n_regions,
                                        length(input_list$data$years), input_list$data$n_seas,
                                        length(input_list$data$ages), input_list$data$n_sexes))
-    for(p in 1:input_list$data$n_pop) Fixed_Movement[p,,,,,,] <- diag(1, input_list$data$n_regions)
+    for(p in 1:input_list$data$n_pop) {
+      Fixed_Movement[p,,,,,,] <- diag(1, input_list$data$n_regions)
+    } # end p loop
   }
 
   # Check fixed movement matrix
-  if(!use_fixed_movement %in% c(0,1)) stop('Options for fixing movement are not correctly specified. The options are use_fixed_movement == 0 (dont use and estiamte movement parameters), or == 1 (use)')
-  else collect_message("Movement is: ", ifelse(use_fixed_movement == 0, "Estimated", "Fixed"))
+  if(!use_fixed_movement %in% c(0,1)) {
+    stop('Options for fixing movement are not correctly specified. The options are use_fixed_movement == 0 (dont use and estiamte movement parameters), or == 1 (use)')
+  } else {
+    collect_message("Movement is: ", ifelse(use_fixed_movement == 0, "Estimated", "Fixed"))
+  }
   if(use_fixed_movement == 1) check_data_dimensions(
     Fixed_Movement,
     n_pop = input_list$data$n_pop,
@@ -660,13 +722,19 @@ Setup_Mod_Movement <- function(input_list,
   if(use_fixed_movement == 1) check_movement_rows(Fixed_Movement, "Fixed_Movement") # every region's fish go somewhere
 
   # Check for movement priors
-  if(!Use_Movement_Prior %in% c(0,1)) stop('Options for movement priors not correctly specified. The options are Use_Movement_Prior == 0 (dont use), or == 1 (use)')
-  else collect_message("Movement priors are: ", ifelse(Use_Movement_Prior == 0, "Not Used", "Used"))
+  if(!Use_Movement_Prior %in% c(0,1)) {
+    stop('Options for movement priors not correctly specified. The options are Use_Movement_Prior == 0 (dont use), or == 1 (use)')
+  } else {
+    collect_message("Movement priors are: ", ifelse(Use_Movement_Prior == 0, "Not Used", "Used"))
+  }
   if(Use_Movement_Prior == 1 && isTRUE(input_list$data$prior_jacobian == 1) && move_type == 1) collect_message("prior_jacobian = 1 adds nothing to the movement prior under CTMC movement, which has no closed form Jacobian.")
 
   # Check for recruits moving
-  if(!do_recruits_move %in% c(0,1)) stop('Movement for recruits is not correctly specified. The options are do_recruits_move == 0 (they dont move), or == 1 (they move)')
-  else collect_message("Recruits are: ", ifelse(do_recruits_move == 0, "Not Moving", "Moving"))
+  if(!do_recruits_move %in% c(0,1)) {
+    stop('Movement for recruits is not correctly specified. The options are do_recruits_move == 0 (they dont move), or == 1 (they move)')
+  } else {
+    collect_message("Recruits are: ", ifelse(do_recruits_move == 0, "Not Moving", "Moving"))
+  }
 
   # the active levels of each dim; every other level holds no deviation
   n_yrs <- length(input_list$data$years); n_ages <- length(input_list$data$ages)
@@ -682,7 +750,7 @@ Setup_Mod_Movement <- function(input_list,
   if(!all(move_re_ages %in% seq_len(n_ages)) || length(move_re_ages) == 0) stop("move_re_ages must index the model ages.")
   if(do_recruits_move == 0 && n_ages >= 2 && 1 %in% move_re_ages) stop("move_re_ages names age 1, but recruits do not move (do_recruits_move = 0), so age 1 can hold no deviation.")
 
-  # movement random effects: how the deviations vary over each dim. a list of blocks shares one deviation within each block
+  # movement random effects, how the deviations vary over each dim. a list of blocks shares one deviation within each block
   is_switch <- function(value, allowed) !is.list(value) && length(value) == 1 && value %in% allowed
   if(!is_switch(move_year_re, c("none", "iid", "ar1", "dsem"))) stop("move_year_re should be 'none', 'iid', 'ar1' or 'dsem'. Blocks over years belong on the mean (Movement_yearblk_spec).")
   if(!is_switch(move_age_re, c("none", "iid", "ar1"))) stop("move_age_re should be 'none', 'iid' or 'ar1'. Blocks over ages belong on the mean (Movement_ageblk_spec).")
@@ -703,8 +771,10 @@ Setup_Mod_Movement <- function(input_list,
   if(identical(move_age_re, "ar1") && length(move_re_ages) < 2) stop("move_age_re = 'ar1' needs at least two active ages.")
   move_dsem <- identical(move_year_re, "dsem")
   takes_structure <- function(value) is.list(value) || identical(value, "us")
-  if(move_dsem && (!identical(move_age_re, "none") || any(sapply(list(move_pop_re, move_seas_re, move_sex_re), takes_structure))))
+  any_structure <- takes_structure(move_pop_re) || takes_structure(move_seas_re) || takes_structure(move_sex_re)
+  if(move_dsem && (!identical(move_age_re, "none") || any_structure)) {
     stop("move_year_re = 'dsem' gives every cell its density through the dsem arrows, so move_age_re must be 'none' and no other switch can be 'us' or a block list.")
+  }
 
   # a year or age block on the mean and deviations over the same dim describe one thing twice
   if(!identical(move_year_re, "none") && !identical(Movement_yearblk_spec, "constant")) stop("Movement_yearblk_spec blocks the mean over years while move_year_re gives the deviations their own variation over years. Use one or the other.")
@@ -736,9 +806,10 @@ Setup_Mod_Movement <- function(input_list,
   collect_message("Movement type is: ", ifelse(move_type == 0, "Unstructured Markov", "Continuous Time Markov Chain"))
 
   # Check movement / mortality sequencing
-  if(!move_timing %in% c(0, 1, 2))
+  if(!move_timing %in% c(0, 1, 2)) {
     stop('move_timing is not correctly specified. The options are move_timing == 0 (movement then mortality),
          == 1 (mortality then movement), or == 2 (continuous, simultaneous movement and mortality)')
+  }
 
   collect_message("Movement timing is: ", c("Movement then mortality",
                                             "Mortality then movement",
@@ -747,35 +818,43 @@ Setup_Mod_Movement <- function(input_list,
   # continuous movement needs an instantaneous rate matrix, which only exists for an estimated CTMC.
   # a discrete multinomial-logit matrix has no guaranteed real generator, so refuse rather than try
   if(move_timing == 2) {
-    if(move_type != 1)
+    if(move_type != 1) {
       stop("move_timing == 2 (continuous movement) requires move_type == 1 (CTMC). ",
            "Unstructured multinomial-logit movement has no instantaneous rate matrix, and one ",
            "cannot in general be recovered from the movement fractions.")
-    if(use_fixed_movement == 1)
+    }
+    if(use_fixed_movement == 1) {
       stop("move_timing == 2 (continuous movement) requires use_fixed_movement == 0. ",
            "A fixed movement matrix supplies transition fractions, not the instantaneous rates ",
            "that continuous movement needs.")
+    }
   }
 
-  if(!ctmc_scale_by_seasdur %in% c(0, 1))
+  if(!ctmc_scale_by_seasdur %in% c(0, 1)) {
     stop('ctmc_scale_by_seasdur is not correctly specified. The options are 0 (unscaled, one exponentiation per season) or 1 (scale by season duration)')
+  }
 
   # Matrix exponential evaluation. Backward Euler trades accuracy for a quicker eval
   if(!is.numeric(move_expm_nsub) || length(move_expm_nsub) != 1 || is.na(move_expm_nsub) ||
-     move_expm_nsub != as.integer(move_expm_nsub) || move_expm_nsub < 0)
+     move_expm_nsub != as.integer(move_expm_nsub) || move_expm_nsub < 0) {
     stop('move_expm_nsub is not correctly specified. It must be a single non-negative integer: 0 (exact, Matrix::expm) or the number of implicit backward Euler substeps.')
+  }
 
   move_expm_nsub <- as.integer(move_expm_nsub)
 
   # Substeps are applied by repeated squaring, which reaches powers of two exactly and
   # nothing else. The scheme is first order regardless, so a finer ladder would buy nothing.
-  if(move_expm_nsub > 0 && bitwAnd(move_expm_nsub, move_expm_nsub - 1) != 0)
+  if(move_expm_nsub > 0 && bitwAnd(move_expm_nsub, move_expm_nsub - 1) != 0) {
     stop('move_expm_nsub must be a power of two (1, 2, 4, 8, ... ), since substeps are applied by repeated squaring. Got ', move_expm_nsub, '.')
+  }
 
   if(move_type == 1 && use_fixed_movement == 0) {
-    if(move_expm_nsub == 0) collect_message("Matrix exponential is: exact (Matrix::expm)")
-    else collect_message("Matrix exponential is: implicit backward Euler with ", move_expm_nsub,
-                         " substep(s), (I - A/n)^-n. First order in 1/n; the exponential is approximated, not reproduced.")
+    if(move_expm_nsub == 0) {
+      collect_message("Matrix exponential is: exact (Matrix::expm)")
+    } else {
+      collect_message("Matrix exponential is: implicit backward Euler with ", move_expm_nsub,
+                           " substep(s), (I - A/n)^-n. First order in 1/n; the exponential is approximated, not reproduced.")
+    }
   } else if(move_expm_nsub != 0) {
     collect_message("move_expm_nsub ignored: matrix exponentials are only taken for an estimated CTMC generator (move_type = 1 with use_fixed_movement = 0).")
     move_expm_nsub <- 0
@@ -801,11 +880,31 @@ Setup_Mod_Movement <- function(input_list,
     if(!is.null(Movement_yearblk_spec)) if(!typeof(Movement_yearblk_spec) %in% c("list", "character", NULL)) stop("Movement fixed effects year blocks are not correctly specified, it needs to be either a list object or set at 'constant'. For example, if we had 10 years and wanted 2 year blocks, this would be list(c(1:5), c(6:10)) such that years 1 - 5 are a block, and years 6 - 10 are a block.")
     if(!is.null(Movement_sexblk_spec)) if(!typeof(Movement_sexblk_spec) %in% c("list", "character", NULL)) stop("Movement fixed effects sex blocks are not correctly specified, it needs to be either a list object or set at 'constant'. For example, if we had 2 sexes and wanted sex-specific movement, this would be list(1, 2).")
     if(!is.null(Movement_seasblk_spec)) if(!typeof(Movement_seasblk_spec) %in% c("list", "character", NULL)) stop("Movement fixed effects season blocks are not correctly specified, it needs to be either a list object or set at 'constant'. For example, if we had 4 seasons and wanted 2 season blocks, this would be list(c(1:2), c(3:4)) such that seasons 1 - 2 are a block, and seasons 3 - 4 are a block.")
-    if(is.list(Movement_popblk_spec)) collect_message("Movement fixed effect blocks are specified with ", length(Movement_popblk_spec), " population blocks") else collect_message("Movement fixed effect blocks are population-invariant")
-    if(is.list(Movement_seasblk_spec)) collect_message("Movement fixed effect blocks are specified with ", length(Movement_seasblk_spec), " seas blocks") else collect_message("Movement fixed effect blocks are season-invariant")
-    if(is.list(Movement_sexblk_spec)) collect_message("Movement fixed effect blocks are specified with ", length(Movement_sexblk_spec), " sex blocks") else collect_message("Movement fixed effect blocks are sex-invariant")
-    if(is.list(Movement_yearblk_spec)) collect_message("Movement fixed effect blocks are specified with ", length(Movement_yearblk_spec), " year blocks") else collect_message("Movement fixed effect blocks are time-invariant")
-    if(is.list(Movement_ageblk_spec)) collect_message("Movement fixed effect blocks are specified with ", length(Movement_ageblk_spec), " age blocks") else collect_message("Movement fixed effect blocks are age-invariant")
+    if(is.list(Movement_popblk_spec)) {
+      collect_message("Movement fixed effect blocks are specified with ", length(Movement_popblk_spec), " population blocks")
+    } else {
+      collect_message("Movement fixed effect blocks are population-invariant")
+    }
+    if(is.list(Movement_seasblk_spec)) {
+      collect_message("Movement fixed effect blocks are specified with ", length(Movement_seasblk_spec), " seas blocks")
+    } else {
+      collect_message("Movement fixed effect blocks are season-invariant")
+    }
+    if(is.list(Movement_sexblk_spec)) {
+      collect_message("Movement fixed effect blocks are specified with ", length(Movement_sexblk_spec), " sex blocks")
+    } else {
+      collect_message("Movement fixed effect blocks are sex-invariant")
+    }
+    if(is.list(Movement_yearblk_spec)) {
+      collect_message("Movement fixed effect blocks are specified with ", length(Movement_yearblk_spec), " year blocks")
+    } else {
+      collect_message("Movement fixed effect blocks are time-invariant")
+    }
+    if(is.list(Movement_ageblk_spec)) {
+      collect_message("Movement fixed effect blocks are specified with ", length(Movement_ageblk_spec), " age blocks")
+    } else {
+      collect_message("Movement fixed effect blocks are age-invariant")
+    }
     # create fully connected adjacency matrix
     adjacency_mat <- base::matrix(1, nrow = input_list$data$n_regions, ncol = input_list$data$n_regions)
     diag(adjacency_mat) <- 0
@@ -856,6 +955,21 @@ Setup_Mod_Movement <- function(input_list,
       missing <- setdiff(required_cols, names(ctmc_move_dat))
       stop("ctmc_move_dat must have columns: ", paste(required_cols, collapse = ", "),
            "\n  Missing: ", paste(missing, collapse = ", "))
+    }
+
+    # seasons split into steps, with each row repeated for every step of its season, with the step's day of year
+    if(!is.null(move_steps)) {
+      if(use_fixed_movement == 1) stop("move_steps needs estimated CTMC movement (use_fixed_movement = 0).")
+      move_step_dat <- make_move_steps(move_steps, input_list$data$seasdur)
+      if(!"step" %in% names(ctmc_move_dat)) {
+        step_cols <- move_step_dat[, c("step", "seas", setdiff("doy", names(ctmc_move_dat)))] # a doy already there is kept
+        ctmc_move_dat <- merge(ctmc_move_dat, step_cols, by = "seas", sort = FALSE)
+      }
+      if(any(!ctmc_move_dat$step %in% move_step_dat$step) || any(move_step_dat$seas[ctmc_move_dat$step] != ctmc_move_dat$seas)) {
+        stop("ctmc_move_dat has a step column that does not match the steps and seasons of move_steps.")
+      }
+      if(move_timing != 2) collect_message("move_steps under move_timing ", move_timing, ": only each season's movement matrix (its steps in order) changes. move_timing = 2 is recommended.")
+      collect_message("Movement steps: ", nrow(move_step_dat), " a year, each season's fish moving through its own in order")
     }
 
     # Extract variables from formulas and check they exist in ctmc_move_dat
@@ -930,6 +1044,8 @@ Setup_Mod_Movement <- function(input_list,
   input_list$data$adjacency_collapsed <- adjacency_collapsed
   input_list$data$area_r <- area_r
   input_list$data$ctmc_move_dat <- ctmc_move_dat
+  input_list$data$move_step_dat <- move_step_dat
+
   input_list$data$diffusion_formula <- diffusion_formula
   input_list$data$preference_formula <- preference_formula
 
@@ -1010,7 +1126,7 @@ Setup_Mod_Movement <- function(input_list,
   }
   input_list$par$move_devs <- use_starting_value(input_list$par$move_devs, starting_values, "move_devs")
 
-  # movement process error: log sd, age correlation and year correlation per surface, and the
+  # movement process error, with log sd, age correlation and year correlation per surface, and the
   # unstructured correlations across populations, seasons and sexes, shared by every surface
   input_list$par$move_pe_pars <- array(0, dim = c(input_list$data$n_regions, n_dev_to, 3))
   input_list$par$move_pe_pars <- use_starting_value(input_list$par$move_pe_pars, starting_values, "move_pe_pars")
@@ -1032,8 +1148,54 @@ Setup_Mod_Movement <- function(input_list,
   }
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
 
+} # end function
+
+
+#' Split each season into movement steps
+#'
+#' Builds the steps for \code{move_steps} in \code{\link{Setup_Mod_Movement}}. The steps make up
+#' the year from 1 January, so everything is worked out as a fraction of the year, as
+#' \code{seasdur} is. The steps are cut where each season ends (from the cumulative
+#' \code{seasdur}), so no step spans two seasons.
+#'
+#' @param move_steps Each step's length in time order, in any unit (only their relative lengths
+#'   matter). A step cut by a season's end leaves two pieces; give lengths that end where the
+#'   season does to avoid a short one (calendar months with a season ending a quarter of the way
+#'   through the year, for example, as
+#'   \code{c(31, 28, 32.25, 28.75, 31, 30, 31, 31, 30, 31, 30, 31)}).
+#' @param seasdur Season durations, as fractions of the year.
+#'
+#' @return Data frame with one row per step, in time order: \code{step}, \code{seas},
+#'   \code{start} and \code{end} (as fractions of the year), \code{len} (its proportion of its
+#'   season) and \code{doy} (its middle as a fraction of the year).
+#'
+#' @keywords internal
+make_move_steps <- function(move_steps, seasdur) {
+
+  if(!is.numeric(move_steps) || length(move_steps) < 2 || any(!is.finite(move_steps)) || any(move_steps <= 0)) {
+    stop("move_steps must be each step's length, in time order (two or more, all above 0).")
+  }
+
+  # where each season and each step ends, as a fraction of the year
+  seas_end <- cumsum(seasdur) / sum(seasdur)
+  step_end <- cumsum(move_steps) / sum(move_steps)
+
+  # cut the steps where a season ends
+  end <- sort(c(step_end, seas_end))
+  end <- end[c(diff(end) > 1e-10, TRUE)] # a step and a season ending together are one cut from the vector
+  start <- c(0, end[-length(end)]) # where the step starts
+
+  doy <- (start + end) / 2 # derive middle of the step
+  seas <- findInterval(doy, c(0, seas_end)) # figure out season the step is in
+  len <- (end - start) / diff(c(0, seas_end))[seas] # proportion of its season
+  return(data.frame(step = seq_along(end), seas, start, end, len, doy))
+
+} # end function

@@ -1,4 +1,4 @@
-# Get_Movement under both forms: a fixed matrix passed through, unstructured logit movement, and
+# Get_Movement under both forms, i.e. a fixed matrix passed through, unstructured logit movement, and
 # the continuous-time generator with its diffusion bounds, taxis and region deviations.
 
 library(SPoRC)

@@ -1,4 +1,4 @@
-# Checks dsem_series: the names it writes are the names the setup offers, a filter picks by array index,
+# Checks dsem_series, where the names it writes are the names the setup offers, a filter picks by array index,
 # a dim left out takes every level, and the estimated switch drops series the map holds fixed.
 
 data("sgl_rg_dusky_data")
@@ -10,7 +10,7 @@ test_that("recruitment series come out named as the setup names them", {
   expect_equal(dsem_series(three, "rec", region = 2), "rec_Pop_1_Region_2")
   expect_equal(dsem_series(three, "rec", Region = c(1, 3), pop = 1), paste0("rec_Pop_1_Region_", c(1, 3))) # case does not matter
 
-  # one region, one population: the bare label, and no movement series at all
+  # one region, one population, so the bare label, and no movement series at all
   dusky <- suppressMessages(build_goa_dusky_input(sgl_rg_dusky_data))
   expect_equal(dsem_series(dusky, "rec"), "rec")
   expect_equal(dsem_series(dusky, "move"), character(0))

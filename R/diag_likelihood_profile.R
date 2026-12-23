@@ -32,8 +32,11 @@ check_analytic_q <- function(data, parameters, what, idx) {
   # `idx` holds linear indices into an array dimensioned [region, block, fleet], so the
   # fleets a profile touches come off the third dim
   par_dim <- dim(parameters[[what]])
-  if(is.null(idx) || length(par_dim) < 3) fleets <- seq_along(q_type)
-  else fleets <- sort(unique(arrayInd(unlist(idx), .dim = par_dim)[,3]))
+  if(is.null(idx) || length(par_dim) < 3) {
+    fleets <- seq_along(q_type)
+  } else {
+    fleets <- sort(unique(arrayInd(unlist(idx), .dim = par_dim)[,3]))
+  }
   fleets <- fleets[fleets %in% seq_along(q_type)]
 
   analytic <- fleets[q_type[fleets] != 0]
@@ -48,7 +51,8 @@ check_analytic_q <- function(data, parameters, what, idx) {
   }
 
   invisible(NULL)
-}
+
+} # end function
 
 #' Build the map for a profiled parameter
 #'
@@ -68,16 +72,20 @@ check_analytic_q <- function(data, parameters, what, idx) {
 build_profile_map <- function(par, map, idx) {
 
   # ensure profile map doesn't change structure
-  if(!is.null(map) && length(map) == length(par)) map_parameter <- as.character(map)
-  else map_parameter <- as.character(seq_along(par))
+  if(!is.null(map) && length(map) == length(par)) {
+    map_parameter <- as.character(map)
+  } else {
+    map_parameter <- as.character(seq_along(par))
+  }
 
   # `idx` indexes linearly, in the same form the profile uses to set the fixed values
   for(k in seq_along(idx)) {
     map_parameter <- do.call(`[<-`, c(list(map_parameter), idx[k], list(NA)))
-  }
+  } # end k loop
 
-  factor(map_parameter)
-}
+  return(factor(map_parameter))
+
+} # end function
 
 #' Warn when profiled elements share a map level with elements outside the profile
 #'
@@ -100,7 +108,7 @@ check_profile_mirrors <- function(par, map, what, idx) {
   target <- rep(FALSE, length(par))
   for(k in seq_along(idx)) {
     target <- do.call(`[<-`, c(list(target), idx[k], list(TRUE)))
-  }
+  } # end k loop
 
   labels <- as.character(map)
   shared <- unique(labels[target & !is.na(labels)])
@@ -113,7 +121,8 @@ check_profile_mirrors <- function(par, map, what, idx) {
   }
 
   invisible(NULL)
-}
+
+} # end function
 
 #' Warn that profile data components are not separable under random effects
 #'
@@ -136,7 +145,8 @@ check_profile_random <- function(random) {
                  "random effects are coupled."))
 
   invisible(NULL)
-}
+
+} # end function
 
 # Component Weighting -------------------------------------------------------
 
@@ -156,7 +166,7 @@ weight_over_ages <- function(component, weight) {
   if(is.null(component)) return(NULL)
   n_dim <- length(dim(component))
   return(weight * apply(component, seq_len(n_dim)[-c(n_dim - 2, n_dim - 1)], sum))
-}
+} # end function
 
 # Profile Driver ------------------------------------------------------------
 
@@ -319,7 +329,7 @@ do_likelihood_profile <- function(data,
         # Input fixed values for all indices
         for(k in seq_along(idx)) {
           parameters[[what]] <- do.call(`[<-`, c(list(parameters[[what]]), idx[k], list(vals[j])))
-        }
+        } # end k loop
         # Fix the target indices, leaving the rest of the fitted map structure intact
         mapping[[what]] <- build_profile_map(parameters[[what]], fitted_map, idx)
       } else { # else, there is only one value in this parameter
@@ -474,7 +484,7 @@ do_likelihood_profile <- function(data,
           # Input fixed values for all indices
           for(k in seq_along(idx)) {
             local_parameters[[what]] <- do.call(`[<-`, c(list(local_parameters[[what]]), idx[k], list(vals[j])))
-          }
+          } # end k loop
           # Fix the target indices, leaving the rest of the fitted map structure intact
           local_mapping[[what]] <- build_profile_map(local_parameters[[what]], fitted_map, idx)
         } else { # else, there is only one value in this parameter
@@ -624,7 +634,7 @@ do_likelihood_profile <- function(data,
       } else {
         message("Failed iteration ", res$j, " (value = ", res$prof_val, "): ", res$error_msg)
       }
-    }
+    } # end res loop
 
     # Close parallel workers
     future::plan(future::sequential)
@@ -1234,4 +1244,5 @@ do_likelihood_profile <- function(data,
   )
 
   return(profile_list)
-}
+
+} # end function

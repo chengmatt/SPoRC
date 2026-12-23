@@ -4,14 +4,14 @@
 \alias{at_age_block_complete}
 \title{Whether at-age observations form a complete age by year grid}
 \usage{
-at_age_block_complete(use_arr, f, nd, i_y, i_a)
+at_age_block_complete(use_arr, f, n_dims, i_y, i_a)
 }
 \arguments{
 \item{use_arr}{Use array of the data.}
 
 \item{f}{Fleet index.}
 
-\item{nd}{Number of dimensions of \code{use_arr}.}
+\item{n_dims}{Number of dimensions of \code{use_arr}.}
 
 \item{i_y}{Position of the year dimension.}
 

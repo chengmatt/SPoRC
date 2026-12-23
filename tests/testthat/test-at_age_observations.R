@@ -1,4 +1,4 @@
-# Age-disaggregated observations: retained catch, discards, and the fishery and survey indices, each
+# Age-disaggregated observations, i.e. retained catch, discards, and the fishery and survey indices, each
 # aggregated and population-specific.
 #
 # Checks the key matrix convention, the rejected inputs, the equivalence with the aggregated statement

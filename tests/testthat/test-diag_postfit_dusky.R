@@ -1,5 +1,5 @@
 # Every diagnostic in the package run once against the packaged dusky rockfish fit. This is a
-# smoke test: it checks each one runs and returns, not that the numbers are right.
+# smoke test, so it checks each one runs and returns, not that the numbers are right.
 
 library(SPoRC)
 library(testthat)

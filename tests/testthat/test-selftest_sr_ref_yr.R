@@ -1,5 +1,5 @@
 # Every input to unfished spawning biomass per recruit is taken at SR_ref_yr, in both the
-# operating and the estimating model. R0 is the exception: it scales phi0 into S0 and also sits in
+# operating and the estimating model. R0 is the exception, since it scales phi0 into S0 and also sits in
 # the curve's numerator, so it is the year's own value.
 
 library(SPoRC)
@@ -158,7 +158,7 @@ test_that("a matched reference year recovers R0 and a mismatched one biases it",
   expect_lt(matched$grad, 1e-3)
   expect_lt(abs(matched$R0 / true_R0 - 1), tol)
 
-  # the pairing is what matters: both fits see the same simulated data and differ only in the
+  # the pairing is what matters, since both fits see the same simulated data and differ only in the
   # reference year, so the replicate's own noise cancels and only that effect is left
   expect_lt(abs(matched$R0 / true_R0 - 1), abs(mismatched$R0 / true_R0 - 1))
   expect_gt(abs(mismatched$R0 / true_R0 - 1) - abs(matched$R0 / true_R0 - 1), tol)

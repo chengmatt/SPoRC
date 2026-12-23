@@ -1,4 +1,4 @@
-# The logistic normal with the zeros dropped: it renormalizes over the bins that are left,
+# The logistic normal with the zeros dropped, where it renormalizes over the bins that are left,
 # scales the variance by the input sample size, and takes the change of variables off.
 #
 # Checked against a reference written out here, over every composition type, sex and region

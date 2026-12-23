@@ -67,7 +67,7 @@ lockstep_rel <- function(truth, pred) {
 
 #' Every true state and fitted observation of the operating model against the estimation model's prediction
 #'
-#' The population state over the fitted years, then each data source over the cells its use flags fit: the
+#' The population state over the fitted years, then each data source over the cells its use flags fit, i.e. the
 #' totals through the estimation model's own season and population sums (\code{get_seas_pred},
 #' \code{get_seas_pred_pop}, \code{get_discard_pred}), the at-age sources cell by cell, and the tag
 #' recaptures the operating model predicts.
@@ -184,7 +184,7 @@ lockstep_diffs <- function(run) {
 #'
 #' @param run Output of \code{lockstep_om} with \code{perfect_data = TRUE}.
 #'
-#' @return Data frame of each multinomial source fit: its likelihood per composition and (bins - 1) / 2.
+#' @return Data frame of each multinomial source fit, with its likelihood per composition and (bins - 1) / 2.
 #'
 #' @keywords internal
 lockstep_comp_nll <- function(run) {

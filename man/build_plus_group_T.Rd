@@ -17,7 +17,8 @@ build_plus_group_T(
   Mrate_penult = NULL,
   Mrate_plus = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -60,6 +61,10 @@ movement, \code{2} continuous. See \code{\link{build_seas_operator}}.}
 \item{expm_nsub}{Matrix exponential method under \code{move_timing = 2}
 (default = \code{0}): \code{0} uses \code{Matrix::expm}, while a value \eqn{n \ge 1}
 uses \eqn{n} backward Euler substeps. See \code{\link{mat_exp}}.}
+
+\item{move_steps}{The steps, with each one's season and share of it (\code{seas}, \code{len}) and its rates for the
+two ages (\code{Mrate_penult}, \code{Mrate_plus}, \code{[n_regions x n_regions x n_steps]}) (default =
+\code{NULL}, each season one step at \code{Mrate_penult} and \code{Mrate_plus}).}
 }
 \value{
 A list of four \code{[n_regions x n_regions]} matrices: \code{T_penult_unfished},

@@ -38,7 +38,8 @@ Get_Selex_Array(
   dbnrml_raw = NULL,
   dbnrml_startbin = NULL,
   devs_additive = NULL,
-  zero_bins = NULL
+  zero_bins = NULL,
+  sel_mean_std = NULL
 )
 }
 \arguments{
@@ -128,6 +129,10 @@ length \code{n_fleets} (default = \code{NULL}, the first bin). See
 \item{zero_bins}{Bins each fleet does not select (\code{1}), \code{[n_bins x n_fleets]}
 (default = \code{NULL}). These are set to zero last, for fleets whose selectivity is
 estimated.}
+
+\item{sel_mean_std}{Whether each fleet's semi-parametric selectivity is divided by its
+mean over all years and bins, \code{0} or \code{1} by fleet (default = \code{NULL},
+\code{1} for every fleet).}
 }
 \value{
 List with \code{sel}, selectivity at age

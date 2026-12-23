@@ -1,4 +1,4 @@
-# Small pieces of the tag model against what they should return, listed by hand: which recapture events are fit,
+# Small pieces of the tag model against what they should return, listed by hand, i.e. which recapture events are fit,
 # which cohorts are at liberty in a season, and which cohorts share a shedding rate.
 
 library(SPoRC)
@@ -9,7 +9,7 @@ test_that("the recapture events fit start in the release season and after the mi
   # one cohort released in region 2, year 3, season 2 of 3, followed for two years of a five year model
   release <- matrix(c(2, 3, 2), nrow = 1)
 
-  # a mixing period of one season: the release season itself is fit
+  # a mixing period of one season, so the release season itself is fit
   grid <- SPoRC:::tag_grid(n_conv_tag_cohorts = 1, conv_tag_release_indicator = release, conv_tag_max_liberty = 2, n_yrs = 5, n_seas = 3,
                            conv_tag_mixing_period = 1)
   expect_equal(grid$ry, c(1, 1, 2, 2, 2))

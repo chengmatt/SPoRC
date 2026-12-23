@@ -51,9 +51,9 @@ run_external_comp_osa <- function(obs,
     # Multinomial
     if(comp_like == 0) {
       if(is.null(N)) stop("N is NULL. Please provide the appropriate values for the Multinomial!")
-      o <- round(N * obs / rowSums(obs), 0) # get observed (needs to be integers)
+      obs_int <- round(N * obs / rowSums(obs), 0) # get observed (needs to be integers)
       p <- exp / rowSums(exp) # get expected
-      res <- compResidual::resMulti(t(o), t(p)) # get residuals
+      res <- compResidual::resMulti(t(obs_int), t(p)) # get residuals
       # clean up residual dataframe
       mat <- t(matrix(res, nrow = nrow(res), ncol = ncol(res))) # coerce into matrix
       dimnames(mat) <- list(year = years, index = index[1:(length(index) - 1)]) # name matrix
@@ -62,9 +62,9 @@ run_external_comp_osa <- function(obs,
     # Dirichlet-Multinomial
     if(comp_like == 1) {
       if(is.null(N) || is.null(DM_theta)) stop("N or DM_theta is NULL. Please provide the appropriate values for the Dirichlet-multinomial!")
-      o <- round(N * obs / rowSums(obs), 0) # get observed (needs to be integers)
+      obs_int <- round(N * obs / rowSums(obs), 0) # get observed (needs to be integers)
       p <- N * DM_theta * exp / rowSums(exp) # get expected
-      res <- compResidual::resDirM(obs = t(o), alpha = t(p)) # get residuals
+      res <- compResidual::resDirM(obs = t(obs_int), alpha = t(p)) # get residuals
       # clean up residual dataframe
       mat <- t(matrix(res, nrow = nrow(res), ncol = ncol(res))) # coerce into matrix
       dimnames(mat) <- list(year = years, index = index[1:(length(index) - 1)]) # name matrix
@@ -146,7 +146,7 @@ run_external_comp_osa <- function(obs,
     return(list(res = res_df))
   }
 
-}
+} # end function
 
 #' Get the data list names for a composition data source
 #'
@@ -164,6 +164,7 @@ run_external_comp_osa <- function(obs,
 #'   \code{Type}, \code{LikeType}, \code{Bins} and \code{n_fleets_field}.
 #' @keywords internal
 comp_osa_field_map <- function(comp_source, pop = FALSE, discard = FALSE) {
+
   valid_sources <- c("FishAge", "FishLen", "SrvAge", "SrvLen")
   if(!comp_source %in% valid_sources) {
     stop("`comp_source` must be one of: ", paste(valid_sources, collapse = ", "))
@@ -172,7 +173,7 @@ comp_osa_field_map <- function(comp_source, pop = FALSE, discard = FALSE) {
     stop("`discard = TRUE` is only valid for Fish* sources (FishAge, FishLen).")
   }
   suffix <- paste0(if(discard) "_discard" else "", if(pop) "_pop" else "")
-  list(
+  return(list(
     Obs      = paste0("Obs", comp_source, "Comps", suffix),
     ISS      = paste0("ISS_", comp_source, "Comps", suffix),
     Wt       = paste0("Wt_", comp_source, "Comps", suffix),
@@ -181,8 +182,9 @@ comp_osa_field_map <- function(comp_source, pop = FALSE, discard = FALSE) {
     LikeType = paste0(comp_source, "Comps", suffix, "_LikeType"),
     Bins     = paste0(comp_source, "Comps", suffix, "_bins"),
     n_fleets_field = if(grepl("^Srv", comp_source)) "n_srv_fleets" else "n_fish_fleets"
-  )
-}
+  ))
+
+} # end function
 
 #' Get default bin labels for internal OSA residuals
 #'
@@ -214,16 +216,17 @@ osa_default_bins <- function(data, comp_source, pop = FALSE, discard = FALSE) {
   }
 
   if(is_len) {
-    recorded <- obs_len_labels(data) # the first model length in each recorded bin
+    recorded <- len_bin_labels(data, "LenBinMap") # the first model length in each recorded bin
     bins <- if(length(recorded) == n_bins) recorded else seq_len(n_bins)
     return(list(bins = bins, bin_label = "Length"))
   }
 
-  # ages: the model's own when the observation has all of them, the bin index otherwise,
+  # ages are the model's own when the observation has all of them, the bin index otherwise,
   # since which model ages an observed bin covers is the ageing error's business
   bins <- if(length(data$ages) == n_bins) data$ages else seq_len(n_bins)
   return(list(bins = bins, bin_label = "Age"))
-}
+
+} # end function
 
 #' Get the observations kept for internal OSA residuals
 #'
@@ -236,15 +239,34 @@ osa_default_bins <- function(data, comp_source, pop = FALSE, discard = FALSE) {
 #' @return Integer vector of positions to keep.
 #' @keywords internal
 osa_keep_subset <- function(last_in_group) {
-  which(is.na(last_in_group) | !last_in_group)
-}
+  return(which(is.na(last_in_group) | !last_in_group))
+} # end function
+
+#' Get the counts a discrete composition observation can take
+#'
+#' Helper function that gives the \code{discreteSupport} for internal OSA residuals of
+#' multinomial and Dirichlet-multinomial data. The first bin of a composition can hold any
+#' count up to the composition's total, so the range runs to the largest total rather than
+#' the largest observed count. A shorter range drops the upper tail of the predicted
+#' distribution, which shifts the residuals.
+#'
+#' @param obs Observation vector tracked for OSA residuals.
+#' @param group Composition each element of \code{obs} belongs to, in the same order. The
+#'   elements of one composition need not be next to each other.
+#' @return Integer vector from 0 to the largest composition total.
+#' @keywords internal
+osa_count_support <- function(obs, group) {
+  totals <- tapply(obs, group, sum)
+  return(0:ceiling(max(totals)))
+} # end function
 
 #' Check the method for internal OSA residuals
 #'
 #' Helper function that stops with an error unless \code{method} is
 #' \code{"oneStepGeneric"}, \code{"oneStepGaussian"} or \code{"oneStepGaussianOffMode"}.
-#' The \code{"cdf"} method is not allowed, since it can give poorly calibrated residuals
-#' for the discrete likelihoods used here.
+#' The \code{"cdf"} method cannot be chosen. Discrete compositions use it by default when
+#' the model has no random effects (see \code{\link{osa_discrete_method}}), and with
+#' random effects it is an approximation.
 #'
 #' @param method Name of the \code{RTMB::oneStepPredict} method.
 #' @return \code{method}, invisibly.
@@ -254,10 +276,28 @@ validate_osa_method <- function(method) {
   if(!method %in% allowed) {
     stop("OSA method '", method, "' is invalid! Must be one of: ",
          paste(allowed, collapse = ", "),
-         " (the 'cdf' method is not permitted for internal OSA residuals).")
+         " (the 'cdf' method is not permitted as an option; discrete compositions use it by default when the model has no random effects).")
   }
   invisible(method)
-}
+} # end function
+
+#' Choose the method for internal OSA residuals of discrete compositions
+#'
+#' Helper function that validates a method the user gave, or picks the default. Without
+#' random effects the \code{"cdf"} method gives the same residuals as
+#' \code{"oneStepGeneric"} over every count a bin can hold, from three model evaluations
+#' per bin rather than one per count, so it is the default there. With random effects the
+#' \code{"cdf"} method takes the CDF through the Laplace approximation, which is not
+#' exact, so \code{"oneStepGeneric"} is the default.
+#'
+#' @param model Fitted model from \code{\link{fit_model}}.
+#' @param osa_method Method the user gave, or \code{NULL} for the default.
+#' @return Name of the \code{RTMB::oneStepPredict} method.
+#' @keywords internal
+osa_discrete_method <- function(model, osa_method) {
+  if(!is.null(osa_method)) return(validate_osa_method(osa_method))
+  if(length(model$env$random) == 0) "cdf" else "oneStepGeneric"
+} # end function
 
 #' Call RTMB::oneStepPredict for internal OSA residuals
 #'
@@ -285,7 +325,7 @@ osa_one_step_predict <- function(model, ..., discreteSupport = NULL, range = NUL
     extra <- list()
     if(!is.null(discreteSupport)) extra$discreteSupport <- discreteSupport
     if(!is.null(range)) extra$range <- range
-    do.call(RTMB::oneStepPredict, c(list(model), list(...), extra, list(parallel = use_parallel)))
+    return(do.call(RTMB::oneStepPredict, c(list(model), list(...), extra, list(parallel = use_parallel))))
   }
 
   # only the parallel branch uses TMB's DLL guess, so a serial call needs nothing done to it
@@ -310,8 +350,9 @@ osa_one_step_predict <- function(model, ..., discreteSupport = NULL, range = NUL
   }
 
   on.exit(utils::assignInNamespace("openmp", openmp_orig, ns = "TMB"), add = TRUE)
-  run_osa(TRUE)
-}
+  return(run_osa(TRUE))
+
+} # end function
 
 #' Run internal OSA residuals for a composition data source
 #'
@@ -336,8 +377,9 @@ osa_one_step_predict <- function(model, ..., discreteSupport = NULL, range = NUL
 #'   observed bin, not only those fit under a \code{*_bins} restriction.
 #' @param bin_label Label for the bins, \code{"Age"} or \code{"Length"}.
 #' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-#'   \code{"oneStepGeneric"} for discrete and \code{"oneStepGaussianOffMode"} for
-#'   continuous data). See \code{\link{validate_osa_method}} for the allowed values.
+#'   the method from \code{\link{osa_discrete_method}} for discrete and
+#'   \code{"oneStepGaussianOffMode"} for continuous data). See
+#'   \code{\link{validate_osa_method}} for the allowed values.
 #' @param seed Seed for the uniform draws used for discrete residuals
 #'   (default = \code{123}).
 #'
@@ -360,9 +402,11 @@ run_internal_comp_osa <- function(
   seed = 123
 ) {
 
+  # names of the data fields for this composition
   field_map <- comp_osa_field_map(comp_source, pop = pop, discard = discard)
   n_pop <- if(pop) data$n_pop else 1
 
+  # pack the observations as the objective does, for the labels of each one
   packed <- pack_comp_osa(
     ObsArr = data[[field_map$Obs]], ISSArr = data[[field_map$ISS]], WtArr = data[[field_map$Wt]],
     UseArr = data[[field_map$Use]], TypeMat = data[[field_map$Type]], LikeTypeVec = data[[field_map$LikeType]],
@@ -378,12 +422,22 @@ run_internal_comp_osa <- function(
     return(NULL)
   }
 
+  # residual method for this likelihood family
   tracked_name <- paste0(field_map$Obs, "_osa_", family)
   discrete <- (family == "discrete")
-  method <- if(!is.null(osa_method)) osa_method else if(discrete) "oneStepGeneric" else "oneStepGaussianOffMode"
-  validate_osa_method(method)
+  if(discrete) {
+    method <- osa_discrete_method(model, osa_method)
+  } else {
+    method <- validate_osa_method(if(!is.null(osa_method)) osa_method else "oneStepGaussianOffMode")
+  }
   subset_idx <- osa_keep_subset(packed$labels$last_in_group)
 
+  # one composition per pop, year, season, fleet and region, and per sex when split by sex
+  lab_all <- packed$labels
+  comp_group <- paste(lab_all$pop, lab_all$year, lab_all$season, lab_all$fleet, lab_all$region,
+                      ifelse(lab_all$comp_type == 1, lab_all$sex, 0))
+
+  # one step ahead residuals
   osa <- osa_one_step_predict(
     model,
     observation.name = tracked_name,
@@ -393,9 +447,10 @@ run_internal_comp_osa <- function(
     parallel = parallel,
     subset = subset_idx,
     trace = FALSE,
-    discreteSupport = if(discrete) 0:max(model$env$obs[[tracked_name]]) else NULL
+    discreteSupport = if(discrete && method != "cdf") osa_count_support(model$env$obs[[tracked_name]], comp_group) else NULL
   )
 
+  # residuals with their labels
   lab <- packed$labels[subset_idx, ]
   lab$resid <- osa$residual
 
@@ -419,8 +474,9 @@ run_internal_comp_osa <- function(
 
   osa_out <- list(res = res)
   class(osa_out) <- c("sporc_osa", class(osa_out)) # label for plot()
-  osa_out
-}
+  return(osa_out)
+
+} # end function
 
 #' Run internal OSA residuals for conditional age-at-length data
 #'
@@ -437,7 +493,7 @@ run_internal_comp_osa <- function(
 #'   bin, not only those fit under a \code{*_bins} restriction.
 #' @param bin_label Label for the bins, usually \code{"Age"}.
 #' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-#'   \code{"oneStepGeneric"}).
+#'   the method from \code{\link{osa_discrete_method}}).
 #' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
 #' @param seed Seed for the uniform draws used for discrete residuals
 #'   (default = \code{123}).
@@ -455,11 +511,12 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
   obs_data_field <- paste0("Obs", comp_source)
   n_fleets_field <- if(comp_source == "Srv_caal") "n_srv_fleets" else "n_fish_fleets"
 
+  # pack the observations as the objective does, for the labels of each one
   packed <- pack_caal_osa(
     ObsArr = data[[obs_data_field]], ISSArr = data[[paste0("ISS_", comp_source)]],
     WtArr = data[[paste0("Wt_", comp_source)]], UseArr = data[[paste0("Use", comp_source)]],
     TypeMat = data[[paste0(comp_source, "_Type")]], LikeTypeVec = data[[paste0(comp_source, "_LikeType")]],
-    n_yrs = length(data$years), n_seas = data$n_seas, n_lens = length(caal_row_lens(data)),
+    n_yrs = length(data$years), n_seas = data$n_seas, n_lens = length(len_bin_labels(data, "CAAL_LenBinMap")),
     n_fleets = data[[n_fleets_field]], n_sexes = data$n_sexes, addtocomp = data$addtocomp,
     return_labels = TRUE,
     # must match what the objective packed, or the tracked vector is a different length
@@ -472,10 +529,15 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
   }
 
   tracked_name <- paste0(obs_data_field, "_osa")
-  method <- if(!is.null(osa_method)) osa_method else "oneStepGeneric"
-  validate_osa_method(method)
+  method <- osa_discrete_method(model, osa_method)
   subset_idx <- osa_keep_subset(packed$labels$last_in_group)
 
+  # one composition per year, season, fleet, length row and region, and per sex when split by sex
+  lab_all <- packed$labels
+  caal_group <- paste(lab_all$year, lab_all$season, lab_all$fleet, lab_all$len, lab_all$region,
+                      ifelse(lab_all$comp_type == 1, lab_all$sex, 0))
+
+  # one step ahead residuals
   osa <- osa_one_step_predict(
     model,
     observation.name = tracked_name,
@@ -485,9 +547,10 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
     parallel = parallel,
     subset = subset_idx,
     trace = FALSE,
-    discreteSupport = 0:max(model$env$obs[[tracked_name]])
+    discreteSupport = if(method != "cdf") osa_count_support(model$env$obs[[tracked_name]], caal_group) else NULL
   )
 
+  # residuals with their labels
   lab <- packed$labels[subset_idx, ]
   lab$resid <- osa$residual
 
@@ -497,7 +560,7 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
       index_label = bin_label,
       year = year,
       index = bins[bin],
-      len = caal_row_lens(data)[len], # the row's first model length bin
+      len = len_bin_labels(data, "CAAL_LenBinMap")[len], # the row's first model length bin
       resid = resid,
       region = region,
       sex = sex,
@@ -512,8 +575,9 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
 
   osa_out <- list(res = res)
   class(osa_out) <- c("sporc_osa", class(osa_out)) # label for plot()
-  osa_out
-}
+  return(osa_out)
+
+} # end function
 
 #' Run internal OSA residuals for conventional tagging data
 #'
@@ -524,8 +588,9 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
 #' @param model Fitted model from \code{\link{fit_model}}.
 #' @param data Data list used to build \code{model}.
 #' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-#'   \code{"oneStepGeneric"}, since tag recoveries are counts). See
-#'   \code{\link{validate_osa_method}} for the allowed values.
+#'   the method from \code{\link{osa_discrete_method}} for recovery compositions and
+#'   \code{"oneStepGeneric"} for recovery counts). See \code{\link{validate_osa_method}}
+#'   for the allowed values.
 #' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
 #' @param seed Seed for the uniform draws used for discrete residuals
 #'   (default = \code{123}).
@@ -541,6 +606,7 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
 
   family <- tag_fam_of(data$conv_fish_tag_like)
 
+  # pack the recaptures as the objective does, for the labels of each one
   packed <- pack_tag_osa(
     family = family,
     like_type = data$conv_fish_tag_like,
@@ -571,23 +637,36 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
     return(NULL)
   }
 
+  # residual method for this likelihood family
   tracked_name <- paste0("ObsConvTag_osa_", family)
-  method <- if(!is.null(osa_method)) osa_method else "oneStepGeneric"
-  validate_osa_method(method)
+  if(family == "comp") {
+    method <- osa_discrete_method(model, osa_method)
+  } else {
+    method <- validate_osa_method(if(!is.null(osa_method)) osa_method else "oneStepGeneric")
+  }
   subset_idx <- osa_keep_subset(packed$labels$last_in_group)
 
+  # a recovery composition per release cohort, recovery year and recovery season. counts have no total, so
+  # their range stays at the largest count
+  tracked_obs <- model$env$obs[[tracked_name]]
+  tag_group <- paste(packed$labels$tc, packed$labels$ry, packed$labels$rseas)
+  tag_support <- if(family == "comp") osa_count_support(tracked_obs, tag_group) else 0:max(tracked_obs)
+  if(method == "cdf") tag_support <- NULL
+
+  # one step ahead residuals
   osa <- osa_one_step_predict(
     model,
     observation.name = tracked_name,
     seed = seed,
     method = method,
-    discreteSupport = 0:max(model$env$obs[[tracked_name]]),
+    discreteSupport = tag_support,
     discrete = TRUE,
     parallel = parallel,
     subset = subset_idx,
     trace = FALSE
   )
 
+  # residuals with their labels
   lab <- packed$labels[subset_idx, ]
   lab$resid <- osa$residual
 
@@ -614,8 +693,9 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
 
   osa_out <- list(res = res)
   class(osa_out) <- c("sporc_osa", class(osa_out)) # label for plot()
-  osa_out
-}
+  return(osa_out)
+
+} # end function
 
 #' Get the data list names for an index or catch data source
 #'
@@ -631,17 +711,19 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
 #' @return A named list with \code{Obs} and \code{Use}.
 #' @keywords internal
 index_osa_field_map <- function(index_source, pop = FALSE) {
+
   valid_sources <- c("Catch", "Discard", "FishIdx", "SrvIdx",
                      "CatchAA", "DiscardAA", "SrvIdxAA")
   if(!index_source %in% valid_sources) {
     stop("`index_source` must be one of: ", paste(valid_sources, collapse = ", "))
   }
   suffix <- if(pop) "_pop" else ""
-  list(
+  return(list(
     Obs = paste0("Obs", index_source, suffix),
     Use = paste0("Use", index_source, suffix)
-  )
-}
+  ))
+
+} # end function
 
 #' Run internal OSA residuals for an index or catch data source
 #'
@@ -655,7 +737,7 @@ index_osa_field_map <- function(index_source, pop = FALSE) {
 #'   \code{\link{index_osa_field_map}}.
 #' @param pop Whether the data source is population-specific (default = \code{FALSE}).
 #' @param osa_method \code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-#'   \code{"oneStepGeneric"}). See \code{\link{validate_osa_method}} for the allowed
+#'   \code{"oneStepGaussianOffMode"}). See \code{\link{validate_osa_method}} for the allowed
 #'   values.
 #' @param parallel Whether to compute OSA residuals in parallel (default = \code{FALSE}).
 #' @param seed Seed passed to \code{RTMB::oneStepPredict} (default = \code{123}).
@@ -663,7 +745,8 @@ index_osa_field_map <- function(index_source, pop = FALSE) {
 #' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
 #'   \code{fleet}, \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
 #'   \code{sex}, \code{resid} and \code{idx_type} (the \code{index_source}), or
-#'   \code{NULL} (with a warning) if there are no data. \code{age} and \code{sex} are
+#'   \code{NULL} (with a warning) if there are no data. Regional index fleets fit with a
+#'   multivariate normal have no residuals and are left out with a warning. \code{age} and \code{sex} are
 #'   \code{NA} for sources that are not at age, and \code{region} or \code{sex} is
 #'   \code{"summed"} for at-age data summed over regions or sexes.
 #' @keywords internal
@@ -676,6 +759,7 @@ run_internal_index_osa <- function(
   parallel = FALSE, seed = 123
 ) {
 
+  # names of the data fields for this index
   field_map <- index_osa_field_map(index_source, pop = pop)
   use_arr <- data[[field_map$Use]]
 
@@ -684,6 +768,22 @@ run_internal_index_osa <- function(
     return(NULL)
   }
 
+  # regional index fleets fit with a multivariate normal have no OSA residuals, so take those fleets out
+  if(index_source %in% c("FishIdx", "SrvIdx") && !pop) {
+    like_type <- data[[paste0(index_source, "_LikeType")]]
+    fleet_dim <- length(dim(use_arr))
+    left_out <- which(like_type == 2 & apply(use_arr == 1, fleet_dim, any, na.rm = TRUE))
+    if(length(left_out) > 0) {
+      use_arr[slice.index(use_arr, fleet_dim) %in% left_out] <- 0
+      none_left <- !any(use_arr == 1, na.rm = TRUE)
+      warning("OSA residuals for index_source '", index_source, "' are not available for multivariate normal ",
+              "fleets. Leaving out fleet(s) ", paste(left_out, collapse = ", "),
+              if(none_left) "; returning NULL." else ".")
+      if(none_left) return(NULL)
+    }
+  }
+
+  # indices of every fitted observation
   valid_idx <- which(use_arr == 1)
   # at-age sources have an age and a sex dimension before the fleet
   at_age <- grepl("AA$", index_source)
@@ -696,16 +796,22 @@ run_internal_index_osa <- function(
   aa_split <- list(region = TRUE, sex = TRUE)
   if(at_age) {
     aa_type <- data[[paste0(index_source, if(pop) "_pop", "_Type")]]
-    code <- if(is.null(aa_type)) rep(3, nrow(map)) else
-            if(is.null(dim(aa_type))) aa_type[map$fleet] else
-            aa_type[cbind(map$year, map$fleet)]
+    if(is.null(aa_type)) {
+      code <- rep(3, nrow(map))
+    } else if(is.null(dim(aa_type))) {
+      code <- aa_type[map$fleet]
+    } else {
+      code <- aa_type[cbind(map$year, map$fleet)]
+    }
     aa_split <- at_age_split(code)
   }
 
   tracked_name <- field_map$Obs
-  method <- if(!is.null(osa_method)) osa_method else "oneStepGeneric"
+  # all of these are fit with a normal, most on the log scale. oneStepGeneric cuts off residuals past about 3.5
+  method <- if(!is.null(osa_method)) osa_method else "oneStepGaussianOffMode"
   validate_osa_method(method)
 
+  # one step ahead residuals
   osa <- osa_one_step_predict(
     model,
     observation.name = tracked_name,
@@ -716,6 +822,12 @@ run_internal_index_osa <- function(
     trace = FALSE
   )
 
+  # stop rather than give a fleet another fleet's residuals
+  if(length(osa$residual) != nrow(map)) {
+    stop("The model has ", length(osa$residual), " OSA residuals for index_source '", index_source, "', but the data have ",
+         nrow(map), " observations. Refit the model with this version of SPoRC and the same data.")
+  }
+
   # observed ages take the model's age labels when the two sets coincide, else their observed bin number
   age_labels <- data$ages
   if(at_age) {
@@ -723,6 +835,7 @@ run_internal_index_osa <- function(
     if(n_obs_ages != length(data$ages)) age_labels <- seq_len(n_obs_ages)
   }
 
+  # residuals with their labels
   res <- data.frame(
     fleet = as.character(map$fleet),
     region = if(at_age) ifelse(aa_split$region, as.character(map$region), "summed") else map$region,
@@ -737,8 +850,9 @@ run_internal_index_osa <- function(
 
   osa_out <- list(res = res)
   class(osa_out) <- c("sporc_osa", class(osa_out)) # label for plot()
-  osa_out
-}
+  return(osa_out)
+
+} # end function
 
 #' Run internal OSA residuals for dsem covariate observations
 #'
@@ -812,7 +926,7 @@ run_internal_dsem_osa <- function(model,
   # the grid starts at the first model year and runs a row per year, the way Setup_Mod_DSEM builds it
   grid_years <- data$years[1] + seq_len(nrow(data$dsem_cov_obs)) - 1
   cov_names <- data$dsem_var_names[data$dsem_cov_var_idx]
-  family_names <- names(dsem_family_codes())[match(data$dsem_cov_family, dsem_family_codes())]
+  family_names <- names(dsem_family_codes)[match(data$dsem_cov_family, dsem_family_codes)]
 
   res <- data.frame(
     covariate = cov_names[packed$map[,"cov"]],
@@ -824,8 +938,9 @@ run_internal_dsem_osa <- function(model,
 
   osa_out <- list(res = res)
   class(osa_out) <- c("sporc_osa", class(osa_out)) # label for plot()
-  osa_out
-}
+  return(osa_out)
+
+} # end function
 
 #' Compute one-step-ahead residuals
 #'
@@ -848,7 +963,7 @@ run_internal_dsem_osa <- function(model,
 #'   \code{NULL}). External only.
 #' @param N Input sample sizes, required for the multinomial and Dirichlet-multinomial
 #'   (default = \code{NULL}). Dimensioned by all model years, since \code{years} selects
-#'   from it: a vector of length \code{n_years} when \code{comp_type = 0},
+#'   from it. A vector of length \code{n_years} when \code{comp_type = 0},
 #'   \code{[n_regions x n_years x n_sexes]} when \code{comp_type = 1}, and
 #'   \code{[n_regions x n_years]} when \code{comp_type = 2}. Usually taken from the
 #'   \code{ISS_*Comps} array in the data list.
@@ -908,7 +1023,8 @@ run_internal_dsem_osa <- function(model,
 #'   \code{"SrvIdx"}, or the at-age forms \code{"CatchAA"}, \code{"DiscardAA"} and
 #'   \code{"SrvIdxAA"}. Only one data source is returned per call, and
 #'   \code{index_source} is read first, then \code{dsem}, \code{tag} and
-#'   \code{comp_source}.
+#'   \code{comp_source}. Regional index fleets fit with a multivariate normal have no
+#'   residuals and are left out with a warning.
 #' @param family Which observations to compute internal residuals for (default =
 #'   \code{"discrete"}). For \code{comp_source}, \code{"discrete"} (multinomial and
 #'   Dirichlet-multinomial) or \code{"continuous"} (logistic-normal). When
@@ -925,9 +1041,11 @@ run_internal_dsem_osa <- function(model,
 #'   residuals.
 #' @param osa_method \code{RTMB::oneStepPredict} method in internal mode (default =
 #'   \code{NULL}). Options are \code{"oneStepGeneric"} (default for discrete data and
-#'   tags), \code{"oneStepGaussianOffMode"} (default for continuous data) and
-#'   \code{"oneStepGaussian"}. The \code{"cdf"} method is not allowed, and discrete data
-#'   should use \code{"oneStepGeneric"}. Must be \code{NULL} when \code{dsem = TRUE}.
+#'   tags in a model with random effects), \code{"oneStepGaussianOffMode"} (default for
+#'   continuous data) and \code{"oneStepGaussian"}. Discrete compositions in a model
+#'   without random effects use the \code{"cdf"} method by default, which cannot be
+#'   chosen here. Discrete data should use \code{"oneStepGeneric"} when a method is given.
+#'   Must be \code{NULL} when \code{dsem = TRUE}.
 #' @param parallel Whether to compute internal residuals in parallel (default =
 #'   \code{FALSE}).
 #' @param seed Seed for the uniform draws used for discrete residuals (default =
@@ -953,6 +1071,13 @@ run_internal_dsem_osa <- function(model,
 #' get_osa(model = fitted_obj, data = input_list$data, index_source = "SrvIdx")
 #' get_osa(model = fitted_obj, data = input_list$data, dsem = TRUE)
 #' }
+#'
+#' Internal residuals for discrete compositions (ages, lengths, age-at-length and tag
+#' recovery compositions) use the \code{"cdf"} method when the model has no random
+#' effects, which takes three model evaluations per bin. With random effects they use
+#' \code{"oneStepGeneric"}, which evaluates the model at every count from zero to the
+#' largest composition total and finds the random effects again through the Laplace
+#' approximation each time, so large samples take longer and \code{parallel = TRUE} helps.
 #'
 #' @return A list (class \code{"sporc_osa"}) with \code{res}, a data frame of residuals,
 #'   which can be plotted with \code{\link{plot_resids}} or \code{plot()}. Columns
@@ -1228,7 +1353,7 @@ get_osa <- function(obs_mat = NULL,
   }
 
 
-}
+} # end function
 
 #' Plot OSA residuals
 #'
@@ -1255,7 +1380,11 @@ plot_resids <- function(osa_results) {
   res <- osa_results$res %>% dplyr::mutate(sign = ifelse(resid < 0, "Neg", "Pos"))
 
   # comp_type = composition/tag residuals, idx_type = index-type residuals
-  res_type <- if("idx_type" %in% names(res)) as.character(unique(res$idx_type)) else as.character(unique(res$comp_type))
+  if("idx_type" %in% names(res)) {
+    res_type <- as.character(unique(res$idx_type))
+  } else {
+    res_type <- as.character(unique(res$comp_type))
+  }
 
   # Which optional structural dimensions does this result actually span?
   has_multi <- function(v) v %in% names(res) && dplyr::n_distinct(res[[v]], na.rm = TRUE) > 1
@@ -1284,34 +1413,34 @@ plot_resids <- function(osa_results) {
     if(length(used) == 0) return(NULL)
     lhs <- if(length(row_vars)) paste(row_vars, collapse = " + ") else "."
     rhs <- if(length(col_vars)) paste(col_vars, collapse = " + ") else "."
-    facet_grid(stats::as.formula(paste(lhs, "~", rhs)),
-               labeller = do.call(labeller, lab_fns[used]))
+    return(facet_grid(stats::as.formula(paste(lhs, "~", rhs)),
+                      labeller = do.call(labeller, lab_fns[used])))
   }
 
   # SDNR annotation table
   sdnr_table <- function(res, grp_vars) {
     grouped <- if(length(grp_vars)) dplyr::group_by(res, dplyr::across(dplyr::all_of(grp_vars))) else res
-    grouped %>%
-      dplyr::summarize(
-        df  = n() - 1,
-        HCI = sqrt(qchisq(0.975, df) / df),
-        LCI = sqrt(qchisq(0.025, df) / df),
-        est = sd(resid),
-        .groups = "drop"
-      ) %>%
-      dplyr::mutate(
-        sdnr = paste0('SDNR=', sprintf('%.2f', est)),
-        sdnr = paste0(sdnr, '\n(', sprintf('%.2f', LCI), '-', sprintf('%.2f', HCI), ')')
-      )
+    return(grouped %>%
+             dplyr::summarize(
+               df  = n() - 1,
+               HCI = sqrt(qchisq(0.975, df) / df),
+               LCI = sqrt(qchisq(0.025, df) / df),
+               est = sd(resid),
+               .groups = "drop"
+             ) %>%
+             dplyr::mutate(
+               sdnr = paste0('SDNR=', sprintf('%.2f', est)),
+               sdnr = paste0(sdnr, '\n(', sprintf('%.2f', LCI), '-', sprintf('%.2f', HCI), ')')
+             ))
   }
 
   qq_base <- function(res, sdnr) {
-    ggplot() +
-      geom_abline(slope = 1, intercept = 0, linetype = 2, linewidth = 1.3) +
-      stat_qq(data = res, aes(sample = resid), color = "blue", size = 2, alpha = 0.5) +
-      theme_bw(base_size = 20) +
-      labs(x = "Theoretical quantiles", y = "Sample quantiles") +
-      geom_text(data = sdnr, aes(x = -Inf, y = Inf, label = sdnr), hjust = -0.5, vjust = 2.5, size = 4)
+    return(ggplot() +
+             geom_abline(slope = 1, intercept = 0, linetype = 2, linewidth = 1.3) +
+             stat_qq(data = res, aes(sample = resid), color = "blue", size = 2, alpha = 0.5) +
+             theme_bw(base_size = 20) +
+             labs(x = "Theoretical quantiles", y = "Sample quantiles") +
+             geom_text(data = sdnr, aes(x = -Inf, y = Inf, label = sdnr), hjust = -0.5, vjust = 2.5, size = 4))
   }
 
   # Extra (non-structural) composition facet columns
@@ -1408,4 +1537,4 @@ plot_resids <- function(osa_results) {
 
   return(list(sdnr_plot = sdnr_plot, bubble_plot = bubble_plot))
 
-}
+} # end function

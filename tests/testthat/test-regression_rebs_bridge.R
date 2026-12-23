@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2024 BSAI blackspotted and rougheye rockfish
+# Self-validating bridge test, where the expectations are the 2024 BSAI blackspotted and rougheye rockfish
 # assessment's own quantities in sgl_rg_rebs_data$admb, evaluated at its estimate without optimizing.
 
 library(SPoRC)

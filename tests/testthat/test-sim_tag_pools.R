@@ -1,4 +1,4 @@
-# Tag recapture draws against the likelihood the estimation model fits them with: a negative binomial over
+# Tag recapture draws against the likelihood the estimation model fits them with, where a negative binomial over
 # a pooled group of ages is one draw, and a cohort with nothing to recapture writes zeros rather than failing.
 
 library(SPoRC)

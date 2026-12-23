@@ -157,7 +157,7 @@ test_that("the mortality applied in a season is the rate times that season's dur
 
 test_that("splitting an annual rate between seasons leaves the start of year numbers unchanged", {
 
-  # this is what lets a stock be bridged on its annual total: two rates summing to the same
+  # this is what lets a stock be bridged on its annual total, since two rates summing to the same
   # annual accumulate the same over the year, so only the within-year numbers differ
   sim_obj <- seasonal_M_sim()
   seasdur <- seasonal_M_cfg$seasdur

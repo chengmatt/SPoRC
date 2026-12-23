@@ -1,4 +1,4 @@
-# Seasonal and population-specific models the self test, year total and lockstep tests share: totals reported
+# Seasonal and population-specific models the self test, year total and lockstep tests share, i.e. totals reported
 # once a year in the season the fit holds them in, and at-age data by population and as year totals.
 
 year_total_dims <- list(n_pop = 2, n_regions = 2, n_seas = 2, n_yrs = 8, n_ages = 5, n_sexes = 1)
@@ -11,7 +11,7 @@ use_in_season <- function(dims, seas, pop = FALSE) {
 }
 
 # Catch, discard fractions and the fishery index kept in season two, population discards every season, and
-# three compositions reported once a year: by population in season two for the fishery and the survey,
+# three compositions reported once a year, i.e. by population in season two for the fishery and the survey,
 # and the discards' in season one
 year_total_input <- function() {
 

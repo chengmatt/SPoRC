@@ -1,4 +1,4 @@
-# Tags released part way into a season: F over Z has to stay a death fraction, two partial steps
+# Tags released part way into a season, where F over Z has to stay a death fraction, two partial steps
 # have to compose into a full season, and recaptures have to match integrating the dynamics.
 
 test_that("partial-season tag exposure keeps F/Z a valid death fraction", {

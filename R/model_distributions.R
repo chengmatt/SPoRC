@@ -1,6 +1,6 @@
 # Stage 2 of 3: objective function
 #
-# Densities RTMB needs that base R does not differentiate cleanly: symmetric beta, Dirichlet,
+# Densities RTMB needs that base R does not differentiate cleanly, which are the symmetric beta, Dirichlet,
 # Dirichlet multinomial, logistic normal, and the counts used for tag recaptures.
 
 # Prior Densities -----------------------------------------------------------
@@ -21,6 +21,7 @@
 #'
 #' @keywords internal
 dbeta_symmetric <- function(p_val, p_ub, p_lb, p_prsd, log = TRUE) {
+
   # Calculate mu term
   mu <- p_prsd * log((p_ub + p_lb) / 2 - p_lb) - p_prsd * log(0.5)
   # Calculate the prior likelihood components
@@ -30,7 +31,8 @@ dbeta_symmetric <- function(p_val, p_ub, p_lb, p_prsd, log = TRUE) {
   # Combine terms to get final prior likelihood
   nLL <- term1 + term2 + term3
   if(log == TRUE) return(nLL) else return(exp(nLL))
-}
+
+} # end function
 
 
 #' Dirichlet log density
@@ -70,6 +72,7 @@ ddirichlet <- function(x, alpha, log = TRUE) {
 #'
 #' @keywords internal
 ddirmult = function(obs, pred, Ntotal, ln_theta, give_log = TRUE) {
+
   # Set up function variables
   n_c = length(obs) # number of categories
   p_exp = pred # expected values container
@@ -78,7 +81,9 @@ ddirmult = function(obs, pred, Ntotal, ln_theta, give_log = TRUE) {
 
   # set up pdf
   logres = lgamma(Ntotal + 1)
-  for(c in 1:n_c) logres = logres - lgamma(Ntotal * p_obs[c] + 1) # integration constant
+  for(c in 1:n_c) {
+    logres = logres - lgamma(Ntotal * p_obs[c] + 1) # integration constant
+  } # end c loop
   logres = logres + lgamma(dirichlet_Parm) - lgamma(Ntotal + dirichlet_Parm) # 2nd term in formula
 
   for(c in 1:n_c) {
@@ -86,8 +91,12 @@ ddirmult = function(obs, pred, Ntotal, ln_theta, give_log = TRUE) {
     logres = logres - lgamma(dirichlet_Parm * p_exp[c])
   } # end c
 
-  if(give_log == TRUE) return(logres)
-  else return(exp(logres))
+  if(give_log == TRUE) {
+    return(logres)
+  } else {
+    return(exp(logres))
+  }
+
 } # end function
 
 #' Logistic normal log likelihood
@@ -110,6 +119,7 @@ ddirmult = function(obs, pred, Ntotal, ln_theta, give_log = TRUE) {
 #'
 #' @keywords internal
 dlogistnormal = function(obs, pred, Sigma, give_log = TRUE, jacobian = FALSE) {
+
   # do logistic transformation on observed values
   tmp_Obs = log(obs[-length(obs)])
   tmp_Obs = tmp_Obs - log(obs[length(obs)])
@@ -121,7 +131,8 @@ dlogistnormal = function(obs, pred, Sigma, give_log = TRUE, jacobian = FALSE) {
   # composition itself needs that change of variables taken off
   if(jacobian) res = res - sum(log(obs))
   return(res)
-}
+
+} # end function
 
 #' Logistic normal negative log likelihood with zeros dropped
 #'
@@ -185,7 +196,7 @@ get_logistnormal_miss0_nLL = function(obs, pred, ln_sigma, ISS, corr_type = 0, t
 
   if(corr_type == 0) logres = sum(dnorm(resid, 0, sqrt(var_pos), log = TRUE)) # independent bins, a normal each
 
-  # ar1 across bins without the dense covariance: each residual given the one before is normal, with mean r times it
+  # ar1 across bins without the dense covariance. each residual given the one before is normal, with mean r times it
   # and variance var * (1 - r^2), r = rho^(lag gap). the lags come from which(), so they always increase
   if(corr_type == 1) {
     lags = if(is.null(lag_bins)) pos else lag_bins[pos] # spacing in bins, not in position
@@ -199,7 +210,7 @@ get_logistnormal_miss0_nLL = function(obs, pred, ln_sigma, ISS, corr_type = 0, t
     }
   } # end ar1 across bins
 
-  -1 * (logres - sum(log(obs_pos))) # the change of variables, as dlogistnormal takes it
+  return(-1 * (logres - sum(log(obs_pos)))) # the change of variables, as dlogistnormal takes it
 
 } # end get_logistnormal_miss0_nLL
 
@@ -265,17 +276,20 @@ get_at_age_nLL = function(
     }
     corr_mat = matrix(0, n, n) # gapped ages need the distance stated explicitly
     for(i in 1:n) {
-      for(j in 1:n) corr_mat[i,j] = rho^abs(ages[i] - ages[j])
-    } # end j loop, end i loop
+      for(j in 1:n) {
+        corr_mat[i,j] = rho^abs(ages[i] - ages[j])
+      } # end j loop
+    } # end i loop
   }
 
   # standardizing keeps the standard deviations out of the correlation matrix, so one matrix can be
   # built per fleet and reused
-  z = resid / sigma
-  nLL[1] = -1 * (RTMB::dmvnorm(z, 0, corr_mat, log = TRUE) - sum(log(sigma)))
+  std_resid = resid / sigma
+  nLL[1] = -1 * (RTMB::dmvnorm(std_resid, 0, corr_mat, log = TRUE) - sum(log(sigma)))
 
   return(nLL)
-}
+
+} # end function
 
 #' Negative log likelihood of at-age observations correlated over age and year
 #'
@@ -293,14 +307,14 @@ get_at_age_nLL = function(
 #'
 #' @keywords internal
 get_at_age_2dar1_nLL = function(resid, sigma, trans_rho_age, trans_rho_year) {
-  z = resid / sigma
+  std_resid = resid / sigma
   rho_age = rho_trans(trans_rho_age)
   rho_year = rho_trans(trans_rho_year)
   f_year = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_year, log = TRUE)
   f_age = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_age, log = TRUE)
-  loglik = RTMB::dseparable(f_year, f_age)(z) - sum(log(sigma))
+  loglik = RTMB::dseparable(f_year, f_age)(std_resid) - sum(log(sigma))
   return(-1 * loglik)
-}
+} # end function
 
 # Index Error and Densities -------------------------------------------------
 
@@ -325,8 +339,8 @@ combine_idx_sd = function(se, extra, form) {
   if(form == 1) return(se + extra)
   if(form == 2) return(sqrt(se^2 + extra^2))
   if(form == 3) return(0 * se + extra) # keeps the shape of se while dropping its values
-  se
-}
+  return(se)
+} # end function
 
 #' Build the total index standard deviation by fleet
 #'
@@ -358,7 +372,8 @@ build_idx_sd = function(se, ln_sigma, form) {
   } # end f loop
 
   return(out)
-}
+
+} # end function
 
 #' Negative log likelihood of an index
 #'
@@ -405,7 +420,8 @@ get_index_nLL = function(obs, pred, sigma, like_type, Sigma = NULL, const = 0, b
   }
 
   return(nLL)
-}
+
+} # end function
 
 # Count Densities -----------------------------------------------------------
 
@@ -429,7 +445,7 @@ dnbinom_robust_noint <- function(x, log_mu, log_var_minus_mu, give_log = TRUE) {
   k = mu^2 / var_minus_mu # get overdispersion
   logres = lgamma(k + x) - lgamma(k) - lgamma(x + 1) + k * log(k) - k * log(mu + k) + x * log(mu) - x * log(mu + k)
   if(give_log) return(logres) else return(exp(logres))
-}
+} # end function
 
 
 #' Poisson log likelihood for non-integer counts
@@ -447,7 +463,7 @@ dnbinom_robust_noint <- function(x, log_mu, log_var_minus_mu, give_log = TRUE) {
 dpois_noint <- function(x, pred, give_log = TRUE) {
   logres <- -pred + x * log(pred) - lgamma(x + 1)
   if(give_log == TRUE) return(logres) else return(exp(logres))
-}
+} # end function
 
 # Prior Parameter Helpers ---------------------------------------------------
 
@@ -468,6 +484,7 @@ dpois_noint <- function(x, pred, give_log = TRUE) {
 #'
 #' @keywords internal
 get_beta_scaled_pars <- function(low, high, mu, sigma) {
+
   # convert mean and sd to alpha and beta
   scale = high - low
   mean = (mu - low) / scale
@@ -478,7 +495,8 @@ get_beta_scaled_pars <- function(low, high, mu, sigma) {
   a = mean * var
   b = (1 - mean) * var
   return(c(a,b,low,scale))
-}
+
+} # end function
 
 # Seasonal Aggregation of Predictions ----------------------------------------
 
@@ -506,8 +524,10 @@ get_seas_pred = function(pred, r, y, seas, f, seas_agg, wt = NULL) {
   if(seas_agg == 0) return(sum(pred[,r,y,seas,f]))
   if(is.null(wt)) return(sum(pred[,r,y,,f]))
   tot = 0
-  for(s in seq_len(dim(pred)[4])) tot = tot + sum(pred[,r,y,s,f]) * wt[r,y,s,f] # each season at its weight
-  tot
+  for(s in seq_len(dim(pred)[4])) {
+    tot = tot + sum(pred[,r,y,s,f]) * wt[r,y,s,f] # each season at its weight
+  } # end s loop
+  return(tot)
 } # end get_seas_pred
 
 #' Season weights for a fishery index reported once a year
@@ -525,7 +545,7 @@ get_seas_pred = function(pred, r, y, seas, f, seas_agg, wt = NULL) {
 #' @keywords internal
 get_fish_idx_seas_wt = function(F_seas) {
   F_pos = F_seas + 1e-10 # a year with no fishing weighs its seasons equally
-  F_pos / sum(F_pos)
+  return(F_pos / sum(F_pos))
 } # end get_fish_idx_seas_wt
 
 #' Sum a population-specific prediction over the seasons an observation is fit to
@@ -550,8 +570,10 @@ get_seas_pred_pop = function(pred, p, r, y, seas, f, seas_agg, wt = NULL) {
   if(seas_agg == 0) return(pred[p,r,y,seas,f])
   if(is.null(wt)) return(sum(pred[p,r,y,,f]))
   tot = 0
-  for(s in seq_len(dim(pred)[4])) tot = tot + pred[p,r,y,s,f] * wt[r,y,s,f] # each season at its weight
-  tot
+  for(s in seq_len(dim(pred)[4])) {
+    tot = tot + pred[p,r,y,s,f] * wt[r,y,s,f] # each season at its weight
+  } # end s loop
+  return(tot)
 } # end get_seas_pred_pop
 
 #' Predicted discards for an observation
@@ -576,11 +598,11 @@ get_seas_pred_pop = function(pred, p, r, y, seas, f, seas_agg, wt = NULL) {
 #'     \item \code{2}: Fraction of numbers
 #'     \item \code{3}: Fraction of weight
 #'   }
-#' @param pops Populations summed: all populations for a regional observation, or one for a
+#' @param pops Populations summed, either all populations for a regional observation, or one for a
 #'   population-specific observation.
 #' @param r Region index of the observation.
 #' @param y Year index of the observation.
-#' @param seasons Seasons summed: the observation's season, or every season for a yearly
+#' @param seasons Seasons summed, either the observation's season, or every season for a yearly
 #'   total.
 #' @param f Fleet index of the observation.
 #'
@@ -599,16 +621,16 @@ get_discard_pred = function(PredDiscard, CAA, DAA, dmr, WAA_fish, units, pops, r
     discarded = discarded + sum(DAA[pops,r,y,seas,,,f] / dmr[r,y,seas,f] * wt) # dead discards raised to all discards
   } # end seas loop
 
-  discarded / (retained + discarded)
+  return(discarded / (retained + discarded))
 
 } # end get_discard_pred
 
 # Index Likelihoods ---------------------------------------------------------
 
-#' Index likelihoods for fleets not fit on the log scale
+#' Index likelihoods for multivariate normal fleets
 #'
-#' Fills the regional index likelihood for the normal and multivariate normal fleets.
-#' Lognormal fleets are done in \code{\link{eval_index_osa_nLL}}, which must be called after
+#' Fills the regional index likelihood for the multivariate normal fleets. Lognormal and
+#' normal fleets are done in \code{\link{eval_index_osa_nLL}}, which must be called after
 #' this function, since registering the observations for OSA residuals replaces the
 #' untransformed observations. For a multivariate normal fleet, the total is in the first
 #' fitted cell and the rest are zero.
@@ -639,7 +661,7 @@ get_index_regional_nLL = function(nLL_arr, Use, Obs, Pred, SD, LikeType, Cov, se
 
   for(f in 1:n_fleets) {
 
-    if(LikeType[f] == 0) next # lognormal fleets register OSA observations, so they are done separately
+    if(LikeType[f] != 2) next # lognormal and normal fleets register OSA observations, so they are done separately
     use_f = array(Use[,,,f], dim = dim(Use)[1:3]) # cells fit for this fleet
     if(!any(use_f == 1)) next # nothing fit for this fleet
 
@@ -661,84 +683,41 @@ get_index_regional_nLL = function(nLL_arr, Use, Obs, Pred, SD, LikeType, Cov, se
     tmp_nLL = get_index_nLL(obs_vec_f, pred_vec_f, se_vec_f, LikeType[f], Cov[[f]], const, bias_correct_oe)
 
     # input into likelihoods
-    for(i in seq_along(obs_pos_f)) nLL_arr[obs_map_f[i,1], obs_map_f[i,2], obs_map_f[i,3], f] = tmp_nLL[i]
+    for(i in seq_along(obs_pos_f)) {
+      nLL_arr[obs_map_f[i,1], obs_map_f[i,2], obs_map_f[i,3], f] = tmp_nLL[i]
+    } # end i loop
 
   } # end f loop
 
   return(nLL_arr)
+
 } # end get_index_regional_nLL
 
-#' Population-specific index likelihoods on the arithmetic scale
-#'
-#' Same as \code{\link{get_index_regional_nLL}}, but for the population-specific index and
-#' normal fleets only. Multivariate normal fleets are fit on the log scale here, through
-#' \code{\link{eval_index_osa_nLL}} with the lognormal fleets.
-#'
-#' @param nLL_arr Likelihood array \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.
-#' @param Use Indicator array of the cells that are fit.
-#' @param Obs Observed index, untransformed.
-#' @param Pred Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.
-#' @param SD Index standard deviation.
-#' @param LikeType Likelihood code of each fleet, see \code{\link{get_index_nLL}}.
-#' @param seas_Type Whether each fleet is fit to a total over seasons.
-#' @param n_fleets Number of fleets.
-#' @param seas_wt Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).
-#'
-#' @return \code{nLL_arr} with the fitted cells filled.
-#'
-#' @keywords internal
-get_index_pop_nLL = function(nLL_arr, Use, Obs, Pred, SD, LikeType, seas_Type, n_fleets, seas_wt = NULL) {
-
-  "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  for(f in 1:n_fleets) {
-
-    if(LikeType[f] != 1) next # only normal fleets are fit on the arithmetic scale
-    use_fp = array(Use[,,,,f], dim = dim(Use)[1:4]) # cells fit for this fleet
-    if(!any(use_fp == 1)) next # nothing fit for this fleet
-
-    obs_pos_fp = which(use_fp == 1) # position of each fitted cell
-    obs_map_fp = arrayInd(obs_pos_fp, dim(use_fp)) # population, region, year and season of each
-
-    # compute nLL
-    for(i in seq_along(obs_pos_fp)) {
-      p    = obs_map_fp[i, 1] # population
-      r    = obs_map_fp[i, 2] # region
-      y    = obs_map_fp[i, 3] # year
-      seas = obs_map_fp[i, 4] # season
-
-      nLL_arr[p,r,y,seas,f] = -1 * RTMB::dnorm(Obs[p,r,y,seas,f],
-                                               get_seas_pred_pop(Pred, p, r, y, seas, f, seas_Type[f], seas_wt),
-                                               SD[p,r,y,seas,f], TRUE)
-    } # end i loop
-  } # end f loop
-
-  return(nLL_arr)
-} # end get_index_pop_nLL
-
-#' Lognormal index likelihoods for observations registered for OSA residuals
+#' Index likelihoods for observations registered for OSA residuals
 #'
 #' Evaluated after \code{RTMB::OBS} has replaced the observation vector, so the likelihood
-#' uses the same values the residuals are computed from. Observations are flattened and on
-#' the log scale.
+#' uses the same values the residuals are computed from. Observations are flattened, and are
+#' on the log scale unless the fleet is fit with a normal.
 #'
 #' @param nLL_arr Likelihood array, regional or population-specific.
-#' @param obs_vec Observations, flattened and log scale, as returned by \code{RTMB::OBS}.
+#' @param obs_vec Observations, flattened, as returned by \code{RTMB::OBS}. Log scale
+#'   unless the fleet is fit with a normal.
 #' @param obs_map Array index of each observation, from \code{arrayInd}.
 #' @param Pred Predicted index \code{[n_pop x n_regions x n_years x n_seasons x n_fleets]}.
-#' @param SD Index standard deviation, log scale.
+#' @param SD Index standard deviation, on the same scale as \code{obs_vec}.
 #' @param seas_Type Whether each fleet is fit to a total over seasons.
 #' @param const Constant added inside the log.
 #' @param pop Whether the data source is population-specific.
 #' @param bias_correct_oe Whether to bias-correct the lognormal by subtracting
 #'   \eqn{\sigma^2 / 2} from the log prediction (default = \code{0}).
 #' @param seas_wt Season weights, as in \code{\link{get_seas_pred}} (default = \code{NULL}).
+#' @param LikeType Likelihood code of each fleet, see \code{\link{get_index_nLL}} (default =
+#'   \code{NULL}, every fleet lognormal). Fleets other than normal are fit on the log scale.
 #'
 #' @return \code{nLL_arr} with the fitted cells filled.
 #'
 #' @keywords internal
-eval_index_osa_nLL = function(nLL_arr, obs_vec, obs_map, Pred, SD, seas_Type, const, pop, bias_correct_oe = 0, seas_wt = NULL) {
+eval_index_osa_nLL = function(nLL_arr, obs_vec, obs_map, Pred, SD, seas_Type, const, pop, bias_correct_oe = 0, seas_wt = NULL, LikeType = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -752,22 +731,25 @@ eval_index_osa_nLL = function(nLL_arr, obs_vec, obs_map, Pred, SD, seas_Type, co
       seas = obs_map[i, 4] # season
       f    = obs_map[i, 5] # fleet
 
+      pred = get_seas_pred_pop(Pred, p, r, y, seas, f, seas_Type[f], seas_wt) # predicted index
       oe = if(bias_correct_oe == 1) 0.5 * SD[p,r,y,seas,f]^2 else 0
-      nLL_arr[p,r,y,seas,f] = -1 * RTMB::dnorm(obs_vec[i],
-                                               log(get_seas_pred_pop(Pred, p, r, y, seas, f, seas_Type[f], seas_wt) + const) - oe,
-                                               SD[p,r,y,seas,f], TRUE)
+      normal = !is.null(LikeType) && LikeType[f] == 1 # whether this fleet is fit on the arithmetic scale
+      if(!normal) pred = log(pred + const) - oe
+      nLL_arr[p,r,y,seas,f] = -1 * RTMB::dnorm(obs_vec[i], pred, SD[p,r,y,seas,f], TRUE)
     } else {
       r    = obs_map[i, 1] # region
       y    = obs_map[i, 2] # year
       seas = obs_map[i, 3] # season
       f    = obs_map[i, 4] # fleet
 
+      pred = get_seas_pred(Pred, r, y, seas, f, seas_Type[f], seas_wt) # predicted index
       oe = if(bias_correct_oe == 1) 0.5 * SD[r,y,seas,f]^2 else 0
-      nLL_arr[r,y,seas,f] = -1 * RTMB::dnorm(obs_vec[i],
-                                             log(get_seas_pred(Pred, r, y, seas, f, seas_Type[f], seas_wt) + const) - oe,
-                                             SD[r,y,seas,f], TRUE)
+      normal = !is.null(LikeType) && LikeType[f] == 1 # whether this fleet is fit on the arithmetic scale
+      if(!normal) pred = log(pred + const) - oe
+      nLL_arr[r,y,seas,f] = -1 * RTMB::dnorm(obs_vec[i], pred, SD[r,y,seas,f], TRUE)
     }
   } # end i loop
 
   return(nLL_arr)
+
 } # end eval_index_osa_nLL

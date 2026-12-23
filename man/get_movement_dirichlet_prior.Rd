@@ -9,7 +9,8 @@ get_movement_dirichlet_prior(
   Movement,
   Mrate = NULL,
   prior_jacobian = 0,
-  jacobian_props = NULL
+  jacobian_props = NULL,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -32,6 +33,10 @@ movement has no closed form and gets none.}
 \item{jacobian_props}{For each row, whether the logit of each destination is estimated
 (\code{0} or \code{1}), from \code{\link{get_prior_jacobian_rows}}
 (default = \code{NULL}, all estimated).}
+
+\item{move_steps}{The steps, from \code{\link{Get_Movement}} (default = \code{NULL}, each season one step at
+\code{Mrate}). A season split into steps moves the year through its steps in order, each for its share of the
+year.}
 }
 \value{
 Negative log likelihood, summed over the rows of \code{Movement_prior}.

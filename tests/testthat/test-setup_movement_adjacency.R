@@ -1,4 +1,4 @@
-# The adjacency matrix that says which regions touch: the shapes refused, and that a valid one
+# The adjacency matrix that says which regions touch, i.e. the shapes refused, and that a valid one
 # gives a generator conserving fish. Also the diffusion floor and the bound forms.
 
 library(SPoRC)
@@ -72,7 +72,7 @@ test_that("a valid adjacency matrix passes and is stored unchanged", {
   il <- run_ctmc_setup(A)
   expect_identical(il$data$adjacency_mat, A)
 
-  # partial connectivity is legal: region 3 reachable only from region 2
+  # partial connectivity is legal, with region 3 reachable only from region 2
   A3 <- matrix(c(0, 1, 0,
                  1, 0, 1,
                  0, 1, 0), 3, 3, byrow = TRUE)
@@ -80,7 +80,7 @@ test_that("a valid adjacency matrix passes and is stored unchanged", {
 })
 
 test_that("a valid adjacency matrix yields a conservative generator", {
-  # what the check is for: rows of Movement sum to one and columns of the generator to zero
+  # the check is needed because rows of Movement sum to one and columns of the generator to zero
   A <- matrix(c(0, 1, 1, 0), 2, 2)
   mv <- SPoRC:::Get_Movement(
     move_type = 1,

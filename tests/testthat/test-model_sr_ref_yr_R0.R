@@ -16,7 +16,7 @@ test_that("unfished is a fixed point only when S0 and the numerator share an R0"
     expect_equal(bh_rec(S0, h, R0, S0), R0, tolerance = 1e-10)   # matched
   } # end R0 loop
 
-  # numerator on block 2, S0 still built from block 1: the unfished biomass block 2
+  # numerator on block 2, S0 still built from block 1, so the unfished biomass block 2
   # implies no longer returns block 2's R0
   R0_1 <- 5
   R0_2 <- 12

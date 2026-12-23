@@ -294,7 +294,7 @@ test_that("each fleet's recaptures use its own reporting, selectivity and retent
 
     for(a in 1:2) {
 
-      # total mortality on tagged fish: natural, shedding, and the fleets that recover tags
+      # total mortality on tagged fish is natural, shedding, and the fleets that recover tags
       Z <- tag_two_fleet$natmort[a] + tag_two_fleet$shed
       ret_F <- rep(0, 2)
       for(f in 1:2) {

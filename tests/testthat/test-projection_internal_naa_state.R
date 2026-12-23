@@ -1,5 +1,5 @@
 # The projection inside the objective on a state-space numbers at age fit. With n_proj_yrs_devs the state
-# runs over the projection years as innovations: their standard error is the process sd (1e-3), the
+# runs over the projection years as innovations, so their standard error is the process sd (1e-3), the
 # projected numbers' variance grows by exactly that much (5%), year one starts from the terminal state, and
 # the internal projection matches the post hoc one with naa_devs (1e-8), or without them under naa_opt terminal.
 
@@ -67,7 +67,7 @@ test_that("the projected innovations have the process sd, and the projection tak
   state_terminal <- exp(pars$ln_NAA[1,1,n_yrs,1,,1])
   expect_equal(as.numeric(fit$rep$proj_NAA[1,1,1,1,state_ages,1]), as.numeric(state_terminal[state_ages]), tolerance = 1e-10)
 
-  # the same fit with the projected state cells kept fixed: year two's numbers at a state age then differ in
+  # the same fit with the projected state cells kept fixed, so year two's numbers at a state age then differ in
   # variance by exactly the process variance, since the innovation is independent of everything else
   il_fixed <- il
   map_fixed <- array(il$map$ln_NAA, dim = dim(il$par$ln_NAA))

@@ -41,7 +41,7 @@ spawn_hand$MatAA <- spawn_hand_array(1, c(1, 0.9, 1), c(1, 0.95), c(0.1, 0.6, 1)
 spawn_hand$natmort <- spawn_hand_array(0.2, c(1, 1.2, 0.8), c(1, 1.3), c(1.5, 1, 0.7), c(1, 1.1)) # per year
 spawn_hand$ZAA <- spawn_hand$natmort + spawn_hand_array(0.15, c(1, 1, 1), c(1, 0.5), c(0.3, 1, 1), c(1, 0.9)) # with fishing
 
-# natal homing [pop, from, to, 1, age, sex]: a share of the fish outside the natal region return to it to spawn
+# natal homing [pop, from, to, 1, age, sex], where a share of the fish outside the natal region return to it to spawn
 spawn_hand$spawn_move <- array(0, dim = c(spawn_hand$n_pop, 2, 2, 1, spawn_hand$n_ages, spawn_hand$n_sexes))
 for(p in 1:spawn_hand$n_pop) {
   for(a in 1:spawn_hand$n_ages) {
@@ -119,7 +119,7 @@ spawn_hand_calc <- function(n_sexes = spawn_hand$n_sexes) {
     } # end a loop
   } # end p loop
 
-  # effective spawning biomass: a population's own in its natal region, plus the strays of the others there,
+  # effective spawning biomass is a population's own in its natal region, plus the strays of the others there,
   # shared among the populations born in that region
   eff_SSB <- rep(0, n_pop)
   for(p in 1:n_pop) {
@@ -172,13 +172,13 @@ test_that("numbers at the spawning point follow each movement timing", {
   move <- matrix(c(0.7, 0.3, 0.2, 0.8), nrow = 2, byrow = TRUE) # movement fractions [from, to]
   rate <- matrix(c(-0.6, 0.6, 0.25, -0.25), nrow = 2, byrow = TRUE) # movement rates [from, to]
 
-  # movement first: fish move, then die at the destination up to spawning
+  # movement first, so fish move, then die at the destination up to spawning
   moved <- c(numbers[1] * move[1,1] + numbers[2] * move[2,1],
              numbers[1] * move[1,2] + numbers[2] * move[2,2])
   expect_equal(SPoRC:::spawn_state(N = numbers, Move = move, Z = Z, Q = rate, dur = 1, t_spawn = t_spawn, move_timing = 0),
                moved * exp(-t_spawn * Z), tolerance = 1e-10)
 
-  # movement at the end of the season: fish die where they started up to spawning
+  # movement at the end of the season, so fish die where they started up to spawning
   expect_equal(SPoRC:::spawn_state(N = numbers, Move = move, Z = Z, Q = rate, dur = 1, t_spawn = t_spawn, move_timing = 1),
                numbers * exp(-t_spawn * Z), tolerance = 1e-10)
 
@@ -204,7 +204,7 @@ test_that("natal homing at the spawning point comes before the mortality under m
   rate <- matrix(c(-0.6, 0.6, 0.25, -0.25), nrow = 2, byrow = TRUE) # movement rates [from, to]
   homing <- matrix(c(1, 0, 0.6, 0.4), nrow = 2, byrow = TRUE) # 60 pct of the fish in region 2 return to region 1 to spawn
 
-  # movement first: fish move, home, then die where they spawn
+  # movement first, so fish move, home, then die where they spawn
   moved <- c(numbers[1] * move[1,1] + numbers[2] * move[2,1],
              numbers[1] * move[1,2] + numbers[2] * move[2,2])
   homed <- c(moved[1] * homing[1,1] + moved[2] * homing[2,1],
@@ -212,14 +212,14 @@ test_that("natal homing at the spawning point comes before the mortality under m
   expect_equal(SPoRC:::spawn_state(N = numbers, Move = move, Z = Z, Q = rate, dur = 1, t_spawn = t_spawn, move_timing = 0, spawn_move = homing),
                homed * exp(-t_spawn * Z), tolerance = 1e-10)
 
-  # movement at the end of the season: fish die where they started, then home
+  # movement at the end of the season, so fish die where they started, then home
   survivors <- numbers * exp(-t_spawn * Z)
   homed <- c(survivors[1] * homing[1,1] + survivors[2] * homing[2,1],
              survivors[1] * homing[1,2] + survivors[2] * homing[2,2])
   expect_equal(SPoRC:::spawn_state(N = numbers, Move = move, Z = Z, Q = rate, dur = 1, t_spawn = t_spawn, move_timing = 1, spawn_move = homing),
                homed, tolerance = 1e-10)
 
-  # continuous movement: the numbers at the spawning point, then home
+  # continuous movement, so take the numbers at the spawning point, then home
   at_spawning <- SPoRC:::spawn_state(N = numbers, Move = move, Z = Z, Q = rate, dur = 1, t_spawn = t_spawn, move_timing = 2)
   homed <- c(at_spawning[1] * homing[1,1] + at_spawning[2] * homing[2,1],
              at_spawning[1] * homing[1,2] + at_spawning[2] * homing[2,2])
@@ -275,7 +275,7 @@ test_that("recruits that do not move spawn where they are under continuous movem
     )
   }
 
-  # numbers at the spawning point by region for one age: movement and mortality together for t_spawn of the season,
+  # numbers at the spawning point by region for one age, with movement and mortality together for t_spawn of the season,
   # by the power series of the matrix exponential, or mortality alone when the age does not move
   at_spawning <- function(a, mortality, moves) {
     if(!moves) return(numbers[,a] * exp(-t_spawn * mortality[,a]))

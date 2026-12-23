@@ -1,6 +1,6 @@
 # Shared helpers
 #
-# Helpers for building and inspecting the input_list during setup: message collection, type
+# Helpers for building and inspecting the input_list during setup, including message collection, type
 # coercion, safe extraction, year extension, and switching a data source off.
 
 # Selectivity Penalty Weights -----------------------------------------------
@@ -25,13 +25,17 @@
 #' @keywords internal
 resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
 
+  # penalty terms and options
   term_names <- c("smooth_bin_curve", "smooth_bin_diff", "smooth_yr_diff", "smooth_yr_curve", "smooth_dome", "smooth_mean_center")
   allowed <- c(term_names, "bin_range", "normalize", "yr_diff_ref")
 
+  # fill in one fleet's penalties, zero where not given
   resolve_one <- function(spec) {
 
     out <- stats::setNames(vector("list", length(allowed)), allowed)
-    for(term_name in term_names) out[[term_name]] <- 0
+    for(term_name in term_names) {
+      out[[term_name]] <- 0
+    } # end term_name loop
     out$bin_range <- NULL
     out$normalize <- TRUE
     out$yr_diff_ref <- NULL
@@ -39,8 +43,9 @@ resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
     # NULL or an empty list both mean this fleet has no penalties
     if(is.null(spec) || length(spec) == 0) return(out)
 
-    if(is.null(names(spec)) || !all(names(spec) %in% allowed))
+    if(is.null(names(spec)) || !all(names(spec) %in% allowed)) {
       stop("pen_wts must be a named numeric vector/list with names in: ", paste(allowed, collapse = ", "))
+    }
 
     spec <- as.list(spec)
     for(spec_name in names(spec)) {
@@ -60,11 +65,16 @@ resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
 
   if(per_fleet) {
     if(length(pen_wts) != n_fleets) stop("pen_wts is an unnamed list of length ", length(pen_wts), " but there are ", n_fleets, " fleets. Supply one specification per fleet, or a single named specification for all of them.")
-    return(lapply(pen_wts, resolve_one))
+    out <- vector("list", n_fleets)
+    for(f in 1:n_fleets) {
+      out[[f]] <- resolve_one(pen_wts[[f]])
+    } # end f loop
+    return(out)
   }
 
   return(rep(list(resolve_one(pen_wts)), n_fleets))
-}
+
+} # end function
 
 # Messages and Safe Access --------------------------------------------------
 
@@ -84,7 +94,7 @@ collect_message <- function(...) {
   # start one here rather than failing when there is none
   if(!exists("messages_list", inherits = TRUE)) messages_list <<- character(0)
   messages_list <<- c(messages_list, paste(..., sep = ""))
-}
+} # end function
 
 #' Extract a named element from a list, or zero
 #'
@@ -103,7 +113,7 @@ safe_extract <- function(obj, name) {
   } else {
     return(0)
   }
-}
+} # end function
 
 # Parameter and Map Checks --------------------------------------------------
 
@@ -120,28 +130,32 @@ safe_extract <- function(obj, name) {
 #'
 #' @keywords internal
 check_par_map_lengths <- function(parameters, mapping) {
+
   if(is.null(mapping) || length(mapping) == 0) return(invisible(NULL))
 
   problems <- character()
   for(par_name in names(mapping)) {
-    m <- mapping[[par_name]]
-    if(is.null(m) || length(m) == 0) next
+    tmp_map <- mapping[[par_name]]
+    if(is.null(tmp_map) || length(tmp_map) == 0) next
     if(!par_name %in% names(parameters)) {
       problems <- c(problems, sprintf("map '%s' has no parameter of that name", par_name))
       next
     }
     n_par <- length(parameters[[par_name]])
-    if(length(m) != n_par)
+    if(length(tmp_map) != n_par) {
       problems <- c(problems, sprintf("'%s' is length %d against a map of length %d",
-                                      par_name, n_par, length(m)))
-  }
+                                      par_name, n_par, length(tmp_map)))
+    }
+  } # end par_name loop
 
-  if(length(problems) > 0)
+  if(length(problems) > 0) {
     stop("parameters and their maps disagree on length. This is usually a starting ",
          "value supplied at the wrong shape.\n  ", paste(problems, collapse = "\n  "))
+  }
 
   invisible(NULL)
-}
+
+} # end function
 
 #' Use a starting value after checking its shape
 #'
@@ -158,6 +172,7 @@ check_par_map_lengths <- function(parameters, mapping) {
 #'
 #' @keywords internal
 use_starting_value <- function(default, starting_values, par_name) {
+
   if(!par_name %in% names(starting_values)) return(default)
   supplied <- starting_values[[par_name]]
 
@@ -168,20 +183,26 @@ use_starting_value <- function(default, starting_values, par_name) {
     paste(dim(x), collapse = " by ")
 
   # a single value where many are needed is the common slip, so the message gives the fix
-  hint <- if(length(supplied) == 1 && length(default) > 1)
-    paste0(" Recycle it with rep(", par_name, ", ", length(default), ") if every element takes the same value.")
-  else ""
+  if(length(supplied) == 1 && length(default) > 1) {
+    hint <- paste0(" Recycle it with rep(", par_name, ", ", length(default), ") if every element takes the same value.")
+  } else {
+    hint <- ""
+  }
 
-  wrong <- if(!is.null(dim(default)) && !is.null(dim(supplied)))
-    !identical(as.integer(dim(supplied)), as.integer(dim(default)))
-  else length(supplied) != length(default)
+  if(!is.null(dim(default)) && !is.null(dim(supplied))) {
+    wrong <- !identical(as.integer(dim(supplied)), as.integer(dim(default)))
+  } else {
+    wrong <- length(supplied) != length(default)
+  }
 
-  if(wrong)
+  if(wrong) {
     stop("starting value for ", par_name, " is ", shape(supplied), " where the model expects ",
          shape(default), ".", hint)
+  }
 
-  supplied
-}
+  return(supplied)
+
+} # end function
 
 # Year and Data Extension ---------------------------------------------------
 
@@ -233,7 +254,7 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
         last_valid_idx <- i
         break
       }
-    }
+    } # end i loop
     # use NA if no valid year found
     if(is.null(last_valid_idx)) {
       fill_array <- array(NA, dim = new_dims)
@@ -249,7 +270,7 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
         fill_indices <- rep(list(quote(expr = )), length(dim(arr)))
         fill_indices[[yr_dim]] <- i
         fill_array <- do.call(`[<-`, c(list(fill_array), fill_indices, list(last_year_slice)))
-      }
+      } # end i loop
     }
   } else if(fill == "mean") {
     # get mean along the year dimension, excluding zeros and NaNs
@@ -266,7 +287,7 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
     fill_array <- array(fill, dim = new_dims)
   }
 
-  # join along the year dim: put years last, stack the two arrays, then put years back
+  # join along the year dim, so put years last, stack the two arrays, then put years back
   dim_order <- c(setdiff(seq_along(dim(arr)), yr_dim), yr_dim)
   arr_yr_last <- aperm(arr, dim_order)
   fill_yr_last <- aperm(fill_array, dim_order)
@@ -283,7 +304,8 @@ extend_years <- function(arr, n_years, yr_dim, fill = "zeros") {
   }
 
   return(extended_arr)
-}
+
+} # end function
 
 #' Turn off data in some years
 #'
@@ -376,7 +398,8 @@ set_data_indicator_unused <- function(data,
   }
 
   return(data)
-}
+
+} # end function
 
 # Option Parsing ------------------------------------------------------------
 
@@ -416,7 +439,8 @@ convert_to_numeric <- function(x, lookup) {
   }
 
   stop("Input must be numeric or character")
-}
+
+} # end function
 
 #' Convert integer codes to option names
 #'
@@ -451,6 +475,7 @@ convert_to_name <- function(x, lookup, option_name) {
   if(is.array(x)) x_names <- array(x_names, dim = dim(x), dimnames = dimnames(x))
 
   return(x_names)
+
 } # end function
 
 #' Build a bin selection array for each fleet
@@ -462,7 +487,7 @@ convert_to_name <- function(x, lookup, option_name) {
 #'
 #' @param idx_bins List with one element per fleet (bin indices, or \code{NULL} for all
 #'   bins), an array \code{[n_bins x n_fleets]}, or \code{NULL} for all bins.
-#' @param n_bins Number of bins: model ages for an index, observed bins for a composition.
+#' @param n_bins Number of bins, model ages for an index and observed bins for a composition.
 #' @param n_fleets Number of fleets.
 #' @param what Name used in error messages.
 #'
@@ -499,7 +524,8 @@ parse_bin_subset <- function(idx_bins, n_bins, n_fleets, what) {
   if(any(!out %in% c(0, 1))) stop(what, " must contain only 0 and 1.")
   if(any(colSums(out) == 0)) stop(what, " leaves at least one fleet with no bins at all.")
   return(out)
-}
+
+} # end function
 
 #' Check the fixed covariance matrices of a multivariate normal index
 #'
@@ -544,7 +570,8 @@ parse_idx_cov <- function(cov_list, like_type_vals, use_arr, n_fleets, what) {
   } # end f loop
 
   return(out)
-}
+
+} # end function
 
 # Selectivity Validation and Setup ------------------------------------------
 
@@ -576,7 +603,8 @@ validate_selex_penalty <- function(selex_penalty, use_flag, what) {
   if(any(lengths(selex_penalty$par) == 0)) stop(what, "$par names an empty set of parameters in at least one row.")
 
   return(selex_penalty)
-}
+
+} # end function
 
 #' Check the type column of a selectivity prior table
 #'
@@ -611,12 +639,14 @@ validate_selex_prior_types <- function(selex_prior, use_flag, what, sel_blocks, 
   if(any(!selex_prior$par[val] %in% 1:n_bins)) stop(what, "$par must index the selectivity grid (1:", n_bins, " for this data source's selectivity type) on rows with type = 'value'.")
   if(any(!is.finite(selex_prior$sd[val])) || any(selex_prior$sd[val] <= 0)) stop(what, "$sd must be finite and positive on rows with type = 'value'.")
   for(i in which(val)) {
-    if(!selex_prior$block[i] %in% sel_blocks[selex_prior$region[i], , selex_prior$fleet[i]])
+    if(!selex_prior$block[i] %in% sel_blocks[selex_prior$region[i], , selex_prior$fleet[i]]) {
       stop(what, "$block does not exist in the block map for region ", selex_prior$region[i], ", fleet ", selex_prior$fleet[i], " on a row with type = 'value'.")
+    }
   } # end i loop
 
   return(selex_prior)
-}
+
+} # end function
 
 #' Set up the bins selectivity is standardized over
 #'
@@ -653,6 +683,44 @@ setup_sel_norm_bins <- function(input_list, sel_norm_bins, prefix, n_fleets, bin
 
   input_list$data[[bins_arg]] <- arr
   return(input_list)
+
+} # end function
+
+#' Check whether semi-parametric selectivity is mean standardized
+#'
+#' Helper function that checks whether each fleet's semi-parametric selectivity is divided
+#' by its mean over all years and bins. This can only be turned off for fleets with
+#' \code{"3dmarg"}, \code{"3dcond"} or \code{"2dar1"} deviations, and not for
+#' \code{"nonpar"} selectivity.
+#'
+#' @param sel_mean_std Standardization for each fleet, \code{"none"} (\code{0}) or
+#'   \code{"all_years"} (\code{1}).
+#' @param cont_tv_mat Time variation of each region and fleet \code{[n_regions x n_fleets]}.
+#' @param sel_model_arr Selectivity forms \code{[n_regions x n_years x n_fleets]}.
+#' @param n_fleets Number of fleets.
+#' @param what Argument name used in messages.
+#' @param fleet_label Fleet label used in messages.
+#'
+#' @return Numeric vector \code{[n_fleets]} of 0/1 flags.
+#'
+#' @keywords internal
+setup_sel_mean_std <- function(sel_mean_std, cont_tv_mat, sel_model_arr, n_fleets, what, fleet_label) {
+
+  check_fleet_spec_length(sel_mean_std, n_fleets, what)
+
+  # can be a name or an integer code
+  std_lookup <- list(none = 0, all_years = 1)
+  sel_mean_std <- convert_to_name(sel_mean_std, std_lookup, what)
+  if(!all(sel_mean_std %in% names(std_lookup))) stop(what, " is not correctly specified. This needs to be one of these for every fleet: ", paste(names(std_lookup), collapse = ", "))
+
+  for(f in seq_len(n_fleets)) {
+    if(sel_mean_std[f] == "all_years") next
+    if(!any(cont_tv_mat[,f] %in% 3:5)) stop(what, " is none for ", fleet_label, " ", f, ", but only semi-parametric deviations (3dmarg, 3dcond or 2dar1) can be left unstandardized. Use all_years for this fleet.")
+    if(any(sel_model_arr[,,f] == 5)) stop(what, " is none for ", fleet_label, " ", f, ", but nonpar selectivity is always standardized over all years. Use nonparfree (not standardized) or nonparlog (standardized within each year) instead.")
+    collect_message("Semi-parametric selectivity for ", fleet_label, " ", f, " is not mean standardized")
+  } # end f loop
+
+  convert_to_numeric(sel_mean_std, std_lookup)
 }
 
 #' Set up selectivity bin deviations for one selectivity type
@@ -676,6 +744,7 @@ setup_sel_norm_bins <- function(input_list, sel_norm_bins, prefix, n_fleets, bin
 #' @keywords internal
 setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fleets, bins, starting_values = list()) {
 
+  # names of the parameters and data fields
   dev_par_name <- paste0("ln_", prefix, "sel_bin_devs")
   pe_par_name <- paste0(prefix, "sel_bin_devs_pe_pars")
   dev_bins_field <- paste0(prefix, "_sel_bin_dev_bins")
@@ -698,11 +767,18 @@ setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fle
     } # end f loop
   }
 
-  if(dev_par_name %in% names(starting_values)) input_list$par[[dev_par_name]] <- starting_values[[dev_par_name]]
-  else input_list$par[[dev_par_name]] <- array(0, dim = c(input_list$data$n_regions, n_yrs_dev, bins, input_list$data$n_sexes, n_fleets))
+  # starting values
+  if(dev_par_name %in% names(starting_values)) {
+    input_list$par[[dev_par_name]] <- starting_values[[dev_par_name]]
+  } else {
+    input_list$par[[dev_par_name]] <- array(0, dim = c(input_list$data$n_regions, n_yrs_dev, bins, input_list$data$n_sexes, n_fleets))
+  }
 
-  if(pe_par_name %in% names(starting_values)) input_list$par[[pe_par_name]] <- starting_values[[pe_par_name]]
-  else input_list$par[[pe_par_name]] <- array(0, dim = c(input_list$data$n_regions, bins, input_list$data$n_sexes, n_fleets))
+  if(pe_par_name %in% names(starting_values)) {
+    input_list$par[[pe_par_name]] <- starting_values[[pe_par_name]]
+  } else {
+    input_list$par[[pe_par_name]] <- array(0, dim = c(input_list$data$n_regions, bins, input_list$data$n_sexes, n_fleets))
+  }
 
   # only the named bins are estimated. the rest stay at zero and never reach the selectivity curve
   map_dev <- array(NA, dim = dim(input_list$par[[dev_par_name]]))
@@ -736,12 +812,14 @@ setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fle
   } # end f loop
   input_list$map[[pe_par_name]] <- factor(map_pe)
 
+  # input into data
   input_list$data[[dev_bins_field]] <- bins_arr
   input_list$data[[cont_tv_field]] <- pe_vals
   input_list$data[[paste0("map_", dev_par_name)]] <- map_dev
 
   return(input_list)
-}
+
+} # end function
 
 #' Set starting values for the double normal peak
 #'
@@ -759,6 +837,7 @@ setup_sel_bin_devs <- function(input_list, bin_dev_bins, pe_model, prefix, n_fle
 #'
 #' @keywords internal
 seed_dbnrml_peak <- function(pars, sel_model_arr, bin_vec, sex_offset = NULL) {
+
   if(!any(sel_model_arr == 4, na.rm = TRUE)) return(pars)
   mid <- min(bin_vec) + 0.5 * (max(bin_vec) - min(bin_vec))
   n_fleets <- dim(pars)[5]
@@ -770,7 +849,8 @@ seed_dbnrml_peak <- function(pars, sel_model_arr, bin_vec, sex_offset = NULL) {
     sexes <- if(sex_offset[f] %in% c("par", "par_scale", "par_apical")) 1 else seq_len(dim(pars)[4])
     pars[,1,,sexes,f] <- mid
   } # end f loop
-  pars
+  return(pars)
+
 } # end seed_dbnrml_peak
 
 #' Check the raw double normal limb flags
@@ -788,8 +868,8 @@ setup_dbnrml_raw <- function(x, n_fleets, what) {
   if(is.null(x)) return(array(0, dim = c(n_fleets, 2)))
   x <- array(as.numeric(x), dim = c(n_fleets, 2))
   if(!all(x %in% c(0, 1))) stop(what, " must hold 0/1 values")
-  x
-}
+  return(x)
+} # end function
 
 #' Set up selectivity sex offsets for one selectivity type
 #'
@@ -816,6 +896,9 @@ setup_dbnrml_raw <- function(x, n_fleets, what) {
 #' @param fixed_spec Fixed parameter specification of each fleet (default = \code{NULL}),
 #'   used to refuse a par offset with \code{"est_shared_s"} or \code{"est_shared_r_s"}.
 #' @param starting_values List of user starting values (default = \code{list()}).
+#' @param sel_mean_std Whether each fleet's semi-parametric selectivity is mean
+#'   standardized, \code{0} or \code{1} (default = \code{1} for every fleet). A scale offset
+#'   is allowed when it is not.
 #'
 #' @return Updated \code{input_list} with the offset flags, scale parameters and map.
 #'
@@ -831,7 +914,8 @@ setup_sel_sex_offset <- function(
   max_blks,
   sel_blocks = NULL,
   fixed_spec = NULL,
-  starting_values = list()
+  starting_values = list(),
+  sel_mean_std = rep(1, n_fleets)
 ) {
 
   sex_scale_par_name <- paste0("ln_", prefix, "sel_sex_scale")
@@ -857,21 +941,27 @@ setup_sel_sex_offset <- function(
 
   # under a par offset the later sexes hold offsets, so sharing those slots across sexes would turn
   # them into the first sex's parameters
-  if(!is.null(fixed_spec)) for(f in seq_len(n_fleets)) {
-    if(par_flag[f] == 1 && fixed_spec[f] %in% c("est_shared_s", "est_shared_r_s"))
-      stop(prefix, "_sel_sex_offset for ", fleet_label, " ", f, " requests a par offset, but its fixed-parameter specification shares the sex slots, which would read the first sex's parameters as their own offsets. Use est_all or est_shared_r with a par offset.")
-  } # end f loop
+  if(!is.null(fixed_spec)) {
+    for(f in seq_len(n_fleets)) {
+      if(par_flag[f] == 1 && fixed_spec[f] %in% c("est_shared_s", "est_shared_r_s")) {
+        stop(prefix, "_sel_sex_offset for ", fleet_label, " ", f, " requests a par offset, but its fixed-parameter specification shares the sex slots, which would read the first sex's parameters as their own offsets. Use est_all or est_shared_r with a par offset.")
+      }
+    } # end f loop
+  }
 
   # a constant multiplier on the curve cancels out when the non-parametric and semi-parametric
   # forms standardize the curve to a mean of one
   for(f in seq_len(n_fleets)) {
     if(scale_flag[f] == 0) next
     if(any(sel_model_arr[,,f] %in% c(5, 9))) stop(prefix, "_sel_sex_offset for ", fleet_label, " ", f, " requests a scale offset, but its non-parametric form is mean-standardized, which cancels a constant multiplier. Use the par offset instead.")
-    if(any(cont_tv_mat[,f] %in% 3:5)) stop(prefix, "_sel_sex_offset for ", fleet_label, " ", f, " requests a scale offset, but its semi-parametric time variation is mean-standardized, which cancels a constant multiplier. Use the par offset instead.")
+    if(sel_mean_std[f] == 1 && any(cont_tv_mat[,f] %in% 3:5)) stop(prefix, "_sel_sex_offset for ", fleet_label, " ", f, " requests a scale offset, but its semi-parametric time variation is mean-standardized, which cancels a constant multiplier. Use the par offset instead.")
   } # end f loop
 
-  if(sex_scale_par_name %in% names(starting_values)) input_list$par[[sex_scale_par_name]] <- starting_values[[sex_scale_par_name]]
-  else input_list$par[[sex_scale_par_name]] <- array(0, dim = c(input_list$data$n_regions, max_blks, input_list$data$n_sexes, n_fleets))
+  if(sex_scale_par_name %in% names(starting_values)) {
+    input_list$par[[sex_scale_par_name]] <- starting_values[[sex_scale_par_name]]
+  } else {
+    input_list$par[[sex_scale_par_name]] <- array(0, dim = c(input_list$data$n_regions, max_blks, input_list$data$n_sexes, n_fleets))
+  }
 
   # The first sex is the reference and never has a scale or apical offset, and a
   # fleet only has one for the blocks it actually has
@@ -894,10 +984,13 @@ setup_sel_sex_offset <- function(
   input_list$data[[sex_par_offset_field]] <- par_flag
   input_list$data[[sex_scale_offset_field]] <- scale_flag
   input_list$data[[sex_apical_offset_field]] <- apical_flag
-  for(f in seq_len(n_fleets)) if(sex_offset[f] != "none") collect_message("Selectivity sex offset for ", fleet_label, " ", f, " is: ", sex_offset[f])
+  for(f in seq_len(n_fleets)) {
+    if(sex_offset[f] != "none") collect_message("Selectivity sex offset for ", fleet_label, " ", f, " is: ", sex_offset[f])
+  } # end f loop
 
   return(input_list)
-}
+
+} # end function
 
 #' Assign a value to the cells of one selectivity block
 #'
@@ -918,8 +1011,8 @@ assign_sel_block <- function(arr, blocks_arr, fleet, block, value) {
   slice <- arr[, , fleet]
   slice[blocks_arr[, , fleet] == block] <- value
   arr[, , fleet] <- slice
-  arr
-}
+  return(arr)
+} # end function
 
 
 #' Expand a fleet-specific ageing error matrix to its full array
@@ -939,43 +1032,54 @@ assign_sel_block <- function(arr, blocks_arr, fleet, block, value) {
 #'
 #' @keywords internal
 expand_fleet_ageing_error <- function(x, shared, n_fleets, what) {
+
+  # dimensions, from the ageing error every fleet shares
   n_years <- dim(shared)[1]
   n_ages <- dim(shared)[2]
   n_obs_ages <- dim(shared)[3]
   out <- array(0, dim = c(n_years, n_ages, n_obs_ages, n_fleets))
 
   if(is.null(x)) {   # no fleet-specific matrices, so every fleet reads the shared one
-    for(f in seq_len(n_fleets)) out[,,,f] <- shared
+    for(f in seq_len(n_fleets)) {
+      out[,,,f] <- shared
+    } # end f loop
     return(out)
   }
 
-  d <- dim(x)
-  if(length(d) == 3) {          # time-invariant, fleet-specific
-    if(d[3] != n_fleets) stop(what, " has ", d[3], " fleets but the model has ", n_fleets, ".")
-    if(d[1] != n_ages || d[2] != n_obs_ages) {
-      stop(what, " slices must be ", n_ages, " model ages by ", n_obs_ages, " observed ages, matching AgeingError, but are ", d[1], " by ", d[2], ".")
+  x_dim <- dim(x)
+  if(length(x_dim) == 3) {          # time-invariant, fleet-specific
+    if(x_dim[3] != n_fleets) stop(what, " has ", x_dim[3], " fleets but the model has ", n_fleets, ".")
+    if(x_dim[1] != n_ages || x_dim[2] != n_obs_ages) {
+      stop(what, " slices must be ", n_ages, " model ages by ", n_obs_ages, " observed ages, matching AgeingError, but are ", x_dim[1], " by ", x_dim[2], ".")
     }
     for(f in seq_len(n_fleets)) {
       check_bin_map(x[,,f], n_ages, paste0(what, " fleet ", f), strict = FALSE, tol = 0.05)
-      for(i in seq_len(n_years)) out[i,,,f] <- x[,,f]
+      for(i in seq_len(n_years)) {
+        out[i,,,f] <- x[,,f]
+      } # end i loop
     } # end f loop
     collect_message(what, " is fleet specific and time invariant")
     return(out)
   }
 
-  if(length(d) == 4) {          # time-varying, fleet-specific
-    if(d[4] != n_fleets) stop(what, " has ", d[4], " fleets but the model has ", n_fleets, ".")
-    if(d[1] != n_years) stop(what, " has ", d[1], " years but the model has ", n_years, ".")
-    if(d[2] != n_ages || d[3] != n_obs_ages) {
-      stop(what, " slices must be ", n_ages, " model ages by ", n_obs_ages, " observed ages, matching AgeingError, but are ", d[2], " by ", d[3], ".")
+  if(length(x_dim) == 4) {          # time-varying, fleet-specific
+    if(x_dim[4] != n_fleets) stop(what, " has ", x_dim[4], " fleets but the model has ", n_fleets, ".")
+    if(x_dim[1] != n_years) stop(what, " has ", x_dim[1], " years but the model has ", n_years, ".")
+    if(x_dim[2] != n_ages || x_dim[3] != n_obs_ages) {
+      stop(what, " slices must be ", n_ages, " model ages by ", n_obs_ages, " observed ages, matching AgeingError, but are ", x_dim[2], " by ", x_dim[3], ".")
     }
-    for(f in seq_len(n_fleets)) for(i in seq_len(n_years)) check_bin_map(x[i,,,f], n_ages, paste0(what, " fleet ", f, " year ", i), strict = FALSE, tol = 0.05)
+    for(f in seq_len(n_fleets)) {
+      for(i in seq_len(n_years)) {
+        check_bin_map(x[i,,,f], n_ages, paste0(what, " fleet ", f, " year ", i), strict = FALSE, tol = 0.05)
+      } # end i loop
+    } # end f loop
     collect_message(what, " is fleet specific and time varying")
     return(array(as.numeric(x), dim = c(n_years, n_ages, n_obs_ages, n_fleets)))
   }
 
   stop(what, " must be NULL, a 3D array [n_ages x n_obs_ages x n_fleets], or a 4D array [n_years x n_ages x n_obs_ages x n_fleets].")
-}
+
+} # end function
 
 #' Read the fleet-specific ageing error of a fitted model
 #'
@@ -991,13 +1095,17 @@ expand_fleet_ageing_error <- function(x, shared, n_fleets, what) {
 #'
 #' @keywords internal
 fleet_ageing_error <- function(data, shared, which) {
+
   ae_name <- paste0("AgeingError_", which)
   n_fleets <- if(which == "srv") data$n_srv_fleets else data$n_fish_fleets
   if(!is.null(data[[ae_name]])) return(data[[ae_name]])
   out <- array(0, dim = c(dim(shared), n_fleets))
-  for(f in seq_len(n_fleets)) out[,,,f] <- shared
+  for(f in seq_len(n_fleets)) {
+    out[,,,f] <- shared
+  } # end f loop
   return(out)
-}
+
+} # end function
 
 #' Move an unused at-age input onto the observed ages
 #'
@@ -1016,11 +1124,11 @@ fleet_ageing_error <- function(data, shared, which) {
 #'
 #' @keywords internal
 unused_at_age_on_obs_ages <- function(x, used, age_dim, n_obs_ages, fill = 0) {
-  d <- dim(x)
-  if(is.null(d) || used || d[age_dim] == n_obs_ages) return(x)
-  d[age_dim] <- n_obs_ages
-  return(array(fill, dim = d))
-}
+  x_dim <- dim(x)
+  if(is.null(x_dim) || used || x_dim[age_dim] == n_obs_ages) return(x)
+  x_dim[age_dim] <- n_obs_ages
+  return(array(fill, dim = x_dim))
+} # end function
 
 #' Set up the at-age residual correlation in the operating model
 #'
@@ -1048,6 +1156,7 @@ unused_at_age_on_obs_ages <- function(x, used, age_dim, n_obs_ages, fill = 0) {
 #'
 #' @keywords internal
 sim_at_age_corr_setup <- function(sim_list, tag, corr, rho, rho_year, us_pars, n_fleets, pop = FALSE) {
+
   par_dim <- c(if(pop) sim_list$n_pop, sim_list$n_regions, sim_list$n_sexes, n_fleets)
   n_pairs <- max(1, sim_list$n_obs_ages * (sim_list$n_obs_ages - 1) / 2) # one per pair of observed ages
   sim_list[[paste0("AgeObsCorr_", tag)]] <- rep_len(convert_to_numeric(if(is.null(corr)) "iid" else corr,
@@ -1056,7 +1165,8 @@ sim_at_age_corr_setup <- function(sim_list, tag, corr, rho, rho_year, us_pars, n
   sim_list[[paste0("trans_rho_", tag, "_year")]] <- array(if(is.null(rho_year)) 0 else rho_year, dim = par_dim)
   sim_list[[paste0("trans_rho_", tag, "_us")]] <- array(if(is.null(us_pars)) 0 else us_pars, dim = c(n_pairs, par_dim))
   return(sim_list)
-}
+
+} # end function
 
 #' Check that a 2d logistic normal composition is joint by sex
 #'
@@ -1077,10 +1187,11 @@ check_sim_2d_comp <- function(comp_like, comp_type, like_name, type_name) {
 
   for(f in which(comp_like %in% c(4, 7))) {
     type_f <- if(is.null(dim(comp_type))) comp_type[f] else comp_type[,f] # every year of this fleet
-    if(any(type_f %in% c(0, 1)))
+    if(any(type_f %in% c(0, 1))) {
       stop(like_name, " is a 2d logistic normal for fleet ", f, ", which correlates the bins across sexes and so ",
            "reads one composition stacked over sexes. Set ", type_name, " to 'spltRjntS' (joint by sex) in every ",
            "year the fleet is drawn, as the estimation model requires.")
+    }
   } # end f loop
 
   invisible(NULL)
@@ -1108,9 +1219,10 @@ check_sim_2d_comp <- function(comp_like, comp_type, like_name, type_name) {
 store_idx_sigma <- function(sim_list, data_name, form, ln_sigma, n_fleets) {
 
   if(length(form) != 1 || !form %in% 0:3) stop("sigma", data_name, "_form must be one of 'fix', 'est_additive', 'est_quadrature' or 'est_replace'.")
-  if(form != 0 && length(ln_sigma) != n_fleets)
+  if(form != 0 && length(ln_sigma) != n_fleets) {
     stop("sigma", data_name, "_form estimates part of the index sd, so ln_sigma", data_name,
          " must give its log, one value per fleet (", n_fleets, ").")
+  }
 
   sim_list[[paste0("sigma", data_name, "_form")]] <- form
   sim_list[[paste0("ln_sigma", data_name)]] <- if(form == 0) rep(0, n_fleets) else ln_sigma # unread under form 0
@@ -1138,9 +1250,10 @@ store_seas_agg_slot <- function(sim_list, seas_agg_slot, n_fleets) {
   for(data_name in names(seas_agg_slot)) {
 
     slot <- seas_agg_slot[[data_name]]
-    if(!identical(as.numeric(dim(slot)), as.numeric(c(sim_list$n_yrs, n_fleets))) || any(!slot %in% seq_len(sim_list$n_seas)))
+    if(!identical(as.numeric(dim(slot)), as.numeric(c(sim_list$n_yrs, n_fleets))) || any(!slot %in% seq_len(sim_list$n_seas))) {
       stop("seas_agg_slot$", data_name, " must be an n_yrs x n_fleets matrix (", sim_list$n_yrs, " x ", n_fleets,
            ") of seasons between 1 and ", sim_list$n_seas, ", the season each fleet's year total is written into.")
+    }
     sim_list$seas_agg_slot[[data_name]] <- slot
 
   } # end data_name loop
@@ -1163,7 +1276,7 @@ store_seas_agg_slot <- function(sim_list, seas_agg_slot, n_fleets) {
 bins_or_null <- function(x) {
   if(is.null(x) || all(x == 1)) return(NULL)
   return(x)
-}
+} # end function
 
 #' Get one fleet's fitted bins, or NULL when every bin is fit
 #'
@@ -1180,7 +1293,7 @@ bins_or_null <- function(x) {
 fleet_bins_or_null <- function(bins_arr, f) {
   if(all(bins_arr[,f] == 1)) return(NULL) # nothing restricted, so fit the whole range
   return(which(bins_arr[,f] == 1)) # the bins this fleet is fit over
-}
+} # end function
 
 #' Check a map from model bins to observed bins
 #'
@@ -1202,16 +1315,17 @@ fleet_bins_or_null <- function(bins_arr, f) {
 #'
 #' @keywords internal
 check_bin_map <- function(x, n_model_bins, what, strict = TRUE, tol = 1e-8) {
+
   x <- as.matrix(x)
   if(nrow(x) != n_model_bins) stop(what, " must have one row per model bin (", n_model_bins, "), but has ", nrow(x), ".")
   if(any(x < 0)) stop(what, " must not contain negative values.")
 
-  rs <- rowSums(x)
-  bad <- which(abs(rs - 1) > tol & abs(rs) > 1e-8)
+  bin_sums <- rowSums(x)
+  bad <- which(abs(bin_sums - 1) > tol & abs(bin_sums) > 1e-8)
   if(length(bad) > 0) {
     msg <- paste0(what, " rows must each sum to one, spreading a model bin over the observed bins, or to zero to drop that model bin from the observations. Rows ",
                   paste(utils::head(bad, 10), collapse = ", "), " sum to neither (worst is ",
-                  signif(rs[bad][which.max(abs(rs[bad] - 1))], 6), ").")
+                  signif(bin_sums[bad][which.max(abs(bin_sums[bad] - 1))], 6), ").")
     if(strict) stop(msg)
     collect_message(msg, " Left as supplied: the compositions renormalize the expectation after the multiply, but the at-age data sources read the matrix as it is.")
   }
@@ -1224,7 +1338,8 @@ check_bin_map <- function(x, n_model_bins, what, strict = TRUE, tol = 1e-8) {
     collect_message(msg)
   }
   invisible(x)
-}
+
+} # end function
 
 #' Check the length rows of the conditional age-at-length data
 #'
@@ -1244,42 +1359,39 @@ check_caal_len_bin_map <- function(x, n_model_bins, what) {
   if(!all(x %in% c(0, 1))) stop(what, " must hold only 0 and 1, a 1 where an age-at-length row covers a model length bin.")
   empty <- which(colSums(x) == 0)
   if(length(empty) > 0) stop(what, " leaves age-at-length rows ", paste(utils::head(empty, 10), collapse = ", "), " covering no model length bin.")
-  x
-}
+  return(x)
+} # end function
 
-#' Get the length labels of the conditional age-at-length rows
+#' Get the length labels of observed length bins
 #'
-#' Helper function that labels each row by the first model length bin it covers, so without
-#' \code{CAAL_LenBinMap} the labels are the model lengths.
+#' Helper function that labels each observed length bin, or each conditional age-at-length
+#' row, by the first model length bin it covers. Without a bin map the labels are the model
+#' lengths.
 #'
 #' @param data List of data.
+#' @param bin_map Name of the bin map in \code{data}. Options: \code{"LenBinMap"} (observed
+#'   length bins) or \code{"CAAL_LenBinMap"} (conditional age-at-length rows).
 #'
-#' @return Numeric vector with one label per age-at-length row.
+#' @return Numeric vector with one label per observed length bin or age-at-length row.
 #'
 #' @keywords internal
-caal_row_lens <- function(data) {
-  if(is.null(data$CAAL_LenBinMap)) return(data$lens)
-  row_lens <- numeric(ncol(data$CAAL_LenBinMap))
-  for(k in seq_along(row_lens)) row_lens[k] <- data$lens[which(data$CAAL_LenBinMap[,k] != 0)[1]]
-  row_lens
-}
+len_bin_labels <- function(data, bin_map) {
 
-#' Get the length labels of the observed length bins
-#'
-#' Helper function that labels each observed length bin by the first model length bin mapped
-#' into it, so without \code{LenBinMap} the labels are the model lengths.
-#'
-#' @param data List of data.
-#'
-#' @return Numeric vector with one label per observed length bin.
-#'
-#' @keywords internal
-obs_len_labels <- function(data) {
-  if(is.null(data$LenBinMap)) return(data$lens)
-  labels <- numeric(ncol(data$LenBinMap))
-  for(k in seq_along(labels)) labels[k] <- data$lens[which(data$LenBinMap[,k] != 0)[1]]
-  labels
-}
+  tmp_bin_map <- data[[bin_map]] # [n_lens x n_obs_lens]
+  if(is.null(tmp_bin_map)) return(data$lens) # observed bins are the model bins
+
+  n_obs_lens <- ncol(tmp_bin_map)
+  len_labels <- rep(0, n_obs_lens)
+
+  # label each observed bin by the first model bin it covers
+  for(l in seq_len(n_obs_lens)) {
+    first_len_idx <- which(tmp_bin_map[,l] != 0)[1]
+    len_labels[l] <- data$lens[first_len_idx]
+  } # end l loop
+
+  return(len_labels)
+
+} # end function
 
 # composition likelihood codes read by the objective
 comp_like_type_codes <- c(none = 999, Multinomial = 0, `Dirichlet-Multinomial` = 1,
@@ -1325,9 +1437,13 @@ check_comp_like_type <- function(x, what,
     if(length(hit) == 0) "" else paste0(', did you mean "', hit[1], '"?')
   }
 
-  lines <- vapply(bad, function(f) sprintf("  fleet %d was given %s%s", f,
-                                           if(is.na(x[f])) "NA" else paste0('"', x[f], '"'),
-                                           nearest(x[f])), character(1))
+  # one line per fleet with a value that is not accepted
+  lines <- rep("", length(bad))
+  for(i in seq_along(bad)) {
+    given <- x[bad[i]]
+    given_label <- if(is.na(given)) "NA" else paste0('"', given, '"')
+    lines[i] <- paste0("  fleet ", bad[i], " was given ", given_label, nearest(given))
+  } # end i loop
 
   stop(what, " has ", length(bad), " entr", if(length(bad) == 1) "y" else "ies",
        " SPoRC does not recognize:\n", paste(lines, collapse = "\n"),
@@ -1335,7 +1451,8 @@ check_comp_like_type <- function(x, what,
        "\n", note, " \"none\" turns the composition off for that fleet, and the data source is",
        " still supplied. One entry per fleet, in fleet order.",
        call. = FALSE)
-}
+
+} # end function
 
 
 #' Check that a bin restriction leaves at least two bins
@@ -1354,6 +1471,7 @@ check_comp_like_type <- function(x, what,
 #'
 #' @keywords internal
 check_comp_bins_min <- function(bins_arr, like_vals, what) {
+
   n_fleets <- ncol(bins_arr)
   for(f in seq_len(n_fleets)) {
     if(!is.null(like_vals) && f <= length(like_vals) && like_vals[f] == 999) next
@@ -1364,7 +1482,8 @@ check_comp_bins_min <- function(bins_arr, like_vals, what) {
          ". A composition needs at least two bins to say anything, since the proportion in a lone bin is one whatever the model predicts. Name two or more bins for that fleet.")
   } # end f loop
   invisible(bins_arr)
-}
+
+} # end function
 
 #' Turn off compositions a bin restriction leaves empty
 #'
@@ -1385,20 +1504,26 @@ check_comp_bins_min <- function(bins_arr, like_vals, what) {
 #'
 #' @keywords internal
 drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
+
   if(is.null(obs) || is.null(use) || is.null(bins_arr)) return(use)
   if(all(bins_arr == 1)) return(use)                 # nothing restricted, nothing to check
-  d <- dim(obs)
-  if(is.null(d) || length(d) < bin_dim + 1) return(use)
-  if(d[bin_dim] != nrow(bins_arr)) return(use)       # sized for a different data source, left to the packers to reject
+  obs_dim <- dim(obs)
+  if(is.null(obs_dim) || length(obs_dim) < bin_dim + 1) return(use)
+  if(obs_dim[bin_dim] != nrow(bins_arr)) return(use)       # sized for a different data source, left to the packers to reject
 
-  n_dims <- length(d)
+  n_dims <- length(obs_dim)
   dims <- setdiff(seq_len(n_dims), c(bin_dim, bin_dim + 1))   # everything but bins and sexes
   cleared <- 0
 
   for(f in seq_len(ncol(bins_arr))) {
     fit <- which(bins_arr[,f] == 1)
     if(length(fit) == dim(obs)[bin_dim]) next                     # this fleet fits everything
-    idx <- lapply(seq_len(n_dims), function(i) seq_len(d[i]))
+
+    # this fleet's observations in the bins it fits
+    idx <- vector("list", n_dims)
+    for(i in seq_len(n_dims)) {
+      idx[[i]] <- seq_len(obs_dim[i])
+    } # end i loop
     idx[[bin_dim]] <- fit
     idx[[n_dims]] <- f
     sub <- do.call(`[`, c(list(obs), idx, list(drop = FALSE)))
@@ -1406,7 +1531,12 @@ drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
     # an all-zero one does
     tot <- apply(sub, dims, function(v) if(!any(is.finite(v))) 0 else sum(v, na.rm = TRUE))
     dim(tot) <- dim(tot)                                          # keep it an array for the assignment below
-    uidx <- lapply(seq_along(dim(use)), function(i) seq_len(dim(use)[i]))
+
+    # and its use flags
+    uidx <- vector("list", length(dim(use)))
+    for(i in seq_along(dim(use))) {
+      uidx[[i]] <- seq_len(dim(use)[i])
+    } # end i loop
     uidx[[length(dim(use))]] <- f
     cur <- do.call(`[`, c(list(use), uidx, list(drop = FALSE)))
     hit <- which(as.vector(cur) == 1 & as.vector(tot) == 0)
@@ -1422,7 +1552,8 @@ drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
                     " hold no observations inside the fitted bins, so their use flag was cleared. The likelihood already skipped them; this keeps the one-step-ahead residuals from inventing a flat composition in their place.")
   }
   return(use)
-}
+
+} # end function
 
 #' Turn off empty compositions again after new observations are simulated
 #'
@@ -1438,6 +1569,8 @@ drop_empty_fitted_blocks <- function(obs, use, bins_arr, bin_dim, what) {
 #'
 #' @keywords internal
 resync_fitted_blocks <- function(data) {
+
+  # compositions that can be fit to some bins only, d is the bin dimension's position
   data_sources <- list(
     list(obs = "ObsFishAgeComps", use = "UseFishAgeComps", bins = "FishAgeComps_bins", d = 4),
     list(obs = "ObsFishLenComps", use = "UseFishLenComps", bins = "FishLenComps_bins", d = 4),
@@ -1470,12 +1603,15 @@ resync_fitted_blocks <- function(data) {
     list(obs = "ObsFish_caal", use = "UseFish_caal", bins = "Fish_caal_bins", d = 5),
     list(obs = "ObsSrv_caal", use = "UseSrv_caal", bins = "Srv_caal_bins", d = 5)
   )
+
+  # stop using a composition with nothing in its fitted bins
   for(state in data_sources) {
     if(is.null(data[[state$bins]]) || all(data[[state$bins]] == 1)) next
     data[[state$use]] <- drop_empty_fitted_blocks(data[[state$obs]], data[[state$use]], data[[state$bins]], state$d, state$obs)
   } # end state loop
   return(data)
-}
+
+} # end function
 
 #' Get the number of observed bins of a composition data source
 #'
@@ -1492,13 +1628,13 @@ resync_fitted_blocks <- function(data) {
 #'
 #' @keywords internal
 obs_bin_count <- function(input_list, obs, dim_i, axis) {
-  d <- dim(obs)
-  if(!is.null(d) && length(d) >= dim_i && !is.na(d[dim_i]) && d[dim_i] >= 1) return(d[dim_i])
+  obs_dim <- dim(obs)
+  if(!is.null(obs_dim) && length(obs_dim) >= dim_i && !is.na(obs_dim[dim_i]) && obs_dim[dim_i] >= 1) return(obs_dim[dim_i])
   if(axis == "len") return(obs_len_bins(input_list))
   ae <- input_list$data$AgeingError
   if(is.null(ae) || is.null(dim(ae))) return(length(input_list$data$ages))
   return(dim(ae)[length(dim(ae))])   # last dimension is the observed ages, 2D or 3D alike
-}
+} # end function
 
 #' Parse and report the bins a composition is fit over
 #'
@@ -1519,7 +1655,7 @@ parse_comp_bins <- function(bins, n_bins, n_fleets, what) {
     if(sum(out[,f]) != n_bins) collect_message(what, " for fleet ", f, " is fitted over observed bins: ", paste(which(out[,f] == 1), collapse = ", "))
   } # end f loop
   return(out)
-}
+} # end function
 
 #' Get the number of observed length bins
 #'
@@ -1533,7 +1669,7 @@ parse_comp_bins <- function(bins, n_bins, n_fleets, what) {
 #' @keywords internal
 obs_len_bins <- function(input_list) {
   if(is.null(input_list$data$LenBinMap)) length(input_list$data$lens) else ncol(input_list$data$LenBinMap)
-}
+} # end function
 
 
 #' Check the double normal start bin of each fleet
@@ -1552,8 +1688,8 @@ setup_dbnrml_startbin <- function(x, n_fleets, n_bins, what) {
   if(is.null(x)) return(rep(1, n_fleets))
   if(length(x) != n_fleets) stop(what, " must have one entry per fleet (", n_fleets, ")")
   if(any(x < 1 | x > n_bins | x != round(x))) stop(what, " entries must be bin indices between 1 and ", n_bins)
-  as.integer(x)
-}
+  return(as.integer(x))
+} # end function
 
 
 #' Flag the bins a fleet does not select
@@ -1573,8 +1709,9 @@ setup_dbnrml_startbin <- function(x, n_fleets, n_bins, what) {
 setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
 
   if(is.null(x)) return(NULL)
-  if(!is.list(x) || length(x) != n_fleets)
+  if(!is.list(x) || length(x) != n_fleets) {
     stop(what, " must be a list with one element per fleet (", n_fleets, "), each the bins that fleet does not select, or NULL for none. For example, list(1:2, NULL).")
+  }
 
   zero <- array(0, dim = c(n_bins, n_fleets))
   for(f in seq_len(n_fleets)) {
@@ -1586,8 +1723,9 @@ setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
 
   } # end f loop
 
-  zero
-}
+  return(zero)
+
+} # end function
 
 #' Flag the selectivity parameters whose deviations are additive
 #'
@@ -1611,29 +1749,36 @@ setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
 #' @keywords internal
 setup_sel_devs_form <- function(x, cont_tv, sel_model, n_fleets, n_bins, what) {
 
-  if(length(x) != n_fleets)
+  if(length(x) != n_fleets) {
     stop(what, " must have one element per fleet (", n_fleets, "), each 'multiplicative' or 'additive', or one of those per selectivity parameter. For example, c('multiplicative', 'additive') or list(c('additive', 'multiplicative'), 'multiplicative').")
+  }
 
   additive <- array(0, dim = c(n_bins, n_fleets))
   for(f in seq_len(n_fleets)) {
 
     fleet_form <- x[[f]]
-    if(!is.character(fleet_form) || !all(fleet_form %in% c("multiplicative", "additive")))
+    if(!is.character(fleet_form) || !all(fleet_form %in% c("multiplicative", "additive"))) {
       stop(what, " for fleet ", f, " must be 'multiplicative' or 'additive'.")
+    }
     if(length(fleet_form) > n_bins) stop(what, " for fleet ", f, " has more entries than the selectivity form has parameters.")
     if(!any(fleet_form == "additive")) next
 
-    if(!all(cont_tv[,f] %in% c(1, 2)) || any(sel_model[,,f] %in% c(5, 8, 9, 10)))
+    if(!all(cont_tv[,f] %in% c(1, 2)) || any(sel_model[,,f] %in% c(5, 8, 9, 10))) {
       stop(what, " is 'additive' for fleet ", f, ", but that fleet's deviations are not iid or a random walk on the parameters of a parametric form.")
+    }
 
     # one string covers every parameter, several are read parameter by parameter
-    if(length(fleet_form) == 1) additive[,f] <- 1
-    else additive[which(fleet_form == "additive"), f] <- 1
+    if(length(fleet_form) == 1) {
+      additive[,f] <- 1
+    } else {
+      additive[which(fleet_form == "additive"), f] <- 1
+    }
 
   } # end f loop
 
-  additive
-}
+  return(additive)
+
+} # end function
 
 #' Expand a natural mortality array over seasons
 #'
@@ -1653,21 +1798,28 @@ setup_sel_devs_form <- function(x, cont_tv, sel_model, n_fleets, n_bins, what) {
 expand_natmort_seasons <- function(x, n_seas, seas_dim = 4, n_dim = 6) {
 
   if(is.null(x)) return(NULL)
-  d <- dim(x)
-  if(length(d) == n_dim) return(x)
-  if(length(d) != n_dim - 1) stop("A natural mortality array must have ", n_dim, " dimensions with the season dim in position ", seas_dim, ", or ", n_dim - 1, " without it, but had ", length(d))
+  x_dim <- dim(x)
+  if(length(x_dim) == n_dim) return(x)
+  if(length(x_dim) != n_dim - 1) stop("A natural mortality array must have ", n_dim, " dimensions with the season dim in position ", seas_dim, ", or ", n_dim - 1, " without it, but had ", length(x_dim))
 
   # insert the season dim, same rate in each
-  out_d <- append(d, n_seas, after = seas_dim - 1)
+  out_d <- append(x_dim, n_seas, after = seas_dim - 1)
   out <- array(0, dim = out_d)
-  args <- lapply(out_d, seq_len)
+
+  # index of every dimension
+  args <- vector("list", length(out_d))
+  for(i in seq_along(out_d)) {
+    args[[i]] <- seq_len(out_d[i])
+  } # end i loop
+
   for(seas in seq_len(n_seas)) {
     args[[seas_dim]] <- seas
-    out <- do.call(`[<-`, c(list(out), args, list(array(x, dim = d))))
+    out <- do.call(`[<-`, c(list(out), args, list(array(x, dim = x_dim))))
   } # end seas loop
 
-  out
-}
+  return(out)
+
+} # end function
 
 #' Collapse a seasonal natural mortality array to an annual rate
 #'
@@ -1683,12 +1835,17 @@ expand_natmort_seasons <- function(x, n_seas, seas_dim = 4, n_dim = 6) {
 #' @keywords internal
 collapse_natmort_annual <- function(natmort, seasdur, seas_dim = 4) {
 
-  d <- dim(natmort)
-  if(is.null(d) || length(d) < seas_dim) stop("natmort has no season dim in position ", seas_dim)
-  if(d[seas_dim] != length(seasdur)) stop("The season dimension of natmort is ", d[seas_dim], " but seasdur has ", length(seasdur), " entries")
+  natmort_dim <- dim(natmort)
+  if(is.null(natmort_dim) || length(natmort_dim) < seas_dim) stop("natmort has no season dim in position ", seas_dim)
+  if(natmort_dim[seas_dim] != length(seasdur)) stop("The season dimension of natmort is ", natmort_dim[seas_dim], " but seasdur has ", length(seasdur), " entries")
+
+  # index of every dimension
+  args <- vector("list", length(natmort_dim))
+  for(i in seq_along(natmort_dim)) {
+    args[[i]] <- seq_len(natmort_dim[i])
+  } # end i loop
 
   # slice at a time so this stays differentiable on an AD array
-  args <- lapply(d, seq_len)
   out <- NULL
   for(seas in seq_along(seasdur)) {
     args[[seas_dim]] <- seas
@@ -1696,8 +1853,9 @@ collapse_natmort_annual <- function(natmort, seasdur, seas_dim = 4) {
     out <- if(is.null(out)) slice * seasdur[seas] else out + (slice * seasdur[seas])
   } # end seas loop
 
-  array(out, dim = d[-seas_dim])
-}
+  return(array(out, dim = natmort_dim[-seas_dim]))
+
+} # end function
 
 #' Truncate an array's year dimension
 #'
@@ -1714,13 +1872,18 @@ collapse_natmort_annual <- function(natmort, seasdur, seas_dim = 4) {
 truncate_years <- function(arr, n_years, yr_dim = 3) {
 
   if(is.null(arr)) return(NULL)
-  d <- dim(arr)
-  if(is.null(d) || length(d) < yr_dim) stop("The array has no dimension in position ", yr_dim, " to truncate")
+  arr_dim <- dim(arr)
+  if(is.null(arr_dim) || length(arr_dim) < yr_dim) stop("The array has no dimension in position ", yr_dim, " to truncate")
 
-  args <- lapply(d, seq_len)
+  # index of every dimension
+  args <- vector("list", length(arr_dim))
+  for(i in seq_along(arr_dim)) {
+    args[[i]] <- seq_len(arr_dim[i])
+  } # end i loop
   args[[yr_dim]] <- seq_len(n_years)
-  do.call(`[`, c(list(arr), args, list(drop = FALSE)))
-}
+  return(do.call(`[`, c(list(arr), args, list(drop = FALSE))))
+
+} # end function
 
 #' Fill in defaults for input lists from older versions of SPoRC
 #'
@@ -1771,7 +1934,11 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   # Movement timing options.
   if(!has("move_timing")) set("move_timing", 0)
   if(!has("move_expm_nsub")) set("move_expm_nsub", 0)
+  if(!has("move_step_dat")) set("move_step_dat", NULL) # seasons not split into steps
   if(!has("comp_const_obs")) set("comp_const_obs", 1)
+
+  # spawning movement switch; NULL keeps the old rule, on with one season and off in a seasonal model
+  if(!has("use_spawning_movement")) set("use_spawning_movement", NULL)
 
   # CAAL
   if(!has("do_caal")) set("do_caal", 0)
@@ -1786,7 +1953,7 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   if(!has("dsem_x_known")) set("dsem_x_known", NULL) # a dsem list from before the recruitment correction
   if(!has("dsem_link_sd_arrow")) set("dsem_link_sd_arrow", NULL) # or from before sigmaR was read off the arrows
   if(!has("dsem_link_settles")) set("dsem_link_settles", NULL) # saved lists predate it, and every series settled then
-  if(!has("dsem_cov_link")) set("dsem_cov_link", NULL) # or from before links and the fixed-sd normal: each family's default link
+  if(!has("dsem_cov_link")) set("dsem_cov_link", NULL) # or from before links and the fixed-sd normal, use each family's default link
   if(!has("dsem_cov_fixed_sd")) set("dsem_cov_fixed_sd", NULL)
 
   # Numbers at age penalty mirror. NULL penalizes every cell, which is what it did before it existed
@@ -1843,8 +2010,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   }
   if(has("Fixed_natmort")) {
     Fixed_natmort_bc <- get("Fixed_natmort", envir = env)
-    if(!is.null(Fixed_natmort_bc) && length(dim(Fixed_natmort_bc)) == 5)
+    if(!is.null(Fixed_natmort_bc) && length(dim(Fixed_natmort_bc)) == 5) {
       set("Fixed_natmort", expand_natmort_seasons(Fixed_natmort_bc, n_seas_bc))
+    }
   }
 
   # Reference year for the biological inputs to unfished spawning biomass per
@@ -1971,18 +2139,21 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
       tag <- if(is_pop) paste0(state$tag, "_pop") else state$tag
       ctag <- if(is_pop) paste0(state$corr, "_pop") else state$corr
       sig <- if(is_pop) paste0(state$sigma, "_pop") else state$sigma
-      d <- if(is_pop) c(n_pop_bc, at_age_dim(state$n)) else at_age_dim(state$n)
+      state_dim <- if(is_pop) c(n_pop_bc, at_age_dim(state$n)) else at_age_dim(state$n)
       sd <- if(is_pop) c(n_pop_bc, n_obs_ages_bc, n_sexes_bc, state$n) else c(n_obs_ages_bc, n_sexes_bc, state$n)
 
       for(data_name in c(paste0("Obs", tag), paste0("Use", tag), paste0("Obs", tag, "_SE"))) {
-        if(!has(data_name)) set(data_name, array(0, dim = d))
+        if(!has(data_name)) set(data_name, array(0, dim = state_dim))
       } # end data_name loop
 
       if(!has(paste0(tag, "_Type"))) set(paste0(tag, "_Type"), rep(1, state$n))
       if(!has(paste0(tag, "_LikeType"))) set(paste0(tag, "_LikeType"), rep(0, state$n))
       if(!has(paste0(tag, "_sigma_form"))) set(paste0(tag, "_sigma_form"), rep(0, state$n))
-      if(!has(paste0("AgeObsCorr_", ctag))) set(paste0("AgeObsCorr_", ctag), rep(0, state$n))
-      else set(paste0("AgeObsCorr_", ctag), rep_len(get(paste0("AgeObsCorr_", ctag), envir = env), state$n))
+      if(!has(paste0("AgeObsCorr_", ctag))) {
+        set(paste0("AgeObsCorr_", ctag), rep(0, state$n))
+      } else {
+        set(paste0("AgeObsCorr_", ctag), rep_len(get(paste0("AgeObsCorr_", ctag), envir = env), state$n))
+      }
 
       if(!has(sig)) set(sig, array(log(0.5), dim = sd))
       rho_d <- if(is_pop) c(n_pop_bc, n_regions_bc, n_sexes_bc, state$n) else c(n_regions_bc, n_sexes_bc, state$n)
@@ -1992,7 +2163,7 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
 
       # an array kept at an older shape would read the wrong age or sex, so refuse it rather than
       # guessing what it holds
-      want_dims <- c(length(d), length(d), length(d), length(sd), length(rho_d))
+      want_dims <- c(length(state_dim), length(state_dim), length(state_dim), length(sd), length(rho_d))
       names(want_dims) <- c(paste0("Obs", tag), paste0("Use", tag), paste0("Obs", tag, "_SE"),
                             sig, paste0("trans_rho_", ctag))
       for(data_name in names(want_dims)) {
@@ -2060,7 +2231,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
       if(has(data_name)) next
       n_fl_bc <- if(data_name == "AgeingError_srv") n_srv_bc else n_fish_bc
       ae_bc <- array(0, dim = c(dim(shared_ae_bc), n_fl_bc))
-      for(f in seq_len(n_fl_bc)) ae_bc[,,,f] <- shared_ae_bc
+      for(f in seq_len(n_fl_bc)) {
+        ae_bc[,,,f] <- shared_ae_bc
+      } # end f loop
       set(data_name, ae_bc)
     } # end data_name loop
   }
@@ -2130,14 +2303,16 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
 
   # bicubic node arrays, which the parametric plateau also reads. all zeros means neither is used,
   # as in older input lists
-  for(pre_arr in c("fish", "ret")) for(suf in c("binnodes", "yrnodes", "selstyr", "nselbins")) {
-    nm_arr <- paste0(pre_arr, "_sel_bicubic_", suf)
-    if(!has(nm_arr)) set(nm_arr, array(0, dim = c(get("n_regions", envir = env), length(get("years", envir = env)), n_fish_bc)))
-  }
+  for(pre_arr in c("fish", "ret")) {
+    for(suf in c("binnodes", "yrnodes", "selstyr", "nselbins")) {
+      nm_arr <- paste0(pre_arr, "_sel_bicubic_", suf)
+      if(!has(nm_arr)) set(nm_arr, array(0, dim = c(get("n_regions", envir = env), length(get("years", envir = env)), n_fish_bc)))
+    } # end suf loop
+  } # end pre_arr loop
   for(suf in c("binnodes", "yrnodes", "selstyr", "nselbins")) {
     nm_arr <- paste0("srv_sel_bicubic_", suf)
     if(!has(nm_arr)) set(nm_arr, array(0, dim = c(get("n_regions", envir = env), length(get("years", envir = env)), n_srv_bc)))
-  }
+  } # end suf loop
 
   # sex offsets on selectivity. older input lists have neither the flags nor the scale parameters,
   # and both defaults reproduce sex-independent selectivity with limbs anchored at the end bins
@@ -2153,6 +2328,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   if(!has("fish_sel_zero_bins")) set("fish_sel_zero_bins", NULL) # older input lists zero no bins
   if(!has("ret_sel_zero_bins")) set("ret_sel_zero_bins", NULL)
   if(!has("srv_sel_zero_bins")) set("srv_sel_zero_bins", NULL)
+  if(!has("fish_sel_mean_std")) set("fish_sel_mean_std", rep(1, n_fish_bc)) # older input lists are always standardized
+  if(!has("ret_sel_mean_std")) set("ret_sel_mean_std", rep(1, n_fish_bc))
+  if(!has("srv_sel_mean_std")) set("srv_sel_mean_std", rep(1, n_srv_bc))
   if(!has("fishsel_sex_par_offset")) set("fishsel_sex_par_offset", rep(0, n_fish_bc))
   if(!has("srvsel_sex_par_offset")) set("srvsel_sex_par_offset", rep(0, n_srv_bc))
   if(!has("fishsel_sex_scale_offset")) set("fishsel_sex_scale_offset", rep(0, n_fish_bc))
@@ -2185,10 +2363,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
     spec <- get(data_name, envir = env)
     if(is.null(names(spec))) {
       # Already per fleet, but predates the per-term normalize switch
-      spec <- lapply(spec, function(s) {
-        if(is.null(s$normalize)) s$normalize <- TRUE
-        s
-      })
+      for(f in seq_along(spec)) {
+        if(is.null(spec[[f]]$normalize)) spec[[f]]$normalize <- TRUE
+      } # end f loop
       set(data_name, spec)
       next
     }
@@ -2211,7 +2388,8 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   } # end prefix loop
 
   invisible(NULL)
-}
+
+} # end function
 
 #' Fill in the optional modules when they were not set up
 #'
@@ -2241,7 +2419,9 @@ fill_optional_modules <- function(data,
 
   # lists built before the movement random effects existed have none
   if(!is.null(data$use_fixed_movement) && is.null(data$move_year_re)) {
-    for(switch_name in c("move_year_re", "move_age_re", "move_pop_re", "move_seas_re", "move_sex_re", "move_dsem")) data[[switch_name]] <- 0
+    for(switch_name in c("move_year_re", "move_age_re", "move_pop_re", "move_seas_re", "move_sex_re", "move_dsem")) {
+      data[[switch_name]] <- 0
+    } # end switch_name loop
     data$move_pairs <- matrix(0, nrow = 0, ncol = 2)
     data$move_pe_block <- numeric(0)
     data$move_pop_block <- rep(NA, data$n_pop)
@@ -2273,12 +2453,12 @@ fill_optional_modules <- function(data,
          "between regions and the population dynamics are not defined. Call it, or use one region.")
   }
 
-  il <- list(data = data, par = parameters, map = mapping, verbose = FALSE, store_config = FALSE)
+  tmp_list <- list(data = data, par = parameters, map = mapping, verbose = FALSE, store_config = FALSE)
 
   # one region, so movement is the identity and every movement parameter is mapped off
-  if(need_move) il <- Setup_Mod_Movement(il, use_fixed_movement = 1)
-  if(need_tag) il <- Setup_Mod_Tagging(il) # every fleet off, so the tagging likelihood drops out
+  if(need_move) tmp_list <- Setup_Mod_Movement(tmp_list, use_fixed_movement = 1)
+  if(need_tag) tmp_list <- Setup_Mod_Tagging(tmp_list) # every fleet off, so the tagging likelihood drops out
 
-  return(list(data = il$data, par = il$par, map = il$map))
+  return(list(data = tmp_list$data, par = tmp_list$par, map = tmp_list$map))
 
 } # end function

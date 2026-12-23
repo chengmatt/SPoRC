@@ -1,5 +1,5 @@
 # The simulator draws each index under the fleet's own error structure. Three layers are checked
-# apart: the factor decomposition that turns a fixed covariance into per-cell draw parameters, the
+# apart, i.e. the factor decomposition that turns a fixed covariance into per-cell draw parameters, the
 # validation and storage in setup, and the population-specific blocks that read the fleet's form.
 
 library(SPoRC)
@@ -37,7 +37,7 @@ test_that("cov_to_factor preserves marginal scale and approximates a one-factor 
 
 test_that("build_idx_factor positions covariance rows the way the model collects observations", {
 
-  # gappy use flags across two regions: the model scans use == 1 in array order
+  # gappy use flags across two regions, since the model scans use == 1 in array order
   # (region fastest, then year, then season), so the covariance rows must too
   n_regions <- 2
   n_yrs <- 5
@@ -232,7 +232,7 @@ test_that("Setup_Sim_Fishing and Setup_Sim_Survey validate and store the mvn rou
 
 `%||%` <- function(a, b) if(is.null(a)) b else a
 
-# one small operating model shared below: one population, one region, 15 years, 6 ages and two
+# one small operating model shared below, with one population, one region, 15 years, 6 ages and two
 # replicates, simulated once per survey error structure and kept
 index_error_om <- local({
   cached <- list()

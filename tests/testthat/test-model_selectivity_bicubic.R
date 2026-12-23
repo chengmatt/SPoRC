@@ -1,5 +1,5 @@
 # A bicubic selectivity surface over year and age nodes, for fishery, survey and retention
-# curves: the node grid through setup, the year blocks, and the smoothness penalties.
+# curves, i.e. the node grid through setup, the year blocks, and the smoothness penalties.
 
 library(SPoRC)
 library(testthat)

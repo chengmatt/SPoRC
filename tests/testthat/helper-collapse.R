@@ -1,4 +1,4 @@
-# Test setups for the collapse tests: the same population described at two resolutions, so the finer
+# Test setups for the collapse tests, with the same population described at two resolutions, so the finer
 # description must reproduce the coarser one.
 #
 # The likelihoods are switched off. A finer model has more observations and a different jnLL by
@@ -114,7 +114,7 @@ expect_collapses <- function(coarse, fine, label,
 #' Fit a small model at chosen dimensions
 #'
 #' @param nr,nx,nf,np Regions, sexes, fishery fleets, populations.
-#' @param n_yrs,n_ages Time series and age range. Small: these are fitted, and
+#' @param n_yrs,n_ages Time series and age range. Small, since these are fitted, and
 #'   what is being tested is structure rather than estimation quality.
 #'
 #' @return List with the input list, the fit, and its sdreport.

@@ -1,4 +1,4 @@
-# extend_years and do_runs_test checked against the packages they used to call: abind directly, and
+# extend_years and do_runs_test checked against the packages they used to call, i.e. abind directly, and
 # randtests through do_runs_test outputs saved from its version (runs_test_reference.rds).
 
 library(testthat)
@@ -56,14 +56,14 @@ test_that("the nLL table is drawn with gridExtra and cowplot, and left NULL with
   nLL_data <- list(dusky_rtmb_model$data)
   nLL_rep <- list(dusky_rtmb_model$rep)
 
-  # both packages installed: a drawn table
+  # both packages installed, so a drawn table
   if(requireNamespace("gridExtra", quietly = TRUE) && requireNamespace("cowplot", quietly = TRUE)) {
     out <- SPoRC::get_nLL_plot(data = nLL_data, rep = nLL_rep, model_names = "dusky")
     expect_length(out, 2)
     expect_s3_class(out[[2]], "ggplot")
   }
 
-  # neither installed: same bar chart, no table
+  # neither installed, so same bar chart, no table
   nLL_plot_no_tables <- SPoRC::get_nLL_plot
   environment(nLL_plot_no_tables) <- list2env(list(requireNamespace = function(package, ...) !package %in% c("gridExtra", "cowplot")),
                                               parent = asNamespace("SPoRC"))

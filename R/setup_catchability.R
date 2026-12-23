@@ -1,6 +1,6 @@
 # Stage 1 of 3: model setup
 #
-# Catchability deviations: each year's deviation from a fleet's block catchability, under iid,
+# Catchability deviations, each year's deviation from a fleet's block catchability, under iid,
 # random walk, ar1 or a dsem. Used by both the fishery and the survey setups.
 
 #' Catchability deviation arrays a dsem can set from its arrows alone
@@ -57,7 +57,11 @@ do_q_devs_mapping <- function(input_list, q_model, sigma_q_spec, q_rho_spec, pre
   dev_counter <- 0
   for(f in 1:n_fleets) {
     if(q_model[f] == 1) next # "none", so this fleet has no deviations at all
-    active_years <- if(is.null(q_re_years) || is.null(q_re_years[[f]])) seq_len(n_yr) else sort(union(q_re_years[[f]], proj_years))
+    if(is.null(q_re_years) || is.null(q_re_years[[f]])) {
+      active_years <- seq_len(n_yr)
+    } else {
+      active_years <- sort(union(q_re_years[[f]], proj_years))
+    }
     for(r in 1:n_regions) {
       has_data <- sum(use_arr[r,,,f]) > 0 || (!is.null(use_pop_arr) && sum(use_pop_arr[,r,,,f]) > 0)
       if(!has_data) next
@@ -120,7 +124,7 @@ renumber_map_levels <- function(x) {
   if(!any(keep)) return(x)
   x[keep] <- match(x[keep], sort(unique(x[keep])))
   return(x)
-}
+} # end function
 
 #' Set up catchability deviations for a fishery or survey
 #'
@@ -176,7 +180,7 @@ setup_q_devs <- function(input_list,
   q_model_val <- match(q_model, forms)
   blocks_arr <- input_list$data[[paste0(prefix, "_q_blocks")]]
 
-  # q_re_years: a list of one integer vector (or NULL) per fleet, indexing data$years
+  # q_re_years is a list of one integer vector (or NULL) per fleet, indexing data$years
   n_yr_fit <- length(input_list$data$years)
   if(!is.null(q_re_years)) {
     if(!is.list(q_re_years)) stop(prefix, "_q_re_years must be a list of one element per fleet (or NULL).")
@@ -184,8 +188,9 @@ setup_q_devs <- function(input_list,
     for(f in 1:n_fleets) {
       yrs_f <- q_re_years[[f]]
       if(is.null(yrs_f)) next
-      if(!all(yrs_f %in% seq_len(n_yr_fit)) || length(yrs_f) == 0)
+      if(!all(yrs_f %in% seq_len(n_yr_fit)) || length(yrs_f) == 0) {
         stop(prefix, "_q_re_years[[", f, "]] must index the model years (1 to ", n_yr_fit, ").")
+      }
       if(q_model_val[f] == 1) collect_message(prefix, "_q_re_years[[", f, "]] is ignored: ", fleet_label, " ", f, " has ", prefix, "_q_model = 'none'.")
     } # end f loop
   }
@@ -205,7 +210,9 @@ setup_q_devs <- function(input_list,
 
   } # end f loop
 
-  for(f in 1:n_fleets) collect_message(paste0("Catchability deviations for ", fleet_label, " ", f, " are: ", q_model[f]))
+  for(f in 1:n_fleets) {
+    collect_message(paste0("Catchability deviations for ", fleet_label, " ", f, " are: ", q_model[f]))
+  } # end f loop
 
   # a dsem fleet gets its density from the arrows, so its own sigma is fixed and not penalized
   if(any(q_model_val == 5)) {

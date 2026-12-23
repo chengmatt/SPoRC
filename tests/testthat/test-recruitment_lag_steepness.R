@@ -42,7 +42,7 @@ rec_lag_report <- function(...) {
   suppressWarnings(suppressMessages(fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)))$rep
 }
 
-# unfished spawning biomass summed by hand: R0 recruits dying at natural mortality, the last age a plus group
+# unfished spawning biomass summed by hand, with R0 recruits dying at natural mortality, the last age a plus group
 rec_lag_unfished_ssb <- function(il) {
 
   n_ages <- rec_lag_n_ages

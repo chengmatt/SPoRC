@@ -1,4 +1,4 @@
-# One-step-ahead composition residuals: what pack_comp_osa writes for each likelihood, and
+# One-step-ahead composition residuals, i.e. what pack_comp_osa writes for each likelihood, and
 # that eval_comp_osa reads it back and prefers the proportions the data were drawn from.
 
 library(SPoRC)

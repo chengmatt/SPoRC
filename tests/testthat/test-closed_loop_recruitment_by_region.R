@@ -1,4 +1,4 @@
-# The unfished recruitment a closed loop operating model is conditioned on, by region: the fit's unfished
+# The unfished recruitment a closed loop operating model is conditioned on, by region, i.e. the fit's unfished
 # recruitment times the region's share of recruits (1e-10), in every fitted and closed loop year and replicate.
 
 library(SPoRC)

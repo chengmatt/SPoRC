@@ -348,7 +348,7 @@ tests to be run before a merge.
 | `diag_runs_test.R` | 3 | `diag_runs_test`, `replaced_dependencies`, `diag_postfit_dusky` |
 | `model_biomass.R` | 233 | `unfished_equilibrium_natal_homing`, `spawning_biomass_hand`, `integration_move_timing_diffusion`, `integration_move_timing_om_em_parity`, `integration_move_timing_selftest`, `refpts_msy_seas_yield` |
 | `model_distributions.R` | 222 | `model_distributions`, `sim_om_em_lockstep`, `sweep_option_wiring`, `at_age_dimensions`, `lik_edge_cases_hand`, `logistnormal_miss0` |
-| `model_fit.R` | 211 | `model_fit_tape_config`, `model_fit_newton_hessian_diff`, `model_fit_sdrep_checks`, `projection_internal`, `diag_retrospective_projection`, `projection_internal_naa_state` |
+| `model_fit.R` | 211 | `model_fit_tape_config`, `model_fit_sdrep_checks`, `projection_internal`, `diag_retrospective_projection`, `projection_internal_naa_state` |
 | `model_growth.R` | 26 | `selftest_growth_re`, `dsem_iid_equivalence`, `diag_osa_internal_consistency`, `sim_om_em_lockstep`, `dsem_sim_derived`, `selftest_index_ages` |
 | `model_init_naa.R` | 216 | `init_naa_brute_force`, `model_init_naa`, `catch_to_F_om`, `model_unfished_equilibrium_movement`, `integration_move_timing_om_em_parity`, `integration_move_timing_diffusion` |
 | `model_lik_at_age.R` | 213 | `at_age_ageing_error`, `at_age_dimensions`, `lik_correlation_bias_correction_hand`, `at_age_type_year_varying`, `at_age_observations`, `sim_at_age_pop_seas` |

@@ -25,7 +25,7 @@ test_that("two positions sharing a level still share after the rebuild", {
 })
 
 test_that("the profile does not free more parameters than the fitted model estimated", {
-  # Three free parameters in the fitted map: one shared across positions 1 and 4, plus
+  # Three free parameters in the fitted map, i.e. one shared across positions 1 and 4, plus
   # positions 3 and 6. Fixing position 6 leaves two.
   fitted_map <- factor(c("1", NA, "2", "1", NA, "3"))
   prof_map <- SPoRC:::build_profile_map(par_array, fitted_map, 6)

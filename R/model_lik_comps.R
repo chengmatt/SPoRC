@@ -19,8 +19,8 @@
 #' @keywords internal
 comp_mltnml_term = function(obs_w, props, const) {
   empty = as.numeric(obs_w) == 0 # an empty bin owes nothing, so keep its log finite
-  sum(obs_w * log(props + const + empty))
-}
+  return(sum(obs_w * log(props + const + empty)))
+} # end function
 
 #' Composition likelihood for one year and fleet
 #'
@@ -131,7 +131,11 @@ Get_Comp_Likelihoods = function(Exp,
   # an aggregated composition is the whole model's, every region and sex summed, so it is read
   # before the per-region inputs are cut down to the regions with observations
   Exp_all = 0
-  for(r in 1:n_regions) for(s in 1:n_sexes) Exp_all = Exp_all + Exp[r,,s] # expected numbers by bin
+  for(r in 1:n_regions) {
+    for(s in 1:n_sexes) {
+      Exp_all = Exp_all + Exp[r,,s] # expected numbers by bin
+    } # end s loop
+  } # end r loop
 
   # Filter every per-region input down to the regions that have observations, so the
   # loop index r lines up across Obs/Exp/ISS/Wt_Mltnml/ln_theta/LN_corr_pars
@@ -179,7 +183,12 @@ Get_Comp_Likelihoods = function(Exp,
     } # end if multinomial likelihood
 
     if(Likelihood_Type == 1) {
-      tmp_Obs = if(comp_const_obs == 1) (Obs[1,,1] + const) / sum(Obs[1,,1] + const) else Obs[1,,1] / sum(Obs[1,,1]) # Normalize observed values
+      # Normalize observed values
+      if(comp_const_obs == 1) {
+        tmp_Obs = (Obs[1,,1] + const) / sum(Obs[1,,1] + const)
+      } else {
+        tmp_Obs = Obs[1,,1] / sum(Obs[1,,1])
+      }
       tmp_Exp = (tmp_Exp + const) / (1 + length(tmp_Exp) * const) # Normalize expected values (lgamma can't take 0s), tmp_Exp sums to one
       comp_nLL[1,1] = -1 * ddirmult(obs = tmp_Obs, pred = tmp_Exp, Ntotal = ISS[1,1], ln_theta = ln_theta_agg, TRUE) # Dirichlet Multinomial likelihood
     } # end if dirichlet multinomial
@@ -268,7 +277,12 @@ Get_Comp_Likelihoods = function(Exp,
         } # end if multinomial likelihood
 
         if(Likelihood_Type == 1) {
-          tmp_Obs = if(comp_const_obs == 1) (Obs[r,,s] + const) / sum(Obs[r,,s] + const) else Obs[r,,s] / sum(Obs[r,,s]) # Normalize observed temporary variable
+          # Normalize observed temporary variable
+          if(comp_const_obs == 1) {
+            tmp_Obs = (Obs[r,,s] + const) / sum(Obs[r,,s] + const)
+          } else {
+            tmp_Obs = Obs[r,,s] / sum(Obs[r,,s])
+          }
           tmp_Exp = (tmp_Exp + const) / (1 + length(tmp_Exp) * const) # Normalize expected temporary variable (lgamma can't take 0s), tmp_Exp sums to one
           comp_nLL[r,s] = -1 * ddirmult(tmp_Obs, tmp_Exp, ISS[r,s], ln_theta[r,s], TRUE) # Dirichlet Multinomial likelihood
         } # end if dirichlet multinomial
@@ -362,7 +376,12 @@ Get_Comp_Likelihoods = function(Exp,
 
       if(Likelihood_Type == 1) {
         # see the split by sex case for why the constant is optional on the observed side
-        tmp_Obs = if(comp_const_obs == 1) as.vector((Obs[r,,] + const) / sum(Obs[r,,] + const)) else as.vector(Obs[r,,] / sum(Obs[r,,])) # Normalize observed temporary variable
+        # Normalize observed temporary variable
+        if(comp_const_obs == 1) {
+          tmp_Obs = as.vector((Obs[r,,] + const) / sum(Obs[r,,] + const))
+        } else {
+          tmp_Obs = as.vector(Obs[r,,] / sum(Obs[r,,]))
+        }
         tmp_Exp = (tmp_Exp + const) / (1 + length(tmp_Exp) * const) # normalize temporary expected variable, tmp_Exp sums to one
         comp_nLL[r,1] = -1 * ddirmult(tmp_Obs, tmp_Exp, ISS[r,1], ln_theta[r,1], TRUE) # Dirichlet Multinomial likelihood
       } # end if dirichlet multinomial
@@ -551,11 +570,15 @@ Get_Comp_Likelihoods_OSA = function(Exp,
   comp_nLL = RTMB::AD(comp_nLL)
   dim(comp_nLL) = c(n_regions, n_sexes)
 
-  # predicted quantities: reshaped and cut down to the observed regions, not registered. an aggregated
+  # predicted quantities, reshaped and cut down to the observed regions, not registered. an aggregated
   # composition is the whole model's, so it is summed over every region and sex first
   Exp          = array(Exp,          dim = c(n_regions, n_model_bins, n_sexes))
   Exp_all      = 0
-  for(r in 1:n_regions) for(s in 1:n_sexes) Exp_all = Exp_all + Exp[r,,s] # expected numbers by bin
+  for(r in 1:n_regions) {
+    for(s in 1:n_sexes) {
+      Exp_all = Exp_all + Exp[r,,s] # expected numbers by bin
+    } # end s loop
+  } # end r loop
   Exp          = Exp[used, , , drop = FALSE]
   ISS          = array(ISS,          dim = c(n_regions, n_sexes))[used, , drop = FALSE]
   ln_theta     = array(ln_theta,     dim = c(n_regions, n_sexes))[used, , drop = FALSE]
@@ -690,7 +713,8 @@ Get_Comp_Likelihoods_OSA = function(Exp,
   } # end Comp_Type 2
 
   return(comp_nLL)
-}
+
+} # end function
 
 # One Step Ahead Residual Packing -------------------------------------------
 
@@ -761,21 +785,21 @@ pack_comp_osa = function(
       stop("bin selection array has ", nrow(BinsArr), " rows but the observations have ", n_obs_bins,
            " bins. The *_bins argument must be indexed on the observed bins of the data source it restricts.")
     }
-    which(BinsArr[,f] == 1)
+    return(which(BinsArr[,f] == 1))
   }
 
   fam_of = function(like_type) if(like_type %in% c(0,1)) "discrete" else "continuous"
 
-  # additive log-ratio: drop last element as reference
+  # additive log-ratio, drop last element as reference
   alr = function(p) log(p[-length(p)]) - log(p[length(p)])
 
   # build the per-element label rows for one accepted (p,y,f,seas) group,
-  # mirroring the exact element order used to build 'g' below
-  make_labels = function(used, n_ru, ct, like_type, p, y, seas, f, len) {
+  # mirroring the exact element order used to build 'obs_counts' below
+  make_labels = function(used, n_ru, comp_type, like_type, p, y, seas, f, len) {
     fit_bins = bins_of(f)   # true observed bin numbers, so labels stay comparable across fleets
     n_bins   = length(fit_bins)
-    if(like_type %in% c(0,1)) { # discrete: every fitted bin retained
-      if(ct == 0) {
+    if(like_type %in% c(0,1)) { # discrete, so every fitted bin is retained
+      if(comp_type == 0) {
         region = rep(used[1], n_bins)
         sex = rep(1, n_bins)
         bin = fit_bins
@@ -784,22 +808,22 @@ pack_comp_osa = function(
         region = rep(used, times = n_bins * n_sexes)
         bin    = rep(rep(fit_bins, each = n_ru), times = n_sexes)
         sex    = rep(1:n_sexes, each = n_ru * n_bins)
-        if(ct == 1) {
-          # split by sex: each (region,sex) is its own independent multinomial,
+        if(comp_type == 1) {
+          # split by sex, so each (region,sex) is its own independent multinomial,
           # so each has its own redundant/determined bin.
           last_in_group = (bin == fit_bins[n_bins])
         } else {
-          # ct == 2, joint by sex: the whole [bin x sex] stack per region is one multinomial, so only
+          # ct == 2, joint by sex, so the whole [bin x sex] stack per region is one multinomial, so only
           # the single last cell is determined, not one per sex
           last_in_group = (bin == fit_bins[n_bins]) & (sex == n_sexes)
         }
       }
-    } else { # continuous (LN): reference bin already ALR-dropped during packing
-      if(ct == 0) {
+    } else { # continuous (LN), where the reference bin is already ALR-dropped during packing
+      if(comp_type == 0) {
         region = rep(used[1], n_bins - 1)
         sex = rep(1, n_bins - 1)
         bin = fit_bins[-n_bins]
-      } else if(ct == 1) {
+      } else if(comp_type == 1) {
         region = rep(used, times = (n_bins - 1) * n_sexes)
         bin    = rep(rep(fit_bins[-n_bins], each = n_ru), times = n_sexes)
         sex    = rep(1:n_sexes, each = n_ru * (n_bins - 1))
@@ -812,7 +836,7 @@ pack_comp_osa = function(
       }
       last_in_group = rep(FALSE, len)
     }
-    data.frame(
+    return(data.frame(
       pop = p,
       region = region,
       year = y,
@@ -820,11 +844,11 @@ pack_comp_osa = function(
       fleet = f,
       sex = sex,
       bin = bin,
-      comp_type = ct,
+      comp_type = comp_type,
       likelihood_type = like_type,
       family = family,
       last_in_group = last_in_group
-    )
+    ))
   }
 
   clean = list()
@@ -836,7 +860,7 @@ pack_comp_osa = function(
         for(seas in 1:n_seas) {
           use_vec = if(pop) UseArr[p, , y, seas, f] else UseArr[, y, seas, f]
           if(sum(use_vec) >= 1) {
-            ct   = TypeMat[y, f]
+            comp_type = TypeMat[y, f]
             like_type   = LikeTypeVec[f]
             used = which(use_vec == 1)
             n_ru = length(used)
@@ -852,86 +876,89 @@ pack_comp_osa = function(
             if(n_bins < n_obs_bins) obs_slice = obs_slice[, fit_bins, , drop = FALSE]
 
             if(like_type %in% c(0,1)) {
-              # Discrete: scale to counts
-              if(ct == 2) {
-                # Joint by sex: the true sample is one joint draw across sexes
+              # Discrete, so scale to counts
+              if(comp_type == 2) {
+                # Joint by sex, so the true sample is one joint draw across sexes
                 for(rr in 1:n_ru) {
                   r_orig = used[rr]
                   iss = if(pop) ISSArr[p, r_orig, y, seas, 1, f] else ISSArr[r_orig, y, seas, 1, f]
                   wt  = if(pop) WtArr[p, r_orig, y, seas, 1, f]  else WtArr[r_orig, y, seas, 1, f]
-                  v   = as.vector(obs_slice[rr, , ])             # bin-fastest-then-sex
-                  pr  = (v + addtocomp) / sum(v + addtocomp)
-                  if(like_type == 0) v = round(pr * iss * wt)  # multinomial
-                  if(like_type == 1) v = round(pr * iss)       # DM (no Wt)
-                  for(s in 1:n_sexes) obs_slice[rr, , s] = v[((s - 1) * n_bins + 1):(s * n_bins)]
-                }
+                  obs_row = as.vector(obs_slice[rr, , ])             # bin-fastest-then-sex
+                  obs_prop = (obs_row + addtocomp) / sum(obs_row + addtocomp)
+                  if(like_type == 0) obs_row = round(obs_prop * iss * wt)  # multinomial
+                  if(like_type == 1) obs_row = round(obs_prop * iss)       # DM (no Wt)
+                  for(s in 1:n_sexes) {
+                    obs_slice[rr, , s] = obs_row[((s - 1) * n_bins + 1):(s * n_bins)]
+                  } # end s loop
+                } # end rr loop
               } else {
-                # Aggregated (ct 0) / split by region and sex (ct 1): each
+                # Aggregated (ct 0) / split by region and sex (ct 1), so each
                 # region/sex cell is its own independent sample.
                 for(rr in 1:n_ru) {
                   r_orig = used[rr]
                   for(s in 1:n_sexes) {
                     iss = if(pop) ISSArr[p, r_orig, y, seas, s, f] else ISSArr[r_orig, y, seas, s, f]
                     wt  = if(pop) WtArr[p, r_orig, y, seas, s, f]  else WtArr[r_orig, y, seas, s, f]
-                    pr  = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
-                    if(like_type == 0) obs_slice[rr, , s] = round(pr * iss * wt)  # multinomial
-                    if(like_type == 1) obs_slice[rr, , s] = round(pr * iss)       # DM (no Wt)
-                  }
-                }
+                    obs_prop = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
+                    if(like_type == 0) obs_slice[rr, , s] = round(obs_prop * iss * wt)  # multinomial
+                    if(like_type == 1) obs_slice[rr, , s] = round(obs_prop * iss)       # DM (no Wt)
+                  } # end s loop
+                } # end rr loop
               }
-              g = if(ct == 0) as.vector(obs_slice[1, , 1]) else as.vector(obs_slice)
+              obs_counts = if(comp_type == 0) as.vector(obs_slice[1, , 1]) else as.vector(obs_slice)
 
             } else {
-              # Continuous (LN): ALR-transform per block, drop reference bin
+              # Continuous (LN), so ALR-transform per block, drop reference bin
               # Layout mirrors the discrete path so the likelihood(just n_bins-1 instead of n_bins):
               #   ct 0: single vector, length n_bins-1
               #   ct 1: [n_ru, n_bins-1, n_sexes] as.vector (region-fastest)
               #   ct 2: per region, ALR of the full [bin x sex] stack (length n_bins*n_sexes-1), region-fastest via seq
-              if(ct == 0) {
-                pr = (obs_slice[1, , 1] + addtocomp) / sum(obs_slice[1, , 1] + addtocomp)
-                g  = alr(as.vector(pr))
-              } else if(ct == 1) {
+              if(comp_type == 0) {
+                obs_prop = (obs_slice[1, , 1] + addtocomp) / sum(obs_slice[1, , 1] + addtocomp)
+                obs_counts = alr(as.vector(obs_prop))
+              } else if(comp_type == 1) {
                 # ALR each (region,sex) -> [n_ru, n_bins-1, n_sexes], as.vector col-major
                 arr = array(0, dim = c(n_ru, n_bins - 1, n_sexes))
                 arr = RTMB::AD(arr)
                 dim(arr) = c(n_ru, n_bins - 1, n_sexes)
                 for(rr in 1:n_ru) {
                   for(s in 1:n_sexes) {
-                    pr = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
-                    arr[rr, , s] = alr(as.vector(pr))
-                  }
-                }
-                g = as.vector(arr)          # region-fastest, matches strided idx
+                    obs_prop = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
+                    arr[rr, , s] = alr(as.vector(obs_prop))
+                  } # end s loop
+                } # end rr loop
+                obs_counts = as.vector(arr)          # region-fastest, matches strided idx
               } else {
-                # joint: per region ALR of the [bin x sex] stack, stored [n_ru, n_bins*n_sexes - 1]
+                # joint, the per region ALR of the [bin x sex] stack, stored [n_ru, n_bins*n_sexes - 1]
                 # and as.vector region-fastest, matching the idx = seq(from=r, by=n_ru, ...) below
                 Lred = n_bins * n_sexes - 1
                 arr = array(0, dim = c(n_ru, Lred))
                 arr = RTMB::AD(arr)
                 dim(arr) = c(n_ru, Lred)
                 for(rr in 1:n_ru) {
-                  v  = as.vector(obs_slice[rr, , ])           # bin-fastest-then-sex
-                  pr = (v + addtocomp) / sum(v + addtocomp)
-                  arr[rr, ] = alr(pr)
-                }
-                g = as.vector(arr)          # region-fastest
+                  obs_row = as.vector(obs_slice[rr, , ])           # bin-fastest-then-sex
+                  obs_prop = (obs_row + addtocomp) / sum(obs_row + addtocomp)
+                  arr[rr, ] = alr(obs_prop)
+                } # end rr loop
+                obs_counts = as.vector(arr)          # region-fastest
               }
             }
 
-            clean[[length(clean) + 1]] = g
+            clean[[length(clean) + 1]] = obs_counts
             if(return_labels) {
-              label_rows[[length(label_rows) + 1]] = make_labels(used, n_ru, ct, like_type, p, y, seas, f, length(g))
+              label_rows[[length(label_rows) + 1]] = make_labels(used, n_ru, comp_type, like_type, p, y, seas, f, length(obs_counts))
             }
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
   if(length(clean) == 0) return(NULL)
   vec = do.call(c, clean)
   if(!return_labels) return(vec)
-  list(vec = vec, labels = do.call(rbind, label_rows))
-}
+  return(list(vec = vec, labels = do.call(rbind, label_rows)))
+
+} # end function
 
 #' Composition negative log likelihood from the packed OSA vector
 #'
@@ -1015,14 +1042,18 @@ eval_comp_osa = function(
       stop("bin selection array has ", nrow(BinsArr), " rows but the observations have ", n_obs_bins,
            " bins. The *_bins argument must be indexed on the observed bins of the data source it restricts.")
     }
-    which(BinsArr[,f] == 1)
+    return(which(BinsArr[,f] == 1))
   }
 
   d = dim(nLL_arr)
-  if(zero_init) nLL_arr = RTMB::AD(as.vector(nLL_arr) * 0)
-  else          nLL_arr = RTMB::AD(as.vector(nLL_arr))
+  if(zero_init) {
+    nLL_arr = RTMB::AD(as.vector(nLL_arr) * 0)
+  } else {
+    nLL_arr = RTMB::AD(as.vector(nLL_arr))
+  }
   dim(nLL_arr) = d
 
+  # loop in the order the observations were packed
   k = 1
   for(p in 1:n_pop) {
     for(y in 1:n_yrs) {
@@ -1033,7 +1064,7 @@ eval_comp_osa = function(
           use_vec = if(pop) UseArr[p, , y, seas, f] else UseArr[, y, seas, f]
           if(sum(use_vec) >= 1) {
 
-            ct   = TypeMat[y, f]
+            comp_type = TypeMat[y, f]
             like_type   = LikeTypeVec[f]
             n_ru = sum(use_vec == 1)
 
@@ -1042,16 +1073,20 @@ eval_comp_osa = function(
 
             # slice length depends on family + comp type (LN drops ALR reference)
             if(like_type %in% c(0,1)) {
-              slice_length = if(ct == 0) n_bins else n_ru * n_bins * n_sexes
+              slice_length = if(comp_type == 0) n_bins else n_ru * n_bins * n_sexes
             } else { # LN
-              if(ct == 0)      slice_length = (n_bins - 1)
-              else if(ct == 1) slice_length = n_ru * (n_bins - 1) * n_sexes
-              else             slice_length = n_ru * (n_bins * n_sexes - 1)
+              if(comp_type == 0) {
+                slice_length = (n_bins - 1)
+              } else if(comp_type == 1) {
+                slice_length = n_ru * (n_bins - 1) * n_sexes
+              } else {
+                slice_length = n_ru * (n_bins * n_sexes - 1)
+              }
             }
 
             active_obs_slice = tracked[seq.int(from = k, length.out = slice_length)]
 
-            AE = if(is.null(AgeingErrorFn)) NA else AgeingErrorFn(y, f)
+            tmp_AgeingError = if(is.null(AgeingErrorFn)) NA else AgeingErrorFn(y, f)
 
             ISS_g          = if(pop) ISSArr[p, , y, seas, , f] else ISSArr[, y, seas, , f]
             ln_theta_g     = if(pop) lnThetaArr[p, , , f]      else lnThetaArr[, , f]
@@ -1067,30 +1102,34 @@ eval_comp_osa = function(
               ln_theta_agg = ln_theta_agg_g,
               LN_corr_pars = LNcorr_g,
               LN_corr_pars_agg = LNcorr_agg_g,
-              Comp_Type = ct,
+              Comp_Type = comp_type,
               Likelihood_Type = like_type,
               n_regions = n_regions,
               n_model_bins = n_model_bins,
               n_obs_bins = n_obs_bins,
               n_sexes = n_sexes,
               age_or_len = age_or_len,
-              AgeingError = AE,
+              AgeingError = tmp_AgeingError,
               use = use_vec,
               addtocomp = addtocomp,
               comp_bins = if(n_bins < n_obs_bins) fit_bins else NULL
             )
 
-            if(pop) nLL_arr[p, , y, seas, , f] = comp_out
-            else    nLL_arr[, y, seas, , f]    = comp_out
+            if(pop) {
+              nLL_arr[p, , y, seas, , f] = comp_out
+            } else {
+              nLL_arr[, y, seas, , f]    = comp_out
+            }
 
             k = k + slice_length
           }
-        }
-      }
-    }
-  }
-  nLL_arr
-}
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
+  return(nLL_arr)
+
+} # end function
 
 #' Expected composition numbers for the seasons an observation is fit to
 #'
@@ -1114,11 +1153,17 @@ eval_comp_osa = function(
 get_seas_comp_exp = function(ExpArr, y, seas, f, seas_agg, p = NULL) {
 
   if(is.null(p)) { # regional, summed across populations
-    if(seas_agg == 1) apply(ExpArr[,,y,,,,f, drop = FALSE], c(2,5,6), sum)
-    else apply(ExpArr[,,y,seas,,,f, drop = FALSE], 2:7, sum)
+    if(seas_agg == 1) {
+      apply(ExpArr[,,y,,,,f, drop = FALSE], c(2,5,6), sum)
+    } else {
+      apply(ExpArr[,,y,seas,,,f, drop = FALSE], 2:7, sum)
+    }
   } else {
-    if(seas_agg == 1) apply(ExpArr[p,,y,,,,f, drop = FALSE], c(2,5,6), sum)
-    else ExpArr[p,,y,seas,,,f]
+    if(seas_agg == 1) {
+      apply(ExpArr[p,,y,,,,f, drop = FALSE], c(2,5,6), sum)
+    } else {
+      ExpArr[p,,y,seas,,,f]
+    }
   }
 
 } # end get_seas_comp_exp
@@ -1339,8 +1384,9 @@ get_comp_source_nLL = function(
 
   } # end regional data source
 
-  nLL_arr
-}
+  return(nLL_arr)
+
+} # end function
 
 #' Pack one composition data source for OSA residuals
 #'
@@ -1415,8 +1461,9 @@ pack_comp_source_osa = function(
     BinsArr = BinsArr # bins this data source is fit over
   )
 
-  list(discrete = tracked_discrete, continuous = tracked_continuous)
-}
+  return(list(discrete = tracked_discrete, continuous = tracked_continuous))
+
+} # end function
 
 #' Evaluate one composition data source from its OSA observation vectors
 #'
@@ -1478,9 +1525,9 @@ eval_comp_source_osa = function(
   # predicted numbers in one cell, summed across populations unless the data source is population-specific
   if(pop) {
     ExpArrFn = function(p, y, seas, f) {
-      e = get_seas_comp_exp(ExpArr, y, seas, f, seas_agg[f], p)
-      dim(e) = c(n_regions, n_model_bins, n_sexes)
-      e
+      tmp_exp = get_seas_comp_exp(ExpArr, y, seas, f, seas_agg[f], p)
+      dim(tmp_exp) = c(n_regions, n_model_bins, n_sexes)
+      return(tmp_exp)
     }
   } else {
     ExpArrFn = function(p, y, seas, f) get_seas_comp_exp(ExpArr, y, seas, f, seas_agg[f])
@@ -1554,5 +1601,6 @@ eval_comp_source_osa = function(
 
   } # end continuous fleets
 
-  nLL_arr
-}
+  return(nLL_arr)
+
+} # end function

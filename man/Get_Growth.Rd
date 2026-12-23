@@ -140,7 +140,7 @@ A list with:
 \description{
 Builds the size-age transition (age-length key) arrays and, when \code{derive_waa = 1},
 weight at age from the growth parameters, for every year. Each fleet has its own key and
-weight at age, evaluated at that fleet's timing in the season: fishery fleets at mid
+weight at age, evaluated at that fleet's timing in the season, with fishery fleets at mid
 season, surveys at \code{t_srv}, and spawning at \code{t_spawn}.
 }
 \section{Time variation}{

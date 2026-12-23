@@ -1,4 +1,4 @@
-# Movement deviations: which cells share one, that a region's deviation reaches every edge
+# Movement deviations, i.e. which cells share one, that a region's deviation reaches every edge
 # touching it, and the Kronecker process error density against a normal density worked by hand.
 
 library(SPoRC)
@@ -114,7 +114,7 @@ test_that("each switch says what varies, and a block list shares within its bloc
   expect_equal(n_levels(m$data$map_move_devs), n_pairs * n_yrs)
   expect_true(all(is.na(m$map$move_pe_pars)))
 
-  # blocks within a dim: the sexes in a block share, and a block per level is iid
+  # blocks within a dim, so the sexes in a block share, and a block per level is iid
   expect_equal(map_re(il, year = "iid", sex = list(1:2))$data$map_move_devs, map_re(il, year = "iid", sex = "none")$data$map_move_devs)
   expect_equal(map_re(il, year = "iid", pop = list(1, 2))$data$map_move_devs, map_re(il, year = "iid", pop = "iid")$data$map_move_devs)
   three_seas <- make_move_input_list(n_seas = 3)
@@ -150,7 +150,7 @@ test_that("each switch says what varies, and a block list shares within its bloc
   expect_equal(n_levels(m$data$map_move_devs), n_pairs * n_yrs * n_movable * 2 * 2 * 2)
   expect_true(all(is.na(m$map$move_pe_pars)))
 
-  # the active sets: only those levels hold deviations, and a shared dim reads its first active slot
+  # the active sets, where only those levels hold deviations, and a shared dim reads its first active slot
   sub <- make_move_input_list(move_re_years = 2:3, move_re_ages = 3:5)
   m <- map_re(sub, year = "iid", age = "iid")
   expect_equal(n_levels(m$data$map_move_devs), n_pairs * 2 * 3)
@@ -201,7 +201,7 @@ test_that("a CTMC deviation belongs to a region, and only an isolated region los
 })
 
 test_that("a CTMC deviation reaches every edge of its own region", {
-  # the payoff of holding the deviation on preference: raising region 1's preference pulls fish in
+  # the payoff of holding the deviation on preference is that raising region 1's preference pulls fish in
   # from both neighbors at once, where a diffusion deviation would have moved one edge
   A <- matrix(1, 3, 3) - diag(3)
   move_ctmc <- function(devs) {
@@ -262,26 +262,26 @@ test_that("Get_move_PE_loglik matches the density by hand for every form", {
                                move_pe_block = d$move_pe_block, move_pop_block = d$move_pop_block, move_year_block = d$move_year_block,
                                move_seas_block = d$move_seas_block, move_age_block = d$move_age_block, move_sex_block = d$move_sex_block, move_dsem = dsem)
   }
-  # a shared dim is read at its first active slot: population 1, season 1, age 2, sex 1
+  # a shared dim is read at its first active slot, i.e. population 1, season 1, age 2, sex 1
   over_pairs <- function(f) { ll <- 0; for(r in 1:2) for(rr in 1) ll <- ll + f(r, rr); ll }
 
-  # independent everywhere: a plain normal sum over the penalized cells
+  # independent everywhere, i.e. a plain normal sum over the penalized cells
   expect_equal(pen(year = "iid"), over_pairs(function(r, rr) sum(dnorm(move_devs[1,r,rr,,1,2,1], 0, sigma, TRUE))), tolerance = 1e-10)
   expect_equal(pen(age = "iid"), over_pairs(function(r, rr) sum(dnorm(move_devs[1,r,rr,1,1,ages,1], 0, sigma, TRUE))), tolerance = 1e-10)
   expect_equal(pen(year = "iid", age = "iid", sex = "iid"), over_pairs(function(r, rr) sum(dnorm(move_devs[1,r,rr,,1,ages,], 0, sigma, TRUE))), tolerance = 1e-10)
 
-  # a correlation on one dim: an ar1 multivariate normal with marginal sd sigma
+  # a correlation on one dim, i.e. an ar1 multivariate normal with marginal sd sigma
   expect_equal(pen(year = "ar1"), over_pairs(function(r, rr) mvn_logpdf(move_devs[1,r,rr,,1,2,1], s_y^2 * ar1_corr(3, rho_y))), tolerance = 1e-10)
   expect_equal(pen(age = "ar1"), over_pairs(function(r, rr) mvn_logpdf(move_devs[1,r,rr,1,1,ages,1], s_a^2 * ar1_corr(3, rho_a))), tolerance = 1e-10)
   expect_equal(pen(sex = "us"), over_pairs(function(r, rr) mvn_logpdf(move_devs[1,r,rr,1,1,2,], sigma^2 * us_corr(sex_corr, 2))), tolerance = 1e-10)
 
-  # years and ages: the separable covariance, years running fastest in the vector
+  # years and ages, i.e. the separable covariance, years running fastest in the vector
   S_ya <- s_ya^2 * kronecker(ar1_corr(3, rho_a), ar1_corr(3, rho_y))
   expect_equal(pen(year = "ar1", age = "ar1"), over_pairs(function(r, rr) mvn_logpdf(as.vector(move_devs[1,r,rr,,1,ages,1]), S_ya)), tolerance = 1e-10)
   S_y <- s_y^2 * kronecker(diag(3), ar1_corr(3, rho_y))
   expect_equal(pen(year = "ar1", age = "iid"), over_pairs(function(r, rr) mvn_logpdf(as.vector(move_devs[1,r,rr,,1,ages,1]), S_y)), tolerance = 1e-10)
 
-  # every dim at once, with one shared sd: sex, age, season, year and population from slowest to fastest, pairs independent
+  # every dim at once, with one shared sd, over sex, age, season, year and population from slowest to fastest, pairs independent
   S_all <- s_ya^2 * kronecker(us_corr(sex_corr, 2), kronecker(ar1_corr(3, rho_a), kronecker(us_corr(seas_corr, 2), kronecker(ar1_corr(3, rho_y), us_corr(pop_corr, 2)))))
   expect_equal(pen("ar1", "ar1", "us", "us", "us", pe_spec = "est_shared"), over_pairs(function(r, rr) mvn_logpdf(as.vector(move_devs[,r,rr,,,ages,]), S_all)), tolerance = 1e-10)
 

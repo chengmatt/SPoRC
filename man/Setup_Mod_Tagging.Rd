@@ -9,9 +9,9 @@ Setup_Mod_Tagging(
   use_conv_fish_tagging = rep(0, input_list$data$n_fish_fleets),
   conv_tag_release_indicator = NULL,
   conv_tag_max_liberty = 0,
-  conv_tagged_fish = NA,
-  obs_conv_tag_fish_recap = NA,
-  conv_fish_tag_like = NA,
+  conv_tagged_fish = NULL,
+  obs_conv_tag_fish_recap = NULL,
+  conv_fish_tag_like = NULL,
   conv_tag_mixing_period = 1,
   conv_tag_t_tagging = 1,
   use_conv_tag_fishrep_prior = 0,
@@ -43,14 +43,14 @@ matrix \code{[n_conv_tag_cohorts x 3]} (default = \code{NULL}). Required when an
 ignored (default = \code{0}). Must be greater than \code{0} when tagging is used.}
 
 \item{conv_tagged_fish}{Fish released in each cohort \code{[n_conv_tag_cohorts x n_pop x
-n_ages x n_sexes]} (default = \code{NA}). Dimensions not known at release
+n_ages x n_sexes]} (default = \code{NULL}). Dimensions not known at release
 (\code{conv_fish_tag_attr}) put all their fish in index 1 and zero elsewhere.}
 
 \item{obs_conv_tag_fish_recap}{Observed recaptures \code{[conv_tag_max_liberty x n_seas x
 n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets]}
-(default = \code{NA}).}
+(default = \code{NULL}).}
 
-\item{conv_fish_tag_like}{Tag recapture likelihood (default = \code{NA}). Options:
+\item{conv_fish_tag_like}{Tag recapture likelihood (default = \code{NULL}). Options:
 \itemize{
   \item \code{"Poisson"}: Poisson
   \item \code{"NegBin"}: Negative binomial
@@ -95,11 +95,11 @@ release.}
 
 \item{init_conv_tag_mort_spec}{How the initial tag-induced mortality is estimated, one of
 \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-\code{\link{do_conv_init_tag_mort_mapping}}.}
+\code{\link{do_conv_tag_event_mapping}}.}
 
 \item{conv_tag_shed_spec}{How the chronic tag shedding rate is estimated, one of
 \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-\code{\link{do_conv_tag_shed_mapping}}.}
+\code{\link{do_conv_tag_event_mapping}}.}
 
 \item{conv_tagrep_spec}{How the reporting rates are shared, one of \code{"est_all"},
 \code{"est_shared_r"}, \code{"est_shared_f"}, \code{"est_shared_r_f"} or \code{"fix"}

@@ -92,6 +92,7 @@ Setup_Sim_NAA_state <- function(sim_list,
                                 NAA_re_seasons = "annual",
                                 naa_eta_input = NULL) {
 
+  # option names and their integer codes
   codes <- c(none = 0, iid = 1, `1dar1_a` = 2, `1dar1_y` = 3, `2dar1` = 4, `3dcond` = 5, `3dmarg` = 6)
   margin_codes <- c(iid = 0, us = 1)
 
@@ -102,19 +103,23 @@ Setup_Sim_NAA_state <- function(sim_list,
   NAA_re_sex <- convert_to_name(NAA_re_sex, margin_codes, "NAA_re_sex")
   NAA_re_season <- convert_to_name(NAA_re_season, margin_codes, "NAA_re_season")
 
-  if(length(NAA_re) != 1 || !NAA_re %in% names(codes))
+  if(length(NAA_re) != 1 || !NAA_re %in% names(codes)) {
     stop("NAA_re is '", NAA_re, "'. Valid options: ", paste(unique(names(codes)), collapse = ", "))
+  }
 
   for(name in c("NAA_re_pop", "NAA_re_region", "NAA_re_sex", "NAA_re_season")) {
-    v <- get(name)
-    if(length(v) != 1 || !v %in% names(margin_codes))
-      stop(name, " is '", v, "'. Valid options: iid, us")
+    tmp_option <- get(name)
+    if(length(tmp_option) != 1 || !tmp_option %in% names(margin_codes)) {
+      stop(name, " is '", tmp_option, "'. Valid options: iid, us")
+    }
   } # end name loop
 
+  # dimensions
   n_ages <- sim_list$n_ages
   n_yrs <- sim_list$n_yrs
   n_seas <- if(is.null(sim_list$n_seas)) 1 else sim_list$n_seas
 
+  # input into simulation list
   sim_list$NAA_re <- codes[[NAA_re]]
   sim_list$sigmaNAA <- sigmaNAA
   sim_list$naa_rho <- c(age = rho_age, year = rho_year, cohort = rho_cohort)
@@ -127,34 +132,42 @@ Setup_Sim_NAA_state <- function(sim_list,
   sim_list$naa_sex_corr <- sex_corr
   sim_list$naa_season_corr <- season_corr
 
-  # the state covers ages two and older in years two onward, as it does in the estimation model:
+  # the state covers ages two and older in years two onward, as it does in the estimation model, since
   # age one is recruitment and year one at older ages is the initial age structure
   sim_list$naa_re_ages <- if(is.null(NAA_re_ages)) 2:n_ages else NAA_re_ages
   sim_list$naa_re_yrs <- if(is.null(NAA_re_years)) 2:n_yrs else NAA_re_years
 
   # season one is the year boundary, so it alone reproduces the annual state
-  sim_list$naa_re_seas <- if(identical(NAA_re_seasons, "annual")) 1 else
-                          if(identical(NAA_re_seasons, "all")) seq_len(n_seas) else
-                          sort(unique(as.integer(NAA_re_seasons)))
-  if(!all(sim_list$naa_re_seas %in% seq_len(n_seas)))
+  if(identical(NAA_re_seasons, "annual")) {
+    sim_list$naa_re_seas <- 1
+  } else if(identical(NAA_re_seasons, "all")) {
+    sim_list$naa_re_seas <- seq_len(n_seas)
+  } else {
+    sim_list$naa_re_seas <- sort(unique(as.integer(NAA_re_seasons)))
+  }
+  if(!all(sim_list$naa_re_seas %in% seq_len(n_seas))) {
     stop("NAA_re_seasons is read as season indices into 1:", n_seas, ", or the strings ",
          "\"annual\" and \"all\". It was: ", paste(NAA_re_seasons, collapse = ", "))
+  }
 
   # innovations supplied rather than drawn. however many years are given are kept and the rest of the
   # run still draws, which is what a closed loop past the data needs
   if(!is.null(naa_eta_input)) {
-    d <- as.integer(dim(naa_eta_input))
-    want <- c(sim_list$n_pop, sim_list$n_regions, NA, n_seas, n_ages, sim_list$n_sexes, sim_list$n_sims)
-    if(length(d) != 7 || !identical(d[-3], as.integer(want[-3])))
-      stop("naa_eta_input should be [", paste(replace(want, 3, "n_cond_yrs"), collapse = ", "), "], population, ",
-           "region, the years to hold, season, age, sex and replicate. It was [", paste(d, collapse = ", "), "].")
-    if(d[3] > n_yrs)
-      stop("naa_eta_input holds ", d[3], " years but the operating model runs ", n_yrs, ".")
+    eta_dim <- as.integer(dim(naa_eta_input))
+    expected_dim <- c(sim_list$n_pop, sim_list$n_regions, NA, n_seas, n_ages, sim_list$n_sexes, sim_list$n_sims)
+    if(length(eta_dim) != 7 || !identical(eta_dim[-3], as.integer(expected_dim[-3]))) {
+      stop("naa_eta_input should be [", paste(replace(expected_dim, 3, "n_cond_yrs"), collapse = ", "), "], population, ",
+           "region, the years to hold, season, age, sex and replicate. It was [", paste(eta_dim, collapse = ", "), "].")
+    }
+    if(eta_dim[3] > n_yrs) {
+      stop("naa_eta_input holds ", eta_dim[3], " years but the operating model runs ", n_yrs, ".")
+    }
     sim_list$naa_eta_input <- naa_eta_input
   }
 
-  sim_list
-}
+  return(sim_list)
+
+} # end function
 
 
 #' The fit's numbers at age process, for the operating model
@@ -182,29 +195,32 @@ naa_process_from_fit <- function(data, pars) {
   sigma <- array(exp(pars$ln_sigmaNAA)[as.vector(blocks)], dim = dim(blocks))
 
   # one correlation per dim of the age-year field, a per-cell parameter averaged first
-  pe <- pars$NAA_pe_pars
-  naa_rho <- if(is.null(pe)) c(age = 0, year = 0, cohort = 0)
-             else c(age = rho_trans(mean(pe[,,1,])), year = rho_trans(mean(pe[,,2,])), cohort = rho_trans(mean(pe[,,3,])))
+  pe_pars <- pars$NAA_pe_pars
+  if(is.null(pe_pars)) {
+    naa_rho <- c(age = 0, year = 0, cohort = 0)
+  } else {
+    naa_rho <- c(age = rho_trans(mean(pe_pars[,,1,])), year = rho_trans(mean(pe_pars[,,2,])), cohort = rho_trans(mean(pe_pars[,,3,])))
+  }
 
   # unstructured correlations, in the lower-triangle order the draw reads them in
   corr_from <- function(corr_pars, n) {
     if(is.null(corr_pars) || n < 2) return(0)
-    C <- build_us_corr(as.vector(corr_pars), n)
-    C[lower.tri(C)]
+    corr_mat <- build_us_corr(as.vector(corr_pars), n)
+    return(corr_mat[lower.tri(corr_mat)])
   }
   margin_on <- function(opt_name) if(is.null(data[[opt_name]])) 0 else data[[opt_name]]
   n_seas_re <- if(is.null(data$naa_re_seas)) 1 else length(data$naa_re_seas)
 
-  list(sigmaNAA = sigma,
-       naa_rho = naa_rho,
-       NAA_re_pop = margin_on("NAA_re_pop"),
-       NAA_re_region = margin_on("NAA_re_region"),
-       NAA_re_sex = margin_on("NAA_re_sex"),
-       NAA_re_season = margin_on("NAA_re_season"),
-       naa_pop_corr = if(margin_on("NAA_re_pop") == 1) corr_from(pars$NAA_pop_corr_pars, data$n_pop) else 0,
-       naa_region_corr = if(margin_on("NAA_re_region") == 1) corr_from(pars$NAA_region_corr_pars, data$n_regions) else 0,
-       naa_sex_corr = if(margin_on("NAA_re_sex") == 1) corr_from(pars$NAA_sex_corr_pars, data$n_sexes) else 0,
-       naa_season_corr = if(margin_on("NAA_re_season") == 1) corr_from(pars$NAA_season_corr_pars, n_seas_re) else 0)
+  return(list(sigmaNAA = sigma,
+              naa_rho = naa_rho,
+              NAA_re_pop = margin_on("NAA_re_pop"),
+              NAA_re_region = margin_on("NAA_re_region"),
+              NAA_re_sex = margin_on("NAA_re_sex"),
+              NAA_re_season = margin_on("NAA_re_season"),
+              naa_pop_corr = if(margin_on("NAA_re_pop") == 1) corr_from(pars$NAA_pop_corr_pars, data$n_pop) else 0,
+              naa_region_corr = if(margin_on("NAA_re_region") == 1) corr_from(pars$NAA_region_corr_pars, data$n_regions) else 0,
+              naa_sex_corr = if(margin_on("NAA_re_sex") == 1) corr_from(pars$NAA_sex_corr_pars, data$n_sexes) else 0,
+              naa_season_corr = if(margin_on("NAA_re_season") == 1) corr_from(pars$NAA_season_corr_pars, n_seas_re) else 0))
 
 } # end naa_process_from_fit
 
@@ -228,6 +244,7 @@ naa_process_from_fit <- function(data, pars) {
 #' @keywords internal
 naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
 
+  # state and its prediction over the years read
   state <- ln_NAA[,,seq_len(n_yrs),,,,drop = FALSE]
   pred <- NAA_pred[,,seq_len(n_yrs),,,,drop = FALSE]
 
@@ -236,6 +253,7 @@ naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
   in_state[,,data$naa_re_yrs[data$naa_re_yrs <= n_yrs],data$naa_re_seas,data$naa_re_ages,] <- TRUE
   read <- in_state & pred > 0
 
+  # innovation, zero everywhere else
   eta <- array(0, dim = dim(state))
   eta[read] <- state[read] - log(pred[read])
   return(eta)
@@ -257,12 +275,13 @@ naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
 #'
 #' @keywords internal
 color_naa_dim <- function(x, L, dim_idx) {
-  d <- dim(x)
-  perm <- c(dim_idx, setdiff(seq_along(d), dim_idx))
-  xp <- aperm(x, perm)
-  z <- L %*% matrix(xp, nrow = d[dim_idx])
-  aperm(array(z, dim = d[perm]), order(perm))
-}
+  # put the dimension first, multiply by the factor, then put it back
+  x_dim <- dim(x)
+  perm <- c(dim_idx, setdiff(seq_along(x_dim), dim_idx))
+  x_perm <- aperm(x, perm)
+  colored <- L %*% matrix(x_perm, nrow = x_dim[dim_idx])
+  return(aperm(array(colored, dim = x_dim[perm]), order(perm)))
+} # end function
 
 
 #' Draw state-space numbers at age innovations
@@ -285,52 +304,65 @@ color_naa_dim <- function(x, L, dim_idx) {
 #' @keywords internal
 draw_naa_innovations <- function(sim_env, sim = NULL) {
 
-  np <- sim_env$n_pop
-  nr <- sim_env$n_regions
-  ns <- sim_env$n_sexes
-  ny <- sim_env$n_yrs
-  na <- sim_env$n_ages
-  nk <- sim_env$n_seas
+  # dimensions and process settings
+  n_pop <- sim_env$n_pop
+  n_regions <- sim_env$n_regions
+  n_sexes <- sim_env$n_sexes
+  n_yrs <- sim_env$n_yrs
+  n_ages <- sim_env$n_ages
+  n_seas <- sim_env$n_seas
   code <- sim_env$NAA_re
   rho <- sim_env$naa_rho
 
-  z <- if(is.null(sim) || is.null(sim_env$naa_z)) stats::rnorm(np * nr * ny * nk * na * ns) else sim_env$naa_z[,,,,,,sim] # standard normals
-  eta <- array(z, dim = c(np, nr, ny, nk, na, ns))
+  # standard normals
+  if(is.null(sim) || is.null(sim_env$naa_z)) {
+    std_devs <- stats::rnorm(n_pop * n_regions * n_yrs * n_seas * n_ages * n_sexes)
+  } else {
+    std_devs <- sim_env$naa_z[,,,,,,sim]
+  }
+  eta <- array(std_devs, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes))
 
+  # cholesky factor of an ar1 correlation
   ar1_chol <- function(n, r) if(n == 1 || r == 0) diag(n) else t(chol(r^abs(outer(1:n, 1:n, "-"))))
 
   if(code %in% c(5, 6)) {
     # the cohort term couples age and year, so those dims come from the joint precision
-    Q <- Get_3d_precision(na, ny, rho[["age"]], rho[["year"]], rho[["cohort"]], 0,
+    Q <- Get_3d_precision(n_ages, n_yrs, rho[["age"]], rho[["year"]], rho[["cohort"]], 0,
                           Var_Type = if(code == 5) 1 else 0)
-    Lq <- Matrix::Cholesky(methods::as(Matrix::forceSymmetric(Q), "sparseMatrix"), LDL = FALSE)
-    for(p in 1:np) for(r in 1:nr) for(k in 1:nk) for(s in 1:ns) {
-      # Get_3d_precision numbers its nodes age fastest, matching a [age, year] layout
-      z <- as.vector(t(array(eta[p,r,,k,,s], dim = c(ny, na))))
-      eta[p,r,,k,,s] <- t(array(as.vector(Matrix::solve(Lq, z, system = "Lt")), dim = c(na, ny)))
-    } # end p, r, k, s loop
+    chol_prec <- Matrix::Cholesky(methods::as(Matrix::forceSymmetric(Q), "sparseMatrix"), LDL = FALSE)
+    for(p in 1:n_pop) {
+      for(r in 1:n_regions) {
+        for(k in 1:n_seas) {
+          for(s in 1:n_sexes) {
+            # Get_3d_precision numbers its nodes age fastest, matching a [age, year] layout
+            std_devs <- as.vector(t(array(eta[p,r,,k,,s], dim = c(n_yrs, n_ages))))
+            eta[p,r,,k,,s] <- t(array(as.vector(Matrix::solve(chol_prec, std_devs, system = "Lt")), dim = c(n_ages, n_yrs)))
+          } # end s loop
+        } # end k loop
+      } # end r loop
+    } # end p loop
   } else {
-    if(code %in% c(3, 4)) eta <- color_naa_dim(eta, ar1_chol(ny, rho[["year"]]), 3)
-    if(code %in% c(2, 4)) eta <- color_naa_dim(eta, ar1_chol(na, rho[["age"]]), 5)
+    if(code %in% c(3, 4)) eta <- color_naa_dim(eta, ar1_chol(n_yrs, rho[["year"]]), 3)
+    if(code %in% c(2, 4)) eta <- color_naa_dim(eta, ar1_chol(n_ages, rho[["age"]]), 5)
   }
 
   # correlation across the remaining dims, each an unstructured factor
   us_chol <- function(cor_vals, n) {
     if(n == 1) return(diag(1))
-    v <- rep(cor_vals, length.out = n * (n - 1) / 2)
-    C <- diag(n)
-    C[lower.tri(C)] <- v
-    C[upper.tri(C)] <- t(C)[upper.tri(C)]
-    t(chol(C))
+    lower_vals <- rep(cor_vals, length.out = n * (n - 1) / 2)
+    corr_mat <- diag(n)
+    corr_mat[lower.tri(corr_mat)] <- lower_vals
+    corr_mat[upper.tri(corr_mat)] <- t(corr_mat)[upper.tri(corr_mat)]
+    return(t(chol(corr_mat)))
   }
-  if(isTRUE(sim_env$NAA_re_pop == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_pop_corr, np), 1)
-  if(isTRUE(sim_env$NAA_re_region == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_region_corr, nr), 2)
-  if(isTRUE(sim_env$NAA_re_sex == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_sex_corr, ns), 6)
+  if(isTRUE(sim_env$NAA_re_pop == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_pop_corr, n_pop), 1)
+  if(isTRUE(sim_env$NAA_re_region == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_region_corr, n_regions), 2)
+  if(isTRUE(sim_env$NAA_re_sex == 1)) eta <- color_naa_dim(eta, us_chol(sim_env$naa_sex_corr, n_sexes), 6)
   # the season correlation spans the active seasons, matching the estimation model's factor
   if(isTRUE(sim_env$NAA_re_season == 1)) {
-    ks <- sim_env$naa_re_seas
-    eta[,,,ks,,] <- color_naa_dim(array(eta[,,,ks,,], dim = c(np, nr, ny, length(ks), na, ns)),
-                                     us_chol(sim_env$naa_season_corr, length(ks)), 4)
+    step_seas <- sim_env$naa_re_seas
+    eta[,,,step_seas,,] <- color_naa_dim(array(eta[,,,step_seas,,], dim = c(n_pop, n_regions, n_yrs, length(step_seas), n_ages, n_sexes)),
+                                     us_chol(sim_env$naa_season_corr, length(step_seas)), 4)
   }
 
   # sigmaNAA is the conditional standard deviation, not the marginal one, so rescale here to get unit variance
@@ -343,8 +375,9 @@ draw_naa_innovations <- function(sim_env, sim = NULL) {
   if(isTRUE(sim_env$bias_correct_pe == 2)) eta <- eta - 0.5 * scale^2 # only if bias correcting "all" processess
 
   # cells outside the active rectangle stay deterministic
-  out <- array(0, dim = dim(eta))
-  out[,,sim_env$naa_re_yrs, sim_env$naa_re_seas, sim_env$naa_re_ages,] <-
+  state_eta <- array(0, dim = dim(eta))
+  state_eta[,,sim_env$naa_re_yrs, sim_env$naa_re_seas, sim_env$naa_re_ages,] <-
     eta[,,sim_env$naa_re_yrs, sim_env$naa_re_seas, sim_env$naa_re_ages,]
-  out
-}
+  return(state_eta)
+
+} # end function

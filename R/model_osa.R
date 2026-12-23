@@ -16,8 +16,8 @@
 #' @keywords internal
 osa_squeeze <- function(u) {
   eps <- .Machine$double.eps
-  (1 - eps) * (u - 0.5) + 0.5
-}
+  return((1 - eps) * (u - 0.5) + 0.5)
+} # end function
 
 #' Extract the fixed numeric values of an OSA observation
 #'
@@ -34,10 +34,10 @@ osa_squeeze <- function(u) {
 #' @keywords internal
 osa_extract_values <- function(xobs) {
   x <- if(methods::is(xobs, "osa")) xobs@x else xobs
-  v <- try(RTMB:::getValues(x), silent = TRUE)
-  if(inherits(v, "try-error")) v <- as.numeric(x)
-  as.numeric(v)
-}
+  tmp_values <- try(RTMB:::getValues(x), silent = TRUE)
+  if(inherits(tmp_values, "try-error")) tmp_values <- as.numeric(x)
+  return(as.numeric(tmp_values))
+} # end function
 
 #' Extract the keep indicator from an OSA observation
 #' @param xobs An \code{"osa"} object or plain numeric vector.
@@ -46,10 +46,12 @@ osa_extract_values <- function(xobs) {
 #' @keywords internal
 osa_extract_keep <- function(xobs, n) {
   if(methods::is(xobs, "osa")) {
-    K <- xobs@keep
-    if(is.matrix(K)) K[, 1] else K
-  } else rep(1, n)
-}
+    tmp_keep <- xobs@keep
+    if(is.matrix(tmp_keep)) tmp_keep[, 1] else tmp_keep
+  } else {
+    rep(1, n)
+  }
+} # end function
 
 
 #' Extract the lower and upper CDF indicators from an OSA observation
@@ -60,17 +62,18 @@ osa_extract_keep <- function(xobs, n) {
 #'
 #' @param xobs An \code{"osa"} object or plain numeric vector.
 #' @param n Length of the indicators when they are all zero (plain numeric \code{xobs}).
-#' @return A list with vectors \code{lower} and \code{upper}.
+#' @return A list with vectors \code{lower} and \code{upper}, and \code{on}, which is
+#'   \code{TRUE} only under the \code{"cdf"} method.
 #' @keywords internal
 osa_extract_cdf <- function(xobs, n) {
   if(methods::is(xobs, "osa")) {
-    K <- xobs@keep
-    if(is.matrix(K) && ncol(K) >= 3) {
-      return(list(lower = K[, 2], upper = K[, 3]))
+    tmp_keep <- xobs@keep
+    if(is.matrix(tmp_keep) && ncol(tmp_keep) >= 3) {
+      return(list(lower = tmp_keep[, 2], upper = tmp_keep[, 3], on = TRUE))
     }
   }
-  list(lower = rep(0, n), upper = rep(0, n))
-}
+  return(list(lower = rep(0, n), upper = rep(0, n), on = FALSE))
+} # end function
 
 #' Extract the values from an OSA observation
 #' @param xobs An \code{"osa"} object or plain numeric vector.
@@ -78,7 +81,7 @@ osa_extract_cdf <- function(xobs, n) {
 #' @keywords internal
 osa_extract_x <- function(xobs) {
   if(methods::is(xobs, "osa")) xobs@x else xobs
-}
+} # end function
 
 #' Put an OSA observation into the order it is predicted in
 #'
@@ -96,39 +99,48 @@ osa_order <- function(xobs, n) {
   if(!methods::is(xobs, "osa")) return(seq_len(n))
   ord <- attr(xobs@keep, "ord")
   if(is.null(ord)) return(seq_len(n))
-  order(ord)
-}
+  return(order(ord))
+} # end function
 
 #' Binomial CDF from the regularized incomplete beta
 #'
-#' \eqn{P(X \le x) = 1 - I_p(x + 1, n - x)}, as in \code{dists::pbinom} of Trijoulet et
-#' al. (2023), computed with \code{RTMB::pbeta}. Since \code{oneStepPredict} evaluates
-#' \code{x} above \code{n}, where the CDF is one, the number of trials left is kept just
-#' above zero so \code{pbeta} gives one there.
+#' \eqn{P(X \le x) = I_{1-p}(n - x, x + 1)} and \eqn{P(X > x) = I_p(x + 1, n - x)},
+#' computed with \code{RTMB::pbeta}. The upper tail is computed directly, because one minus
+#' the lower tail rounds to zero for probabilities below about \code{1e-16}. Very large
+#' residuals then match between the \code{"cdf"} and \code{"oneStepGeneric"} methods of
+#' \code{\link[RTMB]{oneStepPredict}}. If \code{x} is above \code{n}, \code{n - x} is set
+#' just above zero, which gives a CDF of one.
 #'
 #' @param x Count.
 #' @param n Number of trials.
 #' @param prob Probability of success.
-#' @return Lower-tail CDF value.
+#' @param lower_tail Whether \eqn{P(X \le x)} is returned (default = \code{TRUE}) or
+#'   \eqn{P(X > x)}.
+#' @return Lower- or upper-tail probability.
 #' @keywords internal
-osa_pbinom <- function(x, n, prob) {
+osa_pbinom <- function(x, n, prob, lower_tail = TRUE) {
   rest <- n - x
-  rest <- 0.5 * (rest + abs(rest))
-  1 - RTMB::pbeta(prob, x + 1, rest + .Machine$double.eps)
-}
+  rest <- 0.5 * (rest + abs(rest)) + .Machine$double.eps
+  if(lower_tail) RTMB::pbeta(1 - prob, rest, x + 1) else RTMB::pbeta(prob, x + 1, rest)
+} # end function
 
 #' Multinomial log-density for OSA residuals
 #'
-#' Writes an \eqn{A}-bin multinomial as a sequence of conditional binomials for
-#' \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
-#' first \eqn{A-1} bins is a binomial given the remainder, used according to its
-#' \code{keep} element, and the last bin is set by the total. The conditional binomial CDF
-#' is also added through \code{cdf_lower} and \code{cdf_upper}, so this works with both
-#' \code{method = "cdf"} and \code{method = "oneStepGeneric"}. The number of trials for
-#' each bin is the total left after the earlier bins, taken from the observed counts, so
-#' it does not change with the value \code{oneStepPredict} evaluates (as in RTMB's
-#' \code{dmultinom} OSA method and WHAM). Otherwise the residuals are poorly calibrated,
-#' mostly at small sample sizes over many bins.
+#' Splits a multinomial over \eqn{A} bins into one binomial per bin. Each bin is a
+#' binomial out of the fish left after the earlier bins. The last bin is whatever is left,
+#' so it adds nothing to the likelihood. Works with
+#' \code{method = "cdf"} and \code{method = "oneStepGeneric"} in
+#' \code{\link[RTMB]{oneStepPredict}}.
+#'
+#' To get the residual for a bin, \code{oneStepPredict} tries different counts in that
+#' bin. The number of fish left always comes from the observed counts, so it stays the
+#' same whichever count is tried (as in RTMB's \code{dmultinom} OSA method and WHAM).
+#' Otherwise the residuals are poorly calibrated, mostly at small sample sizes over many
+#' bins.
+#'
+#' A count above the number of fish left is impossible, so 1000 is taken off the
+#' log-density for each extra fish. A log-density of \code{-Inf} is not used because it
+#' gives \code{NaN} in the Laplace approximation when the model has random effects.
 #'
 #' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
 #'   vector (length \eqn{A}) during fitting.
@@ -137,6 +149,7 @@ osa_pbinom <- function(x, n, prob) {
 #' @return The (log-)density.
 #' @keywords internal
 dmultinom_osa <- function(xobs, p, log = TRUE) {
+
   "[<-" <- RTMB::ADoverload("[<-")
   "c"   <- RTMB::ADoverload("c")
 
@@ -145,45 +158,47 @@ dmultinom_osa <- function(xobs, p, log = TRUE) {
   p    <- p[perm]
 
   x    <- osa_extract_x(xobs)
-  kk   <- osa_extract_keep(xobs, length(p))
+  tmp_keep <- osa_extract_keep(xobs, length(p))
   cdfi <- osa_extract_cdf(xobs, length(p))
   l    <- cdfi$lower
   h    <- cdfi$upper
-  xval <- osa_extract_values(xobs)          # frozen values
+  xval <- osa_extract_values(xobs)          # observed counts, these stay fixed
 
-  A    <- length(xval)
+  n_bins <- length(xval)
   p_x  <- p / (sum(p) + 1e-300)
   Ntot <- sum(xval)
 
   logres <- 0
   pUsed  <- 0
-  for(i in 1:A) {
-    if(i != A) {
+  for(i in 1:n_bins) {
+    if(i != n_bins) {
       q  <- osa_squeeze(p_x[i]) / osa_squeeze(1 - pUsed)
       q  <- osa_squeeze(q)
-      # trials left after the earlier bins: data, so the candidate value cannot move it
+      # fish left after the earlier bins, from the observed counts
       n_i <- Ntot - sum(xval[seq_len(i - 1)])
-      logres <- logres + kk[i] * RTMB::dbinom(x[i], size = n_i, prob = q, log = TRUE)
-      # analytic conditional CDF hook (Trijoulet dists::pbinom)
-      cdf <- osa_squeeze(osa_pbinom(x[i], n_i, q))
-      logres <- logres + l[i] * log(cdf) + h[i] * log(1 - cdf)
+      # note that x[i] can't be more than the fish left, so we make those counts zero probability. 1000 is just a big  number, since exp(-1000) is 0 but the log density stays finite (-Inf gives NaN with random effects)
+      excess <- 0.5 * (x[i] - n_i + abs(x[i] - n_i))
+      logres <- logres + tmp_keep[i] * (RTMB::dbinom(x[i] - excess, size = n_i, prob = q, log = TRUE) - 1000 * excess)
+      # only used by method = "cdf", where l adds the log probability of x[i] or fewer fish and h adds the log probability of more than x[i] fish. 1e-300 avoids log(0)
+      logres <- logres + l[i] * log(osa_pbinom(x[i], n_i, q) + 1e-300) +
+        h[i] * log(osa_pbinom(x[i], n_i, q, lower_tail = FALSE) + 1e-300)
       pUsed  <- osa_squeeze(pUsed + p_x[i])
     } else {
-      logres <- logres + kk[i] * 0            # last bin: density fixed by sum-to-N
-      cdf <- osa_squeeze(1)                    # CDF of a determined bin is 1
+      logres <- logres + tmp_keep[i] * 0       # last bin is whatever is left, so it adds nothing
+      cdf <- osa_squeeze(1)                    # and its CDF is 1
       logres <- logres + l[i] * log(cdf) + h[i] * log(1 - cdf)
     }
-  }
+  } # end i loop
   if(log) logres else exp(logres)
-}
+
+} # end function
 
 #' Beta-binomial log-density
 #'
-#' A two-category Dirichlet-multinomial, written in terms of the number of trials so that
-#' the trials stay fixed while \code{\link[RTMB]{oneStepPredict}} evaluates \code{x} over
-#' its range. A value of \code{x} above \code{size} has no probability, which the
-#' \code{-lgamma(rest + 1)} term gives, so the shape term is kept at zero there rather
-#' than returning \code{NaN}.
+#' A Dirichlet-multinomial with two categories. The number of trials is its own argument,
+#' so it stays the same while \code{\link[RTMB]{oneStepPredict}} tries different values of
+#' \code{x}. A value of \code{x} above \code{size} is impossible, so 1000 is taken off the
+#' log-density for each extra count, as in \code{\link{dmultinom_osa}}.
 #'
 #' @param x Count in the first category.
 #' @param size Number of trials.
@@ -191,18 +206,22 @@ dmultinom_osa <- function(xobs, p, log = TRUE) {
 #' @return The log-density.
 #' @keywords internal
 osa_dbetabinom <- function(x, size, shape1, shape2) {
-  rest     <- size - x
-  rest_pos <- 0.5 * (rest + abs(rest))
-  lgamma(size + 1) - lgamma(x + 1) - lgamma(rest + 1) +
-    lgamma(shape1 + shape2) - lgamma(size + shape1 + shape2) +
-    lgamma(x + shape1) - lgamma(shape1) +
-    lgamma(rest_pos + shape2) - lgamma(shape2)
-}
+
+  excess <- 0.5 * (x - size + abs(x - size))   # how far x is above size, zero otherwise
+  x_in   <- x - excess
+  rest   <- size - x_in
+  return(lgamma(size + 1) - lgamma(x_in + 1) - lgamma(rest + 1) +
+           lgamma(shape1 + shape2) - lgamma(size + shape1 + shape2) +
+           lgamma(x_in + shape1) - lgamma(shape1) +
+           lgamma(rest + shape2) - lgamma(shape2) -
+           1000 * excess)
+
+} # end function
 
 #' Beta-binomial CDF by summation
 #'
-#' Sums beta-binomial probabilities over \eqn{0, \ldots, x}, as in \code{pbetabinom} of
-#' Trijoulet et al. (2023). The result is capped at 1 for rounding error.
+#' Sums beta-binomial probabilities over \eqn{0, \ldots, x} and divides by their sum over
+#' \eqn{0, \ldots, N}, so the CDF is exactly 1 at \eqn{N} and very small lower tail probabilities stay accurate.
 #'
 #' @param x Count (the upper limit of the sum, from the observed values).
 #' @param N Number of trials.
@@ -211,26 +230,16 @@ osa_dbetabinom <- function(x, size, shape1, shape2) {
 #' @return Lower-tail CDF value.
 #' @keywords internal
 osa_pbetabinom <- function(x, N, alpha, beta) {
-  x_int <- as.integer(round(osa_extract_values(x)))   # summation limit is data
-  Fx <- 0
-  for(i in 0:x_int) {
-    Fx <- Fx + exp(osa_dbetabinom(i, N, alpha, beta))
-  }
-  # clamp to 1 without an AD comparison
-  Fx <- Fx - osa_squeeze(0) * 0   # no-op to keep AD class
-  pmin_ad <- function(a, b) 0.5 * (a + b - abs(a - b))
-  pmin_ad(Fx, 1)
-}
+  x_int <- as.integer(round(osa_extract_values(x)))   # sum up to the observed count
+  dens  <- exp(osa_dbetabinom(0:N, N, alpha, beta))
+  return(sum(dens[seq_len(min(x_int, N) + 1)]) / sum(dens))
+} # end function
 
 #' Dirichlet-multinomial log-density for OSA residuals
 #'
-#' Writes an \eqn{A}-bin Dirichlet-multinomial as a sequence of conditional beta-binomials
-#' for \code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
-#' first \eqn{A-1} bins is a beta-binomial given the remainder, used according to its
-#' \code{keep} element. The conditional beta-binomial CDF is also added through
-#' \code{cdf_lower} and \code{cdf_upper}, so this works with both \code{method = "cdf"}
-#' and \code{method = "oneStepGeneric"}. The number of trials is kept fixed as in
-#' \code{\link{dmultinom_osa}}.
+#' Same as \code{\link{dmultinom_osa}}, but each bin is a beta-binomial out of the fish
+#' left after the earlier bins. Works with \code{method = "cdf"} and
+#' \code{method = "oneStepGeneric"} in \code{\link[RTMB]{oneStepPredict}}.
 #'
 #' @param xobs An \code{"osa"} object from \code{oneStepPredict}, or a plain numeric count
 #'   vector (length \eqn{A}) during fitting.
@@ -241,6 +250,7 @@ osa_pbetabinom <- function(x, N, alpha, beta) {
 #' @return The (log-)density.
 #' @keywords internal
 ddirmult_osa <- function(xobs, alpha, log = TRUE) {
+
   "[<-" <- RTMB::ADoverload("[<-")
   "c"   <- RTMB::ADoverload("c")
 
@@ -249,31 +259,34 @@ ddirmult_osa <- function(xobs, alpha, log = TRUE) {
   alpha <- alpha[perm]
 
   obs  <- osa_extract_x(xobs)
-  kk   <- osa_extract_keep(xobs, length(alpha))
+  tmp_keep <- osa_extract_keep(xobs, length(alpha))
   cdfi <- osa_extract_cdf(xobs, length(alpha))
   l    <- cdfi$lower
   h    <- cdfi$upper
-  oval <- osa_extract_values(xobs)          # frozen values
+  oval <- osa_extract_values(xobs)          # observed counts, these stay fixed
 
-  A       <- length(oval)
+  n_bins <- length(oval)
   Ntot    <- sum(oval)
   alp_rem <- sum(alpha)
 
   loglik <- 0
-  for(a in 1:A) {
-    if(a != A) {
-      # trials left after the earlier bins: data, so the candidate value cannot move it
+  for(a in 1:n_bins) {
+    if(a != n_bins) {
+      # fish left after the earlier bins, from the observed counts
       n_a     <- Ntot - sum(oval[seq_len(a - 1)])
       alp_rem <- alp_rem - alpha[a]
-      loglik  <- loglik + kk[a] * osa_dbetabinom(obs[a], n_a, alpha[a], alp_rem)
-      # analytic conditional beta-binomial CDF hook
-      cdf <- osa_squeeze(osa_pbetabinom(obs[a], n_a, alpha[a], alp_rem))
-      loglik <- loglik + l[a] * log(cdf) + h[a] * log(1 - cdf)
+      loglik  <- loglik + tmp_keep[a] * osa_dbetabinom(obs[a], n_a, alpha[a], alp_rem)
+      # only used by method = "cdf", where l adds the log probability of obs[a] or fewer fish
+      # and h adds the log probability of more than obs[a] fish. 1e-300 avoids log(0)
+      if(cdfi$on) {
+        cdf <- osa_pbetabinom(obs[a], n_a, alpha[a], alp_rem)
+        loglik <- loglik + l[a] * log(cdf + 1e-300) + h[a] * log(1 - cdf + 1e-300)
+      }
     } else {
-      loglik <- loglik + kk[a] * 0
-      cdf <- osa_squeeze(1)
-      loglik <- loglik + l[a] * log(cdf) + h[a] * log(1 - cdf)
+      loglik <- loglik + tmp_keep[a] * 0
+      if(cdfi$on) loglik <- loglik + l[a] * log(1 + 1e-300) + h[a] * log(1e-300)   # last bin is whatever is left, so its CDF is 1
     }
-  }
+  } # end a loop
   if(log) loglik else exp(loglik)
-}
+
+} # end function

@@ -1,4 +1,4 @@
-# The written out multinomial with nothing added to the proportions: a bin observed empty adds zero rather than
+# The written out multinomial with nothing added to the proportions, where a bin observed empty adds zero rather than
 # 0 * log(0), so addtocomp = 0 gives the multinomial's likelihood instead of NaN, and nothing else changes.
 
 test_that("an empty bin adds zero, and a bin with fish is unchanged", {

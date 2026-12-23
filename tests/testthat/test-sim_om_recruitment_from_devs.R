@@ -1,5 +1,5 @@
 # The operating model working out recruitment itself from the estimation model's deviations, where a self test
-# hands it the fitted recruitment: recruitment, numbers at age and spawning biomass are the estimation model's
+# hands it the fitted recruitment, so recruitment, numbers at age and spawning biomass are the estimation model's
 # (1e-10), under Beverton-Holt and mean recruitment, with one or two regions, seasons and sexes.
 
 library(SPoRC)

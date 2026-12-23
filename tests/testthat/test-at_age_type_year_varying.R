@@ -164,7 +164,7 @@ test_that("a setting that changes by year changes the objective by year", {
 # Through the Objective ------------------------------------------------------
 
 test_that("every at-age data source builds a tape and a finite gradient when its setting varies", {
-  # Evaluating the objective on doubles is not enough: an operation that drops
+  # Evaluating the objective on doubles is not enough, since an operation that drops
   # the tape leaves the value right and the model unfittable.
   for(st in AA_STREAMS) {
     aa <- c(1, 10, 1, 6, 2, 1)

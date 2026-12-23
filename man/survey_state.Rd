@@ -12,7 +12,8 @@ survey_state(
   dur = 1,
   t_srv = 0,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  len = 1
 )
 }
 \arguments{
@@ -24,9 +25,10 @@ as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.}
 \item{Z}{Total mortality by region for this season, already scaled by the season
 duration (as in \code{ZAA}). Zeros give a movement-only step.}
 
-\item{Q}{Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
-\code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
-\code{move_timing = 2}.}
+\item{Q}{Instantaneous movement rates of the season's steps, \code{[n_regions x n_regions x
+step]}, indexed \code{[from, to, step]} as stored in \code{Mrate} (default = \code{NULL}). A
+season not split into steps is one step, its rates a matrix. Required under
+\code{move_timing = 2}, where the steps are applied in order, each at its own rates.}
 
 \item{dur}{Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
 (default = \code{1}). Only used under \code{move_timing = 2}.}
@@ -42,6 +44,9 @@ movement, \code{2} = continuous (simultaneous) movement and mortality.}
 (default = \code{0}): \code{0} uses \code{Matrix::expm}, and a value \eqn{n \ge 1}
 uses the implicit backward Euler form \eqn{(I - A/n)^{-n}}. See
 \code{\link{mat_exp}}.}
+
+\item{len}{Each step's share of the season, in order (default = \code{1}, the season is one
+step).}
 }
 \value{
 Numbers by region at the survey time (length \code{n_regions}).

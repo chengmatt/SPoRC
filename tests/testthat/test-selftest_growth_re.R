@@ -1,4 +1,4 @@
-# Growth deviations end to end: the operating model draws each varying parameter's series and the
+# Growth deviations end to end, where the operating model draws each varying parameter's series and the
 # semi-parametric surface from the process the estimation model penalizes, rebuilds growth from them,
 # the estimation model at those deviations agrees, and a refit recovers the sd.
 
@@ -21,7 +21,7 @@ growth_re_input <- function(biol) {
   suppressMessages(build("none", growth_re_obs()))
 }
 
-# the smallest operating model list the draw needs: the dims and the report's growth for every replicate
+# the smallest operating model list the draw needs, i.e. the dims and the report's growth for every replicate
 growth_re_sim_list <- function(rep, n_sims) {
   list(n_pop = 1, n_regions = 1, n_yrs = spcfg$n_yrs, n_seas = 1, n_ages = spcfg$n_ages, n_sexes = 1, n_sims = n_sims,
        WAA = replicate(n_sims, rep$WAA), WAA_fish = replicate(n_sims, rep$WAA_fish), WAA_srv = replicate(n_sims, rep$WAA_srv),

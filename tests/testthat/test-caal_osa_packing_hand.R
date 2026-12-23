@@ -1,5 +1,5 @@
 # The conditional age-at-length observations packed for one step ahead residuals, against counts worked out by hand
-# (exact): the order of the groups, the joint, split and aggregated forms, a group in the second season, and the
+# (exact), i.e. the order of the groups, the joint, split and aggregated forms, a group in the second season, and the
 # label of every packed value.
 
 library(SPoRC)
@@ -34,12 +34,12 @@ caal_pack_run <- function(return_labels) {
                         return_labels = return_labels)
 }
 
-# counts from observed values: proportions with the small constant, times the sample size
+# counts from observed values, i.e. proportions with the small constant, times the sample size
 caal_pack_counts <- function(values, sample_size) {
   round((values + caal_pack$addtocomp) / sum(values + caal_pack$addtocomp) * sample_size)
 }
 
-# joint by sex: one sample over the ages of both sexes, weighted, with the first sex's sample size
+# joint by sex, so one sample over the ages of both sexes, weighted, with the first sex's sample size
 caal_pack_joint <- function(r, y, seas, l, f) {
   caal_pack_counts(c(caal_pack$Obs[r,y,seas,l,,1,f], caal_pack$Obs[r,y,seas,l,,2,f]), caal_pack$ISS[r,y,seas,l,1,f] * caal_pack$Wt[r,y,seas,l,1,f])
 }
@@ -50,15 +50,15 @@ test_that("the packed conditional age-at-length counts are the hand counts in ye
 
   packed <- caal_pack_run(return_labels = FALSE)
 
-  # group 1, year 1 fleet 1 season 1 length 1: joint by sex in both regions, stored region fastest
+  # group 1, year 1 fleet 1 season 1 length 1, is joint by sex in both regions, stored region fastest
   joint_r1 <- caal_pack_joint(r = 1, y = 1, seas = 1, l = 1, f = 1)
   joint_r2 <- caal_pack_joint(r = 2, y = 1, seas = 1, l = 1, f = 1)
   group_1 <- as.vector(rbind(joint_r1, joint_r2))
 
-  # group 2, year 1 fleet 1 season 2 length 2: joint by sex in region 2 alone
+  # group 2, year 1 fleet 1 season 2 length 2, is joint by sex in region 2 alone
   group_2 <- caal_pack_joint(r = 2, y = 1, seas = 2, l = 2, f = 1)
 
-  # group 3, year 1 fleet 2 season 2 length 1: each region and sex its own sample, unweighted
+  # group 3, year 1 fleet 2 season 2 length 1, has each region and sex its own sample, unweighted
   group_3 <- array(0, dim = c(2, 3, 2)) # [region, age, sex]
   for(r in 1:2) {
     for(s in 1:2) {
@@ -66,7 +66,7 @@ test_that("the packed conditional age-at-length counts are the hand counts in ye
     } # end s loop
   } # end r loop
 
-  # group 4, year 2 fleet 1 season 1 length 2: aggregated, the first sex of region 1, weighted
+  # group 4, year 2 fleet 1 season 1 length 2, is aggregated, the first sex of region 1, weighted
   group_4 <- caal_pack_counts(caal_pack$Obs[1,2,1,2,,1,1], caal_pack$ISS[1,2,1,2,1,1] * caal_pack$Wt[1,2,1,2,1,1])
 
   expect_equal(packed, c(group_1, group_2, as.vector(group_3), group_4))
@@ -86,7 +86,7 @@ test_that("every packed value is labeled with where it came from", {
   expect_equal(nrow(labels), length(packed$vec))
   expect_equal(packed$vec, caal_pack_run(return_labels = FALSE))
 
-  # group 1 is rows 1 to 12: region fastest, then age, then sex
+  # group 1 is rows 1 to 12, with region fastest, then age, then sex
   group_1 <- labels[1:12,]
   expect_equal(group_1$region, rep(c(1, 2), times = 6))
   expect_equal(group_1$bin, rep(rep(1:3, each = 2), times = 2))
@@ -95,17 +95,17 @@ test_that("every packed value is labeled with where it came from", {
   # joint by sex is one sample per region, so only the last age of the last sex is set by the others
   expect_equal(group_1$last_in_group, c(rep(FALSE, 10), TRUE, TRUE))
 
-  # group 2 is rows 13 to 18: region 2 alone in the second season
+  # group 2 is rows 13 to 18, for region 2 alone in the second season
   group_2 <- labels[13:18,]
   expect_true(all(group_2$region == 2 & group_2$season == 2 & group_2$len == 2))
   expect_equal(group_2$last_in_group, c(rep(FALSE, 5), TRUE))
 
-  # group 3 is rows 19 to 30: split by sex, so the last age of each region and sex is set by the others
+  # group 3 is rows 19 to 30, split by sex, so the last age of each region and sex is set by the others
   group_3 <- labels[19:30,]
   expect_true(all(group_3$fleet == 2 & group_3$season == 2 & group_3$len == 1 & group_3$likelihood_type == 1))
   expect_equal(group_3$last_in_group, rep(c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE), times = 2))
 
-  # group 4 is rows 31 to 33: aggregated
+  # group 4 is rows 31 to 33, aggregated
   group_4 <- labels[31:33,]
   expect_true(all(group_4$region == 1 & group_4$sex == 1 & group_4$year == 2 & group_4$comp_type == 0))
   expect_equal(group_4$bin, 1:3)

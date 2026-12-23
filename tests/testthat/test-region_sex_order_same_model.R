@@ -1,4 +1,4 @@
-# The order regions are entered in does not change the model: each region keeps its numbers, catch, indices and
+# The order regions are entered in does not change the model, since each region keeps its numbers, catch, indices and
 # likelihoods wherever it sits, and the objective is the same (1e-10). The same for the sexes, apart from spawning
 # biomass, which is of whichever sex is entered first.
 

@@ -1,4 +1,4 @@
-# Names R CMD check cannot see bindings for: objects read out of the RTMB::getAll frame, and dplyr/ggplot2
+# Names R CMD check cannot see bindings for, which are objects read out of the RTMB::getAll frame, and dplyr/ggplot2
 # column names. Regenerate from the 'Undefined global functions or variables' block of an R CMD check log.
 
 utils::globalVariables(c(
@@ -11,7 +11,7 @@ utils::globalVariables(c(
   "dsem_delta0_use", "dsem_link_cell", "dsem_link_col", "dsem_link_idx", "dsem_link_par", "dsem_link_row",
   "dsem_link_sd_arrow", "dsem_link_settles", "dsem_model", "dsem_mu", "dsem_n_grid_yrs", "dsem_x", "dsem_x_known", "ln_dsem_obs_sd",
   "ln_dsem_sd", "logit_dsem_tweedie_p", "dsem_cov_link", "dsem_cov_fixed_sd", "map_ln_NAA",
-  "move_year_re", "move_age_re", "move_pop_re", "move_seas_re", "move_sex_re", "move_pairs", "move_dsem", "move_pe_block", "move_pop_block", "move_year_block", "move_seas_block", "move_age_block", "move_sex_block", "move_re_pops", "move_re_years", "move_re_seas", "move_re_ages", "move_re_sexes", "move_pop_corr_pars", "move_seas_corr_pars", "move_sex_corr_pars", "conv_fish_tag_attr", "conv_fish_tag_like", "conv_tag_age_pool",
+  "move_step_dat", "Mrate_step", "move_year_re", "move_age_re", "move_pop_re", "move_seas_re", "move_sex_re", "move_pairs", "move_dsem", "move_pe_block", "move_pop_block", "move_year_block", "move_seas_block", "move_age_block", "move_sex_block", "move_re_pops", "move_re_years", "move_re_seas", "move_re_ages", "move_re_sexes", "move_pop_corr_pars", "move_seas_corr_pars", "move_sex_corr_pars", "conv_fish_tag_attr", "conv_fish_tag_like", "conv_tag_age_pool",
   "conv_tag_fish_reporting_blocks", "conv_tag_fish_reporting_pars", "conv_tag_fishrep_prior",
   "conv_tag_max_liberty", "conv_tag_mixing_period", "conv_tag_pop_pool",
   "conv_tag_release_indicator", "conv_tag_release_platform", "conv_tag_sex_pool",
@@ -30,6 +30,7 @@ utils::globalVariables(c(
   "srv_dbnrml_raw", "srv_dbnrml_startbin", "fish_len_comp_sel", "srv_len_comp_sel",
   "fish_sel_devs_additive", "ret_sel_devs_additive", "srv_sel_devs_additive",
   "fish_sel_zero_bins", "ret_sel_zero_bins", "srv_sel_zero_bins",
+  "fish_sel_mean_std", "ret_sel_mean_std", "srv_sel_mean_std",
   "fish_waa_selected", "srv_waa_selected",
   "sr_R0",
   "fish_sel_bin_dev_bins", "fish_sel_blocks", "fish_sel_input", "fish_sel_model",
@@ -98,7 +99,7 @@ utils::globalVariables(c(
   "trans_rho_srv_idx_pop_us", "SrvIdxAA_pop_Type", "SrvIdxAA_pop_LikeType",
   "SrvIdxAA_pop_sigma_form", "ObsSrvIdxAA_pop_SE",
   "TrueFishIdx_pop", "TrueSrvIdx_pop", "fish_idx_mvn_eps", "srv_idx_mvn_eps",
-  "catch_agg", "catch_pop_agg", "fidx_agg", "fidx_pop_agg", "sidx_agg", "sidx_pop_agg",
+  "catch_agg", "catch_pop_agg", "fish_idx_agg", "fish_idx_pop_agg", "srv_idx_agg", "srv_idx_pop_agg",
   "dont_pen_recdev_first",
   "Catch_seas_Type", "Catch_pop_seas_Type", "Discard_seas_Type",
   "Discard_pop_seas_Type", "CatchAA_seas_Type", "CatchAA_pop_seas_Type",
@@ -141,6 +142,7 @@ utils::globalVariables(c(
   "Obs", "Pred",
   "rseas", "ry", "sd", "se", "seas", "Seas", "seasdur", "season", "sex", "Sex", "sex_pool",
   "sex_ratio_f", "sexes", "sexratio_blocks", "sexratio_pars", "sgl_seas_spawning_movement",
+  "use_spawning_movement",
   "sigmaR_switch", "SizeAgeTrans", "spawn_seas", "split_index", "SPR_x", "SR_ref_yr",
   "growth_model", "growth_tv_type", "growth_tv_model", "growth_tv_link", "growth_cohort_styr",
   "growth_A1", "growth_A2", "growth_L0", "growth_L2_asymptote", "growth_len_lower",

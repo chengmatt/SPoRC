@@ -1,6 +1,6 @@
-# The initial abundance options in Setup_Mod_Rec: InitDevs_type, InitDevs_ages and Use_InitDevs_pen,
+# The initial abundance options in Setup_Mod_Rec, i.e. InitDevs_type, InitDevs_ages and Use_InitDevs_pen,
 # and the older equil_init_age_strc and init_age_devs_shared they replace. Each new form builds the
-# same model as its older form, and the two defects fixed alongside them stay fixed: "equil" with a
+# same model as its older form, and the two defects fixed alongside them stay fixed, i.e. "equil" with a
 # shared InitDevs_spec estimated one parameter, and the shared ages penalty read the shared values as
 # age positions.
 

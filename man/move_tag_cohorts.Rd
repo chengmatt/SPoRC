@@ -18,7 +18,8 @@ move_tag_cohorts(
   n_pop,
   n_regions,
   n_ages,
-  n_sexes
+  n_sexes,
+  len_seas = 1
 )
 }
 \arguments{
@@ -34,8 +35,9 @@ move_tag_cohorts(
 \item{move_seas}{Movement matrices of the season
 \code{[n_pop x region from x region to x n_ages x n_sexes]}.}
 
-\item{rate_seas}{Movement rates of the season, the same dimensions as \code{move_seas},
-under \code{move_timing = 2} (otherwise \code{NULL}).}
+\item{rate_seas}{Movement rates of the season's steps
+\code{[n_pop x region from x region to x n_steps x n_ages x n_sexes]}, under \code{move_timing = 2}
+(otherwise \code{NULL}); a season not split into steps is one step.}
 
 \item{tag_shed_group}{Shedding group of each cohort, from
 \code{\link{get_tag_shed_group}}.}
@@ -43,6 +45,9 @@ under \code{move_timing = 2} (otherwise \code{NULL}).}
 \item{move_timing, do_recruits_move, expm_nsub}{Movement settings.}
 
 \item{n_pop, n_regions, n_ages, n_sexes}{Model dimensions.}
+
+\item{len_seas}{Each of the season's steps' share of it (default = \code{1}, the season is one step).
+Cohorts released partway through the season take the steps after their release.}
 }
 \value{
 A list with \code{tag_avail_cohort} (moved under \code{move_timing = 0}), and

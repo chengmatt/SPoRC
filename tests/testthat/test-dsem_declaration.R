@@ -1,4 +1,4 @@
-# Checks the "dsem" declaration at the process modules: it holds the sigma nothing reads any more (or refuses an
+# Checks the "dsem" declaration at the process modules, where it holds the sigma nothing reads any more (or refuses an
 # explicit estimate), Setup_Mod_DSEM takes the declared processes and insists every series has an arrow, and a
 # declaration with no dsem cannot reach the fit.
 
@@ -32,7 +32,7 @@ test_that("RecDevs_model = 'dsem' reads sigmaR off the arrows, refuses an explic
   none <- suppressMessages(sweep_input(rec = list(RecDevs_model = "dsem"), dims = list(n_regions = 1, bias_correct_pe = "none")))
   expect_equal(none$data$dsem_declared, "rec")
 
-  # declared but never set up: the deviations would have no density
+  # declared but never set up, so the deviations would have no density
   expect_error(fit_model(il$data, il$par, il$map, random = NULL, do_optim = FALSE, silent = TRUE), "no dsem was set up")
 
   # the declaration is the default process list, and the arrows then need every recruitment series
@@ -44,7 +44,7 @@ test_that("RecDevs_model = 'dsem' reads sigmaR off the arrows, refuses an explic
   obj <- fit_model(d$data, d$par, d$map, random = NULL, do_optim = FALSE, silent = TRUE)
   expect_true(is.finite(obj$fn(obj$par)))
 
-  # sigmaR is the arrows' sd line: ln_sigmaR's own value is not read, and the sd line moves the initial age deviations' penalty
+  # sigmaR is the arrows' sd line, so ln_sigmaR's own value is not read, and the sd line moves the initial age deviations' penalty
   expect_equal(d$data$dsem_link_sd_arrow, which(d$data$dsem_model$arrows$type == "sd" & d$data$dsem_model$arrows$to == "rec"))
   other <- d
   other$par$ln_sigmaR[] <- log(99)
@@ -143,7 +143,7 @@ test_that("growth declares parameter by parameter, holds that parameter's sd, an
   env <- data.frame(year = il$data$years, env = rnorm(n_yrs))
   L1 <- "growth_Pop_1_Region_1_Par_1_Sex_1"
   K <- "growth_Pop_1_Region_1_Par_3_Sex_1"
-  # K's series is not owed: only the declared parameter has to be in the arrows
+  # K's series is not owed, since only the declared parameter has to be in the arrows
   d <- suppressMessages(Setup_Mod_DSEM(il, c(paste0("env -> ", L1, ", 0, b"), "env <-> env, 0, s", paste0(L1, " <-> ", L1, ", 0, sg")), env, dsem_mu_spec = "fix"))
   expect_equal(d$data$dsem_link_par, "ln_growth_devs")
   expect_error(Setup_Mod_DSEM(il, c(paste0("env -> ", K, ", 0, b"), "env <-> env, 0, s", paste0(K, " <-> ", K, ", 0, sg")), env, dsem_mu_spec = "fix"), L1)
@@ -174,7 +174,7 @@ test_that("movement declares through the year switch and holds its process error
   obj_seasonal <- fit_model(seasonal$data, seasonal$par, seasonal$map, random = NULL, do_optim = FALSE, silent = TRUE)
   expect_true(is.finite(obj_seasonal$fn(obj_seasonal$par)))
 
-  # every series with an estimated cell is owed: here one per origin, destination and age
+  # every series with an estimated cell is owed, here one per origin, destination and age
   n_yrs <- length(sweep$data$years)
   offered <- get_dsem_link(sweep, "move", "", n_yrs)
   est <- vapply(seq_along(offered$offered), function(i) any(!is.na(as.integer(sweep$map$move_devs)[offered$offered_cell[[i]]])), logical(1))

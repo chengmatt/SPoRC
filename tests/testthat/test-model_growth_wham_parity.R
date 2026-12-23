@@ -10,7 +10,7 @@ n_ages <- wham_settings$n_ages
 ages <- 1:n_ages
 wham_to_sporc_par <- c(3, 2, 1) # WHAM orders K, Linf, L1; this model L1, L2, K
 
-# WHAM's growth in this model's terms: L1 at age one, L2 the asymptote itself, the two spreads read
+# WHAM's growth in this model's terms, with L1 at age one, L2 the asymptote itself, the two spreads read
 # as standard deviations interpolated on length, the plus group the decay-weighted mixture
 wham_growth_call <- function(case, n_yrs = 1, t_srv = wham_settings$fracyr_index, ...) {
 
@@ -132,9 +132,9 @@ test_that("within the year the plus group grows from its adjusted size, where WH
     rho <- if(case$growth_model == 2) wham_settings$gamma else 1
     g <- wham_growth_call(case)
 
-    # WHAM: the plus group's mean and spread at the survey are those of January 1, so its key is too
+    # in WHAM, the plus group's mean and spread at the survey are those of January 1, so its key is too
     expect_equal(case$phi$index[, n_ages], case$phi$jan1[, n_ages], tolerance = 1e-12)
-    # this model: the January size grown by the curve's increment over the time elapsed
+    # this model has the January size grown by the curve's increment over the time elapsed
     L_plus_jan1 <- case$LAA[1, n_ages]
     L_plus_srv <- grow_increment(L_plus_jan1, wham_settings$fracyr_index, wham_settings$K, wham_settings$Linf, rho)
     expect_equal(g$mean_LAA_srv[1, 1, 1, 1, n_ages, 1, 1], L_plus_srv, tolerance = 1e-10)
@@ -154,7 +154,7 @@ test_that("cohort growth under year deviations on K or Linf matches WHAM below t
 })
 
 test_that("under year deviations on L1 every age past the first matches WHAM", {
-  # age one is left out: at the start of the year this model gives the age at A1 the L1 of its
+  # age one is left out, since at the start of the year this model gives the age at A1 the L1 of its
   # birth year, where WHAM gives it the current year's L1
   case <- wham_ref$cases$vb_L1_y
   g <- wham_cohort_call(case)
@@ -167,12 +167,12 @@ test_that("WHAM rebuilds the plus group's size and the spread at age every year,
   K_y <- wham_settings$K * exp(case$dev)
   Linf <- wham_settings$Linf
 
-  # WHAM: the cohort entering the plus group, grown by last year's K, then the decay-weighted mixture
+  # WHAM has the cohort entering the plus group, grown by last year's K, then the decay-weighted mixture
   for(y in 2:n_yrs) {
     entering <- grow_increment(case$LAA[y - 1, n_ages - 1], 1, K_y[y - 1], Linf)
     expect_equal(case$LAA[y, n_ages], plus_group_size(entering, Linf, n_ages), tolerance = 1e-10)
   } # end y loop
-  # WHAM: the spread interpolated on the current year's mean length between L1 and Linf
+  # WHAM has the spread interpolated on the current year's mean length between L1 and Linf
   mid <- 2:(n_ages - 1)
   sd_interp <- wham_settings$SD1 + (case$LAA[, mid] - wham_settings$L1) * (wham_settings$SDA - wham_settings$SD1) / (Linf - wham_settings$L1)
   expect_equal(case$SDAA[, mid], sd_interp, tolerance = 1e-10)

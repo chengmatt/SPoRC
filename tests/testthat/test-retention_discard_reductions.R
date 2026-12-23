@@ -1,4 +1,4 @@
-# Retention and discard mortality at their limits give models that are already known (1e-10): everything
+# Retention and discard mortality at their limits give models that are already known (1e-10), where everything
 # retained is the model with no discards, every discard dying is that model's population with its catch split
 # into retained and discarded, and no discard dying is the model fished at the retained share of F.
 

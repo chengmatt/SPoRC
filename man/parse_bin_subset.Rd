@@ -10,7 +10,7 @@ parse_bin_subset(idx_bins, n_bins, n_fleets, what)
 \item{idx_bins}{List with one element per fleet (bin indices, or \code{NULL} for all
 bins), an array \code{[n_bins x n_fleets]}, or \code{NULL} for all bins.}
 
-\item{n_bins}{Number of bins: model ages for an index, observed bins for a composition.}
+\item{n_bins}{Number of bins, model ages for an index and observed bins for a composition.}
 
 \item{n_fleets}{Number of fleets.}
 

@@ -1,4 +1,4 @@
-# Checks the sporc_fit class fit_model puts on its return: the fit still reads as a list, print shows the fit rather than
+# Checks the sporc_fit class fit_model puts on its return, where the fit still reads as a list, print shows the fit rather than
 # the list, summary, coef, vcov and confint match the sdreport, logLik gives the same AIC as marg_AIC, as.data.frame
 # matches the report, and plot matches the plotting functions.
 

@@ -27,7 +27,9 @@ compute_biom_y(
   Mrate = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -60,6 +62,13 @@ rate at age, with the same dimensions.}
 
 \item{move_timing, do_recruits_move, expm_nsub}{Movement timing, whether age-1 fish move,
 and how the matrix exponential is computed, as in \code{\link{biom_at_spawn}}.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} applies, as in
+\code{\link{spawn_move_on}} (default = \code{NULL}).}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}).}
 }
 \value{
 List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and

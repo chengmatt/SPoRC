@@ -12,7 +12,7 @@
 #' \code{y = 1} by \code{\link{run_annual_cycle}}.
 #'
 #' @details
-#' Deviations are shared as in the estimation model: one draw per population when
+#' Deviations are shared as in the estimation model, with one draw per population when
 #' \code{n_pop > 1}, or one per region when \code{n_pop = 1} and \code{init_dd = 0}. Across
 #' sexes, \code{InitDevs_sex_spec = "est_shared_s"} (default) draws one curve for all sexes,
 #' while \code{"est_all"} draws one per sex. Here, the draw scales \code{init_devs_z} from
@@ -35,8 +35,7 @@ generate_initial_age_structure <- function(y,
 
   sim_env$y   <- y
   sim_env$sim <- sim
-  # inside with() R finds sim_env in this environment before the script that built it, so name this
-  # environment inside itself. it is the same object under a second name, not a copy
+  # note that inside with() R finds sim_env in this environment before the script that built it, so name this environment inside itself.
   sim_env$sim_env <- sim_env
 
   with(sim_env, {
@@ -71,11 +70,16 @@ generate_initial_age_structure <- function(y,
             # do some bias correction here
             init_bc_pe <- if(exists("bias_correct_pe")) bias_correct_pe else 1
             init_center <- if(init_bc_pe == 0 || RecDevs_model == 2) 0 else -init_sigma^2 / 2 # a walk's initial ages take none, as its recruitment does
-            init_z <- if(is.null(sim_env$init_devs_z)) stats::rnorm(n_dev_draws * (n_ages - 1)) else as.vector(sim_env$init_devs_z[p,r,,seq_len(n_dev_draws),sim]) # standard normals from Setup_sim_env
+            # standard normals from Setup_sim_env
+            if(is.null(sim_env$init_devs_z)) {
+              init_z <- stats::rnorm(n_dev_draws * (n_ages - 1))
+            } else {
+              init_z <- as.vector(sim_env$init_devs_z[p,r,,seq_len(n_dev_draws),sim])
+            }
             init_draws <- init_center + init_sigma * init_z
             tmp_ln_init_devs <- array(init_draws, dim = c(n_ages - 1, n_sexes)) # recycled across sexes when one curve was drawn
 
-            # InitDevs_ages: an age left out is zero, and a shared age takes the draw at its first age
+            # InitDevs_ages, where an age left out is zero, and a shared age takes the draw at its first age
             age_idx <- sim_env$init_devs_age_idx
             if(!is.null(age_idx)) {
               tmp_ln_init_devs <- tmp_ln_init_devs[age_idx, , drop = FALSE]
@@ -87,7 +91,9 @@ generate_initial_age_structure <- function(y,
         # input age deviations
         if(R0[p,r,1,sim] != 0) {
           sim_env$ln_InitDevs[p,r,,,sim] <- tmp_ln_init_devs
-        } else sim_env$ln_InitDevs[p,r,,,sim] <- 0
+        } else {
+          sim_env$ln_InitDevs[p,r,,,sim] <- 0
+        }
 
       } # end r loop
     } # end p loop
@@ -118,6 +124,8 @@ generate_initial_age_structure <- function(y,
       # Movement / mortality sequencing must match the estimation model, otherwise the
       # operating model's initial age structure is built under a different set of dynamics
       Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,1,,,,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages, n_sexes)), # rates in first year
+      move_steps = if(is.null(move_steps)) NULL else list(seas = move_steps$seas, len = move_steps$len, # each step's rates in first year
+                                                          Mrate = array(move_steps$Mrate[,,,1,,,,sim], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages, n_sexes))),
       move_timing = move_timing,
       expm_nsub = expm_nsub # matrix exponential the annual cycle uses
     )
@@ -145,6 +153,8 @@ generate_initial_age_structure <- function(y,
       do_recruits_move = do_recruits_move, # whether recruits move
       ln_InitDevs = array(ln_InitDevs[,,,,sim], dim = c(n_pop, n_regions, n_ages - 1, n_sexes)), # initial deviations
       Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,1,,,,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages, n_sexes)), # rates in first year
+      move_steps = if(is.null(move_steps)) NULL else list(seas = move_steps$seas, len = move_steps$len, # each step's rates in first year
+                                                          Mrate = array(move_steps$Mrate[,,,1,,,,sim], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages, n_sexes))),
       move_timing = move_timing,
       expm_nsub = expm_nsub # matrix exponential the annual cycle uses
     )
@@ -155,7 +165,7 @@ generate_initial_age_structure <- function(y,
 
   })
 
-}
+} # end function
 
 #' Draw the recruitment deviations for a year
 #'
@@ -226,10 +236,16 @@ draw_sim_rec_devs <- function(y,
 
           # setup bias correction here
           bc_pe <- if(exists("bias_correct_pe")) bias_correct_pe else 1 # for backwards compatibility
-          rec_corr <- if(bc_pe == 0) 0 # no correction
-                      else if(RecDevs_model == 1) sigmaR_yr^2 / 2 # iid
-                      else if(RecDevs_model == 3) sigmaR_yr^2 / (2 * (1 - RecDevs_rho[p,r]^2)) # ar1
-                      else 0 # rw has no stationary variance to correct against
+          # rw has no stationary variance to correct against
+          if(bc_pe == 0) {
+            rec_corr <- 0 # no correction
+          } else if(RecDevs_model == 1) {
+            rec_corr <- sigmaR_yr^2 / 2 # iid
+          } else if(RecDevs_model == 3) {
+            rec_corr <- sigmaR_yr^2 / (2 * (1 - RecDevs_rho[p,r]^2)) # ar1
+          } else {
+            rec_corr <- 0
+          }
           dev_mu <- -rec_corr
           dev_sd <- sigmaR_yr
 
@@ -243,14 +259,20 @@ draw_sim_rec_devs <- function(y,
 
           # if using a dsem, rec devs already drawn, otherwise, scale the innovation Setup_sim_env drew for this cell
           dsem_cell <- dsem_drawn$ln_RecDevs[p,r,y]
-          tmp_ln_rec_devs <- if(dsem_cell) sim_env$ln_RecDevs[p,r,y,sim]
-                             else if(is.null(sim_env$rec_devs_z)) stats::rnorm(1, dev_mu, dev_sd) # an environment Setup_sim_env did not build
-                             else dev_mu + dev_sd * sim_env$rec_devs_z[p,r,y,sim]
+          if(dsem_cell) {
+            tmp_ln_rec_devs <- sim_env$ln_RecDevs[p,r,y,sim]
+          } else if(is.null(sim_env$rec_devs_z)) {
+            tmp_ln_rec_devs <- stats::rnorm(1, dev_mu, dev_sd) # an environment Setup_sim_env did not build
+          } else {
+            tmp_ln_rec_devs <- dev_mu + dev_sd * sim_env$rec_devs_z[p,r,y,sim]
+          }
 
           # input devs here
           if(R0[p,r,y,sim] != 0) {
             sim_env$ln_RecDevs[p,r,y,sim] <- tmp_ln_rec_devs
-          } else sim_env$ln_RecDevs[p,r,y,sim] <- 0
+          } else {
+            sim_env$ln_RecDevs[p,r,y,sim] <- 0
+          }
 
         } # end r loop
       } # end p loop
@@ -259,19 +281,19 @@ draw_sim_rec_devs <- function(y,
 
   return(invisible(NULL))
 
-}
+} # end function
 
 
 #' One replicate's recruitment deviations, drawn from the fit's penalty
 #'
 #' Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
 #' deviation the fit penalizes is drawn from the penalty in
-#' \code{\link{get_rec_devs_penalty}}: iid deviations about the bias-corrected mean (or the
+#' \code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean (or the
 #' fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
 #' year, or an AR1 about its bias-corrected mean. Each sd is divided by
 #' \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 #'
-#' Deviations the fit does not penalize keep the fit's value: those mapped off, the first
+#' Deviations the fit does not penalize keep the fit's value, including those mapped off, the first
 #' years under \code{dont_pen_recdev_first}, a random walk's first year under its diffuse
 #' start, a zero weight, or a region with no recruits. Cells sharing a level get one draw,
 #' and years past the fit's deviations are zero, as in the estimation model.
@@ -298,14 +320,22 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
   devs[,,seq_len(n_dev_yrs)] <- fit_devs[,,seq_len(n_dev_yrs)]
 
   # the penalty's own switch and sharing, every cell its own level when the fit gives none
-  pen_map <- if(is.null(data$map_ln_RecDevs)) array(seq_along(fit_devs), dim = dim(fit_devs)) else array(data$map_ln_RecDevs, dim = dim(fit_devs))
+  if(is.null(data$map_ln_RecDevs)) {
+    pen_map <- array(seq_along(fit_devs), dim = dim(fit_devs))
+  } else {
+    pen_map <- array(data$map_ln_RecDevs, dim = dim(fit_devs))
+  }
   if(!is.null(map_RecDevs)) pen_map[is.na(array(map_RecDevs, dim = dim(fit_devs)))] <- NA # a data list not yet synced to the map still penalizes them
   pen_wt <- array(if(is.null(data$Wt_Rec)) 1 else data$Wt_Rec, dim = dim(fit_devs))
   PE_model <- if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model
   own_mean <- isTRUE(data$RecDevs_pen_center == 1)
   init_sd <- if(is.null(data$RecDevs_rw_init_sigma)) 5 else data$RecDevs_rw_init_sigma
   sigmaR_switch <- if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch
-  rho <- if(is.null(pars$RecDevs_rho)) array(0, dim = c(n_pop, n_regions)) else array(rho_trans(pars$RecDevs_rho), dim = c(n_pop, n_regions))
+  if(is.null(pars$RecDevs_rho)) {
+    rho <- array(0, dim = c(n_pop, n_regions))
+  } else {
+    rho <- array(rho_trans(pars$RecDevs_rho), dim = c(n_pop, n_regions))
+  }
   ramp <- rep$bias_ramp
   shared_draw <- list() # the value each shared penalty level drew
 
@@ -332,7 +362,11 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
         # independent, about the bias-corrected mean or the fit's own mean over the regime's years
         if(PE_model == 1) {
           regime_yrs <- if(regime == 1) seq_len(sigmaR_switch - 1) else sigmaR_switch:n_fit_dev_yrs
-          center <- if(own_mean) dev_own_mean(fit_devs[p,r,regime_yrs], as.numeric(!is.na(pen_map[p,r,regime_yrs]))) else -sigma^2 / 2 * ramp[y]
+          if(own_mean) {
+            center <- dev_own_mean(fit_devs[p,r,regime_yrs], as.numeric(!is.na(pen_map[p,r,regime_yrs])))
+          } else {
+            center <- -sigma^2 / 2 * ramp[y]
+          }
           devs[p,r,y] <- stats::rnorm(1, center, draw_sd)
         }
 
@@ -345,8 +379,9 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
         # an ar1 about its centered mean, year one at the stationary sd
         if(PE_model == 3) {
           center <- -sigma^2 / (2 * (1 - rho[p,r]^2)) * ramp[y]
-          if(y == 1) devs[p,r,y] <- stats::rnorm(1, center, draw_sd / sqrt(1 - rho[p,r]^2))
-          else {
+          if(y == 1) {
+            devs[p,r,y] <- stats::rnorm(1, center, draw_sd / sqrt(1 - rho[p,r]^2))
+          } else {
             sigma_prev <- exp(pars$ln_sigmaR[if(y - 1 < sigmaR_switch) 1 else 2, p, r])
             center_prev <- -sigma_prev^2 / (2 * (1 - rho[p,r]^2)) * ramp[y - 1]
             devs[p,r,y] <- stats::rnorm(1, center + rho[p,r] * (devs[p,r,y - 1] - center_prev), draw_sd)
@@ -359,14 +394,14 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
     } # end p loop
   } # end y loop
 
-  devs
+  return(devs)
 
 } # end rec_devs_past_fit
 
 #' One replicate's initial age deviations, drawn from the fit's penalty
 #'
 #' Each initial age deviation the fit penalizes is drawn from the penalty in
-#' \code{\link{get_init_devs_penalty}}: about the bias-corrected mean at the year the age
+#' \code{\link{get_init_devs_penalty}}, about the bias-corrected mean at the year the age
 #' was born (no correction under a random walk), or the fit's own mean under
 #' \code{InitDevs_pen_center = 1}. The sd is the early recruitment sd (its stationary value
 #' under an AR1) divided by \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Init_Rec}.
@@ -399,12 +434,22 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
   n_init_sexes <- dev_dim[4]
   # the ages the penalty covers, with the first age of each shared age, as get_init_devs_penalty reads them
   shared <- data$init_age_devs_shared
-  init_idx <- if(structure == 1) seq_len(length(data$ages) - 2) else if(structure == 2) seq_len(n_init_ages) else which(!is.na(shared) & !duplicated(shared))
+  if(structure == 1) {
+    init_idx <- seq_len(length(data$ages) - 2)
+  } else if(structure == 2) {
+    init_idx <- seq_len(n_init_ages)
+  } else {
+    init_idx <- which(!is.na(shared) & !duplicated(shared))
+  }
 
   # which cells the penalty reads, how they share, and the weight it takes
   pen_use <- array(0, dim = dev_dim)
   if(is.null(data$init_devs_pen_use)) pen_use[,,,1] <- 1 else pen_use[] <- data$init_devs_pen_use
-  pen_map <- if(is.null(data$map_ln_InitDevs)) array(seq_along(fit_devs), dim = dev_dim) else array(data$map_ln_InitDevs, dim = dev_dim)
+  if(is.null(data$map_ln_InitDevs)) {
+    pen_map <- array(seq_along(fit_devs), dim = dev_dim)
+  } else {
+    pen_map <- array(data$map_ln_InitDevs, dim = dev_dim)
+  }
   if(!is.null(map_InitDevs)) pen_map[is.na(array(map_InitDevs, dim = dev_dim))] <- NA # a data list not yet synced to the map
   pen_wt <- array(if(is.null(data$Wt_Init_Rec)) 1 else data$Wt_Init_Rec, dim = dev_dim)
   PE_model <- if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model
@@ -420,9 +465,13 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
       # the early sigma, stationary under an ar1, and the center the penalty reads at each age
       sigma <- exp(pars$ln_sigmaR[1,p,r])
       if(PE_model == 3) sigma <- sigma / sqrt(1 - rho_trans(pars$RecDevs_rho[p,r])^2)
-      center <- if(isTRUE(data$InitDevs_pen_center == 1)) rep(dev_own_mean(fit_devs[p,r,init_idx,], pen_use[p,r,init_idx,]), length(init_idx))
-                else if(PE_model == 2) rep(0, length(init_idx))
-                else -sigma^2 / 2 * ramp[init_idx]
+      if(isTRUE(data$InitDevs_pen_center == 1)) {
+        center <- rep(dev_own_mean(fit_devs[p,r,init_idx,], pen_use[p,r,init_idx,]), length(init_idx))
+      } else if(PE_model == 2) {
+        center <- rep(0, length(init_idx))
+      } else {
+        center <- -sigma^2 / 2 * ramp[init_idx]
+      }
 
       for(s in seq_len(n_init_sexes)) {
         for(k in seq_along(init_idx)) {
@@ -439,7 +488,7 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
           draw_mean <- center[k]
           draw_sd <- sigma / sqrt(pen_wt[p,r,a,s])
 
-          # a later sex tied to the first: the product of both normals, given the first sex's draw
+          # a later sex tied to the first, using the product of both normals, given the first sex's draw
           if(sex_tie && s > 1) {
             tie_sd <- exp(data$ln_sigma_init_sex)
             precision <- 1 / draw_sd^2 + 1 / tie_sd^2
@@ -456,9 +505,11 @@ init_devs_past_fit <- function(data, pars, rep, map_InitDevs = NULL) {
   } # end p loop
 
   # the later ages of a shared age read the same parameter as its first age, so they take its draw
-  for(level in names(shared_draw)) devs[!is.na(pen_map) & as.character(pen_map) == level] <- shared_draw[[level]]
+  for(level in names(shared_draw)) {
+    devs[!is.na(pen_map) & as.character(pen_map) == level] <- shared_draw[[level]]
+  } # end level loop
 
-  devs
+  return(devs)
 
 } # end init_devs_past_fit
 
@@ -519,6 +570,7 @@ sim_det_recruitment <- function(y,
           natmort = array(natmort[,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_seas, n_ages)),
           Movement = array(Movement[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
           sgl_seas_spawning_movement = array(sgl_seas_spawning_movement[,,,SR_ref_yr,,1,sim], dim = c(n_pop, n_regions, n_regions, n_ages)),
+          use_spawning_movement = sim_env$use_spawning_movement,
           do_recruits_move = do_recruits_move,
           t_spawn = t_spawn,
           init_F = init_F,
@@ -530,6 +582,7 @@ sim_det_recruitment <- function(y,
           seasdur = seasdur,
           sexratio_f = if(n_sexes == 1) array(0.5, dim = c(n_pop, n_regions)) else array(sexratio[,,SR_ref_yr,1,sim], dim = c(n_pop, n_regions)),
           Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
+          move_steps = if(is.null(move_steps)) NULL else list(seas = move_steps$seas, len = move_steps$len, Mrate = array(move_steps$Mrate[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages))), # each step's rates, if seasons are split
           move_timing = move_timing,
           expm_nsub = expm_nsub
         )
@@ -553,7 +606,7 @@ sim_det_recruitment <- function(y,
                                        n_ages = n_ages,
                                        natal_region = natal_region,
 
-                                       # Note: every input to unfished SSB0 is taken at SR_ref_yr, female quantities only
+                                       # every input to unfished SSB0 is taken at SR_ref_yr, female quantities only
                                        sexratio_f = if(n_sexes == 1) array(0.5, dim = c(n_pop, n_regions)) else array(sexratio[,,SR_ref_yr,1,sim], dim = c(n_pop, n_regions)),
                                        WAA = array(WAA[,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_seas, n_ages)),
                                        MatAA = array(MatAA[,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_seas, n_ages)),
@@ -561,6 +614,7 @@ sim_det_recruitment <- function(y,
                                        stray_rate = array(stray_rate[,SR_ref_yr,sim], dim = c(n_pop)),
                                        Movement = array(Movement[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
                                        sgl_seas_spawning_movement = array(sgl_seas_spawning_movement[,,,SR_ref_yr,,1,sim], dim = c(n_pop, n_regions, n_regions, n_ages)),
+                                       use_spawning_movement = sim_env$use_spawning_movement,
                                        SSB_vals = det_rec_SSB,
                                        n_fish_fleets = n_fish_fleets,
                                        t_spawn = t_spawn,
@@ -573,6 +627,7 @@ sim_det_recruitment <- function(y,
                                        fish_sel = array(fish_sel[,,SR_ref_yr,,,1,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)), # total fishery selectivity at SR_ref_yr
                                        ret_sel = array(ret_sel[,,SR_ref_yr,,,1,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)), # retained fishery selectivity at SR_ref_yr
                                        Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
+                                       move_steps = if(is.null(move_steps)) NULL else list(seas = move_steps$seas, len = move_steps$len, Mrate = array(move_steps$Mrate[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages))), # each step's rates, if seasons are split
                                        move_timing = move_timing,
                                        expm_nsub = expm_nsub,
                                        sbpr_table = sbpr_table_use
@@ -581,7 +636,7 @@ sim_det_recruitment <- function(y,
     tmp_det_rec
   })
 
-}
+} # end function
 
 #' Generate recruitment for a year
 #'
@@ -632,7 +687,9 @@ generate_recruitment <- function(y,
 
           if(isTRUE(tmp_det_rec[p,r] > 0) && tmp_total_rec > 0) { # back out the true ln Rec Devs from a conditioned fit if needed
             sim_env$ln_RecDevs[p,r,y,sim] <- log(tmp_total_rec / tmp_det_rec[p,r]) # the deviation the fit held, correction already inside it
-          } else sim_env$ln_RecDevs[p,r,y,sim] <- 0
+          } else {
+            sim_env$ln_RecDevs[p,r,y,sim] <- 0
+          }
 
         } else {
 
@@ -641,7 +698,9 @@ generate_recruitment <- function(y,
         }
 
         # input recruitment into the season it first enters the population
-        for(s in 1:n_sexes) sim_env$NAA[p,r,y,seas,1,s,sim] <- tmp_total_rec * rec_seas_prop[p,seas,sim] * sexratio[p,r,y,s,sim]
+        for(s in 1:n_sexes) {
+          sim_env$NAA[p,r,y,seas,1,s,sim] <- tmp_total_rec * rec_seas_prop[p,seas,sim] * sexratio[p,r,y,s,sim]
+        } # end s loop
 
         sim_env$Rec[p,r,y,sim] <- tmp_total_rec # Save annual recruitment estimates
         sim_env$NAA0[p,r,y,seas,1,,sim] = NAA[p,r,y,seas,1,,sim] # populate unfished NAA
@@ -649,7 +708,8 @@ generate_recruitment <- function(y,
       } # end r loop
     } # end p loop
   })
-}
+
+} # end function
 
 # Biomass -------------------------------------------------------------------
 
@@ -683,13 +743,20 @@ compute_biom_y_sim <- function(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL
   # drop sim dimension
   drop_sim <- function(x) {
     dim(x) <- dim(x)[-length(dim(x))]
-    x
+    return(x)
   }
 
   propagates <- move_timing != 0 && n_regions > 1 # whether movement happens
-  homes <- n_seas == 1 && n_pop > 1 # whether homing happens
+  homes <- spawn_move_on(sim_env$use_spawning_movement, n_pop, n_seas) # whether homing happens
+  # each season one step unless it is split
+  if(is.null(sim_env$move_steps)) {
+    seas_steps <- list(seas = seq_len(sim_env$n_seas), len = rep(1, sim_env$n_seas), Mrate = sim_env$Mrate)
+  } else {
+    seas_steps <- sim_env$move_steps
+  }
+  step_idx <- which(seas_steps$seas == seas) # the season's steps
 
-  biom_at_spawn(
+  return(biom_at_spawn(
     NAA_s = if(is.null(NAA_s)) drop_sim(sim_env$NAA[,,y,seas,,,sim, drop = FALSE]) else NAA_s,
     NAA0_s = drop_sim(sim_env$NAA0[,,y,seas,,,sim, drop = FALSE]),
     WAA_s = drop_sim(sim_env$WAA[,,y,seas,,,sim, drop = FALSE]),
@@ -707,18 +774,20 @@ compute_biom_y_sim <- function(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL
     n_sexes = sim_env$n_sexes,
     natal_region = sim_env$natal_region,
     Movement_s = if(propagates) drop_sim(sim_env$Movement[,,,y,seas,,,sim, drop = FALSE]) else NULL,
-    Mrate_s = if(propagates) drop_sim(sim_env$Mrate[,,,y,seas,,,sim, drop = FALSE]) else NULL,
+    Mrate_s = if(propagates) drop_sim(seas_steps$Mrate[,,,y,step_idx,,,sim, drop = FALSE]) else NULL,
+    len_s = seas_steps$len[step_idx],
     move_timing = move_timing,
     do_recruits_move = sim_env$do_recruits_move,
     expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub
-  )
-}
+  ))
+
+} # end function
 
 # Annual Cycle --------------------------------------------------------------
 
 #' Apply population dynamics within a year
 #'
-#' Runs the season loop for year \code{y}: recruitment apportioned to later seasons,
+#' Runs the season loop for year \code{y}, with recruitment apportioned to later seasons,
 #' movement, mortality, ageing into the next year, and the spawning biomass quantities. The
 #' fished and unfished populations are tracked together, and numbers before and after
 #' movement are stored in \code{NAA_bef} and \code{NAA_aft}.
@@ -789,7 +858,7 @@ apply_pop_dy <- function(y, sim, sim_env) {
 
         # Get total mortality
         sim_env$ZAA[p,,y,seas,,,sim] <- tmp_MAA + tmp_ret_FAA + tmp_disc_FAA
-      }
+      } # end p loop
 
       # Movement
       # Record values prior to movement
@@ -865,16 +934,27 @@ apply_pop_dy <- function(y, sim, sim_env) {
       } else {
         sstep_NAA <- array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
         sstep_NAA0 <- array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
+        # each season one step unless it is split
+        if(is.null(move_steps)) {
+          seas_steps <- list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate)
+        } else {
+          seas_steps <- move_steps
+        }
+        step_idx <- which(seas_steps$seas == seas) # the season's steps
         for(p in 1:n_pop) {
           for(a in 1:n_ages) {
             moves <- (do_recruits_move == 1 || a > 1)
             for(s in 1:n_sexes) {
-              Mv <- if(moves) Movement[p,,,y,seas,a,s,sim] else diag(n_regions)
-              Qv <- if(moves) Mrate[p,,,y,seas,a,s,sim] else matrix(0, n_regions, n_regions)
-              sstep_NAA[p,,a,s] <- advance_seas(NAA[p,,y,seas,a,s,sim], Mv, ZAA[p,,y,seas,a,s,sim],
-                                                Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-              sstep_NAA0[p,,a,s] <- advance_seas(NAA0[p,,y,seas,a,s,sim], Mv, tmp_natmort[p,,a,s],
-                                                 Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
+              tmp_move <- if(moves) Movement[p,,,y,seas,a,s,sim] else diag(n_regions)
+              if(moves) {
+                tmp_rate <- seas_steps$Mrate[p,,,y,step_idx,a,s,sim]
+              } else {
+                tmp_rate <- array(0, c(n_regions, n_regions, length(step_idx)))
+              }
+              sstep_NAA[p,,a,s] <- advance_seas(NAA[p,,y,seas,a,s,sim], tmp_move, ZAA[p,,y,seas,a,s,sim],
+                                                tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = seas_steps$len[step_idx])
+              sstep_NAA0[p,,a,s] <- advance_seas(NAA0[p,,y,seas,a,s,sim], tmp_move, tmp_natmort[p,,a,s],
+                                                 tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = seas_steps$len[step_idx])
             } # end s loop
           } # end a loop
         } # end p loop
@@ -887,7 +967,7 @@ apply_pop_dy <- function(y, sim, sim_env) {
         sim_env$NAA0[,,y,seas + 1,1:n_ages,,sim] <- sstep_NAA0 # unfished
 
         # State-space numbers at age at a within-year boundary, where the estimation model
-        # applies it: on the survival and movement step, with no ageing shift
+        # applies it, on the survival and movement step, with no ageing shift
         if(sim_env$NAA_re > 0) {
           sim_env$NAA_pred[,,y,seas + 1,,,sim] = sim_env$NAA[,,y,seas + 1,,,sim]
           fac <- exp(sim_env$naa_eta[,,y,seas + 1,,])
@@ -901,7 +981,7 @@ apply_pop_dy <- function(y, sim, sim_env) {
         sim_env$NAA0[,,y + 1,1,2:n_ages,,sim] = sstep_NAA0[,,1:(n_ages - 1),] # fished
         sim_env$NAA0[,,y + 1,1,n_ages,,sim] = NAA0[,,y + 1,1,n_ages,,sim] + sstep_NAA0[,,n_ages,] # Acuumulate plus group (unfished)
 
-        # State-space numbers at age, applied where the estimation model applies it: after the plus
+        # State-space numbers at age, applied where the estimation model applies it, after the plus
         # group accumulates, at the year boundary, with the unfished numbers taking the same factor
         if(sim_env$NAA_re > 0 && (y + 1) <= n_yrs) {
           sim_env$NAA_pred[,,y + 1,1,,,sim] = sim_env$NAA[,,y + 1,1,,,sim]
@@ -911,7 +991,7 @@ apply_pop_dy <- function(y, sim, sim_env) {
         }
       }
 
-      # Compute Biomass Quantities (rec_lag != 0: unchanged original timing)
+      # Compute Biomass Quantities (rec_lag != 0, unchanged original timing)
       if(rec_lag != 0 && seas == spawn_seas) {
         spawn_biom <- compute_biom_y_sim(y, seas, sim, sim_env)
         sim_env$Total_Biom[,, y, sim] <- spawn_biom$Total_Biom_y
@@ -921,12 +1001,13 @@ apply_pop_dy <- function(y, sim, sim_env) {
       } # if season = spawning season
     } # end seas loop
   })
-}
+
+} # end function
 
 
 #' Run the annual cycle for a year
 #'
-#' Runs the operating model for year \code{y} and replicate \code{sim}, in order: initial
+#' Runs the operating model for year \code{y} and replicate \code{sim}, in order, starting with initial
 #' age structure and first-year recruitment at \code{y = 1}, population dynamics, fishery
 #' catch, indices and compositions, survey indices and compositions, tag releases and
 #' recaptures (when \code{use_conv_fish_tagging = 1}), and next year's recruitment.
@@ -956,12 +1037,14 @@ run_annual_cycle <- function(y,
 
       # a joint self test gives each replicate its own sd and correlations
       naa_process <- sim_env$naa_process_by_sim[[sim]]
-      for(setting in names(naa_process)) sim_env[[setting]] <- naa_process[[setting]]
+      for(setting in names(naa_process)) {
+        sim_env[[setting]] <- naa_process[[setting]]
+      } # end setting loop
       sim_env$naa_eta <- draw_naa_innovations(sim_env, sim) # get naa PE
       if(!is.null(sim_env$naa_eta_input)) { # if provided input eta
         n_cond <- dim(sim_env$naa_eta_input)[3]
-        d <- dim(sim_env$naa_eta)
-        sim_env$naa_eta[,,seq_len(n_cond),,,] <- array(sim_env$naa_eta_input[,,seq_len(n_cond),,,,sim], dim = c(d[1], d[2], n_cond, d[4], d[5], d[6]))
+        eta_dim <- dim(sim_env$naa_eta)
+        sim_env$naa_eta[,,seq_len(n_cond),,,] <- array(sim_env$naa_eta_input[,,seq_len(n_cond),,,,sim], dim = c(eta_dim[1], eta_dim[2], n_cond, eta_dim[4], eta_dim[5], eta_dim[6]))
       }
 
       # if drawing own eta
@@ -993,7 +1076,7 @@ run_annual_cycle <- function(y,
 
   return(invisible(NULL))
 
-}
+} # end function
 
 #' Simulate a population without feedback
 #'
@@ -1052,11 +1135,15 @@ Simulate_Pop_Static <- function(sim_list,
 
   # fishing mortality at age by fleet, the retained catch plus the discards that die, as the estimation model reports it
   tot_FAA <- array(0, dim = dim(sim_env$fish_sel))
-  for(p in seq_len(sim_env$n_pop)) for(a in seq_len(sim_env$n_ages)) for(s in seq_len(sim_env$n_sexes)) {
-    sel <- array(sim_env$fish_sel[p,,,,a,s,,], dim = dim(sim_env$Fmort)) # region, year, season, fleet, replicate
-    ret <- array(sim_env$ret_sel[p,,,,a,s,,], dim = dim(sim_env$Fmort))
-    tot_FAA[p,,,,a,s,,] <- sim_env$Fmort * sel * (ret + (1 - ret) * sim_env$dmr)
-  } # end p, a, s loop
+  for(p in seq_len(sim_env$n_pop)) {
+    for(a in seq_len(sim_env$n_ages)) {
+      for(s in seq_len(sim_env$n_sexes)) {
+        sel <- array(sim_env$fish_sel[p,,,,a,s,,], dim = dim(sim_env$Fmort)) # region, year, season, fleet, replicate
+        ret <- array(sim_env$ret_sel[p,,,,a,s,,], dim = dim(sim_env$Fmort))
+        tot_FAA[p,,,,a,s,,] <- sim_env$Fmort * sel * (ret + (1 - ret) * sim_env$dmr)
+      } # end s loop
+    } # end a loop
+  } # end p loop
 
   # Output simulation outputs as a list
   sim_out <- list(init_F = sim_env$init_F,
@@ -1107,9 +1194,11 @@ Simulate_Pop_Static <- function(sim_list,
                   ln_sigmaR = sim_env$ln_sigmaR,
                   Movement = sim_env$Movement,
                   Mrate = sim_env$Mrate,
+                  Mrate_step = if(is.null(sim_env$move_steps)) NULL else sim_env$move_steps$Mrate, # each step's rates, if seasons are split
                   move_timing = sim_env$move_timing,
                   expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub,
                   sgl_seas_spawning_movement = sim_env$sgl_seas_spawning_movement,
+                  use_spawning_movement = sim_env$use_spawning_movement,
                   NAA = sim_env$NAA,
                   NAA_bef = sim_env$NAA_bef,
                   NAA_aft = sim_env$NAA_aft,

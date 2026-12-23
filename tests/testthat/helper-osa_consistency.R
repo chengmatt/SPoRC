@@ -1,4 +1,4 @@
-# Shared routines for checking the internal one-step-ahead compositions against the ordinary likelihood: data
+# Shared routines for checking the internal one-step-ahead compositions against the ordinary likelihood, i.e. data
 # made whole fish, so what the OSA path packs is the data itself, and the gaps between the two paths.
 
 osa_comp_sources <- c("FishAgeComps", "FishLenComps", "SrvAgeComps", "SrvLenComps",
@@ -33,13 +33,13 @@ as_whole_fish <- function(data, source, n_fish = 200) {
     if(use_full[p,r,y,seas,k,f] != 1) next
     ct <- type_mat[y,f]
     if(ct == 2) {
-      # joint across sexes: one sample over the bin by sex stack
+      # joint across sexes, so one sample over the bin by sex stack
       block <- obs_full[p,r,y,seas,k,,,f]
       if(sum(block) == 0) next
       obs_full[p,r,y,seas,k,,,f] <- whole(block)
       iss_full[p,r,y,seas,k,1,f] <- sum(obs_full[p,r,y,seas,k,,,f])
     } else {
-      # split by sex, or aggregated into the first sex: a sample per sex
+      # split by sex, or aggregated into the first sex, so a sample per sex
       for(s in (if(ct == 1) 1:fd[7] else 1)) {
         block <- obs_full[p,r,y,seas,k,,s,f]
         if(sum(block) == 0) next
@@ -55,7 +55,7 @@ as_whole_fish <- function(data, source, n_fish = 200) {
   data
 }
 
-# the ordinary and internal OSA paths at the start and at a nudged parameter vector: the objective gap, a
+# the ordinary and internal OSA paths at the start and at a nudged parameter vector, i.e. the objective gap, a
 # constant when the two are the same likelihood, and the worst gradient gap relative to the largest gradient
 osa_path_gaps <- function(data, par, map, random = NULL) {
 

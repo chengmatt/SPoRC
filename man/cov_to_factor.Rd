@@ -4,10 +4,10 @@
 \alias{cov_to_factor}
 \title{Convert an index covariance matrix to common-factor parameters}
 \usage{
-cov_to_factor(S)
+cov_to_factor(cov_mat)
 }
 \arguments{
-\item{S}{Covariance matrix over a fleet's observations.}
+\item{cov_mat}{Covariance matrix over a fleet's observations.}
 }
 \value{
 List with \code{d} (marginal sd of each observation) and \code{lambda} (factor

@@ -34,6 +34,7 @@ get_population_projection(
   Movement,
   stray_rate,
   sgl_seas_spawning_movement,
+  use_spawning_movement = NULL,
   do_recruits_move,
   fish_sel,
   ret_sel,
@@ -49,6 +50,7 @@ get_population_projection(
   Dynamic_SSB0,
   eff_SSB,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   SR_ref_yr = 1,
   sr_penalty = 0,
@@ -94,8 +96,11 @@ n_seas x n_ages x n_sexes]}.}
 
 \item{stray_rate}{Stray rate \code{[n_pop x n_yrs]}.}
 
-\item{sgl_seas_spawning_movement}{Single-season spawning movement
+\item{sgl_seas_spawning_movement}{Spawning movement onto natal grounds
 \code{[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_ages x n_sexes]}.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} applies, as in
+\code{\link{spawn_move_on}} (default = \code{NULL}).}
 
 \item{do_recruits_move}{Whether age-1 recruits move (\code{0} or \code{1}).}
 
@@ -123,6 +128,10 @@ biomass \code{[n_pop x n_regions x n_yrs]}, filled here.}
 \item{Mrate}{Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
 (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Required under
 \code{move_timing = 2}.}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}). Used under \code{move_timing = 2}.}
 
 \item{move_timing}{Order of movement and mortality within a season
 (default = \code{0}): \code{0} = movement then mortality, \code{1} = mortality then
@@ -183,7 +192,7 @@ List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft}, \code{Rec},
   \code{growth_mortality_state} (the last state from \code{growth_mortality_year_fn}).
 }
 \description{
-Advances numbers at age through every year and season: recruitment enters at the timing
+Advances numbers at age through every year and season. Recruitment enters at the timing
 set by \code{rec_lag}, then movement, the biomass quantities (from
 \code{compute_biom_y}), and mortality and ageing are applied. \code{ZAA} must already
 be computed. Arrays named as outputs are passed in with their dimensions set (usually

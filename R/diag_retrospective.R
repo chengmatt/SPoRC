@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Retrospective analysis: refit the model with terminal years peeled off and measure how the
+# Retrospective analysis. Refits the model with terminal years peeled off and measures how the
 # estimates shift.
 
 #' Peel the fitted years of an array and keep its projected years
@@ -25,7 +25,7 @@ peel_year_dim <- function(x, yr_dim, n_fitted, n_keep) {
   idx <- rep(list(TRUE), length(dim(x)))
   idx[[yr_dim]] <- keep
   return(do.call("[", c(list(x), idx, list(drop = FALSE))))
-}
+} # end function
 
 #' Peel a parameter map the same way as its parameter
 #'
@@ -41,7 +41,7 @@ peel_year_dim <- function(x, yr_dim, n_fitted, n_keep) {
 peel_map <- function(map, par, yr_dim, n_fitted, n_keep) {
   if(is.null(map) || is.null(par)) return(NULL)
   return(factor(peel_year_dim(array(map, dim = dim(par)), yr_dim, n_fitted, n_keep)))
-}
+} # end function
 
 #' Truncate model inputs for one retrospective peel
 #'
@@ -78,7 +78,7 @@ truncate_yr <- function(j,
 
 # Recruitment -------------------------------------------------------------
 
-  # Recruitment devs: the kept fitted years, then the projected ones from n_proj_yrs_devs
+  # Recruitment devs, the kept fitted years, then the projected ones from n_proj_yrs_devs
   n_fitted <- length(data$years)
   n_keep <- n_fitted - j
 
@@ -104,8 +104,9 @@ truncate_yr <- function(j,
     retro_data$R0_blocks <- data$R0_blocks[, 1:(length(data$years) - j), , drop = FALSE]
     n_R0_keep <- max(retro_data$R0_blocks)
     if(!is.null(dim(parameters$ln_global_R0))) {
-      if(!is.null(mapping$ln_global_R0))
+      if(!is.null(mapping$ln_global_R0)) {
         retro_mapping$ln_global_R0 <- factor(array(mapping$ln_global_R0, dim = dim(parameters$ln_global_R0))[, 1:n_R0_keep, drop = FALSE])
+      }
       retro_parameters$ln_global_R0 <- parameters$ln_global_R0[, 1:n_R0_keep, drop = FALSE]
     }
     # the reference block supplies the single R0 the initial age structure and the priors
@@ -180,12 +181,15 @@ truncate_yr <- function(j,
     }
     if(!is.null(data$map_ln_NAA)) retro_data$map_ln_NAA <- data$map_ln_NAA[,, keep_yrs,,,, drop = FALSE]
     retro_data$naa_sigma_blocks <- data$naa_sigma_blocks[,, keep_yrs,,,, drop = FALSE]
-    for(k in seq_len(n_ext)) retro_data$naa_sigma_blocks[,, n_keep + k,,,] <- retro_data$naa_sigma_blocks[,, n_keep,,,]
+    for(k in seq_len(n_ext)) {
+      retro_data$naa_sigma_blocks[,, n_keep + k,,,] <- retro_data$naa_sigma_blocks[,, n_keep,,,]
+    } # end k loop
 
     # the active years are indices into the year axis, so the peeled ones simply drop out
     retro_data$naa_re_yrs <- data$naa_re_yrs[data$naa_re_yrs <= n_keep]
-    if(n_ext > 0 && any(data$naa_re_yrs > length(data$years)) && length(retro_data$naa_re_yrs) > 0)
+    if(n_ext > 0 && any(data$naa_re_yrs > length(data$years)) && length(retro_data$naa_re_yrs) > 0) {
       retro_data$naa_re_yrs <- c(retro_data$naa_re_yrs, n_keep + seq_len(n_ext))
+    }
     retro_data$n_est_naa_re <- dim(parameters$ln_NAA)[1] * dim(parameters$ln_NAA)[2] *
                                length(retro_data$naa_re_yrs) * length(data$naa_re_seas) *
                                length(data$naa_re_ages) * dim(parameters$ln_NAA)[6]
@@ -456,8 +460,9 @@ if(any(data$UseSrvIdx_pop == 1) || any(data$UseSrvAgeComps_pop == 1) || any(data
   at_age_types <- c("CatchAA_Type", "DiscardAA_Type", "SrvIdxAA_Type",
                     "CatchAA_pop_Type", "DiscardAA_pop_Type", "SrvIdxAA_pop_Type")
   for(type_name in at_age_types) {
-    if(!is.null(dim(data[[type_name]])))
+    if(!is.null(dim(data[[type_name]]))) {
       retro_data[[type_name]] <- data[[type_name]][1:n_keep, , drop = FALSE]
+    }
   } # end type_name loop
 
   retro_data$UseCatch <- data$UseCatch[,1:(length(data$years) - j),,,drop = FALSE]
@@ -533,7 +538,8 @@ if(any(data$UseSrvIdx_pop == 1) || any(data$UseSrvAgeComps_pop == 1) || any(data
   return(list(retro_data = retro_data,
               retro_parameters = retro_parameters,
               retro_mapping = retro_mapping))
-}
+
+} # end function
 
 #' Truncate index covariances and index weights for one retrospective peel
 #'
@@ -579,7 +585,8 @@ truncate_idx_cov <- function(retro_data, data) {
   if(length(dim(data$Wt_SrvIdx_pop)) == 5) retro_data$Wt_SrvIdx_pop <- data$Wt_SrvIdx_pop[,,1:n_keep,,,drop = FALSE]
 
   return(retro_data)
-}
+
+} # end function
 
 
 
@@ -806,9 +813,9 @@ do_retrospective <- function(
               fishidx_pop_end_col <- max(start_col - fishidx_pop_datalag[p,r,f] + 1, 1)
               init$retro_data$UseFishIdx_pop[p, r, start_col:fishidx_pop_end_col,, f] <- 0
             }
-          }
-        }
-      }
+          } # end r loop
+        } # end f loop
+      } # end p loop
 
       # Population-specific Survey Data Lags
       for(p in 1:data$n_pop) {
@@ -826,9 +833,9 @@ do_retrospective <- function(
               srvidx_pop_end_col <- max(start_col - srvidx_pop_datalag[p,r,f] + 1, 1)
               init$retro_data$UseSrvIdx_pop[p, r, start_col:srvidx_pop_end_col,, f] <- 0
             }
-          }
-        }
-      }
+          } # end r loop
+        } # end f loop
+      } # end p loop
 
       # Tagging Data Lags
       if(conv_tag_datalag > 0) {
@@ -999,9 +1006,9 @@ do_retrospective <- function(
                 fishidx_pop_end_col <- max(start_col - fishidx_pop_datalag[p,r,f] + 1, 1)
                 init$retro_data$UseFishIdx_pop[p, r, start_col:fishidx_pop_end_col,, f] <- 0
               }
-            }
-          }
-        }
+            } # end r loop
+          } # end f loop
+        } # end p loop
 
         # Population-specific Survey Data Lags
         for(p in 1:data$n_pop) {
@@ -1019,9 +1026,9 @@ do_retrospective <- function(
                 srvidx_pop_end_col <- max(start_col - srvidx_pop_datalag[p,r,f] + 1, 1)
                 init$retro_data$UseSrvIdx_pop[p, r, start_col:srvidx_pop_end_col,, f] <- 0
               }
-            }
-          }
-        }
+            } # end r loop
+          } # end f loop
+        } # end p loop
 
         # Tagging Data Lags
         if(conv_tag_datalag > 0) {
@@ -1098,10 +1105,21 @@ do_retrospective <- function(
     })
 
     # collate results
-    retro_all    <- lapply(results, `[[`, "df") %>% dplyr::bind_rows()
-    retro_models <- if(return_models) stats::setNames(lapply(results, `[[`, "model"),
-                                                      paste0("peel_", 0:n_retro)) else NULL
+    retro_all <- vector("list", length(results))
+    for(i in seq_along(results)) {
+      retro_all[[i]] <- results[[i]]$df
+    } # end i loop
+    retro_all <- dplyr::bind_rows(retro_all)
 
+    # collate models
+    retro_models <- NULL
+    if(return_models) {
+      retro_models <- vector("list", length(results))
+      names(retro_models) <- paste0("peel_", 0:n_retro)
+      for(i in seq_along(results)) {
+        retro_models[[i]] <- results[[i]]$model
+      } # end i loop
+    } # end if returning models
 
   } # do parrallelization for retrospective loop
 
@@ -1161,4 +1179,5 @@ get_retrospective_relative_difference <- function(retro_data) {
     dplyr::mutate(Pop = paste("Pop", Pop), Region = paste("Region", Region))
 
   return(allret)
-}
+
+} # end function

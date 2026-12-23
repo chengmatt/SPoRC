@@ -1,5 +1,5 @@
 # A parametric fleet's deviations are its parameters, so a slot beyond what its curve reads has to
-# stay unmapped: a time-varying logistic fleet has two a year, not one per age. A dead slot is
+# stay unmapped, e.g. a time-varying logistic fleet has two a year, not one per age. A dead slot is
 # never read, leaving a zero-gradient parameter that pads the count and makes the Hessian singular.
 
 library(SPoRC)

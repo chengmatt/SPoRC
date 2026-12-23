@@ -1,4 +1,4 @@
-# Standard errors on a reference point by the delta method: the sensitivities, the parameters
+# Standard errors on a reference point by the delta method, i.e. the sensitivities, the parameters
 # that cannot reach one, and agreement with re-solving at drawn parameters.
 
 library(SPoRC)

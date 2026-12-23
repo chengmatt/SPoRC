@@ -74,7 +74,7 @@ each replicate's own draw (default = \code{NULL}, \code{pars} for all).}
 (default = \code{NULL}, zero).}
 
 \item{dsem_cov_obs_sd}{From scratch, a named vector of each covariate's observation error
-on its family's scale: the sd for \code{"normal"}, the CV for \code{"gamma"}, the
+on its family's scale, which is the sd for \code{"normal"}, the CV for \code{"gamma"}, the
 log-scale sd for \code{"lognormal"} and the dispersion for \code{"tweedie"}
 (default = \code{NULL}, \code{NA}, observed without error).}
 

@@ -1,4 +1,4 @@
-# Each term of the selectivity smoothness penalty against the sum written out by hand (1e-10): curvature and first
+# Each term of the selectivity smoothness penalty against the sum written out by hand (1e-10), i.e. curvature and first
 # differences across bins and across years, the dome penalty, mean centering, a bin range, a reference for the first
 # year, weights by year, and the smallest number of bins or years each term can be taken over.
 
@@ -7,7 +7,7 @@ library(testthat)
 
 # Setup ----------------------------------------------------------------------
 
-# selectivity [1, year, bin, sex, 1] with a different value in every cell: 3 years, 4 bins, 2 sexes
+# selectivity [1, year, bin, sex, 1] with a different value in every cell, for 3 years, 4 bins, 2 sexes
 smooth_hand_sel <- array(0, dim = c(1, 3, 4, 2, 1))
 for(y in 1:3) {
   for(b in 1:4) {
@@ -33,14 +33,14 @@ test_that("the bin curvature and bin difference terms match the hand sums, down 
   # not divided by the number of bins when asked
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_bin_diff = 3, normalize = FALSE), by_hand * 4, tolerance = 1e-10)
 
-  # a range of two bins, 2 and 3: one difference per year and sex, and no curvature to take
+  # a range of two bins, 2 and 3, so one difference per year and sex, and no curvature to take
   by_hand <- 0
   for(s in 1:2) for(y in 1:3) by_hand <- by_hand - 3 / 2 * (smooth_hand_log[y,2,s] - smooth_hand_log[y,3,s])^2
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_bin_diff = 3, bin_range = c(2, 3)), by_hand, tolerance = 1e-10)
   expect_lt(by_hand, -0.1)
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_bin_curve = 2, bin_range = c(2, 3)), 0)
 
-  # three bins is the fewest with a curvature: one per year and sex
+  # three bins is the fewest with a curvature, so one per year and sex
   by_hand <- 0
   for(s in 1:2) for(y in 1:3) by_hand <- by_hand - 2 / 3 * (smooth_hand_log[y,4,s] - 2 * smooth_hand_log[y,3,s] + smooth_hand_log[y,2,s])^2
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_bin_curve = 2, bin_range = c(2, 4)), by_hand, tolerance = 1e-10)
@@ -59,7 +59,7 @@ test_that("the year difference and year curvature terms match the hand sums", {
   for(s in 1:2) for(b in 1:4) by_hand <- by_hand - 5 / 3 * (smooth_hand_log[1,b,s] - reference[b])^2
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_yr_diff = 5, yr_diff_ref = reference), by_hand, tolerance = 1e-10)
 
-  # a weight by year: year 2 off, so only the step into year 3 counts
+  # a weight by year, with year 2 off, so only the step into year 3 counts
   by_hand <- 0
   for(s in 1:2) for(b in 1:4) by_hand <- by_hand - 5 / 3 * (smooth_hand_log[3,b,s] - smooth_hand_log[2,b,s])^2
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_yr_diff = c(5, 0, 5)), by_hand, tolerance = 1e-10)

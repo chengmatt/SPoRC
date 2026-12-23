@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2023 BSAI northern rockfish assessment's own
+# Self-validating bridge test, where the expectations are the 2023 BSAI northern rockfish assessment's own
 # reported quantities in sgl_rg_bsai_nork_data$admb, evaluated at its estimate without optimizing.
 
 library(SPoRC)
@@ -84,7 +84,7 @@ test_that("BSAI northern rockfish reproduces the 2023 ADMB assessment at its own
                dat$admb$pen_likecomp[["prior_q"]], tolerance = 1e-5)
 
   # the catch term is the one component that does not land on the assessment's value, both
-  # being numerically zero against an objective of 555: 2e-05 there against 4e-03 here.
+  # being numerically zero against an objective of 555, with 2e-05 there against 4e-03 here.
   #
   # that is a difference in how near-exact the catch is driven, so it is asserted in
   # absolute terms, a relative tolerance on two numbers this small meaning little

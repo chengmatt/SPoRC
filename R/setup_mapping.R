@@ -19,6 +19,7 @@
 #'
 #' @keywords internal
 check_fleet_spec_length <- function(spec, n_fleets, what, allow_null = FALSE) {
+
   if(is.null(spec)) {
     if(allow_null) return(invisible(NULL))
     stop(what, " is NULL. Give one setting per fleet, for ", n_fleets,
@@ -33,7 +34,8 @@ check_fleet_spec_length <- function(spec, n_fleets, what, allow_null = FALSE) {
   stop(what, " has ", length(spec), if(length(spec) == 1) " entry" else " entries",
        " for ", n_fleets, if(n_fleets == 1) " fleet." else " fleets.",
        " Give one setting per fleet", example, ".")
-}
+
+} # end function
 
 #' Build a parameter map that shares over some dimensions
 #'
@@ -55,15 +57,23 @@ build_pe_map <- function(dims, share_over = character(0)) {
   if(!all(share_over %in% names(dims))) stop("build_pe_map: 'share_over' must be a subset of names(dims).")
 
   key_dims <- setdiff(names(dims), share_over)
-  grid <- expand.grid(lapply(dims, seq_len), KEEP.OUT.ATTRS = FALSE)
+
+  # one row for every cell of the array
+  dim_levels <- vector("list", length(dims))
+  names(dim_levels) <- names(dims)
+  for(i in seq_along(dims)) {
+    dim_levels[[i]] <- seq_len(dims[i])
+  } # end i loop
+  grid <- expand.grid(dim_levels, KEEP.OUT.ATTRS = FALSE)
 
   key <- if(length(key_dims) == 0) rep(1, nrow(grid)) else do.call(paste, c(grid[key_dims], sep = "_"))
   id <- match(key, unique(key))
 
   arr <- array(id, dim = dims)
   names(dim(arr)) <- names(dims)
-  arr
-}
+  return(arr)
+
+} # end function
 
 #' Build a parameter map from an "est_all", "fix" or "est_shared_..." option
 #'
@@ -98,10 +108,14 @@ build_shared_spec_map <- function(
   warn_obs = 5
 ) {
 
-  shared_specs <- unlist(lapply(seq_along(dim_abbrev), function(k) {
-    combs <- utils::combn(names(dim_abbrev), k)
-    apply(combs, 2, function(x) paste0("est_shared_", paste(x, collapse = "_")))
-  }))
+  # every combination of dimensions that can be shared across
+  shared_specs <- c()
+  for(k in seq_along(dim_abbrev)) {
+    combs <- utils::combn(names(dim_abbrev), k) # one combination per column
+    for(j in seq_len(ncol(combs))) {
+      shared_specs <- c(shared_specs, paste0("est_shared_", paste(combs[,j], collapse = "_")))
+    } # end j loop
+  } # end k loop
   valid_specs <- c("fix", "est_all", shared_specs)
 
   if(!spec %in% valid_specs) stop("spec '", spec, "' not recognized. Valid options: ", paste(valid_specs, collapse = ", "))
@@ -117,8 +131,9 @@ build_shared_spec_map <- function(
 
   if(!is.null(use)) check_spec_map_identifiable(map, use, spec, dims, dim_abbrev, what, min_obs, warn_obs)
 
-  map
-}
+  return(map)
+
+} # end function
 
 #' Check that each observation error parameter is informed by data
 #'
@@ -159,6 +174,7 @@ check_spec_map_identifiable <- function(
     return(invisible(NULL))
   }
 
+  # number of observations behind each parameter
   n_obs <- tapply(as.numeric(use) != 0, map, sum)
   n_obs <- n_obs[!is.na(n_obs)]
   if(length(n_obs) == 0) return(invisible(NULL))
@@ -186,28 +202,10 @@ check_spec_map_identifiable <- function(
   }
 
   invisible(NULL)
-}
+
+} # end function
 
 # At-Age Observation Setup --------------------------------------------------
-
-#' Dimensions of an at-age observation array
-#'
-#' At-age observations are dimensioned by region, year, season, observed age, sex and fleet,
-#' with population first for the population-specific data.
-#'
-#' @param input_list Input list with \code{$data}.
-#' @param fleet_field \code{"n_fish_fleets"} or \code{"n_srv_fleets"}.
-#' @param pop Whether the data are population-specific (default = \code{FALSE}).
-#'
-#' @return Integer vector of dimensions.
-#'
-#' @keywords internal
-at_age_dims <- function(input_list, fleet_field, pop = FALSE) {
-  d <- c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas,
-         at_age_n_obs_ages(input_list), at_age_n_sexes(input_list), input_list$data[[fleet_field]])
-  n_pop <- input_list$data$n_pop
-  return(as.integer(if(pop) c(if(is.null(n_pop)) 1 else n_pop, d) else d))
-}
 
 #' Number of sexes in an input list
 #'
@@ -221,7 +219,7 @@ at_age_dims <- function(input_list, fleet_field, pop = FALSE) {
 at_age_n_sexes <- function(input_list) {
   n_sexes <- input_list$data$n_sexes
   return(if(is.null(n_sexes)) 1 else n_sexes)
-}
+} # end function
 
 #' Number of observed ages for at-age data
 #'
@@ -237,7 +235,7 @@ at_age_n_obs_ages <- function(input_list) {
   ae <- input_list$data$AgeingError
   if(is.null(dim(ae))) return(length(input_list$data$ages))
   return(dim(ae)[length(dim(ae))]) # observed ages are the last dim, 2D or 3D alike
-}
+} # end function
 
 #' Check that at-age observations can be predicted
 #'
@@ -275,7 +273,8 @@ check_at_age_read <- function(input_list, use, fleet_field, what, pop = FALSE) {
   }
 
   return(invisible(NULL))
-}
+
+} # end function
 
 #' Check the dimensions of an at-age array
 #'
@@ -303,7 +302,8 @@ check_at_age_shape <- function(x, expected_dims, what) {
   }
 
   return(invisible(NULL))
-}
+
+} # end function
 
 #' Store at-age observations, use flags and standard errors
 #'
@@ -325,7 +325,18 @@ do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_fi
 
   n_sexes <- at_age_n_sexes(input_list)
   tag <- if(pop) paste0(data_source, "_pop") else data_source
-  dims <- at_age_dims(input_list, fleet_field, pop)
+  n_pop <- if(is.null(input_list$data$n_pop)) 1 else input_list$data$n_pop
+
+  # dimensions of the observations [region, year, season, age, sex, fleet]
+  dims <- c(
+    input_list$data$n_regions,
+    length(input_list$data$years),
+    input_list$data$n_seas,
+    at_age_n_obs_ages(input_list), # at-age data sit on the observed ages
+    n_sexes,
+    input_list$data[[fleet_field]]
+  )
+  if(pop) dims <- c(n_pop, dims) # population goes first
 
   supplied <- list(obs = !is.null(obs), use = !is.null(use), se = !is.null(se))
 
@@ -337,12 +348,12 @@ do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_fi
   }
   if(is.null(se)) se <- array(0, dim = dims)
 
-  # only what the caller supplied is checked: the zeroed placeholders above are correct by
+  # only what the caller supplied is checked, since the zeroed placeholders above are correct by
   # construction, and a model with no at-age data needs no age or sex dim to check against
   fleet_args <- list(input_list$data[[fleet_field]])
   names(fleet_args) <- fleet_field
   check_one <- function(x, what) {
-    do.call(check_data_dimensions, c(list(
+    return(do.call(check_data_dimensions, c(list(
       x,
       n_regions = input_list$data$n_regions,
       n_years = length(input_list$data$years),
@@ -351,7 +362,7 @@ do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_fi
       n_sexes = n_sexes,
       n_pop = input_list$data$n_pop,
       what = what
-    ), fleet_args))
+    ), fleet_args)))
   }
   if(supplied$obs) {
     check_one(obs, paste0("Obs", tag))
@@ -365,7 +376,8 @@ do_at_age_data_setup <- function(input_list, obs, use, se, data_source, fleet_fi
   input_list$data[[paste0("Obs", tag, "_SE")]] <- se
 
   return(input_list)
-}
+
+} # end function
 
 #' Whether an at-age observation error parameter is estimated
 #'
@@ -384,7 +396,7 @@ at_age_sigma_spec <- function(spec, form, any_used) {
   if(all(forms == 1)) return("fix")
   if(!any_used) return("fix")
   return(spec)
-}
+} # end function
 
 #' Set how at-age data are reported across regions and sexes
 #'
@@ -406,24 +418,26 @@ at_age_sigma_spec <- function(spec, form, any_used) {
 #' @keywords internal
 do_at_age_type_setup <- function(input_list, type, data_source, fleet_field, use_field, pop = FALSE) {
 
+  # options and names of the data fields
   valid <- c("agg", "spltRaggS", "aggRspltS", "spltRspltS")
   n_fleets <- input_list$data[[fleet_field]]
   n_yrs <- length(input_list$data$years)
   tag <- if(pop) paste0(data_source, "_pop") else data_source
   arg <- paste0(tag, "_Type")
 
+  # one code per year and fleet
   codes <- at_age_type_matrix(type, n_fleets, n_yrs, arg)
   input_list$data[[arg]] <- codes
 
   # a data source summed over regions or sexes is stored in the first slot, so no other slot may be
   # flagged. checked per year too, since the setting can change between years
   use_arr <- input_list$data[[use_field]]
-  nd <- length(dim(use_arr))
+  n_dims <- length(dim(use_arr))
   i_r <- if(pop) 2 else 1
   i_y <- i_r + 1
-  i_s <- nd - 1
-  by_region <- apply(use_arr, c(i_r, i_y, nd), function(x) sum(x != 0))
-  by_sex <- apply(use_arr, c(i_s, i_y, nd), function(x) sum(x != 0))
+  i_s <- n_dims - 1
+  by_region <- apply(use_arr, c(i_r, i_y, n_dims), function(x) sum(x != 0))
+  by_sex <- apply(use_arr, c(i_s, i_y, n_dims), function(x) sum(x != 0))
 
   for(f in seq_len(n_fleets)) {
     for(y in seq_len(n_yrs)) {
@@ -446,7 +460,8 @@ do_at_age_type_setup <- function(input_list, type, data_source, fleet_field, use
   } # end f loop
 
   return(input_list)
-}
+
+} # end function
 
 #' Set the likelihood and observation error of at-age data
 #'
@@ -491,7 +506,8 @@ do_at_age_like_setup <- function(input_list, like_type, sigma_form, data_source,
     sigma_form, list(none = 0, data = 1, est_additive = 2, est_quadrature = 3))
 
   return(input_list)
-}
+
+} # end function
 
 #' Set the correlation across ages for at-age data
 #'
@@ -552,20 +568,26 @@ do_age_corr_setup <- function(
   input_list$data[[paste0("AgeObsCorr_", tag)]] <- codes
 
   use_arr <- input_list$data[[use_field]]
-  nd <- length(dim(use_arr))
-  i_a <- nd - 2
-  i_y <- nd - 4
+  n_dims <- length(dim(use_arr))
+  i_a <- n_dims - 2
+  i_y <- n_dims - 4
   # the correlations sit over the dims the data are split by, so a region or sex a fleet never
   # observes has no parameter
   n_regions <- input_list$data$n_regions
   n_pop <- input_list$data$n_pop
-  obs_dims <- if(pop) c(1, 2, nd - 1, nd) else c(1, nd - 1, nd)
+  obs_dims <- if(pop) c(1, 2, n_dims - 1, n_dims) else c(1, n_dims - 1, n_dims)
   obs_by <- apply(use_arr, obs_dims, function(x) sum(x != 0)) # (pop,) region, sex, fleet
 
-  spec_dims <- if(pop) c(pop = n_pop, region = n_regions, sex = n_sexes, fleet = n_fleets)
-               else c(region = n_regions, sex = n_sexes, fleet = n_fleets)
-  spec_abbrev <- if(pop) c(p = "pop", r = "region", s = "sex", f = "fleet")
-                 else c(r = "region", s = "sex", f = "fleet")
+  if(pop) {
+    spec_dims <- c(pop = n_pop, region = n_regions, sex = n_sexes, fleet = n_fleets)
+  } else {
+    spec_dims <- c(region = n_regions, sex = n_sexes, fleet = n_fleets)
+  }
+  if(pop) {
+    spec_abbrev <- c(p = "pop", r = "region", s = "sex", f = "fleet")
+  } else {
+    spec_abbrev <- c(r = "region", s = "sex", f = "fleet")
+  }
   if(is.null(rho_spec)) rho_spec <- if(pop) "est_shared_p_r_s" else "est_shared_r_s"
 
   n_pairs <- max(1, n_obs_ages * (n_obs_ages - 1) / 2)
@@ -573,11 +595,17 @@ do_age_corr_setup <- function(
   us_dims <- as.integer(c(n_pairs, spec_dims))
 
   for(par_name in c(rho_name, yr_name)) {
-    input_list$par[[par_name]] <- if(par_name %in% names(starting_values)) array(starting_values[[par_name]], dim = rho_dims)
-                            else array(0, dim = rho_dims)
+    if(par_name %in% names(starting_values)) {
+      input_list$par[[par_name]] <- array(starting_values[[par_name]], dim = rho_dims)
+    } else {
+      input_list$par[[par_name]] <- array(0, dim = rho_dims)
+    }
   } # end par_name loop
-  input_list$par[[us_name]] <- if(us_name %in% names(starting_values)) array(starting_values[[us_name]], dim = us_dims)
-                               else array(0, dim = us_dims)
+  if(us_name %in% names(starting_values)) {
+    input_list$par[[us_name]] <- array(starting_values[[us_name]], dim = us_dims)
+  } else {
+    input_list$par[[us_name]] <- array(0, dim = us_dims)
+  }
 
   # sharing uses the same spec strings as everywhere else in the package
   base_map <- array(as.integer(build_shared_spec_map(
@@ -600,7 +628,7 @@ do_age_corr_setup <- function(
   input_list$map[[rho_name]] <- factor(hold_unless(base_map, c(1, 3)))  # across ages
   input_list$map[[yr_name]] <- factor(hold_unless(base_map, 3))        # across years
 
-  # an unstructured correlation shares whole matrices: cells the spec groups
+  # an unstructured correlation shares whole matrices, so cells the spec groups
   # together get one matrix between them, each pair its own parameter within it
   us_map <- array(NA, dim = us_dims)
   grp <- hold_unless(base_map, 2)
@@ -612,10 +640,10 @@ do_age_corr_setup <- function(
   }
   input_list$map[[us_name]] <- factor(us_map)
 
-  # limits: an unstructured correlation grows with the square of the ages,
+  # check the limits, since an unstructured correlation grows with the square of the ages,
   # and a separable one needs a complete grid
   if(any(codes %in% c(2, 3))) {
-    cell_dims <- setdiff(seq_len(nd), i_a)
+    cell_dims <- setdiff(seq_len(n_dims), i_a)
     cells <- apply(use_arr == 1, cell_dims, any)
     n_cells <- apply(cells, length(dim(cells)), sum)
 
@@ -635,7 +663,7 @@ do_age_corr_setup <- function(
     } # end f loop
 
     for(f in which(codes == 3)) {
-      if(!at_age_block_complete(use_arr, f, nd, i_y, i_a)) {
+      if(!at_age_block_complete(use_arr, f, n_dims, i_y, i_a)) {
         stop("AgeObsCorr_", tag, " is '2dar1' for fleet ", f, ", which correlates over ages ",
              "and years jointly and is defined on a complete grid. That fleet's observed ",
              "ages and years do not form one. Use '1dar1' or 'us', which are defined over ",
@@ -645,7 +673,8 @@ do_age_corr_setup <- function(
   }
 
   return(input_list)
-}
+
+} # end function
 
 # Composition Block Helpers -------------------------------------------------
 
@@ -656,26 +685,37 @@ do_age_corr_setup <- function(
 #'
 #' @param use_arr Use array of the data.
 #' @param f Fleet index.
-#' @param nd Number of dimensions of \code{use_arr}.
+#' @param n_dims Number of dimensions of \code{use_arr}.
 #' @param i_y Position of the year dimension.
 #' @param i_a Position of the age dimension.
 #'
 #' @return \code{TRUE} when the grid is complete.
 #'
 #' @keywords internal
-at_age_block_complete <- function(use_arr, f, nd, i_y, i_a) {
+at_age_block_complete <- function(use_arr, f, n_dims, i_y, i_a) {
 
-  d <- dim(use_arr)
-  other <- setdiff(seq_len(nd), c(i_y, i_a, nd))
-  grid <- if(length(other)) expand.grid(lapply(d[other], seq_len)) else data.frame(x = 1)
+  arr_dim <- dim(use_arr)
+  other <- setdiff(seq_len(n_dims), c(i_y, i_a, n_dims))
 
-  for(g in seq_len(nrow(grid))) {
-    idx <- vector("list", nd)
-    for(k in seq_along(other)) idx[[other[k]]] <- grid[g,k]
-    idx[[i_y]] <- seq_len(d[i_y])
-    idx[[i_a]] <- seq_len(d[i_a])
-    idx[[nd]] <- f
-    blk <- base::matrix(do.call("[", c(list(use_arr), idx)), nrow = d[i_y])
+  # every combination of the other dimensions
+  grid <- data.frame(x = 1)
+  if(length(other) > 0) {
+    other_levels <- vector("list", length(other))
+    for(k in seq_along(other)) {
+      other_levels[[k]] <- seq_len(arr_dim[other[k]])
+    } # end k loop
+    grid <- expand.grid(other_levels)
+  } # end if there are other dimensions
+
+  for(grid_row in seq_len(nrow(grid))) {
+    idx <- vector("list", n_dims)
+    for(k in seq_along(other)) {
+      idx[[other[k]]] <- grid[grid_row,k]
+    } # end k loop
+    idx[[i_y]] <- seq_len(arr_dim[i_y])
+    idx[[i_a]] <- seq_len(arr_dim[i_a])
+    idx[[n_dims]] <- f
+    blk <- base::matrix(do.call("[", c(list(use_arr), idx)), nrow = arr_dim[i_y])
     obs_yrs <- which(rowSums(blk == 1) > 0)
     obs_ages <- which(colSums(blk == 1) > 0)
     if(length(obs_yrs) == 0) next
@@ -683,7 +723,8 @@ at_age_block_complete <- function(use_arr, f, nd, i_y, i_a) {
   } # end g loop
 
   return(TRUE)
-}
+
+} # end function
 
 #' Whether a fleet's selectivity is informed by data
 #'
@@ -717,7 +758,8 @@ sel_has_data <- function(data, use_field, r, f) {
   if(any_of(at_age_pop, TRUE)) return(TRUE)
 
   return(FALSE)
-}
+
+} # end function
 
 #' Map an at-age observation error from a key
 #'
@@ -757,31 +799,45 @@ do_key_mapping <- function(
   default_shared = TRUE
 ) {
 
+  # dimensions
   n_fleets <- input_list$data[[fleet_field]]
   n_obs_ages <- at_age_n_obs_ages(input_list) # the key runs over the observed ages
   n_sexes <- at_age_n_sexes(input_list)
   n_pop <- input_list$data$n_pop
-  dims <- if(pop) as.integer(c(n_pop, n_obs_ages, n_sexes, n_fleets)) else as.integer(c(n_obs_ages, n_sexes, n_fleets))
+  if(pop) {
+    dims <- as.integer(c(n_pop, n_obs_ages, n_sexes, n_fleets))
+  } else {
+    dims <- as.integer(c(n_obs_ages, n_sexes, n_fleets))
+  }
   shape_msg <- paste0(if(pop) "n_pop, " else "", "n_obs_ages, n_sexes, ", fleet_field)
 
   if(!spec %in% c("est", "fix")) stop(par_name, " spec is '", spec, "', which is not recognized. Valid options: est, fix")
 
-  if(par_name %in% names(starting_values)) input_list$par[[par_name]] <- starting_values[[par_name]]
-  else input_list$par[[par_name]] <- array(log(0.5), dim = dims)
+  # starting values
+  if(par_name %in% names(starting_values)) {
+    input_list$par[[par_name]] <- starting_values[[par_name]]
+  } else {
+    input_list$par[[par_name]] <- array(log(0.5), dim = dims)
+  }
 
   if(!identical(dim(input_list$par[[par_name]]), dims)) {
     stop(par_name, " is not the correct dimension. Should be ", shape_msg)
   }
 
+  # nothing estimated
   if(spec == "fix") {
     input_list$map[[par_name]] <- factor(array(NA, dim = dims))
     collect_message(par_name, " is specified as: fix")
     return(input_list)
   }
 
+  # default key, one parameter per fleet or one per cell
   if(is.null(key)) {
-    key <- if(default_shared) array(rep(seq_len(dims[length(dims)]), each = prod(dims[-length(dims)])), dim = dims)
-           else array(seq_len(prod(dims)), dim = dims)
+    if(default_shared) {
+      key <- array(rep(seq_len(dims[length(dims)]), each = prod(dims[-length(dims)])), dim = dims)
+    } else {
+      key <- array(seq_len(prod(dims)), dim = dims)
+    }
   }
   if(!identical(dim(as.array(key)), dims)) {
     stop(par_name, " key is not the correct dimension. Should be ", shape_msg)
@@ -791,11 +847,12 @@ do_key_mapping <- function(
   # an age and sex a fleet never observes has no parameter, whatever the key says. this is what
   # keeps the unused sexes of a sex-aggregated data source out
   use_arr <- input_list$data[[use_field]]
-  nd <- length(dim(use_arr))
-  dims <- if(pop) c(1, nd - 2, nd - 1, nd) else c(nd - 2, nd - 1, nd)
+  n_dims <- length(dim(use_arr))
+  dims <- if(pop) c(1, n_dims - 2, n_dims - 1, n_dims) else c(n_dims - 2, n_dims - 1, n_dims)
   obs_by <- apply(use_arr, dims, function(x) sum(x != 0))
   key[obs_by == 0] <- NA
 
+  # enough observations behind each parameter, then number them in order
   keep <- !is.na(key)
   if(any(keep)) {
     n_obs <- tapply(obs_by[keep], key[keep], sum)
@@ -817,7 +874,8 @@ do_key_mapping <- function(
   collect_message(par_name, " is specified as: est, with ",
                   length(unique(stats::na.omit(as.vector(key)))), " parameters")
   return(input_list)
-}
+
+} # end function
 
 #' Map the estimated index observation error
 #'
@@ -863,7 +921,8 @@ do_sigmaIdx_mapping <- function(input_list, spec, fleet_field, par_name, fleet_m
                   length(unique(stats::na.omit(fleet_map))), " of ", n_fleets, " fleets")
 
   return(input_list)
-}
+
+} # end function
 
 #' Map composition overdispersion (theta) parameters
 #'
@@ -950,7 +1009,11 @@ do_comp_theta_mapping <- function(input_list, comp_prefix, discard = FALSE, has_
       } # end r loop
 
       # If we are using a multinomial or there aren't any comps for a given fleet
-      use_sum <- if(has_pop) sum(input_list$data[[use_data_field]][p,,,,f]) else sum(input_list$data[[use_data_field]][,,,f])
+      if(has_pop) {
+        use_sum <- sum(input_list$data[[use_data_field]][p,,,,f])
+      } else {
+        use_sum <- sum(input_list$data[[use_data_field]][,,,f])
+      }
       if(like_type == 0 || use_sum == 0) {
         if(has_pop) {
           map_theta[p,,,f] <- NA
@@ -969,7 +1032,8 @@ do_comp_theta_mapping <- function(input_list, comp_prefix, discard = FALSE, has_
   input_list$map[[theta_agg_par_name]] <- factor(map_theta_agg)
 
   return(input_list)
-}
+
+} # end function
 
 #' Map composition correlation parameters
 #'
@@ -1019,7 +1083,11 @@ do_comp_corr_pars_mapping <- function(input_list, comp_prefix, discard = FALSE, 
     for(f in 1:n_fleets) {
 
       like_type <- input_list$data[[like_type_field]][f]
-      use_sum <- if(has_pop) sum(input_list$data[[use_data_field]][p,,,,f]) else sum(input_list$data[[use_data_field]][,,,f])
+      if(has_pop) {
+        use_sum <- sum(input_list$data[[use_data_field]][p,,,,f])
+      } else {
+        use_sum <- sum(input_list$data[[use_data_field]][,,,f])
+      }
 
       # No overdispersion parameters estimated
       if(like_type == 0 || use_sum == 0) {
@@ -1086,7 +1154,8 @@ do_comp_corr_pars_mapping <- function(input_list, comp_prefix, discard = FALSE, 
   input_list$map[[corr_par_name]] <- factor(map_corr)
 
   return(input_list)
-}
+
+} # end function
 
 # Catchability Maps ---------------------------------------------------------
 
@@ -1129,8 +1198,9 @@ do_q_mapping <- function(input_list, q_spec, prefix, fleet_field, fleet_label) {
 
     # Validate options
     if(!is.null(q_spec)) {
-      if(!q_spec[f] %in% c("est_all", "est_shared_r", "fix"))
+      if(!q_spec[f] %in% c("est_all", "est_shared_r", "fix")) {
         stop(prefix, "_q_spec not correctly specified. Should be one of these: est_all, est_shared_r, fix")
+      }
     }
 
     for(r in 1:input_list$data$n_regions) {
@@ -1173,7 +1243,8 @@ do_q_mapping <- function(input_list, q_spec, prefix, fleet_field, fleet_label) {
   input_list$map[[q_par_name]] <- factor(map_q)
 
   return(input_list)
-}
+
+} # end function
 
 # Selectivity Maps ----------------------------------------------------------
 
@@ -1232,19 +1303,25 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
 
     # Validate Options
     if(!sel_pars_spec[f] %in% c("est_all", "est_shared_r", "est_shared_r_s", "fix", "est_shared_s", fix_input_valid) &&
-       !stringr::str_detect(sel_pars_spec[f], "est_shared_f_\\d+"))
+       !stringr::str_detect(sel_pars_spec[f], "est_shared_f_\\d+")) {
       stop(prefix, "_fixed_sel_pars_spec not correctly specified. Should be one of these: est_all, est_shared_r, est_shared_r_s, est_shared_s, fix, or est_shared_f_# (where # is fleet number)")
+    }
     # checking fixed selex options
-    if(input_list$data[[use_fixed_sel_field]][f] == 1 && stringr::str_detect(sel_pars_spec[f], 'est'))
+    if(input_list$data[[use_fixed_sel_field]][f] == 1 && stringr::str_detect(sel_pars_spec[f], 'est')) {
       stop(use_fixed_sel_field, " has 1s for a given fleet, but ", prefix, "_fixed_sel_pars_spec is specified at an est variant.")
-    if(input_list$data[[use_fixed_sel_field]][f] == 0 && sel_pars_spec[f] == fix_input_valid)
+    }
+    if(input_list$data[[use_fixed_sel_field]][f] == 0 && sel_pars_spec[f] == fix_input_valid) {
       stop(use_fixed_sel_field, " has 0s for a given fleet, but ", prefix, "_fixed_sel_pars_spec is specified at ", fix_input_valid)
+    }
 
     # Skip fleet sharing specs in first pass
     if(stringr::str_detect(sel_pars_spec[f], "est_shared_f")) next
 
     # sharing starts from the fleet's first region with data, since a fleet may never be seen in region one
-    data_r <- which(sapply(1:input_list$data$n_regions, function(rr) sel_has_data(input_list$data, use_field, rr, f)))
+    data_r <- c() # regions this fleet has data in
+    for(r in 1:input_list$data$n_regions) {
+      if(sel_has_data(input_list$data, use_field, r, f)) data_r <- c(data_r, r)
+    } # end r loop
     anchor_r <- if(length(data_r) > 0) data_r[1] else 1
 
     for(r in 1:input_list$data$n_regions) {
@@ -1268,7 +1345,7 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
             if(sel_model_this_block == 12) max_sel_pars <- 4 # double logistic
             if(sel_model_this_block == 4) max_sel_pars <- 6 # double normal
             if(sel_model_this_block %in% c(6,7)) max_sel_pars <- 3 # logistic w/ asymptotic selectivity
-            if(sel_model_this_block == 8) { # bicubic spline: flattened bin-node x year-node grid (group_bins below reduces to a plain 1:max_sel_pars mapping, same as other parametric forms)
+            if(sel_model_this_block == 8) { # bicubic spline, flattened bin-node x year-node grid (group_bins below reduces to a plain 1:max_sel_pars mapping, same as other parametric forms)
               n_bin_nodes_this <- unique(input_list$data[[bicubic_binnodes_field]][r, block_years, f])
               n_yr_nodes_this <- unique(input_list$data[[bicubic_yrnodes_field]][r, block_years, f])
               max_sel_pars <- n_bin_nodes_this * n_yr_nodes_this
@@ -1283,10 +1360,12 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
 
               # validate
               all_bins <- unlist(bin_groups)
-              if(any(all_bins < 1) || any(all_bins > bins))
+              if(any(all_bins < 1) || any(all_bins > bins)) {
                 stop(prefix, "_sel_nonpar_est_bins[[", f, "]][[", b, "]] contains indices outside 1:", bins)
-              if(anyDuplicated(all_bins) > 0)
+              }
+              if(anyDuplicated(all_bins) > 0) {
                 stop(prefix, "_sel_nonpar_est_bins[[", f, "]][[", b, "]] has duplicate bin indices")
+              }
             }
 
             for(i in 1:max_sel_pars) {
@@ -1296,7 +1375,9 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
 
               # Estimate all selectivity fixed effects parameters within the constraints of the defined blocks
               if(sel_pars_spec[f] == "est_all") {
-                for(bi in group_bins) map_sel_pars[r,bi,b,s,f] <- sel_pars_counter
+                for(tmp_bin in group_bins) {
+                  map_sel_pars[r,tmp_bin,b,s,f] <- sel_pars_counter
+                } # end tmp_bin loop
                 sel_pars_counter <- sel_pars_counter + 1
               } # end if
 
@@ -1304,7 +1385,9 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
               if(sel_pars_spec[f] == 'est_shared_r' && r == anchor_r) {
                 for(rr in 1:input_list$data$n_regions) {
                   if(sel_blocks_tmp[b] %in% input_list$data[[sel_blocks_field]][rr,,f]) {
-                    for(bi in group_bins) map_sel_pars[rr, bi, b, s, f] <- sel_pars_counter
+                    for(tmp_bin in group_bins) {
+                      map_sel_pars[rr, tmp_bin, b, s, f] <- sel_pars_counter
+                    } # end tmp_bin loop
                   } # end if
                 } # end rr loop
                 sel_pars_counter <- sel_pars_counter + 1
@@ -1313,7 +1396,9 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
               # Estimating parameters shared across sexes (but unique for each region, fleet, parameter)
               if(sel_pars_spec[f] == 'est_shared_s' && s == 1) {
                 for(ss in 1:input_list$data$n_sexes) {
-                  for(bi in group_bins) map_sel_pars[r, bi, b, ss, f] <- sel_pars_counter
+                  for(tmp_bin in group_bins) {
+                    map_sel_pars[r, tmp_bin, b, ss, f] <- sel_pars_counter
+                  } # end tmp_bin loop
                 } # end ss loop
                 sel_pars_counter <- sel_pars_counter + 1
               } # end if
@@ -1323,7 +1408,9 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
                 for(rr in 1:input_list$data$n_regions) {
                   for(ss in 1:input_list$data$n_sexes) {
                     if(sel_blocks_tmp[b] %in% input_list$data[[sel_blocks_field]][rr,,f]) {
-                      for(bi in group_bins) map_sel_pars[rr, bi, b, ss, f] <- sel_pars_counter
+                      for(tmp_bin in group_bins) {
+                        map_sel_pars[rr, tmp_bin, b, ss, f] <- sel_pars_counter
+                      } # end tmp_bin loop
                     } # end if
                   } # end ss loop
                 } #end rr loop
@@ -1357,15 +1444,15 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
       d_sel <- dim(map_sel_pars)
       for(r in 1:input_list$data$n_regions) {
         if(!sel_has_data(input_list$data, use_field, r, f)) next
-        for(bi in 1:d_sel[2]) {
+        for(tmp_bin in 1:d_sel[2]) {
           for(b in 1:d_sel[3]) {
             for(s in 1:d_sel[4]) {
-              if(!is.na(map_sel_pars[r, bi, b, s, f])) next
-              ref_r <- which(!is.na(map_sel_pars[, bi, b, s, flt_shared]))
-              if(length(ref_r) > 0) map_sel_pars[r, bi, b, s, f] <- map_sel_pars[ref_r[1], bi, b, s, flt_shared]
+              if(!is.na(map_sel_pars[r, tmp_bin, b, s, f])) next
+              ref_r <- which(!is.na(map_sel_pars[, tmp_bin, b, s, flt_shared]))
+              if(length(ref_r) > 0) map_sel_pars[r, tmp_bin, b, s, f] <- map_sel_pars[ref_r[1], tmp_bin, b, s, flt_shared]
             } # end s loop
           } # end b loop
-        } # end bi loop
+        } # end tmp_bin loop
       } # end r loop
       collect_message(prefix, "_fixed_sel_pars_spec is specified as: ", sel_pars_spec[f], " for ", fleet_label, " ", f, " (sharing with fleet ", flt_shared, ")")
     } # end if statement
@@ -1374,12 +1461,13 @@ do_fixed_sel_pars_mapping <- function(input_list, sel_pars_spec, bins, sel_nonpa
   # input into mapping list
   input_list$map[[par_name]] <- factor(map_sel_pars)
   return(input_list)
-}
+
+} # end function
 
 #' Map selectivity process error parameters (fishery, retention or survey)
 #'
 #' Maps \code{fishsel_pe_pars}, \code{retsel_pe_pars} or \code{srvsel_pe_pars} under
-#' continuous time-varying selectivity: up to two log standard deviations under \code{"iid"}
+#' continuous time-varying selectivity, with up to two log standard deviations under \code{"iid"}
 #' and \code{"rw"}, three parameters under \code{"2dar1"}, and four under \code{"3dmarg"}
 #' and \code{"3dcond"}. Deviations shared across regions, sexes or fleets share these
 #' parameters the same way.
@@ -1429,7 +1517,10 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
   # the same four names on the sigmas themselves, where they mean one standard deviation across
   # every bin rather than one deviation series per group
   shared_bin_pe_specs <- shared_bin_specs
-  min_shared_bins <- unlist(lapply(sel_devs_shared_bins, min))
+  min_shared_bins <- c()
+  for(b in seq_along(sel_devs_shared_bins)) {
+    min_shared_bins <- c(min_shared_bins, min(sel_devs_shared_bins[[b]]))
+  } # end b loop
 
   # the specs that leave one deviation series across sexes, which the likelihood reads at the first sex
   shared_sex_specs <- c("est_shared_s", "est_shared_r_s", "est_shared_b_s", "est_shared_r_b_s")
@@ -1460,22 +1551,27 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
     if(!is.null(pe_pars_spec)) {
       if(!pe_pars_spec[f] %in% c("fix", "none", "est_all", "est_shared_r", "est_shared_s", "est_shared_r_s",
                                  "est_shared_b", "est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s") &&
-         !stringr::str_detect(pe_pars_spec[f], "est_shared_f_\\d+"))
+         !stringr::str_detect(pe_pars_spec[f], "est_shared_f_\\d+")) {
         stop(prefix, "sel_pe_pars_spec not correctly specified. Should be one of these: est_all, est_shared_r, est_shared_r_s, est_shared_s, est_shared_b, est_shared_r_b, est_shared_b_s, est_shared_r_b_s, fix, or est_shared_f_# (where # is fleet number)")
+      }
     }
 
     # Skip fleet sharing specs in first pass
     if(!is.null(pe_pars_spec)) if(stringr::str_detect(pe_pars_spec[f], "est_shared_f")) next
 
     if(!is.null(pe_pars_spec) && pe_pars_spec[f] %in% shared_bin_pe_specs &&
-       any(input_list$data[[cont_tv_field]][,f] %in% c(3,4,5)))
+       any(input_list$data[[cont_tv_field]][,f] %in% c(3,4,5))) {
       stop(prefix, "sel_pe_pars_spec is '", pe_pars_spec[f], "' for ", fleet_label, " ", f,
            ", but that fleet's process error parameters are correlations and one standard deviation ",
            "rather than one standard deviation per bin. Sharing across bins is only supported when the ",
            "deviations are iid or a random walk.")
+    }
 
     # sharing anchors on the fleet's first region with data, as for the fixed effects
-    data_r <- which(sapply(1:input_list$data$n_regions, function(rr) sel_has_data(input_list$data, use_field, rr, f)))
+    data_r <- c() # regions this fleet has data in
+    for(r in 1:input_list$data$n_regions) {
+      if(sel_has_data(input_list$data, use_field, r, f)) data_r <- c(data_r, r)
+    } # end r loop
     anchor_r <- if(length(data_r) > 0) data_r[1] else 1
 
     for(r in 1:input_list$data$n_regions) {
@@ -1503,8 +1599,9 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
         names_pars <- !is.null(devs_pars_resolved) && !is.null(devs_pars_resolved[[f]])
         if(names_pars && !shares_bins) {
           pe_slots <- devs_pars_resolved[[f]]
-          if(!all(pe_slots %in% 1:max_sel_pars) || anyDuplicated(pe_slots) > 0)
+          if(!all(pe_slots %in% 1:max_sel_pars) || anyDuplicated(pe_slots) > 0) {
             stop(prefix, "_sel_devs_pars for ", fleet_label, " ", f, " must name distinct parameters between 1 and ", max_sel_pars, ", the number that fleet's selectivity form has.")
+          }
         }
 
         # sharing deviations across sexes leaves one series, read at the first sex, so the other sexes'
@@ -1521,12 +1618,13 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
             # slots are bins and not curve parameters on unrelated scales
             if(pe_pars_spec[f] %in% shared_bin_pe_specs) {
 
-              if(!nonpar_fleet)
+              if(!nonpar_fleet) {
                 stop(prefix, "sel_pe_pars_spec is '", pe_pars_spec[f], "' for ", fleet_label, " ", f,
                      ", but that fleet's selectivity is parametric, so its process error slots are curve ",
                      "parameters rather than bins. Sharing one standard deviation across them would tie ",
                      "quantities on unrelated scales. Sharing across bins is only supported when the ",
                      "selectivity form is non-parametric.")
+              }
 
               if(pe_pars_spec[f] == "est_shared_b") {
                 map_pe_pars[r,pe_slots,s,f] <- pe_pars_counter
@@ -1627,10 +1725,12 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
               opt <- input_list$data[[cont_tv_field]][r,f] # get random effects options
 
               # Validate options
-              if(!corr_opt_semipar[f] %in% c(NA, "corr_zero_y", "corr_zero_b", "corr_zero_y_b", "corr_zero_c", "corr_zero_y_c", "corr_zero_b_c", "corr_zero_y_b_c"))
+              if(!corr_opt_semipar[f] %in% c(NA, "corr_zero_y", "corr_zero_b", "corr_zero_y_b", "corr_zero_c", "corr_zero_y_c", "corr_zero_b_c", "corr_zero_y_b_c")) {
                 stop("corr_opt_semipar not correctly specified. Should be one of these: corr_zero_y, corr_zero_b, corr_zero_y_b, corr_zero_c, corr_zero_y_c, corr_zero_b_c, corr_zero_y_b_c, NA")
-              if(opt == 5 && corr_opt_semipar[f] %in% c("corr_zero_c","corr_zero_y_c","corr_zero_b_c","corr_zero_y_b_c"))
+              }
+              if(opt == 5 && corr_opt_semipar[f] %in% c("corr_zero_c","corr_zero_y_c","corr_zero_b_c","corr_zero_y_b_c")) {
                 stop("Invalid corr_opt_semipar for 2dar1 (opt=5): cohort correlations are not allowed.")
+              }
 
               if(opt %in% c(3,4,5)) {
                 # 2d and 3d options
@@ -1699,7 +1799,10 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
   if(!is.null(sel_devs_spec)) {
     for(f in 1:n_fleets) {
       if(!devs_spec_resolved[f] %in% shared_region_specs) next
-      data_r <- which(sapply(1:input_list$data$n_regions, function(rr) sel_has_data(input_list$data, use_field, rr, f)))
+      data_r <- c() # regions this fleet has data in
+      for(r in 1:input_list$data$n_regions) {
+        if(sel_has_data(input_list$data, use_field, r, f)) data_r <- c(data_r, r)
+      } # end r loop
       anchor_r <- if(length(data_r) > 0) data_r[1] else 1
       for(r in setdiff(1:input_list$data$n_regions, anchor_r)) {
         if(input_list$data[[cont_tv_field]][r,f] == 0 || !sel_has_data(input_list$data, use_field, r, f)) next
@@ -1719,7 +1822,8 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
   input_list$map[[par_name]] <- factor(map_pe_pars)
 
   return(input_list)
-}
+
+} # end function
 
 #' Map selectivity deviations (fishery, retention or survey)
 #'
@@ -1788,20 +1892,23 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
       # Validate options
       if(!is.null(sel_devs_spec)) {
         if(!sel_devs_spec[f] %in% c("fix", "none", "est_all", "est_shared_r", "est_shared_s", "est_shared_r_s", "est_shared_b", "est_shared_r_b", "est_shared_r_b_s", "est_shared_b_s") &&
-           !stringr::str_detect(sel_devs_spec[f], "est_shared_f_\\d+"))
+           !stringr::str_detect(sel_devs_spec[f], "est_shared_f_\\d+")) {
           stop(prefix, "_sel_devs_spec not correctly specified. Should be one of these: est_all, est_shared_r, est_shared_r_s, est_shared_s, est_shared_b, est_shared_r_b, est_shared_r_b_s, est_shared_r_s, fix, or est_shared_f_# (where # is fleet number)")
-        # sharing across bins needs the deviations indexed by bin: true for the GMRF and AR1 forms and
+        }
+        # sharing across bins needs the deviations indexed by bin, which is true for the GMRF and AR1 forms and
         # for non-parametric forms under iid or a walk, not for a parametric form under those
         nonpar_fleet <- all(input_list$data[[sel_model_field]][r,,f] %in% c(5,9,10))
         if(sel_devs_spec[f] %in% c("est_shared_b", "est_shared_r_b", "est_shared_r_b_s", "est_shared_b_s") &&
-           !input_list$data[[cont_tv_field]][r,f] %in% c(3,4,5) && !nonpar_fleet)
+           !input_list$data[[cont_tv_field]][r,f] %in% c(3,4,5) && !nonpar_fleet) {
           stop("Sharing bin deviations is only supported when the deviations are indexed by bin: either a GMRF or AR1 time-varying form, or a non-parametric selectivity form. A parametric form under iid or a random walk indexes its deviations by parameter instead.")
+        }
        }
 
-      # named parameters need deviations on curve parameters: iid or a random walk on a parametric form
+      # named parameters need deviations on curve parameters, so iid or a random walk on a parametric form
       names_pars <- !is.null(sel_devs_pars) && !is.null(sel_devs_pars[[f]])
-      if(names_pars && (!input_list$data[[cont_tv_field]][r,f] %in% c(1,2) || any(input_list$data[[sel_model_field]][r,,f] %in% c(5,9,10))))
+      if(names_pars && (!input_list$data[[cont_tv_field]][r,f] %in% c(1,2) || any(input_list$data[[sel_model_field]][r,,f] %in% c(5,9,10)))) {
         stop(prefix, "_sel_devs_pars names parameters for ", fleet_label, " ", f, ", but that fleet's deviations are not iid or a random walk on the parameters of a parametric form. Under a GMRF, a 2D AR1 or a non-parametric form the deviations are indexed by bin. Set that fleet's element to NULL.")
+      }
 
       # Skip fleet sharing specs in first pass
       if(!is.null(sel_devs_spec)) if(stringr::str_detect(sel_devs_spec[f], "est_shared_f")) next
@@ -1810,8 +1917,10 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
         for(y in 1:(length(input_list$data$years) + input_list$data$n_proj_yrs_devs)) {
 
           # Which regions actually have data for this fleet
-          reg_has_dat <- sapply(1:input_list$data$n_regions, function(rr)
-            sel_has_data(input_list$data, use_field, rr, f))
+          reg_has_dat <- rep(FALSE, input_list$data$n_regions)
+          for(rr in 1:input_list$data$n_regions) {
+            reg_has_dat[rr] <- sel_has_data(input_list$data, use_field, rr, f)
+          } # end rr loop
           r_anchor <- if(any(reg_has_dat)) min(which(reg_has_dat)) else 1
           shares_r <- !is.null(sel_devs_spec) &&
             sel_devs_spec[f] %in% c('est_shared_r', 'est_shared_r_s', 'est_shared_r_b', 'est_shared_r_b_s')
@@ -1824,7 +1933,10 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
 
             # most selectivity parameters for a region and fleet. a fleet changing forms across blocks
             # takes the most any form reads, since the deviation slots are shared across years
-            max_sel_pars <- max(sapply(unique(input_list$data[[sel_model_field]][r,,f]), sel_dev_slot_count))
+            max_sel_pars <- 0
+            for(sel_form in unique(input_list$data[[sel_model_field]][r,,f])) {
+              max_sel_pars <- max(max_sel_pars, sel_dev_slot_count(sel_form))
+            } # end sel_form loop
 
             # If iid or random walk time-variation for this fleet
             if(input_list$data[[cont_tv_field]][r,f] %in% c(1,2)) {
@@ -1980,12 +2092,13 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
   if(!is.null(dont_est_dev_first)) {
     for(f in 1:n_fleets) {
       if(dont_est_dev_first[f] != 1) next
-      if(input_list$data[[cont_tv_field]][1,f] %in% c(3,4,5))
+      if(input_list$data[[cont_tv_field]][1,f] %in% c(3,4,5)) {
         stop(prefix, "sel_dont_est_dev_first is 1 for ", fleet_label, " ", f, ", but that fleet's deviations are a ",
              "field over years and bins (3dmarg, 3dcond or 2dar1) rather than a walk anchored at year one. ",
              "Dropping one year from the map would leave those cells inside a joint density they are no longer ",
              "estimated in. Starting the walk in year two is only supported when the deviations are iid or a ",
              "random walk.")
+      }
       map_sel_devs[,1,,,f] <- NA
       collect_message(prefix, "sel deviations for ", fleet_label, " ", f, " start in year two, so the fixed selectivity parameters hold year one")
     } # end f loop
@@ -1996,7 +2109,8 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
   input_list$data[[paste0("map_", par_name)]] <- array(as.numeric(input_list$map[[par_name]]), dim = dim(input_list$par[[par_name]]))
 
   return(input_list)
-}
+
+} # end function
 
 # Deviation Map Sync --------------------------------------------------------
 
@@ -2025,7 +2139,7 @@ sync_dev_map_data <- function(data, mapping) {
     if(is.null(mapping[[par_name]])) next
     if(length(mapping[[par_name]]) != length(data[[mirror_name]])) next
     data[[mirror_name]] <- array(as.numeric(mapping[[par_name]]), dim = dim(data[[mirror_name]]))
-  }
+  } # end mirror_name loop
 
   # deviations a dsem takes over lose their own penalty (i.e., wt_rec etc)
   data <- apply_dsem_link_switch(data)
@@ -2036,7 +2150,8 @@ sync_dev_map_data <- function(data, mapping) {
   }
 
   return(data)
-}
+
+} # end function
 
 # Prior Jacobian Rows -------------------------------------------------------
 
@@ -2083,7 +2198,9 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
   if(isTRUE(data$Use_h_prior == 1) && !is.null(data$h_prior)) {
     h_par_num <- get_par_map_numbers(parameters$steepness_h, mapping$steepness_h)
     row_par_num <- rep(NA, nrow(data$h_prior))
-    for(i in seq_len(nrow(data$h_prior))) row_par_num[i] <- h_par_num[data$h_prior$pop[i], data$h_prior$region[i]]
+    for(i in seq_len(nrow(data$h_prior))) {
+      row_par_num[i] <- h_par_num[data$h_prior$pop[i], data$h_prior$region[i]]
+    } # end i loop
     jacobian_rows$h <- get_first_row_on_par(row_par_num)
   }
 
@@ -2091,7 +2208,9 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
   if(isTRUE(data$use_stray_rate_prior == 1) && !is.null(data$stray_rate_prior)) {
     stray_par_num <- get_par_map_numbers(parameters$stray_rate_pars, mapping$stray_rate_pars)
     row_par_num <- rep(NA, nrow(data$stray_rate_prior))
-    for(i in seq_len(nrow(data$stray_rate_prior))) row_par_num[i] <- stray_par_num[data$stray_rate_prior$pop[i], data$stray_rate_prior$block[i]]
+    for(i in seq_len(nrow(data$stray_rate_prior))) {
+      row_par_num[i] <- stray_par_num[data$stray_rate_prior$pop[i], data$stray_rate_prior$block[i]]
+    } # end i loop
     jacobian_rows$stray_rate <- get_first_row_on_par(row_par_num)
   }
 
@@ -2100,7 +2219,9 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
     tag_prior <- data$conv_tag_fishrep_prior
     tagrep_par_num <- get_par_map_numbers(parameters$conv_tag_fish_reporting_pars, mapping$conv_tag_fish_reporting_pars)
     row_par_num <- rep(NA, nrow(tag_prior))
-    for(i in seq_len(nrow(tag_prior))) row_par_num[i] <- tagrep_par_num[tag_prior$region[i], tag_prior$block[i], tag_prior$fleet[i]]
+    for(i in seq_len(nrow(tag_prior))) {
+      row_par_num[i] <- tagrep_par_num[tag_prior$region[i], tag_prior$block[i], tag_prior$fleet[i]]
+    } # end i loop
     jacobian_rows$tagrep <- get_first_row_on_par(row_par_num)
   }
 
@@ -2121,7 +2242,9 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
 
     first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
     jacobian_rows$movement <- vector("list", nrow(move_prior))
-    for(i in seq_len(nrow(move_prior))) jacobian_rows$movement[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    for(i in seq_len(nrow(move_prior))) {
+      jacobian_rows$movement[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    } # end i loop
 
   }
 
@@ -2140,7 +2263,9 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
 
     first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
     jacobian_rows$rec_region_prop <- vector("list", nrow(data$rec_region_prop_prior))
-    for(i in seq_len(nrow(data$rec_region_prop_prior))) jacobian_rows$rec_region_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    for(i in seq_len(nrow(data$rec_region_prop_prior))) {
+      jacobian_rows$rec_region_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    } # end i loop
 
   }
 
@@ -2160,11 +2285,14 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
 
     first_row <- get_first_row_on_par(prop_par_num) # a row on the same logits as an earlier row adds none
     jacobian_rows$rec_seas_prop <- vector("list", nrow(data$rec_seas_prop_prior))
-    for(i in seq_len(nrow(data$rec_seas_prop_prior))) jacobian_rows$rec_seas_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
+      jacobian_rows$rec_seas_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
+    } # end i loop
 
   }
 
   return(jacobian_rows)
+
 } # end function
 
 #' Parameter number of each value of a parameter array
@@ -2181,8 +2309,8 @@ get_par_map_numbers <- function(par_array, par_map) {
   par_dims <- dim(par_array)
   if(is.null(par_dims)) par_dims <- length(par_array)
   if(is.null(par_map)) return(array(as.numeric(seq_along(par_array)), dim = par_dims)) # every value its own parameter
-  array(as.numeric(par_map), dim = par_dims)
-}
+  return(array(as.numeric(par_map), dim = par_dims))
+} # end function
 
 #' First prior row on each estimated parameter
 #'
@@ -2194,12 +2322,16 @@ get_par_map_numbers <- function(par_array, par_map) {
 #'
 #' @keywords internal
 get_first_row_on_par <- function(row_par_num) {
+
   first_row <- rep(0, length(row_par_num))
   for(i in seq_along(row_par_num)) {
     if(all(is.na(row_par_num[[i]]))) next # fixed by the map
     on_earlier_row <- FALSE
-    for(j in seq_len(i - 1)) if(identical(row_par_num[[j]], row_par_num[[i]])) on_earlier_row <- TRUE # an earlier row already adds this jacobian
+    for(j in seq_len(i - 1)) {
+      if(identical(row_par_num[[j]], row_par_num[[i]])) on_earlier_row <- TRUE # an earlier row already adds this jacobian
+    } # end j loop
     if(!on_earlier_row) first_row[i] <- 1
   } # end i loop
-  first_row
-}
+  return(first_row)
+
+} # end function

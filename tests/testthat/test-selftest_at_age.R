@@ -1,7 +1,7 @@
 # Parameter recovery for the at-age data. The operating model draws catch at age through the same
 # lognormal error the estimating model fits, so a refit returns the truth without median bias.
 #
-# This runs the whole simulation path, not just the likelihood: the draw, the arguments and stores
+# This runs the whole simulation path, not just the likelihood, i.e. the draw, the arguments and stores
 # in setup, the containers, and the self test's reset blocks. A draw with no parameter behind it
 # passes every structural test and fails here.
 
@@ -152,7 +152,7 @@ at_age_em <- function(om, data_source = "catch", extra_disc = NULL) {
   il <- Setup_Mod_Movement(il, use_fixed_movement = 1, Fixed_Movement = NA, do_recruits_move = 0)
   il <- Setup_Mod_Tagging(il, use_conv_fish_tagging = 0)
 
-  # catch at age is always fit: without it fishing mortality has nothing to
+  # catch at age is always fit, since without it fishing mortality has nothing to
   # constrain it and follows whatever the survey says
   catch_args <- list(
     input_list = il,
@@ -245,7 +245,7 @@ at_age_em <- function(om, data_source = "catch", extra_disc = NULL) {
     fish_q_spec = "fix"
   )
   # an index fit age by age carries its shape in selectivity, which is what the free
-  # non-parametric form is for: one value per age, unstandardized, so it holds the height too
+  # non-parametric form is for, with one value per age, unstandardized, so it holds the height too
   aa_srv <- data_source == "srv_index"
   il <- Setup_Mod_Srvsel_and_Q(
     il,

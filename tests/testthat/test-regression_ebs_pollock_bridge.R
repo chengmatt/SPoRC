@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2024 EBS walleye pollock assessment's own
+# Self-validating bridge test, where the expectations are the 2024 EBS walleye pollock assessment's own
 # reported quantities in sgl_rg_ebswp_data$admb, evaluated at its estimate without optimizing.
 
 library(SPoRC)
@@ -34,7 +34,7 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
 
   inv_steepness <- function(s) qlogis((s - 0.2) / 0.8)
 
-  # Recruitment: Ricker with a one year lag, steepness estimated under a beta
+  # Recruitment is Ricker with a one year lag, steepness estimated under a beta
   # prior, free initial numbers at age, and three separate penalty variances.
   input_list <- Setup_Mod_Rec(
     input_list = input_list,
@@ -62,7 +62,7 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     rec_level_pen_center = "own_mean"
   )
 
-  # Biologicals: age specific fixed M, separate weight at age for spawning
+  # Biologicals, with age specific fixed M, separate weight at age for spawning
   # biomass, catch and each survey, and the assessment's multinomial constant convention.
   fix_natmort <- array(0, dim = c(1, 1, n_yrs, n_ages, 1))
   fix_natmort[, , , 1, ] <- 0.9
@@ -93,7 +93,7 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     do_recruits_move = 0
   )
 
-  # Catch and F: no mean F parameter, so the deviations have all of log F and
+  # Catch and F, with no mean F parameter, so the deviations have all of log F and
   # are penalized about their own mean.
   suppressWarnings(
     input_list <- Setup_Mod_Catch_and_F(
@@ -156,7 +156,7 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     t_srv = array(c(0.5, 0.5, 0, 0.5), dim = c(1, 1, n_srv))
   )
 
-  # Fishery selectivity: non-parametric on the log scale, ages 12-15 sharing one
+  # Fishery selectivity is non-parametric on the log scale, ages 12-15 sharing one
   # coefficient, evolving as a random walk that starts at zero.
   input_list <- Setup_Mod_Fishsel_and_Q(
     input_list = input_list,
@@ -187,7 +187,7 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     # a weight of zero skips the process error density on the survey deviations, so they are
     # shaped only by the explicit penalties below, as the assessment shapes them.
     #
-    # it is also why the sigmas are fixed: at a weight of zero they never reach the
+    # it is also why the sigmas are fixed, since at a weight of zero they never reach the
     # objective. the bin override deviations keep their own process error
     srvsel_pe_wt = c(0, 0, 0, 0),
     srv_sel_nonpar_est_bins = list(NULL,

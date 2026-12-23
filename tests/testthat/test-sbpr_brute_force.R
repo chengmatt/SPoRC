@@ -145,12 +145,12 @@ test_that("spawning biomass per recruit matches a cohort followed to extinction"
       unfished <- sbpr_hand_calc(move_timing, do_recruits_move, fished = FALSE)
       fished <- sbpr_hand_calc(move_timing, do_recruits_move, fished = TRUE)
 
-      # local density dependence: by region
+      # local density dependence, by region
       local <- sbpr_hand_model(rec_dd = 0, move_timing, do_recruits_move)
       expect_equal(as.numeric(local$phi0), unfished, tolerance = 1e-10, label = paste("unfished by region,", label))
       expect_equal(as.numeric(local$phiF), fished, tolerance = 1e-10, label = paste("fished by region,", label))
 
-      # global density dependence: summed over regions
+      # global density dependence, summed over regions
       global <- sbpr_hand_model(rec_dd = 1, move_timing, do_recruits_move)
       expect_equal(as.numeric(global$phi0), sum(unfished), tolerance = 1e-10, label = paste("unfished total,", label))
       expect_equal(as.numeric(global$phiF), sum(fished), tolerance = 1e-10, label = paste("fished total,", label))

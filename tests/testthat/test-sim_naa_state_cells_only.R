@@ -1,5 +1,5 @@
 # The operating model given a fit's numbers-at-age state reproduces the fit (1e-10) when the state covers only some
-# ages or every season: numbers at age, their prediction, spawning biomass and catch. Cells outside the state hold
+# ages or every season, i.e. numbers at age, their prediction, spawning biomass and catch. Cells outside the state hold
 # the starting value of ln_NAA, which is not their prediction, so reading an innovation there would show.
 
 library(SPoRC)

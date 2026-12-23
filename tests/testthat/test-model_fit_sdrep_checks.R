@@ -1,4 +1,4 @@
-# Checks fit_model(do_sdrep = ): FALSE (the default) attaches no sdreport and runs no checks, TRUE attaches the sdreport and
+# Checks fit_model(do_sdrep = ), where FALSE (the default) attaches no sdreport and runs no checks, TRUE attaches the sdreport and
 # the result of post_optim_sanity_checks on it, and post_optim_sanity_checks_control reaches the checks, with defaults for any
 # tolerance left out and an error for any other name.
 

@@ -1,5 +1,5 @@
 # The input sample size the operating model gives a new year from that year's fishing mortality, against the rule
-# written out by hand (1e-12): scaled between the smallest and largest past sample size by F over the largest past F,
+# written out by hand (1e-12), i.e. scaled between the smallest and largest past sample size by F over the largest past F,
 # capped at the largest, the smallest at F of zero, the past mean when no past year was fished, and zero with no past.
 
 library(SPoRC)
@@ -9,14 +9,14 @@ library(testthat)
 
 # two regions, four past years and the new year 5, one season, one sex, two fleets, one replicate
 iss_hand <- list(
-  # past sample sizes [region, year, fleet]: region 1 fleet 2 was never sampled, and one year is missing a sample
+  # past sample sizes [region, year, fleet], where region 1 fleet 2 was never sampled, and one year is missing a sample
   ISS = array(c(120, 0,   # year 1: regions 1 and 2, fleet 1
                 200, 80,  # year 2
                 0,   60,  # year 3: region 1 not sampled
                 160, 100, # year 4
                 0, 30, 0, 50, 0, 40, 0, 20), # fleet 2, years 1 to 4: region 1 never sampled
               dim = c(2, 4, 2)),
-  # past fishing mortality [region, year, fleet]: region 2 fleet 2 was never fished
+  # past fishing mortality [region, year, fleet], where region 2 fleet 2 was never fished
   Fmort = array(c(0.10, 0.20, # year 1: regions 1 and 2, fleet 1
                   0.30, 0.25, # year 2
                   0.20, 0.15, # year 3
@@ -49,7 +49,7 @@ iss_hand_calc <- function(r, f, F_new) {
 
 test_that("the new year's sample size is scaled by its F between the smallest and largest past sample sizes", {
 
-  # the new year's F [region, fleet]: half the largest past F, above it, and in fleets with no history to scale by
+  # the new year's F [region, fleet], at half the largest past F, above it, and in fleets with no history to scale by
   F_new <- matrix(c(0.15, 0.60, 0.20, 0.30), nrow = 2)
   predicted <- iss_hand_predict(F_new)
 
@@ -59,9 +59,9 @@ test_that("the new year's sample size is scaled by its F between the smallest an
     } # end f loop
   } # end r loop
 
-  # region 1 fleet 1: sampled in years 1, 2 and 4 at 120, 200 and 160, and fished hardest in year 4 at 0.40
+  # region 1 fleet 1 is sampled in years 1, 2 and 4 at 120, 200 and 160, and fished hardest in year 4 at 0.40
   expect_equal(predicted[1,5,1,1,1], 120 + 0.15 / 0.40 * (200 - 120), tolerance = 1e-12)
-  # region 2 fleet 1: F above every past year's, so the largest past sample size
+  # region 2 fleet 1 has F above every past year's, so the largest past sample size
   expect_equal(predicted[2,5,1,1,1], 100, tolerance = 1e-12)
   # region 1 fleet 2 was never sampled, and region 2 fleet 2 was sampled but never fished
   expect_equal(predicted[1,5,1,1,2], 0)

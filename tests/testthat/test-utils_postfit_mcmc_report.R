@@ -1,5 +1,5 @@
 # get_model_rep_from_mcmc() replays the report at every posterior draw. A real ADFun is not
-# needed: the function only calls the report, so a stand-in echoing its input fixes the warmup
+# needed, since the function only calls the report, so a stand-in echoing its input fixes the warmup
 # handling, the chain collapse and the draw ordering exactly.
 
 library(SPoRC)

@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2025 GOA rex sole assessment's own reported
+# Self-validating bridge test, where the expectations are the 2025 GOA rex sole assessment's own reported
 # quantities (SS3 Model 25.1) in mlt_rg_goa_rex_data$ss3, evaluated at its estimate without optimizing.
 #
 # SS3's report and parameter values have six significant digits, the floor under every comparison here.
@@ -67,7 +67,7 @@ test_that("GOA rex sole bridges to the 2025 Stock Synthesis assessment at its ow
     expect_lt(pct(r$PredSrvIdx[1, sf, match(ci$Yr, yrs), 1, sf], ci$Exp), 1e-2)
   } # end sf loop
 
-  # Selectivity: the assessment's double normal parameters go straight in, with the
+  # Selectivity, where the assessment's double normal parameters go straight in, with the
   # raw ascending limb its -999 convention means and the male offsets on the fishery
   for(s in 1:n_sex) expect_lt(max(abs(r$fish_sel[1, 1, 1, 1, , s, 1] - dat$ss3$sel[[1]][[s]])), 1e-5)
   for(sf in 1:2) for(s in 1:n_sex) expect_lt(max(abs(r$srv_sel[1, sf, 1, 1, , s, sf] - dat$ss3$sel[[sf + 1]][[s]])), 1e-5)

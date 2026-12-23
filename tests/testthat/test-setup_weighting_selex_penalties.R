@@ -1,4 +1,4 @@
-# The selectivity smoothness penalties: how the weights are resolved per fleet, the per-year weights and bin ranges,
+# The selectivity smoothness penalties, i.e. how the weights are resolved per fleet, the per-year weights and bin ranges,
 # and the dome penalty under RTMB. What each term adds is checked by hand in test-selex_smoothness_penalty_hand.R.
 
 library(SPoRC)

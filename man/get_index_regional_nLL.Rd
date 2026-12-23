@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_distributions.R
 \name{get_index_regional_nLL}
 \alias{get_index_regional_nLL}
-\title{Index likelihoods for fleets not fit on the log scale}
+\title{Index likelihoods for multivariate normal fleets}
 \usage{
 get_index_regional_nLL(
   nLL_arr,
@@ -51,8 +51,8 @@ seasons summed unweighted).}
 \code{nLL_arr} with the fitted cells filled.
 }
 \description{
-Fills the regional index likelihood for the normal and multivariate normal fleets.
-Lognormal fleets are done in \code{\link{eval_index_osa_nLL}}, which must be called after
+Fills the regional index likelihood for the multivariate normal fleets. Lognormal and
+normal fleets are done in \code{\link{eval_index_osa_nLL}}, which must be called after
 this function, since registering the observations for OSA residuals replaces the
 untransformed observations. For a multivariate normal fleet, the total is in the first
 fitted cell and the rest are zero.

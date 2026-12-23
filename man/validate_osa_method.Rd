@@ -15,7 +15,8 @@ validate_osa_method(method)
 \description{
 Helper function that stops with an error unless \code{method} is
 \code{"oneStepGeneric"}, \code{"oneStepGaussian"} or \code{"oneStepGaussianOffMode"}.
-The \code{"cdf"} method is not allowed, since it can give poorly calibrated residuals
-for the discrete likelihoods used here.
+The \code{"cdf"} method cannot be chosen. Discrete compositions use it by default when
+the model has no random effects (see \code{\link{osa_discrete_method}}), and with
+random effects it is an approximation.
 }
 \keyword{internal}

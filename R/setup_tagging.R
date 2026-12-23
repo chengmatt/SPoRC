@@ -1,6 +1,6 @@
 # Stage 1 of 3: model setup
 #
-# Conventional tagging inputs: release design, reporting rates, tag shedding and tag induced
+# Conventional tagging inputs, which are release design, reporting rates, tag shedding and tag induced
 # mortality, plus the overdispersion parameters for the recapture likelihood.
 
 #' Get the default release platform for tag cohorts
@@ -18,8 +18,8 @@
 default_tag_release_platform <- function(conv_tag_release_indicator) {
   n_cohorts <- nrow(conv_tag_release_indicator)
   if(is.null(n_cohorts) || n_cohorts == 0) return(NULL)
-  matrix(c("survey", "1"), nrow = n_cohorts, ncol = 2, byrow = TRUE, dimnames = list(NULL, c("platform", "fleet")))
-}
+  return(matrix(c("survey", "1"), nrow = n_cohorts, ncol = 2, byrow = TRUE, dimnames = list(NULL, c("platform", "fleet"))))
+} # end function
 
 #' Set up conventional tagging for the operating model
 #'
@@ -153,7 +153,11 @@ Setup_Sim_Tagging <- function(
   sim_list$conv_tag_release_platform <- conv_tag_release_platform # how tags are released
   # how many tag release events there are, tag years by tag region. with tagging off there may be
   # none, so put in a single dummy event
-  sim_list$n_tag_rel_events <- if(is.null(nrow(conv_tag_release_indicator))) 1 else nrow(conv_tag_release_indicator)
+  if(is.null(nrow(conv_tag_release_indicator))) {
+    sim_list$n_tag_rel_events <- 1
+  } else {
+    sim_list$n_tag_rel_events <- nrow(conv_tag_release_indicator)
+  }
 
   # Per-release-event timing / mortality / shedding (scalars are recycled to all events)
   sim_list$conv_tag_t_tagging <- recycle_tag_event_par(conv_tag_t_tagging, sim_list$n_tag_rel_events, "conv_tag_t_tagging") # time of tagging
@@ -180,24 +184,39 @@ Setup_Sim_Tagging <- function(
   sim_list$conv_fish_tag_like <- conv_fish_tag_like # tag likelihood
   sim_list$conv_fish_tag_attr <- recycle_tag_event_par(conv_fish_tag_attr, sim_list$n_tag_rel_events, "conv_fish_tag_attr") # tag release/recapture attributes for fishery conventional tags (one per release event; scalar recycled)
   sim_list$ln_conv_fish_tag_theta <- ln_conv_fish_tag_theta # tag likelihood overdispersion parameter
-  sim_list$conv_tag_pop_pool <- if(is.null(conv_tag_pop_pool)) as.list(seq_len(sim_list$n_pop)) else conv_tag_pop_pool # recaptures fit as one count
-  sim_list$conv_tag_age_pool <- if(is.null(conv_tag_age_pool)) as.list(seq_len(sim_list$n_ages)) else conv_tag_age_pool
-  sim_list$conv_tag_sex_pool <- if(is.null(conv_tag_sex_pool)) as.list(seq_len(sim_list$n_sexes)) else conv_tag_sex_pool
+  # recaptures fit as one count
+  if(is.null(conv_tag_pop_pool)) {
+    sim_list$conv_tag_pop_pool <- as.list(seq_len(sim_list$n_pop))
+  } else {
+    sim_list$conv_tag_pop_pool <- conv_tag_pop_pool
+  }
+  if(is.null(conv_tag_age_pool)) {
+    sim_list$conv_tag_age_pool <- as.list(seq_len(sim_list$n_ages))
+  } else {
+    sim_list$conv_tag_age_pool <- conv_tag_age_pool
+  }
+  if(is.null(conv_tag_sex_pool)) {
+    sim_list$conv_tag_sex_pool <- as.list(seq_len(sim_list$n_sexes))
+  } else {
+    sim_list$conv_tag_sex_pool <- conv_tag_sex_pool
+  }
 
   # releases given by age are taken as they are, an event of NA is spread at release
   if(!is.null(conv_tagged_fish_input)) {
     release_dim <- c(sim_list$n_tag_rel_events, sim_list$n_pop, sim_list$n_ages, sim_list$n_sexes)
     if(length(dim(conv_tagged_fish_input)) != 4 || any(dim(conv_tagged_fish_input)[2:4] != release_dim[2:4]) ||
-       dim(conv_tagged_fish_input)[1] > release_dim[1])
+       dim(conv_tagged_fish_input)[1] > release_dim[1]) {
       stop("conv_tagged_fish_input must be [n_tag_rel_events, n_pop, n_ages, n_sexes] (", paste(release_dim, collapse = ", "),
            "), the tags each release event put out by population, age and sex.")
+    }
     releases <- array(NA, dim = release_dim)
     releases[seq_len(dim(conv_tagged_fish_input)[1]),,,] <- conv_tagged_fish_input # events past the given ones are spread at release
     sim_list$conv_tagged_fish_input <- releases
   }
 
   return(sim_list)
-}
+
+} # end function
 
 #' Recycle a tag release event value to every event
 #'
@@ -215,86 +234,68 @@ Setup_Sim_Tagging <- function(
 recycle_tag_event_par <- function(x, n_events, what) {
   if(length(x) == 1) return(rep(x, n_events))
   if(length(x) != n_events) stop(what, " must be length 1 (recycled to all release events) or length n_tag_rel_events (", n_events, "). Got length ", length(x), ".")
-  x
-}
+  return(x)
+} # end function
 
-#' Map the initial tag-induced mortality
+#' Map a tag parameter with one value per release event
 #'
-#' Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for
-#' \code{ln_init_conv_tag_mort}, one value per release event. The parameter is mapped off
-#' when no fleet uses conventional tagging.
+#' Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for initial
+#' tag-induced mortality (\code{ln_init_conv_tag_mort}) or chronic tag shedding
+#' (\code{ln_conv_tag_shed}). The parameter is mapped off when no fleet uses conventional
+#' tagging.
 #'
 #' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param init_conv_tag_mort_spec How the initial tag-induced mortality is estimated.
-#'   Options:
+#' @param par_name Parameter to map, \code{"ln_init_conv_tag_mort"} or
+#'   \code{"ln_conv_tag_shed"}.
+#' @param spec How the parameter is estimated. Options:
 #'   \itemize{
 #'     \item \code{"fix"}: Fixed at its starting values
 #'     \item \code{"est_shared"}: One value shared across release events
 #'     \item \code{"est_all"}: One value per release event, which warns since it is often
 #'       not identifiable
 #'   }
+#' @param label Name of the parameter in messages.
 #'
-#' @return Updated \code{input_list} with \code{$map$ln_init_conv_tag_mort}.
-#'
-#' @keywords internal
-do_conv_init_tag_mort_mapping <- function(input_list, init_conv_tag_mort_spec) {
-  n_events <- length(input_list$par$ln_init_conv_tag_mort)
-  if(all(input_list$data$use_conv_fish_tagging == 0)) input_list$map$ln_init_conv_tag_mort <- factor(rep(NA, n_events)) # initial tag mortality
-  if(any(input_list$data$use_conv_fish_tagging == 1)) {
-    # Validate input
-    if(!init_conv_tag_mort_spec %in% c("fix", "est_shared", "est_all")) stop("init_conv_tag_mort_spec is incorrectly specified. Should be one of these: fix, est_shared, est_all")
-    # Initial tag mortality
-    if(init_conv_tag_mort_spec == "fix") input_list$map$ln_init_conv_tag_mort <- factor(rep(NA, n_events))
-    if(init_conv_tag_mort_spec == "est_shared") input_list$map$ln_init_conv_tag_mort <- factor(rep(1, n_events))
-    if(init_conv_tag_mort_spec == "est_all") {
-      input_list$map$ln_init_conv_tag_mort <- factor(1:n_events)
-      warning("init_conv_tag_mort_spec = 'est_all' estimates an independent initial tag-induced mortality for each of the ", n_events, " tag release events. This is frequently non-identifiable (initial tag mortality is confounded with natural and fishing mortality, and per-event recaptures are often sparse). Consider 'est_shared' or fixing the parameter unless you have strong prior/data support for event-specific values.")
-    }
-    collect_message("Conventional Initial Tag Mortality is specified as: ", init_conv_tag_mort_spec)
-  }
-  return(input_list)
-}
-
-#' Map the chronic tag shedding rate
-#'
-#' Helper function used by \code{\link{Setup_Mod_Tagging}} to build the map for
-#' \code{ln_conv_tag_shed}, one value per release event. The parameter is mapped off when no
-#' fleet uses conventional tagging.
-#'
-#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
-#' @param conv_tag_shed_spec How the chronic shedding rate is estimated. Options:
-#'   \itemize{
-#'     \item \code{"fix"}: Fixed at its starting values
-#'     \item \code{"est_shared"}: One value shared across release events
-#'     \item \code{"est_all"}: One value per release event, which warns since it is often
-#'       not identifiable
-#'   }
-#'
-#' @return Updated \code{input_list} with \code{$map$ln_conv_tag_shed} and
-#'   \code{$data$map_ln_conv_tag_shed}.
+#' @return Updated \code{input_list} with the map for \code{par_name}.
 #'
 #' @keywords internal
-do_conv_tag_shed_mapping <- function(input_list, conv_tag_shed_spec) {
-  n_events <- length(input_list$par$ln_conv_tag_shed)
-  if(all(input_list$data$use_conv_fish_tagging == 0)) input_list$map$ln_conv_tag_shed <- factor(rep(NA, n_events)) # chronic tag shedding
-  if(any(input_list$data$use_conv_fish_tagging == 1)) {
-    # Validate input
-    if(!conv_tag_shed_spec %in% c("fix", "est_shared", "est_all")) stop("conv_tag_shed_spec is incorrectly specified. Should be one of these: fix, est_shared, est_all")
-    # Tag Shedding
-    if(conv_tag_shed_spec == "fix") input_list$map$ln_conv_tag_shed <- factor(rep(NA, n_events))
-    if(conv_tag_shed_spec == "est_shared") input_list$map$ln_conv_tag_shed <- factor(rep(1, n_events))
-    if(conv_tag_shed_spec == "est_all") {
-      input_list$map$ln_conv_tag_shed <- factor(1:n_events)
-      warning("conv_tag_shed_spec = 'est_all' estimates an independent chronic tag shedding rate for each of the ", n_events, " tag release events. This is frequently non-identifiable (shedding is confounded with natural and fishing mortality, and per-event recaptures are often sparse). Consider 'est_shared' or fixing the parameter unless you have strong prior/data support for event-specific values.")
-    }
-    collect_message("Conventional Chronic Tag Shedding is specified as: ", conv_tag_shed_spec)
-  }
+do_conv_tag_event_mapping <- function(input_list,
+                                      par_name,
+                                      spec,
+                                      label
+                                      ) {
 
-  # the mapping setup / aligned in the data so the tag observation model knows which release events share a shedding rate
-  input_list$data$map_ln_conv_tag_shed <- array(as.numeric(input_list$map$ln_conv_tag_shed), dim = n_events)
+  n_tag_events <- length(input_list$par[[par_name]]) # one parameter per release event
+  spec_name <- paste0(sub("^ln_", "", par_name), "_spec") # setup argument the option came from
+
+  # no conventional tagging, so nothing to estimate
+  if(all(input_list$data$use_conv_fish_tagging == 0)) input_list$map[[par_name]] <- factor(rep(NA, n_tag_events))
+
+  if(any(input_list$data$use_conv_fish_tagging == 1)) {
+
+    # Validate input
+    if(!spec %in% c("fix", "est_shared", "est_all")) stop(spec_name, " is incorrectly specified. Should be one of these: fix, est_shared, est_all")
+
+    # Fixed at starting values
+    if(spec == "fix") input_list$map[[par_name]] <- factor(rep(NA, n_tag_events))
+
+    # Shared across release events
+    if(spec == "est_shared") input_list$map[[par_name]] <- factor(rep(1, n_tag_events))
+
+    # Unique for each release event
+    if(spec == "est_all") {
+      input_list$map[[par_name]] <- factor(1:n_tag_events)
+      warning(spec_name, " = 'est_all' estimates an independent ", tolower(label), " value for each of the ", n_tag_events, " tag release events. This is frequently non-identifiable (", tolower(label), " is confounded with natural and fishing mortality, and per-event recaptures are often sparse). Consider 'est_shared' or fixing the parameter unless you have strong prior/data support for event-specific values.")
+    } # end if est_all
+
+    # Print Message
+    collect_message("Conventional ", label, " is specified as: ", spec)
+
+  } # end if any conventional tagging
 
   return(input_list)
-}
+
+} # end function
 
 #' Map the tag recapture overdispersion
 #'
@@ -316,7 +317,7 @@ do_conv_tag_theta_mapping <- function(input_list) {
     if(input_list$data$conv_fish_tag_like %in% c(1,4,5)) input_list$map$ln_conv_fish_tag_theta <- factor(1)
   }
   return(input_list)
-}
+} # end function
 
 #' Map the fishery tag reporting rates
 #'
@@ -344,12 +345,14 @@ do_conv_tag_theta_mapping <- function(input_list) {
 #' @keywords internal
 do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec) {
 
+  # nothing estimated without tagging data
   if(all(input_list$data$use_conv_fish_tagging == 0)) {
     input_list$map$conv_tag_fish_reporting_pars <- factor(rep(NA, length(input_list$par$conv_tag_fish_reporting_pars)))
   }
 
   if(any(input_list$data$use_conv_fish_tagging == 1)) {
 
+    # sharing starts from the first fleet with tagging data
     first_active_fleet <- min(which(input_list$data$use_conv_fish_tagging == 1))
     map_TagRep <- input_list$par$conv_tag_fish_reporting_pars
     map_TagRep[] <- NA
@@ -358,8 +361,9 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
     if(input_list$data$conv_fish_tag_like %in% c(0,1,2,4)) {
 
       # Validate inputs
-      if(!conv_tagrep_spec %in% c("est_all", "est_shared_r", "est_shared_f", "est_shared_r_f", "fix"))
+      if(!conv_tagrep_spec %in% c("est_all", "est_shared_r", "est_shared_f", "est_shared_r_f", "fix")) {
         stop("Tag Reporting Specification is not correctly specified. Needs to be fix, est_all, est_shared_r, est_shared_f, or est_shared_r_f")
+      }
 
       # Block consistency checks for sharing specs
       if(conv_tagrep_spec == "est_shared_r") {
@@ -367,10 +371,11 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
         for(f in 1:input_list$data$n_fish_fleets) {
           ref_blocks <- input_list$data$conv_tag_fish_reporting_blocks[1,,f]
           for(rr in 1:input_list$data$n_regions) {
-            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[rr,,f]), as.vector(ref_blocks)))
+            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[rr,,f]), as.vector(ref_blocks))) {
               stop("est_shared_r requires consistent tag reporting block structure across all regions within each fleet.")
-          }
-        }
+            }
+          } # end rr loop
+        } # end f loop
       }
 
       if(conv_tagrep_spec == "est_shared_f") {
@@ -378,10 +383,11 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
         for(r in 1:input_list$data$n_regions) {
           ref_blocks <- input_list$data$conv_tag_fish_reporting_blocks[r,,1]
           for(ff in 1:input_list$data$n_fish_fleets) {
-            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[r,,ff]), as.vector(ref_blocks)))
+            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[r,,ff]), as.vector(ref_blocks))) {
               stop("est_shared_f requires consistent tag reporting block structure across all fleets within each region.")
-          }
-        }
+            }
+          } # end ff loop
+        } # end r loop
       }
 
       if(conv_tagrep_spec == "est_shared_r_f") {
@@ -389,10 +395,11 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
         ref_blocks <- input_list$data$conv_tag_fish_reporting_blocks[1,,1]
         for(r in 1:input_list$data$n_regions) {
           for(f in 1:input_list$data$n_fish_fleets) {
-            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[r,,f]), as.vector(ref_blocks)))
+            if(!identical(as.vector(input_list$data$conv_tag_fish_reporting_blocks[r,,f]), as.vector(ref_blocks))) {
               stop("est_shared_r_f requires consistent tag reporting block structure across all regions and fleets.")
-          }
-        }
+            }
+          } # end f loop
+        } # end r loop
       }
 
       if(conv_tagrep_spec == 'fix') map_TagRep[] <- NA
@@ -411,18 +418,20 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
 
               if(conv_tagrep_spec == 'est_shared_r' && r == 1) {
                 for(rr in 1:input_list$data$n_regions) {
-                  if(tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[rr,,f])
+                  if(tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[rr,,f]) {
                     map_TagRep[rr,b,f] <- tagrep_counter
-                }
+                  }
+                } # end rr loop
                 tagrep_counter <- tagrep_counter + 1
               }
 
               if(conv_tagrep_spec == 'est_shared_f' && f == first_active_fleet) {
                 for(ff in 1:input_list$data$n_fish_fleets) {
                   if(input_list$data$use_conv_fish_tagging[ff] == 1 &&
-                     tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[r,,ff])
+                     tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[r,,ff]) {
                     map_TagRep[r,b,ff] <- tagrep_counter
-                }
+                  }
+                } # end ff loop
                 tagrep_counter <- tagrep_counter + 1
               }
 
@@ -430,10 +439,11 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
                 for(rr in 1:input_list$data$n_regions) {
                   for(ff in 1:input_list$data$n_fish_fleets) {
                     if(input_list$data$use_conv_fish_tagging[ff] == 1 &&
-                       tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[rr,,ff])
+                       tagrep_blocks_tmp[b] %in% input_list$data$conv_tag_fish_reporting_blocks[rr,,ff]) {
                       map_TagRep[rr,b,ff] <- tagrep_counter
-                  }
-                }
+                    }
+                  } # end ff loop
+                } # end rr loop
                 tagrep_counter <- tagrep_counter + 1
               }
 
@@ -450,7 +460,8 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
   }
 
   return(input_list)
-}
+
+} # end function
 
 
 #' Set up conventional tagging for the estimation model
@@ -470,12 +481,12 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
 #' @param conv_tag_max_liberty Maximum years at liberty fit, where later recaptures are
 #'   ignored (default = \code{0}). Must be greater than \code{0} when tagging is used.
 #' @param conv_tagged_fish Fish released in each cohort \code{[n_conv_tag_cohorts x n_pop x
-#'   n_ages x n_sexes]} (default = \code{NA}). Dimensions not known at release
+#'   n_ages x n_sexes]} (default = \code{NULL}). Dimensions not known at release
 #'   (\code{conv_fish_tag_attr}) put all their fish in index 1 and zero elsewhere.
 #' @param obs_conv_tag_fish_recap Observed recaptures \code{[conv_tag_max_liberty x n_seas x
 #'   n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets]}
-#'   (default = \code{NA}).
-#' @param conv_fish_tag_like Tag recapture likelihood (default = \code{NA}). Options:
+#'   (default = \code{NULL}).
+#' @param conv_fish_tag_like Tag recapture likelihood (default = \code{NULL}). Options:
 #'   \itemize{
 #'     \item \code{"Poisson"}: Poisson
 #'     \item \code{"NegBin"}: Negative binomial
@@ -512,10 +523,10 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
 #'   release.
 #' @param init_conv_tag_mort_spec How the initial tag-induced mortality is estimated, one of
 #'   \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-#'   \code{\link{do_conv_init_tag_mort_mapping}}.
+#'   \code{\link{do_conv_tag_event_mapping}}.
 #' @param conv_tag_shed_spec How the chronic tag shedding rate is estimated, one of
 #'   \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-#'   \code{\link{do_conv_tag_shed_mapping}}.
+#'   \code{\link{do_conv_tag_event_mapping}}.
 #' @param conv_tagrep_spec How the reporting rates are shared, one of \code{"est_all"},
 #'   \code{"est_shared_r"}, \code{"est_shared_f"}, \code{"est_shared_r_f"} or \code{"fix"}
 #'   (default = \code{"fix"}, which warns). See
@@ -553,9 +564,9 @@ Setup_Mod_Tagging <- function(input_list,
                               use_conv_fish_tagging = rep(0, input_list$data$n_fish_fleets),
                               conv_tag_release_indicator = NULL,
                               conv_tag_max_liberty = 0,
-                              conv_tagged_fish = NA,
-                              obs_conv_tag_fish_recap = NA,
-                              conv_fish_tag_like = NA,
+                              conv_tagged_fish = NULL,
+                              obs_conv_tag_fish_recap = NULL,
+                              conv_fish_tag_like = NULL,
                               conv_tag_mixing_period = 1,
                               conv_tag_t_tagging = 1,
                               use_conv_tag_fishrep_prior = 0,
@@ -575,6 +586,11 @@ Setup_Mod_Tagging <- function(input_list,
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Tagging <- mget(names(formals()))[-1]
+
+  # left NULL, these are stored as NA, which is how the model reads an input that is not given
+  if(is.null(conv_tagged_fish)) conv_tagged_fish <- NA
+  if(is.null(obs_conv_tag_fish_recap)) obs_conv_tag_fish_recap <- NA
+  if(is.null(conv_fish_tag_like)) conv_fish_tag_like <- NA
 
   # Input Validation --------------------------------------------------------
 
@@ -626,8 +642,9 @@ Setup_Mod_Tagging <- function(input_list,
   tag_like_map <- data.frame(type = c("Poisson", "NegBin", "Multinomial_Release", "Multinomial_Recapture",
                                       "Dirichlet-Multinomial_Release", "Dirichlet-Multinomial_Recapture"), num = c(0,1,2,3,4,5))
 
-  if(is.na(conv_fish_tag_like)) conv_fish_tag_like_vals <- 999
-  else {
+  if(is.na(conv_fish_tag_like)) {
+    conv_fish_tag_like_vals <- 999
+  } else {
     if(!conv_fish_tag_like %in% c(tag_like_map$type)) stop("Tag Likelihood not correctly specified. Should be one of these: Poisson, NegBin, Multinomial_Release, Multinomial_Recapture, Dirichlet-Multinomial_Release, Dirichlet-Multinomial_Recapture")
     conv_fish_tag_like_vals <- tag_like_map$num[tag_like_map$type == conv_fish_tag_like]
     collect_message("Conventional Tag Likelihood specified as: ", conv_fish_tag_like)
@@ -638,15 +655,21 @@ Setup_Mod_Tagging <- function(input_list,
   # If movement is pooled either across pops, sexes or ages
   if(is.character(conv_tag_pop_pool)) {
     if(conv_tag_pop_pool == "all") move_pop_tag_pool_vals = list(1:input_list$data$n_pop)
-  } else move_pop_tag_pool_vals = conv_tag_pop_pool
+  } else {
+    move_pop_tag_pool_vals = conv_tag_pop_pool
+  }
 
   if(is.character(conv_tag_age_pool)) {
     if(conv_tag_age_pool == "all") move_age_tag_pool_vals = list(seq_along(input_list$data$ages))
-  } else move_age_tag_pool_vals = conv_tag_age_pool
+  } else {
+    move_age_tag_pool_vals = conv_tag_age_pool
+  }
 
   if(is.character(conv_tag_sex_pool)) {
     if(conv_tag_sex_pool == "all") move_sex_tag_pool_vals = list(1:input_list$data$n_sexes)
-  } else move_sex_tag_pool_vals = conv_tag_sex_pool
+  } else {
+    move_sex_tag_pool_vals = conv_tag_sex_pool
+  }
 
   # one setting per release event saying what is known about a fish when it is tagged. the events
   # are counted here because the number of cohorts is not worked out until further down
@@ -656,21 +679,28 @@ Setup_Mod_Tagging <- function(input_list,
   # recaptures can only be separated by population, age or sex if every release event knows it, so
   # pool them together and warn when one does not
   attr_parts_list <- strsplit(conv_fish_tag_attr, "_")
-  attended_all <- function(dim) all(vapply(attr_parts_list, function(x) dim %in% x, logical(1)))
+  all_pop_attended <- TRUE
+  all_age_attended <- TRUE
+  all_sex_attended <- TRUE
+  for(i in seq_along(attr_parts_list)) {
+    if(!"p" %in% attr_parts_list[[i]]) all_pop_attended <- FALSE
+    if(!"a" %in% attr_parts_list[[i]]) all_age_attended <- FALSE
+    if(!"s" %in% attr_parts_list[[i]]) all_sex_attended <- FALSE
+  } # end i loop
 
-  if(!attended_all("p") && length(move_pop_tag_pool_vals) > 1) {
+  if(!all_pop_attended && length(move_pop_tag_pool_vals) > 1) {
     warning("conv_tag_pop_pool has more than one group but 'p' is not attended in every release event's conv_fish_tag_attr. ",
             "Overriding to list(1:n_pop) to pool all populations.")
     move_pop_tag_pool_vals <- list(1:input_list$data$n_pop)
   }
 
-  if(!attended_all("a") && length(move_age_tag_pool_vals) > 1) {
+  if(!all_age_attended && length(move_age_tag_pool_vals) > 1) {
     warning("conv_tag_age_pool has more than one group but 'a' is not attended in every release event's conv_fish_tag_attr. ",
             "Overriding to list(1:n_ages) to pool all ages.")
     move_age_tag_pool_vals <- list(seq_along(input_list$data$ages))
   }
 
-  if(!attended_all("s") && length(move_sex_tag_pool_vals) > 1) {
+  if(!all_sex_attended && length(move_sex_tag_pool_vals) > 1) {
     warning("conv_tag_sex_pool has more than one group but 's' is not attended in every release event's conv_fish_tag_attr. ",
             "Overriding to list(1:n_sexes) to pool all sexes.")
     move_sex_tag_pool_vals <- list(1:input_list$data$n_sexes)
@@ -717,10 +747,15 @@ Setup_Mod_Tagging <- function(input_list,
       }
 
     } # end i loop
-  } else conv_tag_fish_reporting_blocks_mat[] <- 1
+  } else {
+    conv_tag_fish_reporting_blocks_mat[] <- 1
+  }
 
-   for(f in 1:input_list$data$n_fish_fleets) for(r in 1:input_list$data$n_regions)
-     collect_message("Conventional Tag Reporting estimated with ", length(unique(conv_tag_fish_reporting_blocks_mat[r,,f])), " blocks for region ", r, " and fleet ", f)
+  for(f in 1:input_list$data$n_fish_fleets) {
+    for(r in 1:input_list$data$n_regions) {
+      collect_message("Conventional Tag Reporting estimated with ", length(unique(conv_tag_fish_reporting_blocks_mat[r,,f])), " blocks for region ", r, " and fleet ", f)
+    } # end r loop
+  } # end f loop
 
 
   # Populate Data List ------------------------------------------------------
@@ -750,12 +785,18 @@ Setup_Mod_Tagging <- function(input_list,
   n_tag_par_events <- max(input_list$data$n_conv_tag_cohorts, 1) # one value per release event; length-1 placeholder when tagging is inactive
 
   # Initial tag induced mortality
-  if("ln_init_conv_tag_mort" %in% names(starting_values)) input_list$par$ln_init_conv_tag_mort <- recycle_tag_event_par(starting_values$ln_init_conv_tag_mort, n_tag_par_events, "ln_init_conv_tag_mort")
-  else input_list$par$ln_init_conv_tag_mort <- rep(-1000, n_tag_par_events)
+  if("ln_init_conv_tag_mort" %in% names(starting_values)) {
+    input_list$par$ln_init_conv_tag_mort <- recycle_tag_event_par(starting_values$ln_init_conv_tag_mort, n_tag_par_events, "ln_init_conv_tag_mort")
+  } else {
+    input_list$par$ln_init_conv_tag_mort <- rep(-1000, n_tag_par_events)
+  }
 
   # Chronic tag shedding
-  if("ln_conv_tag_shed" %in% names(starting_values)) input_list$par$ln_conv_tag_shed <- recycle_tag_event_par(starting_values$ln_conv_tag_shed, n_tag_par_events, "ln_conv_tag_shed")
-  else input_list$par$ln_conv_tag_shed <- rep(-1000, n_tag_par_events)
+  if("ln_conv_tag_shed" %in% names(starting_values)) {
+    input_list$par$ln_conv_tag_shed <- recycle_tag_event_par(starting_values$ln_conv_tag_shed, n_tag_par_events, "ln_conv_tag_shed")
+  } else {
+    input_list$par$ln_conv_tag_shed <- rep(-1000, n_tag_par_events)
+  }
 
   # tag overdispersion parameter
   input_list$par$ln_conv_fish_tag_theta <- 0
@@ -771,13 +812,32 @@ Setup_Mod_Tagging <- function(input_list,
   if(any(input_list$data$use_conv_fish_tagging == 0)) input_list$par$conv_tag_fish_reporting_pars[,, which(input_list$data$use_conv_fish_tagging == 0)] <- -1000
 
   # Mapping Options ---------------------------------------------------------
-  input_list <- do_conv_init_tag_mort_mapping(input_list, init_conv_tag_mort_spec)
-  input_list <- do_conv_tag_shed_mapping(input_list, conv_tag_shed_spec)
+  input_list <- do_conv_tag_event_mapping(
+    input_list = input_list,
+    par_name = "ln_init_conv_tag_mort",
+    spec = init_conv_tag_mort_spec,
+    label = "Initial Tag Mortality"
+  ) # initial tag mortality
+
+  input_list <- do_conv_tag_event_mapping(
+    input_list = input_list,
+    par_name = "ln_conv_tag_shed",
+    spec = conv_tag_shed_spec,
+    label = "Chronic Tag Shedding"
+  ) # chronic tag shedding
+
+  # mirror the shedding map into the data so the tag observation model knows which release events share a rate
+  input_list$data$map_ln_conv_tag_shed <- array(as.numeric(input_list$map$ln_conv_tag_shed), dim = length(input_list$par$ln_conv_tag_shed))
   input_list <- do_conv_tag_theta_mapping(input_list)
   input_list <- do_conv_tag_fish_reporting_pars_mapping(input_list, conv_tagrep_spec)
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose && any(use_conv_fish_tagging == 1)) for(msg in messages_list) message(msg)
+  if(input_list$verbose && any(use_conv_fish_tagging == 1)) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

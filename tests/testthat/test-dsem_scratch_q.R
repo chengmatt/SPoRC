@@ -1,4 +1,4 @@
-# A dsem written from scratch on catchability: the drawn series lands in the fleet's deviations,
+# A dsem written from scratch on catchability, where the drawn series lands in the fleet's deviations,
 # scales the catchability the index is formed at, and is refused where the operating model has nothing to read it.
 
 # a one region, one fleet operating model with a catchability series and nothing else linked

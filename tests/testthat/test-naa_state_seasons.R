@@ -1,5 +1,5 @@
 # Seasonal state-space numbers at age. Season one is the year boundary, so the seasonal state
-# contains the annual one and has to reproduce it. After that: that a season is not silently a
+# contains the annual one and has to reproduce it. After that, checks that a season is not silently a
 # year or an age, that the season correlation runs over seasons, and what the setup refuses.
 
 library(SPoRC)
@@ -42,7 +42,7 @@ test_that("all seasons multiplies the state count by the season dim", {
 })
 
 test_that("the active seasons need not be contiguous", {
-  # unlike ages and years: the season dim is only ever independent or unstructured, and neither
+  # unlike ages and years, since the season dim is only ever independent or unstructured, and neither
   # reads adjacency, so a state can sit only in the seasons that have observations
   il <- seas_build(NAA_re_seasons = c(1, 3))
   expect_equal(il$data$naa_re_seas, c(1L, 3L))
@@ -225,7 +225,7 @@ test_that("the season dim is the season dim and not a year or an age", {
 })
 
 test_that("a season correlation composes with the non-separable three-dimensional field", {
-  # the point of whitening rather than forming a Kronecker: the cohort term never has to factor
+  # the point of whitening rather than forming a Kronecker is that the cohort term never has to factor
   set.seed(25)
   nk <- 3
   ny <- 6
@@ -331,8 +331,8 @@ test_that("seeded at the deterministic solution the seasonal state is a reparame
   obj <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)
   rep <- obj$report(obj$par)
 
-  # the within-year hook fires on the survival step and the year-boundary one after the plus
-  # group, so at the seed the innovation is zero at every active season
+  # the state replaces numbers at age after survival within a year, and after the plus group
+  # between years, so when it starts at the prediction the deviations are zero in every season
   eta <- il$par$ln_NAA[,,il$data$naa_re_yrs, il$data$naa_re_seas, il$data$naa_re_ages,, drop = FALSE] -
          log(rep$NAA_pred[,,il$data$naa_re_yrs, il$data$naa_re_seas, il$data$naa_re_ages,, drop = FALSE])
   expect_lt(max(abs(eta)), 1e-10)
@@ -359,7 +359,7 @@ test_that("the state writes only into the seasons it is active over", {
 })
 
 test_that("a within-year innovation lands in its own season and cuts the recursion after it", {
-  # this is why the state is a level rather than a deviation: the season after the bump is set by
+  # this is why the state is a level rather than a deviation, since the season after the bump is set by
   # its own state, so only its prediction moves, and that holds within a year as well
   il <- seas_state_on(NAA_re_seasons = "all")
   base <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)$report()
@@ -379,7 +379,7 @@ test_that("a within-year innovation lands in its own season and cuts the recursi
 })
 
 test_that("under the annual state a season one innovation persists through the year", {
-  # the complement: with the seasons deterministic there is nothing to cut the recursion, so the
+  # the complement. with the seasons deterministic there is nothing to cut the recursion, so the
   # same bump propagates all the way to the next year boundary
   il <- seas_state_on()
   base <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)$report()

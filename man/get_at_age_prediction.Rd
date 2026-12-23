@@ -29,7 +29,7 @@ Catch and discards are already at age and only need their units applied. Since t
 discards are dead discards, they are divided by the discard mortality rate to give the
 total discards the observation counts, as for the aggregated discards. The survey index
 applies an age-specific catchability to the numbers available to that fleet.
-Population, region and sex are given as index vectors: a dimension the fleet splits is
+Population, region and sex are given as index vectors. A dimension the fleet splits is
 a single index, and a dimension it sums over is the whole range.
 }
 \keyword{internal}

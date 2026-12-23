@@ -166,7 +166,7 @@ test_that("CAAL one step ahead residuals are standard normal under the generatin
   # the discrete residuals sit slightly off zero even under a correct model, about -0.15 for
   # marginal compositions at a sample size of 300 here, and a row of 25 otoliths is coarser.
   #
-  # so the standard is the one the other residual tests use: unit spread, and a mean no
+  # so the standard is the one the other residual tests use, i.e. unit spread, and a mean no
   # further from zero than the marginal compositions in the same fit, plus that coarseness
   r <- res$resid[is.finite(res$resid)]
   expect_gt(length(r), 1000)
@@ -180,7 +180,7 @@ test_that("CAAL one step ahead residuals are standard normal under the generatin
   )$res$resid
   expect_lt(abs(mean(r)), abs(mean(len_res, na.rm = TRUE)) + 0.25)
 
-  # no structure across the conditioning variable: the length bins agree with
+  # no structure across the conditioning variable, so the length bins agree with
   # each other, whatever common offset the discreteness leaves
   by_len <- tapply(res$resid, res$len, mean, na.rm = TRUE)
   expect_lt(max(by_len) - min(by_len), 0.6)

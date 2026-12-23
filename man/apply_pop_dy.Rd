@@ -19,7 +19,7 @@ apply_pop_dy(y, sim, sim_env)
 \code{invisible(NULL)}. \code{sim_env} is modified in place.
 }
 \description{
-Runs the season loop for year \code{y}: recruitment apportioned to later seasons,
+Runs the season loop for year \code{y}, with recruitment apportioned to later seasons,
 movement, mortality, ageing into the next year, and the spawning biomass quantities. The
 fished and unfished populations are tracked together, and numbers before and after
 movement are stored in \code{NAA_bef} and \code{NAA_aft}.

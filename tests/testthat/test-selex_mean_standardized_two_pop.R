@@ -1,4 +1,4 @@
-# Semi-parametric fishery selectivity with two populations and two seasons: averaged over years and ages it is 1
+# Semi-parametric fishery selectivity with two populations and two seasons, where averaged over years and ages it is 1
 # in each region (1e-10), and every population and season holds the same values, since the deviations are by region.
 
 library(SPoRC)

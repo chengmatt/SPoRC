@@ -1,4 +1,4 @@
-# Checks the package diagnostics run on a dsem model: profile (which needed a fix for plain vector
+# Checks the package diagnostics run on a dsem model, i.e. profile (which needed a fix for plain vector
 # parameters), jitter, Francis reweighting, OSA residuals, and the DAG plot.
 
 data("sgl_rg_dusky_data")

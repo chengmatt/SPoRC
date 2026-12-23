@@ -1,6 +1,6 @@
 # Self-test of the sex-linked selectivity options and sex-specific initial age deviations, end to end.
 #
-# A two-sex operating model built on the offset structure itself: the male fishery curve
+# A two-sex operating model built on the offset structure itself, where the male fishery curve
 # scaled by exp(-0.163), the survey male
 # parameters as log offsets, a plateau from bin 4, per-sex initial age curves) generates joint-sex data.
 #
@@ -23,7 +23,7 @@ test_that("sex offsets, the selectivity plateau, and per-sex initial deviations 
   mat <- 1 / (1 + exp(-3 * ((1:n_ages) - 3)))
   f_ramp <- c(seq(0.05, 0.45, length.out = 15), seq(0.45, 0.15, length.out = 10))
 
-  # truth: the male fishery curve is the male logistic times exp(gamma) with a
+  # the true male fishery curve is the male logistic times exp(gamma) with a
   # plateau from bin 4; survey male parameters are log offsets on the female's
   fish_scale_true <- -0.163
   srv_off_true <- c(-0.2, 0.25) # on ln_b50, ln_k

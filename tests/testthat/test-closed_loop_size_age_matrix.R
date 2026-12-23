@@ -1,4 +1,4 @@
-# The size-age matrix a closed loop operating model is conditioned on (exact): the fit's in the fitted years and
+# The size-age matrix a closed loop operating model is conditioned on (exact), i.e. the fit's in the fitted years and
 # the terminal year's in every closed loop year when lengths are fit, and none handed over when they are not.
 
 library(SPoRC)
@@ -19,7 +19,7 @@ test_that("the size-age matrix is extended when lengths are fit and left out whe
                                                                         sd_rep = model$sdrep, rep = model$rep, random = NULL)))
   }
 
-  # lengths fit: [pop, region, year, season, length, age, sex, replicate]
+  # lengths fit, [pop, region, year, season, length, age, sex, replicate]
   with_lengths <- condition(fit_lengths = 1)
   expect_equal(dim(with_lengths$SizeAgeTrans), c(dim(model$data$SizeAgeTrans)[1:2], n_hist + closed_loop_yrs, dim(model$data$SizeAgeTrans)[4:7], n_sims))
   for(sim in 1:n_sims) {
@@ -32,7 +32,7 @@ test_that("the size-age matrix is extended when lengths are fit and left out whe
   # every age's lengths add to one, so the matrix handed over is a real one
   expect_equal(colSums(with_lengths$SizeAgeTrans[1,1,n_hist + 1,1,,,1,1]), rep(1, dim(model$data$SizeAgeTrans)[6]), tolerance = 1e-8)
 
-  # lengths not fit: the data list still has a matrix, and it is not handed over
+  # lengths not fit, so the data list still has a matrix, and it is not handed over
   expect_false(all(is.na(model$data$SizeAgeTrans)))
   expect_null(condition(fit_lengths = 0)$SizeAgeTrans)
 

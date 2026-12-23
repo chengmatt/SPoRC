@@ -11,7 +11,7 @@ draw_growth_pe_surface(
   bins,
   fit_devs = NULL,
   n_cond = 0,
-  rw_init_sigma = NA
+  rw_init_sigma = NULL
 )
 }
 \arguments{
@@ -32,7 +32,7 @@ the half of \code{growth_pe_pars} the form reads.}
 (default = \code{0}, every year drawn).}
 
 \item{rw_init_sigma}{Sd the estimation model gives a random walk's first year
-(default = \code{NA}, the random walk's own sd). When supplied, that year keeps the
+(default = \code{NULL}, the random walk's own sd). When supplied, that year keeps the
 replicate's own value.}
 }
 \value{

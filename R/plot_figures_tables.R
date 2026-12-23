@@ -117,7 +117,7 @@ get_ts_plot <- function(rep,
 
     # bind together
     biom_rec_df <- rbind(ssb_plot_df, totbiom_plot_df, rec_plot_df, f_plot_df, biom_rec_df, ssb0_plot_df)
-  }
+  } # end i loop
 
   # Plot combined time series
   comb_ts_plot <- ggplot2::ggplot(biom_rec_df,
@@ -192,7 +192,8 @@ get_ts_plot <- function(rep,
   }
 
   return(list(comb_ts_plot, f_ts_plot, rec_ts_plot, ssb_ts_plot, total_biom_plot, ssb0_plot, ssb_ssb0_plot))
-}
+
+} # end function
 
 #' Plot fishery and survey selectivity across models
 #'
@@ -249,23 +250,23 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
 
     # Define helper for reshaping and annotating
     reshape_and_annotate_age <- function(df, model) {
-      reshape2::melt(df) %>%
-        dplyr::rename(Pop = Var1, Region = Var2, Year = Var3, Seas = Var4, Bin = Var5, Sex = Var6, Fleet = Var7) %>%
-        dplyr::mutate(Pop = paste('Pop', Pop),
-                      Seas = paste('Seas', Seas),
-                      Region = paste("Region", Region),
-                      Fleet  = paste("Fleet", Fleet),
-                      Sex    = paste("Sex", Sex),
-                      Model  = model)
+      return(reshape2::melt(df) %>%
+               dplyr::rename(Pop = Var1, Region = Var2, Year = Var3, Seas = Var4, Bin = Var5, Sex = Var6, Fleet = Var7) %>%
+               dplyr::mutate(Pop = paste('Pop', Pop),
+                             Seas = paste('Seas', Seas),
+                             Region = paste("Region", Region),
+                             Fleet  = paste("Fleet", Fleet),
+                             Sex    = paste("Sex", Sex),
+                             Model  = model))
     }
 
     reshape_and_annotate_len <- function(df, model) {
-      reshape2::melt(df) %>%
-        dplyr::rename(Region = Var1, Year = Var2, Bin = Var3, Sex = Var4, Fleet = Var5) %>%
-        dplyr::mutate(Region = paste("Region", Region),
-                      Fleet  = paste("Fleet", Fleet),
-                      Sex    = paste("Sex", Sex),
-                      Model  = model)
+      return(reshape2::melt(df) %>%
+               dplyr::rename(Region = Var1, Year = Var2, Bin = Var3, Sex = Var4, Fleet = Var5) %>%
+               dplyr::mutate(Region = paste("Region", Region),
+                             Fleet  = paste("Fleet", Fleet),
+                             Sex    = paste("Sex", Sex),
+                             Model  = model))
     }
 
     if(Selex_Type == 'age') {
@@ -275,7 +276,7 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
       fishsel_plot_df <- rbind(fishsel_plot_df, reshape_and_annotate_len(fish_sel, model_names[i]))
       srvsel_plot_df  <- rbind(srvsel_plot_df, reshape_and_annotate_len(srv_sel,  model_names[i]))
     }
-  }
+  } # end i loop
 
   if(is.null(year_indx)) year_indx <- max(fishsel_plot_df$Year)
 
@@ -312,7 +313,8 @@ get_selex_plot <- function(rep, model_names, Selex_Type = 'age', year_indx = NUL
     ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
 
   return(list(fish_sel_plot, srv_sel_plot))
-}
+
+} # end function
 
 # Biology and Data ----------------------------------------------------------
 
@@ -419,7 +421,7 @@ get_biological_plot <- function(data,
     natmort_plot_df <- rbind(natmort_plot_df, natmort_plot_tmp_df)
     waa_plot_df <- rbind(waa_plot_df, waa_plot_tmp_df)
     mataa_plot_df <- rbind(mataa_plot_df, mataa_plot_tmp_df)
-  }
+  } # end i loop
 
   # Movement plot
   move_plot <- list()
@@ -439,7 +441,7 @@ get_biological_plot <- function(data,
       ggplot2::coord_cartesian(ylim = c(0, 1)) +
       theme_sablefish() +
       ggplot2::theme(legend.key.width = ggplot2::unit(2, "lines"))
-  }
+  } # end i loop
 
   # Natural mortality plot
   natmort_plot <- ggplot2::ggplot(natmort_plot_df %>%
@@ -476,7 +478,7 @@ get_biological_plot <- function(data,
 
   return(list(move_plot, natmort_plot, waa_plot, mataa_plot))
 
-}
+} # end function
 
 #' Plot the data fitted to across models
 #'
@@ -622,7 +624,7 @@ get_data_fitted_plot <- function(data,
                     Model = model_names[i])
 
     data_plot_all_df <- rbind(data_plot_all_df, data_plot_df)
-  }
+  } # end i loop
 
   data_plot <- ggplot2::ggplot(data_plot_all_df,
                                ggplot2::aes(x = Year, y = Type, fill = Type)) +
@@ -633,7 +635,8 @@ get_data_fitted_plot <- function(data,
     ggplot2::labs(x = 'Year', y = '')
 
   return(data_plot)
-}
+
+} # end function
 
 # Fit Diagnostics -----------------------------------------------------------
 
@@ -755,7 +758,7 @@ get_nLL_plot <- function(data,
       Model = model_names[i]
     )
     nLL_all_df <- rbind(nLL_all_df, nLL_df)
-  }
+  } # end i loop
 
   nLL_plot <- ggplot2::ggplot(nLL_all_df %>% dplyr::filter(value != 0),
                               ggplot2::aes(x = name, y = value, fill = type)) +
@@ -782,7 +785,8 @@ get_nLL_plot <- function(data,
   }
 
   return(list(nLL_plot, table_plot1))
-}
+
+} # end function
 
 #' Plot index fits across models
 #'
@@ -820,7 +824,7 @@ get_idx_fits_plot <- function(data,
     idx_fits <- get_idx_fits(data = data[[i]], rep = rep[[i]], year_labs = data[[i]]$years) %>%
       dplyr::mutate(Model = model_names[i])
     idx_fits_all <- rbind(idx_fits_all, idx_fits) # bind
-  }
+  } # end i loop
 
   # Plot index fits
   idx_fit_plot <- ggplot2::ggplot() +
@@ -834,7 +838,8 @@ get_idx_fits_plot <- function(data,
     ggplot2::facet_grid(Category ~ Region, scales = 'free_y')
 
   return(idx_fit_plot)
-}
+
+} # end function
 
 #' Plot at-age observation fits across models
 #'
@@ -893,17 +898,21 @@ get_at_age_fits_plot <- function(data, rep, model_names, data_source = "CatchAA"
     sigma <- extra
     if(!is.null(form) && !is.null(se)) {
       for(f in unique(fleet)) {
-        on <- fleet == f
-        if(form[f] != 0) sigma[on] <- at_age_obs_sd(se[fit_cells][on], extra[on], form[f])
+        fleet_rows <- fleet == f
+        if(form[f] != 0) sigma[fleet_rows] <- at_age_obs_sd(se[fit_cells][fleet_rows], extra[fleet_rows], form[f])
       } # end f loop
     }
 
     # a data source summed over regions or sexes is stored in the first slot, so labeling that slot
     # with a region or sex would be wrong. the setting can differ between years, so read it per row
     aa_type <- data[[i]][[paste0(data_source, "_Type")]]
-    code <- if(is.null(aa_type)) rep(3, length(fleet))
-            else if(is.null(dim(aa_type))) aa_type[fleet]
-            else aa_type[cbind(idx[, 2], fleet)]
+    if(is.null(aa_type)) {
+      code <- rep(3, length(fleet))
+    } else if(is.null(dim(aa_type))) {
+      code <- aa_type[fleet]
+    } else {
+      code <- aa_type[cbind(idx[, 2], fleet)]
+    }
     split <- at_age_split(code)
 
     # observed ages take the model's age labels when the two sets coincide, else their observed bin number
@@ -931,15 +940,16 @@ get_at_age_fits_plot <- function(data, rep, model_names, data_source = "CatchAA"
   df$lwr <- ifelse(df$lognormal, df$Obs * exp(-1.96 * df$sigma), df$Obs - 1.96 * df$sigma)
   df$upr <- ifelse(df$lognormal, df$Obs * exp(1.96 * df$sigma), df$Obs + 1.96 * df$sigma)
 
-  ggplot2::ggplot(df, ggplot2::aes(x = Year)) +
-    ggplot2::geom_pointrange(ggplot2::aes(y = Obs, ymin = lwr, ymax = upr), size = 0.2, color = "gray40") +
-    ggplot2::geom_line(ggplot2::aes(y = Pred, color = Model), linewidth = 0.7) +
-    ggplot2::facet_grid(Age ~ Fleet + Region + Sex, scales = "free_y",
-                        labeller = ggplot2::labeller(Age = function(x) paste("Age", x),
-                                                     Fleet = function(x) paste("Fleet", x))) +
-    ggplot2::labs(x = "Year", y = data_source, color = NULL) +
-    ggplot2::theme_bw(base_size = 11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
-}
+  return(ggplot2::ggplot(df, ggplot2::aes(x = Year)) +
+           ggplot2::geom_pointrange(ggplot2::aes(y = Obs, ymin = lwr, ymax = upr), size = 0.2, color = "gray40") +
+           ggplot2::geom_line(ggplot2::aes(y = Pred, color = Model), linewidth = 0.7) +
+           ggplot2::facet_grid(Age ~ Fleet + Region + Sex, scales = "free_y",
+                               labeller = ggplot2::labeller(Age = function(x) paste("Age", x),
+                                                            Fleet = function(x) paste("Fleet", x))) +
+           ggplot2::labs(x = "Year", y = data_source, color = NULL) +
+           ggplot2::theme_bw(base_size = 11) + ggplot2::theme(panel.grid.minor = ggplot2::element_blank()))
+
+} # end function
 
 #' Plot catch and discard fits across models
 #'
@@ -1008,7 +1018,7 @@ get_catch_fits_plot <- function(data,
 
       catch_fits_rg_all <- rbind(catch_fits_rg_all, catch_fits) # bind
 
-    }
+    } # end i loop
 
      ggplot2::ggplot() +
       ggplot2::geom_line(catch_fits_rg_all %>% dplyr::filter(obs != 0),
@@ -1052,7 +1062,7 @@ get_catch_fits_plot <- function(data,
 
       discard_fits_rg_all <- rbind(discard_fits_rg_all, discard_fits) # bind
 
-    }
+    } # end i loop
 
     ggplot2::ggplot() +
       ggplot2::geom_line(discard_fits_rg_all %>% dplyr::filter(obs != 0),
@@ -1092,7 +1102,7 @@ get_catch_fits_plot <- function(data,
                       Pop_Seas_Fleet = paste(Pop, Seas, Fleet))
 
       catch_fits_pop_all <- rbind(catch_fits_pop_all, catch_fits) # bind
-    }
+    } # end i loop
 
     ggplot2::ggplot() +
       ggplot2::geom_line(catch_fits_pop_all %>% dplyr::filter(obs != 0),
@@ -1132,7 +1142,7 @@ get_catch_fits_plot <- function(data,
                       Pop_Seas_Fleet = paste(Pop, Seas, Fleet))
 
       discard_fits_pop_all <- rbind(discard_fits_pop_all, discard_fits) # bind
-    }
+    } # end i loop
 
     ggplot2::ggplot() +
       ggplot2::geom_line(discard_fits_pop_all %>% dplyr::filter(obs != 0),
@@ -1147,7 +1157,8 @@ get_catch_fits_plot <- function(data,
   } else NULL
 
   return(list(catch_fit_rg_plot, catch_fit_pop_plot, discard_fit_rg_plot, discard_fit_pop_plot))
-}
+
+} # end function
 
 
 # Retrospective -------------------------------------------------------------
@@ -1288,7 +1299,8 @@ get_retrospective_plot <- function(retro_output, Rec_Age) {
     )
 
   return(list(retro_plot, abs_retro_plot, squid_plot))
-}
+
+} # end function
 
 # Convenience Wrappers ------------------------------------------------------
 
@@ -1331,9 +1343,10 @@ plot_all_basic <- function(data,
 
   # file.path() drops a NULL, so an absent out_path leaves pdf() with a zero-length file name
   # and it writes a file called NA into the working directory
-  if(length(out_path) != 1 || is.na(out_path))
+  if(length(out_path) != 1 || is.na(out_path)) {
     stop("out_path must be a single directory for plot_results.pdf to be written into, but was ",
          if(length(out_path) == 0) "empty" else paste(out_path, collapse = ", "), ".")
+  }
 
   grDevices::pdf(file.path(out_path, "plot_results.pdf"), width = 25, height = 13)
   print(get_biological_plot(data = data, rep = rep, model_names = model_names))
@@ -1341,9 +1354,9 @@ plot_all_basic <- function(data,
   print(get_ts_plot(rep = rep, sd_rep = sd_rep, model_names = model_names))
   print(get_selex_plot(rep = rep, model_names = model_names))
   print(get_nLL_plot(data = data, rep = rep, model_names = model_names))
-  grDevices::dev.off()
+  return(grDevices::dev.off())
 
-}
+} # end function
 
 #' Get key quantities from a short projection
 #'
@@ -1462,7 +1475,9 @@ get_key_quants <- function(data,
 ) {
 
   # old reports have no season dim
-  for(i in seq_along(rep)) rep[[i]]$natmort <- expand_natmort_seasons(rep[[i]]$natmort, data[[i]]$n_seas)
+  for(i in seq_along(rep)) {
+    rep[[i]]$natmort <- expand_natmort_seasons(rep[[i]]$natmort, data[[i]]$n_seas)
+  } # end i loop
 
   # required elements for reference points opt
   required <- c("SPR_x", "sex_ratio_f", "calc_rec_st_yr", "rec_age", "type", "what") # t_spawn left out reads data$t_spawn
@@ -1493,7 +1508,7 @@ get_key_quants <- function(data,
   }
 
   # choices for what the fit projected itself, named as in Setup_Mod_Projection. the defaults are what this
-  # function always did: averages over the terminal years, mean recruitment, the terminal state advanced
+  # function always did, which is averages over the terminal years, mean recruitment, the terminal state advanced
   rec_opt <- if(is.null(proj_model_opt$rec_opt)) "mean" else proj_model_opt$rec_opt
   sel_opt <- if(is.null(proj_model_opt$sel_opt)) "average" else proj_model_opt$sel_opt
   move_opt <- if(is.null(proj_model_opt$move_opt)) "average" else proj_model_opt$move_opt
@@ -1518,7 +1533,7 @@ get_key_quants <- function(data,
     }
     idx <- rep(list(TRUE), length(dim(arr)))
     idx[[yr_dim]] <- n_yrs + 0:(n_proj_yrs - 1)
-    do.call("[", c(list(arr), idx, list(drop = FALSE)))
+    return(do.call("[", c(list(arr), idx, list(drop = FALSE))))
   }
 
   # containers
@@ -1632,9 +1647,12 @@ get_key_quants <- function(data,
     # scale, since mean(expm(Q)) != expm(mean(Q))
     proj_move_timing <- if(is.null(data_i$move_timing)) 0 else data_i$move_timing
     proj_expm_nsub <- if(is.null(data_i$move_expm_nsub)) 0 else data_i$move_expm_nsub
+    proj_steps <- proj_move_timing == 2 && !is.null(rep_i$Mrate_step) && !is.null(data_i$move_step_dat) # seasons split into steps
+    proj_Mrate_step <- NULL
     if(move_opt == "propagate") {
       Movement <- past_years(rep_i$Movement, 4, n_yrs, n_proj_yrs, "move_opt")
       proj_Mrate <- if(proj_move_timing == 2) past_years(rep_i$Mrate, 4, n_yrs, n_proj_yrs, "move_opt") else NULL
+      if(proj_steps) proj_Mrate_step <- past_years(rep_i$Mrate_step, 4, n_yrs, n_proj_yrs, "move_opt")
     } else {
       # averaging drops the year dim, so put it back in as dim 4 (pop, from, to, year, seas, age, sex)
       Movement_avg <- apply(rep_i$Movement[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
@@ -1646,7 +1664,15 @@ get_key_quants <- function(data,
         proj_Mrate <- aperm(
           array(rep(Mrate_avg, times = n_proj_yrs), dim = c(dim(Mrate_avg), n_proj_yrs)),
           perm = c(1, 2, 3, 7, 4, 5, 6))
-      } else proj_Mrate <- NULL
+        if(proj_steps) { # each step's rates averaged the same way
+          Mrate_step_avg <- apply(rep_i$Mrate_step[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean)
+          proj_Mrate_step <- aperm(
+            array(rep(Mrate_step_avg, times = n_proj_yrs), dim = c(dim(Mrate_step_avg), n_proj_yrs)),
+            perm = c(1, 2, 3, 7, 4, 5, 6))
+        }
+      } else {
+        proj_Mrate <- NULL
+      }
     }
     stray_rate <- array(apply(rep_i$stray_rate[,avg_yrs, drop = FALSE], 1, mean), dim = c(n_pop, n_proj_yrs))
 
@@ -1661,9 +1687,11 @@ get_key_quants <- function(data,
     # Sex ratio
     sexratio_avg <- apply(rep_i$sexratio[,,avg_yrs,,drop = FALSE], c(1,2,4), mean)
     sexratio <- array(dim = c(n_pop, n_regions, proj_model_opt$n_proj_yrs, n_sexes)) # empty array
-    for(yr in 1:proj_model_opt$n_proj_yrs) sexratio[,, yr, ] <- sexratio_avg # populate empty array
+    for(yr in 1:proj_model_opt$n_proj_yrs) {
+      sexratio[,, yr, ] <- sexratio_avg # populate empty array
+    } # end yr loop
 
-    # recruitment deviations in the projection years: none at the mean, the fit's projected ones, or the terminal one kept
+    # recruitment deviations in the projection years, either none at the mean, the fit's projected ones, or the terminal one kept
     rec_devs <- NULL
     if(rec_opt != "mean") {
       ln_rec <- pars[[i]]$ln_RecDevs
@@ -1674,9 +1702,15 @@ get_key_quants <- function(data,
                " years past the terminal year, but it holds ", dim(ln_rec)[3] - n_yrs,
                ". Set n_proj_yrs_devs in Setup_Mod_Dim, or use 'mean' or 'terminal'.")
         }
-        for(k in seq_len(n_proj_yrs - 1)) rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs + k])
+        for(k in seq_len(n_proj_yrs - 1)) {
+          rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs + k])
+        } # end k loop
       }
-      if(rec_opt == "terminal") for(k in seq_len(n_proj_yrs - 1)) rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs])
+      if(rec_opt == "terminal") {
+        for(k in seq_len(n_proj_yrs - 1)) {
+          rec_devs[,,k + 1] <- exp(ln_rec[,,n_yrs])
+        } # end k loop
+      }
     }
 
     # the state's projected innovations where a state-space fit has them, over the years it projected the state,
@@ -1691,7 +1725,11 @@ get_key_quants <- function(data,
         for(p in 1:n_pop) {
           for(r in 1:n_regions) {
             if(data_i$naa_re_where[p,r] == 0) next # a population that never reaches this region has no state here
-            for(seas in data_i$naa_re_seas) for(a in data_i$naa_re_ages) naa_devs[p,r,k + 1,seas,a,] <- exp(ln_naa[p,r,n_yrs + k,seas,a,])
+            for(seas in data_i$naa_re_seas) {
+              for(a in data_i$naa_re_ages) {
+                naa_devs[p,r,k + 1,seas,a,] <- exp(ln_naa[p,r,n_yrs + k,seas,a,])
+              } # end a loop
+            } # end seas loop
           } # end r loop
         } # end p loop
       } # end k loop
@@ -1725,6 +1763,8 @@ get_key_quants <- function(data,
         # Instantaneous rates matched to Movement above, needed by the SPR routines
         # behind Beverton-Holt when movement is continuous
         Mrate = if(proj_move_timing == 2) array(rep_i$Mrate[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)) else NULL,
+        move_steps = if(proj_steps) list(seas = data_i$move_step_dat$seas, len = data_i$move_step_dat$len, # the steps and their rates, if seasons are split
+                                         Mrate = array(rep_i$Mrate_step[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, nrow(data_i$move_step_dat), n_ages))) else NULL,
         stray_rate = array(rep_i$stray_rate[,1], dim = n_pop),
         sex_ratio_f = array(if(n_sexes == 1) 0.5 else rep_i$sexratio[,,1,1], dim = c(n_pop, n_regions)),
         # unfished spawning biomass per recruit is taken at zero F, so the fleet arrays only need the right shape
@@ -1766,6 +1806,7 @@ get_key_quants <- function(data,
                                          dmr = dmr_terminal, # discard mortality, the terminal year's
                                          Movement = Movement, # movement values
                                          sgl_seas_spawning_movement = sgl_seas_spawning_movement, # spawning movement onto natal grounds
+                                         use_spawning_movement = data_i$use_spawning_movement, # whether that movement applies
                                          f_ref_pt = f_ref_pt, # fishery reference points
                                          b_ref_pt = b_ref_pt, # biological reference points
                                          HCR_function = proj_model_opt$HCR_function, # HCR function
@@ -1777,7 +1818,8 @@ get_key_quants <- function(data,
                                          F_constraint = F_constraint, # catch cap or stability band, when given
                                          move_timing = proj_move_timing, # movement / mortality sequencing
                                          expm_nsub = proj_expm_nsub, # exact or implicit matrix exponential
-                                         Mrate = proj_Mrate # instantaneous rates (continuous movement only)
+                                         Mrate = proj_Mrate, # instantaneous rates (continuous movement only)
+                                         move_steps = if(proj_steps) list(seas = data_i$move_step_dat$seas, len = data_i$move_step_dat$len, Mrate = proj_Mrate_step) # the steps and their rates, if seasons are split
     )
 
     # extract out quantities and store
@@ -1823,12 +1865,14 @@ get_key_quants <- function(data,
 #' @export theme_sablefish
 #' @family Plotting
 theme_sablefish <- function() {
-   ggplot2::theme_bw() +
-    ggplot2::theme(legend.position = "top",
-                   strip.text = ggplot2::element_text(size = 17),
-                   title = ggplot2::element_text(size = 21, color = 'black'),
-                   axis.text = ggplot2::element_text(size = 15, color = "black"),
-                   axis.title = ggplot2::element_text(size = 17, color = 'black'),
-                   legend.text = ggplot2::element_text(size = 15, color = "black"),
-                   legend.title = ggplot2::element_text(size = 17, color = 'black'))
-}
+
+   return(ggplot2::theme_bw() +
+           ggplot2::theme(legend.position = "top",
+                          strip.text = ggplot2::element_text(size = 17),
+                          title = ggplot2::element_text(size = 21, color = 'black'),
+                          axis.text = ggplot2::element_text(size = 15, color = "black"),
+                          axis.title = ggplot2::element_text(size = 17, color = 'black'),
+                          legend.text = ggplot2::element_text(size = 15, color = "black"),
+                          legend.title = ggplot2::element_text(size = 17, color = 'black')))
+
+} # end function

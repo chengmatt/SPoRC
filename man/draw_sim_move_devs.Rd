@@ -17,7 +17,7 @@ year).}
 \description{
 The first \code{n_cond_yrs} years keep the fit's deviations (or the replicate's own draw
 under a joint self-test), and later years are drawn from the process the estimation
-model penalizes: an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
+model penalizes, with an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
 correlation across populations, seasons or sexes where a dimension is \code{"us"}, and
 independent otherwise. An AR1 over years continues from the last conditioned year, and
 with no conditioned years the whole series is drawn from its stationary distribution.

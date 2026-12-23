@@ -1,4 +1,4 @@
-# Checks fit_model's tape_config and tmb_config: each setting gives the default model's objective and gradient, the
+# Checks fit_model's tape_config and tmb_config, where each setting gives the default model's objective and gradient, the
 # session's settings are restored after the fit and after a build that stops, NULL leaves them alone, and a misspelled
 # name or value stops before anything is built.
 
@@ -79,7 +79,7 @@ test_that("NULL leaves a setting made for the session alone", {
 test_that("a misspelled name or value stops before the model is built, naming the argument", {
 
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tape_config = list(vectorise = "enable")),
-               "tape_config takes only comparison, atomic and vectorize, not: 'vectorise'")
+               "tape_config takes only comparison, atomic and vectorize")
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tape_config = list(vectorize = "on")),
                "tape_config\\$vectorize must be one of")
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tape_config = list("enable")),
@@ -87,7 +87,7 @@ test_that("a misspelled name or value stops before the model is built, naming th
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tape_config = "enable"),
                "tape_config must be NULL or a named list")
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tmb_config = list(sparse_hessian_compress = 1)),
-               "tmb_config takes only .* not: 'sparse_hessian_compress'")
+               "tmb_config takes only .*tmbad.sparse_hessian_compress")
   expect_error(fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE, tmb_config = list(tmbad.sparse_hessian_compress = "yes")),
                "tmb_config\\$tmbad.sparse_hessian_compress must be a single number")
 

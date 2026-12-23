@@ -1,5 +1,5 @@
 # An unfished model with two populations that home to their natal region to spawn stays at equilibrium in every
-# year: spawning biomass does not change and recruitment equals R0 (1e-8). Checked with spawning at the start of
+# year, so spawning biomass does not change and recruitment equals R0 (1e-8). Checked with spawning at the start of
 # the year and part way through, natural mortality the same or different by region, and each movement timing.
 
 library(SPoRC)
@@ -18,7 +18,7 @@ homing_equilibrium_gaps <- function(t_spawn, natmort_by_region, homing, move_tim
   natmort <- array(0, dim = c(n_pop, n_regions, n_yrs, n_ages, 1))
   for(r in 1:n_regions) natmort[,r,,,] <- natmort_by_region[r] # per year
 
-  # spawning movement [pop, from, to, year, age, sex]: a share of the fish outside the natal region return to spawn
+  # spawning movement [pop, from, to, year, age, sex], where a share of the fish outside the natal region return to spawn
   spawn_move <- array(0, dim = c(n_pop, n_regions, n_regions, n_yrs, n_ages, 1))
   for(p in 1:n_pop) {
     home <- p

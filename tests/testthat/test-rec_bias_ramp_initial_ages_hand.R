@@ -1,5 +1,5 @@
 # The recruitment bias ramp over the initial ages and the model years, against the ramp worked out by hand
-# (1e-12), with the four ramp years placed so that initial ages sit on each part of it and on its break points:
+# (1e-12), with the four ramp years placed so that initial ages sit on each part of it and on its break points, i.e.
 # rising, full, falling and off.
 
 library(SPoRC)
@@ -32,7 +32,7 @@ test_that("each initial age and year takes the ramp at the year it was born", {
   for(i in 1:(n_ages - 1)) by_hand_init[i] <- ramp_at(birth_year[i])
   expect_equal(as.numeric(rep$init_bias_ramp), by_hand_init, tolerance = 1e-12)
 
-  # written out: born in year 0 two thirds down the fall, in year -1 at its start, -2 and -3 on the full
+  # written out, born in year 0 two thirds down the fall, in year -1 at its start, -2 and -3 on the full
   # correction, -4 halfway up the rise, -5 at its start
   expect_equal(as.numeric(rep$init_bias_ramp), max_fct * c(2 / 3, 1, 1, 1, 0.5, 0), tolerance = 1e-12)
 

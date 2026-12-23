@@ -13,9 +13,12 @@
 #'   as stored in \code{Movement}. Used under \code{move_timing} 0 and 1.
 #' @param Z Total mortality by region for this season, already scaled by the season
 #'   duration (as in \code{ZAA}). Zeros give a movement-only step.
-#' @param Q Instantaneous movement rate matrix \code{[n_regions x n_regions]}, indexed
-#'   \code{[from, to]} as stored in \code{Mrate} (default = \code{NULL}). Required under
-#'   \code{move_timing = 2}.
+#' @param Q Instantaneous movement rates of the season's steps, \code{[n_regions x n_regions x
+#'   step]}, indexed \code{[from, to, step]} as stored in \code{Mrate} (default = \code{NULL}). A
+#'   season not split into steps is one step, its rates a matrix. Required under
+#'   \code{move_timing = 2}, where the steps are applied in order, each at its own rates.
+#' @param len Each step's share of the season, in order (default = \code{1}, the season is one
+#'   step).
 #' @param dur Season duration used to scale \code{Q}, usually \code{seasdur[seas]}
 #'   (default = \code{1}). Only used under \code{move_timing = 2}.
 #' @param move_timing Order of movement and mortality within a season
@@ -37,7 +40,7 @@
 #'
 #' @keywords internal
 #' @import RTMB
-build_seas_operator <- function(Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_nsub = 0) {
+build_seas_operator <- function(Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -51,12 +54,20 @@ build_seas_operator <- function(Move, Z, Q = NULL, dur = 1, move_timing = 0, exp
     # mortality then movement
     diag(exp(-Z), n_regions) %*% Move
   } else if(move_timing == 2) {
-    # continuous: movement and mortality act simultaneously
+    # continuous, so movement and mortality act simultaneously
     if(is.null(Q)) stop("Q (instantaneous rate matrix) is required when move_timing = 2.")
-    A_ss <- t(Q) * dur - diag(Z, n_regions) # column convention generator, net of mortality
-    t(mat_exp(A_ss, expm_nsub))
-  } else stop("move_timing must be 0 (movement then mortality), 1 (mortality then movement), or 2 (continuous).")
-}
+    Q <- array(Q, c(n_regions, n_regions, length(len))) # [from, to, step]
+    seas_op <- diag(1, n_regions)
+    for(k in seq_along(len)) {
+      A_k <- (t(Q[,,k]) * dur - diag(Z, n_regions)) * len[k] # the step's movement and mortality, column convention
+      seas_op <- seas_op %*% t(mat_exp(A_k, expm_nsub))
+    } # end k loop
+    seas_op
+  } else {
+    stop("move_timing must be 0 (movement then mortality), 1 (mortality then movement), or 2 (continuous).")
+  }
+
+} # end function
 
 #' Advance numbers by region across one season
 #'
@@ -71,7 +82,7 @@ build_seas_operator <- function(Move, Z, Q = NULL, dur = 1, move_timing = 0, exp
 #'
 #' @keywords internal
 #' @import RTMB
-advance_seas <- function(N, Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_nsub = 0) {
+advance_seas <- function(N, Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -81,9 +92,10 @@ advance_seas <- function(N, Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_ns
   } else if(move_timing == 1) {
     as.vector(t(N * exp(-Z)) %*% Move)
   } else {
-    as.vector(t(N) %*% build_seas_operator(Move, Z, Q, dur, move_timing, expm_nsub))
+    as.vector(t(N) %*% build_seas_operator(Move, Z, Q, dur, move_timing, expm_nsub, len))
   }
-}
+
+} # end function
 
 #' Numbers at spawning within a season
 #'
@@ -111,7 +123,7 @@ advance_seas <- function(N, Move, Z, Q = NULL, dur = 1, move_timing = 0, expm_ns
 #'
 #' @keywords internal
 #' @import RTMB
-spawn_state <- function(N, Move, Z, Q = NULL, dur = 1, t_spawn = 0, move_timing = 0, expm_nsub = 0, spawn_move = NULL) {
+spawn_state <- function(N, Move, Z, Q = NULL, dur = 1, t_spawn = 0, move_timing = 0, expm_nsub = 0, spawn_move = NULL, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -124,14 +136,23 @@ spawn_state <- function(N, Move, Z, Q = NULL, dur = 1, t_spawn = 0, move_timing 
     if(move_timing == 1) {
       N_spawn <- N * exp(-t_spawn * Z)
     } else {
+      # the steps up to spawning, each for its share of the season before then
       n_regions <- length(Z)
-      A_ss <- (t(Q) * dur - diag(Z, n_regions)) * t_spawn
-      N_spawn <- as.vector(mat_exp(A_ss, expm_nsub) %*% N)
+      Q <- array(Q, c(n_regions, n_regions, length(len))) # [from, to, step]
+      edge <- c(0, cumsum(len)) # each step's start and end, as fractions of the season
+      N_spawn <- N
+      for(k in seq_along(len)) {
+        part <- min(edge[k + 1], t_spawn) - edge[k] # the step's proportion before spawning
+        if(part <= 1e-9) next
+        A_k <- (t(Q[,,k]) * dur - diag(Z, n_regions)) * part
+        N_spawn <- as.vector(mat_exp(A_k, expm_nsub) %*% N_spawn)
+      } # end k loop
     }
     if(!is.null(spawn_move)) N_spawn <- as.vector(t(N_spawn) %*% spawn_move) # home after the mortality up to spawning
     N_spawn
   }
-}
+
+} # end function
 
 #' Season-integrated abundance under continuous movement
 #'
@@ -151,17 +172,17 @@ spawn_state <- function(N, Move, Z, Q = NULL, dur = 1, t_spawn = 0, move_timing 
 #'
 #' @keywords internal
 #' @import RTMB
-integrate_seas_abundance <- function(N, Z, Q, dur = 1, expm_nsub = 0) {
+integrate_seas_abundance <- function(N, Z, Q, dur = 1, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  as.vector(seas_operator_and_integral(Z, Q, dur, expm_nsub)$Integral %*% N)
-}
+  return(as.vector(seas_operator_and_integral(Z, Q, dur, expm_nsub, len)$Integral %*% N))
+} # end function
 
 #' Catch at age over one season, by movement timing
 #'
-#' Applies the catch equation where the fish are during the season: after movement under
+#' Applies the catch equation where the fish are during the season, which is after movement under
 #' \code{move_timing = 0}, before movement under \code{move_timing = 1}, and with the
 #' season-integrated abundance from \code{\link{integrate_seas_abundance}} under
 #' \code{move_timing = 2}.
@@ -175,19 +196,20 @@ integrate_seas_abundance <- function(N, Z, Q, dur = 1, expm_nsub = 0) {
 #'
 #' @keywords internal
 #' @import RTMB
-catch_at_age <- function(N, Move, Z, Q = NULL, dur = 1, F_landed, move_timing = 0, expm_nsub = 0) {
+catch_at_age <- function(N, Move, Z, Q = NULL, dur = 1, F_landed, move_timing = 0, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
   if(move_timing == 2) {
-    F_landed * integrate_seas_abundance(N, Z, Q, dur, expm_nsub)
+    F_landed * integrate_seas_abundance(N, Z, Q, dur, expm_nsub, len)
   } else {
     # under timing 0 movement precedes the fishery; under timing 1 it follows it
     N_at_risk <- if(move_timing == 0) as.vector(t(N) %*% Move) else N
     N_at_risk * (F_landed / Z) * (1 - exp(-Z))
   }
-}
+
+} # end function
 
 #' Seasonal transition and season-integrated abundance from one matrix exponential
 #'
@@ -210,23 +232,32 @@ catch_at_age <- function(N, Move, Z, Q = NULL, dur = 1, F_landed, move_timing = 
 #'
 #' @keywords internal
 #' @import RTMB
-seas_operator_and_integral <- function(Z, Q, dur = 1, expm_nsub = 0) {
+seas_operator_and_integral <- function(Z, Q, dur = 1, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
   n_regions <- length(Z)
-  A_ss <- t(Q) * dur - diag(Z, n_regions) # column convention generator, net of mortality
+  Q <- array(Q, c(n_regions, n_regions, length(len))) # [from, to, step]
+  T_all <- diag(1, n_regions) # column convention, the steps so far
+  Int_all <- matrix(0, n_regions, n_regions)
+  for(k in seq_along(len)) {
+    A_k <- (t(Q[,,k]) * dur - diag(Z, n_regions)) * len[k] # the step's movement and mortality, column convention
 
-  # Van Loan block: [[A, I], [0, 0]], exponentiated to recover both blocks at once
-  blk <- matrix(0, 2 * n_regions, 2 * n_regions)
-  blk[1:n_regions, 1:n_regions] <- A_ss
-  blk[1:n_regions, (n_regions + 1):(2 * n_regions)] <- diag(1, n_regions)
-  E <- mat_exp(blk, expm_nsub)
+    # Van Loan block [[A, I], [0, 0]], exponentiated to recover both blocks at once
+    blk <- matrix(0, 2 * n_regions, 2 * n_regions)
+    blk[1:n_regions, 1:n_regions] <- A_k
+    blk[1:n_regions, (n_regions + 1):(2 * n_regions)] <- diag(1, n_regions)
+    exp_blk <- mat_exp(blk, expm_nsub)
 
-  list(T = t(E[1:n_regions, 1:n_regions]),                          # row convention
-       Integral = E[1:n_regions, (n_regions + 1):(2 * n_regions)])  # top-right block
-}
+    Int_all <- Int_all + len[k] * exp_blk[1:n_regions, (n_regions + 1):(2 * n_regions)] %*% T_all # the step's proportion of the integral
+    T_all <- exp_blk[1:n_regions, 1:n_regions] %*% T_all
+  } # end k loop
+
+  return(list(T = t(T_all),        # row convention
+              Integral = Int_all))  # over the season
+
+} # end function
 
 #' Numbers at the survey time within a season
 #'
@@ -246,7 +277,7 @@ seas_operator_and_integral <- function(Z, Q, dur = 1, expm_nsub = 0) {
 #'
 #' @keywords internal
 #' @import RTMB
-survey_state <- function(N, Move, Z, Q = NULL, dur = 1, t_srv = 0, move_timing = 0, expm_nsub = 0) {
+survey_state <- function(N, Move, Z, Q = NULL, dur = 1, t_srv = 0, move_timing = 0, expm_nsub = 0, len = 1) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -258,16 +289,20 @@ survey_state <- function(N, Move, Z, Q = NULL, dur = 1, t_srv = 0, move_timing =
   # so the fish are stationary and the elementwise discount is exact
   if(move_timing != 2) return(N * exp(-t_srv * Z))
 
-  A_ss <- t(Q) * dur - diag(Z, n_regions) # column convention generator, net of mortality
-
-  # only compute once if all t_srv are the same
-  if(all(t_srv == t_srv[1])) return(as.vector(mat_exp(A_ss * t_srv[1], expm_nsub) %*% N))
-
-  # Region-specific survey timing: propagate to each region's own survey time and
-  # read off that region's entry
+  # the steps up to each survey time (once for each time), each step for its proportion of the season before then
+  Q <- array(Q, c(n_regions, n_regions, length(len))) # [from, to, step]
+  edge <- c(0, cumsum(len)) # each step's start and end represented as fractions of the season
   out <- rep(0, n_regions)
-  for(r in 1:n_regions) {
-    out[r] <- (mat_exp(A_ss * t_srv[r], expm_nsub) %*% N)[r]
-  } # end r loop
-  out
-}
+  for(t_now in unique(t_srv)) {
+    N_t <- N
+    for(k in seq_along(len)) {
+      part <- min(edge[k + 1], t_now) - edge[k] # the step's proportion before the survey
+      if(part <= 1e-9) next
+      A_k <- (t(Q[,,k]) * dur - diag(Z, n_regions)) * part
+      N_t <- as.vector(mat_exp(A_k, expm_nsub) %*% N_t)
+    } # end k loop
+    out[t_srv == t_now] <- N_t[t_srv == t_now]
+  } # end t_now loop
+  return(out)
+
+} # end function

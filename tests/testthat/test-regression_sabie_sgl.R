@@ -23,7 +23,7 @@ test_that("Single-region Sablefish RTMB model produces expected results", {
   input_list <- Setup_Mod_Rec(input_list = input_list, # input data list from above
                               # Model options
                               do_rec_bias_ramp = 1, # do bias ramp (0 == don't do bias ramp, 1 == do bias ramp)
-                              # bias ramp breakpoints: no ramp 1960 to 1980, ascending limb 1980 to 1990, full
+                              # bias ramp breakpoints, with no ramp 1960 to 1980, ascending limb 1980 to 1990, full
                               # correction 1990 to 2022, and no correction in the terminal recruitment year
                               bias_year = c(length(1960:1979), length(1960:1989), (length(1960:2023) - 5), length(1960:2024) - 2) + 1,
                               sigmaR_switch = as.integer(length(1960:1975)), # when to switch from early to late sigmaR
@@ -153,7 +153,7 @@ test_that("Single-region Sablefish RTMB model produces expected results", {
                                         fish_q_spec = c("est_all", "fix") # estiamte fishery q for fleet 1, not for fleet 2
   )
 
-  # fishery selectivity: delta is shared across sexes from the early domestic fishery's first
+  # fishery selectivity, where delta is shared across sexes from the early domestic fishery's first
   # block, and the trawl fishery's parameters are fixed so it has no time block
   input_list$map$fish_fixed_sel_pars <- factor(c(1:7, 2, 8:11, rep(12:13,3), rep(c(14,13),3)))
 

@@ -2,7 +2,7 @@
 % Please edit documentation in R/model_obs_tagging.R
 \name{start_tag_cohort_season}
 \alias{start_tag_cohort_season}
-\title{Start of a season for one tag cohort: mortality and release}
+\title{Start of a season for one tag cohort (mortality and release)}
 \usage{
 start_tag_cohort_season(
   avail_tc,

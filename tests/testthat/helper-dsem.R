@@ -1,4 +1,4 @@
-# Reference density for the dsem tests: the covariance built densely from the arrows,
+# Reference density for the dsem tests, with the covariance built densely from the arrows,
 # Sigma = (I - B)^-1 t(Gamma) Gamma (I - B)^-T, as a multivariate normal. No dgmrf.
 
 dense_dsem_sigma <- function(dsem_beta, ln_dsem_sd, x_grid, dsem_model) {
@@ -105,7 +105,7 @@ dsem_case_pars <- function(dsem_model, values) {
        ln_dsem_sd = unname(log(values[dsem_model$ln_sd_names])))
 }
 
-# Hold named arrow parameters at a value the way the interface does it: the arrow's name becomes NA and
+# Hold named arrow parameters at a value the way the interface does it, where the arrow's name becomes NA and
 # the value goes in the fourth field. Arrows come in as a vector or one string, one arrow per line.
 hold_arrows <- function(arrows, values) {
   if(is.null(values)) return(arrows)
@@ -115,4 +115,21 @@ hold_arrows <- function(arrows, values) {
     if(length(f) >= 3 && f[3] %in% names(values)) paste(c(f[1:2], "NA", format(values[[f[3]]], digits = 15)), collapse = ", ")
     else paste(f, collapse = ", ")
   }, "")
+}
+
+# precision of the dsem grid, Q = t(I - B) V^-1 (I - B)
+get_dsem_precision <- function(dsem_beta,
+                               ln_dsem_sd,
+                               dsem_model,
+                               dsem_cells,
+                               x_grid = NULL) {
+
+  "c" <- RTMB::ADoverload("c")
+  "[<-" <- RTMB::ADoverload("[<-")
+
+  parts <- get_dsem_matrices(dsem_beta, ln_dsem_sd, dsem_model, dsem_cells, x_grid)
+  Q <- Matrix::t(parts$IminusB) %*% parts$Vinv %*% parts$IminusB
+
+  return(Q)
+
 }

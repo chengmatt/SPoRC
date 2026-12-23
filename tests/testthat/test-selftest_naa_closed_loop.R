@@ -1,7 +1,7 @@
-# A closed loop run end to end with the state-space numbers at age turned on: an assessment is fitted,
+# A closed loop run end to end with the state-space numbers at age turned on, where an assessment is fitted,
 # a closed loop conditioned from it, and a fresh estimation model fitted at each assessment year.
 #
-# This checks routing rather than statistics: the closed loop never calls Simulate_Pop_Static, and a
+# This checks routing rather than statistics, since the closed loop never calls Simulate_Pop_Static, and a
 # conditioning step that drops the state projects a deterministic future rather than failing.
 
 naacl <- local({
@@ -133,7 +133,7 @@ test_that("the assessment advice feeds back into the operating model", {
 
 test_that("the assessment tracks the operating model it is assessing", {
   d <- naacl()
-  # loose: one realization of a state-space fit to a stock under active management. What would
+  # loose, since it is one realization of a state-space fit to a stock under active management. What would
   # fail here is a routing break, where the assessment and the operating model are different stocks
   rel <- (d$log$ssb_hat - d$log$ssb_true) / d$log$ssb_true
   expect_true(all(abs(rel) < 0.75))

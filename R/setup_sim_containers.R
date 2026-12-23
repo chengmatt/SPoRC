@@ -129,4 +129,5 @@ Setup_Sim_Containers <- function(sim_list) {
   sim_list$SrvIAL <- array(0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_lens, sim_list$n_sexes, sim_list$n_srv_fleets, sim_list$n_sims))
 
   return(sim_list)
-}
+
+} # end function

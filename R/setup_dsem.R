@@ -28,8 +28,8 @@ set_dsem_logdet_atomic <- function(value) {
   settings <- eapply(settings_env, as.integer)
   previous <- settings$tmbad.atomic_sparse_log_determinant
 
-  settings$tmbad.atomic_sparse_log_determinant <- as.integer(value)
-  .Call(config_symbol, list2env(lapply(settings, as.integer), new.env()), 2L) # 2 writes them back
+  settings$tmbad.atomic_sparse_log_determinant <- as.integer(value) # the other settings are integers already
+  .Call(config_symbol, list2env(settings, new.env()), 2L) # 2 writes them back
 
   return(invisible(previous))
 
@@ -519,7 +519,7 @@ get_dsem_cells <- function(dsem_model,
 #' @keywords internal
 dsem_process_table <- function() {
 
-  list(
+  return(list(
     list(
       label = "rec",
       par = "ln_RecDevs",
@@ -583,7 +583,7 @@ dsem_process_table <- function() {
       penalty_reads_map = TRUE,
       why_not = ""
     )
-  )
+  ))
 
 } # end function
 
@@ -613,7 +613,10 @@ get_dsem_link <- function(input_list,
 
   arrow_text <- paste(arrow_text, collapse = " ") # one string, whether the lines came joined or one per element
   process_table <- dsem_process_table()
-  labels <- vapply(process_table, function(x) x$label, "")
+  labels <- rep("", length(process_table)) # name of every process that can be linked
+  for(i in seq_along(process_table)) {
+    labels[i] <- process_table[[i]]$label
+  } # end i loop
   unknown <- setdiff(dsem_processes, labels)
 
   if(length(unknown) > 0) {
@@ -648,7 +651,10 @@ get_dsem_link <- function(input_list,
 
     # the numbers at age state covers only the chosen years, seasons and ages, so a series can be
     # linked nowhere else
-    level <- lapply(dims, seq_len)
+    level <- vector("list", length(dims))
+    for(i in seq_along(dims)) {
+      level[[i]] <- seq_len(dims[i])
+    } # end i loop
     live_yrs <- seq_len(dims[yr_dim])
 
     if(entry$par == "ln_NAA") {
@@ -667,7 +673,11 @@ get_dsem_link <- function(input_list,
       idx[idx_dims] <- combos[k,]
 
       # a process with a single series is named by its label alone, as recruitment is
-      name <- if(all(dims[idx_dims] == 1)) entry$label else paste0(entry$label, "_", paste(entry$dim_names[idx_dims], combos[k,], sep = "_", collapse = "_"))
+      if(all(dims[idx_dims] == 1)) {
+        name <- entry$label
+      } else {
+        name <- paste0(entry$label, "_", paste(entry$dim_names[idx_dims], combos[k,], sep = "_", collapse = "_"))
+      }
 
       # rows past the array's own years stay latent, and the dsem forecasts them
       grid_row <- live_yrs[live_yrs <= n_grid_yrs] # the state's own years, which need not start at one
@@ -873,26 +883,6 @@ get_dsem_link_sd_arrow <- function(dsem_model,
 
 } # end function
 
-#' Get covariate family and link codes
-#'
-#' Helper functions with the codes of the covariate families (fixed \code{0}, gaussian or
-#' normal \code{1}, bernoulli or binomial \code{2}, poisson \code{3}, gamma \code{4},
-#' gaussian_fixed_sd \code{5}, lognormal \code{6}, tweedie \code{7}) and links (identity
-#' \code{0}, log \code{1}, logit \code{2}, cloglog \code{3}). \code{dsem_default_link} gives
-#' each family its usual link, except the gamma, which gets the log rather than the inverse.
-#'
-#' @param family Code of the covariate family, for \code{dsem_default_link}.
-#'
-#' @return Named integer vector, or one link code.
-#'
-#' @keywords internal
-dsem_family_codes <- function() {
-
-  c(fixed = 0, normal = 1, gaussian = 1, bernoulli = 2, binomial = 2, poisson = 3,
-    gamma = 4, gaussian_fixed_sd = 5, lognormal = 6, tweedie = 7)
-
-} # end function
-
 #' Get the setup call that puts each process on a dsem
 #'
 #' Helper function that names the setup function and argument that declares \code{"dsem"}
@@ -904,29 +894,36 @@ dsem_family_codes <- function() {
 #' @keywords internal
 dsem_declared_by <- function() {
 
-  c(ln_RecDevs = "RecDevs_model = 'dsem' in Setup_Mod_Rec",
-    ln_NAA = "NAA_re = 'dsem' in Setup_Mod_Biologicals",
-    ln_growth_devs = "growth_tv_model = 'dsem' in Setup_Mod_Biologicals",
-    ln_growth_semipar_devs = "growth_semipar = 'dsem' in Setup_Mod_Biologicals",
-    move_devs = "move_year_re = 'dsem' in Setup_Mod_Movement",
-    ln_fish_q_devs = "fish_q_model = 'dsem' in Setup_Mod_Fishsel_and_Q",
-    ln_srv_q_devs = "srv_q_model = 'dsem' in Setup_Mod_Srvsel_and_Q")
+  return(c(ln_RecDevs = "RecDevs_model = 'dsem' in Setup_Mod_Rec",
+           ln_NAA = "NAA_re = 'dsem' in Setup_Mod_Biologicals",
+           ln_growth_devs = "growth_tv_model = 'dsem' in Setup_Mod_Biologicals",
+           ln_growth_semipar_devs = "growth_semipar = 'dsem' in Setup_Mod_Biologicals",
+           move_devs = "move_year_re = 'dsem' in Setup_Mod_Movement",
+           ln_fish_q_devs = "fish_q_model = 'dsem' in Setup_Mod_Fishsel_and_Q",
+           ln_srv_q_devs = "srv_q_model = 'dsem' in Setup_Mod_Srvsel_and_Q"))
 
 } # end function
 
-#' @rdname dsem_family_codes
-#' @keywords internal
-dsem_link_codes <- function() {
+# covariate family and link codes read by the objective
+dsem_family_codes <- c(fixed = 0, normal = 1, gaussian = 1, bernoulli = 2, binomial = 2, poisson = 3,
+                       gamma = 4, gaussian_fixed_sd = 5, lognormal = 6, tweedie = 7)
+dsem_link_codes <- c(identity = 0, log = 1, logit = 2, cloglog = 3)
 
-  c(identity = 0, log = 1, logit = 2, cloglog = 3)
-
-} # end function
-
-#' @rdname dsem_family_codes
+#' Get the usual link of a covariate family
+#'
+#' Helper function that gives each covariate family its usual link, except the gamma, which
+#' gets the log rather than the inverse.
+#'
+#' @param family Code of the covariate family (fixed \code{0}, gaussian or normal \code{1},
+#'   bernoulli or binomial \code{2}, poisson \code{3}, gamma \code{4}, gaussian_fixed_sd
+#'   \code{5}, lognormal \code{6}, tweedie \code{7}).
+#'
+#' @return Link code (identity \code{0}, log \code{1}, logit \code{2}, cloglog \code{3}).
+#'
 #' @keywords internal
 dsem_default_link <- function(family) {
 
-  c(0, 0, 2, 1, 1, 0, 1, 1)[family + 1] # by family code 0 to 7
+  return(c(0, 0, 2, 1, 1, 0, 1, 1)[family + 1]) # by family code 0 to 7
 
 } # end function
 
@@ -956,7 +953,7 @@ check_dsem_cov_support <- function(y,
 
   if(!support$ok) {
     stop("Covariate ", name, " has values outside its family's support; ",
-         names(dsem_family_codes())[match(family, dsem_family_codes())], " needs ", support$text, ".")
+         names(dsem_family_codes)[match(family, dsem_family_codes)], " needs ", support$text, ".")
   }
 
   return(invisible(NULL))
@@ -988,12 +985,15 @@ dsem_cov_link_mean <- function(y,
   inside <- min(max(mean_obs, 0.02), 0.98) # a logit or cloglog link needs a mean strictly inside 0 and 1
 
   # a lognormal covariate is modeled on the log scale, so start at the mean of the logs
-  if(family == 6 && link == 1) start <- mean(log(y))
-  else start <- switch(as.character(link),
-                       "1" = if(mean_obs > 0) log(mean_obs) else 0, # log
-                       "2" = stats::qlogis(inside), # logit
-                       "3" = log(-log(1 - inside)), # cloglog
-                       mean_obs) # identity
+  if(family == 6 && link == 1) {
+    start <- mean(log(y))
+  } else {
+    start <- switch(as.character(link),
+                         "1" = if(mean_obs > 0) log(mean_obs) else 0, # log
+                         "2" = stats::qlogis(inside), # logit
+                         "3" = log(-log(1 - inside)), # cloglog
+                         mean_obs) # identity
+  }
 
   if(!is.finite(start)) start <- 0
 
@@ -1171,12 +1171,17 @@ Setup_Mod_DSEM <- function(input_list,
   declared <- if(is.null(input_list$data$dsem_declared)) character(0) else input_list$data$dsem_declared # processes whose module said "dsem"
   if(is.null(dsem_processes)) dsem_processes <- if(length(declared) > 0) declared else "rec"
 
-  cov_names <- if(is.null(dsem_data)) character(0) else setdiff(names(dsem_data), "year") # none is allowed: arrows among deviation series alone
+  cov_names <- if(is.null(dsem_data)) character(0) else setdiff(names(dsem_data), "year") # none is allowed, which leaves arrows among deviation series alone
   n_cov <- length(cov_names)
 
   if(is.null(dsem_family)) dsem_family <- stats::setNames(rep("fixed", n_cov), cov_names)
-  family_code <- unname(dsem_family_codes()[dsem_family[cov_names]]) # the dsem package's own codes
-  link_code <- if(is.null(dsem_link)) dsem_default_link(family_code) else unname(dsem_link_codes()[dsem_link[cov_names]]) # and its links
+  family_code <- unname(dsem_family_codes[dsem_family[cov_names]]) # the dsem package's own codes
+  # and its links
+  if(is.null(dsem_link)) {
+    link_code <- dsem_default_link(family_code)
+  } else {
+    link_code <- unname(dsem_link_codes[dsem_link[cov_names]])
+  }
 
   # Input Validation --------------------------------------------------------
 
@@ -1209,12 +1214,12 @@ Setup_Mod_DSEM <- function(input_list,
 
   if(any(is.na(family_code))) {
     stop("dsem_family should name every covariate with one of '",
-         paste(names(dsem_family_codes()), collapse = "', '"), "'.")
+         paste(names(dsem_family_codes), collapse = "', '"), "'.")
   }
 
   if(any(is.na(link_code))) {
     stop("dsem_link should name every covariate with one of '",
-         paste(names(dsem_link_codes()), collapse = "', '"), "'.")
+         paste(names(dsem_link_codes), collapse = "', '"), "'.")
   }
 
   if(any(family_code == 5) && (!is.data.frame(dsem_fixed_sd) || !"year" %in% names(dsem_fixed_sd))) {
@@ -1225,8 +1230,8 @@ Setup_Mod_DSEM <- function(input_list,
   # only gaussian_fixed_sd reads these, so a covariate on any other family would take none of it
   if(!is.null(dsem_fixed_sd) && !any(family_code == 5)) {
     stop("dsem_fixed_sd is only read under dsem_family = 'gaussian_fixed_sd', and no covariate is on ",
-         "it. The families given are ", paste(paste0(cov_names, " = '", names(dsem_family_codes())[
-           match(family_code, dsem_family_codes())], "'"), collapse = ", "),
+         "it. The families given are ", paste(paste0(cov_names, " = '", names(dsem_family_codes)[
+           match(family_code, dsem_family_codes)], "'"), collapse = ", "),
          ". Set the family to 'gaussian_fixed_sd' to use a known sd, or to 'normal' to estimate one.")
   }
 
@@ -1243,8 +1248,19 @@ Setup_Mod_DSEM <- function(input_list,
 
     # nothing on offer means the processes named have no deviations yet, so say which call makes them
     if(length(link$offered) == 0) {
-      par_of <- vapply(dsem_process_table(), function(entry) entry$par, "")
-      declared_by <- dsem_declared_by()[par_of[match(dsem_processes, vapply(dsem_process_table(), function(entry) entry$label, ""))]]
+
+      # label and parameter array of every process
+      process_table <- dsem_process_table()
+      process_labels <- rep("", length(process_table))
+      process_pars <- rep("", length(process_table))
+      for(i in seq_along(process_table)) {
+        process_labels[i] <- process_table[[i]]$label
+        process_pars[i] <- process_table[[i]]$par
+      } # end i loop
+
+      # setup call that declares the deviations of each process named
+      named_pars <- process_pars[match(dsem_processes, process_labels)]
+      declared_by <- dsem_declared_by()[named_pars]
       stop("None of dsem_processes = c('", paste(dsem_processes, collapse = "', '"), "') has any ",
            "deviation to describe. Set ", paste(unique(declared_by[!is.na(declared_by)]), collapse = ", or "),
            ", then name the series in dsem_arrows.")
@@ -1392,7 +1408,7 @@ Setup_Mod_DSEM <- function(input_list,
 
   } # end s loop
 
-  variables <- c(cov_names, link$name) # grid column order: covariates, then linked series
+  variables <- c(cov_names, link$name) # grid column order is covariates, then linked series
   n_var <- length(variables)
   link_col <- match(link$name, variables)
   dsem_model <- read_dsem_arrows(dsem_arrows, variables, covs = covs, mod_var_logscale = mod_var_logscale, variance = dsem_variance)
@@ -1401,7 +1417,7 @@ Setup_Mod_DSEM <- function(input_list,
   # observed mean. the character forms say which means are estimated
   mu_given <- NULL
 
-  # zero is a centering convention, and only an identity link has a center there: under a log or logit
+  # zero is a centering convention, and only an identity link has a center there. under a log or logit
   # link it is a particular value in the covariate's own units, so those families keep their observed mean
   mu_zero <- identical(dsem_mu_spec, "zero")
   identity_link_covs <- if(mu_zero) cov_names[link_code == 0] else character(0)
@@ -1428,7 +1444,13 @@ Setup_Mod_DSEM <- function(input_list,
          "estimated, or a named numeric vector of means to fix at.")
   }
 
-  mu_est <- if(identical(dsem_mu_spec, "est")) cov_names else if(identical(dsem_mu_spec, "fix")) character(0) else dsem_mu_spec
+  if(identical(dsem_mu_spec, "est")) {
+    mu_est <- cov_names
+  } else if(identical(dsem_mu_spec, "fix")) {
+    mu_est <- character(0)
+  } else {
+    mu_est <- dsem_mu_spec
+  }
 
   if(!all(mu_est %in% cov_names)) {
     stop("dsem_mu_spec names series that are not covariates: ",
@@ -1441,7 +1463,13 @@ Setup_Mod_DSEM <- function(input_list,
          "is estimated.")
   }
 
-  delta0_est <- if(identical(dsem_delta0_spec, "est")) variables else if(identical(dsem_delta0_spec, "none")) character(0) else dsem_delta0_spec
+  if(identical(dsem_delta0_spec, "est")) {
+    delta0_est <- variables
+  } else if(identical(dsem_delta0_spec, "none")) {
+    delta0_est <- character(0)
+  } else {
+    delta0_est <- dsem_delta0_spec
+  }
 
   if(!all(delta0_est %in% variables)) {
     stop("dsem_delta0_spec names series the arrows do not use: ",
@@ -1481,7 +1509,9 @@ Setup_Mod_DSEM <- function(input_list,
   # Populate Data List ------------------------------------------------------
 
   cov_obs <- matrix(NA, n_grid_yrs, n_cov, dimnames = list(grid_years, cov_names)) # [year, covariate], NA where unobserved
-  for(k in seq_len(n_cov)) cov_obs[match(dsem_data$year, grid_years), k] <- dsem_data[[cov_names[k]]]
+  for(k in seq_len(n_cov)) {
+    cov_obs[match(dsem_data$year, grid_years), k] <- dsem_data[[cov_names[k]]]
+  } # end k loop
 
   input_list$data$dsem_model <- dsem_model # arrows read from the lines
   input_list$data$dsem_cells <- get_dsem_cells(dsem_model, n_grid_yrs) # where each arrow lands
@@ -1497,7 +1527,9 @@ Setup_Mod_DSEM <- function(input_list,
 
   input_list$data$dsem_n_grid_yrs <- n_grid_yrs
   input_list$data$dsem_var_names <- variables
-  for(k in seq_len(n_cov)) check_dsem_cov_support(cov_obs[,k], family_code[k], cov_names[k]) # each family's support, on the observed years
+  for(k in seq_len(n_cov)) {
+    check_dsem_cov_support(cov_obs[,k], family_code[k], cov_names[k]) # each family's support, on the observed years
+  } # end k loop
 
   # a known sd per observed year for the fixed-sd normal, on the grid like the observations
   cov_fixed_sd <- matrix(NA, n_grid_yrs, n_cov, dimnames = list(grid_years, cov_names))
@@ -1579,7 +1611,7 @@ Setup_Mod_DSEM <- function(input_list,
            "sigmaR, which the initial age deviations read. Give it an sd line.")
     }
 
-    # a moderated sd changes year to year, so there is no one variance to center the deviations on: the
+    # a moderated sd changes year to year, so there is no one variance to center the deviations on. the
     # initial ages, born before the grid, have no defensible one at all. the spread is still taken from the
     # arrows, at the moderator's mean, but the correction has to be off
     for(s in rec_series) {
@@ -1645,12 +1677,14 @@ Setup_Mod_DSEM <- function(input_list,
 
   # observation error starts at half the observed spread, on each family's own scale
   input_list$par$ln_dsem_obs_sd <- rep(0, n_cov)
-  for(k in seq_len(n_cov)) input_list$par$ln_dsem_obs_sd[k] <- dsem_cov_sd_start(cov_obs[,k], family_code[k])
+  for(k in seq_len(n_cov)) {
+    input_list$par$ln_dsem_obs_sd[k] <- dsem_cov_sd_start(cov_obs[,k], family_code[k])
+  } # end k loop
   input_list$par$logit_dsem_tweedie_p <- rep(0, n_cov) # power 1.5
   input_list$par$dsem_delta0 <- rep(0, n_var)
 
   # under the diagonal form the innovation variance is what the sd line leaves after the paths, and a path can
-  # leave nothing: a random walk's cells sit at or past any fixed spread from year two on. check at the start
+  # leave nothing, since a random walk's cells sit at or past any fixed spread from year two on. check at the start
   if(dsem_variance != "conditional") {
 
     start_parts <- get_dsem_matrices(input_list$par$dsem_beta, input_list$par$ln_dsem_sd, dsem_model, input_list$data$dsem_cells)
@@ -1726,19 +1760,27 @@ Setup_Mod_DSEM <- function(input_list,
   map_mu[match(mu_est, variables)] <- seq_along(mu_est)
   input_list$map$dsem_mu <- factor(map_mu)
 
-  # a cell is estimated here only when nothing else sets it: not a known covariate, not a linked deviation.
+  # a cell is estimated here only when nothing else sets it, so not a known covariate or a linked deviation.
   # rows before a linked series starts sit at its mean, so the first live year starts the way dsem starts a series
   map_x <- array(1:(n_grid_yrs * n_var), dim = c(n_grid_yrs, n_var))
-  for(k in seq_len(n_cov)) if(family_code[k] == 0) map_x[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- NA
-  for(s in seq_along(link$name)) map_x[c(seq_len(min(link$grid_row[[s]]) - 1), link$grid_row[[s]]), link_col[s]] <- NA
+  for(k in seq_len(n_cov)) {
+    if(family_code[k] == 0) map_x[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- NA
+  } # end k loop
+  for(s in seq_along(link$name)) {
+    map_x[c(seq_len(min(link$grid_row[[s]]) - 1), link$grid_row[[s]]), link_col[s]] <- NA
+  } # end s loop
   map_x[, dsem_model$project_k] <- NA # a solved cell comes from the arrows, so it needs no parameter of its own
   input_list$map$dsem_x <- factor(map_x)
 
-  # the values the dsem is given rather than estimating: a covariate's observed years, and the years
+  # the values the dsem is given rather than estimating, which are a covariate's observed years, and the years
   # before a linked series starts, which sit at its mean
   x_known <- matrix(FALSE, n_grid_yrs, n_var)
-  for(k in seq_len(n_cov)) x_known[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- TRUE
-  for(s in seq_along(link$name)) x_known[seq_len(min(link$grid_row[[s]]) - 1), link_col[s]] <- TRUE
+  for(k in seq_len(n_cov)) {
+    x_known[!is.na(cov_obs[,k]), match(cov_names[k], variables)] <- TRUE
+  } # end k loop
+  for(s in seq_along(link$name)) {
+    x_known[seq_len(min(link$grid_row[[s]]) - 1), link_col[s]] <- TRUE
+  } # end s loop
   x_known[, dsem_model$project_k] <- FALSE # a solved cell is always worked out from the arrows, whatever is observed of it
   input_list$data$dsem_x_known <- x_known
 
@@ -1785,7 +1827,11 @@ Setup_Mod_DSEM <- function(input_list,
 
   collect_message("DSEM means estimated: ", if(length(mu_est) == 0) "none" else paste(mu_est, collapse = ", "))
   if(length(delta0_est) > 0) collect_message("DSEM first year offsets estimated: ", paste(delta0_est, collapse = ", "))
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
 
@@ -1831,7 +1877,10 @@ dsem_series <- function(input_list,
 
   # Input Validation --------------------------------------------------------
   process_table <- dsem_process_table() # one entry per process, naming its array and that array's dims
-  process_labels <- vapply(process_table, function(x) x$label, "")
+  process_labels <- rep("", length(process_table))
+  for(i in seq_along(process_table)) {
+    process_labels[i] <- process_table[[i]]$label
+  } # end i loop
   if(!is.character(process) || length(process) != 1 || !process %in% process_labels) {
     stop("process should be one of: ", paste(process_labels, collapse = ", "), ".")
   }
@@ -1912,7 +1961,7 @@ NULL
 dsem_rec_margvar_on <- function(rec_linked,
                                 RecDevs_model) {
 
-  isTRUE(rec_linked) && isTRUE(RecDevs_model == 1)
+  return(isTRUE(rec_linked) && isTRUE(RecDevs_model == 1))
 
 } # end function
 
@@ -1923,8 +1972,8 @@ dsem_rec_correction_on <- function(rec_linked,
                                    RecDevs_pen_center,
                                    bias_correct_pe) {
 
-  dsem_rec_margvar_on(rec_linked, RecDevs_model) &&
-    !isTRUE(RecDevs_pen_center == 1) &&
-    !isTRUE(bias_correct_pe == 0)
+  return(dsem_rec_margvar_on(rec_linked, RecDevs_model) &&
+           !isTRUE(RecDevs_pen_center == 1) &&
+           !isTRUE(bias_correct_pe == 0))
 
 } # end function

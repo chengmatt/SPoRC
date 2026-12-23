@@ -144,7 +144,7 @@ test_that("a projection inside the model adds its own quantities and changes no 
     expect_equal(at_mean_rec[[quant_name]], proj_plain[[quant_name]], tolerance = 1e-12, label = paste(quant_name, "projected at mean recruitment"))
   } # end quant_name loop
 
-  # the two projections are not the same projection: with no fishing the stock ends well above
+  # the two projections are not the same projection, since with no fishing the stock ends well above
   expect_equal(dim(at_terminal_F$proj_SSB), c(1, proj_n_regions, proj_n_proj_yrs))
   expect_true(all(at_no_fishing$proj_SSB[1,,proj_n_proj_yrs] > 1.3 * at_terminal_F$proj_SSB[1,,proj_n_proj_yrs]))
 

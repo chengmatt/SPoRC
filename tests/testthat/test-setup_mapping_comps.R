@@ -1,4 +1,4 @@
-# Which composition parameters are estimated: overdispersion and correlation only where a fleet
+# Which composition parameters are estimated, i.e. overdispersion and correlation only where a fleet
 # has data and its likelihood reads them, and catchability only where an index is fit.
 
 library(SPoRC)
@@ -8,7 +8,7 @@ library(testthat)
 # before them, so it is created here since they are called directly
 assign("messages_list", character(0), envir = .GlobalEnv)
 
-# a minimal input list for the overdispersion and correlation mapping, on fishery ages: a
+# a minimal input list for the overdispersion and correlation mapping, on fishery ages, for a
 # region by fleet type matrix, one likelihood per fleet, and a use array over the four dims
 make_comp_input_list <- function(
   comp_type_mat,
@@ -148,7 +148,7 @@ test_that("do_comp_corr_pars_mapping maps everything to NA when there is no data
 
 # Population-specific Observation Error --------------------------------------
 
-test_that("do_sigmaC_pop_mapping / do_sigmaD_pop_mapping correctly share across dimensions (regression test)", {
+test_that("do_catch_par_mapping correctly shares sigmaC_pop and sigmaD_pop across dimensions (regression test)", {
 
   # sharing over any dimension has to tie every cell to the shared parameter rather than leaving
   # the cells past the first fixed, which is why both go through build_shared_spec_map
@@ -173,13 +173,13 @@ test_that("do_sigmaC_pop_mapping / do_sigmaD_pop_mapping correctly share across 
     map = list()
   )
 
-  out_C <- SPoRC:::do_sigmaC_pop_mapping(il, sigmaC_pop_spec = "est_shared_pop")
+  out_C <- SPoRC:::do_catch_par_mapping(il, par_name = "ln_sigmaC_pop", dims = c("pop", "region", "year", "season", "fleet"), spec = "est_shared_pop")
   map_C <- array(as.integer(out_C$map$ln_sigmaC_pop), dim = c(n_pop, n_regions, n_years, n_seas, n_fish_fleets))
   expect_false(anyNA(map_C)) # sharing must not leave cells fixed at NA
   expect_equal(map_C[1, 1, 1, 1, 1], map_C[2, 1, 1, 1, 1]) # shared across pop...
   expect_false(map_C[1, 1, 1, 1, 1] == map_C[1, 2, 1, 1, 1]) # ...but unique per region
 
-  out_D <- SPoRC:::do_sigmaD_pop_mapping(il, sigmaD_pop_spec = "est_shared_pop_r")
+  out_D <- SPoRC:::do_catch_par_mapping(il, par_name = "ln_sigmaD_pop", dims = c("pop", "region", "year", "season", "fleet"), spec = "est_shared_pop_r")
   map_D <- array(as.integer(out_D$map$ln_sigmaD_pop), dim = c(n_pop, n_regions, n_years, n_seas, n_fish_fleets))
   expect_false(anyNA(map_D))
   expect_equal(length(unique(as.vector(map_D))), 1) # shared across both pop and region -> single parameter
@@ -313,7 +313,7 @@ test_that("do_q_mapping also serves survey catchability via prefix = 'srv'", {
   expect_false(is.na(out$map$ln_srv_q[1]))
 })
 
-test_that("do_sigma_dmr_mapping / do_dmr_mean_mapping / do_sigmaD_mapping match build_shared_spec_map", {
+test_that("do_catch_par_mapping matches build_shared_spec_map for sigma_dmr, dmr_mean and sigmaD", {
 
   n_regions <- 2
   n_years <- 2
@@ -333,16 +333,16 @@ test_that("do_sigma_dmr_mapping / do_dmr_mean_mapping / do_sigmaD_mapping match 
   abbrev_3d <- c(r = "region", seas = "season", f = "fleet")
   expected_3d <- SPoRC:::build_shared_spec_map(dims_3d, "est_shared_r_f", abbrev_3d)
 
-  out_dmr <- SPoRC:::do_sigma_dmr_mapping(il, sigma_dmr_spec = "est_shared_r_f")
+  out_dmr <- SPoRC:::do_catch_par_mapping(il, par_name = "ln_sigma_dmr", dims = c("region", "season", "fleet"), spec = "est_shared_r_f")
   expect_equal(as.integer(out_dmr$map$ln_sigma_dmr), as.integer(expected_3d))
 
-  out_mean <- SPoRC:::do_dmr_mean_mapping(il, dmr_mean_spec = "est_shared_r_f")
+  out_mean <- SPoRC:::do_catch_par_mapping(il, par_name = "logit_dmr_mean", dims = c("region", "season", "fleet"), spec = "est_shared_r_f")
   expect_equal(as.integer(out_mean$map$logit_dmr_mean), as.integer(expected_3d))
 
   dims_4d <- c(region = n_regions, year = n_years, season = n_seas, fleet = n_fish_fleets)
   abbrev_4d <- c(r = "region", y = "year", seas = "season", f = "fleet")
   expected_4d <- SPoRC:::build_shared_spec_map(dims_4d, "est_shared_r_y_f", abbrev_4d)
 
-  out_D <- SPoRC:::do_sigmaD_mapping(il, sigmaD_spec = "est_shared_r_y_f")
+  out_D <- SPoRC:::do_catch_par_mapping(il, par_name = "ln_sigmaD", dims = c("region", "year", "season", "fleet"), spec = "est_shared_r_y_f")
   expect_equal(as.integer(out_D$map$ln_sigmaD), as.integer(expected_4d))
 })

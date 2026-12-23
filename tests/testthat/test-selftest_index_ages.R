@@ -1,4 +1,4 @@
-# Index totals over a subset of ages (srv_idx_ages / fish_idx_ages) in the operating model: conditioned on the EBS
+# Index totals over a subset of ages (srv_idx_ages / fish_idx_ages) in the operating model. Conditioned on the EBS
 # Pacific cod fit with both indices counting age 1 only, the operating model's indices equal the fit's predictions.
 
 library(SPoRC)

@@ -21,7 +21,7 @@ Initial age deviations \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]}.
 }
 \description{
 Each initial age deviation the fit penalizes is drawn from the penalty in
-\code{\link{get_init_devs_penalty}}: about the bias-corrected mean at the year the age
+\code{\link{get_init_devs_penalty}}, about the bias-corrected mean at the year the age
 was born (no correction under a random walk), or the fit's own mean under
 \code{InitDevs_pen_center = 1}. The sd is the early recruitment sd (its stationary value
 under an AR1) divided by \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Init_Rec}.

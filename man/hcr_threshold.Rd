@@ -30,7 +30,7 @@ biomass is above the biomass reference point (\code{brp}), no fishing when it is
 evaluated at the estimated stock.
 }
 \examples{
-hcr_threshold(x = 80, frp = 0.1, brp = 100) # on the ramp: 0.1 * (0.8 - 0.05) / 0.95
+hcr_threshold(x = 80, frp = 0.1, brp = 100) # on the ramp, 0.1 * (0.8 - 0.05) / 0.95
 }
 \seealso{
 Other Reference Points and Projections:

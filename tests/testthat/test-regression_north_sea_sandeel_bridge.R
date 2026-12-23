@@ -1,7 +1,7 @@
 # Bridge test for the sandeel case study (vignette("ah_north_sea_sandeel_case_study")). Every parameter
 # sits at smsR's own MLE and the model is evaluated there without optimizing.
 #
-# This stock is why seasonal M exists in SPoRC: the season-1 share of annual M runs 0.38 to 0.55, so no
+# This stock is why seasonal M exists in SPoRC, since the season-1 share of annual M runs 0.38 to 0.55, so no
 # single annual rate gets it. The seeded comparison is an identity, not a fit, so it holds to floating point.
 
 library(SPoRC)

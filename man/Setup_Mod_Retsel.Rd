@@ -26,6 +26,7 @@ Setup_Mod_Retsel(
   retsel_dont_est_dev_first = rep(0, input_list$data$n_fish_fleets),
   ret_sel_nonpar_est_bins,
   ret_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
+  ret_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
   ...
 )
 }
@@ -90,6 +91,10 @@ by fleet and block.}
 
 \item{ret_sel_sex_offset}{How retention is linked across sexes for each fleet
 (default = \code{"none"}), as \code{fish_sel_sex_offset} in
+\code{\link{Setup_Mod_Fishsel_and_Q}}.}
+
+\item{ret_sel_mean_std}{Whether semi-parametric retention is divided by its mean over all
+years and bins for each fleet (default = \code{"all_years"}), as \code{fish_sel_mean_std} in
 \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
 \item{...}{Optional starting values for the retention parameters and deviations.}

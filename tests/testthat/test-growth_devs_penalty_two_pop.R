@@ -1,4 +1,4 @@
-# The penalty on iid growth deviations with two populations in two regions: the sum over every population and
+# The penalty on iid growth deviations with two populations in two regions, i.e. the sum over every population and
 # region of the normal density of its deviations at its own sd, by hand (1e-8). Each population and region has a
 # different sd, so one left out or read at another's sd would show.
 

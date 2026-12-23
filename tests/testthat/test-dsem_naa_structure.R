@@ -1,4 +1,4 @@
-# Checks a numbers at age process error written in arrows with no covariate: the iid arrows give the native iid
+# Checks a numbers at age process error written in arrows with no covariate, where the iid arrows give the native iid
 # penalty's joint density (1e-8) once the year-one constant is removed, and the 2dar1 arrows parse and evaluate.
 
 data("sgl_rg_dusky_data")
@@ -24,7 +24,7 @@ test_that("iid arrows with no covariate reproduce the native iid penalty", {
   il$par$ln_NAA[] <- log(base_rep$NAA[,,1:n_yrs,,,]) + rnorm(length(il$par$ln_NAA), 0, 0.2) # a state off its prediction
   native <- fit_model(il$data, il$par, il$map, random = NULL, do_optim = FALSE, silent = TRUE)
 
-  # the whole process error model is the arrows: no data frame, no covariate column in the grid
+  # the whole process error model is the arrows, with no data frame, no covariate column in the grid
   d <- suppressMessages(Setup_Mod_DSEM(il, hold_arrows(naa_arrows("iid", ages), c(sd_naa = 0.3)), dsem_data = NULL, dsem_processes = "NAA"))
   expect_equal(ncol(d$data$dsem_cov_obs), 0L)
   expect_length(d$par$ln_dsem_obs_sd, 0)

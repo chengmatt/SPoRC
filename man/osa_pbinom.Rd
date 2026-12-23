@@ -4,7 +4,7 @@
 \alias{osa_pbinom}
 \title{Binomial CDF from the regularized incomplete beta}
 \usage{
-osa_pbinom(x, n, prob)
+osa_pbinom(x, n, prob, lower_tail = TRUE)
 }
 \arguments{
 \item{x}{Count.}
@@ -12,14 +12,19 @@ osa_pbinom(x, n, prob)
 \item{n}{Number of trials.}
 
 \item{prob}{Probability of success.}
+
+\item{lower_tail}{Whether \eqn{P(X \le x)} is returned (default = \code{TRUE}) or
+\eqn{P(X > x)}.}
 }
 \value{
-Lower-tail CDF value.
+Lower- or upper-tail probability.
 }
 \description{
-\eqn{P(X \le x) = 1 - I_p(x + 1, n - x)}, as in \code{dists::pbinom} of Trijoulet et
-al. (2023), computed with \code{RTMB::pbeta}. Since \code{oneStepPredict} evaluates
-\code{x} above \code{n}, where the CDF is one, the number of trials left is kept just
-above zero so \code{pbeta} gives one there.
+\eqn{P(X \le x) = I_{1-p}(n - x, x + 1)} and \eqn{P(X > x) = I_p(x + 1, n - x)},
+computed with \code{RTMB::pbeta}. The upper tail is computed directly, because one minus
+the lower tail rounds to zero for probabilities below about \code{1e-16}. Very large
+residuals then match between the \code{"cdf"} and \code{"oneStepGeneric"} methods of
+\code{\link[RTMB]{oneStepPredict}}. If \code{x} is above \code{n}, \code{n - x} is set
+just above zero, which gives a CDF of one.
 }
 \keyword{internal}

@@ -9,7 +9,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
   ages  <- 1:20
   lens  <- seq(10, 80, by = 5)
 
-  # Zero deviations array: [n_regions, n_years, n_pars_or_bins, n_sexes, 1]
+  # Zero deviations array [n_regions, n_years, n_pars_or_bins, n_sexes, 1]
   zero_devs <- function(n_pars, n_regions = 2, n_years = 5, n_sexes = 1) {
     array(0, dim = c(n_regions, n_years, n_pars, n_sexes, 1))
   }
@@ -132,7 +132,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
   })
 
   test_that("the two logistic parameterizations give the same curve", {
-    # Model 3: 1 / (1 + 19^((b50-Bin)/b95)), b95 = width from b50 to 95%
+    # Model 3 is 1 / (1 + 19^((b50-Bin)/b95)), b95 = width from b50 to 95%
     # k_equiv = log(19) / b95 makes Model 0 match
     b50 <- 10
     b95 <- 5
@@ -238,7 +238,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
     set.seed(42)
     node_par <- matrix(rnorm(n_yr_nodes * n_bin_nodes), nrow = n_yr_nodes, ncol = n_bin_nodes)
 
-    # manual two-pass construction: age-spline each year-node row, then year-spline each age column
+    # manual two-pass construction, age-spline each year-node row, then year-spline each age column
     age_interp <- node_par %*% t(Wbin)      # n_yr_nodes x n_ages
     full_surface <- Wyr %*% age_interp      # n_yrs x n_ages
     expected <- exp(full_surface)
@@ -295,14 +295,14 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
     node_par_true <- matrix(rnorm(n_bin_nodes_true * n_yr_nodes_true), nrow = n_yr_nodes_true, ncol = n_bin_nodes_true)
     expected <- exp(Wyr_true %*% (node_par_true %*% t(Wbin_true))) # n_yrs x n_ages, computed with no padding at all
 
-    # stand in for the shared padded storage: another fleet somewhere has a larger node grid, so
+    # stand in for the shared padded storage, where another fleet somewhere has a larger node grid, so
     # this block's weight matrices are padded out to that width whatever its own counts are
     n_bin_nodes_padded <- 5
     n_yr_nodes_padded  <- 4
     Wbin_padded <- cbind(Wbin_true, matrix(0, nrow = nrow(Wbin_true), ncol = n_bin_nodes_padded - n_bin_nodes_true))
     Wyr_padded  <- cbind(Wyr_true,  matrix(0, nrow = nrow(Wyr_true),  ncol = n_yr_nodes_padded  - n_yr_nodes_true))
 
-    # This block's own parameter storage: its true node values in the first n_bin_nodes_true *
+    # This block's own parameter storage, i.e. its true node values in the first n_bin_nodes_true *
     # n_yr_nodes_true slots (simple sequential 1:max_sel_pars mapping), everything else fixed at 0.
     pars_flat <- c(as.vector(node_par_true), rep(0, 40))
 
@@ -326,7 +326,7 @@ test_that("Get_Selex returns the curve each selectivity form defines", {
   })
 
   test_that("year blocks hold the curve fixed within a block and smooth across ages", {
-    # mirrors ADMB sel_option==4: independent age-only spline per year-block, kept constant within the block
+    # mirrors ADMB sel_option==4, i.e. independent age-only spline per year-block, kept constant within the block
     n_bin_nodes <- 4
     bin_nodes <- seq(0, 1, length.out = n_bin_nodes)
     age_bins  <- seq(0, 1, length.out = length(ages))

@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Observed against predicted as tidy data frames: index fits and composition proportions. The
+# Observed against predicted as tidy data frames, for index fits and composition proportions. The
 # extraction layer under the plots in plot_figures_tables.R and the reweighting in diag_francis.R.
 
 # Index Fits ----------------------------------------------------------------
@@ -219,7 +219,8 @@ get_idx_fits <- function(data,
   }
 
   return(all_idx)
-}
+
+} # end function
 
 # Composition Fits ----------------------------------------------------------
 
@@ -481,7 +482,9 @@ get_comp_prop <- function(data,
   # setup ageing error if user-supplied is not year specific
   if(length(dim(data$AgeingError)) == 2) {
     AgeingError_t <- array(0, dim = c(length(data$years), dim(data$AgeingError)))
-    for(i in seq_along(data$years)) AgeingError_t[i,,] <-  data$AgeingError
+    for(i in seq_along(data$years)) {
+      AgeingError_t[i,,] <-  data$AgeingError
+    } # end i loop
   }
   # ageing error if it is year specific (just reassigning)
   if(length(dim(data$AgeingError)) == 3) AgeingError_t <-  data$AgeingError
@@ -750,10 +753,10 @@ get_comp_prop <- function(data,
             Obs_FishAge_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_FishAge_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
   # Pop Fishery Lengths
   for(p in 1:n_pop) {
@@ -774,10 +777,10 @@ get_comp_prop <- function(data,
             Obs_FishLen_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_FishLen_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
   # Pop Fishery Ages Discards
   for(p in 1:n_pop) {
@@ -798,10 +801,10 @@ get_comp_prop <- function(data,
             Obs_FishAge_discard_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_FishAge_discard_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
   # Pop Fishery Lengths Discards
   for(p in 1:n_pop) {
@@ -822,10 +825,10 @@ get_comp_prop <- function(data,
             Obs_FishLen_discard_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_FishLen_discard_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
   # Pop Survey Ages
   for(p in 1:n_pop) {
@@ -846,10 +849,10 @@ get_comp_prop <- function(data,
             Obs_SrvAge_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_SrvAge_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
   # Pop Survey Lengths
   for(p in 1:n_pop) {
@@ -870,10 +873,10 @@ get_comp_prop <- function(data,
             Obs_SrvLen_pop[p,,y,seas,,,f]  <- tmp_comps$Obs
             Pred_SrvLen_pop[p,,y,seas,,,f] <- tmp_comps$Exp
           }
-        }
-      }
-    }
-  }
+        } # end seas loop
+      } # end f loop
+    } # end y loop
+  } # end p loop
 
 
   # Process outputs
@@ -1050,14 +1053,18 @@ get_caal_prop <- function(data, rep) {
   n_regions <- data$n_regions
   n_yrs <- length(data$years)
   n_seas <- data$n_seas
-  n_lens <- length(caal_row_lens(data)) # age-at-length rows, one per model length bin without CAAL_LenBinMap
+  n_lens <- length(len_bin_labels(data, "CAAL_LenBinMap")) # age-at-length rows, one per model length bin without CAAL_LenBinMap
   n_sexes <- data$n_sexes
 
   # ageing error by year, as get_comp_prop reads it
   if(length(dim(data$AgeingError)) == 2) {
     AgeingError_t <- array(0, dim = c(n_yrs, dim(data$AgeingError)))
-    for(i in 1:n_yrs) AgeingError_t[i,,] <- data$AgeingError
-  } else AgeingError_t <- data$AgeingError
+    for(i in 1:n_yrs) {
+      AgeingError_t[i,,] <- data$AgeingError
+    } # end i loop
+  } else {
+    AgeingError_t <- data$AgeingError
+  }
 
   # one fleet type at a time, since a model can have either or both, and each
   # has its own ageing error
@@ -1071,7 +1078,11 @@ get_caal_prop <- function(data, rep) {
     # each age-at-length row sums the model length bins it covers
     if(!is.null(data$CAAL_LenBinMap)) {
       Exp_rows <- array(0, dim = replace(dim(Exp_arr), 4, n_lens))
-      for(k in 1:n_lens) for(l in which(data$CAAL_LenBinMap[,k] != 0)) Exp_rows[,,,k,,,] <- Exp_rows[,,,k,,,] + Exp_arr[,,,l,,,]
+      for(k in 1:n_lens) {
+        for(l in which(data$CAAL_LenBinMap[,k] != 0)) {
+          Exp_rows[,,,k,,,] <- Exp_rows[,,,k,,,] + Exp_arr[,,,l,,,]
+        } # end l loop
+      } # end k loop
       Exp_arr <- Exp_rows
     }
     Obs_out <- array(NA, dim = c(n_regions, n_yrs, n_seas, n_lens, n_obs_ages, n_sexes, n_fleets))
@@ -1105,7 +1116,7 @@ get_caal_prop <- function(data, rep) {
       } # end f loop
     } # end y loop
 
-    list(Obs = Obs_out, Pred = Pred_out)
+    return(list(Obs = Obs_out, Pred = Pred_out))
   } # end one_source
 
   fish <- one_source(data$ObsFish_caal, rep$Fish_caal, data$UseFish_caal,
@@ -1121,7 +1132,8 @@ get_caal_prop <- function(data, rep) {
     Obs_Srv_caal = srv$Obs,
     Pred_Srv_caal = srv$Pred
   ))
-}
+
+} # end function
 
 
 #' Get conditional age-at-length fits as mean age within each length bin
@@ -1147,9 +1159,11 @@ get_caal_prop <- function(data, rep) {
 #' @family Model Diagnostics
 get_caal_fits <- function(data, rep) {
 
+  # observed and predicted age proportions at length
   props <- get_caal_prop(data, rep)
   out <- data.frame()
 
+  # observed and predicted mean age of every composition from one platform
   one_source <- function(Obs_p, Pred_p, Use, ISS, n_fleets, label) {
 
     if(is.null(Pred_p)) return(data.frame())
@@ -1168,27 +1182,29 @@ get_caal_fits <- function(data, rep) {
             for(r in which(Use[, y, seas, l, f] == 1)) {
               for(s in 1:data$n_sexes) {
 
+                # age proportions of this length bin
                 p_row <- Pred_p[r, y, seas, l, , s, f]
                 o_row <- Obs_p[r, y, seas, l, , s, f]
                 if(all(is.na(p_row)) || sum(o_row, na.rm = TRUE) == 0) next
 
+                # mean age observed and predicted, and the predicted variance about it
                 n_row <- ISS[r, y, seas, l, s, f]
                 pred_bar <- sum(bins * p_row)
                 obs_bar <- sum(bins * o_row)
-                v <- sum(bins^2 * p_row) - pred_bar^2
+                pred_var <- sum(bins^2 * p_row) - pred_bar^2
 
                 rows <- rbind(rows, data.frame(
                   Region = r,
                   Year = data$years[y],
                   Season = seas,
                   Len_Bin = l,
-                  Length = caal_row_lens(data)[l], # the row's first model length bin
+                  Length = len_bin_labels(data, "CAAL_LenBinMap")[l], # the row's first model length bin
                   Sex = s,
                   Fleet = f,
                   Type = label,
                   obs = obs_bar,
                   pred = pred_bar,
-                  sd_pred = if(is.finite(v) && v > 0) sqrt(v) else NA,
+                  sd_pred = if(is.finite(pred_var) && pred_var > 0) sqrt(pred_var) else NA,
                   ISS = n_row
                 ))
 
@@ -1199,13 +1215,15 @@ get_caal_fits <- function(data, rep) {
       } # end y loop
     } # end f loop
 
-    rows
+    return(rows)
   } # end one_source
 
+  # fishery, then survey
   out <- rbind(out, one_source(props$Obs_Fish_caal, props$Pred_Fish_caal, data$UseFish_caal,
                                data$ISS_Fish_caal, data$n_fish_fleets, "Fishery"))
   out <- rbind(out, one_source(props$Obs_Srv_caal, props$Pred_Srv_caal, data$UseSrv_caal,
                                data$ISS_Srv_caal, data$n_srv_fleets, "Survey"))
 
   return(out)
-}
+
+} # end function

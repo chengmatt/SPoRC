@@ -1,5 +1,5 @@
 # get_key_quants under the same choices as Setup_Mod_Projection gives the in-model projection's catch advice
-# (1e-6): a catch cap on dusky, nonzero projected state innovations and recruitment deviations on a state-space
+# (1e-6), i.e. a catch cap on dusky, nonzero projected state innovations and recruitment deviations on a state-space
 # toy, propagated growth and selectivity on the Pacific cod bridge. the deviations are refused without the fit's
 # parameters, and the defaults give what the function always gave.
 
@@ -108,7 +108,7 @@ test_that("nonzero projected state innovations and recruitment deviations give t
   expect_equal(kq[[1]]$Catch_Advice, sum(obj$rep$proj_Catch[,,2,,]), tolerance = 1e-6)
   expect_equal(kq[[1]]$Terminal_SSB, sum(obj$rep$proj_SSB[,,1]), tolerance = 1e-6)
 
-  # each set of deviations moves the advice: the state alone, then neither
+  # each set of deviations moves the advice, first the state alone, then neither
   proj_opt$rec_opt <- "mean"
   kq_state <- get_key_quants(data = list(obj$data), rep = list(obj$rep), reference_points_opt = refpt_opt, proj_model_opt = proj_opt, model_names = "toy", pars = list(pert))
   proj_opt$naa_opt <- "terminal"

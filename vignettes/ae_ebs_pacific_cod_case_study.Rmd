@@ -164,7 +164,7 @@ MatAA[1, 1, , 1, , 1] <- dat$MatAA
 input_list <- Setup_Mod_Biologicals(
   input_list = input_list,
   WAA = NULL, MatAA = MatAA,
-  fit_lengths = 1, SizeAgeTrans = NA,
+  fit_lengths = 1, SizeAgeTrans = NULL,
   AgeingError = dat$AgeingError,
   M_spec = "fix", Fixed_natmort = array(g$M, dim = c(1, n_reg, n_yrs, n_ages, n_sex)),
   addtocomp = dat$comp$addtocomp_len, comp_const_obs = 1, addtosrvidx = 0, addtofishidx = 0,
@@ -197,7 +197,7 @@ Given that this is a single-region model, nothing moves and nothing is tagged.
 
 ```{r, eval = FALSE}
 input_list <- Setup_Mod_Movement(input_list = input_list, use_fixed_movement = 1,
-                                 Fixed_Movement = NA, do_recruits_move = 0)
+                                 Fixed_Movement = NULL, do_recruits_move = 0)
 input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging = 0)
 ```
 

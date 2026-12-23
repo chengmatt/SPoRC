@@ -102,6 +102,7 @@ articles:
     - af_growth_options
     - ag_dsem
     - n_single_region_ebs_pollock_randomeff_case_study
+    - an_random_effects_sparsity
     - p_single_region_dusky_alt_mp_testing
     - r_natal-homing-pop-lrgr-rg
     - s_discard_retention

@@ -61,7 +61,8 @@ The following tables describe key elements generated from simulations conducted 
 | `SizeAgeTrans`               | `n_pop × n_regions × n_years × n_seas × n_lens × n_ages × n_sexes × n_sims`        | Size-age transition array                                                          |
 | `AgeingError`                | `n_years × n_model_ages × n_obs_ages × n_sims`                                      | Ageing error transition matrix                                                     |
 | `Movement`                   | `n_pop × n_regions × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`     | Movement (transition) matrix                                                       |
-| `sgl_seas_spawning_movement` | `n_pop × n_regions × n_regions × n_years × n_ages × n_sexes × n_sims`              | Spawning movement applied when `n_seas == 1` and `n_pop > 1`                      |
+| `sgl_seas_spawning_movement` | `n_pop × n_regions × n_regions × n_years × n_ages × n_sexes × n_sims`              | Spawning movement applied when `n_pop > 1` and `use_spawning_movement` is on      |
+| `use_spawning_movement`      | scalar                                                                              | `1` or `0`, from `Setup_Sim_Rec`; its `NULL` applies it only when `n_seas == 1`   |
 
 ## Fishery Processes
 

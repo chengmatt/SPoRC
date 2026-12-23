@@ -82,7 +82,7 @@ spec_declined <- function(res) {
 }
 
 # Settings the sweep cannot yet turn on. Listing them rather than skipping them keeps the gap
-# visible: one added here needs a reason, and one that becomes reachable should be removed.
+# visible, since one added here needs a reason, and one that becomes reachable should be removed.
 sweep_unconfigured <- c(
   # the population-specific data sources need their own _pop data arrays
   # and a natal-homing configuration the sweep test setup does not yet build

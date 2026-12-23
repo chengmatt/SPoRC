@@ -35,6 +35,7 @@ get_fishery_observation_model(
   fish_sel,
   ret_sel,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   seasdur = rep(1, n_seas),
   NAA_int = NULL,
@@ -116,6 +117,10 @@ abundance, \code{1} = biomass.}
 \item{Mrate}{Instantaneous movement rates \code{[n_pop x n_regions (from) x n_regions
 (to) x n_yrs x n_seas x n_ages x n_sexes]} (default = \code{NULL}). Used under
 \code{move_timing = 2} when \code{NAA_int} is not given.}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}).}
 
 \item{move_timing}{Order of movement and mortality within a season
 (default = \code{0}), see \code{\link{build_seas_operator}}. Under \code{2}, catch is

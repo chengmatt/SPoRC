@@ -17,7 +17,7 @@ draws every year).}
 \description{
 Draws each time-varying growth parameter and the semi-parametric surface with
 \code{\link{draw_growth_pe_surface}}, at the fitted process error parameters. The fit's
-maps decide what is drawn: fixed cells stay at zero, a shared level gets one draw, and
+maps decide what is drawn. Fixed cells stay at zero, a shared level gets one draw, and
 years past the fit are active. The first \code{n_cond_yrs} years keep the fit's
 deviations (or the replicate's own draw under a joint self-test). Growth is then
 rebuilt with \code{\link{derive_sim_growth}}.

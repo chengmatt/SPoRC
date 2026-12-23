@@ -1,5 +1,5 @@
 # Weight at age in the projection read from the fit's projected growth, on the Pacific cod bridge whose growth
-# is derived and time-varying: the internal projection matches the post hoc one with the projected years copied
+# is derived and time-varying, where the internal projection matches the post hoc one with the projected years copied
 # in (1e-6), the average and propagated options differ, and the projected quantities have a finite gradient.
 # The bridge's Hessian is not positive definite, so no standard error is checked here.
 

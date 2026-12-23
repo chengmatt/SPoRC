@@ -1,6 +1,6 @@
 # Stage 2 of 3: objective function
 #
-# Parametric growth: mean length at age and its spread from Schnute or Richards parameters, the
+# Parametric growth, with mean length at age and its spread from Schnute or Richards parameters, the
 # size-age transition matrix built from them, and optionally weight and maturity at age.
 
 # Growth Curve and Size-Age Key ---------------------------------------------
@@ -84,12 +84,17 @@ get_laa_curve = function(
 
   above = as.numeric(x >= A2_cv)
   mid = 1 - below - above
-  cv_mid = if(cv_type == 0) CV1 + (L - L1) * (CV2 - CV1) / (L2 - L1) else CV1 + (x - A1) * (CV2 - CV1) / (A2_cv - A1)
+  if(cv_type == 0) {
+    cv_mid = CV1 + (L - L1) * (CV2 - CV1) / (L2 - L1)
+  } else {
+    cv_mid = CV1 + (x - A1) * (CV2 - CV1) / (A2_cv - A1)
+  }
   cv = if(is.null(cv_ref)) CV1 * below + CV2 * above + cv_mid * mid else cv_ref
   sd = if(sd_type == 0) cv * L else cv
 
   return(list(L = L, sd = sd, Linf = Linf, cv = cv))
-}
+
+} # end function
 
 #' Grow mean length forward by a fraction of a year
 #'
@@ -109,8 +114,8 @@ get_laa_curve = function(
 #'
 #' @keywords internal
 grow_increment = function(L, e, K, Linf, rho = 1) {
-  (Linf^rho + (L^rho - Linf^rho) * exp(-K * e))^(1 / rho)
-}
+  return((Linf^rho + (L^rho - Linf^rho) * exp(-K * e))^(1 / rho))
+} # end function
 
 #' Mean length of the plus group
 #'
@@ -129,9 +134,9 @@ grow_increment = function(L, e, K, Linf, rho = 1) {
 #' @keywords internal
 plus_group_size = function(L_acc, Linf, n_acc) {
   a = 0:n_acc
-  w = exp(-0.2 * a)
-  return(sum(w * (L_acc + (a / n_acc) * (Linf - L_acc))) / sum(w))
-}
+  age_wt = exp(-0.2 * a)
+  return(sum(age_wt * (L_acc + (a / n_acc) * (Linf - L_acc))) / sum(age_wt))
+} # end function
 
 #' Build an age-length key
 #'
@@ -160,15 +165,20 @@ get_alk = function(len_lower, mu, sd, dist = 0) {
   alk = matrix(0, nrow = n_lens, ncol = n_ages)
 
   for(a in 1:n_ages) {
-    z = if(dist == 0) (len_lower - mu[a]) / sd[a] else (log(len_lower) - (log(mu[a]) - 0.5 * sd[a]^2)) / sd[a]
-    cdf = RTMB::pnorm(z)
+    if(dist == 0) {
+      std_dist = (len_lower - mu[a]) / sd[a]
+    } else {
+      std_dist = (log(len_lower) - (log(mu[a]) - 0.5 * sd[a]^2)) / sd[a]
+    }
+    cdf = RTMB::pnorm(std_dist)
     col = c(cdf[2:n_lens], 1) - cdf # upper tail accumulates into the last bin
     col[1] = col[1] + cdf[1] # lower tail accumulates into the first bin
     alk[,a] = col
   } # end a loop
 
   return(alk)
-}
+
+} # end function
 
 # Year and Cohort State -----------------------------------------------------
 
@@ -211,20 +221,22 @@ get_growth_pars_year = function(ln_pars, ln_devs, tv_model, tv_link, bounds, y) 
   for(k in 1:n_growth_pars) {
     if(tv_model[k] == 0) next
     dev = ln_devs[y, k]
-    if(tv_link == 0) growth_pars[k] = growth_pars[k] * exp(dev)
-    else {
-      lo = bounds[k, 1]
-      hi = bounds[k, 2]
+    if(tv_link == 0) {
+      growth_pars[k] = growth_pars[k] * exp(dev)
+    } else {
+      lower = bounds[k, 1]
+      upper = bounds[k, 2]
       # the 1e-7 keeps the logit finite at a bound
-      base_logit = log((growth_pars[k] - lo + 1e-7) / (hi - growth_pars[k] + 1e-7))
-      growth_pars[k] = lo + (hi - lo) / (1 + exp(-base_logit - dev))
+      base_logit = log((growth_pars[k] - lower + 1e-7) / (upper - growth_pars[k] + 1e-7))
+      growth_pars[k] = lower + (upper - lower) / (1 + exp(-base_logit - dev))
     }
   } # end k loop
 
-  if(n_growth_pars == 5) growth_pars = c(growth_pars, 1) # von Bertalanffy: Richards coefficient of one
+  if(n_growth_pars == 5) growth_pars = c(growth_pars, 1) # von Bertalanffy, a Richards coefficient of one
 
   return(growth_pars)
-}
+
+} # end function
 
 #' Selectivity-weighted weight at age
 #'
@@ -242,7 +254,7 @@ get_selected_waa = function(key, sel_l, w_len) {
   num = as.vector(t(key) %*% (sel_l * w_len))
   den = as.vector(t(key) %*% sel_l)
   return(num / (den + 1e-20))
-}
+} # end function
 
 #' Growth state at the start of a year
 #'
@@ -265,6 +277,7 @@ get_selected_waa = function(key, sel_l, w_len) {
 growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type,
                               growth_plus_group, growth_L2_asymptote = 0) {
 
+  # growth parameters
   n_ages = length(ages)
   n_acc = max(ages)
   L1 = growth_pars[1]
@@ -273,6 +286,8 @@ growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0
   CV1 = growth_pars[4]
   CV2 = growth_pars[5]
   rho = growth_pars[6]
+
+  # length at age from the curve
   curve = get_laa_curve(
     x = ages,
     L0 = growth_L0,
@@ -288,10 +303,13 @@ growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0
     rho = rho,
     L2_asymptote = growth_L2_asymptote
   )
+
+  # length at the start of the year, with the plus group adjusted for its older fish
   L_beg = curve$L
   L_beg[n_ages] = if(growth_plus_group == 1) plus_group_size(curve$L[n_ages], curve$Linf, n_acc) else curve$L[n_ages]
   return(list(L_beg = L_beg, Linf = curve$Linf))
-}
+
+} # end function
 
 #' Mean length and spread of every age at one point in a year
 #'
@@ -330,6 +348,7 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  # growth parameters
   n_ages = length(ages)
   L1 = growth_pars[1]
   L2 = growth_pars[2]
@@ -337,6 +356,8 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
   CV1 = growth_pars[4]
   CV2 = growth_pars[5]
   rho = growth_pars[6]
+
+  # age at this point in the year
   x = ages + e
 
   curve = get_laa_curve(
@@ -366,14 +387,18 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
   } else {
     for(i in 1:n_ages) {
       a = ages[i]
-      if(x[i] < growth_A1) L[i] = growth_L0 + (x[i] / (if(growth_A1 > 0) growth_A1 else 1e-6)) * (L1_birth[i] - growth_L0)
-      else if(x[i] == growth_A1) L[i] = L1_birth[i]
-      else if(a >= a_prop) L[i] = grow_increment(L_beg[i], e, K, Linf, rho)
-      # else: past A1 but not yet propagated, the current year's curve already in L
+      if(x[i] < growth_A1) {
+        L[i] = growth_L0 + (x[i] / (if(growth_A1 > 0) growth_A1 else 1e-6)) * (L1_birth[i] - growth_L0)
+      } else if(x[i] == growth_A1) {
+        L[i] = L1_birth[i]
+      } else if(a >= a_prop) {
+        L[i] = grow_increment(L_beg[i], e, K, Linf, rho)
+      }
+      # otherwise past A1 but not yet propagated, the current year's curve already in L
     } # end i loop
   }
 
-  # semi-parametric growth: the parametric mean at age times a year-by-age deviation surface,
+  # semi-parametric growth is the parametric mean at age times a year-by-age deviation surface,
   # applied after the curve so the deviations are relative to parametric growth
   if(!is.null(len_devs)) L = L * exp(len_devs)
 
@@ -384,11 +409,14 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
     mid = 1 - above - below
     cv_mid = if(growth_cv_type == 0) CV1 + (L - L1) * (CV2 - CV1) / (L2 - L1) else curve$cv
     cv = CV1 * below + CV2 * above + cv_mid * mid
-  } else cv = cv_ref
+  } else {
+    cv = cv_ref
+  }
   sd = if(growth_sd_type == 0) cv * L else cv
 
   return(list(L = L, sd = sd, cv = cv, Linf = Linf))
-}
+
+} # end function
 
 # Growth Surface ------------------------------------------------------------
 
@@ -396,7 +424,7 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
 #'
 #' Builds the size-age transition (age-length key) arrays and, when \code{derive_waa = 1},
 #' weight at age from the growth parameters, for every year. Each fleet has its own key and
-#' weight at age, evaluated at that fleet's timing in the season: fishery fleets at mid
+#' weight at age, evaluated at that fleet's timing in the season, with fishery fleets at mid
 #' season, surveys at \code{t_srv}, and spawning at \code{t_spawn}.
 #'
 #' @section Time variation:
@@ -526,6 +554,7 @@ Get_Growth = function(
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  # dimensions and which growth options are on
   n_ages = length(ages)
   n_lens = length(growth_len_lower)
   n_growth_pars = dim(ln_growth_pars)[4]
@@ -536,13 +565,19 @@ Get_Growth = function(
   if(is.null(years_eval)) years_eval = if(growth_tv_type == 1) seq_len(growth_cohort_styr) else 1:n_yrs
   if(length(years_eval) == 0) years_eval = 1
 
+  # containers
   out = growth_containers(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_fish_fleets, n_srv_fleets, derive_waa)
 
   for(p in 1:n_pop) {
     for(r in 1:n_regions) {
       for(s in 1:n_sexes) {
 
-        devs_prs = if(is.null(ln_growth_devs)) matrix(0, n_yrs, n_growth_pars) else matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+        # growth deviations of this population, region and sex
+        if(is.null(ln_growth_devs)) {
+          devs_prs = matrix(0, n_yrs, n_growth_pars)
+        } else {
+          devs_prs = matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+        }
         # parameters of the first year set the state every year starts from under
         # constant or curve growth, and the first year's CV under cohort growth
         growth_pars_1 = get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, 1)
@@ -554,8 +589,16 @@ Get_Growth = function(
         constant = (!tv_any || growth_tv_type == 1) && !semipar
         for(y in years_eval) {
 
-          growth_pars_yr = if(constant) growth_pars_1 else get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, y)
-          start_yr = if(constant) start else growth_start_state(growth_pars_yr, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote)
+          if(constant) {
+            growth_pars_yr = growth_pars_1
+          } else {
+            growth_pars_yr = get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, y)
+          }
+          if(constant) {
+            start_yr = start
+          } else {
+            start_yr = growth_start_state(growth_pars_yr, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote)
+          }
           fill_yrs = if(constant) years_eval else y
 
           out = growth_fill_year(
@@ -596,7 +639,8 @@ Get_Growth = function(
   } # end p loop
 
   return(out)
-}
+
+} # end function
 
 # Year by Year Growth -------------------------------------------------------
 
@@ -613,7 +657,7 @@ growth_len_mid = function(len_lower) {
   n = length(len_lower)
   widths = diff(len_lower)
   return(len_lower + c(widths, widths[n - 1]) / 2)
-}
+} # end function
 
 #' Empty arrays for the growth module output
 #'
@@ -625,6 +669,7 @@ growth_len_mid = function(len_lower) {
 #'
 #' @keywords internal
 growth_containers = function(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_fish_fleets, n_srv_fleets, derive_waa) {
+
   out = list(
     SizeAgeTrans_fish = array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_fish_fleets)),
     SizeAgeTrans_srv = array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_sexes, n_srv_fleets)),
@@ -644,8 +689,9 @@ growth_containers = function(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_
     out$WAA_fish = array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets))
     out$WAA_srv = array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_srv_fleets))
   }
-  out
-}
+  return(out)
+
+} # end function
 
 #' Fill the growth output of one population, region and sex for a set of years
 #'
@@ -695,11 +741,11 @@ growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth
   for(y in fill_yrs) {
     out$L_beg[p,r,y,,s] = L_beg
     out$growth_pars_y[p,r,y,,s] = growth_pars
-  }
+  } # end y loop
 
   for(seas in 1:n_seas) {
 
-    # every point in the season something is read at: each fishery fleet at mid season, each survey
+    # every point in the season something is read at, which is each fishery fleet at mid season, each survey
     # at its t_srv, and the spawning weight at t_spawn. each distinct point is evaluated once
     fish_t_seas = rep(0.5, dim(out$SizeAgeTrans_fish)[8])
     t_srv_seas = as.vector(t_srv[r, seas, ])
@@ -729,7 +775,9 @@ growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth
       )
       L = laa_at$L
       sd = laa_at$sd
-      for(y in fill_yrs) out$Linf[p,r,y,s] = laa_at$Linf
+      for(y in fill_yrs) {
+        out$Linf[p,r,y,s] = laa_at$Linf
+      } # end y loop
       alk = get_alk(growth_len_lower, L, sd, dist = growth_dist) # n_lens x n_ages (get alk for sizeage)
       waa = if(derive_waa == 1) as.vector(t(alk) %*% w_mid) else NULL
 
@@ -760,8 +808,9 @@ growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth
     } # end k loop
   } # end seas loop
 
-  out
-}
+  return(out)
+
+} # end function
 
 #' Cohort growth, one year at a time
 #'
@@ -844,16 +893,22 @@ Get_Growth_Year = function(
     for(r in 1:n_regions) {
       for(s in 1:n_sexes) {
 
-        devs_prs = if(is.null(ln_growth_devs)) matrix(0, n_yrs, n_growth_pars) else matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+        if(is.null(ln_growth_devs)) {
+          devs_prs = matrix(0, n_yrs, n_growth_pars)
+        } else {
+          devs_prs = matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+        }
         pars_at = function(yy) get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, yy)
         growth_pars_1 = pars_at(1)
         growth_pars_yr = pars_at(y)
         w_mid = wt_len_pars[p,r,s,1] * growth_len_mid(growth_len_lower)^wt_len_pars[p,r,s,2]
 
-        # the length at A1 each cohort was born with: its birth year's L1, or the
+        # the length at A1 each cohort was born with, which is its birth year's L1, or the
         # first year's for cohorts older than the model
         L1_birth = rep(0, n_ages)
-        for(i in 1:n_ages) L1_birth[i] = pars_at(max(1, y - ages[i]))[1]
+        for(i in 1:n_ages) {
+          L1_birth[i] = pars_at(max(1, y - ages[i]))[1]
+        } # end i loop
 
         # the spread at age comes from the first year's own curve at each timing and stays there
         # while the mean moves
@@ -938,7 +993,7 @@ Get_Growth_Year = function(
             }
             if(a < n_acc) L_next[i] = grown[i - 1]
           } # end i loop
-          # the plus group: the cohort entering it and the fish already there,
+          # the plus group is the cohort entering it and the fish already there,
           # blended by their numbers at the start of this year
           N_in = NAA_y[p,r,n_ages - 1,s]
           N_old = NAA_y[p,r,n_ages,s]
@@ -950,8 +1005,9 @@ Get_Growth_Year = function(
     } # end r loop
   } # end p loop
 
-  growth
-}
+  return(growth)
+
+} # end function
 
 
 # Model Interface Helpers ---------------------------------------------------
@@ -963,7 +1019,7 @@ Get_Growth_Year = function(
 #' year at a time.
 #'
 #' @param dest Named list of the model's growth arrays.
-#' @param g Growth output, from \code{\link{Get_Growth_Year}}.
+#' @param growth Growth output, from \code{\link{Get_Growth_Year}}.
 #' @param y Year index to copy.
 #' @param derive_waa Whether the weight at age arrays are present (\code{0} or \code{1}).
 #'
@@ -971,30 +1027,31 @@ Get_Growth_Year = function(
 #'
 #' @keywords internal
 #' @import RTMB
-growth_take_year = function(dest, g, y, derive_waa) {
+growth_take_year = function(dest, growth, y, derive_waa) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  dest$SizeAgeTrans_fish[,,y,,,,,] = g$SizeAgeTrans_fish[,,y,,,,,]
-  dest$SizeAgeTrans_srv[,,y,,,,,] = g$SizeAgeTrans_srv[,,y,,,,,]
-  dest$SizeAgeTrans_spawn[,,y,,,] = g$SizeAgeTrans_spawn[,,y,,,]
-  dest$mean_LAA_fish[,,y,,,,] = g$mean_LAA_fish[,,y,,,,]
-  dest$sd_LAA_fish[,,y,,,,] = g$sd_LAA_fish[,,y,,,,]
-  dest$mean_LAA_srv[,,y,,,,] = g$mean_LAA_srv[,,y,,,,]
-  dest$sd_LAA_srv[,,y,,,,] = g$sd_LAA_srv[,,y,,,,]
-  dest$mean_LAA_spawn[,,y,,,] = g$mean_LAA_spawn[,,y,,,]
-  dest$sd_LAA_spawn[,,y,,,] = g$sd_LAA_spawn[,,y,,,]
-  dest$Linf[,,y,] = g$Linf[,,y,]
-  dest$L_beg[,,y,,] = g$L_beg[,,y,,]
-  dest$growth_pars_y[,,y,,] = g$growth_pars_y[,,y,,]
+  dest$SizeAgeTrans_fish[,,y,,,,,] = growth$SizeAgeTrans_fish[,,y,,,,,]
+  dest$SizeAgeTrans_srv[,,y,,,,,] = growth$SizeAgeTrans_srv[,,y,,,,,]
+  dest$SizeAgeTrans_spawn[,,y,,,] = growth$SizeAgeTrans_spawn[,,y,,,]
+  dest$mean_LAA_fish[,,y,,,,] = growth$mean_LAA_fish[,,y,,,,]
+  dest$sd_LAA_fish[,,y,,,,] = growth$sd_LAA_fish[,,y,,,,]
+  dest$mean_LAA_srv[,,y,,,,] = growth$mean_LAA_srv[,,y,,,,]
+  dest$sd_LAA_srv[,,y,,,,] = growth$sd_LAA_srv[,,y,,,,]
+  dest$mean_LAA_spawn[,,y,,,] = growth$mean_LAA_spawn[,,y,,,]
+  dest$sd_LAA_spawn[,,y,,,] = growth$sd_LAA_spawn[,,y,,,]
+  dest$Linf[,,y,] = growth$Linf[,,y,]
+  dest$L_beg[,,y,,] = growth$L_beg[,,y,,]
+  dest$growth_pars_y[,,y,,] = growth$growth_pars_y[,,y,,]
   if(derive_waa == 1) {
-    dest$WAA[,,y,,,] = g$WAA[,,y,,,]
-    dest$WAA_fish[,,y,,,,] = g$WAA_fish[,,y,,,,]
-    dest$WAA_srv[,,y,,,,] = g$WAA_srv[,,y,,,,]
+    dest$WAA[,,y,,,] = growth$WAA[,,y,,,]
+    dest$WAA_fish[,,y,,,,] = growth$WAA_fish[,,y,,,,]
+    dest$WAA_srv[,,y,,,,] = growth$WAA_srv[,,y,,,,]
   }
   return(dest)
-}
+
+} # end function
 
 #' Selectivity-weighted weight at age for one year
 #'
@@ -1042,4 +1099,5 @@ growth_selected_waa_year = function(WAA_fleet, SizeAgeTrans_fleet, sel_l, wt_len
   } # end f loop
 
   return(WAA_fleet)
-}
+
+} # end function

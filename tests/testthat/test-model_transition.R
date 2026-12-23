@@ -1,4 +1,4 @@
-# The seasonal operator: movement before, after or during mortality, and where the three have to
+# The seasonal operator, with movement before, after or during mortality, and where the three have to
 # agree. Also the season-integrated abundance, spawning and survey timing, and the plus group.
 
 library(SPoRC)
@@ -336,7 +336,7 @@ test_that("composed annual transition equals stepping season by season", {
 })
 
 test_that("right-composing seasons is not equivalent to left-composing", {
-  # without this the season ordering would not be checked at all: if these two agreed,
+  # without this the season ordering would not be checked at all, since if these two agreed,
   # the test above could not distinguish the traversal order.
   set.seed(12)
   n <- 3

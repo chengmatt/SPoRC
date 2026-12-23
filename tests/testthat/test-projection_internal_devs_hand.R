@@ -1,5 +1,5 @@
 # The projection inside the model with projected recruitment deviations and state innovations set to known, nonzero
-# values that differ by year: each recruitment and state option reproduces Do_Population_Projection given the same
+# values that differ by year, where each recruitment and state option reproduces Do_Population_Projection given the same
 # deviations (1e-10), and projected recruits are mean recruitment times the deviation each option names.
 
 library(SPoRC)
@@ -28,7 +28,7 @@ proj_devs_input <- local({
     seed <- log(array(obj0$report(obj0$par)$NAA[,,1:n_yrs,1,,], dim = c(1, 1, n_yrs, 1, proj_devs_dims$n_ages, 1)))
     il <- suppressWarnings(suppressMessages(build(dims = proj_devs_dims, biol = list(NAA_re = "iid", NAA_sigma_spec = "fix", M_spec = "fix", ln_NAA = seed))))
 
-    # recruitment deviations: the terminal year, then the five projected years, all different
+    # recruitment deviations, for the terminal year, then the five projected years, all different
     il$par$ln_RecDevs[1,1,n_yrs] <- 0.35
     il$par$ln_RecDevs[1,1,n_yrs + 1:5] <- c(0.4, -0.3, 0.2, -0.5, 0.1)
 

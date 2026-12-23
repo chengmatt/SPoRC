@@ -1,4 +1,4 @@
-# F_pattern input sample sizes for the fishery age and length compositions in a closed loop: the conditioning
+# F_pattern input sample sizes for the fishery age and length compositions in a closed loop, where the conditioning
 # years keep the sample sizes they were given, the last one included, and each closed loop year is set from its F
 # by the rule (1e-10).
 
@@ -39,7 +39,7 @@ test_that("sample sizes are predicted from the first closed loop year on, and ne
     for(y in seq_len(sim_env$n_yrs)) run_annual_cycle(y, sim, sim_env)
   } # end sim loop
 
-  # the rule: between the smallest and largest earlier sample size, by F over the largest earlier F, capped at one
+  # the rule is between the smallest and largest earlier sample size, by F over the largest earlier F, capped at one
   fmort <- sim_env$Fmort[1,,1,1,1]
   by_hand <- rep(NA, closed_loop_yrs)
   for(i in seq_len(closed_loop_yrs)) {

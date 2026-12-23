@@ -1,4 +1,4 @@
-# A joint self test at parameters known exactly: a precision of 1e12 on every parameter makes each replicate's
+# A joint self test at parameters known exactly, where a precision of 1e12 on every parameter makes each replicate's
 # draw the fit's own vector to within 1e-6, so only the processes and the data are drawn fresh.
 
 library(SPoRC)

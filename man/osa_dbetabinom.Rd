@@ -17,10 +17,9 @@ osa_dbetabinom(x, size, shape1, shape2)
 The log-density.
 }
 \description{
-A two-category Dirichlet-multinomial, written in terms of the number of trials so that
-the trials stay fixed while \code{\link[RTMB]{oneStepPredict}} evaluates \code{x} over
-its range. A value of \code{x} above \code{size} has no probability, which the
-\code{-lgamma(rest + 1)} term gives, so the shape term is kept at zero there rather
-than returning \code{NaN}.
+A Dirichlet-multinomial with two categories. The number of trials is its own argument,
+so it stays the same while \code{\link[RTMB]{oneStepPredict}} tries different values of
+\code{x}. A value of \code{x} above \code{size} is impossible, so 1000 is taken off the
+log-density for each extra count, as in \code{\link{dmultinom_osa}}.
 }
 \keyword{internal}

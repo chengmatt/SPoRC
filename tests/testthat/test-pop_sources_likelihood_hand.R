@@ -27,13 +27,13 @@ test_that("population-specific catch and index cells are the hand lognormal, wit
 
           label <- sprintf("population %d region %d year %d, bias correction %d", p, r, y, bias_correct_oe)
 
-          # catch: the observed log catch about the predicted, less half the variance when corrected
+          # catch is the observed log catch about the predicted, less half the variance when corrected
           catch_by_hand <- -stats::dnorm(log(il$data$ObsCatch_pop[p,r,y,1,1]),
                                          mean = log(rep$PredCatch[p,r,y,1,1]) - bias_correct_oe * 0.5 * sigma_catch^2,
                                          sd = sigma_catch, log = TRUE)
           expect_equal(rep$Catch_pop_nLL[p,r,y,1,1], catch_by_hand, tolerance = 1e-8, label = paste("catch,", label))
 
-          # index: the same with the small constant added to both sides inside the log
+          # index is the same with the small constant added to both sides inside the log
           index_sd <- il$data$ObsFishIdx_pop_SE[p,r,y,1,1]
           index_by_hand <- -stats::dnorm(log(il$data$ObsFishIdx_pop[p,r,y,1,1] + const),
                                          mean = log(rep$PredFishIdx[p,r,y,1,1] + const) - bias_correct_oe * 0.5 * index_sd^2,

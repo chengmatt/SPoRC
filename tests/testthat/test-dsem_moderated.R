@@ -1,4 +1,4 @@
-# Checks arrows named after a series, so a path coefficient or an sd changes year to year: against a
+# Checks arrows named after a series, so a path coefficient or an sd changes year to year, checked against a
 # dense covariance (1e-9), against dsem's C++ (1e-10), on the tape, and the refusals.
 
 test_that("a moderated arrow matches the dense covariance and tapes", {

@@ -1,4 +1,4 @@
-# State-space numbers at age with two sexes: at every state year, age and sex the numbers are the state, and the
+# State-space numbers at age with two sexes, where at every state year, age and sex the numbers are the state, and the
 # recorded factor is the state over the deterministic prediction (1e-10), for the second sex as well as the first.
 
 # Setup ----------------------------------------------------------------------

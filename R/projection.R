@@ -55,7 +55,11 @@
 #'   \code{[n_pop x n_regions x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}.
 #' @param sgl_seas_spawning_movement Spawning movement to natal regions before spawning
 #'   biomass is computed \code{[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]}
-#'   (default = \code{NULL}). Only used when \code{n_seas = 1} and \code{n_pop > 1}.
+#'   (default = \code{NULL}). Only used when \code{n_pop > 1} and \code{use_spawning_movement}
+#'   turns it on.
+#' @param use_spawning_movement Whether \code{sgl_seas_spawning_movement} applies: \code{1} or
+#'   \code{0}, as stored by \code{\link{Setup_Mod_Rec}} (default = \code{NULL}, on only when
+#'   \code{n_seas = 1}).
 #' @param stray_rate Stray rate \code{[n_pop x n_proj_yrs]}, used for effective spawning
 #'   biomass across populations (default = \code{NULL}). Only used when \code{n_pop > 1}.
 #' @param f_ref_pt Fishing mortality reference point, or the input F under
@@ -140,12 +144,14 @@
 #'       be given without the season dimension)
 #'     \item \code{Movement} \code{[n_pop x n_regions x n_regions x n_seas x n_ages]}, and
 #'       \code{Mrate} dimensioned the same under \code{move_timing} \code{1} or \code{2}
+#'     \item \code{move_steps}, when seasons are split into steps (see \code{move_steps}
+#'       below)
 #'     \item \code{stray_rate} \code{[n_pop]} and \code{sex_ratio_f} \code{[n_pop x n_regions]}
 #'     \item \code{init_F} and \code{dmr} \code{[n_regions x n_seas x n_fish_fleets]}
 #'     \item \code{fish_sel} and \code{ret_sel} \code{[n_pop x n_regions x n_seas x n_ages x
 #'       n_fish_fleets]}
 #'     \item \code{sgl_seas_spawning_movement} \code{[n_pop x n_regions x n_regions x n_ages]},
-#'       under natal homing with one season
+#'       under natal homing
 #'   }
 #' @param bh_rec_opt Former name of \code{srr_opt} (default = \code{NULL}). Supplying it gives
 #'   a warning and it is used as \code{srr_opt}, while supplying both is an error.
@@ -167,6 +173,12 @@
 #'       Baranov equation
 #'   }
 #'   Should match the timing the reference points were derived under.
+#' @param move_steps Seasons split into steps under \code{move_timing = 2} (default =
+#'   \code{NULL}, none), a list with each step's season and share of it (\code{seas},
+#'   \code{len}, as in a fit's \code{data$move_step_dat}, from \code{\link{make_move_steps}}) and
+#'   its rates (\code{Mrate}, as in a fit's \code{rep$Mrate_step} over the projection years, laid
+#'   out like \code{Mrate} with the steps in place of the seasons). Each season then moves
+#'   through its steps in order, as in the fit; \code{Mrate} is still needed.
 #' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
 #'   (default = \code{0}). \code{0} uses \code{Matrix::expm}, while \code{n >= 1} uses
 #'   \code{n} implicit backward Euler substeps. See \code{\link{mat_exp}}.
@@ -296,6 +308,7 @@ Do_Population_Projection <- function(
   ret_sel = array(1, dim = c(n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes, n_fish_fleets)),
   Movement,
   sgl_seas_spawning_movement = NULL,
+  use_spawning_movement = NULL,
   stray_rate = NULL,
   f_ref_pt = NULL,
   b_ref_pt = NULL,
@@ -323,7 +336,8 @@ Do_Population_Projection <- function(
   expm_nsub = 0,
   rec_devs = NULL,
   naa_devs = NULL,
-  F_constraint = NULL
+  F_constraint = NULL,
+  move_steps = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -334,6 +348,12 @@ Do_Population_Projection <- function(
     if(!is.null(srr_opt)) stop("Supply either srr_opt or the deprecated bh_rec_opt, not both.")
     warning("'bh_rec_opt' is deprecated and will be removed; use 'srr_opt'. It now holds the Ricker as well, so the bh_ prefix no longer describes it.", call. = FALSE)
     srr_opt <- bh_rec_opt
+  }
+
+  # seasons split into steps, under move_timing = 2 only
+  if(move_timing != 2) move_steps <- NULL
+  if(!is.null(move_steps) && dim(move_steps$Mrate)[5] != length(move_steps$len)) {
+    stop("move_steps$Mrate has ", dim(move_steps$Mrate)[5], " steps but move_steps$len has ", length(move_steps$len), ".")
   }
 
   # Error Checking ----------------------------------------------------------
@@ -356,23 +376,33 @@ Do_Population_Projection <- function(
     if(any(!is.finite(naa_devs_values)) || any(naa_devs_values < 0)) stop("naa_devs holds negative or non-finite values. They multiply numbers at age, so they should be positive.")
   }
 
-  # constraints on the rule's F: one function, or a list applied in order
+  # constraints on the rule's F, one function, or a list applied in order
   if(!is.null(F_constraint)) {
     if(is.function(F_constraint)) F_constraint <- list(F_constraint)
     if(!is.list(F_constraint) || length(F_constraint) == 0) stop("F_constraint should be a function (F, state), or a list of them applied in order. See catch_cap() and catch_stability().")
-    for(i in seq_along(F_constraint)) if(!is.function(F_constraint[[i]])) stop(paste0("F_constraint[[", i, "]] is not a function. Each constraint is a function (F, state); see catch_cap() and catch_stability()."))
+    for(i in seq_along(F_constraint)) {
+      if(!is.function(F_constraint[[i]])) stop(paste0("F_constraint[[", i, "]] is not a function. Each constraint is a function (F, state); see catch_cap() and catch_stability()."))
+    } # end i loop
   }
 
   # inverse gauss recruitment draws at random, so it cannot be differentiated through and would give a wrong gradient
   # rather than an error; refuse it when the projection runs inside the model
-  if(recruitment_opt == "inv_gauss" && any(vapply(list(f_ref_pt, catch_input, terminal_NAA, terminal_F, fish_sel, natmort, WAA), inherits, logical(1), "advector"))) {
-    stop("recruitment_opt = 'inv_gauss' draws recruitment at random, which has no derivative. Inside the model, use 'mean_rec', 'bh_rec' or 'ricker_rec'.")
-  }
+  if(recruitment_opt == "inv_gauss") {
+    inside_model <- inherits(f_ref_pt, "advector") ||
+      inherits(catch_input, "advector") ||
+      inherits(terminal_NAA, "advector") ||
+      inherits(terminal_F, "advector") ||
+      inherits(fish_sel, "advector") ||
+      inherits(natmort, "advector") ||
+      inherits(WAA, "advector")
+    if(inside_model) stop("recruitment_opt = 'inv_gauss' draws recruitment at random, which has no derivative. If doing projections inside the model, use 'mean_rec', 'bh_rec' or 'ricker_rec'.")
+  } # end if inverse gaussian recruitment
 
   # Backwards compatibility for seasonal natural mortality ...
   natmort <- expand_natmort_seasons(natmort, n_seas)
-  if(!is.null(srr_opt) && !is.null(srr_opt$natmort))
+  if(!is.null(srr_opt) && !is.null(srr_opt$natmort)) {
     srr_opt$natmort <- expand_natmort_seasons(srr_opt$natmort, n_seas, seas_dim = 3, n_dim = 4)
+  }
 
 
   # Set up for catch stuff
@@ -446,7 +476,11 @@ Do_Population_Projection <- function(
       seas_share[r,seas] <- seas_tot / sum(terminal_F[r,,])
       # a season the terminal year did not fish gets a zero share, so leave the split at zero rather
       # than dividing by zero
-      if(ad_value(seas_tot) > 0) for(f in 1:n_fish_fleets) fratio_fleet[r,seas,f] <- terminal_F[r,seas,f] / seas_tot
+      if(ad_value(seas_tot) > 0) {
+        for(f in 1:n_fish_fleets) {
+          fratio_fleet[r,seas,f] <- terminal_F[r,seas,f] / seas_tot
+        } # end f loop
+      }
     } # end seas loop
   } # end r loop
 
@@ -507,6 +541,7 @@ Do_Population_Projection <- function(
     t_spawn = t_spawn,
     spawn_seas = spawn_seas,
     sgl_seas_spawning_movement = sgl_seas_spawning_movement,
+    use_spawning_movement = use_spawning_movement,
     natal_region = natal_region,
     stray_rate = stray_rate,
     sexratio = sexratio,
@@ -514,7 +549,8 @@ Do_Population_Projection <- function(
     age0_rec = age0_rec,
     srr_opt = srr_opt,
     rec_devs = rec_devs,
-    naa_devs = naa_devs
+    naa_devs = naa_devs,
+    move_steps = move_steps
   )
 
   for(y in 1:n_proj_yrs) {
@@ -533,13 +569,21 @@ Do_Population_Projection <- function(
 
                         "inv_gauss" = { # if inverse gaussian, one draw per population and region
                           draws <- array(0, dim = c(n_pop, n_regions))
-                          for(r in 1:n_regions) for(p in 1:n_pop) draws[p,r] <- rinvgauss_rec(1, recruitment[p, r, ])
+                          for(r in 1:n_regions) {
+                            for(p in 1:n_pop) {
+                              draws[p,r] <- rinvgauss_rec(1, recruitment[p, r, ])
+                            } # end p loop
+                          } # end r loop
                           draws
                         },
 
                         "mean_rec" = { # if mean recruitment, averaged per population and region
                           means <- array(0, dim = c(n_pop, n_regions))
-                          for(r in 1:n_regions) for(p in 1:n_pop) means[p,r] <- mean(recruitment[p, r, ])
+                          for(r in 1:n_regions) {
+                            for(p in 1:n_pop) {
+                              means[p,r] <- mean(recruitment[p, r, ])
+                            } # end p loop
+                          } # end r loop
                           means
                         },
 
@@ -553,6 +597,7 @@ Do_Population_Projection <- function(
                                               rec_dd = srr_opt$rec_dd,
                                               n_pop = n_pop,
                                               sgl_seas_spawning_movement = srr_opt$sgl_seas_spawning_movement,
+                                              use_spawning_movement = use_spawning_movement,
                                               natal_region = natal_region,
                                               y = y + dim(srr_opt$SSB)[3],
                                               rec_lag = srr_opt$rec_lag,
@@ -572,6 +617,7 @@ Do_Population_Projection <- function(
                                               Movement = srr_opt$Movement,
                                               # unfished spawning biomass must use the same movement timing as the projection, so pass both on
                                               Mrate = srr_opt$Mrate,
+                                       move_steps = srr_opt$move_steps, # each step's rates and the steps, if seasons are split
                                               stray_rate = srr_opt$stray_rate,
                                               do_recruits_move = do_recruits_move,
                                               t_spawn = t_spawn,
@@ -699,27 +745,29 @@ Do_Population_Projection <- function(
 
         # Project F using HCR and reference points -----------------------------------------------------
         if(fmort_rule == 'HCR') {
-          if(is.null(hcr_state))
+          if(is.null(hcr_state)) {
             proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,r,y]),
                                           frp = f_ref_pt[r,y],
                                           brp = sum(b_ref_pt[,r,y]))
-          else
+          } else {
             proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,r,y]),
                                           frp = f_ref_pt[r,y],
                                           brp = sum(b_ref_pt[,r,y]),
                                           state = c(hcr_state, list(r = r)))
+          }
         }
 
         if(fmort_rule == 'HCR_global') {
-          if(is.null(hcr_state))
+          if(is.null(hcr_state)) {
             proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,,y]),
                                           frp = f_ref_pt[r,y],
                                           brp = sum(b_ref_pt[,,y]))
-          else
+          } else {
             proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,,y]),
                                           frp = f_ref_pt[r,y],
                                           brp = sum(b_ref_pt[,,y]),
                                           state = c(hcr_state, list(r = r)))
+          }
         }
 
         # Project F using User Inputs ---------------------------------------------
@@ -807,7 +855,8 @@ bind_proj_SSB <- function(hist, proj) {
   out[,,(n_hist + 1):(n_hist + n_proj)] <- proj
 
   return(out)
-}
+
+} # end function
 
 
 #' Run one projection year at a given fishing mortality
@@ -828,7 +877,7 @@ bind_proj_SSB <- function(hist, proj) {
 #'   loop from this year's spawning biomass.
 #' @param proj_NAA,proj_NAA0,proj_ZAA,proj_ret_FAA,proj_disc_FAA,proj_tot_FAA,proj_CAA,proj_DAA,proj_Catch,proj_SSB,proj_Dynamic_SSB0,proj_eff_SSB,proj_Total_Biom
 #'   Projection arrays, as built in \code{Do_Population_Projection}.
-#' @param n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets,fish_sel,ret_sel,dmr,natmort,seasdur,Movement,Mrate,move_timing,expm_nsub,do_recruits_move,WAA,MatAA,WAA_fish,t_spawn,spawn_seas,sgl_seas_spawning_movement,natal_region,stray_rate,sexratio,rec_seas_prop,srr_opt,rec_devs,naa_devs
+#' @param n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets,fish_sel,ret_sel,dmr,natmort,seasdur,Movement,Mrate,move_timing,expm_nsub,do_recruits_move,WAA,MatAA,WAA_fish,t_spawn,spawn_seas,sgl_seas_spawning_movement,natal_region,stray_rate,sexratio,rec_seas_prop,srr_opt,rec_devs,naa_devs,use_spawning_movement
 #'   Projection inputs, as in \code{\link{Do_Population_Projection}}.
 #'
 #' @return A named list of the projection arrays, updated through year \code{y}.
@@ -848,12 +897,15 @@ run_proj_year <- function(y,
                           WAA, MatAA, WAA_fish, t_spawn, spawn_seas,
                           sgl_seas_spawning_movement, natal_region, stray_rate,
                           sexratio, rec_seas_prop, age0_rec, srr_opt,
-                          expm_nsub = 0, rec_devs = NULL, naa_devs = NULL) {
+                          expm_nsub = 0, rec_devs = NULL, naa_devs = NULL, use_spawning_movement = NULL, move_steps = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  if(is.null(move_steps)) move_steps <- list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+
   for(seas in 1:n_seas) {
+    step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
     # insert seasonal recruits already known from earlier this year.
     # under age0_rec spawn_seas generates and inserts its own share below
@@ -884,11 +936,11 @@ run_proj_year <- function(y,
           # Get Total Mortality at Age
           for(p in 1:n_pop) {
             proj_ZAA[p,r,y,seas,a,s] <- (natmort[p,r,y,seas,a,s] * seasdur[seas]) + sum(proj_tot_FAA[p,r,y,seas,a,s,])
-          }
+          } # end p loop
 
         } # end s loop
       } # end a loop
-    }
+    } # end r loop
 
     # Movement Processes ------------------------------------------------------
     # Only apply movement if more than 1 region, or if y > 1 (because terminal proj_NAA already has movement applied).
@@ -898,13 +950,29 @@ run_proj_year <- function(y,
         # Recruits don't move
         if(do_recruits_move == 0) {
           # Apply movement after ageing processes - start movement at age 2
-          for(a in 2:n_ages) for(s in 1:n_sexes) proj_NAA[p,,y,seas,a,s] = t(proj_NAA[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # fished
-          for(a in 2:n_ages) for(s in 1:n_sexes) proj_NAA0[p,,y,seas,a,s] = t(proj_NAA0[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # unfished
+          for(a in 2:n_ages) {
+            for(s in 1:n_sexes) {
+              proj_NAA[p,,y,seas,a,s] = t(proj_NAA[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # fished
+            } # end s loop
+          } # end a loop
+          for(a in 2:n_ages) {
+            for(s in 1:n_sexes) {
+              proj_NAA0[p,,y,seas,a,s] = t(proj_NAA0[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # unfished
+            } # end s loop
+          } # end a loop
         } # end if recruits don't move
         # Recruits move here
         if(do_recruits_move == 1) {
-          for(a in 1:n_ages) for(s in 1:n_sexes) proj_NAA[p,,y,seas,a,s] = t(proj_NAA[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # fished
-          for(a in 1:n_ages) for(s in 1:n_sexes) proj_NAA0[p,,y,seas,a,s] = t(proj_NAA0[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # unfished
+          for(a in 1:n_ages) {
+            for(s in 1:n_sexes) {
+              proj_NAA[p,,y,seas,a,s] = t(proj_NAA[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # fished
+            } # end s loop
+          } # end a loop
+          for(a in 1:n_ages) {
+            for(s in 1:n_sexes) {
+              proj_NAA0[p,,y,seas,a,s] = t(proj_NAA0[p,,y,seas,a,s]) %*% Movement[p,,,y,seas,a,s] # unfished
+            } # end s loop
+          } # end a loop
         }
       } # end p loop
     } # only compute if spatial
@@ -937,7 +1005,9 @@ run_proj_year <- function(y,
         Mrate = Mrate,
         move_timing = move_timing,
         do_recruits_move = do_recruits_move,
-        expm_nsub = expm_nsub
+        expm_nsub = expm_nsub,
+        use_spawning_movement = use_spawning_movement,
+        move_steps = move_steps
       )
       proj_SSB[,, y] <- biom$SSB_y
       proj_Dynamic_SSB0[,,y] <- biom$Dynamic_SSB0_y
@@ -950,6 +1020,7 @@ run_proj_year <- function(y,
                                        rec_dd = srr_opt$rec_dd,
                                        n_pop = n_pop,
                                        sgl_seas_spawning_movement = srr_opt$sgl_seas_spawning_movement,
+                                       use_spawning_movement = use_spawning_movement,
                                        natal_region = natal_region,
                                        y = y + dim(srr_opt$SSB)[3],
                                        rec_lag = srr_opt$rec_lag,
@@ -969,6 +1040,7 @@ run_proj_year <- function(y,
                                        Movement = srr_opt$Movement,
                                        # unfished spawning biomass must use the same movement timing as the projection, so pass both on
                                        Mrate = srr_opt$Mrate,
+                                       move_steps = srr_opt$move_steps, # each step's rates and the steps, if seasons are split
                                        stray_rate = srr_opt$stray_rate,
                                        do_recruits_move = do_recruits_move,
                                        t_spawn = t_spawn,
@@ -995,8 +1067,12 @@ run_proj_year <- function(y,
         # known, so move age 1 now when recruits move from birth (only needed under move_timing = 0 since acocunted for later on)
         if(do_recruits_move == 1 && n_regions > 1 && move_timing == 0) {
           for(p in 1:n_pop) {
-            for(s in 1:n_sexes) proj_NAA[p,,y,seas,1,s] = t(proj_NAA[p,,y,seas,1,s]) %*% Movement[p,,,y,seas,1,s]
-            for(s in 1:n_sexes) proj_NAA0[p,,y,seas,1,s] = t(proj_NAA0[p,,y,seas,1,s]) %*% Movement[p,,,y,seas,1,s]
+            for(s in 1:n_sexes) {
+              proj_NAA[p,,y,seas,1,s] = t(proj_NAA[p,,y,seas,1,s]) %*% Movement[p,,,y,seas,1,s]
+            } # end s loop
+            for(s in 1:n_sexes) {
+              proj_NAA0[p,,y,seas,1,s] = t(proj_NAA0[p,,y,seas,1,s]) %*% Movement[p,,,y,seas,1,s]
+            } # end s loop
           } # end p loop
         }
 
@@ -1018,15 +1094,23 @@ run_proj_year <- function(y,
       pstep_NAA0 <- array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
 
       # Advance fish throughout the season
-      for(p in 1:n_pop) for(a in 1:n_ages) for(s in 1:n_sexes) {
-        moves <- (do_recruits_move == 1 || a > 1)
-        Mv <- if(moves) Movement[p,,,y,seas,a,s] else diag(n_regions)
-        Qv <- if(moves) Mrate[p,,,y,seas,a,s] else matrix(0, n_regions, n_regions)
-        pstep_NAA[p,,a,s] <- advance_seas(proj_NAA[p,,y,seas,a,s], Mv, proj_ZAA[p,,y,seas,a,s],
-                                          Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-        pstep_NAA0[p,,a,s] <- advance_seas(proj_NAA0[p,,y,seas,a,s], Mv, natmort[p,,y,seas,a,s] * seasdur[seas],
-                                           Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-      }
+      for(p in 1:n_pop) {
+        for(a in 1:n_ages) {
+          for(s in 1:n_sexes) {
+            moves <- (do_recruits_move == 1 || a > 1)
+            tmp_move <- if(moves) Movement[p,,,y,seas,a,s] else diag(n_regions)
+            if(moves) {
+              tmp_rate <- move_steps$Mrate[p,,,y,step_idx,a,s]
+            } else {
+              tmp_rate <- array(0, c(n_regions, n_regions, length(step_idx)))
+            }
+            pstep_NAA[p,,a,s] <- advance_seas(proj_NAA[p,,y,seas,a,s], tmp_move, proj_ZAA[p,,y,seas,a,s],
+                                              tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+            pstep_NAA0[p,,a,s] <- advance_seas(proj_NAA0[p,,y,seas,a,s], tmp_move, natmort[p,,y,seas,a,s] * seasdur[seas],
+                                               tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+          } # end s loop
+        } # end a loop
+      } # end p loop
     }
 
     # Input fish into seasonal containers / fish at the end of the season / year
@@ -1053,7 +1137,7 @@ run_proj_year <- function(y,
       }
     }
 
-    # Derive Biomass (age0_rec: already computed above, before mortality/ageing),
+    # Derive Biomass (age0_rec was already computed above, before mortality/ageing),
     if(seas == spawn_seas && !age0_rec) {
       biom <- compute_biom_y(
         y = y, # projection year
@@ -1078,7 +1162,9 @@ run_proj_year <- function(y,
         Mrate = Mrate,
         move_timing = move_timing,
         do_recruits_move = do_recruits_move,
-        expm_nsub = expm_nsub
+        expm_nsub = expm_nsub,
+        use_spawning_movement = use_spawning_movement,
+        move_steps = move_steps
       )
       proj_SSB[,, y] <- biom$SSB_y
       proj_Dynamic_SSB0[,,y] <- biom$Dynamic_SSB0_y
@@ -1094,7 +1180,8 @@ run_proj_year <- function(y,
         for(a in 1:n_ages) {
           for(s in 1:n_sexes) {
             proj_NAA_int[p,,a,s] <- integrate_seas_abundance(proj_NAA[p,,y,seas,a,s], proj_ZAA[p,,y,seas,a,s],
-                                                             Mrate[p,,,y,seas,a,s], seasdur[seas], expm_nsub = expm_nsub)
+                                                             move_steps$Mrate[p,,,y,step_idx,a,s],
+                                                             seasdur[seas], expm_nsub = expm_nsub, len = move_steps$len[step_idx])
           } # end s loop
         } # end a loop
       } # end p loop
@@ -1107,7 +1194,7 @@ run_proj_year <- function(y,
           for(a in 1:n_ages) {
             for(s in 1:n_sexes) {
               if(move_timing == 2) {
-                # Spatial Baranov: fish redistribute among regions while dying, so catch uses the season-integrated abundance rather than N (1 - exp(-Z)) / Z
+                # Spatial Baranov, where fish redistribute among regions while dying, so catch uses the season-integrated abundance rather than N (1 - exp(-Z)) / Z
                 proj_CAA[p,r,y,seas,a,s,f] <- proj_ret_FAA[p,r,y,seas,a,s,f] * proj_NAA_int[p,r,a,s]
                 proj_DAA[p,r,y,seas,a,s,f] <- proj_disc_FAA[p,r,y,seas,a,s,f] * proj_NAA_int[p,r,a,s]
               } else {
@@ -1158,7 +1245,7 @@ run_proj_year <- function(y,
 #' @noRd
 build_proj_F <- function(F_reg, F_base, seas_profile) {
   return(F_base + as.vector(F_reg) * seas_profile) # note that F_reg goes down columns, so F_reg[r] scales row r
-}
+} # end function
 
 
 #' Catch by region and season at a trial F
@@ -1175,15 +1262,18 @@ proj_catch_at_F <- function(F_y, y, state, tmp_rec, proj_args) {
 
   "[<-" <- RTMB::ADoverload("[<-") # keeps catch on the tape when solve_proj_F_catch tapes it
 
-  yr <- do.call(run_proj_year, c(list(y = y, F_y = F_y, tmp_rec = tmp_rec), state, proj_args))
+  tmp_yr <- do.call(run_proj_year, c(list(y = y, F_y = F_y, tmp_rec = tmp_rec), state, proj_args))
 
   catch_mat <- array(0, dim = c(proj_args$n_regions, proj_args$n_seas))
   for(r in 1:proj_args$n_regions) {
-    for(seas in 1:proj_args$n_seas) catch_mat[r,seas] <- sum(yr$proj_Catch[,r,y,seas,])
+    for(seas in 1:proj_args$n_seas) {
+      catch_mat[r,seas] <- sum(tmp_yr$proj_Catch[,r,y,seas,])
+    } # end seas loop
   } # end r loop
 
   return(catch_mat)
-}
+
+} # end function
 
 
 #' Catch by region for the season (or year) a target is set on
@@ -1197,7 +1287,7 @@ proj_catch_at_F <- function(F_y, y, state, tmp_rec, proj_args) {
 proj_target_catch <- function(catch_mat, target_seas) {
   if(is.null(target_seas)) return(rowSums(catch_mat))
   return(catch_mat[, target_seas])
-}
+} # end function
 
 
 #' Newton solve of log F against log catch targets
@@ -1382,6 +1472,7 @@ refine_proj_F_catch <- function(sol, y, target, seas_profile, F_base, target_sea
   F_reg[free] <- exp(theta)
 
   return(F_reg)
+
 } # end refine_proj_F_catch
 
 

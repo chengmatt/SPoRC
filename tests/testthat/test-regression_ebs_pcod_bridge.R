@@ -131,7 +131,7 @@ test_that("EBS Pacific cod bridges to the 2024 Stock Synthesis assessment at its
   ramp_r <- sum(r$bias_ramp[est_r])
   ramp_i <- sum(r$init_bias_ramp[est_i] * use_i[est_i])
 
-  # recruitment: SPoRC's half ramp on log(sigmaR) restated as the assessment's whole ramp
+  # recruitment is SPoRC's half ramp on log(sigmaR) restated as the assessment's whole ramp
   rec <- sum(r$Rec_nLL) - length(est_r) * c2pi - 0.5 * ramp_r * lsr +
     sum(r$Init_Rec_nLL) - sum(use_i[est_i]) * (lsr + c2pi) + (ramp_r + ramp_i) * lsr
   expect_lt(pct(rec, L["Recruitment", "values"]), 1e-2)

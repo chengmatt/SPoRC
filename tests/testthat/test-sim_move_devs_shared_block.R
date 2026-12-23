@@ -1,4 +1,4 @@
-# Movement deviations in the operating model when both movement pairs share one process error: each pair still
+# Movement deviations in the operating model when both movement pairs share one process error, where each pair still
 # takes its own draw at the shared sd (within 10 pct over 400 replicates), and movement is rebuilt from the draw of
 # both pairs (1e-12).
 

@@ -61,7 +61,7 @@ test_that("fitting the same dsem gives the dsem package's estimates", {
   ctl <- dsem::dsem_control(quiet = TRUE, getsd = FALSE, gmrf_parameterization = "full", use_REML = FALSE)
   theirs <- suppressWarnings(dsem::dsem(sem = sem, tsdata = xy, family = fam, estimate_mu = vars, control = ctl))
 
-  # ours: the same density taped by RTMB and minimized the same way. dsem holds the sds themselves in
+  # ours is the same density taped by RTMB and minimized the same way. dsem holds the sds themselves in
   # beta_z, so ours are exponentiated for the comparison
   m <- read_dsem_arrows(sem, vars)
   cells <- get_dsem_cells(m, n_t)

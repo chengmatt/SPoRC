@@ -92,7 +92,7 @@
 #'   \code{refpt_what}.
 #' @param sex_ratio_f Female proportion of recruits used in the per-recruit calculations
 #'   for the reference points \code{[n_pop x n_regions]} (default = \code{NULL}). When
-#'   \code{NULL}, it is taken from the model: the recruitment sex ratio averaged over the
+#'   \code{NULL}, it is taken from the model, as the recruitment sex ratio averaged over the
 #'   last \code{n_avg_yrs} years in a two-sex model, or 0.5 in a single-sex model.
 #' @param is_discard_fleet Indicator for whether each fishery fleet's catch is discarded
 #'   rather than landed, length \code{n_fish_fleets} (default = \code{NULL}, all \code{0}).
@@ -293,7 +293,9 @@ Setup_Mod_Projection <- function(input_list,
     if(!is.null(F_constraint)) {
       if(is.function(F_constraint)) F_constraint <- list(F_constraint)
       if(!is.list(F_constraint) || length(F_constraint) == 0) stop("F_constraint should be a function (F, state), or a list of them applied in order. See catch_cap() and catch_stability().")
-      for(i in seq_along(F_constraint)) if(!is.function(F_constraint[[i]])) stop("F_constraint[[", i, "]] is not a function. Each constraint is a function (F, state); see catch_cap() and catch_stability().")
+      for(i in seq_along(F_constraint)) {
+        if(!is.function(F_constraint[[i]])) stop("F_constraint[[", i, "]] is not a function. Each constraint is a function (F, state); see catch_cap() and catch_stability().")
+      } # end i loop
     }
 
     # mean recruitment years, as Get_Reference_Points reads them
@@ -351,12 +353,16 @@ Setup_Mod_Projection <- function(input_list,
 
   # Print Messages ----------------------------------------------------------
 
-  if(n_proj_yrs == 0) collect_message("Projection inside the model is off")
-  else {
+  if(n_proj_yrs == 0) {
+    collect_message("Projection inside the model is off")
+  } else {
     collect_message("Projection inside the model: ", n_proj_yrs, " years, fishing mortality from ", f_opt)
     if(f_code %in% c(3, 4)) {
-      if(is.null(hcr_function)) collect_message("Rule: none, every year fished at the F reference point")
-      else collect_message("Rule: ", if(identical(hcr_function, hcr_threshold)) "the threshold rule, hcr_threshold" else "given", ", reading ", hcr_scope, " spawning biomass")
+      if(is.null(hcr_function)) {
+        collect_message("Rule: none, every year fished at the F reference point")
+      } else {
+        collect_message("Rule: ", if(identical(hcr_function, hcr_threshold)) "the threshold rule, hcr_threshold" else "given", ", reading ", hcr_scope, " spawning biomass")
+      }
     }
     if(f_code == 4) collect_message("Reference point ", refpt_what, " (", refpt_type, ") solved inside the model, refined with ", refpt_newton_steps, " Newton steps; female share of recruits ",
                                     if(is.null(sex_ratio_f)) "from the model" else "given")
@@ -372,7 +378,11 @@ Setup_Mod_Projection <- function(input_list,
     if(has_state) collect_message("Numbers at age state: ", c("the fit's projected innovations", "the terminal state advanced with none")[naa_code])
   }
 
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
 

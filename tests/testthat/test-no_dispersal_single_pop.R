@@ -23,7 +23,7 @@ test_that("one population no_dispersal runs and matches the share fixed by hand"
   expect_equal(obj_nd$fn(obj_nd$par), obj_hand$fn(obj_hand$par), tolerance = 1e-12)
   expect_equal(as.vector(obj_nd$gr(obj_nd$par)), as.vector(obj_hand$gr(obj_hand$par)), tolerance = 1e-12)
 
-  # no region is skipped: the shared deviations split one penalty across every region
+  # no region is skipped, since the shared deviations split one penalty across every region
   expect_equal(sum(rep_nd$Rec_nLL), sum(rep_hand$Rec_nLL), tolerance = 1e-12)
   expect_equal(sum(rep_nd$Init_Rec_nLL), sum(rep_hand$Init_Rec_nLL), tolerance = 1e-12)
   expect_true(all(rep_nd$Rec_nLL[1, -1, ] != 0))

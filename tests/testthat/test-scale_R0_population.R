@@ -1,5 +1,5 @@
 # Multiplying unfished recruitment by k multiplies numbers, biomass, catch and indices by k and leaves every
-# ratio alone (1e-10): depletion, selectivity, fishing mortality and the composition likelihoods.
+# ratio alone (1e-10), i.e. depletion, selectivity, fishing mortality and the composition likelihoods.
 # Fishing mortality is a parameter here, so a larger stock is fished at the same rate.
 
 # Setup ----------------------------------------------------------------------

@@ -1,4 +1,4 @@
-# The 3D precision matrix over age, year and cohort: square, symmetric and positive definite
+# The 3D precision matrix over age, year and cohort, which is square, symmetric and positive definite
 # under both variance forms, and the correlations putting entries where they belong.
 
 library(SPoRC)
@@ -88,7 +88,7 @@ test_that("Get_3d_precision works", {
     expect_gt(Matrix::nnzero(Qac), Matrix::nnzero(Qa))
   })
 
-  # Axis wiring: each partial correlation reaches its own neighbor
+  # Axis wiring, where each partial correlation reaches its own neighbor
   test_that("pcorr_age links age-adjacent nodes and pcorr_year year-adjacent nodes", {
     n_ages <- 3
     n_yrs <- 4

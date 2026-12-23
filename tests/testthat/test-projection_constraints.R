@@ -1,4 +1,4 @@
-# Constraints on the fishing mortality a control rule or input gives the projection: a catch cap and a
+# Constraints on the fishing mortality a control rule or input gives the projection, i.e. a catch cap and a
 # stability band, applied through F_constraint. Realized catch is checked at 1e-4 relative, the solver's
 # own tolerance, and year 1 is never constrained since it replays the terminal year.
 
@@ -143,7 +143,7 @@ test_that("constraints apply in the order given, so the last one is the one resp
 
 test_that("the constructors invert a known catch, skip what cannot bind, and refuse bad settings", {
 
-  # a stand-in for the projection's state: catch rises linearly in F, so a target is easy to invert
+  # a stand-in for the projection's state, where catch rises linearly in F, so a target is easy to invert
   state <- list(y = 2, F_rule = c(0.1, 0.2), last_catch = c(0, 50),
                 catch_at_F = function(F) 100 * F,
                 F_at_catch = function(target, F) ifelse(is.na(target), F, target / 100))
@@ -153,7 +153,7 @@ test_that("the constructors invert a known catch, skip what cannot bind, and ref
   expect_equal(catch_cap(15)(F, state), c(0.1, 0.15)) # region 2 over, lowered to 15
   expect_equal(catch_cap(24, scope = "global")(F, state), c(0.08, 0.16)) # total 30 to 24, shares kept
   expect_equal(catch_cap(c(100, 15))(F, state), c(0.1, 0.15)) # one cap per region
-  cap_by_year <- matrix(c(100, 100, 5, 100), nrow = 2) # year 2: region 1 capped at 5
+  cap_by_year <- matrix(c(100, 100, 5, 100), nrow = 2) # year 2 has region 1 capped at 5
   expect_equal(catch_cap(cap_by_year)(F, state), c(0.05, 0.2))
 
   # region 1 took nothing last year so its band is open; region 2 is below 80 percent of 50 and is raised to 40

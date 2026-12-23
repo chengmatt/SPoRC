@@ -1,4 +1,4 @@
-# Checks the diagonal variance form: an sd line is the marginal sd, so the innovation sd is the AR1 closed
+# Checks the diagonal variance form, where an sd line is the marginal sd, so the innovation sd is the AR1 closed
 # form, every cell's variance comes back at its sd line squared, the density is the dense MVN, and the refusals.
 
 # I - B as a dense numeric matrix from the cell table, and the grid's covariance A diag(v) t(A) from per-cell sds
@@ -66,7 +66,7 @@ test_that("with paths between series every cell still comes back at its own sd l
   # the recruitment innovation shrinks as the paths take up more of the spread
   parts <- get_dsem_matrices(beta, ln_sd, diag_model, cells)
   sd_rec <- as.numeric(parts$sd_cell)[n_yrs + 1:n_yrs]
-  expect_equal(sd_rec[1], sqrt(0.65^2 - 0.4^2 * 0.9^2), tolerance = 1e-12) # year one: only the lag-zero path into it
+  expect_equal(sd_rec[1], sqrt(0.65^2 - 0.4^2 * 0.9^2), tolerance = 1e-12) # in year one, only the lag-zero path into it
   expect_lt(sd_rec[n_yrs], sd_rec[1])
 
   # the density matches the dense MVN from the solved innovation variances
@@ -138,7 +138,7 @@ test_that("in a fit the linked recruitment correction is half the sd line square
   expect_false(isTRUE(all.equal(out_diag$fn, out_cond$fn)))
 
   expect_equal(as.numeric(out_diag$margvar[,2]), rep(0.7^2, n_yrs), tolerance = 1e-10)
-  expect_equal(as.numeric(out_cond$margvar[1,2]), 0.5^2 * 1 + 0.7^2, tolerance = 1e-10) # year one: the factor's own sd
+  expect_equal(as.numeric(out_cond$margvar[1,2]), 0.5^2 * 1 + 0.7^2, tolerance = 1e-10) # in year one, the factor's own sd
   expect_equal(as.numeric(out_cond$margvar[n_yrs,2]), 0.5^2 / (1 - 0.6^2) + 0.7^2, tolerance = 1e-3) # settled
 
 })

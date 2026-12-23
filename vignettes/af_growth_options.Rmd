@@ -152,7 +152,7 @@ input_list <- Setup_Mod_Biologicals(
   input_list = input_list,
   WAA = NULL, MatAA = MatAA, AgeingError = dat$AgeingError,
   M_spec = "fix", Fixed_natmort = array(0.3866, dim = c(1, n_reg, n_yrs, n_ages, n_sex)),
-  fit_lengths = 1, SizeAgeTrans = NA,
+  fit_lengths = 1, SizeAgeTrans = NULL,
   growth_model = "vb_schnute",
   ln_growth_pars = array(log(c(L1 = 14, L2 = 100, K = 0.12, CV1 = 0.15, CV2 = 0.08)),
                          dim = c(1, n_reg, n_sex, 5)),
@@ -162,7 +162,7 @@ input_list <- Setup_Mod_Biologicals(
 )
 ```
 
-Here, `WAA = NULL` and `SizeAgeTrans = NA`, since both are built from growth.
+Here, `WAA = NULL` and `SizeAgeTrans = NULL`, since both are built from growth.
 The following sections change one argument of this call at a time, where `...`
 is the rest of the call.
 

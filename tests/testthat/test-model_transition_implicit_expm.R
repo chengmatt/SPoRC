@@ -1,5 +1,5 @@
 # The implicit option swaps the matrix exponential for (I - A/n)^-n, which every continuous
-# movement operator routes through. Three things make that safe: no substeps is bit for bit the
+# movement operator routes through. Three things make that safe, i.e. no substeps is bit for bit the
 # exponential, the operator keeps non-negative fractions and exact abundance, and it converges.
 
 library(SPoRC)
@@ -65,7 +65,7 @@ test_that("the implicit operator stays non-negative and converges to the exponen
     expect_true(min(E) >= 0, label = sprintf("non-negative at nsub = %d", nsub))
     max(abs(E - ref))
   })
-  # first order in 1/n: each 4x increase in substeps must cut the error, and the
+  # first order in 1/n, so each 4x increase in substeps must cut the error, and the
   # ratio must approach 4 rather than stalling
   expect_true(all(diff(errs) < 0))
   expect_gt(errs[1] / errs[5], 50)
@@ -74,7 +74,7 @@ test_that("the implicit operator stays non-negative and converges to the exponen
 
 test_that("implicit movement fractions are exactly column-stochastic without mortality", {
   # Get_Movement exponentiates a pure generator, so the approximation must not leak
-  # abundance: (I - Q/n)^-1 is the resolvent, which is stochastic for any n.
+  # abundance, since (I - Q/n)^-1 is the resolvent, which is stochastic for any n.
   n <- 6
   m <- make_A(n, rep(0, n), seed = 14)
   for (nsub in c(0, 1, 4, 32)) {

@@ -445,7 +445,7 @@ test_that("packed and evaluated, a multinomial conditioned on the release matche
   res <- run_internal(d)
   total_nLL <- res$obj$fn(res$obj$par)
 
-  # manual: discrete dmultinom on each event's packed group vs. renormalized
+  # by hand, discrete dmultinom on each event's packed group vs. renormalized
   # predicted proportions (with the same non-recap tail)
   manual_nLL <- 0
   for (ry in 1:2) {
@@ -544,7 +544,7 @@ test_that("packed and evaluated, a Dirichlet-multinomial on the recapture matche
     idx <- if (ry == 1) 1:2 else 3:4
     tr  <- pack$vec[idx]
 
-    # N matches fitting/eval_tag_osa: raw recapture total (not sum(tr) of rounded counts)
+    # N matches fitting/eval_tag_osa, i.e. the raw recapture total (not sum(tr) of rounded counts)
     n_recap <- sum(d$obs_conv_tag_fish_recap[ry, 1, 1, 1, , 1, 1, 1] + d$addtotag)
 
     manual_nLL <- manual_nLL - ddirmult_osa(

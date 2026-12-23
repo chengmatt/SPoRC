@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Reference point entry point: Get_Reference_Points picks a solver from the spatial structure and
+# Reference point entry point. Get_Reference_Points picks a solver from the spatial structure and
 # the requested quantity, then optim_ref_pts runs it as its own small RTMB problem.
 
 # Reference Point Solver ----------------------------------------------------
@@ -31,7 +31,7 @@ optim_ref_pts <- function(model_name, data_list, pars_list) {
   tmp_obj$rep <- tmp_obj$report(tmp_obj$env$last.par.best) # get report
   tmp_obj$sd_rep <- sdreport(tmp_obj)
   return(tmp_obj)
-}
+} # end function
 
 # Plus Group Equilibrium ----------------------------------------------------
 
@@ -69,6 +69,9 @@ optim_ref_pts <- function(model_name, data_list, pars_list) {
 #' @param expm_nsub Matrix exponential method under \code{move_timing = 2}
 #'   (default = \code{0}): \code{0} uses \code{Matrix::expm}, while a value \eqn{n \ge 1}
 #'   uses \eqn{n} backward Euler substeps. See \code{\link{mat_exp}}.
+#' @param move_steps The steps, with each one's season and share of it (\code{seas}, \code{len}) and its rates for the
+#'   two ages (\code{Mrate_penult}, \code{Mrate_plus}, \code{[n_regions x n_regions x n_steps]}) (default =
+#'   \code{NULL}, each season one step at \code{Mrate_penult} and \code{Mrate_plus}).
 #'
 #' @return A list of four \code{[n_regions x n_regions]} matrices: \code{T_penult_unfished},
 #'   \code{T_plus_unfished}, \code{T_penult_fished} and \code{T_plus_fished}.
@@ -87,38 +90,41 @@ build_plus_group_T <- function(
   Mrate_penult = NULL,
   Mrate_plus = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_steps = NULL
 ) {
 
   # initialize transition matrices
   T_pu <- T_lu <- T_pf <- T_lf <- diag(n_regions)
 
+  if(is.null(move_steps)) move_steps <- list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate_penult = Mrate_penult, Mrate_plus = Mrate_plus) # each season one step
+
   # build_seas_operator returns row convention [from, to]; the plus-group recursion
   # composes column-convention operators (applied as T %*% N), hence the transpose.
-  seas_op <- function(Move, Z, Q, dur) t(build_seas_operator(Move, Z, Q, dur, move_timing, expm_nsub = expm_nsub))
-
   for(seas in seq_len(n_seas)) {
+    step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
     Zu_p <- M_penult[,seas] * seasdur[seas]                      # unfished total mortality
     Zu_l <- M_plus[,seas]   * seasdur[seas]
     Zf_p <- M_penult[,seas] * seasdur[seas] + F_penult[,seas]    # fished total mortality
     Zf_l <- M_plus[,seas]   * seasdur[seas] + F_plus[,seas]
-    Mp   <- Mov_penult[,, seas] # movement
-    Ml   <- Mov_plus[,,   seas] # movement
-    Qp   <- if(is.null(Mrate_penult)) NULL else Mrate_penult[,, seas] # instantaneous rates
-    Ql   <- if(is.null(Mrate_plus))   NULL else Mrate_plus[,, seas]
+    move_penult <- Mov_penult[,, seas] # movement
+    move_plus <- Mov_plus[,,   seas] # movement
+    rate_penult <- move_steps$Mrate_penult[,, step_idx] # instantaneous rates of the season's steps
+    rate_plus <- move_steps$Mrate_plus[,, step_idx]
     # transition matrices
-    T_pu <- seas_op(Mp, Zu_p, Qp, seasdur[seas]) %*% T_pu
-    T_lu <- seas_op(Ml, Zu_l, Ql, seasdur[seas]) %*% T_lu
-    T_pf <- seas_op(Mp, Zf_p, Qp, seasdur[seas]) %*% T_pf
-    T_lf <- seas_op(Ml, Zf_l, Ql, seasdur[seas]) %*% T_lf
+    T_pu <- t(build_seas_operator(move_penult, Zu_p, rate_penult, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])) %*% T_pu
+    T_lu <- t(build_seas_operator(move_plus, Zu_l, rate_plus, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])) %*% T_lu
+    T_pf <- t(build_seas_operator(move_penult, Zf_p, rate_penult, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])) %*% T_pf
+    T_lf <- t(build_seas_operator(move_plus, Zf_l, rate_plus, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])) %*% T_lf
   } # end seas loop
 
 
-  list(T_penult_unfished = T_pu,
-       T_plus_unfished = T_lu,
-       T_penult_fished = T_pf,
-       T_plus_fished = T_lf)
-}
+  return(list(T_penult_unfished = T_pu,
+              T_plus_unfished = T_lu,
+              T_penult_fished = T_pf,
+              T_plus_fished = T_lf))
+
+} # end function
 
 
 #' Solve for the equilibrium plus group
@@ -140,11 +146,11 @@ build_plus_group_T <- function(
 #' @keywords internal
 solve_plus_group <- function(Ts, N_penult_u, N_penult_f, n_regions) {
   I <- diag(n_regions)
-  list(
+  return(list(
     unfished = solve(I - Ts$T_plus_unfished, Ts$T_penult_unfished %*% N_penult_u),
     fished   = solve(I - Ts$T_plus_fished,   Ts$T_penult_fished   %*% N_penult_f)
-  )
-}
+  ))
+} # end function
 
 
 # Recruitment Model Guards --------------------------------------------------
@@ -201,7 +207,7 @@ check_msy_rec_model <- function(what, rec_model, sr_penalty = 0) {
 
   stop(msg, call. = FALSE)
 
-}
+} # end function
 
 # Entry Point ---------------------------------------------------------------
 
@@ -350,16 +356,19 @@ Get_Reference_Points <- function(
 
   # determine years to average over recruitment, calc_rec_st_yr:(n_years - rec_age) unless given outright
   if(is.null(calc_rec_yrs)) calc_rec_yrs <- calc_rec_st_yr:(n_years - rec_age)
-  if(length(calc_rec_yrs) == 0 || any(!calc_rec_yrs %in% 1:n_years))
+  if(length(calc_rec_yrs) == 0 || any(!calc_rec_yrs %in% 1:n_years)) {
     stop("Recruitment years (calc_rec_yrs, or calc_rec_st_yr:(n_years - rec_age)) must be model years between 1 and ", n_years,
          ", not calendar years. Use calc_rec_yrs = 1:", n_years, " to average over every year.")
+  }
 
   # mean recruitment, which the SPR methods multiply spawning biomass per recruit by
   mean_rec <- array(apply(rep$Rec[,,calc_rec_yrs,drop = FALSE], c(1,2), mean), dim = c(n_pop, n_regions)) # [n_pop, n_regions]
 
   # precompute number of populations per natal region (used throughout for mass-balance stray scaling)
   n_pop_in_region <- rep(0, n_regions)
-  for(p in 1:n_pop) n_pop_in_region[data$natal_region[p]] <- n_pop_in_region[data$natal_region[p]] + 1
+  for(p in 1:n_pop) {
+    n_pop_in_region[data$natal_region[p]] <- n_pop_in_region[data$natal_region[p]] + 1
+  } # end p loop
 
   # a population's spawning biomass, its own plus every other population's strays, each stray share
   # split among the populations of its natal region. SB_by_pop * rec_by_pop is spawning biomass by population
@@ -369,7 +378,7 @@ Get_Reference_Points <- function(
     for(p in 1:n_pop) {
       if(p != p2) total <- total + stray_rate[p] / natal_count * SB_by_pop[p] * rec_by_pop[p]
     } # end p loop
-    total
+    return(total)
   }
 
   # weight at age comes from the growth module when the model derived it, from the data otherwise.
@@ -379,15 +388,20 @@ Get_Reference_Points <- function(
   # movement / mortality sequencing; absent for input lists built before this option existed
   move_timing <- if(is.null(data$move_timing)) 0 else data$move_timing
   expm_nsub <- if(is.null(data$move_expm_nsub)) 0 else data$move_expm_nsub
-  if(move_timing == 2 && is.null(rep$Mrate))
+  if(move_timing == 2 && is.null(rep$Mrate)) {
     stop("move_timing == 2 (continuous movement) requires the CTMC generator, but rep$Mrate is NULL. ",
          "Continuous movement reference points need move_type == 1 with use_fixed_movement == 0.")
+  }
 
   # Average the generator on the rate scale when movement is continuous. Average Mrate matrix instead of the movement fracs.
   avg_Mrate <- function(pop_idx, out_dim) {
     if(move_timing != 2) return(array(0, dim = out_dim))
-    array(apply(rep$Mrate[pop_idx,,,avg_yrs,,,1,drop = FALSE], c(1,2,3,5,6), mean), dim = out_dim)
+    return(array(apply(rep$Mrate[pop_idx,,,avg_yrs,,,1,drop = FALSE], c(1,2,3,5,6), mean), dim = out_dim))
   }
+
+  # with seasons split into steps (move_steps in Setup_Mod_Movement), each step's rates averaged the same way
+  has_steps <- move_timing == 2 && !is.null(rep$Mrate_step) && !is.null(data$move_step_dat)
+  n_steps <- if(has_steps) nrow(data$move_step_dat) else 0
 
   if(type == "single_region") {
 
@@ -488,8 +502,9 @@ Get_Reference_Points <- function(
 
   if(type == 'multi_region') {
 
-    if(!what %in% c("independent_SPR", "independent_MSY", "global_SPR", "global_MSY", "local_MSY"))
+    if(!what %in% c("independent_SPR", "independent_MSY", "global_SPR", "global_MSY", "local_MSY")) {
       stop("what is not correctly specified! Should be independent_SPR, independent_MSY, global_SPR, global_MSY, local_MSY for type = multi_region")
+    }
 
     data_list <- list() # set up data list
     # reference points are only correct under the curve the model was fitted with; the two agree at
@@ -605,7 +620,9 @@ Get_Reference_Points <- function(
       terminal_F <- array(rep$Fmort[,n_years,,], dim = dim(fratio))
       for(r in 1:n_regions) {
         for(seas in 1:data$n_seas) {
-          for(f in 1:data$n_fish_fleets) fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
+          for(f in 1:data$n_fish_fleets) {
+            fratio[r,seas,f] <- terminal_F[r,seas,f] / sum(terminal_F[r,,])
+          } # end f loop
         } # end seas loop
       } # end r loop
     }
@@ -634,6 +651,8 @@ Get_Reference_Points <- function(
       data_list$expm_nsub <- expm_nsub
       data_list$seasdur <- data$seasdur
       data_list$Mrate <- avg_Mrate(seq_len(n_pop), c(n_pop, n_regions, n_regions, n_seas, n_ages)) # instantaneous rates
+      if(has_steps) data_list$move_steps <- list(seas = data$move_step_dat$seas, len = data$move_step_dat$len, # each step's rates, when seasons are split
+                                                 Mrate = array(apply(rep$Mrate_step[,,,avg_yrs,,,1,drop = FALSE], c(1,2,3,5,6), mean), dim = c(n_pop, n_regions, n_regions, n_steps, n_ages)))
 
       # Recruitment options
       data_list$do_recruits_move <- data$do_recruits_move # whether recruits move
@@ -642,6 +661,7 @@ Get_Reference_Points <- function(
       data_list$stray_rate <- array(apply(rep$stray_rate[,avg_yrs, drop = FALSE], 1, mean), dim = n_pop) # stray rate
       sgl_seas_spawning_movement_avg <- apply(rep$sgl_seas_spawning_movement[,,,avg_yrs,,1,drop = FALSE], c(1,2,3,5), mean)
       data_list$sgl_seas_spawning_movement <- array(sgl_seas_spawning_movement_avg, dim = c(n_pop, n_regions, n_regions, n_ages)) # Movement
+      data_list$use_spawning_movement <- data$use_spawning_movement # whether that movement applies
       data_list$natal_region <- data$natal_region
       data_list$n_pop_in_region <- n_pop_in_region
 
@@ -662,7 +682,7 @@ Get_Reference_Points <- function(
       for(r in 1:n_regions) {
         b_ref_pt[,r]        <- tmp_obj$rep$SB[,r]  * total_mean_rec
         virgin_b_ref_pt[,r] <- tmp_obj$rep$SB0[,r] * total_mean_rec
-      }
+      } # end r loop
 
       # Population-specific effective SSB at natal region
       if(n_pop > 1) {
@@ -707,6 +727,8 @@ Get_Reference_Points <- function(
       data_list$expm_nsub <- expm_nsub
       data_list$seasdur <- data$seasdur
       data_list$Mrate <- avg_Mrate(1, c(n_regions, n_regions, n_seas, n_ages)) # instantaneous rates
+      if(has_steps) data_list$move_steps <- list(seas = data$move_step_dat$seas, len = data$move_step_dat$len, # each step's rates, when seasons are split
+                                                 Mrate = array(apply(rep$Mrate_step[1,,,avg_yrs,,,1,drop = FALSE], c(1,2,3,5,6), mean), dim = c(n_regions, n_regions, n_steps, n_ages)))
       data_list$is_discard_fleet <- is_discard_fleet
 
       # Recruitment options
@@ -755,6 +777,8 @@ Get_Reference_Points <- function(
       data_list$expm_nsub <- expm_nsub
       data_list$seasdur <- data$seasdur
       data_list$Mrate <- avg_Mrate(seq_len(n_pop), c(if(n_pop > 1) n_pop else NULL, n_regions, n_regions, n_seas, n_ages)) # instantaneous rates
+      if(has_steps) data_list$move_steps <- list(seas = data$move_step_dat$seas, len = data$move_step_dat$len, # each step's rates, when seasons are split
+                                                 Mrate = array(apply(rep$Mrate_step[,,,avg_yrs,,,1,drop = FALSE], c(1,2,3,5,6), mean), dim = c(if(n_pop > 1) n_pop else NULL, n_regions, n_regions, n_steps, n_ages)))
       data_list$is_discard_fleet <- is_discard_fleet
 
       # Recruitment options
@@ -770,6 +794,7 @@ Get_Reference_Points <- function(
       data_list$n_pop_in_region <- n_pop_in_region
       sgl_seas_spawning_movement_avg <- apply(rep$sgl_seas_spawning_movement[,,,avg_yrs,,1,drop = FALSE], c(1,2,3,5), mean)
       data_list$sgl_seas_spawning_movement <- array(sgl_seas_spawning_movement_avg, dim = c(n_pop, n_regions, n_regions, n_ages)) # Movement
+      data_list$use_spawning_movement <- data$use_spawning_movement # whether that movement applies
 
       par_list <- list() # set up parameter list
       par_list$log_Fmsy <- rep(log(0.1), n_regions) # Fmsy starting value
@@ -785,7 +810,7 @@ Get_Reference_Points <- function(
         for(r in 1:n_regions) {
           b_ref_pt[,r]        <- tmp_obj$rep$SB[,r]  * tmp_obj$rep$Req_o
           virgin_b_ref_pt[,r] <- tmp_obj$rep$SB0[,r] * data_list$R0
-        }
+        } # end r loop
 
         # accumulate stray rates (divided by n_pop_in_region for mass balance)
         for(p2 in 1:n_pop) {
@@ -797,7 +822,7 @@ Get_Reference_Points <- function(
         for(r in 1:n_regions) {
           b_ref_pt[1, r]        <- sum(tmp_obj$rep$SB_fished_mat[, r]   * tmp_obj$rep$Req_o)
           virgin_b_ref_pt[1, r] <- sum(tmp_obj$rep$SB_unfished_mat[, r] * data_list$R0 * data_list$rec_region_prop)
-        }
+        } # end r loop
         pop_b_ref_pt[1, 1]        <- sum(b_ref_pt)
         virgin_pop_b_ref_pt[1, 1] <- sum(virgin_b_ref_pt)
       }
@@ -821,4 +846,4 @@ Get_Reference_Points <- function(
               mean_rec = mean_rec,
               obj = tmp_obj))
 
-}
+} # end function

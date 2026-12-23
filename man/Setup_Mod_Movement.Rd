@@ -9,7 +9,7 @@ Setup_Mod_Movement(
   move_type = 0,
   do_recruits_move = 0,
   use_fixed_movement = 0,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   Use_Movement_Prior = 0,
   Movement_prior = NULL,
   Movement_popblk_spec = "constant",
@@ -38,6 +38,7 @@ Setup_Mod_Movement(
   move_timing = 0,
   ctmc_scale_by_seasdur = 1,
   move_expm_nsub = 0,
+  move_steps = NULL,
   ...
 )
 }
@@ -69,7 +70,7 @@ Options:
 
 \item{Fixed_Movement}{Fixed movement fractions
 \code{[n_pop x n_regions x n_regions x n_years x n_seas x n_ages x n_sexes]}, where
-each row (the fish leaving one region) sums to one (default = \code{NA}, no movement).
+each row (the fish leaving one region) sums to one (default = \code{NULL}, no movement).
 Required when \code{use_fixed_movement = 1}, where a matrix with only some values
 missing is refused.}
 
@@ -195,9 +196,12 @@ a fully connected matrix is \code{1 - diag(n_regions)}.}
 \item{area_r}{Region areas \code{[n_regions]}, used to scale the CTMC diffusion rates
 (default = \code{rep(1, n_regions)}). Only used under \code{move_type = 1}.}
 
-\item{diffusion_formula}{Formula for the CTMC diffusion linear predictor, such as
-\code{~ bs(depth, df = 4)} (default = \code{NULL}). Required under
-\code{move_type = 1}, and every variable must be in \code{ctmc_move_dat}.}
+\item{diffusion_formula}{Formula for the CTMC diffusion linear predictor, on the log scale
+(diffusion = \code{exp(2 * X \%*\% log_move_diffusion_pars)}), such as
+\code{~ bs(depth, df = 4)} or, with \code{move_steps}, \code{~ 0 + factor(regions) +
+factor(regions):(cospi(2 * doy) + sinpi(2 * doy))} for each region's speed over the year (default =
+\code{NULL}). Required under \code{move_type = 1}, and every variable must be in
+\code{ctmc_move_dat}.}
 
 \item{preference_formula}{Formula for the CTMC preference (taxis) linear predictor
 (default = \code{NULL}). Required under \code{move_type = 1}. A formula with no terms
@@ -248,6 +252,23 @@ under \code{move_timing = 2}.}
 uses \eqn{n} implicit backward Euler substeps, \eqn{(I - A/n)^{-n}}, which gives a
 faster gradient but is a first-order approximation. Only used under
 \code{move_type = 1} with \code{use_fixed_movement = 0}.}
+
+\item{move_steps}{Splits seasons into steps, so movement rates can change within a season
+  while catch, fishing and data stay by season (default = \code{NULL}, one set of rates per
+  season). A vector of step lengths in time order from 1 January, where only the relative
+  lengths matter: \code{rep(1, 12)} for equal months, \code{rep(1, 365)} for days. A step
+  that spans two seasons is cut where the first one ends. Requires \code{move_type = 1}, and
+  is meant for \code{move_timing = 2}. Under 0 and 1 only the season's movement matrix changes.
+
+  Each row of \code{ctmc_move_dat} is repeated for every step in its season, with columns
+  \code{step} and \code{doy} (the middle of the step, as a fraction of the year) that the
+  formulas can use, for example \code{~ 0 + factor(regions) +
+  factor(regions):(cospi(2 * doy) + sinpi(2 * doy))} for a yearly cycle in each region. To use
+  covariates that change by step, supply \code{ctmc_move_dat} with its own \code{step} column.
+
+  The report gives each step's rates in \code{Mrate_step} and their season averages in
+  \code{Mrate}. Projections and simulations need \code{Mrate_step} and \code{move_step_dat} to
+  move fish by step, and use the season average otherwise. More steps take longer to run.}
 
 \item{...}{Starting values by name:
 \itemize{

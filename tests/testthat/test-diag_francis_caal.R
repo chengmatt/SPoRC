@@ -12,7 +12,7 @@ test_that("CAAL proportions are the age composition within each length bin", {
   fit <- fit_model(input_list$data, input_list$par, input_list$map, do_optim = FALSE, silent = TRUE)
   props <- get_caal_prop(input_list$data, fit$rep)
 
-  # observed ages, not model ages: the ageing error has already been applied
+  # observed ages, not model ages, since the ageing error has already been applied
   expect_equal(dim(props$Pred_Srv_caal)[5], dim(input_list$data$ObsSrv_caal)[5])
   expect_null(props$Pred_Fish_caal) # this model has survey CAAL only
 
@@ -84,7 +84,7 @@ test_that("the CAAL weight is one pooled inverse variance per fleet, region and 
   } # end f loop
   for(f in setdiff(1:input_list$data$n_srv_fleets, has_caal)) expect_true(all(is.na(w[, , , , , f])))
 
-  # Francis (2011) TA1.8 forms one statistic per fleet, year and season for conditional data:
+  # Francis (2011) TA1.8 forms one statistic per fleet, year and season for conditional data, so
   # the bins aged in a year pool into that year's mean age, weighted and standardized once.
   #
   # the bins within a year share the model's error rather than being independent draws, so
@@ -185,6 +185,6 @@ test_that("get_caal_fits returns one row per aged length bin, with the Francis r
   expect_gt(mean(long$obs) - mean(short$obs), 2)
   expect_gt(mean(long$pred) - mean(short$pred), 2)
 
-  # residuals are not here: they come from get_osa and plot_resids
+  # residuals are not here, since they come from get_osa and plot_resids
   expect_false("resid" %in% names(fits))
 })

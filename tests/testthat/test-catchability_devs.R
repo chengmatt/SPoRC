@@ -1,4 +1,4 @@
-# Catchability deviations: the penalty forms against hand written densities, the two refusals, the
+# Catchability deviations, i.e. the penalty forms against hand written densities, the two refusals, the
 # sharing maps, recovery from simulated data, and the dsem routes. Equivalence checked to 1e-8.
 
 data("sgl_rg_ebs_pcod_data")
@@ -132,7 +132,7 @@ test_that("a projected dsem series drives catchability as a fixed effect regress
   d <- suppressMessages(Setup_Mod_DSEM(il, arrows, env, dsem_processes = "srv_q",
                                        dsem_family = c(env = "fixed"), dsem_mu_spec = c(env = 0)))
 
-  # nothing is integrated: the deviations come from the arrows and the covariate cells are known
+  # nothing is integrated, since the deviations come from the arrows and the covariate cells are known
   expect_true(d$data$dsem_model$project_k[match(tgt, d$data$dsem_model$variables)])
   expect_equal(sum(!is.na(as.integer(d$map$ln_srv_q_devs))), 0)
   expect_equal(sum(!is.na(as.integer(d$map$dsem_x))), 0)
@@ -366,7 +366,7 @@ test_that("a region with no index data reads no catchability sigma or correlatio
   # sharing across regions keeps the level alive on the region that does hold data
   expect_equal(as.integer(map_with("est_shared_r")$map$ln_sigma_srv_q), c(1L, NA))
 
-  # what the blanking prevents: a sigma and a correlation no penalty ever reads
+  # what the blanking prevents, i.e. a sigma and a correlation no penalty ever reads
   set.seed(4)
   devs <- array(stats::rnorm(n_r * n_y, 0, 0.2), dim = c(n_r, n_y, 1))
   sig <- array(log(0.25), dim = c(n_r, 1))
@@ -465,7 +465,7 @@ test_that("a vanishing process error matches the fixed effect regression it beco
                                          dsem_family = c(env = "fixed"), dsem_mu_spec = c(env = 0)))
     o <- suppressWarnings(suppressMessages(fit_model(d$data, d$par, d$map, random = random, do_optim = TRUE,
                                                      newton_loops = 1, silent = TRUE)))
-    # as.numeric: a Laplace objective comes back with a logarithm attribute the projected route has no
+    # as.numeric because a Laplace objective comes back with a logarithm attribute the projected route has no
     list(nll = as.numeric(o$optim$objective), beta = as.numeric(o$env$parList()$dsem_beta))
   }
 

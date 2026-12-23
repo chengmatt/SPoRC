@@ -20,7 +20,7 @@ multi_pop_input <- function(n_pop, n_regions, natal_region, n_yrs = 10, n_ages =
     ),
     # more than one population requires local density dependence
     rec = if(n_pop > 1) list(rec_dd = "local") else list(),
-    # the data sources are off: what is under test is the process model
+    # the data sources are off, since what is under test is the process model
     # once populations are stacked
     catch = list(UseCatch = off),
     fishidx = list(
@@ -66,7 +66,7 @@ test_that("a multi-population model builds an AD tape", {
 
 
 test_that("a multi-population model has a finite gradient", {
-  # Taping and differentiating are separate claims: a tape can build and still
+  # Taping and differentiating are separate claims, since a tape can build and still
   # produce a gradient full of NaN.
   il <- multi_pop_input(2, 2, c(1, 2))
   obj <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)

@@ -111,7 +111,8 @@ Get_CAAL_Likelihoods = function(Exp,
   } # end l loop
 
   return(caal_nLL)
-}
+
+} # end function
 
 
 # One Step Ahead Residual Packing -------------------------------------------
@@ -174,15 +175,15 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
       stop("bin selection array has ", nrow(BinsArr), " rows but the observations have ", n_obs_bins,
            " bins. The *_bins argument must be indexed on the observed bins of the data source it restricts.")
     }
-    which(BinsArr[,f] == 1)
+    return(which(BinsArr[,f] == 1))
   }
 
   # the label rows for one accepted (y, seas, f, l) group, in the same element
   # order as the packed values
-  make_labels = function(used, n_ru, ct, like_type, y, seas, f, l) {
+  make_labels = function(used, n_ru, comp_type, like_type, y, seas, f, l) {
     fit_bins = bins_of(f)   # true observed bin numbers, so labels stay comparable across fleets
     n_bins = length(fit_bins)
-    if(ct == 0) {
+    if(comp_type == 0) {
       region = rep(used[1], n_bins)
       sex = rep(1, n_bins)
       bin = fit_bins
@@ -193,9 +194,13 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
       sex = rep(1:n_sexes, each = n_ru * n_bins)
       # split by sex, each region and sex is its own multinomial with its own determined bin. joint by
       # sex, the whole stack per region is one multinomial with a single determined cell
-      last_in_group = if(ct == 1) (bin == fit_bins[n_bins]) else (bin == fit_bins[n_bins]) & (sex == n_sexes)
+      if(comp_type == 1) {
+        last_in_group = (bin == fit_bins[n_bins])
+      } else {
+        last_in_group = (bin == fit_bins[n_bins]) & (sex == n_sexes)
+      }
     }
-    data.frame(
+    return(data.frame(
       region = region,
       year = y,
       season = seas,
@@ -203,11 +208,11 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
       fleet = f,
       sex = sex,
       bin = bin,
-      comp_type = ct,
+      comp_type = comp_type,
       likelihood_type = like_type,
       family = "discrete",
       last_in_group = last_in_group
-    )
+    ))
   }
 
   clean = list()
@@ -222,7 +227,7 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
           use_vec = UseArr[, y, seas, l, f]
           if(sum(use_vec) < 1) next
 
-          ct = TypeMat[y, f]
+          comp_type = TypeMat[y, f]
           like_type = LikeTypeVec[f]
           used = which(use_vec == 1)
           n_ru = length(used)
@@ -234,37 +239,39 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
           n_bins = length(fit_bins)
           if(n_bins < n_obs_bins) obs_slice = obs_slice[, fit_bins, , drop = FALSE]
 
-          if(ct == 2) {
-            # Joint by sex: the true sample is one joint draw across sexes
+          if(comp_type == 2) {
+            # Joint by sex, so the true sample is one joint draw across sexes
             for(rr in 1:n_ru) {
               r_orig = used[rr]
               iss = ISSArr[r_orig, y, seas, l, 1, f]
               wt = WtArr[r_orig, y, seas, l, 1, f]
-              v = as.vector(obs_slice[rr, , ]) # bin-fastest-then-sex
-              pr = (v + addtocomp) / sum(v + addtocomp)
-              if(like_type == 0) v = round(pr * iss * wt) # multinomial
-              if(like_type == 1) v = round(pr * iss) # DM (no Wt)
-              for(s in 1:n_sexes) obs_slice[rr, , s] = v[((s - 1) * n_bins + 1):(s * n_bins)]
+              obs_row = as.vector(obs_slice[rr, , ]) # bin-fastest-then-sex
+              obs_prop = (obs_row + addtocomp) / sum(obs_row + addtocomp)
+              if(like_type == 0) obs_row = round(obs_prop * iss * wt) # multinomial
+              if(like_type == 1) obs_row = round(obs_prop * iss) # DM (no Wt)
+              for(s in 1:n_sexes) {
+                obs_slice[rr, , s] = obs_row[((s - 1) * n_bins + 1):(s * n_bins)]
+              } # end s loop
             } # end rr loop
           } else {
-            # Aggregated (ct 0) or split by region and sex (ct 1): each region and sex
+            # Aggregated (ct 0) or split by region and sex (ct 1), so each region and sex
             # cell is its own independent sample
             for(rr in 1:n_ru) {
               r_orig = used[rr]
               for(s in 1:n_sexes) {
                 iss = ISSArr[r_orig, y, seas, l, s, f]
                 wt = WtArr[r_orig, y, seas, l, s, f]
-                pr = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
-                if(like_type == 0) obs_slice[rr, , s] = round(pr * iss * wt) # multinomial
-                if(like_type == 1) obs_slice[rr, , s] = round(pr * iss) # DM (no Wt)
+                obs_prop = (obs_slice[rr, , s] + addtocomp) / sum(obs_slice[rr, , s] + addtocomp)
+                if(like_type == 0) obs_slice[rr, , s] = round(obs_prop * iss * wt) # multinomial
+                if(like_type == 1) obs_slice[rr, , s] = round(obs_prop * iss) # DM (no Wt)
               } # end s loop
             } # end rr loop
           } # end composition type
 
-          g = if(ct == 0) as.vector(obs_slice[1, , 1]) else as.vector(obs_slice)
+          obs_counts = if(comp_type == 0) as.vector(obs_slice[1, , 1]) else as.vector(obs_slice)
 
-          clean[[length(clean) + 1]] = g
-          if(return_labels) label_rows[[length(label_rows) + 1]] = make_labels(used, n_ru, ct, like_type, y, seas, f, l)
+          clean[[length(clean) + 1]] = obs_counts
+          if(return_labels) label_rows[[length(label_rows) + 1]] = make_labels(used, n_ru, comp_type, like_type, y, seas, f, l)
 
         } # end l loop
       } # end seas loop
@@ -276,7 +283,8 @@ pack_caal_osa = function(ObsArr, ISSArr, WtArr, UseArr, TypeMat, LikeTypeVec,
   vec = unlist(clean)
   if(!return_labels) return(vec)
   return(list(vec = vec, labels = do.call(rbind, label_rows)))
-}
+
+} # end function
 
 
 #' Evaluate CAAL likelihoods from the OSA observation vector
@@ -331,13 +339,14 @@ eval_caal_osa = function(nLL_arr, tracked, ExpArrFn,
       stop("bin selection array has ", nrow(BinsArr), " rows but the observations have ", n_obs_bins,
            " bins. The *_bins argument must be indexed on the observed bins of the data source it restricts.")
     }
-    which(BinsArr[,f] == 1)
+    return(which(BinsArr[,f] == 1))
   }
 
   d = dim(nLL_arr)
   nLL_arr = RTMB::AD(as.vector(nLL_arr) * 0)
   dim(nLL_arr) = d
 
+  # loop in the order the observations were packed
   k = 1
   for(y in 1:n_yrs) {
     for(f in 1:n_fleets) {
@@ -348,14 +357,14 @@ eval_caal_osa = function(nLL_arr, tracked, ExpArrFn,
           use_vec = UseArr[, y, seas, l, f]
           if(sum(use_vec) < 1) next
 
-          ct = TypeMat[y, f]
+          comp_type = TypeMat[y, f]
           like_type = LikeTypeVec[f]
           n_ru = sum(use_vec == 1)
 
           fit_bins = bins_of(f)
           n_bins = length(fit_bins)
 
-          slice_length = if(ct == 0) n_bins else n_ru * n_bins * n_sexes
+          slice_length = if(comp_type == 0) n_bins else n_ru * n_bins * n_sexes
           active_obs_slice = tracked[seq.int(from = k, length.out = slice_length)]
 
           nLL_arr[, y, seas, l, , f] = Get_Comp_Likelihoods_OSA(
@@ -364,7 +373,7 @@ eval_caal_osa = function(nLL_arr, tracked, ExpArrFn,
             ISS = array(ISSArr[, y, seas, l, , f], dim = c(n_regions, n_sexes)),
             ln_theta = lnThetaArr[, , f],
             ln_theta_agg = lnThetaAggVec[f],
-            Comp_Type = ct,
+            Comp_Type = comp_type,
             Likelihood_Type = like_type,
             n_regions = n_regions,
             n_model_bins = n_model_bins,
@@ -385,7 +394,8 @@ eval_caal_osa = function(nLL_arr, tracked, ExpArrFn,
   } # end y loop
 
   return(nLL_arr)
-}
+
+} # end function
 
 
 # Population Summing Helpers ------------------------------------------------
@@ -411,17 +421,23 @@ caal_sum_pop = function(arr, y, seas, f, n_pop, n_regions, n_lens, n_ages, n_sex
   "[<-" <- RTMB::ADoverload("[<-")
 
   extracted = arr[,,y,seas,,,,f, drop = FALSE]
-  if(n_pop == 1) dim(extracted) = c(n_regions, n_lens, n_ages, n_sexes)
-  else extracted = apply(extracted, c(2,5,6,7), sum)
+  if(n_pop == 1) {
+    dim(extracted) = c(n_regions, n_lens, n_ages, n_sexes)
+  } else {
+    extracted = apply(extracted, c(2,5,6,7), sum)
+  }
   if(is.null(caal_len_bin_map)) return(extracted)
 
   # each age-at-length row sums the model length bins it covers
   rows = array(0, dim = c(n_regions, ncol(caal_len_bin_map), n_ages, n_sexes))
   for(k in seq_len(ncol(caal_len_bin_map))) {
-    for(l in which(caal_len_bin_map[,k] != 0)) rows[,k,,] = rows[,k,,] + extracted[,l,,]
+    for(l in which(caal_len_bin_map[,k] != 0)) {
+      rows[,k,,] = rows[,k,,] + extracted[,l,,]
+    } # end l loop
   } # end k loop
   return(rows)
-}
+
+} # end function
 
 #' Sum a conditional age-at-length array across populations, for one length row
 #'
@@ -443,15 +459,21 @@ caal_sum_pop_len = function(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexe
   # one model length bin, summed over populations
   one_bin = function(bin) {
     extracted = arr[,,y,seas,bin,,,f, drop = FALSE]
-    if(n_pop == 1) dim(extracted) = c(n_regions, n_ages, n_sexes)
-    else extracted = apply(extracted, c(2,6,7), sum)
+    if(n_pop == 1) {
+      dim(extracted) = c(n_regions, n_ages, n_sexes)
+    } else {
+      extracted = apply(extracted, c(2,6,7), sum)
+    }
     return(extracted)
   }
   if(is.null(caal_len_bin_map)) return(one_bin(l))
 
   # an age-at-length row sums the model length bins it covers
   out = 0
-  for(bin in which(caal_len_bin_map[,l] != 0)) out = out + one_bin(bin)
+  for(bin in which(caal_len_bin_map[,l] != 0)) {
+    out = out + one_bin(bin)
+  } # end bin loop
   dim(out) = c(n_regions, n_ages, n_sexes)
   return(out)
-}
+
+} # end function

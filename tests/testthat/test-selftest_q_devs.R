@@ -1,4 +1,4 @@
-# Catchability deviations in the self test: conditional keeps the fit's, and joint draws the process the fit
+# Catchability deviations in the self test, where conditional keeps the fit's, and joint draws the process the fit
 # penalizes fresh, at each replicate's own sigma and only where the fit estimates.
 
 library(SPoRC)
@@ -8,11 +8,11 @@ test_that("conditional keeps the fit's catchability walk and joint draws a fresh
 
   rw <- q_rw_fit()
 
-  # conditional: every replicate runs on the fit's deviations
+  # conditional, so every replicate runs on the fit's deviations
   sl <- q_selftest_capture(rw$fit, rw$sd_rep, n_sims = 2, sim_type = "conditional")
   expect_equal(sl$ln_srv_q_devs[1,,1,1], sl$ln_srv_q_devs[1,,1,2])
 
-  # joint: a random walk at each replicate's own sigma
+  # joint, so a random walk at each replicate's own sigma
   sl <- q_selftest_capture(rw$fit, rw$sd_rep, n_sims = 2, sim_type = "joint")
   expect_equal(sl$srv_q_model, 3) # a random walk
   expect_true(all(sl$srv_q_devs_est))

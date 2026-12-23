@@ -1,4 +1,4 @@
-# At-age observation likelihoods for six data sources: retained catch, discards and survey index, each
+# At-age observation likelihoods for six data sources, which are retained catch, discards and survey index, each
 # aggregated and population-specific. Stored region x year x season x observed age x sex x fleet.
 
 #' Decode an at-age aggregation type into the dimensions it splits
@@ -15,8 +15,8 @@
 #'
 #' @keywords internal
 at_age_split = function(code) {
-  list(region = code %in% c(1, 3), sex = code %in% c(2, 3))
-}
+  return(list(region = code %in% c(1, 3), sex = code %in% c(2, 3)))
+} # end function
 
 #' Standard deviation for one at-age observation
 #'
@@ -37,7 +37,7 @@ at_age_obs_sd = function(se, extra, form) {
   if(form == 2) return(se + extra)            # additive
   if(form == 3) return(sqrt(se^2 + extra^2))  # independent variances
   return(extra)                               # the parameter alone
-}
+} # end function
 
 # At-Age Observation Helpers ------------------------------------------------
 
@@ -73,7 +73,8 @@ prep_at_age_obs = function(obs, use, like_type, const = 0) {
   x[lognormal] = log(x[lognormal] + const)
 
   return(x)
-}
+
+} # end function
 
 #' Predicted value for one at-age observation
 #'
@@ -81,7 +82,7 @@ prep_at_age_obs = function(obs, use, like_type, const = 0) {
 #' discards are dead discards, they are divided by the discard mortality rate to give the
 #' total discards the observation counts, as for the aggregated discards. The survey index
 #' applies an age-specific catchability to the numbers available to that fleet.
-#' Population, region and sex are given as index vectors: a dimension the fleet splits is
+#' Population, region and sex are given as index vectors. A dimension the fleet splits is
 #' a single index, and a dimension it sums over is the whole range.
 #'
 #' @param source Data source: \code{"catch"}, \code{"discard"} or \code{"srv_index"}.
@@ -110,14 +111,18 @@ get_at_age_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, seas, a
     total = 0
     for(rr in r_idx) { # the mortality rate is region specific, so raise region by region
       numbers = arrays$DAA[p_idx,rr,y,seas,a,s_idx,f] / arrays$dmr[rr,y,seas,f]
-      if(arrays$discard_units[f] == 0) total = total + sum(numbers)                # abundance
-      else total = total + sum(numbers * arrays$WAA_fish[p_idx,rr,y,seas,a,s_idx,f]) # biomass
+      if(arrays$discard_units[f] == 0) {
+        total = total + sum(numbers) # abundance
+      } else {
+        total = total + sum(numbers * arrays$WAA_fish[p_idx,rr,y,seas,a,s_idx,f]) # biomass
+      }
     } # end rr loop
     return(total)
   }
 
   return(sum(arrays$SrvIAA[p_idx,r_idx,y,seas,a,s_idx,f])) # survey available numbers
-}
+
+} # end function
 
 #' Check whether a fleet's ageing error is the identity in every year
 #'
@@ -140,7 +145,8 @@ is_identity_ageing_error = function(ageing_error) {
   } # end y loop
 
   return(TRUE)
-}
+
+} # end function
 
 #' Predicted values at the observed ages
 #'
@@ -187,7 +193,8 @@ get_at_age_obs_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, sea
   } # end k loop
 
   return(pred)
-}
+
+} # end function
 
 #' Evaluate an at-age data source
 #'
@@ -325,13 +332,14 @@ get_at_age_source_nLL = function(
 
   # a fleet can report its ages one way in some years and another way in others, so this
   # setting is held as year by fleet whatever shape it arrived in
-  if(is.null(dim(aa_type)))
+  if(is.null(dim(aa_type))) {
     aa_type = base::matrix(
       rep_len(aa_type, n_fleets),
       nrow = n_years,
       ncol = n_fleets,
       byrow = TRUE
     )
+  }
 
   # the full list of populations, regions and sexes, used when a fleet reports them together
   pred_arr = switch(source, catch = arrays$CAA, discard = arrays$DAA, arrays$SrvIAA)
@@ -493,4 +501,5 @@ get_at_age_source_nLL = function(
   dim(source_pred) = obs_dim
 
   return(list(nLL = source_nLL, pred = source_pred))
-}
+
+} # end function

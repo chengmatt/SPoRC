@@ -3,7 +3,7 @@
 # condition_closed_loop_simulations extends a fitted assessment forward and replicates it, and everything
 # downstream inherits it. A silent error here gives advice computed from a stock that was not assessed.
 #
-# What can be checked without the right answer is that conditioning preserves what it was given: the
+# What can be checked without the right answer is that conditioning preserves what it was given, so the
 # historical period is the assessment, the projection extends it, and deterministic replicates agree.
 
 data("dusky_rtmb_model")
@@ -401,7 +401,7 @@ test_that("conditioning keeps the fitted state and extends it over the projectio
   expect_gt(cl$naa_rho[["age"]], 0)
   expect_gt(cl$naa_rho[["year"]], 0)
 
-  # the active years run on through the projection: the operating model keeps generating process
+  # the active years run on through the projection, since the operating model keeps generating process
   # error in the future rather than stopping where the data stop
   expect_equal(max(cl$naa_re_yrs), cl$n_yrs)
   expect_equal(min(cl$naa_re_yrs), min(d$il$data$naa_re_yrs))

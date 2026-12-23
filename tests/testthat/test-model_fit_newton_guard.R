@@ -1,4 +1,4 @@
-# Checks that a Newton step is only kept when it lowers the largest absolute gradient: with an indefinite Hessian the step could
+# Checks that a Newton step is only kept when it lowers the largest absolute gradient, since with an indefinite Hessian the step could
 # move off the nlminb optimum to a worse point, so refinement stops instead and the gradient never ends above where it started.
 
 library(testthat)

@@ -1,6 +1,6 @@
 # Shared helpers
 #
-# Numerical helpers used inside the objective and the operating model: correlation matrices, natural
+# Numerical helpers used inside the objective and the operating model, including correlation matrices, natural
 # cubic spline weights, the correlation transform, and the logistic normal covariance.
 
 #' Build an AR(1) correlation matrix
@@ -20,6 +20,7 @@
 #' get_AR1_CorrMat(10, 0.5)
 #' }
 get_AR1_CorrMat <- function(n, rho) {
+
   corrMatrix <- matrix(0, nrow = n, ncol = n)
   for(i in 1:n) {
     for(j in 1:n) {
@@ -28,7 +29,8 @@ get_AR1_CorrMat <- function(n, rho) {
     } # end i
   } # end j
   return(corrMatrix)
-}
+
+} # end function
 
 #' Build a constant correlation matrix
 #'
@@ -48,15 +50,20 @@ get_AR1_CorrMat <- function(n, rho) {
 #' get_Constant_CorrMat(2, 0.5)
 #' }
 get_Constant_CorrMat <- function(n, rho) {
+
   corrMatrix <- matrix(0, nrow = n, ncol = n)
   for(i in 1:n) {
     for(j in 1:n) {
-      if(i != j) corrMatrix[i, j] <- rho
-      else corrMatrix[i, j] <- 1
+      if(i != j) {
+        corrMatrix[i, j] <- rho
+      } else {
+        corrMatrix[i, j] <- 1
+      }
     } # end i
   } # end j
   return(corrMatrix)
-}
+
+} # end function
 
 #' Build natural cubic spline interpolation weights
 #'
@@ -113,24 +120,25 @@ Get_Natural_Cubic_Spline_Weights <- function(x_nodes, x_out) {
 
   Mmat <- solve(A, Rm) # n x n operator mapping node values y -> second derivatives M
 
-  m <- length(x_out)
-  W <- matrix(0, m, n)
-  for(k in 1:m) {
+  n_out <- length(x_out)
+  W <- matrix(0, n_out, n)
+  for(k in 1:n_out) {
     x0 <- min(max(x_out[k], x_nodes[1]), x_nodes[n]) # clamp query to node range (no extrapolation)
     i <- findInterval(x0, x_nodes, all.inside = TRUE) # clamp segment index to innermost segment
-    hi <- h[i]
-    t <- (x0 - x_nodes[i]) / hi
+    h_i <- h[i]
+    t <- (x0 - x_nodes[i]) / h_i
     a <- 1 - t
     b <- t
 
-    row <- (a^3 - a) * hi^2 / 6 * Mmat[i, ] + (b^3 - b) * hi^2 / 6 * Mmat[i + 1, ]
+    row <- (a^3 - a) * h_i^2 / 6 * Mmat[i, ] + (b^3 - b) * h_i^2 / 6 * Mmat[i + 1, ]
     row[i]   <- row[i]   + a
     row[i + 1] <- row[i + 1] + b
     W[k, ] <- row
   } # end k loop
 
   return(W)
-}
+
+} # end function
 
 #' Transform a real value to a correlation in (-1, 1)
 #'
@@ -144,8 +152,8 @@ Get_Natural_Cubic_Spline_Weights <- function(x_nodes, x_out) {
 #' @export rho_trans
 #' @family Utility
 rho_trans <- function(x) {
-  2 / (1 + exp(-2 * x)) - 1 # constraint between -1 and 1
-}
+  return(2 / (1 + exp(-2 * x)) - 1) # constraint between -1 and 1
+} # end function
 
 #' Build an unstructured correlation matrix
 #'
@@ -162,7 +170,7 @@ rho_trans <- function(x) {
 build_us_corr <- function(pars, n) {
   L <- build_us_chol(pars, n)
   return(L %*% t(L))
-}
+} # end function
 
 #' Build the Cholesky factor of an unstructured correlation matrix
 #'
@@ -194,10 +202,13 @@ build_us_chol <- function(pars, n) {
     } # end j loop
   } # end i loop
 
-  for(i in 1:n) L[i,] = L[i,] / sqrt(sum(L[i,]^2)) # unit rows make L a Cholesky factor
+  for(i in 1:n) {
+    L[i,] = L[i,] / sqrt(sum(L[i,]^2)) # unit rows make L a Cholesky factor
+  } # end i loop
 
   return(L)
-}
+
+} # end function
 
 #' Build the logistic normal covariance matrix
 #'
@@ -268,7 +279,8 @@ get_logistN_Sigma <- function(comp_like,
   }
 
   return(Sigma)
-}
+
+} # end function
 
 #' Matrix exponential of a movement rate matrix
 #'
@@ -306,8 +318,9 @@ mat_exp <- function(A, expm_nsub = 0) {
     reps <- reps / 2 # keep raising to powerr till done
   } # end reps loop
 
-  out
-}
+  return(out)
+
+} # end function
 
 #' Simulate from a multivariate normal given its precision matrix
 #'
@@ -328,8 +341,8 @@ rmvnorm_prec <- function(mu, prec, n_sims) {
   L <- Matrix::Cholesky(prec, super = TRUE)
   z <- Matrix::solve(L, z, system = "Lt")
   z <- Matrix::solve(L, z, system = "Pt")
-  as.matrix(mu + z)
-}
+  return(as.matrix(mu + z))
+} # end function
 
 #' Precision matrix of a stationary AR(1) with unit marginal variance
 #'
@@ -347,5 +360,5 @@ ar1_precision <- function(n, rho) {
   precision <- diag(c(1, rep(1 + rho^2, n - 2), 1))
   precision[cbind(1:(n - 1), 2:n)] <- -rho
   precision[cbind(2:n, 1:(n - 1))] <- -rho
-  precision / (1 - rho^2)
-}
+  return(precision / (1 - rho^2))
+} # end function

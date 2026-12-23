@@ -11,7 +11,7 @@
 #   Survey length comps        1982-2024    19            Multinomial
 #   Survey age comps           2000-2023    23            Multinomial
 #
-# Not SPoRC defaults: Richards growth cohort by cohort with annual deviations on length at age 1.5 and
+# Not SPoRC defaults, i.e. Richards growth cohort by cohort with annual deviations on length at age 1.5 and
 # on K from 2000, selectivity at length, comps at mid season, catch on selection weighted WAA.
 
 #' Build the SPoRC input list for the EBS Pacific cod bridge

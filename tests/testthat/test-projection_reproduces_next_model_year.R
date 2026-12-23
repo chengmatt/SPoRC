@@ -1,5 +1,5 @@
 # A projection started from year 11 of a 12 year model, given year 12's fishing mortality and the model's own
-# stock recruitment curve, reproduces the model's year 12 (1e-10): numbers at age in every season, spawning biomass
+# stock recruitment curve, reproduces the model's year 12 (1e-10), i.e. numbers at age in every season, spawning biomass
 # and catch, with two regions, one or two seasons, either spawning season, and recruitment at age 0 or a year later.
 
 library(SPoRC)
@@ -18,7 +18,7 @@ next_year_model <- function(n_seas, rec_lag, spawn_seas, do_recruits_move) {
   for(a in 1:n_ages) MatAA[,,,,a,] <- 1 / (1 + exp(-(a - 3)))
   if(rec_lag == 0) MatAA[,,,,1,] <- 0 # recruits of the year cannot be mature
 
-  # movement fractions [from, to]: 30% of region 1 moves to region 2 each season and 20% comes back
+  # movement fractions [from, to], where 30% of region 1 moves to region 2 each season and 20% comes back
   Fixed_Movement <- array(0, dim = c(1, n_regions, n_regions, n_yrs, n_seas, n_ages, 1))
   for(y in 1:n_yrs) for(seas in 1:n_seas) for(a in 1:n_ages) Fixed_Movement[1,,,y,seas,a,1] <- matrix(c(0.7, 0.3, 0.2, 0.8), nrow = 2, byrow = TRUE)
 

@@ -169,13 +169,13 @@ test_that("the variance given the known cells matches a dense Schur complement a
   x_grid <- matrix(0, 12, 2)
   case_pars <- dsem_case_pars(dsem_model, case$values)
 
-  # nothing known: the covariate's variance is the AR1 sum from an unconditioned first year
+  # with nothing known, the covariate's variance is the AR1 sum from an unconditioned first year
   none <- matrix(FALSE, 12, 2)
   v_none <- get_dsem_margvar(case_pars$dsem_beta, case_pars$ln_dsem_sd, x_grid, dsem_model, dsem_cells, as.vector(none))
   expect_equal(as.numeric(v_none[,1]), 0.9^2 * cumsum(0.55^(2 * (0:11))), tolerance = 1e-10)
   expect_equal(as.numeric(v_none), as.numeric(dense_dsem_margvar(case_pars$dsem_beta, case_pars$ln_dsem_sd, x_grid, dsem_model, none)), tolerance = 1e-10)
 
-  # the covariate known in the first eight years: recruitment's variance there is its own sd squared, and
+  # the covariate known in the first eight years, so recruitment's variance there is its own sd squared, and
   # once the covariate is unknown again both paths feed it
   known <- none
   known[1:8, 1] <- TRUE

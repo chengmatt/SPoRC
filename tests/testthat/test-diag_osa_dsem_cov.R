@@ -1,4 +1,4 @@
-# Checks OSA residuals for the covariates a dsem observes with error: that the packed vector and the
+# Checks OSA residuals for the covariates a dsem observes with error, i.e. that the packed vector and the
 # objective read the same years in the same order, the labels, the count and tweedie families,
 # and the refusals.
 

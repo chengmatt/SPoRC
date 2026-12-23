@@ -1,4 +1,4 @@
-# move_timing through a whole model rather than one operator: the array shapes, the argument
+# move_timing through a whole model rather than one operator, i.e. the array shapes, the argument
 # wiring, and the branches that only run under continuous movement.
 
 library(SPoRC)
@@ -87,7 +87,7 @@ test_that("continuous movement forces the generator onto annual time units", {
 })
 
 test_that("Get_Movement returns a usable generator for every timing", {
-  # the shapes the dynamics read: Movement and Mrate must be
+  # the shapes the dynamics read, so Movement and Mrate must be
   # dimensioned alike so that Mrate[p,,,y,seas,a,s] lines up with Movement[p,,,y,seas,a,s]
   n_regions <- 3
   n_ages <- 4

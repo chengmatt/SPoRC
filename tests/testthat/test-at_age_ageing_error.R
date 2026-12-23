@@ -1,10 +1,10 @@
-# Ageing error on the at-age data sources: each fleet's prediction read through its own matrix onto the
+# Ageing error on the at-age data sources, with each fleet's prediction read through its own matrix onto the
 # observed ages, the arrays sized by those ages, and the operating model drawing the same way.
 
 library(SPoRC)
 library(testthat)
 
-# prediction arrays for a direct call: 1 population, 2 regions, 3 years, 1 season, 4 ages, 1 sex, 2 fleets
+# prediction arrays for a direct call, with 1 population, 2 regions, 3 years, 1 season, 4 ages, 1 sex, 2 fleets
 ae_test_arrays <- function(seed = 1) {
   set.seed(seed)
   d <- c(1, 2, 3, 1, 4, 1, 2)
@@ -85,7 +85,7 @@ test_that("each at-age data source is predicted through its fleet's ageing error
     }
   }
 
-  # the likelihood is evaluated against those predictions: the same call on arrays mapped by hand
+  # the likelihood is evaluated against those predictions, i.e. the same call on arrays mapped by hand
   mapped <- arrays
   for(f in 1:2) for(r in 1:2) for(y in 1:3) mapped$SrvIAA[1, r, y, 1, , 1, f] <- expected_at_age(arrays, "srv_index", ae, r, y, f)
   expect_equal(at_age_call(arrays, "srv_index", ae, 4)$nLL, at_age_call(mapped, "srv_index", NULL, 4)$nLL, tolerance = 1e-12)

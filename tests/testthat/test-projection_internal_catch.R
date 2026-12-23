@@ -16,7 +16,7 @@ input_base <- build_ext(sgl_rg_dusky_data)
 n_yrs <- length(input_base$data$years)
 rec_yrs <- 1:(n_yrs - 1) # the setup's default window, calc_rec_st_yr 1 and rec_age 1
 
-# the post hoc projection at a fit's own values: terminal year demographics and the fit's projected deviations,
+# the post hoc projection at a fit's own values, with terminal year demographics and the fit's projected deviations,
 # built by hand since dusky is one population, region, season and sex
 post_hoc_projection <- function(fit, fmort_opt, catch_input = NULL, catch_fallback_opt = "Input", f = 0, f_ref_pt = 0, b_ref_pt = 1,
                                 HCR_function = NULL, F_constraint = NULL) {

@@ -4,19 +4,19 @@
 \alias{penalize_naa_age_year}
 \title{Penalty on one age by year innovation surface}
 \usage{
-penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
+penalize_naa_age_year(eps_ya, sigma, NAA_re, pe_pars, n_yrs, n_ages)
 }
 \arguments{
 \item{eps_ya}{Innovations \code{[year x age]}, decorrelated across regions when a region
 correlation is used.}
 
-\item{sd_prs}{Standard deviation for this population, region and sex.}
+\item{sigma}{Standard deviation for this population, region and sex.}
 
 \item{NAA_re}{Structure over ages and years, as in \code{\link{Get_NAA_state_penalty}}.}
 
-\item{pe}{Correlation parameters by age, year and cohort, unconstrained.}
+\item{pe_pars}{Correlation parameters by age, year and cohort, unconstrained.}
 
-\item{ny, na}{Number of years and ages where the state is turned on.}
+\item{n_yrs, n_ages}{Number of years and ages where the state is turned on.}
 }
 \value{
 Negative log likelihood (scalar).

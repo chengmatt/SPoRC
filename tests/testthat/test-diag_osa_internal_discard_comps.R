@@ -266,7 +266,7 @@ test_that("Internal composition OSAs are producing consistent results with an in
       SrvLenComps_Type      = "none_Year_1-terminal_Fleet_1"
     )
 
-    # Fishery selectivity: logistic for total, asymptotic logistic for retention
+    # Fishery selectivity is logistic for total, asymptotic logistic for retention
     input_list <- Setup_Mod_Fishsel_and_Q(
       input_list              = input_list,
       fish_sel_model          = "logist1_Fleet_1",
@@ -384,7 +384,7 @@ test_that("Internal composition OSAs are producing consistent results with an in
   # setup EM from above
   input_list <- setup_em(sim_obj, sim = 1)
 
-  # Fishery selectivity: logistic for total, asymptotic logistic for retention
+  # Fishery selectivity is logistic for total, asymptotic logistic for retention
   input_list <- Setup_Mod_Fishsel_and_Q(
     input_list              = input_list,
     fish_sel_model          = "logist1_Fleet_1",

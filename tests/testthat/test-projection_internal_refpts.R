@@ -1,4 +1,4 @@
-# The reference points solved on the tape against Get_Reference_Points on the packaged sablefish reports: every
+# The reference points solved on the tape against Get_Reference_Points on the packaged sablefish reports, with every
 # option (1e-5), the SPR options' derivatives against central differences of the post hoc solve (1e-3), the local
 # MSY corner, and the internal projection on five regions against the post hoc one under independent SPR (1e-8).
 

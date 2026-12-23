@@ -2,7 +2,7 @@
 # recruitment deviations from outside, a control rule that reads the population rather than
 # spawning biomass alone, and catch at age coming back so a utility can be written on fish size.
 #
-# The first two matter for differentiating through the loop: deviations drawn outside and kept
+# The first two matter for differentiating through the loop, i.e. deviations drawn outside and kept
 # fixed make an expectation over replicates a deterministic function of a rule's parameters.
 
 library(SPoRC)

@@ -2,19 +2,17 @@
 % Please edit documentation in R/model_fit.R
 \name{fit_provenance}
 \alias{fit_provenance}
-\title{Record which SPoRC build produced a fit}
+\title{Get the SPoRC version and commit used for a fit}
 \usage{
 fit_provenance()
 }
 \value{
-Named list: \code{package_version}, \code{commit_sha} (40 character hash or
-  \code{NA}), \code{commit_source} (\code{"github"}, \code{"local_git"} or
-  \code{"unknown"}), \code{r_version}, \code{rtmb_version} and \code{fit_time}.
+Named list: \code{package_version}, \code{commit_sha}, \code{commit_source}
+  (\code{"github"}, \code{"local_git"} or \code{"unknown"}), \code{r_version},
+  \code{rtmb_version} and \code{fit_time}.
 }
 \description{
-Reads the package version and, for an install from GitHub (through remotes or pak), the
-commit it was built from. Under \code{devtools::load_all} from a git checkout, the
-commit is that checkout's current commit, and a plain local install gives \code{NA}. A
-saved fit then shows which code made it.
+The commit comes from the GitHub install, or from the local git repository under
+\code{devtools::load_all}. It is \code{NA} for any other install.
 }
 \keyword{internal}

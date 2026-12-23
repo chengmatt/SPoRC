@@ -1,4 +1,4 @@
-# The composition likelihoods: every likelihood against every composition type, with the
+# The composition likelihoods, i.e. every likelihood against every composition type, with the
 # sample size, the weight, empty bins, ageing error and a perfect fit.
 
 library(SPoRC)
@@ -23,7 +23,7 @@ test_that("Get_Comp_Likelihoods evaluates every composition type and likelihood"
     arr
   }
 
-  # Minimal call: sensible defaults for every scalar/array argument
+  # Minimal call, with sensible defaults for every scalar/array argument
   call_comp_nll <- function(
     Comp_Type       = 1,
     Likelihood_Type = 0,

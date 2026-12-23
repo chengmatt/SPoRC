@@ -10,7 +10,7 @@ Get_q_dev_penalty(
   q_rho,
   q_model,
   map_ln_q_devs = NULL,
-  q_rw_init_sigma = NA
+  q_rw_init_sigma = NULL
 )
 }
 \arguments{
@@ -36,7 +36,7 @@ Options:
 (default = \code{NULL}).}
 
 \item{q_rw_init_sigma}{Standard deviation of the first estimated year of a random walk
-(default = \code{NA}, which starts the walk at zero with its own sigma).}
+(default = \code{NULL}, which starts the walk at zero with its own sigma).}
 }
 \value{
 Negative log likelihood, summed over regions, years and fleets.

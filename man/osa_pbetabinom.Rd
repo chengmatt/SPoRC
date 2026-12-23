@@ -19,7 +19,7 @@ osa_pbetabinom(x, N, alpha, beta)
 Lower-tail CDF value.
 }
 \description{
-Sums beta-binomial probabilities over \eqn{0, \ldots, x}, as in \code{pbetabinom} of
-Trijoulet et al. (2023). The result is capped at 1 for rounding error.
+Sums beta-binomial probabilities over \eqn{0, \ldots, x} and divides by their sum over
+\eqn{0, \ldots, N}, so the CDF is exactly 1 at \eqn{N} and very small lower tail probabilities stay accurate.
 }
 \keyword{internal}

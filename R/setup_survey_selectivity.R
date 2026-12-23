@@ -53,7 +53,7 @@
 #'   catchability (default = \code{0}). \code{1} uses the priors in \code{srv_q_prior}.
 #' @param srv_q_prior Catchability priors, as a data frame with columns \code{region},
 #'   \code{fleet}, \code{block}, \code{mu} (natural scale) and \code{sd} (log scale), with
-#'   one row per prior (default = \code{NA}). Used when \code{Use_srv_q_prior = 1}.
+#'   one row per prior (default = \code{NULL}). Used when \code{Use_srv_q_prior = 1}.
 #' @param srv_q_blocks Catchability time blocks for each fleet, in the same form as
 #'   \code{srv_sel_blocks} (default = \code{"none_Fleet_x"} for every fleet).
 #' @param srvsel_pe_pars_spec How the selectivity process error parameters are estimated,
@@ -144,7 +144,7 @@
 #'   with the same options as \code{sigma_srv_q_spec} (default = \code{"est_all"}). Only
 #'   used under \code{srv_q_model = "ar1"}.
 #' @param srv_q_rw_init_sigma Standard deviation of the first estimated year of a random
-#'   walk in catchability (default = \code{NA}). \code{NA} starts the random walk at zero,
+#'   walk in catchability (default = \code{NULL}). \code{NULL} starts the random walk at zero,
 #'   so \code{ln_srv_q} stays the level of the series, while a wide value leaves the level
 #'   free and confounded with \code{ln_srv_q}.
 #' @param srv_q_re_years List with one element per fleet, giving the year indices (not
@@ -262,6 +262,12 @@
 #' @param srv_sel_dbnrml_startbin Bin where each survey's double normal anchors its
 #'   ascending limb, length \code{n_srv_fleets} (default = \code{NULL}, the first bin). See
 #'   \code{fish_sel_dbnrml_startbin} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param srv_sel_mean_std Whether semi-parametric selectivity (\code{"3dmarg"},
+#'   \code{"3dcond"} or \code{"2dar1"}) is divided by its mean over all years and bins for
+#'   each fleet (default = \code{"all_years"}). Options: \code{"none"} (\code{0}) or
+#'   \code{"all_years"} (\code{1}). \code{"none"} is faster when the deviations are random
+#'   effects, and catchability changes to match. See
+#'   \code{fish_sel_mean_std} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
 #' @param ... Starting values for the selectivity and catchability parameters.
 #'
 #' @return Updated \code{input_list} with survey selectivity and catchability data,
@@ -276,7 +282,7 @@ Setup_Mod_Srvsel_and_Q <- function(
   srv_sel_blocks = paste("none_Fleet_", 1:input_list$data$n_srv_fleets, sep = ''),
   srv_sel_model,
   Use_srv_q_prior = 0,
-  srv_q_prior = NA,
+  srv_q_prior = NULL,
   srv_q_blocks = paste("none_Fleet_", 1:input_list$data$n_srv_fleets, sep = ''),
   srvsel_pe_pars_spec = NULL,
   srv_fixed_sel_pars_spec,
@@ -287,7 +293,7 @@ Setup_Mod_Srvsel_and_Q <- function(
   srv_q_model = NULL,
   sigma_srv_q_spec = "est_all",
   srv_q_rho_spec = "est_all",
-  srv_q_rw_init_sigma = NA,
+  srv_q_rw_init_sigma = NULL,
   srv_q_re_years = NULL,
   Use_srv_selex_prior = 0,
   srv_selex_prior = NULL,
@@ -311,12 +317,17 @@ Setup_Mod_Srvsel_and_Q <- function(
   srv_sel_sex_offset = rep("none", input_list$data$n_srv_fleets),
   srv_sel_dbnrml_raw = NULL,
   srv_sel_dbnrml_startbin = NULL,
+  srv_sel_mean_std = rep("all_years", input_list$data$n_srv_fleets),
   ...
 ) {
 
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Srvsel_and_Q <- mget(names(formals()))[-1]
+
+  # left NULL, these are stored as NA, which is how the model reads an input that is not given
+  if(is.null(srv_q_prior)) srv_q_prior <- NA
+  if(is.null(srv_q_rw_init_sigma)) srv_q_rw_init_sigma <- NA
 
   # srv_selex_type can be a name or an integer code
   srv_selex_type <- convert_to_name(srv_selex_type, c(age = 0, length = 1), "srv_selex_type")
@@ -336,8 +347,9 @@ Setup_Mod_Srvsel_and_Q <- function(
   check_fleet_spec_length(srvsel_dont_est_dev_first, input_list$data$n_srv_fleets, "srvsel_dont_est_dev_first")
 
   # one element per fleet, the parameters its deviations apply to, NULL for all of them
-  if(!is.null(srv_sel_devs_pars) && (!is.list(srv_sel_devs_pars) || length(srv_sel_devs_pars) != input_list$data$n_srv_fleets))
+  if(!is.null(srv_sel_devs_pars) && (!is.list(srv_sel_devs_pars) || length(srv_sel_devs_pars) != input_list$data$n_srv_fleets)) {
     stop("srv_sel_devs_pars must be a list with one element per survey fleet (", input_list$data$n_srv_fleets, "), each the selectivity parameters that fleet's deviations apply to, or NULL for every parameter. For example, list(1:2, NULL).")
+  }
   if(!all(srvsel_dont_est_dev_first %in% c(0, 1))) stop("srvsel_dont_est_dev_first must be 0 or 1 for every fleet")
 
   # Catchability Priors
@@ -400,7 +412,9 @@ Setup_Mod_Srvsel_and_Q <- function(
     srv_selex_type <- 1
     srv_sel_bin_vec <- input_list$data$lens
     collect_message("Survey Selectivity is length-based")
-  } else stop("srv_selex_type must be 'age' or 'length', but was: ", srv_selex_type)
+  } else {
+    stop("srv_selex_type must be 'age' or 'length', but was: ", srv_selex_type)
+  }
 
   bins <- length(srv_sel_bin_vec)
 
@@ -423,7 +437,7 @@ Setup_Mod_Srvsel_and_Q <- function(
     # Input options
     cont_tv_srv_sel_mat[,fleet] <- cont_tv_map$num[which(cont_tv_map$type == cont_tv_type)]
     collect_message("Continuous survey time-varying selectivity specified as: ", cont_tv_type, " for survey fleet ", fleet)
-  }
+  } # end i loop
 
   if(any(cont_tv_srv_sel_mat > 0) && (is.null(srvsel_pe_pars_spec) || is.null(srv_sel_devs_spec))) stop("Continuous time-varying selectivity specified, but srvsel_pe_pars_spec and/or srv_sel_devs_spec is NULL (i.e., not specified)!")
 
@@ -459,10 +473,12 @@ Setup_Mod_Srvsel_and_Q <- function(
 
       srv_sel_blocks_arr[,years,fleet] <- block_val
     }
-  }
+  } # end i loop
 
   if(any(is.na(srv_sel_blocks_arr))) stop("Survey Selectivity Blocks are returning an NA. Did you update the year range of srv_sel_blocks?")
-  for(f in 1:input_list$data$n_srv_fleets) collect_message(paste("Survey Selectivity Time Blocks for survey", f, "is specified at:", length(unique(srv_sel_blocks_arr[,,f]))))
+  for(f in 1:input_list$data$n_srv_fleets) {
+    collect_message(paste("Survey Selectivity Time Blocks for survey", f, "is specified at:", length(unique(srv_sel_blocks_arr[,,f]))))
+  } # end f loop
 
   # Selectivity Functional Forms --------------------------------------------
   sel_map <- data.frame(sel = c('logist1', "gamma", "exponential", "logist2", "dbnrml", 'nonpar', 'asymplogist1', "asymplogist2", "bicubic", "nonparlog", "nonparfree", "desclogist1", "dbllogist1"), num = c(0,1,2,3,4,5,6,7,8,9,10,11,12)) # set up values we can map to
@@ -480,21 +496,34 @@ Setup_Mod_Srvsel_and_Q <- function(
     sel_form <- tmp_sel_form_vec[1] # get selectivity type
 
     if(sel_form == "bicubic") {
-      # bicubic spline: bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
+      # bicubic spline, given as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
       bin_pos <- which(tmp_sel_form_vec == "Bin")
       yr_pos <- which(tmp_sel_form_vec == "Yr")
       fleet_pos <- which(tmp_sel_form_vec == "Fleet")
       block_pos <- which(tmp_sel_form_vec == "Block")
       selstyr_pos <- which(tmp_sel_form_vec == "SelStyr")
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
-      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1)
+      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1) {
         stop("srv_sel_model 'bicubic' entries must be specified as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f> or bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Block_<b>_Fleet_<f>, optionally with _SelStyr_<year> and/or _NSelBins_<n>")
+      }
       tmp_n_bin_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[bin_pos + 1]))
       tmp_n_yr_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[yr_pos + 1]))
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_selstyr <- if(length(selstyr_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1])) else 0
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(selstyr_pos) == 1) {
+        tmp_selstyr <- suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1]))
+      } else {
+        tmp_selstyr <- 0
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(is.na(tmp_n_bin_nodes) || tmp_n_bin_nodes < 2) stop("bicubic srv_sel_model requires at least 2 bin nodes (n_bin_nodes >= 2)")
       if(is.na(tmp_n_yr_nodes) || tmp_n_yr_nodes < 1) stop("bicubic srv_sel_model requires at least 1 year node (n_yr_nodes >= 1). Use n_yr_nodes == 1 for a time-invariant bin-only spline.")
       if(length(selstyr_pos) == 1 && (is.na(tmp_selstyr) || !tmp_selstyr %in% input_list$data$years)) stop("bicubic srv_sel_model SelStyr must be a calendar year within the modeled years")
@@ -506,8 +535,16 @@ Setup_Mod_Srvsel_and_Q <- function(
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
       if(length(fleet_pos) != 1) stop("srv_sel_model entries must name their fleet exactly once, as _Fleet_<f>")
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(length(nselbins_pos) == 1 && (is.na(tmp_nselbins) || tmp_nselbins < 2 || tmp_nselbins > bins)) stop("srv_sel_model NSelBins must be an integer between 2 and the total number of bins (ages or lengths)")
       if(length(nselbins_pos) == 1 && sel_form %in% c("nonpar", "nonparlog", "nonparfree")) stop("srv_sel_model NSelBins is for the parametric forms; a non-parametric form would keep estimating the bins it then overwrites. Group those bins through srv_sel_nonpar_est_bins instead.")
     }
@@ -536,7 +573,7 @@ Setup_Mod_Srvsel_and_Q <- function(
     }
     rm(tmp_block) # remove tmp block to start next loop
     collect_message("Survey selectivity functional form specified as:", sel_form, " for survey fleet ", tmp_fleet)
-  }
+  } # end i loop
 
   # Validate that blocks and continuous time-variation aren't both specified for same fleet
   for(f in 1:input_list$data$n_srv_fleets) {
@@ -546,7 +583,7 @@ Setup_Mod_Srvsel_and_Q <- function(
       stop("Fleet ", f, " has both selectivity blocks and continuous time-varying selectivity specified. ",
            "These are mutually exclusive - choose one approach to time-variation.")
     }
-  }
+  } # end f loop
 
   # Blocked Catchability Options --------------------------------------------
   srv_q_blocks_arr <- array(NA, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_srv_fleets))
@@ -580,9 +617,11 @@ Setup_Mod_Srvsel_and_Q <- function(
       }
       srv_q_blocks_arr[,years,fleet] <- block_val # input catchability time block
     }
-  }
+  } # end i loop
   if(any(is.na(srv_q_blocks_arr))) stop("Survey Catchability Blocks are returning an NA. Did you update the year range of srv_q_blocks?")
-  for(f in 1:input_list$data$n_srv_fleets) collect_message(paste("Survey Catchability Time Blocks for survey", f, "is specified at:", length(unique(srv_q_blocks_arr[,,f]))))
+  for(f in 1:input_list$data$n_srv_fleets) {
+    collect_message(paste("Survey Catchability Time Blocks for survey", f, "is specified at:", length(unique(srv_q_blocks_arr[,,f]))))
+  } # end f loop
 
   # Populate Data List ------------------------------------------------------
   input_list$data$cont_tv_srv_sel <- cont_tv_srv_sel_mat
@@ -623,7 +662,20 @@ Setup_Mod_Srvsel_and_Q <- function(
   input_list$data$srv_selex_type <- srv_selex_type
   input_list$data$use_fixed_srv_sel <- use_fixed_srv_sel
   input_list$data$srv_sel_input <- srv_sel_input
-  input_list$data$srvsel_devs_min_shared_bins <- if(!is.null(srvsel_devs_shared_bins)) unlist(lapply(srvsel_devs_shared_bins, min)) else seq_along(input_list$data$ages)
+
+  # lowest bin of each group that shares selectivity deviations, every bin its own group if not specified
+  srvsel_min_shared_bins <- seq_along(input_list$data$ages)
+  if(!is.null(srvsel_devs_shared_bins)) {
+    srvsel_min_shared_bins <- c()
+    for(b in seq_along(srvsel_devs_shared_bins)) {
+      srvsel_min_shared_bins <- c(srvsel_min_shared_bins, min(srvsel_devs_shared_bins[[b]]))
+    } # end b loop
+  } # end if sharing bins
+  input_list$data$srvsel_devs_min_shared_bins <- srvsel_min_shared_bins
+
+  # whether semi-parametric selectivity is divided by its mean over all years and bins
+  input_list$data$srv_sel_mean_std <- setup_sel_mean_std(srv_sel_mean_std, cont_tv_srv_sel_mat, input_list$data$srv_sel_model,
+                                                         input_list$data$n_srv_fleets, "srv_sel_mean_std", "survey fleet")
 
   # Populate Parameter List -------------------------------------------------
   # Figure out number of selectivity parameters for a given functional form
@@ -637,7 +689,7 @@ Setup_Mod_Srvsel_and_Q <- function(
     if(unique_srvsel_vals[i] == 4) sel_pars_vec[i] <- 6 # double normal
     if(unique_srvsel_vals[i] %in% c(5,9,10)) sel_pars_vec[i] <- bins # non-parametric selex
     if(unique_srvsel_vals[i] %in% c(6,7)) sel_pars_vec[i] <- 3 # logistic selex w/ asymptote
-    if(unique_srvsel_vals[i] == 8) sel_pars_vec[i] <- max(input_list$data$srv_sel_bicubic_binnodes * input_list$data$srv_sel_bicubic_yrnodes) # bicubic: flattened bin-node x year-node grid
+    if(unique_srvsel_vals[i] == 8) sel_pars_vec[i] <- max(input_list$data$srv_sel_bicubic_binnodes * input_list$data$srv_sel_bicubic_yrnodes) # bicubic, flattened bin-node x year-node grid
   } # end i loop
 
   max_srvsel_blks <- max(apply(input_list$data$srv_sel_blocks, c(1,3), FUN = function(x) length(unique(x)))) # figure out maximum number of survey selectivity blocks for a given reigon and fleet
@@ -756,7 +808,8 @@ Setup_Mod_Srvsel_and_Q <- function(
     max_blks = max_srvsel_blks,
     sel_blocks = input_list$data$srv_sel_blocks,
     fixed_spec = srv_fixed_sel_pars_spec,
-    starting_values = starting_values
+    starting_values = starting_values,
+    sel_mean_std = input_list$data$srv_sel_mean_std
   )
 
   if(!is.null(input_list$data$srv_waa_selected) && any(input_list$data$srv_waa_selected == 1) && srv_selex_type != 1) stop("srv_waa_selected = 1 in Setup_Mod_SrvIdx_and_Comps weights the survey weight at age by length selectivity, so srv_selex_type must be length")
@@ -855,7 +908,12 @@ Setup_Mod_Srvsel_and_Q <- function(
 
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

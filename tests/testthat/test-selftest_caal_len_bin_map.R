@@ -1,4 +1,4 @@
-# Conditional age-at-length on rows coarser than the model's length bins (CAAL_LenBinMap), on GOA rex sole:
+# Conditional age-at-length on rows coarser than the model's length bins (CAAL_LenBinMap), on GOA rex sole, i.e.
 # a row's expected ages sum the bins it covers in the fit, its diagnostics and the operating model, and a
 # perfect-data self test on rows merging pairs of bins recovers the operating model.
 
@@ -16,7 +16,7 @@ test_that("an identity map is the same model as none, and the map is checked", {
   ident <- fit_model(ident_data, input_list$par, input_list$map, do_optim = FALSE, silent = TRUE)
   expect_equal(ident$fn(ident$par), base$fn(base$par))
   expect_equal(ident$gr(ident$par), base$gr(base$par))
-  expect_equal(caal_row_lens(ident_data), input_list$data$lens)
+  expect_equal(len_bin_labels(ident_data, "CAAL_LenBinMap"), input_list$data$lens)
 
   expect_error(check_caal_len_bin_map(diag(3), n_lens, "CAAL_LenBinMap"), "one row per model length bin")
   expect_error(check_caal_len_bin_map(0.5 * diag(n_lens), n_lens, "CAAL_LenBinMap"), "only 0 and 1")
@@ -36,9 +36,9 @@ test_that("a row's expected ages sum the bins it covers, and rows need not cover
   obj <- fit_model(sparse_data, input_list$par, input_list$map, do_optim = FALSE, silent = TRUE)
   expect_true(is.finite(obj$fn(obj$par)))
   expect_equal(dim(obj$rep$Srv_caal_nLL)[4], ncol(first_of_pair))
-  expect_equal(caal_row_lens(sparse_data), input_list$data$lens[seq(1, n_lens, by = 2)])
+  expect_equal(len_bin_labels(sparse_data, "CAAL_LenBinMap"), input_list$data$lens[seq(1, n_lens, by = 2)])
 
-  # rows merging pairs of bins: the expected row is the pair's numbers at length and age summed, then aged
+  # rows merging pairs of bins, where the expected row is the pair's numbers at length and age summed, then aged
   pairs <- matrix(0, n_lens, ceiling(n_lens / 2))
   for(l in 1:n_lens) pairs[l, ceiling(l / 2)] <- 1
   merged <- caal_on_rows(input_list$data, pairs)

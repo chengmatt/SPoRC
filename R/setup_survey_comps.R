@@ -643,10 +643,12 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
     SrvAgeComps_Type, "SrvAgeComps_Type", input_list$data$n_srv_fleets, length(input_list$data$years),
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_srvage_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_srvage_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Specifying composition likelihood for population-specific data
@@ -671,10 +673,12 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
     SrvAgeComps_pop_Type, "SrvAgeComps_pop_Type", input_list$data$n_srv_fleets, length(input_list$data$years),
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_srvage_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_srvage_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Survey Length Composition Options ---------------------------------------
@@ -699,10 +703,12 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
     SrvLenComps_Type, "SrvLenComps_Type", input_list$data$n_srv_fleets, length(input_list$data$years),
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_srvlen_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_srvlen_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Specifying composition likelihood for population-specific data
@@ -727,23 +733,29 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
     SrvLenComps_pop_Type, "SrvLenComps_pop_Type", input_list$data$n_srv_fleets, length(input_list$data$years),
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_srvlen_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_srvlen_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # whether length selectivity is applied at length or through the size-age transition. the
   # selectivity setup checks this against what it was given
   if(length(SrvLenComps_sel) != input_list$data$n_srv_fleets || !all(SrvLenComps_sel %in% c("age", "length"))) stop("SrvLenComps_sel must be one of age or length for each survey fleet")
   srv_len_comp_sel_vals <- as.numeric(SrvLenComps_sel == "length")
-  for(sf in 1:input_list$data$n_srv_fleets) if(SrvLenComps_sel[sf] == "length") collect_message("Survey length compositions for fleet ", sf, " apply selectivity at length")
+  for(sf in 1:input_list$data$n_srv_fleets) {
+    if(SrvLenComps_sel[sf] == "length") collect_message("Survey length compositions for fleet ", sf, " apply selectivity at length")
+  } # end sf loop
 
   # Survey Weight at Age Options ----------------------------------------------
 
   if(length(srv_waa_selected) != input_list$data$n_srv_fleets || !all(srv_waa_selected %in% c(0, 1))) stop("srv_waa_selected must be 0 or 1 for each survey fleet")
   if(any(srv_waa_selected == 1) && (is.null(input_list$data$derive_waa) || input_list$data$derive_waa != 1)) stop("srv_waa_selected = 1 needs waa_model = 'wt_len' in Setup_Mod_Biologicals")
-  for(sf in which(srv_waa_selected == 1)) collect_message("Survey fleet ", sf, " takes its biomass index on the selection-weighted weight at age")
+  for(sf in which(srv_waa_selected == 1)) {
+    collect_message("Survey fleet ", sf, " takes its biomass index on the selection-weighted weight at age")
+  } # end sf loop
 
   # ISS Munging -------------------------------------------------------------
 
@@ -1052,8 +1064,8 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
   input_list$par$ln_sigmaSrvIdx_pop <- use_starting_value(input_list$par$ln_sigmaSrvIdx_pop, starting_values, "ln_sigmaSrvIdx_pop")
   sigmaIdx_specs <- c("fix", "est_additive", "est_quadrature", "est_replace")
   for(spec_name in c("sigmaSrvIdx_spec", "sigmaSrvIdx_pop_spec")) {
-    v <- get(spec_name)
-    if(!v %in% sigmaIdx_specs) stop(spec_name, " is '", v, "', which is not recognized. Valid options: ",
+    spec_value <- get(spec_name)
+    if(!spec_value %in% sigmaIdx_specs) stop(spec_name, " is '", spec_value, "', which is not recognized. Valid options: ",
                                     paste(sigmaIdx_specs, collapse = ", "))
   } # end spec_name loop
 
@@ -1099,7 +1111,12 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
   )
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

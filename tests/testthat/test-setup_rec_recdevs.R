@@ -1,4 +1,4 @@
-# Process error on the recruitment deviations: independent, random walk, or AR1.
+# Process error on the recruitment deviations, i.e. independent, random walk, or AR1.
 #
 # Checks the density against a walk written out here, what the setup arguments refuse, and that a
 # data list written before the option existed still gets the independent penalty. Tolerance 1e-10.

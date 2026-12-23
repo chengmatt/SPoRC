@@ -5,7 +5,7 @@
 library(SPoRC)
 library(testthat)
 
-# a row-stochastic smearing matrix: some of each true age is read one age either side
+# a row-stochastic smearing matrix, where some of each true age is read one age either side
 smear <- function(n, p = 0.2) {
   m <- diag(1 - p, n)
   for(i in seq_len(n)) {
@@ -59,7 +59,7 @@ test_that("expand_fleet_ageing_error refuses shapes that would misalign the comp
   wrong_fleets <- array(diag(1, n_ages), dim = c(n_ages, n_ages, 3))
   expect_error(expand_fleet_ageing_error(wrong_fleets, shared, 2, "AgeingError_fish"), "3 fleets")
 
-  # a different observed age count per fleet cannot work: the observed comp arrays
+  # a different observed age count per fleet cannot work, since the observed comp arrays
   # have one age dimension shared across fleets
   wrong_obs <- array(0, dim = c(n_ages, n_ages - 1, 2))
   for(f in 1:2) wrong_obs[,,f] <- diag(1, n_ages)[, 2:n_ages]

@@ -1,4 +1,4 @@
-# Operating model inputs checked and drawn the way the estimation model reads them: the population composition
+# Operating model inputs checked and drawn the way the estimation model reads them, i.e. the population composition
 # likelihoods are length checked, and an index whose sd is partly estimated is drawn at the fit's sd.
 
 library(SPoRC)
@@ -30,7 +30,7 @@ idx_weight_self_test <- function(sigma_spec, n_sims) {
 
 test_that("an index whose sd is partly estimated is drawn at the fit's sd whatever its weight", {
 
-  # the weight scales the likelihood, so it cancels from the estimated sd: drawn at 0.2 + 0.3, not 0.2 / 2 + 0.3
+  # the weight scales the likelihood, so it cancels from the estimated sd, which is drawn at 0.2 + 0.3, not 0.2 / 2 + 0.3
   run <- idx_weight_self_test("est_additive", n_sims = 40)
   dev <- log(run$om$ObsSrvIdx[,,,1,] / run$om$TrueSrvIdx[,,,1,])
   expect_equal(stats::sd(as.vector(dev)), 0.5, tolerance = 0.06)

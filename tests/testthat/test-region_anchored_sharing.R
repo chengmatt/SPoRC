@@ -4,7 +4,7 @@
 # Sharing now anchors on a fleet's first region with data, and a fleet-sharing copy lands the
 # reference's parameters in the sharing fleet's own regions.
 
-# a fleet's catch confined to one region: fleet 1 in region 1, fleet 2 in region 2
+# a fleet's catch confined to one region, with fleet 1 in region 1, fleet 2 in region 2
 region_split_catch <- function() {
   use <- array(1, dim = c(3, 13, 1, 5))
   use[2:3, , , 1] <- 0

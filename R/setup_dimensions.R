@@ -144,7 +144,7 @@ Setup_Sim_Dim <- function(n_sims,
 
   return(sim_list)
 
-}
+} # end function
 
 # Model Dimensions ----------------------------------------------------------
 
@@ -308,7 +308,9 @@ Setup_Mod_Dim <- function(years,
 
   collect_message("Number of Years: ", length(years))
   collect_message("Number of Seasons: ", n_seas)
-  for(i in 1:n_seas) collect_message("Duration of season ", i, ": ", seasdur[i])
+  for(i in 1:n_seas) {
+    collect_message("Duration of season ", i, ": ", seasdur[i])
+  } # end i loop
   collect_message("Number of Projection Years for Dev Pars: ", n_proj_yrs_devs)
   collect_message("Number of Regions: ", n_regions)
   collect_message("Number of Populations: ", n_pop)
@@ -319,8 +321,12 @@ Setup_Mod_Dim <- function(years,
   collect_message("Number of Survey Fleets: ", n_srv_fleets)
 
   # Print all messages if verbose is TRUE
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
 
-}
+} # end function

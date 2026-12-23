@@ -181,9 +181,9 @@ Setup_Mod_Weighting <- function(input_list,
 
                                 # Conditional age-at-length
                                 Wt_Fish_caal = array(1, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas,
-                                                                length(caal_row_lens(input_list$data)), input_list$data$n_sexes, input_list$data$n_fish_fleets)),
+                                                                length(len_bin_labels(input_list$data, "CAAL_LenBinMap")), input_list$data$n_sexes, input_list$data$n_fish_fleets)),
                                 Wt_Srv_caal = array(1, dim = c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas,
-                                                               length(caal_row_lens(input_list$data)), input_list$data$n_sexes, input_list$data$n_srv_fleets)),
+                                                               length(len_bin_labels(input_list$data, "CAAL_LenBinMap")), input_list$data$n_sexes, input_list$data$n_srv_fleets)),
 
                                 # Selectivity penalty weights
                                 fish_sel_pen_wts = NULL,
@@ -203,7 +203,7 @@ Setup_Mod_Weighting <- function(input_list,
       collect_message(arg_name, " taken from the deprecated Setup_Mod_Biologicals argument of the same name.")
       return(legacy_val)
     }
-    val
+    return(val)
   }
 
   addtocomp      <- resolve_legacy(addtocomp, missing(addtocomp), legacy$addtocomp, "addtocomp")
@@ -223,10 +223,11 @@ Setup_Mod_Weighting <- function(input_list,
   # bins. Fish_caal_LikeType/Srv_caal_LikeType code 1 for that likelihood.
   dm_caal_fleet_types <- c(if(isTRUE(any(input_list$data$Fish_caal_LikeType == 1))) "fishery",
                             if(isTRUE(any(input_list$data$Srv_caal_LikeType == 1))) "survey")
-  if(length(dm_caal_fleet_types) > 0 && comp_const_obs == 1)
+  if(length(dm_caal_fleet_types) > 0 && comp_const_obs == 1) {
     warning(paste0("Conditional age-at-length uses the Dirichlet-Multinomial for at least one ", paste(dm_caal_fleet_types, collapse = " and "),
                    " fleet with comp_const_obs = 1. The constant added to the observed proportions biases theta upward ",
                    "when most age bins in a length bin are structurally empty; set comp_const_obs = 0 for conditional age-at-length."), call. = FALSE)
+  }
 
   input_list$data$Wt_Catch <- Wt_Catch
   input_list$data$Wt_FishIdx <- Wt_FishIdx
@@ -250,11 +251,12 @@ Setup_Mod_Weighting <- function(input_list,
     if(is.null(like_type) || length(wt) == 1) return(invisible(NULL))
     for(fl in seq_len(n_flt)) {
       if(is.na(like_type[fl]) || like_type[fl] != 2) next
-      w <- wt[,,,fl][use[,,,fl] == 1]
-      if(length(w) > 1 && length(unique(w)) > 1)
+      fleet_wt <- wt[,,,fl][use[,,,fl] == 1]
+      if(length(fleet_wt) > 1 && length(unique(fleet_wt)) > 1) {
         stop(arg_name, " varies across observations for fleet ", fl, ", which uses a multivariate normal likelihood. ",
              "An MVN fleet's likelihood is a single number over the whole observation vector, so only a constant weight is meaningful.")
-    }
+      }
+    } # end fl loop
     invisible(NULL)
   }
 
@@ -307,11 +309,13 @@ Setup_Mod_Weighting <- function(input_list,
 
   # Checking for conditional age-at-length stuff
   caal_dim <- function(n_fleets) c(input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas,
-                                   length(caal_row_lens(input_list$data)), input_list$data$n_sexes, n_fleets) # one length row per model bin without CAAL_LenBinMap
-  if(!identical(as.integer(dim(Wt_Fish_caal)), as.integer(caal_dim(input_list$data$n_fish_fleets))))
+                                   length(len_bin_labels(input_list$data, "CAAL_LenBinMap")), input_list$data$n_sexes, n_fleets) # one length row per model bin without CAAL_LenBinMap
+  if(!identical(as.integer(dim(Wt_Fish_caal)), as.integer(caal_dim(input_list$data$n_fish_fleets)))) {
     stop("Wt_Fish_caal must be an array of dimension n_regions x n_years x n_seas x n_caal_lens x n_sexes x n_fish_fleets (", paste(caal_dim(input_list$data$n_fish_fleets), collapse = " x "), ").")
-  if(!identical(as.integer(dim(Wt_Srv_caal)), as.integer(caal_dim(input_list$data$n_srv_fleets))))
+  }
+  if(!identical(as.integer(dim(Wt_Srv_caal)), as.integer(caal_dim(input_list$data$n_srv_fleets)))) {
     stop("Wt_Srv_caal must be an array of dimension n_regions x n_years x n_seas x n_caal_lens x n_sexes x n_srv_fleets (", paste(caal_dim(input_list$data$n_srv_fleets), collapse = " x "), ").")
+  }
   input_list$data$Wt_Fish_caal <- Wt_Fish_caal
   input_list$data$Wt_Srv_caal <- Wt_Srv_caal
 
@@ -320,7 +324,12 @@ Setup_Mod_Weighting <- function(input_list,
   input_list$data$srv_sel_pen_wts <- resolve_sel_pen_wts(srv_sel_pen_wts, input_list$data$n_srv_fleets)
 
   # Print all messages if verbose is TRUE
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

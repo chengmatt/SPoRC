@@ -1,4 +1,4 @@
-# One year of population dynamics in one region, two seasons and three ages: recruitment entering
+# One year of population dynamics in one region, two seasons and three ages, with recruitment entering
 # at age 1, mortality within the seasons, and ages advancing into the plus group across the year.
 # Mean recruitment is used so the insertion step is exactly R0 times the region share.
 
@@ -65,7 +65,7 @@ test_that("get_population_projection inserts mean recruitment (rec_model = 0) at
   il <- make_pop_proj_input()
   out <- do.call(SPoRC:::get_population_projection, il)
 
-  # rec_model = 0: rec = R0 * rec_region_prop; spawn_seas = 1 gets all of rec_seas_prop
+  # rec_model = 0, so rec = R0 * rec_region_prop; spawn_seas = 1 gets all of rec_seas_prop
   expected_rec <- 2000 * 1
   expect_equal(out$NAA[1,1,1,1,1,1], expected_rec, tolerance = 1e-8)
   expect_equal(out$Rec[1,1,1], expected_rec, tolerance = 1e-8)

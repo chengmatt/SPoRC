@@ -425,7 +425,7 @@ test_that("correlations share through the package's spec strings", {
   # the correlations sit over region, sex and fleet
   expect_equal(dim(mk("1dar1", NULL)$par$trans_rho_catch), c(2L, 2L, 2L))
 
-  expect_equal(n_est("1dar1", NULL), 2)                  # default: one per fleet
+  expect_equal(n_est("1dar1", NULL), 2)                  # default is one per fleet
   expect_equal(n_est("1dar1", "est_shared_r_s"), 2)      # which is what that spec says
   expect_equal(n_est("1dar1", "est_shared_s"), 4)        # region by fleet
   expect_equal(n_est("1dar1", "est_shared_r"), 4)        # sex by fleet
@@ -450,7 +450,7 @@ test_that("a dim a fleet never observes has no correlation", {
   na <- 5
   d <- c(2, ny, 1, na, 2, 1)
 
-  # summed over regions: the observation lives in region one, so region two has
+  # summed over regions. the observation lives in region one, so region two has
   # nothing to inform a correlation with
   ur <- array(0, dim = d)
   ur[1, , , , 1, ] <- 1

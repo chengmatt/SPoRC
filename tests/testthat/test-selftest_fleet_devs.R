@@ -1,4 +1,4 @@
-# Selectivity, F and discard mortality deviations in the operating model: drawn from the process the fit penalizes, F only
+# Selectivity, F and discard mortality deviations in the operating model, i.e. drawn from the process the fit penalizes, F only
 # when integrated out, and the estimation model at a replicate's draws reproduces its selectivity and F exactly.
 
 # the state-space test model with time-varying fishery selectivity and the F deviation sd at sd_F

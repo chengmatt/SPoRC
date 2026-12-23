@@ -1,7 +1,7 @@
 # Replicate self test of seasonal M recovery. The OM runs 0.45 and 0.20 over seasons of 0.4 and 0.6, and
 # each replicate refits both rates free from one shared start, so a recovered split is not the start.
 #
-# Two things checked: at near-zero error both rates come back, and the annual total is identified much
+# Two things are checked. At near-zero error both rates come back, and the annual total is identified much
 # better than the split, since only the within-year change in numbers separates the seasons.
 
 library(SPoRC)

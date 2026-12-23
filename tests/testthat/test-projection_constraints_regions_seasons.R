@@ -35,7 +35,7 @@ constraint_hand_run <- function(F_constraint = NULL) {
     fish_sel[,,,,a,,] <- c(0.3, 0.7, 1, 1)[a]
   } # end a loop
 
-  # movement fractions [from, to]: half of region 1 moves to region 2 each season, a tenth comes back
+  # movement fractions [from, to], where half of region 1 moves to region 2 each season, a tenth comes back
   Movement <- array(0, dim = c(1, n_regions, n_regions, n_proj_yrs, n_seas, n_ages, 1))
   for(y in 1:n_proj_yrs) for(seas in 1:n_seas) for(a in 1:n_ages) Movement[1,,,y,seas,a,1] <- matrix(c(0.5, 0.5, 0.1, 0.9), nrow = 2, byrow = TRUE)
 

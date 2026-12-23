@@ -1,4 +1,4 @@
-# Reference points for two populations that home and stray: global SPR against year classes followed for 800 years
+# Reference points for two populations that home and stray, with global SPR against year classes followed for 800 years
 # (1e-6), global SPR and local MSY against where a 300 year projection settles (1e-5), and the reference points
 # solved inside the model against Get_Reference_Points (1e-5). Two regions, spawning part way through the year,
 # and mortality, movement and homing that differ by population, region and age.
@@ -148,7 +148,7 @@ test_that("the global F at a target SPR leaves that share of the populations' un
   expect_equal(ref$b_ref_pt, fished * total_rec, tolerance = 1e-6)
   expect_equal(ref$virgin_b_ref_pt, unfished * total_rec, tolerance = 1e-6)
 
-  # population reference points: effective spawning biomass in the natal region, zero elsewhere
+  # population reference points use effective spawning biomass in the natal region, zero elsewhere
   for(p in 1:data$n_pop) {
     home <- data$natal_region[p]
     expect_equal(ref$pop_b_ref_pt[p,home], refpt_pop_effective(fished * total_rec, data, stray_rate)[p], tolerance = 1e-6)

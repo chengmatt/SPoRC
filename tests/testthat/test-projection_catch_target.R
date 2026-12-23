@@ -1,11 +1,11 @@
-# Projecting to a catch target rather than an F. The central check is a round trip: run at a known
+# Projecting to a catch target rather than an F. The central check is a round trip, i.e. run at a known
 # F, take the realized catch as the target, and re-run against it. The solver has to recover that
 # F and reproduce every other projected quantity, which fixes the whole seasonal and spatial catch.
 
 library(SPoRC)
 library(testthat)
 
-# a small projection that is still not degenerate: several regions, seasons and fleets, two
+# a small projection that is still not degenerate, with several regions, seasons and fleets, two
 # sexes, partial retention and discard mortality on fleet 2, and mildly mixing movement.
 #
 # every array is filled by explicit index, so nothing recycles into the wrong dimension
@@ -182,7 +182,7 @@ test_that("annual catch targets recover the fishing mortality that produced them
 
 test_that("catch targets are met under Beverton-Holt recruitment, including rec_lag = 0", {
 
-  # rec_lag = 0 is the hard case: the F being solved for changes SSB at
+  # rec_lag = 0 is the hard case, since the F being solved for changes SSB at
   # spawn_seas, which changes that same year's recruitment, which changes catch.
   for (rec_lag in c(1, 0)) {
 
@@ -289,7 +289,7 @@ test_that("seasonal targets matching the terminal shares reproduce the annual so
 
 test_that("years left NA fall back to the harvest control rule", {
 
-  # Splice test: targets for years 2 and 3 taken off a pure fallback run, so a
+  # Splice test, with targets for years 2 and 3 taken off a pure fallback run, so a
   # correctly wired mixed run must reproduce that run everywhere.
   for (fallback in c("HCR", "Input", "HCR_global")) {
     for (seasonal in c(FALSE, TRUE)) {
@@ -616,7 +616,7 @@ test_that("the deprecated bh_rec_opt still works, warns, and cannot be doubled u
     )),
     "srr_opt")
 
-  # and the value arrives where srr_opt would have: same list, same complaint
+  # and the value arrives where srr_opt would have, with the same list, same complaint
   new <- err(project_at_F(
     0.05,
     n_proj_yrs = 5,

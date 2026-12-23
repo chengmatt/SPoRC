@@ -1,4 +1,4 @@
-# Checks the general setup: series names from any deviation array, cells read back exactly, the same
+# Checks the general setup, i.e. series names from any deviation array, cells read back exactly, the same
 # answer as the recruitment-only path (1e-8), and the map mirror switch.
 
 data("sgl_rg_dusky_data")
@@ -145,7 +145,7 @@ test_that("two linked series share one grid and the gather differentiates", {
     p1[i] <- p1[i] + h; p2[i] <- p2[i] - h
     fd[i] <- (obj$fn(p1) - obj$fn(p2)) / (2 * h)
   }
-  # the floor here is the objective's own size, about 6e6, not the gradient: central differences
+  # the floor here is the objective's own size, about 6e6, not the gradient, since central differences
   # bottom out at 1.6e-6 at this step and get worse either side of it
   expect_lt(max(abs(g - fd) / (1 + abs(g))), 1e-5)
 

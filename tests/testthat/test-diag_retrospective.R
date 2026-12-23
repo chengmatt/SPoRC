@@ -1,4 +1,4 @@
-# Retrospective peels: truncate_yr() on every year-indexed field, do_retrospective() run
+# Retrospective peels, i.e. truncate_yr() on every year-indexed field, do_retrospective() run
 # sequentially and in parallel, and the relative differences against the terminal year.
 
 library(testthat)
@@ -204,7 +204,7 @@ make_retro_data <- function(n_yrs = 6,
   data$UseSrvIdx <- mk(c(1, n_yrs, 1, n_srv_fleets))
   data$UseSrvLenComps <- mk(c(1, n_yrs, 1, n_srv_fleets))
 
-  # Pop-specific weights: scalars so the length(dim)==5 branch is skipped by default
+  # Pop-specific weights, given as scalars so the length(dim)==5 branch is skipped by default
   data$Wt_Catch_pop <- 1
   data$Wt_Discard_pop <- 1
   data$Wt_FishAgeComps_pop <- mk(c(n_pop, n_regions, n_yrs, 1, n_fish_fleets, 1))
@@ -962,7 +962,7 @@ test_that("get_retrospective_relative_difference() computes correct relative dif
   expect_true(all(grepl("^Pop ", out$Pop)))
   expect_true(all(grepl("^Region ", out$Region)))
 
-  # peel 1: years 1-2 have both a terminal and a peeled estimate
+  # in peel 1, years 1-2 have both a terminal and a peeled estimate
   #   year 1: (100 - 100) / 100 = 0
   #   year 2: (105 - 110) / 110 = -0.04545455
   row_p1_y1 <- out[out$peel == "1" & out$Year == 1, ]
@@ -970,7 +970,7 @@ test_that("get_retrospective_relative_difference() computes correct relative dif
   expect_equal(row_p1_y1$rd, 0, tolerance = 1e-8)
   expect_equal(row_p1_y2$rd, (105 - 110) / 110, tolerance = 1e-8)
 
-  # peel 2: only year 1 has a peeled estimate
+  # in peel 2, only year 1 has a peeled estimate
   #   year 1: (95 - 100) / 100 = -0.05
   row_p2_y1 <- out[out$peel == "2" & out$Year == 1, ]
   expect_equal(row_p2_y1$rd, (95 - 100) / 100, tolerance = 1e-8)

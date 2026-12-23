@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2025 West Coast sablefish assessment's own
+# Self-validating bridge test, where the expectations are the 2025 West Coast sablefish assessment's own
 # quantities in sgl_rg_wc_sablefish_data$ss3, evaluated at its estimate without optimizing.
 #
 # SS3's report file has six significant digits, the floor under every comparison here.

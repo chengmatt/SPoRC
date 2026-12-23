@@ -23,7 +23,7 @@ test_that("estimating the initial F under a free initialization is refused", {
 
 test_that("the sensible pairings still build", {
 
-  # fixed under a free initialization: the parameter is there and mapped off
+  # fixed under a free initialization, so the parameter is there and mapped off
   free_fix <- init_F_rec(init_age_strc = "free", init_F_spec = "fix")
   expect_true(all(is.na(free_fix$map$init_F_par)))
 

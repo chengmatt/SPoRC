@@ -4,12 +4,12 @@
 \alias{growth_take_year}
 \title{Copy one year of growth output into the model arrays}
 \usage{
-growth_take_year(dest, g, y, derive_waa)
+growth_take_year(dest, growth, y, derive_waa)
 }
 \arguments{
 \item{dest}{Named list of the model's growth arrays.}
 
-\item{g}{Growth output, from \code{\link{Get_Growth_Year}}.}
+\item{growth}{Growth output, from \code{\link{Get_Growth_Year}}.}
 
 \item{y}{Year index to copy.}
 

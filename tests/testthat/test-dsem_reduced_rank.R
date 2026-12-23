@@ -1,5 +1,5 @@
 # Checks a reduced rank dsem, where a series with an sd of zero is projected off the others, against the dsem
-# package's gmrf_project: the precision Q_oo entry by entry, the density, and the cells themselves.
+# package's gmrf_project, i.e. the precision Q_oo entry by entry, the density, and the cells themselves.
 
 # dsem's own reduced rank fit at a state we set. A latent series is a column of NA; every other series takes a
 # family so its cells stay free, and the state goes in as those free cells
@@ -133,7 +133,7 @@ test_that("a first year offset works alongside a projected series", {
 
 test_that("a chain of projected series through a moderated arrow keeps its pattern", {
 
-  # the quadratic approximation to exp: three series with an sd of zero, one reading the next, and the arrow
+  # the quadratic approximation to exp, with three series with an sd of zero, one reading the next, and the arrow
   # between them moderated by a series that does keep an innovation
   variables <- c("ones", "logX", "logX1", "logX2", "X")
   sem <- c("ones -> ones, 1, NA, 1", "ones -> logX, 0, alpha", "logX -> logX, 1, NA, 1",
@@ -226,7 +226,7 @@ test_that("a covariate dynamic factor analysis reproduces dsem's fit", {
     control = dsem::dsem_control(quiet = TRUE, getsd = FALSE, use_REML = FALSE,
                                  gmrf_parameterization = "gmrf_project")))
 
-  # ours: the process density through the projection, plus the covariate observations read off the projected
+  # ours is the process density through the projection, plus the covariate observations read off the projected
   # cells, which is the wiring the objective uses. The factor is integrated out on both sides
   m <- read_dsem_arrows(arrows, vars)
   cells <- get_dsem_cells(m, n_t)

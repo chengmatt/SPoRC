@@ -22,7 +22,7 @@ Updated \code{sim_list} with \code{move_args} and the movement deviation
   settings.
 }
 \description{
-Sets up what each replicate needs to rebuild movement from its own deviations: the fit's
+Sets up what each replicate needs to rebuild movement from its own deviations, including the fit's
 movement settings, deviation map, process error and correlation parameters,
 \code{\link{Get_Movement}} arguments and fitted deviations. When the fit penalizes its
 own movement deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over

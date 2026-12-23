@@ -1,4 +1,4 @@
-# simulation_self_test(do_sdrep = TRUE) keeps one sdreport slot per replicate: a failed sdreport and a failed refit
+# simulation_self_test(do_sdrep = TRUE) keeps one sdreport slot per replicate, where a failed sdreport and a failed refit
 # are NA there, and the replicates around them keep theirs.
 
 library(SPoRC)

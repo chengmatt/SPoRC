@@ -49,7 +49,7 @@ test_that("plot on OSA residuals matches plot_resids", {
 
   skip_if_not_installed("compResidual")
 
-  # multinomial ages drawn from a known composition, in the array get_osa reads: region, year, season, bin, sex, fleet
+  # multinomial ages drawn from a known composition, in the array get_osa reads (region, year, season, bin, sex, fleet)
   set.seed(42)
   n_years <- 20
   n_bins <- 10

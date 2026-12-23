@@ -1,4 +1,4 @@
-# Checks map_move_devs takes cells out of the movement penalty: one at a time under the iid forms
+# Checks map_move_devs takes cells out of the movement penalty, i.e. one at a time under the iid forms
 # (1e-12), the way a dsem takes a series over, and a whole block at a time under ar1.
 
 move_pen_setup <- function(seed = 9, n_yrs = 8) {

@@ -1,4 +1,4 @@
-# Spreading a release across regions, ages and sexes: the totals and the marginals along the
+# Spreading a release across regions, ages and sexes, where the totals and the marginals along the
 # attended dimensions have to survive, and the weights come from selectivity or numbers at age.
 
 library(SPoRC)
@@ -102,7 +102,7 @@ test_that("release_conv_tag_attr: marginals along attended dims are preserved", 
   # in the output must exactly match the input values for that dimension.
   arrs <- make_arrays(n_pop = 2, n_ages = 3, n_sexes = 2)
 
-  # tag_attr = "p": only population is attended; each pop has a distinct total
+  # tag_attr = "p", so only population is attended; each pop has a distinct total
   tagged_p <- array(0, dim = c(2, 1, 1))
   tagged_p[1, 1, 1] <- 30
   tagged_p[2, 1, 1] <- 70
@@ -124,7 +124,7 @@ test_that("release_conv_tag_attr: marginals along attended dims are preserved", 
   expect_equal(sum(result_p[1, , ]), 30, tolerance = 1e-10)
   expect_equal(sum(result_p[2, , ]), 70, tolerance = 1e-10)
 
-  # tag_attr = "a": only age is attended; each age bin has a distinct total
+  # tag_attr = "a", so only age is attended; each age bin has a distinct total
   tagged_a <- array(0, dim = c(1, 3, 1))
   tagged_a[1, 1, 1] <- 10
   tagged_a[1, 2, 1] <- 40
@@ -147,7 +147,7 @@ test_that("release_conv_tag_attr: marginals along attended dims are preserved", 
   expect_equal(sum(result_a[, 2, ]), 40, tolerance = 1e-10)
   expect_equal(sum(result_a[, 3, ]), 50, tolerance = 1e-10)
 
-  # tag_attr = "s": only sex is attended
+  # tag_attr = "s", so only sex is attended
   tagged_s <- array(0, dim = c(1, 1, 2))
   tagged_s[1, 1, 1] <- 60
   tagged_s[1, 1, 2] <- 40
@@ -168,7 +168,7 @@ test_that("release_conv_tag_attr: marginals along attended dims are preserved", 
   expect_equal(sum(result_s[, , 1]), 60, tolerance = 1e-10)
   expect_equal(sum(result_s[, , 2]), 40, tolerance = 1e-10)
 
-  # tag_attr = "p_a": both pop and age attended; check each [p, a] marginal
+  # tag_attr = "p_a", so both pop and age attended; check each [p, a] marginal
   tagged_pa <- array(1:6, dim = c(2, 3, 1))
   result_pa <- release_conv_tag_attr(
     tagged_fish = tagged_pa,
@@ -313,7 +313,7 @@ test_that("release_conv_tag_attr: non-uniform NAA allocates proportionally", {
     n_ages = 3,
     n_sexes = 1
   )
-  # Expected shares: 1/6, 2/6, 3/6 of total
+  # Expected shares are 1/6, 2/6, 3/6 of total
   expect_equal(result[1, 1, 1], 60 * 1 / 6, tolerance = 1e-10)
   expect_equal(result[1, 2, 1], 60 * 2 / 6, tolerance = 1e-10)
   expect_equal(result[1, 3, 1], 60 * 3 / 6, tolerance = 1e-10)

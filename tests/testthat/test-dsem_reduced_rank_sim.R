@@ -1,4 +1,4 @@
-# Checks the operating model draw for a reduced rank grid: a projected cell is set from the drawn
+# Checks the operating model draw for a reduced rank grid, where a projected cell is set from the drawn
 # cells rather than drawn (1e-12), those cells take Q_oo's covariance (5 SE), conditioned years are
 # kept, and a full rank grid draws as the whole grid precision did (1e-14).
 

@@ -1,7 +1,7 @@
 # Does the likelihood point back at the diffusion rate that generated the data, at every
 # move_timing?
 #
-# Everything else the estimating model needs is known exactly: deterministic recruitment,
+# Everything else the estimating model needs is known exactly, i.e. deterministic recruitment,
 # constant region-specific F, closed-form selectivity, q of one, M fixed. The diffusion rate
 # is the only free parameter, so a failure here is the movement likelihood itself.
 
@@ -148,7 +148,7 @@ build_om <- function(move_timing, seed = 1234) {
     use_rinit = 0,
     ln_sigmaR = array(log(1e-4), dim = c(2, 1, N_REGIONS)),  # deterministic recruitment
     recruitment_opt = "mean_rec",
-    init_age_strc = 2   # iterative equilibrium: the general path, valid with movement
+    init_age_strc = 2   # iterative equilibrium, the general path, valid with movement
   )
 
   # Setup_Sim_Rec resets the movement fields, so assert them afterwards
@@ -359,7 +359,7 @@ om_by_timing <- lapply(c(0, 1, 2), function(mt) {
 })
 names(om_by_timing) <- paste0("move_timing_", c(0, 1, 2))
 
-# 1. Precondition: the estimation model reproduces the operating model at the truth ----
+# 1. Precondition that the estimation model reproduces the operating model at the truth ----
 
 test_that("estimation model reproduces the operating model at the generating parameters", {
   # without this the likelihood would be reconciling two different population models rather than

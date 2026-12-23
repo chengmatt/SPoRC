@@ -69,7 +69,10 @@ Get_Selex_Smoothness_Penalty <- function(
 
   # a weight is one number for the whole series or one per year, so a penalty can be switched off in
   # some years or made stronger in others
-  expand_wt = function(w) if(length(w) == 1) rep(w, n_yrs) else w
+  expand_wt = function(wt) {
+    if(length(wt) == 1) wt = rep(wt, n_yrs)
+    return(wt)
+  }
   wt_bin_curve = expand_wt(wt_bin_curve)
   wt_bin_diff = expand_wt(wt_bin_diff)
   wt_yr_diff = expand_wt(wt_yr_diff)
@@ -80,59 +83,63 @@ Get_Selex_Smoothness_Penalty <- function(
   # bin_range and normalize are either one setting shared by every term or a named list giving each
   # its own, so a shape penalty on the older ages and a walk over every age can be set together
   get_bins = function(term) {
-    br = if(is.list(bin_range)) bin_range[[term]] else bin_range
-    if(is.null(br)) return(c(1, n_bins))
-    c(max(1, br[1]), min(n_bins, br[2]))
+    tmp_range = if(is.list(bin_range)) bin_range[[term]] else bin_range
+    if(is.null(tmp_range)) return(c(1, n_bins)) # every bin
+    return(c(max(1, tmp_range[1]), min(n_bins, tmp_range[2])))
   }
   get_norm = function(term) {
-    nz = if(is.list(normalize)) normalize[[term]] else normalize
-    if(is.null(nz)) TRUE else nz
+    tmp_norm = if(is.list(normalize)) normalize[[term]] else normalize
+    if(is.null(tmp_norm)) tmp_norm = TRUE
+    return(tmp_norm)
   }
 
+  # age/bin curvature (second difference across bins)
   bins = get_bins("smooth_bin_curve")
-  b_lo = bins[1]
-  b_hi = bins[2]
-  bin_norm = if(get_norm("smooth_bin_curve")) b_hi - b_lo + 1 else 1
-  if(any(wt_bin_curve != 0) && (b_hi - b_lo + 1) >= 3) { # age/bin curvature (second difference across bins)
+  first_bin = bins[1]
+  last_bin = bins[2]
+  bin_norm = if(get_norm("smooth_bin_curve")) last_bin - first_bin + 1 else 1
+  if(any(wt_bin_curve != 0) && (last_bin - first_bin + 1) >= 3) {
     for(s in 1:n_sexes) {
       for(y in 1:n_yrs) {
         if(wt_bin_curve[y] == 0) next
-        for(b in (b_lo + 1):(b_hi - 1)) {
+        for(b in (first_bin + 1):(last_bin - 1)) {
           bin_penalty = log(sel_vals[1,y,b + 1,s,1]) - 2 * log(sel_vals[1,y,b,s,1]) + log(sel_vals[1,y,b - 1,s,1])
           loglik = loglik - wt_bin_curve[y] / bin_norm * bin_penalty^2
         } # end b loop
       } # end y loop
     } # end s loop
-  }
+  } # end bin curvature
 
+  # unconditional bin first difference (both directions penalized, unlike wt_dome)
   bins = get_bins("smooth_bin_diff")
-  b_lo = bins[1]
-  b_hi = bins[2]
-  bin_norm = if(get_norm("smooth_bin_diff")) b_hi - b_lo + 1 else 1
-  if(any(wt_bin_diff != 0) && (b_hi - b_lo + 1) >= 2) { # unconditional bin first-difference (both directions penalized, unlike wt_dome)
+  first_bin = bins[1]
+  last_bin = bins[2]
+  bin_norm = if(get_norm("smooth_bin_diff")) last_bin - first_bin + 1 else 1
+  if(any(wt_bin_diff != 0) && (last_bin - first_bin + 1) >= 2) {
     for(s in 1:n_sexes) {
       for(y in 1:n_yrs) {
         if(wt_bin_diff[y] == 0) next
-        for(b in b_lo:(b_hi - 1)) {
+        for(b in first_bin:(last_bin - 1)) {
           bin_diff_penalty = log(sel_vals[1,y,b,s,1]) - log(sel_vals[1,y,b + 1,s,1])
           loglik = loglik - wt_bin_diff[y] / bin_norm * bin_diff_penalty^2
         } # end b loop
       } # end y loop
     } # end s loop
-  }
+  } # end bin first difference
 
+  # inter-annual first difference
   bins = get_bins("smooth_yr_diff")
-  b_lo = bins[1]
-  b_hi = bins[2]
+  first_bin = bins[1]
+  last_bin = bins[2]
   yr_norm = if(get_norm("smooth_yr_diff")) n_yrs else 1
 
   # a walk has no previous value in its first year, so that year is usually unpenalized. a reference
   # value instead pulls the first penalized year toward it on the log scale
   yr_ref_first = if(is.null(yr_diff_ref)) 0 else which(wt_yr_diff != 0)[1]
   yr_ref = if(is.null(yr_diff_ref)) NULL else rep(yr_diff_ref, length.out = n_bins)
-  if(any(wt_yr_diff != 0) && n_yrs >= 2) { # inter-annual first difference
+  if(any(wt_yr_diff != 0) && n_yrs >= 2) {
     for(s in 1:n_sexes) {
-      for(b in b_lo:b_hi) {
+      for(b in first_bin:last_bin) {
         for(y in 1:n_yrs) {
           if(wt_yr_diff[y] == 0) next
           if(y == 1 && y != yr_ref_first) next
@@ -142,15 +149,16 @@ Get_Selex_Smoothness_Penalty <- function(
         } # end y loop
       } # end b loop
     } # end s loop
-  }
+  } # end inter-annual first difference
 
+  # inter-annual second difference / smoothness
   bins = get_bins("smooth_yr_curve")
-  b_lo = bins[1]
-  b_hi = bins[2]
+  first_bin = bins[1]
+  last_bin = bins[2]
   yr_norm = if(get_norm("smooth_yr_curve")) n_yrs else 1
-  if(any(wt_yr_curve != 0) && n_yrs >= 3) { # inter-annual second difference / smoothness
+  if(any(wt_yr_curve != 0) && n_yrs >= 3) {
     for(s in 1:n_sexes) {
-      for(b in b_lo:b_hi) {
+      for(b in first_bin:last_bin) {
         for(y in 2:(n_yrs - 1)) {
           if(wt_yr_curve[y] == 0) next
           year_penalty = log(sel_vals[1,y + 1,b,s,1]) - 2 * log(sel_vals[1,y,b,s,1]) + log(sel_vals[1,y - 1,b,s,1])
@@ -158,36 +166,39 @@ Get_Selex_Smoothness_Penalty <- function(
         } # end y loop
       } # end b loop
     } # end s loop
-  }
+  } # end inter-annual second difference
 
+  # dome-shape / non-monotonicity, within each year
   bins = get_bins("smooth_dome")
-  b_lo = bins[1]
-  b_hi = bins[2]
-  if(any(wt_dome != 0) && (b_hi - b_lo + 1) >= 2) { # dome-shape / non-monotonicity, within each year
+  first_bin = bins[1]
+  last_bin = bins[2]
+  if(any(wt_dome != 0) && (last_bin - first_bin + 1) >= 2) {
     for(s in 1:n_sexes) {
       for(y in 1:n_yrs) {
         if(wt_dome[y] == 0) next
-        for(b in b_lo:(b_hi - 1)) {
+        for(b in first_bin:(last_bin - 1)) {
           decrease = max(log(sel_vals[1,y,b,s,1]) - log(sel_vals[1,y,b + 1,s,1]), 0) # only decreases contribute
           loglik = loglik - wt_dome[y] * decrease^2
         } # end b loop
       } # end y loop
     } # end s loop
-  }
+  } # end dome
 
-  if(any(wt_mean_center != 0)) { # per-year mean-centering / sum-to-zero regularization
+  # per-year mean-centering / sum-to-zero regularization
+  if(any(wt_mean_center != 0)) {
     bins = get_bins("smooth_mean_center")
     for(s in 1:n_sexes) {
       for(y in 1:n_yrs) {
         if(wt_mean_center[y] == 0) next
-        z = mean(log(sel_vals[1,y,bins[1]:bins[2],s,1]))
-        loglik = loglik - wt_mean_center[y] * z^2
+        mean_log_sel = mean(log(sel_vals[1,y,bins[1]:bins[2],s,1]))
+        loglik = loglik - wt_mean_center[y] * mean_log_sel^2
       } # end y loop
     } # end s loop
-  }
+  } # end mean-centering
 
   return(loglik)
-} # return log likelihood
+
+} # end function
 
 # Process Error Penalties ---------------------------------------------------
 
@@ -281,8 +292,9 @@ Get_PE_loglik <- function(PE_model,
         if(y == 1) {
           init_sd = if(is.na(rw_init_sigma)) exp(PE_pars[1,i,s,1]) else rw_init_sigma
           loglik = loglik + RTMB::dnorm(ln_devs[1,y,i,s,1], 0, init_sd, TRUE) / share
+        } else {
+          loglik = loglik + RTMB::dnorm(ln_devs[1,y,i,s,1], ln_devs[1,y - 1,i,s,1], exp(PE_pars[1,i,s,1]), TRUE) / share
         }
-        else loglik = loglik + RTMB::dnorm(ln_devs[1,y,i,s,1], ln_devs[1,y - 1,i,s,1], exp(PE_pars[1,i,s,1]), TRUE) / share
       } # end random walk process error
 
     } # end dev_idx loop
@@ -296,19 +308,23 @@ Get_PE_loglik <- function(PE_model,
 
     # get first unique combination
     unique_comb = which(map_sel_devs == unique_sel_devs[1], arr.ind = TRUE)[1,]
+
     # cbind to get all unique combinations here (cbinding first one, so loop starts at 2)
-    for(i in 2:length(unique_sel_devs)) unique_comb = cbind(unique_comb, which(map_sel_devs == unique_sel_devs[i], arr.ind = TRUE)[1,])
+    for(i in 2:length(unique_sel_devs)) {
+      tmp_comb = which(map_sel_devs == unique_sel_devs[i], arr.ind = TRUE)[1,] # where this deviation first occurs
+      unique_comb = cbind(unique_comb, tmp_comb)
+    } # end i loop
 
     # Next, get unique sex deviations
-    unique_s = unique(unique_comb[4,])
+    unique_sexes = unique(unique_comb[4,])
 
-    for(idx in seq_along(unique_s)) {
+    for(idx in seq_along(unique_sexes)) {
 
-      s = unique_s[idx] # get sex index
+      s = unique_sexes[idx] # get sex index
 
       # the density is evaluated once per unit, so divide it between them as the iid and walk forms do
-      s_levels = unique_sel_devs[unique_comb[4,] == s] # levels this sex evaluates
-      share = max(as.numeric(n_units_sharing[as.character(s_levels)])) # units holding them
+      sex_devs = unique_sel_devs[unique_comb[4,] == s] # levels this sex evaluates
+      share = max(as.numeric(n_units_sharing[as.character(sex_devs)])) # units holding them
 
       # Construct precision matrix for 3d gmrf
       if(PE_model %in% c(3,4)) {
@@ -320,39 +336,40 @@ Get_PE_loglik <- function(PE_model,
                              pcorr_year = PE_pars[1,2,s,1], # unconstrained partial correlation by year
                              pcorr_cohort = PE_pars[1,3,s,1], # unconstrained partial correlation by cohort
                              ln_var_value = PE_pars[1,4,s,1], # log variance
-                             Var_Type = Var_Type
-                             ) # variance type, == 0 (marginal), == 1 (conditional)
+                             Var_Type = Var_Type # variance type, == 0 (marginal), == 1 (conditional)
+                             )
 
         # apply gmrf likelihood
         eps_ay = as.vector(t(ln_devs[1,,min_sel_devs_shared_bins,s,1])) # convert to vector
         loglik = loglik + RTMB::dgmrf(x = eps_ay, mu = 0, Q = Q, log = TRUE) / share
-      } # end if
+
+      } # end 3dgmrf
 
       # 2dar1 model
       if(PE_model == 5) {
-        # Function to constrain values between -1 and 1
-        rho_trans = function(x) 2 / (1 + exp(-2 * x)) - 1
 
-        # Extract out varaibles and transform into appropriate space
+        # Extract out variables and transform into appropriate space
         eps_ya = ln_devs[1,,min_sel_devs_shared_bins,s,1] # needs to be in matrix format for dseparable
-        rho_b = rho_trans(PE_pars[1,1,s,1]) # correlation across bins
-        rho_y = rho_trans(PE_pars[1,2,s,1]) # correlation across years
+        rho_bin = rho_trans(PE_pars[1,1,s,1]) # correlation across bins
+        rho_year = rho_trans(PE_pars[1,2,s,1]) # correlation across years
         sigma2 = exp(PE_pars[1,4,s,1])^2 # get sigma
 
         # Define 2d scale
-        scale = sqrt(sigma2) / sqrt(1 - rho_y^2) / sqrt(1 - rho_b^2)
+        scale = sqrt(sigma2) / sqrt(1 - rho_year^2) / sqrt(1 - rho_bin^2)
 
         # Define ar1 separable functions
-        f1 = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_y, log = TRUE)
-        f2 = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_b, log = TRUE)
-        loglik = loglik + RTMB::dseparable(f1, f2)(eps_ya, scale = scale) / share
-      } # end if
+        f_year = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_year, log = TRUE)
+        f_bin = function(x) RTMB::dautoreg(x, mu = 0, phi = rho_bin, log = TRUE)
+        loglik = loglik + RTMB::dseparable(f_year, f_bin)(eps_ya, scale = scale) / share
+
+      } # end 2dar1
     } # end idx loop
 
-  } # end 3dgrmf or 2dar1 process error
+  } # end 3dgmrf or 2dar1 process error
 
   return(loglik)
-} # return log likelihood
+
+} # end function
 
 #' Selectivity deviation map by region and fleet
 #'
@@ -375,14 +392,18 @@ sel_devs_by_unit <- function(map, cont_tv, pe_wt) {
   n_regions <- dim(map)[1]
   n_fleets <- dim(map)[5]
   if(is.null(pe_wt)) pe_wt <- rep(1, n_fleets) # lists from before the weight existed
-  out <- array(NA, dim = c(n_regions * n_fleets, dim(map)[2:4], 1))
+
+  # container, NA where a unit is not penalized
+  devs_by_unit <- array(NA, dim = c(n_regions * n_fleets, dim(map)[2:4], 1))
+
   for(f in seq_len(n_fleets)) {
     for(r in seq_len(n_regions)) {
       if(cont_tv[r,f] == 0 || pe_wt[f] == 0) next # no penalty here
-      out[r + (f - 1) * n_regions,,,,1] <- map[r,,,,f]
+      devs_by_unit[r + (f - 1) * n_regions,,,,1] <- map[r,,,,f]
     } # end r loop
   } # end f loop
-  out
+
+  return(devs_by_unit)
 
 } # end function
 
@@ -454,21 +475,40 @@ Get_move_PE_loglik <- function(move_year_re,
   loglik = 0 # positive here, negated by the objective
   if(move_dsem == 1 || all(is.na(map_move_devs))) return(loglik) # nothing penalized here
 
-  # one representative level per block: the first level that falls in it
-  first_of_block = function(block_of) match(seq_len(max(c(0, block_of), na.rm = TRUE)), block_of)
+  # one representative level per block, the first level that falls in it
+  first_of_block = function(block_of) {
+    n_blocks = max(c(0, block_of), na.rm = TRUE)
+    return(match(seq_len(n_blocks), block_of))
+  }
   pops = first_of_block(move_pop_block)
   years = first_of_block(move_year_block)
   seasons = first_of_block(move_seas_block)
   ages = first_of_block(move_age_block)
   sexes = first_of_block(move_sex_block)
-  n_pops = length(pops); n_years = length(years); n_seasons = length(seasons); n_ages = length(ages); n_sexes = length(sexes)
+
+  # dimensions, one level per block
+  n_pops = length(pops)
+  n_years = length(years)
+  n_seasons = length(seasons)
+  n_ages = length(ages)
+  n_sexes = length(sexes)
+
+  # whether any dimension is correlated
   correlated = any(c(move_pop_re, move_year_re, move_seas_re, move_age_re, move_sex_re) == 2)
 
   # one density factor per dim. each one's correlation matrix is built right here, not deferred,
   # since R's lazy evaluation would otherwise build it inside dseparable's own tape
-  f_iid = function(v) sum(RTMB::dnorm(v, 0, 1, TRUE)) # independent, or one block
-  f_ar1 = function(rho) { force(rho); function(v) RTMB::dautoreg(v, mu = 0, phi = rho, log = TRUE) }
-  f_us = function(pars, k) { C = build_us_corr(pars, k); function(v) RTMB::dmvnorm(v, Sigma = C, log = TRUE) }
+  f_iid = function(x) sum(RTMB::dnorm(x, 0, 1, TRUE)) # independent, or one block
+  f_ar1 = function(rho) {
+    force(rho)
+    return(function(x) RTMB::dautoreg(x, mu = 0, phi = rho, log = TRUE))
+  }
+  f_us = function(corr_pars, n_levels) {
+    corr_mat = build_us_corr(corr_pars, n_levels)
+    return(function(x) RTMB::dmvnorm(x, Sigma = corr_mat, log = TRUE))
+  }
+
+  # population, season and sex are independent or unstructured
   f_pop = if(move_pop_re == 2) f_us(move_pop_corr_pars, n_pops) else f_iid
   f_seas = if(move_seas_re == 2) f_us(move_seas_corr_pars, n_seasons) else f_iid
   f_sex = if(move_sex_re == 2) f_us(move_sex_corr_pars, n_sexes) else f_iid
@@ -489,29 +529,34 @@ Get_move_PE_loglik <- function(move_year_re,
       estimated[j,,,,,] = !is.na(map_move_devs[pops,region_from,region_to,years,seasons,ages,sexes,drop = FALSE])
     } # end j loop
     if(!any(estimated)) next # the block is fixed or a dsem holds it
+
+    # sd of the block, read at its first pair since the block shares it
     region_from = move_pairs[pairs_read[1], 1]
     region_to = move_pairs[pairs_read[1], 2]
     sigma = exp(PE_pars[region_from,region_to,1]) # conditional sd, the marginal under an ar1 being larger by 1 / sqrt(1 - rho^2)
 
-    # independent everywhere: each estimated cell on its own, so a single cell can be taken out
+    # independent everywhere, so each estimated cell is on its own and a single cell can be taken out
     if(!correlated) {
       loglik = loglik + sum(RTMB::dnorm(eps[estimated], 0, sigma, TRUE))
       next
     }
-    if(!all(estimated)) stop("map_move_devs leaves some cells of a correlated movement block out of the penalty. A cell left out sits inside that joint density, so it cannot be dropped one at a time. Use iid or block forms on every dim, or leave every cell in.")
+    if(!all(estimated)) {
+      stop("map_move_devs leaves some cells of a correlated movement block out of the penalty. A cell left out sits inside that joint density, so it cannot be dropped one at a time. Use iid or block forms on every dim, or leave every cell in.")
+    }
 
     # this block's ar1 correlations and marginal sd, then one separable density over the six dims
-    rho_a = if(move_age_re == 2) rho_trans(PE_pars[region_from,region_to,2]) else 0 # age correlation
-    rho_y = if(move_year_re == 2) rho_trans(PE_pars[region_from,region_to,3]) else 0 # year correlation
-    scale = sigma / sqrt(1 - rho_y^2) / sqrt(1 - rho_a^2) # marginal sd, since dautoreg has unit marginal variance
-    f_year = if(move_year_re == 2) f_ar1(rho_y) else f_iid
-    f_age = if(move_age_re == 2) f_ar1(rho_a) else f_iid
+    rho_age = if(move_age_re == 2) rho_trans(PE_pars[region_from,region_to,2]) else 0 # age correlation
+    rho_year = if(move_year_re == 2) rho_trans(PE_pars[region_from,region_to,3]) else 0 # year correlation
+    scale = sigma / sqrt(1 - rho_year^2) / sqrt(1 - rho_age^2) # marginal sd, since dautoreg has unit marginal variance
+    f_year = if(move_year_re == 2) f_ar1(rho_year) else f_iid
+    f_age = if(move_age_re == 2) f_ar1(rho_age) else f_iid
     loglik = loglik + RTMB::dseparable(f_iid, f_pop, f_year, f_seas, f_age, f_sex)(eps, scale = scale) # pairs independent
 
   } # end b loop
 
   return(loglik)
-}
+
+} # end function
 
 #' Process error penalty on fishing mortality deviations
 #'
@@ -550,8 +595,6 @@ Get_Fdev_PE_loglik <- function(PE_model, ln_sigmaF, Fdev_rho, ln_F_devs, map_ln_
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  rho_trans <- function(x) 2 / (1 + exp(-2 * x)) - 1 # constrain to (-1, 1)
-
   n_regions <- dim(ln_F_devs)[1]
   n_yrs <- dim(ln_F_devs)[2]
   n_seas <- dim(ln_F_devs)[3]
@@ -567,14 +610,14 @@ Get_Fdev_PE_loglik <- function(PE_model, ln_sigmaF, Fdev_rho, ln_F_devs, map_ln_
       for(seas in 1:n_seas) {
 
         sigma <- exp(ln_sigmaF[r,seas,f])
-        if(PE_model == 3) rho <- rho_trans(Fdev_rho[r,seas,f])
+        if(PE_model == 3) rho <- rho_trans(Fdev_rho[r,seas,f]) # constrain to (-1, 1)
 
         # centering on the deviations' own mean penalizes only their spread. with a mean-plus-
         # deviations parameterization the mean already holds the level, so it is not penalized twice
         dev_mu <- 0
         if(Fdev_pen_center == 1) {
-          act <- which(is_estimated[r,,seas,f])
-          if(length(act) > 1) dev_mu <- sum(ln_F_devs[r,act,seas,f]) / length(act)
+          est_yrs <- which(is_estimated[r,,seas,f])
+          if(length(est_yrs) > 1) dev_mu <- sum(ln_F_devs[r,est_yrs,seas,f]) / length(est_yrs)
         }
 
         last_active_y <- NA # calendar year of the previous active year (NA until the first one)
@@ -587,19 +630,22 @@ Get_Fdev_PE_loglik <- function(PE_model, ln_sigmaF, Fdev_rho, ln_F_devs, map_ln_
           }
 
           if(PE_model == 2) { # random walk
-            if(is.na(last_active_y)) Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], 0, 5, TRUE) # diffuse init
-            else {
-              d <- y - last_active_y # elapsed years since the previous active year
-              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], ln_F_devs[r,last_active_y,seas,f], sigma * sqrt(d), TRUE)
+            if(is.na(last_active_y)) {
+              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], 0, 5, TRUE) # diffuse init
+            } else {
+              n_elapsed <- y - last_active_y # elapsed years since the previous active year
+              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], ln_F_devs[r,last_active_y,seas,f], sigma * sqrt(n_elapsed), TRUE)
             }
           }
 
           if(PE_model == 3) { # ar1
-            if(is.na(last_active_y)) Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], 0, sigma / sqrt(1 - rho^2), TRUE) # stationary marginal sd
-            else {
-              d <- y - last_active_y # elapsed years since the previous active year
-              trans_sd <- sigma * sqrt((1 - rho^(2 * d)) / (1 - rho^2))
-              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], rho^d * ln_F_devs[r,last_active_y,seas,f], trans_sd, TRUE)
+            if(is.na(last_active_y)) {
+              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], 0, sigma / sqrt(1 - rho^2), TRUE) # stationary marginal sd
+            } else {
+              n_elapsed <- y - last_active_y # elapsed years since the previous active year
+              # sd and mean of an ar1 stepped over the elapsed years
+              trans_sd <- sigma * sqrt((1 - rho^(2 * n_elapsed)) / (1 - rho^2))
+              Fmort_nLL[r,y,seas,f] <- -RTMB::dnorm(ln_F_devs[r,y,seas,f], rho^n_elapsed * ln_F_devs[r,last_active_y,seas,f], trans_sd, TRUE)
             }
           }
 
@@ -611,7 +657,8 @@ Get_Fdev_PE_loglik <- function(PE_model, ln_sigmaF, Fdev_rho, ln_F_devs, map_ln_
   } # end f loop
 
   return(Fmort_nLL)
-}
+
+} # end function
 
 # Discard and Selectivity Penalties -----------------------------------------
 
@@ -655,15 +702,16 @@ get_dmr_penalty <- function(logit_dmr_devs, ln_sigma_dmr, map_logit_dmr_devs,
 
           if(is_estimated[r,y,seas,f]) {
             dmr_nLL[r,y,seas,f] <- -RTMB::dnorm(logit_dmr_devs[r,y,seas,f], 0, exp(ln_sigma_dmr[r,seas,f]), TRUE)
-          } # end if fished
+          } # end if estimated
 
         } # end seas loop
       } # end r loop
-    } # y loop
-  } # f loop
+    } # end y loop
+  } # end f loop
 
   return(dmr_nLL)
-}
+
+} # end function
 
 #' Prior on selectivity parameters or values
 #'
@@ -716,26 +764,41 @@ get_selex_prior <- function(selex_prior, fixed_sel_pars, sel, sel_l, selex_type,
 
   nLL <- 0
   for(i in seq_len(nrow(selex_prior))) {
+
+    # extract indices
     r <- selex_prior$region[i]
-    p <- selex_prior$par[i]
+    par_idx <- selex_prior$par[i] # parameter, or the bin under "value"
     b <- selex_prior$block[i]
     s <- selex_prior$sex[i]
     f <- selex_prior$fleet[i]
+
     if(row_type[i] == "value") {
+
+      # normal on the selectivity at one bin
       y <- min(which(sel_blocks[r,,f] == b)) # first model year in the block
-      sel_val <- if(selex_type == 0) sel[1,r,y,1,p,s,f] else sel_l[r,y,p,s,f]
+      sel_val <- if(selex_type == 0) sel[1,r,y,1,par_idx,s,f] else sel_l[r,y,par_idx,s,f]
       nLL <- nLL - RTMB::dnorm(sel_val, selex_prior$mu[i], selex_prior$sd[i], TRUE)
+
     } else if(row_type[i] == "par_normal") {
-      nLL <- nLL - RTMB::dnorm(exp(fixed_sel_pars[r,p,b,s,f]), selex_prior$mu[i], selex_prior$sd[i], TRUE) # normal on the natural scale, e.g. an age at 50% selection
+
+      # normal on the natural scale, e.g. an age at 50% selection
+      nLL <- nLL - RTMB::dnorm(exp(fixed_sel_pars[r,par_idx,b,s,f]), selex_prior$mu[i], selex_prior$sd[i], TRUE)
+
       add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
-      if(add_jacobian) nLL <- nLL - fixed_sel_pars[r,p,b,s,f] # log jacobian of exp(), the parameter is estimated on the log scale
+      if(add_jacobian) nLL <- nLL - fixed_sel_pars[r,par_idx,b,s,f] # log jacobian of exp(), the parameter is estimated on the log scale
+
     } else {
-      nLL <- nLL - RTMB::dnorm(fixed_sel_pars[r,p,b,s,f], log(selex_prior$mu[i]), selex_prior$sd[i], TRUE)
-    }
+
+      # lognormal on the parameter
+      nLL <- nLL - RTMB::dnorm(fixed_sel_pars[r,par_idx,b,s,f], log(selex_prior$mu[i]), selex_prior$sd[i], TRUE)
+
+    } # end if type of prior
+
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Centering penalty on a set of selectivity parameters
 #'
@@ -762,17 +825,23 @@ get_selex_fixed_penalty <- function(selex_penalty, fixed_sel_pars) {
 
   nLL <- 0
   for(i in seq_len(nrow(selex_penalty))) {
+
+    # extract indices
     r <- selex_penalty$region[i]
     b <- selex_penalty$block[i]
     s <- selex_penalty$sex[i]
     f <- selex_penalty$fleet[i]
-    p <- selex_penalty$par[[i]]
-    avgsel <- log(mean(exp(fixed_sel_pars[r,p,b,s,f])))
-    nLL <- nLL + selex_penalty$wt[i] * avgsel^2
+    par_idx <- selex_penalty$par[[i]] # every parameter in the set
+
+    # log of the set's mean selectivity, pushed toward zero
+    ln_mean_sel <- log(mean(exp(fixed_sel_pars[r,par_idx,b,s,f])))
+    nLL <- nLL + selex_penalty$wt[i] * ln_mean_sel^2
+
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 # Recruitment Penalties -----------------------------------------------------
 
@@ -820,20 +889,24 @@ get_dev_pe_nLL <- function(devs, is_est, sigma, dev_mu, PE_model, rho = 0, init_
         # the walk needs a distribution for year one
         first_sd <- if(is.na(init_sd)) sigma[y] else init_sd
         nLL[y] <- -RTMB::dnorm(devs[y], 0, first_sd, TRUE)
+      } else {
+        nLL[y] <- -RTMB::dnorm(devs[y], devs[y - 1], sigma[y], TRUE)
       }
-      else nLL[y] <- -RTMB::dnorm(devs[y], devs[y - 1], sigma[y], TRUE)
     }
 
     if(PE_model == 3) { # ar1
-      if(y == 1) nLL[y] <- -RTMB::dnorm(devs[y], dev_mu[y], sigma[y] / sqrt(1 - rho^2), TRUE) # stationary marginal sd
-      else nLL[y] <- -RTMB::dnorm(devs[y], dev_mu[y] + rho * (devs[y - 1] - dev_mu[y - 1]), sigma[y], TRUE)
+      if(y == 1) {
+        nLL[y] <- -RTMB::dnorm(devs[y], dev_mu[y], sigma[y] / sqrt(1 - rho^2), TRUE) # stationary marginal sd
+      } else {
+        nLL[y] <- -RTMB::dnorm(devs[y], dev_mu[y] + rho * (devs[y - 1] - dev_mu[y - 1]), sigma[y], TRUE)
+      }
     }
 
   } # end y loop
 
   return(nLL)
-}
 
+} # end function
 
 #' Penalty weights for a mapped deviation array
 #'
@@ -848,12 +921,20 @@ get_dev_pe_nLL <- function(devs, is_est, sigma, dev_mu, PE_model, rho = 0, init_
 #'   \code{NULL}.
 #' @keywords internal
 dev_share_weights <- function(map, dims) {
+
   if(is.null(map)) return(array(1, dim = dims)) # every cell holds its own parameter
+
+  # how many cells share each map level
   levels_by_cell <- as.vector(map) # one map level per cell, NA where fixed
-  cells_at_level <- table(levels_by_cell[!is.na(levels_by_cell)]) # how many cells share each level
-  wt <- ifelse(is.na(levels_by_cell), 0, 1 / as.numeric(cells_at_level[as.character(levels_by_cell)]))
+  cells_at_level <- table(levels_by_cell[!is.na(levels_by_cell)])
+
+  # one over that count, and zero where fixed
+  n_sharing <- as.numeric(cells_at_level[as.character(levels_by_cell)])
+  wt <- ifelse(is.na(levels_by_cell), 0, 1 / n_sharing)
+
   return(array(wt, dim = dims))
-}
+
+} # end function
 
 #' Weighted mean of a deviation series
 #'
@@ -866,9 +947,12 @@ dev_share_weights <- function(map, dims) {
 #' @return The weighted mean, or \code{0} when the weights sum to less than two.
 #' @keywords internal
 dev_own_mean <- function(devs, wt) {
+
   if(sum(wt) < 2) return(0) # one cell has no spread of its own to measure
+
   return(sum(devs * wt) / sum(wt))
-}
+
+} # end function
 
 #' Initial age deviation penalties
 #'
@@ -975,12 +1059,14 @@ get_init_devs_penalty <- function(
   Init_Sex_nLL <- array(0, dim = dim(ln_InitDevs)) # later sexes against the first sex
 
   # equil_init_age_strc 0 and 4, or the penalty turned off, penalize nothing, so return zeros
-  if(!equil_init_age_strc %in% c(1,2,3) || Use_InitDevs_pen == 0) return(list(Init_Rec_nLL = Init_Rec_nLL, Init_Sex_nLL = Init_Sex_nLL))
+  if(!equil_init_age_strc %in% c(1,2,3) || Use_InitDevs_pen == 0) {
+    return(list(Init_Rec_nLL = Init_Rec_nLL, Init_Sex_nLL = Init_Sex_nLL))
+  }
 
-  # ages the penalty covers: all but the plus group, all of them, or the first age of each shared age
-  if(equil_init_age_strc == 1) init_idx <- 1:(n_ages - 2)
-  else if(equil_init_age_strc == 2) init_idx <- 1:n_init_ages
-  else init_idx <- which(!is.na(init_age_devs_shared) & !duplicated(init_age_devs_shared))
+  # ages the penalty covers
+  if(equil_init_age_strc == 1) init_idx <- 1:(n_ages - 2) # all but the plus group
+  if(equil_init_age_strc == 2) init_idx <- 1:n_init_ages # all of them
+  if(equil_init_age_strc == 3) init_idx <- which(!is.na(init_age_devs_shared) & !duplicated(init_age_devs_shared)) # first age of each shared age
 
   # a cell outside the penalty takes no share of it, so drop it from the map before splitting
   init_map_active <- map_ln_InitDevs
@@ -991,8 +1077,13 @@ get_init_devs_penalty <- function(
   }
 
   init_wt <- dev_share_weights(init_map_active, dim(ln_InitDevs)) # shared dev splits penalty between shared pars
-  # the ramp read at the year each initial age was born, or the first model year's value at every age
-  ramp_init <- if(is.null(init_bias_ramp)) rep(bias_ramp[1], length(init_idx)) else init_bias_ramp[init_idx]
+
+  # bias ramp for each initial age
+  if(is.null(init_bias_ramp)) {
+    ramp_init <- rep(bias_ramp[1], length(init_idx)) # first model year's value at every age
+  } else {
+    ramp_init <- init_bias_ramp[init_idx] # read at the year each initial age was born
+  }
 
   for(p in 1:n_pop) {
     for(r in 1:n_regions) {
@@ -1004,7 +1095,7 @@ get_init_devs_penalty <- function(
 
       # an ar1 is the stationary sd, which year one of the recruitment penalty also uses
       if(RecDevs_model == 3 && !is.null(RecDevs_rho)) {
-        rho_init <- 2 / (1 + exp(-2 * RecDevs_rho[p,r])) - 1 # constrain to (-1, 1), as the recruitment penalty does
+        rho_init <- rho_trans(RecDevs_rho[p,r]) # constrain to (-1, 1), as the recruitment penalty does
         sigma_init <- sigma_init / sqrt(1 - rho_init^2)
       }
 
@@ -1013,9 +1104,13 @@ get_init_devs_penalty <- function(
 
       # the center is the deviations' own mean, pooled over ages and sexes, or the bias-corrected mean.
       # also a rw has no stationary variance, so its initial ages take no correction, as its recruitment does not
-      if(InitDevs_pen_center == 1) init_mu <- dev_own_mean(ln_InitDevs[p,r,init_idx,], init_devs_pen_use[p,r,init_idx,])
-      else if(RecDevs_model == 2) init_mu <- rep(0, length(init_idx))
-      else init_mu <- -sigma_init^2 / 2 * ramp_init
+      if(InitDevs_pen_center == 1) {
+        init_mu <- dev_own_mean(ln_InitDevs[p,r,init_idx,], init_devs_pen_use[p,r,init_idx,])
+      } else if(RecDevs_model == 2) {
+        init_mu <- rep(0, length(init_idx))
+      } else {
+        init_mu <- -sigma_init^2 / 2 * ramp_init
+      }
 
       # each sex's curve against that center, at its share of one penalty
       for(s_init in 1:n_init_sexes) {
@@ -1037,7 +1132,8 @@ get_init_devs_penalty <- function(
   } # end p loop
 
   return(list(Init_Rec_nLL = Init_Rec_nLL, Init_Sex_nLL = Init_Sex_nLL))
-}
+
+} # end function
 
 #' Recruitment deviation penalties
 #'
@@ -1109,8 +1205,12 @@ get_rec_devs_penalty <- function(
   Rec_nLL <- array(0, dim = dim(ln_RecDevs))
 
   # a deviation mapped off by hand is fixed rather than estimated, so it loses its penalty too
-  is_est <- if(is.null(map_ln_RecDevs)) array(1, dim = dim(ln_RecDevs)) else array(as.numeric(!is.na(map_ln_RecDevs)), dim = dim(ln_RecDevs))
-  rec_wt <- dev_share_weights(map_ln_RecDevs, dim(ln_RecDevs)) # a shared deviation splits penalty across pars
+  if(is.null(map_ln_RecDevs)) {
+    is_est <- array(1, dim = dim(ln_RecDevs))
+  } else {
+    is_est <- array(as.numeric(!is.na(map_ln_RecDevs)), dim = dim(ln_RecDevs))
+  }
+  share_wt <- dev_share_weights(map_ln_RecDevs, dim(ln_RecDevs)) # a shared deviation splits penalty across pars
 
   early_idx <- seq_len(sigmaR_switch - 1) # years under the early sigma, empty when the switch is year one
   late_idx <- sigmaR_switch:n_est_rec_devs # years under the late sigma
@@ -1130,31 +1230,36 @@ get_rec_devs_penalty <- function(
         # the early and late regimes are the same penalty read at a different sigma over different years
         for(regime in 1:2) {
 
-          idx <- if(regime == 1) early_idx else late_idx
-          if(length(idx) == 0) next # no early years when the switch is year one
+          yr_idx <- if(regime == 1) early_idx else late_idx
+          if(length(yr_idx) == 0) next # no early years when the switch is year one
 
           ln_sigma <- ln_sigmaR[regime,p,r] # this regime's log sigma
           sigmaR2 <- if(regime == 1) sigmaR2_early[p,r] else sigmaR2_late[p,r] # and its squared sigma
 
           # the center is the deviations' own mean over these years, or the bias-corrected mean
-          if(RecDevs_pen_center == 1) dev_mu <- dev_own_mean(ln_RecDevs[p,r,idx], is_est[p,r,idx])
-          else dev_mu <- -sigmaR2 / 2 * bias_ramp[idx]
+          if(RecDevs_pen_center == 1) {
+            dev_mu <- dev_own_mean(ln_RecDevs[p,r,yr_idx], is_est[p,r,yr_idx])
+          } else {
+            dev_mu <- -sigmaR2 / 2 * bias_ramp[yr_idx]
+          }
 
-          Rec_nLL[p,r,idx] <- -RTMB::dnorm(ln_RecDevs[p,r,idx], dev_mu, exp(ln_sigma), TRUE)
+          Rec_nLL[p,r,yr_idx] <- -RTMB::dnorm(ln_RecDevs[p,r,yr_idx], dev_mu, exp(ln_sigma), TRUE)
 
           # the log sigma term a bias-corrected year adds. without it sigmaR would not be estimable
-          if(ramp_is_on) Rec_nLL[p,r,idx] <- Rec_nLL[p,r,idx] - (1 - 0.5 * bias_ramp[idx]) * ln_sigma
+          if(ramp_is_on) {
+            Rec_nLL[p,r,yr_idx] <- Rec_nLL[p,r,yr_idx] - (1 - 0.5 * bias_ramp[yr_idx]) * ln_sigma
+          }
 
         } # end regime loop
 
-      } # end independent recruitment deviations
-
-      else {
+      } else { # end independent recruitment deviations
 
         # setup early and late sigma for recdevs
         sigma_yr <- exp(ln_sigmaR[2,p,r]) * rep(1, n_est_rec_devs)
         if(length(early_idx) > 0) sigma_yr[early_idx] <- exp(ln_sigmaR[1,p,r])
-        rho <- if(RecDevs_model == 3) 2 / (1 + exp(-2 * RecDevs_rho[p,r])) - 1 else 0 # constrain ar1 rho to (-1, 1)
+
+        # correlation and mean of the series
+        rho <- if(RecDevs_model == 3) rho_trans(RecDevs_rho[p,r]) else 0 # constrain ar1 rho to (-1, 1)
         ar1_dev_mu <- rep(0, n_est_rec_devs) # mean of rw series
         if(RecDevs_model == 3) ar1_dev_mu <- -0.5 * sigma_yr^2 / (1 - rho^2) * bias_ramp[pen_idx] # mean of ar1 series
 
@@ -1171,13 +1276,14 @@ get_rec_devs_penalty <- function(
       } # end random walk or ar1 recruitment deviations
 
       # drop the penalty on deviations that are fixed rather than estimated
-      Rec_nLL[p,r,] <- Rec_nLL[p,r,] * is_est[p,r,] * rec_wt[p,r,]
+      Rec_nLL[p,r,] <- Rec_nLL[p,r,] * is_est[p,r,] * share_wt[p,r,]
 
     } # end r loop
   } # end p loop
 
   return(Rec_nLL)
-}
+
+} # end function
 
 #' Recruitment and initial age deviation penalties
 #'
@@ -1227,6 +1333,7 @@ get_recruitment_penalty <- function(
   Use_InitDevs_pen = 1
 ) {
 
+  # initial age deviations
   init_pen <- get_init_devs_penalty(
     n_pop = n_pop,
     n_regions = n_regions,
@@ -1251,6 +1358,7 @@ get_recruitment_penalty <- function(
     Use_InitDevs_pen = Use_InitDevs_pen # whether the initial deviations are penalized at all
   )
 
+  # recruitment deviations
   Rec_nLL <- get_rec_devs_penalty(
     n_pop = n_pop,
     n_regions = n_regions,
@@ -1272,7 +1380,8 @@ get_recruitment_penalty <- function(
   )
 
   return(list(Init_Rec_nLL = init_pen$Init_Rec_nLL, Init_Sex_nLL = init_pen$Init_Sex_nLL, Rec_nLL = Rec_nLL))
-}
+
+} # end function
 
 #' Penalty on the recruitment series
 #'
@@ -1298,18 +1407,19 @@ get_rec_level_penalty <- function(Rec, sigma, center = 1, yrs = NULL) {
   "[<-" <- RTMB::ADoverload("[<-")
 
   nLL <- array(0, dim = dim(Rec))
-  use_y <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
+  pen_yrs <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
 
   for(p in seq_len(dim(Rec)[1])) {
     for(r in seq_len(dim(Rec)[2])) {
-      ln_rec <- log(Rec[p,r,use_y])
-      mu <- if(center == 1) sum(ln_rec) / length(ln_rec) else 0
-      nLL[p,r,use_y] <- -RTMB::dnorm(ln_rec, mu, sigma, TRUE)
+      ln_rec <- log(Rec[p,r,pen_yrs])
+      mu <- if(center == 1) sum(ln_rec) / length(ln_rec) else 0 # the series' own mean, or zero
+      nLL[p,r,pen_yrs] <- -RTMB::dnorm(ln_rec, mu, sigma, TRUE)
     } # end r loop
   } # end p loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Stock-recruitment penalty under mean recruitment
 #'
@@ -1337,17 +1447,18 @@ get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL) {
   "[<-" <- RTMB::ADoverload("[<-")
 
   nLL <- array(0, dim = dim(Rec))
-  use_y <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
+  pen_yrs <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
 
   for(p in seq_len(dim(Rec)[1])) {
     for(r in seq_len(dim(Rec)[2])) {
-      resid <- log(Rec[p,r,use_y]) - log(SR_pred[p,r,use_y])
-      nLL[p,r,use_y] <- -RTMB::dnorm(resid, 0, sigma, TRUE)
+      resid <- log(Rec[p,r,pen_yrs]) - log(SR_pred[p,r,pen_yrs]) # log residual about the curve
+      nLL[p,r,pen_yrs] <- -RTMB::dnorm(resid, 0, sigma, TRUE)
     } # end r loop
   } # end p loop
 
   return(nLL)
-}
+
+} # end function
 
 # Priors --------------------------------------------------------------------
 
@@ -1371,14 +1482,19 @@ get_q_prior <- function(q_prior, ln_q) {
 
   nLL <- 0
   for(i in seq_len(nrow(q_prior))) {
+
+    # extract indices
     r <- q_prior$region[i]
     b <- q_prior$block[i]
     f <- q_prior$fleet[i]
-    nLL <- nLL - sum(RTMB::dnorm(ln_q[r,b,f], log(q_prior$mu[i]), q_prior$sd[i], TRUE))
+
+    nLL <- nLL - sum(RTMB::dnorm(ln_q[r,b,f], log(q_prior$mu[i]), q_prior$sd[i], TRUE)) # normal prior on log q
+
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Normal prior on log natural mortality
 #'
@@ -1410,19 +1526,23 @@ get_natmort_prior <- function(M_prior, ln_M, M_blocks) {
 
   nLL <- 0
   for(i in seq_len(nrow(M_prior))) {
+
+    # extract block indices
     p <- M_prior$popblk[i]
     r <- M_prior$regionblk[i]
     b <- M_prior$yearblk[i]
     a <- M_prior$ageblk[i]
     s <- M_prior$sexblk[i]
-    # priors written before seasonal M have no seasblk, so use the first
-    seas <- if(is.null(M_prior$seasblk)) 1 else M_prior$seasblk[i]
-    idx <- blk_pos[p,r,b,seas,a,s]
-    nLL <- nLL + -RTMB::dnorm(ln_M[idx], log(M_prior$mu[i]), M_prior$sd[i], TRUE) # TMB likelihood
+    seas <- if(is.null(M_prior$seasblk)) 1 else M_prior$seasblk[i] # priors written before seasonal M have no seasblk, so use the first
+
+    par_idx <- blk_pos[p,r,b,seas,a,s] # position of this block in ln_M
+    nLL <- nLL + -RTMB::dnorm(ln_M[par_idx], log(M_prior$mu[i]), M_prior$sd[i], TRUE) # TMB likelihood
+
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Scaled beta prior on steepness
 #'
@@ -1451,21 +1571,29 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0, jacobian_r
 
   nLL <- 0
   for(i in seq_len(nrow(h_prior))) {
+
+    # extract indices
     p <- h_prior$pop[i]
     r <- h_prior$region[i]
+
     # bounding for steepness, but also can be user specified
     lb <- if(is.null(h_prior$lb)) 0.2 else h_prior$lb[i]
     ub <- if(is.null(h_prior$ub)) 1 else h_prior$ub[i]
+
+    # scaled beta
     beta_pars <- get_beta_scaled_pars(low = lb, high = ub, mu = h_prior$mu[i], sigma = h_prior$sd[i]) # get alpha and beta parameters
     h_trans_i <- (h_trans[p,r] - lb) / (ub - lb) # transform random variable
     nLL <- nLL - RTMB::dbeta(x = h_trans_i, shape1 = beta_pars[1], shape2 = beta_pars[2], log = TRUE) # penalize
+
     # log jacobian of h = 0.2 + 0.8 * plogis(steepness_h), which is (h - 0.2) * (1 - h) / 0.8
     add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
     if(add_jacobian) nLL <- nLL - (log(h_trans[p,r] - 0.2) + log(1 - h_trans[p,r]) - log(1 - 0.2))
+
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Dirichlet prior on movement
 #'
@@ -1487,6 +1615,9 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0, jacobian_r
 #' @param Mrate Instantaneous movement rates \eqn{\dot{Q}}, the same dimensions as
 #'   \code{Movement} and not scaled by season duration (default = \code{NULL}, unstructured
 #'   movement, where \code{Movement} is used).
+#' @param move_steps The steps, from \code{\link{Get_Movement}} (default = \code{NULL}, each season one step at
+#'   \code{Mrate}). A season split into steps moves the year through its steps in order, each for its share of the
+#'   year.
 #' @param prior_jacobian Whether to add the log Jacobian of the multinomial logit to each row
 #'   of unstructured movement (default = \code{0}), see \code{\link{Setup_Mod_Dim}}. CTMC
 #'   movement has no closed form and gets none.
@@ -1498,13 +1629,21 @@ get_steepness_prior <- function(h_prior, h_trans, prior_jacobian = 0, jacobian_r
 #'
 #' @keywords internal
 #' @import RTMB
-get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL, prior_jacobian = 0, jacobian_props = NULL) {
+get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL, prior_jacobian = 0, jacobian_props = NULL, move_steps = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
+  # each season one step unless it is split
+  if(is.null(move_steps)) {
+    n_seas <- dim(Movement)[5]
+    move_steps <- list(seas = 1:n_seas, len = rep(1, n_seas), Mrate = Mrate)
+  }
+
   nLL <- 0
   for(i in seq_len(nrow(Movement_prior))) {
+
+    # extract indices
     p <- Movement_prior$pop[i] # population
     region_from <- Movement_prior$region_from[i] # region from
     y <- Movement_prior$year[i] # year
@@ -1513,28 +1652,59 @@ get_movement_dirichlet_prior <- function(Movement_prior, Movement, Mrate = NULL,
     s <- Movement_prior$sex[i] # sex
     alpha <- Movement_prior$alpha[[i]] # get prior values
 
+    # fractions out of this region
     if(is.null(Mrate)) {
-      frac <- Movement[p, region_from,,y,seas,a,s] # unstructured: already fractions
+      move_frac <- Movement[p,region_from,,y,seas,a,s] # unstructured, already fractions
     } else {
-      # Mrate is stored row-convention (Mrate = t(Q_ss)), and t(expm(t(A))) = expm(A),
-      # so exponentiating it directly gives the annual fractions in row convention.
-      Q_ss <- methods::as(Mrate[p,,,y,seas,a,s], "sparseMatrix")
-      frac <- as.matrix(Matrix::expm(Q_ss))[region_from, ]
+      step_idx <- which(move_steps$seas == seas) # the season's steps
+      year_frac <- ctmc_year_fractions(move_steps$Mrate[p,,,y,step_idx,a,s], move_steps$len[step_idx]) # region from by region to
+      move_frac <- year_frac[region_from,]
     }
 
-    nLL <- nLL - ddirichlet(x = frac, alpha = alpha, log = TRUE) # dirichlet prior
+    nLL <- nLL - ddirichlet(x = move_frac, alpha = alpha, log = TRUE) # dirichlet prior
 
     # log jacobian of the multinomial logit, none for CTMC. the first proportion and any fixed ones enter through their sum
     if(prior_jacobian == 1 && is.null(Mrate)) {
-      free_prop <- c(0, rep(1, length(frac) - 1)) # every logit but the first region's estimated
+      free_prop <- c(0, rep(1, length(move_frac) - 1)) # every logit but the first region's estimated
       if(!is.null(jacobian_props)) free_prop <- jacobian_props[[i]] # the logits the map leaves estimated
-      if(sum(free_prop) > 0) nLL <- nLL - (sum(log(frac[free_prop == 1])) + log(sum(frac[free_prop == 0])))
+      if(sum(free_prop) > 0) nLL <- nLL - (sum(log(move_frac[free_prop == 1])) + log(sum(move_frac[free_prop == 0])))
     }
 
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
+
+#' Fractions moving over a year at a season's rates
+#'
+#' The annual movement fractions a CTMC prior is placed on, which are a year at the season's rates, or,
+#' for a season split into steps, a year through its steps in order, each for its share.
+#'
+#' @param Q The rates of the season's steps, row convention (as \code{Mrate} is stored)
+#'   \code{[region from x region to x step]}; a season not split into steps is one step, its rates a matrix.
+#' @param len Each step's share of the year (default = \code{1}, the season is one step).
+#'
+#' @return The annual fractions, row convention \code{[region from x region to]}.
+#'
+#' @keywords internal
+ctmc_year_fractions <- function(Q, len = 1) {
+
+  # Mrate is stored row-convention (Mrate = t(Q_ss)), and t(expm(t(A))) = expm(A),
+  # so exponentiating it directly gives the annual fractions in row convention.
+  n_regions <- sqrt(length(Q) / length(len))
+  Q <- array(Q, c(n_regions, n_regions, length(len))) # [from, to, step]
+
+  # the year's steps in order, each for its share
+  M_year <- diag(n_regions)
+  for(k in seq_along(len)) {
+    tmp_rate <- methods::as(Q[,,k] * len[k], "sparseMatrix") # this step's rates at its share of the year
+    M_year <- M_year %*% as.matrix(Matrix::expm(tmp_rate))
+  } # end k loop
+
+  return(M_year)
+
+} # end function
 
 #' Normal prior on log R0
 #'
@@ -1562,7 +1732,8 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 #' Priors on recruitment apportionment and stray rates
 #'
@@ -1618,62 +1789,82 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
 
   nLL <- 0
 
-  if(use_rec_region_prop_prior == 1) { # recruitment regional apportionment
+  # recruitment regional apportionment
+  if(use_rec_region_prop_prior == 1) {
     for(i in seq_len(nrow(rec_region_prop_prior))) {
+
       p <- rec_region_prop_prior$pop[i] # population
       alpha <- rec_region_prop_prior$alpha[[i]] # get concentration values
-      nLL <- nLL - ddirichlet(x = rec_region_prop[p,], alpha = alpha, log = TRUE) # dirichlet prior
-      if(prior_jacobian == 1) {
-        free_prop <- c(0, rep(1, length(rec_region_prop[p,]) - 1)) # every logit but the first region's estimated
-        if(!is.null(rec_region_jacobian_props)) free_prop <- rec_region_jacobian_props[[i]] # the logits the map leaves estimated
-        prop <- rec_region_prop[p,]
-        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0]))) # log jacobian of the multinomial logit
-      }
-    }
-  }
+      prop <- rec_region_prop[p,] # this population's apportionment
+      nLL <- nLL - ddirichlet(x = prop, alpha = alpha, log = TRUE) # dirichlet prior
 
-  if(use_rec_seas_prop_prior == 1 && use_fixed_rec_seas_prop == 0) { # recruitment seasonal apportionment
-    for(i in seq_len(nrow(rec_seas_prop_prior))) { # recruitment seasonal apportionment
+      # log jacobian of the multinomial logit
+      if(prior_jacobian == 1) {
+        free_prop <- c(0, rep(1, length(prop) - 1)) # every logit but the first region's estimated
+        if(!is.null(rec_region_jacobian_props)) free_prop <- rec_region_jacobian_props[[i]] # the logits the map leaves estimated
+        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0])))
+      }
+
+    } # end i loop
+  } # end recruitment regional apportionment
+
+  # recruitment seasonal apportionment
+  if(use_rec_seas_prop_prior == 1 && use_fixed_rec_seas_prop == 0) {
+    for(i in seq_len(nrow(rec_seas_prop_prior))) {
+
       p <- rec_seas_prop_prior$pop[i] # population
       alpha <- rec_seas_prop_prior$alpha[[i]] # get concentration values
+
       # seasons before spawn_seas are structurally zero (age-0 recruits
       # can't predate the spawning event that produced them); not evaluating then ...
       seas_read <- if(rec_lag == 0 && spawn_seas > 1) spawn_seas:n_seas else 1:n_seas
-      nLL <- nLL - ddirichlet(x = rec_seas_prop[p, seas_read], alpha = alpha, log = TRUE) # dirichlet prior
+      prop <- rec_seas_prop[p,seas_read]
+      nLL <- nLL - ddirichlet(x = prop, alpha = alpha, log = TRUE) # dirichlet prior
+
+      # log jacobian of the multinomial logit
       if(prior_jacobian == 1) {
         free_prop <- c(0, rep(1, length(seas_read) - 1)) # every logit but the first season's estimated
         if(!is.null(rec_seas_jacobian_props)) free_prop <- rec_seas_jacobian_props[[i]] # the logits the map leaves estimated
-        prop <- rec_seas_prop[p, seas_read]
-        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0]))) # log jacobian of the multinomial logit
+        if(sum(free_prop) > 0) nLL <- nLL - (sum(log(prop[free_prop == 1])) + log(sum(prop[free_prop == 0])))
       }
-    }
-  }
 
+    } # end i loop
+  } # end recruitment seasonal apportionment
+
+  # stray rates
   if(use_stray_rate_prior == 1) {
     for(i in seq_len(nrow(stray_rate_prior))) {
+
       # extract indices
       p <- stray_rate_prior$pop[i]
       b <- stray_rate_prior$block[i]
+
       # extract beta pars
       mu <- stray_rate_prior$mu[i]
       sd <- stray_rate_prior$sd[i]
+
       # derive beta pars
       concentration <- mu * (1 - mu) / sd^2 - 1
       alpha <- mu * concentration
       beta <- (1 - mu) * concentration
+
       # extract values
       stray_rate_val <- 1e-4 + (1 - 2 * 1e-4) * RTMB::plogis(stray_rate_pars[p,b])
       nLL <- nLL - RTMB::dbeta(x = stray_rate_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
+
+      # log jacobian of the scaled logit
       add_jacobian <- prior_jacobian == 1 && (is.null(stray_jacobian_rows) || stray_jacobian_rows[i] == 1) # once for each estimated parameter
       if(add_jacobian) {
         stray_rate_unscaled <- RTMB::plogis(stray_rate_pars[p,b]) # the rate before it is scaled into (1e-4, 1 - 1e-4)
-        nLL <- nLL - (log(1 - 2 * 1e-4) + log(stray_rate_unscaled) + log(1 - stray_rate_unscaled)) # log jacobian of the scaled logit
+        nLL <- nLL - (log(1 - 2 * 1e-4) + log(stray_rate_unscaled) + log(1 - stray_rate_unscaled))
       }
-    }
-  }
+
+    } # end i loop
+  } # end stray rates
 
   return(nLL)
-}
+
+} # end function
 
 #' Beta prior on tag reporting rates
 #'
@@ -1714,6 +1905,7 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
     f <- conv_tag_fishrep_prior$fleet[i]
 
     conv_tag_fishrep_val <- RTMB::plogis(conv_tag_fish_reporting_pars[r,b,f]) # extract tag reporting rate value
+
     if(conv_tag_fishrep_prior$type[i] == 0) {
       nLL <- nLL - dbeta_symmetric(
         p_val = conv_tag_fishrep_val,
@@ -1725,9 +1917,11 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
     } # end if symmetric beta
 
     if(conv_tag_fishrep_prior$type[i] == 1) {
+
       # extract pars
       mu <- conv_tag_fishrep_prior$mu[i]
       sd <- conv_tag_fishrep_prior$sd[i]
+
       # derive beta pars
       concentration <- mu * (1 - mu) / sd^2 - 1
       alpha <- mu * concentration
@@ -1735,13 +1929,15 @@ get_tagrep_prior <- function(conv_tag_fishrep_prior, conv_tag_fish_reporting_par
       nLL <- nLL - RTMB::dbeta(x = conv_tag_fishrep_val, shape1 = alpha, shape2 = beta, log = TRUE) # penalize
     } # end if for full beta
 
+    # log jacobian of plogis()
     add_jacobian <- prior_jacobian == 1 && (is.null(jacobian_rows) || jacobian_rows[i] == 1) # once for each estimated parameter
-    if(add_jacobian) nLL <- nLL - (log(conv_tag_fishrep_val) + log(1 - conv_tag_fishrep_val)) # log jacobian of plogis()
+    if(add_jacobian) nLL <- nLL - (log(conv_tag_fishrep_val) + log(1 - conv_tag_fishrep_val))
 
   } # end i loop
 
   return(nLL)
-}
+
+} # end function
 
 # State-Space Numbers at Age ------------------------------------------------
 
@@ -1833,130 +2029,155 @@ Get_NAA_state_penalty <- function(
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  d <- dim(ln_NAA)
-  n_pop <- d[1]
-  n_regions <- d[2]
-  n_sexes <- d[6]
-  ny <- length(naa_re_yrs)
-  na <- length(naa_re_ages)
-  nk <- length(naa_re_seas)
+  # dimensions
+  n_pop <- dim(ln_NAA)[1]
+  n_regions <- dim(ln_NAA)[2]
+  n_sexes <- dim(ln_NAA)[6]
+  n_re_yrs <- length(naa_re_yrs) # years, ages and seasons where the state is turned on
+  n_re_ages <- length(naa_re_ages)
+  n_re_seas <- length(naa_re_seas)
+  re_dim <- c(n_pop, n_regions, n_re_yrs, n_re_seas, n_re_ages, n_sexes)
 
   # a population that never occupies a region has no numbers there to penalize, and the log below
   # would be taken on a zero
   if(is.null(naa_re_where)) naa_re_where <- base::matrix(1, n_pop, n_regions)
-  keep <- array(rep(as.vector(naa_re_where), times = ny * nk * na * n_sexes), dim = c(n_pop, n_regions, ny, nk, na, n_sexes))
+  keep <- array(rep(as.vector(naa_re_where), times = n_re_yrs * n_re_seas * n_re_ages * n_sexes), dim = re_dim)
 
   # penalize only if map is not NA
   if(!is.null(map_ln_NAA)) {
     penalized <- !is.na(map_ln_NAA[,,naa_re_yrs,naa_re_seas,naa_re_ages,,drop = FALSE])
     if(!any(penalized)) return(0) # every cell taken over, so the whole penalty goes, whatever the form
     if(!all(penalized)) {
-      if(NAA_re != 1 || NAA_re_region > 0 || NAA_re_pop > 0 || NAA_re_sex > 0 || NAA_re_season > 0)
+      if(NAA_re != 1 || NAA_re_region > 0 || NAA_re_pop > 0 || NAA_re_sex > 0 || NAA_re_season > 0) {
         stop("map_ln_NAA leaves some numbers at age cells out of the penalty while the state is ",
              "correlated over ages, years or another dim. A cell left out sits inside that joint ",
              "density, so it cannot be dropped one at a time. Use NAA_re = 'iid' with no other ",
              "correlation, or leave every cell in the penalty.")
+      }
       keep[!penalized] <- 0
     }
   }
 
   # a projection year has no prediction, and its cell holds the innovation itself, so its log prediction is zero
-  fitted <- which(naa_re_yrs <= dim(NAA_pred)[3])
-  log_pred <- array(0, dim = c(n_pop, n_regions, ny, nk, na, n_sexes))
-  if(length(fitted) > 0) {
-    pred <- NAA_pred[,,naa_re_yrs[fitted],naa_re_seas,naa_re_ages,,drop = FALSE] # only filter to fitted years
-    pred[keep[,,fitted,,,,drop = FALSE] == 0] <- 1 # not read ... so just input to keep the logarithm and value finite
-    log_pred[,,fitted,,,] <- log(pred) # only input for fitted years
+  fit_yrs <- which(naa_re_yrs <= dim(NAA_pred)[3])
+  log_pred <- array(0, dim = re_dim)
+  if(length(fit_yrs) > 0) {
+    tmp_pred <- NAA_pred[,,naa_re_yrs[fit_yrs],naa_re_seas,naa_re_ages,,drop = FALSE] # only filter to fitted years
+    tmp_pred[keep[,,fit_yrs,,,,drop = FALSE] == 0] <- 1 # not read ... so just input to keep the logarithm and value finite
+    log_pred[,,fit_yrs,,,] <- log(tmp_pred) # only input for fitted years
   }
 
   # compute the epsilon for fitted years
   eta <- ln_NAA[,,naa_re_yrs,naa_re_seas,naa_re_ages,,drop = FALSE] - log_pred
   eta[keep == 0] <- 0
-  sig <- sigmaNAA[,,naa_re_yrs,naa_re_seas,naa_re_ages,,drop = FALSE] # get sigma NAA
+  tmp_sigma <- sigmaNAA[,,naa_re_yrs,naa_re_seas,naa_re_ages,,drop = FALSE] # get sigma NAA
 
   # bias correction for process error if turned on ...
   if(bias_correct == 1) {
-    inflate <- array(1, dim = dim(sig)) # 1 for iid and for 3dmarg, whose sd is already the marginal
+    inflate <- array(1, dim = dim(tmp_sigma)) # 1 for iid and for 3dmarg, whose sd is already the marginal
     if(!is.null(NAA_pe_pars) && NAA_re %in% c(2, 3, 4)) {
-      for(p in 1:n_pop) for(r in 1:n_regions) for(s in 1:n_sexes) {
-        f <- 1
-        if(NAA_re %in% c(2, 4)) f <- f / (1 - rho_trans(NAA_pe_pars[p,r,1,s])^2) # over ages
-        if(NAA_re %in% c(3, 4)) f <- f / (1 - rho_trans(NAA_pe_pars[p,r,2,s])^2) # over years
-        inflate[p,r,,,,s] <- f
-      } # end p, r, s loop
+      for(p in 1:n_pop) {
+        for(r in 1:n_regions) {
+          for(s in 1:n_sexes) {
+            tmp_inflate <- 1
+            if(NAA_re %in% c(2, 4)) tmp_inflate <- tmp_inflate / (1 - rho_trans(NAA_pe_pars[p,r,1,s])^2) # over ages
+            if(NAA_re %in% c(3, 4)) tmp_inflate <- tmp_inflate / (1 - rho_trans(NAA_pe_pars[p,r,2,s])^2) # over years
+            inflate[p,r,,,,s] <- tmp_inflate
+          } # end s loop
+        } # end r loop
+      } # end p loop
     }
-    eta <- eta + 0.5 * sig^2 * inflate
+    eta <- eta + 0.5 * tmp_sigma^2 * inflate
     eta[keep == 0] <- 0
   }
 
-  # Compute nLL for independent deviatiosn on every dimension
-  if(NAA_re == 1 && NAA_re_region == 0 && NAA_re_pop == 0 && NAA_re_sex == 0 && NAA_re_season == 0)
-    return(-sum(RTMB::dnorm(as.vector(eta), 0, as.vector(sig), TRUE) * as.vector(keep)))
+  # Compute nLL for independent deviations on every dimension
+  if(NAA_re == 1 && NAA_re_region == 0 && NAA_re_pop == 0 && NAA_re_sex == 0 && NAA_re_season == 0) {
+    return(-sum(RTMB::dnorm(as.vector(eta), 0, as.vector(tmp_sigma), TRUE) * as.vector(keep)))
+  }
 
-  if(any(naa_re_where == 0) && (NAA_re_region > 0 || NAA_re_pop > 0))
+  if(any(naa_re_where == 0) && (NAA_re_region > 0 || NAA_re_pop > 0)) {
     stop("naa_re_where drops a population and region cell while the numbers at age state correlates ",
          "across regions or populations. A dropped cell sits inside that joint density, so it cannot ",
          "be left out of it. Give the state every region, or turn the region and population ",
          "correlations off.")
-
-  # initialize nll for other cases (beyond independent cases)
-  nll <- 0
-
-  # get correaltion by population (unstructured)
-  if(NAA_re_pop > 0) {
-    Lp <- build_us_chol(NAA_pop_corr_pars, n_pop)
-    flat <- array(eta, dim = c(n_pop, n_regions * ny * nk * na * n_sexes))
-    eta <- array(solve(Lp, flat), dim = c(n_pop, n_regions, ny, nk, na, n_sexes))
-    nll <- nll + n_regions * ny * nk * na * n_sexes * sum(log(diag(Lp)))
   }
 
-  # get correaltion by sexes (unstructured)
+  # initialize nll for other cases (beyond independent cases)
+  nLL <- 0
+
+  # get correlation by population (unstructured)
+  if(NAA_re_pop > 0) {
+    chol_pop <- build_us_chol(NAA_pop_corr_pars, n_pop)
+    tmp_flat <- array(eta, dim = c(n_pop, n_regions * n_re_yrs * n_re_seas * n_re_ages * n_sexes))
+    eta <- array(solve(chol_pop, tmp_flat), dim = re_dim) # decorrelate
+    nLL <- nLL + n_regions * n_re_yrs * n_re_seas * n_re_ages * n_sexes * sum(log(diag(chol_pop))) # log determinant
+  }
+
+  # get correlation by sexes (unstructured)
   if(NAA_re_sex > 0) {
-    Ls <- build_us_chol(NAA_sex_corr_pars, n_sexes)
-    flat <- array(eta, dim = c(n_pop * n_regions * ny * nk * na, n_sexes))
-    eta <- array(t(solve(Ls, t(flat))), dim = c(n_pop, n_regions, ny, nk, na, n_sexes))
-    nll <- nll + n_pop * n_regions * ny * nk * na * sum(log(diag(Ls)))
+    chol_sex <- build_us_chol(NAA_sex_corr_pars, n_sexes)
+    tmp_flat <- array(eta, dim = c(n_pop * n_regions * n_re_yrs * n_re_seas * n_re_ages, n_sexes))
+    eta <- array(t(solve(chol_sex, t(tmp_flat))), dim = re_dim) # decorrelate
+    nLL <- nLL + n_pop * n_regions * n_re_yrs * n_re_seas * n_re_ages * sum(log(diag(chol_sex))) # log determinant
   }
 
   for(p in 1:n_pop) {
     for(s in 1:n_sexes) {
 
       # get epsilon
-      eps <- array(eta[p,,,,,s], dim = c(n_regions, ny, nk, na))
+      eps <- array(eta[p,,,,,s], dim = c(n_regions, n_re_yrs, n_re_seas, n_re_ages))
 
       # get correlation by region (unstructured)
       if(NAA_re_region > 0) {
-        Lc <- build_us_chol(NAA_region_corr_pars[p,,s], n_regions)
-        flat <- array(eps, dim = c(n_regions, ny * nk * na))
-        eps <- array(solve(Lc, flat), dim = c(n_regions, ny, nk, na))
-        nll <- nll + ny * nk * na * sum(log(diag(Lc)))
+        chol_region <- build_us_chol(NAA_region_corr_pars[p,,s], n_regions)
+        tmp_flat <- array(eps, dim = c(n_regions, n_re_yrs * n_re_seas * n_re_ages))
+        eps <- array(solve(chol_region, tmp_flat), dim = c(n_regions, n_re_yrs, n_re_seas, n_re_ages)) # decorrelate
+        nLL <- nLL + n_re_yrs * n_re_seas * n_re_ages * sum(log(diag(chol_region))) # log determinant
       }
 
       # correlation by season, unstructured. sliced out one at a time because aperm does not work on the
       # AD types
       if(NAA_re_season > 0) {
-        Lk <- build_us_chol(NAA_season_corr_pars[p,,s], nk)
-        flat <- array(0, dim = c(nk, n_regions * ny * na))
-        for(k in 1:nk) flat[k,] <- as.vector(array(eps[,,k,], dim = c(n_regions, ny, na)))
-        flat <- solve(Lk, flat)
-        for(k in 1:nk) eps[,,k,] <- array(flat[k,], dim = c(n_regions, ny, na))
-        nll <- nll + n_regions * ny * na * sum(log(diag(Lk)))
+        chol_seas <- build_us_chol(NAA_season_corr_pars[p,,s], n_re_seas)
+
+        # one row per season
+        tmp_flat <- array(0, dim = c(n_re_seas, n_regions * n_re_yrs * n_re_ages))
+        for(k in 1:n_re_seas) {
+          tmp_flat[k,] <- as.vector(array(eps[,,k,], dim = c(n_regions, n_re_yrs, n_re_ages)))
+        } # end k loop
+
+        # decorrelate, then back into the surface
+        tmp_flat <- solve(chol_seas, tmp_flat)
+        for(k in 1:n_re_seas) {
+          eps[,,k,] <- array(tmp_flat[k,], dim = c(n_regions, n_re_yrs, n_re_ages))
+        } # end k loop
+        nLL <- nLL + n_regions * n_re_yrs * n_re_ages * sum(log(diag(chol_seas))) # log determinant
       }
 
       for(r in 1:n_regions) {
+
         if(naa_re_where[p,r] == 0) next # no state in a region this population never occupies
-        for(k in 1:nk) {
-          sd_prsk <- sig[p,r,1,k,1,s]
-          eps_ya <- array(eps[r,,k,], dim = c(ny, na)) # year by age, matching the deviation surfaces
-          nll <- nll + penalize_naa_age_year(eps_ya, sd_prsk, NAA_re, if(is.null(NAA_pe_pars)) NULL else NAA_pe_pars[p,r,,s], ny, na)
+        tmp_pe_pars <- if(is.null(NAA_pe_pars)) NULL else NAA_pe_pars[p,r,,s] # correlation parameters by age, year and cohort
+
+        for(k in 1:n_re_seas) {
+          eps_ya <- array(eps[r,,k,], dim = c(n_re_yrs, n_re_ages)) # year by age, matching the deviation surfaces
+          nLL <- nLL + penalize_naa_age_year(eps_ya = eps_ya,
+                                             sigma = tmp_sigma[p,r,1,k,1,s], # one sd per population, region, season and sex
+                                             NAA_re = NAA_re,
+                                             pe_pars = tmp_pe_pars,
+                                             n_yrs = n_re_yrs,
+                                             n_ages = n_re_ages)
         } # end k loop
+
       } # end r loop
 
     } # end s loop
   } # end p loop
 
-  nll
-}
+  return(nLL)
+
+} # end function
 
 #' Penalty on one age by year innovation surface
 #'
@@ -1965,45 +2186,57 @@ Get_NAA_state_penalty <- function(
 #'
 #' @param eps_ya Innovations \code{[year x age]}, decorrelated across regions when a region
 #'   correlation is used.
-#' @param sd_prs Standard deviation for this population, region and sex.
+#' @param sigma Standard deviation for this population, region and sex.
 #' @param NAA_re Structure over ages and years, as in \code{\link{Get_NAA_state_penalty}}.
-#' @param pe Correlation parameters by age, year and cohort, unconstrained.
-#' @param ny,na Number of years and ages where the state is turned on.
+#' @param pe_pars Correlation parameters by age, year and cohort, unconstrained.
+#' @param n_yrs,n_ages Number of years and ages where the state is turned on.
 #'
 #' @return Negative log likelihood (scalar).
 #'
 #' @keywords internal
 #' @import RTMB
-penalize_naa_age_year <- function(eps_ya, sd_prs, NAA_re, pe, ny, na) {
+penalize_naa_age_year <- function(eps_ya, sigma, NAA_re, pe_pars, n_yrs, n_ages) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
   # 1 = independent over ages and years
-  if(NAA_re == 1) return(-sum(RTMB::dnorm(as.vector(eps_ya), 0, sd_prs, TRUE)))
+  if(NAA_re == 1) return(-sum(RTMB::dnorm(as.vector(eps_ya), 0, sigma, TRUE)))
 
-  # 3 = autoregression over ages, 7 = over years, 4 = separable over both. The dim a form
+  # 2 = autoregression over ages, 3 = over years, 4 = separable over both. The dim a form
   # leaves alone takes an independent standard normal, a valid mean zero unit variance factor
   if(NAA_re %in% c(2, 3, 4)) {
-    rho_a <- if(NAA_re %in% c(2, 4)) rho_trans(pe[1]) else 0 # 1dar1 over ages
-    rho_y <- if(NAA_re %in% c(3, 4)) rho_trans(pe[2]) else 0 # 1dar1_y over years, 2dar1 over both
-    scale <- sd_prs / sqrt(1 - rho_y^2) / sqrt(1 - rho_a^2) # get unit scale
-    iid_f <- function(x) sum(RTMB::dnorm(x, 0, 1, TRUE)) # the dim left independent
-    f_yr <- if(NAA_re %in% c(3, 4)) function(x) RTMB::dautoreg(x, mu = 0, phi = rho_y, log = TRUE) else iid_f
-    f_ag <- if(NAA_re %in% c(2, 4)) function(x) RTMB::dautoreg(x, mu = 0, phi = rho_a, log = TRUE) else iid_f
-    return(-RTMB::dseparable(f_yr, f_ag)(eps_ya, scale = scale))
+    rho_age <- if(NAA_re %in% c(2, 4)) rho_trans(pe_pars[1]) else 0 # 1dar1 over ages
+    rho_year <- if(NAA_re %in% c(3, 4)) rho_trans(pe_pars[2]) else 0 # 1dar1_y over years, 2dar1 over both
+    scale <- sigma / sqrt(1 - rho_year^2) / sqrt(1 - rho_age^2) # get unit scale
+
+    # one density per dim, independent unless the form correlates it
+    f_year <- function(x) sum(RTMB::dnorm(x, 0, 1, TRUE))
+    f_age <- function(x) sum(RTMB::dnorm(x, 0, 1, TRUE))
+    if(NAA_re %in% c(3, 4)) f_year <- function(x) RTMB::dautoreg(x, mu = 0, phi = rho_year, log = TRUE)
+    if(NAA_re %in% c(2, 4)) f_age <- function(x) RTMB::dautoreg(x, mu = 0, phi = rho_age, log = TRUE)
+
+    return(-RTMB::dseparable(f_year, f_age)(eps_ya, scale = scale))
   }
 
   # 5 and 6 = three-dimensional field on the conditional and the marginal variance
   if(NAA_re %in% c(5, 6)) {
-    Q <- Get_3d_precision(na, ny, rho_trans(pe[1]), rho_trans(pe[2]), rho_trans(pe[3]),
-                          2 * log(sd_prs), Var_Type = if(NAA_re == 5) 1 else 0)
+    Var_Type <- if(NAA_re == 5) 1 else 0 # conditional (1) or marginal (0) variance
+    Q <- Get_3d_precision(n_ages = n_ages,
+                          n_yrs = n_yrs,
+                          pcorr_age = rho_trans(pe_pars[1]), # partial correlation by age
+                          pcorr_year = rho_trans(pe_pars[2]), # by year
+                          pcorr_cohort = rho_trans(pe_pars[3]), # and by cohort
+                          ln_var_value = 2 * log(sigma), # log variance
+                          Var_Type = Var_Type)
+
     # Get_3d_precision numbers its nodes age fastest, so the vector is laid out the same way
     return(-RTMB::dgmrf(x = as.vector(t(eps_ya)), mu = 0, Q = Q, log = TRUE))
   }
 
   stop("NAA_re code ", NAA_re, " has no penalty branch.")
-}
+
+} # end function
 
 #' Penalty on catchability deviations
 #'
@@ -2031,7 +2264,7 @@ penalize_naa_age_year <- function(eps_ya, sd_prs, NAA_re, pe, ny, na) {
 #' @param map_ln_q_devs Map of \code{ln_q_devs}, \code{NA} where a cell is not penalized
 #'   (default = \code{NULL}).
 #' @param q_rw_init_sigma Standard deviation of the first estimated year of a random walk
-#'   (default = \code{NA}, which starts the walk at zero with its own sigma).
+#'   (default = \code{NULL}, which starts the walk at zero with its own sigma).
 #'
 #' @return Negative log likelihood, summed over regions, years and fleets.
 #'
@@ -2042,31 +2275,34 @@ Get_q_dev_penalty <- function(ln_q_devs,
                               q_rho,
                               q_model,
                               map_ln_q_devs = NULL,
-                              q_rw_init_sigma = NA) {
+                              q_rw_init_sigma = NULL) {
+
+  if(is.null(q_rw_init_sigma)) q_rw_init_sigma = NA # starts the walk at zero with its own sigma
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  d <- dim(ln_q_devs)
-  n_regions <- d[1]
-  n_yrs <- d[2]
-  n_fleets <- d[3]
+  # dimensions
+  dev_dim <- dim(ln_q_devs)
+  n_regions <- dev_dim[1]
+  n_yrs <- dev_dim[2]
+  n_fleets <- dev_dim[3]
 
   nLL <- 0
-  if(all(q_model %in% c(1, 5))) return(nLL) # none or dsem: no per-fleet deviation penalty here
+  if(all(q_model %in% c(1, 5))) return(nLL) # none or dsem, so no per-fleet deviation penalty here
 
-  wt <- dev_share_weights(map_ln_q_devs, d) # a deviation shared across pars splits the penalty evenly between (to avoid dbl counting)
-  is_est <- array(as.numeric(wt > 0), dim = d)
+  share_wt <- dev_share_weights(map_ln_q_devs, dev_dim) # a deviation shared across pars splits the penalty evenly between (to avoid dbl counting)
+  is_est <- array(as.numeric(share_wt > 0), dim = dev_dim)
 
   for(f in 1:n_fleets) {
 
-    if(q_model[f] %in% c(1, 5)) next
+    if(q_model[f] %in% c(1, 5)) next # none or dsem
     pe_model <- q_model[f] - 1 # q_model's 2/3/4 (iid/random walk/ar1) shifted to get_dev_pe_nLL's own 1/2/3
 
     for(r in 1:n_regions) {
 
       if(sum(is_est[r,,f]) == 0) next
-      rho <- if(q_model[f] == 4) 2 / (1 + exp(-2 * q_rho[r,f])) - 1 else 0 # constrain to (-1, 1)
+      rho <- if(q_model[f] == 4) rho_trans(q_rho[r,f]) else 0 # constrain to (-1, 1)
 
       # figure out which years are penalized or not
       yrs_read <- which(is_est[r,,f] == 1)[1]:n_yrs
@@ -2082,7 +2318,7 @@ Get_q_dev_penalty <- function(ln_q_devs,
         init_sd = q_rw_init_sigma
       )
 
-      nLL <- nLL + sum(yr_nLL * wt[r,yrs_read,f])
+      nLL <- nLL + sum(yr_nLL * share_wt[r,yrs_read,f])
 
     } # end r loop
   } # end f loop

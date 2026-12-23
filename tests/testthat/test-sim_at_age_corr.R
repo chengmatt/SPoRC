@@ -1,4 +1,4 @@
-# Correlated at-age residuals in the operating model: each form draws at the correlations the estimation model builds from
+# Correlated at-age residuals in the operating model, where each form draws at the correlations the estimation model builds from
 # the same parameters, iid draws are unchanged, and the self test hands the operating model the fit's settings.
 
 n_yrs_c <- 6

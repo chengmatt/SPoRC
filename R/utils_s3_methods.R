@@ -1,6 +1,6 @@
 # Shared helpers
 #
-# Every S3 method in the package: print, summary, logLik, coef, vcov, confint, as.data.frame and plot for a
+# Every S3 method in the package, including print, summary, logLik, coef, vcov, confint, as.data.frame and plot for a
 # fit (sporc_fit), and plot for retrospective results (sporc_retro) and OSA residuals (sporc_osa).
 
 # Fitted model (sporc_fit) ------------------------------------------------
@@ -141,8 +141,11 @@ print.sporc_fit <- function(x,
     cat("  optimizer:     ", paste0(converged_text, " (nlminb code ", x$optim$convergence, ": ", x$optim$message, "), ", x$optim$iterations, " iterations"), "\n")
 
     # with random effects the fit minimized the marginal, not jnLL
-    if(is.null(x$random)) cat("  jnLL:          ", format(x$optim$objective, digits = digits), "\n")
-    else cat("  marginal nLL:  ", format(x$optim$objective, digits = digits), "\n")
+    if(is.null(x$random)) {
+      cat("  jnLL:          ", format(x$optim$objective, digits = digits), "\n")
+    } else {
+      cat("  marginal nLL:  ", format(x$optim$objective, digits = digits), "\n")
+    }
 
     # largest absolute gradient at the estimates and the parameter it belongs to
     abs_grad <- abs(x$optim$gradient)
@@ -157,8 +160,11 @@ print.sporc_fit <- function(x,
 
   } else {
 
-    if(x$sd_rep$pdHess) cat("  Hessian:        positive definite\n")
-    else cat("  Hessian:        not positive definite\n")
+    if(x$sd_rep$pdHess) {
+      cat("  Hessian:        positive definite\n")
+    } else {
+      cat("  Hessian:        not positive definite\n")
+    }
 
     # result of post_optim_sanity_checks, which fit_model runs with the sdreport
     if(isTRUE(x$post_optim_sanity_checks)) cat("  sanity checks:  passed\n")
@@ -167,6 +173,7 @@ print.sporc_fit <- function(x,
   } # end if else sdreport
 
   return(invisible(x))
+
 } # end function
 
 #' @rdname sporc_fit
@@ -222,6 +229,7 @@ summary.sporc_fit <- function(object,
   } # end i loop
 
   return(par_table)
+
 } # end function
 
 #' @rdname sporc_fit
@@ -239,6 +247,7 @@ logLik.sporc_fit <- function(object,
   class(loglik_val) <- "logLik"
 
   return(loglik_val)
+
 } # end function
 
 #' @rdname sporc_fit
@@ -259,6 +268,7 @@ coef.sporc_fit <- function(object,
   if(random) coef_val <- object$env$last.par.best
 
   return(coef_val)
+
 } # end function
 
 #' @rdname sporc_fit
@@ -316,6 +326,7 @@ confint.sporc_fit <- function(object,
   dimnames(ci_table) <- list(names(est_val)[par_idx], ci_labels)
 
   return(ci_table)
+
 } # end function
 
 #' @rdname sporc_fit
@@ -342,6 +353,7 @@ as.data.frame.sporc_fit <- function(x,
   rep_df <- reshape2::melt(rep_val[[what]])
 
   return(rep_df)
+
 } # end function
 
 #' @rdname sporc_fit
@@ -352,8 +364,9 @@ plot.sporc_fit <- function(x,
                            ...
                            ) {
 
-  if(!type %in% c("ts", "selex", "biological", "data_fitted", "nLL", "idx_fits", "catch_fits", "at_age_fits"))
+  if(!type %in% c("ts", "selex", "biological", "data_fitted", "nLL", "idx_fits", "catch_fits", "at_age_fits")) {
     stop("type must be one of: ts, selex, biological, data_fitted, nLL, idx_fits, catch_fits, at_age_fits")
+  }
 
   # the time series plot reads its standard errors from the sdreport
   if(type == "ts" && is.null(x$sd_rep)) stop("x needs the sdreport (x$sd_rep) for type = 'ts'. Fit with do_sdrep = TRUE, or choose another type.")
@@ -373,6 +386,7 @@ plot.sporc_fit <- function(x,
   if(type == "at_age_fits") out <- get_at_age_fits_plot(data = data, rep = rep, model_names = model_name, ...)
 
   return(out)
+
 } # end function
 
 # Retrospective results (sporc_retro) -------------------------------------

@@ -38,7 +38,7 @@ test_that("plot_resids() facets by fleet for every comp_type when multiple fleet
   }
 })
 
-# --- Integration test: 2 fish fleets, 2 srv fleets, 2 regions, 2 sexes -------
+# --- Integration test with 2 fish fleets, 2 srv fleets, 2 regions, 2 sexes -------
 test_that("get_osa(model = ...) + plot_resids() work for a multi-fleet, multi-sex, multi-region model", {
 
   set.seed(42)
@@ -293,7 +293,7 @@ test_that("get_osa(model = ...) + plot_resids() work for a multi-fleet, multi-se
 
   expect_jnLL_decomposes(model)
 
-  # Retained fishery age comps: split by region & sex, 2 fleets -> SpltR_SpltS
+  # Retained fishery age comps, split by region & sex, 2 fleets -> SpltR_SpltS
   osa_ret <- get_osa(
     model = model,
     data = input_list$data,
@@ -311,7 +311,7 @@ test_that("get_osa(model = ...) + plot_resids() work for a multi-fleet, multi-se
   expect_s3_class(p_ret[[1]], "ggplot")
   expect_s3_class(p_ret[[2]], "ggplot")
 
-  # Discard fishery age comps: aggregated, 2 fleets -> Aggregated
+  # Discard fishery age comps, aggregated, 2 fleets -> Aggregated
   osa_disc <- get_osa(
     model = model,
     data = input_list$data,
@@ -328,7 +328,7 @@ test_that("get_osa(model = ...) + plot_resids() work for a multi-fleet, multi-se
   expect_s3_class(p_disc[[1]], "ggplot")
   expect_s3_class(p_disc[[2]], "ggplot")
 
-  # Survey age comps: split by region, joint sex, 2 fleets -> SpltR_JntS
+  # Survey age comps, split by region, joint sex, 2 fleets -> SpltR_JntS
   osa_srv <- get_osa(
     model = model,
     data = input_list$data,

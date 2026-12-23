@@ -1,4 +1,4 @@
-# State-space numbers at age: inert when off, a reparameterization when seeded at the
+# State-space numbers at age are inert when off, a reparameterization when seeded at the
 # deterministic solution, every correlation form collapsing to independence at zero, and the age
 # and year dimensions not transposed, which no objective value or gradient would show.
 
@@ -30,7 +30,7 @@ naa_seed <- local({
 
 naa_on <- function(form = "iid", ...) {
   d <- naa_seed()
-  # modifyList rather than c(): a concatenated list keeps duplicate names, and [[ resolves to the
+  # modifyList rather than c(), since a concatenated list keeps duplicate names, and [[ resolves to the
   # first of them, so an override passed through ... would be silently dropped
   base <- list(NAA_re = form, M_spec = "fix", ln_NAA = d$seed)
   sweep_input(dims = naa_dims, biol = utils::modifyList(base, list(...)))
@@ -55,7 +55,7 @@ test_that("seeded at the deterministic solution the state is a reparameterizatio
          log(rep$NAA_pred[,,il$data$naa_re_yrs, il$data$naa_re_seas, il$data$naa_re_ages,, drop = FALSE])
   expect_lt(max(abs(eta)), 1e-10)
 
-  # and the fit to data is untouched: the whole difference is the prior on the states
+  # and the fit to data is untouched, so the whole difference is the prior on the states
   expect_equal(obj$fn(obj$par) - rep$NAA_state_nLL, d$obj$fn(d$obj$par), tolerance = 1e-8)
 
   # the penalty at a zero innovation is the density at its mode, times the number of states
@@ -256,7 +256,7 @@ test_that("the region correlation composes as region against the age and year gr
 })
 
 test_that("the region correlation composes with the non-separable three-dimensional field", {
-  # the point of whitening rather than forming a Kronecker: the cohort term never has to factor
+  # the point of whitening rather than forming a Kronecker is that the cohort term never has to factor
   set.seed(4)
   nr <- 3
   ny <- 7
@@ -348,7 +348,7 @@ test_that("all four correlation dims compose as one Kronecker product", {
   rcP <- 0.5
   rcS <- -0.4
   pair <- c(0.6, -0.3, 0.45)
-  # filled explicitly: array() would recycle a length-three vector across pop and sex, giving each
+  # filled explicitly, since array() would recycle a length-three vector across pop and sex, giving each
   # a different correlation and quietly invalidating the comparison
   rcR <- array(0, dim = c(np, 3, ns))
   for(p in 1:np) for(s in 1:ns) rcR[p,,s] <- pair
@@ -514,7 +514,7 @@ test_that("a retrospective peel truncates the state, its map and its active year
   rf <- full$report(full$par)
   expect_true(is.finite(rp$NAA_state_nLL))
   # every state sits at its mode here, so the penalty is the same per-state density summed over
-  # however many states there are: it scales with the count rather than simply shrinking
+  # however many states there are, since it scales with the count rather than simply shrinking
   expect_equal(rp$NAA_state_nLL / rf$NAA_state_nLL,
                cut$retro_data$n_est_naa_re / il$data$n_est_naa_re, tolerance = 1e-6)
 })
@@ -559,13 +559,13 @@ test_that("sharing collapses the correlations without moving which cells are est
   for(k in 1:2) for(s in 1:2) expect_equal(length(unique(ms[1,,k,s])), 1)
   expect_false(anyDuplicated(as.vector(ms[1,1,1:2,])) > 0)  # slots and sexes stay distinct
 
-  # the state itself is untouched: same live cells, same count
+  # the state itself is untouched, with the same live cells, same count
   expect_equal(free$data$n_est_naa_re, shared$data$n_est_naa_re)
   expect_equal(is.na(free$map$ln_NAA), is.na(shared$map$ln_NAA))
 })
 
 test_that("a shared correlation penalizes the same as repeating one value across regions", {
-  # sharing is a parameter-count change, not a model change: the objective at a point where every
+  # sharing is a parameter-count change, not a model change, so the objective at a point where every
   # region already holds the same rho must be identical under est_all and est_shared_r
   il_f <- naa_rg_on(NAA_re = "2dar1", NAA_pe_spec = "est_all")
   il_s <- naa_rg_on(NAA_re = "2dar1", NAA_pe_spec = "est_shared_r")

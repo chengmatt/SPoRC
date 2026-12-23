@@ -1,4 +1,4 @@
-# The helpers that read an observation handed over by RTMB::oneStepPredict (exact): the values, the keep
+# The helpers that read an observation handed over by RTMB::oneStepPredict (exact), i.e. the values, the keep
 # indicator in the first column, and the lower and upper CDF indicators in the second and third. A plain vector,
 # as in ordinary fitting, reads as all kept with no CDF terms.
 
@@ -24,7 +24,7 @@ test_that("the keep and CDF indicators are read from their own columns", {
 
 test_that("an observation with a keep indicator alone, or a plain vector, has no CDF terms", {
 
-  # keep as a vector: every value kept or not, and nothing for the CDF
+  # keep as a vector, with every value kept or not, and nothing for the CDF
   obs <- methods::new("osa", x = RTMB::advector(c(12, 7, 3)), keep = RTMB::advector(c(1, 0, 1)))
   expect_equal(as.numeric(RTMB:::getValues(SPoRC:::osa_extract_keep(obs, n = 3))), c(1, 0, 1))
   cdf <- SPoRC:::osa_extract_cdf(obs, n = 3)

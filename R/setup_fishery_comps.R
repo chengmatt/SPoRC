@@ -282,10 +282,12 @@ Setup_Mod_Discard_Comps     <- function(input_list,
     FishAgeComps_discard_Type, "FishAgeComps_discard_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Specifying composition likelihood for population-specific data
@@ -302,10 +304,12 @@ Setup_Mod_Discard_Comps     <- function(input_list,
     FishAgeComps_discard_pop_Type, "FishAgeComps_discard_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishage_discard_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Fishery Length Composition Options -----------------------------------------
@@ -324,10 +328,12 @@ Setup_Mod_Discard_Comps     <- function(input_list,
     FishLenComps_discard_Type, "FishLenComps_discard_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
 
@@ -345,10 +351,12 @@ Setup_Mod_Discard_Comps     <- function(input_list,
     FishLenComps_discard_pop_Type, "FishLenComps_discard_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishlen_discard_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # ISS Munging -------------------------------------------------------------
@@ -591,10 +599,15 @@ Setup_Mod_Discard_Comps     <- function(input_list,
   input_list <- do_comp_corr_pars_mapping(input_list, comp_prefix = "FishLen", discard = TRUE, has_pop = TRUE)
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function
 
 #' Set up fishery indices and composition data
 #'
@@ -1236,10 +1249,12 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
     FishAgeComps_Type, "FishAgeComps_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishage_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishage_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Specifying composition likelihood for population-specific data
@@ -1256,10 +1271,12 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
     FishAgeComps_pop_Type, "FishAgeComps_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishage_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishage_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # Fishery Length Composition Options -----------------------------------------
@@ -1278,10 +1295,12 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
     FishLenComps_Type, "FishLenComps_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishlen_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishlen_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
 
@@ -1299,23 +1318,29 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
     FishLenComps_pop_Type, "FishLenComps_pop_Type", n_fish_fleets, n_yrs,
     c(agg = 0, spltRspltS = 1, spltRjntS = 2, none = 999),
     check = function(value, fleet) {
-      if(value %in% c("agg", "spltRspltS") && comp_fishlen_pop_like_vals[fleet] %in% c(4, 7))
+      if(value %in% c("agg", "spltRspltS") && comp_fishlen_pop_like_vals[fleet] %in% c(4, 7)) {
         paste("The 2d logistic normal correlates bins with sexes, so it needs a",
               "composition joint across sexes. Use spltRjntS for this fleet.")
-      else NULL
+      } else {
+        NULL
+      }
     })
 
   # whether length selectivity is applied at length or through the size-age transition. the
   # selectivity setup checks this against what it was given
   if(length(FishLenComps_sel) != n_fish_fleets || !all(FishLenComps_sel %in% c("age", "length"))) stop("FishLenComps_sel must be one of age or length for each fishery fleet")
   fish_len_comp_sel_vals <- as.numeric(FishLenComps_sel == "length")
-  for(f in 1:n_fish_fleets) if(FishLenComps_sel[f] == "length") collect_message("Fishery length compositions for fleet ", f, " apply selectivity at length")
+  for(f in 1:n_fish_fleets) {
+    if(FishLenComps_sel[f] == "length") collect_message("Fishery length compositions for fleet ", f, " apply selectivity at length")
+  } # end f loop
 
   # Fishery Weight at Age Options ---------------------------------------------
 
   if(length(fish_waa_selected) != n_fish_fleets || !all(fish_waa_selected %in% c(0, 1))) stop("fish_waa_selected must be 0 or 1 for each fishery fleet")
   if(any(fish_waa_selected == 1) && (is.null(input_list$data$derive_waa) || input_list$data$derive_waa != 1)) stop("fish_waa_selected = 1 needs waa_model = 'wt_len' in Setup_Mod_Biologicals")
-  for(f in which(fish_waa_selected == 1)) collect_message("Fishery fleet ", f, " takes its catch biomass on the selection-weighted weight at age")
+  for(f in which(fish_waa_selected == 1)) {
+    collect_message("Fishery fleet ", f, " takes its catch biomass on the selection-weighted weight at age")
+  } # end f loop
 
   # ISS Munging -------------------------------------------------------------
 
@@ -1621,8 +1646,8 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   sigmaIdx_specs <- c("fix", "est_additive", "est_quadrature", "est_replace")
   for(spec_name in c("sigmaFishIdx_spec", "sigmaFishIdx_pop_spec")) {
-    v <- get(spec_name)
-    if(!v %in% sigmaIdx_specs) stop(spec_name, " is '", v, "', which is not recognized. Valid options: ",
+    spec_value <- get(spec_name)
+    if(!spec_value %in% sigmaIdx_specs) stop(spec_name, " is '", spec_value, "', which is not recognized. Valid options: ",
                                     paste(sigmaIdx_specs, collapse = ", "))
   } # end spec_name loop
 
@@ -1698,7 +1723,12 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
   )
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

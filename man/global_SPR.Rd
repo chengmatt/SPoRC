@@ -13,8 +13,8 @@ scale.}
 \item{data}{Data list built by \code{\link{Get_Reference_Points}}, with the same inputs
 as \code{\link{single_region_SPR}} but by region, plus \code{Movement}, \code{Mrate},
 \code{move_timing}, \code{expm_nsub}, \code{do_recruits_move}, \code{rec_region_prop}
-and \code{sgl_seas_spawning_movement} (used when \code{n_pop > 1} and
-\code{n_seas = 1}).}
+and \code{sgl_seas_spawning_movement}, applied when \code{\link{spawn_move_on}} is true
+for the list's \code{use_spawning_movement}.}
 }
 \value{
 \eqn{(SPR - SPR_x)^2}, which is zero at \eqn{F = F_{SPR_x}}.

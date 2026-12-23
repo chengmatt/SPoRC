@@ -1,4 +1,4 @@
-# Checks the dsem operating model: draws against the dense covariance (5 SE), fitted years kept under
+# Checks the dsem operating model, i.e. draws against the dense covariance (5 SE), fitted years kept under
 # conditioning, recruitment as the deterministic value times exp(deviation) (1e-10), and swapped inputs.
 
 data("sgl_rg_dusky_data")

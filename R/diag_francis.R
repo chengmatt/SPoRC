@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Francis data weighting: iteratively rescale composition sample sizes so the model's fit to them is
+# Francis data weighting. Iteratively rescales composition sample sizes so the model's fit to them is
 # consistent with the variability actually observed.
 
 #' Inverse variance for Francis reweighting
@@ -17,10 +17,10 @@
 safe_inv_var <- function(x) {
   x <- x[!is.na(x)]
   if(length(x) < 2) return(1)
-  v <- stats::var(x)
-  if(!is.finite(v) || v == 0) return(1)
-  1 / v
-}
+  tmp_var <- stats::var(x)
+  if(!is.finite(tmp_var) || tmp_var == 0) return(1)
+  return(1 / tmp_var)
+} # end function
 
 #' Compute Francis weights for one composition data source
 #'
@@ -154,10 +154,20 @@ get_francis_weights <- function(n_regions,
         if(unique_comp_type[j] == 0) weights[1,data_yrs,seas,1,f] <- safe_inv_var(w_denom[1,year_pointer,seas,1])
 
         # if split by sex and region
-        if(unique_comp_type[j] == 1) for(r in 1:n_regions) for(s in 1:n_sexes) weights[r,data_yrs,seas,s,f] <- safe_inv_var(w_denom[r,year_pointer,seas,s])
+        if(unique_comp_type[j] == 1) {
+          for(r in 1:n_regions) {
+            for(s in 1:n_sexes) {
+              weights[r,data_yrs,seas,s,f] <- safe_inv_var(w_denom[r,year_pointer,seas,s])
+            } # end s loop
+          } # end r loop
+        }
 
         # if split by region, joint by sex
-        if(unique_comp_type[j] == 2) for(r in 1:n_regions) weights[r,data_yrs,seas,1,f] <- safe_inv_var(w_denom[r,year_pointer,seas,1])
+        if(unique_comp_type[j] == 2) {
+          for(r in 1:n_regions) {
+            weights[r,data_yrs,seas,1,f] <- safe_inv_var(w_denom[r,year_pointer,seas,1])
+          } # end r loop
+        }
       } # end seas loop
 
     } # end j loop
@@ -175,6 +185,7 @@ get_francis_weights <- function(n_regions,
   } # end f loop
 
   return(list(weights = weights, mean_francis = mean_francis))
+
 } # end function
 
 #' Get Francis weights
@@ -539,7 +550,7 @@ do_francis_reweighting <- function(data,
       )
       new_fish_age_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_fish_age_pop <- rbind(mean_francis_fish_age_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
 
@@ -566,7 +577,7 @@ do_francis_reweighting <- function(data,
       )
       new_fish_len_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_fish_len_pop <- rbind(mean_francis_fish_len_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
   ### Fishery Age Discards (Pop) ------------------------------------------------------
@@ -592,7 +603,7 @@ do_francis_reweighting <- function(data,
       )
       new_fish_age_discard_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_fish_age_discard_pop <- rbind(mean_francis_fish_age_discard_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
   ### Fishery Length Discards (Pop) ---------------------------------------------------
@@ -618,7 +629,7 @@ do_francis_reweighting <- function(data,
       )
       new_fish_len_discard_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_fish_len_discard_pop <- rbind(mean_francis_fish_len_discard_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
   ### Survey Ages (Pop) -------------------------------------------------------
@@ -644,7 +655,7 @@ do_francis_reweighting <- function(data,
       )
       new_srv_age_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_srv_age_pop <- rbind(mean_francis_srv_age_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
 
@@ -671,7 +682,7 @@ do_francis_reweighting <- function(data,
       )
       new_srv_len_pop_wts[p,,,,,] <- tmp_info$weights
       mean_francis_srv_len_pop <- rbind(mean_francis_srv_len_pop, tmp_info$mean_francis %>% dplyr::mutate(Pop = p))
-    }
+    } # end p loop
   }
 
   # Get francis mean fits
@@ -896,7 +907,7 @@ run_francis <- function(data,
     recorded_weights = wts_df
   ))
 
-}
+} # end function
 
 
 
@@ -958,12 +969,12 @@ get_francis_weights_caal <- function(n_regions,
 
     for(y in 1:n_years) {
 
-      ct <- comp_type[y, f]
-      ct_idx <- which(unique_comp_type == ct)
+      tmp_comp_type <- comp_type[y, f]
+      ct_idx <- which(unique_comp_type == tmp_comp_type)
 
       for(seas in 1:n_seas) {
 
-        # Francis (2011) TA1.8: one statistic per fleet, year and season, the mean age over the
+        # Francis (2011) TA1.8 gives one statistic per fleet, year and season, the mean age over the
         # length bins aged. pooling the bins first keeps the error they share
         acc <- array(list(), dim = c(n_regions, n_sexes))
 
@@ -972,13 +983,20 @@ get_francis_weights_caal <- function(n_regions,
           use_regions <- which(Use[, y, seas, l, f] == 1)
           if(length(use_regions) == 0) next
 
-          # aggregated rows sit in the first region and sex slot
-          if(ct == 0) {
-            cells <- list(c(1, 1))
-          } else if(ct == 2) {
-            cells <- lapply(use_regions, function(r) c(r, 1)) # joint by sex
+          # region and sex of every composition in this length bin
+          cells <- list()
+          if(tmp_comp_type == 0) {
+            cells[[1]] <- c(1, 1) # aggregated rows sit in the first region and sex slot
+          } else if(tmp_comp_type == 2) {
+            for(r in use_regions) {
+              cells[[length(cells) + 1]] <- c(r, 1) # joint by sex
+            } # end r loop
           } else {
-            cells <- unlist(lapply(use_regions, function(r) lapply(1:n_sexes, function(s) c(r, s))), recursive = FALSE)
+            for(r in use_regions) {
+              for(s in 1:n_sexes) {
+                cells[[length(cells) + 1]] <- c(r, s)
+              } # end s loop
+            } # end r loop
           }
 
           for(cell in cells) {
@@ -987,7 +1005,7 @@ get_francis_weights_caal <- function(n_regions,
             s <- cell[2]
 
             # joint by sex pools the sexes into one composition before the mean
-            if(ct == 2) {
+            if(tmp_comp_type == 2) {
               exp_v <- rowSums(matrix(Pred_array[r, y, seas, l, , , f], nrow = length(bins)))
               obs_v <- rowSums(matrix(Obs_array[r, y, seas, l, , , f], nrow = length(bins)))
             } else {
@@ -1044,21 +1062,21 @@ get_francis_weights_caal <- function(n_regions,
     # one inverse variance per composition type, written across the years it covers
     for(j in seq_along(unique_comp_type)) {
 
-      ct <- unique_comp_type[j]
-      yrs_j <- which(comp_type[, f] == ct)
+      tmp_comp_type <- unique_comp_type[j]
+      yrs_j <- which(comp_type[, f] == tmp_comp_type)
 
       for(r in 1:n_regions) {
         for(s in 1:n_sexes) {
 
           res <- resid[[r, s, j]]
           if(length(res) == 0) next
-          w <- safe_inv_var(res)
+          tmp_wt <- safe_inv_var(res)
 
           # aggregated and joint-by-sex weights live in the first sex slot, which
           # is where the likelihood reads them
-          if(ct == 0) weights[1, yrs_j, , , 1, f] <- w
-          if(ct == 1) weights[r, yrs_j, , , s, f] <- w
-          if(ct == 2) weights[r, yrs_j, , , 1, f] <- w
+          if(tmp_comp_type == 0) weights[1, yrs_j, , , 1, f] <- tmp_wt
+          if(tmp_comp_type == 1) weights[r, yrs_j, , , s, f] <- tmp_wt
+          if(tmp_comp_type == 2) weights[r, yrs_j, , , 1, f] <- tmp_wt
 
         } # end s loop
       } # end r loop
@@ -1069,4 +1087,5 @@ get_francis_weights_caal <- function(n_regions,
   } # end f loop
 
   return(list(weights = weights, mean_francis = mean_francis))
-}
+
+} # end function

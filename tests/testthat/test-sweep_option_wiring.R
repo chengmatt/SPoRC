@@ -1,10 +1,10 @@
-# Sweeps the options that choose a form rather than a sharing structure: the likelihood a data source
+# Sweeps the options that choose a form rather than a sharing structure, i.e. the likelihood a data source
 # is fit under, how its observations are split, what an index measures, how a catchability is computed.
 #
 # Two questions of each. Is it connected to anything, which a fixed jnLL cannot answer since an option read
 # and never used looks exactly like one that is wired.
 #
-# And does it stay inside its own data source: these models are evaluated rather than fitted, so a survey
+# And does it stay inside its own data source? These models are evaluated rather than fitted, so a survey
 # option that moves a fishery likelihood is reading or writing something that is not its own.
 
 # Which data source an option or a likelihood component belongs to, read off its name. Anything
@@ -37,7 +37,7 @@ wiring_catalog <- local({
   out
 })
 
-# Options this model cannot turn on, because they govern data it does not have: numbers at
+# Options this model cannot turn on, because they govern data it does not have, i.e. numbers at
 # age, discards, conditional age-at-length, and the population-specific forms of each.
 #
 # Listing them keeps the gap visible rather than letting an inert option pass as tested.

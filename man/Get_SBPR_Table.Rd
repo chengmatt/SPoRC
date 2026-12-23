@@ -29,7 +29,9 @@ Get_SBPR_Table(
   sexratio_f,
   Mrate = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -60,8 +62,9 @@ Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.}
 \item{Movement}{Seasonal movement
 \code{[n_pop x n_regions (from) x n_regions (to) x n_seas x n_ages]}.}
 
-\item{sgl_seas_spawning_movement}{Spawning movement when a single season is used and
-\code{n_pop > 1} \code{[n_pop x n_regions (from) x n_regions (to) x n_ages]}.}
+\item{sgl_seas_spawning_movement}{Spawning movement onto natal grounds when
+\code{n_pop > 1} \code{[n_pop x n_regions (from) x n_regions (to) x n_ages]}, applied
+when \code{\link{spawn_move_on}} is true.}
 
 \item{do_recruits_move}{Whether recruits move in their first year (\code{0} or
 \code{1}).}
@@ -96,10 +99,17 @@ Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.}
 
 \item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
 (default = \code{0}). See \code{\link{mat_exp}}.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement} applies, as in
+\code{\link{spawn_move_on}} (default = \code{NULL}).}
+
+\item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
+(\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
+season one step at \code{Mrate}).}
 }
 \value{
 List of \code{phi0} and \code{phiF}, the unfished and fished spawning biomass
-  per recruit at \code{R0 = 1}: a matrix \code{[n_pop x n_regions]} under
+  per recruit at \code{R0 = 1}, as a matrix \code{[n_pop x n_regions]} under
   \code{rec_dd = 0}, and a single value under \code{rec_dd = 1}.
   \code{Get_Det_Recruitment} scales these by \code{R0} to give \code{S0} and \code{SF}.
 }

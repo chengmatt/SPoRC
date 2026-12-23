@@ -1,4 +1,4 @@
-# One-step-ahead residuals for the index-shaped data: catch, discards, and the fishery and
+# One-step-ahead residuals for the index-shaped data, i.e. catch, discards, and the fishery and
 # survey indices. Checks that get_osa() reaches each and that plot_resids() draws them.
 
 library(SPoRC)
@@ -315,7 +315,7 @@ test_that("get_osa()/plot_resids() support index-type sources (Catch, Discard, F
     direct <- RTMB::oneStepPredict(
       model,
       observation.name = paste0("Obs", src),
-      method = "oneStepGeneric",
+      method = "oneStepGaussianOffMode",
       discrete = FALSE,
       parallel = FALSE,
       trace = FALSE

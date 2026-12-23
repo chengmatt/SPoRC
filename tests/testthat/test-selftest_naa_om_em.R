@@ -38,7 +38,7 @@ test_that("a correlated process error is recovered and improves the biomass traj
   expect_equal(exp(naaom_fixed(fit, "ln_sigmaNAA")), 0.25, tolerance = 0.25)
 
   # the correlations are weakly informed from data alone, so this is a sign-and-scale check rather
-  # than a tight one: both are estimated positive and short of the boundary
+  # than a tight one, where both are estimated positive and short of the boundary
   rho <- 2 / (1 + exp(-2 * naaom_fixed(fit, "NAA_pe_pars"))) - 1
   expect_true(all(rho[1:2] > 0))
   expect_true(all(rho[1:2] < 0.95))
@@ -49,7 +49,7 @@ test_that("a correlated process error is recovered and improves the biomass traj
 
 test_that("the state does not damage a trajectory that has no process error to find", {
   # turning the state on when the operating model is deterministic should cost little, which is
-  # what makes it safe to try: the penalty pulls the innovations to zero and the fit stands
+  # what makes it safe to try is that the penalty pulls the innovations to zero and the fit stands
   om <- naaom_make_om(NAA_re = "none", seed = 404)
   dat <- naaom_om_data(om)
 

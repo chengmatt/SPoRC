@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Jitter analysis: refit from perturbed starting values to check the optimizer is finding the same
+# Jitter analysis. Refits from perturbed starting values to check the optimizer is finding the same
 # minimum.
 
 #' Draw jittered starting values for one jitter iteration
@@ -51,9 +51,13 @@ jitter_start_values <- function(obj, par_vec, sd, jitter_random) {
 
   # the random effects are integrated out, so these only move the starting point of
   # the inner solve; they are returned jittered or not so the caller always seeds them
-  random <- if(is.null(rand_idx)) numeric(0)
-            else if(isTRUE(jitter_random)) rand_start + stats::rnorm(length(rand_start), 0, sd)
-            else rand_start
+  if(is.null(rand_idx)) {
+    random <- numeric(0)
+  } else if(isTRUE(jitter_random)) {
+    random <- rand_start + stats::rnorm(length(rand_start), 0, sd)
+  } else {
+    random <- rand_start
+  }
 
   # the whole start in tape order, so passing it back as par_vec with sd = 0 reruns this draw
   joint <- obj$env$par # keeps the parameter names
@@ -64,8 +68,9 @@ jitter_start_values <- function(obj, par_vec, sd, jitter_random) {
     joint[rand_idx] <- random
   }
 
-  list(fixed = fixed, random = random, joint = joint)
-}
+  return(list(fixed = fixed, random = random, joint = joint))
+
+} # end function
 
 #' Run a jitter analysis
 #'
@@ -190,9 +195,9 @@ do_jitter <- function(data,
       tryCatch(
         expr =
                  for(j in seq_len(n_newton_loops)) { # 1:0 would run two steps when asked for none
-                   g = as.numeric(obj$gr(optim$par))
+                   grad = as.numeric(obj$gr(optim$par))
                    h = optimHess(optim$par, fn = obj$fn, gr = obj$gr)
-                   optim$par = optim$par - solve(h,g)
+                   optim$par = optim$par - solve(h,grad)
                    optim$objective = as.numeric(obj$fn(optim$par))
                  },
         error = function(e) {e},
@@ -258,11 +263,11 @@ do_jitter <- function(data,
         # Newton steps
         tryCatch({
           for(j in seq_len(n_newton_loops)) { # 1:0 would run two steps when asked for none
-            g <- as.numeric(obj$gr(optim$par))
+            grad <- as.numeric(obj$gr(optim$par))
             h <- optimHess(optim$par, fn = obj$fn, gr = obj$gr)
-            optim$par <- optim$par - solve(h, g)
+            optim$par <- optim$par - solve(h, grad)
             optim$objective <- as.numeric(obj$fn(optim$par))
-          }
+          } # end j loop
         }, error = function(e) e, warning = function(w) w)
 
         # get reports
@@ -312,4 +317,4 @@ do_jitter <- function(data,
     return(jitter_all)
   }
 
-}
+} # end function

@@ -28,7 +28,8 @@ Get_Init_NAA(
   ln_InitDevs,
   Mrate = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_steps = NULL
 )
 }
 \arguments{
@@ -96,6 +97,10 @@ movement, \code{2} = both at once. See \code{\link{build_seas_operator}}.}
 \item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
 (default = \code{0}): \code{0} uses \code{Matrix::expm}, and \eqn{n \ge 1} uses the
 implicit backward Euler form. See \code{\link{mat_exp}}.}
+
+\item{move_steps}{The steps in the first year, with each one's season (\code{seas}), share of its season (\code{len})
+and rates (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default =
+\code{NULL}, each season one step at \code{Mrate}).}
 }
 \value{
 Initial numbers at age \code{[n_pop x n_regions x n_ages x n_sexes]}.

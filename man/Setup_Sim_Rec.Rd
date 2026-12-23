@@ -15,6 +15,8 @@ Setup_Sim_Rec(
   h_input = array(0.8, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs,
     sim_list$n_sims)),
   stray_rate_input = array(0, dim = c(sim_list$n_pop, sim_list$n_yrs, sim_list$n_sims)),
+  sgl_seas_spawning_movement_input = NULL,
+  use_spawning_movement = NULL,
   ln_sigmaR = array(log(1), dim = c(2, sim_list$n_pop, sim_list$n_regions)),
   rec_seas_prop_input = {
      rec_seas_prop = array(0, dim = c(sim_list$n_pop,
@@ -68,6 +70,18 @@ Setup_Sim_Rec(
 
 \item{stray_rate_input}{Proportion of fish straying from their natal region at spawning
 \code{[n_pop x n_yrs x n_sims]} (default = \code{0}).}
+
+\item{sgl_seas_spawning_movement_input}{Spawning movement
+\code{[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes x n_sims]}, where the
+proportions leaving a region sum to one over the regions they arrive in
+(default = \code{NULL}, complete natal homing). Used when \code{use_spawning_movement}
+turns it on.}
+
+\item{use_spawning_movement}{Whether \code{sgl_seas_spawning_movement_input} is applied
+when spawning biomass is counted, with more than one population (default = \code{NULL},
+on in a single-season model and off in a seasonal one). \code{1} or \code{TRUE} applies
+it in \code{spawn_seas}, \code{0} or \code{FALSE} turns it off. Same options as in
+\code{\link{Setup_Mod_Rec}}.}
 
 \item{ln_sigmaR}{Recruitment standard deviation on the log scale
 \code{[2 x n_pop x n_regions]} (default = \code{log(1)}). Index 1 is the early period

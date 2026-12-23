@@ -268,11 +268,13 @@ SPoRC_rtmb = function(pars, data) {
     ctmc_diffusion_eps = ctmc_diffusion_eps,
     seasdur = seasdur,
     ctmc_scale_by_seasdur = ctmc_scale_by_seasdur,
-    expm_nsub = move_expm_nsub
+    expm_nsub = move_expm_nsub,
+    move_step_dat = move_step_dat # seasons split into steps, if any
   )
 
   # output movement stuff into model
   Mrate = out_move$Mrate
+  move_steps = out_move$move_steps # each step's season, share of it and rates (a season not split is one step)
   Movement = out_move$Movement
   Movement_nLL = Movement_nLL + out_move$move_pen
 
@@ -388,6 +390,7 @@ SPoRC_rtmb = function(pars, data) {
     dbnrml_startbin = fish_dbnrml_startbin,
     devs_additive = fish_sel_devs_additive,
     zero_bins = fish_sel_zero_bins,
+    sel_mean_std = fish_sel_mean_std,
     sel_input = fish_sel_input,
     bicubic_Wbin = fish_sel_bicubic_Wbin,
     bicubic_Wyr = fish_sel_bicubic_Wyr,
@@ -428,6 +431,7 @@ SPoRC_rtmb = function(pars, data) {
     dbnrml_startbin = ret_dbnrml_startbin,
     devs_additive = ret_sel_devs_additive,
     zero_bins = ret_sel_zero_bins,
+    sel_mean_std = ret_sel_mean_std,
     sel_input = ret_sel_input,
     bicubic_Wbin = ret_sel_bicubic_Wbin,
     bicubic_Wyr = ret_sel_bicubic_Wyr,
@@ -468,6 +472,7 @@ SPoRC_rtmb = function(pars, data) {
     dbnrml_startbin = srv_dbnrml_startbin,
     devs_additive = srv_sel_devs_additive,
     zero_bins = srv_sel_zero_bins,
+    sel_mean_std = srv_sel_mean_std,
     sel_input = srv_sel_input,
     bicubic_Wbin = srv_sel_bicubic_Wbin,
     bicubic_Wyr = srv_sel_bicubic_Wyr,
@@ -529,8 +534,11 @@ SPoRC_rtmb = function(pars, data) {
   R0_r = array(0, dim = c(n_pop, n_regions)) # container
 
   # reshape virgin recruitment into a population by time block matrix
-  if(is.null(dim(ln_global_R0))) ln_R0_mat = matrix(ln_global_R0, length(ln_global_R0), 1) # one block, single column
-  else ln_R0_mat = ln_global_R0 # already population by block
+  if(is.null(dim(ln_global_R0))) {
+    ln_R0_mat = matrix(ln_global_R0, length(ln_global_R0), 1) # one block, single column
+  } else {
+    ln_R0_mat = ln_global_R0 # already population by block
+  }
 
   R0 = exp(ln_R0_mat[, R0_ref_block]) # reference block R0, read by the initial age structure, apportionment, priors and the stock-recruit scale
 
@@ -544,23 +552,31 @@ SPoRC_rtmb = function(pars, data) {
     } # end y loop
   } # end p loop
 
-  for(p in 1:n_pop) R0_r[p,] = R0[p] * rec_region_prop[p,] # apportion R0 across regions
+  for(p in 1:n_pop) {
+    R0_r[p,] = R0[p] * rec_region_prop[p,] # apportion R0 across regions
+  } # end p loop
 
   # Global rinit
   rinit_r = array(0, dim = c(n_pop, n_regions)) # container
   rinit = exp(ln_rinit) # exponentiate
-  for(p in 1:n_pop) rinit_r[p,] = rinit[p] * rec_region_prop[p,]
+  for(p in 1:n_pop) {
+    rinit_r[p,] = rinit[p] * rec_region_prop[p,]
+  } # end p loop
 
   # Steepness
   h_trans = array(0, dim = c(n_pop, n_regions))
-  for(p in 1:n_pop) for(r in 1:n_regions) h_trans[p,r] = 0.2 + (1 - 0.2) * RTMB::plogis(steepness_h[p,r]) # bound steepness between 0.2 and 1
+  for(p in 1:n_pop) {
+    for(r in 1:n_regions) {
+      h_trans[p,r] = 0.2 + (1 - 0.2) * RTMB::plogis(steepness_h[p,r]) # bound steepness between 0.2 and 1
+    } # end r loop
+  } # end p loop
 
   # recruitment variance is coming from dsem instead of model estimated (need to input here b/c sigmaR used later elsewhere)
   if("rec" %in% dsem_declared && !is.null(dsem_link_sd_arrow)) {
     dsem_arrow_value = get_dsem_arrow_values(dsem_beta, ln_dsem_sd, dsem_model)
     for(s in which(dsem_link_par == "ln_RecDevs" & dsem_link_sd_arrow > 0)) {
       ln_sigmaR[,dsem_link_idx[[s]][1],dsem_link_idx[[s]][2]] = log(dsem_arrow_value[dsem_link_sd_arrow[s]])
-    }
+    } # end s loop
   } # end if recruitment is declared
 
   # Recruitment SD
@@ -602,12 +618,12 @@ SPoRC_rtmb = function(pars, data) {
   if(do_rec_bias_ramp == 1) {
     d_init = 1 - (1:(n_ages - 1)) # deviation index of the year each initial age was born
     init_bias_ramp = rep(0, n_ages - 1)
-    r1 = which(d_init >= bias_year[1] & d_init < bias_year[2])
-    r2 = which(d_init >= bias_year[2] & d_init < bias_year[3])
-    r3 = which(d_init >= bias_year[3] & d_init < bias_year[4])
-    if(length(r1) > 0) init_bias_ramp[r1] = (d_init[r1] - bias_year[1]) / (bias_year[2] - bias_year[1])
-    if(length(r2) > 0) init_bias_ramp[r2] = 1
-    if(length(r3) > 0) init_bias_ramp[r3] = 1 - ((d_init[r3] - bias_year[3]) / (bias_year[4] - bias_year[3]))
+    ramp_up = which(d_init >= bias_year[1] & d_init < bias_year[2])
+    ramp_full = which(d_init >= bias_year[2] & d_init < bias_year[3])
+    ramp_down = which(d_init >= bias_year[3] & d_init < bias_year[4])
+    if(length(ramp_up) > 0) init_bias_ramp[ramp_up] = (d_init[ramp_up] - bias_year[1]) / (bias_year[2] - bias_year[1])
+    if(length(ramp_full) > 0) init_bias_ramp[ramp_full] = 1
+    if(length(ramp_down) > 0) init_bias_ramp[ramp_down] = 1 - ((d_init[ramp_down] - bias_year[3]) / (bias_year[4] - bias_year[3]))
     init_bias_ramp = init_bias_ramp * max_bias_ramp_fct
   }
   if(bias_correct_pe == 0) init_bias_ramp = init_bias_ramp * 0 # 'none' covers the initial ages too, as it says
@@ -691,8 +707,9 @@ SPoRC_rtmb = function(pars, data) {
   } # growth module
 
   ### Mortality by Year ------------------------------------------------------
-  for(y in precomputed_mortality_yrs)
+  for(y in precomputed_mortality_yrs) {
     mortality_state = do.call(compute_mortality_year, c(mortality_args, list(y = y, state = mortality_state))) # get mortality values
+  } # end y loop
 
   # get mortality values
   Fmort = mortality_state$Fmort
@@ -746,15 +763,25 @@ SPoRC_rtmb = function(pars, data) {
   # a fleet reporting once a year still fishes in every season of it, so allow fishing in all of them
   for(f in seq_len(n_fish_fleets)) {
     if(Catch_seas_Type[f] == 1 || Catch_pop_seas_Type[f] == 1) {
-      for(r in 1:n_regions) if(any(catch_flag[r,,f] > 0)) catch_flag[r,,f] = 1
+      for(r in 1:n_regions) {
+        if(any(catch_flag[r,,f] > 0)) catch_flag[r,,f] = 1
+      } # end r loop
     }
   } # end f loop
 
   # Set up how initial F is determined; == 0 use proportion of ln_F_mean, otherwise, use absolute value
   init_F = array(0, dim = c(n_regions, n_seas, n_fish_fleets))
-  for(r in 1:n_regions) for(seas in 1:n_seas) for(f in 1:n_fish_fleets) {
-    init_F[r,seas,f] = if(init_F_form == 0) RTMB::plogis(init_F_par[r,seas,f]) * exp(ln_F_mean[r,seas,f]) else exp(init_F_par[r,seas,f])
-  }
+  for(r in 1:n_regions) {
+    for(seas in 1:n_seas) {
+      for(f in 1:n_fish_fleets) {
+        if(init_F_form == 0) {
+          init_F[r,seas,f] = RTMB::plogis(init_F_par[r,seas,f]) * exp(ln_F_mean[r,seas,f])
+        } else {
+          init_F[r,seas,f] = exp(init_F_par[r,seas,f])
+        }
+      } # end f loop
+    } # end seas loop
+  } # end r loop
   init_F = init_F * catch_flag
 
   # Get initial fished NAA
@@ -780,6 +807,8 @@ SPoRC_rtmb = function(pars, data) {
     ret_sel = array(ret_sel[,,1,,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # retained fishery selectivity in first year
     dmr = array(dmr[,1,,], dim = c(n_regions, n_seas, n_fish_fleets)),
     Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,1,,,], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages, n_sexes)), # rates in first year
+    move_steps = list(seas = move_steps$seas, len = move_steps$len, # each step's rates in first year
+                      Mrate = if(is.null(Mrate)) NULL else array(move_steps$Mrate[,,,1,,,], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages, n_sexes))),
     move_timing = move_timing,
     expm_nsub = move_expm_nsub
   )
@@ -807,6 +836,8 @@ SPoRC_rtmb = function(pars, data) {
     ret_sel = array(ret_sel[,,1,,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # retained fishery selectivity in first year
     dmr = array(0, dim = c(n_regions, n_seas, n_fish_fleets)), # unfished
     Mrate = if(is.null(Mrate)) NULL else array(Mrate[,,,1,,,], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages, n_sexes)), # rates in first year
+    move_steps = list(seas = move_steps$seas, len = move_steps$len, # each step's rates in first year
+                      Mrate = if(is.null(Mrate)) NULL else array(move_steps$Mrate[,,,1,,,], dim = c(n_pop, n_regions, n_regions, length(move_steps$len), n_ages, n_sexes))),
     move_timing = move_timing,
     expm_nsub = move_expm_nsub
   )
@@ -829,10 +860,10 @@ SPoRC_rtmb = function(pars, data) {
         state = do.call(compute_mortality_year, c(mortality_args, list(y = y, state = state)))
       }
 
-      list(state = state,
-           ZAA_y = state$ZAA[,,y,,,, drop = FALSE],
-           WAA_y = state$WAA[,,y,,,, drop = FALSE],
-           MatAA_y = MatAA[,,y,,,, drop = FALSE])
+      return(list(state = state,
+                  ZAA_y = state$ZAA[,,y,,,, drop = FALSE],
+                  WAA_y = state$WAA[,,y,,,, drop = FALSE],
+                  MatAA_y = MatAA[,,y,,,, drop = FALSE]))
     }
   }
 
@@ -884,10 +915,12 @@ SPoRC_rtmb = function(pars, data) {
     # movement
     Movement = Movement, # movement probabilities
     Mrate = Mrate, # movement rates, continuous time formulation
+    move_steps = move_steps, # seasons split into steps
     move_timing = move_timing, # where movement sits relative to mortality
     expm_nsub = move_expm_nsub, # substeps in the matrix exponential
     stray_rate = stray_rate, # straying away from the natal region
-    sgl_seas_spawning_movement = sgl_seas_spawning_movement, # movement back to spawn in a single season model
+    sgl_seas_spawning_movement = sgl_seas_spawning_movement, # movement onto natal grounds before spawning biomass is counted
+    use_spawning_movement = use_spawning_movement, # whether that movement applies
     do_recruits_move = do_recruits_move, # whether recruits move
 
     # mortality
@@ -1035,7 +1068,7 @@ SPoRC_rtmb = function(pars, data) {
 
     # extract dsem stuff out
     n_dsem_yrs = dsem_n_grid_yrs
-    dsem_x_grid = dsem_x # [year, series]: covariate values, latent cells, etc
+    dsem_x_grid = dsem_x # [year, series] with covariate values, latent cells, etc
     dsem_mu_grid = matrix(rep(dsem_mu, each = n_dsem_yrs), n_dsem_yrs, ncol(dsem_x_grid)) # get mean of time-series (0 for devs, mean for not devs)
 
     # extract out the dsem linked series into x and mu grids
@@ -1062,7 +1095,7 @@ SPoRC_rtmb = function(pars, data) {
       for(s in rec_links) {
         dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] -
           0.5 * dsem_margvar_grid[dsem_link_row[[s]],dsem_link_col[s]]
-      }
+      } # end s loop
     }
 
     # also figure out if need to do bias correction for initial age devs
@@ -1186,7 +1219,9 @@ SPoRC_rtmb = function(pars, data) {
     FishIdx_seas_wt = array(0, dim = dim(Fmort))
     for(r in 1:n_regions) {
       for(y in 1:dim(Fmort)[2]) {
-        for(f in 1:n_fish_fleets) FishIdx_seas_wt[r,y,,f] = get_fish_idx_seas_wt(Fmort[r,y,,f])
+        for(f in 1:n_fish_fleets) {
+          FishIdx_seas_wt[r,y,,f] = get_fish_idx_seas_wt(Fmort[r,y,,f])
+        } # end f loop
       } # end y loop
     } # end r loop
     RTMB::REPORT(FishIdx_seas_wt)
@@ -1230,6 +1265,7 @@ SPoRC_rtmb = function(pars, data) {
     fish_sel = fish_sel,
     ret_sel = ret_sel,
     Mrate = Mrate,
+    move_steps = move_steps,
     move_timing = move_timing,
     expm_nsub = move_expm_nsub,
     seasdur = seasdur,
@@ -1285,6 +1321,7 @@ SPoRC_rtmb = function(pars, data) {
     WAA_srv = WAA_srv,
     PredSrvIdx = PredSrvIdx,
     Mrate = Mrate,
+    move_steps = move_steps,
     move_timing = move_timing,
     expm_nsub = move_expm_nsub,
     seasdur = seasdur,
@@ -1342,6 +1379,7 @@ SPoRC_rtmb = function(pars, data) {
       conv_tag_fish_avail = conv_tag_fish_avail,
       pred_conv_tag_fish_recap = pred_conv_tag_fish_recap,
       Mrate = Mrate,
+      move_steps = move_steps,
       move_timing = move_timing,
       expm_nsub = move_expm_nsub,
       NAA_scalar = if(n_est_naa_re > 0) NAA_scalar else NULL,
@@ -1394,7 +1432,7 @@ SPoRC_rtmb = function(pars, data) {
       Catch_nLL[r,y,seas,f] = -1 * RTMB::dnorm(ObsCatch[i],
                                                log(get_seas_pred(PredCatch, r, y, seas, f, Catch_seas_Type[f])) - oe_catch[r,y,seas,f],
                                                exp(ln_sigmaC[r,y,seas,f]), TRUE)
-    }
+    } # end i loop
   }
 
   ### Retained Fishery Catch at Age (Regional) -------------------------------
@@ -1446,7 +1484,7 @@ SPoRC_rtmb = function(pars, data) {
       Catch_pop_nLL[p,r,y,seas,f] = -1 * RTMB::dnorm(ObsCatch_pop[i],
                                                      log(get_seas_pred_pop(PredCatch, p, r, y, seas, f, Catch_pop_seas_Type[f])) - oe_catch_pop[p,r,y,seas,f],
                                                      exp(ln_sigmaC_pop[p,r,y,seas,f]), TRUE)
-    }
+    } # end i loop
   }
 
 
@@ -1498,7 +1536,7 @@ SPoRC_rtmb = function(pars, data) {
                                                  log(get_discard_pred(PredDiscard, CAA, DAA, dmr, WAA_fish, discard_units[f], seq_len(n_pop), r, y,
                                                                       if(Discard_seas_Type[f] == 1) seq_len(n_seas) else seas, f)) - oe_disc[r,y,seas,f],
                                                  exp(ln_sigmaD[r,y,seas,f]), TRUE)
-    }
+    } # end i loop
   }
 
 
@@ -1551,7 +1589,7 @@ SPoRC_rtmb = function(pars, data) {
                                                        log(get_discard_pred(PredDiscard, CAA, DAA, dmr, WAA_fish, discard_units[f], p, r, y,
                                                                             if(Discard_pop_seas_Type[f] == 1) seq_len(n_seas) else seas, f)) - oe_disc_pop[p,r,y,seas,f],
                                                        exp(ln_sigmaD_pop[p,r,y,seas,f]), TRUE)
-    }
+    } # end i loop
   }
 
 
@@ -1585,8 +1623,8 @@ SPoRC_rtmb = function(pars, data) {
 
 
   ### Retained Fishery Indices (Regional) ------------------------------------
-  # reads ObsFishIdx as an array. the lognormal block below rebinds that name to a flat
-  # log-scale vector, since OSA files residuals under the name they were registered on
+  # multivariate normal fleets, which read ObsFishIdx as an array. the block below makes it a flat vector,
+  # since OSA files residuals under the name they were registered on
   FishIdx_nLL = get_index_regional_nLL(
     nLL_arr = FishIdx_nLL, # container
     Use = UseFishIdx, # cells that are fit
@@ -1602,21 +1640,26 @@ SPoRC_rtmb = function(pars, data) {
     seas_wt = FishIdx_seas_wt # each season's weight in a year total
   )
 
-  # only lognormal fleets register OSA observations, so drop the fleets already done above
-  UseFishIdx_ln = UseFishIdx
-  for(f in 1:n_fish_fleets) if(FishIdx_LikeType[f] != 0) UseFishIdx_ln[,,,f] = 0
+  # lognormal and normal fleets register OSA observations, so drop the multivariate normal ones done above
+  UseFishIdx_osa = UseFishIdx
+  for(f in 1:n_fish_fleets) {
+    if(FishIdx_LikeType[f] == 2) UseFishIdx_osa[,,,f] = 0
+  } # end f loop
 
-  if(any(UseFishIdx_ln == 1)) { # setup OSA
+  if(any(UseFishIdx_osa == 1)) { # setup OSA
 
-    valid_idx_ir = which(UseFishIdx_ln == 1) # position of each fitted cell
-    ObsFishIdx_map = arrayInd(valid_idx_ir, dim(UseFishIdx_ln)) # region, year, season and fleet of each
-    ObsFishIdx = log(ObsFishIdx[valid_idx_ir] + addtofishidx) # observed index, log scale
+    valid_idx_ir = which(UseFishIdx_osa == 1) # position of each fitted cell
+    ObsFishIdx_map = arrayInd(valid_idx_ir, dim(UseFishIdx_osa)) # region, year, season and fleet of each
+    ln_ir = FishIdx_LikeType[ObsFishIdx_map[,4]] != 1 # cells fit on the log scale
+    ObsFishIdx = ObsFishIdx[valid_idx_ir] # observed index
+    ObsFishIdx[ln_ir] = log(ObsFishIdx[ln_ir] + addtofishidx) # log scale unless the fleet is normal
     ObsFishIdx = RTMB::OBS(ObsFishIdx) # register for OSA residuals
 
     FishIdx_nLL = eval_index_osa_nLL(
       nLL_arr = FishIdx_nLL, # container
-      obs_vec = ObsFishIdx, # registered observations, log scale
+      obs_vec = ObsFishIdx, # registered observations
       obs_map = ObsFishIdx_map, # index of each observation
+      LikeType = FishIdx_LikeType, # likelihood for each fleet
       Pred = PredFishIdx, # predicted index
       SD = FishIdx_SD, # index standard deviation
       seas_Type = FishIdx_seas_Type, # whether each fleet is fit as a season total
@@ -1628,35 +1671,22 @@ SPoRC_rtmb = function(pars, data) {
   }
 
   ### Retained Fishery Indices (Population-Specific) -------------------------
-  # takes the observations as an array, which the lognormal block below flattens. the multivariate
-  # normal covariance is over the regional series, so those fleets are fit here too
-  FishIdx_pop_nLL = get_index_pop_nLL(
-    nLL_arr = FishIdx_pop_nLL, # container
-    Use = UseFishIdx_pop, # cells that are fit
-    Obs = ObsFishIdx_pop, # observed index
-    Pred = PredFishIdx, # predicted index
-    SD = FishIdx_pop_SD, # index standard deviation
-    LikeType = FishIdx_LikeType, # likelihood for each fleet
-    seas_Type = FishIdx_pop_seas_Type, # whether each fleet is fit as a season total
-    n_fleets = n_fish_fleets,
-    seas_wt = FishIdx_seas_wt # each season's weight in a year total
-  )
+  # every fleet registers OSA observations here. the multivariate normal covariance is over the regional
+  # series, so those fleets are fit on the log scale
+  if(any(UseFishIdx_pop == 1)) { # setup OSA
 
-  # only lognormal fleets register OSA observations, so drop the fleets already done above
-  UseFishIdx_pop_ln = UseFishIdx_pop
-  for(f in 1:n_fish_fleets) if(FishIdx_LikeType[f] == 1) UseFishIdx_pop_ln[,,,,f] = 0
-
-  if(any(UseFishIdx_pop_ln == 1)) { # setup OSA
-
-    valid_idx_ip = which(UseFishIdx_pop_ln == 1) # position of each fitted cell
-    ObsFishIdx_pop_map = arrayInd(valid_idx_ip, dim(UseFishIdx_pop_ln)) # population, region, year, season and fleet of each
-    ObsFishIdx_pop = log(ObsFishIdx_pop[valid_idx_ip] + addtofishidx) # observed index, log scale
+    valid_idx_ip = which(UseFishIdx_pop == 1) # position of each fitted cell
+    ObsFishIdx_pop_map = arrayInd(valid_idx_ip, dim(UseFishIdx_pop)) # population, region, year, season and fleet of each
+    ln_ip = FishIdx_LikeType[ObsFishIdx_pop_map[,5]] != 1 # cells fit on the log scale
+    ObsFishIdx_pop = ObsFishIdx_pop[valid_idx_ip] # observed index
+    ObsFishIdx_pop[ln_ip] = log(ObsFishIdx_pop[ln_ip] + addtofishidx) # log scale unless the fleet is normal
     ObsFishIdx_pop = RTMB::OBS(ObsFishIdx_pop) # register for OSA residuals
 
     FishIdx_pop_nLL = eval_index_osa_nLL(
       nLL_arr = FishIdx_pop_nLL, # container
-      obs_vec = ObsFishIdx_pop, # registered observations, log scale
+      obs_vec = ObsFishIdx_pop, # registered observations
       obs_map = ObsFishIdx_pop_map, # index of each observation
+      LikeType = FishIdx_LikeType, # likelihood for each fleet
       Pred = PredFishIdx, # predicted index
       SD = FishIdx_pop_SD, # index standard deviation
       seas_Type = FishIdx_pop_seas_Type, # whether each fleet is fit as a season total
@@ -2144,8 +2174,8 @@ SPoRC_rtmb = function(pars, data) {
   } # end if fitting lengths
   ## Survey Likelihoods ------------------------------------------------------
   ### Survey Indices (Regional) ----------------------------------------------
-  # reads ObsSrvIdx as an array. the lognormal block below rebinds that name to a flat
-  # log-scale vector, since OSA files residuals under the name they were registered on
+  # multivariate normal fleets, which read ObsSrvIdx as an array. the block below makes it a flat vector,
+  # since OSA files residuals under the name they were registered on
   SrvIdx_nLL = get_index_regional_nLL(
     nLL_arr = SrvIdx_nLL, # container
     Use = UseSrvIdx, # cells that are fit
@@ -2160,21 +2190,26 @@ SPoRC_rtmb = function(pars, data) {
     bias_correct_oe = bias_correct_oe # bias correct oe
   )
 
-  # only lognormal fleets register OSA observations, so drop the fleets already done above
-  UseSrvIdx_ln = UseSrvIdx
-  for(f in 1:n_srv_fleets) if(SrvIdx_LikeType[f] != 0) UseSrvIdx_ln[,,,f] = 0
+  # lognormal and normal fleets register OSA observations, so drop the multivariate normal ones done above
+  UseSrvIdx_osa = UseSrvIdx
+  for(f in 1:n_srv_fleets) {
+    if(SrvIdx_LikeType[f] == 2) UseSrvIdx_osa[,,,f] = 0
+  } # end f loop
 
-  if(any(UseSrvIdx_ln == 1)) { # setup OSA
+  if(any(UseSrvIdx_osa == 1)) { # setup OSA
 
-    valid_idx_sr = which(UseSrvIdx_ln == 1) # position of each fitted cell
-    ObsSrvIdx_map = arrayInd(valid_idx_sr, dim(UseSrvIdx_ln)) # region, year, season and fleet of each
-    ObsSrvIdx = log(ObsSrvIdx[valid_idx_sr] + addtosrvidx) # observed index, log scale
+    valid_idx_sr = which(UseSrvIdx_osa == 1) # position of each fitted cell
+    ObsSrvIdx_map = arrayInd(valid_idx_sr, dim(UseSrvIdx_osa)) # region, year, season and fleet of each
+    ln_sr = SrvIdx_LikeType[ObsSrvIdx_map[,4]] != 1 # cells fit on the log scale
+    ObsSrvIdx = ObsSrvIdx[valid_idx_sr] # observed index
+    ObsSrvIdx[ln_sr] = log(ObsSrvIdx[ln_sr] + addtosrvidx) # log scale unless the fleet is normal
     ObsSrvIdx = RTMB::OBS(ObsSrvIdx) # register for OSA residuals
 
     SrvIdx_nLL = eval_index_osa_nLL(
       nLL_arr = SrvIdx_nLL, # container
-      obs_vec = ObsSrvIdx, # registered observations, log scale
+      obs_vec = ObsSrvIdx, # registered observations
       obs_map = ObsSrvIdx_map, # index of each observation
+      LikeType = SrvIdx_LikeType, # likelihood for each fleet
       Pred = PredSrvIdx, # predicted index
       SD = SrvIdx_SD, # index standard deviation
       seas_Type = SrvIdx_seas_Type, # whether each fleet is fit as a season total
@@ -2214,34 +2249,22 @@ SPoRC_rtmb = function(pars, data) {
 
 
   ### Survey Indices (Population-Specific) -----------------------------------
-  # takes the observations as an array, which the lognormal block below flattens. the multivariate
-  # normal covariance is over the regional series, so those fleets are fit here too
-  SrvIdx_pop_nLL = get_index_pop_nLL(
-    nLL_arr = SrvIdx_pop_nLL, # container
-    Use = UseSrvIdx_pop, # cells that are fit
-    Obs = ObsSrvIdx_pop, # observed index
-    Pred = PredSrvIdx, # predicted index
-    SD = SrvIdx_pop_SD, # index standard deviation
-    LikeType = SrvIdx_LikeType, # likelihood for each fleet
-    seas_Type = SrvIdx_pop_seas_Type, # whether each fleet is fit as a season total
-    n_fleets = n_srv_fleets
-  )
+  # every fleet registers OSA observations here. the multivariate normal covariance is over the regional
+  # series, so those fleets are fit on the log scale
+  if(any(UseSrvIdx_pop == 1)) { # setup OSA
 
-  # only lognormal fleets register OSA observations, so drop the fleets already done above
-  UseSrvIdx_pop_ln = UseSrvIdx_pop
-  for(f in 1:n_srv_fleets) if(SrvIdx_LikeType[f] == 1) UseSrvIdx_pop_ln[,,,,f] = 0
-
-  if(any(UseSrvIdx_pop_ln == 1)) { # setup OSA
-
-    valid_idx_sp = which(UseSrvIdx_pop_ln == 1) # position of each fitted cell
-    ObsSrvIdx_pop_map = arrayInd(valid_idx_sp, dim(UseSrvIdx_pop_ln)) # population, region, year, season and fleet of each
-    ObsSrvIdx_pop = log(ObsSrvIdx_pop[valid_idx_sp] + addtosrvidx) # observed index, log scale
+    valid_idx_sp = which(UseSrvIdx_pop == 1) # position of each fitted cell
+    ObsSrvIdx_pop_map = arrayInd(valid_idx_sp, dim(UseSrvIdx_pop)) # population, region, year, season and fleet of each
+    ln_sp = SrvIdx_LikeType[ObsSrvIdx_pop_map[,5]] != 1 # cells fit on the log scale
+    ObsSrvIdx_pop = ObsSrvIdx_pop[valid_idx_sp] # observed index
+    ObsSrvIdx_pop[ln_sp] = log(ObsSrvIdx_pop[ln_sp] + addtosrvidx) # log scale unless the fleet is normal
     ObsSrvIdx_pop = RTMB::OBS(ObsSrvIdx_pop) # register for OSA residuals
 
     SrvIdx_pop_nLL = eval_index_osa_nLL(
       nLL_arr = SrvIdx_pop_nLL, # container
-      obs_vec = ObsSrvIdx_pop, # registered observations, log scale
+      obs_vec = ObsSrvIdx_pop, # registered observations
       obs_map = ObsSrvIdx_pop_map, # index of each observation
+      LikeType = SrvIdx_LikeType, # likelihood for each fleet
       Pred = PredSrvIdx, # predicted index
       SD = SrvIdx_pop_SD, # index standard deviation
       seas_Type = SrvIdx_pop_seas_Type, # whether each fleet is fit as a season total
@@ -2518,7 +2541,7 @@ SPoRC_rtmb = function(pars, data) {
   # model_lik_caal.R, alongside the likelihood that uses them
   caal_exp = function(arr, y, seas, f) caal_sum_pop(arr, y, seas, f, n_pop, n_regions, n_lens, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap)
   caal_exp_len = function(arr, y, seas, l, f) {
-    caal_sum_pop_len(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap)
+    return(caal_sum_pop_len(arr, y, seas, l, f, n_pop, n_regions, n_ages, n_sexes, caal_len_bin_map = CAAL_LenBinMap))
   }
 
 
@@ -2928,7 +2951,10 @@ SPoRC_rtmb = function(pars, data) {
       # If Bicubic spline
       bicubic_yrs = which(fish_sel_model[r,,f] == 8)
       has_bicubic = length(bicubic_yrs) > 0
-      has_nonzero_pen = any(unlist(lapply(smooth_pen_terms, function(data_name) safe_extract(fish_sel_pen_wts[[f]], data_name))) != 0)
+      has_nonzero_pen = FALSE # whether any smoothness penalty has a weight
+      for(pen_name in smooth_pen_terms) {
+        if(any(safe_extract(fish_sel_pen_wts[[f]], pen_name) != 0)) has_nonzero_pen = TRUE
+      } # end pen_name loop
 
       if(has_bicubic || has_nonzero_pen) {
         if(has_bicubic) {
@@ -2937,9 +2963,13 @@ SPoRC_rtmb = function(pars, data) {
           selstyr_this = unique(fish_sel_bicubic_selstyr[r, block_yrs, f])
           y_range = if(selstyr_this == 0) block_yrs else block_yrs[block_yrs >= which(years == selstyr_this)]
           nselbins_this = unique(fish_sel_bicubic_nselbins[r, block_yrs, f])
-          n_fit_bins = if(nselbins_this == 0) (if(fish_selex_type == 0) n_ages else dim(fish_sel_l)[3]) else nselbins_this
+          if(nselbins_this == 0) {
+            n_fit_bins = (if(fish_selex_type == 0) n_ages else dim(fish_sel_l)[3])
+          } else {
+            n_fit_bins = nselbins_this
+          }
         } else {
-          # non-bicubic fleet: no sub-range restriction, use the fleet's whole modeled history
+          # non-bicubic fleet, no sub-range restriction, use the fleet's whole modeled history
           y_range = 1:n_yrs
           n_fit_bins = if(fish_selex_type == 0) n_ages else dim(fish_sel_l)[3]
         }
@@ -2970,7 +3000,10 @@ SPoRC_rtmb = function(pars, data) {
       # If Bicubic spline (retention)
       bicubic_yrs = which(ret_sel_model[r,,f] == 8)
       has_bicubic = length(bicubic_yrs) > 0
-      has_nonzero_pen = any(unlist(lapply(smooth_pen_terms, function(data_name) safe_extract(ret_sel_pen_wts[[f]], data_name))) != 0)
+      has_nonzero_pen = FALSE # whether any smoothness penalty has a weight
+      for(pen_name in smooth_pen_terms) {
+        if(any(safe_extract(ret_sel_pen_wts[[f]], pen_name) != 0)) has_nonzero_pen = TRUE
+      } # end pen_name loop
 
       if(has_bicubic || has_nonzero_pen) {
         if(has_bicubic) {
@@ -2979,9 +3012,13 @@ SPoRC_rtmb = function(pars, data) {
           selstyr_this = unique(ret_sel_bicubic_selstyr[r, block_yrs, f])
           y_range = if(selstyr_this == 0) block_yrs else block_yrs[block_yrs >= which(years == selstyr_this)]
           nselbins_this = unique(ret_sel_bicubic_nselbins[r, block_yrs, f])
-          n_fit_bins = if(nselbins_this == 0) (if(ret_selex_type == 0) n_ages else dim(ret_sel_l)[3]) else nselbins_this
+          if(nselbins_this == 0) {
+            n_fit_bins = (if(ret_selex_type == 0) n_ages else dim(ret_sel_l)[3])
+          } else {
+            n_fit_bins = nselbins_this
+          }
         } else {
-          # non-bicubic fleet: no sub-range restriction, use the fleet's whole modeled history
+          # non-bicubic fleet, no sub-range restriction, use the fleet's whole modeled history
           y_range = 1:n_yrs
           n_fit_bins = if(ret_selex_type == 0) n_ages else dim(ret_sel_l)[3]
         }
@@ -3012,16 +3049,23 @@ SPoRC_rtmb = function(pars, data) {
       # if bicubic
       bicubic_yrs = which(srv_sel_model[r,,sf] == 8)
       has_bicubic = length(bicubic_yrs) > 0
-      has_nonzero_pen = any(unlist(lapply(smooth_pen_terms, function(data_name) safe_extract(srv_sel_pen_wts[[sf]], data_name))) != 0)
+      has_nonzero_pen = FALSE # whether any smoothness penalty has a weight
+      for(pen_name in smooth_pen_terms) {
+        if(any(safe_extract(srv_sel_pen_wts[[sf]], pen_name) != 0)) has_nonzero_pen = TRUE
+      } # end pen_name loop
       if(has_bicubic || has_nonzero_pen) {
         if(has_bicubic) {
           block_yrs = min(bicubic_yrs):max(bicubic_yrs)
           selstyr_this = unique(srv_sel_bicubic_selstyr[r, block_yrs, sf])
           y_range = if(selstyr_this == 0) block_yrs else block_yrs[block_yrs >= which(years == selstyr_this)]
           nselbins_this = unique(srv_sel_bicubic_nselbins[r, block_yrs, sf])
-          n_fit_bins = if(nselbins_this == 0) (if(srv_selex_type == 0) n_ages else dim(srv_sel_l)[3]) else nselbins_this
+          if(nselbins_this == 0) {
+            n_fit_bins = (if(srv_selex_type == 0) n_ages else dim(srv_sel_l)[3])
+          } else {
+            n_fit_bins = nselbins_this
+          }
         } else {
-          # non-bicubic fleet: no sub-range restriction, use the fleet's whole modeled history
+          # non-bicubic fleet, no sub-range restriction, use the fleet's whole modeled history
           y_range = 1:n_yrs
           n_fit_bins = if(srv_selex_type == 0) n_ages else dim(srv_sel_l)[3]
         }
@@ -3115,7 +3159,7 @@ SPoRC_rtmb = function(pars, data) {
   Rec_nLL = tmp_rec_pen$Rec_nLL
 
   ### Recruitment Level (Penalty) --------------------------------------------
-  # A second, separate statement about recruitment: the stock-recruit penalty
+  # A second, separate statement about recruitment. the stock-recruit penalty
   # constrains the residuals about the curve, this one constrains the series.
   Rec_level_nLL = array(0, dim = dim(Rec))
   if(Use_rec_level_pen == 1) {
@@ -3139,17 +3183,19 @@ SPoRC_rtmb = function(pars, data) {
       for(r in 1:n_regions) {
 
         # growth deviations on parameters
-        if(!is.null(growth_tv_model)) for(k in which(growth_tv_model > 0)) {
-          growth_tv_nLL = growth_tv_nLL - Get_PE_loglik(
-            PE_model = growth_tv_model[k],
-            PE_pars = array(growth_pe_pars[p,r,k,,1], dim = c(1, 1, n_sexes, 1)),
-            ln_devs = array(ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes, 1)),
-            map_sel_devs = array(map_ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes)),
-            map_sel_devs_full = array(map_ln_growth_devs[,,,k,], dim = c(n_pop * n_regions, n_yrs, 1, n_sexes)),
-            min_sel_devs_shared_bins = 1,
-            rw_init_sigma = growth_rw_init_sigma
-          )
-        } # end k loop
+        if(!is.null(growth_tv_model)) {
+          for(k in which(growth_tv_model > 0)) {
+            growth_tv_nLL = growth_tv_nLL - Get_PE_loglik(
+              PE_model = growth_tv_model[k],
+              PE_pars = array(growth_pe_pars[p,r,k,,1], dim = c(1, 1, n_sexes, 1)),
+              ln_devs = array(ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes, 1)),
+              map_sel_devs = array(map_ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes)),
+              map_sel_devs_full = array(map_ln_growth_devs[,,,k,], dim = c(n_pop * n_regions, n_yrs, 1, n_sexes)),
+              min_sel_devs_shared_bins = 1,
+              rw_init_sigma = growth_rw_init_sigma
+            )
+          } # end k loop
+        }
 
         # growth deviations on parametric form
         if(growth_semipar > 0) {
@@ -3171,7 +3217,9 @@ SPoRC_rtmb = function(pars, data) {
   ### Initial Recruitment Offset (Penalty) -----------------------------------
   # The initial equilibrium recruitment against the recruitment level
   if(Use_rinit_pen == 1 && use_rinit == 1) {
-    for(p in 1:n_pop) rinit_nLL = rinit_nLL - RTMB::dnorm(ln_rinit[p] - ln_R0_mat[p, R0_ref_block], 0, rinit_pen_sd, TRUE)
+    for(p in 1:n_pop) {
+      rinit_nLL = rinit_nLL - RTMB::dnorm(ln_rinit[p] - ln_R0_mat[p, R0_ref_block], 0, rinit_pen_sd, TRUE)
+    } # end p loop
   }
 
   ## Catchability and Biology Priors -----------------------------------------
@@ -3228,7 +3276,7 @@ SPoRC_rtmb = function(pars, data) {
   # means the same thing regardless of how the year is divided into seasons.
   if(Use_Movement_Prior == 1) {
     Movement_nLL = Movement_nLL + get_movement_dirichlet_prior(Movement_prior, Movement, Mrate, prior_jacobian = prior_jacobian,
-                                                               jacobian_props = prior_jacobian_rows$movement)
+                                                               jacobian_props = prior_jacobian_rows$movement, move_steps = move_steps)
   }
 
   ## Recruitment Apportionment and Tagging -----------------------------------
@@ -3316,7 +3364,7 @@ SPoRC_rtmb = function(pars, data) {
     dsem_nLL +                                 # Dynamic structural equation model density
     dsem_obs_nLL                               # Covariates observed with error
 
-  # A likelihood from outside the package: data$extra_nll(pars, env), with env this function's environment, so it can
+  # A likelihood from outside the package, data$extra_nll(pars, env), with env this function's environment, so it can
   # use anything the model has computed
   extra_nLL = 0
   if(is.function(data$extra_nll)) extra_nLL = data$extra_nll(pars, environment())
@@ -3335,7 +3383,7 @@ SPoRC_rtmb = function(pars, data) {
       proj_hcr_scope = proj_hcr_scope, # 1 each region reads its own biomass, 2 the total
       proj_F_constraint = proj_F_constraint, # catch cap or stability band, NULL for none
       proj_catch_input = proj_catch_input, # catch by region and year solved for F, NA years fished under proj_f_opt, NULL for none
-      proj_refpt_type = proj_refpt_type, # under option 4: 1 single region, 2 multi region
+      proj_refpt_type = proj_refpt_type, # under option 4, 1 is single region, 2 multi region
       proj_refpt_what = proj_refpt_what, # which reference point, the Get_Reference_Points options in order
       proj_spr_x = proj_spr_x, # target spawning potential ratio
       proj_sex_ratio_f = proj_sex_ratio_f, # female share of recruits the per-recruit loop starts from, NULL for the model's own
@@ -3357,9 +3405,11 @@ SPoRC_rtmb = function(pars, data) {
       move_timing = move_timing, expm_nsub = move_expm_nsub, t_spawn = t_spawn, rec_model = rec_model,
       NAA = NAA, NAA0 = NAA0, Fmort = Fmort, Rec = Rec, natmort = natmort, WAA = WAA, WAA_fish = WAA_fish, MatAA = MatAA,
       fish_sel = fish_sel, ret_sel = ret_sel, dmr = dmr, Movement = Movement, Mrate = Mrate, sgl_seas_spawning_movement = sgl_seas_spawning_movement,
+      use_spawning_movement = use_spawning_movement,
       sexratio = sexratio, stray_rate = stray_rate, rec_seas_prop = rec_seas_prop, rec_region_prop = rec_region_prop,
       R0 = R0, h_trans = h_trans, ln_RecDevs = ln_RecDevs,
-      ln_NAA = ln_NAA, n_est_naa_re = n_est_naa_re, naa_re_ages = naa_re_ages, naa_re_seas = naa_re_seas, naa_re_where = naa_re_where
+      ln_NAA = ln_NAA, n_est_naa_re = n_est_naa_re, naa_re_ages = naa_re_ages, naa_re_seas = naa_re_seas, naa_re_where = naa_re_where,
+      move_steps = move_steps # seasons split into steps, if any
     )
 
     # Reporting Stuff Out
@@ -3442,6 +3492,10 @@ SPoRC_rtmb = function(pars, data) {
   RTMB::REPORT(Movement)
   RTMB::REPORT(sgl_seas_spawning_movement)
   RTMB::REPORT(Mrate)
+  if(!is.null(move_step_dat)) {
+    Mrate_step = move_steps$Mrate # each step's rates, when seasons are split into steps
+    RTMB::REPORT(Mrate_step)
+  }
 
   ## Fishery Processes -------------------------------------------------------
   RTMB::REPORT(init_F)
@@ -3625,4 +3679,5 @@ SPoRC_rtmb = function(pars, data) {
   RTMB::ADREPORT(log_Dynamic_Aggregated_SSB0)
 
   return(jnLL)
+
 } # end function

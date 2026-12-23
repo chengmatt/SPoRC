@@ -1,4 +1,4 @@
-# The tag observation model: reporting rates off the logit scale, recaptures in the release year
+# The tag observation model, i.e. reporting rates off the logit scale, recaptures in the release year
 # by the Baranov form, and tags decaying and accumulating into the plus group across years.
 
 library(SPoRC)
@@ -105,7 +105,7 @@ test_that("get_tagging_observation_model: cross-year tag decay and plus-group ac
   Z <- 0.2 + 0.3 + exp(-10)
   SAA <- exp(-Z)
 
-  # n_ages = 2, so age 2 is the plus group: liberty-year 2's age-2 slot
+  # n_ages = 2, so age 2 is the plus group. liberty-year 2's age-2 slot
   # accumulates liberty-year 1's age-1 (advanced) and age-2 (plus-group) survivors
   expected_ry2_age2 <- released * SAA + released * SAA
   expect_equal(out$conv_tag_fish_avail[2,1,1,1,1,2,1], expected_ry2_age2, tolerance = 1e-6)

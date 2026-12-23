@@ -1,4 +1,4 @@
-# Index likelihoods and what an index can be fit to: lognormal, normal and multivariate normal,
+# Index likelihoods and what an index can be fit to, i.e. lognormal, normal and multivariate normal,
 # an index restricted to some ages, and catchability solved analytically or estimated.
 
 library(SPoRC)

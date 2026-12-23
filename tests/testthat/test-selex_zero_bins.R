@@ -1,4 +1,4 @@
-# Bins a fleet does not select: their selectivity is exactly zero in every year, the rest of the curve
+# Bins a fleet does not select, so their selectivity is exactly zero in every year, the rest of the curve
 # keeps its shape, and the operating model builds the same curve.
 
 zero_bins_input <- function(zero_bins, fishsel = list()) {

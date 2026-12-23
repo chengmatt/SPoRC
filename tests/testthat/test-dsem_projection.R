@@ -1,4 +1,4 @@
-# Checks that n_proj_yrs_devs is the projection: the fitted model's latent projected cells have the
+# Checks that n_proj_yrs_devs is the projection, so the fitted model's latent projected cells have the
 # conditional mean (1e-6) and sd (1e-3) of the dense conditional distribution given the fitted years.
 
 data("sgl_rg_dusky_data")
@@ -32,13 +32,13 @@ test_that("the fit's projected deviation cells are the dsem's conditional foreca
   cond_sd <- sqrt(Matrix::diag(Matrix::solve(cond$chol_uu, Matrix::Diagonal(length(cond$unknown_cell)), system = "A")))
   rec_cells <- which(cond$unknown_cell > n_grid)
 
-  # the fit's own answer for those cells: their modes and Laplace standard errors
+  # the fit's own answer for those cells, i.e. their modes and Laplace standard errors
   sr <- summary(sdr, "random")
   rec_rows <- which(rownames(sr) == "ln_RecDevs")
   expect_equal(unname(pars$ln_RecDevs[1,1,proj]), unname(cond$cond_mean[rec_cells]), tolerance = 1e-6)
   expect_equal(unname(sr[rec_rows[proj], "Std. Error"]), unname(cond_sd[rec_cells]), tolerance = 1e-3)
 
-  # and the forecast is the arrow: rec = b_env * (env - mu_env) in years with nothing else to read
+  # and the forecast is the arrow, rec = b_env * (env - mu_env) in years with nothing else to read
   expect_equal(unname(pars$ln_RecDevs[1,1,proj]), 0.4 * (pars$dsem_x[proj,1] - pars$dsem_mu[1]), tolerance = 1e-6)
 
 })

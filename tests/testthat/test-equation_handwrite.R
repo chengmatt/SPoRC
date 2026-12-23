@@ -67,7 +67,7 @@ test_that("catch at age follows Baranov's equation", {
 
 test_that("spawning biomass weighs the population propagated to spawning", {
   # a spawning time of zero leaves the population where it is and a non-zero one advances it
-  # into the season, so both are checked: a model ignoring the timing agrees at zero
+  # into the season, so both are checked, since a model ignoring the timing agrees at zero
   for(t_spawn in c(0, 0.35)) {
     fx <- oracle_setup(t_spawn = t_spawn)
     Z <- oracle_ya(fx$rep$ZAA, fx$n_yrs, fx$n_ages)
@@ -232,7 +232,7 @@ test_that("the Dirichlet-multinomial effective sample size matches the documente
                    1 / (1 + theta) + iss * theta / (1 + theta), tolerance = 1e-12)
     }
   }
-  # the identity worth stating: a large theta recovers the input sample size, and
+  # the identity worth stating, i.e. a large theta recovers the input sample size, and
   # a vanishing one collapses to a single observation
   expect_equal(oracle_dm_ess(300, 1e6), 300, tolerance = 1e-3)
   expect_equal(oracle_dm_ess(300, 1e-9), 1, tolerance = 1e-5)

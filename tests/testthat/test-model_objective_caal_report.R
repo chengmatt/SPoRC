@@ -1,5 +1,5 @@
 # The joint arrays at age and length reported under do_caal. Nothing is fit to them, so what
-# matters is that they are the joint distribution they claim to be: summing over length gives the
+# matters is that they are the joint distribution they claim to be, so summing over length gives the
 # catch or index at age, summing over age gives it at length, and the objective does not move.
 
 library(SPoRC)

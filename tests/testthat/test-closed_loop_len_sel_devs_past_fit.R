@@ -1,4 +1,4 @@
-# Fishery selectivity at length with iid deviations, drawn in the years a closed loop runs past the fit: the
+# Fishery selectivity at length with iid deviations, drawn in the years a closed loop runs past the fit, where the
 # selectivity at age in a closed loop year is the estimation model's at that year's drawn deviations (1e-12),
 # found by placing them in the model's first year, since an iid year depends on its own deviations alone.
 

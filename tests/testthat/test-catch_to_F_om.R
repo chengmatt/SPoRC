@@ -1,4 +1,4 @@
-# catch_to_F_om: the F it solves takes the target catch from the operating model once the year is run,
+# catch_to_F_om, where the F it solves takes the target catch from the operating model once the year is run,
 # by region, season and fleet, under rec_lag 0, in numbers, and capped where no F reaches the target.
 # Relative catch within 1e-5.
 

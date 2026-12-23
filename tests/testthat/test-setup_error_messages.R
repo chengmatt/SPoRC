@@ -1,6 +1,6 @@
 # What the setup functions say when an argument is wrong, since an error message is part of the interface.
 #
-# Two were wrong in a way that sent the reader somewhere unhelpful: a per-fleet setting given as a scalar was
+# Two were wrong in a way that sent the reader somewhere unhelpful. A per-fleet setting given as a scalar was
 # reported as invalid, and a composition type given in the form its own error listed was rejected anyway.
 #
 # Written against the exported functions rather than the internal validators, so they check the message

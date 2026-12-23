@@ -104,7 +104,7 @@ test_that("the last spawning biomass, recruitment and total biomass are the last
   expect_equal(sum(names(sd_rep$value) == "log_Rec"), n_yrs)
   expect_equal(dim(rep$NAA)[3], n_yrs + 1)
 
-  # spawning biomass summed by hand from a year's numbers at age: one sex, spawning at the start of the year
+  # spawning biomass summed by hand from a year's numbers at age, with one sex, spawning at the start of the year
   expect_equal(data$n_sexes, 1)
   expect_equal(as.numeric(data$t_spawn), 0)
   ssb_by_hand <- function(naa_year, biology_year) {

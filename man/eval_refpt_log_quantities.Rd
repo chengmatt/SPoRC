@@ -6,7 +6,7 @@
 \usage{
 eval_refpt_log_quantities(
   obj,
-  p,
+  par_vec,
   refpt_args,
   extra_quantities = NULL,
   keep = NULL
@@ -15,7 +15,7 @@ eval_refpt_log_quantities(
 \arguments{
 \item{obj}{Fitted model from \code{\link{fit_model}}.}
 
-\item{p}{Parameter vector, ordered as \code{obj$env$last.par.best}.}
+\item{par_vec}{Parameter vector, ordered as \code{obj$env$last.par.best}.}
 
 \item{refpt_args}{List of arguments passed to \code{\link{Get_Reference_Points}}.}
 
@@ -28,7 +28,7 @@ extra positive quantities (default = \code{NULL}).}
 Named numeric vector on the log scale.
 }
 \description{
-Rebuilds the report at \code{p}, calls \code{\link{Get_Reference_Points}}, and returns
+Rebuilds the report at \code{par_vec}, calls \code{\link{Get_Reference_Points}}, and returns
 the reference points (and any extra quantities) on the log scale.
 }
 \keyword{internal}

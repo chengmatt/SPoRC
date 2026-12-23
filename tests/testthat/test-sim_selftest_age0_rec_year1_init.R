@@ -156,7 +156,7 @@ test_that("Age-0 (rec_lag = 0) recruitment does not double-count Get_Init_NAA's 
   # recruitment times the season share times the sex ratio, and nothing more.
   #
   # this deliberately does not assert that recruitment and spawning biomass are constant across
-  # years: the equilibrium age structure is an approximation, and both lags settle the same way
+  # years, since the equilibrium age structure is an approximation, and both lags settle the same way
   spawn_seas <- input_list$data$spawn_seas
   expected_age0_naa <- rep$Rec[1,1,1] * rep$rec_seas_prop[1,spawn_seas] * 1 # sexratio = 1 (n_sexes = 1)
   expect_equal(rep$NAA[1,1,1,spawn_seas,1,1], expected_age0_naa, tolerance = 1e-8)

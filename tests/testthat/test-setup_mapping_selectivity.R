@@ -1,4 +1,4 @@
-# The selectivity mapping helpers on the fishery, retention and survey curves: they have to reach
+# The selectivity mapping helpers on the fishery, retention and survey curves, where they have to reach
 # the right fields, fix everything with no time variation, and copy a shared fleet's map.
 
 library(SPoRC)

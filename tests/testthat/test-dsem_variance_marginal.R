@@ -1,4 +1,4 @@
-# Checks the marginal variance form: without covariance lines it is the diagonal form to the bit, with them
+# Checks the marginal variance form, where without covariance lines it is the diagonal form to the bit, with them
 # every cell lands on its sd line squared while the diagonal form only lands near it, and the tape differentiates.
 
 # the grid's covariance under the innovations the builder settled on, from the same parts the density reads

@@ -1,4 +1,4 @@
-# A series with an sd of zero is solved out with sparse matrices throughout: the two flags setup works out, the
+# A series with an sd of zero is solved out with sparse matrices throughout, i.e. the two flags setup works out, the
 # precision against dense blocks by hand (1e-10), and stored entries that grow with years, not years squared.
 
 # the pieces of one model at arrow values given by name
@@ -28,7 +28,7 @@ dense_rr_Q <- function(o) {
 
 rr_values <- c(sd_x = 0.9, rho = 0.4, b_xy = 0.7, b_yz = -0.5, sd_z = 0.6, c_xz = 0.3, sd_w = 1.1)
 
-# y has no innovation: set by x alone, then feeding z, then with a path of its own from the year before
+# y has no innovation, it is set by x alone, then feeding z, then with a path of its own from the year before
 sem_leaf <- c("x <-> x, 0, sd_x", "x -> x, 1, rho", "x -> y, 0, b_xy", "y <-> y, 0, NA, 0", "z <-> z, 0, sd_z")
 sem_feeds <- c(sem_leaf, "y -> z, 0, b_yz")
 sem_own_lag <- c(sem_feeds, "y -> y, 1, NA, 0.5")

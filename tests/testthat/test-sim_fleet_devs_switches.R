@@ -1,4 +1,4 @@
-# Which fleet deviations the operating model draws (exact): F and discard mortality only when the fit integrates
+# Which fleet deviations the operating model draws (exact), i.e. F and discard mortality only when the fit integrates
 # them out or F_devs_draw = "all" asks for them, never when their penalty is off or centered, and nothing at all
 # when no deviation is estimated.
 
@@ -7,7 +7,7 @@ library(testthat)
 
 # Setup ----------------------------------------------------------------------
 
-# only the settings the switches read: F and discard mortality deviations estimated under their penalties, no
+# only the settings the switches read, i.e. F and discard mortality deviations estimated under their penalties, no
 # time-varying selectivity
 fleet_switch_data <- function(...) {
   data <- list(
@@ -37,7 +37,7 @@ test_that("F and discard mortality deviations are drawn when integrated out or a
 
   data <- fleet_switch_data()
 
-  # kept as fixed effects and not asked for: nothing is drawn and the list is unchanged
+  # kept as fixed effects and not asked for, so nothing is drawn and the list is unchanged
   expect_null(fleet_switch_on(data, random = NULL, F_devs_draw = "random"))
 
   # each is drawn when the fit integrates it out

@@ -21,8 +21,11 @@ match_model_args <- function(fn, data, pars, ...) {
 
   matched <- list(...)
   for(name in setdiff(names(formals(fn)), names(matched))) { # get function arg names
-    if(!is.null(pars[[name]])) matched[[name]] <- pars[[name]] # if matching pars then input
-    else if(!is.null(data[[name]])) matched[[name]] <- data[[name]] # if matching data then input
+    if(!is.null(pars[[name]])) {
+      matched[[name]] <- pars[[name]] # if matching pars then input
+    } else if(!is.null(data[[name]])) {
+      matched[[name]] <- data[[name]] # if matching data then input
+    }
   } # end name loop
 
   return(matched)
@@ -79,8 +82,8 @@ derive_sim_growth <- function(sim_env) {
 sim_growth_devs <- function(sim_env, par_name, sim) {
   devs <- sim_env[[par_name]]
   if(is.null(devs)) return(NULL)
-  array(devs[,,,,,sim], dim = dim(devs)[-6])
-}
+  return(array(devs[,,,,,sim], dim = dim(devs)[-6]))
+} # end function
 
 #' Advance one replicate's cohort growth by a year
 #'
@@ -115,7 +118,7 @@ advance_sim_growth_year <- function(y, sim, sim_env) {
 #' Write years of one replicate's growth into the operating model
 #'
 #' Writes weight at age, the size-age transition matrix, and what the estimation model
-#' forms from them in \code{\link{compute_mortality_year}}: the weight of what each fleet
+#' forms from them in \code{\link{compute_mortality_year}}, which are the weight of what each fleet
 #' selects, and under selectivity at length, each fleet's selectivity at age. Weight at age
 #' is left as is when it is supplied as data (\code{derive_waa = 0}).
 #'
@@ -131,8 +134,13 @@ advance_sim_growth_year <- function(y, sim, sim_env) {
 #' @keywords internal
 take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
 
+  # growth settings and selectivity at length for this replicate
   growth_args <- sim_growth_args(sim_env, sim)
-  length_sel <- if(!is.null(sim_env$growth_length_sel_by_sim)) sim_env$growth_length_sel_by_sim[[sim]] else sim_env$growth_length_sel
+  if(!is.null(sim_env$growth_length_sel_by_sim)) {
+    length_sel <- sim_env$growth_length_sel_by_sim[[sim]]
+  } else {
+    length_sel <- sim_env$growth_length_sel
+  }
   len_mid <- growth_len_mid(growth_args$growth_len_lower)
   n_pop <- sim_env$n_pop
   n_regions <- sim_env$n_regions
@@ -141,9 +149,11 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
 
   for(y in yrs) {
 
+    # age-length keys
     if(!is.null(sim_env$SizeAgeTrans_fish)) sim_env$SizeAgeTrans_fish[,,y,,,,,,sim] <- growth$SizeAgeTrans_fish[,,y,,,,,]
     if(!is.null(sim_env$SizeAgeTrans_srv)) sim_env$SizeAgeTrans_srv[,,y,,,,,,sim] <- growth$SizeAgeTrans_srv[,,y,,,,,]
 
+    # weight at age, reweighted by selectivity at length where a fleet asks for it
     if(!is.null(growth$WAA)) {
       WAA_fish <- growth$WAA_fish
       WAA_srv <- growth$WAA_srv
@@ -155,16 +165,26 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
     }
 
     # selectivity at length read through this replicate's key, one curve per fleet, sex, season and origin
-    for(p in 1:n_pop) for(r in 1:n_regions) for(seas in 1:n_seas) for(s in 1:n_sexes) {
-      if(length_sel$fish_selex_type == 1 || length_sel$ret_selex_type == 1) for(f in seq_len(dim(growth$SizeAgeTrans_fish)[8])) {
-        key <- growth$SizeAgeTrans_fish[p,r,y,seas,,,s,f]
-        if(length_sel$fish_selex_type == 1) sim_env$fish_sel[p,r,y,seas,,s,f,sim] <- length_sel$fish_sel_l[r,y,,s,f] %*% key
-        if(length_sel$ret_selex_type == 1) sim_env$ret_sel[p,r,y,seas,,s,f,sim] <- length_sel$ret_sel_l[r,y,,s,f] %*% key
-      } # end f loop
-      if(length_sel$srv_selex_type == 1) for(sf in seq_len(dim(growth$SizeAgeTrans_srv)[8])) {
-        sim_env$srv_sel[p,r,y,seas,,s,sf,sim] <- length_sel$srv_sel_l[r,y,,s,sf] %*% growth$SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
-      } # end sf loop
-    } # end p, r, seas, s loop
+    for(p in 1:n_pop) {
+      for(r in 1:n_regions) {
+        for(seas in 1:n_seas) {
+          for(s in 1:n_sexes) {
+            if(length_sel$fish_selex_type == 1 || length_sel$ret_selex_type == 1) {
+              for(f in seq_len(dim(growth$SizeAgeTrans_fish)[8])) {
+                key <- growth$SizeAgeTrans_fish[p,r,y,seas,,,s,f]
+                if(length_sel$fish_selex_type == 1) sim_env$fish_sel[p,r,y,seas,,s,f,sim] <- length_sel$fish_sel_l[r,y,,s,f] %*% key
+                if(length_sel$ret_selex_type == 1) sim_env$ret_sel[p,r,y,seas,,s,f,sim] <- length_sel$ret_sel_l[r,y,,s,f] %*% key
+              } # end f loop
+            }
+            if(length_sel$srv_selex_type == 1) {
+              for(sf in seq_len(dim(growth$SizeAgeTrans_srv)[8])) {
+                sim_env$srv_sel[p,r,y,seas,,s,sf,sim] <- length_sel$srv_sel_l[r,y,,s,sf] %*% growth$SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
+              } # end sf loop
+            }
+          } # end s loop
+        } # end seas loop
+      } # end r loop
+    } # end p loop
 
   } # end y loop
 
@@ -188,7 +208,7 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
 sim_growth_args <- function(sim_env, sim = NULL) {
   if(!is.null(sim) && !is.null(sim_env$growth_args_by_sim)) return(sim_env$growth_args_by_sim[[sim]])
   if(!is.null(sim_env$growth_args)) sim_env$growth_args else sim_env$dsem_growth_args
-}
+} # end function
 
 #' Selectivity at length for the rebuilt size-age transition matrices
 #'
@@ -210,9 +230,10 @@ sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
                      ret = isTRUE(data$ret_selex_type == 1),
                      srv = isTRUE(data$srv_selex_type == 1))
 
-  if(any(sel_at_length) && is.null(rep))
+  if(any(sel_at_length) && is.null(rep)) {
     stop("The fit has selectivity at length, so rebuilding growth in the operating model needs rep, ",
          "the fit's report, for the selectivity at length the rebuilt keys are read through.")
+  }
 
   sel_length_arrays <- list()
   for(sel_name in names(sel_at_length)[sel_at_length]) {
@@ -224,20 +245,20 @@ sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
   } # end sel_name loop
 
   # return arguments
-  list(fish_selex_type = as.integer(sel_at_length[["fish"]]),
-       ret_selex_type = as.integer(sel_at_length[["ret"]]),
-       srv_selex_type = as.integer(sel_at_length[["srv"]]),
-       fish_waa_selected = if(is.null(data$fish_waa_selected)) 0 else data$fish_waa_selected,
-       srv_waa_selected = if(is.null(data$srv_waa_selected)) 0 else data$srv_waa_selected,
-       fish_sel_l = sel_length_arrays$fish,
-       ret_sel_l = sel_length_arrays$ret,
-       srv_sel_l = sel_length_arrays$srv)
+  return(list(fish_selex_type = as.integer(sel_at_length[["fish"]]),
+              ret_selex_type = as.integer(sel_at_length[["ret"]]),
+              srv_selex_type = as.integer(sel_at_length[["srv"]]),
+              fish_waa_selected = if(is.null(data$fish_waa_selected)) 0 else data$fish_waa_selected,
+              srv_waa_selected = if(is.null(data$srv_waa_selected)) 0 else data$srv_waa_selected,
+              fish_sel_l = sel_length_arrays$fish,
+              ret_sel_l = sel_length_arrays$ret,
+              srv_sel_l = sel_length_arrays$srv))
 
 } # end function
 
 #' Set up growth deviations for the operating model
 #'
-#' Sets up what each replicate needs to rebuild growth from its own deviations: the fit's
+#' Sets up what each replicate needs to rebuild growth from its own deviations, including the fit's
 #' time-varying and semi-parametric growth settings, deviation maps, process error
 #' parameters, \code{\link{Get_Growth}} arguments and, under selectivity at length, the
 #' reported selectivity at length. When the fit penalizes its own growth deviations,
@@ -277,7 +298,9 @@ Setup_Sim_Growth_RE <- function(sim_list, data, pars, rep = NULL, pars_by_sim = 
   if(dsem_holds) return(sim_list)
 
   # return if not using dsem to get devs
-  for(name in c("growth_tv_model", "growth_semipar", "growth_semipar_bins", "map_ln_growth_devs", "map_ln_growth_semipar_devs", "growth_rw_init_sigma")) sim_list[[name]] <- data[[name]]
+  for(name in c("growth_tv_model", "growth_semipar", "growth_semipar_bins", "map_ln_growth_devs", "map_ln_growth_semipar_devs", "growth_rw_init_sigma")) {
+    sim_list[[name]] <- data[[name]]
+  } # end name loop
   sim_list$growth_pe_pars <- pars$growth_pe_pars
   sim_list$growth_args <- match_model_args(Get_Growth, data, pars, n_yrs = sim_list$n_yrs)
   sim_list$growth_length_sel <- sim_growth_length_sel(data, rep, sim_list$n_yrs)
@@ -292,7 +315,9 @@ Setup_Sim_Growth_RE <- function(sim_list, data, pars, rep = NULL, pars_by_sim = 
   }
   if(!is.null(rep_by_sim)) {
     sim_list$growth_length_sel_by_sim <- vector("list", sim_list$n_sims)
-    for(sim in seq_len(sim_list$n_sims)) sim_list$growth_length_sel_by_sim[[sim]] <- sim_growth_length_sel(data, rep_by_sim[[sim]], sim_list$n_yrs)
+    for(sim in seq_len(sim_list$n_sims)) {
+      sim_list$growth_length_sel_by_sim[[sim]] <- sim_growth_length_sel(data, rep_by_sim[[sim]], sim_list$n_yrs)
+    } # end sim loop
   }
   return(sim_list)
 
@@ -321,7 +346,9 @@ sim_map_over_years <- function(map, n_yrs) {
   for(bin in seq_len(map_dim[4])) {
     active_yrs <- which(apply(map[,,,bin,,drop = FALSE], 3, function(m) any(!is.na(m))))
     if(length(active_yrs) == 0) next
-    for(extra_yr in seq_len(n_yrs - map_dim[3])) map_out[,,map_dim[3] + extra_yr,bin,] <- map[,,max(active_yrs),bin,] + top_level * extra_yr
+    for(extra_yr in seq_len(n_yrs - map_dim[3])) {
+      map_out[,,map_dim[3] + extra_yr,bin,] <- map[,,max(active_yrs),bin,] + top_level * extra_yr
+    } # end extra_yr loop
   } # end bin loop
   return(map_out)
 
@@ -347,14 +374,16 @@ sim_map_over_years <- function(map, n_yrs) {
 #' @param n_cond Number of leading years that keep the fit's deviations
 #'   (default = \code{0}, every year drawn).
 #' @param rw_init_sigma Sd the estimation model gives a random walk's first year
-#'   (default = \code{NA}, the random walk's own sd). When supplied, that year keeps the
+#'   (default = \code{NULL}, the random walk's own sd). When supplied, that year keeps the
 #'   replicate's own value.
 #'
 #' @return Array dimensioned as \code{map}. Fixed cells keep the fit's value, or zero when
 #'   no fit is given.
 #'
 #' @keywords internal
-draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL, n_cond = 0, rw_init_sigma = NA) {
+draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL, n_cond = 0, rw_init_sigma = NULL) {
+
+  if(is.null(rw_init_sigma)) rw_init_sigma <- NA # the random walk's own sd
 
   map_dim <- dim(map)
   devs <- array(0, dim = map_dim)
@@ -369,47 +398,60 @@ draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL
       first_cell <- arrayInd(level_cells[1], map_dim) # the slot the penalty reads this level at
       p <- first_cell[1]; r <- first_cell[2]; y <- first_cell[3]; bin <- first_cell[4]; s <- first_cell[5]
       sigma <- exp(pe_pars[p,r,bin,s])
-      if(y <= n_cond) draw <- fit_devs[p,r,y,bin,s] # conditioned years keep the fit's deviation
-      else if(PE_model == 2 && y == 1 && !is.na(rw_init_sigma) && !is.null(fit_devs)) draw <- fit_devs[p,r,y,bin,s] # a diffuse start keeps its value
-      else if(PE_model == 1 || y == 1) draw <- stats::rnorm(1, 0, sigma)
-      else draw <- devs[p,r,y - 1,bin,s] + stats::rnorm(1, 0, sigma) # walks on from the year before, the fit's when conditioned
+      if(y <= n_cond) {
+        draw <- fit_devs[p,r,y,bin,s] # conditioned years keep the fit's deviation
+      } else if(PE_model == 2 && y == 1 && !is.na(rw_init_sigma) && !is.null(fit_devs)) {
+        draw <- fit_devs[p,r,y,bin,s] # a diffuse start keeps its value
+      } else if(PE_model == 1 || y == 1) {
+        draw <- stats::rnorm(1, 0, sigma)
+      } else {
+        draw <- devs[p,r,y - 1,bin,s] + stats::rnorm(1, 0, sigma) # walks on from the year before, the fit's when conditioned
+      }
       devs[level_cells] <- draw
     } # end level loop
     return(devs)
   } # end iid or random walk
 
   # one surface per population, region and sex, following the specified form's precision matrix
-  for(p in seq_len(map_dim[1])) for(r in seq_len(map_dim[2])) for(s in seq_len(map_dim[5])) {
-    map_slice <- array(map[p,r,,bins,s], dim = c(map_dim[3], length(bins))) # [year, bin]
-    if(all(is.na(map_slice))) next
-    fit_slice <- array(devs[p,r,,bins,s], dim = c(map_dim[3], length(bins))) # [year, bin], the fit's in conditioned and fixed cells, zero elsewhere
-    if(PE_model == 5) {
-      rho_bin <- rho_trans(pe_pars[p,r,1,s])
-      rho_year <- rho_trans(pe_pars[p,r,2,s])
-      marginal_sd <- exp(pe_pars[p,r,4,s]) / sqrt(1 - rho_year^2) / sqrt(1 - rho_bin^2) # marginal sd from the conditional one
-      precision <- kronecker(ar1_precision(length(bins), rho_bin), ar1_precision(map_dim[3], rho_year)) / marginal_sd^2 # year fastest
-      is_free <- !is.na(as.vector(map_slice))
-      nodes <- as.vector(fit_slice)
-      node_year <- rep(seq_len(map_dim[3]), times = length(bins))
-    } else {
-      precision <- Get_3d_precision(length(bins), map_dim[3], pe_pars[p,r,1,s], pe_pars[p,r,2,s], pe_pars[p,r,3,s], pe_pars[p,r,4,s],
-                                    Var_Type = if(PE_model == 3) 0 else 1) # bin fastest
-      precision <- as.matrix(precision)
-      precision <- (precision + t(precision)) / 2
-      is_free <- !is.na(as.vector(t(map_slice)))
-      nodes <- as.vector(t(fit_slice))
-      node_year <- rep(seq_len(map_dim[3]), each = length(bins))
-    }
-    # the free cells given the known ones (fixed cells at their values, the fit's in conditioned years) have the precision's
-    # free block, centered on the conditional mean
-    is_free <- is_free & node_year > n_cond
-    if(any(is_free)) {
-      free_precision <- precision[is_free, is_free, drop = FALSE]
-      cond_mean <- -solve(free_precision, precision[is_free, !is_free, drop = FALSE] %*% nodes[!is_free])
-      nodes[is_free] <- as.vector(cond_mean) + backsolve(chol(free_precision), stats::rnorm(sum(is_free)))
-    }
-    devs[p,r,,bins,s] <- if(PE_model == 5) matrix(nodes, map_dim[3], length(bins)) else t(matrix(nodes, length(bins), map_dim[3]))
-  } # end p, r, s loop
+  for(p in seq_len(map_dim[1])) {
+    for(r in seq_len(map_dim[2])) {
+      for(s in seq_len(map_dim[5])) {
+        map_slice <- array(map[p,r,,bins,s], dim = c(map_dim[3], length(bins))) # [year, bin]
+        if(all(is.na(map_slice))) next
+        fit_slice <- array(devs[p,r,,bins,s], dim = c(map_dim[3], length(bins))) # [year, bin], the fit's in conditioned and fixed cells, zero elsewhere
+        if(PE_model == 5) {
+          rho_bin <- rho_trans(pe_pars[p,r,1,s])
+          rho_year <- rho_trans(pe_pars[p,r,2,s])
+          marginal_sd <- exp(pe_pars[p,r,4,s]) / sqrt(1 - rho_year^2) / sqrt(1 - rho_bin^2) # marginal sd from the conditional one
+          precision <- kronecker(ar1_precision(length(bins), rho_bin), ar1_precision(map_dim[3], rho_year)) / marginal_sd^2 # year fastest
+          is_free <- !is.na(as.vector(map_slice))
+          nodes <- as.vector(fit_slice)
+          node_year <- rep(seq_len(map_dim[3]), times = length(bins))
+        } else {
+          precision <- Get_3d_precision(length(bins), map_dim[3], pe_pars[p,r,1,s], pe_pars[p,r,2,s], pe_pars[p,r,3,s], pe_pars[p,r,4,s],
+                                        Var_Type = if(PE_model == 3) 0 else 1) # bin fastest
+          precision <- as.matrix(precision)
+          precision <- (precision + t(precision)) / 2
+          is_free <- !is.na(as.vector(t(map_slice)))
+          nodes <- as.vector(t(fit_slice))
+          node_year <- rep(seq_len(map_dim[3]), each = length(bins))
+        }
+        # the free cells given the known ones (fixed cells at their values, the fit's in conditioned years) have the precision's
+        # free block, centered on the conditional mean
+        is_free <- is_free & node_year > n_cond
+        if(any(is_free)) {
+          free_precision <- precision[is_free, is_free, drop = FALSE]
+          cond_mean <- -solve(free_precision, precision[is_free, !is_free, drop = FALSE] %*% nodes[!is_free])
+          nodes[is_free] <- as.vector(cond_mean) + backsolve(chol(free_precision), stats::rnorm(sum(is_free)))
+        }
+        if(PE_model == 5) {
+          devs[p,r,,bins,s] <- matrix(nodes, map_dim[3], length(bins))
+        } else {
+          devs[p,r,,bins,s] <- t(matrix(nodes, length(bins), map_dim[3]))
+        }
+      } # end s loop
+    } # end r loop
+  } # end p loop
 
   return(devs)
 
@@ -419,7 +461,7 @@ draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL
 #'
 #' Draws each time-varying growth parameter and the semi-parametric surface with
 #' \code{\link{draw_growth_pe_surface}}, at the fitted process error parameters. The fit's
-#' maps decide what is drawn: fixed cells stay at zero, a shared level gets one draw, and
+#' maps decide what is drawn. Fixed cells stay at zero, a shared level gets one draw, and
 #' years past the fit are active. The first \code{n_cond_yrs} years keep the fit's
 #' deviations (or the replicate's own draw under a joint self-test). Growth is then
 #' rebuilt with \code{\link{derive_sim_growth}}.
@@ -437,14 +479,22 @@ draw_sim_growth_devs <- function(sim_env) {
   growth_args <- sim_env$growth_args
   n_yrs <- sim_env$n_yrs
   n_sims <- sim_env$n_sims
-  growth_tv_model <-if(is.null(sim_env$growth_tv_model)) rep(0, dim(growth_args$ln_growth_devs)[4]) else sim_env$growth_tv_model
+  if(is.null(sim_env$growth_tv_model)) {
+    growth_tv_model <- rep(0, dim(growth_args$ln_growth_devs)[4])
+  } else {
+    growth_tv_model <- sim_env$growth_tv_model
+  }
   growth_semipar <- if(is.null(sim_env$growth_semipar)) 0 else sim_env$growth_semipar
   rw_init_sigma <- if(is.null(sim_env$growth_rw_init_sigma)) NA else sim_env$growth_rw_init_sigma
 
   # get mapping stuff
   map_tv_devs <- sim_map_over_years(sim_env$map_ln_growth_devs, n_yrs)
   map_semipar_devs <- sim_map_over_years(sim_env$map_ln_growth_semipar_devs, n_yrs)
-  bins <- if(is.null(sim_env$growth_semipar_bins)) seq_len(dim(map_semipar_devs)[4]) else sim_env$growth_semipar_bins
+  if(is.null(sim_env$growth_semipar_bins)) {
+    bins <- seq_len(dim(map_semipar_devs)[4])
+  } else {
+    bins <- sim_env$growth_semipar_bins
+  }
   tv_dim <- dim(map_tv_devs)
   semipar_dim <- dim(map_semipar_devs)
 
@@ -457,7 +507,12 @@ draw_sim_growth_devs <- function(sim_env) {
     # the deviations the first n_cond_yrs years keep, and the process error after them. the fit's, or this
     # replicate's own draw under a joint self test. zero past the fit's years
     growth_args_sim <- sim_growth_args(sim_env, sim)
-    pe_pars <- if(!is.null(sim_env$growth_pe_pars_by_sim)) sim_env$growth_pe_pars_by_sim[[sim]] else sim_env$growth_pe_pars # [pop, region, slot, sex, half]
+    # [pop, region, slot, sex, half]
+    if(!is.null(sim_env$growth_pe_pars_by_sim)) {
+      pe_pars <- sim_env$growth_pe_pars_by_sim[[sim]]
+    } else {
+      pe_pars <- sim_env$growth_pe_pars
+    }
     fit_tv_devs <- array(0, dim = tv_dim)
     fit_semipar_devs <- array(0, dim = semipar_dim)
     if(any(growth_tv_model > 0)) {
@@ -504,8 +559,8 @@ draw_sim_growth_devs <- function(sim_env) {
 sim_move_setting <- function(sim_env, name, sim) {
   if(!is.null(sim_env$move_by_sim)) return(sim_env$move_by_sim[[sim]][[name]])
   if(name == "move_args" && is.null(sim_env$move_args)) return(sim_env$dsem_move_args)
-  sim_env[[name]]
-}
+  return(sim_env[[name]])
+} # end function
 
 #' Rebuild movement for every replicate from its deviations
 #'
@@ -527,6 +582,7 @@ derive_sim_movement <- function(sim_env) {
     movement <- do.call(Get_Movement, move_args)
     sim_env$Movement[,,,,,,,sim] <- movement$Movement
     if(!is.null(sim_env$Mrate) && !is.null(movement$Mrate)) sim_env$Mrate[,,,,,,,sim] <- movement$Mrate
+    if(!is.null(sim_env$move_steps) && !is.null(movement$move_steps)) sim_env$move_steps$Mrate[,,,,,,,sim] <- movement$move_steps$Mrate # each step's rates
   } # end sim loop
 
   return(invisible(NULL))
@@ -535,7 +591,7 @@ derive_sim_movement <- function(sim_env) {
 
 #' Set up movement deviations for the operating model
 #'
-#' Sets up what each replicate needs to rebuild movement from its own deviations: the fit's
+#' Sets up what each replicate needs to rebuild movement from its own deviations, including the fit's
 #' movement settings, deviation map, process error and correlation parameters,
 #' \code{\link{Get_Movement}} arguments and fitted deviations. When the fit penalizes its
 #' own movement deviations, \code{\link{draw_sim_move_devs}} keeps the fit's values over
@@ -562,7 +618,9 @@ Setup_Sim_Movement <- function(sim_list, data, pars, pars_by_sim = NULL) {
   n_sim_yrs <- sim_list$n_yrs
   for(name in c("move_pop_re", "move_year_re", "move_seas_re", "move_age_re", "move_sex_re", "move_dsem", "move_pairs", "map_move_devs",
               "move_pe_block", "move_pop_block", "move_year_block", "move_seas_block", "move_age_block", "move_sex_block")) sim_list[[name]] <- data[[name]]
-  for(name in c("move_pe_pars", "move_pop_corr_pars", "move_seas_corr_pars", "move_sex_corr_pars")) sim_list[[name]] <- pars[[name]]
+  for(name in c("move_pe_pars", "move_pop_corr_pars", "move_seas_corr_pars", "move_sex_corr_pars")) {
+    sim_list[[name]] <- pars[[name]]
+  } # end name loop
   sim_list$move_devs_fit <- pars$move_devs # the conditioned years reproduce these
 
   # movement keeps the fit's year count so covariates stop at the data, as the dsem route does
@@ -599,7 +657,7 @@ Setup_Sim_Movement <- function(sim_list, data, pars, pars_by_sim = NULL) {
 #'
 #' The first \code{n_cond_yrs} years keep the fit's deviations (or the replicate's own draw
 #' under a joint self-test), and later years are drawn from the process the estimation
-#' model penalizes: an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
+#' model penalizes, with an AR1 over ages where that dimension is \code{"ar1"}, an unstructured
 #' correlation across populations, seasons or sexes where a dimension is \code{"us"}, and
 #' independent otherwise. An AR1 over years continues from the last conditioned year, and
 #' with no conditioned years the whole series is drawn from its stationary distribution.
@@ -628,7 +686,9 @@ draw_sim_move_devs <- function(sim_env) {
 
   # the conditioned years are the fit's, for every replicate
   move_devs <- array(0, dim = c(fit_dims[1:3], n_years_sim, fit_dims[5:7], n_sims))
-  for(sim in seq_len(n_sims)) move_devs[,,,seq_len(n_cond),,,,sim] <- sim_move_setting(sim_env, "move_devs_fit", sim)[,,,seq_len(n_cond),,,] # each replicate's own draw under a joint self test
+  for(sim in seq_len(n_sims)) {
+    move_devs[,,,seq_len(n_cond),,,,sim] <- sim_move_setting(sim_env, "move_devs_fit", sim)[,,,seq_len(n_cond),,,] # each replicate's own draw under a joint self test
+  } # end sim loop
   if(length(drawn_years) == 0) {
     sim_env$move_devs <- move_devs
     derive_sim_movement(sim_env)
@@ -642,11 +702,17 @@ draw_sim_move_devs <- function(sim_env) {
     year_block <- c(year_block, if(year_shared) rep(1, length(extra)) else max(year_block, na.rm = TRUE) + seq_along(extra))
   }
   blocks <- list(pop = sim_env$move_pop_block, season = sim_env$move_seas_block, age = sim_env$move_age_block, sex = sim_env$move_sex_block)
-  active <- lapply(blocks, function(block_of) which(!is.na(block_of))) # the levels that hold a deviation
-  take <- lapply(blocks, function(block_of) block_of[!is.na(block_of)]) # the drawn block each active level reads
-  n_blocks <- sapply(blocks, function(block_of) max(c(0, block_of), na.rm = TRUE))
-  first_of_block <- function(block_of) match(seq_len(max(c(0, block_of), na.rm = TRUE)), block_of)
-  reads <- lapply(blocks, first_of_block) # the level the map is read at for each block
+  active <- list() # the levels that hold a deviation
+  take <- list() # the drawn block each active level reads
+  reads <- list() # the level the map is read at for each block
+  n_blocks <- c(pop = 0, season = 0, age = 0, sex = 0) # number of blocks
+  for(dim_name in c("pop", "season", "age", "sex")) {
+    tmp_block <- blocks[[dim_name]] # block of every level
+    active[[dim_name]] <- which(!is.na(tmp_block))
+    take[[dim_name]] <- tmp_block[!is.na(tmp_block)]
+    n_blocks[dim_name] <- max(c(0, tmp_block), na.rm = TRUE)
+    reads[[dim_name]] <- match(seq_len(n_blocks[dim_name]), tmp_block) # first level of each block
+  } # end dim_name loop
   drawn_year_blocks <- unique(year_block[drawn_years][!is.na(year_block[drawn_years])]) # the year blocks drawn, in order
   active_years <- drawn_years[!is.na(year_block[drawn_years])]
   take_year <- match(year_block[active_years], drawn_year_blocks)
@@ -654,7 +720,7 @@ draw_sim_move_devs <- function(sim_env) {
   read_year <- pmin(match(drawn_year_blocks, year_block), n_years_fit) # the map has the fit's years only
   last_cond_year <- if(n_cond > 0) max(which(!is.na(year_block[seq_len(n_cond)])), 0) else 0 # the year an ar1 continues from
 
-  # the factors that color each dim: ar1 over ages, unstructured over populations, seasons and sexes, identity otherwise
+  # the factors that color each dim, ar1 over ages, unstructured over populations, seasons and sexes, identity otherwise
   ar1_chol <- function(n, rho) if(n == 1 || rho == 0) diag(n) else t(chol(rho^abs(outer(1:n, 1:n, "-"))))
   us_or_identity <- function(code, pars, n) if(code == 2) build_us_chol(pars, n) else diag(n)
 
@@ -677,7 +743,7 @@ draw_sim_move_devs <- function(sim_env) {
 
     for(sim in 1:n_sims) {
 
-      # this replicate's correlations and marginal sd: the fit's, or its own draw under a joint self test
+      # this replicate's correlations and marginal sd, either the fit's, or its own draw under a joint self test
       move_pe_pars <- sim_move_setting(sim_env, "move_pe_pars", sim)
       chol_pop <- us_or_identity(sim_env$move_pop_re, sim_move_setting(sim_env, "move_pop_corr_pars", sim), n_blocks[["pop"]])
       chol_season <- us_or_identity(sim_env$move_seas_re, sim_move_setting(sim_env, "move_seas_corr_pars", sim), n_blocks[["season"]])
@@ -691,9 +757,11 @@ draw_sim_move_devs <- function(sim_env) {
       # the last conditioned year's deviation, per drawn cell
       move_devs_fit <- sim_move_setting(sim_env, "move_devs_fit", sim)
       last_fit <- array(0, dim = n_drawn[-3])
-      if(last_cond_year > 0) for(j in 1:n_pairs_drawn) {
-        last_fit[j,,,,] <- move_devs_fit[reads$pop, move_pairs[pairs_drawn[j], 1], move_pairs[pairs_drawn[j], 2], last_cond_year, reads$season, reads$age, reads$sex, drop = FALSE]
-      } # end j loop
+      if(last_cond_year > 0) {
+        for(j in 1:n_pairs_drawn) {
+          last_fit[j,,,,] <- move_devs_fit[reads$pop, move_pairs[pairs_drawn[j], 1], move_pairs[pairs_drawn[j], 2], last_cond_year, reads$season, reads$age, reads$sex, drop = FALSE]
+        } # end j loop
+      }
 
       # color a standard normal array along each dim, in the drawn order [pair, pop, year, season, age, sex]
       draw <- array(stats::rnorm(prod(n_drawn)), dim = n_drawn)
@@ -704,7 +772,7 @@ draw_sim_move_devs <- function(sim_env) {
       draw <- color_naa_dim(draw, chol_sex, 6)
       draw <- sd_marginal * draw
 
-      # an ar1 continuing from the fit: each year is rho times the year before plus an innovation of sd sqrt(1 - rho^2)
+      # an ar1 continuing from the fit, where each year is rho times the year before plus an innovation of sd sqrt(1 - rho^2)
       if(continues) {
         previous <- last_fit
         for(y in 1:n_drawn_years) {
@@ -712,7 +780,11 @@ draw_sim_move_devs <- function(sim_env) {
           previous <- array(draw[,,y,,,], dim = n_drawn[-3])
         } # end y loop
       }
-      if(year_shared && last_cond_year > 0) for(y in 1:n_drawn_years) draw[,,y,,,] <- last_fit # one deviation shared across years continues unchanged
+      if(year_shared && last_cond_year > 0) {
+        for(y in 1:n_drawn_years) {
+          draw[,,y,,,] <- last_fit # one deviation shared across years continues unchanged
+        } # end y loop
+      }
       draw[!estimated] <- 0 # a cell the map fixes stays at zero
 
       # every pair takes its own draw, and every active level reads its block's

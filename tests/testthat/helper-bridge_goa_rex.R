@@ -1,7 +1,7 @@
 # Model 25.1 of the 2025 GOA rex sole assessment (SS3) rebuilt in SPoRC, from dev/rex_bridge/R/build_rex_data.R.
 # Two areas, two sexes, one season, ages 0-20 observed from 1, 29 bins from 10 to 66 cm, 1982-2024, sigmaR 0.6.
 #
-# The bridge that motivated SPoRC's growth module and CAAL likelihood: growth is estimated separately
+# The bridge that motivated SPoRC's growth module and CAAL likelihood, where growth is estimated separately
 # in each area and sex from the survey's conditional age-at-length data.
 #
 #   Source                          Years        Observations  Likelihood
@@ -82,7 +82,7 @@ build_goa_rex_input <- function(dat) {
   # natural mortality is fixed, and maturity is logistic on age for females with none
   # below the first mature age.
   #
-  # growth is Schnute-Francis: mean length is L1 at A1 and L2 at A2, von Bertalanffy between
+  # growth is Schnute-Francis, where mean length is L1 at A1 and L2 at A2, von Bertalanffy between
   # them, and linear from the first bin's lower edge at age 0 up to L1.
   #
   # the coefficient of variation is linear in mean length between the two reference ages.
@@ -93,7 +93,7 @@ build_goa_rex_input <- function(dat) {
   mat_f <- 1 / (1 + exp(dat$mat$slope * (ages - dat$mat$a50)))
   mat_f[ages < dat$mat$first_mature_age] <- 0
   for(r in 1:n_reg) for(y in 1:n_yrs) MatAA[1, r, y, 1, , 1] <- mat_f
-  # unname: the SS3 growth table has dimnames, and a parameter array that keeps them stops
+  # unname because the SS3 growth table has dimnames, and a parameter array that keeps them stops
   # matching the make script, which starts from a bare array
   growth_start <- unname(dat$mle$growth) # [1, area, sex, 5]
   wl <- array(NA_real_, dim = c(1, n_reg, n_sex, 2))
@@ -343,7 +343,7 @@ seed_goa_rex_mle <- function(input_list, dat) {
   input_list$par$ln_growth_pars[] <- log(dat$mle$growth)
 
   ## Selectivity --------------------------------------------------------------
-  # female parameters straight in, male offsets in the second sex's slots: peak in bins,
+  # female parameters straight in, male offsets in the second sex's slots, with peak in bins,
   # ascending width on the log scale. the other three offsets stay at zero and unmapped
   put_sel <- function(par, map, tab, f, lev) {
     for(r in 1:n_reg) {

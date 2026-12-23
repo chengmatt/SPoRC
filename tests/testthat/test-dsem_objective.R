@@ -1,4 +1,4 @@
-# Checks SPoRC_rtmb against SPoRC_rtmb plus a hand-built grid density (1e-8): linked series lose
+# Checks SPoRC_rtmb against SPoRC_rtmb plus a hand-built grid density (1e-8), where linked series lose
 # SPoRC's recruitment penalty, unlinked ones keep it, and each series reads the right deviations.
 
 data("sgl_rg_dusky_data")
@@ -57,7 +57,7 @@ test_that("linked regions read their own deviations and unlinked regions keep SP
   sporc_list$data$Wt_Rec <- array(1, dim = dim(input_list$par$ln_RecDevs))
   sporc_list$data$Wt_Rec[,c(1, 3),] <- 0
 
-  # grid by hand: dsem_x already spans every series, so only the linked columns need filling
+  # grid by hand, since dsem_x already spans every series, so only the linked columns need filling
   x_grid <- dsem_list$par$dsem_x
   x_grid[,3] <- input_list$par$ln_RecDevs[1,1,]
   x_grid[,4] <- input_list$par$ln_RecDevs[1,3,]

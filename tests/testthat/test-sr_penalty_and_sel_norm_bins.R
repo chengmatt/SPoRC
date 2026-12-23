@@ -1,4 +1,4 @@
-# Two settings together: a stock-recruit curve fit as a penalty on the recruitment residual rather
+# Two settings together, a stock-recruit curve fit as a penalty on the recruitment residual rather
 # than generating recruitment, and the bins the log-scale non-parametric selectivity averages over.
 # Both default to the earlier behavior, so the defaults are checked alongside the new paths.
 

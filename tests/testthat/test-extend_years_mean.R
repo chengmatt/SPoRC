@@ -5,7 +5,7 @@ library(SPoRC)
 library(testthat)
 
 test_that("extend_years 'mean' keeps each sex and fleet mean in place when year is not the last dim", {
-  # dims follow the closed loop ISS arrays: region, year, season, sex, fleet, sim
+  # dims follow the closed loop ISS arrays (region, year, season, sex, fleet, sim)
   n_regions <- 2
   n_hist <- 5 # conditioning years
   n_proj <- 3 # appended projection years

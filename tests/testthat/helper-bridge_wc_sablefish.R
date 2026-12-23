@@ -52,7 +52,7 @@ build_wc_sablefish_input <- function(dat) {
 
   ## Model dimensions ---------------------------------------------------------
   # one area and one season, so those subscripts collapse, but the sex subscript
-  # is real: growth, selectivity and spawning all differ by sex
+  # is real, since growth, selectivity and spawning all differ by sex
   input_list <- Setup_Mod_Dim(
     years = yrs,
     ages = dat$ages,

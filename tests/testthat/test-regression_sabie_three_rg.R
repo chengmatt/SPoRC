@@ -119,7 +119,7 @@ test_that("Three-region Sablefish RTMB model produces expected results", {
 
                                   # Data Inputs
                                   conv_tag_release_indicator = three_rg_sable_data$conv_tag_release_indicator,
-                                  # tag releases: region in the first column, year in the second,
+                                  # tag releases, with region in the first column, year in the second,
                                   # one row per tagged cohort
                                   conv_tagged_fish = three_rg_sable_data$conv_tagged_fish, # Released fish
                                   # dimensioned by total number of tagged cohorts, (implicitly
@@ -422,7 +422,7 @@ test_that("Three-region Sablefish RTMB model produces expected results", {
   # Survey Ages (~100 total across all regions)
   data$ISS_SrvAgeComps[] <- 33
 
-  # fishery comps: five region values summed over BS, AI, and WGOA for region 1
+  # fishery comps, with five region values summed over BS, AI, and WGOA for region 1
 
   # Fishery Ages
   data$ISS_FishAgeComps[1,,,,] <- 59  # BS_AI_WGOA

@@ -1,4 +1,4 @@
-# Recruiting at age 0 when spawning falls after the first season: recruits can only enter in the
+# Recruiting at age 0 when spawning falls after the first season, where recruits can only enter in the
 # spawning season, so rec_seas_prop has to be zero before it.
 
 library(SPoRC)

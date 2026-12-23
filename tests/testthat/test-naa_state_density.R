@@ -22,7 +22,7 @@ test_that("the state penalty is the Kronecker normal, written as dseparable with
                                        NAA_re_region = 1, NAA_region_corr_pars = reg_pars, NAA_re_pop = 1, NAA_pop_corr_pars = pop_c,
                                        NAA_re_sex = 1, NAA_sex_corr_pars = sex_c, NAA_re_season = 1, NAA_season_corr_pars = seas_pars)
 
-  # the normal by hand: sex, age, season, year, region and population from slowest to fastest, at the marginal sd
+  # the normal by hand, over sex, age, season, year, region and population from slowest to fastest, at the marginal sd
   C <- function(p, k) SPoRC:::build_us_corr(p, k)
   ar1 <- function(k, r) r^abs(outer(1:k, 1:k, "-"))
   marginal2 <- sd^2 / (1 - rho_a^2) / (1 - rho_y^2)

@@ -1,5 +1,5 @@
 # The order fleets are entered in does not change the model (1e-10). Three fishery fleets and two surveys,
-# each with its own data, selectivity, catchability and fishing mortality, are entered in two orders: the
+# each with its own data, selectivity, catchability and fishing mortality, are entered in two orders, and the
 # population and the joint likelihood agree, and each fleet's own outputs follow it to its new position.
 
 # Setup ----------------------------------------------------------------------

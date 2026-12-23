@@ -1,4 +1,4 @@
-# The interval and CV columns of Get_Reference_Point_Uncertainty against their definitions (1e-10): lognormal
+# The interval and CV columns of Get_Reference_Point_Uncertainty against their definitions (1e-10), with lognormal
 # bounds and CV from the log standard error, and the drawn bounds as quantiles of the draws.
 
 library(SPoRC)

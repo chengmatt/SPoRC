@@ -190,13 +190,13 @@ test_that("region-by-region MSY holds with populations, regions and seasons at o
     nr <- sim_list$natal_region[p]
     for (r_from in seq_len(sim_list$n_regions)) {
 
-      # season 1, diffusive dispersal: most fish stay and some move out
+      # season 1, diffusive dispersal, so most fish stay and some move out
       for (r_to in seq_len(sim_list$n_regions)) {
         prob <- if (r_to == r_from) stay_prob[p] else disperse_prob[p]
         sim_list$Movement[p, r_from, r_to, , 1, , , ] <- prob
       }
 
-      # Season 2: natal return with straying
+      # Season 2, natal return with straying
       for (r_to in seq_len(sim_list$n_regions)) {
         prob <- if (r_to == nr) 1 - non_natal_rate * (sim_list$n_regions - 1) else non_natal_rate
         sim_list$Movement[p, r_from, r_to, , 2, , , ] <- prob

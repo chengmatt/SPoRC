@@ -1,4 +1,4 @@
-# Selectivity deviations added on the natural scale: under "additive" a parameter takes par + dev where the
+# Selectivity deviations added on the natural scale, where under "additive" a parameter takes par + dev where the
 # default is par * exp(dev), in the curve, in the penalty and in the operating model's selectivity alike.
 
 devs_one_year <- function(values) {

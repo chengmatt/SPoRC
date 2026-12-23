@@ -1,4 +1,4 @@
-# F_pattern input sample sizes in the closed loop: each projection year's sample size is set between
+# F_pattern input sample sizes in the closed loop, where each projection year's sample size is set between
 # the smallest and largest earlier one by that year's F over the largest earlier F, capped at one
 
 data("dusky_rtmb_model")
@@ -67,7 +67,7 @@ test_that("F_pattern sample sizes are predicted in every season", {
     n_ages = 6,
     n_seas = 2
   ))
-  # evaluated at its starting values rather than fitted: conditioning reads only the parameter
+  # evaluated at its starting values rather than fitted, since conditioning reads only the parameter
   # values, and what is checked here is the season dim, not the estimates
   obj <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)
   cl <- condition_closed_loop_simulations(

@@ -1,6 +1,6 @@
 # Shared helpers
 #
-# Helpers for working with a fitted object: convergence checks, parameter estimate tables, the
+# Helpers for working with a fitted object, including convergence checks, parameter estimate tables, the
 # parameter list for a refit, marginal AIC, and pulling a report out of MCMC draws.
 
 #' Run convergence checks on a fitted SPoRC model
@@ -87,7 +87,7 @@ post_optim_sanity_checks <- function(sd_rep,
 
   return(passed_post_sanity_checks)
 
-}
+} # end function
 
 #' Tabulate parameter estimates from a fitted SPoRC model
 #'
@@ -174,7 +174,8 @@ get_par_est_info <- function(parameters, mapping, sd_rep) {
     list(est_pars = estimated_pars,
          non_est_pars = non_estimated_pars)
   )
-}
+
+} # end function
 
 #' Fill a parameter list with the optimized values
 #'
@@ -199,23 +200,37 @@ get_optim_param_list <- function(parameters, mapping, sd_rep, random) {
     map_name <- param_name
     if(map_name %in% names(mapping) && param_name %in% est_param_names) {
 
-      est_values <- if(param_name %in% random) sd_rep$par.random[names(sd_rep$par.random) == param_name] else sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name] # Get estimated values for this parameter
-      param_map_int <- as.integer(mapping[[map_name]])  # codes: 1=level1, 2=level2, etc.
+      # Get estimated values for this parameter
+      if(param_name %in% random) {
+        est_values <- sd_rep$par.random[names(sd_rep$par.random) == param_name]
+      } else {
+        est_values <- sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name]
+      }
+      param_map_int <- as.integer(mapping[[map_name]])  # codes are 1=level1, 2=level2, etc.
       if(!is.vector(parameters[[param_name]])) param_map_int <- array(param_map_int, dim = dim(parameters[[param_name]]))
       non_na <- !is.na(param_map_int)
       parameters[[param_name]][non_na] <- est_values[param_map_int[non_na]]
 
       # No mapping - estimated by default
     } else if(param_name %in% est_param_names) {
-      est_values <- if(param_name %in% random) sd_rep$par.random[names(sd_rep$par.random) == param_name] else sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name] # Get estimated values for this parameter
-      if(!is.vector(parameters[[param_name]])) parameters[[param_name]] <- array(est_values, dim = dim(parameters[[param_name]])) # not a vector
-      else parameters[[param_name]] <- est_values # vector
+      # Get estimated values for this parameter
+      if(param_name %in% random) {
+        est_values <- sd_rep$par.random[names(sd_rep$par.random) == param_name]
+      } else {
+        est_values <- sd_rep$par.fixed[names(sd_rep$par.fixed) == param_name]
+      }
+      if(!is.vector(parameters[[param_name]])) {
+        parameters[[param_name]] <- array(est_values, dim = dim(parameters[[param_name]])) # not a vector
+      } else {
+        parameters[[param_name]] <- est_values # vector
+      }
     }
 
-  }
+  } # end param_name loop
 
   return(parameters)
-}
+
+} # end function
 
 #' Get report quantities from MCMC posterior draws
 #'
@@ -268,10 +283,10 @@ get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
       tmp_rep <- rtmb_obj$report(par = samples_collapsed[idx, ])
       what_results <- vector("list", length(what)) # empty list
       names(what_results) <- what
-      for(w in seq_along(what)) {
-        tmp_what <- reshape2::melt(tmp_rep[[what[w]]]) # reshape2 in df
+      for(what_idx in seq_along(what)) {
+        tmp_what <- reshape2::melt(tmp_rep[[what[what_idx]]]) # reshape2 in df
         tmp_what$posterior_sample <- idx # get posterior idx
-        what_results[[w]] <- tmp_what # in[ut]
+        what_results[[what_idx]] <- tmp_what # in[ut]
       } # end w loop
       p()  # upd prog
       what_results
@@ -279,11 +294,12 @@ get_model_rep_from_mcmc <- function(rtmb_obj, mcmc_obj, what, n_cores) {
   })
 
   # combine results
-  what_list <- lapply(what, function(w) dplyr::bind_rows(lapply(all_results, `[[`, w)))
+  what_list <- lapply(what, function(what_idx) dplyr::bind_rows(lapply(all_results, `[[`, what_idx)))
   names(what_list) <- what # rename
 
   return(what_list)
-}
+
+} # end function
 
 #' Compute marginal AIC
 #'
@@ -307,4 +323,4 @@ marg_AIC <- function(opt, p = 2, n = Inf) {
   if(all(c("par","value") %in% names(opt))) negloglike <- opt[["value"]]
   Return <- p * k + 2 * negloglike + 2 * k * (k + 1) / (n - k - 1)
   return(Return)
-}
+} # end function

@@ -1,7 +1,7 @@
 # Two season operating model with a known seasonal process error on the numbers at age, and the
 # estimation model over its data.
 #
-# Seasons are unequal (0.4/0.6) and both are fished and surveyed on purpose: a season with no
+# Seasons are unequal (0.4/0.6) and both are fished and surveyed on purpose, since a season with no
 # observations has no information about its own state, so a self test would measure the prior.
 
 naaseas_cfg <- list(

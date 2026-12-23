@@ -1,4 +1,4 @@
-# SizeAgeTrans_fish/SizeAgeTrans_srv: fixed per-fleet size-age keys, the growth_model = "none"
+# SizeAgeTrans_fish/SizeAgeTrans_srv are fixed per-fleet size-age keys, the growth_model = "none"
 # counterpart of derived per-fleet keys and of WAA_fish/WAA_srv overriding the shared WAA.
 #
 # Before this, every fleet under growth_model = "none" was forced onto the one shared SizeAgeTrans.
@@ -11,7 +11,7 @@ n_ages <- 6
 n_lens <- 8
 lens <- seq(10, 45, by = 5)
 
-# two hand-built keys: fleet 1 mass concentrated in the short bins, fleet 2 in
+# two hand-built keys, with fleet 1 mass concentrated in the short bins, fleet 2 in
 # the long ones, both column-stochastic (age columns sum to one)
 key_short <- matrix(0, n_lens, n_ages)
 key_long <- matrix(0, n_lens, n_ages)

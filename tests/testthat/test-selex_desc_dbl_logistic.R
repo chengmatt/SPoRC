@@ -1,4 +1,4 @@
-# The descending and double logistic forms: the curves against their formulas, the parameter and
+# The descending and double logistic forms, i.e. the curves against their formulas, the parameter and
 # deviation slots setup gives them, and *_sel_devs_pars keeping deviations to the parameters named.
 
 dev_value_dl <- 0.3 # every estimated deviation set here, so the penalty has a closed form
@@ -106,9 +106,9 @@ test_that("the penalty covers the named parameters only, and every sigma enters 
   pars[names(pars) == "ln_fishsel_devs"] <- dev_value_dl
   pars[names(pars) == "fishsel_pe_pars"] <- 0 # sigma of one
 
-  # fleet one: two walks, year one under the wide starting sd and no step after it
+  # fleet one has two walks, year one under the wide starting sd and no step after it
   walk <- -dnorm(dev_value_dl, 0, il$data$fishsel_rw_init_sigma[1], log = TRUE) - (n_yrs - 1) * dnorm(0, 0, 1, log = TRUE)
-  # fleet two: two iid series
+  # fleet two has two iid series
   iid <- -n_yrs * dnorm(dev_value_dl, 0, 1, log = TRUE)
   expect_equal(obj$report(pars)$sel_nLL, 2 * walk + 2 * iid, tolerance = 1e-10)
 

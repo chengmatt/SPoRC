@@ -165,7 +165,7 @@ test_that("a projected catchability series is read over the conditioning years a
                                       random = NULL, ...)))
   expect_error(build_cl(), "sd fixed at zero")
 
-  # and the refusal is about the years left to draw, not the catchability it was given: treating every
+  # and the refusal is about the years left to draw, not the catchability it was given, since treating every
   # year as a conditioning year leaves nothing to draw past, so the same builder goes through
   sl_env <- build_cl(n_cond_yrs = n_fit + n_cl)
   expect_silent(check_q_dsem_drawable(sl_env))

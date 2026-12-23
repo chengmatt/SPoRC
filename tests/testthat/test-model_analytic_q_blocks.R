@@ -57,7 +57,7 @@ test_that("a block with no observations falls back to the pooled solve", {
 test_that("relabelling the regimes leaves an analytic q untouched and an estimated one does not", {
 
   # the solve follows whatever split the regimes define, so nothing in the likelihood tells
-  # regime 1 from regime 2: the split is identified and the labels are not
+  # regime 1 from regime 2, since the split is identified and the labels are not
   set.seed(15)
   n_yrs <- 8
   obs <- exp(rnorm(n_yrs, log(10), 0.2))

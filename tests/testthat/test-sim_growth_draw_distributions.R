@@ -1,5 +1,5 @@
 # Correlated growth deviation surfaces drawn by the operating model, measured over 4000 replicates (10 pct of the
-# variance): the 3D GMRF draws have the covariance its precision matrix implies, with the same variance in every
+# variance), i.e. the 3D GMRF draws have the covariance its precision matrix implies, with the same variance in every
 # cell under the marginal form, and the separable AR1 draws have the marginal sd and the two correlations asked for.
 # Years drawn after fitted years are centered on what the fitted years imply, under a random walk and both forms.
 
@@ -102,7 +102,7 @@ test_that("years drawn after the fitted years are centered on what the fitted ye
     draws
   }
 
-  # random walk: each bin steps on from the fit's last value at its own sd
+  # random walk, so each bin steps on from the fit's last value at its own sd
   sigma <- c(0.2, 0.1)
   draws <- drawn_year(PE_model = 2, pe_pars = array(log(sigma), dim = c(1, 1, n_bins, 1)), seed = 41)
   for(bin in 1:n_bins) {
@@ -110,7 +110,7 @@ test_that("years drawn after the fitted years are centered on what the fitted ye
     expect_equal(stats::sd(draws[bin,]), sigma[bin], tolerance = 0.06)
   } # end bin loop
 
-  # separable AR1: rho_year times last year's deviation, with the spread left after knowing last year
+  # separable AR1, so rho_year times last year's deviation, with the spread left after knowing last year
   rho_bin <- 0.5
   rho_year <- 0.7
   conditional_sd <- 0.2
@@ -123,7 +123,7 @@ test_that("years drawn after the fitted years are centered on what the fitted ye
   } # end bin loop
   expect_equal(stats::cor(draws[1,], draws[2,]), rho_bin, tolerance = 0.08)
 
-  # 3D GMRF: the mean and covariance of year 3 given years 1 and 2, worked out from the covariance matrix
+  # 3D GMRF, with the mean and covariance of year 3 given years 1 and 2, worked out from the covariance matrix
   pcorr_bin <- 0.3
   pcorr_year <- 0.4
   pcorr_cohort <- 0.15

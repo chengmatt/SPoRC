@@ -34,7 +34,7 @@ test_that("the bias correction switch centers the initial deviations and recruit
 
   om1 <- suppressMessages(init_devs_sim(bias_correct_pe = "rec"))
   om0 <- suppressMessages(init_devs_sim(bias_correct_pe = "none"))
-  # 200 replicates by 5 ages of N(center, 1): the mean sits at the center within 0.1
+  # 200 replicates by 5 ages of N(center, 1), so the mean sits at the center within 0.1
   expect_equal(mean(om1$ln_InitDevs), -0.5, tolerance = 0.1)
   expect_equal(mean(om0$ln_InitDevs), 0, tolerance = 0.1)
   # recruitment is R0 exp(dev) either way, since the correction sits inside the deviation

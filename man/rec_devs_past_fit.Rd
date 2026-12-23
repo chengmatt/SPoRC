@@ -26,13 +26,13 @@ Log recruitment deviations \code{[n_pop x n_regions x n_yrs]}.
 \description{
 Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
 deviation the fit penalizes is drawn from the penalty in
-\code{\link{get_rec_devs_penalty}}: iid deviations about the bias-corrected mean (or the
+\code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean (or the
 fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
 year, or an AR1 about its bias-corrected mean. Each sd is divided by
 \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 }
 \details{
-Deviations the fit does not penalize keep the fit's value: those mapped off, the first
+Deviations the fit does not penalize keep the fit's value, including those mapped off, the first
 years under \code{dont_pen_recdev_first}, a random walk's first year under its diffuse
 start, a zero weight, or a region with no recruits. Cells sharing a level get one draw,
 and years past the fit's deviations are zero, as in the estimation model.

@@ -25,7 +25,7 @@ test_that("the errors inside the covariance are drawn with all of it, an ar1 inc
   expect_equal(empirical[1, 10], phi^9, tolerance = 0.05) # lag nine
   expect_equal(apply(eps, 1, stats::sd), rep(sd_cell, n_cells), tolerance = 0.03)
 
-  # the factor approximation it replaces, for comparison: 0.62 at lag one where the covariance says 0.9
+  # the factor approximation it replaces, for comparison, 0.62 at lag one where the covariance says 0.9
   fac <- cov_to_factor(S)
   factor_lag1 <- fac$lambda[1] * fac$lambda[2]
   expect_gt(abs(factor_lag1 - phi), 0.2)

@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2024 BSAI Pacific ocean perch assessment's own
+# Self-validating bridge test, where the expectations are the 2024 BSAI Pacific ocean perch assessment's own
 # reported quantities in sgl_rg_bsai_pop_data$admb, evaluated at its estimate without optimizing.
 
 library(SPoRC)
@@ -80,7 +80,7 @@ test_that("BSAI Pacific ocean perch reproduces the 2024 ADMB assessment at its o
   # the assessment's recruitment penalty keeps its log sigmaR terms and drops the sqrt(2 pi).
   # the seeded deviations and the ramp both take the same sigmaR^2 / 2 shift.
   #
-  # two constants come off: the sqrt(2 pi), and the log sigmaR credit SPoRC applies wherever the
+  # two constants come off, i.e. the sqrt(2 pi), and the log sigmaR credit SPoRC applies wherever the
   # ramp is active. the first year is an equilibrium, so there are no initial deviations
   n_recdev <- dim(input_list$par$ln_RecDevs)[3]
   rec_like <- sum(r$Rec_nLL) + sum(r$Init_Rec_nLL) -

@@ -113,7 +113,7 @@ test_that("with the Jacobian a Dirichlet row integrates to the stated Dirichlet 
     expect_equal(with_jacobian, stats::pbeta(upper, 5, 2), tolerance = 1e-6)
   } # end upper loop
 
-  # three regions, over both logits: total mass one, and the mean share of each region is alpha / sum(alpha).
+  # three regions, over both logits, with total mass one, and the mean share of each region is alpha / sum(alpha).
   # logits past 30 either way hold no mass and overflow the transformation
   alpha <- c(2, 3, 4)
   moment <- function(weight_fn) {

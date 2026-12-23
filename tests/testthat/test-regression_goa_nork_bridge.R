@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2024 GOA northern rockfish assessment's own
+# Self-validating bridge test, where the expectations are the 2024 GOA northern rockfish assessment's own
 # reported quantities in sgl_rg_goa_nork_data$admb, evaluated at its estimate without optimizing.
 
 library(SPoRC)

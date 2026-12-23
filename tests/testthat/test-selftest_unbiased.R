@@ -1,4 +1,4 @@
-# A joint self test, every process drawn fresh, returns the population without bias: over replicates, the mean log
+# A joint self test, every process drawn fresh, returns the population without bias, where, over replicates, the mean log
 # error of spawning biomass, recruitment, R0 and catchability sits within sampling error of zero.
 
 library(SPoRC)
@@ -200,13 +200,13 @@ test_that("the movement Dirichlet prior is moved so its mode sits on the fractio
 
 test_that("a Dirichlet or beta prior moved to a value has its mode there and keeps its concentration", {
 
-  # Dirichlet: the mode (alpha - 1) / (sum(alpha) - K) is the fractions, the sum is kept, a flat one is left alone
+  # for the Dirichlet, the mode (alpha - 1) / (sum(alpha) - K) is the fractions, the sum is kept, a flat one is left alone
   alpha <- SPoRC:::dirichlet_mode_at(c(5, 3, 2), c(0.6, 0.3, 0.1))
   expect_equal(sum(alpha), 10)
   expect_equal((alpha - 1) / (sum(alpha) - 3), c(0.6, 0.3, 0.1))
   expect_equal(SPoRC:::dirichlet_mode_at(c(1, 1, 1), c(0.6, 0.3, 0.1)), c(1, 1, 1))
 
-  # beta: the shapes get_tagrep_prior forms from the moved mean and sd have their mode at x and the same concentration
+  # for the beta, the shapes get_tagrep_prior forms from the moved mean and sd have their mode at x and the same concentration
   moved <- SPoRC:::beta_mode_at(0.3, 0.1, 0.7)
   conc <- function(mu, sd) mu * (1 - mu) / sd^2 - 1
   expect_equal(conc(moved[1], moved[2]), conc(0.3, 0.1))

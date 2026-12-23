@@ -1,6 +1,6 @@
 # Operating model
 #
-# Random variate generators the operating model needs that base R does not supply: logistic normal,
+# Random variate generators the operating model needs that base R does not supply, which are logistic normal,
 # Dirichlet multinomial and inverse Gaussian recruitment.
 
 # Composition Variates ------------------------------------------------------
@@ -60,6 +60,7 @@ rlogistnormal <- function(exp,
                           n_sexes,
                           ISS = NULL
                           ) {
+
   # set up expected value vector
   mu <- log(exp[-length(exp)]) # remove last bin since it's known
   mu <- mu - log(exp[length(exp)]) # calculate log ratio
@@ -100,7 +101,8 @@ rlogistnormal <- function(exp,
   p <- c(p, 1 - sum(p)) # output now so it sums to 1
 
   return(p)
-}
+
+} # end function
 
 
 #' Draw from a Dirichlet-multinomial distribution
@@ -137,7 +139,8 @@ rdirM <- function(n, N, alpha) {
   })
 
   return(result)
-}
+
+} # end function
 
 # Recruitment Variates ------------------------------------------------------
 
@@ -173,7 +176,8 @@ rinvgauss_rec <- function(sims,
   gtheta <- gi_beta / (gi_beta + omega)
 
   unifs <- stats::runif(sims) # generate uniform
-  rv <- ifelse(unifs <= gtheta, omega, zeta) # generate random draws based on mixture
+  draws <- ifelse(unifs <= gtheta, omega, zeta) # generate random draws based on mixture
 
-  return(rv)
-}
+  return(draws)
+
+} # end function

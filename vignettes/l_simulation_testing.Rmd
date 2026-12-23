@@ -199,7 +199,7 @@ setup_em <- function(sim_obj, sim) {
   input_list <- Setup_Mod_Movement(
     input_list = input_list,
     use_fixed_movement = 1,
-    Fixed_Movement = NA,
+    Fixed_Movement = NULL,
     do_recruits_move = 0
   )
 
@@ -388,7 +388,7 @@ Models with movement random effects (`move_*_re` in `Setup_Mod_Movement()`) do n
 
 ```{r, eval = FALSE}
 # a fit with AR1 movement deviations over years, sex-specific and correlated across sexes
-input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 0, Fixed_Movement = NA,
+input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 0, Fixed_Movement = NULL,
                                  move_year_re = "ar1", move_sex_re = "us")
 fit <- fit_model(input_list$data, input_list$par, input_list$map, random = "move_devs")
 
@@ -445,7 +445,7 @@ input_list <- Setup_Mod_Dim(years = 1:sim_list$n_yrs, ages = 1:sim_list$n_ages, 
                             n_pop = sim_list$n_pop)
 
 # movement specified by hand instead of estimated
-input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 0, Fixed_Movement = NA,
+input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 0, Fixed_Movement = NULL,
                                  move_year_re = "ar1", move_sex_re = "us")
 input_list$par$move_pe_pars[] <- ... # chosen sd / correlation, not an estimate
 

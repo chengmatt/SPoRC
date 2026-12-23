@@ -1,5 +1,5 @@
 # Total biomass is numbers at age times weight at age, and with every fish mature spawning biomass is the
-# females' share of it (1e-10): half with one sex or two sexes alike. An unfished stock sits at its unfished
+# females' share of it (1e-10), which is half with one sex or two sexes alike. An unfished stock sits at its unfished
 # spawning biomass in every year.
 
 # Setup ----------------------------------------------------------------------
@@ -35,7 +35,7 @@ mature_model <- function(n_sexes = 2, sexes_alike = FALSE, maturity_at_age = rep
   list(il = il, rep = rep)
 }
 
-# biomass of one sex in a region and year: numbers alive at spawning times weight at age, and times maturity if asked
+# biomass of one sex in a region and year, i.e. numbers alive at spawning times weight at age, and times maturity if asked
 mature_biomass_by_hand <- function(model, numbers, r, y, s, t_spawn = 0, total_mortality = TRUE, with_maturity = FALSE) {
   biomass <- 0
   for(a in 1:mature_n_ages) {

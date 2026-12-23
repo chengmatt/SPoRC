@@ -61,7 +61,7 @@ test_that("Single-region BSAI northern rockfish RTMB model produces expected res
   expect_true(bsai_nork_rtmb_model$sdrep$pdHess)
   expect_jnLL_decomposes(bsai_nork_rtmb_model)
 
-  # The refit stays on the assessment. This is not a stored number: it is the
+  # The refit stays on the assessment. This is not a stored number but the
   # assessment's own spawning biomass, so it holds the refit to the bridge.
   ssb_fit <- as.vector(bsai_nork_rtmb_model$rep$SSB)[1:n_yrs]
   expect_lt(max(abs(ssb_fit / dat$admb$SSB - 1)), 2e-2)
@@ -74,7 +74,7 @@ test_that("Single-region BSAI northern rockfish RTMB model produces expected res
   # at a fixed sigmaR of 0.75 that is a factor of 1.32, which the refit's own shift in the
   # mean level brings to 1.36.
   #
-  # this is a convention difference: the bridge test reproduces those same years exactly,
+  # this is a convention difference. the bridge test reproduces those same years exactly,
   # since it seeds R0 with the bias correction already in it
   rec_fit <- as.vector(bsai_nork_rtmb_model$rep$Rec)[1:n_yrs]
   n_fixed <- 3

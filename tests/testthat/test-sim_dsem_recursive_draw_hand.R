@@ -1,5 +1,5 @@
 # The dsem series drawn year by year in the operating model, against the same recursion written out by hand for
-# two series (1e-12): each series is its mean, plus every path's coefficient times the source's deviation from its
+# two series (1e-12), where each series is its mean, plus every path's coefficient times the source's deviation from its
 # own mean in the year the path reads, plus an innovation. The hand version takes the same random numbers.
 
 library(SPoRC)
@@ -25,7 +25,7 @@ dsem_hand <- list(
 # the means change by year, so reading the wrong year's mean would show
 dsem_hand$mu_grid <- cbind(seq(2.0, 3.2, length.out = dsem_hand$n_yrs), seq(-1.0, 0.2, length.out = dsem_hand$n_yrs))
 
-# the recursion for these two series, drawing in the function's order: by year, series 1 then series 2
+# the recursion for these two series, drawing in the function's order, i.e. by year, series 1 then series 2
 dsem_hand_recursion <- function(n_cond, x_known) {
   mu <- dsem_hand$mu_grid
   x <- array(0, dim = c(dsem_hand$n_yrs, 2, dsem_hand$n_sims))
@@ -74,7 +74,7 @@ test_that("years given as known are kept, and the drawn years continue from them
   expect_equal(drawn, by_hand, tolerance = 1e-12)
   for(sim in 1:dsem_hand$n_sims) expect_equal(drawn[1:2,,sim], x_known[1:2,])
 
-  # year 3 of series 1 by hand: its mean, plus 0.6 of year 2's distance from year 2's mean, plus the innovation
+  # year 3 of series 1 by hand, i.e. its mean, plus 0.6 of year 2's distance from year 2's mean, plus the innovation
   set.seed(7)
   innovation <- stats::rnorm(dsem_hand$n_sims, 0, 0.4)
   expect_equal(drawn[3,1,], 2.4 + 0.6 * (1.8 - 2.2) + innovation, tolerance = 1e-12)

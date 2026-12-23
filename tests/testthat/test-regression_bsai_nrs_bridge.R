@@ -1,4 +1,4 @@
-# Self-validating bridge test: the expectations are the 2024 BSAI northern rock sole assessment's own
+# Self-validating bridge test, where the expectations are the 2024 BSAI northern rock sole assessment's own
 # reported quantities in sgl_rg_bsai_nrs_data$fm, evaluated at its estimate without optimizing.
 
 library(SPoRC)

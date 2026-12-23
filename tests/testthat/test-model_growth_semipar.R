@@ -7,7 +7,7 @@
 library(SPoRC)
 library(testthat)
 
-# a small test setup: one population, one region, one sex, a von Bertalanffy curve
+# a small test setup, with one population, one region, one sex, a von Bertalanffy curve
 gcfg <- list(n_yrs = 25, n_ages = 12, len_lower = seq(10, 75, by = 5))
 growth_pars <- c(L1 = 14, L2 = 68, K = 0.25, CV1 = 0.12, CV2 = 0.07)
 
@@ -49,14 +49,14 @@ test_that("a growth parameter's deviations move that parameter and no other", {
   devs <- array(0, dim = c(1, 1, n_yrs, 5, 1))
   devs[1, 1, , 3, 1] <- seq(-0.3, 0.3, length.out = n_yrs) # K only
 
-  # log link: the parameter is multiplied by exp(deviation)
+  # under the log link, the parameter is multiplied by exp(deviation)
   g <- growth_call(ln_growth_devs = devs, growth_tv_model = c(0, 0, 1, 0, 0), growth_tv_link = 0)
   expect_equal(g$growth_pars_y[1, 1, , 3, 1], growth_pars[["K"]] * exp(devs[1, 1, , 3, 1]), tolerance = 1e-12)
   for(k in c(1, 2, 4, 5)) expect_equal(unique(g$growth_pars_y[1, 1, , k, 1]), unname(growth_pars[k]), tolerance = 1e-12)
   # the von Bertalanffy form leaves the Richards coefficient at one
   expect_equal(unique(g$growth_pars_y[1, 1, , 6, 1]), 1)
 
-  # logit link: the parameter stays inside its bounds however large the deviation,
+  # under the logit link, the parameter stays inside its bounds however large the deviation,
   # approaching a bound rather than crossing it
   bnds <- matrix(c(1, 20, 40, 90, 0.05, 0.6, 0.01, 0.4, 0.01, 0.4), 5, 2, byrow = TRUE)
   big <- devs
@@ -168,7 +168,7 @@ test_that("cohort growth advances size at age and blends the plus group by numbe
   # the first year's curve
   expect_equal(g$L_beg[1, 1, 1, , 1], g$L_beg[1, 1, 3, , 1], tolerance = 1e-12)
 
-  # one year of growth by hand: each age grows from the size it reached by the increment this
+  # one year of growth by hand, where each age grows from the size it reached by the increment this
   # year's parameters imply, and the plus group blends the entering cohort with the rest
   NAA_y <- array(exp(-0.3 * ages), dim = c(1, 1, n_ages, 1))
   g2 <- Get_Growth_Year(

@@ -82,7 +82,7 @@ test_that("deviations are estimated in fished cells and fixed in true closures",
   est <- estimated_cells(il)
 
   expect_true(all(est[, 2:5, , ]))
-  expect_false(any(est[, c(1, 6), , ])) # true closures: dmr is pinned to 0 there
+  expect_false(any(est[, c(1, 6), , ])) # true closures, so dmr is pinned to 0 there
 })
 
 test_that("a fished cell gets a deviation whether or not discard is observed", {

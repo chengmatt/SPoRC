@@ -25,7 +25,7 @@ run_internal_index_osa(
 \item{pop}{Whether the data source is population-specific (default = \code{FALSE}).}
 
 \item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-\code{"oneStepGeneric"}). See \code{\link{validate_osa_method}} for the allowed
+\code{"oneStepGaussianOffMode"}). See \code{\link{validate_osa_method}} for the allowed
 values.}
 
 \item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
@@ -36,7 +36,8 @@ values.}
 A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
   \code{fleet}, \code{region}, \code{year}, \code{season}, \code{pop}, \code{age},
   \code{sex}, \code{resid} and \code{idx_type} (the \code{index_source}), or
-  \code{NULL} (with a warning) if there are no data. \code{age} and \code{sex} are
+  \code{NULL} (with a warning) if there are no data. Regional index fleets fit with a
+  multivariate normal have no residuals and are left out with a warning. \code{age} and \code{sex} are
   \code{NA} for sources that are not at age, and \code{region} or \code{sex} is
   \code{"summed"} for at-age data summed over regions or sexes.
 }

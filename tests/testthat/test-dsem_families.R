@@ -1,4 +1,4 @@
-# Checks the covariate families beyond fixed and normal: each observation density against its base R form through
+# Checks the covariate families beyond fixed and normal, with each observation density against its base R form through
 # SPoRC_rtmb (1e-10), the support checks, the maps and link-scale starts, the operating model draws, and dsem's C++.
 
 fam_input <- function(cov, family, link = NULL, fixed_sd = NULL) {
@@ -45,7 +45,7 @@ test_that("each family's observation likelihood is its base R density, missing y
   y <- rlnorm(n_fam_yrs, 1, 0.3)
   expect_equal(fam_obs_nLL(fam_input(y, "lognormal"), x + 1, obs_sd = 0.3), -sum(dlnorm(y, x + 1, 0.3, log = TRUE)), tolerance = 1e-10)
 
-  # tweedie: a zero has the closed form mass exp(-mu^(2-p) / (phi (2-p))), the rest RTMB's own density off the tape
+  # for the tweedie, a zero has the closed form mass exp(-mu^(2-p) / (phi (2-p))), the rest RTMB's own density off the tape
   y <- draw_tweedie(rep(2, n_fam_yrs), 1, 1.5); y[1:3] <- 0
   p <- 1 + plogis(0.4); mu <- exp(x + log(2))
   own <- -sum(RTMB::dtweedie(y[y > 0], mu[y > 0], 1.2, p, TRUE)) + sum(mu[y == 0]^(2 - p) / (1.2 * (2 - p)))
@@ -112,7 +112,7 @@ test_that("maps and starting values follow the family", {
   expect_equal(d$data$dsem_cov_link, 0)
   expect_length(fam_input(y, "fixed")$par$logit_dsem_tweedie_p, 1)
 
-  # links: the family's own by default, the mean through the link at the start, and the fixed sd stored on the grid
+  # links are the family's own by default, the mean through the link at the start, and the fixed sd stored on the grid
   expect_equal(fam_input(rpois(n_fam_yrs, 2), "poisson")$data$dsem_cov_link, 1)
   d <- fam_input(rbinom(n_fam_yrs, 1, 0.3), "bernoulli", link = "cloglog")
   expect_equal(d$data$dsem_cov_link, 3)
@@ -152,7 +152,7 @@ test_that("the operating model draws each family about the link-scale state", {
   expect_equal(mean(log(y)), log(3), tolerance = 0.03)
   expect_equal(sd(log(y)), 0.3, tolerance = 0.05)
 
-  # tweedie: mean mu, variance phi mu^p, and zeros with probability exp(-mu^(2-p) / (phi (2-p)))
+  # tweedie with mean mu, variance phi mu^p, and zeros with probability exp(-mu^(2-p) / (phi (2-p)))
   y <- draw_dsem_cov_obs(state, 7, 1, 1.5, 1.4)
   expect_equal(dim(y), dim(state))
   expect_equal(mean(y), 3, tolerance = 0.03)
@@ -186,7 +186,7 @@ test_that("an operating model written from scratch takes a family, a spread and 
   expect_equal(scratch$pars$ln_dsem_obs_sd, log(1.2))
   expect_equal(scratch$pars$logit_dsem_tweedie_p, qlogis(0.7))
 
-  # the defaults: an sd means normal error, NA means known
+  # by default, an sd means normal error, NA means known
   scratch <- scratch_dsem_fit(sim_list, arrows, values, "rec", dsem_cov_mu = NULL, dsem_cov_obs_sd = c(env = 0.2), mod_var_logscale = FALSE)
   expect_equal(scratch$data$dsem_cov_family, 1)
   expect_error(scratch_dsem_fit(sim_list, arrows, values, "rec", dsem_cov_mu = NULL, dsem_cov_obs_sd = c(env = NA), mod_var_logscale = FALSE,
@@ -212,8 +212,8 @@ test_that("the families match dsem's C++ at the same grid", {
   grid <- cbind(x = state, y = y_dev)
   gmrf <- as.numeric(get_dsem_nLL(c(0.4, 0.5), log(c(0.9, 0.7)), x_grid = grid, mu_grid = matrix(c(0.1, -0.2), n_t, 2, byrow = TRUE), dsem_model = m, dsem_cells = get_dsem_cells(m, n_t)))
 
-  # dsem's joint density at the same grid: its objective's full parameter vector, random effects included
-  theirs <- function(obs, family, lnsigma = numeric(0), grid_used = grid) { # family: a family object with its link, as dsem takes it
+  # dsem's joint density at the same grid, from its objective's full parameter vector, random effects included
+  theirs <- function(obs, family, lnsigma = numeric(0), grid_used = grid) { # family is a family object with its link, as dsem takes it
     tsdata <- stats::ts(data.frame(x = obs, y = y_dev), start = 1)
     ctl <- dsem::dsem_control(quiet = TRUE, run_model = FALSE, gmrf_parameterization = "full", use_REML = FALSE)
     d <- suppressWarnings(dsem::dsem(sem = sem, tsdata = tsdata, family = list(x = family, y = dsem::fixed()), estimate_mu = c("x", "y"), control = ctl))

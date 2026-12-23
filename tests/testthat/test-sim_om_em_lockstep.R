@@ -1,5 +1,5 @@
 # The operating model a self test builds reproduces the estimation model at the fit, across option configurations and
-# case-study models: every true state and fitted observation is the prediction (1e-8), compositions are drawn from the
+# case-study models, where every true state and fitted observation is the prediction (1e-8), compositions are drawn from the
 # expectation the model builds, and perfect data from a jittered start return a model whose design identifies it.
 
 library(SPoRC)

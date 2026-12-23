@@ -1,7 +1,7 @@
 # The 2024 BSAI Pacific ocean perch assessment (ADMB) rebuilt in SPoRC. One area, one sex, one season,
 # ages 3-46 with a plus group reported over 3-40, lengths 15-39 cm, years 1960-2024.
 #
-# The most involved of the five rockfish bridges: two survey fleets, a first year
+# The most involved of the five rockfish bridges, with two survey fleets, a first year
 # equilibrium under fixed historical F, and a bicubic fishery selectivity over year and age.
 #
 #   Source                        Years        Observations  Likelihood
@@ -232,7 +232,7 @@ build_bsai_pop_input <- function(dat) {
 
 #' Set every parameter to the assessment's maximum likelihood estimate
 #'
-#' Two blocks here need converting rather than assigning: the recruitment bias corrections
+#' Two blocks here need converting rather than assigning, i.e. the recruitment bias corrections
 #' and the order the bicubic nodes are stored in.
 seed_bsai_pop_mle <- function(input_list, dat) {
 

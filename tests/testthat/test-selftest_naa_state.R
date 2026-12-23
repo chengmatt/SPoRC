@@ -40,7 +40,7 @@ naa_sim_env <- function(
 }
 
 test_that("simulated innovations hold the correlation on the dim they name", {
-  # the cross-checks are the point: 1dar1_a has to show nothing over years and 1dar1_y nothing
+  # the cross-checks are the point, since 1dar1_a has to show nothing over years and 1dar1_y nothing
   # over ages, which is what a transposed dim would fail
   set.seed(3)
   reps <- function(env, n = 1500) replicate(n, SPoRC:::draw_naa_innovations(env), simplify = FALSE)

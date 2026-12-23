@@ -1,4 +1,4 @@
-# Likelihood pieces at their edges, against values worked out by hand (1e-10): the logistic normal with empty bins
+# Likelihood pieces at their edges, against values worked out by hand (1e-10), i.e. the logistic normal with empty bins
 # dropped when one, two or three bins are left, the total index standard deviation under each form, and the
 # symmetric beta prior.
 
@@ -15,7 +15,7 @@ test_that("the logistic normal with empty bins dropped is fit from two positive 
   # one positive bin leaves no log ratio, so it adds nothing
   expect_equal(SPoRC:::get_logistnormal_miss0_nLL(obs = c(0, 1, 0, 0), pred = pred, ln_sigma = log(sigma), ISS = ISS), 0)
 
-  # two positive bins, 2 and 4: one log ratio against the last positive bin, plus the change of variables
+  # two positive bins, 2 and 4, so one log ratio against the last positive bin, plus the change of variables
   obs <- c(0, 0.3, 0, 0.7)
   resid <- log(0.3 / 0.7) - log(pred[2] / pred[4])
   by_hand <- -stats::dnorm(resid, mean = 0, sd = sqrt(variance), log = TRUE) + log(0.3) + log(0.7)
@@ -28,7 +28,7 @@ test_that("the logistic normal with empty bins dropped is fit from two positive 
   by_hand <- -sum(stats::dnorm(resid, mean = 0, sd = sqrt(variance), log = TRUE)) + log(0.2) + log(0.3) + log(0.5)
   expect_equal(as.numeric(SPoRC:::get_logistnormal_miss0_nLL(obs = obs, pred = pred, ln_sigma = log(sigma), ISS = ISS)), by_hand, tolerance = 1e-10)
 
-  # the same three bins under an AR1 across bins: the second residual given the first, one bin apart
+  # the same three bins under an AR1 across bins, with the second residual given the first, one bin apart
   trans_rho <- 0.4
   rho <- stats::plogis(trans_rho)
   by_hand <- -(stats::dnorm(resid[1], mean = 0, sd = sqrt(variance), log = TRUE) +

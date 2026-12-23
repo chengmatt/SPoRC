@@ -1,6 +1,6 @@
 # Stage 1 of 3: model setup
 #
-# Fishery selectivity, retention and catchability inputs: Setup_Mod_Fishsel_and_Q for the gear's
+# Fishery selectivity, retention and catchability inputs, with Setup_Mod_Fishsel_and_Q for the gear's
 # selectivity on the stock, Setup_Mod_Retsel for what fraction of encountered fish are kept.
 
 #' Set up fishery retention
@@ -50,6 +50,9 @@
 #' @param ret_sel_sex_offset How retention is linked across sexes for each fleet
 #'   (default = \code{"none"}), as \code{fish_sel_sex_offset} in
 #'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#' @param ret_sel_mean_std Whether semi-parametric retention is divided by its mean over all
+#'   years and bins for each fleet (default = \code{"all_years"}), as \code{fish_sel_mean_std} in
+#'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
 #' @param ... Optional starting values for the retention parameters and deviations.
 #'
 #' @return Updated \code{input_list} with retention data, parameters and mapping.
@@ -79,6 +82,7 @@ Setup_Mod_Retsel <- function(
   retsel_dont_est_dev_first = rep(0, input_list$data$n_fish_fleets),
   ret_sel_nonpar_est_bins,
   ret_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
+  ret_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
   ...
 ) {
 
@@ -162,7 +166,9 @@ Setup_Mod_Retsel <- function(
     ret_selex_type <- 1
     ret_sel_bin_vec <- input_list$data$lens
     collect_message("Retained Fishery Selectivity is length-based")
-  } else stop("ret_selex_type must be 'age' or 'length', but was: ", ret_selex_type)
+  } else {
+    stop("ret_selex_type must be 'age' or 'length', but was: ", ret_selex_type)
+  }
 
   bins <- length(ret_sel_bin_vec)
 
@@ -187,7 +193,7 @@ Setup_Mod_Retsel <- function(
     # Input options
     cont_tv_ret_sel_mat[,fleet] <- cont_tv_map$num[which(cont_tv_map$type == cont_tv_type)]
     collect_message("Continuous retained fishery time-varying selectivity specified as: ", cont_tv_type, " for fishery fleet ", fleet)
-  }
+  } # end i loop
 
   if(any(cont_tv_ret_sel_mat > 0) && (is.null(retsel_pe_pars_spec) || is.null(ret_sel_devs_spec))) {
     stop("Continuous time-varying selectivity specified, but retsel_pe_pars_spec and/or ret_sel_devs_spec is NULL (i.e., not specified)!")
@@ -229,14 +235,14 @@ Setup_Mod_Retsel <- function(
       ret_sel_blocks_arr[,years,fleet] <- block_val
     }
 
-  }
+  } # end i loop
 
   if(any(is.na(ret_sel_blocks_arr))) {
     stop("Retained Fishery Selectivtiy Blocks are returning an NA. Did you forget to specify the year range of ret_sel_blocks?")
   }
   for(f in 1:n_fish_fleets) {
     collect_message(paste("Retained Fishery Selectivity Time Blocks for fishery", f, "is specified at:", length(unique(ret_sel_blocks_arr[,,f]))))
-  }
+  } # end f loop
 
   # Retained Selectivity Functional Forms --------------------------------------------
   # set up values we can map to
@@ -261,21 +267,34 @@ Setup_Mod_Retsel <- function(
     sel_form <- tmp_sel_form_vec[1] # get selectivity type
 
     if(sel_form == "bicubic") {
-      # bicubic spline: bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
+      # bicubic spline, given as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
       bin_pos <- which(tmp_sel_form_vec == "Bin")
       yr_pos <- which(tmp_sel_form_vec == "Yr")
       fleet_pos <- which(tmp_sel_form_vec == "Fleet")
       block_pos <- which(tmp_sel_form_vec == "Block")
       selstyr_pos <- which(tmp_sel_form_vec == "SelStyr")
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
-      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1)
+      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1) {
         stop("ret_sel_model 'bicubic' entries must be specified as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f> or bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Block_<b>_Fleet_<f>, optionally with _SelStyr_<year> and/or _NSelBins_<n>")
+      }
       tmp_n_bin_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[bin_pos + 1]))
       tmp_n_yr_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[yr_pos + 1]))
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_selstyr <- if(length(selstyr_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1])) else 0
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(selstyr_pos) == 1) {
+        tmp_selstyr <- suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1]))
+      } else {
+        tmp_selstyr <- 0
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(is.na(tmp_n_bin_nodes) || tmp_n_bin_nodes < 2) stop("bicubic ret_sel_model requires at least 2 bin nodes (n_bin_nodes >= 2)")
       if(is.na(tmp_n_yr_nodes) || tmp_n_yr_nodes < 1) {
         stop("bicubic ret_sel_model requires at least 1 year node (n_yr_nodes >= 1). Use n_yr_nodes == 1 for a time-invariant bin-only spline.")
@@ -293,8 +312,16 @@ Setup_Mod_Retsel <- function(
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
       if(length(fleet_pos) != 1) stop("ret_sel_model entries must name their fleet exactly once, as _Fleet_<f>")
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(length(nselbins_pos) == 1 && (is.na(tmp_nselbins) || tmp_nselbins < 2 || tmp_nselbins > bins)) {
         stop("ret_sel_model NSelBins must be an integer between 2 and the total number of bins (ages or lengths)")
       }
@@ -332,7 +359,7 @@ Setup_Mod_Retsel <- function(
     }
     rm(tmp_block) # remove tmp block to start next loop
     collect_message("Retained Fishery selectivity functional form specified as:", sel_form, " for fishery fleet ", tmp_fleet)
-  }
+  } # end i loop
 
   # Validate that blocks and continuous time-variation aren't both specified for same fleet
   for(f in 1:n_fish_fleets) {
@@ -342,7 +369,7 @@ Setup_Mod_Retsel <- function(
       stop("Fleet ", f, " has both selectivity blocks and continuous time-varying selectivity specified. ",
            "These are mutually exclusive - choose one approach to time-variation.")
     }
-  }
+  } # end f loop
 
   # Populate Data List ------------------------------------------------------
 
@@ -370,11 +397,20 @@ Setup_Mod_Retsel <- function(
     bins = bins,
     starting_values = starting_values
   )
-  input_list$data$retsel_devs_min_shared_bins <- if(!is.null(retsel_devs_shared_bins)) {
-    unlist(lapply(retsel_devs_shared_bins, min))
-  } else {
-    seq_along(input_list$data$ages)
-  }
+
+  # lowest bin of each group that shares selectivity deviations, every bin its own group if not specified
+  retsel_min_shared_bins <- seq_along(input_list$data$ages)
+  if(!is.null(retsel_devs_shared_bins)) {
+    retsel_min_shared_bins <- c()
+    for(b in seq_along(retsel_devs_shared_bins)) {
+      retsel_min_shared_bins <- c(retsel_min_shared_bins, min(retsel_devs_shared_bins[[b]]))
+    } # end b loop
+  } # end if sharing bins
+  input_list$data$retsel_devs_min_shared_bins <- retsel_min_shared_bins
+
+  # whether semi-parametric retention is divided by its mean over all years and bins
+  input_list$data$ret_sel_mean_std <- setup_sel_mean_std(ret_sel_mean_std, cont_tv_ret_sel_mat, ret_sel_model_arr,
+                                                         n_fish_fleets, "ret_sel_mean_std", "retained fishery fleet")
 
   # Populate Parameter List -------------------------------------------------
 
@@ -389,7 +425,7 @@ Setup_Mod_Retsel <- function(
     if(unique_retsel_vals[i] %in% c(4)) sel_pars_vec[i] <- 6 # double normal
     if(unique_retsel_vals[i] %in% c(5,9,10)) sel_pars_vec[i] <- bins # non-parametric
     if(unique_retsel_vals[i] %in% c(6,7)) sel_pars_vec[i] <- 3 # logistic w/ asymptote parameter
-    # bicubic: flattened bin-node x year-node grid
+    # bicubic, flattened bin-node x year-node grid
     if(unique_retsel_vals[i] == 8) {
       sel_pars_vec[i] <- max(input_list$data$ret_sel_bicubic_binnodes * input_list$data$ret_sel_bicubic_yrnodes)
     }
@@ -434,7 +470,7 @@ Setup_Mod_Retsel <- function(
           n_bin_nodes_this <- unique(input_list$data$ret_sel_bicubic_binnodes[r, block_years, f])
           n_yr_nodes_this <- unique(input_list$data$ret_sel_bicubic_yrnodes[r, block_years, f])
 
-          # Bin dimension: see fish_sel_bicubic_Wbin construction above for NSelBins truncation/plateau details
+          # Bin dimension, see fish_sel_bicubic_Wbin construction above for NSelBins truncation/plateau details
           nselbins_this <- unique(input_list$data$ret_sel_bicubic_nselbins[r, block_years, f])
           n_fit_bins <- if(nselbins_this == 0) bins else nselbins_this
 
@@ -453,7 +489,7 @@ Setup_Mod_Retsel <- function(
 
           ret_sel_bicubic_Wbin[r, , 1:n_bin_nodes_this, b, f] <- Wbin_this
 
-          # Year dimension: see fish_sel_bicubic_Wyr construction above for SelStyr truncation/edge-hold details
+          # Year dimension, see fish_sel_bicubic_Wyr construction above for SelStyr truncation/edge-hold details
           selstyr_this <- unique(input_list$data$ret_sel_bicubic_selstyr[r, block_years, f])
           selstyr_idx <- if(selstyr_this == 0) min(block_years) else which(input_list$data$years == selstyr_this)
           fit_years <- block_years[block_years >= selstyr_idx]
@@ -510,7 +546,8 @@ Setup_Mod_Retsel <- function(
     max_blks = max_retsel_blks,
     sel_blocks = input_list$data$ret_sel_blocks,
     fixed_spec = ret_fixed_sel_pars_spec,
-    starting_values = starting_values
+    starting_values = starting_values,
+    sel_mean_std = input_list$data$ret_sel_mean_std
   )
 
   # Mapping Options ---------------------------------------------------------
@@ -549,7 +586,8 @@ Setup_Mod_Retsel <- function(
   )
 
    return(input_list)
-}
+
+} # end function
 
 #' Set up fishery selectivity, retention and catchability for the estimation model
 #'
@@ -608,7 +646,7 @@ Setup_Mod_Retsel <- function(
 #'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
 #' @param fish_q_prior Data frame of catchability priors with columns \code{region},
 #'   \code{fleet}, \code{block}, \code{mu} (natural scale) and \code{sd} (log scale)
-#'   (default = \code{NA}).
+#'   (default = \code{NULL}).
 #' @param fish_q_blocks Catchability time blocks for each fleet, specified as in
 #'   \code{fish_sel_blocks} (default = one block per fleet).
 #' @param fish_q_type How catchability is obtained for each fleet (default = \code{"est"}).
@@ -633,7 +671,7 @@ Setup_Mod_Retsel <- function(
 #'   estimated, same options as \code{sigma_fish_q_spec} (default = \code{"est_all"}). Only
 #'   used under \code{fish_q_model = "ar1"}.
 #' @param fish_q_rw_init_sigma Standard deviation for the first year of a random walk on
-#'   catchability (default = \code{NA}, the walk starts at zero).
+#'   catchability (default = \code{NULL}, the walk starts at zero).
 #' @param fish_q_re_years List with one element per fleet of the year indices (not calendar
 #'   years) where catchability deviations are estimated, or \code{NULL} for all years
 #'   (default = \code{NULL}). Deviations in other years are fixed at zero.
@@ -735,6 +773,19 @@ Setup_Mod_Retsel <- function(
 #' @param fish_sel_dbnrml_startbin First bin of the double normal for each fleet
 #'   (default = \code{NULL}). Selectivity below it is the selectivity at the start bin times
 #'   the squared ratio of the bin to the start bin.
+#' @param fish_sel_mean_std Whether semi-parametric selectivity (\code{"3dmarg"},
+#'   \code{"3dcond"} or \code{"2dar1"}) is divided by its mean for each fleet
+#'   (default = \code{"all_years"}). Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{0}): Not divided by the mean. The level of selectivity
+#'       comes from the selectivity form and its deviations, and fishing mortality and
+#'       catchability change to match. Not allowed for other deviations or for
+#'       \code{"nonpar"}, and makes no difference for \code{"nonparlog"} and
+#'       \code{"nonparfree"}
+#'     \item \code{"all_years"} (\code{1}): Divided by the mean over all years and bins.
+#'       This links every year, so \code{"none"} is faster when the deviations are random
+#'       effects
+#'   }
 #' @param cont_tv_ret_sel Continuous time variation in retention for each fleet, same
 #'   options as \code{cont_tv_fish_sel} (default = \code{"none"} for every fleet). Anything
 #'   other than \code{"none"} requires \code{retsel_pe_pars_spec} and
@@ -775,6 +826,9 @@ Setup_Mod_Retsel <- function(
 #' @param ret_sel_sex_offset How retention is linked across sexes for each fleet, as in
 #'   \code{fish_sel_sex_offset} (default = \code{"none"}). Note that nothing keeps a scaled
 #'   retention curve at or below one.
+#' @param ret_sel_mean_std Whether semi-parametric retention is divided by its mean over all
+#'   years and bins for each fleet, as in \code{fish_sel_mean_std}
+#'   (default = \code{"all_years"}).
 #' @param ... Optional starting values for the selectivity, retention and catchability
 #'   parameters.
 #'
@@ -791,13 +845,13 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
                                     fish_sel_blocks = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ''),
                                     fish_sel_model,
                                     Use_fish_q_prior = 0,
-                                    fish_q_prior = NA,
+                                    fish_q_prior = NULL,
                                     fish_q_blocks = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ''),
                                     fish_q_type = rep("est", input_list$data$n_fish_fleets),
                                     fish_q_model = NULL,
                                     sigma_fish_q_spec = "est_all",
                                     fish_q_rho_spec = "est_all",
-                                    fish_q_rw_init_sigma = NA,
+                                    fish_q_rw_init_sigma = NULL,
                                     fish_q_re_years = NULL,
                                     fishsel_pe_pars_spec = NULL,
                                     fish_fixed_sel_pars_spec = NULL,
@@ -825,6 +879,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
                                     fish_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
                                     fish_sel_dbnrml_raw = NULL,
                                     fish_sel_dbnrml_startbin = NULL,
+                                    fish_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
 
                                     # Retained Selectivity
                                     cont_tv_ret_sel = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ''),
@@ -845,12 +900,17 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
                                     ret_sel_input = array(1, dim = c(input_list$data$n_pop, input_list$data$n_regions, length(input_list$data$years), input_list$data$n_seas, length(input_list$data$ages), input_list$data$n_sexes, input_list$data$n_fish_fleets)),
                                     ret_sel_nonpar_est_bins = NULL,
                                     ret_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
+                                    ret_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
                                     ...
                                     ) {
 
   messages_list <<- character(0) # string to attach to for printing messages
   starting_values <- list(...)
   if(input_list$store_config) input_list$config$Setup_Mod_Fishsel_and_Q <- mget(names(formals()))[-1]
+
+  # left NULL, these are stored as NA, which is how the model reads an input that is not given
+  if(is.null(fish_q_prior)) fish_q_prior <- NA
+  if(is.null(fish_q_rw_init_sigma)) fish_q_rw_init_sigma <- NA
 
   # options can be names or integer codes, so codes become names here
   fish_q_type <- convert_to_name(fish_q_type, c(est = 0, arith = 1, geo = 2), "fish_q_type")
@@ -881,8 +941,9 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
   check_fleet_spec_length(fishsel_dont_est_dev_first, n_fish_fleets, "fishsel_dont_est_dev_first")
 
   # one element per fleet, the parameters its deviations apply to, NULL for all of them
-  if(!is.null(fish_sel_devs_pars) && (!is.list(fish_sel_devs_pars) || length(fish_sel_devs_pars) != n_fish_fleets))
+  if(!is.null(fish_sel_devs_pars) && (!is.list(fish_sel_devs_pars) || length(fish_sel_devs_pars) != n_fish_fleets)) {
     stop("fish_sel_devs_pars must be a list with one element per fishery fleet (", n_fish_fleets, "), each the selectivity parameters that fleet's deviations apply to, or NULL for every parameter. For example, list(1:2, NULL).")
+  }
   if(!all(fishsel_dont_est_dev_first %in% c(0, 1))) stop("fishsel_dont_est_dev_first must be 0 or 1 for every fleet")
 
   # Catchability Priors
@@ -902,7 +963,9 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
   if(!all(fish_q_type %in% c("est", "arith", "geo"))) stop("Invalid specification for fish_q_type. Should be one of est, arith, or geo.")
   check_fleet_spec_length(fish_q_type, n_fish_fleets, "fish_q_type")
   fish_q_type_val <- match(fish_q_type, c("est", "arith", "geo")) - 1
-  for(f in 1:n_fish_fleets) collect_message(paste0("Fishery Catchability for fishery ", f, " is: ", fish_q_type[f]))
+  for(f in 1:n_fish_fleets) {
+    collect_message(paste0("Fishery Catchability for fishery ", f, " is: ", fish_q_type[f]))
+  } # end f loop
 
   # Selectivity Priors
   if(!Use_fish_selex_prior %in% c(0,1)) stop("Values for Use_fish_selex_prior are not valid. They are == 0 (don't use prior), or == 1 (use prior)")
@@ -955,7 +1018,9 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     fish_selex_type <- 1
     fish_sel_bin_vec <- input_list$data$lens
     collect_message("Total Fishery Selectivity is length-based")
-  } else stop("fish_selex_type must be 'age' or 'length', but was: ", fish_selex_type)
+  } else {
+    stop("fish_selex_type must be 'age' or 'length', but was: ", fish_selex_type)
+  }
 
   bins <- length(fish_sel_bin_vec)
 
@@ -979,7 +1044,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     # Input options
     cont_tv_fish_sel_mat[,fleet] <- cont_tv_map$num[which(cont_tv_map$type == cont_tv_type)]
     collect_message("Continuous fishery time-varying selectivity specified as: ", cont_tv_type, " for fishery fleet ", fleet)
-  }
+  } # end i loop
 
   if(any(cont_tv_fish_sel_mat > 0) && (is.null(fishsel_pe_pars_spec) || is.null(fish_sel_devs_spec))) {
     stop("Continuous time-varying selectivity specified, but fishsel_pe_pars_spec and/or fish_sel_devs_spec is NULL (i.e., not specified)!")
@@ -1021,14 +1086,14 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
       fish_sel_blocks_arr[,years,fleet] <- block_val
     }
 
-  }
+  } # end i loop
 
   if(any(is.na(fish_sel_blocks_arr))) {
     stop("Fishery Selectivtiy Blocks are returning an NA. Did you forget to specify the year range of fish_sel_blocks?")
   }
   for(f in 1:n_fish_fleets) {
     collect_message(paste("Fishery Selectivity Time Blocks for fishery", f, "is specified at:", length(unique(fish_sel_blocks_arr[,,f]))))
-  }
+  } # end f loop
 
   # Selectivity Functional Forms --------------------------------------------
   # set up values we can map to
@@ -1053,21 +1118,34 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     sel_form <- tmp_sel_form_vec[1] # get selectivity type
 
     if(sel_form == "bicubic") {
-      # bicubic spline: bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
+      # bicubic spline, given as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f>[_Block_<b>][_SelStyr_<year>][_NSelBins_<n>]
       bin_pos <- which(tmp_sel_form_vec == "Bin")
       yr_pos <- which(tmp_sel_form_vec == "Yr")
       fleet_pos <- which(tmp_sel_form_vec == "Fleet")
       block_pos <- which(tmp_sel_form_vec == "Block")
       selstyr_pos <- which(tmp_sel_form_vec == "SelStyr")
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
-      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1)
+      if(length(bin_pos) != 1 || length(yr_pos) != 1 || length(fleet_pos) != 1) {
         stop("fish_sel_model 'bicubic' entries must be specified as bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Fleet_<f> or bicubic_Bin_<n_bin_nodes>_Yr_<n_yr_nodes>_Block_<b>_Fleet_<f>, optionally with _SelStyr_<year> and/or _NSelBins_<n>")
+      }
       tmp_n_bin_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[bin_pos + 1]))
       tmp_n_yr_nodes <- suppressWarnings(as.numeric(tmp_sel_form_vec[yr_pos + 1]))
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_selstyr <- if(length(selstyr_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1])) else 0
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(selstyr_pos) == 1) {
+        tmp_selstyr <- suppressWarnings(as.numeric(tmp_sel_form_vec[selstyr_pos + 1]))
+      } else {
+        tmp_selstyr <- 0
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(is.na(tmp_n_bin_nodes) || tmp_n_bin_nodes < 2) stop("bicubic fish_sel_model requires at least 2 bin nodes (n_bin_nodes >= 2)")
       if(is.na(tmp_n_yr_nodes) || tmp_n_yr_nodes < 1) {
         stop("bicubic fish_sel_model requires at least 1 year node (n_yr_nodes >= 1). Use n_yr_nodes == 1 for a time-invariant bin-only spline.")
@@ -1085,8 +1163,16 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
       nselbins_pos <- which(tmp_sel_form_vec == "NSelBins")
       if(length(fleet_pos) != 1) stop("fish_sel_model entries must name their fleet exactly once, as _Fleet_<f>")
       tmp_fleet <- suppressWarnings(as.numeric(tmp_sel_form_vec[fleet_pos + 1]))
-      tmp_block <- if(length(block_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1])) else NULL
-      tmp_nselbins <- if(length(nselbins_pos) == 1) suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1])) else 0
+      if(length(block_pos) == 1) {
+        tmp_block <- suppressWarnings(as.numeric(tmp_sel_form_vec[block_pos + 1]))
+      } else {
+        tmp_block <- NULL
+      }
+      if(length(nselbins_pos) == 1) {
+        tmp_nselbins <- suppressWarnings(as.numeric(tmp_sel_form_vec[nselbins_pos + 1]))
+      } else {
+        tmp_nselbins <- 0
+      }
       if(length(nselbins_pos) == 1 && (is.na(tmp_nselbins) || tmp_nselbins < 2 || tmp_nselbins > bins)) {
         stop("fish_sel_model NSelBins must be an integer between 2 and the total number of bins (ages or lengths)")
       }
@@ -1124,7 +1210,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     }
     rm(tmp_block) # remove tmp block to start next loop
     collect_message("Fishery selectivity functional form specified as:", sel_form, " for fishery fleet ", tmp_fleet)
-  }
+  } # end i loop
 
   # Validate that blocks and continuous time-variation aren't both specified for same fleet
   for(f in 1:n_fish_fleets) {
@@ -1134,7 +1220,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
       stop("Fleet ", f, " has both selectivity blocks and continuous time-varying selectivity specified. ",
            "These are mutually exclusive - choose one approach to time-variation.")
     }
-  }
+  } # end f loop
 
   # Blocked Catchability Options --------------------------------------------
   fish_q_blocks_arr <- array(NA, dim = c(n_regions, n_yrs, n_fish_fleets))
@@ -1170,14 +1256,14 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
 
       fish_q_blocks_arr[,years,fleet] <- block_val # input catchability time block
     }
-  }
+  } # end i loop
 
   if(any(is.na(fish_q_blocks_arr))) {
     stop("Fishery Catchability Blocks are returning an NA. Did you forget to specify the year range of fish_q_blocks?")
   }
   for(f in 1:n_fish_fleets) {
     collect_message(paste("Fishery Catchability Time Blocks for fishery", f, "is specified at:", length(unique(fish_q_blocks_arr[,,f]))))
-  }
+  } # end f loop
 
   # Populate Data List ------------------------------------------------------
 
@@ -1224,11 +1310,20 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
   }
   input_list$data$use_fixed_fish_sel <- use_fixed_fish_sel
   input_list$data$fish_sel_input <- fish_sel_input
-  input_list$data$fishsel_devs_min_shared_bins <- if(!is.null(fishsel_devs_shared_bins)) {
-    unlist(lapply(fishsel_devs_shared_bins, min))
-  } else {
-    seq_along(input_list$data$ages)
-  }
+
+  # lowest bin of each group that shares selectivity deviations, every bin its own group if not specified
+  fishsel_min_shared_bins <- seq_along(input_list$data$ages)
+  if(!is.null(fishsel_devs_shared_bins)) {
+    fishsel_min_shared_bins <- c()
+    for(b in seq_along(fishsel_devs_shared_bins)) {
+      fishsel_min_shared_bins <- c(fishsel_min_shared_bins, min(fishsel_devs_shared_bins[[b]]))
+    } # end b loop
+  } # end if sharing bins
+  input_list$data$fishsel_devs_min_shared_bins <- fishsel_min_shared_bins
+
+  # whether semi-parametric selectivity is divided by its mean over all years and bins
+  input_list$data$fish_sel_mean_std <- setup_sel_mean_std(fish_sel_mean_std, cont_tv_fish_sel_mat, fish_sel_model_arr,
+                                                          n_fish_fleets, "fish_sel_mean_std", "fishery fleet")
 
   # Populate Parameter List -------------------------------------------------
 
@@ -1243,7 +1338,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     if(unique_fishsel_vals[i] %in% c(4)) sel_pars_vec[i] <- 6 # double normal
     if(unique_fishsel_vals[i] %in% c(5,9,10)) sel_pars_vec[i] <- bins # non-parametric selex
     if(unique_fishsel_vals[i] %in% c(6,7)) sel_pars_vec[i] <- 3 # logistic selex w/ asymptote
-    # bicubic: flattened bin-node x year-node grid
+    # bicubic, flattened bin-node x year-node grid
     if(unique_fishsel_vals[i] == 8) {
       sel_pars_vec[i] <- max(input_list$data$fish_sel_bicubic_binnodes * input_list$data$fish_sel_bicubic_yrnodes)
     }
@@ -1372,7 +1467,8 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
     max_blks = max_fishsel_blks,
     sel_blocks = input_list$data$fish_sel_blocks,
     fixed_spec = fish_fixed_sel_pars_spec,
-    starting_values = starting_values
+    starting_values = starting_values,
+    sel_mean_std = input_list$data$fish_sel_mean_std
   )
 
   # Raw (unanchored) double normal limbs; retention keeps anchored limbs
@@ -1467,10 +1563,16 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
                                  ret_sel_input = ret_sel_input,
                                  ret_sel_nonpar_est_bins = ret_sel_nonpar_est_bins,
                                  ret_sel_sex_offset = ret_sel_sex_offset,
+                                 ret_sel_mean_std = ret_sel_mean_std,
                                  ...)
 
   # Print Messages ----------------------------------------------------------
-  if(input_list$verbose) for(msg in messages_list) message(msg)
+  if(input_list$verbose) {
+    for(msg in messages_list) {
+      message(msg)
+    } # end msg loop
+  }
 
   return(input_list)
-}
+
+} # end function

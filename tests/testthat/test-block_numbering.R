@@ -1,4 +1,4 @@
-# Natural mortality and NAA process error blocks: a cell reads ln_M[popblk, regionblk, yearblk, seasblk,
+# Natural mortality and NAA process error blocks, where a cell reads ln_M[popblk, regionblk, yearblk, seasblk,
 # ageblk, sexblk] for the blocks it sits in, the M prior reads the same slot, and a retrospective peel keeps
 # the arrays whole and fixes the blocks it leaves with no cell.
 

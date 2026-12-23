@@ -20,7 +20,7 @@ cal_spread <- c(normal = 0.3, gaussian_fixed_sd = 0, lognormal = 0.3, gamma = 0.
 cal_offset <- c(normal = 0, gaussian_fixed_sd = 0, lognormal = 0, gamma = log(5),
                 bernoulli = 0, poisson = log(8), tweedie = log(3))
 
-# one replicate: the state from the dsem's own prior (year one the innovation alone, then the ar1
+# one replicate, with the state from the dsem's own prior (year one the innovation alone, then the ar1
 # forward), the observations through the operating model's draw, the residuals at the true parameters
 cal_replicate <- function(family, seed) {
 
@@ -30,7 +30,7 @@ cal_replicate <- function(family, seed) {
   for(t in 2:cal_n) x[t] <- cal_rho * x[t - 1] + rnorm(1, 0, cal_sd)
   x <- x + cal_offset[[family]]
 
-  fam_code <- unname(dsem_family_codes()[family])
+  fam_code <- unname(dsem_family_codes[family])
   obs <- as.numeric(draw_dsem_cov_obs(array(x, dim = c(cal_n, 1, 1)), fam_code, dsem_default_link(fam_code),
                                       cal_spread[[family]], 1.5,
                                       if(family == "gaussian_fixed_sd") rep(cal_known_sd, cal_n) else NULL))
@@ -65,7 +65,7 @@ test_that("every covariate family's residuals are standard normal under a correc
     } # end rep_i loop
 
     # a tolerance rather than a hypothesis test, loose enough that a correct model never trips it and
-    # tight enough to catch the defects this has caught: a 0.3 shift on the tweedie from splining its
+    # tight enough to catch the defects this has caught, e.g. a 0.3 shift on the tweedie from splining its
     # density, and a 0.18 shift on the bernoulli from one shared randomization seed
     expect_lt(abs(mean(rep_mean)), 0.25, label = paste(family, "mean of replicate means"))
     expect_lt(abs(mean(rep_sd) - 1), 0.25, label = paste(family, "mean of replicate sds"))

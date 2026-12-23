@@ -136,8 +136,11 @@ label_dims <- function(x,
     dim_names[clash] <- roles[clash]
     names(dim_labels) <- dim_names
 
-    if(is.null(dim(x_dim))) names(x_dim) <- dim_labels[[1]] # vectors take names
-    else dimnames(x_dim) <- dim_labels
+    if(is.null(dim(x_dim))) {
+      names(x_dim) <- dim_labels[[1]] # vectors take names
+    } else {
+      dimnames(x_dim) <- dim_labels
+    }
     x[[x_name]] <- x_dim
 
   } # end x_name loop
@@ -185,6 +188,7 @@ dim_roles <- list(
   # movement
   Movement = c("Pop", "Region_From", "Region_To", "Year", "Seas", "Age", "Sex"),
   Mrate = c("Pop", "Region_From", "Region_To", "Year", "Seas", "Age", "Sex"),
+  Mrate_step = c("Pop", "Region_From", "Region_To", "Year", "Step", "Age", "Sex"), # each step's rates, when seasons are split
   sgl_seas_spawning_movement = c("Pop", "Region_From", "Region_To", "Year", "Age", "Sex"),
   move_devs = c("Pop", "Region_From", "Move_Par", "Year", "Seas", "Age", "Sex"), # third dim is not a destination region
 
@@ -602,6 +606,8 @@ dim_roles <- list(
   map_ln_fishsel_bin_devs = c("Region", "Year", "Bin", "Sex", "Fish_Fleet"),
   fish_sel_norm_bins = c("Bin", "Fish_Fleet"),
   fish_sel_zero_bins = c("Bin", "Fish_Fleet"),
+  fish_sel_mean_std = "Fish_Fleet",
+  ret_sel_mean_std = "Fish_Fleet",
   fish_sel_devs_additive = c("Bin", "Fish_Fleet"), # rows are the curve's parameters, as in ln_fishsel_devs
   use_fixed_fish_sel = "Fish_Fleet",
   fish_sel_bicubic_Wbin = c("Region", "Bin", "Node", "Block", "Fish_Fleet"),
@@ -651,6 +657,7 @@ dim_roles <- list(
   map_ln_srvsel_bin_devs = c("Region", "Year", "Bin", "Sex", "Srv_Fleet"),
   srv_sel_norm_bins = c("Bin", "Srv_Fleet"),
   srv_sel_zero_bins = c("Bin", "Srv_Fleet"),
+  srv_sel_mean_std = "Srv_Fleet",
   srv_sel_devs_additive = c("Bin", "Srv_Fleet"), # rows are the curve's parameters, as in ln_srvsel_devs
   use_fixed_srv_sel = "Srv_Fleet",
   srv_sel_bicubic_Wbin = c("Region", "Bin", "Node", "Block", "Srv_Fleet"),

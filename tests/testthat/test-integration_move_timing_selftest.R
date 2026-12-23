@@ -121,7 +121,7 @@ test_that("the analytic plus group agrees with brute-force iteration under every
 
     analytic <- as.vector(solve_plus_group(Ts, N_penult, N_penult, n)$fished)
 
-    # Brute force: repeatedly feed penultimate survivors in and let the plus group accrue
+    # Brute force, repeatedly feed penultimate survivors in and let the plus group accrue
     brute <- rep(0, n)
     inflow <- as.vector(Ts$T_penult_fished %*% N_penult)
     for (i in 1:2000) brute <- inflow + as.vector(Ts$T_plus_fished %*% brute)
@@ -452,7 +452,7 @@ test_that("MSY and SPR reference points agree on per-recruit biology at every ti
 })
 
 test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy and Req", {
-  # the MSY version of the F40% check above, and the sharper one: recruitment is regenerated
+  # the MSY version of the F40% check above, and the sharper one, since recruitment is regenerated
   # off the Beverton-Holt curve each year rather than kept fixed, so everything has to agree.
   #
   # global_Fmsy assumes density dependence over the whole stock, so srr_opt$rec_dd must be
@@ -467,7 +467,7 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
   ages <- seq_len(n_ages)
   t_spawn <- 0.25
   spawn_seas <- 1
-  # the Beverton-Holt feedback settles more slowly than the age structure alone: relative
+  # the Beverton-Holt feedback settles more slowly than the age structure alone, so relative
   # error in equilibrium spawning biomass is 1.3e-9 at 150 years and 2e-15 by 250
   NY <- 280
   M_r <- c(0.12, 0.20, 0.35)
@@ -585,7 +585,7 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
       sex_ratio_f = array(0.5, dim = c(n_pop, n_regions)),
       rec_dd = 1,
       rec_lag = 1
-    )   # rec_dd = 1: global DD, matching global_Fmsy
+    )   # rec_dd = 1 is global DD, matching global_Fmsy
 
     Do_Population_Projection(
       n_proj_yrs = NY,
@@ -647,7 +647,7 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
                  label = sprintf("Beverton-Holt SSB == Bmsy, move_timing = %d", tm))
     expect_equal(sum(pjB$proj_NAA[, , NY, 1, 1, ]), Req, tolerance = 1e-10,
                  label = sprintf("Beverton-Holt recruitment == Req, move_timing = %d", tm))
-    # (c) projected yield equals MSY per female recruit: global_Fmsy starts its cohort at
+    # (c) projected yield equals MSY per female recruit, since global_Fmsy starts its cohort at
     #     half a recruit per region, while the projection puts the whole Req in
     expect_equal(sum(pjA$proj_Catch[, , NY, , ]), 2 * rp$rep$Yield, tolerance = 1e-10,
                  label = sprintf("projected yield == 2 x MSY, move_timing = %d", tm))
@@ -660,7 +660,7 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
 })
 
 test_that("local_BH_MSY is a fixed point of a two-season projection under every timing", {
-  # the same Fmsy check widened along the two axes the single-season one does not reach:
+  # the same Fmsy check widened along the two axes the single-season one does not reach, i.e.
   # density dependence region by region, and two unequal seasons with spawning in the second.
   #
   # Two things here that are easy to get wrong:
@@ -800,7 +800,7 @@ test_that("local_BH_MSY is a fixed point of a two-season projection under every 
       sex_ratio_f = array(0.5, dim = c(n_pop, n_regions)),
       rec_dd = 0,
       rec_lag = 1
-    )   # rec_dd = 0: local DD, matching local_Fmsy_sglpop
+    )   # rec_dd = 0 is local DD, matching local_Fmsy_sglpop
 
     Do_Population_Projection(
       n_proj_yrs = NY,
@@ -852,7 +852,7 @@ test_that("local_BH_MSY is a fixed point of a two-season projection under every 
     pj <- project(tm, rp$rep$Fmsy)
     ssb <- as.vector(pj$proj_SSB[1, , NY])
 
-    # region by region, not just the total: density dependence within a region is the point
+    # region by region, not just the total, since density dependence within a region is the point
     expect_equal(ssb, Btgt, tolerance = 1e-8,
                  label = sprintf("two-season local Bmsy by region, move_timing = %d", tm))
     expect_equal(sum(ssb), sum(Btgt), tolerance = 1e-8)

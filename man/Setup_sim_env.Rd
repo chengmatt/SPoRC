@@ -7,7 +7,12 @@
 Setup_sim_env(sim_list)
 }
 \arguments{
-\item{sim_list}{Simulation list from the \code{Setup_Sim_*} functions.}
+\item{sim_list}{Simulation list from the \code{Setup_Sim_*} functions. Under
+\code{move_timing = 2} it can hold \code{move_steps}, for seasons split into steps (see
+\code{move_steps} in \code{\link{Setup_Mod_Movement}}), a list with each step's season and
+share of it (\code{seas}, \code{len}, as in a fit's \code{data$move_step_dat}) and its rates
+(\code{Mrate} \code{[n_pop x region from x region to x n_yrs x n_steps x n_ages x n_sexes x
+n_sims]}); the self test and closed loop take them from the fit.}
 }
 \value{
 A new environment with every element of \code{sim_list} and the simulation

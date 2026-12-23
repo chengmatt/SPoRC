@@ -18,15 +18,21 @@ vector (length \eqn{A}) during fitting.}
 The (log-)density.
 }
 \description{
-Writes an \eqn{A}-bin multinomial as a sequence of conditional binomials for
-\code{\link[RTMB]{oneStepPredict}}, following Trijoulet et al. (2023). Each of the
-first \eqn{A-1} bins is a binomial given the remainder, used according to its
-\code{keep} element, and the last bin is set by the total. The conditional binomial CDF
-is also added through \code{cdf_lower} and \code{cdf_upper}, so this works with both
-\code{method = "cdf"} and \code{method = "oneStepGeneric"}. The number of trials for
-each bin is the total left after the earlier bins, taken from the observed counts, so
-it does not change with the value \code{oneStepPredict} evaluates (as in RTMB's
-\code{dmultinom} OSA method and WHAM). Otherwise the residuals are poorly calibrated,
-mostly at small sample sizes over many bins.
+Splits a multinomial over \eqn{A} bins into one binomial per bin. Each bin is a
+binomial out of the fish left after the earlier bins. The last bin is whatever is left,
+so it adds nothing to the likelihood. Works with
+\code{method = "cdf"} and \code{method = "oneStepGeneric"} in
+\code{\link[RTMB]{oneStepPredict}}.
+}
+\details{
+To get the residual for a bin, \code{oneStepPredict} tries different counts in that
+bin. The number of fish left always comes from the observed counts, so it stays the
+same whichever count is tried (as in RTMB's \code{dmultinom} OSA method and WHAM).
+Otherwise the residuals are poorly calibrated, mostly at small sample sizes over many
+bins.
+
+A count above the number of fish left is impossible, so 1000 is taken off the
+log-density for each extra fish. A log-density of \code{-Inf} is not used because it
+gives \code{NaN} in the Laplace approximation when the model has random effects.
 }
 \keyword{internal}

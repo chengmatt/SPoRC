@@ -1,4 +1,4 @@
-# Test setup for the option sweeps: one model with every data source turned on, so
+# Test setup for the option sweeps, i.e. one model with every data source turned on, so
 # that an option doing nothing cannot be blamed on missing data.
 
 # Setup ----------------------------------------------------------------------
@@ -72,7 +72,7 @@ sweep_input <- function(
     n_srv_fleets = n_srv,
     verbose = FALSE
   )
-  # passing natal_region = NA is not the same as leaving it out: the NA reaches the
+  # passing natal_region = NA is not the same as leaving it out, since the NA reaches the
   # data list and the objective indexes on it, so it is only supplied when set
   if(!all(is.na(d$natal_region))) dim_args$natal_region <- d$natal_region
   il <- do.call(Setup_Mod_Dim, dim_args)
@@ -81,7 +81,7 @@ sweep_input <- function(
   il <- do.call(Setup_Mod_Rec, utils::modifyList(list(
     input_list = il, rec_model = "mean_rec", sigmaR_spec = "fix", do_rec_bias_ramp = 0,
     init_age_strc = 1,
-    # one unfished recruitment per population: a single value is read position by
+    # one unfished recruitment per population, since a single value is read position by
     # position further in and indexes past its end once there is more than one
     ln_global_R0 = rep(log(1e6), n_pop)
   ), rec))

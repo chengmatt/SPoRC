@@ -1,4 +1,4 @@
-# A dsem set up from scratch for simulation, two settings a draw depends on (exact): a tweedie covariate with no
+# A dsem set up from scratch for simulation, two settings a draw depends on (exact), i.e. a tweedie covariate with no
 # power given takes 1.5, and the years marked as known are every observed covariate year and none of a
 # deviation series linked from its first year.
 

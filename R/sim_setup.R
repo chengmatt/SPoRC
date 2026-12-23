@@ -9,7 +9,12 @@
 #' SPoRC functions \code{\link{run_annual_cycle}} uses, so the annual cycle can update the
 #' simulation arrays in place.
 #'
-#' @param sim_list Simulation list from the \code{Setup_Sim_*} functions.
+#' @param sim_list Simulation list from the \code{Setup_Sim_*} functions. Under
+#'   \code{move_timing = 2} it can hold \code{move_steps}, for seasons split into steps (see
+#'   \code{move_steps} in \code{\link{Setup_Mod_Movement}}), a list with each step's season and
+#'   share of it (\code{seas}, \code{len}, as in a fit's \code{data$move_step_dat}) and its rates
+#'   (\code{Mrate} \code{[n_pop x region from x region to x n_yrs x n_steps x n_ages x n_sexes x
+#'   n_sims]}); the self test and closed loop take them from the fit.
 #'
 #' @return A new environment with every element of \code{sim_list} and the simulation
 #'   functions. It also holds the standard normals each replicate's process error is scaled
@@ -92,8 +97,12 @@ Setup_sim_env <- function(sim_list) {
   if(is.null(sim_list$NAA_re)) sim_list$NAA_re <- 0
   if(is.null(sim_list$sigmaNAA)) sim_list$sigmaNAA <- 0
   if(is.null(sim_list$naa_rho)) sim_list$naa_rho <- c(age = 0, year = 0, cohort = 0)
-  for(opt_name in c("NAA_re_pop", "NAA_re_region", "NAA_re_sex", "NAA_re_season")) if(is.null(sim_list[[opt_name]])) sim_list[[opt_name]] <- 0
-  for(opt_name in c("naa_pop_corr", "naa_region_corr", "naa_sex_corr", "naa_season_corr")) if(is.null(sim_list[[opt_name]])) sim_list[[opt_name]] <- 0
+  for(opt_name in c("NAA_re_pop", "NAA_re_region", "NAA_re_sex", "NAA_re_season")) {
+    if(is.null(sim_list[[opt_name]])) sim_list[[opt_name]] <- 0
+  } # end opt_name loop
+  for(opt_name in c("naa_pop_corr", "naa_region_corr", "naa_sex_corr", "naa_season_corr")) {
+    if(is.null(sim_list[[opt_name]])) sim_list[[opt_name]] <- 0
+  } # end opt_name loop
   if(is.null(sim_list$naa_re_ages)) sim_list$naa_re_ages <- if(isTRUE(sim_list$n_ages > 1)) 2:sim_list$n_ages else integer(0)
   if(is.null(sim_list$naa_re_yrs)) sim_list$naa_re_yrs <- if(isTRUE(sim_list$n_yrs > 1)) 2:sim_list$n_yrs else integer(0)
   if(is.null(sim_list$naa_re_seas)) sim_list$naa_re_seas <- 1
@@ -113,12 +122,20 @@ Setup_sim_env <- function(sim_list) {
   # an operating model built without a fit has no natal homing movement, so fish spawn in their natal region as in Setup_Mod_Rec
   if(is.null(sim_list$sgl_seas_spawning_movement) && !is.null(sim_list$natal_region)) {
     spawn_move <- array(data = 0, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_regions, sim_list$n_yrs, sim_list$n_ages, sim_list$n_sexes, sim_list$n_sims)) # [pop, from, to, year, age, sex, sim]
-    for(p in seq_len(sim_list$n_pop)) spawn_move[p, , sim_list$natal_region[p], , , , ] <- 1 # all fish of population p spawn in its natal region
+    for(p in seq_len(sim_list$n_pop)) {
+      spawn_move[p, , sim_list$natal_region[p], , , , ] <- 1 # all fish of population p spawn in its natal region
+    } # end p loop
     sim_list$sgl_seas_spawning_movement <- spawn_move
   }
 
   # output into simulation environment
   list2env(sim_list, envir = sim_env)
+
+  # seasons split into steps, under move_timing = 2 only, with each step's season, share of it and rates [pop, from, to, year, step, age, sex, sim]
+  sim_env$move_steps <- if(sim_env$move_timing == 2) sim_env$move_steps else NULL # NULL when not given
+  if(!is.null(sim_env$move_steps) && dim(sim_env$move_steps$Mrate)[5] != length(sim_env$move_steps$len)) {
+    stop("move_steps$Mrate has ", dim(sim_env$move_steps$Mrate)[5], " steps but move_steps$len has ", length(sim_env$move_steps$len), ".")
+  }
 
   # State-space containers live here rather than in Simulate_Pop_Static
   naa_dims <- c(sim_env$n_pop, sim_env$n_regions, sim_env$n_yrs, sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_sims)
@@ -138,11 +155,13 @@ Setup_sim_env <- function(sim_list) {
     # a self test or closed loop supplies the fit's own deviations here; everything else starts at zero
     devs_name <- paste0("ln_", prefix, "_q_devs")
     q_dim <- dim(sim_env[[paste0(prefix, "_q")]])
-    if(is.null(sim_env[[devs_name]])) sim_env[[devs_name]] <- array(0, dim = q_dim)
-    else if(!identical(dim(sim_env[[devs_name]]), q_dim))
+    if(is.null(sim_env[[devs_name]])) {
+      sim_env[[devs_name]] <- array(0, dim = q_dim)
+    } else if(!identical(dim(sim_env[[devs_name]]), q_dim)) {
       stop(devs_name, " is [", paste(dim(sim_env[[devs_name]]), collapse = ", "), "] and ", prefix, "_q is [",
            paste(q_dim, collapse = ", "), "]. The deviations must sit on the same region, year, fleet and ",
            "replicate grid as the catchability they scale.")
+    }
 
   } # end prefix loop
 
@@ -164,7 +183,10 @@ Setup_sim_env <- function(sim_list) {
   draw_sim_idx_mvn(sim_env)
 
   # the conditioning years reproduce the fit's reported catchability, so a dsem does not rewrite them
-  q_devs_cond <- stats::setNames(lapply(q_dev_par_names(), function(name) sim_env[[name]]), q_dev_par_names())
+  q_devs_cond <- list(
+    ln_fish_q_devs = sim_env$ln_fish_q_devs, # fishery
+    ln_srv_q_devs = sim_env$ln_srv_q_devs # survey
+  )
   if(!is.null(sim_env$dsem_model)) draw_dsem_sim(sim_env)
   n_cond_q <- as.integer(if(is.null(sim_env$n_cond_yrs)) 0 else sim_env$n_cond_yrs)
   for(name in names(q_devs_cond)) {
@@ -178,8 +200,11 @@ Setup_sim_env <- function(sim_list) {
   # message treatment of dsem linked rec devs and how impacts init age devs
   if(is.null(sim_env$ln_InitDevs_input) && !is.null(sim_env$ln_sigmaR)) {
     init_sd <- exp(as.vector(sim_env$ln_sigmaR[1,,]))
-    sd_text <- if(length(unique(signif(init_sd, 6))) == 1) signif(init_sd[1], 4)
-               else paste0(signif(min(init_sd), 4), " to ", signif(max(init_sd), 4))
+    if(length(unique(signif(init_sd, 6))) == 1) {
+      sd_text <- signif(init_sd[1], 4)
+    } else {
+      sd_text <- paste0(signif(min(init_sd), 4), " to ", signif(max(init_sd), 4))
+    }
     bc_pe <- if(is.null(sim_env$bias_correct_pe)) 1 else sim_env$bias_correct_pe
     rec_linked <- !is.null(sim_env$dsem_link_par) && any(sim_env$dsem_link_par == "ln_RecDevs")
     message("Setup_sim_env: ln_InitDevs_input is NULL, so every replicate draws its own initial age ",
@@ -211,7 +236,8 @@ Setup_sim_env <- function(sim_list) {
   if(sim_env$move_timing == 2 && is.null(sim_env$Mrate)) stop("move_timing == 2 (continuous movement) requires Mrate, the instantaneous rate matrix, in the simulation list.")
 
   return(sim_env)
-}
+
+} # end function
 
 #' Standard normals for one process, drawn once for every replicate
 #'

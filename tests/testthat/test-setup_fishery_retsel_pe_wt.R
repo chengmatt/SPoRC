@@ -29,7 +29,7 @@ test_that("retention process error controls default and reach the data list", {
 })
 
 test_that("a wrong length process error weight errors rather than becoming NA per fleet", {
-  # The message names the length rather than the value: a per-fleet setting given
+  # The message names the length rather than the value, since a per-fleet setting given
   # at the wrong length used to be reported as an unrecognized value.
   expect_error(build(fishsel = list(retsel_pe_wt = c(1, 1))),
                "retsel_pe_wt has 2 entries for 1 fleet")

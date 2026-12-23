@@ -1,4 +1,4 @@
-# catch_to_F_om on an operating model with two populations in two regions: the F it solves takes the target catch
+# catch_to_F_om on an operating model with two populations in two regions, where the F it solves takes the target catch
 # by region once the year is run, with both populations contributing. Relative catch within 1e-6.
 
 library(SPoRC)

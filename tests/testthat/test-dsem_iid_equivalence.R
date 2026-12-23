@@ -39,7 +39,7 @@ expect_same_jnll <- function(via, plain, moved, tolerance = 1e-8) {
   expect_equal(cv[others], cp[others], tolerance = tolerance)
 }
 
-# sd lines for a set of series, each fixed at one value: "name <-> name, 0, NA, value"
+# sd lines for a set of series, each fixed at one value, "name <-> name, 0, NA, value"
 sd_lines <- function(series, sd) sprintf("%s <-> %s, 0, NA, %.17g", series, series, sd)
 
 # pcod with the biological stage's arguments overridden, which is where growth is set up
@@ -78,7 +78,7 @@ test_that("dusky: an sd-only link on recruitment is the iid penalty, declared or
   sigmaR <- exp(plain$par$ln_sigmaR[2,1,1])
   base <- value_of(plain)
 
-  # not declared: the rec module keeps iid, and the link switches its penalty off cell by cell
+  # not declared, so the rec module keeps iid, and the link switches its penalty off cell by cell
   linked <- suppressMessages(Setup_Mod_DSEM(plain, sd_lines("rec", sigmaR), dsem_data = NULL, dsem_processes = "rec"))
   expect_length(linked$par$dsem_beta, 0) # a fixed sd line leaves no dsem parameter behind
   expect_length(linked$par$ln_dsem_sd, 0)
@@ -87,7 +87,7 @@ test_that("dusky: an sd-only link on recruitment is the iid penalty, declared or
   expect_same_jnll(via, base, moved = "Rec_nLL")
   expect_equal(via$gr, base$gr, tolerance = 1e-6) # same parameters in the same order, so the gradients match too
 
-  # declared: ln_sigmaR is read by nothing, the arrows' sd line stands in for it
+  # declared, so ln_sigmaR is read by nothing, the arrows' sd line stands in for it
   declared <- dusky_built_with(rec = list(RecDevs_model = "dsem"))
   declared$par$ln_RecDevs <- plain$par$ln_RecDevs
   expect_error(fit_model(declared$data, declared$par, declared$map, do_optim = FALSE, silent = TRUE), "no dsem was set up")
@@ -96,7 +96,7 @@ test_that("dusky: an sd-only link on recruitment is the iid penalty, declared or
   expect_same_jnll(via_decl, base, moved = "Rec_nLL")
   expect_equal(via_decl$gr, base$gr, tolerance = 1e-6)
 
-  # the sd line really is what is read: moving ln_sigmaR changes nothing, moving the line does
+  # the sd line really is what is read, since moving ln_sigmaR changes nothing, moving the line does
   other <- linked_decl
   other$par$ln_sigmaR[] <- log(99)
   expect_equal(value_of(other)$fn, via_decl$fn)
@@ -107,7 +107,7 @@ test_that("dusky: an sd-only link on recruitment is the iid penalty, declared or
 
 test_that("dusky: estimating the sd through the arrows or through ln_sigmaR is the same objective", {
 
-  # plain iid with sigmaR free. the array is [2, pop, region]: row 2 is read by the recruitment penalty and
+  # plain iid with sigmaR free. the array is [2, pop, region], where row 2 is read by the recruitment penalty and
   # row 1 by the initial age deviations. the arrows' sd line stands in for both, so tie both rows to one parameter
   plain <- dusky_built_with()
   plain$map$ln_sigmaR <- factor(c(1, 1))
@@ -196,7 +196,7 @@ test_that("three regions: sd lines on every recruitment series are the iid penal
   linked_decl <- suppressMessages(Setup_Mod_DSEM(declared, sd_lines(series, sigmaR), dsem_data = NULL))
   expect_same_jnll(value_of(linked_decl), base, moved = "Rec_nLL")
 
-  # one region linked, two left alone: the penalty stays on the other two and the total still agrees
+  # one region linked, two left alone, so the penalty stays on the other two and the total still agrees
   one <- suppressMessages(Setup_Mod_DSEM(plain, sd_lines(series[2], sigmaR), dsem_data = NULL, dsem_processes = "rec"))
   via_one <- value_of(one)
   expect_equal(via_one$fn, base$fn, tolerance = 1e-8)
@@ -226,7 +226,7 @@ test_that("three regions: sd lines on every movement series are the movement pen
   expect_equal(linked$data$dsem_link_par, rep("move_devs", length(series)))
   expect_same_jnll(value_of(linked), base, moved = "Movement_nLL")
 
-  # declared: move_year_re = "dsem" gives every cell of every surface to the arrows
+  # declared, so move_year_re = "dsem" gives every cell of every surface to the arrows
   declared <- suppressMessages(sweep_input(move = utils::modifyList(move, list(move_year_re = "dsem", move_age_re = "none", move_sex_re = "none"))))
   declared$par$move_devs <- plain$par$move_devs
   expect_equal(declared$data$dsem_declared, "move")
@@ -243,7 +243,7 @@ test_that("dusky: the arrows give the random walk and AR1 recruitment densities"
   # a linked recruitment series takes its density from the arrows outright and cannot be paired
   # with a native walk or ar1, so each route is built on its own model.
   #
-  # the rest of the objective differs for a reason: the initial age deviations read sigmaR
+  # the rest of the objective differs for a reason, since the initial age deviations read sigmaR
   # on one side and the arrows' sd line on the other
   devs <- local({ set.seed(7); cumsum(stats::rnorm(length(dusky_built_with()$par$ln_RecDevs), 0, 0.3)) })
   sigmaR <- exp(dusky_built_with()$par$ln_sigmaR[2,1,1])
@@ -316,7 +316,7 @@ test_that("pcod: sd lines on the time-varying growth parameters are the iid grow
   swapped <- suppressMessages(Setup_Mod_DSEM(plain, sd_lines(series, rev(sds)), dsem_data = NULL, dsem_processes = "growth"))
   expect_false(isTRUE(all.equal(value_of(swapped)$fn, base$fn)))
 
-  # declared: the growth codes stay on iid, so blanking the map mirror is the only thing taking the penalty off
+  # declared, but the growth codes stay on iid, so blanking the map mirror is the only thing taking the penalty off
   declared <- pcod_built_with(list(growth_tv_years = every_yr, growth_tv_model = c(L1 = "dsem", K = "dsem")))
   declared$par$ln_growth_devs <- plain$par$ln_growth_devs
   expect_equal(declared$data$dsem_declared, "growth")
@@ -374,7 +374,7 @@ test_that("three regions: sd lines on the fishery catchability series are its de
   reversed <- suppressMessages(Setup_Mod_DSEM(plain, sd_lines(series, rev(sds)), dsem_data = NULL, dsem_processes = "fish_q"))
   expect_false(isTRUE(all.equal(value_of(reversed)$fn, base$fn)))
 
-  # declared: fish_q_model = "dsem" fixes the sd itself, and every fleet owes its series
+  # declared, so fish_q_model = "dsem" fixes the sd itself, and every fleet owes its series
   declared <- q_devs_at(q_built_with("dsem", "iid"))
   expect_equal(declared$data$dsem_declared, "fish_q")
   expect_error(suppressMessages(Setup_Mod_DSEM(declared, sd_lines(series[-1], sds[-1]), dsem_data = NULL)), series[1], fixed = TRUE)

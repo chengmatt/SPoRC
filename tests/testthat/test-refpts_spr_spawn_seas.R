@@ -5,7 +5,7 @@
 # the penultimate age and the plus group advance only when spawning is past season one.
 #
 # Checked against a cohort tracked forward season by season. Two conventions are shared rather than
-# rederived: a season's F applies whole, and the plus group accumulates on annual rates.
+# rederived, so a season's F applies whole, and the plus group accumulates on annual rates.
 
 spr_data <- function(
   spawn_seas,

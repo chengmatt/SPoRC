@@ -1,4 +1,4 @@
-# The correlation matrices behind the logistic normal: AR1 over bins, a constant correlation, and
+# The correlation matrices behind the logistic normal, i.e. AR1 over bins, a constant correlation, and
 # the covariance each composition likelihood builds from them.
 
 library(testthat)
@@ -12,7 +12,7 @@ test_that("AR(1) and logistic-normal covariance utilities produce correct output
     expect_equal(dim(mat), c(4, 4))
     # diagonal should be 1 (rho^0)
     expect_equal(diag(mat), rep(1, 4))
-    # off-diagonals: lag-1 = 0.5, lag-2 = 0.25, lag-3 = 0.125
+    # off-diagonals are lag-1 = 0.5, lag-2 = 0.25, lag-3 = 0.125
     expect_equal(mat[1, 2], 0.5)
     expect_equal(mat[1, 3], 0.25)
     expect_equal(mat[1, 4], 0.125)

@@ -225,7 +225,7 @@ build_bsai_nork_input <- function(dat) {
 
 #' Set every parameter to the assessment's maximum likelihood estimate
 #'
-#' Two blocks here need converting rather than assigning: the recruitment bias correction
+#' Two blocks here need converting rather than assigning, i.e. the recruitment bias correction
 #' and the initial age structure.
 seed_bsai_nork_mle <- function(input_list, dat) {
 

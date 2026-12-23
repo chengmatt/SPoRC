@@ -18,8 +18,9 @@ run_internal_tag_osa(
 \item{data}{Data list used to build \code{model}.}
 
 \item{osa_method}{\code{RTMB::oneStepPredict} method (default = \code{NULL}, which uses
-\code{"oneStepGeneric"}, since tag recoveries are counts). See
-\code{\link{validate_osa_method}} for the allowed values.}
+the method from \code{\link{osa_discrete_method}} for recovery compositions and
+\code{"oneStepGeneric"} for recovery counts). See \code{\link{validate_osa_method}}
+for the allowed values.}
 
 \item{parallel}{Whether to compute OSA residuals in parallel (default = \code{FALSE}).}
 

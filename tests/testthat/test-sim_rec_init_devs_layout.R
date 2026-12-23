@@ -1,4 +1,4 @@
-# Checks InitDevs_type and InitDevs_ages in Setup_Sim_Rec: the older form builds the same operating model,
+# Checks InitDevs_type and InitDevs_ages in Setup_Sim_Rec, where the older form builds the same operating model,
 # "equil" is zero deviations, "no_plus" and shared ages change only the ages they name, and the guard rails stop.
 
 init_layout_sim <- function(n_sims = 3, n_ages = 6, n_sexes = 1, init_age_strc = 1, seed = 11, simulate = TRUE, ...) {

@@ -1,4 +1,4 @@
-# The rule the whole feature rests on: fitting some of a data source's observed bins has to give
+# The rule the whole feature rests on, where fitting some of a data source's observed bins has to give
 # exactly the likelihood of passing in only those bins, renormalized within them. That holds for
 # every composition type and for lengths as well as ages.
 

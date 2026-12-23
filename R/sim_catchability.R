@@ -37,11 +37,11 @@
 #' @param srv_q_rho AR1 correlation of the survey catchability deviations, natural scale,
 #'   dimensioned as \code{sigma_srv_q} (default = \code{0}). Only read under \code{"ar1"}.
 #' @param fish_q_rw_init_sigma Sd the estimation model gives the first estimated year of a
-#'   fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NA}). When
-#'   supplied, that year keeps each replicate's own deviation. Under \code{NA}, it is
+#'   fishery random walk (\code{fish_q_rw_init_sigma} there) (default = \code{NULL}). When
+#'   supplied, that year keeps each replicate's own deviation. Under \code{NULL}, it is
 #'   drawn from zero at the random walk sd.
 #' @param srv_q_rw_init_sigma Sd the estimation model gives the first estimated year of a
-#'   survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NA}).
+#'   survey random walk, as \code{fish_q_rw_init_sigma} (default = \code{NULL}).
 #'
 #' @return Updated \code{sim_list} with the catchability deviation settings.
 #'
@@ -53,8 +53,8 @@ Setup_Sim_q_devs <- function(sim_list,
                              sigma_srv_q = 0,
                              fish_q_rho = 0,
                              srv_q_rho = 0,
-                             fish_q_rw_init_sigma = NA,
-                             srv_q_rw_init_sigma = NA) {
+                             fish_q_rw_init_sigma = NULL,
+                             srv_q_rw_init_sigma = NULL) {
 
   forms <- c("none", "iid", "rw", "ar1", "dsem") # catchability forms
 
@@ -76,9 +76,10 @@ Setup_Sim_q_devs <- function(sim_list,
     # put stuff into sim list, one value per region and fleet or one per replicate as well
     dims <- c(sim_list$n_regions, n_fleets)
     for(x in list(sigma, rho)) {
-      if(length(dim(x)) == 3 && !identical(as.numeric(dim(x)), as.numeric(c(dims, sim_list$n_sims))))
+      if(length(dim(x)) == 3 && !identical(as.numeric(dim(x)), as.numeric(c(dims, sim_list$n_sims)))) {
         stop("A per-replicate ", prefix, " catchability sigma or rho must be [n_regions, n_fleets, n_sims] = [", paste(c(dims, sim_list$n_sims), collapse = ", "), "].")
-    }
+      }
+    } # end x loop
     sim_list[[paste0(prefix, "_q_model")]] <- match(model, forms)
     sim_list[[paste0("sigma_", prefix, "_q")]] <- if(length(dim(sigma)) == 3) sigma else array(sigma, dim = dims)
     sim_list[[paste0(prefix, "_q_rho")]] <- if(length(dim(rho)) == 3) rho else array(rho, dim = dims)
@@ -88,10 +89,11 @@ Setup_Sim_q_devs <- function(sim_list,
 
   # the conditioning years take catchability from the fit's own values, so no process error is drawn there
   n_cond <- as.integer(if(is.null(sim_list$n_cond_yrs)) 0 else sim_list$n_cond_yrs)
-  if(isTRUE(n_cond >= sim_list$n_yrs) && any(c(sim_list$fish_q_model, sim_list$srv_q_model) > 1))
+  if(isTRUE(n_cond >= sim_list$n_yrs) && any(c(sim_list$fish_q_model, sim_list$srv_q_model) > 1)) {
     stop("Every one of the ", sim_list$n_yrs, " operating model years is a conditioning year, where catchability ",
          "is read from the fit, so a catchability process error would never be drawn. Run the operating model ",
          "past the conditioning years, or leave the q models at 'none'.")
+  }
 
   return(sim_list)
 
@@ -125,7 +127,9 @@ split_reported_q <- function(rep_q, ln_q, q_blocks, q_type = NULL) {
 
   for(f in 1:n_fleets) {
     if(q_type[f] != 0) next
-    for(r in 1:n_regions) q_mean[r,,f] <- exp(ln_q[r,q_blocks[r,,f],f])
+    for(r in 1:n_regions) {
+      q_mean[r,,f] <- exp(ln_q[r,q_blocks[r,,f],f])
+    } # end r loop
   } # end f loop
 
   devs <- log(rep_q) - log(q_mean)
@@ -238,10 +242,16 @@ draw_sim_q_devs <- function(sim, sim_env) {
           if(q_model[f] %in% c(1, 5)) { devs[y] <- 0; next } # no innovation of its own to draw
           if(!is_est[y]) next # fixed in the fit, so it keeps the fit's value
           if(q_model[f] == 3 && y == first_est && diffuse_start) next # a diffuse first year keeps the replicate's own value
-          dev_mu <- if(q_model[f] == 2 || y == first_est) 0 else if(q_model[f] == 3) devs[y - 1] else rho[r,f] * devs[y - 1]
+          if(q_model[f] == 2 || y == first_est) {
+            dev_mu <- 0
+          } else if(q_model[f] == 3) {
+            dev_mu <- devs[y - 1]
+          } else {
+            dev_mu <- rho[r,f] * devs[y - 1]
+          }
           dev_sd <- if(q_model[f] == 4 && y == first_est) sigma[r,f] / sqrt(1 - rho[r,f]^2) else sigma[r,f] # an ar1 starts at its stationary spread
-          z <- if(is.null(q_z)) stats::rnorm(1) else q_z[r,y,f,sim] # drawn here on an environment Setup_sim_env did not build
-          devs[y] <- dev_mu + dev_sd * z
+          std_dev <- if(is.null(q_z)) stats::rnorm(1) else q_z[r,y,f,sim] # drawn here on an environment Setup_sim_env did not build
+          devs[y] <- dev_mu + dev_sd * std_dev
         } # end y loop
 
         sim_env[[devs_name]][r,,f,sim] <- devs

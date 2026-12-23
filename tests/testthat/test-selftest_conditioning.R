@@ -1,4 +1,4 @@
-# A conditioning period reproduces the fit: the self test over all its years, the closed loop over the
+# A conditioning period reproduces the fit, i.e. the self test over all its years, the closed loop over the
 # fitted ones with the projection still drawn. What conditioning does to a drawn dsem series is checked
 # in test-dsem_sim_derived.R.
 

@@ -149,7 +149,7 @@ test_that("Get_Fdev_PE_loglik handles multi-year gaps via the closed-form margin
 
   d <- 7 - 3 # elapsed gap between the last active year (3) and the next (7)
 
-  # random walk: variance inflates linearly with the elapsed gap
+  # random walk, where variance inflates linearly with the elapsed gap
   got_rw <- SPoRC:::Get_Fdev_PE_loglik(
     PE_model = 2,
     ln_sigmaF = ln_sigmaF,
@@ -160,7 +160,7 @@ test_that("Get_Fdev_PE_loglik handles multi-year gaps via the closed-form margin
   expected_rw_y7 <- -dnorm(ln_F_devs[1,7,1,1], ln_F_devs[1,3,1,1], sigma * sqrt(d), log = TRUE)
   expect_equal(got_rw[1,7,1,1], expected_rw_y7, tolerance = 1e-10)
 
-  # ar1: mean decays by rho^d, variance is sigma^2 * sum_{i=0}^{d-1} rho^(2i)
+  # ar1, where mean decays by rho^d, variance is sigma^2 * sum_{i=0}^{d-1} rho^(2i)
   got_ar1 <- SPoRC:::Get_Fdev_PE_loglik(
     PE_model = 3,
     ln_sigmaF = ln_sigmaF,

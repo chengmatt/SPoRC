@@ -14,10 +14,9 @@ check_fit_tape_settings(tape_config, tmb_config)
 \code{\link{fit_model}}.}
 }
 \value{
-\code{NULL}, invisibly. Stops on any name or value not allowed.
+\code{NULL}, invisibly. Stops if a name or value is not allowed.
 }
 \description{
-Checks \code{tape_config} and \code{tmb_config} before the model is built, so that a
-misspelled name or a bad value stops with an error naming the argument.
+Check the tape settings passed to fit_model
 }
 \keyword{internal}

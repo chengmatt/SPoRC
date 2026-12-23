@@ -1,6 +1,6 @@
 # Stage 3 of 3: post fit
 #
-# Stock-recruit Fmsy solvers, differing in what is kept common across space: single region, one global
+# Stock-recruit Fmsy solvers, differing in what is kept common across space, either single region, one global
 # F, or a local F per region. rec_model 0 has no curve at all and is rejected rather than folded in.
 
 # Equilibrium Recruitment ---------------------------------------------------
@@ -25,7 +25,7 @@ equil_rec_phi <- function(phi, phi0, R0, h, rec_model) {
   } else {
     R0 * ((4 * h * phi) - (1 - h) * phi0) / ((5 * h - 1) * phi)
   }
-}
+} # end function
 
 #' Equilibrium recruitment from spawning biomass
 #'
@@ -46,7 +46,7 @@ equil_rec_ssb <- function(S, S0, R0, h, rec_model) {
   } else {
     (4 * h * R0 * S) / ((1 - h) * S0 + (5 * h - 1) * S)
   }
-}
+} # end function
 
 #' Derivative of equilibrium recruitment with respect to spawning biomass
 #'
@@ -63,7 +63,7 @@ equil_rec_ssb_deriv <- function(S, S0, R0, h, rec_model) {
   } else {
     (4 * h * R0 * (1 - h) * S0) / ((1 - h) * S0 + (5 * h - 1) * S)^2
   }
-}
+} # end function
 
 # Single Region MSY ---------------------------------------------------------
 
@@ -122,7 +122,8 @@ single_region_Fmsy <- function(pars,
   RTMB::REPORT(CAA)
 
   return(out$obj_fun)
-}
+
+} # end function
 
 #' Quantities behind \code{\link{single_region_Fmsy}} at one trial fishing mortality
 #'
@@ -166,7 +167,9 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
   landed_fleets = which(is_discard_fleet == 0) # figure out discard fleets
 
   # initialize recruits
-  for(p in 1:n_pop) Nspr[,p,1] = sex_ratio_f[p] * rec_seas_prop[p,1]
+  for(p in 1:n_pop) {
+    Nspr[,p,1] = sex_ratio_f[p] * rec_seas_prop[p,1]
+  } # end p loop
 
   for(p in 1:n_pop) {
     for(j in 2:(n_ages - 1)) {
@@ -227,8 +230,8 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
       Z_seas = natmort[p,seas, n_ages - 1] * seasdur[seas] + F_seas
       CAA[p, seas, n_ages - 1] = tmp_fished_caa_p * (landed_F_seas / Z_seas) * (1 - exp(-Z_seas))
       tmp_fished_caa_p = tmp_fished_caa_p * exp(-Z_seas)
-    }
-  }
+    } # end seas loop
+  } # end p loop
 
   # Spawning season stuff
   if(spawn_seas > 1) {
@@ -239,8 +242,8 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
         tmp_unfished[p] = tmp_unfished[p] * exp(-M_seas)
         tmp_fished[p] = tmp_fished[p] * exp(-(sum(F_fract_flt[seas,] * Fmsy * fish_sel[p, seas, n_ages - 1,] * ret_sel[p, seas, n_ages - 1, ]) +
                                               sum(F_fract_flt[seas,] * Fmsy * fish_sel[p, seas, n_ages - 1,]  * (1 - ret_sel[p, seas, n_ages - 1, ]) * dmr[seas,]) + M_seas))
-      }
-    }
+      } # end seas loop
+    } # end p loop
   }
 
   # Get spawning biomass after mortality decrement
@@ -251,7 +254,7 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
       exp(-t_spawn * (natmort[p,spawn_seas,n_ages - 1] * seasdur[spawn_seas] +
                         sum(F_fract_flt[spawn_seas,] * Fmsy * fish_sel[p, spawn_seas, n_ages - 1,] * ret_sel[p, spawn_seas, n_ages - 1, ]) +
                         sum(F_fract_flt[spawn_seas,] * Fmsy * fish_sel[p, spawn_seas, n_ages - 1,] * (1 - ret_sel[p, spawn_seas, n_ages - 1, ]) * dmr[spawn_seas, ])))
-  }
+  } # end p loop
 
   # Plus group (scalar, no movement)
   for(p in 1:n_pop) {
@@ -262,12 +265,12 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
         sum(F_fract_flt[seas, ] * Fmsy * fish_sel[p,seas,n_ages - 1, ] * (1 - ret_sel[p,seas,n_ages - 1,]) * dmr[seas,])
       F_annual_plus = F_annual_plus + sum(F_fract_flt[seas,] * Fmsy * fish_sel[p,seas,n_ages,] * ret_sel[p,seas,n_ages,]) +
         sum(F_fract_flt[seas, ] * Fmsy * fish_sel[p,seas,n_ages, ] * (1 - ret_sel[p,seas,n_ages,]) * dmr[seas,])
-    }
+    } # end seas loop
     M_penult = natmort_annual[p, n_ages - 1]
     M_plus = natmort_annual[p, n_ages]
     Nspr[1, p, n_ages] = Nspr[1, p, n_ages - 1] * exp(-M_penult) / (1 - exp(-M_plus))
     Nspr[2, p, n_ages] = Nspr[2, p, n_ages - 1] * exp(-(M_penult + F_annual_penult)) / (1 - exp(-(M_plus + F_annual_plus)))
-  }
+  } # end p loop
 
   # Plus group catch
   tmp_unfished = Nspr[1,, n_ages]
@@ -283,8 +286,8 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
       Z_seas = natmort[p,seas, n_ages] * seasdur[seas] + F_seas
       CAA[p, seas, n_ages] = tmp_fished_caa_p * (landed_F_seas / Z_seas) * (1 - exp(-Z_seas))
       tmp_fished_caa_p = tmp_fished_caa_p * exp(-Z_seas)
-    }
-  }
+    } # end seas loop
+  } # end p loop
 
   # Advance plus group to spawning season
   if(spawn_seas > 1) {
@@ -295,8 +298,8 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
                                                 sum(F_fract_flt[seas,] * Fmsy * fish_sel[p, seas, n_ages,] * ret_sel[p, seas, n_ages,]) +
                                                 sum(F_fract_flt[seas,] * Fmsy * fish_sel[p, seas, n_ages,] * (1 - ret_sel[p, seas, n_ages,]) * dmr[seas,])
                                               ))
-      }
-    }
+      } # end seas loop
+    } # end p loop
   }
 
   for(p in 1:n_pop) {
@@ -307,7 +310,7 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
                         sum(F_fract_flt[spawn_seas,] * Fmsy * fish_sel[p, spawn_seas, n_ages,] * ret_sel[p, spawn_seas, n_ages, ]) +
                         sum(F_fract_flt[spawn_seas,] * Fmsy * fish_sel[p, spawn_seas, n_ages,] * (1 - ret_sel[p, spawn_seas, n_ages, ]) * dmr[spawn_seas, ])
                       ))
-  }
+  } # end p loop
 
   # Get effective SB after straying
   effective_SB = array(0, n_pop)
@@ -319,18 +322,20 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
   for(p2 in 1:n_pop) {
     r <- natal_region[p2]
     for(p in 1:n_pop) {
-      sc <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
-      effective_SB[p2]  <- effective_SB[p2]  + sc * SB[p]
-      effective_SB0[p2] <- effective_SB0[p2] + sc * SB0[p]
-    }
-  }
+      stray_scale <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
+      effective_SB[p2]  <- effective_SB[p2]  + stray_scale * SB[p]
+      effective_SB0[p2] <- effective_SB0[p2] + stray_scale * SB0[p]
+    } # end p loop
+  } # end p2 loop
 
   # Equilibrium recruitment
   Req = equil_rec_phi(effective_SB, effective_SB0, R0, h, rec_model)
 
   # Yield calculations
   Yield = array(0, dim = c(n_pop))
-  for(p in 1:n_pop) Yield[p] = sum(CAA[p,,] * WAA[p,,]) * Req[p]
+  for(p in 1:n_pop) {
+    Yield[p] = sum(CAA[p,,] * WAA[p,,]) * Req[p]
+  } # end p loop
   obj_fun = -sum(Yield)
   return(list(obj_fun = obj_fun,
               SB_age = SB_age,
@@ -343,7 +348,8 @@ single_region_Fmsy_quantities <- function(log_Fmsy,
               Yield = Yield,
               Req = Req,
               CAA = CAA))
-}
+
+} # end function
 
 # Global MSY ----------------------------------------------------------------
 
@@ -401,7 +407,8 @@ global_Fmsy <- function(pars,
   RTMB::REPORT(SPR)
 
   return(out$obj_fun)
-}
+
+} # end function
 
 #' Quantities behind \code{\link{global_Fmsy}} at one trial fishing mortality
 #'
@@ -436,34 +443,39 @@ global_Fmsy_quantities <- function(log_Fmsy,
                           "MSY reference points need rec_model 1 (Beverton-Holt) or 2 (Ricker); use SPR reference points instead.",
                           call. = FALSE)
 
+  # the steps, each season one step unless it is split (move_steps, laid out like Mrate)
+  move_steps = data$move_steps
+  if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+  ks_spawn = which(move_steps$seas == spawn_seas) # the spawning season's steps
+
   # exponentitate reference points to "estimate"
   Fmsy = exp(log_Fmsy)
 
   # Helper to get retained F by region for a given (age, season)
   ret_F_by_region <- function(age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1 ,, seas, age, f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1 ,, seas, age, f]
+    } # end f loop
+    return(F_region)
   }
 
   # Helper to get discarded F by region for a given (age, season)
   disc_F_by_region <- function(age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * (1 - ret_sel[1 ,, seas, age, f]) * dmr[,seas,f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * (1 - ret_sel[1 ,, seas, age, f]) * dmr[,seas,f]
+    } # end f loop
+    return(F_region)
   }
 
   # get landed F
   landed_F_by_region <- function(age, seas, is_discard_fleet) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      if(is_discard_fleet[f] == 0)  Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
-    }
-    Fr
+      if(is_discard_fleet[f] == 0)  F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
+    } # end f loop
+    return(F_region)
   }
 
   SB_age = Nspr = array(0, dim = c(2, n_regions, n_ages)) # 2 slots in rows, for unfished, and fished at Fmsy
@@ -476,6 +488,7 @@ global_Fmsy_quantities <- function(log_Fmsy,
   ## Loop through ages
   for(j in 2:(n_ages - 1)) {
     for(seas in 1:n_seas) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
       # get mortality
       ret_F_seas = ret_F_by_region(j - 1, seas)
@@ -499,30 +512,30 @@ global_Fmsy_quantities <- function(log_Fmsy,
       ## movement operators for this age. ages that do not move get an identity transition and a
       ## zero generator, which leaves survival unchanged under every move_timing
       if(do_recruits_move == 1 || (do_recruits_move == 0 && j > 2)) {
-        Mv = Movement[,,seas, j - 1]
-        Qv = Mrate[,,seas, j - 1]
+        tmp_move = Movement[,,seas, j - 1]
+        tmp_rate = move_steps$Mrate[,,step_idx,j - 1]
       } else {
-        Mv = diag(n_regions)
-        Qv = matrix(0, n_regions, n_regions)
+        tmp_move = diag(n_regions)
+        tmp_rate = array(0, c(n_regions, n_regions, length(step_idx)))
       }
 
       ## Spawning biomass
       if(seas == spawn_seas) {
         # Propagate to the spawning point; movement and t_spawn mortality applied together
-        tmp_unfished_spawn = spawn_state(tmp_unfished, Mv, M_a_seas, Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub)
-        tmp_fished_spawn   = spawn_state(tmp_fished,   Mv, Z_seas,   Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+        tmp_unfished_spawn = spawn_state(tmp_unfished, tmp_move, M_a_seas, tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+        tmp_fished_spawn   = spawn_state(tmp_fished,   tmp_move, Z_seas,   tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
         SB_age[1,, j - 1] = tmp_unfished_spawn * WAA[, spawn_seas, j - 1] * MatAA[, spawn_seas, j - 1]
         SB_age[2,, j - 1] = tmp_fished_spawn * WAA[, spawn_seas, j - 1] * MatAA[, spawn_seas, j - 1]
       }
 
-      # catch-at-age, taken where the fish are during the season: post-movement under move_timing 0,
+      # catch-at-age, taken where the fish are during the season, so post-movement under move_timing 0,
       # pre-movement under 1. under continuous movement the spatial Baranov integral is used instead
-      CAA[,seas, j - 1] = catch_at_age(tmp_fished, Mv, Z_seas, Qv, seasdur[seas],
-                                       landed_F_seas, move_timing, expm_nsub = expm_nsub)
+      CAA[,seas, j - 1] = catch_at_age(tmp_fished, tmp_move, Z_seas, tmp_rate, seasdur[seas],
+                                       landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
       ## Movement, mortality and ageing
-      adv_unfished = advance_seas(tmp_unfished, Mv, M_a_seas, Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-      adv_fished   = advance_seas(tmp_fished,   Mv, Z_seas,   Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
+      adv_unfished = advance_seas(tmp_unfished, tmp_move, M_a_seas, tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+      adv_fished   = advance_seas(tmp_fished,   tmp_move, Z_seas,   tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
       if(seas < n_seas) { # Within season mortality
         Nspr[1,, j - 1] = adv_unfished
@@ -532,8 +545,8 @@ global_Fmsy_quantities <- function(log_Fmsy,
         Nspr[1,, j] = adv_unfished
         Nspr[2,, j] = adv_fished
       }
-    }
-  }
+    } # end seas loop
+  } # end j loop
 
   # Age n_ages-1 is now at start of year after the loop
   tmp_unfished = Nspr[1,,n_ages - 1]
@@ -543,21 +556,23 @@ global_Fmsy_quantities <- function(log_Fmsy,
   # season's catch comes from the fish still alive to be caught in it
   tmp_caa = tmp_fished
   for(seas in 1:n_seas) {
+    step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
     # Compute F and Z for this age/season
     ret_F_seas = ret_F_by_region(n_ages - 1, seas)
     disc_F_seas = disc_F_by_region(n_ages - 1, seas)
     landed_F_seas = landed_F_by_region(n_ages - 1, seas, is_discard_fleet)
     Z_seas = natmort[,seas,n_ages - 1] * seasdur[seas] + ret_F_seas + disc_F_seas
     CAA[,seas, n_ages - 1] = catch_at_age(tmp_caa, Movement[,,seas,n_ages - 1], Z_seas,
-                                          Mrate[,,seas,n_ages - 1], seasdur[seas],
-                                          landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                          move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas],
+                                          landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
     tmp_caa = advance_seas(tmp_caa, Movement[,,seas,n_ages - 1], Z_seas,
-                           Mrate[,,seas,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-  }
+                           move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+  } # end seas loop
 
   # advance into spawning season
   if(spawn_seas > 1) {
     for(seas in 1:(spawn_seas - 1)) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
       ret_F_seas = ret_F_by_region(n_ages - 1, seas)
       disc_F_seas = disc_F_by_region(n_ages - 1, seas)
@@ -566,9 +581,9 @@ global_Fmsy_quantities <- function(log_Fmsy,
 
       # Apply seasonal movement and mortality together, per move_timing
       tmp_unfished = advance_seas(tmp_unfished, Movement[,,seas,n_ages - 1], M_seas,
-                                  Mrate[,,seas,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                  move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
       tmp_fished = advance_seas(tmp_fished, Movement[,,seas,n_ages - 1], Z_seas,
-                                Mrate[,,seas,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
     } # end seas loop
   }
@@ -577,9 +592,9 @@ global_Fmsy_quantities <- function(log_Fmsy,
   Zu_spawn = natmort[,spawn_seas, n_ages - 1] * seasdur[spawn_seas]
   Zf_spawn = Zu_spawn + ret_F_by_region(n_ages - 1, spawn_seas) + disc_F_by_region(n_ages - 1, spawn_seas)
   tmp_unfished = spawn_state(tmp_unfished, Movement[,, spawn_seas, n_ages - 1], Zu_spawn,
-                             Mrate[,, spawn_seas, n_ages - 1], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                             move_steps$Mrate[,,ks_spawn,n_ages - 1], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
   tmp_fished   = spawn_state(tmp_fished, Movement[,, spawn_seas, n_ages - 1], Zf_spawn,
-                             Mrate[,, spawn_seas, n_ages - 1], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                             move_steps$Mrate[,,ks_spawn,n_ages - 1], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
   SB_age[1,, n_ages - 1] = tmp_unfished * WAA[, spawn_seas, n_ages - 1] * MatAA[, spawn_seas, n_ages - 1]
   SB_age[2,, n_ages - 1] = tmp_fished * WAA[, spawn_seas, n_ages - 1] * MatAA[, spawn_seas, n_ages - 1]
 
@@ -588,10 +603,10 @@ global_Fmsy_quantities <- function(log_Fmsy,
   for(seas in 1:n_seas) {
     F_penult[, seas] = ret_F_by_region(n_ages - 1, seas) + disc_F_by_region(n_ages - 1, seas)
     F_plus[, seas] = ret_F_by_region(n_ages, seas) + disc_F_by_region(n_ages, seas)
-  }
+  } # end seas loop
 
   ## Plus group analytical solution
-  Ts = build_plus_group_T(
+  tmp_trans = build_plus_group_T(
     M_penult = array(natmort[,, n_ages - 1], dim = c(n_regions, n_seas)),
     M_plus = array(natmort[,, n_ages], dim = c(n_regions, n_seas)),
     F_penult   = F_penult,
@@ -603,13 +618,16 @@ global_Fmsy_quantities <- function(log_Fmsy,
     seasdur = seasdur,
     Mrate_penult = array(Mrate[,,, n_ages - 1], dim = c(n_regions, n_regions, n_seas)),
     Mrate_plus   = array(Mrate[,,, n_ages], dim = c(n_regions, n_regions, n_seas)),
+    move_steps = list(seas = move_steps$seas, len = move_steps$len, # each step's rates
+      Mrate_penult = array(move_steps$Mrate[,,, n_ages - 1], dim = c(n_regions, n_regions, length(move_steps$len))),
+      Mrate_plus = array(move_steps$Mrate[,,, n_ages], dim = c(n_regions, n_regions, length(move_steps$len)))),
     move_timing = move_timing,
     expm_nsub = expm_nsub
   )
 
-  pg = solve_plus_group(Ts, Nspr[1,, n_ages - 1], Nspr[2,, n_ages - 1], n_regions)
-  Nspr[1,, n_ages] = pg$unfished
-  Nspr[2,, n_ages] = pg$fished
+  plus_group = solve_plus_group(tmp_trans, Nspr[1,, n_ages - 1], Nspr[2,, n_ages - 1], n_regions)
+  Nspr[1,, n_ages] = plus_group$unfished
+  Nspr[2,, n_ages] = plus_group$fished
 
   ## Plus group catch, then advance to spawning season
   tmp_unfished = Nspr[1,, n_ages]
@@ -618,20 +636,22 @@ global_Fmsy_quantities <- function(log_Fmsy,
   # Catch-at-age for plus group, taken from the survivors in each season
   tmp_caa = tmp_fished
   for(seas in 1:n_seas) {
+    step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
     ret_F_seas = ret_F_by_region(n_ages, seas)
     disc_F_seas = disc_F_by_region(n_ages, seas)
     landed_F_seas = landed_F_by_region(n_ages, seas, is_discard_fleet)
     Z_seas = natmort[,seas,n_ages] * seasdur[seas] + ret_F_seas + disc_F_seas
     CAA[,seas, n_ages] = catch_at_age(tmp_caa, Movement[,,seas,n_ages], Z_seas,
-                                      Mrate[,,seas,n_ages], seasdur[seas],
-                                      landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                      move_steps$Mrate[,,step_idx,n_ages], seasdur[seas],
+                                      landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
     tmp_caa = advance_seas(tmp_caa, Movement[,,seas,n_ages], Z_seas,
-                           Mrate[,,seas,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-  }
+                           move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+  } # end seas loop
 
 
   if(spawn_seas > 1) {
     for(seas in 1:(spawn_seas - 1)) {
+      step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
       # get mortality
       M_seas = natmort[,seas,n_ages] * seasdur[seas]
@@ -641,9 +661,9 @@ global_Fmsy_quantities <- function(log_Fmsy,
 
       # Apply seasonal movement and mortality together, per move_timing
       tmp_unfished = advance_seas(tmp_unfished, Movement[,,seas,n_ages], M_seas,
-                                  Mrate[,,seas,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                  move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
       tmp_fished = advance_seas(tmp_fished, Movement[,,seas,n_ages], Z_seas,
-                                Mrate[,,seas,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
     } # end seas loop
   }
@@ -652,9 +672,9 @@ global_Fmsy_quantities <- function(log_Fmsy,
   Zu_spawn_plus = natmort[,spawn_seas, n_ages] * seasdur[spawn_seas]
   Zf_spawn_plus = Zu_spawn_plus + ret_F_by_region(n_ages, spawn_seas) + disc_F_by_region(n_ages, spawn_seas)
   tmp_unfished = spawn_state(tmp_unfished, Movement[,, spawn_seas, n_ages], Zu_spawn_plus,
-                             Mrate[,, spawn_seas, n_ages], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                             move_steps$Mrate[,,ks_spawn,n_ages], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
   tmp_fished   = spawn_state(tmp_fished, Movement[,, spawn_seas, n_ages], Zf_spawn_plus,
-                             Mrate[,, spawn_seas, n_ages], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                             move_steps$Mrate[,,ks_spawn,n_ages], seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
   SB_age[1,, n_ages] = tmp_unfished * WAA[, spawn_seas, n_ages] * MatAA[, spawn_seas, n_ages]
   SB_age[2,, n_ages] = tmp_fished * WAA[, spawn_seas, n_ages] * MatAA[, spawn_seas, n_ages]
 
@@ -682,7 +702,8 @@ global_Fmsy_quantities <- function(log_Fmsy,
               Yield_r = Yield_r,
               Req = Req,
               SPR = SPR))
-}
+
+} # end function
 
 # Local MSY, Single Population ----------------------------------------------
 
@@ -720,6 +741,7 @@ local_Fmsy_sglpop <- function(pars,
                                 data
 ) {
 
+  # equilibrium quantities at this Fmsy
   out <- local_Fmsy_sglpop_quantities(pars$log_Fmsy, data)
 
   Fmsy <- out$Fmsy
@@ -751,7 +773,8 @@ local_Fmsy_sglpop <- function(pars,
   RTMB::REPORT(SB0)
 
   return(out$obj_fun)
-}
+
+} # end function
 
 #' Quantities behind \code{\link{local_Fmsy_sglpop}} at one trial fishing mortality
 #'
@@ -786,34 +809,39 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
                           "MSY reference points need rec_model 1 (Beverton-Holt) or 2 (Ricker); use SPR reference points instead.",
                           call. = FALSE)
 
+  # the steps, each season one step unless it is split (move_steps, laid out like Mrate)
+  move_steps = data$move_steps
+  if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+  ks_spawn = which(move_steps$seas == spawn_seas) # the spawning season's steps
+
   # exponentitate reference points
   Fmsy = exp(log_Fmsy)
 
   # helper function to get f by region for a given age and season (retained)
   ret_F_by_region <- function(age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
+    } # end f loop
+    return(F_region)
   }
 
   # helper function to get f by region (discarded)
   disc_F_by_region <- function(age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * (1 - ret_sel[1,,seas, age, f]) * dmr[,seas, f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * (1 - ret_sel[1,,seas, age, f]) * dmr[,seas, f]
+    } # end f loop
+    return(F_region)
   }
 
   # get landed F
   landed_F_by_region <- function(age, seas, is_discard_fleet) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      if(is_discard_fleet[f] == 0)  Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
-    }
-    Fr
+      if(is_discard_fleet[f] == 0)  F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[1, , seas, age, f] * ret_sel[1,,seas, age, f]
+    } # end f loop
+    return(F_region)
   }
 
   # set up containers
@@ -826,14 +854,18 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
   # Set up the initial recruits (1 recruit per origin area on the diagonal)
   for(o in 1:n_regions) {
     for(d in 1:n_regions) {
-      if(o == d) Nspr[1,o,d,1] = Nspr[2,o,d,1] = sex_ratio_f[o] * rec_seas_prop[1]
-      else Nspr[1,o,d,1] = Nspr[2,o,d,1] = 0
+      if(o == d) {
+        Nspr[1,o,d,1] = Nspr[2,o,d,1] = sex_ratio_f[o] * rec_seas_prop[1]
+      } else {
+        Nspr[1,o,d,1] = Nspr[2,o,d,1] = 0
+      }
     } # end d loop
   } # end o loop
 
   ## Loop through ages
   for(j in 2:(n_ages - 1)) {
     for(seas in 1:n_seas) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
       for(o in 1:n_regions) {
 
         # get mortality
@@ -856,28 +888,28 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
         ## Movement operators for this age. Ages that do not move get an identity
         ## transition and a zero generator, leaving survival unchanged under every timing.
         if(do_recruits_move == 1 || (do_recruits_move == 0 && j > 2)) {
-          Mv = Movement[,,seas, j - 1]
-          Qv = Mrate[,,seas, j - 1]
+          tmp_move = Movement[,,seas, j - 1]
+          tmp_rate = move_steps$Mrate[,,step_idx,j - 1]
         } else {
-          Mv = diag(n_regions)
-          Qv = matrix(0, n_regions, n_regions)
+          tmp_move = diag(n_regions)
+          tmp_rate = array(0, c(n_regions, n_regions, length(step_idx)))
         }
 
         ## Spawning biomass; movement and t_spawn mortality applied together
         if(seas == spawn_seas) {
-          tmp_unfished_spawn = spawn_state(tmp_unfished, Mv, M_seas, Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub)
-          tmp_fished_spawn   = spawn_state(tmp_fished,   Mv, Z_seas, Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+          tmp_unfished_spawn = spawn_state(tmp_unfished, tmp_move, M_seas, tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+          tmp_fished_spawn   = spawn_state(tmp_fished,   tmp_move, Z_seas, tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
           SB_age[1, o,, j - 1] = tmp_unfished_spawn * WAA[, spawn_seas, j - 1] * MatAA[, spawn_seas, j - 1]
           SB_age[2, o,, j - 1] = tmp_fished_spawn   * WAA[, spawn_seas, j - 1] * MatAA[, spawn_seas, j - 1]
         }
 
         # Catch-at-age, taken where the fish are during the season per move_timing
-        CAA[o,, seas, j - 1] = catch_at_age(tmp_fished, Mv, Z_seas, Qv, seasdur[seas],
-                                            landed_F_seas, move_timing, expm_nsub = expm_nsub)
+        CAA[o,, seas, j - 1] = catch_at_age(tmp_fished, tmp_move, Z_seas, tmp_rate, seasdur[seas],
+                                            landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
         ## Movement, mortality and ageing
-        adv_unfished = advance_seas(tmp_unfished, Mv, M_seas, Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-        adv_fished   = advance_seas(tmp_fished,   Mv, Z_seas, Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
+        adv_unfished = advance_seas(tmp_unfished, tmp_move, M_seas, tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+        adv_fished   = advance_seas(tmp_fished,   tmp_move, Z_seas, tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
         if(seas < n_seas) { # Within season mortality
           Nspr[1, o,, j - 1] = adv_unfished
@@ -901,21 +933,23 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
     # season, so each season's catch comes from the fish still alive to be caught in it
     tmp_caa = tmp_fished[o,]
     for(seas in 1:n_seas) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
       ret_F_seas = ret_F_by_region(n_ages - 1, seas)
       disc_F_seas = disc_F_by_region(n_ages - 1, seas)
       landed_F_seas = landed_F_by_region(n_ages - 1, seas, is_discard_fleet)
       Z_seas = natmort[,seas, n_ages - 1] * seasdur[seas] + ret_F_seas + disc_F_seas
       CAA[o,, seas, n_ages - 1] = catch_at_age(tmp_caa, Movement[,,seas, n_ages - 1], Z_seas,
-                                               Mrate[,,seas, n_ages - 1], seasdur[seas],
-                                               landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                               move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas],
+                                               landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
       tmp_caa = advance_seas(tmp_caa, Movement[,,seas, n_ages - 1], Z_seas,
-                             Mrate[,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-    }
-  }
+                             move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+    } # end seas loop
+  } # end o loop
 
   if(spawn_seas > 1) {
     for(o in 1:n_regions) {
       for(seas in 1:(spawn_seas - 1)) {
+        step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
         # get mortality
         M_seas = natmort[,seas, n_ages - 1] * seasdur[seas]
@@ -924,10 +958,10 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
 
         # Apply seasonal movement and mortality together, per move_timing
         tmp_unfished[o,] = advance_seas(tmp_unfished[o,], Movement[,,seas, n_ages - 1], M_seas,
-                                        Mrate[,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                        move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
         tmp_fished[o,]   = advance_seas(tmp_fished[o,], Movement[,,seas, n_ages - 1],
                                         M_seas + ret_F_seas + disc_F_seas,
-                                        Mrate[,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                        move_steps$Mrate[,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
       } # end seas loop
     } # end o loop
@@ -940,12 +974,12 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
   Zf_spawn = Zu_spawn + ret_F_by_region(n_ages - 1, spawn_seas) + disc_F_by_region(n_ages - 1, spawn_seas)
   for(o in 1:n_regions) {
     tmp_unfished_spawn[o,] = spawn_state(tmp_unfished_spawn[o,], Movement[,,spawn_seas, n_ages - 1],
-                                         Zu_spawn, Mrate[,,spawn_seas, n_ages - 1],
-                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                                         Zu_spawn, move_steps$Mrate[,,ks_spawn,n_ages - 1],
+                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
     tmp_fished_spawn[o,]   = spawn_state(tmp_fished_spawn[o,], Movement[,,spawn_seas, n_ages - 1],
-                                         Zf_spawn, Mrate[,,spawn_seas, n_ages - 1],
-                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
-  }
+                                         Zf_spawn, move_steps$Mrate[,,ks_spawn,n_ages - 1],
+                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
+  } # end o loop
 
   SB_age[1,,, n_ages - 1] = tmp_unfished_spawn * WAA[, spawn_seas, n_ages - 1] * MatAA[, spawn_seas, n_ages - 1]
   SB_age[2,,, n_ages - 1] = tmp_fished_spawn * WAA[, spawn_seas, n_ages - 1] * MatAA[, spawn_seas, n_ages - 1]
@@ -956,10 +990,10 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
   for(seas in 1:n_seas) {
     F_penult[, seas] = ret_F_by_region(n_ages - 1, seas) + disc_F_by_region(n_ages - 1, seas)
     F_plus[, seas]   = ret_F_by_region(n_ages, seas) + disc_F_by_region(n_ages, seas)
-  }
+  } # end seas loop
 
   # Build transition matrices
-  Ts <- build_plus_group_T(
+  tmp_trans <- build_plus_group_T(
     M_penult = array(natmort[,, n_ages - 1], dim = c(n_regions, n_seas)),
     M_plus = array(natmort[,, n_ages], dim = c(n_regions, n_seas)),
     F_penult   = F_penult,
@@ -971,17 +1005,20 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
     seasdur    = seasdur,
     Mrate_penult = array(Mrate[,,, n_ages - 1], dim = c(n_regions, n_regions, n_seas)),
     Mrate_plus   = array(Mrate[,,, n_ages],     dim = c(n_regions, n_regions, n_seas)),
+    move_steps = list(seas = move_steps$seas, len = move_steps$len, # each step's rates
+      Mrate_penult = array(move_steps$Mrate[,,, n_ages - 1], dim = c(n_regions, n_regions, length(move_steps$len))),
+      Mrate_plus = array(move_steps$Mrate[,,, n_ages], dim = c(n_regions, n_regions, length(move_steps$len)))),
     move_timing  = move_timing,
     expm_nsub = expm_nsub)
 
   for(o in 1:n_regions) {
     # Get and input plus group
-    pg <- solve_plus_group(Ts, Nspr[1, o,, n_ages - 1], Nspr[2, o,, n_ages - 1], n_regions)
-    Nspr[1, o,, n_ages] <- pg$unfished
-    Nspr[2, o,, n_ages] <- pg$fished
-  }
+    plus_group <- solve_plus_group(tmp_trans, Nspr[1, o,, n_ages - 1], Nspr[2, o,, n_ages - 1], n_regions)
+    Nspr[1, o,, n_ages] <- plus_group$unfished
+    Nspr[2, o,, n_ages] <- plus_group$fished
+  } # end o loop
 
-  ## Plus group: catch, then advance to spawning season
+  ## Plus group, catch, then advance to spawning season
   tmp_unfished = array(Nspr[1,,, n_ages], dim = c(n_regions, n_regions))
   tmp_fished   = array(Nspr[2,,, n_ages], dim = c(n_regions, n_regions))
 
@@ -989,21 +1026,23 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
     # Catch-at-age for plus group, taken from this origin cohort's survivors in each season
     tmp_caa = tmp_fished[o,]
     for(seas in 1:n_seas) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
       ret_F_seas = ret_F_by_region(n_ages, seas)
       disc_F_seas = disc_F_by_region(n_ages, seas)
       landed_F_seas = landed_F_by_region(n_ages, seas, is_discard_fleet)
       Z_seas = natmort[,seas, n_ages] * seasdur[seas] + ret_F_seas + disc_F_seas
       CAA[o,, seas, n_ages] = catch_at_age(tmp_caa, Movement[,,seas, n_ages], Z_seas,
-                                           Mrate[,,seas, n_ages], seasdur[seas],
-                                           landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                           move_steps$Mrate[,,step_idx,n_ages], seasdur[seas],
+                                           landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
       tmp_caa = advance_seas(tmp_caa, Movement[,,seas, n_ages], Z_seas,
-                             Mrate[,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-    }
-  }
+                             move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+    } # end seas loop
+  } # end o loop
 
   if(spawn_seas > 1) {
     for(o in 1:n_regions) {
       for(seas in 1:(spawn_seas - 1)) {
+        step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
         # get mortality
         M_seas = natmort[,seas, n_ages] * seasdur[seas]
@@ -1011,9 +1050,9 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
 
         # Apply seasonal movement and mortality together, per move_timing
         tmp_unfished[o,] = advance_seas(tmp_unfished[o,], Movement[,,seas, n_ages], M_seas,
-                                        Mrate[,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                        move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
         tmp_fished[o,]   = advance_seas(tmp_fished[o,], Movement[,,seas, n_ages], M_seas + F_seas,
-                                        Mrate[,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                        move_steps$Mrate[,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
       } # end seas loop
     } # end o loop
@@ -1026,12 +1065,12 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
   Zf_spawn_plus = Zu_spawn_plus + F_plus[, spawn_seas]
   for(o in 1:n_regions) {
     tmp_unfished_spawn[o,] = spawn_state(tmp_unfished_spawn[o,], Movement[,,spawn_seas, n_ages],
-                                         Zu_spawn_plus, Mrate[,,spawn_seas, n_ages],
-                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
+                                         Zu_spawn_plus, move_steps$Mrate[,,ks_spawn,n_ages],
+                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
     tmp_fished_spawn[o,]   = spawn_state(tmp_fished_spawn[o,], Movement[,,spawn_seas, n_ages],
-                                         Zf_spawn_plus, Mrate[,,spawn_seas, n_ages],
-                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub)
-  }
+                                         Zf_spawn_plus, move_steps$Mrate[,,ks_spawn,n_ages],
+                                         seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn])
+  } # end o loop
 
   SB_age[1,,, n_ages] = tmp_unfished_spawn * WAA[, spawn_seas, n_ages] * MatAA[, spawn_seas, n_ages]
   SB_age[2,,, n_ages] = tmp_fished_spawn   * WAA[, spawn_seas, n_ages] * MatAA[, spawn_seas, n_ages]
@@ -1045,10 +1084,12 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
     } # end d loop
   } # end o loop
 
-  # Unfished spawning biomass and recruitment by destination region: the two
+  # Unfished spawning biomass and recruitment by destination region, the two
   # quantities both stock-recruit curves are parameterized by.
   S0_d = rep(0, n_regions)
-  for(d in 1:n_regions) S0_d[d] = sum(SB_unfished_mat[, d] * R0 * rec_region_prop)
+  for(d in 1:n_regions) {
+    S0_d[d] = sum(SB_unfished_mat[, d] * R0 * rec_region_prop)
+  } # end d loop
   R0_d = R0 * rec_region_prop
 
   # define initial guess to solve for equilibrium recruitment from origin region
@@ -1070,18 +1111,24 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
     # note that dxk / dReq S_2mat * Req = S_2mat
     dg_dxk = equil_rec_ssb_deriv(x_vec, S0_d, R0_d, h, rec_model)
     dg_dReq = matrix(0, n_regions, n_regions)
-    for(d in 1:n_regions) dg_dReq[d, ] = dg_dxk[d] * SB_fished_mat[, d] # now compute to see how destination equilibrium rec changes, as origin equil rec changes
+    for(d in 1:n_regions) {
+      dg_dReq[d, ] = dg_dxk[d] * SB_fished_mat[, d] # now compute to see how destination equilibrium rec changes, as origin equil rec changes
+    } # end d loop
 
     # compute jacobian
     J = diag(1, n_regions) - dg_dReq
     delta = solve(J, as.vector(iter_vec)) # get step to move towards solution
     Req_o = Req_o - delta # newton raphson update
-  }
+  } # end nit loop
 
   # get destination region yield
   for(d in 1:n_regions) {
     tmp = 0 # define temp variable
-    for(seas in 1:n_seas) for(o in 1:n_regions) tmp = tmp + sum(CAA[o, d, seas, ] * WAA[d, seas, ]) * Req_o[o] # get yield to destination
+    for(seas in 1:n_seas) {
+      for(o in 1:n_regions) {
+        tmp = tmp + sum(CAA[o, d, seas, ] * WAA[d, seas, ]) * Req_o[o] # get yield to destination
+      } # end o loop
+    } # end seas loop
     Yield_r[d] = tmp
   } # end d loop
 
@@ -1091,7 +1138,7 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
   for(r in 1:n_regions) {
     SB0[1, r] <- sum(SB_unfished_mat[, r] * rec_region_prop)
     SB[1, r]  <- sum(SB_fished_mat[, r]   * rec_region_prop)
-  }
+  } # end r loop
 
   # maximize total yield
   Yield_total = sum(Yield_r)
@@ -1112,7 +1159,8 @@ local_Fmsy_sglpop_quantities <- function(log_Fmsy,
               SB_age = SB_age,
               SB = SB,
               SB0 = SB0))
-}
+
+} # end function
 
 # Local MSY, Multiple Populations -------------------------------------------
 
@@ -1149,6 +1197,7 @@ local_Fmsy_multipop <- function(pars,
                                   data
 ) {
 
+  # equilibrium quantities at this Fmsy
   out <- local_Fmsy_multipop_quantities(pars$log_Fmsy, data)
 
   Fmsy <- out$Fmsy
@@ -1180,7 +1229,8 @@ local_Fmsy_multipop <- function(pars,
   RTMB::REPORT(SB0)
 
   return(out$obj_fun)
-}
+
+} # end function
 
 #' Quantities behind \code{\link{local_Fmsy_multipop}} at one trial fishing mortality
 #'
@@ -1215,35 +1265,44 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
                           "MSY reference points need rec_model 1 (Beverton-Holt) or 2 (Ricker); use SPR reference points instead.",
                           call. = FALSE)
 
+  # the steps, each season one step unless it is split (move_steps, laid out like Mrate)
+  move_steps = data$move_steps
+  if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+  ks_spawn = which(move_steps$seas == spawn_seas) # the spawning season's steps
+
+  # an older data list has no use_spawning_movement, so spawning movement applies only with one season
+  if(!exists("use_spawning_movement", inherits = FALSE)) use_spawning_movement <- NULL
+  homes = spawn_move_on(use_spawning_movement, n_pop, n_seas) # whether fish move onto their spawning grounds
+
   # exponentitate reference points
   Fmsy = exp(log_Fmsy)
 
   # helper function to get f by region for a given age and season
   ret_F_by_region <- function(p, age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * ret_sel[p,, seas, age, f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * ret_sel[p,, seas, age, f]
+    } # end f loop
+    return(F_region)
   }
 
   disc_F_by_region <- function(p, age, seas) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
-      Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * (1 - ret_sel[p,, seas, age, f]) * dmr[, seas, f]
-    }
-    Fr
+      F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * (1 - ret_sel[p,, seas, age, f]) * dmr[, seas, f]
+    } # end f loop
+    return(F_region)
   }
 
   # get landed F
   landed_F_by_region <- function(p, age, seas, is_discard_fleet) {
-    Fr <- numeric(n_regions)
+    F_region <- numeric(n_regions)
     for(f in seq_len(dim(fish_sel)[length(dim(fish_sel))])) {
       if(is_discard_fleet[f] == 0) {
-        Fr <- Fr + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * ret_sel[p,, seas, age, f]
+        F_region <- F_region + F_fract_flt[, seas, f] * Fmsy * fish_sel[p, , seas, age, f] * ret_sel[p,, seas, age, f]
       }
-    }
-    Fr
+    } # end f loop
+    return(F_region)
   }
 
   # set up containers
@@ -1257,8 +1316,8 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
   for(p in 1:n_pop) {
     for(o in 1:n_regions) {
       Nspr[1,p,o,o,1] = Nspr[2,p,o,o,1] = sex_ratio_f[p,o] * rec_seas_prop[p,1] * rec_region_prop[p,o]
-    }
-  }
+    } # end o loop
+  } # end p loop
 
   # Loop through, apply movement first, then decrement recruit
   # Loop through ages, projecting each cohort through the full annual cycle
@@ -1266,6 +1325,7 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
 
     # Project age j-1 through all seasons to become age j
     for(seas in 1:n_seas) {
+      step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
       for(p in 1:n_pop) {
         for(o in 1:n_regions) {
@@ -1288,11 +1348,11 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
           # Movement operators for this age; non-moving ages get an identity transition
           # and a zero generator, leaving survival unchanged under every move_timing
           if(do_recruits_move == 1 || (do_recruits_move == 0 && j > 2)) {
-            Mv = Movement[p,,,seas,j - 1]
-            Qv = Mrate[p,,,seas,j - 1]
+            tmp_move = Movement[p,,,seas,j - 1]
+            tmp_rate = move_steps$Mrate[p,,,step_idx,j - 1]
           } else {
-            Mv = diag(n_regions)
-            Qv = matrix(0, n_regions, n_regions)
+            tmp_move = diag(n_regions)
+            tmp_rate = array(0, c(n_regions, n_regions, length(step_idx)))
           }
           Mu_a_seas = natmort[p,,seas,j - 1] * seasdur[seas]
 
@@ -1300,32 +1360,32 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
           if(seas == spawn_seas) {
 
             # Propagate to the spawning point; movement and t_spawn mortality together
-            spawn_move = NULL # natal homing, in a single season model with several populations
-            if(n_pop > 1 && n_seas == 1) spawn_move = sgl_seas_spawning_movement[p,,,j - 1]
-            tmp_unfished_spawn = spawn_state(tmp_unfished, Mv, Mu_a_seas, Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
-            tmp_fished_spawn   = spawn_state(tmp_fished, Mv, Z_a_seas, Qv, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
+            spawn_move = NULL # natal homing, with several populations
+            if(homes) spawn_move = sgl_seas_spawning_movement[p,,,j - 1]
+            tmp_unfished_spawn = spawn_state(tmp_unfished, tmp_move, Mu_a_seas, tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx], spawn_move = spawn_move)
+            tmp_fished_spawn   = spawn_state(tmp_fished, tmp_move, Z_a_seas, tmp_rate, seasdur[seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx], spawn_move = spawn_move)
 
 
             for(d in 1:n_regions) {
               SB_age[1,p,o,d,j - 1] = tmp_unfished_spawn[d] * WAA[p,d,spawn_seas,j - 1] * MatAA[p,d,spawn_seas,j - 1]
               SB_age[2,p,o,d,j - 1] = tmp_fished_spawn[d] * WAA[p,d,spawn_seas,j - 1] * MatAA[p,d,spawn_seas,j - 1]
-            }
+            } # end d loop
           }
 
           # Catch-at-age, taken where the fish are during the season per move_timing
-          CAA[p,o,,seas,j - 1] = catch_at_age(tmp_fished, Mv, Z_a_seas, Qv, seasdur[seas],
-                                            landed_F_a_seas, move_timing, expm_nsub = expm_nsub)
+          CAA[p,o,,seas,j - 1] = catch_at_age(tmp_fished, tmp_move, Z_a_seas, tmp_rate, seasdur[seas],
+                                            landed_F_a_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
           # Apply movement and mortality together, per move_timing
-          adv_unfished = advance_seas(tmp_unfished, Mv, Mu_a_seas, Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
-          adv_fished   = advance_seas(tmp_fished, Mv, Z_a_seas, Qv, seasdur[seas], move_timing, expm_nsub = expm_nsub)
+          adv_unfished = advance_seas(tmp_unfished, tmp_move, Mu_a_seas, tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+          adv_fished   = advance_seas(tmp_fished, tmp_move, Z_a_seas, tmp_rate, seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
           if(seas < n_seas) {
             # Within-season mortality, no ageing yet
             Nspr[1,p,o,,j - 1] = adv_unfished
             Nspr[2,p,o,,j - 1] = adv_fished
           } else {
-            # Last season: mortality + ageing
+            # Last season, mortality + ageing
             Nspr[1,p,o,,j] = adv_unfished
             Nspr[2,p,o,,j] = adv_fished
           }
@@ -1347,21 +1407,23 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
       # season, so each season's catch comes from the fish still alive to be caught in it
       tmp_caa = tmp_fished[o,]
       for(seas in 1:n_seas) {
+        step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
         ret_F_seas = ret_F_by_region(p, n_ages - 1, seas)
         disc_F_seas = disc_F_by_region(p, n_ages - 1, seas)
         landed_F_seas = landed_F_by_region(p, n_ages - 1, seas, is_discard_fleet)
         Z_seas = natmort[p,,seas, n_ages - 1] * seasdur[seas] + ret_F_seas + disc_F_seas
         CAA[p, o,, seas, n_ages - 1] = catch_at_age(tmp_caa, Movement[p,,,seas, n_ages - 1], Z_seas,
-                                                    Mrate[p,,,seas, n_ages - 1], seasdur[seas],
-                                                    landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                                    move_steps$Mrate[p,,,step_idx,n_ages - 1], seasdur[seas],
+                                                    landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
         tmp_caa = advance_seas(tmp_caa, Movement[p,,,seas, n_ages - 1], Z_seas,
-                               Mrate[p,,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-      }
-    }
+                               move_steps$Mrate[p,,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+      } # end seas loop
+    } # end o loop
 
     if(spawn_seas > 1) {
       for(o in 1:n_regions) {
         for(seas in 1:(spawn_seas - 1)) {
+          step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
           # get mortality
           M_seas = natmort[p,,seas, n_ages - 1] * seasdur[seas]
@@ -1370,10 +1432,10 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
 
           # Apply seasonal movement and mortality together, per move_timing
           tmp_unfished[o,] = advance_seas(tmp_unfished[o,], Movement[p,,,seas, n_ages - 1], M_seas,
-                                          Mrate[p,,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                          move_steps$Mrate[p,,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
           tmp_fished[o,]   = advance_seas(tmp_fished[o,], Movement[p,,,seas, n_ages - 1],
                                           M_seas + ret_F_seas + disc_F_seas,
-                                          Mrate[p,,,seas, n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                          move_steps$Mrate[p,,,step_idx,n_ages - 1], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
         } # end seas loop
       } # end o loop
@@ -1385,16 +1447,16 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
     Zu_spawn = natmort[p,,spawn_seas, n_ages - 1] * seasdur[spawn_seas]
     Zf_spawn = Zu_spawn + ret_F_by_region(p, n_ages - 1, spawn_seas) + disc_F_by_region(p, n_ages - 1, spawn_seas)
     for(o in 1:n_regions) {
-      spawn_move = NULL # natal homing, in a single season model with several populations
-      if(n_pop > 1 && n_seas == 1) spawn_move = sgl_seas_spawning_movement[p,,, n_ages - 1]
+      spawn_move = NULL # natal homing, with several populations
+      if(homes) spawn_move = sgl_seas_spawning_movement[p,,, n_ages - 1]
       tmp_unfished_spawn[o,] = spawn_state(tmp_unfished_spawn[o,], Movement[p,,, spawn_seas, n_ages - 1],
-                                           Zu_spawn, Mrate[p,,, spawn_seas, n_ages - 1],
-                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
+                                           Zu_spawn, move_steps$Mrate[p,,,ks_spawn,n_ages - 1],
+                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn], spawn_move = spawn_move)
       tmp_fished_spawn[o,]   = spawn_state(tmp_fished_spawn[o,], Movement[p,,, spawn_seas, n_ages - 1],
-                                           Zf_spawn, Mrate[p,,, spawn_seas, n_ages - 1],
-                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
+                                           Zf_spawn, move_steps$Mrate[p,,,ks_spawn,n_ages - 1],
+                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn], spawn_move = spawn_move)
 
-    }
+    } # end o loop
 
     # get spawning biomass
     SB_age[1, p,,, n_ages - 1] = t(t(tmp_unfished_spawn) * WAA[p,, spawn_seas, n_ages - 1] *
@@ -1408,10 +1470,10 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
     for(seas in 1:n_seas) {
       F_penult[, seas] = ret_F_by_region(p, n_ages - 1, seas) + disc_F_by_region(p, n_ages - 1, seas)
       F_plus[, seas]   = ret_F_by_region(p, n_ages,     seas) + disc_F_by_region(p, n_ages,     seas)
-    }
+    } # end seas loop
 
     # Build transition matrices
-    Ts <- build_plus_group_T(
+    tmp_trans <- build_plus_group_T(
       M_penult = array(natmort[p,,, n_ages - 1], dim = c(n_regions, n_seas)),
       M_plus = array(natmort[p,,, n_ages], dim = c(n_regions, n_seas)),
       F_penult   = F_penult,
@@ -1423,17 +1485,20 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
       seasdur    = seasdur,
       Mrate_penult = array(Mrate[p,,, , n_ages - 1], dim = c(n_regions, n_regions, n_seas)),
       Mrate_plus   = array(Mrate[p,,, , n_ages],     dim = c(n_regions, n_regions, n_seas)),
+      move_steps = list(seas = move_steps$seas, len = move_steps$len, # each step's rates
+        Mrate_penult = array(move_steps$Mrate[p,,, , n_ages - 1], dim = c(n_regions, n_regions, length(move_steps$len))),
+        Mrate_plus = array(move_steps$Mrate[p,,, , n_ages], dim = c(n_regions, n_regions, length(move_steps$len)))),
       move_timing  = move_timing,
       expm_nsub = expm_nsub)
 
     for(o in 1:n_regions) {
       # Get and input plus group
-      pg <- solve_plus_group(Ts, Nspr[1, p, o,, n_ages - 1], Nspr[2, p, o,, n_ages - 1], n_regions)
-      Nspr[1, p, o,, n_ages] <- pg$unfished
-      Nspr[2, p, o,, n_ages] <- pg$fished
-    }
+      plus_group <- solve_plus_group(tmp_trans, Nspr[1, p, o,, n_ages - 1], Nspr[2, p, o,, n_ages - 1], n_regions)
+      Nspr[1, p, o,, n_ages] <- plus_group$unfished
+      Nspr[2, p, o,, n_ages] <- plus_group$fished
+    } # end o loop
 
-    ## Plus group: catch, then advance to spawning season
+    ## Plus group, catch, then advance to spawning season
     tmp_unfished = array(Nspr[1, p,,, n_ages], dim = c(n_regions, n_regions))
     tmp_fished   = array(Nspr[2, p,,, n_ages], dim = c(n_regions, n_regions))
 
@@ -1441,21 +1506,23 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
       # Catch-at-age for plus group, taken from this origin cohort's survivors in each season
       tmp_caa = tmp_fished[o,]
       for(seas in 1:n_seas) {
+        step_idx = which(move_steps$seas == seas) # the season's steps (one when it is not split)
         ret_F_seas = ret_F_by_region(p, n_ages,     seas)
         disc_F_seas = disc_F_by_region(p, n_ages,     seas)
         landed_F_seas = landed_F_by_region(p, n_ages, seas, is_discard_fleet)
         Z_seas = natmort[p,,seas, n_ages] * seasdur[seas] + ret_F_seas + disc_F_seas
         CAA[p, o,, seas, n_ages] = catch_at_age(tmp_caa, Movement[p,,,seas, n_ages], Z_seas,
-                                                Mrate[p,,,seas, n_ages], seasdur[seas],
-                                                landed_F_seas, move_timing, expm_nsub = expm_nsub)
+                                                move_steps$Mrate[p,,,step_idx,n_ages], seasdur[seas],
+                                                landed_F_seas, move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
         tmp_caa = advance_seas(tmp_caa, Movement[p,,,seas, n_ages], Z_seas,
-                               Mrate[p,,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
-      }
-    }
+                               move_steps$Mrate[p,,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
+      } # end seas loop
+    } # end o loop
 
     if(spawn_seas > 1) {
       for(o in 1:n_regions) {
         for(seas in 1:(spawn_seas - 1)) {
+          step_idx <- which(move_steps$seas == seas) # the season's steps (one when it is not split)
 
           # get mortality
           M_seas = natmort[p,,seas, n_ages] * seasdur[seas]
@@ -1463,9 +1530,9 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
 
           # Apply seasonal movement and mortality together, per move_timing
           tmp_unfished[o,] = advance_seas(tmp_unfished[o,], Movement[p,,,seas, n_ages], M_seas,
-                                          Mrate[p,,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                          move_steps$Mrate[p,,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
           tmp_fished[o,]   = advance_seas(tmp_fished[o,], Movement[p,,,seas, n_ages], M_seas + F_seas,
-                                          Mrate[p,,,seas, n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub)
+                                          move_steps$Mrate[p,,,step_idx,n_ages], seasdur[seas], move_timing, expm_nsub = expm_nsub, len = move_steps$len[step_idx])
 
         } # end seas loop
       } # end o loop
@@ -1477,16 +1544,16 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
     Zu_spawn_plus = natmort[p,,spawn_seas, n_ages] * seasdur[spawn_seas]
     Zf_spawn_plus = Zu_spawn_plus + F_plus[, spawn_seas]
     for(o in 1:n_regions) {
-      spawn_move = NULL # natal homing, in a single season model with several populations
-      if(n_pop > 1 && n_seas == 1) spawn_move = sgl_seas_spawning_movement[p,,, n_ages]
+      spawn_move = NULL # natal homing, with several populations
+      if(homes) spawn_move = sgl_seas_spawning_movement[p,,, n_ages]
       tmp_unfished_spawn[o,] = spawn_state(tmp_unfished_spawn[o,], Movement[p,,, spawn_seas, n_ages],
-                                           Zu_spawn_plus, Mrate[p,,, spawn_seas, n_ages],
-                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
+                                           Zu_spawn_plus, move_steps$Mrate[p,,,ks_spawn,n_ages],
+                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn], spawn_move = spawn_move)
       tmp_fished_spawn[o,]   = spawn_state(tmp_fished_spawn[o,], Movement[p,,, spawn_seas, n_ages],
-                                           Zf_spawn_plus, Mrate[p,,, spawn_seas, n_ages],
-                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, spawn_move = spawn_move)
+                                           Zf_spawn_plus, move_steps$Mrate[p,,,ks_spawn,n_ages],
+                                           seasdur[spawn_seas], t_spawn, move_timing, expm_nsub = expm_nsub, len = move_steps$len[ks_spawn], spawn_move = spawn_move)
 
-    }
+    } # end o loop
 
     # get spawning biomass
     SB_age[1, p,,, n_ages] = t(t(tmp_unfished_spawn) * WAA[p,, spawn_seas, n_ages] *
@@ -1509,10 +1576,12 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
   # Sum over origins to get total SBPR at each destination by population
   SBPR_fished   <- matrix(0, n_pop, n_regions)  # [p, d]
   SBPR_unfished <- matrix(0, n_pop, n_regions)  # [p, d]
-  for(p in 1:n_pop) for(d in 1:n_regions) {
-    SBPR_fished[p, d]   <- sum(SB_fished_mat[p,, d])
-    SBPR_unfished[p, d] <- sum(SB_unfished_mat[p,, d])
-  }
+  for(p in 1:n_pop) {
+    for(d in 1:n_regions) {
+      SBPR_fished[p, d]   <- sum(SB_fished_mat[p,, d])
+      SBPR_unfished[p, d] <- sum(SB_unfished_mat[p,, d])
+    } # end d loop
+  } # end p loop
 
   # Virgin effective SSB at each pop's natal region
   # divide stray contributions by n_pop_in_region to preserve mass balance
@@ -1520,10 +1589,10 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
   for(p2 in 1:n_pop) {
     r = natal_region[p2]
     for(p in 1:n_pop) {
-      sc = if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
-      eff_SSB0_virgin[p2] = eff_SSB0_virgin[p2] + sc * SBPR_unfished[p, r] * R0[p]
-    }
-  }
+      stray_scale = if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
+      eff_SSB0_virgin[p2] = eff_SSB0_virgin[p2] + stray_scale * SBPR_unfished[p, r] * R0[p]
+    } # end p loop
+  } # end p2 loop
 
   h_p <- h[cbind(1:n_pop, natal_region)]   # steepness at each population's natal region
 
@@ -1538,10 +1607,10 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
     for(p2 in 1:n_pop) {
       r <- natal_region[p2]
       for(p in 1:n_pop) {
-        sc <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
-        eff_SSB_fished[p2] <- eff_SSB_fished[p2] + sc * SBPR_fished[p, r] * Req_o[p]
-      }
-    }
+        stray_scale <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
+        eff_SSB_fished[p2] <- eff_SSB_fished[p2] + stray_scale * SBPR_fished[p, r] * Req_o[p]
+      } # end p loop
+    } # end p2 loop
 
     # BH equilibrium total recruitment per pop
     g_vec <- equil_rec_ssb(eff_SSB_fished, eff_SSB0_virgin, R0, h_p, rec_model)
@@ -1555,10 +1624,10 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
     for(p2 in 1:n_pop) {
       r <- natal_region[p2]
       for(p in 1:n_pop) {
-        sc <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
-        J[p2, p] <- J[p2, p] - dg_deff[p2] * sc * SBPR_fished[p, r]
-      }
-    }
+        stray_scale <- if(p == p2) 1 else stray_rate[p] / n_pop_in_region[r]
+        J[p2, p] <- J[p2, p] - dg_deff[p2] * stray_scale * SBPR_fished[p, r]
+      } # end p loop
+    } # end p2 loop
     Req_o <- Req_o - solve(J, iter_vec) # newton raphson update
 
   } # end newton steps
@@ -1579,10 +1648,12 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
   # Get spawning biomass per recruit summed across origins (SBPR already sums origins in SBPR_fished/unfished)
   SB  <- matrix(0, n_pop, n_regions)
   SB0 <- matrix(0, n_pop, n_regions)
-  for(p in 1:n_pop) for(r in 1:n_regions) {
-    SB[p, r]  <- SBPR_fished[p, r]
-    SB0[p, r] <- SBPR_unfished[p, r]
-  }
+  for(p in 1:n_pop) {
+    for(r in 1:n_regions) {
+      SB[p, r]  <- SBPR_fished[p, r]
+      SB0[p, r] <- SBPR_unfished[p, r]
+    } # end r loop
+  } # end p loop
 
   # maximize total yield
   Yield_total = sum(Yield_pr)
@@ -1601,4 +1672,5 @@ local_Fmsy_multipop_quantities <- function(log_Fmsy,
               SB_age = SB_age,
               SB = SB,
               SB0 = SB0))
-}
+
+} # end function

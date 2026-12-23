@@ -42,7 +42,7 @@ get_osa(
 
 \item{N}{Input sample sizes, required for the multinomial and Dirichlet-multinomial
 (default = \code{NULL}). Dimensioned by all model years, since \code{years} selects
-from it: a vector of length \code{n_years} when \code{comp_type = 0},
+from it. A vector of length \code{n_years} when \code{comp_type = 0},
 \code{[n_regions x n_years x n_sexes]} when \code{comp_type = 1}, and
 \code{[n_regions x n_years]} when \code{comp_type = 2}. Usually taken from the
 \code{ISS_*Comps} array in the data list.}
@@ -116,7 +116,8 @@ internal mode).}
 \code{"SrvIdx"}, or the at-age forms \code{"CatchAA"}, \code{"DiscardAA"} and
 \code{"SrvIdxAA"}. Only one data source is returned per call, and
 \code{index_source} is read first, then \code{dsem}, \code{tag} and
-\code{comp_source}.}
+\code{comp_source}. Regional index fleets fit with a multivariate normal have no
+residuals and are left out with a warning.}
 
 \item{family}{Which observations to compute internal residuals for (default =
 \code{"discrete"}). For \code{comp_source}, \code{"discrete"} (multinomial and
@@ -139,9 +140,11 @@ residuals.}
 
 \item{osa_method}{\code{RTMB::oneStepPredict} method in internal mode (default =
 \code{NULL}). Options are \code{"oneStepGeneric"} (default for discrete data and
-tags), \code{"oneStepGaussianOffMode"} (default for continuous data) and
-\code{"oneStepGaussian"}. The \code{"cdf"} method is not allowed, and discrete data
-should use \code{"oneStepGeneric"}. Must be \code{NULL} when \code{dsem = TRUE}.}
+tags in a model with random effects), \code{"oneStepGaussianOffMode"} (default for
+continuous data) and \code{"oneStepGaussian"}. Discrete compositions in a model
+without random effects use the \code{"cdf"} method by default, which cannot be
+chosen here. Discrete data should use \code{"oneStepGeneric"} when a method is given.
+Must be \code{NULL} when \code{dsem = TRUE}.}
 
 \item{parallel}{Whether to compute internal residuals in parallel (default =
 \code{FALSE}).}
@@ -199,6 +202,13 @@ get_osa(model = fitted_obj, data = input_list$data, tag = TRUE)
 get_osa(model = fitted_obj, data = input_list$data, index_source = "SrvIdx")
 get_osa(model = fitted_obj, data = input_list$data, dsem = TRUE)
 }
+
+Internal residuals for discrete compositions (ages, lengths, age-at-length and tag
+recovery compositions) use the \code{"cdf"} method when the model has no random
+effects, which takes three model evaluations per bin. With random effects they use
+\code{"oneStepGeneric"}, which evaluates the model at every count from zero to the
+largest composition total and finds the random effects again through the Laplace
+approximation each time, so large samples take longer and \code{parallel = TRUE} helps.
 }
 \seealso{
 Other Model Diagnostics:

@@ -31,6 +31,7 @@ parse_year_fleet_spec <- function(spec, arg_name, n_fleets, n_yrs, codes, check 
 
   for(i in seq_along(spec)) {
 
+    # split into value, years and fleet
     entry <- spec[i]
     parts <- unlist(strsplit(entry, "_"))
 
@@ -79,6 +80,7 @@ parse_year_fleet_spec <- function(spec, arg_name, n_fleets, n_yrs, codes, check 
 
   } # end i loop
 
+  # every year and fleet needs a value
   if(anyNA(out)) {
     gaps <- which(is.na(out), arr.ind = TRUE)
     stop(arg_name, " leaves ", nrow(gaps), " year and fleet combinations unset, ",
@@ -86,8 +88,9 @@ parse_year_fleet_spec <- function(spec, arg_name, n_fleets, n_yrs, codes, check 
          ". Every year of every fleet needs an entry covering it.")
   }
 
-  out
-}
+  return(out)
+
+} # end function
 
 #' Expand an at-age aggregation setting to a year by fleet matrix
 #'
@@ -123,14 +126,16 @@ at_age_type_matrix <- function(type, n_fleets, n_yrs, arg_name = "at-age Type") 
            ". A setting given as numbers is one this package produced, so a value ",
            "outside that set means it has been altered since.")
     }
-    if(!is.null(dim(type)) && ncol(type) == n_fleets)
+    if(!is.null(dim(type)) && ncol(type) == n_fleets) {
       return(base::matrix(as.numeric(type), nrow = nrow(type), ncol = n_fleets))
+    }
     return(base::matrix(rep(rep_len(as.numeric(type), n_fleets), each = n_yrs), nrow = n_yrs))
   }
 
   # a bare value with no _Year_ in it means this setting for the whole series
-  if(any(grepl("_Year_", type, fixed = TRUE)))
+  if(any(grepl("_Year_", type, fixed = TRUE))) {
     return(parse_year_fleet_spec(type, arg_name, n_fleets, n_yrs, codes_map))
+  }
 
   if(length(type) == 1) type <- rep(type, n_fleets)
   if(length(type) != n_fleets) {
@@ -143,8 +148,9 @@ at_age_type_matrix <- function(type, n_fleets, n_yrs, arg_name = "at-age Type") 
          "'. Valid options: ", paste(valid, collapse = ", "))
   }
 
-  base::matrix(rep(unname(codes_map[type]), each = n_yrs), nrow = n_yrs)
-}
+  return(base::matrix(rep(unname(codes_map[type]), each = n_yrs), nrow = n_yrs))
+
+} # end function
 
 # Seasonal Aggregation of Observations ---------------------------------------
 
@@ -178,17 +184,19 @@ parse_seas_agg_spec <- function(spec, arg_name, n_fleets) {
 
   if(length(spec) == 1) spec <- rep(spec, n_fleets) # one value covers every fleet
 
-  if(length(spec) != n_fleets)
+  if(length(spec) != n_fleets) {
     stop(arg_name, " has ", length(spec), " entries for ", n_fleets, " fleets. Give one value per fleet, ",
          "or a single value for every fleet. Valid values: ", paste(names(codes), collapse = ", "), ".")
+  }
 
   bad <- setdiff(as.character(spec), names(codes))
-  if(length(bad))
+  if(length(bad)) {
     stop(arg_name, " has invalid value(s): ", paste(bad, collapse = ", "), ". Valid values are 'spltSeas', ",
          "which fits the observation in the season it sits in, and 'aggSeas', which sums the prediction ",
          "over every season and fits it against one observation for the year.")
+  }
 
-  as.integer(codes[as.character(spec)])
+  return(as.integer(codes[as.character(spec)]))
 
 } # end parse_seas_agg_spec
 
@@ -265,10 +273,11 @@ check_seas_agg_use <- function(use_arr, seas_agg, arg_name) {
                     "7" = use_arr[, , , , , , f, drop = FALSE])
     per_year <- apply(slice, seq_len(n_dims)[-seas_dim], sum)
 
-    if(any(per_year > 1))
+    if(any(per_year > 1)) {
       stop(arg_name, " turns on more than one season in a region and year for fleet ", f,
            ", which is set to 'aggSeas'. An aggregated observation is compared against the whole ",
            "year's prediction, so put it in one season and leave the rest at zero.")
+    }
 
   } # end f loop
 

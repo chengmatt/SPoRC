@@ -62,7 +62,9 @@ plot_dsem_dag <- function(x,
     arrow_value <- ifelse(x$arrows$par == 0 & x$arrows$mod_idx == 0, x$arrows$start, NA) # only the fixed ones
     edge_label <- "name" # nothing is estimated yet, so names are all there is to write
 
-  } else stop("x should be the output of read_dsem_arrows, or a model fitted with a dsem.")
+  } else {
+    stop("x should be the output of read_dsem_arrows, or a model fitted with a dsem.")
+  }
 
   arrows <- dsem_model$arrows
   n_arrows <- nrow(arrows)
@@ -80,8 +82,11 @@ plot_dsem_dag <- function(x,
     se_ln_sd <- fixed[rownames(fixed) == "ln_dsem_sd", "Std. Error"] # sd lines, on the log scale
 
     for(i in which(estimated)) {
-      if(arrows$type[i] == "sd") se[i] <- arrow_value[i] * se_ln_sd[arrows$par[i]] # delta method back off the log scale
-      else se[i] <- se_beta[arrows$par[i]]
+      if(arrows$type[i] == "sd") {
+        se[i] <- arrow_value[i] * se_ln_sd[arrows$par[i]] # delta method back off the log scale
+      } else {
+        se[i] <- se_beta[arrows$par[i]]
+      }
     } # end i loop
 
   } # end if an sdreport was given
@@ -142,18 +147,18 @@ plot_dsem_dag <- function(x,
   # Draw It -----------------------------------------------------------------
 
   nodes <- data.frame(name = union(dsem_model$variables, edges$from)) # the lag nodes are not series, so add them here
-  g <- igraph::graph_from_data_frame(edges, directed = TRUE, vertices = nodes)
-  coords <- igraph::layout_with_sugiyama(g)$layout # layers, sources above the series they feed
+  dag_graph <- igraph::graph_from_data_frame(edges, directed = TRUE, vertices = nodes)
+  coords <- igraph::layout_with_sugiyama(dag_graph)$layout # layers, sources above the series they feed
 
   dots <- list(...)
 
   # igraph 2.2.2 takes the node size per node when it places a loop, so a single size for all of them
   # draws only the first node's loop
-  dots$vertex.size <- rep(if(is.null(dots$vertex.size)) 15 else dots$vertex.size, length.out = igraph::vcount(g))
+  dots$vertex.size <- rep(if(is.null(dots$vertex.size)) 15 else dots$vertex.size, length.out = igraph::vcount(dag_graph))
   if(is.null(dots$margin)) dots$margin <- 0.3
 
-  do.call(igraph::plot.igraph, c(list(g, layout = coords), dots))
+  do.call(igraph::plot.igraph, c(list(dag_graph, layout = coords), dots))
 
-  return(invisible(g))
+  return(invisible(dag_graph))
 
 } # end function

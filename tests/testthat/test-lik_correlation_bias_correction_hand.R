@@ -1,5 +1,5 @@
 # Likelihoods with a correlation or a lognormal bias correction, against a multivariate normal written out by hand
-# (1e-8): the logistic normal with a positive correlation across bins and across sexes, the at-age block correlated
+# (1e-8), i.e. the logistic normal with a positive correlation across bins and across sexes, the at-age block correlated
 # over years and ages, and the index residual likelihood with the bias correction on.
 
 library(SPoRC)

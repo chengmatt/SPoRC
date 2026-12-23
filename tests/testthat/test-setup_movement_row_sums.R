@@ -84,7 +84,7 @@ test_that("a movement matrix with only some values missing is refused, and one n
   # the same matrix is not read when movement is estimated
   expect_no_error(suppressWarnings(sweep_input(dims = dims, move = list(use_fixed_movement = 0, Fixed_Movement = with_missing), stop_after = "move")))
 
-  # not given at all: no movement
+  # not given at all, so no movement
   il <- suppressWarnings(sweep_input(dims = dims, move = list(Fixed_Movement = NA), stop_after = "move"))
   expect_equal(il$data$Fixed_Movement[1,,,1,1,1,1], diag(2))
 
@@ -95,7 +95,7 @@ test_that("a movement matrix with only some values missing is refused, and one n
   expect_error(suppressWarnings(sweep_input(dims = dims_pop, rec = list(rec_dd = "local", sgl_seas_spawning_movement = spawn_missing), stop_after = "rec")),
                "sgl_seas_spawning_movement has 1 missing values")
 
-  # not given at all: every fish spawns in its natal region
+  # not given at all, so every fish spawns in its natal region
   il <- suppressWarnings(sweep_input(dims = dims_pop, rec = list(rec_dd = "local"), stop_after = "rec"))
   expect_equal(il$data$sgl_seas_spawning_movement[2,,,1,1,1], matrix(c(0, 0, 1, 1), nrow = 2))
 

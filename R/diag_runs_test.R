@@ -39,13 +39,13 @@ do_runs_test <- function(x,
     mu = 0}else{mu = mean(x, na.rm = TRUE)}
   alternative = c("two.sided","left.sided")[which(c("two.sided", "less") %in% mixing)]
   # Average moving range
-  mr  <- abs(diff(x - mu))
-  amr <- mean(mr, na.rm = TRUE)
+  moving_range <- abs(diff(x - mu))
+  amr <- mean(moving_range, na.rm = TRUE)
   # Upper limit for moving ranges
   ulmr <- 3.267 * amr
   # Remove moving ranges greater than ulmr and recalculate amr, Nelson 1982
-  mr  <- mr[mr < ulmr]
-  amr <- mean(mr, na.rm = TRUE)
+  moving_range <- moving_range[moving_range < ulmr]
+  amr <- mean(moving_range, na.rm = TRUE)
   # Calculate standard deviation, Montgomery, 6.33
   stdev <- amr / 1.128
   # Calculate control limits
@@ -68,4 +68,5 @@ do_runs_test <- function(x,
       pvalue = 0.001
     }
   return(list(sig3lim = c(lcl,ucl),p.runs = pvalue))
-}
+
+} # end function

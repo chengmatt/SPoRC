@@ -1,5 +1,5 @@
 # The growth module against the SS3 conventions it reproduces, then against the model that read
-# growth as data: with parameters chosen to regenerate the size-age transition a test setup was
+# growth as data, where, with parameters chosen to regenerate the size-age transition a test setup was
 # built from, the objective and its gradient have to match that model.
 
 library(SPoRC)
@@ -90,7 +90,7 @@ test_that("the age-length key is column stochastic with the tails in the end bin
   expect_equal(dim(alk), c(length(lower), length(x)))
   expect_equal(colSums(alk), rep(1, length(x)))
   expect_true(all(alk >= 0))
-  # a tiny fish at age zero: almost all of its mass is below the first edge and lands in bin 1
+  # a tiny fish at age zero, so almost all of its mass is below the first edge and lands in bin 1
   expect_gt(alk[1, 1], 0.5)
   # one column against the cumulative normal it is built from
   a <- 10
@@ -109,7 +109,7 @@ test_that("with parameters that regenerate the test setup's key, the objective m
   sim_data <- simulation_data_to_SPoRC(sim_env = om, y = caal_cfg$n_yrs, sim = 1)
   n_ages <- caal_cfg$n_ages
 
-  # supplied as data: the size-age transition matrix built from von Bertalanffy at linf 60, k
+  # supplied as data, i.e. the size-age transition matrix built from von Bertalanffy at linf 60, k
   # 0.3 and t0 -0.5, with a CV of 0.10, read at integer ages at the start of the year
   inp_data <- caal_build_input(sim_data)
   # the growth module reads the fishery's key at mid season, so the data-driven model is given that one
@@ -183,7 +183,7 @@ test_that("with parameters that regenerate the test setup's key, the objective m
   expect_true(all(is.na(inp_g$map$ln_growth_pars)))
   fit_g <- fit_model(inp_g$data, inp_g$par, inp_g$map, random = NULL, silent = TRUE, do_optim = FALSE)
 
-  # the derived keys regenerate the test setup's: the survey's at the season start, the fishery's at mid season
+  # the derived keys regenerate the test setup's, with the survey's at the season start, the fishery's at mid season
   expect_equal(as.vector(fit_g$rep$SizeAgeTrans_fish[,,,,,,,1]), as.vector(inp_data$data$SizeAgeTrans_fish), tolerance = 1e-10)
   expect_equal(as.vector(fit_g$rep$SizeAgeTrans_srv[,,,,,,,1]), as.vector(sim_data$SizeAgeTrans), tolerance = 1e-10)
   expect_equal(fit_g$rep$mean_LAA_srv[1, 1, 1, 1, , 1, 1], g$mean, tolerance = 1e-10)
@@ -191,7 +191,7 @@ test_that("with parameters that regenerate the test setup's key, the objective m
   expect_equal(fit_g$fn(fit_g$par), fit_data$fn(fit_data$par), tolerance = 1e-10)
   expect_equal(as.numeric(fit_g$gr(fit_g$par)), as.numeric(fit_data$gr(fit_data$par)), tolerance = 1e-8)
 
-  # estimating growth: the gradient is finite and the map has one entry per parameter
+  # estimating growth, so the gradient is finite and the map has one entry per parameter
   inp_e <- build_growth("est_all")
   expect_equal(sum(!is.na(inp_e$map$ln_growth_pars)), 5)
   fit_e <- fit_model(inp_e$data, inp_e$par, inp_e$map, random = NULL, silent = TRUE, do_optim = FALSE)
@@ -259,7 +259,7 @@ test_that("growth parameters are recovered from lengths plus conditional age-at-
   expect_lt(max(abs(fit$gr(fit$env$last.par.best))), 1e-2)
   est <- exp(fit$env$last.par.best[names(fit$env$last.par.best) == "ln_growth_pars"])
   names(est) <- names(truth)
-  # one replicate, 30 years of lengths and CAAL: the mean lengths and K come back
+  # one replicate, 30 years of lengths and CAAL, where the mean lengths and K come back
   # within a few percent, the CVs within ten
   expect_lt(max(abs(est[c("L1", "L2", "K")] / truth[c("L1", "L2", "K")] - 1)), 0.05)
   expect_lt(max(abs(est[c("CV1", "CV2")] / truth[c("CV1", "CV2")] - 1)), 0.10)
@@ -386,7 +386,7 @@ test_that("a model estimating growth runs through the simulation self-test", {
     what = c("SSB", "mean_LAA_srv")
   )
 
-  # every replicate refit: the replicates are stacked in the last dimension and a
+  # every replicate refit, where the replicates are stacked in the last dimension and a
   # failed one would be NA
   expect_false(anyNA(st$SSB))
 
@@ -413,7 +413,7 @@ test_that("the selection-weighted weight at age is the key averaged by selectivi
   # the population weight at age whatever height the flat value sits at
   for(val in c(0.05, 1, 7)) expect_equal(get_selected_waa(key, rep(val, 3), w_len), pop, tolerance = 1e-12)
 
-  # knife edge on one bin: every fish taken weighs that bin's weight, at every age
+  # knife edge on one bin, so every fish taken weighs that bin's weight, at every age
   for(l in 1:3) expect_equal(get_selected_waa(key, replace(rep(0, 3), l, 1), w_len), rep(w_len[l], 2), tolerance = 1e-12)
 
   # a gear that favors the long fish takes heavier fish than the age average and

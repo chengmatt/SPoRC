@@ -1,5 +1,5 @@
 # F and discard mortality deviations drawn in the operating model, against the same draws written out by hand
-# from the same random numbers (1e-12): conditioning years keep the fit's values, only estimated cells after them
+# from the same random numbers (1e-12), where conditioning years keep the fit's values, only estimated cells after them
 # are drawn, at the sd over the root of the penalty weight, and a fleet's years with no deviation are left alone.
 
 library(SPoRC)
@@ -53,7 +53,7 @@ test_that("drawn F and discard mortality deviations are the hand draws, and ever
   set.seed(77)
   SPoRC:::draw_sim_fleet_devs(sim_env)
 
-  # the same random numbers in the same order: per replicate, F by fleet over its estimated years past the
+  # the same random numbers in the same order, i.e. per replicate, F by fleet over its estimated years past the
   # conditioning years, then discard mortality over the same cells
   set.seed(77)
   hand_F_devs <- hand_dmr_devs <- array(0, dim = c(1, 8, 1, 2, 2))
@@ -79,7 +79,7 @@ test_that("drawn F and discard mortality deviations are the hand draws, and ever
       drawn_yrs <- which(fleet_draw$est[1,,1,f] & 1:8 > fleet_draw$n_cond)
       kept_yrs <- setdiff(1:8, drawn_yrs)
 
-      # drawn years: the mean times the new deviation
+      # drawn years are the mean times the new deviation
       expect_equal(sim_env$Fmort[1,drawn_yrs,1,f,sim], fleet_draw$F_mean[f] * exp(hand_F_devs[1,drawn_yrs,1,f,sim]), tolerance = 1e-12, label = paste("drawn F,", label))
       expect_equal(sim_env$dmr[1,drawn_yrs,1,f,sim], stats::plogis(stats::qlogis(fleet_draw$dmr_mean[f]) + hand_dmr_devs[1,drawn_yrs,1,f,sim]),
                    tolerance = 1e-12, label = paste("drawn discard mortality,", label))

@@ -20,7 +20,7 @@
 #' @keywords internal
 sel_par_dev = function(value, dev, additive) {
   if(additive) return(value + dev)
-  value * exp(dev)
+  return(value * exp(dev))
 } # end function
 
 #' Calculate selectivity
@@ -247,10 +247,16 @@ Get_Selex = function(
     dsc_min <- exp(-((max(Bin) - p2trans)^2 / p4trans)) # descending limb evaluated at the last bin
     # a raw limb is the Gaussian itself, built up to apical, with no anchoring at
     # the end bin, so p5 or p6 has no role
-    asc <- if(dbnrml_raw[1] == 1) apical * exp(-((Bin - p1trans)^2 / p3trans)) else
-      p5trans + (apical - p5trans) * (exp(-((Bin - p1trans)^2 / p3trans)) - asc_min) / (1 - asc_min)
-    dsc <- if(dbnrml_raw[2] == 1) apical * exp(-((Bin - p2trans)^2 / p4trans)) else
-      apical + (p6trans - apical) * (exp(-((Bin - p2trans)^2 / p4trans)) - 1) / (dsc_min - 1)
+    if(dbnrml_raw[1] == 1) {
+      asc <- apical * exp(-((Bin - p1trans)^2 / p3trans))
+    } else {
+      asc <- p5trans + (apical - p5trans) * (exp(-((Bin - p1trans)^2 / p3trans)) - asc_min) / (1 - asc_min)
+    }
+    if(dbnrml_raw[2] == 1) {
+      dsc <- apical * exp(-((Bin - p2trans)^2 / p4trans))
+    } else {
+      dsc <- apical + (p6trans - apical) * (exp(-((Bin - p2trans)^2 / p4trans)) - 1) / (dsc_min - 1)
+    }
     join1 <- 1 / (1 + exp(-(20 * (Bin - p1trans) / (1 + abs(Bin - p1trans))))) # joiner between the ascending limb and the plateau
     join2 <- 1 / (1 + exp(-(20 * (Bin - p2trans) / (1 + abs(Bin - p2trans))))) # joiner between the plateau and the descending limb
     selex <- asc * (1 - join1) + join1 * (apical * (1 - join2) + dsc * join2) # return parametric form
@@ -309,8 +315,8 @@ Get_Selex = function(
 
     # trim Wbin_bicubic/Wyr_bicubic down to this block's true node-column width before
     # multiplying, in case they were zero-padded wider than n_bin_nodes/n_yr_nodes above
-    bin_interp = node_par %*% t(Wbin_bicubic[, 1:n_bin_nodes, drop = FALSE]) # spline across bin nodes, evaluated at Bin, for every year node row: n_yr_nodes x length(Bin)
-    yr_row = Wyr_bicubic[Year, 1:n_yr_nodes, drop = FALSE] # spline (or constant/blocked) weights across year nodes for this specific Year: 1 x n_yr_nodes
+    bin_interp = node_par %*% t(Wbin_bicubic[, 1:n_bin_nodes, drop = FALSE]) # spline across bin nodes, evaluated at Bin, for every year node row (n_yr_nodes x length(Bin))
+    yr_row = Wyr_bicubic[Year, 1:n_yr_nodes, drop = FALSE] # spline (or constant/blocked) weights across year nodes for this specific Year (1 x n_yr_nodes)
     log_sel = yr_row %*% bin_interp # 1 x length(Bin)
 
     selex = exp(as.vector(log_sel)) # return spline
@@ -385,6 +391,7 @@ Get_Selex = function(
   }
 
   return(selex)
+
 } # end function
 
 # Selectivity Arrays --------------------------------------------------------
@@ -460,6 +467,9 @@ Get_Selex = function(
 #' @param zero_bins Bins each fleet does not select (\code{1}), \code{[n_bins x n_fleets]}
 #'   (default = \code{NULL}). These are set to zero last, for fleets whose selectivity is
 #'   estimated.
+#' @param sel_mean_std Whether each fleet's semi-parametric selectivity is divided by its
+#'   mean over all years and bins, \code{0} or \code{1} by fleet (default = \code{NULL},
+#'   \code{1} for every fleet).
 #'
 #' @return List with \code{sel}, selectivity at age
 #'   \code{[n_pop x n_regions x n_yrs_total x n_seas x n_ages x n_sexes x n_fleets]}, and
@@ -502,7 +512,8 @@ Get_Selex_Array = function(selex_type,
                            dbnrml_raw = NULL,
                            dbnrml_startbin = NULL,
                            devs_additive = NULL,
-                           zero_bins = NULL) {
+                           zero_bins = NULL,
+                           sel_mean_std = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -595,6 +606,10 @@ Get_Selex_Array = function(selex_type,
   # Mean standardizing to help with interpretability
   for(r in 1:n_regions) {
     for(f in 1:n_fleets) {
+
+      # this fleet's semi-parametric selectivity is not scaled, so its years stay separate
+      if(!is.null(sel_mean_std) && sel_mean_std[f] == 0) next
+
       # Selex_Model 9 standardizes within each year and Selex_Model 10 has its own scale, so both
       # are excluded rather than centered across years and bins
       if((cont_tv_sel[r,f] %in% 3:5 || any(sel_model[r,,f] == 5)) && !any(sel_model[r,,f] %in% c(9, 10))) {
@@ -602,8 +617,11 @@ Get_Selex_Array = function(selex_type,
 
           if(selex_type == 0) {
             tmp_mean = log(mean(sel[1,r,,1,,s,f])) # indexing 1 for pop and season because those dims not estimated (depends on growth transition)
-            for(p in 1:n_pop) for(seas in 1:n_seas)
-              sel[p,r,,seas,,s,f] = exp(log(sel[p,r,,seas,,s,f]) - tmp_mean)
+            for(p in 1:n_pop) {
+              for(seas in 1:n_seas) {
+                sel[p,r,,seas,,s,f] = exp(log(sel[p,r,,seas,,s,f]) - tmp_mean)
+              } # end seas loop
+            } # end p loop
           }
           if(selex_type == 1) sel_l[r,,,s,f] = exp(log(sel_l[r,,,s,f]) - log(mean(sel_l[r,,,s,f]))) # length-based selectivity
 
@@ -626,4 +644,5 @@ Get_Selex_Array = function(selex_type,
   }
 
   return(list(sel = sel, sel_l = sel_l))
+
 } # end function

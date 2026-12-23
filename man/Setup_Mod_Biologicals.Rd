@@ -19,9 +19,9 @@ Setup_Mod_Biologicals(
   AgeingError_fish = NULL,
   AgeingError_srv = NULL,
   Use_M_prior = 0,
-  M_prior = NA,
+  M_prior = NULL,
   fit_lengths = 0,
-  SizeAgeTrans = NA,
+  SizeAgeTrans = NULL,
   SizeAgeTrans_fish = NULL,
   SizeAgeTrans_srv = NULL,
   do_caal = 0,
@@ -139,7 +139,7 @@ observed age bins.}
 
 \item{M_prior}{Data frame of natural mortality priors with columns \code{popblk},
 \code{regionblk}, \code{yearblk}, \code{ageblk}, \code{sexblk}, \code{mu} (natural
-scale), \code{sd}, and optionally \code{seasblk} (default = \code{NA}). The block
+scale), \code{sd}, and optionally \code{seasblk} (default = \code{NULL}). The block
 columns are block numbers from the \code{M_*blk_spec} arguments, not ages or years.}
 
 \item{fit_lengths}{Whether length compositions are fit (default = \code{0}). Options:
@@ -147,7 +147,7 @@ columns are block numbers from the \code{M_*blk_spec} arguments, not ages or yea
 
 \item{SizeAgeTrans}{Size-age transition
 \code{[n_pop x n_regions x n_years x n_seas x n_lens x n_ages x n_sexes]}, which sums
-to one over lengths for each age (default = \code{NA}). Required when
+to one over lengths for each age (default = \code{NULL}). Required when
 \code{fit_lengths = 1} and \code{growth_model = "none"}.}
 
 \item{SizeAgeTrans_fish}{Fleet-specific size-age transition for fishery fleets,

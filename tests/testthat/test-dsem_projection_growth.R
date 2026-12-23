@@ -1,4 +1,4 @@
-# Checks that n_proj_yrs_devs extends growth like recruitment: the deviation arrays gain the projected
+# Checks that n_proj_yrs_devs extends growth like recruitment, where the deviation arrays gain the projected
 # years, curve-mode Get_Growth runs over them, and the report's weight at age follows the dsem forecast (1e-6).
 
 test_that("the fit reports projected weight at age driven by the dsem's forecast", {
@@ -36,7 +36,7 @@ test_that("the fit reports projected weight at age driven by the dsem's forecast
   # in years with nothing else to read, the projected L1 deviation is the arrow applied to the env forecast
   expect_equal(unname(pars$ln_growth_devs[1,1,proj,1,1]), 0.2 * (pars$dsem_x[proj,1] - pars$dsem_mu[1]), tolerance = 1e-6)
 
-  # and weight at age moves with it: rerun Get_Growth by hand at the fitted deviations and compare
+  # and weight at age moves with it, so rerun Get_Growth by hand at the fitted deviations and compare
   dd <- fit$data
   by_hand <- Get_Growth(ln_growth_pars = pars$ln_growth_pars, growth_A1 = dd$growth_A1, growth_A2 = dd$growth_A2, growth_L0 = dd$growth_L0,
                         growth_len_lower = dd$growth_len_lower, growth_cv_type = dd$growth_cv_type, growth_sd_type = dd$growth_sd_type, growth_dist = dd$growth_dist,

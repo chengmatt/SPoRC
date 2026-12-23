@@ -2,7 +2,7 @@
 
 Each initial age deviation the fit penalizes is drawn from the penalty
 in
-[`get_init_devs_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/get_init_devs_penalty.md):
+[`get_init_devs_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/get_init_devs_penalty.md),
 about the bias-corrected mean at the year the age was born (no
 correction under a random walk), or the fit's own mean under
 `InitDevs_pen_center = 1`. The sd is the early recruitment sd (its

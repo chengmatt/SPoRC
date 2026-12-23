@@ -104,7 +104,9 @@ recruit is computed by projecting one recruit through every age and season (see
 <span>  Mrate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  sbpr_table <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  sbpr_table <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -189,8 +191,9 @@ Must be zero before <code>spawn_seas</code> when <code>rec_lag = 0</code>.</p></
 
 
 <dt id="arg-sgl-seas-spawning-movement">sgl_seas_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-sgl-seas-spawning-movement"></a></dt>
-<dd><p>Spawning movement when a single season is used and
-<code>n_pop &gt; 1</code> <code>[n_pop x n_regions (from) x n_regions (to) x n_ages]</code>.</p></dd>
+<dd><p>Spawning movement onto natal grounds when
+<code>n_pop &gt; 1</code> <code>[n_pop x n_regions (from) x n_regions (to) x n_ages]</code>, applied
+when <code><a href="spawn_move_on.html">spawn_move_on</a></code> is true.</p></dd>
 
 
 <dt id="arg-stray-rate">stray_rate<a class="anchor" aria-label="anchor" href="#arg-stray-rate"></a></dt>
@@ -267,6 +270,17 @@ contribution to recruitment in a natal region.</p></dd>
 built from the other arguments). A caller that runs this repeatedly with everything
 but <code>R0</code>, <code>SSB_vals</code> and <code>y</code> kept fixed (the usual case across years)
 can build the table once and pass it here.</p></dd>
+
+
+<dt id="arg-use-spawning-movement">use_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-use-spawning-movement"></a></dt>
+<dd><p>Whether <code>sgl_seas_spawning_movement</code> applies, as in
+<code><a href="spawn_move_on.html">spawn_move_on</a></code> (default = <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
+(<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
+season one step at <code>Mrate</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

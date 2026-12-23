@@ -1,8 +1,8 @@
 # Set up movement deviations for the operating model
 
 Sets up what each replicate needs to rebuild movement from its own
-deviations: the fit's movement settings, deviation map, process error
-and correlation parameters,
+deviations, including the fit's movement settings, deviation map,
+process error and correlation parameters,
 [`Get_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Movement.md)
 arguments and fitted deviations. When the fit penalizes its own movement
 deviations,

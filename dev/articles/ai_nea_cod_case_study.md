@@ -167,7 +167,7 @@ There is one region and no tagging data.
 
 ``` r
 
-input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 1, do_recruits_move = 0, Fixed_Movement = NA)
+input_list <- Setup_Mod_Movement(input_list, use_fixed_movement = 1, do_recruits_move = 0, Fixed_Movement = NULL)
 input_list <- Setup_Mod_Tagging(input_list, use_conv_fish_tagging = 0)
 ```
 

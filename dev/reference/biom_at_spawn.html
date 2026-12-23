@@ -88,7 +88,8 @@ model, the projection and the operating model.</p>
 <span>  Mrate_s <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span></span>
+<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  len_s <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -123,8 +124,8 @@ model, the projection and the operating model.</p>
 
 <dt id="arg-spawn-move-s">spawn_move_s<a class="anchor" aria-label="anchor" href="#arg-spawn-move-s"></a></dt>
 <dd><p>Natal homing movement
-<code>[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]</code>, only used by a
-single-season model with more than one population (<code>NULL</code> otherwise).</p></dd>
+<code>[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]</code>, given when
+<code><a href="spawn_move_on.html">spawn_move_on</a></code> is true and <code>NULL</code> when fish spawn where they are.</p></dd>
 
 
 <dt id="arg-stray-rate-y">stray_rate_y<a class="anchor" aria-label="anchor" href="#arg-stray-rate-y"></a></dt>
@@ -155,8 +156,9 @@ more than one population (<code>NULL</code> otherwise).</p></dd>
 
 
 <dt id="arg-mrate-s">Mrate_s<a class="anchor" aria-label="anchor" href="#arg-mrate-s"></a></dt>
-<dd><p>Movement rates, with the same dimensions as <code>Movement_s</code>
-(default = <code>NULL</code>).</p></dd>
+<dd><p>The season's steps' movement rates
+<code>[n_pop x n_regions x n_regions x 1 x n_steps x n_ages x n_sexes]</code> (default = <code>NULL</code>). A season
+not split into steps is one step.</p></dd>
 
 
 <dt id="arg-move-timing">move_timing<a class="anchor" aria-label="anchor" href="#arg-move-timing"></a></dt>
@@ -173,6 +175,10 @@ more than one population (<code>NULL</code> otherwise).</p></dd>
 <dt id="arg-expm-nsub">expm_nsub<a class="anchor" aria-label="anchor" href="#arg-expm-nsub"></a></dt>
 <dd><p>How the matrix exponential is computed (default = <code>0</code>). See
 <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
+
+
+<dt id="arg-len-s">len_s<a class="anchor" aria-label="anchor" href="#arg-len-s"></a></dt>
+<dd><p>Each of the season's steps' share of it (default = <code>1</code>, the season is one step).</p></dd>
 
 </dl></div>
     <div class="section level2">

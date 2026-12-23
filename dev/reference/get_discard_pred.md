@@ -63,8 +63,8 @@ get_discard_pred(
 
 - pops:
 
-  Populations summed: all populations for a regional observation, or one
-  for a population-specific observation.
+  Populations summed, either all populations for a regional observation,
+  or one for a population-specific observation.
 
 - r:
 
@@ -76,8 +76,8 @@ get_discard_pred(
 
 - seasons:
 
-  Seasons summed: the observation's season, or every season for a yearly
-  total.
+  Seasons summed, either the observation's season, or every season for a
+  yearly total.
 
 - f:
 

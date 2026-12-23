@@ -1731,9 +1731,9 @@ by a constant,</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>s</mi></msub><annotation encoding="application/x-tex">\gamma_{s}</annotation></semantics></math>
 estimated by region, block, and sex (this cannot be used with the
 non-parametric forms or the semi-parametric time-varying structures,
-since a constant multiplier is removed by mean standardization). Under
-an apical offset (<code>"apical"</code>, double normal only), the same
-estimated constant</p>
+since a constant multiplier is removed by mean standardization, unless
+it is turned off). Under an apical offset (<code>"apical"</code>, double
+normal only), the same estimated constant</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>s</mi></msub><mo>=</mo><msup><mi>e</mi><msub><mi>γ</mi><mi>s</mi></msub></msup></mrow><annotation encoding="application/x-tex">A_{s} = e^{\gamma_{s}}</annotation></semantics></math></p>
 <p>instead replaces the plateau height of the double normal. Thus, a
 scale offset evaluates the form with its plateau at one and then
@@ -1861,8 +1861,12 @@ is used:</p>
 values are mean standardized to aid with interpretability. Mean
 standardization is applied only when semi-parametric deviations are
 specified (process error models 3-5), or when non-parametric selectivity
-is specified. For age-based selectivity, the mean is computed from a
-single population and season reference
+is specified. It can be turned off for semi-parametric deviations
+(<code>fish_sel_mean_std = "none"</code>, and likewise for retention and
+surveys), where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>y</mi><mo>,</mo><mi>b</mi></mrow></msub><mo>=</mo><msubsup><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>y</mi><mo>,</mo><mi>b</mi></mrow><mi>′</mi></msubsup></mrow><annotation encoding="application/x-tex">{Sel}_{y,b} = {Sel}_{y,b}^{'}</annotation></semantics></math>.
+For age-based selectivity, the mean is computed from a single population
+and season reference
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">p = 1, \tau = 1</annotation></semantics></math>)
 since the underlying selectivity is invariant across these dimensions,
 and the standardization is then applied identically across all

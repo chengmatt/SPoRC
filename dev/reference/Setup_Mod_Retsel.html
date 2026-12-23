@@ -89,6 +89,7 @@ described in more detail.</p>
 <span>  retsel_dont_est_dev_first <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  <span class="va">ret_sel_nonpar_est_bins</span>,</span>
 <span>  ret_sel_sex_offset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
+<span>  ret_sel_mean_std <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"all_years"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -198,6 +199,12 @@ by fleet and block.</p></dd>
 <dt id="arg-ret-sel-sex-offset">ret_sel_sex_offset<a class="anchor" aria-label="anchor" href="#arg-ret-sel-sex-offset"></a></dt>
 <dd><p>How retention is linked across sexes for each fleet
 (default = <code>"none"</code>), as <code>fish_sel_sex_offset</code> in
+<code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>.</p></dd>
+
+
+<dt id="arg-ret-sel-mean-std">ret_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-ret-sel-mean-std"></a></dt>
+<dd><p>Whether semi-parametric retention is divided by its mean over all
+years and bins for each fleet (default = <code>"all_years"</code>), as <code>fish_sel_mean_std</code> in
 <code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>.</p></dd>
 
 

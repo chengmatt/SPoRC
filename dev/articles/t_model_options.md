@@ -550,13 +550,35 @@ can “stray” and recruit into regions associated with other populations.
 | `use_stray_rate_prior` | 0/1 toggle for Beta priors on stray rates |
 | `stray_rate_prior` | Data frame with columns `pop`, `block`, `mu` (in (0,1)), `sd` |
 
-#### Spawning movement (single-season, multi-population)
+#### Spawning movement (multi-population)
 
-When `n_pop > 1` and `n_seas == 1`, individuals cannot physically move
-to their natal region within the seasonal cycle, so a separate
-spawning-movement matrix (`sgl_seas_spawning_movement`) routes SSB back
-to natal regions for the SRR calculation. If not supplied, SPoRC
-defaults to 100% natal homing.
+When `n_pop > 1`, a spawning-movement matrix
+(`sgl_seas_spawning_movement`) can route each population’s fish to its
+natal region before spawning biomass is counted, for the SRR
+calculation. The fish are only counted there, so they stay exposed to
+the fleets in the region they occupy. If the matrix is not supplied,
+SPoRC uses 100% natal homing.
+
+| Argument | Description |
+|----|----|
+| `sgl_seas_spawning_movement` | `n_pop × n_regions × n_regions × n_years × n_ages × n_sexes`, each row summing to one; `NULL` (default) for 100% natal homing |
+| `use_spawning_movement` | `NULL` (default): on when `n_seas == 1`, off in a seasonal model; `1`: on, applied in `spawn_seas`; `0`: off |
+
+With one season, individuals cannot physically move to their natal
+region within the seasonal cycle, so the spawning movement is on by
+default. In a seasonal model fish reach their natal region through the
+movement matrices, and the spawning movement stays off unless
+`use_spawning_movement = 1`. Turning it on suits a seasonal model
+without movement where a stock spawns in more than one region, or where
+only part of the fish in a region spawn. With movement estimated,
+spawning biomass then no longer follows where the movement matrices
+place fish in the spawning season. Under `move_timing = 0`, fish are
+counted in the spawning region before the mortality up to `t_spawn`,
+which then takes that region’s rates. In the operating model,
+[`Setup_Sim_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
+takes `use_spawning_movement` with the same options and the matrix as
+`sgl_seas_spawning_movement_input`, with a simulation dim last; left
+`NULL`, the operating model uses 100% natal homing.
 
 ------------------------------------------------------------------------
 
@@ -697,6 +719,21 @@ enter multiplicatively, $`\theta_y = \theta\exp(\epsilon_y)`$ (default),
 or additively, $`\theta_y = \theta + \epsilon_y`$, per fleet or per
 parameter (e.g. `list(c("additive", "multiplicative"))`).
 
+Semi-parametric selectivity is divided by its mean over all years and
+bins by default. This makes selectivity easier to interpret, but it also
+links every year, which is slow when the deviations are random effects
+(see
+[`vignette("an_random_effects_sparsity")`](https://chengmatt.github.io/SPoRC/dev/articles/an_random_effects_sparsity.md)).
+Setting `fish_sel_mean_std` / `ret_sel_mean_std` / `srv_sel_mean_std` to
+`"none"` (or `0`) for a fleet turns this off, where the default is
+`"all_years"` (or `1`). The mean is then absorbed by fishing mortality
+or catchability, so we would only do this when these are estimated (and
+without an informative prior on catchability). Note that this is not the
+same as changing the units of selectivity, since the process error now
+also applies to the level of selectivity, and estimates will differ
+slightly. It is not available for `"iid"` or `"rw"` deviations, or for
+the `"nonpar"` form.
+
 Three further controls tune the process-error penalty itself:
 
 | Argument | Description |
@@ -787,10 +824,11 @@ shifted or scaled by a few estimated offsets (requires `n_sexes > 1`):
 
 An offset fixed at zero under `"par"` reproduces `"est_shared_s"`, and
 `"scale"` is not allowed for `"nonpar"`, `"nonparlog"` or the
-semi-parametric time-varying forms. A scale offset moves the selectivity
-at the first and last bins along with the rest of the curve, while an
-apical offset leaves them unchanged, so we would use `"apical"` where
-the offset is meant as the sex’s maximum selectivity.
+semi-parametric time-varying forms (unless `*_sel_mean_std = "none"`). A
+scale offset moves the selectivity at the first and last bins along with
+the rest of the curve, while an apical offset leaves them unchanged, so
+we would use `"apical"` where the offset is meant as the sex’s maximum
+selectivity.
 
 Two further options control the double normal.
 `fish_sel_dbnrml_startbin` / `srv_sel_dbnrml_startbin` anchor the
@@ -969,8 +1007,8 @@ under `"ar1"`):
 | `"fix"`            | Fixed at the starting value                  |
 
 `fish_q_rw_init_sigma` / `srv_q_rw_init_sigma` set the standard
-deviation of a random walk’s first year. `NA` (default) starts the walk
-at zero, so the block parameter stays the level of the series.
+deviation of a random walk’s first year. `NULL` (default) starts the
+walk at zero, so the block parameter stays the level of the series.
 
 #### Environmental effects on catchability
 

@@ -22,7 +22,8 @@ build_plus_group_T(
   Mrate_penult = NULL,
   Mrate_plus = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_steps = NULL
 )
 ```
 
@@ -96,6 +97,13 @@ build_plus_group_T(
   [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
   while a value \\n \ge 1\\ uses \\n\\ backward Euler substeps. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- move_steps:
+
+  The steps, with each one's season and share of it (`seas`, `len`) and
+  its rates for the two ages (`Mrate_penult`, `Mrate_plus`,
+  `[n_regions x n_regions x n_steps]`) (default = `NULL`, each season
+  one step at `Mrate_penult` and `Mrate_plus`).
 
 ## Value
 

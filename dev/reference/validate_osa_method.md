@@ -2,8 +2,10 @@
 
 Helper function that stops with an error unless `method` is
 `"oneStepGeneric"`, `"oneStepGaussian"` or `"oneStepGaussianOffMode"`.
-The `"cdf"` method is not allowed, since it can give poorly calibrated
-residuals for the discrete likelihoods used here.
+The `"cdf"` method cannot be chosen. Discrete compositions use it by
+default when the model has no random effects (see
+[`osa_discrete_method`](https://chengmatt.github.io/SPoRC/dev/reference/osa_discrete_method.md)),
+and with random effects it is an approximation.
 
 ## Usage
 

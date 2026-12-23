@@ -232,8 +232,8 @@ recruitment bias ramp</td>
 </tr>
 <tr class="even">
 <td>bias_year</td>
-<td>Vector of years specifying when to change the bias ramp. Can be
-specified with an NA if do_rec_bias_ramp = 0</td>
+<td>Vector of years specifying when to change the bias ramp. Can be left
+NULL if do_rec_bias_ramp = 0</td>
 </tr>
 <tr class="odd">
 <td>sigmaR_switch</td>
@@ -530,8 +530,8 @@ Don’t fit lengths, 1: Fit lengths</td>
 <tr class="odd">
 <td>SizeAgeTrans</td>
 <td>Size-age transition matrix dimensioned by n_pop, n_regions, n_years,
-n_seas, n_lens, n_ages, n_sexes. Can be specified as NA if length
-compositions are not fit</td>
+n_seas, n_lens, n_ages, n_sexes. Can be left NULL if length compositions
+are not fit</td>
 </tr>
 <tr class="even">
 <td>LenBinMap</td>
@@ -666,10 +666,11 @@ Processes<a class="anchor" aria-label="anchor" href="#data-inputs-for-defining-s
 </tr></thead>
 <tbody><tr class="odd">
 <td>sgl_seas_spawning_movement</td>
-<td>Movement matrix applied during the spawning event when n_seas == 1
-and n_pop &gt; 1, representing fish returning to natal areas to spawn.
-Dimensioned by n_pop, n_regions, n_regions, n_years, n_ages, n_sexes.
-Ignored when n_seas &gt; 1 or n_pop == 1</td>
+<td>Movement matrix applied during the spawning event when n_pop &gt; 1,
+representing fish returning to natal areas to spawn. Dimensioned by
+n_pop, n_regions, n_regions, n_years, n_ages, n_sexes. Ignored when
+n_pop == 1, and in a seasonal model unless use_spawning_movement =
+1</td>
 </tr></tbody>
 </table>
 </div>
@@ -1774,7 +1775,7 @@ Random walk, 4: AR1, 5: dsem</td>
 <tr class="odd">
 <td>srv_q_rw_init_sigma</td>
 <td>Standard deviation for the first year of a survey catchability
-random walk. If NA, the first year is penalized toward zero using the
+random walk. If NULL, the first year is penalized toward zero using the
 random walk standard deviation</td>
 </tr>
 <tr class="even">
@@ -1879,7 +1880,7 @@ structure for annual fishery catchability deviations. 1: None, 2: iid,
 <tr class="even">
 <td>fish_q_rw_init_sigma</td>
 <td>Standard deviation for the first year of a fishery catchability
-random walk. If NA, the first year is penalized toward zero using the
+random walk. If NULL, the first year is penalized toward zero using the
 random walk standard deviation</td>
 </tr>
 <tr class="odd">

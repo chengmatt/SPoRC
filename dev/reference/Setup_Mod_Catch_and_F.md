@@ -439,20 +439,20 @@ Setup_Mod_Catch_and_F(
 
   How `ln_sigmaC`, the aggregated catch observation error, is estimated
   (default = `"fix"`). See
-  [`do_sigmaC_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaC_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
   When fixed, the value is `log(0.01)` unless supplied through `...`.
 
 - sigmaC_pop_spec:
 
   How `ln_sigmaC_pop`, the population-specific catch observation error,
   is estimated (default = `"fix"`). See
-  [`do_sigmaC_pop_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaC_pop_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
 
 - sigmaF_spec:
 
   How `ln_sigmaF`, the fishing mortality process error, is estimated
   (default = `"fix"`). See
-  [`do_sigmaF_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaF_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
   When fixed, the value is `log(1)` unless supplied through `...`.
 
 - Fdev_model:
@@ -530,27 +530,27 @@ Setup_Mod_Catch_and_F(
 
   How `ln_sigmaD`, the aggregated discard observation error, is
   estimated (default = `"fix"`). See
-  [`do_sigmaD_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaD_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
   When fixed, the value is `log(0.01)` unless supplied through `...`.
 
 - sigmaD_pop_spec:
 
   How `ln_sigmaD_pop`, the population-specific discard observation
   error, is estimated (default = `"fix"`). See
-  [`do_sigmaD_pop_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaD_pop_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
 
 - sigma_dmr_spec:
 
   How `ln_sigma_dmr`, the discard mortality process error, is estimated
   (default = `"fix"`). See
-  [`do_sigma_dmr_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigma_dmr_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
   When fixed, the value is `log(1)` unless supplied through `...`.
 
 - dmr_mean_spec:
 
   How `logit_dmr_mean`, the mean discard mortality rate, is estimated
   (default = `"fix"`). See
-  [`do_dmr_mean_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_mean_mapping.md).
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
   When fixed, the value is `0` (a rate of 0.5) unless supplied through
   `...`.
 

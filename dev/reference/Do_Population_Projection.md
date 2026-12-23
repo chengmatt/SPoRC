@@ -33,6 +33,7 @@ Do_Population_Projection(
     n_fish_fleets)),
   Movement,
   sgl_seas_spawning_movement = NULL,
+  use_spawning_movement = NULL,
   stray_rate = NULL,
   f_ref_pt = NULL,
   b_ref_pt = NULL,
@@ -62,7 +63,8 @@ rec_seas_prop[] <- 1/n_seas
   expm_nsub = 0,
   rec_devs = NULL,
   naa_devs = NULL,
-  F_constraint = NULL
+  F_constraint = NULL,
+  move_steps = NULL
 )
 ```
 
@@ -180,7 +182,14 @@ rec_seas_prop[] <- 1/n_seas
 
   Spawning movement to natal regions before spawning biomass is computed
   `[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]`
-  (default = `NULL`). Only used when `n_seas = 1` and `n_pop > 1`.
+  (default = `NULL`). Only used when `n_pop > 1` and
+  `use_spawning_movement` turns it on.
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` applies: `1` or `0`, as stored by
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  (default = `NULL`, on only when `n_seas = 1`).
 
 - stray_rate:
 
@@ -327,6 +336,9 @@ rec_seas_prop[] <- 1/n_seas
   - `Movement` `[n_pop x n_regions x n_regions x n_seas x n_ages]`, and
     `Mrate` dimensioned the same under `move_timing` `1` or `2`
 
+  - `move_steps`, when seasons are split into steps (see `move_steps`
+    below)
+
   - `stray_rate` `[n_pop]` and `sex_ratio_f` `[n_pop x n_regions]`
 
   - `init_F` and `dmr` `[n_regions x n_seas x n_fish_fleets]`
@@ -335,8 +347,7 @@ rec_seas_prop[] <- 1/n_seas
     `[n_pop x n_regions x n_seas x n_ages x n_fish_fleets]`
 
   - `sgl_seas_spawning_movement`
-    `[n_pop x n_regions x n_regions x n_ages]`, under natal homing with
-    one season
+    `[n_pop x n_regions x n_regions x n_ages]`, under natal homing
 
 - bh_rec_opt:
 
@@ -439,6 +450,17 @@ rec_seas_prop[] <- 1/n_seas
   seasons and fleets. A user-written constraint should make its
   comparisons through
   [`ad_value`](https://chengmatt.github.io/SPoRC/dev/reference/ad_value.md).
+
+- move_steps:
+
+  Seasons split into steps under `move_timing = 2` (default = `NULL`,
+  none), a list with each step's season and share of it (`seas`, `len`,
+  as in a fit's `data$move_step_dat`, from
+  [`make_move_steps`](https://chengmatt.github.io/SPoRC/dev/reference/make_move_steps.md))
+  and its rates (`Mrate`, as in a fit's `rep$Mrate_step` over the
+  projection years, laid out like `Mrate` with the steps in place of the
+  seasons). Each season then moves through its steps in order, as in the
+  fit; `Mrate` is still needed.
 
 ## Value
 

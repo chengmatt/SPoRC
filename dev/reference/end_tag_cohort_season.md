@@ -1,4 +1,4 @@
-# End of a season for one tag cohort: ageing and recaptures
+# End of a season for one tag cohort (ageing and recaptures)
 
 Applies survival (after movement under `move_timing = 0`), moves tags to
 the next season or the next year and age, applies the state-space

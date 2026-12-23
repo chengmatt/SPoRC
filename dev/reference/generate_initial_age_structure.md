@@ -34,7 +34,7 @@ generate_initial_age_structure(y, sim, sim_env)
 
 ## Details
 
-Deviations are shared as in the estimation model: one draw per
+Deviations are shared as in the estimation model, with one draw per
 population when `n_pop > 1`, or one per region when `n_pop = 1` and
 `init_dd = 0`. Across sexes, `InitDevs_sex_spec = "est_shared_s"`
 (default) draws one curve for all sexes, while `"est_all"` draws one per

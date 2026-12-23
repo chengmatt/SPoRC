@@ -30,6 +30,7 @@ Setup_Mod_Retsel(
   retsel_dont_est_dev_first = rep(0, input_list$data$n_fish_fleets),
   ret_sel_nonpar_est_bins,
   ret_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
+  ret_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
   ...
 )
 ```
@@ -137,6 +138,13 @@ Setup_Mod_Retsel(
 
   How retention is linked across sexes for each fleet (default =
   `"none"`), as `fish_sel_sex_offset` in
+  [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
+
+- ret_sel_mean_std:
+
+  Whether semi-parametric retention is divided by its mean over all
+  years and bins for each fleet (default = `"all_years"`), as
+  `fish_sel_mean_std` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
 
 - ...:

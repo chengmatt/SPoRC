@@ -1,8 +1,8 @@
 # Beta-binomial CDF by summation
 
-Sums beta-binomial probabilities over \\0, \ldots, x\\, as in
-`pbetabinom` of Trijoulet et al. (2023). The result is capped at 1 for
-rounding error.
+Sums beta-binomial probabilities over \\0, \ldots, x\\ and divides by
+their sum over \\0, \ldots, N\\, so the CDF is exactly 1 at \\N\\ and
+very small lower tail probabilities stay accurate.
 
 ## Usage
 

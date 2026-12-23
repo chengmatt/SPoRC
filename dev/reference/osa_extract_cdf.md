@@ -25,4 +25,5 @@ osa_extract_cdf(xobs, n)
 
 ## Value
 
-A list with vectors `lower` and `upper`.
+A list with vectors `lower` and `upper`, and `on`, which is `TRUE` only
+under the `"cdf"` method.

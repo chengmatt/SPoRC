@@ -4,7 +4,7 @@ Reads `InitDevs_type` and `InitDevs_ages` for
 [`Setup_Sim_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md),
 or the older `init_age_strc = "free"` when neither is given, which then
 draws every age as before. Under `"devs"`, the ages are returned as an
-index into the drawn deviations: each age takes the draw at the position
+index into the drawn deviations. Each age takes the draw at the position
 given, and `NA` is zero.
 
 ## Usage

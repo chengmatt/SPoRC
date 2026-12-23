@@ -38,8 +38,8 @@ get_dsem_nLL(
 
 - mu_grid:
 
-  Series means `[year x series]`: the covariate mean, zero for a
-  deviation series, and the log deterministic prediction for a numbers
+  Series means `[year x series]`, which are the covariate mean, zero for
+  a deviation series, and the log deterministic prediction for a numbers
   at age series.
 
 - dsem_model:

@@ -147,12 +147,12 @@ major data type in the package:</p>
 <tr class="odd">
 <td>Fishery index</td>
 <td><code>index_source = "FishIdx"</code></td>
-<td>continuous (log-normal)</td>
+<td>continuous (log-normal or normal)</td>
 </tr>
 <tr class="even">
 <td>Survey index</td>
 <td><code>index_source = "SrvIdx"</code></td>
-<td>continuous (log-normal)</td>
+<td>continuous (log-normal or normal)</td>
 </tr>
 <tr class="odd">
 <td>Any index source, population-specific</td>
@@ -267,7 +267,7 @@ arrays using <code>compResidual</code>.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -434,7 +434,7 @@ instead of <code>obs_mat</code> and <code>exp_mat</code>.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -531,7 +531,7 @@ instead of <code>obs_mat</code> and <code>exp_mat</code>.</p>
 <p><img src="figures/u_internal_comp.png"></p>
 <p>For index data, <code>index_source</code> is used instead of
 <code>comp_source</code> and <code>family</code>, given that these are
-(currently) always continuous log-normal observations, and no
+always continuous (log-normal or normal) observations, and no
 <code>bins</code> or <code>bin_label</code> are needed since there is no
 bin dimension. Here, <code><a href="../reference/plot_resids.html">plot_resids()</a></code> pairs the QQ-plot with
 residuals by year instead of a bubble plot. The residuals for catch

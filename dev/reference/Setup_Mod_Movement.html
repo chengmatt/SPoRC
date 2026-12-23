@@ -75,7 +75,7 @@ on movement, and builds the movement parameters and their mapping. Call after
 <span>  move_type <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  use_fixed_movement <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Use_Movement_Prior <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  Movement_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Movement_popblk_spec <span class="op">=</span> <span class="st">"constant"</span>,</span>
@@ -104,6 +104,7 @@ on movement, and builds the movement parameters and their mapping. Call after
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  ctmc_scale_by_seasdur <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  move_expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -142,7 +143,7 @@ Options:</p><ul><li><p><code>0</code>: Estimated</p></li>
 <dt id="arg-fixed-movement">Fixed_Movement<a class="anchor" aria-label="anchor" href="#arg-fixed-movement"></a></dt>
 <dd><p>Fixed movement fractions
 <code>[n_pop x n_regions x n_regions x n_years x n_seas x n_ages x n_sexes]</code>, where
-each row (the fish leaving one region) sums to one (default = <code>NA</code>, no movement).
+each row (the fish leaving one region) sums to one (default = <code>NULL</code>, no movement).
 Required when <code>use_fixed_movement = 1</code>, where a matrix with only some values
 missing is refused.</p></dd>
 
@@ -298,9 +299,12 @@ a fully connected matrix is <code>1 - diag(n_regions)</code>.</p></dd>
 
 
 <dt id="arg-diffusion-formula">diffusion_formula<a class="anchor" aria-label="anchor" href="#arg-diffusion-formula"></a></dt>
-<dd><p>Formula for the CTMC diffusion linear predictor, such as
-<code>~ bs(depth, df = 4)</code> (default = <code>NULL</code>). Required under
-<code>move_type = 1</code>, and every variable must be in <code>ctmc_move_dat</code>.</p></dd>
+<dd><p>Formula for the CTMC diffusion linear predictor, on the log scale
+(diffusion = <code>exp(2 * X %*% log_move_diffusion_pars)</code>), such as
+<code>~ bs(depth, df = 4)</code> or, with <code>move_steps</code>, <code>~ 0 + factor(regions) +
+factor(regions):(cospi(2 * doy) + sinpi(2 * doy))</code> for each region's speed over the year (default =
+<code>NULL</code>). Required under <code>move_type = 1</code>, and every variable must be in
+<code>ctmc_move_dat</code>.</p></dd>
 
 
 <dt id="arg-preference-formula">preference_formula<a class="anchor" aria-label="anchor" href="#arg-preference-formula"></a></dt>
@@ -355,6 +359,23 @@ under <code>move_timing = 2</code>.</p></dd>
 uses \(n\) implicit backward Euler substeps, \((I - A/n)^{-n}\), which gives a
 faster gradient but is a first-order approximation. Only used under
 <code>move_type = 1</code> with <code>use_fixed_movement = 0</code>.</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>Splits seasons into steps, so movement rates can change within a season
+  while catch, fishing and data stay by season (default = <code>NULL</code>, one set of rates per
+  season). A vector of step lengths in time order from 1 January, where only the relative
+  lengths matter: <code>rep(1, 12)</code> for equal months, <code>rep(1, 365)</code> for days. A step
+  that spans two seasons is cut where the first one ends. Requires <code>move_type = 1</code>, and
+  is meant for <code>move_timing = 2</code>. Under 0 and 1 only the season's movement matrix changes.</p>
+<p>Each row of <code>ctmc_move_dat</code> is repeated for every step in its season, with columns
+  <code>step</code> and <code>doy</code> (the middle of the step, as a fraction of the year) that the
+  formulas can use, for example <code>~ 0 + factor(regions) +
+  factor(regions):(cospi(2 * doy) + sinpi(2 * doy))</code> for a yearly cycle in each region. To use
+  covariates that change by step, supply <code>ctmc_move_dat</code> with its own <code>step</code> column.</p>
+<p>The report gives each step's rates in <code>Mrate_step</code> and their season averages in
+  <code>Mrate</code>. Projections and simulations need <code>Mrate_step</code> and <code>move_step_dat</code> to
+  move fish by step, and use the season average otherwise. More steps take longer to run.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

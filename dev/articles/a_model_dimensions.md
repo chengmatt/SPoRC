@@ -45,7 +45,7 @@ further details).
 | h_prior | Data frame specifying prior distributions for steepness parameters. Must include columns: pop (population index), region (region index), mu (mean of the prior in normal space), and sd (standard deviation of the prior in normal space). Optional lb and ub columns define the bounds of the scaled beta (default 0.2 and 1). For each row, a beta distribution is scaled to these bounds, and the corresponding h_trans value is transformed and penalized using the log-density from the scaled beta distribution |
 | do_rec_bias_ramp | Value specifying whether or not the Methot and Taylor recruitment bias ramp is conducted. 0: Don’t do bias ramp, 1: Do bias ramp |
 | max_bias_ramp_fct | Value specifying the maximum bias correction factor applied to the recruitment bias ramp |
-| bias_year | Vector of years specifying when to change the bias ramp. Can be specified with an NA if do_rec_bias_ramp = 0 |
+| bias_year | Vector of years specifying when to change the bias ramp. Can be left NULL if do_rec_bias_ramp = 0 |
 | sigmaR_switch | Value specifying when to transition between using an early period sigma and late period sigma R for penalizing initial age deviations and recruitment deviations. Specify as 0 if sigmaR early is equal to sigmaR late |
 | init_age_strc | Value specifying how the population age structure should be initialized. 0: Iterate to equilibrium, 1: Scalar geometric series (no movement), 2: Matrix geometric series with movement (default), 3: Matrix approach with a scalar plus group, 4: Free (no equilibrium; ln_InitDevs are the initial log numbers at age for ages 2 and older, apportioned by sex ratio) |
 | equil_init_age_strc | Value specifying how initial age deviations arise. 0 (`"equil"`) == equilibrium, 1 (`"stoch_no_plus"`) == stochastic except for plus group, 2 (`"stoch_all"`) == stochastic for all ages (including the plus group), 3 (`"stoch_shared_ages"`) == stochastic with user-defined age sharing (init_age_devs_shared) |
@@ -92,7 +92,7 @@ further details).
 | MatAA | Maturity-at-age values dimensioned by n_pop, n_regions, n_years, n_seas, n_ages, n_sexes |
 | AgeingError | Ageing error matrix dimensioned by n_years, n_modeled_ages, n_observed_ages, where rows across modeled ages sum to 1. Maps the model ages onto the observed ages of the age compositions and other at-age data |
 | fit_lengths | Value describing whether or not to fit length composition data. 0: Don’t fit lengths, 1: Fit lengths |
-| SizeAgeTrans | Size-age transition matrix dimensioned by n_pop, n_regions, n_years, n_seas, n_lens, n_ages, n_sexes. Can be specified as NA if length compositions are not fit |
+| SizeAgeTrans | Size-age transition matrix dimensioned by n_pop, n_regions, n_years, n_seas, n_lens, n_ages, n_sexes. Can be left NULL if length compositions are not fit |
 | LenBinMap | Matrix dimensioned by n_lens, n_observed_lens mapping the model length bins onto the length bins of the observed compositions, where each row sums to 1. NULL when the two are the same. When supplied, observed length compositions are dimensioned by n_observed_lens rather than n_lens, and expected length compositions are mapped through this matrix in the likelihood (similar to AgeingError for ages) |
 | CAAL_LenBinMap | Matrix dimensioned by n_lens, n_caal_lens specifying which model length bins are included in each conditional age-at-length row. 0: Not included, 1: Included. NULL when there is one row per model length bin. When supplied, conditional age-at-length arrays are dimensioned by n_caal_lens rather than n_lens |
 | ln_growth_pars | Parameter array of log growth parameters dimensioned by n_pop, n_regions, n_sexes, n_growth_pars, in the order of L1, L2, K, CV1, CV2, and rho (Richards only) |
@@ -116,7 +116,7 @@ further details).
 
 | Name | Description |
 |----|----|
-| sgl_seas_spawning_movement | Movement matrix applied during the spawning event when n_seas == 1 and n_pop \> 1, representing fish returning to natal areas to spawn. Dimensioned by n_pop, n_regions, n_regions, n_years, n_ages, n_sexes. Ignored when n_seas \> 1 or n_pop == 1 |
+| sgl_seas_spawning_movement | Movement matrix applied during the spawning event when n_pop \> 1, representing fish returning to natal areas to spawn. Dimensioned by n_pop, n_regions, n_regions, n_years, n_ages, n_sexes. Ignored when n_pop == 1, and in a seasonal model unless use_spawning_movement = 1 |
 
 ## Data Inputs for Defining Movement Processes
 
@@ -317,7 +317,7 @@ n_regions.
 | SrvLenComps_pop_Type | Matrix dimensioned by n_years, n_srv_fleets specifying how population-specific survey length composition data should be structured. Same options as SrvLenComps_Type |
 | t_srv | Array dimensioned by n_regions, n_seas, n_srv_fleets specifying survey timing as a proportion of the season |
 | srv_q_model | Vector dimensioned by n_srv_fleets specifying the process error structure for annual survey catchability deviations. 1: None, 2: iid, 3: Random walk, 4: AR1, 5: dsem |
-| srv_q_rw_init_sigma | Standard deviation for the first year of a survey catchability random walk. If NA, the first year is penalized toward zero using the random walk standard deviation |
+| srv_q_rw_init_sigma | Standard deviation for the first year of a survey catchability random walk. If NULL, the first year is penalized toward zero using the random walk standard deviation |
 | map_ln_srv_q_devs | Array dimensioned by n_regions, n_years, n_srv_fleets specifying which survey catchability deviations are penalized |
 
 ## Data Inputs for Defining Fishery Selectivity and Catchability
@@ -335,7 +335,7 @@ n_regions.
 | fish_q_blocks | Array dimensioned by n_regions, n_years, n_fish_fleets specifying catchability time blocks. Unique integers denote distinct catchability parameter blocks |
 | fish_q_type | Vector dimensioned by n_fish_fleets specifying how fishery catchability is obtained (same options as srv_q_type). 0: Estimated as exp(ln_fish_q) (default), 1: Solved analytically as the ratio of mean observed to mean predicted index, 2: Solved analytically on the log scale as `exp(mean(log(obs) - log(pred)))`. For analytic fleets, ln_fish_q is fixed automatically, catchability is solved within each catchability time block, and catchability deviations or priors cannot be used |
 | fish_q_model | Vector dimensioned by n_fish_fleets specifying the process error structure for annual fishery catchability deviations. 1: None, 2: iid, 3: Random walk, 4: AR1, 5: dsem |
-| fish_q_rw_init_sigma | Standard deviation for the first year of a fishery catchability random walk. If NA, the first year is penalized toward zero using the random walk standard deviation |
+| fish_q_rw_init_sigma | Standard deviation for the first year of a fishery catchability random walk. If NULL, the first year is penalized toward zero using the random walk standard deviation |
 | map_ln_fish_q_devs | Array dimensioned by n_regions, n_years, n_fish_fleets specifying which fishery catchability deviations are penalized |
 | Use_fish_q_prior | Fishery catchability prior indicator. 0 == don’t use, 1 == use |
 | fish_q_prior | Data frame containing prior specifications for fishery catchability parameters. Must include columns: region, fleet, block, mu (prior mean on natural scale), and sd (prior standard deviation on log scale). Each row specifies a log-normal prior for one catchability parameter |

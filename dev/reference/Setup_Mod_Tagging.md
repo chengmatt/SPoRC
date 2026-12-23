@@ -14,9 +14,9 @@ Setup_Mod_Tagging(
   use_conv_fish_tagging = rep(0, input_list$data$n_fish_fleets),
   conv_tag_release_indicator = NULL,
   conv_tag_max_liberty = 0,
-  conv_tagged_fish = NA,
-  obs_conv_tag_fish_recap = NA,
-  conv_fish_tag_like = NA,
+  conv_tagged_fish = NULL,
+  obs_conv_tag_fish_recap = NULL,
+  conv_fish_tag_like = NULL,
   conv_tag_mixing_period = 1,
   conv_tag_t_tagging = 1,
   use_conv_tag_fishrep_prior = 0,
@@ -59,7 +59,7 @@ Setup_Mod_Tagging(
 - conv_tagged_fish:
 
   Fish released in each cohort
-  `[n_conv_tag_cohorts x n_pop x n_ages x n_sexes]` (default = `NA`).
+  `[n_conv_tag_cohorts x n_pop x n_ages x n_sexes]` (default = `NULL`).
   Dimensions not known at release (`conv_fish_tag_attr`) put all their
   fish in index 1 and zero elsewhere.
 
@@ -67,11 +67,11 @@ Setup_Mod_Tagging(
 
   Observed recaptures
   `[conv_tag_max_liberty x n_seas x n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets]`
-  (default = `NA`).
+  (default = `NULL`).
 
 - conv_fish_tag_like:
 
-  Tag recapture likelihood (default = `NA`). Options:
+  Tag recapture likelihood (default = `NULL`). Options:
 
   - `"Poisson"`: Poisson
 
@@ -138,13 +138,13 @@ Setup_Mod_Tagging(
 
   How the initial tag-induced mortality is estimated, one of `"fix"`,
   `"est_shared"` or `"est_all"` (default = `NULL`). See
-  [`do_conv_init_tag_mort_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_init_tag_mort_mapping.md).
+  [`do_conv_tag_event_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_event_mapping.md).
 
 - conv_tag_shed_spec:
 
   How the chronic tag shedding rate is estimated, one of `"fix"`,
   `"est_shared"` or `"est_all"` (default = `NULL`). See
-  [`do_conv_tag_shed_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_shed_mapping.md).
+  [`do_conv_tag_event_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_event_mapping.md).
 
 - conv_tagrep_spec:
 

@@ -75,8 +75,9 @@ run_internal_comp_osa(
 - osa_method:
 
   [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-  method (default = `NULL`, which uses `"oneStepGeneric"` for discrete
-  and `"oneStepGaussianOffMode"` for continuous data). See
+  method (default = `NULL`, which uses the method from
+  [`osa_discrete_method`](https://chengmatt.github.io/SPoRC/dev/reference/osa_discrete_method.md)
+  for discrete and `"oneStepGaussianOffMode"` for continuous data). See
   [`validate_osa_method`](https://chengmatt.github.io/SPoRC/dev/reference/validate_osa_method.md)
   for the allowed values.
 

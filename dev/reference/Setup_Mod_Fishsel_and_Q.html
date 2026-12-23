@@ -76,13 +76,13 @@ variation cannot both be used for a fleet. Call after
 <span>  fish_sel_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  <span class="va">fish_sel_model</span>,</span>
 <span>  Use_fish_q_prior <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  fish_q_prior <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  fish_q_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_q_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  fish_q_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"est"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  fish_q_model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sigma_fish_q_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
 <span>  fish_q_rho_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
-<span>  fish_q_rw_init_sigma <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  fish_q_rw_init_sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_q_re_years <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fishsel_pe_pars_spec <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_fixed_sel_pars_spec <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -110,6 +110,7 @@ variation cannot both be used for a fleet. Call after
 <span>  fish_sel_sex_offset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  fish_sel_dbnrml_raw <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_sel_dbnrml_startbin <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fish_sel_mean_std <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"all_years"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  cont_tv_ret_sel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  ret_sel_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  ret_sel_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"logist1_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
@@ -130,6 +131,7 @@ variation cannot both be used for a fleet. Call after
 <span>    <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_sexes</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  ret_sel_nonpar_est_bins <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ret_sel_sex_offset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
+<span>  ret_sel_mean_std <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"all_years"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -198,7 +200,7 @@ fitted bin. See <code><a href="Get_Selex.html">Get_Selex</a></code>.</p></dd>
 <dt id="arg-fish-q-prior">fish_q_prior<a class="anchor" aria-label="anchor" href="#arg-fish-q-prior"></a></dt>
 <dd><p>Data frame of catchability priors with columns <code>region</code>,
 <code>fleet</code>, <code>block</code>, <code>mu</code> (natural scale) and <code>sd</code> (log scale)
-(default = <code>NA</code>).</p></dd>
+(default = <code>NULL</code>).</p></dd>
 
 
 <dt id="arg-fish-q-blocks">fish_q_blocks<a class="anchor" aria-label="anchor" href="#arg-fish-q-blocks"></a></dt>
@@ -238,7 +240,7 @@ used under <code>fish_q_model = "ar1"</code>.</p></dd>
 
 <dt id="arg-fish-q-rw-init-sigma">fish_q_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-fish-q-rw-init-sigma"></a></dt>
 <dd><p>Standard deviation for the first year of a random walk on
-catchability (default = <code>NA</code>, the walk starts at zero).</p></dd>
+catchability (default = <code>NULL</code>, the walk starts at zero).</p></dd>
 
 
 <dt id="arg-fish-q-re-years">fish_q_re_years<a class="anchor" aria-label="anchor" href="#arg-fish-q-re-years"></a></dt>
@@ -419,6 +421,20 @@ limb (not scaled to <code>p6</code>).</p></dd>
 the squared ratio of the bin to the start bin.</p></dd>
 
 
+<dt id="arg-fish-sel-mean-std">fish_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-fish-sel-mean-std"></a></dt>
+<dd><p>Whether semi-parametric selectivity (<code>"3dmarg"</code>,
+<code>"3dcond"</code> or <code>"2dar1"</code>) is divided by its mean for each fleet
+(default = <code>"all_years"</code>). Options:</p><ul><li><p><code>"none"</code> (<code>0</code>): Not divided by the mean. The level of selectivity
+    comes from the selectivity form and its deviations, and fishing mortality and
+    catchability change to match. Not allowed for other deviations or for
+    <code>"nonpar"</code>, and makes no difference for <code>"nonparlog"</code> and
+    <code>"nonparfree"</code></p></li>
+<li><p><code>"all_years"</code> (<code>1</code>): Divided by the mean over all years and bins.
+    This links every year, so <code>"none"</code> is faster when the deviations are random
+    effects</p></li>
+</ul></dd>
+
+
 <dt id="arg-cont-tv-ret-sel">cont_tv_ret_sel<a class="anchor" aria-label="anchor" href="#arg-cont-tv-ret-sel"></a></dt>
 <dd><p>Continuous time variation in retention for each fleet, same
 options as <code>cont_tv_fish_sel</code> (default = <code>"none"</code> for every fleet). Anything
@@ -511,6 +527,12 @@ as in <code>fish_sel_nonpar_est_bins</code> (default = <code>NULL</code>).</p></
 <dd><p>How retention is linked across sexes for each fleet, as in
 <code>fish_sel_sex_offset</code> (default = <code>"none"</code>). Note that nothing keeps a scaled
 retention curve at or below one.</p></dd>
+
+
+<dt id="arg-ret-sel-mean-std">ret_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-ret-sel-mean-std"></a></dt>
+<dd><p>Whether semi-parametric retention is divided by its mean over all
+years and bins for each fleet, as in <code>fish_sel_mean_std</code>
+(default = <code>"all_years"</code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

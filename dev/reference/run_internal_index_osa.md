@@ -43,7 +43,7 @@ run_internal_index_osa(
 - osa_method:
 
   [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-  method (default = `NULL`, which uses `"oneStepGeneric"`). See
+  method (default = `NULL`, which uses `"oneStepGaussianOffMode"`). See
   [`validate_osa_method`](https://chengmatt.github.io/SPoRC/dev/reference/validate_osa_method.md)
   for the allowed values.
 
@@ -62,6 +62,7 @@ run_internal_index_osa(
 A list (class `"sporc_osa"`) with `res`, a data frame with columns
 `fleet`, `region`, `year`, `season`, `pop`, `age`, `sex`, `resid` and
 `idx_type` (the `index_source`), or `NULL` (with a warning) if there are
-no data. `age` and `sex` are `NA` for sources that are not at age, and
-`region` or `sex` is `"summed"` for at-age data summed over regions or
-sexes.
+no data. Regional index fleets fit with a multivariate normal have no
+residuals and are left out with a warning. `age` and `sex` are `NA` for
+sources that are not at age, and `region` or `sex` is `"summed"` for
+at-age data summed over regions or sexes.

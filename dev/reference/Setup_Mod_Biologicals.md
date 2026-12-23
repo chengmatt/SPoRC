@@ -23,9 +23,9 @@ Setup_Mod_Biologicals(
   AgeingError_fish = NULL,
   AgeingError_srv = NULL,
   Use_M_prior = 0,
-  M_prior = NA,
+  M_prior = NULL,
   fit_lengths = 0,
-  SizeAgeTrans = NA,
+  SizeAgeTrans = NULL,
   SizeAgeTrans_fish = NULL,
   SizeAgeTrans_srv = NULL,
   do_caal = 0,
@@ -184,8 +184,8 @@ Setup_Mod_Biologicals(
 
   Data frame of natural mortality priors with columns `popblk`,
   `regionblk`, `yearblk`, `ageblk`, `sexblk`, `mu` (natural scale),
-  `sd`, and optionally `seasblk` (default = `NA`). The block columns are
-  block numbers from the `M_*blk_spec` arguments, not ages or years.
+  `sd`, and optionally `seasblk` (default = `NULL`). The block columns
+  are block numbers from the `M_*blk_spec` arguments, not ages or years.
 
 - fit_lengths:
 
@@ -196,8 +196,8 @@ Setup_Mod_Biologicals(
 
   Size-age transition
   `[n_pop x n_regions x n_years x n_seas x n_lens x n_ages x n_sexes]`,
-  which sums to one over lengths for each age (default = `NA`). Required
-  when `fit_lengths = 1` and `growth_model = "none"`.
+  which sums to one over lengths for each age (default = `NULL`).
+  Required when `fit_lengths = 1` and `growth_model = "none"`.
 
 - SizeAgeTrans_fish:
 

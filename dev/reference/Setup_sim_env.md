@@ -15,7 +15,14 @@ Setup_sim_env(sim_list)
 
 - sim_list:
 
-  Simulation list from the `Setup_Sim_*` functions.
+  Simulation list from the `Setup_Sim_*` functions. Under
+  `move_timing = 2` it can hold `move_steps`, for seasons split into
+  steps (see `move_steps` in
+  [`Setup_Mod_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Movement.md)),
+  a list with each step's season and share of it (`seas`, `len`, as in a
+  fit's `data$move_step_dat`) and its rates (`Mrate`
+  `[n_pop x region from x region to x n_yrs x n_steps x n_ages x n_sexes x n_sims]`);
+  the self test and closed loop take them from the fit.
 
 ## Value
 

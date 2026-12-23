@@ -25,7 +25,8 @@ move_tag_cohorts(
   n_pop,
   n_regions,
   n_ages,
-  n_sexes
+  n_sexes,
+  len_seas = 1
 )
 ```
 
@@ -55,8 +56,10 @@ move_tag_cohorts(
 
 - rate_seas:
 
-  Movement rates of the season, the same dimensions as `move_seas`,
-  under `move_timing = 2` (otherwise `NULL`).
+  Movement rates of the season's steps
+  `[n_pop x region from x region to x n_steps x n_ages x n_sexes]`,
+  under `move_timing = 2` (otherwise `NULL`); a season not split into
+  steps is one step.
 
 - tag_shed_group:
 
@@ -70,6 +73,12 @@ move_tag_cohorts(
 - n_pop, n_regions, n_ages, n_sexes:
 
   Model dimensions.
+
+- len_seas:
+
+  Each of the season's steps' share of it (default = `1`, the season is
+  one step). Cohorts released partway through the season take the steps
+  after their release.
 
 ## Value
 

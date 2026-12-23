@@ -76,7 +76,6 @@ and attached to the returned object.</p>
 <span>  <span class="va">mapping</span>,</span>
 <span>  random <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  newton_loops <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  newton_hessian <span class="op">=</span> <span class="st">"exact"</span>,</span>
 <span>  silent <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  do_optim <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  nlminb_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>iter.max <span class="op">=</span> <span class="fl">1e+05</span>, eval.max <span class="op">=</span> <span class="fl">1e+05</span>, rel.tol <span class="op">=</span> <span class="fl">1e-12</span><span class="op">)</span>,</span>
@@ -119,19 +118,9 @@ and attached to the returned object.</p>
 gradients down (default = <code>3</code>). A step that would raise the largest absolute
 gradient is not taken and the steps stop there. If a step fails, or the Hessian is
 not finite (generally in a model that has not converged), the steps also stop without
-a message, and the solution before that step is kept.</p></dd>
-
-
-<dt id="arg-newton-hessian">newton_hessian<a class="anchor" aria-label="anchor" href="#arg-newton-hessian"></a></dt>
-<dd><p>How the Hessian for each Newton step is computed
-(default = <code>"exact"</code>). Options:</p><ul><li><p><code>"exact"</code>: The exact Hessian (<code>obj$he</code>) for a fixed effects model,
-    or <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optimHess</a></code> on the gradient when <code>random</code> is set</p></li>
-<li><p><code>"diff"</code>: <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optimHess</a></code> on the gradient, for models
-    whose exact Hessian is too large to build. In place of a Newton step,
-    <code>nlminb</code> is rerun with the parameters rescaled by the Cholesky factor of the
-    inverse Hessian</p></li>
-</ul><p>The last Hessian is returned as <code>$hessian</code>, which can be passed to
-<code>RTMB::sdreport(obj, hessian.fixed = obj$hessian)</code>.</p></dd>
+a message, and the solution before that step is kept. The Hessian is exact
+(<code>obj$he</code>) for a fixed effects model, and is from
+<code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">optimHess</a></code> on the gradient when <code>random</code> is set.</p></dd>
 
 
 <dt id="arg-silent">silent<a class="anchor" aria-label="anchor" href="#arg-silent"></a></dt>
@@ -259,7 +248,8 @@ model.</p></dd>
 
     <dt><code>hessian</code></dt>
 <dd><p>Hessian from the last Newton step (<code>NULL</code> if none was
-      taken)</p></dd>
+      taken), which can be passed to
+      <code>RTMB::sdreport(obj, hessian.fixed = obj$hessian)</code></p></dd>
 
     <dt><code>sd_rep</code></dt>
 <dd><p>The <code>sdreport</code> (only under <code>do_sdrep = TRUE</code>)</p></dd>

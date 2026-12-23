@@ -373,8 +373,7 @@ file.</p>
 <td>
 <code>setup_dsem.R</code>, <code>setup_fishery_selectivity.R</code>,
 <code>setup_mapping.R</code>, <code>setup_survey_selectivity.R</code>,
-<code>sim_catchability.R</code>, <code>sim_dsem.R</code>,
-<code>sim_setup.R</code>
+<code>sim_catchability.R</code>, <code>sim_dsem.R</code>
 </td>
 </tr>
 <tr class="even">
@@ -411,7 +410,6 @@ file.</p>
 <code>check_dsem_cov_support</code>, <code>dev_map_levels</code>,
 <code>dsem_cov_link_mean</code>, <code>dsem_cov_sd_start</code>,
 <code>dsem_declared_by</code>, <code>dsem_default_link</code>,
-<code>dsem_family_codes</code>, <code>dsem_link_codes</code>,
 <code>dsem_process_table</code>, <code>dsem_rec_correction_on</code>,
 <code>dsem_rec_margvar_on</code>, <code>dsem_series</code>,
 <code>get_dsem_cells</code>, <code>get_dsem_link</code>,
@@ -426,7 +424,6 @@ file.</p>
 <code>utils_setup.R</code>
 </td>
 <td>
-<code>diag_osa_residuals.R</code>,
 <code>diag_retrospective.R</code>, <code>model_objective.R</code>,
 <code>setup_mapping.R</code>, <code>sim_dsem.R</code>,
 <code>sim_setup.R</code>
@@ -435,11 +432,8 @@ file.</p>
 <tr class="odd">
 <td><code>setup_fishery_catch.R</code></td>
 <td>
-<code>do_dmr_dev_mapping</code>, <code>do_dmr_mean_mapping</code>,
+<code>do_catch_par_mapping</code>, <code>do_dmr_dev_mapping</code>,
 <code>do_Fdev_rho_mapping</code>, <code>do_Fmort_mapping</code>,
-<code>do_sigma_dmr_mapping</code>, <code>do_sigmaC_mapping</code>,
-<code>do_sigmaC_pop_mapping</code>, <code>do_sigmaD_mapping</code>,
-<code>do_sigmaD_pop_mapping</code>, <code>do_sigmaF_mapping</code>,
 <code>Setup_Mod_Catch_and_F</code>
 </td>
 <td>
@@ -477,11 +471,11 @@ file.</p>
 <tr class="even">
 <td><code>setup_mapping.R</code></td>
 <td>
-<code>at_age_block_complete</code>, <code>at_age_dims</code>,
-<code>at_age_n_obs_ages</code>, <code>at_age_n_sexes</code>,
-<code>at_age_sigma_spec</code>, <code>build_pe_map</code>,
-<code>build_shared_spec_map</code>, <code>check_at_age_read</code>,
-<code>check_at_age_shape</code>, <code>check_fleet_spec_length</code>,
+<code>at_age_block_complete</code>, <code>at_age_n_obs_ages</code>,
+<code>at_age_n_sexes</code>, <code>at_age_sigma_spec</code>,
+<code>build_pe_map</code>, <code>build_shared_spec_map</code>,
+<code>check_at_age_read</code>, <code>check_at_age_shape</code>,
+<code>check_fleet_spec_length</code>,
 <code>check_spec_map_identifiable</code>,
 <code>do_age_corr_setup</code>, <code>do_at_age_data_setup</code>,
 <code>do_at_age_like_setup</code>, <code>do_at_age_type_setup</code>,
@@ -507,15 +501,15 @@ file.</p>
 <code>setup_fishery_selectivity.R</code>, <code>setup_movement.R</code>,
 <code>setup_recruitment.R</code>, <code>setup_sim_fleets.R</code>,
 <code>setup_survey_comps.R</code>,
-<code>setup_survey_selectivity.R</code>
+<code>setup_survey_selectivity.R</code>, <code>utils_setup.R</code>
 </td>
 </tr>
 <tr class="odd">
 <td><code>setup_movement.R</code></td>
 <td>
 <code>do_move_pars_mapping</code>, <code>do_move_re_mapping</code>,
-<code>get_yr_varying_pref_terms</code>, <code>move_dim_blocks</code>,
-<code>Setup_Mod_Movement</code>
+<code>get_yr_varying_pref_terms</code>, <code>make_move_steps</code>,
+<code>move_dim_blocks</code>, <code>Setup_Mod_Movement</code>
 </td>
 <td>
 <code>model_movement.R</code>, <code>setup_checks.R</code>,
@@ -601,9 +595,8 @@ file.</p>
 <td><code>setup_tagging.R</code></td>
 <td>
 <code>default_tag_release_platform</code>,
-<code>do_conv_init_tag_mort_mapping</code>,
+<code>do_conv_tag_event_mapping</code>,
 <code>do_conv_tag_fish_reporting_pars_mapping</code>,
-<code>do_conv_tag_shed_mapping</code>,
 <code>do_conv_tag_theta_mapping</code>,
 <code>recycle_tag_event_par</code>, <code>Setup_Mod_Tagging</code>,
 <code>Setup_Sim_Tagging</code>
@@ -645,11 +638,14 @@ file.</p>
 <tr class="odd">
 <td><code>model_biomass.R</code></td>
 <td>
-<code>biom_at_spawn</code>, <code>compute_biom_y</code>
+<code>biom_at_spawn</code>, <code>compute_biom_y</code>,
+<code>spawn_move_on</code>
 </td>
 <td><code>model_transition.R</code></td>
 <td>
-<code>model_population_dynamics.R</code>, <code>projection.R</code>,
+<code>model_population_dynamics.R</code>,
+<code>model_recruitment.R</code>, <code>projection.R</code>,
+<code>refpts_msy.R</code>, <code>refpts_spr.R</code>,
 <code>sim_population.R</code>
 </td>
 </tr>
@@ -663,8 +659,7 @@ file.</p>
 <code>eval_index_osa_nLL</code>, <code>get_at_age_2dar1_nLL</code>,
 <code>get_at_age_nLL</code>, <code>get_beta_scaled_pars</code>,
 <code>get_discard_pred</code>, <code>get_fish_idx_seas_wt</code>,
-<code>get_index_nLL</code>, <code>get_index_pop_nLL</code>,
-<code>get_index_regional_nLL</code>,
+<code>get_index_nLL</code>, <code>get_index_regional_nLL</code>,
 <code>get_logistnormal_miss0_nLL</code>, <code>get_seas_pred</code>,
 <code>get_seas_pred_pop</code>
 </td>
@@ -882,9 +877,8 @@ file.</p>
 <code>get_dsem_cov_mean</code>, <code>get_dsem_grid</code>,
 <code>get_dsem_margvar</code>, <code>get_dsem_matrices</code>,
 <code>get_dsem_nLL</code>, <code>get_dsem_obs_nLL</code>,
-<code>get_dsem_precision</code>, <code>get_dsem_Q_oo</code>,
-<code>get_dsem_solve_mat</code>, <code>pack_dsem_cov_osa</code>,
-<code>set_dsem_solved_cells</code>
+<code>get_dsem_Q_oo</code>, <code>get_dsem_solve_mat</code>,
+<code>pack_dsem_cov_osa</code>, <code>set_dsem_solved_cells</code>
 </td>
 <td>nothing</td>
 <td>
@@ -897,10 +891,10 @@ file.</p>
 <tr class="odd">
 <td><code>model_priors_penalties.R</code></td>
 <td>
-<code>dev_own_mean</code>, <code>dev_share_weights</code>,
-<code>get_dev_pe_nLL</code>, <code>get_dmr_penalty</code>,
-<code>Get_Fdev_PE_loglik</code>, <code>get_init_devs_penalty</code>,
-<code>Get_move_PE_loglik</code>,
+<code>ctmc_year_fractions</code>, <code>dev_own_mean</code>,
+<code>dev_share_weights</code>, <code>get_dev_pe_nLL</code>,
+<code>get_dmr_penalty</code>, <code>Get_Fdev_PE_loglik</code>,
+<code>get_init_devs_penalty</code>, <code>Get_move_PE_loglik</code>,
 <code>get_movement_dirichlet_prior</code>,
 <code>Get_NAA_state_penalty</code>, <code>get_natmort_prior</code>,
 <code>Get_PE_loglik</code>, <code>Get_q_dev_penalty</code>,
@@ -918,7 +912,8 @@ file.</p>
 <code>utils_math.R</code>
 </td>
 <td>
-<code>model_objective.R</code>, <code>sim_population.R</code>
+<code>model_objective.R</code>, <code>sim_population.R</code>,
+<code>sim_self_test.R</code>
 </td>
 </tr>
 <tr class="even">
@@ -940,7 +935,9 @@ file.</p>
 <td>
 <code>Get_Det_Recruitment</code>, <code>Get_SBPR_Table</code>
 </td>
-<td><code>model_transition.R</code></td>
+<td>
+<code>model_biomass.R</code>, <code>model_transition.R</code>
+</td>
 <td>
 <code>projection.R</code>, <code>sim_population.R</code>
 </td>
@@ -1057,8 +1054,8 @@ file.</p>
 <code>single_region_Fmsy_quantities</code>
 </td>
 <td>
-<code>model_transition.R</code>, <code>refpts_main.R</code>,
-<code>utils_setup.R</code>
+<code>model_biomass.R</code>, <code>model_transition.R</code>,
+<code>refpts_main.R</code>, <code>utils_setup.R</code>
 </td>
 <td></td>
 </tr>
@@ -1070,8 +1067,8 @@ file.</p>
 <code>single_region_SPR_quantities</code>
 </td>
 <td>
-<code>model_transition.R</code>, <code>refpts_main.R</code>,
-<code>utils_setup.R</code>
+<code>model_biomass.R</code>, <code>model_transition.R</code>,
+<code>refpts_main.R</code>, <code>utils_setup.R</code>
 </td>
 <td></td>
 </tr>
@@ -1080,8 +1077,7 @@ file.</p>
 <td>
 <code>eval_refpt_log_quantities</code>, <code>flatten_refpt</code>,
 <code>Get_Reference_Point_Uncertainty</code>,
-<code>refpt_draw_devs</code>, <code>refpt_par_cov</code>,
-<code>refpt_quad_form</code>
+<code>refpt_draw_devs</code>, <code>refpt_par_cov</code>
 </td>
 <td>nothing</td>
 <td></td>
@@ -1188,8 +1184,8 @@ file.</p>
 <code>draw_F_dev_series</code>, <code>draw_sel_dev_surface</code>,
 <code>draw_sel_devs_past_fit</code>, <code>draw_sim_fleet_devs</code>,
 <code>extend_devs_past_fit</code>, <code>pe_pars_at_weight</code>,
-<code>Setup_Sim_Fleet_Devs</code>, <code>sim_fleet_dev_pars</code>,
-<code>sim_sel_at_length</code>, <code>sim_selex_args</code>
+<code>Setup_Sim_Fleet_Devs</code>, <code>sim_sel_at_length</code>,
+<code>sim_selex_args</code>
 </td>
 <td>
 <code>sim_biologicals.R</code>, <code>utils_math.R</code>
@@ -1292,14 +1288,15 @@ file.</p>
 <code>warn_R0_ref_block_om</code>
 </td>
 <td>
-<code>model_fit.R</code>, <code>setup_biologicals.R</code>,
-<code>setup_dimensions.R</code>, <code>setup_recruitment.R</code>,
-<code>setup_sim_containers.R</code>, <code>setup_sim_fleets.R</code>,
-<code>setup_tagging.R</code>, <code>sim_biologicals.R</code>,
-<code>sim_catchability.R</code>, <code>sim_dsem.R</code>,
-<code>sim_fleet_devs.R</code>, <code>sim_naa_state.R</code>,
-<code>sim_population.R</code>, <code>utils_math.R</code>,
-<code>utils_postfit.R</code>, <code>utils_setup.R</code>
+<code>model_fit.R</code>, <code>model_priors_penalties.R</code>,
+<code>setup_biologicals.R</code>, <code>setup_dimensions.R</code>,
+<code>setup_recruitment.R</code>, <code>setup_sim_containers.R</code>,
+<code>setup_sim_fleets.R</code>, <code>setup_tagging.R</code>,
+<code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
+<code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
+<code>sim_naa_state.R</code>, <code>sim_population.R</code>,
+<code>utils_math.R</code>, <code>utils_postfit.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td><code>sim_closed_loop.R</code></td>
 </tr>
@@ -1309,10 +1306,9 @@ file.</p>
 <code>draw_sim_normals</code>, <code>Setup_sim_env</code>
 </td>
 <td>
-<code>setup_catchability.R</code>, <code>setup_dsem.R</code>,
-<code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
-<code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
-<code>sim_observations.R</code>
+<code>setup_dsem.R</code>, <code>sim_biologicals.R</code>,
+<code>sim_catchability.R</code>, <code>sim_dsem.R</code>,
+<code>sim_fleet_devs.R</code>, <code>sim_observations.R</code>
 </td>
 <td><code>sim_population.R</code></td>
 </tr>
@@ -1387,7 +1383,8 @@ file.</p>
 <td><code>diag_osa_residuals.R</code></td>
 <td>
 <code>comp_osa_field_map</code>, <code>get_osa</code>,
-<code>index_osa_field_map</code>, <code>osa_default_bins</code>,
+<code>index_osa_field_map</code>, <code>osa_count_support</code>,
+<code>osa_default_bins</code>, <code>osa_discrete_method</code>,
 <code>osa_keep_subset</code>, <code>osa_one_step_predict</code>,
 <code>plot_resids</code>, <code>run_external_comp_osa</code>,
 <code>run_internal_caal_osa</code>, <code>run_internal_comp_osa</code>,
@@ -1397,8 +1394,7 @@ file.</p>
 <td>
 <code>model_lik_at_age.R</code>, <code>model_lik_caal.R</code>,
 <code>model_lik_comps.R</code>, <code>model_lik_tags.R</code>,
-<code>model_precision.R</code>, <code>setup_dsem.R</code>,
-<code>utils_setup.R</code>
+<code>model_precision.R</code>, <code>utils_setup.R</code>
 </td>
 <td><code>utils_s3_methods.R</code></td>
 </tr>
@@ -1554,25 +1550,25 @@ file.</p>
 <td><code>utils_setup.R</code></td>
 <td>
 <code>assign_sel_block</code>, <code>bins_or_null</code>,
-<code>caal_row_lens</code>, <code>check_bin_map</code>,
-<code>check_caal_len_bin_map</code>, <code>check_comp_bins_min</code>,
-<code>check_comp_like_type</code>, <code>check_par_map_lengths</code>,
-<code>check_sim_2d_comp</code>, <code>collapse_natmort_annual</code>,
-<code>collect_message</code>, <code>convert_to_name</code>,
-<code>convert_to_numeric</code>, <code>drop_empty_fitted_blocks</code>,
+<code>check_bin_map</code>, <code>check_caal_len_bin_map</code>,
+<code>check_comp_bins_min</code>, <code>check_comp_like_type</code>,
+<code>check_par_map_lengths</code>, <code>check_sim_2d_comp</code>,
+<code>collapse_natmort_annual</code>, <code>collect_message</code>,
+<code>convert_to_name</code>, <code>convert_to_numeric</code>,
+<code>drop_empty_fitted_blocks</code>,
 <code>expand_fleet_ageing_error</code>,
 <code>expand_natmort_seasons</code>, <code>extend_years</code>,
 <code>fill_optional_modules</code>, <code>fleet_ageing_error</code>,
-<code>fleet_bins_or_null</code>,
+<code>fleet_bins_or_null</code>, <code>len_bin_labels</code>,
 <code>maintain_backwards_compatibility</code>,
 <code>obs_bin_count</code>, <code>obs_len_bins</code>,
-<code>obs_len_labels</code>, <code>parse_bin_subset</code>,
-<code>parse_comp_bins</code>, <code>parse_idx_cov</code>,
-<code>resolve_sel_pen_wts</code>, <code>resync_fitted_blocks</code>,
-<code>safe_extract</code>, <code>seed_dbnrml_peak</code>,
-<code>set_data_indicator_unused</code>, <code>setup_dbnrml_raw</code>,
-<code>setup_dbnrml_startbin</code>, <code>setup_sel_bin_devs</code>,
-<code>setup_sel_devs_form</code>, <code>setup_sel_norm_bins</code>,
+<code>parse_bin_subset</code>, <code>parse_comp_bins</code>,
+<code>parse_idx_cov</code>, <code>resolve_sel_pen_wts</code>,
+<code>resync_fitted_blocks</code>, <code>safe_extract</code>,
+<code>seed_dbnrml_peak</code>, <code>set_data_indicator_unused</code>,
+<code>setup_dbnrml_raw</code>, <code>setup_dbnrml_startbin</code>,
+<code>setup_sel_bin_devs</code>, <code>setup_sel_devs_form</code>,
+<code>setup_sel_mean_std</code>, <code>setup_sel_norm_bins</code>,
 <code>setup_sel_sex_offset</code>, <code>setup_sel_zero_bins</code>,
 <code>sim_at_age_corr_setup</code>, <code>store_idx_sigma</code>,
 <code>store_seas_agg_slot</code>, <code>truncate_years</code>,
@@ -1581,7 +1577,8 @@ file.</p>
 <code>validate_selex_prior_types</code>
 </td>
 <td>
-<code>setup_movement.R</code>, <code>setup_tagging.R</code>
+<code>setup_mapping.R</code>, <code>setup_movement.R</code>,
+<code>setup_tagging.R</code>
 </td>
 <td>
 <code>diag_fits.R</code>, <code>diag_likelihood_profile.R</code>,
@@ -2002,13 +1999,13 @@ them</td>
 </tr>
 <tr class="odd">
 <td>Diagnostics</td>
-<td>24</td>
+<td>26</td>
 <td>Post fit diagnostics: retrospectives, OSA residuals, profiles,
 jitter and runs tests</td>
 </tr>
 <tr class="even">
 <td>Fitting</td>
-<td>9</td>
+<td>8</td>
 <td>
 <code><a href="../reference/fit_model.html">fit_model()</a></code>: the Newton steps, the
 <code>sdreport</code> checks, the tape settings and the
@@ -2038,14 +2035,14 @@ replaced dependencies stay in step with the code</td>
 </tr>
 <tr class="odd">
 <td>Model components and whole-model checks</td>
-<td>108</td>
+<td>114</td>
 <td>One objective function module each (selectivity, movement,
 transition, observation models, likelihoods, distributions), and checks
 across the whole objective</td>
 </tr>
 </tbody>
 </table>
-<p>That is 353 test files in total.</p>
+<p>That is 360 test files in total.</p>
 <p>Two groups of tests should be noted. The
 <code>test-regression_*</code> files compare whole models with known
 answers (the bridges with the original assessment at its own estimates,

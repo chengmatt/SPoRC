@@ -19,7 +19,7 @@ draw_growth_pe_surface(
   bins,
   fit_devs = NULL,
   n_cond = 0,
-  rw_init_sigma = NA
+  rw_init_sigma = NULL
 )
 ```
 
@@ -57,7 +57,7 @@ draw_growth_pe_surface(
 - rw_init_sigma:
 
   Sd the estimation model gives a random walk's first year (default =
-  `NA`, the random walk's own sd). When supplied, that year keeps the
+  `NULL`, the random walk's own sd). When supplied, that year keeps the
   replicate's own value.
 
 ## Value

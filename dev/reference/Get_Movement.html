@@ -107,7 +107,8 @@ for the projection years.</p>
 <span>  ctmc_diffusion_eps <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  seasdur <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_seas</span><span class="op">)</span>,</span>
 <span>  ctmc_scale_by_seasdur <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span></span>
+<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_step_dat <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -176,8 +177,10 @@ diffusion covariates (default = <code>NULL</code>). Required under <code>move_ty
 
 
 <dt id="arg-log-move-diffusion-pars">log_move_diffusion_pars<a class="anchor" aria-label="anchor" href="#arg-log-move-diffusion-pars"></a></dt>
-<dd><p>Diffusion parameters (\(\theta_k\)) on the log scale,
-used as <code>exp(2 * log_theta)</code>. Required under <code>move_type = 1</code>.</p></dd>
+<dd><p>Diffusion parameters on the log scale. Each row's diffusion
+is <code>exp(2 * X %*% log_move_diffusion_pars)</code>, with <code>X</code> the
+<code>diffusion_formula</code>'s design matrix (with <code>~ 1</code> or one factor, a row's
+<code>exp(2 * par)</code>). Required under <code>move_type = 1</code>.</p></dd>
 
 
 <dt id="arg-move-preference-pars">move_preference_pars<a class="anchor" aria-label="anchor" href="#arg-move-preference-pars"></a></dt>
@@ -236,6 +239,12 @@ Note that <code><a href="Setup_Mod_Movement.html">Setup_Mod_Movement</a></code> 
 \((I - Q\Delta/n)^{-n}\), which is cheaper to differentiate but first order. See
 <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
 
+
+<dt id="arg-move-step-dat">move_step_dat<a class="anchor" aria-label="anchor" href="#arg-move-step-dat"></a></dt>
+<dd><p>Seasons split into steps, from <code><a href="make_move_steps.html">make_move_steps</a></code>
+(default = <code>NULL</code>, none). <code>ctmc_move_dat</code> then holds a row for each step, and
+each step gets its own generator.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -253,6 +262,12 @@ Note that <code><a href="Setup_Mod_Movement.html">Setup_Mod_Movement</a></code> 
 <dd><p>The movement penalty. Under CTMC movement this is
     \(\sum_k \gamma_k^2\), a ridge penalty on the preference parameters, which fixes
     their otherwise unidentified level and spread. Zero otherwise</p></dd>
+
+  <dt><code>move_steps</code></dt>
+<dd><p>The steps' seasons (<code>seas</code>) and shares of their season (<code>len</code>), and
+    each step's generator (<code>Mrate</code>, <code>[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_steps x
+    n_ages x n_sexes]</code>). Without <code>move_step_dat</code> each season is one step at <code>Mrate</code>; with it,
+    <code>Movement</code> is the product of a season's steps in order, and <code>Mrate</code> their average over the season</p></dd>
 
 
 </dl></div>

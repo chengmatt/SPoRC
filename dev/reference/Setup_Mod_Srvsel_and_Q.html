@@ -73,7 +73,7 @@ their priors. Call after <code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_M
 <span>  srv_sel_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  <span class="va">srv_sel_model</span>,</span>
 <span>  Use_srv_q_prior <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  srv_q_prior <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  srv_q_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_q_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"none_Fleet_"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span>,</span>
 <span>  srvsel_pe_pars_spec <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">srv_fixed_sel_pars_spec</span>,</span>
@@ -84,7 +84,7 @@ their priors. Call after <code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_M
 <span>  srv_q_model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sigma_srv_q_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
 <span>  srv_q_rho_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
-<span>  srv_q_rw_init_sigma <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  srv_q_rw_init_sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_q_re_years <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Use_srv_selex_prior <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  srv_selex_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -109,6 +109,7 @@ their priors. Call after <code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_M
 <span>  srv_sel_sex_offset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  srv_sel_dbnrml_raw <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_sel_dbnrml_startbin <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  srv_sel_mean_std <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"all_years"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -171,7 +172,7 @@ catchability (default = <code>0</code>). <code>1</code> uses the priors in <code
 <dt id="arg-srv-q-prior">srv_q_prior<a class="anchor" aria-label="anchor" href="#arg-srv-q-prior"></a></dt>
 <dd><p>Catchability priors, as a data frame with columns <code>region</code>,
 <code>fleet</code>, <code>block</code>, <code>mu</code> (natural scale) and <code>sd</code> (log scale), with
-one row per prior (default = <code>NA</code>). Used when <code>Use_srv_q_prior = 1</code>.</p></dd>
+one row per prior (default = <code>NULL</code>). Used when <code>Use_srv_q_prior = 1</code>.</p></dd>
 
 
 <dt id="arg-srv-q-blocks">srv_q_blocks<a class="anchor" aria-label="anchor" href="#arg-srv-q-blocks"></a></dt>
@@ -275,7 +276,7 @@ used under <code>srv_q_model = "ar1"</code>.</p></dd>
 
 <dt id="arg-srv-q-rw-init-sigma">srv_q_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-srv-q-rw-init-sigma"></a></dt>
 <dd><p>Standard deviation of the first estimated year of a random
-walk in catchability (default = <code>NA</code>). <code>NA</code> starts the random walk at zero,
+walk in catchability (default = <code>NULL</code>). <code>NULL</code> starts the random walk at zero,
 so <code>ln_srv_q</code> stays the level of the series, while a wide value leaves the level
 free and confounded with <code>ln_srv_q</code>.</p></dd>
 
@@ -451,6 +452,15 @@ and column two does the same for the descending limb and <code>p6</code>.</p></d
 <dd><p>Bin where each survey's double normal anchors its
 ascending limb, length <code>n_srv_fleets</code> (default = <code>NULL</code>, the first bin). See
 <code>fish_sel_dbnrml_startbin</code> in <code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>.</p></dd>
+
+
+<dt id="arg-srv-sel-mean-std">srv_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-srv-sel-mean-std"></a></dt>
+<dd><p>Whether semi-parametric selectivity (<code>"3dmarg"</code>,
+<code>"3dcond"</code> or <code>"2dar1"</code>) is divided by its mean over all years and bins for
+each fleet (default = <code>"all_years"</code>). Options: <code>"none"</code> (<code>0</code>) or
+<code>"all_years"</code> (<code>1</code>). <code>"none"</code> is faster when the deviations are random
+effects, and catchability changes to match. See
+<code>fish_sel_mean_std</code> in <code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

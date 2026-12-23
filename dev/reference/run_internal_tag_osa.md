@@ -32,8 +32,10 @@ run_internal_tag_osa(
 - osa_method:
 
   [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-  method (default = `NULL`, which uses `"oneStepGeneric"`, since tag
-  recoveries are counts). See
+  method (default = `NULL`, which uses the method from
+  [`osa_discrete_method`](https://chengmatt.github.io/SPoRC/dev/reference/osa_discrete_method.md)
+  for recovery compositions and `"oneStepGeneric"` for recovery counts).
+  See
   [`validate_osa_method`](https://chengmatt.github.io/SPoRC/dev/reference/validate_osa_method.md)
   for the allowed values.
 

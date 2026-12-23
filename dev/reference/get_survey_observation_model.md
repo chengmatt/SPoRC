@@ -35,6 +35,7 @@ get_survey_observation_model(
   WAA_srv,
   PredSrvIdx,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   seasdur = rep(1, n_seas),
   srv_idx_ages = NULL,
@@ -145,6 +146,13 @@ get_survey_observation_model(
   Instantaneous movement rates
   `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
   (default = `NULL`). Required under `move_timing = 2`.
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
 
 - move_timing:
 

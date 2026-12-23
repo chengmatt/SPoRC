@@ -18,7 +18,8 @@ get_movement_dirichlet_prior(
   Movement,
   Mrate = NULL,
   prior_jacobian = 0,
-  jacobian_props = NULL
+  jacobian_props = NULL,
+  move_steps = NULL
 )
 ```
 
@@ -55,6 +56,14 @@ get_movement_dirichlet_prior(
   or `1`), from
   [`get_prior_jacobian_rows`](https://chengmatt.github.io/SPoRC/dev/reference/get_prior_jacobian_rows.md)
   (default = `NULL`, all estimated).
+
+- move_steps:
+
+  The steps, from
+  [`Get_Movement`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Movement.md)
+  (default = `NULL`, each season one step at `Mrate`). A season split
+  into steps moves the year through its steps in order, each for its
+  share of the year.
 
 ## Value
 

@@ -8,7 +8,7 @@ regions has been accounted for.
 ## Usage
 
 ``` r
-penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
+penalize_naa_age_year(eps_ya, sigma, NAA_re, pe_pars, n_yrs, n_ages)
 ```
 
 ## Arguments
@@ -18,7 +18,7 @@ penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
   Innovations `[year x age]`, decorrelated across regions when a region
   correlation is used.
 
-- sd_prs:
+- sigma:
 
   Standard deviation for this population, region and sex.
 
@@ -27,11 +27,11 @@ penalize_naa_age_year(eps_ya, sd_prs, NAA_re, pe, ny, na)
   Structure over ages and years, as in
   [`Get_NAA_state_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_NAA_state_penalty.md).
 
-- pe:
+- pe_pars:
 
   Correlation parameters by age, year and cohort, unconstrained.
 
-- ny, na:
+- n_yrs, n_ages:
 
   Number of years and ages where the state is turned on.
 

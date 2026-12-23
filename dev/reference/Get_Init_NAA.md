@@ -32,7 +32,8 @@ Get_Init_NAA(
   ln_InitDevs,
   Mrate = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_steps = NULL
 )
 ```
 
@@ -145,6 +146,13 @@ Get_Init_NAA(
   [`Matrix::expm`](https://rdrr.io/pkg/Matrix/man/expm-methods.html),
   and \\n \ge 1\\ uses the implicit backward Euler form. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- move_steps:
+
+  The steps in the first year, with each one's season (`seas`), share of
+  its season (`len`) and rates (`Mrate`, laid out as `Mrate` with the
+  steps in place of the seasons) (default = `NULL`, each season one step
+  at `Mrate`).
 
 ## Value
 

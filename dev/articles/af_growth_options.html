@@ -450,7 +450,7 @@ marginal age compositions.</p>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  WAA <span class="op">=</span> <span class="cn">NULL</span>, MatAA <span class="op">=</span> <span class="va">MatAA</span>, AgeingError <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">AgeingError</span>,</span>
 <span>  M_spec <span class="op">=</span> <span class="st">"fix"</span>, Fixed_natmort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0.3866</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_reg</span>, <span class="va">n_yrs</span>, <span class="va">n_ages</span>, <span class="va">n_sex</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  fit_lengths <span class="op">=</span> <span class="fl">1</span>, SizeAgeTrans <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  fit_lengths <span class="op">=</span> <span class="fl">1</span>, SizeAgeTrans <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_model <span class="op">=</span> <span class="st">"vb_schnute"</span>,</span>
 <span>  ln_growth_pars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>L1 <span class="op">=</span> <span class="fl">14</span>, L2 <span class="op">=</span> <span class="fl">100</span>, K <span class="op">=</span> <span class="fl">0.12</span>, CV1 <span class="op">=</span> <span class="fl">0.15</span>, CV2 <span class="op">=</span> <span class="fl">0.08</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                         dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_reg</span>, <span class="va">n_sex</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -458,7 +458,7 @@ marginal age compositions.</p>
 <span>  growth_len_lower <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">lens_lower</span>, growth_L0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">lens_lower</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>  waa_model <span class="op">=</span> <span class="st">"wt_len"</span>, wt_len_pars <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">wtlen</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>Here, <code>WAA = NULL</code> and <code>SizeAgeTrans = NA</code>,
+<p>Here, <code>WAA = NULL</code> and <code>SizeAgeTrans = NULL</code>,
 since both are built from growth. The following sections change one
 argument of this call at a time, where <code>...</code> is the rest of
 the call.</p>

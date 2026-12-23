@@ -7,7 +7,7 @@ so they are copied into the model arrays one year at a time.
 ## Usage
 
 ``` r
-growth_take_year(dest, g, y, derive_waa)
+growth_take_year(dest, growth, y, derive_waa)
 ```
 
 ## Arguments
@@ -16,7 +16,7 @@ growth_take_year(dest, g, y, derive_waa)
 
   Named list of the model's growth arrays.
 
-- g:
+- growth:
 
   Growth output, from
   [`Get_Growth_Year`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth_Year.md).

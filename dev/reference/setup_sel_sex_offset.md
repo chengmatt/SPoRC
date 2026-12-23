@@ -21,7 +21,8 @@ setup_sel_sex_offset(
   max_blks,
   sel_blocks = NULL,
   fixed_spec = NULL,
-  starting_values = list()
+  starting_values = list(),
+  sel_mean_std = rep(1, n_fleets)
 )
 ```
 
@@ -77,6 +78,12 @@ setup_sel_sex_offset(
 
   List of user starting values (default =
   [`list()`](https://rdrr.io/r/base/list.html)).
+
+- sel_mean_std:
+
+  Whether each fleet's semi-parametric selectivity is mean standardized,
+  `0` or `1` (default = `1` for every fleet). A scale offset is allowed
+  when it is not.
 
 ## Value
 

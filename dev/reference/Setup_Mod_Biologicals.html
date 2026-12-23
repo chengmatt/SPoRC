@@ -82,9 +82,9 @@ natural mortality, and the state-space numbers at age. Call after
 <span>  AgeingError_fish <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  AgeingError_srv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Use_M_prior <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  M_prior <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  M_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fit_lengths <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  SizeAgeTrans <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  SizeAgeTrans <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  SizeAgeTrans_fish <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  SizeAgeTrans_srv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  do_caal <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -235,7 +235,7 @@ observed age bins.</p></dd>
 <dt id="arg-m-prior">M_prior<a class="anchor" aria-label="anchor" href="#arg-m-prior"></a></dt>
 <dd><p>Data frame of natural mortality priors with columns <code>popblk</code>,
 <code>regionblk</code>, <code>yearblk</code>, <code>ageblk</code>, <code>sexblk</code>, <code>mu</code> (natural
-scale), <code>sd</code>, and optionally <code>seasblk</code> (default = <code>NA</code>). The block
+scale), <code>sd</code>, and optionally <code>seasblk</code> (default = <code>NULL</code>). The block
 columns are block numbers from the <code>M_*blk_spec</code> arguments, not ages or years.</p></dd>
 
 
@@ -247,7 +247,7 @@ columns are block numbers from the <code>M_*blk_spec</code> arguments, not ages 
 <dt id="arg-sizeagetrans">SizeAgeTrans<a class="anchor" aria-label="anchor" href="#arg-sizeagetrans"></a></dt>
 <dd><p>Size-age transition
 <code>[n_pop x n_regions x n_years x n_seas x n_lens x n_ages x n_sexes]</code>, which sums
-to one over lengths for each age (default = <code>NA</code>). Required when
+to one over lengths for each age (default = <code>NULL</code>). Required when
 <code>fit_lengths = 1</code> and <code>growth_model = "none"</code>.</p></dd>
 
 

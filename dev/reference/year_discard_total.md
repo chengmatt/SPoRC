@@ -23,8 +23,8 @@ year_discard_total(sim_env, r, y, f, sim, pops)
 
 - pops:
 
-  Populations to sum: all of them for the regional data source, one for
-  the population-specific one.
+  Populations to sum, either all of them for the regional data source,
+  one for the population-specific one.
 
 ## Value
 

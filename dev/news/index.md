@@ -18,6 +18,10 @@
   exponentials to be evaluated using implicit backward Euler substeps,
   providing a faster alternative for differentiation while preserving
   non-negative fractions and exact survivor catch balance.
+- Added `move_steps` to `Setup_Mod_Movement`, which splits each season
+  into steps (e.g., months) with their own CTMC movement rates, while
+  catch, fishing and data stay by season. Preference and diffusion
+  formulas can use `step` and `doy`.
 - Added a state-space treatment of the numbers at age via `NAA_re` in
   `Setup_Mod_Biologicals` and `Setup_Sim_NAA_state`. The log numbers
   themselves become random effects for ages two and older including the
@@ -86,7 +90,8 @@
   `init_conv_tag_mort_spec`/`conv_tag_shed_spec` accept `"fix"`,
   `"est_shared"`, or `"est_all"`.
 - Added internal OSA residuals for catch, indices, compositions, and
-  tagging data.
+  tagging data. Catch, discards and indices use
+  `"oneStepGaussianOffMode"` by default.
 - Added support for at-age data sources (e.g., ICES-style stock
   assessments).
 - A fishery index is formed from the mean numbers available over the
@@ -154,6 +159,9 @@
   parameter’s natural scale.
 - Added `fish_sel_zero_bins`/`srv_sel_zero_bins` to set selectivity to
   zero at named bins.
+- Added `fish_sel_mean_std`/`ret_sel_mean_std`/`srv_sel_mean_std`
+  (`"all_years"` or `"none"`) to turn off the mean standardization of
+  2DAR1 and 3D GMRF selectivity.
 - `Setup_Mod_Rec` has a new `R0_blocks` argument, which takes the same
   string forms as the selectivity blocks (`"none_Pop_p"`,
   `"Block_b_Year_a-e_Pop_p"`) and gives `ln_global_R0` a block
@@ -240,13 +248,8 @@
   the early and late recruitment sigma by year as the estimation model
   does. It previously used the late value in every year.
 - Improved Newton refinement in `fit_model` by obtaining the Hessian
-  directly from the AD tape rather than finite differencing.
-- Added `newton_hessian` to `fit_model`. `"exact"` (the default) is the
-  tape Hessian above. `"diff"` differences the exact gradient for models
-  whose tape Hessian is too large to build, and in place of the Newton
-  step reruns `nlminb` with each parameter in its own standard errors,
-  which converges where a raw Newton step on a differenced Hessian goes
-  astray. The last Hessian is returned as `$hessian` for `sdreport`.
+  directly from the AD tape rather than finite differencing. The last
+  Hessian is returned as `$hessian`.
 - Added `ctmc_diffusion_bounds = "sg"`, the Scharfetter-Gummel flux with
   : diffusion and taxis go into one rate that is positive and smooth
   everywhere, central at small taxis and upwind at large. It has none of
@@ -379,6 +382,13 @@
   [`Setup_Sim_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Rec.md)
   takes `InitDevs_type` and `InitDevs_ages` too, with
   `InitDevs_ages = "all"` by default as before.
+- Setup arguments that defaulted to `NA` (e.g., `Fixed_Movement`,
+  `SizeAgeTrans`, `bias_year`, `conv_tagged_fish`) now default to `NULL`
+  for consistency. Passing `NA` still works.
+- [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  stops when `do_rec_bias_ramp = 1` and `bias_year` does not give all
+  four breakpoints, which did not use the bias correction silently
+  before.
 
 ### Bug Fixes
 

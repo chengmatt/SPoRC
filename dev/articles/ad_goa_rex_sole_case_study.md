@@ -145,7 +145,7 @@ input_list <- Setup_Mod_Biologicals(
   WAA = NULL,
   MatAA = MatAA,
   fit_lengths = 1,
-  SizeAgeTrans = NA,
+  SizeAgeTrans = NULL,
   AgeingError = dat$AgeingError,
   M_spec = "fix",
   do_caal = 1,
@@ -167,7 +167,7 @@ input_list <- Setup_Mod_Biologicals(
 )
 ```
 
-`WAA = NULL` and `SizeAgeTrans = NA` because both come from the growth
+`WAA = NULL` and `SizeAgeTrans = NULL` because both come from the growth
 module rather than data. As in the assessment, each fleet’s age-length
 key and weight-at-age are calculated at that fleet’s timing (the
 surveys’ at `t_srv`, the middle of the year here, and the fishery’s at
@@ -188,7 +188,7 @@ identity, and tagging is off.
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 

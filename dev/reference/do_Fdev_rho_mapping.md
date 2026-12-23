@@ -17,8 +17,8 @@ do_Fdev_rho_mapping(input_list, Fdev_rho_spec)
 
 - Fdev_rho_spec:
 
-  How `Fdev_rho` is estimated, with the same options as `sigmaF_spec` in
-  [`do_sigmaF_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaF_mapping.md).
+  How `Fdev_rho` is estimated, with the same options as `spec` in
+  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
 
 ## Value
 

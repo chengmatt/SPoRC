@@ -171,7 +171,7 @@ used. However, both still have to be declared.
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 

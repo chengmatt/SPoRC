@@ -101,7 +101,7 @@ always continuous observations.</p>
 
 <dt id="arg-osa-method">osa_method<a class="anchor" aria-label="anchor" href="#arg-osa-method"></a></dt>
 <dd><p><code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict</a></code> method (default = <code>NULL</code>, which uses
-<code>"oneStepGeneric"</code>). See <code><a href="validate_osa_method.html">validate_osa_method</a></code> for the allowed
+<code>"oneStepGaussianOffMode"</code>). See <code><a href="validate_osa_method.html">validate_osa_method</a></code> for the allowed
 values.</p></dd>
 
 
@@ -118,7 +118,8 @@ values.</p></dd>
     <p>A list (class <code>"sporc_osa"</code>) with <code>res</code>, a data frame with columns
   <code>fleet</code>, <code>region</code>, <code>year</code>, <code>season</code>, <code>pop</code>, <code>age</code>,
   <code>sex</code>, <code>resid</code> and <code>idx_type</code> (the <code>index_source</code>), or
-  <code>NULL</code> (with a warning) if there are no data. <code>age</code> and <code>sex</code> are
+  <code>NULL</code> (with a warning) if there are no data. Regional index fleets fit with a
+  multivariate normal have no residuals and are left out with a warning. <code>age</code> and <code>sex</code> are
   <code>NA</code> for sources that are not at age, and <code>region</code> or <code>sex</code> is
   <code>"summed"</code> for at-age data summed over regions or sexes.</p>
     </div>

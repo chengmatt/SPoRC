@@ -64,7 +64,7 @@ and sex, applied after any correlation across regions has been accounted for.</p
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">penalize_naa_age_year</span><span class="op">(</span><span class="va">eps_ya</span>, <span class="va">sd_prs</span>, <span class="va">NAA_re</span>, <span class="va">pe</span>, <span class="va">ny</span>, <span class="va">na</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">penalize_naa_age_year</span><span class="op">(</span><span class="va">eps_ya</span>, <span class="va">sigma</span>, <span class="va">NAA_re</span>, <span class="va">pe_pars</span>, <span class="va">n_yrs</span>, <span class="va">n_ages</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -76,7 +76,7 @@ and sex, applied after any correlation across regions has been accounted for.</p
 correlation is used.</p></dd>
 
 
-<dt id="arg-sd-prs">sd_prs<a class="anchor" aria-label="anchor" href="#arg-sd-prs"></a></dt>
+<dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
 <dd><p>Standard deviation for this population, region and sex.</p></dd>
 
 
@@ -84,11 +84,11 @@ correlation is used.</p></dd>
 <dd><p>Structure over ages and years, as in <code><a href="Get_NAA_state_penalty.html">Get_NAA_state_penalty</a></code>.</p></dd>
 
 
-<dt id="arg-pe">pe<a class="anchor" aria-label="anchor" href="#arg-pe"></a></dt>
+<dt id="arg-pe-pars">pe_pars<a class="anchor" aria-label="anchor" href="#arg-pe-pars"></a></dt>
 <dd><p>Correlation parameters by age, year and cohort, unconstrained.</p></dd>
 
 
-<dt id="arg-ny-na">ny, na<a class="anchor" aria-label="anchor" href="#arg-ny-na"></a></dt>
+<dt id="arg-n-yrs-n-ages">n_yrs, n_ages<a class="anchor" aria-label="anchor" href="#arg-n-yrs-n-ages"></a></dt>
 <dd><p>Number of years and ages where the state is turned on.</p></dd>
 
 </dl></div>

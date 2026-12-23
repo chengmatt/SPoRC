@@ -79,7 +79,7 @@ the season duration. It is taken from one matrix exponential (see
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">integrate_seas_abundance</span><span class="op">(</span><span class="va">N</span>, <span class="va">Z</span>, <span class="va">Q</span>, dur <span class="op">=</span> <span class="fl">1</span>, expm_nsub <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">integrate_seas_abundance</span><span class="op">(</span><span class="va">N</span>, <span class="va">Z</span>, <span class="va">Q</span>, dur <span class="op">=</span> <span class="fl">1</span>, expm_nsub <span class="op">=</span> <span class="fl">0</span>, len <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,9 +96,10 @@ duration (as in <code>ZAA</code>). Zeros give a movement-only step.</p></dd>
 
 
 <dt id="arg-q">Q<a class="anchor" aria-label="anchor" href="#arg-q"></a></dt>
-<dd><p>Instantaneous movement rate matrix <code>[n_regions x n_regions]</code>, indexed
-<code>[from, to]</code> as stored in <code>Mrate</code> (default = <code>NULL</code>). Required under
-<code>move_timing = 2</code>.</p></dd>
+<dd><p>Instantaneous movement rates of the season's steps, <code>[n_regions x n_regions x
+step]</code>, indexed <code>[from, to, step]</code> as stored in <code>Mrate</code> (default = <code>NULL</code>). A
+season not split into steps is one step, its rates a matrix. Required under
+<code>move_timing = 2</code>, where the steps are applied in order, each at its own rates.</p></dd>
 
 
 <dt id="arg-dur">dur<a class="anchor" aria-label="anchor" href="#arg-dur"></a></dt>
@@ -111,6 +112,11 @@ duration (as in <code>ZAA</code>). Zeros give a movement-only step.</p></dd>
 (default = <code>0</code>): <code>0</code> uses <code><a href="https://rdrr.io/pkg/Matrix/man/expm-methods.html" class="external-link">Matrix::expm</a></code>, and a value \(n \ge 1\)
 uses the implicit backward Euler form \((I - A/n)^{-n}\). See
 <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
+
+
+<dt id="arg-len">len<a class="anchor" aria-label="anchor" href="#arg-len"></a></dt>
+<dd><p>Each step's share of the season, in order (default = <code>1</code>, the season is one
+step).</p></dd>
 
 </dl></div>
     <div class="section level2">

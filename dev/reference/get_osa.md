@@ -64,7 +64,7 @@ get_osa(
 
   Input sample sizes, required for the multinomial and
   Dirichlet-multinomial (default = `NULL`). Dimensioned by all model
-  years, since `years` selects from it: a vector of length `n_years`
+  years, since `years` selects from it. A vector of length `n_years`
   when `comp_type = 0`, `[n_regions x n_years x n_sexes]` when
   `comp_type = 1`, and `[n_regions x n_years]` when `comp_type = 2`.
   Usually taken from the `ISS_*Comps` array in the data list.
@@ -173,7 +173,8 @@ get_osa(
   One of `"Catch"`, `"Discard"`, `"FishIdx"`, `"SrvIdx"`, or the at-age
   forms `"CatchAA"`, `"DiscardAA"` and `"SrvIdxAA"`. Only one data
   source is returned per call, and `index_source` is read first, then
-  `dsem`, `tag` and `comp_source`.
+  `dsem`, `tag` and `comp_source`. Regional index fleets fit with a
+  multivariate normal have no residuals and are left out with a warning.
 
 - family:
 
@@ -209,10 +210,12 @@ get_osa(
 
   [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
   method in internal mode (default = `NULL`). Options are
-  `"oneStepGeneric"` (default for discrete data and tags),
-  `"oneStepGaussianOffMode"` (default for continuous data) and
-  `"oneStepGaussian"`. The `"cdf"` method is not allowed, and discrete
-  data should use `"oneStepGeneric"`. Must be `NULL` when `dsem = TRUE`.
+  `"oneStepGeneric"` (default for discrete data and tags in a model with
+  random effects), `"oneStepGaussianOffMode"` (default for continuous
+  data) and `"oneStepGaussian"`. Discrete compositions in a model
+  without random effects use the `"cdf"` method by default, which cannot
+  be chosen here. Discrete data should use `"oneStepGeneric"` when a
+  method is given. Must be `NULL` when `dsem = TRUE`.
 
 - parallel:
 
@@ -264,6 +267,14 @@ Internal residuals can be computed as follows:
     get_osa(model = fitted_obj, data = input_list$data, tag = TRUE)
     get_osa(model = fitted_obj, data = input_list$data, index_source = "SrvIdx")
     get_osa(model = fitted_obj, data = input_list$data, dsem = TRUE)
+
+Internal residuals for discrete compositions (ages, lengths,
+age-at-length and tag recovery compositions) use the `"cdf"` method when
+the model has no random effects, which takes three model evaluations per
+bin. With random effects they use `"oneStepGeneric"`, which evaluates
+the model at every count from zero to the largest composition total and
+finds the random effects again through the Laplace approximation each
+time, so large samples take longer and `parallel = TRUE` helps.
 
 ## See also
 

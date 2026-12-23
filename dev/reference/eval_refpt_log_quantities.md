@@ -1,6 +1,6 @@
 # Evaluate reference point quantities at a trial parameter vector
 
-Rebuilds the report at `p`, calls
+Rebuilds the report at `par_vec`, calls
 [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md),
 and returns the reference points (and any extra quantities) on the log
 scale.
@@ -10,7 +10,7 @@ scale.
 ``` r
 eval_refpt_log_quantities(
   obj,
-  p,
+  par_vec,
   refpt_args,
   extra_quantities = NULL,
   keep = NULL
@@ -24,7 +24,7 @@ eval_refpt_log_quantities(
   Fitted model from
   [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
 
-- p:
+- par_vec:
 
   Parameter vector, ordered as `obj$env$last.par.best`.
 

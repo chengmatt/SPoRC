@@ -50,6 +50,8 @@
 - [Random Effects (Selectivity Example; Eastern Bering Sea
   Pollock)](https://chengmatt.github.io/SPoRC/dev/articles/n_single_region_ebs_pollock_randomeff_case_study.md)
   :
+- [Random Effects and
+  Sparsity](https://chengmatt.github.io/SPoRC/dev/articles/an_random_effects_sparsity.md):
 - [Testing Management Procedures via Closed Loop Simulations (Dusky
   Rockfish)](https://chengmatt.github.io/SPoRC/dev/articles/p_single_region_dusky_alt_mp_testing.md):
 - [Specifying a Natal Homing

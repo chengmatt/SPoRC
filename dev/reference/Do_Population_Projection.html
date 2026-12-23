@@ -94,6 +94,7 @@ control rule, an input F, or a catch target.</p>
 <span>    <span class="va">n_fish_fleets</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="va">Movement</span>,</span>
 <span>  sgl_seas_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  stray_rate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  f_ref_pt <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  b_ref_pt <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -123,7 +124,8 @@ control rule, an input F, or a catch target.</p>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  rec_devs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  naa_devs <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  F_constraint <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  F_constraint <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -238,7 +240,14 @@ for catch biomass.</p></dd>
 <dt id="arg-sgl-seas-spawning-movement">sgl_seas_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-sgl-seas-spawning-movement"></a></dt>
 <dd><p>Spawning movement to natal regions before spawning
 biomass is computed <code>[n_pop x n_regions x n_regions x n_proj_yrs x n_ages x n_sexes]</code>
-(default = <code>NULL</code>). Only used when <code>n_seas = 1</code> and <code>n_pop &gt; 1</code>.</p></dd>
+(default = <code>NULL</code>). Only used when <code>n_pop &gt; 1</code> and <code>use_spawning_movement</code>
+turns it on.</p></dd>
+
+
+<dt id="arg-use-spawning-movement">use_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-use-spawning-movement"></a></dt>
+<dd><p>Whether <code>sgl_seas_spawning_movement</code> applies: <code>1</code> or
+<code>0</code>, as stored by <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>NULL</code>, on only when
+<code>n_seas = 1</code>).</p></dd>
 
 
 <dt id="arg-stray-rate">stray_rate<a class="anchor" aria-label="anchor" href="#arg-stray-rate"></a></dt>
@@ -357,12 +366,14 @@ to <code><a href="Get_Det_Recruitment.html">Get_Det_Recruitment</a></code>. It s
     be given without the season dimension)</p></li>
 <li><p><code>Movement</code> <code>[n_pop x n_regions x n_regions x n_seas x n_ages]</code>, and
     <code>Mrate</code> dimensioned the same under <code>move_timing</code> <code>1</code> or <code>2</code></p></li>
+<li><p><code>move_steps</code>, when seasons are split into steps (see <code>move_steps</code>
+    below)</p></li>
 <li><p><code>stray_rate</code> <code>[n_pop]</code> and <code>sex_ratio_f</code> <code>[n_pop x n_regions]</code></p></li>
 <li><p><code>init_F</code> and <code>dmr</code> <code>[n_regions x n_seas x n_fish_fleets]</code></p></li>
 <li><p><code>fish_sel</code> and <code>ret_sel</code> <code>[n_pop x n_regions x n_seas x n_ages x
     n_fish_fleets]</code></p></li>
 <li><p><code>sgl_seas_spawning_movement</code> <code>[n_pop x n_regions x n_regions x n_ages]</code>,
-    under natal homing with one season</p></li>
+    under natal homing</p></li>
 </ul></dd>
 
 
@@ -442,6 +453,15 @@ the usual ones. Applied from year 2 on, and not in years solved to a catch targe
     keeps <code>F</code> where <code>target</code> is <code>NA</code></p></li>
 </ul><p>Catch is in the units of <code>proj_Catch</code>, summed over populations, seasons and fleets.
 A user-written constraint should make its comparisons through <code><a href="ad_value.html">ad_value</a></code>.</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>Seasons split into steps under <code>move_timing = 2</code> (default =
+<code>NULL</code>, none), a list with each step's season and share of it (<code>seas</code>,
+<code>len</code>, as in a fit's <code>data$move_step_dat</code>, from <code><a href="make_move_steps.html">make_move_steps</a></code>) and
+its rates (<code>Mrate</code>, as in a fit's <code>rep$Mrate_step</code> over the projection years, laid
+out like <code>Mrate</code> with the steps in place of the seasons). Each season then moves
+through its steps in order, as in the fit; <code>Mrate</code> is still needed.</p></dd>
 
 </dl></div>
     <div class="section level2">

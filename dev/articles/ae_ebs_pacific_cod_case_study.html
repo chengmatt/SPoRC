@@ -288,7 +288,7 @@ placeholder for the four that do not vary.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  WAA <span class="op">=</span> <span class="cn">NULL</span>, MatAA <span class="op">=</span> <span class="va">MatAA</span>,</span>
-<span>  fit_lengths <span class="op">=</span> <span class="fl">1</span>, SizeAgeTrans <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  fit_lengths <span class="op">=</span> <span class="fl">1</span>, SizeAgeTrans <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  AgeingError <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">AgeingError</span>,</span>
 <span>  M_spec <span class="op">=</span> <span class="st">"fix"</span>, Fixed_natmort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">M</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_reg</span>, <span class="va">n_yrs</span>, <span class="va">n_ages</span>, <span class="va">n_sex</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  addtocomp <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">comp</span><span class="op">$</span><span class="va">addtocomp_len</span>, comp_const_obs <span class="op">=</span> <span class="fl">1</span>, addtosrvidx <span class="op">=</span> <span class="fl">0</span>, addtofishidx <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -322,7 +322,7 @@ one after.</p>
 is tagged.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>, use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>                                 Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>, do_recruits_move <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>                                 Fixed_Movement <span class="op">=</span> <span class="cn">NULL</span>, do_recruits_move <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Tagging.html">Setup_Mod_Tagging</a></span><span class="op">(</span>input_list <span class="op">=</span> <span class="va">input_list</span>, use_conv_fish_tagging <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">

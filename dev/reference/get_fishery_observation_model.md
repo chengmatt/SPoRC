@@ -43,6 +43,7 @@ get_fishery_observation_model(
   fish_sel,
   ret_sel,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   seasdur = rep(1, n_seas),
   NAA_int = NULL,
@@ -163,6 +164,13 @@ get_fishery_observation_model(
   `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
   (default = `NULL`). Used under `move_timing = 2` when `NAA_int` is not
   given.
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
 
 - move_timing:
 

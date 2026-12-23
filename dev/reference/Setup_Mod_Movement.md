@@ -14,7 +14,7 @@ Setup_Mod_Movement(
   move_type = 0,
   do_recruits_move = 0,
   use_fixed_movement = 0,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   Use_Movement_Prior = 0,
   Movement_prior = NULL,
   Movement_popblk_spec = "constant",
@@ -43,6 +43,7 @@ Setup_Mod_Movement(
   move_timing = 0,
   ctmc_scale_by_seasdur = 1,
   move_expm_nsub = 0,
+  move_steps = NULL,
   ...
 )
 ```
@@ -85,7 +86,7 @@ Setup_Mod_Movement(
   Fixed movement fractions
   `[n_pop x n_regions x n_regions x n_years x n_seas x n_ages x n_sexes]`,
   where each row (the fish leaving one region) sums to one (default =
-  `NA`, no movement). Required when `use_fixed_movement = 1`, where a
+  `NULL`, no movement). Required when `use_fixed_movement = 1`, where a
   matrix with only some values missing is refused.
 
 - Use_Movement_Prior:
@@ -267,9 +268,12 @@ Setup_Mod_Movement(
 
 - diffusion_formula:
 
-  Formula for the CTMC diffusion linear predictor, such as
-  `~ bs(depth, df = 4)` (default = `NULL`). Required under
-  `move_type = 1`, and every variable must be in `ctmc_move_dat`.
+  Formula for the CTMC diffusion linear predictor, on the log scale
+  (diffusion = `exp(2 * X %*% log_move_diffusion_pars)`), such as
+  `~ bs(depth, df = 4)` or, with `move_steps`,
+  `~ 0 + factor(regions) + factor(regions):(cospi(2 * doy) + sinpi(2 * doy))`
+  for each region's speed over the year (default = `NULL`). Required
+  under `move_type = 1`, and every variable must be in `ctmc_move_dat`.
 
 - preference_formula:
 
@@ -338,6 +342,29 @@ Setup_Mod_Movement(
   substeps, \\(I - A/n)^{-n}\\, which gives a faster gradient but is a
   first-order approximation. Only used under `move_type = 1` with
   `use_fixed_movement = 0`.
+
+- move_steps:
+
+  Splits seasons into steps, so movement rates can change within a
+  season while catch, fishing and data stay by season (default = `NULL`,
+  one set of rates per season). A vector of step lengths in time order
+  from 1 January, where only the relative lengths matter: `rep(1, 12)`
+  for equal months, `rep(1, 365)` for days. A step that spans two
+  seasons is cut where the first one ends. Requires `move_type = 1`, and
+  is meant for `move_timing = 2`. Under 0 and 1 only the season's
+  movement matrix changes.
+
+  Each row of `ctmc_move_dat` is repeated for every step in its season,
+  with columns `step` and `doy` (the middle of the step, as a fraction
+  of the year) that the formulas can use, for example
+  `~ 0 + factor(regions) + factor(regions):(cospi(2 * doy) + sinpi(2 * doy))`
+  for a yearly cycle in each region. To use covariates that change by
+  step, supply `ctmc_move_dat` with its own `step` column.
+
+  The report gives each step's rates in `Mrate_step` and their season
+  averages in `Mrate`. Projections and simulations need `Mrate_step` and
+  `move_step_dat` to move fish by step, and use the season average
+  otherwise. More steps take longer to run.
 
 - ...:
 

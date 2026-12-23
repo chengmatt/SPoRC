@@ -39,7 +39,8 @@ Get_Movement(
   ctmc_diffusion_eps = 0.1,
   seasdur = rep(1, n_seas),
   ctmc_scale_by_seasdur = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  move_step_dat = NULL
 )
 ```
 
@@ -107,8 +108,10 @@ Get_Movement(
 
 - log_move_diffusion_pars:
 
-  Diffusion parameters (\\\theta_k\\) on the log scale, used as
-  `exp(2 * log_theta)`. Required under `move_type = 1`.
+  Diffusion parameters on the log scale. Each row's diffusion is
+  `exp(2 * X %*% log_move_diffusion_pars)`, with `X` the
+  `diffusion_formula`'s design matrix (with `~ 1` or one factor, a row's
+  `exp(2 * par)`). Required under `move_type = 1`.
 
 - move_preference_pars:
 
@@ -178,6 +181,13 @@ Get_Movement(
   See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
+- move_step_dat:
+
+  Seasons split into steps, from
+  [`make_move_steps`](https://chengmatt.github.io/SPoRC/dev/reference/make_move_steps.md)
+  (default = `NULL`, none). `ctmc_move_dat` then holds a row for each
+  step, and each step gets its own generator.
+
 ## Value
 
 A list with
@@ -199,6 +209,15 @@ A list with
   The movement penalty. Under CTMC movement this is \\\sum_k
   \gamma_k^2\\, a ridge penalty on the preference parameters, which
   fixes their otherwise unidentified level and spread. Zero otherwise
+
+- `move_steps`:
+
+  The steps' seasons (`seas`) and shares of their season (`len`), and
+  each step's generator (`Mrate`,
+  `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_steps x n_ages x n_sexes]`).
+  Without `move_step_dat` each season is one step at `Mrate`; with it,
+  `Movement` is the product of a season's steps in order, and `Mrate`
+  their average over the season
 
 ## Details
 

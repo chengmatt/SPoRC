@@ -1,9 +1,9 @@
 # Run the annual cycle for a year
 
-Runs the operating model for year `y` and replicate `sim`, in order:
-initial age structure and first-year recruitment at `y = 1`, population
-dynamics, fishery catch, indices and compositions, survey indices and
-compositions, tag releases and recaptures (when
+Runs the operating model for year `y` and replicate `sim`, in order,
+starting with initial age structure and first-year recruitment at
+`y = 1`, population dynamics, fishery catch, indices and compositions,
+survey indices and compositions, tag releases and recaptures (when
 `use_conv_fish_tagging = 1`), and next year's recruitment.
 
 ## Usage

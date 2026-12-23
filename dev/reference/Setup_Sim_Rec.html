@@ -81,6 +81,8 @@ timing and the initial age structure for simulation. Call after
 <span>  h_input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0.8</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_pop</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_regions</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_yrs</span>,</span>
 <span>    <span class="va">sim_list</span><span class="op">$</span><span class="va">n_sims</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  stray_rate_input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_pop</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_yrs</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_sims</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  sgl_seas_spawning_movement_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ln_sigmaR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_pop</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_regions</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  rec_seas_prop_input <span class="op">=</span> <span class="op">{</span></span>
 <span>     <span class="va">rec_seas_prop</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_pop</span>,</span>
@@ -149,6 +151,22 @@ timing and the initial age structure for simulation. Call after
 <dt id="arg-stray-rate-input">stray_rate_input<a class="anchor" aria-label="anchor" href="#arg-stray-rate-input"></a></dt>
 <dd><p>Proportion of fish straying from their natal region at spawning
 <code>[n_pop x n_yrs x n_sims]</code> (default = <code>0</code>).</p></dd>
+
+
+<dt id="arg-sgl-seas-spawning-movement-input">sgl_seas_spawning_movement_input<a class="anchor" aria-label="anchor" href="#arg-sgl-seas-spawning-movement-input"></a></dt>
+<dd><p>Spawning movement
+<code>[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes x n_sims]</code>, where the
+proportions leaving a region sum to one over the regions they arrive in
+(default = <code>NULL</code>, complete natal homing). Used when <code>use_spawning_movement</code>
+turns it on.</p></dd>
+
+
+<dt id="arg-use-spawning-movement">use_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-use-spawning-movement"></a></dt>
+<dd><p>Whether <code>sgl_seas_spawning_movement_input</code> is applied
+when spawning biomass is counted, with more than one population (default = <code>NULL</code>,
+on in a single-season model and off in a seasonal one). <code>1</code> or <code>TRUE</code> applies
+it in <code>spawn_seas</code>, <code>0</code> or <code>FALSE</code> turns it off. Same options as in
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>.</p></dd>
 
 
 <dt id="arg-ln-sigmar">ln_sigmaR<a class="anchor" aria-label="anchor" href="#arg-ln-sigmar"></a></dt>

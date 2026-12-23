@@ -1,6 +1,6 @@
 # Draw one at-age data source for one region, year, season and fleet
 
-Draws an at-age observation as the estimation model reads it: summed
+Draws an at-age observation as the estimation model reads it, summed
 over the regions and sexes the fleet reports together, read through the
 fleet's ageing error onto the observed ages, with the fleet's own
 likelihood and sd. A data source summed over regions is one value, so it

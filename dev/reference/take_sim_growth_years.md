@@ -2,10 +2,10 @@
 
 Writes weight at age, the size-age transition matrix, and what the
 estimation model forms from them in
-[`compute_mortality_year`](https://chengmatt.github.io/SPoRC/dev/reference/compute_mortality_year.md):
-the weight of what each fleet selects, and under selectivity at length,
-each fleet's selectivity at age. Weight at age is left as is when it is
-supplied as data (`derive_waa = 0`).
+[`compute_mortality_year`](https://chengmatt.github.io/SPoRC/dev/reference/compute_mortality_year.md),
+which are the weight of what each fleet selects, and under selectivity
+at length, each fleet's selectivity at age. Weight at age is left as is
+when it is supplied as data (`derive_waa = 0`).
 
 ## Usage
 

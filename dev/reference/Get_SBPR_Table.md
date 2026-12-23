@@ -38,7 +38,9 @@ Get_SBPR_Table(
   sexratio_f,
   Mrate = NULL,
   move_timing = 0,
-  expm_nsub = 0
+  expm_nsub = 0,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 ```
 
@@ -94,8 +96,10 @@ Get_SBPR_Table(
 
 - sgl_seas_spawning_movement:
 
-  Spawning movement when a single season is used and `n_pop > 1`
-  `[n_pop x n_regions (from) x n_regions (to) x n_ages]`.
+  Spawning movement onto natal grounds when `n_pop > 1`
+  `[n_pop x n_regions (from) x n_regions (to) x n_ages]`, applied when
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  is true.
 
 - do_recruits_move:
 
@@ -157,9 +161,22 @@ Get_SBPR_Table(
   (default = `0`). See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
 
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` applies, as in
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  (default = `NULL`).
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
+
 ## Value
 
 List of `phi0` and `phiF`, the unfished and fished spawning biomass per
-recruit at `R0 = 1`: a matrix `[n_pop x n_regions]` under `rec_dd = 0`,
-and a single value under `rec_dd = 1`. `Get_Det_Recruitment` scales
-these by `R0` to give `S0` and `SF`.
+recruit at `R0 = 1`, as a matrix `[n_pop x n_regions]` under
+`rec_dd = 0`, and a single value under `rec_dd = 1`.
+`Get_Det_Recruitment` scales these by `R0` to give `S0` and `SF`.

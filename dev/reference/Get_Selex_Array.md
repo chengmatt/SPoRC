@@ -45,7 +45,8 @@ Get_Selex_Array(
   dbnrml_raw = NULL,
   dbnrml_startbin = NULL,
   devs_additive = NULL,
-  zero_bins = NULL
+  zero_bins = NULL,
+  sel_mean_std = NULL
 )
 ```
 
@@ -190,6 +191,12 @@ Get_Selex_Array(
   Bins each fleet does not select (`1`), `[n_bins x n_fleets]` (default
   = `NULL`). These are set to zero last, for fleets whose selectivity is
   estimated.
+
+- sel_mean_std:
+
+  Whether each fleet's semi-parametric selectivity is divided by its
+  mean over all years and bins, `0` or `1` by fleet (default = `NULL`,
+  `1` for every fleet).
 
 ## Value
 

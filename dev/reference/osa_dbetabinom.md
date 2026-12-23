@@ -1,11 +1,12 @@
 # Beta-binomial log-density
 
-A two-category Dirichlet-multinomial, written in terms of the number of
-trials so that the trials stay fixed while
+A Dirichlet-multinomial with two categories. The number of trials is its
+own argument, so it stays the same while
 [`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-evaluates `x` over its range. A value of `x` above `size` has no
-probability, which the `-lgamma(rest + 1)` term gives, so the shape term
-is kept at zero there rather than returning `NaN`.
+tries different values of `x`. A value of `x` above `size` is
+impossible, so 1000 is taken off the log-density for each extra count,
+as in
+[`dmultinom_osa`](https://chengmatt.github.io/SPoRC/dev/reference/dmultinom_osa.md).
 
 ## Usage
 

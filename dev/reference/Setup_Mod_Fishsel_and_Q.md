@@ -15,13 +15,13 @@ Setup_Mod_Fishsel_and_Q(
   fish_sel_blocks = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ""),
   fish_sel_model,
   Use_fish_q_prior = 0,
-  fish_q_prior = NA,
+  fish_q_prior = NULL,
   fish_q_blocks = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ""),
   fish_q_type = rep("est", input_list$data$n_fish_fleets),
   fish_q_model = NULL,
   sigma_fish_q_spec = "est_all",
   fish_q_rho_spec = "est_all",
-  fish_q_rw_init_sigma = NA,
+  fish_q_rw_init_sigma = NULL,
   fish_q_re_years = NULL,
   fishsel_pe_pars_spec = NULL,
   fish_fixed_sel_pars_spec = NULL,
@@ -49,6 +49,7 @@ Setup_Mod_Fishsel_and_Q(
   fish_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
   fish_sel_dbnrml_raw = NULL,
   fish_sel_dbnrml_startbin = NULL,
+  fish_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
   cont_tv_ret_sel = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ""),
   ret_sel_blocks = paste("none_Fleet_", 1:input_list$data$n_fish_fleets, sep = ""),
   ret_sel_model = paste("logist1_Fleet_", 1:input_list$data$n_fish_fleets, sep = ""),
@@ -69,6 +70,7 @@ Setup_Mod_Fishsel_and_Q(
     input_list$data$n_sexes, input_list$data$n_fish_fleets)),
   ret_sel_nonpar_est_bins = NULL,
   ret_sel_sex_offset = rep("none", input_list$data$n_fish_fleets),
+  ret_sel_mean_std = rep("all_years", input_list$data$n_fish_fleets),
   ...
 )
 ```
@@ -159,7 +161,7 @@ Setup_Mod_Fishsel_and_Q(
 - fish_q_prior:
 
   Data frame of catchability priors with columns `region`, `fleet`,
-  `block`, `mu` (natural scale) and `sd` (log scale) (default = `NA`).
+  `block`, `mu` (natural scale) and `sd` (log scale) (default = `NULL`).
 
 - fish_q_blocks:
 
@@ -205,7 +207,7 @@ Setup_Mod_Fishsel_and_Q(
 - fish_q_rw_init_sigma:
 
   Standard deviation for the first year of a random walk on catchability
-  (default = `NA`, the walk starts at zero).
+  (default = `NULL`, the walk starts at zero).
 
 - fish_q_re_years:
 
@@ -392,6 +394,22 @@ Setup_Mod_Fishsel_and_Q(
   Selectivity below it is the selectivity at the start bin times the
   squared ratio of the bin to the start bin.
 
+- fish_sel_mean_std:
+
+  Whether semi-parametric selectivity (`"3dmarg"`, `"3dcond"` or
+  `"2dar1"`) is divided by its mean for each fleet (default =
+  `"all_years"`). Options:
+
+  - `"none"` (`0`): Not divided by the mean. The level of selectivity
+    comes from the selectivity form and its deviations, and fishing
+    mortality and catchability change to match. Not allowed for other
+    deviations or for `"nonpar"`, and makes no difference for
+    `"nonparlog"` and `"nonparfree"`
+
+  - `"all_years"` (`1`): Divided by the mean over all years and bins.
+    This links every year, so `"none"` is faster when the deviations are
+    random effects
+
 - cont_tv_ret_sel:
 
   Continuous time variation in retention for each fleet, same options as
@@ -486,6 +504,12 @@ Setup_Mod_Fishsel_and_Q(
   How retention is linked across sexes for each fleet, as in
   `fish_sel_sex_offset` (default = `"none"`). Note that nothing keeps a
   scaled retention curve at or below one.
+
+- ret_sel_mean_std:
+
+  Whether semi-parametric retention is divided by its mean over all
+  years and bins for each fleet, as in `fish_sel_mean_std` (default =
+  `"all_years"`).
 
 - ...:
 

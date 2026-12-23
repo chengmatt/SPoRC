@@ -75,7 +75,12 @@ simulation arrays in place.</p>
 
 
 <dl><dt id="arg-sim-list">sim_list<a class="anchor" aria-label="anchor" href="#arg-sim-list"></a></dt>
-<dd><p>Simulation list from the <code>Setup_Sim_*</code> functions.</p></dd>
+<dd><p>Simulation list from the <code>Setup_Sim_*</code> functions. Under
+<code>move_timing = 2</code> it can hold <code>move_steps</code>, for seasons split into steps (see
+<code>move_steps</code> in <code><a href="Setup_Mod_Movement.html">Setup_Mod_Movement</a></code>), a list with each step's season and
+share of it (<code>seas</code>, <code>len</code>, as in a fit's <code>data$move_step_dat</code>) and its rates
+(<code>Mrate</code> <code>[n_pop x region from x region to x n_yrs x n_steps x n_ages x n_sexes x
+n_sims]</code>); the self test and closed loop take them from the fit.</p></dd>
 
 </dl></div>
     <div class="section level2">

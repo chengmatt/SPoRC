@@ -107,6 +107,7 @@ share that season's movement matrix.</p>
 <span>  <span class="va">conv_tag_fish_avail</span>,</span>
 <span>  <span class="va">pred_conv_tag_fish_recap</span>,</span>
 <span>  Mrate <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  NAA_scalar <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -241,6 +242,12 @@ n_fish_fleets]</code>.</p></dd>
 <dt id="arg-mrate">Mrate<a class="anchor" aria-label="anchor" href="#arg-mrate"></a></dt>
 <dd><p>Instantaneous movement rates, the same dimensions as <code>Movement</code>
 (default = <code>NULL</code>). Only used when <code>move_timing = 2</code>.</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
+(<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
+season one step at <code>Mrate</code>).</p></dd>
 
 
 <dt id="arg-move-timing">move_timing<a class="anchor" aria-label="anchor" href="#arg-move-timing"></a></dt>

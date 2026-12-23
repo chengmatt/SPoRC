@@ -49,7 +49,8 @@ run_internal_caal_osa(
 - osa_method:
 
   [`RTMB::oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html)
-  method (default = `NULL`, which uses `"oneStepGeneric"`).
+  method (default = `NULL`, which uses the method from
+  [`osa_discrete_method`](https://chengmatt.github.io/SPoRC/dev/reference/osa_discrete_method.md)).
 
 - parallel:
 

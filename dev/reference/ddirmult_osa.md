@@ -1,14 +1,10 @@
 # Dirichlet-multinomial log-density for OSA residuals
 
-Writes an \\A\\-bin Dirichlet-multinomial as a sequence of conditional
-beta-binomials for
-[`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html),
-following Trijoulet et al. (2023). Each of the first \\A-1\\ bins is a
-beta-binomial given the remainder, used according to its `keep` element.
-The conditional beta-binomial CDF is also added through `cdf_lower` and
-`cdf_upper`, so this works with both `method = "cdf"` and
-`method = "oneStepGeneric"`. The number of trials is kept fixed as in
-[`dmultinom_osa`](https://chengmatt.github.io/SPoRC/dev/reference/dmultinom_osa.md).
+Same as
+[`dmultinom_osa`](https://chengmatt.github.io/SPoRC/dev/reference/dmultinom_osa.md),
+but each bin is a beta-binomial out of the fish left after the earlier
+bins. Works with `method = "cdf"` and `method = "oneStepGeneric"` in
+[`oneStepPredict`](https://rdrr.io/pkg/RTMB/man/OSA-residuals.html).
 
 ## Usage
 

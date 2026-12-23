@@ -21,8 +21,8 @@ Setup_Sim_q_devs(
   sigma_srv_q = 0,
   fish_q_rho = 0,
   srv_q_rho = 0,
-  fish_q_rw_init_sigma = NA,
-  srv_q_rw_init_sigma = NA
+  fish_q_rw_init_sigma = NULL,
+  srv_q_rw_init_sigma = NULL
 )
 ```
 
@@ -81,14 +81,14 @@ Setup_Sim_q_devs(
 - fish_q_rw_init_sigma:
 
   Sd the estimation model gives the first estimated year of a fishery
-  random walk (`fish_q_rw_init_sigma` there) (default = `NA`). When
-  supplied, that year keeps each replicate's own deviation. Under `NA`,
-  it is drawn from zero at the random walk sd.
+  random walk (`fish_q_rw_init_sigma` there) (default = `NULL`). When
+  supplied, that year keeps each replicate's own deviation. Under
+  `NULL`, it is drawn from zero at the random walk sd.
 
 - srv_q_rw_init_sigma:
 
   Sd the estimation model gives the first estimated year of a survey
-  random walk, as `fish_q_rw_init_sigma` (default = `NA`).
+  random walk, as `fish_q_rw_init_sigma` (default = `NULL`).
 
 ## Value
 

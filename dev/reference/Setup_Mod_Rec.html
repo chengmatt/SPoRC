@@ -89,7 +89,7 @@ age structure, and the regional and seasonal apportionment of recruitment. Call 
 <span>     <span class="va">rec_seas_prop</span></span>
 <span> <span class="op">}</span>,</span>
 <span>  do_rec_bias_ramp <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  bias_year <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  bias_year <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_bias_ramp_fct <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  sigmaR_switch <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  dont_est_recdev_last <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -123,7 +123,8 @@ age structure, and the regional and seasonal apportionment of recruitment. Call 
 <span>  sr_R0_spec <span class="op">=</span> <span class="st">"shared"</span>,</span>
 <span>  InitDevs_pen_center <span class="op">=</span> <span class="st">"fixed"</span>,</span>
 <span>  h_spec <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sgl_seas_spawning_movement <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  sgl_seas_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  t_spawn <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  stray_rate_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  stray_rate_blocks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"none_Pop_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_pop</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -262,7 +263,7 @@ estimates the proportions.</p></dd>
 
 
 <dt id="arg-bias-year">bias_year<a class="anchor" aria-label="anchor" href="#arg-bias-year"></a></dt>
-<dd><p>The four breakpoints of the bias ramp (default = <code>NA</code>). Required
+<dd><p>The four breakpoints of the bias ramp (default = <code>NULL</code>). Required
 when <code>do_rec_bias_ramp = 1</code>:</p><ul><li><p>Element 1: Start of the ascending ramp (no correction before it)</p></li>
 <li><p>Element 2: Start of full bias correction</p></li>
 <li><p>Element 3: Start of the descending ramp</p></li>
@@ -299,7 +300,7 @@ estimated but not penalized (default = <code>0</code>).</p></dd>
 <li><p><code>"scalar_plus_only"</code> (<code>3</code>): Movement below the plus group, scalar
     geometric series for the plus group</p></li>
 </ul><p>Not used under <code>InitDevs_type = "free"</code>. The older <code>"free"</code> (<code>4</code>) is
-still accepted: with the new arguments it is <code>InitDevs_type = "free"</code>, and on its
+still accepted. With the new arguments it is <code>InitDevs_type = "free"</code>, and on its
 own it is read with <code>equil_init_age_strc</code> as before.</p></dd>
 
 
@@ -500,7 +501,30 @@ Ignored under <code>rec_model = "mean_rec"</code>. See <code><a href="do_h_mappi
 <dd><p>Spawning movement
 <code>[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]</code>, where the
 proportions leaving a region sum to one over the regions they arrive in
-(default = <code>NA</code>, complete natal homing).</p></dd>
+(default = <code>NULL</code>, complete natal homing). Used when <code>use_spawning_movement</code>
+turns it on.</p></dd>
+
+
+<dt id="arg-use-spawning-movement">use_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-use-spawning-movement"></a></dt>
+<dd><p>Whether <code>sgl_seas_spawning_movement</code> is applied when
+spawning biomass is counted, with more than one population (default =
+<code>NULL</code>).</p><dl><dt><code>NULL</code></dt>
+<dd><p>On in a single-season model and off in a seasonal one, where fish
+    reach their natal region through the movement matrices.</p></dd>
+
+  <dt><code>1</code> or <code>TRUE</code></dt>
+<dd><p>On. In a seasonal model it applies in <code>spawn_seas</code>,
+    so a population counts its fish in several regions toward the spawning biomass at
+    its natal region while they stay where they are, exposed to that region's fleets.</p></dd>
+
+  <dt><code>0</code> or <code>FALSE</code></dt>
+<dd><p>Off. Fish spawn where they are.</p></dd>
+
+
+</dl><p>Under <code>move_timing = 0</code> fish are counted in the spawning region before the
+mortality up to <code>t_spawn</code>, which then takes that region's rates; under <code>1</code> and
+<code>2</code> after it. Must be <code>0</code> or <code>NULL</code> when <code>n_pop = 1</code>, where
+<code>rec_dd = "global"</code> sums spawning biomass over regions instead.</p></dd>
 
 
 <dt id="arg-t-spawn">t_spawn<a class="anchor" aria-label="anchor" href="#arg-t-spawn"></a></dt>

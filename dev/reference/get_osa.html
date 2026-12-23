@@ -135,7 +135,7 @@ dsem covariate data. There are two ways to use this function:</p><ul><li><p>Exte
 <dt id="arg-n">N<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
 <dd><p>Input sample sizes, required for the multinomial and Dirichlet-multinomial
 (default = <code>NULL</code>). Dimensioned by all model years, since <code>years</code> selects
-from it: a vector of length <code>n_years</code> when <code>comp_type = 0</code>,
+from it. A vector of length <code>n_years</code> when <code>comp_type = 0</code>,
 <code>[n_regions x n_years x n_sexes]</code> when <code>comp_type = 1</code>, and
 <code>[n_regions x n_years]</code> when <code>comp_type = 2</code>. Usually taken from the
 <code>ISS_*Comps</code> array in the data list.</p></dd>
@@ -231,7 +231,8 @@ internal mode).</p></dd>
 <code>"SrvIdx"</code>, or the at-age forms <code>"CatchAA"</code>, <code>"DiscardAA"</code> and
 <code>"SrvIdxAA"</code>. Only one data source is returned per call, and
 <code>index_source</code> is read first, then <code>dsem</code>, <code>tag</code> and
-<code>comp_source</code>.</p></dd>
+<code>comp_source</code>. Regional index fleets fit with a multivariate normal have no
+residuals and are left out with a warning.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -266,9 +267,11 @@ residuals.</p></dd>
 <dt id="arg-osa-method">osa_method<a class="anchor" aria-label="anchor" href="#arg-osa-method"></a></dt>
 <dd><p><code><a href="https://rdrr.io/pkg/RTMB/man/OSA-residuals.html" class="external-link">RTMB::oneStepPredict</a></code> method in internal mode (default =
 <code>NULL</code>). Options are <code>"oneStepGeneric"</code> (default for discrete data and
-tags), <code>"oneStepGaussianOffMode"</code> (default for continuous data) and
-<code>"oneStepGaussian"</code>. The <code>"cdf"</code> method is not allowed, and discrete data
-should use <code>"oneStepGeneric"</code>. Must be <code>NULL</code> when <code>dsem = TRUE</code>.</p></dd>
+tags in a model with random effects), <code>"oneStepGaussianOffMode"</code> (default for
+continuous data) and <code>"oneStepGaussian"</code>. Discrete compositions in a model
+without random effects use the <code>"cdf"</code> method by default, which cannot be
+chosen here. Discrete data should use <code>"oneStepGeneric"</code> when a method is given.
+Must be <code>NULL</code> when <code>dsem = TRUE</code>.</p></dd>
 
 
 <dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
@@ -314,6 +317,12 @@ one population from the arrays returned by <code><a href="get_comp_prop.html">ge
 <span><span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">fitted_obj</span>, data <span class="op">=</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, index_source <span class="op">=</span> <span class="st">"SrvIdx"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">fitted_obj</span>, data <span class="op">=</span> <span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, dsem <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 
+<p>Internal residuals for discrete compositions (ages, lengths, age-at-length and tag
+recovery compositions) use the <code>"cdf"</code> method when the model has no random
+effects, which takes three model evaluations per bin. With random effects they use
+<code>"oneStepGeneric"</code>, which evaluates the model at every count from zero to the
+largest composition total and finds the random effects again through the Laplace
+approximation each time, so large samples take longer and <code>parallel = TRUE</code> helps.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

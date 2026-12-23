@@ -6,7 +6,7 @@ is used, within each population, region, season and sex.
 ## Usage
 
 ``` r
-at_age_block_complete(use_arr, f, nd, i_y, i_a)
+at_age_block_complete(use_arr, f, n_dims, i_y, i_a)
 ```
 
 ## Arguments
@@ -19,7 +19,7 @@ at_age_block_complete(use_arr, f, nd, i_y, i_a)
 
   Fleet index.
 
-- nd:
+- n_dims:
 
   Number of dimensions of `use_arr`.
 

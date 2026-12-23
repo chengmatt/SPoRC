@@ -84,8 +84,8 @@ from the fit's last deviation.</p>
 <span>  sigma_srv_q <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  fish_q_rho <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  srv_q_rho <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  fish_q_rw_init_sigma <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  srv_q_rw_init_sigma <span class="op">=</span> <span class="cn">NA</span></span>
+<span>  fish_q_rw_init_sigma <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  srv_q_rw_init_sigma <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -139,14 +139,14 @@ dimensioned as <code>sigma_srv_q</code> (default = <code>0</code>). Only read un
 
 <dt id="arg-fish-q-rw-init-sigma">fish_q_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-fish-q-rw-init-sigma"></a></dt>
 <dd><p>Sd the estimation model gives the first estimated year of a
-fishery random walk (<code>fish_q_rw_init_sigma</code> there) (default = <code>NA</code>). When
-supplied, that year keeps each replicate's own deviation. Under <code>NA</code>, it is
+fishery random walk (<code>fish_q_rw_init_sigma</code> there) (default = <code>NULL</code>). When
+supplied, that year keeps each replicate's own deviation. Under <code>NULL</code>, it is
 drawn from zero at the random walk sd.</p></dd>
 
 
 <dt id="arg-srv-q-rw-init-sigma">srv_q_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-srv-q-rw-init-sigma"></a></dt>
 <dd><p>Sd the estimation model gives the first estimated year of a
-survey random walk, as <code>fish_q_rw_init_sigma</code> (default = <code>NA</code>).</p></dd>
+survey random walk, as <code>fish_q_rw_init_sigma</code> (default = <code>NULL</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

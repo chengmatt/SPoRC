@@ -27,8 +27,8 @@ package:
 | Conventional tag recoveries | `tag = TRUE` | discrete (count or comp-conditioned) |
 | Catch | `index_source = "Catch"` | continuous (log-normal) |
 | Discards | `index_source = "Discard"` | continuous (log-normal) |
-| Fishery index | `index_source = "FishIdx"` | continuous (log-normal) |
-| Survey index | `index_source = "SrvIdx"` | continuous (log-normal) |
+| Fishery index | `index_source = "FishIdx"` | continuous (log-normal or normal) |
+| Survey index | `index_source = "SrvIdx"` | continuous (log-normal or normal) |
 | Any index source, population-specific | add `pop = TRUE` | continuous (log-normal) |
 
 Each
@@ -150,7 +150,7 @@ input_list <- Setup_Mod_Biologicals(
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 
@@ -320,7 +320,7 @@ input_list <- Setup_Mod_Biologicals(
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   use_fixed_movement = 1,
-  Fixed_Movement = NA,
+  Fixed_Movement = NULL,
   do_recruits_move = 0
 )
 
@@ -419,7 +419,7 @@ resid_int <- plot_resids(fishages_int)
 ![](figures/u_internal_comp.png)
 
 For index data, `index_source` is used instead of `comp_source` and
-`family`, given that these are (currently) always continuous log-normal
+`family`, given that these are always continuous (log-normal or normal)
 observations, and no `bins` or `bin_label` are needed since there is no
 bin dimension. Here,
 [`plot_resids()`](https://chengmatt.github.io/SPoRC/dev/reference/plot_resids.md)

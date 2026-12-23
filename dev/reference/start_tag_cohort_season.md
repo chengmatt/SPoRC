@@ -1,4 +1,4 @@
-# Start of a season for one tag cohort: mortality and release
+# Start of a season for one tag cohort (mortality and release)
 
 Computes total mortality with the cohort's shedding, the fraction of the
 season the cohort is at liberty, the release in its release season, and

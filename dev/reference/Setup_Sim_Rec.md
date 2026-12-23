@@ -20,6 +20,8 @@ Setup_Sim_Rec(
   h_input = array(0.8, dim = c(sim_list$n_pop, sim_list$n_regions, sim_list$n_yrs,
     sim_list$n_sims)),
   stray_rate_input = array(0, dim = c(sim_list$n_pop, sim_list$n_yrs, sim_list$n_sims)),
+  sgl_seas_spawning_movement_input = NULL,
+  use_spawning_movement = NULL,
   ln_sigmaR = array(log(1), dim = c(2, sim_list$n_pop, sim_list$n_regions)),
   rec_seas_prop_input = {
      rec_seas_prop = array(0, dim = c(sim_list$n_pop,
@@ -90,6 +92,23 @@ rec_seas_prop[, 1, ] <- 1
 
   Proportion of fish straying from their natal region at spawning
   `[n_pop x n_yrs x n_sims]` (default = `0`).
+
+- sgl_seas_spawning_movement_input:
+
+  Spawning movement
+  `[n_pop x n_regions x n_regions x n_yrs x n_ages x n_sexes x n_sims]`,
+  where the proportions leaving a region sum to one over the regions
+  they arrive in (default = `NULL`, complete natal homing). Used when
+  `use_spawning_movement` turns it on.
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement_input` is applied when spawning
+  biomass is counted, with more than one population (default = `NULL`,
+  on in a single-season model and off in a seasonal one). `1` or `TRUE`
+  applies it in `spawn_seas`, `0` or `FALSE` turns it off. Same options
+  as in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
 
 - ln_sigmaR:
 

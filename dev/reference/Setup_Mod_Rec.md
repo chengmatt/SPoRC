@@ -32,7 +32,7 @@ rec_seas_prop[, 1] <- 1
      rec_seas_prop
  },
   do_rec_bias_ramp = 0,
-  bias_year = NA,
+  bias_year = NULL,
   max_bias_ramp_fct = 1,
   sigmaR_switch = 1,
   dont_est_recdev_last = 0,
@@ -66,7 +66,8 @@ rec_seas_prop[, 1] <- 1
   sr_R0_spec = "shared",
   InitDevs_pen_center = "fixed",
   h_spec = NULL,
-  sgl_seas_spawning_movement = NA,
+  sgl_seas_spawning_movement = NULL,
+  use_spawning_movement = NULL,
   t_spawn = 0,
   stray_rate_spec = "fix",
   stray_rate_blocks = paste0("none_Pop_", seq_len(input_list$data$n_pop)),
@@ -219,8 +220,8 @@ rec_seas_prop[, 1] <- 1
 
 - bias_year:
 
-  The four breakpoints of the bias ramp (default = `NA`). Required when
-  `do_rec_bias_ramp = 1`:
+  The four breakpoints of the bias ramp (default = `NULL`). Required
+  when `do_rec_bias_ramp = 1`:
 
   - Element 1: Start of the ascending ramp (no correction before it)
 
@@ -268,7 +269,7 @@ rec_seas_prop[, 1] <- 1
     geometric series for the plus group
 
   Not used under `InitDevs_type = "free"`. The older `"free"` (`4`) is
-  still accepted: with the new arguments it is `InitDevs_type = "free"`,
+  still accepted. With the new arguments it is `InitDevs_type = "free"`,
   and on its own it is read with `equil_init_age_strc` as before.
 
 - InitDevs_type:
@@ -500,7 +501,34 @@ rec_seas_prop[, 1] <- 1
   Spawning movement
   `[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]`, where
   the proportions leaving a region sum to one over the regions they
-  arrive in (default = `NA`, complete natal homing).
+  arrive in (default = `NULL`, complete natal homing). Used when
+  `use_spawning_movement` turns it on.
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` is applied when spawning biomass
+  is counted, with more than one population (default = `NULL`).
+
+  `NULL`
+
+  :   On in a single-season model and off in a seasonal one, where fish
+      reach their natal region through the movement matrices.
+
+  `1` or `TRUE`
+
+  :   On. In a seasonal model it applies in `spawn_seas`, so a
+      population counts its fish in several regions toward the spawning
+      biomass at its natal region while they stay where they are,
+      exposed to that region's fleets.
+
+  `0` or `FALSE`
+
+  :   Off. Fish spawn where they are.
+
+  Under `move_timing = 0` fish are counted in the spawning region before
+  the mortality up to `t_spawn`, which then takes that region's rates;
+  under `1` and `2` after it. Must be `0` or `NULL` when `n_pop = 1`,
+  where `rec_dd = "global"` sums spawning biomass over regions instead.
 
 - t_spawn:
 

@@ -44,7 +44,9 @@ Get_Det_Recruitment(
   Mrate = NULL,
   move_timing = 0,
   expm_nsub = 0,
-  sbpr_table = NULL
+  sbpr_table = NULL,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 ```
 
@@ -127,8 +129,10 @@ Get_Det_Recruitment(
 
 - sgl_seas_spawning_movement:
 
-  Spawning movement when a single season is used and `n_pop > 1`
-  `[n_pop x n_regions (from) x n_regions (to) x n_ages]`.
+  Spawning movement onto natal grounds when `n_pop > 1`
+  `[n_pop x n_regions (from) x n_regions (to) x n_ages]`, applied when
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  is true.
 
 - stray_rate:
 
@@ -207,6 +211,19 @@ Get_Det_Recruitment(
   this repeatedly with everything but `R0`, `SSB_vals` and `y` kept
   fixed (the usual case across years) can build the table once and pass
   it here.
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` applies, as in
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  (default = `NULL`).
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
 
 ## Value
 

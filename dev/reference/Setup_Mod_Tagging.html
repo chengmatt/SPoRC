@@ -75,9 +75,9 @@ pooled, and the reporting rate blocks, sharing and priors. Call after
 <span>  use_conv_fish_tagging <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  conv_tag_release_indicator <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  conv_tag_max_liberty <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  conv_tagged_fish <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  obs_conv_tag_fish_recap <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  conv_fish_tag_like <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  conv_tagged_fish <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  obs_conv_tag_fish_recap <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  conv_fish_tag_like <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  conv_tag_mixing_period <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  conv_tag_t_tagging <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  use_conv_tag_fishrep_prior <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -122,18 +122,18 @@ ignored (default = <code>0</code>). Must be greater than <code>0</code> when tag
 
 <dt id="arg-conv-tagged-fish">conv_tagged_fish<a class="anchor" aria-label="anchor" href="#arg-conv-tagged-fish"></a></dt>
 <dd><p>Fish released in each cohort <code>[n_conv_tag_cohorts x n_pop x
-n_ages x n_sexes]</code> (default = <code>NA</code>). Dimensions not known at release
+n_ages x n_sexes]</code> (default = <code>NULL</code>). Dimensions not known at release
 (<code>conv_fish_tag_attr</code>) put all their fish in index 1 and zero elsewhere.</p></dd>
 
 
 <dt id="arg-obs-conv-tag-fish-recap">obs_conv_tag_fish_recap<a class="anchor" aria-label="anchor" href="#arg-obs-conv-tag-fish-recap"></a></dt>
 <dd><p>Observed recaptures <code>[conv_tag_max_liberty x n_seas x
 n_conv_tag_cohorts x n_pop x n_regions x n_ages x n_sexes x n_fish_fleets]</code>
-(default = <code>NA</code>).</p></dd>
+(default = <code>NULL</code>).</p></dd>
 
 
 <dt id="arg-conv-fish-tag-like">conv_fish_tag_like<a class="anchor" aria-label="anchor" href="#arg-conv-fish-tag-like"></a></dt>
-<dd><p>Tag recapture likelihood (default = <code>NA</code>). Options:</p><ul><li><p><code>"Poisson"</code>: Poisson</p></li>
+<dd><p>Tag recapture likelihood (default = <code>NULL</code>). Options:</p><ul><li><p><code>"Poisson"</code>: Poisson</p></li>
 <li><p><code>"NegBin"</code>: Negative binomial</p></li>
 <li><p><code>"Multinomial_Release"</code>: Multinomial, conditioned on releases</p></li>
 <li><p><code>"Multinomial_Recapture"</code>: Multinomial, conditioned on recaptures</p></li>
@@ -191,13 +191,13 @@ release.</p></dd>
 <dt id="arg-init-conv-tag-mort-spec">init_conv_tag_mort_spec<a class="anchor" aria-label="anchor" href="#arg-init-conv-tag-mort-spec"></a></dt>
 <dd><p>How the initial tag-induced mortality is estimated, one of
 <code>"fix"</code>, <code>"est_shared"</code> or <code>"est_all"</code> (default = <code>NULL</code>). See
-<code><a href="do_conv_init_tag_mort_mapping.html">do_conv_init_tag_mort_mapping</a></code>.</p></dd>
+<code><a href="do_conv_tag_event_mapping.html">do_conv_tag_event_mapping</a></code>.</p></dd>
 
 
 <dt id="arg-conv-tag-shed-spec">conv_tag_shed_spec<a class="anchor" aria-label="anchor" href="#arg-conv-tag-shed-spec"></a></dt>
 <dd><p>How the chronic tag shedding rate is estimated, one of
 <code>"fix"</code>, <code>"est_shared"</code> or <code>"est_all"</code> (default = <code>NULL</code>). See
-<code><a href="do_conv_tag_shed_mapping.html">do_conv_tag_shed_mapping</a></code>.</p></dd>
+<code><a href="do_conv_tag_event_mapping.html">do_conv_tag_event_mapping</a></code>.</p></dd>
 
 
 <dt id="arg-conv-tagrep-spec">conv_tagrep_spec<a class="anchor" aria-label="anchor" href="#arg-conv-tagrep-spec"></a></dt>

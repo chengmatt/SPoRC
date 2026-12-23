@@ -275,7 +275,7 @@ calculated from it through the weight-length relationship.</p>
 <span>  WAA <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  MatAA <span class="op">=</span> <span class="va">MatAA</span>,</span>
 <span>  fit_lengths <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  SizeAgeTrans <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  SizeAgeTrans <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  AgeingError <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">AgeingError</span>,</span>
 <span>  M_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  do_caal <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -295,7 +295,7 @@ calculated from it through the weight-length relationship.</p>
 <span>  waa_model <span class="op">=</span> <span class="st">"wt_len"</span>,</span>
 <span>  wt_len_pars <span class="op">=</span> <span class="va">wl</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><code>WAA = NULL</code> and <code>SizeAgeTrans = NA</code> because
+<p><code>WAA = NULL</code> and <code>SizeAgeTrans = NULL</code> because
 both come from the growth module rather than data. As in the assessment,
 each fleet’s age-length key and weight-at-age are calculated at that
 fleet’s timing (the surveys’ at <code>t_srv</code>, the middle of the
@@ -316,7 +316,7 @@ identity, and tagging is off.</p>
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  use_fixed_movement <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span>  Fixed_Movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span></span>

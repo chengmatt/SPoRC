@@ -114,9 +114,9 @@ Setup_Sim_DSEM(
 - dsem_cov_obs_sd:
 
   From scratch, a named vector of each covariate's observation error on
-  its family's scale: the sd for `"normal"`, the CV for `"gamma"`, the
-  log-scale sd for `"lognormal"` and the dispersion for `"tweedie"`
-  (default = `NULL`, `NA`, observed without error).
+  its family's scale, which is the sd for `"normal"`, the CV for
+  `"gamma"`, the log-scale sd for `"lognormal"` and the dispersion for
+  `"tweedie"` (default = `NULL`, `NA`, observed without error).
 
 - dsem_cov_family:
 

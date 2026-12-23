@@ -49,10 +49,10 @@ gear and trawl), and multiple survey fleets.
 ## Unstructured Markov
 
 In the simplest case, movement can be parameterized as an unstructured
-Markov model (`move_type = 0`), where movement parameters are constant
-across model partitions and are estimated as discrete transitions
-between regions. This results in `n_regions × (n_regions - 1)`
-parameters estimated.
+Markov model (`move_type = "unstructured"`), where movement parameters
+are constant across model partitions and are estimated as discrete
+transitions between regions. This results in
+`n_regions × (n_regions - 1)` parameters estimated.
 
 ``` r
 
@@ -60,7 +60,7 @@ parameters estimated.
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0, # recruits don't move
-  move_type = 0 # unstructured markov
+  move_type = "unstructured" # unstructured Markov
 )
 length(unique(input_list$map$move_pars)) # number of parameters estimated
 ```
@@ -83,7 +83,7 @@ age_blk
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 0,
+  move_type = "unstructured",
   Movement_ageblk_spec = age_blk,
   Movement_yearblk_spec = "constant",
   Movement_sexblk_spec = "constant"
@@ -108,7 +108,7 @@ yr_blk
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 0,
+  move_type = "unstructured",
   Movement_ageblk_spec = "constant",
   Movement_yearblk_spec = yr_blk,
   Movement_sexblk_spec = "constant"
@@ -133,7 +133,7 @@ sx_blk
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 0,
+  move_type = "unstructured",
   Movement_ageblk_spec = "constant",
   Movement_yearblk_spec = "constant",
   Movement_sexblk_spec = sx_blk
@@ -164,7 +164,7 @@ sx_blk  <- as.list(1:2)
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 0,
+  move_type = "unstructured",
   Movement_ageblk_spec = age_blk,
   Movement_yearblk_spec = yr_blk,
   Movement_sexblk_spec = sx_blk
@@ -255,7 +255,7 @@ preference_formula <- ~0
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -292,7 +292,7 @@ preference_formula <- ~0 + factor(regions):ages
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -323,7 +323,7 @@ preference_formula <- ~0 + factor(regions):splines2::bSpline(ages, df = 4, inter
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -357,7 +357,7 @@ preference_formula <- ~0 + factor(regions):
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -368,6 +368,71 @@ input_list <- Setup_Mod_Movement(
 length(input_list$par$log_move_diffusion_pars)
 length(input_list$par$move_preference_pars)
 ```
+
+### Movement Within a Season
+
+By default, movement rates are constant within a season. However, fish
+may move at different rates over the course of a season (e.g., a feeding
+and a spawning migration in a model with one season). The argument
+`move_steps` splits each season into shorter steps, where each step has
+its own movement rates and fish go through the steps in order. Catch,
+fishing mortality, and data remain by season. Thus, changes in movement
+within a season can be difficult to estimate unless the data inform them
+(e.g., tags released and recaptured at different times of the year).
+
+`move_steps` takes the length of each step in time order, starting from
+January 1. Only the relative lengths matter, and a step is cut where a
+season ends. Each row of `ctmc_data` is then repeated for every step,
+and two columns are added that can be used in the formulas: `step` (the
+step number) and `doy` (the middle of the step, as a proportion of the
+year). To use covariates that change by step (e.g., monthly
+temperature), a `step` column can be included in `ctmc_data` directly.
+
+In the example below, the single season is split into calendar months,
+and the preference for each region follows a smooth annual cycle. This
+specification results in the estimation of a single diffusion parameter,
+along with `n_regions × 3` preference parameters. Given that only
+differences in preference affect movement, the terms of one region can
+be fixed at zero (mapped off in `input_list$map`) without changing the
+movement patterns that can be represented.
+
+``` r
+
+# length of each month in days
+month_days <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+
+# constant diffusion, preference that follows an annual cycle
+diffusion_formula  <- ~1
+preference_formula <- ~0 + factor(regions) + factor(regions):(cospi(2 * doy) + sinpi(2 * doy))
+
+# Setup movement
+input_list <- Setup_Mod_Movement(
+  input_list = input_list,
+  do_recruits_move = 0,
+  move_type = "ctmc",
+  move_timing = "simultaneous", # movement and mortality at the same time
+  move_steps = month_days,
+  ctmc_move_dat = ctmc_data,
+  adjacency_mat = adjacency,
+  area_r = rep(1, 3),
+  diffusion_formula = diffusion_formula,
+  preference_formula = preference_formula,
+  ctmc_diffusion_bounds = "upwind"
+)
+
+input_list$data$move_step_dat # season, length, and day of year of each step
+length(input_list$par$log_move_diffusion_pars)
+length(input_list$par$move_preference_pars)
+```
+
+`move_steps` requires CTMC movement (`move_type = "ctmc"`) that is
+estimated (`use_fixed_movement = 0`), and simultaneous movement and
+mortality (`move_timing = "simultaneous"`) is recommended. Under the
+other movement timings (`"movement_first"` and `"mortality_first"`), the
+steps only change the movement matrix of each season. The estimated
+rates by step are reported in `Mrate_step`, while `Mrate` is the average
+over each season. Note that a matrix exponential is computed for every
+step, such that shorter steps (e.g., days) are much slower than months.
 
 ## Process Error
 
@@ -430,7 +495,7 @@ preference_formula <- ~0 + factor(regions):splines2::bSpline(ages, df = 4, inter
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -498,7 +563,7 @@ input_list$data$move_pairs
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),
@@ -516,7 +581,7 @@ length(levels(input_list$map$move_pe_pars)) # two log sds and two year correlati
 input_list <- Setup_Mod_Movement(
   input_list = input_list,
   do_recruits_move = 0,
-  move_type = 1,
+  move_type = "ctmc",
   ctmc_move_dat = ctmc_data,
   adjacency_mat = adjacency,
   area_r = rep(1, 3),

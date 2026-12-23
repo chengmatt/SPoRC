@@ -202,7 +202,7 @@ is used.
 ``` r
 
 input_list <- Setup_Mod_Movement(input_list = input_list, use_fixed_movement = 1,
-                                 Fixed_Movement = NA, do_recruits_move = 0)
+                                 Fixed_Movement = NULL, do_recruits_move = 0)
 
 input_list <- Setup_Mod_Tagging(input_list = input_list, use_conv_fish_tagging = 0)
 ```

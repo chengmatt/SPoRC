@@ -87,7 +87,8 @@ shedding group with the same time at liberty share one seasonal operator.</p>
 <span>  <span class="va">n_pop</span>,</span>
 <span>  <span class="va">n_regions</span>,</span>
 <span>  <span class="va">n_ages</span>,</span>
-<span>  <span class="va">n_sexes</span></span>
+<span>  <span class="va">n_sexes</span>,</span>
+<span>  len_seas <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -118,8 +119,9 @@ shedding group with the same time at liberty share one seasonal operator.</p>
 
 
 <dt id="arg-rate-seas">rate_seas<a class="anchor" aria-label="anchor" href="#arg-rate-seas"></a></dt>
-<dd><p>Movement rates of the season, the same dimensions as <code>move_seas</code>,
-under <code>move_timing = 2</code> (otherwise <code>NULL</code>).</p></dd>
+<dd><p>Movement rates of the season's steps
+<code>[n_pop x region from x region to x n_steps x n_ages x n_sexes]</code>, under <code>move_timing = 2</code>
+(otherwise <code>NULL</code>); a season not split into steps is one step.</p></dd>
 
 
 <dt id="arg-tag-shed-group">tag_shed_group<a class="anchor" aria-label="anchor" href="#arg-tag-shed-group"></a></dt>
@@ -133,6 +135,11 @@ under <code>move_timing = 2</code> (otherwise <code>NULL</code>).</p></dd>
 
 <dt id="arg-n-pop-n-regions-n-ages-n-sexes">n_pop, n_regions, n_ages, n_sexes<a class="anchor" aria-label="anchor" href="#arg-n-pop-n-regions-n-ages-n-sexes"></a></dt>
 <dd><p>Model dimensions.</p></dd>
+
+
+<dt id="arg-len-seas">len_seas<a class="anchor" aria-label="anchor" href="#arg-len-seas"></a></dt>
+<dd><p>Each of the season's steps' share of it (default = <code>1</code>, the season is one step).
+Cohorts released partway through the season take the steps after their release.</p></dd>
 
 </dl></div>
     <div class="section level2">

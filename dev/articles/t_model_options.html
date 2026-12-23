@@ -1575,14 +1575,56 @@ populations.</p>
 </table>
 </div>
 <div class="section level4">
-<h4 id="spawning-movement-single-season-multi-population">Spawning movement (single-season, multi-population)<a class="anchor" aria-label="anchor" href="#spawning-movement-single-season-multi-population"></a>
+<h4 id="spawning-movement-multi-population">Spawning movement (multi-population)<a class="anchor" aria-label="anchor" href="#spawning-movement-multi-population"></a>
 </h4>
-<p>When <code>n_pop &gt; 1</code> and <code>n_seas == 1</code>,
-individuals cannot physically move to their natal region within the
-seasonal cycle, so a separate spawning-movement matrix
-(<code>sgl_seas_spawning_movement</code>) routes SSB back to natal
-regions for the SRR calculation. If not supplied, SPoRC defaults to 100%
-natal homing.</p>
+<p>When <code>n_pop &gt; 1</code>, a spawning-movement matrix
+(<code>sgl_seas_spawning_movement</code>) can route each population’s
+fish to its natal region before spawning biomass is counted, for the SRR
+calculation. The fish are only counted there, so they stay exposed to
+the fleets in the region they occupy. If the matrix is not supplied,
+SPoRC uses 100% natal homing.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Argument</th>
+<th>Description</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>sgl_seas_spawning_movement</code></td>
+<td>
+<code>n_pop × n_regions × n_regions × n_years × n_ages × n_sexes</code>,
+each row summing to one; <code>NULL</code> (default) for 100% natal
+homing</td>
+</tr>
+<tr class="even">
+<td><code>use_spawning_movement</code></td>
+<td>
+<code>NULL</code> (default): on when <code>n_seas == 1</code>, off
+in a seasonal model; <code>1</code>: on, applied in
+<code>spawn_seas</code>; <code>0</code>: off</td>
+</tr>
+</tbody>
+</table>
+<p>With one season, individuals cannot physically move to their natal
+region within the seasonal cycle, so the spawning movement is on by
+default. In a seasonal model fish reach their natal region through the
+movement matrices, and the spawning movement stays off unless
+<code>use_spawning_movement = 1</code>. Turning it on suits a seasonal
+model without movement where a stock spawns in more than one region, or
+where only part of the fish in a region spawn. With movement estimated,
+spawning biomass then no longer follows where the movement matrices
+place fish in the spawning season. Under <code>move_timing = 0</code>,
+fish are counted in the spawning region before the mortality up to
+<code>t_spawn</code>, which then takes that region’s rates. In the
+operating model, <code><a href="../reference/Setup_Sim_Rec.html">Setup_Sim_Rec()</a></code> takes
+<code>use_spawning_movement</code> with the same options and the matrix
+as <code>sgl_seas_spawning_movement_input</code>, with a simulation dim
+last; left <code>NULL</code>, the operating model uses 100% natal
+homing.</p>
 <hr>
 </div>
 </div>
@@ -1878,6 +1920,21 @@ set whether those deviations enter multiplicatively,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>y</mi></msub><mo>=</mo><mi>θ</mi><mo>+</mo><msub><mi>ϵ</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\theta_y = \theta + \epsilon_y</annotation></semantics></math>,
 per fleet or per parameter
 (e.g. <code>list(c("additive", "multiplicative"))</code>).</p>
+<p>Semi-parametric selectivity is divided by its mean over all years and
+bins by default. This makes selectivity easier to interpret, but it also
+links every year, which is slow when the deviations are random effects
+(see <code><a href="../articles/an_random_effects_sparsity.html">vignette("an_random_effects_sparsity")</a></code>). Setting
+<code>fish_sel_mean_std</code> / <code>ret_sel_mean_std</code> /
+<code>srv_sel_mean_std</code> to <code>"none"</code> (or <code>0</code>)
+for a fleet turns this off, where the default is
+<code>"all_years"</code> (or <code>1</code>). The mean is then absorbed
+by fishing mortality or catchability, so we would only do this when
+these are estimated (and without an informative prior on catchability).
+Note that this is not the same as changing the units of selectivity,
+since the process error now also applies to the level of selectivity,
+and estimates will differ slightly. It is not available for
+<code>"iid"</code> or <code>"rw"</code> deviations, or for the
+<code>"nonpar"</code> form.</p>
 <p>Three further controls tune the process-error penalty itself:</p>
 <table class="table">
 <colgroup>
@@ -2110,10 +2167,11 @@ unchanged</td>
 <p>An offset fixed at zero under <code>"par"</code> reproduces
 <code>"est_shared_s"</code>, and <code>"scale"</code> is not allowed for
 <code>"nonpar"</code>, <code>"nonparlog"</code> or the semi-parametric
-time-varying forms. A scale offset moves the selectivity at the first
-and last bins along with the rest of the curve, while an apical offset
-leaves them unchanged, so we would use <code>"apical"</code> where the
-offset is meant as the sex’s maximum selectivity.</p>
+time-varying forms (unless <code>*_sel_mean_std = "none"</code>). A
+scale offset moves the selectivity at the first and last bins along with
+the rest of the curve, while an apical offset leaves them unchanged, so
+we would use <code>"apical"</code> where the offset is meant as the
+sex’s maximum selectivity.</p>
 <p>Two further options control the double normal.
 <code>fish_sel_dbnrml_startbin</code> /
 <code>srv_sel_dbnrml_startbin</code> anchor the ascending limb at the
@@ -2480,7 +2538,7 @@ sharing of
 </table>
 <p><code>fish_q_rw_init_sigma</code> / <code>srv_q_rw_init_sigma</code>
 set the standard deviation of a random walk’s first year.
-<code>NA</code> (default) starts the walk at zero, so the block
+<code>NULL</code> (default) starts the walk at zero, so the block
 parameter stays the level of the series.</p>
 </div>
 <div class="section level4">

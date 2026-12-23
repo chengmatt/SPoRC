@@ -44,6 +44,7 @@ get_tagging_observation_model(
   conv_tag_fish_avail,
   pred_conv_tag_fish_recap,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   expm_nsub = 0,
   NAA_scalar = NULL,
@@ -177,6 +178,13 @@ get_tagging_observation_model(
 
   Instantaneous movement rates, the same dimensions as `Movement`
   (default = `NULL`). Only used when `move_timing = 2`.
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
 
 - move_timing:
 

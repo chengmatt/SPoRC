@@ -1,7 +1,7 @@
-# Index likelihoods for fleets not fit on the log scale
+# Index likelihoods for multivariate normal fleets
 
-Fills the regional index likelihood for the normal and multivariate
-normal fleets. Lognormal fleets are done in
+Fills the regional index likelihood for the multivariate normal fleets.
+Lognormal and normal fleets are done in
 [`eval_index_osa_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/eval_index_osa_nLL.md),
 which must be called after this function, since registering the
 observations for OSA residuals replaces the untransformed observations.

@@ -1,6 +1,6 @@
 # Population dynamics (numbers at age)
 
-Advances numbers at age through every year and season: recruitment
+Advances numbers at age through every year and season. Recruitment
 enters at the timing set by `rec_lag`, then movement, the biomass
 quantities (from `compute_biom_y`), and mortality and ageing are
 applied. `ZAA` must already be computed. Arrays named as outputs are
@@ -41,6 +41,7 @@ get_population_projection(
   Movement,
   stray_rate,
   sgl_seas_spawning_movement,
+  use_spawning_movement = NULL,
   do_recruits_move,
   fish_sel,
   ret_sel,
@@ -56,6 +57,7 @@ get_population_projection(
   Dynamic_SSB0,
   eff_SSB,
   Mrate = NULL,
+  move_steps = NULL,
   move_timing = 0,
   SR_ref_yr = 1,
   sr_penalty = 0,
@@ -126,8 +128,14 @@ get_population_projection(
 
 - sgl_seas_spawning_movement:
 
-  Single-season spawning movement
+  Spawning movement onto natal grounds
   `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_ages x n_sexes]`.
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` applies, as in
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  (default = `NULL`).
 
 - do_recruits_move:
 
@@ -174,6 +182,13 @@ get_population_projection(
   Instantaneous movement rates
   `[n_pop x n_regions (from) x n_regions (to) x n_yrs x n_seas x n_ages x n_sexes]`
   (default = `NULL`). Required under `move_timing = 2`.
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`). Used under `move_timing = 2`.
 
 - move_timing:
 

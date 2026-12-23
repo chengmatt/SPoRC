@@ -10,12 +10,12 @@ the mean \\d\\ and \\\lambda\\ with the same \\u\\.
 ## Usage
 
 ``` r
-cov_to_factor(S)
+cov_to_factor(cov_mat)
 ```
 
 ## Arguments
 
-- S:
+- cov_mat:
 
   Covariance matrix over a fleet's observations.
 

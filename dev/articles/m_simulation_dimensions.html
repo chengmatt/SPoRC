@@ -322,8 +322,15 @@ F)</td>
 <tr class="odd">
 <td><code>sgl_seas_spawning_movement</code></td>
 <td><code>n_pop × n_regions × n_regions × n_years × n_ages × n_sexes × n_sims</code></td>
-<td>Spawning movement applied when <code>n_seas == 1</code> and
-<code>n_pop &gt; 1</code>
+<td>Spawning movement applied when <code>n_pop &gt; 1</code> and
+<code>use_spawning_movement</code> is on</td>
+</tr>
+<tr class="even">
+<td><code>use_spawning_movement</code></td>
+<td>scalar</td>
+<td>
+<code>1</code> or <code>0</code>, from <code>Setup_Sim_Rec</code>;
+its <code>NULL</code> applies it only when <code>n_seas == 1</code>
 </td>
 </tr>
 </tbody>

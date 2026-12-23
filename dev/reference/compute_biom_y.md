@@ -30,7 +30,9 @@ compute_biom_y(
   Mrate = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  use_spawning_movement = NULL,
+  move_steps = NULL
 )
 ```
 
@@ -90,6 +92,19 @@ compute_biom_y(
   Movement timing, whether age-1 fish move, and how the matrix
   exponential is computed, as in
   [`biom_at_spawn`](https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.md).
+
+- use_spawning_movement:
+
+  Whether `sgl_seas_spawning_movement` applies, as in
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  (default = `NULL`).
+
+- move_steps:
+
+  The steps, with each one's season (`seas`), share of its season
+  (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
+  place of the seasons) (default = `NULL`, each season one step at
+  `Mrate`).
 
 ## Value
 

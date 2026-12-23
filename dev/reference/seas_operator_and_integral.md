@@ -11,7 +11,7 @@ is used rather than two.
 ## Usage
 
 ``` r
-seas_operator_and_integral(Z, Q, dur = 1, expm_nsub = 0)
+seas_operator_and_integral(Z, Q, dur = 1, expm_nsub = 0, len = 1)
 ```
 
 ## Arguments
@@ -23,9 +23,11 @@ seas_operator_and_integral(Z, Q, dur = 1, expm_nsub = 0)
 
 - Q:
 
-  Instantaneous movement rate matrix `[n_regions x n_regions]`, indexed
-  `[from, to]` as stored in `Mrate` (default = `NULL`). Required under
-  `move_timing = 2`.
+  Instantaneous movement rates of the season's steps,
+  `[n_regions x n_regions x step]`, indexed `[from, to, step]` as stored
+  in `Mrate` (default = `NULL`). A season not split into steps is one
+  step, its rates a matrix. Required under `move_timing = 2`, where the
+  steps are applied in order, each at its own rates.
 
 - dur:
 
@@ -40,6 +42,11 @@ seas_operator_and_integral(Z, Q, dur = 1, expm_nsub = 0)
   and a value \\n \ge 1\\ uses the implicit backward Euler form \\(I -
   A/n)^{-n}\\. See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- len:
+
+  Each step's share of the season, in order (default = `1`, the season
+  is one step).
 
 ## Value
 

@@ -14,6 +14,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/ak_state_space_naa_spatial_sim.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/al_goa_pollock_case_study.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/am_nsei_sablefish_case_study.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/articles/an_random_effects_sparsity.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/architecture.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/b_model_parameters.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/articles/c_model_equations.html</loc></url>
@@ -110,7 +111,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/assign_sel_block.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_block_complete.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_cell_std_resid.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_dims.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_n_obs_ages.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_n_sexes.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/at_age_obs_sd.html</loc></url>
@@ -130,7 +130,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_shared_spec_map.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_us_chol.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_us_corr.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/caal_row_lens.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/caal_sum_pop.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/caal_sum_pop_len.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/catch_at_age.html</loc></url>
@@ -174,6 +173,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/convert_to_name.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/convert_to_numeric.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/ctmc_year_fractions.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dbeta_symmetric.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/ddirichlet.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/ddirmult.html</loc></url>
@@ -198,14 +198,13 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_at_age_data_setup.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_at_age_like_setup.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_at_age_type_setup.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_comp_corr_pars_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_comp_theta_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_conv_init_tag_mort_mapping.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_event_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_fish_reporting_pars_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_shed_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_theta_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_dev_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_mean_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_fixed_sel_pars_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_francis_reweighting.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_growth_mapping.html</loc></url>
@@ -225,14 +224,8 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sel_devs_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sexratio_pars_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaC_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaC_pop_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaD_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaD_pop_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaF_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaIdx_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaR_mapping.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_sigma_dmr_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/do_stray_rate_mapping.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dpois_noint.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/draw_F_dev_series.html</loc></url>
@@ -259,7 +252,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_cov_link_mean.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_cov_sd_start.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_declared_by.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_family_codes.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_default_link.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_process_table.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_rec_gates.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/dsem_series.html</loc></url>
@@ -327,7 +320,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_matrices.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_nLL.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_obs_nLL.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_precision.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_solve_mat.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_first_row_on_par.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_fish_idx_seas_wt.html</loc></url>
@@ -338,7 +330,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits_plot.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_index_nLL.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_index_pop_nLL.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_index_regional_nLL.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_init_devs_penalty.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.html</loc></url>
@@ -400,10 +391,12 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/is_identity_ageing_error.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/jitter_start_values.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/label_dims.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/len_bin_labels.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/local_Fmsy_multipop.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/local_Fmsy_sglpop.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/maintain_backwards_compatibility.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/make_data_perfect.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/make_move_steps.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/marg_AIC.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/marginalize_conv_fish_tags.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.html</loc></url>
@@ -418,13 +411,14 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/naa_process_from_fit.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/obs_bin_count.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/obs_len_bins.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/obs_len_labels.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/om_season_catch.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/om_truth.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/optim_ref_pts.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/option_reference.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_count_support.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_dbetabinom.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_default_bins.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_discrete_method.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_extract_cdf.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_extract_keep.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/osa_extract_values.html</loc></url>
@@ -469,7 +463,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/redraw_year_total_comps.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/refpt_draw_devs.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/refpt_par_cov.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/refpt_quad_form.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/release_conv_tag_attr.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/release_conv_tags.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/renumber_map_levels.html</loc></url>
@@ -509,6 +502,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_q_devs.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_bin_devs.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_devs_form.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_mean_std.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_norm_bins.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_sex_offset.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/setup_sel_zero_bins.html</loc></url>
@@ -532,7 +526,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_at_age_corr_setup.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_det_recruitment.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_draw_views.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_fleet_dev_pars.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_growth_args.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_growth_devs.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sim_growth_length_sel.html</loc></url>
@@ -550,6 +543,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/single_region_SPR.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/solve_om_season_F.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/solve_plus_group.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/spawn_state.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/split_reported_q.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/sporc_fit.html</loc></url>

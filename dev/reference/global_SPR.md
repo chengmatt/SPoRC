@@ -30,8 +30,10 @@ global_SPR(pars, data)
   with the same inputs as
   [`single_region_SPR`](https://chengmatt.github.io/SPoRC/dev/reference/single_region_SPR.md)
   but by region, plus `Movement`, `Mrate`, `move_timing`, `expm_nsub`,
-  `do_recruits_move`, `rec_region_prop` and `sgl_seas_spawning_movement`
-  (used when `n_pop > 1` and `n_seas = 1`).
+  `do_recruits_move`, `rec_region_prop` and
+  `sgl_seas_spawning_movement`, applied when
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  is true for the list's `use_spawning_movement`.
 
 ## Value
 

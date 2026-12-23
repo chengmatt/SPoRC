@@ -104,7 +104,9 @@ so a caller that keeps these fixed across years (see <code>det_rec_args</code> i
 <span>  <span class="va">sexratio_f</span>,</span>
 <span>  Mrate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span></span>
+<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -162,8 +164,9 @@ Must be zero before <code>spawn_seas</code> when <code>rec_lag = 0</code>.</p></
 
 
 <dt id="arg-sgl-seas-spawning-movement">sgl_seas_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-sgl-seas-spawning-movement"></a></dt>
-<dd><p>Spawning movement when a single season is used and
-<code>n_pop &gt; 1</code> <code>[n_pop x n_regions (from) x n_regions (to) x n_ages]</code>.</p></dd>
+<dd><p>Spawning movement onto natal grounds when
+<code>n_pop &gt; 1</code> <code>[n_pop x n_regions (from) x n_regions (to) x n_ages]</code>, applied
+when <code><a href="spawn_move_on.html">spawn_move_on</a></code> is true.</p></dd>
 
 
 <dt id="arg-do-recruits-move">do_recruits_move<a class="anchor" aria-label="anchor" href="#arg-do-recruits-move"></a></dt>
@@ -225,11 +228,22 @@ Must be zero before <code>spawn_seas</code> when <code>rec_lag = 0</code>.</p></
 <dd><p>How the matrix exponential is computed under <code>move_timing = 2</code>
 (default = <code>0</code>). See <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
 
+
+<dt id="arg-use-spawning-movement">use_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-use-spawning-movement"></a></dt>
+<dd><p>Whether <code>sgl_seas_spawning_movement</code> applies, as in
+<code><a href="spawn_move_on.html">spawn_move_on</a></code> (default = <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
+(<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
+season one step at <code>Mrate</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>List of <code>phi0</code> and <code>phiF</code>, the unfished and fished spawning biomass
-  per recruit at <code>R0 = 1</code>: a matrix <code>[n_pop x n_regions]</code> under
+  per recruit at <code>R0 = 1</code>, as a matrix <code>[n_pop x n_regions]</code> under
   <code>rec_dd = 0</code>, and a single value under <code>rec_dd = 1</code>.
   <code>Get_Det_Recruitment</code> scales these by <code>R0</code> to give <code>S0</code> and <code>SF</code>.</p>
     </div>

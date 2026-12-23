@@ -15,7 +15,6 @@ fit_model(
   mapping,
   random = NULL,
   newton_loops = 3,
-  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e+05, eval.max = 1e+05, rel.tol = 1e-12),
@@ -58,24 +57,10 @@ fit_model(
   gradient is not taken and the steps stop there. If a step fails, or
   the Hessian is not finite (generally in a model that has not
   converged), the steps also stop without a message, and the solution
-  before that step is kept.
-
-- newton_hessian:
-
-  How the Hessian for each Newton step is computed (default =
-  `"exact"`). Options:
-
-  - `"exact"`: The exact Hessian (`obj$he`) for a fixed effects model,
-    or [`optimHess`](https://rdrr.io/r/stats/optim.html) on the gradient
-    when `random` is set
-
-  - `"diff"`: [`optimHess`](https://rdrr.io/r/stats/optim.html) on the
-    gradient, for models whose exact Hessian is too large to build. In
-    place of a Newton step, `nlminb` is rerun with the parameters
-    rescaled by the Cholesky factor of the inverse Hessian
-
-  The last Hessian is returned as `$hessian`, which can be passed to
-  `RTMB::sdreport(obj, hessian.fixed = obj$hessian)`.
+  before that step is kept. The Hessian is exact (`obj$he`) for a fixed
+  effects model, and is from
+  [`optimHess`](https://rdrr.io/r/stats/optim.html) on the gradient when
+  `random` is set.
 
 - silent:
 
@@ -235,7 +220,8 @@ with these elements added:
 
 - `hessian`:
 
-  Hessian from the last Newton step (`NULL` if none was taken)
+  Hessian from the last Newton step (`NULL` if none was taken), which
+  can be passed to `RTMB::sdreport(obj, hessian.fixed = obj$hessian)`
 
 - `sd_rep`:
 

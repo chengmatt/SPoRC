@@ -14,7 +14,7 @@ Setup_Mod_Srvsel_and_Q(
   srv_sel_blocks = paste("none_Fleet_", 1:input_list$data$n_srv_fleets, sep = ""),
   srv_sel_model,
   Use_srv_q_prior = 0,
-  srv_q_prior = NA,
+  srv_q_prior = NULL,
   srv_q_blocks = paste("none_Fleet_", 1:input_list$data$n_srv_fleets, sep = ""),
   srvsel_pe_pars_spec = NULL,
   srv_fixed_sel_pars_spec,
@@ -25,7 +25,7 @@ Setup_Mod_Srvsel_and_Q(
   srv_q_model = NULL,
   sigma_srv_q_spec = "est_all",
   srv_q_rho_spec = "est_all",
-  srv_q_rw_init_sigma = NA,
+  srv_q_rw_init_sigma = NULL,
   srv_q_re_years = NULL,
   Use_srv_selex_prior = 0,
   srv_selex_prior = NULL,
@@ -50,6 +50,7 @@ Setup_Mod_Srvsel_and_Q(
   srv_sel_sex_offset = rep("none", input_list$data$n_srv_fleets),
   srv_sel_dbnrml_raw = NULL,
   srv_sel_dbnrml_startbin = NULL,
+  srv_sel_mean_std = rep("all_years", input_list$data$n_srv_fleets),
   ...
 )
 ```
@@ -139,7 +140,7 @@ Setup_Mod_Srvsel_and_Q(
 
   Catchability priors, as a data frame with columns `region`, `fleet`,
   `block`, `mu` (natural scale) and `sd` (log scale), with one row per
-  prior (default = `NA`). Used when `Use_srv_q_prior = 1`.
+  prior (default = `NULL`). Used when `Use_srv_q_prior = 1`.
 
 - srv_q_blocks:
 
@@ -290,9 +291,9 @@ Setup_Mod_Srvsel_and_Q(
 - srv_q_rw_init_sigma:
 
   Standard deviation of the first estimated year of a random walk in
-  catchability (default = `NA`). `NA` starts the random walk at zero, so
-  `ln_srv_q` stays the level of the series, while a wide value leaves
-  the level free and confounded with `ln_srv_q`.
+  catchability (default = `NULL`). `NULL` starts the random walk at
+  zero, so `ln_srv_q` stays the level of the series, while a wide value
+  leaves the level free and confounded with `ln_srv_q`.
 
 - srv_q_re_years:
 
@@ -484,6 +485,15 @@ Setup_Mod_Srvsel_and_Q(
   Bin where each survey's double normal anchors its ascending limb,
   length `n_srv_fleets` (default = `NULL`, the first bin). See
   `fish_sel_dbnrml_startbin` in
+  [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
+
+- srv_sel_mean_std:
+
+  Whether semi-parametric selectivity (`"3dmarg"`, `"3dcond"` or
+  `"2dar1"`) is divided by its mean over all years and bins for each
+  fleet (default = `"all_years"`). Options: `"none"` (`0`) or
+  `"all_years"` (`1`). `"none"` is faster when the deviations are random
+  effects, and catchability changes to match. See `fish_sel_mean_std` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
 
 - ...:

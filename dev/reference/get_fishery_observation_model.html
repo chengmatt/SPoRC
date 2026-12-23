@@ -110,6 +110,7 @@ from <code><a href="SPoRC_rtmb.html">SPoRC_rtmb</a></code>.</p>
 <span>  <span class="va">fish_sel</span>,</span>
 <span>  <span class="va">ret_sel</span>,</span>
 <span>  Mrate <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  seasdur <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_seas</span><span class="op">)</span>,</span>
 <span>  NAA_int <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -232,6 +233,12 @@ abundance, <code>1</code> = biomass.</p></dd>
 <dd><p>Instantaneous movement rates <code>[n_pop x n_regions (from) x n_regions
 (to) x n_yrs x n_seas x n_ages x n_sexes]</code> (default = <code>NULL</code>). Used under
 <code>move_timing = 2</code> when <code>NAA_int</code> is not given.</p></dd>
+
+
+<dt id="arg-move-steps">move_steps<a class="anchor" aria-label="anchor" href="#arg-move-steps"></a></dt>
+<dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
+(<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
+season one step at <code>Mrate</code>).</p></dd>
 
 
 <dt id="arg-move-timing">move_timing<a class="anchor" aria-label="anchor" href="#arg-move-timing"></a></dt>

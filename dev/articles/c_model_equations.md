@@ -1571,8 +1571,8 @@ and the curve of every sex beyond the first is multiplied by a constant,
 with $`\gamma_{s}`$ estimated by region, block, and sex (this cannot be
 used with the non-parametric forms or the semi-parametric time-varying
 structures, since a constant multiplier is removed by mean
-standardization). Under an apical offset (`"apical"`, double normal
-only), the same estimated constant
+standardization, unless it is turned off). Under an apical offset
+(`"apical"`, double normal only), the same estimated constant
 
 ``` math
 A_{s} = e^{\gamma_{s}}
@@ -1692,11 +1692,13 @@ where deviations are placed about the parametric form and selectivity
 values are mean standardized to aid with interpretability. Mean
 standardization is applied only when semi-parametric deviations are
 specified (process error models 3-5), or when non-parametric selectivity
-is specified. For age-based selectivity, the mean is computed from a
-single population and season reference ($`p = 1, \tau = 1`$) since the
-underlying selectivity is invariant across these dimensions, and the
-standardization is then applied identically across all populations and
-seasons:
+is specified. It can be turned off for semi-parametric deviations
+(`fish_sel_mean_std = "none"`, and likewise for retention and surveys),
+where $`{Sel}_{y,b} = {Sel}_{y,b}^{'}`$. For age-based selectivity, the
+mean is computed from a single population and season reference
+($`p = 1, \tau = 1`$) since the underlying selectivity is invariant
+across these dimensions, and the standardization is then applied
+identically across all populations and seasons:
 
 ``` math
 {Sel}_{r,y,b,s,j} = \exp\left(\log\left({Sel}_{r,y,b,s,j}\right) - \overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}\right)

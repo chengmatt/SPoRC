@@ -20,7 +20,7 @@ parse_bin_subset(idx_bins, n_bins, n_fleets, what)
 
 - n_bins:
 
-  Number of bins: model ages for an index, observed bins for a
+  Number of bins, model ages for an index and observed bins for a
   composition.
 
 - n_fleets:

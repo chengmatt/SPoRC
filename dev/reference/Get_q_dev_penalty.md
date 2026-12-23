@@ -18,7 +18,7 @@ Get_q_dev_penalty(
   q_rho,
   q_model,
   map_ln_q_devs = NULL,
-  q_rw_init_sigma = NA
+  q_rw_init_sigma = NULL
 )
 ```
 
@@ -61,7 +61,7 @@ Get_q_dev_penalty(
 - q_rw_init_sigma:
 
   Standard deviation of the first estimated year of a random walk
-  (default = `NA`, which starts the walk at zero with its own sigma).
+  (default = `NULL`, which starts the walk at zero with its own sigma).
 
 ## Value
 

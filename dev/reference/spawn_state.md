@@ -24,7 +24,8 @@ spawn_state(
   t_spawn = 0,
   move_timing = 0,
   expm_nsub = 0,
-  spawn_move = NULL
+  spawn_move = NULL,
+  len = 1
 )
 ```
 
@@ -46,9 +47,11 @@ spawn_state(
 
 - Q:
 
-  Instantaneous movement rate matrix `[n_regions x n_regions]`, indexed
-  `[from, to]` as stored in `Mrate` (default = `NULL`). Required under
-  `move_timing = 2`.
+  Instantaneous movement rates of the season's steps,
+  `[n_regions x n_regions x step]`, indexed `[from, to, step]` as stored
+  in `Mrate` (default = `NULL`). A season not split into steps is one
+  step, its rates a matrix. Required under `move_timing = 2`, where the
+  steps are applied in order, each at its own rates.
 
 - dur:
 
@@ -82,6 +85,11 @@ spawn_state(
   and before the mortality up to spawning, while under 1 and 2 they home
   after that mortality. This is the same order as in
   [`biom_at_spawn`](https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.md).
+
+- len:
+
+  Each step's share of the season, in order (default = `1`, the season
+  is one step).
 
 ## Value
 

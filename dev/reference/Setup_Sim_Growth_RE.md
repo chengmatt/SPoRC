@@ -1,8 +1,8 @@
 # Set up growth deviations for the operating model
 
 Sets up what each replicate needs to rebuild growth from its own
-deviations: the fit's time-varying and semi-parametric growth settings,
-deviation maps, process error parameters,
+deviations, including the fit's time-varying and semi-parametric growth
+settings, deviation maps, process error parameters,
 [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
 arguments and, under selectivity at length, the reported selectivity at
 length. When the fit penalizes its own growth deviations,

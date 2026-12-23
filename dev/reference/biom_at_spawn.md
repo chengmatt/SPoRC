@@ -29,7 +29,8 @@ biom_at_spawn(
   Mrate_s = NULL,
   move_timing = 0,
   do_recruits_move = 1,
-  expm_nsub = 0
+  expm_nsub = 0,
+  len_s = 1
 )
 ```
 
@@ -63,9 +64,9 @@ biom_at_spawn(
 - spawn_move_s:
 
   Natal homing movement
-  `[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]`, only used by
-  a single-season model with more than one population (`NULL`
-  otherwise).
+  `[n_pop x n_regions x n_regions x 1 x n_ages x n_sexes]`, given when
+  [`spawn_move_on`](https://chengmatt.github.io/SPoRC/dev/reference/spawn_move_on.md)
+  is true and `NULL` when fish spawn where they are.
 
 - stray_rate_y:
 
@@ -95,8 +96,9 @@ biom_at_spawn(
 
 - Mrate_s:
 
-  Movement rates, with the same dimensions as `Movement_s` (default =
-  `NULL`).
+  The season's steps' movement rates
+  `[n_pop x n_regions x n_regions x 1 x n_steps x n_ages x n_sexes]`
+  (default = `NULL`). A season not split into steps is one step.
 
 - move_timing:
 
@@ -114,6 +116,11 @@ biom_at_spawn(
 
   How the matrix exponential is computed (default = `0`). See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- len_s:
+
+  Each of the season's steps' share of it (default = `1`, the season is
+  one step).
 
 ## Value
 

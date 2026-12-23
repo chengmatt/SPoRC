@@ -90,18 +90,18 @@ Options</a> explains why each option exists and which ones to
 specify.</p>
 <div class="optref">
 <div class="optref-controls">
-<p><input type="search" id="optref-q" placeholder="Search 599 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
+<p><input type="search" id="optref-q" placeholder="Search 604 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
 <option value="Dim">Dim
 (18)</option>
-<option value="Rec">Rec (68)</option>
+<option value="Rec">Rec (69)</option>
 <option value="Biologicals">Biologicals (73)</option>
-<option value="Movement">Movement (32)</option>
+<option value="Movement">Movement (33)</option>
 <option value="Tagging">Tagging (19)</option>
 <option value="Catch_and_F">Catch_and_F (72)</option>
 <option value="FishIdx_and_Comps">FishIdx_and_Comps (76)</option>
 <option value="SrvIdx_and_Comps">SrvIdx_and_Comps (74)</option>
-<option value="Fishsel_and_Q">Fishsel_and_Q (56)</option>
-<option value="Srvsel_and_Q">Srvsel_and_Q (39)</option>
+<option value="Fishsel_and_Q">Fishsel_and_Q (58)</option>
+<option value="Srvsel_and_Q">Srvsel_and_Q (40)</option>
 <option value="DSEM">DSEM (11)</option>
 <option value="Weighting">Weighting (35)</option>
 <option value="Projection">Projection (26)</option></select><span id="optref-tally"></span></p>
@@ -324,7 +324,7 @@ Whether the setup options are stored in input_list<span class="math inline">$con
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Rec"&gt;
 &lt;h3&gt;Setup_Mod_Rec&lt;/h3&gt;
-&lt;p class="optref-n"&gt;68 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;69 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -452,15 +452,15 @@ class="optref-arg"&gt;do_rec_bias_ramp&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code
 a bias ramp is used for the recruitment deviations (default = 0).
 Options: 0: Full bias correction in every year 1: Bias ramp following
 Methot and Taylor (2011), set by bias_year&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="bias_year na the four breakpoints of the bias ramp
-(default = na). required when do_rec_bias_ramp = 1: element 1: start of
-the ascending ramp (no correction before it) element 2: start of full
+&lt;tr data-k="bias_year null the four breakpoints of the bias ramp
+(default = null). required when do_rec_bias_ramp = 1: element 1: start
+of the ascending ramp (no correction before it) element 2: start of full
 bias correction element 3: start of the descending ramp element 4: end
 of the descending ramp (no correction from here on) note that these are
 indices of the recruitment deviations, not calendar
 years."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;bias_year&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;The
-four breakpoints of the bias ramp (default = NA). Required when
+class="optref-arg"&gt;bias_year&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;The
+four breakpoints of the bias ramp (default = NULL). Required when
 do_rec_bias_ramp = 1: Element 1: Start of the ascending ramp (no
 correction before it) Element 2: Start of full bias correction Element
 3: Start of the descending ramp Element 4: End of the descending ramp
@@ -497,7 +497,7 @@ approximate equilibrium "scalar_no_move" (1): scalar geometric series,
 no movement "matrix" (2): matrix geometric series with movement
 "scalar_plus_only" (3): movement below the plus group, scalar geometric
 series for the plus group not used under initdevs_type = "free". the
-older "free" (4) is still accepted: with the new arguments it is
+older "free" (4) is still accepted. with the new arguments it is
 initdevs_type = "free", and on its own it is read with
 equil_init_age_strc as before."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;init_age_strc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;2&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
@@ -507,7 +507,7 @@ the equilibrium initial age structure is solved (default = 2). Options:
 Matrix geometric series with movement "scalar_plus_only" (3): Movement
 below the plus group, scalar geometric series for the plus group Not
 used under InitDevs_type = "free". The older "free" (4) is still
-accepted: with the new arguments it is InitDevs_type = "free", and on
+accepted. With the new arguments it is InitDevs_type = "free", and on
 its own it is read with equil_init_age_strc as
 before.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_type null how the initial abundance is estimated
@@ -756,14 +756,42 @@ class="optref-arg"&gt;h_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&l
 steepness_h [n_pop x n_regions] is estimated (default = NULL). Steepness
 is on the logit scale, bounded between 0.2 and 1. Ignored under
 rec_model = "mean_rec". See do_h_mapping.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sgl_seas_spawning_movement na spawning movement [n_pop x
-n_regions x n_regions x n_years x n_ages x n_sexes], where the
+&lt;tr data-k="sgl_seas_spawning_movement null spawning movement [n_pop
+x n_regions x n_regions x n_years x n_ages x n_sexes], where the
 proportions leaving a region sum to one over the regions they arrive in
-(default = na, complete natal homing)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;sgl_seas_spawning_movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Spawning
+(default = null, complete natal homing). used when use_spawning_movement
+turns it on."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;sgl_seas_spawning_movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Spawning
 movement [n_pop x n_regions x n_regions x n_years x n_ages x n_sexes],
 where the proportions leaving a region sum to one over the regions they
-arrive in (default = NA, complete natal homing).&lt;/td&gt;&lt;/tr&gt;
+arrive in (default = NULL, complete natal homing). Used when
+use_spawning_movement turns it on.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="use_spawning_movement null whether
+sgl_seas_spawning_movement is applied when spawning biomass is counted,
+with more than one population (default = null). nullon in a
+single-season model and off in a seasonal one, where fish reach their
+natal region through the movement matrices. 1 or trueon. in a seasonal
+model it applies in spawn_seas, so a population counts its fish in
+several regions toward the spawning biomass at its natal region while
+they stay where they are, exposed to that region's fleets. 0 or
+falseoff. fish spawn where they are. under move_timing = 0 fish are
+counted in the spawning region before the mortality up to t_spawn, which
+then takes that region's rates; under 1 and 2 after it. must be 0 or
+null when n_pop = 1, where rec_dd = "global" sums spawning biomass over
+regions instead."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;use_spawning_movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
+sgl_seas_spawning_movement is applied when spawning biomass is counted,
+with more than one population (default = NULL). NULLOn in a
+single-season model and off in a seasonal one, where fish reach their
+natal region through the movement matrices. 1 or TRUEOn. In a seasonal
+model it applies in spawn_seas, so a population counts its fish in
+several regions toward the spawning biomass at its natal region while
+they stay where they are, exposed to that region's fleets. 0 or
+FALSEOff. Fish spawn where they are. Under move_timing = 0 fish are
+counted in the spawning region before the mortality up to t_spawn, which
+then takes that region's rates; under 1 and 2 after it. Must be 0 or
+NULL when n_pop = 1, where rec_dd = "global" sums spawning biomass over
+regions instead.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="t_spawn 0 fraction of spawn_seas elapsed before spawning
 (default = 0). 0 spawns before any mortality and 1 after all of
 it."&gt;&lt;td&gt;&lt;code
@@ -1015,29 +1043,29 @@ natural mortality (default = 0). options: 0 (no) or 1
 class="optref-arg"&gt;Use_M_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
 a lognormal prior is used on natural mortality (default = 0). Options: 0
 (no) or 1 (yes).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="m_prior na data frame of natural mortality priors with
+&lt;tr data-k="m_prior null data frame of natural mortality priors with
 columns popblk, regionblk, yearblk, ageblk, sexblk, mu (natural scale),
-sd, and optionally seasblk (default = na). the block columns are block
+sd, and optionally seasblk (default = null). the block columns are block
 numbers from the m_*blk_spec arguments, not ages or
 years."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;M_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Data
+class="optref-arg"&gt;M_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Data
 frame of natural mortality priors with columns popblk, regionblk,
 yearblk, ageblk, sexblk, mu (natural scale), sd, and optionally seasblk
-(default = NA). The block columns are block numbers from the M_*blk_spec
-arguments, not ages or years.&lt;/td&gt;&lt;/tr&gt;
+(default = NULL). The block columns are block numbers from the
+M_*blk_spec arguments, not ages or years.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fit_lengths 0 whether length compositions are fit
 (default = 0). options: 0 (no) or 1 (yes). requires sizeagetrans or a
 growth model."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;fit_lengths&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
 length compositions are fit (default = 0). Options: 0 (no) or 1 (yes).
 Requires SizeAgeTrans or a growth model.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sizeagetrans na size-age transition [n_pop x n_regions x
-n_years x n_seas x n_lens x n_ages x n_sexes], which sums to one over
-lengths for each age (default = na). required when fit_lengths = 1 and
+&lt;tr data-k="sizeagetrans null size-age transition [n_pop x n_regions
+x n_years x n_seas x n_lens x n_ages x n_sexes], which sums to one over
+lengths for each age (default = null). required when fit_lengths = 1 and
 growth_model = "none"."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;SizeAgeTrans&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Size-age
+class="optref-arg"&gt;SizeAgeTrans&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Size-age
 transition [n_pop x n_regions x n_years x n_seas x n_lens x n_ages x
-n_sexes], which sums to one over lengths for each age (default = NA).
+n_sexes], which sums to one over lengths for each age (default = NULL).
 Required when fit_lengths = 1 and growth_model =
 "none".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sizeagetrans_fish null fleet-specific size-age transition
@@ -1493,7 +1521,7 @@ indices as in M_sexblk_spec.&lt;/td&gt;&lt;/tr&gt;
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Movement"&gt;
 &lt;h3&gt;Setup_Mod_Movement&lt;/h3&gt;
-&lt;p class="optref-n"&gt;32 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;33 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -1519,15 +1547,15 @@ class="optref-arg"&gt;use_fixed_movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;co
 movement is estimated or fixed (default = 0). Options: 0: Estimated 1:
 Fixed at Fixed_Movement, with every movement parameter mapped
 off&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="fixed_movement na fixed movement fractions [n_pop x
+&lt;tr data-k="fixed_movement null fixed movement fractions [n_pop x
 n_regions x n_regions x n_years x n_seas x n_ages x n_sexes], where each
-row (the fish leaving one region) sums to one (default = na, no
+row (the fish leaving one region) sums to one (default = null, no
 movement). required when use_fixed_movement = 1, where a matrix with
 only some values missing is refused."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;Fixed_Movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Fixed
+class="optref-arg"&gt;Fixed_Movement&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Fixed
 movement fractions [n_pop x n_regions x n_regions x n_years x n_seas x
 n_ages x n_sexes], where each row (the fish leaving one region) sums to
-one (default = NA, no movement). Required when use_fixed_movement = 1,
+one (default = NULL, no movement). Required when use_fixed_movement = 1,
 where a matrix with only some values missing is
 refused.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="use_movement_prior 0 whether dirichlet priors from
@@ -1729,13 +1757,19 @@ input_list$</span>data<span class="math inline">$n_regions)&lt;/code&gt;&lt;/td&
 areas [n_regions], used to scale the CTMC diffusion rates (default =
 rep(1, n_regions)). Only used under move_type = 1.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="diffusion_formula null formula for the ctmc diffusion
-linear predictor, such as ~ bs(depth, df = 4) (default = null). required
-under move_type = 1, and every variable must be in
+linear predictor, on the log scale (diffusion = exp(2 * x %*%
+log_move_diffusion_pars)), such as ~ bs(depth, df = 4) or, with
+move_steps, ~ 0 + factor(regions) + factor(regions):(cospi(2 * doy) +
+sinpi(2 * doy)) for each region's speed over the year (default = null).
+required under move_type = 1, and every variable must be in
 ctmc_move_dat."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;diffusion_formula&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Formula
-for the CTMC diffusion linear predictor, such as ~ bs(depth, df = 4)
-(default = NULL). Required under move_type = 1, and every variable must
-be in ctmc_move_dat.&lt;/td&gt;&lt;/tr&gt;
+for the CTMC diffusion linear predictor, on the log scale (diffusion =
+exp(2 * X %*% log_move_diffusion_pars)), such as ~ bs(depth, df = 4) or,
+with move_steps, ~ 0 + factor(regions) + factor(regions):(cospi(2 * doy)
++ sinpi(2 * doy)) for each region's speed over the year (default =
+NULL). Required under move_type = 1, and every variable must be in
+ctmc_move_dat.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="preference_formula null formula for the ctmc preference
 (taxis) linear predictor (default = null). required under move_type = 1.
 a formula with no terms gives pure diffusion."&gt;&lt;td&gt;&lt;code
@@ -1805,6 +1839,41 @@ the matrix exponential of the CTMC rate matrix is computed (default =
 Euler substeps, (I - A/n)^{-n}, which gives a faster gradient but is a
 first-order approximation. Only used under move_type = 1 with
 use_fixed_movement = 0.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="move_steps null splits seasons into steps, so movement
+rates can change within a season while catch, fishing and data stay by
+season (default = null, one set of rates per season). a vector of step
+lengths in time order from 1 january, where only the relative lengths
+matter: rep(1, 12) for equal months, rep(1, 365) for days. a step that
+spans two seasons is cut where the first one ends. requires move_type =
+1, and is meant for move_timing = 2. under 0 and 1 only the season's
+movement matrix changes. each row of ctmc_move_dat is repeated for every
+step in its season, with columns step and doy (the middle of the step,
+as a fraction of the year) that the formulas can use, for example ~ 0 +
+factor(regions) + factor(regions):(cospi(2 * doy) + sinpi(2 * doy)) for
+a yearly cycle in each region. to use covariates that change by step,
+supply ctmc_move_dat with its own step column. the report gives each
+step's rates in mrate_step and their season averages in mrate.
+projections and simulations need mrate_step and move_step_dat to move
+fish by step, and use the season average otherwise. more steps take
+longer to run."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;move_steps&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Splits
+seasons into steps, so movement rates can change within a season while
+catch, fishing and data stay by season (default = NULL, one set of rates
+per season). A vector of step lengths in time order from 1 January,
+where only the relative lengths matter: rep(1, 12) for equal months,
+rep(1, 365) for days. A step that spans two seasons is cut where the
+first one ends. Requires move_type = 1, and is meant for move_timing =
+2. Under 0 and 1 only the season's movement matrix changes. Each row of
+ctmc_move_dat is repeated for every step in its season, with columns
+step and doy (the middle of the step, as a fraction of the year) that
+the formulas can use, for example ~ 0 + factor(regions) +
+factor(regions):(cospi(2 * doy) + sinpi(2 * doy)) for a yearly cycle in
+each region. To use covariates that change by step, supply ctmc_move_dat
+with its own step column. The report gives each step's rates in
+Mrate_step and their season averages in Mrate. Projections and
+simulations need Mrate_step and move_step_dat to move fish by step, and
+use the season average otherwise. More steps take longer to
+run.&lt;/td&gt;&lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Tagging"&gt;
@@ -1834,24 +1903,24 @@ when tagging is used."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;conv_tag_max_liberty&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Maximum
 years at liberty fit, where later recaptures are ignored (default = 0).
 Must be greater than 0 when tagging is used.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="conv_tagged_fish na fish released in each cohort
-[n_conv_tag_cohorts x n_pop x n_ages x n_sexes] (default = na).
+&lt;tr data-k="conv_tagged_fish null fish released in each cohort
+[n_conv_tag_cohorts x n_pop x n_ages x n_sexes] (default = null).
 dimensions not known at release (conv_fish_tag_attr) put all their fish
 in index 1 and zero elsewhere."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;conv_tagged_fish&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Fish
+class="optref-arg"&gt;conv_tagged_fish&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Fish
 released in each cohort [n_conv_tag_cohorts x n_pop x n_ages x n_sexes]
-(default = NA). Dimensions not known at release (conv_fish_tag_attr) put
-all their fish in index 1 and zero elsewhere.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="obs_conv_tag_fish_recap na observed recaptures
+(default = NULL). Dimensions not known at release (conv_fish_tag_attr)
+put all their fish in index 1 and zero elsewhere.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="obs_conv_tag_fish_recap null observed recaptures
 [conv_tag_max_liberty x n_seas x n_conv_tag_cohorts x n_pop x n_regions
 x n_ages x n_sexes x n_fish_fleets] (default =
-na)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;obs_conv_tag_fish_recap&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Observed
+null)."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;obs_conv_tag_fish_recap&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Observed
 recaptures [conv_tag_max_liberty x n_seas x n_conv_tag_cohorts x n_pop x
 n_regions x n_ages x n_sexes x n_fish_fleets] (default =
-NA).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="conv_fish_tag_like na tag recapture likelihood (default =
-na). options: "poisson": poisson "negbin": negative binomial
+NULL).&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="conv_fish_tag_like null tag recapture likelihood (default
+= null). options: "poisson": poisson "negbin": negative binomial
 "multinomial_release": multinomial, conditioned on releases
 "multinomial_recapture": multinomial, conditioned on recaptures
 "dirichlet-multinomial_release": dirichlet-multinomial, conditioned on
@@ -1859,8 +1928,8 @@ releases "dirichlet-multinomial_recapture": dirichlet-multinomial,
 conditioned on recaptures reporting rates are only estimated under the
 likelihoods conditioned on releases, and the overdispersion only under
 the negative binomial and dirichlet-multinomial."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;conv_fish_tag_like&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Tag
-recapture likelihood (default = NA). Options: "Poisson": Poisson
+class="optref-arg"&gt;conv_fish_tag_like&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Tag
+recapture likelihood (default = NULL). Options: "Poisson": Poisson
 "NegBin": Negative binomial "Multinomial_Release": Multinomial,
 conditioned on releases "Multinomial_Recapture": Multinomial,
 conditioned on recaptures "Dirichlet-Multinomial_Release":
@@ -1925,18 +1994,18 @@ sex). Use list(1:n_sexes) when sex is not known at
 release.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="init_conv_tag_mort_spec null how the initial tag-induced
 mortality is estimated, one of "fix", "est_shared" or "est_all" (default
-= null). see do_conv_init_tag_mort_mapping."&gt;&lt;td&gt;&lt;code
+= null). see do_conv_tag_event_mapping."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;init_conv_tag_mort_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 the initial tag-induced mortality is estimated, one of "fix",
 "est_shared" or "est_all" (default = NULL). See
-do_conv_init_tag_mort_mapping.&lt;/td&gt;&lt;/tr&gt;
+do_conv_tag_event_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="conv_tag_shed_spec null how the chronic tag shedding rate
 is estimated, one of "fix", "est_shared" or "est_all" (default = null).
-see do_conv_tag_shed_mapping."&gt;&lt;td&gt;&lt;code
+see do_conv_tag_event_mapping."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;conv_tag_shed_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 the chronic tag shedding rate is estimated, one of "fix", "est_shared"
 or "est_all" (default = NULL). See
-do_conv_tag_shed_mapping.&lt;/td&gt;&lt;/tr&gt;
+do_conv_tag_event_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="conv_tagrep_spec "fix" how the reporting rates are
 shared, one of "est_all", "est_shared_r", "est_shared_f",
 "est_shared_r_f" or "fix" (default = "fix", which warns). see
@@ -2395,26 +2464,26 @@ the penalty on the fishing mortality deviations is used (default = 1).
 Options: 0 (no) or 1 (yes).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmac_spec "fix" how ln_sigmac, the aggregated catch
 observation error, is estimated (default = "fix"). see
-do_sigmac_mapping. when fixed, the value is log(0.01) unless supplied
+do_catch_par_mapping. when fixed, the value is log(0.01) unless supplied
 through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaC_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaC, the aggregated catch observation error, is estimated (default
-= "fix"). See do_sigmaC_mapping. When fixed, the value is log(0.01)
+= "fix"). See do_catch_par_mapping. When fixed, the value is log(0.01)
 unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmac_pop_spec "fix" how ln_sigmac_pop, the
 population-specific catch observation error, is estimated (default =
-"fix"). see do_sigmac_pop_mapping."&gt;&lt;td&gt;&lt;code
+"fix"). see do_catch_par_mapping."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaC_pop_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaC_pop, the population-specific catch observation error, is
 estimated (default = "fix"). See
-do_sigmaC_pop_mapping.&lt;/td&gt;&lt;/tr&gt;
+do_catch_par_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmaf_spec "fix" how ln_sigmaf, the fishing mortality
-process error, is estimated (default = "fix"). see do_sigmaf_mapping.
+process error, is estimated (default = "fix"). see do_catch_par_mapping.
 when fixed, the value is log(1) unless supplied through
 ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaF_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaF, the fishing mortality process error, is estimated (default =
-"fix"). See do_sigmaF_mapping. When fixed, the value is log(1) unless
+"fix"). See do_catch_par_mapping. When fixed, the value is log(1) unless
 supplied through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fdev_model "iid" process error model for the fishing
 mortality deviations (default = "iid"). options: "iid" (1): independent
@@ -2497,34 +2566,34 @@ Options: 0 (no) or 1 (yes). Should be 1 under dmr_dev_spec = "est_all"
 "fix".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmad_spec "fix" how ln_sigmad, the aggregated discard
 observation error, is estimated (default = "fix"). see
-do_sigmad_mapping. when fixed, the value is log(0.01) unless supplied
+do_catch_par_mapping. when fixed, the value is log(0.01) unless supplied
 through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaD_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaD, the aggregated discard observation error, is estimated
-(default = "fix"). See do_sigmaD_mapping. When fixed, the value is
+(default = "fix"). See do_catch_par_mapping. When fixed, the value is
 log(0.01) unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmad_pop_spec "fix" how ln_sigmad_pop, the
 population-specific discard observation error, is estimated (default =
-"fix"). see do_sigmad_pop_mapping."&gt;&lt;td&gt;&lt;code
+"fix"). see do_catch_par_mapping."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaD_pop_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaD_pop, the population-specific discard observation error, is
 estimated (default = "fix"). See
-do_sigmaD_pop_mapping.&lt;/td&gt;&lt;/tr&gt;
+do_catch_par_mapping.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigma_dmr_spec "fix" how ln_sigma_dmr, the discard
 mortality process error, is estimated (default = "fix"). see
-do_sigma_dmr_mapping. when fixed, the value is log(1) unless supplied
+do_catch_par_mapping. when fixed, the value is log(1) unless supplied
 through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigma_dmr_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigma_dmr, the discard mortality process error, is estimated (default
-= "fix"). See do_sigma_dmr_mapping. When fixed, the value is log(1)
+= "fix"). See do_catch_par_mapping. When fixed, the value is log(1)
 unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="dmr_mean_spec "fix" how logit_dmr_mean, the mean discard
-mortality rate, is estimated (default = "fix"). see do_dmr_mean_mapping.
-when fixed, the value is 0 (a rate of 0.5) unless supplied through
-...."&gt;&lt;td&gt;&lt;code
+mortality rate, is estimated (default = "fix"). see
+do_catch_par_mapping. when fixed, the value is 0 (a rate of 0.5) unless
+supplied through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;dmr_mean_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 logit_dmr_mean, the mean discard mortality rate, is estimated (default =
-"fix"). See do_dmr_mean_mapping. When fixed, the value is 0 (a rate of
+"fix"). See do_catch_par_mapping. When fixed, the value is 0 (a rate of
 0.5) unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="dmr_dev_spec "fix" whether logit_dmr_devs, the discard
 mortality deviations, are estimated (default = "fix"). options: "fix" or
@@ -3985,7 +4054,7 @@ for every fleet and year).&lt;/td&gt;&lt;/tr&gt;
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Fishsel_and_Q"&gt;
 &lt;h3&gt;Setup_Mod_Fishsel_and_Q&lt;/h3&gt;
-&lt;p class="optref-n"&gt;56 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;58 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -4082,12 +4151,13 @@ catchability (default = 0). options: 0 (no) or 1
 class="optref-arg"&gt;Use_fish_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
 lognormal priors are used on catchability (default = 0). Options: 0 (no)
 or 1 (yes).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="fish_q_prior na data frame of catchability priors with
+&lt;tr data-k="fish_q_prior null data frame of catchability priors with
 columns region, fleet, block, mu (natural scale) and sd (log scale)
-(default = na)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;fish_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Data
+(default = null)."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;fish_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Data
 frame of catchability priors with columns region, fleet, block, mu
-(natural scale) and sd (log scale) (default = NA).&lt;/td&gt;&lt;/tr&gt;
+(natural scale) and sd (log scale) (default =
+NULL).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fish_q_blocks paste("none_fleet_",
 1:input_list$</span>data<span class="math inline">$n_fish_fleets, sep =
 "") catchability time blocks for each fleet, specified as in
@@ -4136,12 +4206,12 @@ class="optref-arg"&gt;fish_q_rho_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&
 the AR1 correlation of the catchability deviations is estimated, same
 options as sigma_fish_q_spec (default = "est_all"). Only used under
 fish_q_model = "ar1".&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="fish_q_rw_init_sigma na standard deviation for the first
-year of a random walk on catchability (default = na, the walk starts at
-zero)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;fish_q_rw_init_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
+&lt;tr data-k="fish_q_rw_init_sigma null standard deviation for the
+first year of a random walk on catchability (default = null, the walk
+starts at zero)."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;fish_q_rw_init_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
 deviation for the first year of a random walk on catchability (default =
-NA, the walk starts at zero).&lt;/td&gt;&lt;/tr&gt;
+NULL, the walk starts at zero).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fish_q_re_years null list with one element per fleet of
 the year indices (not calendar years) where catchability deviations are
 estimated, or null for all years (default = null). deviations in other
@@ -4382,6 +4452,28 @@ class="optref-arg"&gt;fish_sel_dbnrml_startbin&lt;/code&gt;&lt;/td&gt;&lt;td&gt;
 bin of the double normal for each fleet (default = NULL). Selectivity
 below it is the selectivity at the start bin times the squared ratio of
 the bin to the start bin.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="fish_sel_mean_std rep("all_years",
+input_list$</span>data<span class="math inline">$n_fish_fleets) whether
+semi-parametric selectivity ("3dmarg", "3dcond" or "2dar1") is divided
+by its mean for each fleet (default = "all_years"). options: "none" (0):
+not divided by the mean. the level of selectivity comes from the
+selectivity form and its deviations, and fishing mortality and
+catchability change to match. not allowed for other deviations or for
+"nonpar", and makes no difference for "nonparlog" and "nonparfree"
+"all_years" (1): divided by the mean over all years and bins. this links
+every year, so "none" is faster when the deviations are random
+effects"&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;fish_sel_mean_std&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;rep("all_years",
+input_list$</span>data<span class="math inline">$n_fish_fleets)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
+semi-parametric selectivity ("3dmarg", "3dcond" or "2dar1") is divided
+by its mean for each fleet (default = "all_years"). Options: "none" (0):
+Not divided by the mean. The level of selectivity comes from the
+selectivity form and its deviations, and fishing mortality and
+catchability change to match. Not allowed for other deviations or for
+"nonpar", and makes no difference for "nonparlog" and "nonparfree"
+"all_years" (1): Divided by the mean over all years and bins. This links
+every year, so "none" is faster when the deviations are random
+effects&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="cont_tv_ret_sel paste("none_fleet_",
 1:input_list$</span>data<span class="math inline">$n_fish_fleets, sep =
 "") continuous time variation in retention for each fleet, same options
@@ -4515,11 +4607,21 @@ input_list$</span>data<span class="math inline">$n_fish_fleets)&lt;/code&gt;&lt;
 retention is linked across sexes for each fleet, as in
 fish_sel_sex_offset (default = "none"). Note that nothing keeps a scaled
 retention curve at or below one.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="ret_sel_mean_std rep("all_years",
+input_list$</span>data<span class="math inline">$n_fish_fleets) whether
+semi-parametric retention is divided by its mean over all years and bins
+for each fleet, as in fish_sel_mean_std (default =
+"all_years")."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;ret_sel_mean_std&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;rep("all_years",
+input_list$</span>data<span class="math inline">$n_fish_fleets)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
+semi-parametric retention is divided by its mean over all years and bins
+for each fleet, as in fish_sel_mean_std (default =
+"all_years").&lt;/td&gt;&lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Srvsel_and_Q"&gt;
 &lt;h3&gt;Setup_Mod_Srvsel_and_Q&lt;/h3&gt;
-&lt;p class="optref-n"&gt;39 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;40 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -4606,13 +4708,13 @@ srv_q_prior."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;Use_srv_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Indicator
 for whether lognormal priors are used on survey catchability (default =
 0). 1 uses the priors in srv_q_prior.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="srv_q_prior na catchability priors, as a data frame with
-columns region, fleet, block, mu (natural scale) and sd (log scale),
-with one row per prior (default = na). used when use_srv_q_prior =
-1."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;srv_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Catchability
+&lt;tr data-k="srv_q_prior null catchability priors, as a data frame
+with columns region, fleet, block, mu (natural scale) and sd (log
+scale), with one row per prior (default = null). used when
+use_srv_q_prior = 1."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;srv_q_prior&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Catchability
 priors, as a data frame with columns region, fleet, block, mu (natural
-scale) and sd (log scale), with one row per prior (default = NA). Used
+scale) and sd (log scale), with one row per prior (default = NULL). Used
 when Use_srv_q_prior = 1.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="srv_q_blocks paste("none_fleet_",
 1:input_list$</span>data<span class="math inline">$n_srv_fleets, sep =
@@ -4750,15 +4852,15 @@ class="optref-arg"&gt;srv_q_rho_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&g
 the AR1 correlation of the catchability deviations is shared, with the
 same options as sigma_srv_q_spec (default = "est_all"). Only used under
 srv_q_model = "ar1".&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="srv_q_rw_init_sigma na standard deviation of the first
-estimated year of a random walk in catchability (default = na). na
+&lt;tr data-k="srv_q_rw_init_sigma null standard deviation of the first
+estimated year of a random walk in catchability (default = null). null
 starts the random walk at zero, so ln_srv_q stays the level of the
 series, while a wide value leaves the level free and confounded with
 ln_srv_q."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;srv_q_rw_init_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NA&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
+class="optref-arg"&gt;srv_q_rw_init_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
 deviation of the first estimated year of a random walk in catchability
-(default = NA). NA starts the random walk at zero, so ln_srv_q stays the
-level of the series, while a wide value leaves the level free and
+(default = NULL). NULL starts the random walk at zero, so ln_srv_q stays
+the level of the series, while a wide value leaves the level free and
 confounded with ln_srv_q.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="srv_q_re_years null list with one element per fleet,
 giving the year indices (not calendar years) where that fleet's
@@ -5011,6 +5113,22 @@ class="optref-arg"&gt;srv_sel_dbnrml_startbin&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&
 where each survey's double normal anchors its ascending limb, length
 n_srv_fleets (default = NULL, the first bin). See
 fish_sel_dbnrml_startbin in
+Setup_Mod_Fishsel_and_Q.&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="srv_sel_mean_std rep("all_years",
+input_list$</span>data<span class="math inline">$n_srv_fleets) whether
+semi-parametric selectivity ("3dmarg", "3dcond" or "2dar1") is divided
+by its mean over all years and bins for each fleet (default =
+"all_years"). options: "none" (0) or "all_years" (1). "none" is faster
+when the deviations are random effects, and catchability changes to
+match. see fish_sel_mean_std in
+setup_mod_fishsel_and_q."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;srv_sel_mean_std&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;rep("all_years",
+input_list$</span>data<span class="math inline">$n_srv_fleets)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
+semi-parametric selectivity ("3dmarg", "3dcond" or "2dar1") is divided
+by its mean over all years and bins for each fleet (default =
+"all_years"). Options: "none" (0) or "all_years" (1). "none" is faster
+when the deviations are random effects, and catchability changes to
+match. See fish_sel_mean_std in
 Setup_Mod_Fishsel_and_Q.&lt;/td&gt;&lt;/tr&gt;
 &lt;/tbody&gt;&lt;/table&gt;
 &lt;/section&gt;
@@ -5442,7 +5560,8 @@ on the population-specific discard length composition likelihood [n_pop
 x n_regions x n_years x n_seas x n_sexes x n_fish_fleets] (default = all
 1).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="wt_fish_caal array(1, dim =
-c(input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions, length(input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">years),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>a</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mi>a</mi><mi>a</mi><msub><mi>l</mi><mi>r</mi></msub><mi>o</mi><msub><mi>w</mi><mi>l</mi></msub><mi>e</mi><mi>n</mi><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_seas, length(caal_row_lens(input_list</annotation></semantics></math>data)),
+c(input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions, length(input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">years),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>a</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mi>e</mi><msub><mi>n</mi><mi>b</mi></msub><mi>i</mi><msub><mi>n</mi><mi>l</mi></msub><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_seas, length(len_bin_labels(input_list</annotation></semantics></math>data,
+“caal_lenbinmap”)),
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_sexes,
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_fish_fleets))
 weight on the fishery conditional age-at-length likelihood [n_regions x
@@ -5457,12 +5576,14 @@ dimensions of iss_fish_caal (default = all 1).”&gt;
 c(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_regions,
 length(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>years),
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_seas,
-length(caal_row_lens(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">data)),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>x</mi><mi>e</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_sexes, input_list</annotation></semantics></math>data<span class="math inline">$n_fish_fleets))&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Weight
+length(len_bin_labels(input_list<span class="math inline">$data,          "CAAL_LenBinMap")),
+input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>x</mi><mi>e</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_sexes, input_list</annotation></semantics></math>data<span class="math inline">$n_fish_fleets))&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Weight
 on the fishery conditional age-at-length likelihood [n_regions x n_years
 x n_seas x n_caal_lens x n_sexes x n_fish_fleets], the dimensions of
 ISS_Fish_caal (default = all 1).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="wt_srv_caal array(1, dim =
-c(input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions, length(input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">years),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>a</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>c</mi><mi>a</mi><mi>a</mi><msub><mi>l</mi><mi>r</mi></msub><mi>o</mi><msub><mi>w</mi><mi>l</mi></msub><mi>e</mi><mi>n</mi><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_seas, length(caal_row_lens(input_list</annotation></semantics></math>data)),
+c(input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions, length(input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>e</mi><mi>a</mi><mi>r</mi><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">years),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>a</mi><mi>s</mi><mo>,</mo><mi>l</mi><mi>e</mi><mi>n</mi><mi>g</mi><mi>t</mi><mi>h</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mi>e</mi><msub><mi>n</mi><mi>b</mi></msub><mi>i</mi><msub><mi>n</mi><mi>l</mi></msub><mi>a</mi><mi>b</mi><mi>e</mi><mi>l</mi><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_seas, length(len_bin_labels(input_list</annotation></semantics></math>data,
+“caal_lenbinmap”)),
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_sexes,
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_srv_fleets))
 weight on the survey conditional age-at-length likelihood [n_regions x
@@ -5476,7 +5597,8 @@ of iss_srv_caal (default = all 1).”&gt;
 c(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_regions,
 length(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>years),
 input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">data</annotation></semantics></math>n_seas,
-length(caal_row_lens(input_list<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>a</mi><mi>t</mi><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">data)),      input_list</annotation></semantics></math>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>x</mi><mi>e</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_sexes, input_list</annotation></semantics></math>data$n_srv_fleets))</code>
+length(len_bin_labels(input_list<span class="math inline">$data,          "CAAL_LenBinMap")),
+input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>s</mi></msub><mi>e</mi><mi>x</mi><mi>e</mi><mi>s</mi><mo>,</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_sexes, input_list</annotation></semantics></math>data$n_srv_fleets))</code>
 </td>
 <td>
 Weight on the survey conditional age-at-length likelihood [n_regions x
@@ -5631,7 +5753,7 @@ example 0.4 for F40 and B40 (default = NULL). Required for the SPR
 options of refpt_what.
 </td>
 </tr>
-<tr data-k="sex_ratio_f null female proportion of recruits used in the per-recruit calculations for the reference points [n_pop x n_regions] (default = null). when null, it is taken from the model: the recruitment sex ratio averaged over the last n_avg_yrs years in a two-sex model, or 0.5 in a single-sex model.">
+<tr data-k="sex_ratio_f null female proportion of recruits used in the per-recruit calculations for the reference points [n_pop x n_regions] (default = null). when null, it is taken from the model, as the recruitment sex ratio averaged over the last n_avg_yrs years in a two-sex model, or 0.5 in a single-sex model.">
 <td>
 <code class="optref-arg">sex_ratio_f</code>
 </td>
@@ -5641,7 +5763,7 @@ options of refpt_what.
 <td>
 Female proportion of recruits used in the per-recruit calculations for
 the reference points [n_pop x n_regions] (default = NULL). When NULL, it
-is taken from the model: the recruitment sex ratio averaged over the
+is taken from the model, as the recruitment sex ratio averaged over the
 last n_avg_yrs years in a two-sex model, or 0.5 in a single-sex model.
 </td>
 </tr>

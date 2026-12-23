@@ -1,10 +1,10 @@
-# Lognormal index likelihoods for observations registered for OSA residuals
+# Index likelihoods for observations registered for OSA residuals
 
 Evaluated after
 [`RTMB::OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html) has
 replaced the observation vector, so the likelihood uses the same values
-the residuals are computed from. Observations are flattened and on the
-log scale.
+the residuals are computed from. Observations are flattened, and are on
+the log scale unless the fleet is fit with a normal.
 
 ## Usage
 
@@ -19,7 +19,8 @@ eval_index_osa_nLL(
   const,
   pop,
   bias_correct_oe = 0,
-  seas_wt = NULL
+  seas_wt = NULL,
+  LikeType = NULL
 )
 ```
 
@@ -31,8 +32,9 @@ eval_index_osa_nLL(
 
 - obs_vec:
 
-  Observations, flattened and log scale, as returned by
-  [`RTMB::OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html).
+  Observations, flattened, as returned by
+  [`RTMB::OBS`](https://rdrr.io/pkg/RTMB/man/TMB-interface.html). Log
+  scale unless the fleet is fit with a normal.
 
 - obs_map:
 
@@ -45,7 +47,7 @@ eval_index_osa_nLL(
 
 - SD:
 
-  Index standard deviation, log scale.
+  Index standard deviation, on the same scale as `obs_vec`.
 
 - seas_Type:
 
@@ -69,6 +71,13 @@ eval_index_osa_nLL(
   Season weights, as in
   [`get_seas_pred`](https://chengmatt.github.io/SPoRC/dev/reference/get_seas_pred.md)
   (default = `NULL`).
+
+- LikeType:
+
+  Likelihood code of each fleet, see
+  [`get_index_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/get_index_nLL.md)
+  (default = `NULL`, every fleet lognormal). Fleets other than normal
+  are fit on the log scale.
 
 ## Value
 

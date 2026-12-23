@@ -130,16 +130,16 @@ trawl), and multiple survey fleets.</p>
 <h2 id="unstructured-markov">Unstructured Markov<a class="anchor" aria-label="anchor" href="#unstructured-markov"></a>
 </h2>
 <p>In the simplest case, movement can be parameterized as an
-unstructured Markov model (<code>move_type = 0</code>), where movement
-parameters are constant across model partitions and are estimated as
-discrete transitions between regions. This results in
+unstructured Markov model (<code>move_type = "unstructured"</code>),
+where movement parameters are constant across model partitions and are
+estimated as discrete transitions between regions. This results in
 <code>n_regions × (n_regions - 1)</code> parameters estimated.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Setup movement</span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>, <span class="co"># recruits don't move</span></span>
-<span>  move_type <span class="op">=</span> <span class="fl">0</span> <span class="co"># unstructured markov</span></span>
+<span>  move_type <span class="op">=</span> <span class="st">"unstructured"</span> <span class="co"># unstructured Markov</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">map</span><span class="op">$</span><span class="va">move_pars</span><span class="op">)</span><span class="op">)</span> <span class="co"># number of parameters estimated</span></span></code></pre></div>
 <div class="section level3">
@@ -160,7 +160,7 @@ estimated.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"unstructured"</span>,</span>
 <span>  Movement_ageblk_spec <span class="op">=</span> <span class="va">age_blk</span>,</span>
 <span>  Movement_yearblk_spec <span class="op">=</span> <span class="st">"constant"</span>,</span>
 <span>  Movement_sexblk_spec <span class="op">=</span> <span class="st">"constant"</span></span>
@@ -183,7 +183,7 @@ blocks are specified, resulting in
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"unstructured"</span>,</span>
 <span>  Movement_ageblk_spec <span class="op">=</span> <span class="st">"constant"</span>,</span>
 <span>  Movement_yearblk_spec <span class="op">=</span> <span class="va">yr_blk</span>,</span>
 <span>  Movement_sexblk_spec <span class="op">=</span> <span class="st">"constant"</span></span>
@@ -207,7 +207,7 @@ estimated.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"unstructured"</span>,</span>
 <span>  Movement_ageblk_spec <span class="op">=</span> <span class="st">"constant"</span>,</span>
 <span>  Movement_yearblk_spec <span class="op">=</span> <span class="st">"constant"</span>,</span>
 <span>  Movement_sexblk_spec <span class="op">=</span> <span class="va">sx_blk</span></span>
@@ -237,7 +237,7 @@ using <code>Movement_popblk_spec</code> and
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"unstructured"</span>,</span>
 <span>  Movement_ageblk_spec <span class="op">=</span> <span class="va">age_blk</span>,</span>
 <span>  Movement_yearblk_spec <span class="op">=</span> <span class="va">yr_blk</span>,</span>
 <span>  Movement_sexblk_spec <span class="op">=</span> <span class="va">sx_blk</span></span>
@@ -324,7 +324,7 @@ but not in the pattern itself).</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -359,7 +359,7 @@ movement preferences.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -388,7 +388,7 @@ age-specific movement preferences.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -420,7 +420,7 @@ fashion. This specification results in the estimation of
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -431,6 +431,71 @@ fashion. This specification results in the estimation of
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">log_move_diffusion_pars</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">move_preference_pars</span><span class="op">)</span></span></code></pre></div>
 </div>
+</div>
+<div class="section level3">
+<h3 id="movement-within-a-season">Movement Within a Season<a class="anchor" aria-label="anchor" href="#movement-within-a-season"></a>
+</h3>
+<p>By default, movement rates are constant within a season. However,
+fish may move at different rates over the course of a season (e.g., a
+feeding and a spawning migration in a model with one season). The
+argument <code>move_steps</code> splits each season into shorter steps,
+where each step has its own movement rates and fish go through the steps
+in order. Catch, fishing mortality, and data remain by season. Thus,
+changes in movement within a season can be difficult to estimate unless
+the data inform them (e.g., tags released and recaptured at different
+times of the year).</p>
+<p><code>move_steps</code> takes the length of each step in time order,
+starting from January 1. Only the relative lengths matter, and a step is
+cut where a season ends. Each row of <code>ctmc_data</code> is then
+repeated for every step, and two columns are added that can be used in
+the formulas: <code>step</code> (the step number) and <code>doy</code>
+(the middle of the step, as a proportion of the year). To use covariates
+that change by step (e.g., monthly temperature), a <code>step</code>
+column can be included in <code>ctmc_data</code> directly.</p>
+<p>In the example below, the single season is split into calendar
+months, and the preference for each region follows a smooth annual
+cycle. This specification results in the estimation of a single
+diffusion parameter, along with <code>n_regions × 3</code> preference
+parameters. Given that only differences in preference affect movement,
+the terms of one region can be fixed at zero (mapped off in
+<code>input_list$map</code>) without changing the movement patterns that
+can be represented.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># length of each month in days</span></span>
+<span><span class="va">month_days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># constant diffusion, preference that follows an annual cycle</span></span>
+<span><span class="va">diffusion_formula</span>  <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">1</span></span>
+<span><span class="va">preference_formula</span> <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">0</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">regions</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">regions</span><span class="op">)</span><span class="op">:</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cospi</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">doy</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sinpi</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">doy</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Setup movement</span></span>
+<span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
+<span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
+<span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
+<span>  move_timing <span class="op">=</span> <span class="st">"simultaneous"</span>, <span class="co"># movement and mortality at the same time</span></span>
+<span>  move_steps <span class="op">=</span> <span class="va">month_days</span>,</span>
+<span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
+<span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
+<span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  diffusion_formula <span class="op">=</span> <span class="va">diffusion_formula</span>,</span>
+<span>  preference_formula <span class="op">=</span> <span class="va">preference_formula</span>,</span>
+<span>  ctmc_diffusion_bounds <span class="op">=</span> <span class="st">"upwind"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">move_step_dat</span> <span class="co"># season, length, and day of year of each step</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">log_move_diffusion_pars</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">par</span><span class="op">$</span><span class="va">move_preference_pars</span><span class="op">)</span></span></code></pre></div>
+<p><code>move_steps</code> requires CTMC movement
+(<code>move_type = "ctmc"</code>) that is estimated
+(<code>use_fixed_movement = 0</code>), and simultaneous movement and
+mortality (<code>move_timing = "simultaneous"</code>) is recommended.
+Under the other movement timings (<code>"movement_first"</code> and
+<code>"mortality_first"</code>), the steps only change the movement
+matrix of each season. The estimated rates by step are reported in
+<code>Mrate_step</code>, while <code>Mrate</code> is the average over
+each season. Note that a matrix exponential is computed for every step,
+such that shorter steps (e.g., days) are much slower than months.</p>
 </div>
 </div>
 <div class="section level2">
@@ -485,7 +550,7 @@ summing to one (so total abundance is conserved, but numbers in a region
 can become negative). Thus, it is recommended to use a bounded form
 (<code>"upwind"</code> or <code>"softplus"</code>) whenever CTMC
 deviations are estimated.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># spline age preference with iid year deviations</span></span>
 <span><span class="va">diffusion_formula</span>  <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">1</span></span>
 <span><span class="va">preference_formula</span> <span class="op">&lt;-</span> <span class="op">~</span><span class="fl">0</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">regions</span><span class="op">)</span><span class="op">:</span><span class="fu">splines2</span><span class="fu">::</span><span class="fu"><a href="https://wwenjie.org/splines2/reference/bSpline.html" class="external-link">bSpline</a></span><span class="op">(</span><span class="va">ages</span>, df <span class="op">=</span> <span class="fl">4</span>, intercept <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -494,7 +559,7 @@ deviations are estimated.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -556,7 +621,7 @@ share a standard deviation and year correlation, while region 3 has its
 own. The second example gives every region its own series for each sex,
 with the two sexes correlated within a region, and one standard
 deviation and correlation shared across all regions.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the pair table under the ctmc: one row per region</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">move_pairs</span></span>
 <span></span>
@@ -564,7 +629,7 @@ deviation and correlation shared across all regions.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -582,7 +647,7 @@ deviation and correlation shared across all regions.</p>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Movement.html">Setup_Mod_Movement</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  move_type <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  move_type <span class="op">=</span> <span class="st">"ctmc"</span>,</span>
 <span>  ctmc_move_dat <span class="op">=</span> <span class="va">ctmc_data</span>,</span>
 <span>  adjacency_mat <span class="op">=</span> <span class="va">adjacency</span>,</span>
 <span>  area_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span>,</span>

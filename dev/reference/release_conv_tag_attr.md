@@ -1,14 +1,14 @@
 # Apportion tag releases to population, age and sex
 
 Tag releases recorded at less than full resolution are spread to
-`[n_pop x n_ages x n_sexes]` with weights from the release platform:
-numbers at age under `"population"`, or numbers at age times fishery or
-survey selectivity, all at the release region, year and season. The
-weights are normalized within the recorded dimensions, so the totals of
-`tagged_fish` along each recorded dimension are kept. For example, with
-only age recorded, the totals by age are kept and tags are spread over
-population and sex. `tagged_fish` is returned unchanged when all
-dimensions are recorded (`tag_attr = "p_a_s"`).
+`[n_pop x n_ages x n_sexes]` with weights from the release platform,
+which are numbers at age under `"population"`, or numbers at age times
+fishery or survey selectivity, all at the release region, year and
+season. The weights are normalized within the recorded dimensions, so
+the totals of `tagged_fish` along each recorded dimension are kept. For
+example, with only age recorded, the totals by age are kept and tags are
+spread over population and sex. `tagged_fish` is returned unchanged when
+all dimensions are recorded (`tag_attr = "p_a_s"`).
 
 ## Usage
 

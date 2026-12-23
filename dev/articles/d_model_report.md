@@ -62,7 +62,7 @@ etc.) are numbered from one.
 | `bias_ramp` | Vector of bias ramp correction values applied to recruitment deviations | `n_est_rec_devs` |
 | `Movement` | Movement (transition) matrix | `n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes` |
 | `Mrate` | Instantaneous movement rate matrix (CTMC movement only; `NULL` otherwise) | `n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes` |
-| `sgl_seas_spawning_movement` | Spawning movement matrix applied during the spawning event when `n_seas == 1` and `n_pop > 1` | `n_pop × n_regions × n_regions × n_years × n_ages × n_sexes` |
+| `sgl_seas_spawning_movement` | Spawning movement matrix applied during the spawning event when `n_pop > 1` and `use_spawning_movement` is on (by default only when `n_seas == 1`) | `n_pop × n_regions × n_regions × n_years × n_ages × n_sexes` |
 
 ## Fishery Processes
 

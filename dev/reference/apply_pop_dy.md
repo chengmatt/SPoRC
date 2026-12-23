@@ -1,6 +1,6 @@
 # Apply population dynamics within a year
 
-Runs the season loop for year `y`: recruitment apportioned to later
+Runs the season loop for year `y`, with recruitment apportioned to later
 seasons, movement, mortality, ageing into the next year, and the
 spawning biomass quantities. The fished and unfished populations are
 tracked together, and numbers before and after movement are stored in

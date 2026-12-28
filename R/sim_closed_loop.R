@@ -950,7 +950,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
 
   # seasonal proportions. ones given by year go on at their mean, and yearly deviations are drawn on
   if(get_rec_prop_model_name(data$rec_seas_prop_model) != "none") {
-    fit_rec_seas_prop <- remove_rec_seas_prop_devs(rep$rec_seas_prop, optim_parameters_list$rec_seas_prop_devs)
+    fit_rec_seas_prop <- rep$base_rec_seas_prop # without the deviations
   } else {
     fit_rec_seas_prop <- avg_rec_seas_prop(rep$rec_seas_prop, seq_along(data$years))
   }

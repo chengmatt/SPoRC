@@ -91,6 +91,7 @@ Note that `label_dims(input_list$data)` can be used to return a copy of `input_l
 | use_r0_prior | Integer specifying whether a lognormal prior is placed on R0. 0: Don't use prior (default), 1: Use prior |
 | r0_prior | Data frame specifying lognormal prior parameters for R0. Must include columns: pop (population index), mu (prior mean on the natural scale), and sd (prior standard deviation on the log scale) |
 | map_ln_RecDevs | Array dimensioned by n_pop, n_regions, n_years copying the mapping of ln_RecDevs, with an index where a deviation is estimated and NA where it is fixed (mapped off). Created in Setup_Mod_Rec and updated in fit_model from the mapping passed to RTMB::MakeADFun. The recruitment deviation penalty is only evaluated for deviations that are not NA |
+| rec_dev_id | Array dimensioned by n_pop, n_regions, n_years with the same index for deviations that are shared, which the stock-recruitment penalty (`sr_penalty`) reads to penalize each of them once. Kept for years left out of the recruitment deviation penalty as well |
 
 ## Data Inputs for Defining Biological Processes
 

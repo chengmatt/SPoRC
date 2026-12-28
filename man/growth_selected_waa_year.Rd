@@ -17,8 +17,7 @@ growth_selected_waa_year(
   n_seas,
   n_sexes,
   ret_sel_l = NULL,
-  discarded = FALSE,
-  same_yr = NULL
+  discarded = FALSE
 )
 }
 \arguments{
@@ -47,11 +46,6 @@ fish of an age weigh the same).}
 
 \item{discarded}{Whether to return the weight of the discarded fish (\code{TRUE}) or the
 landed fish (\code{FALSE}, default). Only used when \code{ret_sel_l} is given.}
-
-\item{same_yr}{First year with the same selectivity and size at age
-\code{[n_regions x n_yrs x n_fleets]}, from \code{\link{get_age_sel_same_yr}}
-(default = \code{NULL}, every year is computed). A year with an earlier match copies it,
-so the years need to be filled in order.}
 }
 \value{
 \code{WAA_fleet} with year \code{y} updated for fleets with

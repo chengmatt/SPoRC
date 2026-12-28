@@ -936,6 +936,37 @@ dev_share_weights <- function(map, dims) {
 
 } # end function
 
+#' Penalty weights for recruitment that shares a deviation within a year
+#'
+#' Populations and regions with the same recruitment deviation in a year have one residual
+#' between them, so each takes one over the number that share it. Those without an estimated
+#' deviation take one.
+#'
+#' @param rec_dev_id Map levels of the recruitment deviations
+#'   \code{[n_pop x n_regions x n_dev_years]}, \code{NA} where a deviation is fixed, or
+#'   \code{NULL} when none are shared.
+#' @param recruits Whether each population recruits to each region \code{[n_pop x n_regions]}.
+#' @param n_yrs Number of years. Years after the last deviation share as the last one does.
+#'
+#' @return Weights \code{[n_pop x n_regions x n_yrs]}.
+#' @keywords internal
+rec_dev_year_weights <- function(rec_dev_id, recruits, n_yrs) {
+
+  wt <- array(1, dim = c(dim(recruits), n_yrs))
+  if(is.null(rec_dev_id)) return(wt)
+
+  for(y in seq_len(n_yrs)) {
+    id_yr <- array(rec_dev_id[,,min(y, dim(rec_dev_id)[3])], dim = dim(recruits))
+    for(id in unique(id_yr[recruits & !is.na(id_yr)])) {
+      sharing <- recruits & id_yr %in% id # populations and regions with this deviation
+      wt[,,y][sharing] <- 1 / sum(sharing)
+    } # end id loop
+  } # end y loop
+
+  return(wt)
+
+} # end function
+
 #' Weighted mean of a deviation series
 #'
 #' Used as the center of a penalty when the level of the series is left to the rest of the
@@ -1436,13 +1467,16 @@ get_rec_level_penalty <- function(Rec, sigma, center = 1, yrs = NULL) {
 #'   \code{[n_pop x n_regions x n_years]}.
 #' @param sigma Standard deviation of the residual.
 #' @param yrs Years penalized (default = \code{NULL}, all years).
+#' @param rec_dev_id Which recruitment deviation each population, region and year has (see
+#'   \code{rec_dev_year_weights}), so a shared deviation is penalized once
+#'   (default = \code{NULL}, none are shared).
 #'
 #' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
 #'   \code{yrs}.
 #'
 #' @keywords internal
 #' @import RTMB
-get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL) {
+get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL, rec_dev_id = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1450,11 +1484,20 @@ get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL) {
   nLL <- array(0, dim = dim(Rec))
   pen_yrs <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
 
+  # which populations recruit to which regions, and how the penalty is split over a shared deviation
+  recruits <- array(FALSE, dim = dim(Rec)[1:2])
   for(p in seq_len(dim(Rec)[1])) {
     for(r in seq_len(dim(Rec)[2])) {
-      if(all(ad_value(Rec[p,r,pen_yrs]) == 0)) next # a population that never recruits here
+      recruits[p,r] <- any(ad_value(Rec[p,r,pen_yrs]) != 0)
+    } # end r loop
+  } # end p loop
+  share_wt <- rec_dev_year_weights(rec_dev_id = rec_dev_id, recruits = recruits, n_yrs = dim(Rec)[3])
+
+  for(p in seq_len(dim(Rec)[1])) {
+    for(r in seq_len(dim(Rec)[2])) {
+      if(!recruits[p,r]) next # a population that never recruits here
       resid <- log(Rec[p,r,pen_yrs]) - log(SR_pred[p,r,pen_yrs]) # log residual about the curve
-      nLL[p,r,pen_yrs] <- -RTMB::dnorm(resid, 0, sigma, TRUE)
+      nLL[p,r,pen_yrs] <- -RTMB::dnorm(resid, 0, sigma, TRUE) * share_wt[p,r,pen_yrs]
     } # end r loop
   } # end p loop
 

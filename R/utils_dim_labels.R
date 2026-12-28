@@ -168,7 +168,9 @@ dim_roles <- list(
   sexratio = c("Pop", "Region", "Year", "Sex"),
   rec_region_prop = c("Pop", "Region"),
   rec_seas_prop = c("Pop", "Seas"),
+  base_rec_seas_prop = c("Pop", "Seas"),
   rec_pop_prop = "Pop",
+  base_rec_pop_prop = "Pop",
   stray_rate = c("Pop", "Year"),
   h_trans = c("Pop", "Region"),
   SR_pred = c("Pop", "Region", "Year"),
@@ -555,6 +557,7 @@ dim_roles <- list(
   R0_blocks = c("Set", "Year", "Pop"),
   init_devs_pen_use = c("Pop", "Region", "Init_Age", "Sex"),
   map_ln_RecDevs = c("Pop", "Region", "Rec_Year"),
+  rec_dev_id = c("Pop", "Region", "Rec_Year"),
   map_ln_InitDevs = c("Pop", "Region", "Init_Age", "Sex"),
 
   # biology and growth

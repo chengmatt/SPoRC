@@ -353,11 +353,9 @@ draw_sim_rec_seas_prop_devs <- function(sim_env) {
     } # end p loop
 
     # put this replicate's deviations on its proportions, which then differ by year
-    prop_by_yr[,,,sim] <- get_rec_seas_prop(
-      rec_seas_prop = array(sim_env$rec_seas_prop[,,sim], dim = c(sim_env$n_pop, sim_env$n_seas)),
-      n_yrs = n_yrs,
-      rec_seas_prop_devs = array(sim_env$rec_seas_prop_devs[,,,sim], dim = dims[1:3])
-    )
+    for(p in 1:dims[1]) {
+      for(y in 1:n_yrs) prop_by_yr[p,y,,sim] <- add_rec_prop_devs(prop = sim_env$rec_seas_prop[p,,sim], devs = sim_env$rec_seas_prop_devs[p,y,,sim])
+    } # end p loop
   } # end sim loop
   sim_env$rec_seas_prop <- prop_by_yr
 
@@ -378,8 +376,7 @@ draw_sim_rec_seas_prop_devs <- function(sim_env) {
 get_sim_rec_pop_scale <- function(sim_env, y, sim) {
   if(is.null(sim_env$rec_pop_prop_devs)) return(rep(1, sim_env$n_pop))
   base_prop <- apply(sim_env$R0[,,y,sim,drop = FALSE], 1, sum) / sum(sim_env$R0[,,y,sim])
-  devs <- array(sim_env$rec_pop_prop_devs[,y,sim], dim = c(sim_env$n_pop - 1, 1))
-  return(as.vector(get_rec_pop_prop(rec_pop_prop = base_prop, rec_pop_prop_devs = devs)) / base_prop)
+  return(add_rec_prop_devs(prop = base_prop, devs = sim_env$rec_pop_prop_devs[,y,sim]) / base_prop)
 } # end function
 
 #' Proportions of the recruits by population over some years of one replicate

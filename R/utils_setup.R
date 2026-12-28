@@ -2146,6 +2146,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
     if(!has("map_logit_dmr_devs")) set("map_logit_dmr_devs", legacy_map)
   }
 
+  # which recruitment deviations are shared, none in lists without a map
+  if(!has("rec_dev_id")) set("rec_dev_id", if(has("map_ln_RecDevs")) get("map_ln_RecDevs", envir = env) else NULL)
+
   # Data lists built before the recruitment map mirror existed penalize every
   # deviation, so default to that rather than silently changing their objective
   if(!has("map_ln_RecDevs")) {

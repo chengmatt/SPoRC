@@ -1102,10 +1102,6 @@ growth_take_year = function(dest, growth, y, derive_waa) {
 #'   fish of an age weigh the same).
 #' @param discarded Whether to return the weight of the discarded fish (\code{TRUE}) or the
 #'   landed fish (\code{FALSE}, default). Only used when \code{ret_sel_l} is given.
-#' @param same_yr First year with the same selectivity and size at age
-#'   \code{[n_regions x n_yrs x n_fleets]}, from \code{\link{get_age_sel_same_yr}}
-#'   (default = \code{NULL}, every year is computed). A year with an earlier match copies it,
-#'   so the years need to be filled in order.
 #'
 #' @return \code{WAA_fleet} with year \code{y} updated for fleets with
 #'   \code{waa_selected = 1}.
@@ -1114,7 +1110,7 @@ growth_take_year = function(dest, growth, y, derive_waa) {
 #' @import RTMB
 growth_selected_waa_year = function(WAA_fleet, SizeAgeTrans_fleet, sel_l, wt_len_pars, len_mid,
                                     waa_selected, y, n_pop, n_regions, n_seas, n_sexes,
-                                    ret_sel_l = NULL, discarded = FALSE, same_yr = NULL) {
+                                    ret_sel_l = NULL, discarded = FALSE) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1122,13 +1118,6 @@ growth_selected_waa_year = function(WAA_fleet, SizeAgeTrans_fleet, sel_l, wt_len
   for(f in which(waa_selected == 1)) {
     for(p in 1:n_pop) {
       for(r in 1:n_regions) {
-
-        # copy the first year with the same selectivity and size at age
-        if(!is.null(same_yr) && same_yr[r,y,f] < y) {
-          WAA_fleet[p,r,y,,,,f] = WAA_fleet[p,r,same_yr[r,y,f],,,,f]
-          next
-        }
-
         for(seas in 1:n_seas) {
           for(s in 1:n_sexes) {
 

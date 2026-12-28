@@ -230,3 +230,78 @@ test_that("sel_norm_bins defaults to every bin through the setup functions", {
                "one element per fleet")
 
 })
+
+test_that("a recruitment deviation shared over populations or regions is penalized once", {
+
+  # one residual, given to two populations and three regions
+  set.seed(2)
+  resid <- stats::rnorm(8, sd = 0.5)
+  dims <- c(2, 3, 8)
+  Rec <- SR_pred <- array(0, dim = dims)
+  for(p in 1:2) {
+    for(r in 1:3) {
+      SR_pred[p,r,] <- p * r
+      Rec[p,r,] <- p * r * exp(resid)
+    } # end r loop
+  } # end p loop
+  once <- -stats::dnorm(resid, 0, 0.4, log = TRUE)
+  id_all <- array(rep(1:8, each = 6), dim = dims) # everyone shares
+  id_region <- array(rep(1:16, each = 3), dim = c(3, 2, 8)) # regions share within a population
+  id_region <- aperm(id_region, c(2, 1, 3))
+
+  pen <- function(...) apply(get_sr_penalty(Rec, SR_pred, 0.4, ...), 3, sum)
+  expect_equal(pen(), 6 * once) # nothing shared
+  expect_equal(pen(rec_dev_id = id_all), once)
+  expect_equal(pen(rec_dev_id = id_region), 2 * once)
+  expect_equal(pen(rec_dev_id = array(NA, dim = dims)), 6 * once) # fixed deviations are not split
+
+  # years after the last deviation share as the last one does
+  expect_equal(pen(rec_dev_id = id_all[,,1:6]), once)
+
+  # cells without recruits do not take part of the penalty
+  Rec[2,3,] <- SR_pred[2,3,] <- 0
+  expect_equal(pen(rec_dev_id = id_all), once)
+
+})
+
+test_that("in a model, the penalty of a shared deviation does not depend on how many populations share it", {
+
+  sr_input <- function(...) {
+    rec <- utils::modifyList(list(rec_model = "mean_rec", sr_penalty = "bh", sr_pen_sigma = 0.5, rec_dd = "global", rec_pop_prop = c(0.3, 0.7),
+                                  InitDevs_spec = "est_shared_pop_r"), list(...))
+    input_list <- seas_rec_input(rec = rec, dims = list(n_regions = 1, natal_region = c(1, 1)))
+    set.seed(3)
+    year_devs <- stats::rnorm(seas_rec_cfg$n_yrs, sd = 0.3)
+    for(p in 1:2) input_list$par$ln_RecDevs[p,1,] <- year_devs
+    return(input_list)
+  }
+  by_hand <- function(rep, yrs) {
+    resid <- log(colSums(rep$Rec[,1,yrs])) - log(colSums(rep$SR_pred[,1,yrs])) # both populations are on one curve
+    return(-sum(stats::dnorm(resid, 0, 0.5, log = TRUE)))
+  }
+  yrs <- 2:seas_rec_cfg$n_yrs # the first has no spawning biomass behind it
+
+  shared <- suppressWarnings(suppressMessages(evaluate_input(sr_input(RecDevs_spec = "est_shared_pop_r"))))
+  by_pop <- suppressWarnings(suppressMessages(evaluate_input(sr_input(RecDevs_spec = "est_shared_r"))))
+  expect_equal(sum(shared$rep$SR_pen_nLL), by_hand(shared$rep, yrs), tolerance = 1e-10)
+  expect_equal(sum(by_pop$rep$SR_pen_nLL), 2 * by_hand(by_pop$rep, yrs), tolerance = 1e-10) # a deviation for each
+  expect_jnLL_decomposes(shared)
+
+  # still once with yearly population proportions, and in years left out of the deviation penalty
+  split <- sr_input(RecDevs_spec = "est_shared_pop_r", rec_pop_prop_model = "iid", dont_pen_recdev_first = 3)
+  split$par$rec_pop_prop_devs[] <- stats::rnorm(seas_rec_cfg$n_yrs, sd = 0.5)
+  split_rep <- suppressWarnings(suppressMessages(evaluate_input(split)))$rep
+  expect_equal(sum(split_rep$SR_pen_nLL), by_hand(split_rep, yrs), tolerance = 1e-10)
+
+  # a peel keeps it for the years it keeps
+  peel <- SPoRC:::truncate_yr(3, split$data, split$par, split$map)
+  peel_rep <- suppressWarnings(suppressMessages(fit_model(peel$retro_data, peel$retro_parameters, peel$retro_mapping, do_optim = FALSE, silent = TRUE)))$rep
+  expect_equal(sum(peel_rep$SR_pen_nLL), by_hand(peel_rep, 2:(seas_rec_cfg$n_yrs - 3)), tolerance = 1e-10)
+
+  # so does the penalty on the level of recruitment, over some of the years
+  level <- seas_rec_input(rec = list(Use_rec_level_pen = 1, rec_level_pen_yrs = 3:seas_rec_cfg$n_yrs))
+  peel <- SPoRC:::truncate_yr(3, level$data, level$par, level$map)
+  peel_rep <- suppressWarnings(suppressMessages(fit_model(peel$retro_data, peel$retro_parameters, peel$retro_mapping, do_optim = FALSE, silent = TRUE)))$rep
+  expect_equal(which(apply(peel_rep$Rec_level_nLL != 0, 3, any)), 3:(seas_rec_cfg$n_yrs - 3))
+
+})

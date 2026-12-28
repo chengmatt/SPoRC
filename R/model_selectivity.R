@@ -474,8 +474,7 @@ Get_Selex = function(
 #'   mean over all fitted years and bins, \code{0} or \code{1} by fleet (default =
 #'   \code{NULL}, \code{1} for every fleet).
 #'
-#' @return List with \code{same_yr}, the output of \code{\link{get_sel_same_yr}},
-#'   \code{sel}, selectivity at age
+#' @return List with \code{sel}, selectivity at age
 #'   \code{[n_pop x n_regions x n_yrs_total x n_seas x n_ages x n_sexes x n_fleets]}, and
 #'   \code{sel_l}, selectivity at length
 #'   \code{[n_regions x n_yrs_total x n_lens x n_sexes x n_fleets]}. Only the array
@@ -525,30 +524,9 @@ Get_Selex_Array = function(selex_type,
   sel = array(data = 0, dim = c(n_pop, n_regions, n_yrs + n_proj_yrs_devs, n_seas, n_ages, n_sexes, n_fleets)) # age-based selectivity
   sel_l = array(data = 0, dim = c(n_regions, n_yrs + n_proj_yrs_devs, n_lens, n_sexes, n_fleets)) # length-based selectivity
 
-  # first year with the same curve, so a curve that repeats is only computed once
-  same_yr = get_sel_same_yr(
-    sel_blocks = sel_blocks,
-    sel_model = sel_model,
-    cont_tv_sel = cont_tv_sel,
-    use_fixed_sel = use_fixed_sel,
-    bin_dev_bins = bin_dev_bins,
-    nselbins = nselbins,
-    n_regions = n_regions,
-    n_yrs = n_yrs,
-    n_proj_yrs_devs = n_proj_yrs_devs,
-    n_fleets = n_fleets
-  )
-
   for(r in 1:n_regions) {
     for(y in 1:(n_yrs + n_proj_yrs_devs)) {
       for(f in 1:n_fleets) {
-
-        # copy the curve from the first year that has it
-        if(same_yr[r,y,f] < y) {
-          if(selex_type == 0) sel[,r,y,,,,f] = sel[,r,same_yr[r,y,f],,,,f]
-          if(selex_type == 1) sel_l[r,y,,,f] = sel_l[r,same_yr[r,y,f],,,f]
-          next
-        }
 
         y_idx = min(y, n_yrs) # projection years reuse the terminal year's block structure
 
@@ -668,126 +646,7 @@ Get_Selex_Array = function(selex_type,
     } # end f loop
   }
 
-  return(list(sel = sel, sel_l = sel_l, same_yr = same_yr))
-
-} # end function
-
-#' First year with the same selectivity curve
-#'
-#' Two years of a region and fleet have the same curve when they are in the same block,
-#' with the same form and plateau bin, and nothing varies by year within the block. A
-#' fleet with selectivity deviations, a bicubic spline, bins replaced by deviations, or a
-#' fixed selectivity keeps every year separate.
-#'
-#' @param sel_blocks,sel_model,cont_tv_sel,use_fixed_sel,bin_dev_bins,nselbins As in
-#'   \code{\link{Get_Selex_Array}}.
-#' @param n_regions,n_yrs,n_proj_yrs_devs,n_fleets Model dimensions.
-#'
-#' @return Year index \code{[n_regions x (n_yrs + n_proj_yrs_devs) x n_fleets]}, equal to
-#'   the year itself where no earlier year has the same curve.
-#'
-#' @keywords internal
-get_sel_same_yr = function(sel_blocks, sel_model, cont_tv_sel, use_fixed_sel, bin_dev_bins, nselbins,
-                           n_regions, n_yrs, n_proj_yrs_devs, n_fleets) {
-
-  n_all_yrs = n_yrs + n_proj_yrs_devs
-  y_idx = pmin(1:n_all_yrs, n_yrs) # projection years reuse the terminal year's block structure
-  same_yr = array(0, dim = c(n_regions, n_all_yrs, n_fleets))
-
-  for(r in 1:n_regions) {
-    for(f in 1:n_fleets) {
-
-      varies = cont_tv_sel[r,f] != 0 || # deviations
-        use_fixed_sel[f] != 0 || # input by year
-        any(sel_model[r,,f] == 8) || # spline over years
-        (!is.null(bin_dev_bins) && any(bin_dev_bins[,f] == 1)) # bins replaced by deviations
-
-      if(varies) {
-        same_yr[r,,f] = 1:n_all_yrs
-      } else {
-        plateau = if(is.null(nselbins)) rep(0, n_all_yrs) else nselbins[r,y_idx,f]
-        curve = paste(sel_blocks[r,y_idx,f], sel_model[r,y_idx,f], plateau)
-        same_yr[r,,f] = match(curve, curve)
-      } # end if else for whether the curve varies by year
-
-    } # end f loop
-  } # end r loop
-
-  return(same_yr)
-
-} # end function
-
-#' First year with the same size-age transition matrix
-#'
-#' Growth from a constant curve is the same every year. Growth that varies by year or by
-#' cohort keeps every year separate, and matrices given as data are compared.
-#'
-#' @param growth_model Growth form, \code{0} when size at age is given as data.
-#' @param growth_constant Whether the growth model gives every year the same curve.
-#' @param SizeAgeTrans,SizeAgeTrans_fleet Size-age transition matrix
-#'   \code{[n_pop x n_regions x n_yrs x n_seas x n_lens x n_ages x n_sexes]}, and by fleet
-#'   with fleets last. The first is used when the second is \code{NULL}.
-#' @param n_all_yrs Number of years, including any projected years.
-#'
-#' @return Year index of length \code{n_all_yrs}, equal to the year itself where no
-#'   earlier year has the same matrix.
-#'
-#' @keywords internal
-get_key_same_yr = function(growth_model, growth_constant, SizeAgeTrans, SizeAgeTrans_fleet, n_all_yrs) {
-
-  if(growth_model != 0) {
-    if(growth_constant) return(rep(1, n_all_yrs))
-    return(1:n_all_yrs)
-  }
-
-  key = if(is.null(SizeAgeTrans_fleet)) SizeAgeTrans else SizeAgeTrans_fleet
-  same_yr = 1:n_all_yrs
-  if(inherits(key, "advector") || !length(dim(key)) %in% 7:8) return(same_yr) # not data, so nothing to compare
-
-  first_keys = list() # matrices not seen before, and the year each is from
-  first_yrs = NULL
-  for(y in seq_len(dim(key)[3])) {
-    key_y = if(length(dim(key)) == 7) key[,,y,,,,] else key[,,y,,,,,]
-    for(k in rev(seq_along(first_yrs))) { # the latest first, since blocks run together
-      if(identical(key_y, first_keys[[k]])) {
-        same_yr[y] = first_yrs[k]
-        break
-      }
-    } # end k loop
-    if(same_yr[y] == y) {
-      first_yrs = c(first_yrs, y)
-      first_keys[[length(first_yrs)]] = key_y
-    }
-  } # end y loop
-
-  return(same_yr)
-
-} # end function
-
-#' First year with the same selectivity at age from length
-#'
-#' Selectivity at length gives the same selectivity and weight at age in two years when
-#' both the curve and the size-age transition matrix are the same.
-#'
-#' @param key_same_yr Output of \code{\link{get_key_same_yr}}.
-#' @param sel_same_yr,ret_same_yr Output of \code{\link{get_sel_same_yr}} for selectivity,
-#'   and for retention (default = \code{NULL}, none).
-#'
-#' @return Year index, with the dimensions of \code{sel_same_yr}.
-#'
-#' @keywords internal
-get_age_sel_same_yr = function(key_same_yr, sel_same_yr, ret_same_yr = NULL) {
-
-  same_yr = sel_same_yr
-  for(r in seq_len(dim(sel_same_yr)[1])) {
-    for(f in seq_len(dim(sel_same_yr)[3])) {
-      ret_yr = if(is.null(ret_same_yr)) 0 else ret_same_yr[r,,f]
-      both = paste(key_same_yr, sel_same_yr[r,,f], ret_yr)
-      same_yr[r,,f] = match(both, both)
-    } # end f loop
-  } # end r loop
-
-  return(same_yr)
+  return(list(sel = sel, sel_l = sel_l))
 
 } # end function
 

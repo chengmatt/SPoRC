@@ -117,7 +117,7 @@ utils::globalVariables(c(
   "ln_SrvLen_pop_theta", "ln_SrvLen_pop_theta_agg", "ln_SrvLen_theta", "ln_SrvLen_theta_agg",
   "ln_srvsel_bin_devs", "ln_srvsel_devs", "log_F_x", "log_Fmsy", "log_move_diffusion_pars",
   "logit_dmr_devs", "logit_dmr_mean", "lwr", "M_blocks", "M_prior", "map", "map_ln_F_devs",
-  "map_ln_fishsel_bin_devs", "map_ln_fishsel_devs", "map_ln_RecDevs", "map_ln_retsel_bin_devs",
+  "map_ln_fishsel_bin_devs", "map_ln_fishsel_devs", "map_ln_RecDevs", "rec_dev_id", "map_ln_retsel_bin_devs",
   "map_ln_retsel_devs", "map_ln_srvsel_bin_devs", "map_ln_srvsel_devs", "map_logit_dmr_devs",
   "map_move_devs", "MatAA", "max_bias_ramp_fct", "messages_list", "Model", "move_devs", "move_pars",
   "move_expm_nsub", "move_pe_pars", "move_preference_pars", "move_timing", "move_type", "Movement", "Movement_prior",

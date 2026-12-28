@@ -210,6 +210,6 @@ test_that("the prior on the seasonal proportions reads them before their yearly 
 
   # and they come back out of the yearly ones, which the operating model draws from
   expect_equal(dim(rep_on$rec_seas_prop), c(2, n_yrs, n_seas))
-  expect_equal(remove_rec_seas_prop_devs(rep_on$rec_seas_prop, on$par$rec_seas_prop_devs), seas_rec_cfg$props, tolerance = 1e-12)
+  expect_equal(rep_on$base_rec_seas_prop, seas_rec_cfg$props, tolerance = 1e-12)
 
 })

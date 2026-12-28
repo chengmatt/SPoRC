@@ -54,10 +54,6 @@
 #'   total is fished in every season of a year with an observation.
 #' @param catch_aa_seas_agg,catch_aa_pop_seas_agg The same, for catch at age and
 #'   population-specific catch at age (default = \code{NULL}, all by season).
-#' @param fish_same_yr,srv_same_yr First year with the same selectivity and size at age for
-#'   each fishery and survey fleet \code{[n_regions x n_yrs x n_fleets]}, from
-#'   \code{\link{get_age_sel_same_yr}} (default = \code{NULL}, every year is computed). A
-#'   year with an earlier match copies it.
 #' @param fish_sel_zero_ages Ages each fleet does not select (\code{1}) under selectivity by
 #'   length \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, none).
 #'
@@ -74,7 +70,7 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
                           n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets,
                           catch_seas_agg = NULL, catch_pop_seas_agg = NULL,
                           catch_aa_seas_agg = NULL, catch_aa_pop_seas_agg = NULL,
-                          fish_same_yr = NULL, srv_same_yr = NULL, fish_sel_zero_ages = NULL) {
+                          fish_sel_zero_ages = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -106,16 +102,14 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
     WAA_fish = growth_selected_waa_year(WAA_fish, SizeAgeTrans_fish, fish_sel_l, wt_len_pars,
                                         growth_len_mid_vals, fish_waa_selected, y,
                                         n_pop, n_regions, n_seas, n_sexes,
-                                        ret_sel_l = if(ret_selex_type == 1) ret_sel_l else NULL,
-                                        same_yr = fish_same_yr)
+                                        ret_sel_l = if(ret_selex_type == 1) ret_sel_l else NULL)
   }
 
   # read in from state list
   if(growth_model != 0 && derive_waa == 1 && srv_selex_type == 1 && any(srv_waa_selected == 1)) {
     WAA_srv = growth_selected_waa_year(WAA_srv, SizeAgeTrans_srv, srv_sel_l, wt_len_pars,
                                        growth_len_mid_vals, srv_waa_selected, y,
-                                       n_pop, n_regions, n_seas, n_sexes,
-                                       same_yr = srv_same_yr)
+                                       n_pop, n_regions, n_seas, n_sexes)
   }
 
   for(r in 1:n_regions) {
@@ -157,11 +151,7 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
         # get fishing mortality at age
         for(p in 1:n_pop) {
           # the key is the fleet's own when the growth module built it, the shared data key otherwise
-          same_yr = if(is.null(fish_same_yr)) y else fish_same_yr[r,y,f] # first year with the same selectivity and size at age
-          if(same_yr < y) {
-            if(fish_selex_type == 1) fish_sel[p,r,y,seas,,,f] = fish_sel[p,r,same_yr,seas,,,f]
-            if(ret_selex_type == 1) ret_sel[p,r,y,seas,,,f] = ret_sel[p,r,same_yr,seas,,,f]
-          } else if(fish_selex_type == 1 || ret_selex_type == 1) {
+          if(fish_selex_type == 1 || ret_selex_type == 1) {
             for(s in 1:n_sexes) {
               if(is.null(SizeAgeTrans_fish)) {
                 key_f = SizeAgeTrans[p,r,y,seas,,,s]
@@ -405,8 +395,12 @@ get_population_projection <- function(
   if(is.null(naa_re_where)) naa_re_where <- array(1, dim = c(n_pop, n_regions))
   state_cells <- which(naa_re_where == 1, arr.ind = TRUE)
 
-  # recruitment proportions by season in every year
-  rec_seas_prop <- get_rec_seas_prop(rec_seas_prop, n_yrs)
+  # recruitment proportions by season in every year, repeated when they are the same in each
+  if(length(dim(rec_seas_prop)) == 2) {
+    one_year <- rec_seas_prop
+    rec_seas_prop <- array(0, dim = c(n_pop, n_yrs, n_seas))
+    for(y in 1:n_yrs) rec_seas_prop[,y,] <- one_year
+  }
 
   # Stock recruitment prediction - only used when mean recruitment, but penalize the mean recruits to an SR curve
   SR_pred <- array(1, dim = c(n_pop, n_regions, n_yrs))

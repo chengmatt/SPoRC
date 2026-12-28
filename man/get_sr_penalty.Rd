@@ -4,7 +4,7 @@
 \alias{get_sr_penalty}
 \title{Stock-recruitment penalty under mean recruitment}
 \usage{
-get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL)
+get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL, rec_dev_id = NULL)
 }
 \arguments{
 \item{Rec}{Recruitment \code{[n_pop x n_regions x n_years]}.}
@@ -15,6 +15,10 @@ get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL)
 \item{sigma}{Standard deviation of the residual.}
 
 \item{yrs}{Years penalized (default = \code{NULL}, all years).}
+
+\item{rec_dev_id}{Which recruitment deviation each population, region and year has (see
+\code{rec_dev_year_weights}), so a shared deviation is penalized once
+(default = \code{NULL}, none are shared).}
 }
 \value{
 Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside

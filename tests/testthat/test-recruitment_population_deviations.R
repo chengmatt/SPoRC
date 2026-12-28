@@ -117,7 +117,7 @@ test_that("the prior reads the split before the deviations, and the arrays are l
   prior <- -(lgamma(sum(alpha)) - sum(lgamma(alpha)) + sum((alpha - 1) * log(prop)))
   rep_on <- rep_of(on)
   expect_equal(rep_on$jnLL - rep_of(off)$jnLL, prior, tolerance = 1e-8)
-  expect_equal(as.vector(remove_rec_pop_prop_devs(rep_on$rec_pop_prop, on$par$rec_pop_prop_devs)), prop, tolerance = 1e-12)
+  expect_equal(as.vector(rep_on$base_rec_pop_prop), prop, tolerance = 1e-12)
   expect_equal(names(dimnames(quiet(label_dims(rep_on, on$data))$rec_pop_prop)), c("Pop", "Year"))
   expect_equal(names(dimnames(quiet(label_dims(on$par, on$data))$rec_pop_prop_devs)), c("Pop_Par", "Year"))
 

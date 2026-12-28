@@ -292,7 +292,8 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     } else {
       seas_read <- seq_len(data$n_seas)
     }
-    base_rec_seas_prop <- remove_rec_seas_prop_devs(rep$rec_seas_prop, pars$rec_seas_prop_devs) # the prior is on the proportions before any deviations
+    base_rec_seas_prop <- rep$rec_seas_prop
+    if(get_rec_prop_model_name(data$rec_seas_prop_model) != "none") base_rec_seas_prop <- rep$base_rec_seas_prop # the prior is on the proportions before any deviations
     for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
       p <- data$rec_seas_prop_prior$pop[i]
       alpha <- data$rec_seas_prop_prior$alpha[[i]]
@@ -302,7 +303,8 @@ self_test_priors <- function(data, prior_means, pars, rep) {
 
   # recruitment apportionment over populations
   if(isTRUE(data$use_rec_pop_prop_prior == 1)) {
-    base_rec_pop_prop <- remove_rec_pop_prop_devs(rep$rec_pop_prop, pars$rec_pop_prop_devs) # before any deviations
+    base_rec_pop_prop <- rep$rec_pop_prop
+    if(get_rec_prop_model_name(data$rec_pop_prop_model) != "none") base_rec_pop_prop <- rep$base_rec_pop_prop # before any deviations
     data$rec_pop_prop_prior <- dirichlet_mode_at(data$rec_pop_prop_prior, base_rec_pop_prop, prior_jacobian = prior_jacobian)
   }
 
@@ -1527,7 +1529,7 @@ simulation_self_test <- function(
       sigma_rec_seas_prop[,,i] <- exp(tmp_pars$ln_sigma_rec_seas_prop)
       if(rec_seas_prop_model == "ar1") rec_seas_prop_rho[,,i] <- rho_trans(tmp_pars$rec_seas_prop_rho)
       rec_seas_prop_devs_input[,,,i] <- tmp_pars$rec_seas_prop_devs # drawn over, except where fixed
-      rec_seas_prop_input[,,i] <- remove_rec_seas_prop_devs(views$reps[[i]]$rec_seas_prop, tmp_pars$rec_seas_prop_devs) # proportions without the deviations
+      rec_seas_prop_input[,,i] <- views$reps[[i]]$base_rec_seas_prop # proportions without the deviations
     } # end i loop
 
     sim_list$rec_seas_prop_devs_est <- !is.na(data$map_rec_seas_prop_devs) # only estimated deviations are drawn

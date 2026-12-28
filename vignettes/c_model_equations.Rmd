@@ -2514,7 +2514,10 @@ residual enters the objective function as:
 $$\ell\left( \xi_{p,r,y}^{\text{SR}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{SR}}^{2}}\,}\exp\left( - \frac{\left( \xi_{p,r,y}^{\text{SR}} \right)^{2}}{2\sigma_{\text{SR}}^{2}} \right)$$
 
 where $\sigma_{\text{SR}}$ (`sr_pen_sigma`) is fixed, summed over the years in
-`sr_pen_yrs` (by default, every year with a lagged spawning biomass).
+`sr_pen_yrs` (by default, every year with a lagged spawning biomass). When
+populations or regions share a recruitment deviation (`RecDevs_spec`), the
+penalty is averaged over those that share it, so each deviation is penalized
+once.
 
 #### Fishing Mortality Deviations
 

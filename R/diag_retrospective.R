@@ -89,6 +89,9 @@ truncate_yr <- function(j,
   retro_parameters$ln_RecDevs <- peel_year_dim(parameters$ln_RecDevs, 3, n_fitted_rec, n_keep_rec)
   retro_mapping$ln_RecDevs <- peel_map(mapping$ln_RecDevs, parameters$ln_RecDevs, 3, n_fitted_rec, n_keep_rec)
   retro_data$map_ln_RecDevs <- peel_year_dim(data$map_ln_RecDevs, 3, n_fitted_rec, n_keep_rec) # the penalty's map mirror
+  if(!is.null(data$rec_dev_id)) retro_data$rec_dev_id <- peel_year_dim(data$rec_dev_id, 3, n_fitted_rec, n_keep_rec)
+  if(!is.null(data$sr_pen_yrs)) retro_data$sr_pen_yrs <- data$sr_pen_yrs[1:n_keep] # years of the stock-recruitment penalty
+  if(!is.null(data$rec_level_pen_yrs)) retro_data$rec_level_pen_yrs <- data$rec_level_pen_yrs[1:n_keep] # years of the recruitment level penalty
   if(length(data$Wt_Rec) > 1) retro_data$Wt_Rec <- peel_year_dim(data$Wt_Rec, 3, n_fitted_rec, n_keep_rec) # per-deviation weights
 
   # seasonal proportions given by year, and the deviations on them

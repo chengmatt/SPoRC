@@ -540,9 +540,6 @@ get_fishery_observation_model <- function(
 #'   age spread over lengths, \code{1} = the numbers spread over lengths and then selected
 #'   at length, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. \code{1} requires
 #'   \code{srv_selex_type = 1}.
-#' @param srv_same_yr First year with the same selectivity and size at age
-#'   \code{[n_regions x n_yrs x n_srv_fleets]}, from \code{\link{get_age_sel_same_yr}}
-#'   (default = \code{NULL}, every year is computed).
 #' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
 #'   (default = \code{0}). See \code{\link{mat_exp}}.
 #'
@@ -589,7 +586,6 @@ get_survey_observation_model <- function(
   SizeAgeTrans_srv = NULL,
   srv_len_comp_sel = NULL,
   expm_nsub = 0,
-  srv_same_yr = NULL,
   srv_sel_zero_ages = NULL
 ) {
 
@@ -650,15 +646,10 @@ get_survey_observation_model <- function(
             # the survey's own key when the growth module built one, the shared data key otherwise
             key_sf <- function(s) if(is.null(SizeAgeTrans_srv)) SizeAgeTrans[p,r,y,seas,,,s] else SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
             if(srv_selex_type == 1) {
-              same_yr <- if(is.null(srv_same_yr)) y else srv_same_yr[r,y,sf] # first year with the same selectivity and size at age
-              if(same_yr < y) {
-                srv_sel[p,r,y,seas,,,sf] <- srv_sel[p,r,same_yr,seas,,,sf]
-              } else {
-                for(s in 1:n_sexes) {
-                  srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
-                  if(!is.null(srv_sel_zero_ages)) srv_sel[p,r,y,seas,which(srv_sel_zero_ages[,sf] == 1),s,sf] <- 0 # ages the survey does not select
-                } # end s loop
-              }
+              for(s in 1:n_sexes) {
+                srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
+                if(!is.null(srv_sel_zero_ages)) srv_sel[p,r,y,seas,which(srv_sel_zero_ages[,sf] == 1),s,sf] <- 0 # ages the survey does not select
+              } # end s loop
             }
 
             if(move_timing == 2) {

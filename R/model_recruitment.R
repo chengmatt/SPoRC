@@ -23,69 +23,22 @@ get_settle_scale <- function(natmort_rec, seasdur, rec_settle_frac) {
   return(exp(natmort_rec * seasdur * rec_settle_frac))
 } # end function
 
-#' Seasonal proportions of recruitment in every year
+#' Put one year's deviations on proportions of recruitment
 #'
-#' Seasonal proportions in each year, from the proportions by season and their deviations.
-#' Each proportion is multiplied by \eqn{\exp(\epsilon)}, with no deviation for the first
-#' season, and the products are divided by their sum. A season with no recruits stays at zero.
+#' Used for the proportions by season and by population. Each proportion is multiplied by
+#' \eqn{\exp(\epsilon)}, with no deviation for the first, and the products are divided by their
+#' sum. A proportion of zero stays at zero.
 #'
-#' @param rec_seas_prop Seasonal proportions \code{[n_pop x n_seas]}, or already by year
-#'   \code{[n_pop x n_yrs x n_seas]}.
-#' @param n_yrs Number of years.
-#' @param rec_seas_prop_devs Deviations \code{[n_pop x n_yrs x (n_seas - 1)]}, for seasons
-#'   after the first (default = \code{NULL}, the same proportions in every year).
+#' @param prop Proportions before the deviations, which sum to one.
+#' @param devs Deviations of the year, for every proportion after the first.
 #'
-#' @return Seasonal proportions \code{[n_pop x n_yrs x n_seas]}.
+#' @return Proportions of the year, with the length of \code{prop}.
 #'
 #' @keywords internal
-get_rec_seas_prop <- function(rec_seas_prop, n_yrs, rec_seas_prop_devs = NULL) {
-
+add_rec_prop_devs <- function(prop, devs) {
   "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  if(length(dim(rec_seas_prop)) == 3) return(rec_seas_prop) # already by year
-
-  n_pop <- dim(rec_seas_prop)[1]
-  n_seas <- dim(rec_seas_prop)[2]
-  prop_by_yr <- array(0, dim = c(n_pop, n_yrs, n_seas))
-
-  for(p in 1:n_pop) {
-    for(y in 1:n_yrs) {
-      if(is.null(rec_seas_prop_devs)) {
-        prop_by_yr[p,y,] <- rec_seas_prop[p,]
-      } else {
-        tmp_prop <- rec_seas_prop[p,] * exp(c(0, rec_seas_prop_devs[p,y,]))
-        prop_by_yr[p,y,] <- tmp_prop / sum(tmp_prop)
-      }
-    } # end y loop
-  } # end p loop
-
-  return(prop_by_yr)
-
-} # end function
-
-#' Seasonal proportions of recruitment before their yearly deviations
-#'
-#' Takes the deviations of the first year back out of that year's proportions, which gives
-#' the proportions every year deviates from.
-#'
-#' @param rec_seas_prop Seasonal proportions \code{[n_pop x n_yrs x n_seas]}, or
-#'   \code{[n_pop x n_seas]} when they are the same in every year.
-#' @param rec_seas_prop_devs Deviations \code{[n_pop x n_yrs x (n_seas - 1)]}, or
-#'   \code{NULL} when there are none.
-#'
-#' @return Seasonal proportions \code{[n_pop x n_seas]}.
-#'
-#' @keywords internal
-remove_rec_seas_prop_devs <- function(rec_seas_prop, rec_seas_prop_devs) {
-  if(length(dim(rec_seas_prop)) == 2) return(rec_seas_prop) # the same in every year
-  n_pop <- dim(rec_seas_prop)[1]
-  base_prop <- array(0, dim = c(n_pop, dim(rec_seas_prop)[3]))
-  for(p in 1:n_pop) {
-    tmp_prop <- rec_seas_prop[p,1,] * exp(-c(0, rec_seas_prop_devs[p,1,]))
-    base_prop[p,] <- tmp_prop / sum(tmp_prop)
-  } # end p loop
-  return(base_prop)
+  tmp_prop <- prop * exp(c(0, devs))
+  return(tmp_prop / sum(tmp_prop))
 } # end function
 
 #' Seasonal proportions of recruitment averaged over some years
@@ -103,75 +56,6 @@ avg_rec_seas_prop <- function(rec_seas_prop, yrs) {
   avg_prop <- avg_over_years(rec_seas_prop, 2, yrs)
   dim(avg_prop) <- prop_dim[c(1, 3)]
   return(avg_prop)
-} # end function
-
-#' Proportions of the recruits by population in every year
-#'
-#' Population proportions in each year, from the proportions and their deviations. Each
-#' proportion is multiplied by \eqn{\exp(\epsilon)}, with no deviation for the first
-#' population, and the products are divided by their sum.
-#'
-#' @param rec_pop_prop Proportion of the recruits in each population \code{[n_pop]}.
-#' @param rec_pop_prop_devs Deviations \code{[(n_pop - 1) x n_yrs]}, for populations after
-#'   the first.
-#'
-#' @return Population proportions \code{[n_pop x n_yrs]}.
-#'
-#' @keywords internal
-get_rec_pop_prop <- function(rec_pop_prop, rec_pop_prop_devs) {
-
-  "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  n_pop <- length(rec_pop_prop)
-  n_yrs <- dim(rec_pop_prop_devs)[2]
-  prop_by_yr <- array(0, dim = c(n_pop, n_yrs))
-
-  for(y in 1:n_yrs) {
-    tmp_prop <- rec_pop_prop * exp(c(0, rec_pop_prop_devs[,y]))
-    prop_by_yr[,y] <- tmp_prop / sum(tmp_prop)
-  } # end y loop
-
-  return(prop_by_yr)
-
-} # end function
-
-#' Proportions of the recruits by population before their yearly deviations
-#'
-#' Takes the deviations of the first year back out of that year's proportions, which gives
-#' the proportions every year deviates from.
-#'
-#' @param rec_pop_prop Population proportions \code{[n_pop x n_yrs]}, or \code{[n_pop]}
-#'   when they are the same in every year.
-#' @param rec_pop_prop_devs Deviations \code{[(n_pop - 1) x n_yrs]}, or \code{NULL} when
-#'   there are none.
-#'
-#' @return Population proportions \code{[n_pop]}.
-#'
-#' @keywords internal
-remove_rec_pop_prop_devs <- function(rec_pop_prop, rec_pop_prop_devs) {
-  if(length(dim(rec_pop_prop)) != 2) return(rec_pop_prop) # the same in every year
-  tmp_prop <- rec_pop_prop[,1] * exp(-c(0, rec_pop_prop_devs[,1]))
-  return(tmp_prop / sum(tmp_prop))
-} # end function
-
-#' Virgin recruitment split over populations by their mean proportions in some years
-#'
-#' The stock-recruitment curve keeps the proportions without deviations, and this is what
-#' splits its recruits over populations at equilibrium.
-#'
-#' @param R0 Virgin recruitment \code{[n_pop]}.
-#' @param rec_pop_prop Population proportions \code{[n_pop x n_yrs]}, or \code{[n_pop]}
-#'   when they are the same in every year, which returns \code{R0}.
-#' @param yrs Years to average over.
-#'
-#' @return Virgin recruitment \code{[n_pop]}, with the same total.
-#'
-#' @keywords internal
-split_R0_by_pop <- function(R0, rec_pop_prop, yrs) {
-  if(length(dim(rec_pop_prop)) != 2) return(R0) # the same in every year
-  avg_prop <- as.vector(avg_over_years(rec_pop_prop, 2, yrs))
-  return(sum(R0) * avg_prop)
 } # end function
 
 #' Spawning biomass per recruit, by origin and destination region

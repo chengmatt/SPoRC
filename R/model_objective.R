@@ -497,27 +497,6 @@ SPoRC_rtmb = function(pars, data) {
   srv_sel = tmp_srv_sel$sel
   srv_sel_l = tmp_srv_sel$sel_l
 
-  ### Repeated Years ---------------------------------------------------------
-  # first year with the same selectivity and size at age, so length-based selectivity and weight at age
-  # are computed once and copied to the years that repeat them
-  fish_same_yr = srv_same_yr = NULL
-  if(fish_selex_type == 1 || ret_selex_type == 1 || srv_selex_type == 1) {
-
-    # the same rule Get_Growth uses for years that share one curve
-    growth_constant = growth_model != 0 && !use_cohort_growth && !any(growth_tv_model > 0) &&
-      !(growth_semipar > 0 && !is.null(ln_growth_semipar_devs))
-
-    fish_same_yr = get_age_sel_same_yr(
-      key_same_yr = get_key_same_yr(growth_model, growth_constant, SizeAgeTrans, SizeAgeTrans_fish, n_yrs + n_proj_yrs_devs),
-      sel_same_yr = tmp_fish_sel$same_yr,
-      ret_same_yr = if(ret_selex_type == 1) tmp_ret_sel$same_yr else NULL
-    )
-    srv_same_yr = get_age_sel_same_yr(
-      key_same_yr = get_key_same_yr(growth_model, growth_constant, SizeAgeTrans, SizeAgeTrans_srv, n_yrs + n_proj_yrs_devs),
-      sel_same_yr = tmp_srv_sel$same_yr
-    )
-  } # end if any selectivity is by length
-
   ## Recruitment Transformations and Bias Ramp (Methot and Taylor) -----------
   ### Recruitment Parameters -------------------------------------------------
   # Mean or virgin recruitment area proportions
@@ -561,7 +540,12 @@ SPoRC_rtmb = function(pars, data) {
   # Seasonal proportions in every year, given by year or from the deviations on the ones above
   base_rec_seas_prop = rec_seas_prop # before any deviations, which its prior reads
   if(seas_prop_by_yr) rec_seas_prop = fixed_rec_seas_prop
-  if(rec_seas_prop_model > 1) rec_seas_prop = get_rec_seas_prop(rec_seas_prop = rec_seas_prop, n_yrs = n_yrs, rec_seas_prop_devs = rec_seas_prop_devs)
+  if(rec_seas_prop_model > 1) {
+    rec_seas_prop = array(0, dim = c(n_pop, n_yrs, n_seas))
+    for(p in 1:n_pop) {
+      for(y in 1:n_yrs) rec_seas_prop[p,y,] = add_rec_prop_devs(prop = base_rec_seas_prop[p,], devs = rec_seas_prop_devs[p,y,])
+    } # end p loop
+  }
 
   # Global recruitment
   R0_r = array(0, dim = c(n_pop, n_regions)) # container
@@ -585,7 +569,8 @@ SPoRC_rtmb = function(pars, data) {
   base_rec_pop_prop = rec_pop_prop # before any deviations, which R0, the stock-recruit curve and its prior read
   rec_pop_scale = NULL # each year's proportion relative to that
   if(rec_pop_prop_model > 1) {
-    rec_pop_prop = get_rec_pop_prop(rec_pop_prop = base_rec_pop_prop, rec_pop_prop_devs = rec_pop_prop_devs)
+    rec_pop_prop = array(0, dim = c(n_pop, n_yrs))
+    for(y in 1:n_yrs) rec_pop_prop[,y] = add_rec_prop_devs(prop = base_rec_pop_prop, devs = rec_pop_prop_devs[,y])
     rec_pop_scale = rec_pop_prop / as.vector(base_rec_pop_prop)
   }
 
@@ -705,8 +690,6 @@ SPoRC_rtmb = function(pars, data) {
     catch_pop_seas_agg = Catch_pop_seas_Type,
     catch_aa_seas_agg = CatchAA_seas_Type,
     catch_aa_pop_seas_agg = CatchAA_pop_seas_Type,
-    fish_same_yr = fish_same_yr,
-    srv_same_yr = srv_same_yr,
     fish_sel_zero_ages = fish_sel_zero_ages,
     ln_F_mean = ln_F_mean,
     ln_F_devs = ln_F_devs,
@@ -1294,7 +1277,7 @@ SPoRC_rtmb = function(pars, data) {
       WAA_disc = growth_selected_waa_year(WAA_disc, SizeAgeTrans_fish, fish_sel_l, wt_len_pars,
                                           growth_len_mid_vals, fish_waa_selected, y,
                                           n_pop, n_regions, n_seas, n_sexes,
-                                          ret_sel_l = ret_sel_l, discarded = TRUE, same_yr = fish_same_yr)
+                                          ret_sel_l = ret_sel_l, discarded = TRUE)
     } # end y loop
     RTMB::REPORT(WAA_disc)
   }
@@ -1385,7 +1368,6 @@ SPoRC_rtmb = function(pars, data) {
     SizeAgeTrans = SizeAgeTrans,
     SizeAgeTrans_srv = SizeAgeTrans_srv,
     srv_len_comp_sel = srv_len_comp_sel,
-    srv_same_yr = srv_same_yr,
     NAA = NAA,
     ZAA = ZAA,
     t_srv = t_srv,
@@ -3250,7 +3232,8 @@ SPoRC_rtmb = function(pars, data) {
   SR_pen_nLL = array(0, dim = dim(Rec))
   if(sr_penalty > 0) {
     SR_pen_nLL = get_sr_penalty(Rec, SR_pred, exp(ln_sigma_sr_pen),
-                                if(all(sr_pen_yrs == 1)) NULL else which(sr_pen_yrs == 1))
+                                if(all(sr_pen_yrs == 1)) NULL else which(sr_pen_yrs == 1),
+                                rec_dev_id = rec_dev_id)
   }
 
   ### Growth (Process Error) -------------------------------------------------
@@ -3660,7 +3643,9 @@ SPoRC_rtmb = function(pars, data) {
   RTMB::REPORT(sexratio)
   RTMB::REPORT(rec_region_prop)
   RTMB::REPORT(rec_seas_prop)
+  RTMB::REPORT(base_rec_seas_prop)
   RTMB::REPORT(rec_pop_prop)
+  RTMB::REPORT(base_rec_pop_prop)
   RTMB::REPORT(stray_rate)
   RTMB::REPORT(h_trans)
   RTMB::REPORT(NAA)

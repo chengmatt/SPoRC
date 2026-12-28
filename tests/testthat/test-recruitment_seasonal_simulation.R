@@ -123,8 +123,14 @@ test_that("a joint self test draws the deviations around the proportions the fit
   # the yearly proportions in the operating model are the ones without deviations, moved by its own draws
   expect_equal(dim(om$rec_seas_prop)[2:4], c(dim(om$rec_seas_prop_devs)[2], seas_rec_cfg$n_seas, n_sims))
   for(sim in 1:n_sims) {
-    base_prop <- remove_rec_seas_prop_devs(om$rec_seas_prop[,,,sim], om$rec_seas_prop_devs[,,,sim])
-    expect_equal(base_prop, seas_rec_cfg$props, tolerance = 1e-10)
+    by_hand <- array(0, dim = dim(om$rec_seas_prop)[1:3])
+    for(p in 1:2) {
+      for(y in seq_len(dim(by_hand)[2])) {
+        by_hand[p,y,] <- seas_rec_cfg$props[p,] * exp(c(0, om$rec_seas_prop_devs[p,y,,sim]))
+        by_hand[p,y,] <- by_hand[p,y,] / sum(by_hand[p,y,])
+      } # end y loop
+    } # end p loop
+    expect_equal(om$rec_seas_prop[,,,sim], by_hand, tolerance = 1e-10)
   } # end sim loop
   expect_gt(stats::sd(om$rec_seas_prop_devs[,1:n_yrs,,] - rep(om$rec_seas_prop_devs[,1:n_yrs,,1], n_sims)), 0.1) # and differ by replicate
 

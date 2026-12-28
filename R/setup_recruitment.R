@@ -1141,6 +1141,7 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
   # are estimated. a deviation mapped off by hand after setup is neither estimated nor penalized
   input_list$data$map_ln_RecDevs <- array(as.numeric(input_list$map$ln_RecDevs),
                                           dim = dim(input_list$par$ln_RecDevs))
+  input_list$data$rec_dev_id <- input_list$data$map_ln_RecDevs # which deviations are shared, for the stock-recruitment penalty
 
   # the first years can belong to the initial condition rather than to the recruitment process.
   # dropping them from the mirror alone leaves them estimated but takes their penalty away

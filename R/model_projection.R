@@ -42,7 +42,7 @@ hcr_threshold <- function(x, frp, brp, alpha = 0.05) {
 #' @param yr_dim Which dimension of \code{x} is years.
 #' @param yrs Years averaged over, as positions along \code{yr_dim}.
 #' @return Array with the same dimensions as \code{x}, with the year dimension kept at
-#'   length one so that \code{repeat_proj_years} can repeat it over the projection years.
+#'   length one.
 #' @keywords internal
 #' @noRd
 avg_over_years <- function(x, yr_dim, yrs) {
@@ -67,37 +67,6 @@ avg_over_years <- function(x, yr_dim, yrs) {
 } # end function
 
 
-#' Repeat one year's values over the projection years
-#'
-#' Fills every projection year with the same values, from \code{avg_over_years} or the
-#' terminal year.
-#'
-#' @param one_yr Array whose year dimension has length one.
-#' @param yr_dim Which dimension is years.
-#' @param n_proj_yrs Number of projection years.
-#' @return Array with the same dimensions as \code{one_yr}, with \code{n_proj_yrs} years.
-#' @keywords internal
-#' @noRd
-repeat_proj_years <- function(one_yr, yr_dim, n_proj_yrs) {
-
-  "[<-" <- RTMB::ADoverload("[<-") # so model quantities can be written into the plain array below
-
-  # one_yr's shape with the year dim stretched to the projection years
-  out_dim <- dim(one_yr)
-  out_dim[yr_dim] <- n_proj_yrs
-  out <- array(0, dim = out_dim)
-
-  # write one_yr into each projection year in turn, every other dim whole
-  proj_year <- slice.index(out, yr_dim) # the projection year each cell is in
-  for(y in 1:n_proj_yrs) {
-    out[proj_year == y] <- one_yr
-  } # end y loop
-
-  return(out)
-
-} # end function
-
-
 #' Recent average over the projection years
 #'
 #' Projection year 1 is the terminal year again, so it keeps that year's own values. The
@@ -115,9 +84,19 @@ average_proj_years <- function(x, yr_dim, avg_yrs, n_yrs, n_proj_yrs) {
 
   "[<-" <- RTMB::ADoverload("[<-") # so model quantities can be written into the plain array below
 
-  # recent average in every projection year, then the terminal year's own values in year 1
-  out <- repeat_proj_years(avg_over_years(x, yr_dim, avg_yrs), yr_dim, n_proj_yrs)
-  out[slice.index(out, yr_dim) == 1] <- avg_over_years(x, yr_dim, n_yrs)
+  terminal <- avg_over_years(x, yr_dim, n_yrs)
+  recent_avg <- avg_over_years(x, yr_dim, avg_yrs)
+
+  # x's shape with the year dim set to the projection years
+  out_dim <- dim(x)
+  out_dim[yr_dim] <- n_proj_yrs
+  out <- array(0, dim = out_dim)
+
+  # write each projection year in turn, every other dim whole
+  proj_year <- slice.index(out, yr_dim) # the projection year each cell is in
+  for(y in 1:n_proj_yrs) {
+    out[proj_year == y] <- if(y == 1) terminal else recent_avg
+  } # end y loop
 
   return(out)
 
@@ -262,17 +241,18 @@ get_proj_sel_at_age = function(sel, sel_l, yrs, SizeAgeTrans, SizeAgeTrans_fleet
 #'   projected years.
 #' @param wt_len_pars,growth_len_mid_vals Weight-length parameters and length bin midpoints.
 #' @param fish_sel_zero_ages,srv_sel_zero_ages Ages each fleet does not select (\code{1})
-#'   under selectivity by length \code{[n_ages x n_fleets]} (default = \code{NULL}, none).
+#'   under selectivity by length \code{[n_ages x n_fleets]} (default = \code{NULL}, none). The
+#'   other survey arguments also default to no survey, as in a projection.
 #'
 #' @return A list with \code{fish_sel}, \code{ret_sel}, \code{srv_sel}, \code{WAA_fish} and
 #'   \code{WAA_srv}, with the projected years filled in.
 #' @keywords internal
 #' @noRd
 get_proj_sel_and_waa <- function(n_yrs, n_proj_yrs_devs, n_pop, n_regions, n_seas, n_sexes,
-                                 fish_sel, ret_sel, srv_sel, fish_sel_l, ret_sel_l, srv_sel_l,
-                                 fish_selex_type, ret_selex_type, srv_selex_type,
-                                 SizeAgeTrans, SizeAgeTrans_fish, SizeAgeTrans_srv,
-                                 WAA_fish, WAA_srv, fish_waa_selected, srv_waa_selected,
+                                 fish_sel, ret_sel, srv_sel = NULL, fish_sel_l, ret_sel_l, srv_sel_l = NULL,
+                                 fish_selex_type, ret_selex_type, srv_selex_type = 0,
+                                 SizeAgeTrans = NULL, SizeAgeTrans_fish, SizeAgeTrans_srv = NULL,
+                                 WAA_fish, WAA_srv = NULL, fish_waa_selected, srv_waa_selected = 0,
                                  has_growth_waa, wt_len_pars, growth_len_mid_vals,
                                  fish_sel_zero_ages = NULL, srv_sel_zero_ages = NULL) {
 
@@ -407,18 +387,11 @@ get_proj_cohort_growth <- function(n_yrs, n_proj_yrs, n_fish_fleets, n_srv_fleet
       n_sexes = growth_args$n_sexes,
       fish_sel = fish_sel,
       ret_sel = ret_sel,
-      srv_sel = NULL, # a projection has no survey
-      fish_sel_l = fish_sel_l,
+      fish_sel_l = fish_sel_l, # no survey arguments, as a projection has none
       ret_sel_l = ret_sel_l,
-      srv_sel_l = NULL,
       fish_selex_type = fish_selex_type,
       ret_selex_type = ret_selex_type,
-      srv_selex_type = 0,
-      SizeAgeTrans = NULL,
-      SizeAgeTrans_srv = NULL,
-      WAA_srv = NULL,
       fish_waa_selected = fish_waa_selected,
-      srv_waa_selected = 0,
       fish_sel_zero_ages = fish_sel_zero_ages,
       has_growth_waa = growth_args$derive_waa == 1,
       wt_len_pars = growth_args$wt_len_pars,
@@ -557,28 +530,30 @@ get_proj_rec_dev_center <- function(bias_ramp, dsem_margvar_grid, rec_yrs, data,
       past_fit <- which(link_year > n_yrs)
       past_fit_row <- data$dsem_link_row[[s]][past_fit]
 
-      # variance left in the projected years once every fitted year is known, and when nothing is
+      # this series' variance when nothing is known, once every fitted year is known, and as the fit has it
       is_known <- as.vector(data$dsem_x_known) | rep(seq_len(n_grid_yrs) < min(past_fit_row), times = n_series)
-      var_ahead <- get_dsem_margvar(pars$dsem_beta, pars$ln_dsem_sd, x_grid, data$dsem_model, data$dsem_cells, is_known)
-      var_total <- get_dsem_margvar(pars$dsem_beta, pars$ln_dsem_sd, x_grid, data$dsem_model, data$dsem_cells, rep(FALSE, length(is_known)))
+      var_total <- get_dsem_margvar(pars$dsem_beta, pars$ln_dsem_sd, x_grid, data$dsem_model, data$dsem_cells, rep(FALSE, length(is_known)))[,grid_col]
+      var_ahead <- get_dsem_margvar(pars$dsem_beta, pars$ln_dsem_sd, x_grid, data$dsem_model, data$dsem_cells, is_known)[,grid_col]
+      var_fit <- dsem_margvar_grid[,grid_col]
 
       # mean recruitment over R0 that the arrows expect in the fitted years, on the log scale
-      center_fit <- if(is_corrected) -0.5 * dsem_margvar_grid[rec_yrs,grid_col] else rep(0, length(rec_yrs))
-      mean_above_R0 <- log(mean(exp(center_fit + 0.5 * var_total[rec_yrs,grid_col])))
+      center_fit <- if(is_corrected) -0.5 * var_fit[rec_yrs] else rep(0, length(rec_yrs))
+      mean_above_R0 <- log(mean(exp(center_fit + 0.5 * var_total[rec_yrs])))
 
       # a random walk has no mean to return to, and a curve gives its own mean, so both use what the arrows expect
       as_expected <- on_curve || has_dsem_walk(data$dsem_model, grid_col)
 
       for(i in seq_along(past_fit)) {
-        k <- link_year[past_fit[i]] - n_yrs
+        k <- link_year[past_fit[i]] - n_yrs # years past the fit
+        grid_row <- past_fit_row[i]
         if(as_expected) {
-          if(is_corrected) center[p,r,k] <- -0.5 * var_ahead[past_fit_row[i],grid_col]
+          if(is_corrected) center[p,r,k] <- -0.5 * var_ahead[grid_row]
           fit_center[p,r,k] <- 0
           known[p,r,k] <- 1
-        } else if(ad_value(var_total[past_fit_row[i],grid_col]) > 0) {
-          if(is_corrected) center[p,r,k] <- -0.5 * dsem_margvar_grid[past_fit_row[i],grid_col]
-          fit_center[p,r,k] <- mean_above_R0 - 0.5 * var_total[past_fit_row[i],grid_col]
-          known[p,r,k] <- 1 - var_ahead[past_fit_row[i],grid_col] / var_total[past_fit_row[i],grid_col]
+        } else if(ad_value(var_total[grid_row]) > 0) {
+          if(is_corrected) center[p,r,k] <- -0.5 * var_fit[grid_row]
+          fit_center[p,r,k] <- mean_above_R0 - 0.5 * var_total[grid_row]
+          known[p,r,k] <- 1 - var_ahead[grid_row] / var_total[grid_row]
         }
       } # end i loop
 
@@ -655,8 +630,7 @@ get_proj_rec_devs <- function(rec_opt, n_proj_yrs, rec_yrs, Rec, bias_ramp, dsem
   if(is.null(bias_ramp)) bias_ramp <- rep(1, dim(ln_RecDevs)[3])
   if(rec_opt == 1) dev_center <- get_proj_rec_dev_center(bias_ramp, dsem_margvar_grid, rec_yrs, data, pars, on_curve)
 
-  # mean recruitment over the terminal year's, of all populations together when their split changes by year
-  all_mean_over_terminal <- if(is.null(rec_pop_scale)) NULL else sum(Rec[,,rec_yrs]) / length(rec_yrs) / sum(Rec[,,n_yrs])
+  k <- 1:(n_proj_yrs - 1) # years past the fit
 
   for(p in 1:data$n_pop) {
     for(r in 1:data$n_regions) {
@@ -665,20 +639,19 @@ get_proj_rec_devs <- function(rec_opt, n_proj_yrs, rec_yrs, Rec, bias_ramp, dsem
       if(ad_value(mean_rec) == 0) next # no recruits in this region
       terminal_dev <- if(n_yrs <= dim(ln_RecDevs)[3]) ln_RecDevs[p,r,n_yrs] else 0 # zero when that year has none
 
-      for(k in 1:(n_proj_yrs - 1)) {
+      # the fit's projected deviations
+      if(rec_opt == 1) {
 
-        # the fit's projected deviations
-        if(rec_opt == 1) {
-          mean_over_terminal <- if(is.null(rec_pop_scale)) mean_rec / Rec[p,r,n_yrs] else all_mean_over_terminal
-          mean_above_R0 <- if(on_curve) 0 else log(mean_over_terminal) + terminal_dev
-          mean_above_center <- mean_above_R0 - dev_center$fit_center[p,r,k]
-          rec_devs[p,r,k + 1] <- rec_devs[p,r,k + 1] * exp(ln_RecDevs[p,r,n_yrs + k] - dev_center$center[p,r,k] - dev_center$known[p,r,k] * mean_above_center)
-        }
+        # mean recruitment over the terminal year's, of all populations together when their split changes by year
+        mean_over_terminal <- if(is.null(rec_pop_scale)) mean_rec / Rec[p,r,n_yrs] else sum(Rec[,,rec_yrs]) / length(rec_yrs) / sum(Rec[,,n_yrs])
+        mean_above_R0 <- if(on_curve) 0 else log(mean_over_terminal) + terminal_dev
+        mean_above_center <- mean_above_R0 - dev_center$fit_center[p,r,k]
+        rec_devs[p,r,k + 1] <- rec_devs[p,r,k + 1] * exp(ln_RecDevs[p,r,n_yrs + k] - dev_center$center[p,r,k] - dev_center$known[p,r,k] * mean_above_center)
 
-        # the terminal year's recruitment, or its deviation from the curve
-        if(rec_opt == 3) rec_devs[p,r,k + 1] <- if(on_curve) rec_devs[p,r,k + 1] * exp(terminal_dev) else Rec[p,r,n_yrs] / mean_rec
+      }
 
-      } # end k loop
+      # the terminal year's recruitment, or its deviation from the curve
+      if(rec_opt == 3) rec_devs[p,r,k + 1] <- if(on_curve) rec_devs[p,r,k + 1] * exp(terminal_dev) else Rec[p,r,n_yrs] / mean_rec
 
     } # end r loop
   } # end p loop
@@ -855,27 +828,21 @@ get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f
   refpts <- NULL
   if(proj_f_opt == 4) {
 
-    # the female share of recruits the reference points start from, the model's own unless one was given, so an
-    # estimated sex ratio and its uncertainty reach them. a one-sex model halves its spawning biomass, so 0.5
-    sex_ratio_f <- proj_sex_ratio_f
-    if(is.null(sex_ratio_f)) {
-      if(n_sexes == 2) {
-        sex_ratio_f <- avg_over_years(sexratio[,,,1,drop = FALSE], 3, avg_yrs) # [p, r, 1, 1]
-        dim(sex_ratio_f) <- c(n_pop, n_regions)
-      } else {
-        sex_ratio_f <- array(0.5, dim = c(n_pop, n_regions))
-      }
+    # the model's own female share of recruits over the terminal years, 0.5 in a one-sex model, which halves its
+    # spawning biomass. the reference points use it unless one was given, so its uncertainty reaches them
+    sex_ratio_avg <- array(0.5, dim = c(n_pop, n_regions))
+    if(n_sexes == 2) {
+      sex_ratio_avg <- avg_over_years(sexratio[,,,1,drop = FALSE], 3, avg_yrs) # [p, r, 1, 1]
+      dim(sex_ratio_avg) <- c(n_pop, n_regions)
     }
+    sex_ratio_f <- if(is.null(proj_sex_ratio_f)) sex_ratio_avg else proj_sex_ratio_f
 
     # and in the year of the stock-recruitment curve
     sex_ratio_curve <- sex_ratio_f
     if(n_sexes == 2) {
-      sex_ratio_avg <- avg_over_years(sexratio[,,,1,drop = FALSE], 3, avg_yrs)
-      for(r in 1:n_regions) {
-        for(p in 1:n_pop) {
-          sex_ratio_curve[p,r] <- sex_ratio_f[p,r] * sexratio[p,r,SR_ref_yr,1] / sex_ratio_avg[p,r,1,1]
-        } # end p loop
-      } # end r loop
+      sex_ratio_ref <- sexratio[,,SR_ref_yr,1,drop = FALSE]
+      dim(sex_ratio_ref) <- c(n_pop, n_regions)
+      sex_ratio_curve <- sex_ratio_f * sex_ratio_ref / sex_ratio_avg
     }
 
     refpts <- get_refpts_tape(refpt_type = proj_refpt_type, refpt_what = proj_refpt_what, SPR_x = proj_spr_x,
@@ -904,47 +871,27 @@ get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f
   last_fished <- get_F_split(Fmort, dmr = dmr) # split of F and discard mortality by region, season and fleet
   recruitment <- Rec[,,proj_calc_rec_yrs,drop = FALSE] # the years mean recruitment is taken over
 
+  # an array over the projection years, averaged over the terminal years (1) or from the years the fit projected (2)
+  proj_years <- function(x, yr_dim, opt = 1) {
+    if(opt == 1) return(average_proj_years(x, yr_dim, avg_yrs, n_yrs, proj_n_yrs))
+    return(extended_proj_years(x, yr_dim, n_yrs, proj_n_yrs))
+  }
+
   # demographics over the projection years. growth followed by cohort fills its years in as the projection reaches them
-  if(proj_growth_opt == 1 || !is.null(cohort_growth)) {
-    WAA_p <- average_proj_years(WAA, 3, avg_yrs, n_yrs, proj_n_yrs)
-  } else {
-    WAA_p <- extended_proj_years(WAA, 3, n_yrs, proj_n_yrs)
-  }
-  if(proj_growth_opt == 1 || !is.null(cohort_growth)) {
-    WAA_fish_p <- average_proj_years(WAA_fish, 3, avg_yrs, n_yrs, proj_n_yrs)
-  } else {
-    WAA_fish_p <- extended_proj_years(WAA_fish, 3, n_yrs, proj_n_yrs)
-  }
-  MatAA_p <- average_proj_years(MatAA, 3, avg_yrs, n_yrs, proj_n_yrs)
-  natmort_p <- average_proj_years(natmort, 3, avg_yrs, n_yrs, proj_n_yrs)
-  sexratio_p <- average_proj_years(sexratio, 3, avg_yrs, n_yrs, proj_n_yrs)
-  stray_rate_p <- average_proj_years(stray_rate, 2, avg_yrs, n_yrs, proj_n_yrs)
-  sgl_seas_p <- average_proj_years(sgl_seas_spawning_movement, 4, avg_yrs, n_yrs, proj_n_yrs)
-  if(proj_sel_opt == 1) {
-    fish_sel_p <- average_proj_years(fish_sel, 3, avg_yrs, n_yrs, proj_n_yrs)
-  } else {
-    fish_sel_p <- extended_proj_years(fish_sel, 3, n_yrs, proj_n_yrs)
-  }
-  if(proj_sel_opt == 1) {
-    ret_sel_p <- average_proj_years(ret_sel, 3, avg_yrs, n_yrs, proj_n_yrs)
-  } else {
-    ret_sel_p <- extended_proj_years(ret_sel, 3, n_yrs, proj_n_yrs)
-  }
-  if(proj_move_opt == 1) {
-    Movement_p <- average_proj_years(Movement, 4, avg_yrs, n_yrs, proj_n_yrs)
-  } else {
-    Movement_p <- extended_proj_years(Movement, 4, n_yrs, proj_n_yrs)
-  }
-  Mrate_p <- NULL
-  if(move_timing == 2) Mrate_p <- if(proj_move_opt == 1) average_proj_years(Mrate, 4, avg_yrs, n_yrs, proj_n_yrs) else extended_proj_years(Mrate, 4, n_yrs, proj_n_yrs)
+  growth_opt <- if(is.null(cohort_growth)) proj_growth_opt else 1
+  WAA_p <- proj_years(WAA, 3, growth_opt)
+  WAA_fish_p <- proj_years(WAA_fish, 3, growth_opt)
+  MatAA_p <- proj_years(MatAA, 3)
+  natmort_p <- proj_years(natmort, 3)
+  sexratio_p <- proj_years(sexratio, 3)
+  stray_rate_p <- proj_years(stray_rate, 2)
+  sgl_seas_p <- proj_years(sgl_seas_spawning_movement, 4)
+  fish_sel_p <- proj_years(fish_sel, 3, proj_sel_opt)
+  ret_sel_p <- proj_years(ret_sel, 3, proj_sel_opt)
+  Movement_p <- proj_years(Movement, 4, proj_move_opt)
+  Mrate_p <- if(move_timing == 2) proj_years(Mrate, 4, proj_move_opt) else NULL
   Mrate_step_p <- NULL # each step's rates the same way, if seasons are split into steps
-  if(move_timing == 2 && !is.null(move_steps)) {
-    if(proj_move_opt == 1) {
-      Mrate_step_p <- average_proj_years(move_steps$Mrate, 4, avg_yrs, n_yrs, proj_n_yrs)
-    } else {
-      Mrate_step_p <- extended_proj_years(move_steps$Mrate, 4, n_yrs, proj_n_yrs)
-    }
-  }
+  if(move_timing == 2 && !is.null(move_steps)) Mrate_step_p <- proj_years(move_steps$Mrate, 4, proj_move_opt)
 
   # the model's stock-recruitment curve. unfished spawning biomass per recruit is taken at the fit's reference year
   srr_opt <- NULL
@@ -993,7 +940,7 @@ get_internal_projection <- function(proj_n_yrs, proj_f_opt, proj_f_input, proj_f
       } # end seas loop
     } # end r loop
   }
-  if(proj_f_opt == 2) f_proj <- f_proj + proj_f_input[,c(seq_len(proj_n_yrs)[-1], proj_n_yrs),drop = FALSE] # f_ref_pt[r,y] sets F in year y + 1
+  if(proj_f_opt == 2) f_proj <- f_proj + proj_f_input[,pmin(1:proj_n_yrs + 1, proj_n_yrs),drop = FALSE] # f_ref_pt[r,y] sets F in year y + 1
   if(proj_f_opt == 3) {
     f_proj <- f_proj + proj_f_ref_pt
     b_proj <- b_proj + proj_b_ref_pt
@@ -1284,7 +1231,8 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
   rec_seas_prop <- avg_rec_seas_prop(rec_seas_prop, avg_yrs)
 
   # R0 split over populations by their mean proportions in those years. the curve keeps the split without deviations
-  R0_avg_split <- split_R0_by_pop(R0, rec_pop_prop, avg_yrs)
+  R0_avg_split <- R0
+  if(length(dim(rec_pop_prop)) == 2) R0_avg_split <- sum(R0) * as.vector(avg_over_years(rec_pop_prop, 2, avg_yrs))
 
   # females' demographics (sex 1) averaged over the terminal years. every dim is kept, so the year and sex dims
   # of length one are dropped below, in the shape each solver reads
@@ -1447,10 +1395,10 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
     return(refpt_data)
   }
 
-  # a population's effective spawning biomass at region r, which is its own spawning biomass per recruit times its
-  # recruitment, plus what each other population strays there, its stray rate shared among the populations
-  # of the same natal region. on one curve it is that of every population over the regions of spawn_per_rec
-  effective_biomass <- function(p_home, r, spawn_per_rec, rec) {
+  # a population's effective spawning biomass, which is its own spawning biomass per recruit times its recruitment,
+  # plus what each other population strays there, its stray rate shared among the populations of the same natal
+  # region. on one curve it is that of every population over the regions of spawn_per_rec
+  effective_biomass <- function(p_home, spawn_per_rec, rec) {
     if(pool_pops) return(sum(spawn_per_rec * rec)) # rec is recycled over regions
     biomass <- spawn_per_rec[p_home] * rec[p_home]
     for(p_stray in 1:n_pop) {
@@ -1493,20 +1441,14 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
       virgin_b_ref_pt[,r] <- solved$SB0 * rec_unfished
 
       # each population's effective biomass in this region, with the others' strays
-      for(p_home in 1:n_pop) {
-        pop_b_ref_pt[p_home,r] <- effective_biomass(p_home, r, solved$SB, rec_fished)
-        virgin_pop_b_ref_pt[p_home,r] <- effective_biomass(p_home, r, solved$SB0, rec_unfished)
-      } # end p_home loop
+      if(n_pop > 1) {
+        for(p_home in 1:n_pop) {
+          pop_b_ref_pt[p_home,r] <- effective_biomass(p_home, solved$SB, rec_fished)
+          virgin_pop_b_ref_pt[p_home,r] <- effective_biomass(p_home, solved$SB0, rec_unfished)
+        } # end p_home loop
+      }
 
     } # end r loop
-
-    # one population has one natal region, so its effective biomass is the total over regions
-    if(n_pop == 1) {
-      pop_b_ref_pt[] <- 0
-      virgin_pop_b_ref_pt[] <- 0
-      pop_b_ref_pt[1,1] <- sum(b_ref_pt)
-      virgin_pop_b_ref_pt[1,1] <- sum(virgin_b_ref_pt)
-    }
 
   } # end single region solvers
 
@@ -1524,22 +1466,11 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
 
     # spawning biomass per recruit by region times each population's total mean recruitment
     f_ref_pt[] <- solved$F_x
+    rec_fished <- rec_unfished <- total_mean_rec
     for(r in 1:n_regions) {
       b_ref_pt[,r] <- solved$SB[,r] * total_mean_rec
       virgin_b_ref_pt[,r] <- solved$SB0[,r] * total_mean_rec
     } # end r loop
-
-    # each population's effective biomass at its natal region; one population's is the total over regions
-    if(n_pop > 1) {
-      for(p_home in 1:n_pop) {
-        r_natal <- natal_region[p_home]
-        pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, r_natal, solved$SB[,if(pool_pops) 1:n_regions else r_natal], total_mean_rec)
-        virgin_pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, r_natal, solved$SB0[,if(pool_pops) 1:n_regions else r_natal], total_mean_rec)
-      } # end p_home loop
-    } else {
-      pop_b_ref_pt[1,1] <- sum(b_ref_pt)
-      virgin_pop_b_ref_pt[1,1] <- sum(virgin_b_ref_pt)
-    }
 
   } # end global SPR
 
@@ -1566,8 +1497,6 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
       b_ref_pt[1,r] <- sum(solved$SB_age[2,r,]) * solved$Req
       virgin_b_ref_pt[1,r] <- sum(solved$SB_age[1,r,]) * solved$Req0
     } # end r loop
-    pop_b_ref_pt[1,1] <- sum(b_ref_pt)
-    virgin_pop_b_ref_pt[1,1] <- sum(virgin_b_ref_pt)
 
   } # end global MSY
 
@@ -1579,37 +1508,40 @@ get_refpts_tape <- function(refpt_type, refpt_what, SPR_x, sex_ratio_f, is_disca
     refpt_data$curve_SB0 <- if(n_pop == 1) curve_SB0[1,] else curve_SB0[cbind(1:n_pop, natal_region)]
     refpt_data$landings_inputs <- landings_inputs_at(1:n_regions)
     quantities <- if(n_pop == 1) local_Fmsy_sglpop_quantities else local_Fmsy_multipop_quantities
-    solved <- solve_refpt_tape(quantities, refpt_data, rep(log_F_start, if(what == "local_MSY") n_regions else 1), newton_steps)
+    n_ref_F <- if(what == "local_MSY") n_regions else 1
+    solved <- solve_refpt_tape(quantities, refpt_data, rep(log_F_start, n_ref_F), newton_steps)
     f_ref_pt[] <- solved$Fmsy
+    rec_fished <- solved$Req_o
+    rec_unfished <- solved$Req0_o
 
-    if(n_pop > 1) {
-
-      # spawning biomass per recruit by region times each population's equilibrium and unfished recruitment
-      for(r in 1:n_regions) {
-        b_ref_pt[,r] <- solved$SB[,r] * solved$Req_o
-        virgin_b_ref_pt[,r] <- solved$SB0[,r] * solved$Req0_o
-      } # end r loop
-
-      # each population's effective biomass at its natal region
-      for(p_home in 1:n_pop) {
-        r_natal <- natal_region[p_home]
-        pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, r_natal, solved$SB[,if(pool_pops) 1:n_regions else r_natal], solved$Req_o)
-        virgin_pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, r_natal, solved$SB0[,if(pool_pops) 1:n_regions else r_natal], solved$Req0_o)
-      } # end p_home loop
-
-    } else {
-
-      # one population, so spawning biomass by region summed over where its recruits settle
-      for(r in 1:n_regions) {
-        b_ref_pt[1,r] <- sum(solved$SB_fished_mat[,r] * solved$Req_o)
-        virgin_b_ref_pt[1,r] <- sum(solved$SB_unfished_mat[,r] * solved$Req0_o)
-      } # end r loop
-      pop_b_ref_pt[1,1] <- sum(b_ref_pt)
-      virgin_pop_b_ref_pt[1,1] <- sum(virgin_b_ref_pt)
-
-    }
+    # spawning biomass by region, times each population's recruitment, or summed over where one population's recruits settle
+    for(r in 1:n_regions) {
+      if(n_pop > 1) {
+        b_ref_pt[,r] <- solved$SB[,r] * rec_fished
+        virgin_b_ref_pt[,r] <- solved$SB0[,r] * rec_unfished
+      } else {
+        b_ref_pt[1,r] <- sum(solved$SB_fished_mat[,r] * rec_fished)
+        virgin_b_ref_pt[1,r] <- sum(solved$SB_unfished_mat[,r] * rec_unfished)
+      }
+    } # end r loop
 
   } # end local MSY
+
+  # effective biomass of one population is its total over regions
+  if(n_pop == 1) {
+    pop_b_ref_pt[1,1] <- sum(b_ref_pt)
+    virgin_pop_b_ref_pt[1,1] <- sum(virgin_b_ref_pt)
+  }
+
+  # and of each of several, solved over every region, is at its natal region
+  if(n_pop > 1 && what %in% c("global_SPR", "global_MSY", "local_MSY")) {
+    for(p_home in 1:n_pop) {
+      r_natal <- natal_region[p_home]
+      sum_regions <- if(pool_pops) 1:n_regions else r_natal # one curve reads every region
+      pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, solved$SB[,sum_regions], rec_fished)
+      virgin_pop_b_ref_pt[p_home,r_natal] <- effective_biomass(p_home, solved$SB0[,sum_regions], rec_unfished)
+    } # end p_home loop
+  }
 
   f_ref_pt[apply(ad_value(F_split), 1, sum) == 0] <- 0 # a region that was never fished stays unfished under the global methods
 

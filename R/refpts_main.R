@@ -547,7 +547,11 @@ Get_Reference_Points <- function(
   # recruitment proportions by season, averaged over the years, and in the year of the curve
   rec_seas_prop_avg <- avg_rec_seas_prop(rep$rec_seas_prop, avg_yrs)
   rec_seas_prop_curve <- avg_rec_seas_prop(rep$rec_seas_prop, if(is.null(data$SR_ref_yr)) 1 else data$SR_ref_yr)
-  R0_avg_split <- split_R0_by_pop(rep$R0, rep$rec_pop_prop, avg_yrs) # over populations, where the curve keeps the split without deviations
+
+  # R0 split over populations by their mean proportions in those years. the curve keeps the split without deviations
+  R0_avg_split <- rep$R0
+  if(length(dim(rep$rec_pop_prop)) == 2) R0_avg_split <- sum(rep$R0) * rowMeans(rep$rec_pop_prop[,avg_yrs,drop = FALSE])
+
   rec_settle_frac <- data$rec_settle_frac # NULL when recruits settle at the start of every season
 
   # weight at age comes from the growth module when the model derived it, from the data otherwise.

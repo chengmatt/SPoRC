@@ -42,7 +42,6 @@ get_survey_observation_model(
   SizeAgeTrans_srv = NULL,
   srv_len_comp_sel = NULL,
   expm_nsub = 0,
-  srv_same_yr = NULL,
   srv_sel_zero_ages = NULL
 )
 }
@@ -153,10 +152,6 @@ at length, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. \code{1} requir
 
 \item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
 (default = \code{0}). See \code{\link{mat_exp}}.}
-
-\item{srv_same_yr}{First year with the same selectivity and size at age
-\code{[n_regions x n_yrs x n_srv_fleets]}, from \code{\link{get_age_sel_same_yr}}
-(default = \code{NULL}, every year is computed).}
 
 \item{srv_sel_zero_ages}{Ages each fleet does not select (\code{1}) under selectivity by
 length \code{[n_ages x n_srv_fleets]} (default = \code{NULL}, none).}

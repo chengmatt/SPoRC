@@ -2153,6 +2153,9 @@ sync_dev_map_data <- function(data, mapping) {
     data[[mirror_name]] <- array(as.numeric(mapping[[par_name]]), dim = dim(data[[mirror_name]]))
   } # end mirror_name loop
 
+  # which recruitment deviations are shared, kept before any lose their own penalty below
+  if(length(mapping$ln_RecDevs) > 0 && length(mapping$ln_RecDevs) == length(data$map_ln_RecDevs)) data$rec_dev_id <- data$map_ln_RecDevs
+
   # deviations a dsem takes over lose their own penalty (i.e., wt_rec etc)
   data <- apply_dsem_link_switch(data)
 

@@ -250,6 +250,9 @@
 - Improved Newton refinement in `fit_model` by obtaining the Hessian
   directly from the AD tape rather than finite differencing. The last
   Hessian is returned as `$hessian`.
+- Added `newton_hessian` to `fit_model`. `"exact"` (the default) is the
+  tape Hessian above, and `"diff"` differences the gradient instead, for
+  models whose tape Hessian does not fit in memory.
 - Added `ctmc_diffusion_bounds = "sg"`, the Scharfetter-Gummel flux with
   : diffusion and taxis go into one rate that is positive and smooth
   everywhere, central at small taxis and upwind at large. It has none of

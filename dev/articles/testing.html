@@ -3298,13 +3298,20 @@ off the nlminb optimum to a worse point, so refinement stops instead and
 the gradient never ends above where it started.</td>
 </tr>
 <tr class="even">
+<td><code>model_fit_newton_hessian_diff</code></td>
+<td>Checks fit_model(newton_hessian = “diff”), which differences the
+exact gradient for the Hessian of each Newton step. It should reach the
+same optimum as the exact Hessian, and return a Hessian close to it for
+sdreport.</td>
+</tr>
+<tr class="odd">
 <td><code>model_fit_newton_loops_zero</code></td>
 <td>Checks that asking fit_model and do_jitter for zero Newton loops
 takes no Newton step. Both loops were written 1:n, which at zero runs
 over c(1, 0) and took two steps, so a fit asked for none came back
 refined.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>model_fit_own_model</code></td>
 <td>Checks fit_model(model = ) on a model of the user’s own. A data list
 Setup_Mod_Dim did not build used to stop in fill_optional_modules, which
@@ -3312,13 +3319,13 @@ read n_regions it does not have; such a list now skips the SPoRC setup
 steps, while a SPoRC data list with an edited copy of the objective
 still takes them.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>model_fit_provenance</code></td>
 <td>A saved fit used to carry no record of the package that built it, so
 an old results file could only be dated by which report names it lacked.
 fit_model now stamps every fit.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>model_fit_sdrep_checks</code></td>
 <td>Checks fit_model(do_sdrep = ), where FALSE (the default) attaches no
 sdreport and runs no checks, TRUE attaches the sdreport and the result
@@ -3326,7 +3333,7 @@ of post_optim_sanity_checks on it, and post_optim_sanity_checks_control
 reaches the checks, with defaults for any tolerance left out and an
 error for any other name.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>model_fit_tape_config</code></td>
 <td>Checks fit_model’s tape_config and tmb_config, where each setting
 gives the default model’s objective and gradient, the session’s settings
@@ -4792,7 +4799,7 @@ age, sex and cell at a time.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 383 test files and 40 helpers.</p>
+<p>That is 384 test files and 40 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

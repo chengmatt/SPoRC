@@ -480,14 +480,14 @@ lists every file, what it checks, and which ones to run when a file in
 | Reference points | 28 | SPR and MSY solvers, one file per spatial structure |
 | Projections | 21 | Forward projection off a fitted model |
 | Diagnostics | 27 | Post fit diagnostics: retrospectives, OSA residuals, profiles, jitter and runs tests |
-| Fitting | 8 | [`fit_model()`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md): the Newton steps, the `sdreport` checks, the tape settings and the `sporc_fit` methods |
+| Fitting | 9 | [`fit_model()`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md): the Newton steps, the `sdreport` checks, the tape settings and the `sporc_fit` methods |
 | dsem | 27 | Dynamic structural equation models for the process deviations |
 | State-space numbers at age | 7 | Numbers at age as random effects |
 | Setup, mapping and utilities | 37 | Input building: the `map` factor builders, the `Setup_Mod_*` validation, and shared numerical helpers |
 | Package upkeep | 5 | The reference index, the option reference, vignette calls and replaced dependencies stay in step with the code |
 | Model components and whole-model checks | 125 | One objective function module each (selectivity, movement, transition, observation models, likelihoods, distributions), and checks across the whole objective |
 
-That is 383 test files in total.
+That is 384 test files in total.
 
 Two groups of tests should be noted. The `test-regression_*` files
 compare whole models with known answers (the bridges with the original

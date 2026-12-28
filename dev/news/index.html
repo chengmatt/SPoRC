@@ -147,6 +147,7 @@
 <li>
 <code>Setup_Sim_Rec</code> gained <code>sigmaR_switch</code>, so the operating model reads the early and late recruitment sigma by year as the estimation model does. It previously used the late value in every year.</li>
 <li>Improved Newton refinement in <code>fit_model</code> by obtaining the Hessian directly from the AD tape rather than finite differencing. The last Hessian is returned as <code>$hessian</code>.</li>
+<li>Added <code>newton_hessian</code> to <code>fit_model</code>. <code>"exact"</code> (the default) is the tape Hessian above, and <code>"diff"</code> differences the gradient instead, for models whose tape Hessian does not fit in memory.</li>
 <li>Added <code>ctmc_diffusion_bounds = "sg"</code>, the Scharfetter-Gummel flux  with : diffusion and taxis go into one rate that is positive and smooth everywhere, central at small taxis and upwind at large. It has none of the softplus’s hinge, where an edge that taxis nearly cancels sits at a bend of width <code>ctmc_diffusion_eps</code> that the optimizer crawls along, nor its floor of <code>eps * log(2)</code>.</li>
 <li>
 <code>fit_model</code> no longer takes a Newton step that raises the largest absolute gradient. With an indefinite Hessian the step could leave the <code>nlminb</code> optimum for a worse point; refinement now stops there instead.</li>

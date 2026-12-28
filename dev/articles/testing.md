@@ -661,6 +661,7 @@ covers, using the first lines of its header to describe what it checks.
 | `model_fit_dev_map_sync` | The map is applied by RTMB::MakeADFun and cannot be seen inside the objective, so the F and discard mortality penalties read a mirror of it in the data list. fit_model() rebuilds those mirrors from the map, which is what makes a hand edit reach the penalty as well. |
 | `model_fit_methods` | Checks the sporc_fit class fit_model puts on its return, where the fit still reads as a list, print shows the fit rather than the list, summary, coef, vcov and confint match the sdreport, logLik gives the same AIC as marg_AIC, as.data.frame matches the report, and plot matches the plotting functions. |
 | `model_fit_newton_guard` | Checks that a Newton step is only kept when it lowers the largest absolute gradient, since with an indefinite Hessian the step could move off the nlminb optimum to a worse point, so refinement stops instead and the gradient never ends above where it started. |
+| `model_fit_newton_hessian_diff` | Checks fit_model(newton_hessian = “diff”), which differences the exact gradient for the Hessian of each Newton step. It should reach the same optimum as the exact Hessian, and return a Hessian close to it for sdreport. |
 | `model_fit_newton_loops_zero` | Checks that asking fit_model and do_jitter for zero Newton loops takes no Newton step. Both loops were written 1:n, which at zero runs over c(1, 0) and took two steps, so a fit asked for none came back refined. |
 | `model_fit_own_model` | Checks fit_model(model = ) on a model of the user’s own. A data list Setup_Mod_Dim did not build used to stop in fill_optional_modules, which read n_regions it does not have; such a list now skips the SPoRC setup steps, while a SPoRC data list with an edited copy of the objective still takes them. |
 | `model_fit_provenance` | A saved fit used to carry no record of the package that built it, so an old results file could only be dated by which report names it lacked. fit_model now stamps every fit. |
@@ -893,4 +894,4 @@ covers, using the first lines of its header to describe what it checks.
 | `tag_season_steps_hand` | Tagged fish through two regions and two years, against a hand calculation written from the equations (1e-8), under each movement timing, with and without the state-space numbers at age factor. Mortality, movement and reporting differ by region and age, and recruits do not move. |
 | `tag_whole_array_steps` | Tag movement and the tag likelihood work on every cohort at once. Each is checked here against the same quantity worked out one cohort, age, sex and cell at a time. |
 
-That is 383 test files and 40 helpers.
+That is 384 test files and 40 helpers.

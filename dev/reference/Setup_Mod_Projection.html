@@ -103,6 +103,7 @@ advice is read from.</p>
 <span>  move_opt <span class="op">=</span> <span class="st">"average"</span>,</span>
 <span>  growth_opt <span class="op">=</span> <span class="st">"average"</span>,</span>
 <span>  rec_opt <span class="op">=</span> <span class="st">"propagate"</span>,</span>
+<span>  recruitment_opt <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  naa_opt <span class="op">=</span> <span class="st">"propagate"</span>,</span>
 <span>  calc_rec_st_yr <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  rec_age <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -133,7 +134,8 @@ again as projection year 1 (default = <code>0</code>, no projection).</p></dd>
 <li><p><code>"refpt"</code> (<code>4</code>): Reference points solved inside the model, so their
     uncertainty is included in the projection's standard errors</p></li>
 </ul><p>Under <code>"hcr"</code> and <code>"refpt"</code>, every year is fished at the F reference point
-unless <code>hcr_function</code> is given.</p></dd>
+unless <code>hcr_function</code> is given. F is split among seasons and fleets as in the
+terminal year, or in the last year a region was fished.</p></dd>
 
 
 <dt id="arg-f-input">f_input<a class="anchor" aria-label="anchor" href="#arg-f-input"></a></dt>
@@ -152,8 +154,10 @@ region, or left <code>NA</code> in every region to be fished under <code>f_opt</
 
 <dt id="arg-f-ref-pt">f_ref_pt<a class="anchor" aria-label="anchor" href="#arg-f-ref-pt"></a></dt>
 <dd><p>F reference point under <code>f_opt = "hcr"</code>, one value per region or
-<code>[n_regions x n_proj_yrs]</code> (default = <code>NULL</code>). Treated as a known value, so
-its uncertainty is not included (use <code>f_opt = "refpt"</code> to include it).</p></dd>
+<code>[n_regions x n_proj_yrs]</code> (default = <code>NULL</code>). When given by year, column
+<code>y</code> sets F in year <code>y + 1</code>, as in <code><a href="Do_Population_Projection.html">Do_Population_Projection</a></code>.
+Treated as a known value, so its uncertainty is not included (use
+<code>f_opt = "refpt"</code> to include it).</p></dd>
 
 
 <dt id="arg-b-ref-pt">b_ref_pt<a class="anchor" aria-label="anchor" href="#arg-b-ref-pt"></a></dt>
@@ -207,11 +211,12 @@ exceeded.</p></dd>
 <li><p><code>"independent_SPR"</code> (<code>3</code>): \(F_{SPR_x}\) for each region on its own</p></li>
 <li><p><code>"independent_MSY"</code> (<code>4</code>): \(F_{MSY}\) for each region on its own</p></li>
 <li><p><code>"global_SPR"</code> (<code>5</code>): One \(F_{SPR_x}\) shared across regions</p></li>
-<li><p><code>"global_MSY"</code> (<code>6</code>): One \(F_{MSY}\) shared across regions
-    (single population models only)</p></li>
+<li><p><code>"global_MSY"</code> (<code>6</code>): One \(F_{MSY}\) shared across regions, with
+    density dependence over all regions (single population models only)</p></li>
 <li><p><code>"local_MSY"</code> (<code>7</code>): Region-specific \(F_{MSY}\) values that
-    jointly maximize total yield</p></li>
-</ul><p>The MSY options need a model fit with a stock-recruitment relationship.</p></dd>
+    jointly maximize total yield, with density dependence within each region</p></li>
+</ul><p>The MSY options need a model fit with a stock-recruitment relationship. The independent
+options assume no movement, so fish that do move settle away from those reference points.</p></dd>
 
 
 <dt id="arg-spr-x">SPR_x<a class="anchor" aria-label="anchor" href="#arg-spr-x"></a></dt>
@@ -235,7 +240,8 @@ Discard fleets are not counted as yield by the MSY options.</p></dd>
 
 <dt id="arg-local-bh-msy-newton-steps">local_bh_msy_newton_steps<a class="anchor" aria-label="anchor" href="#arg-local-bh-msy-newton-steps"></a></dt>
 <dd><p>Number of Newton steps used to solve equilibrium
-recruitment at each trial F under <code>refpt_what = "local_MSY"</code> (default = <code>6</code>).</p></dd>
+recruitment at each trial F under <code>refpt_what = "local_MSY"</code>, and under the other
+MSY options with several populations (default = <code>6</code>).</p></dd>
 
 
 <dt id="arg-refpt-newton-steps">refpt_newton_steps<a class="anchor" aria-label="anchor" href="#arg-refpt-newton-steps"></a></dt>
@@ -252,14 +258,17 @@ the log scale (default = <code>log(0.1)</code>).</p></dd>
 <dt id="arg-n-avg-yrs">n_avg_yrs<a class="anchor" aria-label="anchor" href="#arg-n-avg-yrs"></a></dt>
 <dd><p>Number of terminal years that weight at age, maturity, natural
 mortality, sex ratio and stray rates are averaged over, for both the projection and
-the reference points (default = <code>1</code>).</p></dd>
+the reference points (default = <code>1</code>). The first projection year is the terminal
+year, so it always uses that year's own values.</p></dd>
 
 
 <dt id="arg-sel-opt">sel_opt<a class="anchor" aria-label="anchor" href="#arg-sel-opt"></a></dt>
 <dd><p>Selectivity in the projection years (default = <code>"average"</code>). Options:</p><ul><li><p><code>"average"</code> (<code>1</code>): Average over the last <code>n_avg_yrs</code> years</p></li>
 <li><p><code>"propagate"</code> (<code>2</code>): Projected by the model, which requires
     <code>n_proj_yrs_devs</code> in <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code> and time-varying selectivity</p></li>
-</ul></dd>
+</ul><p>Selectivity by length becomes selectivity at age through the size-age transition matrix
+the model has for the projected year, or the last fitted year's when the matrix is
+supplied.</p></dd>
 
 
 <dt id="arg-move-opt">move_opt<a class="anchor" aria-label="anchor" href="#arg-move-opt"></a></dt>
@@ -272,22 +281,42 @@ the reference points (default = <code>1</code>).</p></dd>
 Options:</p><ul><li><p><code>"average"</code> (<code>1</code>): Average over the last <code>n_avg_yrs</code> years</p></li>
 <li><p><code>"propagate"</code> (<code>2</code>): Projected by the model, which requires weight at
     age from a growth model (<code>waa_model = "wt_len"</code> in
-    <code><a href="Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></code>), time-varying growth with
-    <code>growth_tv_type = "curve"</code>, and <code>n_proj_yrs_devs</code> in
-    <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code></p></li>
+    <code><a href="Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></code>), time-varying growth, and
+    <code>n_proj_yrs_devs</code> in <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. With
+    <code>growth_tv_type = "cohort"</code>, each projected year's lengths follow from the
+    year before</p></li>
 </ul></dd>
 
 
 <dt id="arg-rec-opt">rec_opt<a class="anchor" aria-label="anchor" href="#arg-rec-opt"></a></dt>
-<dd><p>Recruitment deviations in the projection years, applied to mean
-recruitment over <code>calc_rec_yrs</code> (default = <code>"propagate"</code>). Options:</p><ul><li><p><code>"propagate"</code> (<code>1</code>): Deviations estimated for the projection years,
-    which requires <code>n_proj_yrs_devs</code> in <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. These sit at
-    zero, but include the recruitment process error in the standard errors</p></li>
-<li><p><code>"mean"</code> (<code>2</code>): No deviations, so recruitment is the mean and its
-    uncertainty is only that of the mean</p></li>
-<li><p><code>"terminal"</code> (<code>3</code>): The terminal year deviation in every projection
-    year</p></li>
-</ul></dd>
+<dd><p>Recruitment in the projection years, relative to mean recruitment over
+<code>calc_rec_yrs</code> (default = <code>"propagate"</code>). Options:</p><ul><li><p><code>"propagate"</code> (<code>1</code>): Mean recruitment multiplied by the deviations
+    estimated for the projection years, which requires <code>n_proj_yrs_devs</code> in
+    <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>. Independent deviations project mean recruitment, an
+    AR(1) goes from the terminal year's recruitment back to the mean, and a random walk
+    stays at the terminal year's recruitment. The standard errors include the
+    recruitment process error</p></li>
+<li><p><code>"mean"</code> (<code>2</code>): Mean recruitment, whose uncertainty is only that of
+    the mean</p></li>
+<li><p><code>"terminal"</code> (<code>3</code>): The terminal year's recruitment in every
+    projection year</p></li>
+</ul><p>Note that under <code>"propagate"</code>, projected recruitment averaged over posterior draws
+is above mean recruitment, since each draw also varies around it on the log scale.
+When <code>recruitment_opt</code> is a stock-recruitment curve, these are relative to the curve
+instead of mean recruitment (<code>"terminal"</code> then keeps the terminal year's deviation).</p></dd>
+
+
+<dt id="arg-recruitment-opt">recruitment_opt<a class="anchor" aria-label="anchor" href="#arg-recruitment-opt"></a></dt>
+<dd><p>Recruitment that <code>rec_opt</code> is relative to, named as in
+<code><a href="Do_Population_Projection.html">Do_Population_Projection</a></code> (default = <code>NULL</code>, the model's
+stock-recruitment curve with the MSY reference points and mean recruitment otherwise,
+which is what each reference point assumes). Options:</p><ul><li><p><code>"mean_rec"</code> (<code>0</code>): Mean recruitment over <code>calc_rec_yrs</code></p></li>
+<li><p><code>"bh_rec"</code> (<code>1</code>): The model's Beverton-Holt curve at the projected
+    spawning biomass</p></li>
+<li><p><code>"ricker_rec"</code> (<code>2</code>): The model's Ricker curve at the projected
+    spawning biomass</p></li>
+</ul><p>A curve can only be used if the model was fit with it (<code>rec_model</code> in
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>).</p></dd>
 
 
 <dt id="arg-naa-opt">naa_opt<a class="anchor" aria-label="anchor" href="#arg-naa-opt"></a></dt>

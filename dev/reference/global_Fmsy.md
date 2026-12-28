@@ -4,9 +4,10 @@ Computes equilibrium yield across regions and seasons with movement,
 using one trial fishing mortality shared across regions (scaled by each
 region's fleet F fractions and selectivity) and equilibrium recruitment
 under the fitted stock-recruitment curve, and returns the negative
-yield. Used for single population models only. Yield only includes
-landings from fleets with `is_discard_fleet = 0`, while discard fleets
-still add to total mortality.
+yield. Used for single population models only. Yield is the landed catch
+of every sex at fishery weights, from fleets with
+`is_discard_fleet = 0`, while discard fleets still add to total
+mortality.
 
 ## Usage
 
@@ -33,11 +34,13 @@ global_Fmsy(pars, data)
 
   - `R0`: Unfished recruitment
 
+  - `curve_SB0`: Unfished spawning biomass of the fitted curve
+
   - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
     Ricker
 
-  - `is_discard_fleet`: Indicator for fleets left out of the yield
-    `[n_fish_fleets]`
+  - `landings_inputs`: What the yield is made of, for
+    `get_equilibrium_landings`
 
 ## Value
 

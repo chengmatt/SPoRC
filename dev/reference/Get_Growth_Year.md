@@ -45,7 +45,8 @@ Get_Growth_Year(
   n_sexes,
   t_srv,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 )
 ```
 
@@ -105,6 +106,12 @@ Get_Growth_Year(
   Process error structure of those deviations, as in
   [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
   (default = `0`, none).
+
+- growth_settle_time:
+
+  As in
+  [`Get_Growth`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Growth.md)
+  (default = `NULL`, all zero).
 
 ## Value
 

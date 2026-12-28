@@ -46,7 +46,9 @@ Get_Det_Recruitment(
   expm_nsub = 0,
   sbpr_table = NULL,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  stray_rate_yrs = NULL,
+  rec_settle_frac = NULL
 )
 ```
 
@@ -224,6 +226,17 @@ Get_Det_Recruitment(
   (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
   place of the seasons) (default = `NULL`, each season one step at
   `Mrate`).
+
+- stray_rate_yrs:
+
+  Stray rate of each year's spawners `[n_pop x n_years]`, with the years
+  of `SSB_vals` (default = `NULL`, `stray_rate` in every year).
+
+- rec_settle_frac:
+
+  Fraction of each season elapsed when its recruits settle
+  `[n_pop x n_seas]` (default = `NULL`, the start of the season). See
+  [`get_settle_scale`](https://chengmatt.github.io/SPoRC/dev/reference/get_settle_scale.md).
 
 ## Value
 

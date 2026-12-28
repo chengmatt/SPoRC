@@ -101,6 +101,7 @@ their priors. Call after <code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_M
 <span>  srv_sel_devs_pars <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_sel_devs_form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"multiplicative"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  srv_sel_zero_bins <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  srv_sel_zero_ages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_selex_type <span class="op">=</span> <span class="st">"age"</span>,</span>
 <span>  use_fixed_srv_sel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  srv_sel_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -330,7 +331,8 @@ the curve keeps its functional form.</p></dd>
 <dt id="arg-srvsel-pe-wt">srvsel_pe_wt<a class="anchor" aria-label="anchor" href="#arg-srvsel-pe-wt"></a></dt>
 <dd><p>Weight on the selectivity process error likelihood for each fleet
 (default = <code>1</code> for every fleet). With <code>0</code>, the deviations are still estimated
-but are only informed by the data and any penalties, and values other than <code>0</code> or
+but are only informed by the data and any penalties (projected years, which have neither,
+are fixed at zero), and values other than <code>0</code> or
 <code>1</code> change the meaning of an estimated process error sigma. Only applies to
 <code>ln_srvsel_devs</code>.</p></dd>
 
@@ -391,6 +393,15 @@ Options:</p><ul><li><p><code>"multiplicative"</code>: \(\theta_y = \theta \exp(\
 <dd><p>List with one element per fleet giving the bins with zero
 selectivity in every year, or <code>NULL</code> for none (default = <code>NULL</code>). The rest of
 the curve keeps its shape. Ignored for a fleet with fixed selectivity.</p></dd>
+
+
+<dt id="arg-srv-sel-zero-ages">srv_sel_zero_ages<a class="anchor" aria-label="anchor" href="#arg-srv-sel-zero-ages"></a></dt>
+<dd><p>List with one element per fleet of the ages (as indices) with
+selectivity set to zero under <code>srv_selex_type = "length"</code>, or <code>NULL</code> for
+none (default = <code>NULL</code>), as <code>fish_sel_zero_ages</code> in
+<code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>. These fish are left out of the index and the
+compositions. To leave ages out of the index alone, use <code>srv_idx_ages</code> in
+<code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></code>.</p></dd>
 
 
 <dt id="arg-srv-selex-type">srv_selex_type<a class="anchor" aria-label="anchor" href="#arg-srv-selex-type"></a></dt>
@@ -456,10 +467,10 @@ ascending limb, length <code>n_srv_fleets</code> (default = <code>NULL</code>, t
 
 <dt id="arg-srv-sel-mean-std">srv_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-srv-sel-mean-std"></a></dt>
 <dd><p>Whether semi-parametric selectivity (<code>"3dmarg"</code>,
-<code>"3dcond"</code> or <code>"2dar1"</code>) is divided by its mean over all years and bins for
-each fleet (default = <code>"all_years"</code>). Options: <code>"none"</code> (<code>0</code>) or
-<code>"all_years"</code> (<code>1</code>). <code>"none"</code> is faster when the deviations are random
-effects, and catchability changes to match. See
+<code>"3dcond"</code> or <code>"2dar1"</code>) is divided by its mean over all fitted years and
+bins for each fleet (default = <code>"all_years"</code>). Options: <code>"none"</code> (<code>0</code>)
+or <code>"all_years"</code> (<code>1</code>). <code>"none"</code> is faster when the deviations are
+random effects, and catchability changes to match. See
 <code>fish_sel_mean_std</code> in <code><a href="Setup_Mod_Fishsel_and_Q.html">Setup_Mod_Fishsel_and_Q</a></code>.</p></dd>
 
 

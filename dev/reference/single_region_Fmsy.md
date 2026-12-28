@@ -5,8 +5,9 @@ biomass per recruit and equilibrium recruitment under the fitted
 stock-recruitment curve (Beverton-Holt or Ricker), and returns the
 negative yield, which is minimized to find \\F\_{MSY}\\. Multiple
 populations are linked through stray rates, but there is no movement.
-Yield only includes landings from fleets with `is_discard_fleet = 0`,
-while discard fleets still add to total mortality.
+Yield is the landed catch of every sex at fishery weights, from fleets
+with `is_discard_fleet = 0`, while discard fleets still add to total
+mortality.
 
 ## Usage
 
@@ -33,11 +34,13 @@ single_region_Fmsy(pars, data)
 
   - `R0`: Unfished recruitment `[n_pop]`
 
+  - `curve_SB0`: Unfished spawning biomass of the fitted curve
+
   - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
     Ricker
 
-  - `is_discard_fleet`: Indicator for fleets left out of the yield
-    `[n_fish_fleets]`
+  - `landings_inputs`: What the yield is made of, for
+    `get_equilibrium_landings`
 
 ## Value
 

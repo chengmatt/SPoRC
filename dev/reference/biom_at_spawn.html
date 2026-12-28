@@ -89,7 +89,8 @@ model, the projection and the operating model.</p>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  len_s <span class="op">=</span> <span class="fl">1</span></span>
+<span>  len_s <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  pool_pops <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -179,6 +180,11 @@ not split into steps is one step.</p></dd>
 
 <dt id="arg-len-s">len_s<a class="anchor" aria-label="anchor" href="#arg-len-s"></a></dt>
 <dd><p>Each of the season's steps' share of it (default = <code>1</code>, the season is one step).</p></dd>
+
+
+<dt id="arg-pool-pops">pool_pops<a class="anchor" aria-label="anchor" href="#arg-pool-pops"></a></dt>
+<dd><p>Whether every population is on one stock-recruitment curve, so that
+<code>eff_SSB_y</code> is the spawning biomass of all of them (default = <code>FALSE</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -44,7 +44,10 @@ etc.) are numbered from one.
 | `R0_yr` | Global mean or virgin recruitment by year (from the `R0_blocks` time blocks), where `R0` is the value in `R0_ref_block` | `n_pop × n_years` |
 | `rinit` | Global recruitment scalar for initialization for each population | `n_pop` |
 | `rec_region_prop` | Recruitment regional apportionment proportions | `n_pop × n_regions` |
-| `rec_seas_prop` | Recruitment seasonal apportionment proportions | `n_pop × n_seas` |
+| `rec_seas_prop` | Recruitment seasonal apportionment proportions. Has a year dimension when they are given by year or have yearly deviations | `n_pop × n_seas`, or `n_pop × n_years × n_seas` |
+| `base_rec_seas_prop` | Recruitment seasonal apportionment proportions before any yearly deviations | `n_pop × n_seas` |
+| `rec_pop_prop` | Proportion of the recruits in each population when several are on one stock-recruitment curve, and ones otherwise. Has a year dimension when they have yearly deviations | `n_pop`, or `n_pop × n_years` |
+| `base_rec_pop_prop` | Proportion of the recruits in each population before any yearly deviations | `n_pop` |
 | `stray_rate` | Proportion of each population’s spawning biomass contributing to non-natal regions (only relevant when `n_pop > 1`) | `n_pop × n_years` |
 | `sexratio` | Recruitment sex ratio (female proportion) | `n_pop × n_regions × n_years × n_sexes` |
 | `h_trans` | Steepness parameter by population and region; ignored if mean recruitment is specified, unless `sr_penalty` is used | `n_pop × n_regions` |
@@ -84,7 +87,8 @@ etc.) are numbered from one.
 | `PredDiscard` | Predicted discards (population-specific; summed across populations for aggregated likelihood) | `n_pop × n_regions × n_years × n_seas × n_fish_fleets` |
 | `PredFishIdx` | Predicted fishery index (population-specific; summed across populations for aggregated likelihood) | `n_pop × n_regions × n_years × n_seas × n_fish_fleets` |
 | `fish_sel` | Total fishery selectivity (age-based) | `n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets` |
-| `ret_sel` | Retention selectivity (age-based) | `n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets` |
+| `ret_sel` | Retention selectivity (age-based), the proportion of the fish selected at each age that is retained | `n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets` |
+| `WAA_disc` | Weight-at-age of the discarded fish, when selectivity and retention are by length and `fish_waa_selected = 1` | `n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets` |
 | `fish_q` | Fishery catchability | `n_regions × n_years × n_fish_fleets` |
 
 ## Survey Processes

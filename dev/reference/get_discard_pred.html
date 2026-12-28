@@ -78,7 +78,8 @@ catch, each summed over those populations and seasons first, since fractions do 
 <span>  <span class="va">r</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  <span class="va">seasons</span>,</span>
-<span>  <span class="va">f</span></span>
+<span>  <span class="va">f</span>,</span>
+<span>  WAA_disc <span class="op">=</span> <span class="va">WAA_fish</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -138,6 +139,12 @@ total.</p></dd>
 
 <dt id="arg-f">f<a class="anchor" aria-label="anchor" href="#arg-f"></a></dt>
 <dd><p>Fleet index of the observation.</p></dd>
+
+
+<dt id="arg-waa-disc">WAA_disc<a class="anchor" aria-label="anchor" href="#arg-waa-disc"></a></dt>
+<dd><p>Weight at age of the discarded fish, the same dimensions as <code>CAA</code>
+(default = <code>WAA_fish</code>, discarded fish weigh the same as landed fish). Only used for
+a fraction of weight.</p></dd>
 
 </dl></div>
     <div class="section level2">

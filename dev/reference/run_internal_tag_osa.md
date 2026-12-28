@@ -5,6 +5,9 @@ Helper function used within
 when `tag = TRUE` and a fitted `model` is supplied. Requires
 `do_internal_conv_tag_osa = TRUE` in
 [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+A cell with no recaptures where the predicted recaptures are exactly
+zero has no residual (see
+[`pack_tag_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md)).
 
 ## Usage
 

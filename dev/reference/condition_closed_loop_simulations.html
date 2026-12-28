@@ -253,11 +253,11 @@ used, as they are for <code>sigmaR_switch</code>.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>By default, the biological inputs, selectivity and catchability are extended at the
-final estimated year's values, fishing mortality is zero in the projection years (and
-can be filled in during the closed loop), and recruitment is simulated forward unless
-<code>Rec_input</code> is supplied. Population-specific data sources are given uninformative
-defaults when their <code>Use*_pop</code> indicators are all zero. Feedback begins in the
-first projection year.</p>
+final estimated year's values, and discard mortality at each fleet's rate in the last
+year it fished. Fishing mortality is zero in the projection years (and can be filled in
+during the closed loop), and recruitment is simulated forward unless <code>Rec_input</code> is
+supplied. Population-specific data sources are given uninformative defaults when their
+<code>Use*_pop</code> indicators are all zero. Feedback begins in the first projection year.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

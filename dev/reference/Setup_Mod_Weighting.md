@@ -114,6 +114,11 @@ Setup_Mod_Weighting(
 - addtotag:
 
   Constant added to the tag recovery observations (default = `1e-10`).
+  It is added to the predicted recaptures, and to the observed
+  recaptures where there is one, such that a count of zero stays zero.
+  Can be `0`, in which case a recapture where the model predicts exactly
+  zero stops with an error (see
+  [`get_conv_tag_likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/get_conv_tag_likelihoods.md)).
 
 - Wt_Catch:
 

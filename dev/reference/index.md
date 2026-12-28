@@ -19,7 +19,8 @@ Functions for setting up a `SPoRC` model
 - [`Setup_Mod_Weighting()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Weighting.md)
   : Set likelihood and penalty weights for the estimation model
 - [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
-  : Set up recruitment dynamics for the estimation model
+  : Set up recruitment dynamics for the estimation model Set up
+  recruitment dynamics for the estimation model
 - [`Setup_Mod_SrvIdx_and_Comps()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
   : Set up survey indices and composition data
 - [`Setup_Mod_Srvsel_and_Q()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Srvsel_and_Q.md)
@@ -36,6 +37,10 @@ Functions for setting up a `SPoRC` model
   : Read dsem arrow and lag notation
 - [`dsem_series()`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_series.md)
   : Get the names of the deviation series a dsem can link
+- [`dsem_estimates()`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_estimates.md)
+  : Get a table of dsem arrow estimates
+- [`dsem_total_effect()`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_total_effect.md)
+  : Get the total effect of each dsem series on the others
 
 ## Reference Points and Projections
 

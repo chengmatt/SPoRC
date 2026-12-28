@@ -24,8 +24,8 @@ naa_eta_from_fit(ln_NAA, NAA_pred, data, n_yrs)
 
 - data:
 
-  Data list from the fitted model, read for `naa_re_yrs`, `naa_re_seas`
-  and `naa_re_ages`.
+  Data list from the fitted model, read for `naa_re_yrs`, `naa_re_seas`,
+  `naa_re_ages` and `naa_re_where`.
 
 - n_yrs:
 

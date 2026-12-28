@@ -76,7 +76,8 @@ asymptotic length.</p>
 <span>  <span class="va">growth_cv_type</span>,</span>
 <span>  <span class="va">growth_sd_type</span>,</span>
 <span>  <span class="va">growth_plus_group</span>,</span>
-<span>  growth_L2_asymptote <span class="op">=</span> <span class="fl">0</span></span>
+<span>  growth_L2_asymptote <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  settle_time <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -101,6 +102,12 @@ asymptotic length.</p>
 <dt id="arg-growth-l-asymptote">growth_L2_asymptote<a class="anchor" aria-label="anchor" href="#arg-growth-l-asymptote"></a></dt>
 <dd><p>Whether <code>L2</code> is the asymptote (default = <code>0</code>), see
 <code><a href="get_laa_curve.html">get_laa_curve</a></code>.</p></dd>
+
+
+<dt id="arg-settle-time">settle_time<a class="anchor" aria-label="anchor" href="#arg-settle-time"></a></dt>
+<dd><p>Years from the start of the year to when these fish start growing
+(default = <code>0</code>). Lengths are read from the curve this much earlier, and fish that
+have not started growing are at age zero on it.</p></dd>
 
 </dl></div>
     <div class="section level2">

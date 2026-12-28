@@ -110,6 +110,7 @@ input_list <- Setup_Mod_Rec(
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions
@@ -644,6 +645,7 @@ input_list <- Setup_Mod_Rec(
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions
@@ -705,6 +707,7 @@ input_list <- Setup_Mod_Rec(
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions
@@ -761,6 +764,7 @@ input_list <- Setup_Mod_Rec(
 #> ln_global_R0 is specified as: est
 #> Recruitment is a mean with deviations; a bh curve is fitted as a penalty on the residual, with its scale shared
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions
@@ -853,6 +857,7 @@ input_list <- Setup_Mod_Rec(
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions
@@ -933,6 +938,7 @@ input_list <- Setup_Mod_Rec(
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
 #> Recruitment deviation penalty is centered on: fixed
+#> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
 #> Recruitment Deviations is estimated for all dimensions

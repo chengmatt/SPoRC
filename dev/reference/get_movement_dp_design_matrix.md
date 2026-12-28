@@ -14,7 +14,9 @@ get_movement_dp_design_matrix(data, preference_formula, diffusion_formula)
 - data:
 
   A `data.frame` of the CTMC covariates, including every variable in
-  `diffusion_formula` and `preference_formula`.
+  `diffusion_formula` and `preference_formula`. When it has rows for
+  projected years, `model_year` is each row's own year and `years` is at
+  most the last fitted year.
 
 - preference_formula:
 

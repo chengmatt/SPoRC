@@ -17,7 +17,8 @@ do_growth_mapping(
   semipar_val,
   growth_semipar_spec,
   semipar_age_idx,
-  semipar_yr_idx
+  semipar_yr_idx,
+  growth_pop_group = rep(1, input_list$data$n_pop)
 )
 ```
 
@@ -31,7 +32,8 @@ do_growth_mapping(
 - growth_spec:
 
   How the growth parameters are estimated. Options: `"est_all"`,
-  `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"` or `"fix"`.
+  `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`, any of these
+  with `pop` (e.g., `"est_shared_pop_r"`), or `"fix"`.
 
 - growth_fix:
 
@@ -50,7 +52,7 @@ do_growth_mapping(
 
 - growth_tv_spec:
 
-  How the deviations are shared across regions and sexes.
+  How the deviations are shared across populations, regions and sexes.
 
 - growth_tv_sigma_spec:
 
@@ -73,6 +75,11 @@ do_growth_mapping(
 - semipar_yr_idx:
 
   Year indices of the semi-parametric deviations.
+
+- growth_pop_group:
+
+  Group of each population `[n_pop]`. Populations in the same group
+  share their growth when a specification shares over populations.
 
 ## Value
 

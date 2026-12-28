@@ -35,13 +35,15 @@ local_Fmsy_multipop(pars, data)
 
   - `R0`: Unfished recruitment `[n_pop]`
 
+  - `curve_SB0`: Unfished spawning biomass of the fitted curve
+
   - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
     Ricker
 
   - `newton_steps`: Number of Newton steps for equilibrium recruitment
 
-  - `is_discard_fleet`: Indicator for fleets left out of the yield
-    `[n_fish_fleets]`
+  - `landings_inputs`: What the yield is made of, for
+    `get_equilibrium_landings`
 
 ## Value
 

@@ -56,6 +56,8 @@ library(parallel)
 library(foreach)
 library(doParallel)
 library(ggplot2)
+library(dplyr)
+library(tidyr)
 library(here)
 library(SPoRC)
 # devtools::install_github("ricardo-bion/ggradar", dependencies = TRUE)
@@ -378,6 +380,7 @@ run_projection <- function(sim_env, obj, reference_points, asmt_data, mp_config,
     Movement = tmp_Movement,
     f_ref_pt = reference_points$f_ref_pt,
     b_ref_pt = reference_points$virgin_b_ref_pt * mp_config$reference_points_opt$B_x,
+    F_split = reference_points$F_split,
     HCR_function = mp_config$proj_opt$HCR_function,
     recruitment_opt = mp_config$proj_opt$recruitment_opt,
     fmort_opt = mp_config$proj_opt$fmort_opt,

@@ -35,7 +35,8 @@ growth_fill_year(
   n_seas,
   t_srv,
   len_devs = NULL,
-  growth_L2_asymptote = 0
+  growth_L2_asymptote = 0,
+  settle_time = 0
 )
 ```
 

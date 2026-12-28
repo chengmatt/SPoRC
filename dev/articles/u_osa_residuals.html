@@ -605,7 +605,10 @@ is purely for demonstration purposes.</p>
 fleet, and movement/tag pooling group whenever the residuals span more
 than one level of each. This is a bit unwieldy to inspect given the
 number of dimensions (release cohort, recapture region, age, year at
-liberty, etc.), and so only QQ-plots are shown for tagging data.</p>
+liberty, etc.), and so only QQ-plots are shown for tagging data. Note
+that a cell with no recaptures where the predicted recaptures are
+exactly zero (e.g., an age a tag cohort cannot be yet) has no residual,
+since its count is zero for certain.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tag_osa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_osa.html">get_osa</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">model_pop</span>, data <span class="op">=</span> <span class="va">input_pop</span><span class="op">$</span><span class="va">data</span>, tag <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">resid_tag</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_resids.html">plot_resids</a></span><span class="op">(</span><span class="va">tag_osa</span><span class="op">)</span></span></code></pre></div>

@@ -47,7 +47,16 @@ rec_seas_prop[, 1, ] <- 1
   InitDevs_sex_spec = "est_shared_s",
   RecDevs_model = "iid",
   RecDevs_rho = array(0, dim = c(sim_list$n_pop, sim_list$n_regions)),
-  sigmaR_switch = 1
+  sigmaR_switch = 1,
+  rec_seas_prop_model = "none",
+  sigma_rec_seas_prop = 0,
+  rec_seas_prop_rho = 0,
+  rec_seas_prop_devs_input = NULL,
+  rec_pop_prop_model = "none",
+  sigma_rec_pop_prop = 0,
+  rec_pop_prop_rho = 0,
+  rec_pop_prop_devs_input = NULL,
+  rec_settle_frac = NULL
 )
 ```
 
@@ -122,8 +131,10 @@ rec_seas_prop[, 1, ] <- 1
 - rec_seas_prop_input:
 
   Proportion of annual recruitment entering in each season
-  `[n_pop x n_seas x n_sims]`, summing to one over seasons (default =
-  all in season 1). Must be zero before `spawn_seas` when `rec_lag = 0`.
+  `[n_pop x n_seas x n_sims]`, or by year
+  `[n_pop x n_yrs x n_seas x n_sims]`, summing to one over seasons
+  (default = all in season 1). Must be zero before `spawn_seas` when
+  `rec_lag = 0`.
 
 - recruitment_opt:
 
@@ -144,11 +155,13 @@ rec_seas_prop[, 1, ] <- 1
 
   Recruitment density dependence (default = `"global"`). Options:
 
-  - `"local"` (`0`): Region-specific
+  - `"local"` (`0`): Region-specific, or by population when `n_pop > 1`
 
-  - `"global"` (`1`): Shared across regions
+  - `"global"` (`1`): Shared across regions, and across populations when
+    `n_pop > 1`. Each population's proportion of the recruits is its
+    proportion of `R0_input`
 
-  Must be `"local"` when `n_pop > 1` under `"bh_rec"`.
+  Must be given when `n_pop > 1` and there is a curve.
 
 - init_dd:
 
@@ -288,6 +301,62 @@ rec_seas_prop[, 1, ] <- 1
   Year index where the recruitment deviations switch from the early to
   the late value of `ln_sigmaR` (default = `1`, the late value in every
   year).
+
+- rec_seas_prop_model:
+
+  Yearly deviations drawn on the seasonal proportions, with the options
+  of
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  (default = `"none"`). They need `rec_seas_prop_input` without years.
+
+- sigma_rec_seas_prop:
+
+  Standard deviation of those deviations `[n_pop x (n_seas - 1)]`, or
+  with `n_sims` as a last dimension, or one value for all (default =
+  `0`).
+
+- rec_seas_prop_rho:
+
+  AR1 correlation of those deviations, natural scale, dimensioned as
+  `sigma_rec_seas_prop` (default = `0`).
+
+- rec_seas_prop_devs_input:
+
+  Deviations `[n_pop x n_yrs x (n_seas - 1) x n_sims]` (default =
+  `NULL`, zero). Used as they are in the conditioning years, and
+  replaced by the drawn deviations after them.
+
+- rec_pop_prop_model:
+
+  Yearly deviations drawn on the population proportions, with the
+  options of
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  (default = `"none"`). They need several populations under
+  `rec_dd = "global"`, and the proportions they change are those of
+  `R0_input`.
+
+- sigma_rec_pop_prop:
+
+  Standard deviation of those deviations `[n_pop - 1]`, or with `n_sims`
+  as a last dimension, or one value for all (default = `0`).
+
+- rec_pop_prop_rho:
+
+  AR1 correlation of those deviations, natural scale, dimensioned as
+  `sigma_rec_pop_prop` (default = `0`).
+
+- rec_pop_prop_devs_input:
+
+  Deviations `[(n_pop - 1) x n_yrs x n_sims]` (default = `NULL`, zero).
+  Used as they are in the conditioning years, and replaced by the drawn
+  deviations after them. Used in every year under
+  `rec_pop_prop_model = "none"`.
+
+- rec_settle_frac:
+
+  Fraction of each season elapsed when its recruits settle
+  `[n_pop x n_seas]` (default = `NULL`, the start of every season). See
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
 
 ## Value
 

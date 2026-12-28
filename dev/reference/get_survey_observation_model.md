@@ -47,7 +47,8 @@ get_survey_observation_model(
   Srv_caal = NULL,
   SizeAgeTrans_srv = NULL,
   srv_len_comp_sel = NULL,
-  expm_nsub = 0
+  expm_nsub = 0,
+  srv_sel_zero_ages = NULL
 )
 ```
 
@@ -224,6 +225,11 @@ get_survey_observation_model(
   How the matrix exponential is computed under `move_timing = 2`
   (default = `0`). See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- srv_sel_zero_ages:
+
+  Ages each fleet does not select (`1`) under selectivity by length
+  `[n_ages x n_srv_fleets]` (default = `NULL`, none).
 
 ## Value
 

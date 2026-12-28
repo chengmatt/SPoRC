@@ -229,6 +229,34 @@ where $`\text{TotalRec}_{p,r,y}`$ is the total annual recruitment
 (before seasonal apportionment) for population $`p`$ in region $`r`$ and
 year $`y`$.
 
+The seasonal proportions can vary by year, either given for each year
+(`fixed_rec_seas_prop` with a year dimension) or with deviations
+$`\epsilon_{p,y,\tau}^{\chi}`$ (`rec_seas_prop_model`):
+
+``` math
+\chi_{p,y,\tau} = \frac{\chi_{p,\tau}\exp\left( \epsilon_{p,y,\tau}^{\chi} \right)}{\sum_{\tau'}\chi_{p,\tau'}\exp\left( \epsilon_{p,y,\tau'}^{\chi} \right)}
+```
+
+where the first season with recruits has no deviation.
+$`\chi_{p,y,\tau}`$ then replaces $`\chi_{p,\tau}`$ in each year, with
+the first year’s proportions used for the initial age structure and
+those of `SR_ref_yr` for unfished spawning biomass per recruit.
+
+Recruits that settle partway through a season (`rec_settle_frac`, the
+fraction $`f_{p,\tau}`$ of the season elapsed at settlement) still enter
+at its start, but are scaled up by the natural mortality before they
+settle,
+
+``` math
+\chi_{p,\tau}\exp\left( M_{p,r,y,\tau,a = 1,s}\,\Delta_{\tau}\,f_{p,\tau} \right)
+```
+
+with $`\Delta_{\tau}`$ as the duration of the season in years. Thus,
+without fishing, the number of fish left at settlement is the season’s
+proportion of the recruits. Fish are available to fleets from the start
+of the season, so they can be caught before they settle, and a survey
+earlier in the season than settlement counts them as well.
+
 Recruitment can also be specified to arise from a Beverton-Holt stock
 recruitment function to invoke density-dependent population dynamics,
 following the steepness parameterization (Mace and Doonan, 1988).
@@ -261,6 +289,27 @@ $`p`$ in region $`r`$, and $`\text{effSSB}_{p,y}`$ is the effective
 spawning stock biomass (see Effective Spawning Biomass and
 Multi-Population Dynamics below).
 
+With several populations, global density dependence puts all of them on
+one curve. Spawning biomass and $`\text{SSB0}`$ are then summed across
+populations as well as regions, and the curve’s $`R_0`$ is the total
+over populations. Each population takes a proportion $`\pi_p`$ of it
+(`rec_pop_prop`, with $`\sum_p \pi_p = 1`$), such that
+$`\mu_p^{\text{Rec}} = \pi_p R_0`$. The proportions are fixed, or
+estimated through a multinomial logit transformation.
+
+The proportions can vary by year with deviations
+$`\epsilon_{p,y}^{\pi}`$ (`rec_pop_prop_model`):
+
+``` math
+\pi_{p,y} = \frac{\pi_p\exp\left( \epsilon_{p,y}^{\pi} \right)}{\sum_{p'}\pi_{p'}\exp\left( \epsilon_{p',y}^{\pi} \right)}
+```
+
+where the first population has no deviation. The recruits of each
+population are then multiplied by $`\pi_{p,y} / \pi_p`$, such that the
+total over populations still comes from the curve and the recruitment
+deviation they share. $`\text{SSB0}`$ and the initial age structure use
+$`\pi_p`$.
+
 A Ricker stock-recruit relationship can alternatively be specified
 (`rec_model = "ricker_rec"`), written in a depletion form. For localized
 density dependence:
@@ -289,11 +338,15 @@ $`R_0`$ is the year’s own value,
 $`\text{SSB0}_y = \phi_0(\texttt{SR\_ref\_yr})\, R_{0,y}`$. $`R_0`$ can
 vary over time through `R0_blocks`,
 $`R_{0,p,y} = \exp\left(\ln R_{0,p,b(y)}\right)`$, in which case
-$`\text{SSB0}`$, depletion, and any reference point built on the curve
-change at the block boundary. Where a single value is required (the
-initial age structure, regional apportionment, the $`R_0`$ prior, the
-$`\ln r_{init}`$ penalty and the stock-recruit penalty scale),
-`R0_ref_block` is used.
+$`\text{SSB0}`$ and depletion change at the block boundary. Where a
+single value is required (the initial age structure, regional
+apportionment, the $`R_0`$ prior, the $`\ln r_{init}`$ penalty, the
+stock-recruit penalty scale, and the curve of $`MSY`$ reference points
+and projections), `R0_ref_block` is used. Because $`\phi_0`$ comes from
+one year, there is one curve over the whole time series, and changes in
+weight, maturity, natural mortality or movement only move the stock
+along it (Miller and Brooks, 2021). Projections and $`MSY`$ reference
+points use the same curve.
 
 The spawning stock biomass is the product of numbers-at-age, spawning
 weight-at-age, and maturity-at-age for females in the spawning season
@@ -513,8 +566,10 @@ $`\text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Ret}}`$ is the retention
 selectivity (governing the probability of retention given encounter),
 and $`\delta_{r,y,\tau,f}`$ is the discard mortality rate for fleet
 $`f`$. Only the dead fraction of discards contributes to total
-mortality. The seasonal instantaneous fishing mortality rate is defined
-as:
+mortality. When both are by length, retention selectivity at age is
+averaged over the fish encountered (see [Selecting at length rather than
+at age](#selecting-at-length-rather-than-at-age)). The seasonal
+instantaneous fishing mortality rate is defined as:
 
 ``` math
 \begin{matrix}
@@ -779,7 +834,14 @@ L_{\infty,p,r,s} = L_{1,p,r,s} + \dfrac{L_{2,p,r,s} - L_{1,p,r,s}}{1 - \exp\left
 ```
 
 Setting `growth_A2 = "Linf"` treats $`L_{2}`$ as $`L_{\infty}`$, and the
-growth parameters can be shared across regions or sexes (`growth_spec`).
+growth parameters can be shared across populations, regions or sexes
+(`growth_spec`, with `growth_pop_group` for populations shared in
+groups).
+
+By default, the real age $`x`$ is counted from the start of the year.
+When populations settle at different times, `growth_settle_time` gives
+the time $`t_p^{\text{settle}}`$ within the year that each one starts
+growing, and the curve is read at $`x - t_p^{\text{settle}}`$.
 
 Under `growth_model = "richards"`, the same curve is applied to lengths
 raised to an estimated power $`\rho`$:
@@ -989,6 +1051,23 @@ C_{p,r,y,\tau,l,s,f}^{l} = s_{r,y,l,s,f}\sum_{a}^{a_{+}}A_{p,r,y,\tau,l,a,s}\,N_
 which is generally preferred for length-based selectivity informed by
 length compositions.
 
+Retention at length (`ret_selex_type = "length"`) is also applied at
+age. Since the fish a length-based fleet takes of an age are not the
+average fish of that age, retention at age is averaged over the fish
+taken,
+
+``` math
+\text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Ret}} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}}
+```
+
+where $`s_{r,y,l,s,f}`$ is selectivity at length and
+$`\text{ret}_{r,y,l,s,f}`$ is retention at length. For example, suppose
+1 in 10 fish of an age are long, and a fleet takes only long fish and
+keeps all of them. Selectivity at age is 0.1 and retention at age is 1,
+so 1 in 10 fish are landed and none are discarded. Under selectivity at
+age, retention at age is the average over every fish of the age,
+$`\sum_{l}A_{p,r,y,\tau,l,a,s}\,\text{ret}_{r,y,l,s,f}`$.
+
 Expected retained catch ($`\text{Catch}_{r,y,\tau,f}`$) is computed by
 summing over populations and then either as abundance:
 
@@ -1015,6 +1094,20 @@ W_{p,r,y,\tau,a,s,f}^{fish} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}
 ```
 
 where $`w_{l}`$ is the weight at the bin midpoint from `wt_len_pars`.
+When retention is also by length, the fish landed and the fish discarded
+at an age have their own weights,
+
+``` math
+W_{p,r,y,\tau,a,s,f}^{fish} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}\,w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}}
+```
+
+``` math
+W_{p,r,y,\tau,a,s,f}^{disc} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\left(1 - \text{ret}_{r,y,l,s,f}\right)w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\left(1 - \text{ret}_{r,y,l,s,f}\right)}
+```
+
+where $`W^{fish}`$ is the mean weight of the fish landed and
+$`W^{disc}`$ is the mean weight of the fish discarded. In every other
+case, $`W^{disc} = W^{fish}`$.
 
 Population-specific predicted retained catch
 ($`\text{Catch}_{p,r,y,\tau,f}`$) retains the population index and is
@@ -1039,7 +1132,7 @@ alive):
 
 ``` math
 \begin{matrix}
-\text{Discard}_{r,y,\tau,f} = \sum_{p}^{n_p}\sum_{a}^{a_{+}}{\sum_{s}^{n_{s}}\frac{D_{p,r,y,\tau,a,s,f}^{a}}{\delta_{r,y,\tau,f}}}W_{p,r,y,\tau,a,s,f}^{fish} \quad \text{(biomass)} \\
+\text{Discard}_{r,y,\tau,f} = \sum_{p}^{n_p}\sum_{a}^{a_{+}}{\sum_{s}^{n_{s}}\frac{D_{p,r,y,\tau,a,s,f}^{a}}{\delta_{r,y,\tau,f}}}W_{p,r,y,\tau,a,s,f}^{disc} \quad \text{(biomass)} \\
 \end{matrix}
 ```
 
@@ -1054,9 +1147,10 @@ the ratio is taken:
 \end{matrix}
 ```
 
-with each term weighted by $`W_{p,r,y,\tau,a,s,f}^{fish}`$ for a biomass
-fraction. Population-specific discards follow the same structure without
-summing across $`p`$.
+with $`C^{a}`$ weighted by $`W_{p,r,y,\tau,a,s,f}^{fish}`$ and $`D^{a}`$
+by $`W_{p,r,y,\tau,a,s,f}^{disc}`$ for a biomass fraction.
+Population-specific discards follow the same structure without summing
+across $`p`$.
 
 Expected fishery indices ($`\text{FshIdx}_{p,r,y,\tau,f}`$) are computed
 from the mean numbers available over the season:
@@ -1547,7 +1641,11 @@ A fleet can also specify bins it does not select (`fish_sel_zero_bins`,
 ```
 
 where $`\mathcal{B}^{0}`$ is the set of bins named for that fleet
-(applied after every other transformation).
+(applied after every other transformation). When selectivity is by
+length, a fleet can also specify ages it does not select
+(`fish_sel_zero_ages`, `srv_sel_zero_ages`). Selectivity at those ages
+is then zero for every length, and selectivity at length is unchanged
+for the other ages.
 
 ##### Sex Offsets
 
@@ -1701,18 +1799,17 @@ across these dimensions, and the standardization is then applied
 identically across all populations and seasons:
 
 ``` math
-{Sel}_{r,y,b,s,j} = \exp\left(\log\left({Sel}_{r,y,b,s,j}\right) - \overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}\right)
+{Sel}_{r,y,b,s,j} = \exp\left(\log\left({Sel}_{r,y,b,s,j}\right) - \log\left(\overline{\mathbf{Sel}}_{r,s,j}\right)\right)
 ```
 
-where $`\overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}`$ is the mean
-of log-selectivity across all years and bins for a given region, sex,
-and fleet. For length-based selectivity, mean standardization is applied
-directly to the selectivity-at-length values before conversion to the
-age domain via the size-age transition matrix. The log-scale
-non-parametric form is excluded from this, since it is already
-standardized within each year. Further details on how selectivity
-deviations arise can be found in the “Fishery and Survey Selectivity”
-section under Process Error Penalties.
+where $`\overline{\mathbf{Sel}}_{r,s,j}`$ is the mean of selectivity
+across all fitted years and bins for a given region, sex, and fleet. For
+length-based selectivity, mean standardization is applied directly to
+the selectivity-at-length values before conversion to the age domain via
+the size-age transition matrix. The log-scale non-parametric form is
+excluded from this, since it is already standardized within each year.
+Further details on how selectivity deviations arise can be found in the
+“Fishery and Survey Selectivity” section under Process Error Penalties.
 
 Finally, individual bins can be given their own annual deviations
 (`_sel_bin_dev_bins`), regardless of the fleet’s functional form:
@@ -1800,7 +1897,8 @@ indices are computed similarly:
 ```
 
 where $`C`$ and $`D`$ are retained catch and dead discards at age,
-$`\text{dmr}`$ the discard mortality rate, $`w`$ weight-at-age, and
+$`\text{dmr}`$ the discard mortality rate, $`w`$ weight-at-age
+($`W^{fish}`$ for retained catch and $`W^{disc}`$ for discards), and
 $`I`$ the survey numbers-at-age (age-specific catchability is included
 in selectivity).
 
@@ -2366,8 +2464,11 @@ also be fit, since this would count the same fish twice.
 `SPoRC` currently allows for various tagging likelihoods, ranging from
 the Poisson, Negative Binomial, multinomial, and Dirichlet-multinomial
 likelihood. Additionally, `SPoRC` also allows for both release- and
-recapture-conditioned dynamics (McGarvey and Feenstra, 2002). The
-Poisson tag likelihood is given by:
+recapture-conditioned dynamics (McGarvey and Feenstra, 2002). Note that
+a small constant (`addtotag`) is added to the expected recaptures, and
+to the observed recaptures where there is one, such that a count of zero
+remains zero under each likelihood. The Poisson tag likelihood is given
+by:
 
 ``` math
 \begin{matrix}
@@ -2455,7 +2556,11 @@ the tagging likelihood would be written as:
 ```
 
 The $`\eta`$ parameter in the Dirichlet-multinomial likelihood
-represents the overdispersion parameter for tagging data.
+represents the overdispersion parameter for tagging data. Here, the
+gamma terms of an element with no observed recaptures cancel, such that
+the product is taken over elements with a recapture and the
+non-recaptured state. Expected proportions are still computed across all
+elements, such that an element with no observed recaptures is still fit.
 
 Under recapture-conditioned dynamics, tag shedding, tag induced
 mortality, and tag reporting rates are assumed to be spatially-invariant
@@ -2474,7 +2579,10 @@ and expected recaptured proportions can be written as:
 
 where recapture probabilities are normalized by the total number of
 recaptures across populations, regions, ages, and sexes in a given year
-and season.
+and season. A tag cohort with no recaptures in a given year and season
+does not contribute to the likelihood. If a Dirichlet-multinomial is
+assumed, the gamma terms of elements with no observed recaptures
+similarly cancel.
 
 ### Lognormal Bias Corrections
 
@@ -2640,7 +2748,8 @@ $`p`$, and $`\alpha_{p,r}`$ is the concentration parameter governing the
 spread of the Dirichlet distribution. Similarly, seasonal recruitment
 proportions $`\chi_{p,\tau}`$ can be constrained with Dirichlet priors
 when estimated. When $`RecLag = 0`$, the prior is only evaluated over
-seasons $`\tau^{spawn},\ldots,n_\tau`$.
+seasons $`\tau^{spawn},\ldots,n_\tau`$. The proportions of populations
+on one stock-recruit curve, $`\pi_p`$, can also have a Dirichlet prior.
 
 ##### R0
 
@@ -2920,6 +3029,14 @@ recruitment weight $`\lambda^{\text{Rec}}`$ (`Wt_Rec`) can also be an
 array, so individual deviations can be down-weighted while still
 estimated.
 
+Deviations of the seasonal proportions, $`\epsilon_{p,y,\tau}^{\chi}`$,
+take the same independent, random walk or AR1 forms over years for each
+population and season (`rec_seas_prop_model`), with a mean of zero and
+no bias correction. A random walk starts from zero, and an AR1 starts
+from its stationary distribution. Deviations of the population
+proportions, $`\epsilon_{p,y}^{\pi}`$, take the same forms for each
+population (`rec_pop_prop_model`).
+
 An optional penalty on the level of the recruitment series can also be
 applied (`Use_rec_level_pen`):
 
@@ -3032,7 +3149,9 @@ residual enters the objective function as:
 
 where $`\sigma_{\text{SR}}`$ (`sr_pen_sigma`) is fixed, summed over the
 years in `sr_pen_yrs` (by default, every year with a lagged spawning
-biomass).
+biomass). When populations or regions share a recruitment deviation
+(`RecDevs_spec`), the penalty is averaged over those that share it, so
+each deviation is penalized once.
 
 ##### Fishing Mortality Deviations
 
@@ -3420,7 +3539,8 @@ its density from a dynamic structural equation model (DSEM; Thorson et
 al. 2024), along with covariate series. Here, arrow lines
 (`from -> to, lag, name`) build a precision matrix $`Q`$ over a grid of
 years by series (covariates, latent states, and deviation series), which
-is evaluated as a Gaussian Markov random field.
+is evaluated as a Gaussian Markov random field. The notation and the
+density are those of the `dsem` package (Thorson et al. 2024).
 
 A deviation series linked to the DSEM is removed from its own penalty
 through the parameter’s map, and the DSEM log likelihood enters the
@@ -3465,10 +3585,18 @@ Methot, R.D., Taylor, I.G., 2011. Adjusting for bias due to variability
 of estimated recruitments in fishery assessment models. Can. J. Fish.
 Aquat. Sci. 68, 1744-1760. <https://doi.org/10.1139/f2011-092>
 
+Miller, T.J., Brooks, E.N., 2021. Steepness is a slippery slope. Fish
+and Fisheries 22, 634-645.
+
 Monnahan, C.C., 2024. Toward good practices for Bayesian data-rich
 fisheries stock assessments using a modern statistical workflow.
 Fisheries Research 275, 107024.
 <https://doi.org/10.1016/j.fishres.2024.107024>
+
+Thorson, J.T., Andrews, A.G., Essington, T.E., Large, S.I., 2024.
+Dynamic structural equation models synthesize ecosystem dynamics
+constrained by ecological mechanisms. Methods in Ecology and Evolution
+15, 744-755. <https://doi.org/10.1111/2041-210X.14289>
 
 Thorson, J.T., Johnson, K.F., Methot, R.D., Taylor, I.G., 2017.
 Model-based estimates of effective sample size in stock assessment

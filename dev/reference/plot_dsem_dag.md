@@ -63,6 +63,15 @@ plot_dsem_dag(
 The `igraph` object, invisibly. Its edge attributes hold each arrow's
 lag, estimate, standard error and p value.
 
+## References
+
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+Dynamic structural equation models synthesize ecosystem dynamics
+constrained by ecological mechanisms. Methods in Ecology and Evolution,
+15: 744-755.
+[doi:10.1111/2041-210X.14289](https://doi.org/10.1111/2041-210X.14289)
+
 ## See also
 
-[`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md)
+[`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md),
+[`dsem_total_effect`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_total_effect.md)

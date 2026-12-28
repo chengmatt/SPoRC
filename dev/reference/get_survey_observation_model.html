@@ -107,7 +107,8 @@ updated when selectivity is by length). Called from <code><a href="SPoRC_rtmb.ht
 <span>  Srv_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  SizeAgeTrans_srv <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  srv_len_comp_sel <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span></span>
+<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  srv_sel_zero_ages <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -282,6 +283,11 @@ at length, \(I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}\). <code>1</code> re
 <dt id="arg-expm-nsub">expm_nsub<a class="anchor" aria-label="anchor" href="#arg-expm-nsub"></a></dt>
 <dd><p>How the matrix exponential is computed under <code>move_timing = 2</code>
 (default = <code>0</code>). See <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
+
+
+<dt id="arg-srv-sel-zero-ages">srv_sel_zero_ages<a class="anchor" aria-label="anchor" href="#arg-srv-sel-zero-ages"></a></dt>
+<dd><p>Ages each fleet does not select (<code>1</code>) under selectivity by
+length <code>[n_ages x n_srv_fleets]</code> (default = <code>NULL</code>, none).</p></dd>
 
 </dl></div>
     <div class="section level2">

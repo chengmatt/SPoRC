@@ -59,7 +59,7 @@ do_q_devs_mapping(
   fleet's deviations are estimated, or `NULL` for all years (default =
   `NULL`). Projection years are always estimated. Deviations in years
   left out are fixed at their starting values (zero by default), see
-  [`Get_q_dev_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_q_dev_penalty.md).
+  [`Get_annual_dev_PE_nLL`](https://chengmatt.github.io/SPoRC/dev/reference/Get_annual_dev_PE_nLL.md).
 
 ## Value
 

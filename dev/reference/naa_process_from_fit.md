@@ -32,5 +32,5 @@ naa_process_from_fit(data, pars)
 List with `sigmaNAA`
 `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes]` over the
 fitted years, `naa_rho`, `NAA_re_pop`, `NAA_re_region`, `NAA_re_sex`,
-`NAA_re_season`, `naa_pop_corr`, `naa_region_corr`, `naa_sex_corr` and
-`naa_season_corr`.
+`NAA_re_season`, `naa_pop_corr`, `naa_region_corr`, `naa_sex_corr`,
+`naa_season_corr` and `naa_re_where`.

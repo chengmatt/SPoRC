@@ -103,7 +103,8 @@ season, surveys at <code>t_srv</code>, and spawning at <code>t_spawn</code>.</p>
 <span>  growth_cohort_styr <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  years_eval <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ln_growth_semipar_devs <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  growth_semipar <span class="op">=</span> <span class="fl">0</span></span>
+<span>  growth_semipar <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  growth_settle_time <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -193,7 +194,8 @@ the season elapsed when each survey is taken.</p></dd>
 <dt id="arg-ln-growth-devs">ln_growth_devs<a class="anchor" aria-label="anchor" href="#arg-ln-growth-devs"></a></dt>
 <dd><p>Time-varying deviations
 <code>[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]</code> (default = <code>NULL</code>,
-none).</p></dd>
+none). Years past <code>n_yrs</code> are not used, e.g., the projected years under cohort
+growth.</p></dd>
 
 
 <dt id="arg-growth-tv-model">growth_tv_model<a class="anchor" aria-label="anchor" href="#arg-growth-tv-model"></a></dt>
@@ -236,6 +238,11 @@ unchanged.</p></dd>
 <dt id="arg-growth-semipar">growth_semipar<a class="anchor" aria-label="anchor" href="#arg-growth-semipar"></a></dt>
 <dd><p>Process error structure of those deviations (default = <code>0</code>,
 none). Only whether it is nonzero is used here, since the penalty is in the objective.</p></dd>
+
+
+<dt id="arg-growth-settle-time">growth_settle_time<a class="anchor" aria-label="anchor" href="#arg-growth-settle-time"></a></dt>
+<dd><p>Years from the start of the year to when each population starts
+growing <code>[n_pop]</code> (default = <code>NULL</code>, all zero).</p></dd>
 
 </dl></div>
     <div class="section level2">

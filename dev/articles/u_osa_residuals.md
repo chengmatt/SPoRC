@@ -506,7 +506,9 @@ are faceted by region, recovery season, fleet, and movement/tag pooling
 group whenever the residuals span more than one level of each. This is a
 bit unwieldy to inspect given the number of dimensions (release cohort,
 recapture region, age, year at liberty, etc.), and so only QQ-plots are
-shown for tagging data.
+shown for tagging data. Note that a cell with no recaptures where the
+predicted recaptures are exactly zero (e.g., an age a tag cohort cannot
+be yet) has no residual, since its count is zero for certain.
 
 ``` r
 

@@ -243,6 +243,8 @@ include:
   ($`W_{p,y = y^{*},\tau^{spawn},a,s = 1}^{spawn}`$),
 - maturity at age for females
   ($`\text{Mat}_{p,y = y^{*},\tau^{spawn},a,s = 1}`$),
+- fishery weight at age for each fleet
+  ($`W_{p,y = y^{*},\tau,a,s,f}^{fish}`$),
 - spawn timing ($`t^{spawn})`$,
 - estimated recruitment values ($`{Rec}_{p,y}`$),
 - the female recruitment sex ratio ($`\psi_{p,y = y^{*},s = 1}`$),
@@ -264,12 +266,16 @@ N_{p,a = 1}^{fished} = \psi_{p,s = 1}\chi_{p,\tau=1}, \quad N_{p,a = 1}^{unfishe
 
 The numbers-at-age are decremented following the same seasonal
 exponential mortality model as described for $`SPR`$ above, with $`F_x`$
-replaced by $`F_{msy}`$. Catch-at-age per recruit is accumulated across
-seasons using Baranov’s catch equation, using only the landed fishing
+replaced by $`F_{msy}`$. Yield is the landed catch of both sexes, so
+males are also followed in the same way, starting from
+$`\psi_{p,s = 2}\chi_{p,\tau=1}`$ and using their own selectivity,
+retention and natural mortality (in a single-sex model, all recruits are
+followed). Catch-at-age per recruit is then calculated for each season
+and fleet using Baranov’s catch equation, using only the landed fishing
 mortality from non-discard fleets:
 
 ``` math
-C_{p,a,\tau} = N_{p,a}^{fished} \cdot \frac{\sum_{f \in \mathcal{F}^{\text{land}}}^{}\text{Frat}_{f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{a,s=1,f}^{\text{Ret}}}{Z_{p,a,\tau}^{fished}} \cdot \left( 1 - \exp\left\lbrack - Z_{p,a,\tau}^{fished} \right\rbrack \right)
+C_{p,a,s,\tau,f} = N_{p,a,s}^{fished} \cdot \frac{\text{Frat}_{f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{a,s,f}^{\text{Ret}}}{Z_{p,a,s,\tau}^{fished}} \cdot \left( 1 - \exp\left\lbrack - Z_{p,a,s,\tau}^{fished} \right\rbrack \right), \quad f \in \mathcal{F}^{\text{land}}
 ```
 
 where $`\mathcal{F}^{\text{land}}`$ denotes fleets with
@@ -285,23 +291,43 @@ equilibrium condition $`R = f(R\cdot\phi_F)`$ yields:
 EqRec_p = \mu_p^{Rec} \cdot \frac{4h_p \cdot \text{effSB}_p - (1 - h_p) \cdot \text{effSB0}_p}{(5h_p - 1) \cdot \text{effSB}_p}
 ```
 
+Here, $`\text{effSB0}_p`$ is that of the fitted stock-recruitment curve,
+which steepness and $`\mu_p^{Rec}`$ were estimated with. This comes from
+the year in `SR_ref_yr` rather than $`y^{*}`$, such that when biology
+changes by year, $`MSY`$ stays on the fitted curve (Miller and Brooks,
+2021). The same applies to every $`MSY`$ method below. Unfished spawning
+biomass is $`SSBPR_p^{unfished}`$ in $`y^{*}`$ multiplied by its own
+equilibrium recruitment, calculated as above with no fishing.
+
+This applies to a single population. With several populations, strays
+add in proportion to their own population’s recruitment, so equilibrium
+recruitment is solved for all populations together, as described for
+multiple populations under local $`MSY`$ below.
+
 Yield and $`B_{msy}`$ are then derived by multiplying per-recruit
 quantities by equilibrium recruitment:
 
 ``` math
-Yield_p = \sum_{\tau}^{}\sum_{a}^{}C_{p,a,\tau} \cdot W_{p,\tau,a,s = 1}^{spawn} \cdot EqRec_p
+Yield_p = \sum_{\tau}^{}\sum_{a}^{}\sum_{s}^{}\sum_{f \in \mathcal{F}^{\text{land}}}^{}C_{p,a,s,\tau,f} \cdot W_{p,\tau,a,s,f}^{fish} \cdot EqRec_p
 ```
 
 ``` math
 B_{p,msy} = SS{BPR}_{p}^{\text{fished}} \cdot EqRec_p
 ```
 
-Lastly, $`F_{msy}`$ is solved for by minimizing the following criteria
-(maximizing total yield):
+where $`W^{fish}`$ is the weight at age of each fishery fleet
+(`WAA_fish`), such that $`Yield`$ is the catch a projection at
+$`F_{msy}`$ settles at. Lastly, $`F_{msy}`$ is solved for by minimizing
+the following criteria (maximizing total yield):
 
 ``` math
 F_{msy} = \arg\min_{F}\left\{ -\sum_p Yield_p \right\}
 ```
+
+If yield never declines with fishing mortality (e.g., when fish mature
+well before they are selected), $`F_{msy}`$ does not have an upper
+limit. In these cases, it is set to 100 with a warning. The same applies
+to $`F_{x}`$ when its $`SPR`$ target is never reached.
 
 #### Multi-Region
 
@@ -557,6 +583,9 @@ Equilibrium recruitment per region is then derived analytically as:
 {EqRec}_{p,r} = \mu_{p,r}^{Rec} \cdot \frac{4h_{p,r} \cdot \text{effSB}_{p,r} - (1-h_{p,r}) \cdot \text{effSB0}_{p,r}}{(5h_{p,r}-1) \cdot \text{effSB}_{p,r}}
 ```
 
+or, with several populations, by solving for all of them together as in
+the single region case.
+
 $`F_{r,msy}`$ can then be solved for by minimizing (maximizing) yield
 for each region independently:
 
@@ -584,34 +613,35 @@ The inputs, per-recruit accounting, seasonal mortality, movement, and
 analytical plus-group solution for global $`MSY`$ follow the same
 structure as described under global $`SPR`$ above, with $`F_x`$ replaced
 by $`F_{msy}`$. Additionally, catch-at-age per recruit is accumulated
-each season using only the landed fishing mortality,
+each season for both sexes using only the landed fishing mortality of
+each fleet in $`\mathcal{F}^{\text{land}}`$,
 
 ``` math
-\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}
+F^{\text{land}}_{r,a,s,\tau,f} = \text{Frat}_{r,f,\tau} \cdot F_{\text{msy}} \cdot \text{Sel}_{r,a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s,f}^{\text{Ret}}
 ```
 
 which is applied to fish where they are during the season:
 
 ``` math
-C_{r,a,\tau} = \left\{ \begin{matrix}
-\widetilde{N}_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \cdot \left(1 - e^{-Z_{r,a,\tau}}\right), \quad \widetilde{\mathbf{N}}_{a}^{\text{fished}} = \left(\mathbf{N}_{a}^{\text{fished}}\right)^{\top}\mathbf{M}_{\tau,a,s=1} & \kappa = 0 \\
-N_{r,a}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,\tau}}{Z_{r,a,\tau}} \cdot \left(1 - e^{-Z_{r,a,\tau}}\right) & \kappa = 1 \\
-F^{\text{land}}_{r,a,\tau} \cdot \left[\left(\int_{0}^{1} e^{\mathbf{A}_{\tau,a}u}\,du\right)\mathbf{N}_{a}^{\text{fished}}\right]_{r} & \kappa = 2 \\
+C_{r,a,s,\tau,f} = \left\{ \begin{matrix}
+\widetilde{N}_{r,a,s}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,s,\tau,f}}{Z_{r,a,s,\tau}} \cdot \left(1 - e^{-Z_{r,a,s,\tau}}\right), \quad \widetilde{\mathbf{N}}_{a,s}^{\text{fished}} = \left(\mathbf{N}_{a,s}^{\text{fished}}\right)^{\top}\mathbf{M}_{\tau,a,s} & \kappa = 0 \\
+N_{r,a,s}^{\text{fished}} \cdot \dfrac{F^{\text{land}}_{r,a,s,\tau,f}}{Z_{r,a,s,\tau}} \cdot \left(1 - e^{-Z_{r,a,s,\tau}}\right) & \kappa = 1 \\
+F^{\text{land}}_{r,a,s,\tau,f} \cdot \left[\left(\int_{0}^{1} e^{\mathbf{A}_{\tau,a,s}u}\,du\right)\mathbf{N}_{a,s}^{\text{fished}}\right]_{r} & \kappa = 2 \\
 \end{matrix} \right.\ 
 ```
 
 Under $`\kappa = 2`$, catch is computed from the season-integrated
 abundance, where the integral runs over the elapsed fraction of the
-season and is evaluated together with $`\exp(\mathbf{A}_{\tau,a})`$ from
-a single block exponential:
+season and is evaluated together with $`\exp(\mathbf{A}_{\tau,a,s})`$
+from a single block exponential:
 
 ``` math
 \exp\begin{pmatrix} \mathbf{A} & \mathbf{I} \\ \mathbf{0} & \mathbf{0} \end{pmatrix} = \begin{pmatrix} e^{\mathbf{A}} & \int_{0}^{1} e^{\mathbf{A}u}\,du \\ \mathbf{0} & \mathbf{I} \end{pmatrix}
 ```
 
-Note that in every case, $`\mathbf{N}_{a}^{\text{fished}}`$ is abundance
-at the start of season $`\tau`$, including for the penultimate age and
-the plus group.
+Note that in every case, $`\mathbf{N}_{a,s}^{\text{fished}}`$ is
+abundance at the start of season $`\tau`$, including for the penultimate
+age and the plus group.
 
 After computing $`SS{BPR}_{r}^{fished}`$ and $`SS{BPR}_{r}^{unfished}`$,
 equilibrium recruitment is derived as:
@@ -625,7 +655,7 @@ $`\phi_0 = \sum_r SS{BPR}_r^{unfished}`$. Yield and $`B_{r,msy}`$ are
 calculated as:
 
 ``` math
-{Yield} = \sum_{\tau}^{}\sum_{a}^{}\sum_{r}^{} C_{r,a,\tau} \cdot W_{r,\tau,a,s = 1}^{spawn} \cdot {EqRec}
+{Yield} = \sum_{\tau}^{}\sum_{a}^{}\sum_{s}^{}\sum_{f \in \mathcal{F}^{\text{land}}}^{}\sum_{r}^{} C_{r,a,s,\tau,f} \cdot W_{r,\tau,a,s,f}^{fish} \cdot {EqRec}
 ```
 
 ``` math
@@ -684,7 +714,18 @@ The following inputs are required for computing local $`MSY`$:
 
 To ensure identifiability, quantities are tracked by origin region
 ($`o`$) and destination region ($`r`$). Using standard per-recruit
-calculations, each region is initialized with one female recruit:
+calculations, each region of a single population is initialized with one
+recruit, of which $`\psi_{r,s = 1}`$ are female:
+
+``` math
+N_{o,r,a = 1}^{\text{fished}} = \left\{ \begin{matrix}
+\psi_{r,s = 1} \cdot \chi_{\tau=1},\ \ \text{if }o = r \\
+0,\ \ \ \text{if }o\  \neq r \\
+\end{matrix} \right.\ 
+```
+
+For multi-population models, one recruit of each population is split
+among the regions it recruits to:
 
 ``` math
 N_{p,o,r,a = 1}^{\text{fished}} = \left\{ \begin{matrix}
@@ -693,16 +734,16 @@ N_{p,o,r,a = 1}^{\text{fished}} = \left\{ \begin{matrix}
 \end{matrix} \right.\ 
 ```
 
-For multi-population models, population $`p`$ recruits only into its own
-natal region. The same seasonal transition operator, spawning state, and
-analytical plus-group solution described under global $`SPR`$ and global
-$`MSY`$ are applied, with cohorts tracked by both origin $`o`$ and
-destination $`r`$. Catch-at-age per-recruit is computed as for global
-$`MSY`$, for each origin cohort separately, with a region-specific
-$`F_{r,msy}`$:
+where $`\zeta_{p,r}`$ is one in the natal region when
+`rec_region_prop_spec = "no_dispersal"`. The same seasonal transition
+operator, spawning state, and analytical plus-group solution described
+under global $`SPR`$ and global $`MSY`$ are applied, with cohorts
+tracked by both origin $`o`$ and destination $`r`$. Catch-at-age
+per-recruit is computed as for global $`MSY`$, for each origin cohort
+separately, with a region-specific $`F_{r,msy}`$:
 
 ``` math
-\mathbf{F}^{\text{land}}_{a,\tau} = \sum_{f \in \mathcal{F}^{\text{land}}}\text{Frat}_{r,f,\tau} \cdot F_{r,msy} \cdot \text{Sel}_{r,a,s = 1,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s=1,f}^{\text{Ret}}
+F^{\text{land}}_{r,a,s,\tau,f} = \text{Frat}_{r,f,\tau} \cdot F_{r,msy} \cdot \text{Sel}_{r,a,s,f}^{\text{Fsh}} \cdot \text{Sel}_{r,a,s,f}^{\text{Ret}}
 ```
 
 Regional equilibrium recruitment is computed by solving a non-linear
@@ -732,13 +773,14 @@ Destination equilibrium recruitment is then:
 DestEqRec_r = \frac{A_r \cdot EqSSB_r^{fished}}{B_r + C_r \cdot EqSSB_r^{fished}}
 ```
 
-Newton-Raphson’s method adjusts $`OrigEqRec_o`$ until
-$`OrigEqRec_o = DestEqRec_o`$ for all $`o`$. The Jacobian is derived
-analytically via the quotient rule applied to the BH formula and the
-chain rule through the spatial redistribution of SSB:
+Newton-Raphson’s method adjusts the log of $`OrigEqRec_o`$ (such that
+recruitment stays above zero) until $`OrigEqRec_o = DestEqRec_o`$ for
+all $`o`$. The Jacobian is derived analytically via the quotient rule
+applied to the BH formula and the chain rule through the spatial
+redistribution of SSB:
 
 ``` math
-J_{r,o} = \delta_{r,o} - \frac{A_r B_r}{(B_r + C_r \cdot EqSSB_r^{fished})^2} \cdot SBPR_{o,r}^{fished}
+J_{r,o} = \delta_{r,o} - \frac{A_r B_r}{(B_r + C_r \cdot EqSSB_r^{fished})^2} \cdot SBPR_{o,r}^{fished} \cdot \frac{OrigEqRec_o}{DestEqRec_r}
 ```
 
 **Multi-population.** Equilibrium recruitment is tracked by population
@@ -770,12 +812,12 @@ Destination equilibrium recruitment by population is then:
 DestEqRec_{p_2} = \frac{A_{p_2} \cdot \text{effSSB}_{p_2}^{fished}}{B_{p_2} + C_{p_2} \cdot \text{effSSB}_{p_2}^{fished}}
 ```
 
-Newton-Raphson’s method adjusts $`Req_p`$ until $`Req_p = DestEqRec_p`$
-for all $`p`$. The Jacobian accounts for cross-population coupling
-through stray rates:
+Newton-Raphson’s method adjusts the log of $`Req_p`$ until
+$`Req_p = DestEqRec_p`$ for all $`p`$. The Jacobian accounts for
+cross-population coupling through stray rates:
 
 ``` math
-J_{p_2, p} = \delta_{p_2, p} - \frac{A_{p_2} B_{p_2}}{(B_{p_2} + C_{p_2} \cdot \text{effSSB}_{p_2}^{fished})^2} \cdot \phi_{p \to p_2} \cdot SBPR_{p, r^{natal}_{p_2}}^{fished}
+J_{p_2, p} = \delta_{p_2, p} - \frac{A_{p_2} B_{p_2}}{(B_{p_2} + C_{p_2} \cdot \text{effSSB}_{p_2}^{fished})^2} \cdot \phi_{p \to p_2} \cdot SBPR_{p, r^{natal}_{p_2}}^{fished} \cdot \frac{Req_p}{DestEqRec_{p_2}}
 ```
 
 where $`\phi_{p \to p_2} = 1`$ if $`p = p_2`$ and
@@ -784,12 +826,16 @@ $`\phi_{p \to p_2} = \phi_p / npop_r`$ otherwise.
 In both cases, total yield and $`B_{p,r,msy}`$ are then defined as:
 
 ``` math
-Yield_{p,r} = \sum_{o}^{}\left(\sum_{\tau}^{}\sum_{a}^{} C_{p,o,r,a,\tau} \cdot W_{p,r,\tau,a,s=1}^{spawn}\right) \cdot \zeta_{p,o} \cdot OrigEqRec_p
+Yield_{p,r} = \sum_{o}^{}\left(\sum_{\tau}^{}\sum_{a}^{}\sum_{s}^{}\sum_{f \in \mathcal{F}^{\text{land}}}^{} C_{p,o,r,a,s,\tau,f} \cdot W_{p,r,\tau,a,s,f}^{fish}\right) \cdot R_{p,o}^{eq}
 ```
 
 ``` math
-B_{p,r,msy} = \sum_{o}^{} SBPR_{p,o,r}^{fished} \cdot OrigEqRec_p
+B_{p,r,msy} = \sum_{o}^{} SBPR_{p,o,r}^{fished} \cdot R_{p,o}^{eq}
 ```
+
+where $`R_{p,o}^{eq}`$ is $`OrigEqRec_o`$ for a single population, and
+$`Req_p`$ with several populations (whose recruits are already split
+among regions).
 
 ``` math
 F_{r,msy} = \arg\min_{F_{r,msy}} \left\{-\sum_{p}\sum_r Yield_{p,r}\right\}
@@ -956,7 +1002,13 @@ Frat_{r,f,\tau} = \underbrace{\frac{\sum_f Fmort_{r,y=term,\tau,f}}{\sum_\tau \s
 so that an annual fishing mortality $`projF_{r,y}`$ is distributed as
 $`projF_{r,\tau,y} = projF_{r,y} \cdot \phi_{r,\tau}`$. Seasons not
 fished in the terminal year have
-$`\phi_{r,\tau} = \varphi_{r,\tau,f} = 0`$.
+$`\phi_{r,\tau} = \varphi_{r,\tau,f} = 0`$. If a region was not fished
+at all in the terminal year, both splits are taken from the last year it
+was fished instead.
+[`Get_Reference_Points()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+returns this split as `F_split`, and it needs to be passed to
+[`Do_Population_Projection()`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
+whenever a region was closed in the terminal year.
 
 ``` math
 Z_{p,r,\tau,y,a,s} = \sum_f F_{r,\tau,y,a,s,f} + NatMort_{p,r,y,a,s} \cdot \Delta\tau_\tau
@@ -1378,7 +1430,8 @@ specified and involves either assuming independent populations
 dependence (`what = 'global_MSY'`). For MSY-based methods, the
 `is_discard_fleet` argument can be used to exclude discard-only fleets
 from the landed yield calculation while still allowing them to
-contribute to total mortality.
+contribute to total mortality. Yield counts the landed catch of both
+sexes using the weight at age of each fishery fleet (`WAA_fish`).
 
 #### Reference Point Uncertainty
 
@@ -1529,7 +1582,7 @@ for(y in 1:n_proj_yrs) fish_sel[,,y,,,,] <- sgl_rg_sable_rep$fish_sel[,,length(s
 Movement <- array(rep(sgl_rg_sable_rep$Movement[,,,length(sgl_rg_sable_data$years),,,], each = n_proj_yrs), dim = c(n_pop, n_regions, n_regions, n_seas, n_proj_yrs, n_ages, n_sexes)) # movement
 terminal_F <- array(sgl_rg_sable_rep$Fmort[,length(sgl_rg_sable_data$years),,], dim = c(n_regions, n_seas, n_fish_fleets)) # terminal F
 natmort <- array(0, dim = c(n_pop, n_regions, n_proj_yrs, n_ages, n_sexes))
-for(y in 1:n_proj_yrs) natmort[,,y,,] <- sgl_rg_sable_rep$natmort[,,length(sgl_rg_sable_data$years),,]
+for(y in 1:n_proj_yrs) natmort[,,y,,] <- sgl_rg_sable_rep$natmort[,,length(sgl_rg_sable_data$years),1,,]
 recruitment <- array(sgl_rg_sable_rep$Rec[,,20:(length(sgl_rg_sable_data$years) - 2)], dim = c(n_pop, n_regions, length(20:(length(sgl_rg_sable_data$years) - 2)))) # recruitment values to use for mean recruitment calculations or inverse gaussian parameterization
 sexratio <- array(0.5, dim = c(n_pop, n_regions, n_proj_yrs, n_sexes)) # recruitment sex ratio
 
@@ -1747,7 +1800,7 @@ We can first check that the specified catches were met with
 ``` r
 
 out_catch$proj_catch_resid[1, ] # ~1e-7 in years 2 to 6, NA in year 1 and years 7 to 15
-out_catch$proj_F[1, 2:6]        # 0.0331 0.0372 0.0475 0.0455 0.0424
+out_catch$proj_F[1, 2:6]        # 0.0331 0.0371 0.0475 0.0455 0.0423
 out_catch$proj_F[1, 1]          # 0.0394, the terminal year's estimated F, untouched
 rowSums(terminal_F)             # 0.0394, the same value, so year 1 was not solved
 sgl_ref_pt$f_ref_pt             # 0.0863
@@ -2034,7 +2087,8 @@ fish_sel <- array(0, dim = c(n_pop, n_regions, n_proj_yrs, n_seas, n_ages, n_sex
 for(y in 1:n_proj_yrs) fish_sel[,,y,,,,] <- sgl_rg_sable_rep$fish_sel[,,length(sgl_rg_sable_data$years),,,,]
 Movement <- array(rep(sgl_rg_sable_rep$Movement[,,,length(sgl_rg_sable_data$years),,,], each = n_proj_yrs), dim = c(n_pop, n_regions, n_regions, n_proj_yrs, n_seas, n_ages, n_sexes))
 terminal_F <- array(sgl_rg_sable_rep$Fmort[,length(sgl_rg_sable_data$years),,], dim = c(n_regions, n_seas, n_fish_fleets))
-natmort <- array(sgl_rg_sable_rep$natmort[,,length(sgl_rg_sable_data$years),,], dim = c(n_pop, n_regions, n_proj_yrs, n_ages, n_sexes))
+natmort <- array(0, dim = c(n_pop, n_regions, n_proj_yrs, n_ages, n_sexes))
+for(y in 1:n_proj_yrs) natmort[,,y,,] <- sgl_rg_sable_rep$natmort[,,length(sgl_rg_sable_data$years),1,,]
 recruitment <- array(sgl_rg_sable_rep$Rec[,,20:(length(sgl_rg_sable_data$years) - 2)], dim = c(n_pop, n_regions, length(20:(length(sgl_rg_sable_data$years) - 2))))
 sexratio <- array(0.5, dim = c(n_pop, n_regions, n_proj_yrs, n_sexes))
 ```
@@ -2179,7 +2233,8 @@ to the likelihood, the estimates are unchanged.
 `Setup_Mod_Projection` is called after the other `Setup_Mod_*`
 functions. Under the default `rec_opt = "propagate"`, recruitment in the
 projection years is mean recruitment multiplied by a deviation, which
-stays at zero but has the recruitment process error as its standard
+stays at its mean (such that recruitment is projected at mean
+recruitment) but has the recruitment process error as its standard
 error, so the projected intervals widen over time. These deviations are
 specified when the model is dimensioned (one for each projection year
 after the first), so for the single region sablefish model from
@@ -2210,7 +2265,8 @@ then only reflects the uncertainty in mean recruitment, which is small.
 `f_opt` determines how fishing mortality is set in the projection years:
 
 1.  `"terminal"`, which fishes at the terminal year’s fishing mortality,
-2.  `"input"`, which fishes at the values given in `f_input`,
+2.  `"input"`, which fishes each year at the value given for it in
+    `f_input` (the first column is the terminal year and is not used),
 3.  `"hcr"`, which fishes at reference points supplied through
     `f_ref_pt` and `b_ref_pt` (e.g., from `Get_Reference_Points`),
     treated as known values, and
@@ -2223,6 +2279,14 @@ Under `"refpt"`, the reference points are defined with `refpt_type`,
 either of the last two options, there is no harvest control rule unless
 one is given through `hcr_function`, so every projection year is fished
 at the F reference point (e.g., $`F_{40}`$) regardless of stock status.
+
+Each reference point is projected with the recruitment it assumes. Under
+the SPR options, projected recruitment varies around mean recruitment,
+while under the MSY options, it follows the stock-recruitment curve that
+the model was fit with. Thus, a long projection at $`F_{40}`$ settles at
+$`B_{40}`$, and one at $`F_{MSY}`$ settles at $`B_{MSY}`$, as long as
+the biology and selectivity do not change over the projection. Either
+one can be chosen directly with `recruitment_opt`.
 
 #### Reference Points Solved Inside the Model
 
@@ -2403,3 +2467,6 @@ Best, J., Castillo-Jordán, C., Cronin-Fine, L., Havron, A.M., Lee, Q.,
 Methot, R.D., Punt, A.E., 2021. Equilibrium reference point calculations
 for the next generation of spatial assessments. Fisheries Research 244,
 106132. <https://doi.org/10.1016/j.fishres.2021.106132>
+
+Miller, T.J., Brooks, E.N., 2021. Steepness is a slippery slope. Fish
+and Fisheries 22, 634-645.

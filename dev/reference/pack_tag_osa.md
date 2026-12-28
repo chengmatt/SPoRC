@@ -62,8 +62,8 @@ pack_tag_osa(
 
 - obs_recap, pred_recap:
 
-  Observed and predicted recaptures (the predicted are used for
-  scaling).
+  Observed and predicted recaptures (together they say which cells are
+  packed).
 
 - tagged_fish:
 
@@ -99,7 +99,8 @@ pack_tag_osa(
 
 - addtotag:
 
-  Small constant added so that zeros can be fit.
+  Small constant added to the recaptures and to the tags released before
+  the counts are rounded. Can be `0`.
 
 - return_labels:
 
@@ -117,3 +118,14 @@ A list with `vec` (the observations, or `NULL` when there are no
 events), `grp_end` (the last index of each composition, empty for
 `"count"`), `lengths` (the length of each group) and `labels` (`NULL`
 unless `return_labels = TRUE`).
+
+## Details
+
+A cell with no recaptures where the predicted recaptures are exactly
+zero is not packed (e.g., an age a tag cohort cannot be yet, or a fleet
+that does not fish in a region). Its count is zero for certain, so it
+has no residual. A recapture where the predicted recaptures are exactly
+zero is packed, and stops with an error when `addtotag` is `0`, as in
+[`get_conv_tag_likelihoods`](https://chengmatt.github.io/SPoRC/dev/reference/get_conv_tag_likelihoods.md).
+Note that which cells are predicted as zero is read at the values the
+model was built at.

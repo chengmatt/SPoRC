@@ -362,6 +362,32 @@ in region
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
 and year
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.</p>
+<p>The seasonal proportions can vary by year, either given for each year
+(<code>fixed_rec_seas_prop</code> with a year dimension) or with
+deviations
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow><mi>χ</mi></msubsup><annotation encoding="application/x-tex">\epsilon_{p,y,\tau}^{\chi}</annotation></semantics></math>
+(<code>rec_seas_prop_model</code>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow><mi>χ</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><msup><mi>τ</mi><mo>′</mo></msup></munder><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><msup><mi>τ</mi><mo>′</mo></msup></mrow></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><msup><mi>τ</mi><mo>′</mo></msup></mrow><mi>χ</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\chi_{p,y,\tau} = \frac{\chi_{p,\tau}\exp\left( \epsilon_{p,y,\tau}^{\chi} \right)}{\sum_{\tau'}\chi_{p,\tau'}\exp\left( \epsilon_{p,y,\tau'}^{\chi} \right)}</annotation></semantics></math></p>
+<p>where the first season with recruits has no deviation.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\chi_{p,y,\tau}</annotation></semantics></math>
+then replaces
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">\chi_{p,\tau}</annotation></semantics></math>
+in each year, with the first year’s proportions used for the initial age
+structure and those of <code>SR_ref_yr</code> for unfished spawning
+biomass per recruit.</p>
+<p>Recruits that settle partway through a season
+(<code>rec_settle_frac</code>, the fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><annotation encoding="application/x-tex">f_{p,\tau}</annotation></semantics></math>
+of the season elapsed at settlement) still enter at its start, but are
+scaled up by the natural mortality before they settle,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>M</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi mathvariant="normal">Δ</mi><mi>τ</mi></msub><mspace width="0.167em"></mspace><msub><mi>f</mi><mrow><mi>p</mi><mo>,</mo><mi>τ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\chi_{p,\tau}\exp\left( M_{p,r,y,\tau,a = 1,s}\,\Delta_{\tau}\,f_{p,\tau} \right)</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Δ</mi><mi>τ</mi></msub><annotation encoding="application/x-tex">\Delta_{\tau}</annotation></semantics></math>
+as the duration of the season in years. Thus, without fishing, the
+number of fish left at settlement is the season’s proportion of the
+recruits. Fish are available to fleets from the start of the season, so
+they can be caught before they settle, and a survey earlier in the
+season than settlement counts them as well.</p>
 <p>Recruitment can also be specified to arise from a Beverton-Holt stock
 recruitment function to invoke density-dependent population dynamics,
 following the steepness parameterization (Mace and Doonan, 1988).
@@ -401,6 +427,31 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">effSSB</mtext><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">\text{effSSB}_{p,y}</annotation></semantics></math>
 is the effective spawning stock biomass (see Effective Spawning Biomass
 and Multi-Population Dynamics below).</p>
+<p>With several populations, global density dependence puts all of them
+on one curve. Spawning biomass and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">SSB0</mtext><annotation encoding="application/x-tex">\text{SSB0}</annotation></semantics></math>
+are then summed across populations as well as regions, and the curve’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
+is the total over populations. Each population takes a proportion
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\pi_p</annotation></semantics></math>
+of it (<code>rec_pop_prop</code>, with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>p</mi></msub><msub><mi>π</mi><mi>p</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sum_p \pi_p = 1</annotation></semantics></math>),
+such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>μ</mi><mi>p</mi><mtext mathvariant="normal">Rec</mtext></msubsup><mo>=</mo><msub><mi>π</mi><mi>p</mi></msub><msub><mi>R</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_p^{\text{Rec}} = \pi_p R_0</annotation></semantics></math>.
+The proportions are fixed, or estimated through a multinomial logit
+transformation.</p>
+<p>The proportions can vary by year with deviations
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow><mi>π</mi></msubsup><annotation encoding="application/x-tex">\epsilon_{p,y}^{\pi}</annotation></semantics></math>
+(<code>rec_pop_prop_model</code>):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>π</mi><mi>p</mi></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow><mi>π</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><msup><mi>p</mi><mo>′</mo></msup></munder><msub><mi>π</mi><msup><mi>p</mi><mo>′</mo></msup></msub><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><msup><mi>p</mi><mo>′</mo></msup><mo>,</mo><mi>y</mi></mrow><mi>π</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\pi_{p,y} = \frac{\pi_p\exp\left( \epsilon_{p,y}^{\pi} \right)}{\sum_{p'}\pi_{p'}\exp\left( \epsilon_{p',y}^{\pi} \right)}</annotation></semantics></math></p>
+<p>where the first population has no deviation. The recruits of each
+population are then multiplied by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow></msub><mi>/</mi><msub><mi>π</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\pi_{p,y} / \pi_p</annotation></semantics></math>,
+such that the total over populations still comes from the curve and the
+recruitment deviation they share.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">SSB0</mtext><annotation encoding="application/x-tex">\text{SSB0}</annotation></semantics></math>
+and the initial age structure use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\pi_p</annotation></semantics></math>.</p>
 <p>A Ricker stock-recruit relationship can alternatively be specified
 (<code>rec_model = "ricker_rec"</code>), written in a depletion form.
 For localized density dependence:</p>
@@ -430,15 +481,22 @@ is the year’s own value,
 can vary over time through <code>R0_blocks</code>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mn>0</mn><mo>,</mo><mi>p</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">ln</mi><msub><mi>R</mi><mrow><mn>0</mn><mo>,</mo><mi>p</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">R_{0,p,y} = \exp\left(\ln R_{0,p,b(y)}\right)</annotation></semantics></math>,
 in which case
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">SSB0</mtext><annotation encoding="application/x-tex">\text{SSB0}</annotation></semantics></math>,
-depletion, and any reference point built on the curve change at the
-block boundary. Where a single value is required (the initial age
-structure, regional apportionment, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">SSB0</mtext><annotation encoding="application/x-tex">\text{SSB0}</annotation></semantics></math>
+and depletion change at the block boundary. Where a single value is
+required (the initial age structure, regional apportionment, the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
 prior, the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>n</mi><mi>i</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\ln r_{init}</annotation></semantics></math>
-penalty and the stock-recruit penalty scale), <code>R0_ref_block</code>
-is used.</p>
+penalty, the stock-recruit penalty scale, and the curve of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">MSY</annotation></semantics></math>
+reference points and projections), <code>R0_ref_block</code> is used.
+Because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\phi_0</annotation></semantics></math>
+comes from one year, there is one curve over the whole time series, and
+changes in weight, maturity, natural mortality or movement only move the
+stock along it (Miller and Brooks, 2021). Projections and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">MSY</annotation></semantics></math>
+reference points use the same curve.</p>
 <p>The spawning stock biomass is the product of numbers-at-age, spawning
 weight-at-age, and maturity-at-age for females in the spawning season
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">\tau^{spawn}</annotation></semantics></math>:</p>
@@ -675,8 +733,11 @@ given encounter), and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\delta_{r,y,\tau,f}</annotation></semantics></math>
 is the discard mortality rate for fleet
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>.
-Only the dead fraction of discards contributes to total mortality. The
-seasonal instantaneous fishing mortality rate is defined as:</p>
+Only the dead fraction of discards contributes to total mortality. When
+both are by length, retention selectivity at age is averaged over the
+fish encountered (see <a href="#selecting-at-length-rather-than-at-age">Selecting at length
+rather than at age</a>). The seasonal instantaneous fishing mortality
+rate is defined as:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mtext mathvariant="normal">Fmort</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><msubsup><mi>μ</mi><mrow><mi>r</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mtext mathvariant="normal">exp</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ϵ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Fsh</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
 \text{Fmort}_{r,y,\tau,f} = \mu_{r,\tau,f}^{\text{Fsh}}\text{exp}\left( \epsilon_{r,y,\tau,f}^{\text{Fsh}} \right) \\
 \end{matrix}</annotation></semantics></math></p>
@@ -1030,8 +1091,16 @@ L_{\infty,p,r,s} + \left( L_{1,p,r,s} - L_{\infty,p,r,s} \right)\exp\left\lbrack
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mn>2</mn></msub><annotation encoding="application/x-tex">L_{2}</annotation></semantics></math>
 as
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mi>∞</mi></msub><annotation encoding="application/x-tex">L_{\infty}</annotation></semantics></math>,
-and the growth parameters can be shared across regions or sexes
-(<code>growth_spec</code>).</p>
+and the growth parameters can be shared across populations, regions or
+sexes (<code>growth_spec</code>, with <code>growth_pop_group</code> for
+populations shared in groups).</p>
+<p>By default, the real age
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+is counted from the start of the year. When populations settle at
+different times, <code>growth_settle_time</code> gives the time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>t</mi><mi>p</mi><mtext mathvariant="normal">settle</mtext></msubsup><annotation encoding="application/x-tex">t_p^{\text{settle}}</annotation></semantics></math>
+within the year that each one starts growing, and the curve is read at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>−</mo><msubsup><mi>t</mi><mi>p</mi><mtext mathvariant="normal">settle</mtext></msubsup></mrow><annotation encoding="application/x-tex">x - t_p^{\text{settle}}</annotation></semantics></math>.</p>
 <p>Under <code>growth_model = "richards"</code>, the same curve is
 applied to lengths raised to an estimated power
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>:</p>
@@ -1220,6 +1289,21 @@ transition first and then selected by length,</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>C</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>l</mi></msubsup><mo>=</mo><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><munderover><mo>∑</mo><mi>a</mi><msub><mi>a</mi><mo>+</mo></msub></munderover><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>N</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><msub><mi>F</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><msub><mi>Z</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">C_{p,r,y,\tau,l,s,f}^{l} = s_{r,y,l,s,f}\sum_{a}^{a_{+}}A_{p,r,y,\tau,l,a,s}\,N_{p,r,y,\tau,a,s}\left( 1 - e^{- Z_{p,r,y,\tau,a,s}} \right)\frac{F_{r,y,\tau,f}}{Z_{p,r,y,\tau,a,s}}</annotation></semantics></math></p>
 <p>which is generally preferred for length-based selectivity informed by
 length compositions.</p>
+<p>Retention at length (<code>ret_selex_type = "length"</code>) is also
+applied at age. Since the fish a length-based fleet takes of an age are
+not the average fish of that age, retention at age is averaged over the
+fish taken,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="normal">Sel</mtext><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mtext mathvariant="normal">Ret</mtext></msubsup><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\text{Sel}_{p,r,y,\tau,a,s,f}^{\text{Ret}} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">s_{r,y,l,s,f}</annotation></semantics></math>
+is selectivity at length and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\text{ret}_{r,y,l,s,f}</annotation></semantics></math>
+is retention at length. For example, suppose 1 in 10 fish of an age are
+long, and a fleet takes only long fish and keeps all of them.
+Selectivity at age is 0.1 and retention at age is 1, so 1 in 10 fish are
+landed and none are discarded. Under selectivity at age, retention at
+age is the average over every fish of the age,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>l</mi></msub><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sum_{l}A_{p,r,y,\tau,l,a,s}\,\text{ret}_{r,y,l,s,f}</annotation></semantics></math>.</p>
 <p>Expected retained catch
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">Catch</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\text{Catch}_{r,y,\tau,f}</annotation></semantics></math>)
 is computed by summing over populations and then either as
@@ -1240,7 +1324,17 @@ population mean weight-at-age),</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msubsup><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>l</mi></msub></mrow><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">W_{p,r,y,\tau,a,s,f}^{fish} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}}</annotation></semantics></math></p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>l</mi></msub><annotation encoding="application/x-tex">w_{l}</annotation></semantics></math>
-is the weight at the bin midpoint from <code>wt_len_pars</code>.</p>
+is the weight at the bin midpoint from <code>wt_len_pars</code>. When
+retention is also by length, the fish landed and the fish discarded at
+an age have their own weights,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msubsup><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>w</mi><mi>l</mi></msub></mrow><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">W_{p,r,y,\tau,a,s,f}^{fish} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}\,w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\,\text{ret}_{r,y,l,s,f}}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msubsup><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>w</mi><mi>l</mi></msub></mrow><mrow><munder><mo>∑</mo><mi>l</mi></munder><msub><mi>A</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>s</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">W_{p,r,y,\tau,a,s,f}^{disc} = \dfrac{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\left(1 - \text{ret}_{r,y,l,s,f}\right)w_{l}}{\sum_{l}A_{p,r,y,\tau,l,a,s}\,s_{r,y,l,s,f}\left(1 - \text{ret}_{r,y,l,s,f}\right)}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>W</mi><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msup><annotation encoding="application/x-tex">W^{fish}</annotation></semantics></math>
+is the mean weight of the fish landed and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>W</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msup><annotation encoding="application/x-tex">W^{disc}</annotation></semantics></math>
+is the mean weight of the fish discarded. In every other case,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>W</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msup><mo>=</mo><msup><mi>W</mi><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msup></mrow><annotation encoding="application/x-tex">W^{disc} = W^{fish}</annotation></semantics></math>.</p>
 <p>Population-specific predicted retained catch
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">Catch</mtext><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\text{Catch}_{p,r,y,\tau,f}</annotation></semantics></math>)
 retains the population index and is not summed across
@@ -1256,8 +1350,8 @@ released alive):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mtext mathvariant="normal">Discard</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mi>p</mi><msub><mi>n</mi><mi>p</mi></msub></munderover><munderover><mo>∑</mo><mi>a</mi><msub><mi>a</mi><mo>+</mo></msub></munderover><mrow><munderover><mo>∑</mo><mi>s</mi><msub><mi>n</mi><mi>s</mi></msub></munderover><mfrac><msubsup><mi>D</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mfrac></mrow><mspace width="1.0em"></mspace><mtext mathvariant="normal">(abundance)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
 \text{Discard}_{r,y,\tau,f} = \sum_{p}^{n_p}\sum_{a}^{a_{+}}{\sum_{s}^{n_{s}}\frac{D_{p,r,y,\tau,a,s,f}^{a}}{\delta_{r,y,\tau,f}}} \quad \text{(abundance)} \\
 \end{matrix}</annotation></semantics></math></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mtext mathvariant="normal">Discard</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mi>p</mi><msub><mi>n</mi><mi>p</mi></msub></munderover><munderover><mo>∑</mo><mi>a</mi><msub><mi>a</mi><mo>+</mo></msub></munderover><mrow><munderover><mo>∑</mo><mi>s</mi><msub><mi>n</mi><mi>s</mi></msub></munderover><mfrac><msubsup><mi>D</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mfrac></mrow><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msubsup><mspace width="1.0em"></mspace><mtext mathvariant="normal">(biomass)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
-\text{Discard}_{r,y,\tau,f} = \sum_{p}^{n_p}\sum_{a}^{a_{+}}{\sum_{s}^{n_{s}}\frac{D_{p,r,y,\tau,a,s,f}^{a}}{\delta_{r,y,\tau,f}}}W_{p,r,y,\tau,a,s,f}^{fish} \quad \text{(biomass)} \\
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mtext mathvariant="normal">Discard</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mi>p</mi><msub><mi>n</mi><mi>p</mi></msub></munderover><munderover><mo>∑</mo><mi>a</mi><msub><mi>a</mi><mo>+</mo></msub></munderover><mrow><munderover><mo>∑</mo><mi>s</mi><msub><mi>n</mi><mi>s</mi></msub></munderover><mfrac><msubsup><mi>D</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mfrac></mrow><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msubsup><mspace width="1.0em"></mspace><mtext mathvariant="normal">(biomass)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
+\text{Discard}_{r,y,\tau,f} = \sum_{p}^{n_p}\sum_{a}^{a_{+}}{\sum_{s}^{n_{s}}\frac{D_{p,r,y,\tau,a,s,f}^{a}}{\delta_{r,y,\tau,f}}}W_{p,r,y,\tau,a,s,f}^{disc} \quad \text{(biomass)} \\
 \end{matrix}</annotation></semantics></math></p>
 <p>Discards can also be expressed as a fraction of total catch
 (abundance or biomass). In this case, the discards and the total catch
@@ -1266,8 +1360,14 @@ before the ratio is taken:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mtext mathvariant="normal">Discard</mtext><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>f</mi></mrow></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>a</mi></munder><munder><mo>∑</mo><mi>s</mi></munder><msubsup><mi>D</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><mi>/</mi><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mi>p</mi></munder><munder><mo>∑</mo><mi>τ</mi></munder><munder><mo>∑</mo><mi>a</mi></munder><munder><mo>∑</mo><mi>s</mi></munder><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>C</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><mo>+</mo><msubsup><mi>D</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>a</mi></msubsup><mi>/</mi><msub><mi>δ</mi><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mstyle><mspace width="1.0em"></mspace><mtext mathvariant="normal">(abundance fraction)</mtext></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
 \text{Discard}_{r,y,f} = \dfrac{\sum_{p}\sum_{\tau}\sum_{a}\sum_{s} D_{p,r,y,\tau,a,s,f}^{a} / \delta_{r,y,\tau,f}}{\sum_{p}\sum_{\tau}\sum_{a}\sum_{s}\left( C_{p,r,y,\tau,a,s,f}^{a} + D_{p,r,y,\tau,a,s,f}^{a} / \delta_{r,y,\tau,f} \right)} \quad \text{(abundance fraction)} \\
 \end{matrix}</annotation></semantics></math></p>
-<p>with each term weighted by
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mi>a</mi></msup><annotation encoding="application/x-tex">C^{a}</annotation></semantics></math>
+weighted by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msubsup><annotation encoding="application/x-tex">W_{p,r,y,\tau,a,s,f}^{fish}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>D</mi><mi>a</mi></msup><annotation encoding="application/x-tex">D^{a}</annotation></semantics></math>
+by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>W</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msubsup><annotation encoding="application/x-tex">W_{p,r,y,\tau,a,s,f}^{disc}</annotation></semantics></math>
 for a biomass fraction. Population-specific discards follow the same
 structure without summing across
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.</p>
@@ -1711,7 +1811,11 @@ are kept at that bin’s value,</p>
 <p>where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ℬ</mi><mn>0</mn></msup><annotation encoding="application/x-tex">\mathcal{B}^{0}</annotation></semantics></math>
 is the set of bins named for that fleet (applied after every other
-transformation).</p>
+transformation). When selectivity is by length, a fleet can also specify
+ages it does not select (<code>fish_sel_zero_ages</code>,
+<code>srv_sel_zero_ages</code>). Selectivity at those ages is then zero
+for every length, and selectivity at length is unchanged for the other
+ages.</p>
 </div>
 <div class="section level5">
 <h5 id="sex-offsets">Sex Offsets<a class="anchor" aria-label="anchor" href="#sex-offsets"></a>
@@ -1871,10 +1975,10 @@ and season reference
 since the underlying selectivity is invariant across these dimensions,
 and the standardization is then applied identically across all
 populations and seasons:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mrow><mi>𝐒</mi><mi>𝐞</mi><mi>𝐥</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">¯</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{Sel}_{r,y,b,s,j} = \exp\left(\log\left({Sel}_{r,y,b,s,j}\right) - \overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}\right)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mrow><mi>S</mi><mi>e</mi><mi>l</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi mathvariant="normal">log</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mrow><mi>𝐒</mi><mi>𝐞</mi><mi>𝐥</mi></mrow><mo accent="true">¯</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{Sel}_{r,y,b,s,j} = \exp\left(\log\left({Sel}_{r,y,b,s,j}\right) - \log\left(\overline{\mathbf{Sel}}_{r,s,j}\right)\right)</annotation></semantics></math></p>
 <p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mrow><mi>𝐒</mi><mi>𝐞</mi><mi>𝐥</mi></mrow><mrow><mi>r</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mo accent="true">¯</mo></mover><annotation encoding="application/x-tex">\overline{\log\left(\mathbf{Sel}_{r,s,j}\right)}</annotation></semantics></math>
-is the mean of log-selectivity across all years and bins for a given
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mrow><mi>𝐒</mi><mi>𝐞</mi><mi>𝐥</mi></mrow><mo accent="true">¯</mo></mover><mrow><mi>r</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\overline{\mathbf{Sel}}_{r,s,j}</annotation></semantics></math>
+is the mean of selectivity across all fitted years and bins for a given
 region, sex, and fleet. For length-based selectivity, mean
 standardization is applied directly to the selectivity-at-length values
 before conversion to the age domain via the size-age transition matrix.
@@ -1973,7 +2077,11 @@ are retained catch and dead discards at age,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">dmr</mtext><annotation encoding="application/x-tex">\text{dmr}</annotation></semantics></math>
 the discard mortality rate,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-weight-at-age, and
+weight-at-age
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>W</mi><mrow><mi>f</mi><mi>i</mi><mi>s</mi><mi>h</mi></mrow></msup><annotation encoding="application/x-tex">W^{fish}</annotation></semantics></math>
+for retained catch and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>W</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>c</mi></mrow></msup><annotation encoding="application/x-tex">W^{disc}</annotation></semantics></math>
+for discards), and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
 the survey numbers-at-age (age-specific catchability is included in
 selectivity).</p>
@@ -2491,7 +2599,10 @@ also be fit, since this would count the same fish twice.</p>
 ranging from the Poisson, Negative Binomial, multinomial, and
 Dirichlet-multinomial likelihood. Additionally, <code>SPoRC</code> also
 allows for both release- and recapture-conditioned dynamics (McGarvey
-and Feenstra, 2002). The Poisson tag likelihood is given by:</p>
+and Feenstra, 2002). Note that a small constant (<code>addtotag</code>)
+is added to the expected recaptures, and to the observed recaptures
+where there is one, such that a count of zero remains zero under each
+likelihood. The Poisson tag likelihood is given by:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>ℓ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mrow><mi>O</mi><mi>b</mi><mi>s</mi><mi>R</mi><mi>e</mi><mi>c</mi><mi>a</mi><mi>p</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>λ</mi><mtext mathvariant="normal">Tagging</mtext></msub><mfrac><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msubsup><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>a</mi><mi>p</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>a</mi><mi>p</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mrow><mi>O</mi><mi>b</mi><mi>s</mi><mi>R</mi><mi>e</mi><mi>c</mi><mi>a</mi><mi>p</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup></msup></mrow><mrow><msubsup><mrow><mi>O</mi><mi>b</mi><mi>s</mi><mi>R</mi><mi>e</mi><mi>c</mi><mi>a</mi><mi>p</mi></mrow><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>f</mi></mrow><mi>k</mi></msubsup><mi>!</mi></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{matrix}
 \ell\left( {ObsRecap}_{p,r,y,\tau,a,s,f}^{k} \right) = \lambda_{\text{Tagging}}\frac{\exp\left( - {Recap}_{p,r,y,\tau,a,s,f}^{k} \right)\left( {Recap}_{p,r,y,\tau,a,s,f}^{k} \right)^{{ObsRecap}_{p,r,y,\tau,a,s,f}^{k}}}{{ObsRecap}_{p,r,y,\tau,a,s,f}^{k}!} \\
 \end{matrix}</annotation></semantics></math></p>
@@ -2555,7 +2666,11 @@ tagging likelihood would be written as:</p>
 <p>The
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
 parameter in the Dirichlet-multinomial likelihood represents the
-overdispersion parameter for tagging data.</p>
+overdispersion parameter for tagging data. Here, the gamma terms of an
+element with no observed recaptures cancel, such that the product is
+taken over elements with a recapture and the non-recaptured state.
+Expected proportions are still computed across all elements, such that
+an element with no observed recaptures is still fit.</p>
 <p>Under recapture-conditioned dynamics, tag shedding, tag induced
 mortality, and tag reporting rates are assumed to be spatially-invariant
 and do not need to be estimated, given that these terms cancel out in
@@ -2569,7 +2684,10 @@ and expected recaptured proportions can be written as:</p>
 }{{PRecap}_{p,r,y,\tau,a,s,f}^{k} = \frac{{Recap}_{p,r,y,\tau,a,s,f}^{k}}{\sum_{p}^{}{\sum_{r}^{}{\sum_{a}^{}{\sum_{s}^{}{Recap}_{p,r,y,\tau,a,s,f}^{k}}}}}}</annotation></semantics></math></p>
 <p>where recapture probabilities are normalized by the total number of
 recaptures across populations, regions, ages, and sexes in a given year
-and season.</p>
+and season. A tag cohort with no recaptures in a given year and season
+does not contribute to the likelihood. If a Dirichlet-multinomial is
+assumed, the gamma terms of elements with no observed recaptures
+similarly cancel.</p>
 </div>
 </div>
 <div class="section level3">
@@ -2793,7 +2911,10 @@ distribution. Similarly, seasonal recruitment proportions
 can be constrained with Dirichlet priors when estimated. When
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>e</mi><mi>c</mi><mi>L</mi><mi>a</mi><mi>g</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">RecLag = 0</annotation></semantics></math>,
 the prior is only evaluated over seasons
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>n</mi><mi>τ</mi></msub></mrow><annotation encoding="application/x-tex">\tau^{spawn},\ldots,n_\tau</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>τ</mi><mrow><mi>s</mi><mi>p</mi><mi>a</mi><mi>w</mi><mi>n</mi></mrow></msup><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>n</mi><mi>τ</mi></msub></mrow><annotation encoding="application/x-tex">\tau^{spawn},\ldots,n_\tau</annotation></semantics></math>.
+The proportions of populations on one stock-recruit curve,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\pi_p</annotation></semantics></math>,
+can also have a Dirichlet prior.</p>
 </div>
 <div class="section level5">
 <h5 id="r0">R0<a class="anchor" aria-label="anchor" href="#r0"></a>
@@ -3138,6 +3259,16 @@ and the recruitment weight
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>λ</mi><mtext mathvariant="normal">Rec</mtext></msup><annotation encoding="application/x-tex">\lambda^{\text{Rec}}</annotation></semantics></math>
 (<code>Wt_Rec</code>) can also be an array, so individual deviations can
 be down-weighted while still estimated.</p>
+<p>Deviations of the seasonal proportions,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>τ</mi></mrow><mi>χ</mi></msubsup><annotation encoding="application/x-tex">\epsilon_{p,y,\tau}^{\chi}</annotation></semantics></math>,
+take the same independent, random walk or AR1 forms over years for each
+population and season (<code>rec_seas_prop_model</code>), with a mean of
+zero and no bias correction. A random walk starts from zero, and an AR1
+starts from its stationary distribution. Deviations of the population
+proportions,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ϵ</mi><mrow><mi>p</mi><mo>,</mo><mi>y</mi></mrow><mi>π</mi></msubsup><annotation encoding="application/x-tex">\epsilon_{p,y}^{\pi}</annotation></semantics></math>,
+take the same forms for each population
+(<code>rec_pop_prop_model</code>).</p>
 <p>An optional penalty on the level of the recruitment series can also
 be applied (<code>Use_rec_level_pen</code>):</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><msub><mi>R</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><msqrt><mrow><mn>2</mn><mi>π</mi><msubsup><mi>σ</mi><mtext mathvariant="normal">RecLevel</mtext><mn>2</mn></msubsup></mrow></msqrt><mspace width="0.167em"></mspace></mrow></mfrac><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">log</mi><msub><mi>R</mi><mrow><mi>p</mi><mo>,</mo><mi>r</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>−</mo><msup><mi>μ</mi><mtext mathvariant="normal">RecLevel</mtext></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msubsup><mi>σ</mi><mtext mathvariant="normal">RecLevel</mtext><mn>2</mn></msubsup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ell\left( \log R_{p,r,y} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{RecLevel}}^{2}}\,}\exp\left( - \frac{\left( \log R_{p,r,y} - \mu^{\text{RecLevel}} \right)^{2}}{2\sigma_{\text{RecLevel}}^{2}} \right)</annotation></semantics></math></p>
@@ -3278,7 +3409,9 @@ function as:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">SR</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{SR}}</annotation></semantics></math>
 (<code>sr_pen_sigma</code>) is fixed, summed over the years in
 <code>sr_pen_yrs</code> (by default, every year with a lagged spawning
-biomass).</p>
+biomass). When populations or regions share a recruitment deviation
+(<code>RecDevs_spec</code>), the penalty is averaged over those that
+share it, so each deviation is penalized once.</p>
 </div>
 <div class="section level5">
 <h5 id="fishing-mortality-deviations">Fishing Mortality Deviations<a class="anchor" aria-label="anchor" href="#fishing-mortality-deviations"></a>
@@ -3670,7 +3803,9 @@ al. 2024), along with covariate series. Here, arrow lines
 (<code>from -&gt; to, lag, name</code>) build a precision matrix
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
 over a grid of years by series (covariates, latent states, and deviation
-series), which is evaluated as a Gaussian Markov random field.</p>
+series), which is evaluated as a Gaussian Markov random field. The
+notation and the density are those of the <code>dsem</code> package
+(Thorson et al. 2024).</p>
 <p>A deviation series linked to the DSEM is removed from its own penalty
 through the parameter’s map, and the DSEM log likelihood enters the
 objective function as
@@ -3714,9 +3849,15 @@ Sci. 59, 1054-1064. <a href="https://doi.org/10.1139/f02-080" class="external-li
 <p>Methot, R.D., Taylor, I.G., 2011. Adjusting for bias due to
 variability of estimated recruitments in fishery assessment models. Can.
 J. Fish. Aquat. Sci. 68, 1744-1760. <a href="https://doi.org/10.1139/f2011-092" class="external-link uri">https://doi.org/10.1139/f2011-092</a></p>
+<p>Miller, T.J., Brooks, E.N., 2021. Steepness is a slippery slope. Fish
+and Fisheries 22, 634-645.</p>
 <p>Monnahan, C.C., 2024. Toward good practices for Bayesian data-rich
 fisheries stock assessments using a modern statistical workflow.
 Fisheries Research 275, 107024. <a href="https://doi.org/10.1016/j.fishres.2024.107024" class="external-link uri">https://doi.org/10.1016/j.fishres.2024.107024</a></p>
+<p>Thorson, J.T., Andrews, A.G., Essington, T.E., Large, S.I., 2024.
+Dynamic structural equation models synthesize ecosystem dynamics
+constrained by ecological mechanisms. Methods in Ecology and Evolution
+15, 744-755. <a href="https://doi.org/10.1111/2041-210X.14289" class="external-link uri">https://doi.org/10.1111/2041-210X.14289</a></p>
 <p>Thorson, J.T., Johnson, K.F., Methot, R.D., Taylor, I.G., 2017.
 Model-based estimates of effective sample size in stock assessment
 models using the Dirichlet-multinomial distribution. Fisheries Research

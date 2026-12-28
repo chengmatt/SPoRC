@@ -42,6 +42,7 @@ Setup_Mod_Srvsel_and_Q(
   srv_sel_devs_pars = NULL,
   srv_sel_devs_form = rep("multiplicative", input_list$data$n_srv_fleets),
   srv_sel_zero_bins = NULL,
+  srv_sel_zero_ages = NULL,
   srv_selex_type = "age",
   use_fixed_srv_sel = rep(0, input_list$data$n_srv_fleets),
   srv_sel_input = NULL,
@@ -349,9 +350,10 @@ Setup_Mod_Srvsel_and_Q(
 
   Weight on the selectivity process error likelihood for each fleet
   (default = `1` for every fleet). With `0`, the deviations are still
-  estimated but are only informed by the data and any penalties, and
-  values other than `0` or `1` change the meaning of an estimated
-  process error sigma. Only applies to `ln_srvsel_devs`.
+  estimated but are only informed by the data and any penalties
+  (projected years, which have neither, are fixed at zero), and values
+  other than `0` or `1` change the meaning of an estimated process error
+  sigma. Only applies to `ln_srvsel_devs`.
 
 - srvsel_rw_init_sigma:
 
@@ -414,6 +416,16 @@ Setup_Mod_Srvsel_and_Q(
   List with one element per fleet giving the bins with zero selectivity
   in every year, or `NULL` for none (default = `NULL`). The rest of the
   curve keeps its shape. Ignored for a fleet with fixed selectivity.
+
+- srv_sel_zero_ages:
+
+  List with one element per fleet of the ages (as indices) with
+  selectivity set to zero under `srv_selex_type = "length"`, or `NULL`
+  for none (default = `NULL`), as `fish_sel_zero_ages` in
+  [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
+  These fish are left out of the index and the compositions. To leave
+  ages out of the index alone, use `srv_idx_ages` in
+  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md).
 
 - srv_selex_type:
 
@@ -490,8 +502,8 @@ Setup_Mod_Srvsel_and_Q(
 - srv_sel_mean_std:
 
   Whether semi-parametric selectivity (`"3dmarg"`, `"3dcond"` or
-  `"2dar1"`) is divided by its mean over all years and bins for each
-  fleet (default = `"all_years"`). Options: `"none"` (`0`) or
+  `"2dar1"`) is divided by its mean over all fitted years and bins for
+  each fleet (default = `"all_years"`). Options: `"none"` (`0`) or
   `"all_years"` (`1`). `"none"` is faster when the deviations are random
   effects, and catchability changes to match. See `fish_sel_mean_std` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).

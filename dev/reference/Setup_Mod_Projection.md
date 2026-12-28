@@ -38,6 +38,7 @@ Setup_Mod_Projection(
   move_opt = "average",
   growth_opt = "average",
   rec_opt = "propagate",
+  recruitment_opt = NULL,
   naa_opt = "propagate",
   calc_rec_st_yr = 1,
   rec_age = 1,
@@ -73,7 +74,9 @@ Setup_Mod_Projection(
     uncertainty is included in the projection's standard errors
 
   Under `"hcr"` and `"refpt"`, every year is fished at the F reference
-  point unless `hcr_function` is given.
+  point unless `hcr_function` is given. F is split among seasons and
+  fleets as in the terminal year, or in the last year a region was
+  fished.
 
 - f_input:
 
@@ -94,9 +97,11 @@ Setup_Mod_Projection(
 - f_ref_pt:
 
   F reference point under `f_opt = "hcr"`, one value per region or
-  `[n_regions x n_proj_yrs]` (default = `NULL`). Treated as a known
-  value, so its uncertainty is not included (use `f_opt = "refpt"` to
-  include it).
+  `[n_regions x n_proj_yrs]` (default = `NULL`). When given by year,
+  column `y` sets F in year `y + 1`, as in
+  [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md).
+  Treated as a known value, so its uncertainty is not included (use
+  `f_opt = "refpt"` to include it).
 
 - b_ref_pt:
 
@@ -168,14 +173,16 @@ Setup_Mod_Projection(
 
   - `"global_SPR"` (`5`): One \\F\_{SPR_x}\\ shared across regions
 
-  - `"global_MSY"` (`6`): One \\F\_{MSY}\\ shared across regions (single
-    population models only)
+  - `"global_MSY"` (`6`): One \\F\_{MSY}\\ shared across regions, with
+    density dependence over all regions (single population models only)
 
   - `"local_MSY"` (`7`): Region-specific \\F\_{MSY}\\ values that
-    jointly maximize total yield
+    jointly maximize total yield, with density dependence within each
+    region
 
   The MSY options need a model fit with a stock-recruitment
-  relationship.
+  relationship. The independent options assume no movement, so fish that
+  do move settle away from those reference points.
 
 - SPR_x:
 
@@ -200,7 +207,8 @@ Setup_Mod_Projection(
 - local_bh_msy_newton_steps:
 
   Number of Newton steps used to solve equilibrium recruitment at each
-  trial F under `refpt_what = "local_MSY"` (default = `6`).
+  trial F under `refpt_what = "local_MSY"`, and under the other MSY
+  options with several populations (default = `6`).
 
 - refpt_newton_steps:
 
@@ -217,7 +225,9 @@ Setup_Mod_Projection(
 
   Number of terminal years that weight at age, maturity, natural
   mortality, sex ratio and stray rates are averaged over, for both the
-  projection and the reference points (default = `1`).
+  projection and the reference points (default = `1`). The first
+  projection year is the terminal year, so it always uses that year's
+  own values.
 
 - sel_opt:
 
@@ -229,6 +239,10 @@ Setup_Mod_Projection(
     `n_proj_yrs_devs` in
     [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
     and time-varying selectivity
+
+  Selectivity by length becomes selectivity at age through the size-age
+  transition matrix the model has for the projected year, or the last
+  fitted year's when the matrix is supplied.
 
 - move_opt:
 
@@ -245,26 +259,56 @@ Setup_Mod_Projection(
   - `"propagate"` (`2`): Projected by the model, which requires weight
     at age from a growth model (`waa_model = "wt_len"` in
     [`Setup_Mod_Biologicals`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Biologicals.md)),
-    time-varying growth with `growth_tv_type = "curve"`, and
-    `n_proj_yrs_devs` in
-    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md)
+    time-varying growth, and `n_proj_yrs_devs` in
+    [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
+    With `growth_tv_type = "cohort"`, each projected year's lengths
+    follow from the year before
 
 - rec_opt:
 
-  Recruitment deviations in the projection years, applied to mean
-  recruitment over `calc_rec_yrs` (default = `"propagate"`). Options:
+  Recruitment in the projection years, relative to mean recruitment over
+  `calc_rec_yrs` (default = `"propagate"`). Options:
 
-  - `"propagate"` (`1`): Deviations estimated for the projection years,
-    which requires `n_proj_yrs_devs` in
+  - `"propagate"` (`1`): Mean recruitment multiplied by the deviations
+    estimated for the projection years, which requires `n_proj_yrs_devs`
+    in
     [`Setup_Mod_Dim`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Dim.md).
-    These sit at zero, but include the recruitment process error in the
-    standard errors
+    Independent deviations project mean recruitment, an AR(1) goes from
+    the terminal year's recruitment back to the mean, and a random walk
+    stays at the terminal year's recruitment. The standard errors
+    include the recruitment process error
 
-  - `"mean"` (`2`): No deviations, so recruitment is the mean and its
-    uncertainty is only that of the mean
+  - `"mean"` (`2`): Mean recruitment, whose uncertainty is only that of
+    the mean
 
-  - `"terminal"` (`3`): The terminal year deviation in every projection
-    year
+  - `"terminal"` (`3`): The terminal year's recruitment in every
+    projection year
+
+  Note that under `"propagate"`, projected recruitment averaged over
+  posterior draws is above mean recruitment, since each draw also varies
+  around it on the log scale. When `recruitment_opt` is a
+  stock-recruitment curve, these are relative to the curve instead of
+  mean recruitment (`"terminal"` then keeps the terminal year's
+  deviation).
+
+- recruitment_opt:
+
+  Recruitment that `rec_opt` is relative to, named as in
+  [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md)
+  (default = `NULL`, the model's stock-recruitment curve with the MSY
+  reference points and mean recruitment otherwise, which is what each
+  reference point assumes). Options:
+
+  - `"mean_rec"` (`0`): Mean recruitment over `calc_rec_yrs`
+
+  - `"bh_rec"` (`1`): The model's Beverton-Holt curve at the projected
+    spawning biomass
+
+  - `"ricker_rec"` (`2`): The model's Ricker curve at the projected
+    spawning biomass
+
+  A curve can only be used if the model was fit with it (`rec_model` in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)).
 
 - naa_opt:
 

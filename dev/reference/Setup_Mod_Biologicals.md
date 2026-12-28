@@ -31,6 +31,8 @@ Setup_Mod_Biologicals(
   do_caal = 0,
   growth_model = "none",
   growth_spec = "est_all",
+  growth_pop_group = NULL,
+  growth_settle_time = NULL,
   growth_fix = NULL,
   growth_tv_model = NULL,
   growth_tv_years = NULL,
@@ -246,7 +248,29 @@ Setup_Mod_Biologicals(
 
   - `"est_shared_r_s"`: Shared across regions and sexes
 
+  - `"est_shared_pop"`: Shared across the populations in each
+    `growth_pop_group`
+
+  - `"est_shared_pop_r"`, `"est_shared_pop_s"`, `"est_shared_pop_r_s"`:
+    Shared across those populations, and across regions, sexes or both
+
   - `"fix"`: All fixed
+
+- growth_pop_group:
+
+  Group of each population `[n_pop]`, for a `growth_spec` or
+  `growth_tv_spec` shared across populations (default = `NULL`, all in
+  one group). Populations with the same number share their growth
+  parameters, such as the winter and summer recruits of one stock.
+
+- growth_settle_time:
+
+  Years from the start of the year to when each population starts
+  growing `[n_pop]` (default = `NULL`, all zero), at least zero and
+  below one. A population whose recruits enter in July of a year
+  starting in January has `0.5`, so its fish are half a year behind on
+  the growth curve. `growth_A1` and `growth_A2` are then ages since
+  growth started.
 
 - growth_fix:
 
@@ -273,7 +297,8 @@ Setup_Mod_Biologicals(
 
   Calendar years where the growth deviations are estimated (default =
   `NULL`, all years). A vector for all time-varying parameters or a list
-  named by parameter.
+  named by parameter. Projected years (`n_proj_yrs_devs`) are always
+  estimated.
 
 - growth_tv_link:
 
@@ -297,7 +322,8 @@ Setup_Mod_Biologicals(
 - growth_tv_spec:
 
   How the growth deviations are shared (default = `"est_all"`). Options:
-  `"est_all"`, `"est_shared_r"`, `"est_shared_s"` or `"est_shared_r_s"`.
+  `"est_all"`, `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`,
+  or any of these with `pop`, as in `growth_spec`.
 
 - growth_tv_type:
 
@@ -306,7 +332,9 @@ Setup_Mod_Biologicals(
   - `"curve"` (`0`): Size at age is read off each year's growth curve
 
   - `"cohort"` (`1`): Size at age follows each cohort, which grows by
-    the increment implied by the current year's parameters
+    the increment implied by the current year's parameters. Selectivity
+    at age reported past the last fitted year uses that year's size at
+    age, while a projection uses its own
 
 - growth_rw_init_sigma:
 
@@ -350,7 +378,8 @@ Setup_Mod_Biologicals(
 - growth_semipar_years:
 
   Calendar years where the semi-parametric deviations are estimated
-  (default = `NULL`, all years).
+  (default = `NULL`, all years). Projected years (`n_proj_yrs_devs`) are
+  always estimated.
 
 - LenBinMap:
 

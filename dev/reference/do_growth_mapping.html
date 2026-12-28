@@ -75,7 +75,8 @@ semi-parametric deviations in mean length at age.</p>
 <span>  <span class="va">semipar_val</span>,</span>
 <span>  <span class="va">growth_semipar_spec</span>,</span>
 <span>  <span class="va">semipar_age_idx</span>,</span>
-<span>  <span class="va">semipar_yr_idx</span></span>
+<span>  <span class="va">semipar_yr_idx</span>,</span>
+<span>  growth_pop_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_pop</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -90,7 +91,8 @@ growth parameters already set up.</p></dd>
 
 <dt id="arg-growth-spec">growth_spec<a class="anchor" aria-label="anchor" href="#arg-growth-spec"></a></dt>
 <dd><p>How the growth parameters are estimated. Options: <code>"est_all"</code>,
-<code>"est_shared_r"</code>, <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code> or <code>"fix"</code>.</p></dd>
+<code>"est_shared_r"</code>, <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>, any of these
+with <code>pop</code> (e.g., <code>"est_shared_pop_r"</code>), or <code>"fix"</code>.</p></dd>
 
 
 <dt id="arg-growth-fix">growth_fix<a class="anchor" aria-label="anchor" href="#arg-growth-fix"></a></dt>
@@ -109,7 +111,7 @@ DSEM) or <code>2</code> (random walk).</p></dd>
 
 
 <dt id="arg-growth-tv-spec">growth_tv_spec<a class="anchor" aria-label="anchor" href="#arg-growth-tv-spec"></a></dt>
-<dd><p>How the deviations are shared across regions and sexes.</p></dd>
+<dd><p>How the deviations are shared across populations, regions and sexes.</p></dd>
 
 
 <dt id="arg-growth-tv-sigma-spec">growth_tv_sigma_spec<a class="anchor" aria-label="anchor" href="#arg-growth-tv-sigma-spec"></a></dt>
@@ -134,6 +136,11 @@ estimated.</p></dd>
 
 <dt id="arg-semipar-yr-idx">semipar_yr_idx<a class="anchor" aria-label="anchor" href="#arg-semipar-yr-idx"></a></dt>
 <dd><p>Year indices of the semi-parametric deviations.</p></dd>
+
+
+<dt id="arg-growth-pop-group">growth_pop_group<a class="anchor" aria-label="anchor" href="#arg-growth-pop-group"></a></dt>
+<dd><p>Group of each population <code>[n_pop]</code>. Populations in the same
+group share their growth when a specification shares over populations.</p></dd>
 
 </dl></div>
     <div class="section level2">

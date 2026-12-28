@@ -103,8 +103,9 @@ knowing its recruits.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<ul><li><p>Deviations are shared as in <code><a href="generate_initial_age_structure.html">generate_initial_age_structure</a></code>, and
-    populations with <code>R0 = 0</code> get zero deviations</p></li>
+<ul><li><p>Every region of every population draws its own deviation, unless a fit shares them
+    (see <code><a href="get_fit_rec_devs_draws.html">get_fit_rec_devs_draws</a></code>), and populations with <code>R0 = 0</code> get
+    zero deviations</p></li>
 <li><p><code>RecDevs_model</code> sets the mean of the draw: zero for iid, the previous year's
     deviation for a random walk, and <code>RecDevs_rho</code> times it for an AR1</p></li>
 <li><p>Only iid and AR1 deviations are bias corrected, since a random walk has no

@@ -195,8 +195,8 @@ Get_Selex_Array(
 - sel_mean_std:
 
   Whether each fleet's semi-parametric selectivity is divided by its
-  mean over all years and bins, `0` or `1` by fleet (default = `NULL`,
-  `1` for every fleet).
+  mean over all fitted years and bins, `0` or `1` by fleet (default =
+  `NULL`, `1` for every fleet).
 
 ## Value
 

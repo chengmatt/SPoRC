@@ -89,7 +89,8 @@
 <span>  do_recruits_move <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  pool_pops <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -160,6 +161,11 @@ and how the matrix exponential is computed, as in <code><a href="biom_at_spawn.h
 <dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
 (<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
 season one step at <code>Mrate</code>).</p></dd>
+
+
+<dt id="arg-pool-pops">pool_pops<a class="anchor" aria-label="anchor" href="#arg-pool-pops"></a></dt>
+<dd><p>Whether every population is on one stock-recruitment curve, so that
+<code>eff_SSB_y</code> is the spawning biomass of all of them (default = <code>FALSE</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

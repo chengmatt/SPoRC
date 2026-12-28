@@ -5,9 +5,9 @@ fishing mortality rates, and returns the negative yield, which is
 minimized to find the \\F\_{MSY}\\ values that jointly maximize total
 yield. Cohorts from each origin region are followed through movement,
 and equilibrium recruitment by origin region is solved with Newton steps
-under the fitted stock-recruitment curve. Yield only includes landings
-from fleets with `is_discard_fleet = 0`, while discard fleets still add
-to total mortality.
+under the fitted stock-recruitment curve. Yield is the landed catch of
+every sex at fishery weights, from fleets with `is_discard_fleet = 0`,
+while discard fleets still add to total mortality.
 
 ## Usage
 
@@ -34,13 +34,15 @@ local_Fmsy_sglpop(pars, data)
 
   - `R0`: Unfished recruitment
 
+  - `curve_SB0`: Unfished spawning biomass of the fitted curve
+
   - `rec_model`: Stock-recruitment curve, `1` Beverton-Holt or `2`
     Ricker
 
   - `newton_steps`: Number of Newton steps for equilibrium recruitment
 
-  - `is_discard_fleet`: Indicator for fleets left out of the yield
-    `[n_fish_fleets]`
+  - `landings_inputs`: What the yield is made of, for
+    `get_equilibrium_landings`
 
 ## Value
 

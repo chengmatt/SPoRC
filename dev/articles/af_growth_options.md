@@ -430,7 +430,9 @@ input_list <- Setup_Mod_Biologicals(
 `"est_all"` (one set for each population, region and sex),
 `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`, or `"fix"`,
 while `growth_fix` fixes individual parameters at their starting values.
-In general, we would:
+With several populations, each of these can also share over populations
+(e.g., `"est_shared_pop_r"`), and `growth_pop_group` gives the
+populations that share. In general, we would:
 
 1.  Estimate growth separately for each sex if the sexes differ in
     size-at-age and the compositions are sex-specific, since sharing
@@ -440,6 +442,31 @@ In general, we would:
     available to identify a difference, and
 3.  Fix `CV2` first, since it is informed only by the oldest ages, where
     samples tend to be small and the plus group confounds it.
+
+### Fish that settle in different seasons
+
+Fish that recruit in July are half a year behind fish that recruited in
+January, but fish in one population all have the same length-at-age.
+When this matters, we would set up one population for each settlement,
+and give the time each starts growing with `growth_settle_time` (in
+years from January 1). Both populations then follow one curve, with the
+later one starting along it later.
+
+``` r
+
+# populations 1 and 2 are the January and July recruits of one stock
+input_list <- Setup_Mod_Biologicals(
+  input_list = input_list, ...,
+  growth_model = "vb_schnute",
+  growth_spec = "est_shared_pop_r",
+  growth_pop_group = c(1, 1),
+  growth_settle_time = c(0, 0.5)
+)
+```
+
+These two populations would usually also be on one stock-recruitment
+curve, which is `rec_dd = "global"` with `rec_pop_prop` in
+[`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
 
 Starting values are also important for growth. `ln_growth_pars` defaults
 to the ends of the length bins, with $`K = 0.15`$ and CVs of 0.1, which
@@ -612,7 +639,9 @@ correlated along cohorts) may be useful when a cohort signal is
 expected. `growth_semipar_ages` and `growth_semipar_years` fix
 deviations outside these ages and years at zero, and we would restrict
 these to the ages and years covered by length data, since the deviations
-are otherwise unconstrained.
+are otherwise unconstrained. Projected years (`n_proj_yrs_devs` in
+`Setup_Mod_Dim`) are always estimated, so that a projection uses the
+growth the surface forecasts.
 
 Note that under `growth_cv_type = "len"`, the spread follows the
 deviated mean length, while under `"age"`, it is unaffected. When the
@@ -733,7 +762,9 @@ input_list$data$WAA_srv <- rep$WAA_srv
 Additionally, `fish_waa_selected` and `srv_waa_selected` (set with the
 fleet setup functions) compute catch and index biomass using
 selectivity-weighted weight-at-age, which only applies with length-based
-selectivity and derived weight-at-age.
+selectivity and derived weight-at-age. If retention is also
+length-based, landed and discarded fish are weighed separately, so we
+would use `fish_waa_selected = 1` when fitting discards in biomass.
 
 ## Compositions on coarser bins
 
@@ -792,6 +823,7 @@ a change in sampling).
 | Length distribution? | `growth_dist` | `"normal"`; `"lognormal"` at large spread, paired with `growth_sd_type = "sd"` |
 | Plus group size? | `growth_plus_group` | `"mixture"`; `"curve"` only near the asymptote |
 | Share across strata? | `growth_spec`, `growth_fix` | `"est_all"`; share regions, split sexes, fix `CV2` |
+| Recruits in several seasons? | `growth_settle_time`, `growth_pop_group` | `0`; one population for each settlement when their sizes differ |
 | Does growth move? | `growth_tv_model` | `NULL`; name only defensible parameters |
 | Bounded deviations? | `growth_tv_link` | `"log"`; prefer `"logit"` with bounds |
 | Memory of past years? | `growth_tv_type` | `"curve"`; `"cohort"` for lived conditions |

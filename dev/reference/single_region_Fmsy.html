@@ -3,13 +3,13 @@
 recruit and equilibrium recruitment under the fitted stock-recruitment curve
 (Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
 \(F_{MSY}\). Multiple populations are linked through stray rates, but there is no
-movement. Yield only includes landings from fleets with is_discard_fleet = 0,
-while discard fleets still add to total mortality."><meta property="og:description" content="Computes equilibrium yield at a trial fishing mortality, from spawning biomass per
+movement. Yield is the landed catch of every sex at fishery weights, from fleets with
+is_discard_fleet = 0, while discard fleets still add to total mortality."><meta property="og:description" content="Computes equilibrium yield at a trial fishing mortality, from spawning biomass per
 recruit and equilibrium recruitment under the fitted stock-recruitment curve
 (Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
 \(F_{MSY}\). Multiple populations are linked through stray rates, but there is no
-movement. Yield only includes landings from fleets with is_discard_fleet = 0,
-while discard fleets still add to total mortality."><meta name="robots" content="noindex"></head><body>
+movement. Yield is the landed catch of every sex at fishery weights, from fleets with
+is_discard_fleet = 0, while discard fleets still add to total mortality."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -70,8 +70,8 @@ while discard fleets still add to total mortality."><meta name="robots" content=
 recruit and equilibrium recruitment under the fitted stock-recruitment curve
 (Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
 \(F_{MSY}\). Multiple populations are linked through stray rates, but there is no
-movement. Yield only includes landings from fleets with <code>is_discard_fleet = 0</code>,
-while discard fleets still add to total mortality.</p>
+movement. Yield is the landed catch of every sex at fishery weights, from fleets with
+<code>is_discard_fleet = 0</code>, while discard fleets still add to total mortality.</p>
     </div>
 
     <div class="section level2">
@@ -92,10 +92,11 @@ scale.</p></dd>
 <dd><p>Data list built by <code><a href="Get_Reference_Points.html">Get_Reference_Points</a></code>, with the inputs of
 <code><a href="single_region_SPR.html">single_region_SPR</a></code> (except <code>SPR_x</code>), plus:</p><ul><li><p><code>h</code>: Steepness <code>[n_pop]</code></p></li>
 <li><p><code>R0</code>: Unfished recruitment <code>[n_pop]</code></p></li>
+<li><p><code>curve_SB0</code>: Unfished spawning biomass of the fitted curve</p></li>
 <li><p><code>rec_model</code>: Stock-recruitment curve, <code>1</code> Beverton-Holt or <code>2</code>
     Ricker</p></li>
-<li><p><code>is_discard_fleet</code>: Indicator for fleets left out of the yield
-    <code>[n_fish_fleets]</code></p></li>
+<li><p><code>landings_inputs</code>: What the yield is made of, for
+    <code>get_equilibrium_landings</code></p></li>
 </ul></dd>
 
 </dl></div>

@@ -94,7 +94,12 @@ Setup_Mod_Dim(
 
   Number of projection years for which deviations (e.g., `ln_RecDevs`,
   `move_devs`, `ln_fishsel_devs`, `ln_srvsel_devs`) are estimated
-  (default = `0`).
+  (default = `0`). They do not change the fitted years, unless the
+  standard deviation of a penalized deviation is also estimated, which
+  they would pull down (treat the deviations as random effects in that
+  case), or `dont_est_recdev_last` is above `0` in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md),
+  which is then set to `0` with a warning.
 
 - do_internal_comp_osa:
 

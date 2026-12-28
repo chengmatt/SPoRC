@@ -73,7 +73,9 @@ Markov chain (CTMC) movement model from their formulas.</p>
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A <code>data.frame</code> of the CTMC covariates, including every variable in
-<code>diffusion_formula</code> and <code>preference_formula</code>.</p></dd>
+<code>diffusion_formula</code> and <code>preference_formula</code>. When it has rows for projected
+years, <code>model_year</code> is each row's own year and <code>years</code> is at most the last
+fitted year.</p></dd>
 
 
 <dt id="arg-preference-formula">preference_formula<a class="anchor" aria-label="anchor" href="#arg-preference-formula"></a></dt>

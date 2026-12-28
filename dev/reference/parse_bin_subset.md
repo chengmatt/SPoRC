@@ -2,7 +2,7 @@
 
 Helper function that turns a per-fleet selection of bins into the
 `[n_bins x n_fleets]` array of 0/1 weights read by the objective. It is
-used for the ages in an index (`fish_idx_ages`, `srv_idx_ages`) and for
+used for the ages in an index (`fish_idx_ages`, `srv_idx_ages`), and for
 the bins a composition is fit over (the `*_bins` arguments).
 
 ## Usage

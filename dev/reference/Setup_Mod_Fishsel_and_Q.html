@@ -95,6 +95,7 @@ variation cannot both be used for a fleet. Call after
 <span>  fish_sel_norm_bins <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_sel_bin_dev_bins <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fish_sel_zero_bins <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fish_sel_zero_ages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fishsel_pe_wt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  fishsel_rw_init_sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">5</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  fishsel_dont_est_dev_first <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
@@ -321,10 +322,20 @@ set to zero, or <code>NULL</code> for none (default = <code>NULL</code>). For ex
 <code>list(1:2, NULL)</code>. Ignored for fleets with fixed selectivity.</p></dd>
 
 
+<dt id="arg-fish-sel-zero-ages">fish_sel_zero_ages<a class="anchor" aria-label="anchor" href="#arg-fish-sel-zero-ages"></a></dt>
+<dd><p>List with one element per fleet of the ages (as indices) with
+selectivity set to zero under <code>fish_selex_type = "length"</code>, or <code>NULL</code> for
+none (default = <code>NULL</code>). For example, <code>list(1, NULL)</code> for a first fleet that
+takes no fish of the first age, whatever their length. These fish are not caught, so
+they are left out of the catch, discards, index and compositions. The curve at length
+and any other age are not changed. Also applies to fleets with fixed selectivity. Under
+<code>fish_selex_type = "age"</code>, use <code>fish_sel_zero_bins</code>.</p></dd>
+
+
 <dt id="arg-fishsel-pe-wt">fishsel_pe_wt<a class="anchor" aria-label="anchor" href="#arg-fishsel-pe-wt"></a></dt>
 <dd><p>Weight on the selectivity process error likelihood for each fleet
 (default = <code>1</code>). <code>0</code> turns off that fleet's process error, while the
-deviations are still estimated.</p></dd>
+deviations are still estimated in the fitted years (projected years are fixed at zero).</p></dd>
 
 
 <dt id="arg-fishsel-rw-init-sigma">fishsel_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-fishsel-rw-init-sigma"></a></dt>
@@ -429,9 +440,9 @@ the squared ratio of the bin to the start bin.</p></dd>
     catchability change to match. Not allowed for other deviations or for
     <code>"nonpar"</code>, and makes no difference for <code>"nonparlog"</code> and
     <code>"nonparfree"</code></p></li>
-<li><p><code>"all_years"</code> (<code>1</code>): Divided by the mean over all years and bins.
-    This links every year, so <code>"none"</code> is faster when the deviations are random
-    effects</p></li>
+<li><p><code>"all_years"</code> (<code>1</code>): Divided by the mean over all fitted years and
+    bins. This links every year, so <code>"none"</code> is faster when the deviations are
+    random effects</p></li>
 </ul></dd>
 
 
@@ -504,7 +515,11 @@ each fleet, as in <code>fishsel_dont_est_dev_first</code> (default = <code>0</co
 
 <dt id="arg-ret-selex-type">ret_selex_type<a class="anchor" aria-label="anchor" href="#arg-ret-selex-type"></a></dt>
 <dd><p>Whether retention is age or length based (default = <code>"age"</code>).
-Options: <code>"age"</code> (<code>0</code>) or <code>"length"</code> (<code>1</code>).</p></dd>
+Options: <code>"age"</code> (<code>0</code>) or <code>"length"</code> (<code>1</code>). When selectivity is also
+length based, retention at age is averaged over the fish the fleet selects rather than
+over every fish of the age. Discards in weight then need <code>fish_waa_selected = 1</code> in
+<code><a href="Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx_and_Comps</a></code> for the fish thrown back to weigh less than the
+fish landed.</p></dd>
 
 
 <dt id="arg-use-fixed-ret-sel">use_fixed_ret_sel<a class="anchor" aria-label="anchor" href="#arg-use-fixed-ret-sel"></a></dt>
@@ -531,7 +546,7 @@ retention curve at or below one.</p></dd>
 
 <dt id="arg-ret-sel-mean-std">ret_sel_mean_std<a class="anchor" aria-label="anchor" href="#arg-ret-sel-mean-std"></a></dt>
 <dd><p>Whether semi-parametric retention is divided by its mean over all
-years and bins for each fleet, as in <code>fish_sel_mean_std</code>
+fitted years and bins for each fleet, as in <code>fish_sel_mean_std</code>
 (default = <code>"all_years"</code>).</p></dd>
 
 

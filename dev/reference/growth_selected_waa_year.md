@@ -3,7 +3,10 @@
 A length-selective gear does not catch fish evenly within an age, so the
 mean weight of its catch is the weight averaged over the fleet's key
 weighted by selectivity, rather than the population mean weight. Applied
-to fishery and survey fleets with `waa_selected = 1`.
+to fishery and survey fleets with `waa_selected = 1`. A fishery fleet
+that also retains by length keeps the larger fish it takes, so its
+landings are weighted by selectivity times retention, and its discards
+by selectivity times one minus retention.
 
 ## Usage
 
@@ -19,7 +22,9 @@ growth_selected_waa_year(
   n_pop,
   n_regions,
   n_seas,
-  n_sexes
+  n_sexes,
+  ret_sel_l = NULL,
+  discarded = FALSE
 )
 ```
 
@@ -61,6 +66,17 @@ growth_selected_waa_year(
 - n_pop, n_regions, n_seas, n_sexes:
 
   Model dimensions.
+
+- ret_sel_l:
+
+  Retention at length, with the same dimensions as `sel_l` (default =
+  `NULL`, retention does not depend on length, so landed and discarded
+  fish of an age weigh the same).
+
+- discarded:
+
+  Whether to return the weight of the discarded fish (`TRUE`) or the
+  landed fish (`FALSE`, default). Only used when `ret_sel_l` is given.
 
 ## Value
 

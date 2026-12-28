@@ -780,7 +780,10 @@ the mean length that cohort reached.</p>
 population, region and sex), <code>"est_shared_r"</code>,
 <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>, or
 <code>"fix"</code>, while <code>growth_fix</code> fixes individual
-parameters at their starting values. In general, we would:</p>
+parameters at their starting values. With several populations, each of
+these can also share over populations (e.g.,
+<code>"est_shared_pop_r"</code>), and <code>growth_pop_group</code>
+gives the populations that share. In general, we would:</p>
 <ol style="list-style-type: decimal">
 <li>Estimate growth separately for each sex if the sexes differ in
 size-at-age and the compositions are sex-specific, since sharing growth
@@ -791,6 +794,28 @@ available to identify a difference, and</li>
 ages, where samples tend to be small and the plus group confounds
 it.</li>
 </ol>
+<div class="section level3">
+<h3 id="fish-that-settle-in-different-seasons">Fish that settle in different seasons<a class="anchor" aria-label="anchor" href="#fish-that-settle-in-different-seasons"></a>
+</h3>
+<p>Fish that recruit in July are half a year behind fish that recruited
+in January, but fish in one population all have the same length-at-age.
+When this matters, we would set up one population for each settlement,
+and give the time each starts growing with
+<code>growth_settle_time</code> (in years from January 1). Both
+populations then follow one curve, with the later one starting along it
+later.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># populations 1 and 2 are the January and July recruits of one stock</span></span>
+<span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
+<span>  input_list <span class="op">=</span> <span class="va">input_list</span>, <span class="va">...</span>,</span>
+<span>  growth_model <span class="op">=</span> <span class="st">"vb_schnute"</span>,</span>
+<span>  growth_spec <span class="op">=</span> <span class="st">"est_shared_pop_r"</span>,</span>
+<span>  growth_pop_group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  growth_settle_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>These two populations would usually also be on one stock-recruitment
+curve, which is <code>rec_dd = "global"</code> with
+<code>rec_pop_prop</code> in <code><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec()</a></code>.</p>
 <p>Starting values are also important for growth.
 <code>ln_growth_pars</code> defaults to the ends of the length bins,
 with
@@ -802,6 +827,7 @@ fit), dimensioned by <code>n_pop</code>, <code>n_regions</code>,
 <code>L1</code>, <code>L2</code>, <code>K</code>, <code>CV1</code>,
 <code>CV2</code>, and then <code>rho</code>).</p>
 </div>
+</div>
 <div class="section level2">
 <h2 id="growth-that-changes-over-time">Growth that changes over time<a class="anchor" aria-label="anchor" href="#growth-that-changes-over-time"></a>
 </h2>
@@ -811,7 +837,7 @@ both.</p>
 <div class="section level3">
 <h3 id="varying-the-parameters">Varying the parameters<a class="anchor" aria-label="anchor" href="#varying-the-parameters"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>, <span class="va">...</span>,</span>
 <span>  growth_model <span class="op">=</span> <span class="st">"richards"</span>,</span>
@@ -933,7 +959,7 @@ on mean length-at-age:</p>
 allows for changes in size-at-age that the curve cannot capture (e.g., a
 year in which only the four-year-olds were small), without estimating a
 size-age transition for each year (which is not identifiable).</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>, <span class="va">...</span>,</span>
 <span>  growth_model <span class="op">=</span> <span class="st">"vb_schnute"</span>,</span>
@@ -966,7 +992,10 @@ add a parameter and are also correlated along cohorts) may be useful
 when a cohort signal is expected. <code>growth_semipar_ages</code> and
 <code>growth_semipar_years</code> fix deviations outside these ages and
 years at zero, and we would restrict these to the ages and years covered
-by length data, since the deviations are otherwise unconstrained.</p>
+by length data, since the deviations are otherwise unconstrained.
+Projected years (<code>n_proj_yrs_devs</code> in
+<code>Setup_Mod_Dim</code>) are always estimated, so that a projection
+uses the growth the surface forecasts.</p>
 <p>Note that under <code>growth_cv_type = "len"</code>, the spread
 follows the deviated mean length, while under <code>"age"</code>, it is
 unaffected. When the surface is used together with time-varying growth
@@ -978,7 +1007,7 @@ avoiding having both explain the same variation.</p>
 </h3>
 <p>The two sets of deviations are dimensioned differently and are
 applied at different points:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ln_growth_devs</span>         <span class="co"># [n_pop, n_regions, n_yrs, n_growth_pars, n_sexes]  4th dim: parameter</span></span>
 <span><span class="va">ln_growth_semipar_devs</span> <span class="co"># [n_pop, n_regions, n_yrs, n_ages,  n_sexes]  4th dim: age</span></span></code></pre></div>
 <p><code>ln_growth_devs</code> is applied to the growth parameters
@@ -1011,7 +1040,7 @@ the Laplace approximation, rather than penalized (as is done for
 selectivity deviations in
 <code><a href="../articles/n_single_region_ebs_pollock_randomeff_case_study.html">vignette("n_single_region_ebs_pollock_randomeff_case_study")</a></code>),
 by passing the parameter names to <code><a href="../reference/fit_model.html">fit_model()</a></code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># time-varying growth parameters, with their process error estimated</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">par</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">map</span>,</span>
 <span>                 random <span class="op">=</span> <span class="st">"ln_growth_devs"</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -1033,7 +1062,7 @@ random effects model.</p>
 <div class="section level2">
 <h2 id="weight-at-age">Weight at age<a class="anchor" aria-label="anchor" href="#weight-at-age"></a>
 </h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Biologicals.html">Setup_Mod_Biologicals</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  WAA <span class="op">=</span> <span class="cn">NULL</span>, MatAA <span class="op">=</span> <span class="va">MatAA</span>, <span class="va">...</span>,</span>
@@ -1065,7 +1094,7 @@ output, but the reference point and projection functions read
 weight-at-age into the data list before calling
 <code><a href="../reference/Get_Reference_Points.html">Get_Reference_Points()</a></code> or
 <code><a href="../reference/Do_Population_Projection.html">Do_Population_Projection()</a></code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rep</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">rep</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">WAA</span> <span class="op">&lt;-</span> <span class="va">rep</span><span class="op">$</span><span class="va">WAA</span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">WAA_fish</span> <span class="op">&lt;-</span> <span class="va">rep</span><span class="op">$</span><span class="va">WAA_fish</span></span>
@@ -1074,7 +1103,9 @@ weight-at-age into the data list before calling
 <code>srv_waa_selected</code> (set with the fleet setup functions)
 compute catch and index biomass using selectivity-weighted
 weight-at-age, which only applies with length-based selectivity and
-derived weight-at-age.</p>
+derived weight-at-age. If retention is also length-based, landed and
+discarded fish are weighed separately, so we would use
+<code>fish_waa_selected = 1</code> when fitting discards in biomass.</p>
 </div>
 <div class="section level2">
 <h2 id="compositions-on-coarser-bins">Compositions on coarser bins<a class="anchor" aria-label="anchor" href="#compositions-on-coarser-bins"></a>
@@ -1242,39 +1273,48 @@ asymptote</td>
 </td>
 </tr>
 <tr class="even">
+<td>Recruits in several seasons?</td>
+<td>
+<code>growth_settle_time</code>, <code>growth_pop_group</code>
+</td>
+<td>
+<code>0</code>; one population for each settlement when their sizes
+differ</td>
+</tr>
+<tr class="odd">
 <td>Does growth move?</td>
 <td><code>growth_tv_model</code></td>
 <td>
 <code>NULL</code>; name only defensible parameters</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Bounded deviations?</td>
 <td><code>growth_tv_link</code></td>
 <td>
 <code>"log"</code>; prefer <code>"logit"</code> with bounds</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Memory of past years?</td>
 <td><code>growth_tv_type</code></td>
 <td>
 <code>"curve"</code>; <code>"cohort"</code> for lived
 conditions</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Shape changes too?</td>
 <td><code>growth_semipar</code></td>
 <td>
 <code>"none"</code>; <code>"2dar1"</code> when the curve cannot
 express it</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Penalized or integrated?</td>
 <td>
 <code>random</code> in <code><a href="../reference/fit_model.html">fit_model()</a></code>
 </td>
 <td>penalized; integrate to estimate a process error</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Where does weight come from?</td>
 <td><code>waa_model</code></td>
 <td>

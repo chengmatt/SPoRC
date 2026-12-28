@@ -32,7 +32,8 @@ compute_biom_y(
   do_recruits_move = 1,
   expm_nsub = 0,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  pool_pops = FALSE
 )
 ```
 
@@ -105,6 +106,12 @@ compute_biom_y(
   (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
   place of the seasons) (default = `NULL`, each season one step at
   `Mrate`).
+
+- pool_pops:
+
+  Whether every population is on one stock-recruitment curve, so that
+  `eff_SSB_y` is the spawning biomass of all of them (default =
+  `FALSE`).
 
 ## Value
 

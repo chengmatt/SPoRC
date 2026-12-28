@@ -64,7 +64,11 @@ rec_seas_prop[] <- 1/n_seas
   rec_devs = NULL,
   naa_devs = NULL,
   F_constraint = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  F_split = NULL,
+  cohort_growth = NULL,
+  rec_dd = srr_opt$rec_dd,
+  rec_settle_frac = NULL
 )
 ```
 
@@ -128,7 +132,8 @@ rec_seas_prop[] <- 1/n_seas
 
   Fishing mortality in the terminal assessment year
   `[n_regions x n_seas x n_fish_fleets]`. Sets F in projection year 1,
-  and the split of F across seasons and fleets in later years.
+  and the split of F across seasons and fleets in later years unless
+  `F_split` is given.
 
 - dmr:
 
@@ -261,9 +266,9 @@ rec_seas_prop[] <- 1/n_seas
 
   - Targets are totals over populations and fleets (and seasons, for
     annual targets). F is split across fleets (and seasons, for annual
-    targets) as in `terminal_F`, so fleet-specific targets are not
-    supported, and a seasonal target in a season with no F in
-    `terminal_F` is an error
+    targets) as in `terminal_F` (or `F_split`), so fleet-specific
+    targets are not supported, and a target in a region (or season, for
+    seasonal targets) with no F there is an error
 
   - A year set to `NA` uses `catch_fallback_opt`, while a target of `0`
     sets F to 0. A year must be all targets or all `NA` across regions
@@ -315,6 +320,10 @@ rec_seas_prop[] <- 1/n_seas
 
   - `rec_dd`: Recruitment density dependence (`0` local, `1` global)
 
+  - `rec_seas_prop`: Seasonal proportions behind unfished spawning
+    biomass `[n_pop x n_seas]` (optional, the projection's own when not
+    given)
+
   - `rec_lag`: `1` uses the prior year's spawning biomass, while `0`
     uses the same year's once `spawn_seas` is reached (so
     `rec_seas_prop` must be zero before `spawn_seas`)
@@ -340,6 +349,10 @@ rec_seas_prop[] <- 1/n_seas
     below)
 
   - `stray_rate` `[n_pop]` and `sex_ratio_f` `[n_pop x n_regions]`
+
+  - `stray_rate_yrs` `[n_pop x n_yrs]`: Stray rate in the assessment's
+    years, for recruits spawned before the projection (the first
+    projection year's if left out)
 
   - `init_F` and `dmr` `[n_regions x n_seas x n_fish_fleets]`
 
@@ -371,7 +384,8 @@ rec_seas_prop[] <- 1/n_seas
 
   Proportion of annual recruitment entering in each season
   `[n_pop x n_seas]`, summing to 1 for each population (default = equal
-  across seasons).
+  across seasons). Under a stock-recruitment curve, unfished spawning
+  biomass uses `srr_opt$rec_seas_prop` instead when that is given.
 
 - Mrate:
 
@@ -416,7 +430,12 @@ rec_seas_prop[] <- 1/n_seas
   (default = `NULL`, none), applied where a state-space model applies
   its process error (and to unfished numbers as well). Year 1 values are
   not used. For a fit with `n_proj_yrs_devs`,
-  `exp(ln_NAA[,, n_yrs + k,,,])` fills year `k + 1`.
+  `exp(ln_NAA[,, n_yrs + k,,,])` fills year `k + 1`, without the
+  lognormal correction that
+  [`Setup_Mod_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md)
+  and
+  [`get_key_quants`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md)
+  add under `bias_correct_pe = "all"`.
 
 - F_constraint:
 
@@ -461,6 +480,37 @@ rec_seas_prop[] <- 1/n_seas
   projection years, laid out like `Mrate` with the steps in place of the
   seasons). Each season then moves through its steps in order, as in the
   fit; `Mrate` is still needed.
+
+- F_split:
+
+  Share of each region's F by season and fleet
+  `[n_regions x n_seas x n_fish_fleets]`, summing to 1 in each region
+  (default = `NULL`, the split in `terminal_F`). Needed to fish a region
+  that was not fished in the terminal year.
+
+- cohort_growth:
+
+  Growth followed by cohort (default = `NULL`, none), which replaces
+  `WAA` and `WAA_fish` (and selectivity by length) year by year, since
+  the plus group's length depends on the projected numbers at age.
+  Filled in by
+  [`Setup_Mod_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md)
+  and
+  [`get_key_quants`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md).
+
+- rec_dd:
+
+  Recruitment density dependence, as stored by
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
+  (default = `srr_opt$rec_dd`). With `n_pop > 1`, `1` puts every
+  population on one stock-recruitment curve, so effective spawning
+  biomass is their total.
+
+- rec_settle_frac:
+
+  Fraction of each season elapsed when its recruits settle
+  `[n_pop x n_seas]` (default = `NULL`, the start of the season), as in
+  [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
 
 ## Value
 

@@ -984,18 +984,20 @@ length, as in <code><a href="Setup_Mod_FishIdx_and_Comps.html">Setup_Mod_FishIdx
 <dt id="arg-fish-sel-l-input">fish_sel_l_input<a class="anchor" aria-label="anchor" href="#arg-fish-sel-l-input"></a></dt>
 <dd><p>Fishery selectivity at length <code>[n_regions x n_yrs x n_lens
 x n_sexes x n_fish_fleets x n_sims]</code> (default = <code>NULL</code>). Required when any
-<code>FishLenComps_sel = "length"</code>.</p></dd>
+<code>FishLenComps_sel = "length"</code>, and when <code><a href="Setup_Sim_Fleet_Devs.html">Setup_Sim_Fleet_Devs</a></code> redraws the
+selectivity or retention of a fishery that selects and retains at length.</p></dd>
 
 
 <dt id="arg-ret-sel-l-input">ret_sel_l_input<a class="anchor" aria-label="anchor" href="#arg-ret-sel-l-input"></a></dt>
 <dd><p>Retention at length, dimensioned as <code>fish_sel_l_input</code>
-(default = <code>NULL</code>, retention stays at age). Only read under
-<code>FishLenComps_sel = "length"</code>.</p></dd>
+(default = <code>NULL</code>, retention stays at age). Read under
+<code>FishLenComps_sel = "length"</code> and when either curve is redrawn, as above.</p></dd>
 
 
 <dt id="arg-ret-sel-input">ret_sel_input<a class="anchor" aria-label="anchor" href="#arg-ret-sel-input"></a></dt>
-<dd><p>Retention at age <code>[n_pop x n_regions x n_yrs x n_seas x n_ages
-x n_sexes x n_fish_fleets x n_sims]</code> (default = <code>1</code>).</p></dd>
+<dd><p>Retention at age, the share retained of the fish the fleet selects at
+each age <code>[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x
+n_sims]</code> (default = <code>1</code>).</p></dd>
 
 
 <dt id="arg-dmr-input">dmr_input<a class="anchor" aria-label="anchor" href="#arg-dmr-input"></a></dt>

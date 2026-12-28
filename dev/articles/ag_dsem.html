@@ -99,6 +99,14 @@ we first demonstrate the dsem model and the mathematical underpinnings
 of it, fit a dsem within the context of a stock assessment model,
 conduct a self test and cross test, and illustrate how non-stationary
 dynamics can be specified.</p>
+<p>The model, the arrow and lag notation, and the covariate families
+used here were developed by James Thorson in the <a href="https://github.com/James-Thorson-NOAA/dsem" class="external-link"><code>dsem</code></a>
+package (Thorson et al. 2024; Thorson and Kristensen 2026).
+<code>SPoRC</code> writes the same density in <code>RTMB</code> so that
+it can be fit jointly with the population model, and its values are
+tested against those from <code>dsem</code>. Please cite Thorson et
+al. (2024) and the <code>dsem</code> package when using a dsem in
+<code>SPoRC</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chengmatt.github.io/SPoRC">SPoRC</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/kaskr/RTMB" class="external-link">RTMB</a></span><span class="op">)</span></span></code></pre></div>
@@ -1191,6 +1199,58 @@ same coefficient is -0.030 against a standard error of 0.408, while
 path for the two covariates alone. Holding both paths in one fit is what
 separates those effects, and regressing one covariate at a time cannot,
 demonstrating the utility of a dsem approach.</p>
+<p>The same estimates can be listed with one row per arrow using
+<code>dsem_estimates(both)</code>. It also accepts a list of fits, such
+as the peels returned by <code><a href="../reference/do_retrospective.html">do_retrospective()</a></code> with
+<code>return_models = TRUE</code>, which shows how stable a path is as
+years are removed.</p>
+</div>
+<div class="section level3">
+<h3 id="total-effects-of-a-change-in-a-covariate">Total effects of a change in a covariate<a class="anchor" aria-label="anchor" href="#total-effects-of-a-change-in-a-covariate"></a>
+</h3>
+<p>Each path coefficient only describes one arrow. To understand how
+recruitment responds to <code>x</code> through every path, we can work
+out its total effect, which adds the direct path to the indirect path
+through <code>y</code>. <code>dsem_total_effect</code> does this for
+every pair of series, and is the same calculation as
+<code>total_effect</code> in the <code>dsem</code> package (Thorson et
+al. 2024), with standard errors added. Champagnat et al. (2026)
+demonstrate its use for Gulf of Alaska pollock.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pulse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dsem_total_effect.html">dsem_total_effect</a></span><span class="op">(</span><span class="va">both</span>, n_lags <span class="op">=</span> <span class="fl">1</span>, type <span class="op">=</span> <span class="st">"pulse"</span><span class="op">)</span></span>
+<span><span class="va">pulse</span><span class="op">[</span><span class="va">pulse</span><span class="op">$</span><span class="va">to</span> <span class="op">==</span> <span class="st">"rec"</span> <span class="op">&amp;</span> <span class="va">pulse</span><span class="op">$</span><span class="va">from</span> <span class="op">!=</span> <span class="st">"rec"</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt;   lag  to from total_effect direct_effect total_effect_se</span></span>
+<span><span class="co">#&gt; 3   0 rec    x        0.630       -0.0301           0.162</span></span>
+<span><span class="co">#&gt; 6   0 rec    y        0.718        0.7181           0.391</span></span></code></pre></div>
+<p>Although the direct effect of <code>x</code> is close to zero and
+poorly estimated, its total effect is clearly positive, and is similar
+to the coefficient from the fit with <code>x</code> on its own. The two
+fits therefore agree on how much recruitment changes with
+<code>x</code>, and differ in whether that change is attributed to
+<code>x</code> itself or to <code>y</code>.</p>
+<p>Two types of changes can be specified. A <code>"pulse"</code> adds
+one unit to a series in a single year, while a <code>"press"</code> adds
+one unit in that year and every year after. All arrows in this example
+are within the same year, so nothing happens after the first year. With
+lagged or autoregressive paths, a larger <code>n_lags</code> shows when
+the response arrives and how long it lasts, which matters for a
+short-term forecast because a strong path may only affect recruitment
+several years later. In the following, <code>x</code> affects
+recruitment a year later and recruitment is autocorrelated, so the
+response to a pulse starts at a lag of one and then declines:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lagged</span> <span class="op">&lt;-</span> <span class="fu">fit_dsem_cov</span><span class="op">(</span><span class="st">"</span></span>
+<span><span class="st">  x &lt;-&gt; x, 0, sd_x, 1</span></span>
+<span><span class="st">  y &lt;-&gt; y, 0, sd_y, 1</span></span>
+<span><span class="st">  x -&gt; rec, 1, b_x_rec, 0.3</span></span>
+<span><span class="st">  rec -&gt; rec, 1, rho_rec, 0.3</span></span>
+<span><span class="st">  rec &lt;-&gt; rec, 0, sd_rec, 0.8986536</span></span>
+<span><span class="st">"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/dsem_total_effect.html">dsem_total_effect</a></span><span class="op">(</span><span class="va">lagged</span>, n_lags <span class="op">=</span> <span class="fl">6</span>, type <span class="op">=</span> <span class="st">"pulse"</span><span class="op">)</span> <span class="co"># one year change in x</span></span>
+<span><span class="fu"><a href="../reference/dsem_total_effect.html">dsem_total_effect</a></span><span class="op">(</span><span class="va">lagged</span>, n_lags <span class="op">=</span> <span class="fl">50</span>, type <span class="op">=</span> <span class="st">"press"</span><span class="op">)</span> <span class="co"># lasting change in x, read at the last lag</span></span></code></pre></div>
+<p>Note that these describe what the fitted arrows imply, and do not
+show whether a covariate improves a forecast.</p>
 </div>
 </div>
 <div class="section level2">
@@ -1204,7 +1264,7 @@ dsem integrated approach are robust. In this case, the
 simulation where the random effects / states are held at the estimated
 values and considered the truth, but new observational datasets are
 generated and fitted to.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_cores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://parallelly.futureverse.org/reference/availableCores.html" class="external-link">availableCores</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">self_test_cond</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulation_self_test.html">simulation_self_test</a></span><span class="op">(</span></span>
 <span>  <span class="va">both</span><span class="op">$</span><span class="va">data</span>,</span>
@@ -1221,7 +1281,7 @@ generated and fitted to.</p>
 <span>  do_par <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sim_type <span class="op">=</span> <span class="st">'conditional'</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>,<span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5.5</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, mgp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.2</span>, <span class="fl">0.9</span>, <span class="fl">0</span><span class="op">)</span>,</span>
 <span>    cex.lab <span class="op">=</span> <span class="fl">1.5</span>, cex.axis <span class="op">=</span> <span class="fl">1.25</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="op">(</span><span class="va">self_test_cond</span><span class="op">$</span><span class="va">SSB</span> <span class="op">-</span> <span class="va">self_test_cond</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span><span class="op">)</span> <span class="op">/</span> <span class="va">self_test_cond</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span>, <span class="fl">3</span>, <span class="va">median</span><span class="op">)</span>,</span>
@@ -1255,7 +1315,7 @@ deviation to 0.001 and every input sample size to a million, while
 leaving process error alone. With virtually zero observation error, a
 correctly specified model returns the operating model to several
 decimals.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">self_test_cond_perfect</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulation_self_test.html">simulation_self_test</a></span><span class="op">(</span></span>
 <span>  <span class="va">both</span><span class="op">$</span><span class="va">data</span>,</span>
 <span>  <span class="va">both</span><span class="op">$</span><span class="va">parameters</span>,</span>
@@ -1272,7 +1332,7 @@ decimals.</p>
 <span>  perfect_data <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sim_type <span class="op">=</span> <span class="st">'conditional'</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>,<span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5.5</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, mgp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.2</span>, <span class="fl">0.9</span>, <span class="fl">0</span><span class="op">)</span>,</span>
 <span>    cex.lab <span class="op">=</span> <span class="fl">1.5</span>, cex.axis <span class="op">=</span> <span class="fl">1.25</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="op">(</span><span class="va">self_test_cond_perfect</span><span class="op">$</span><span class="va">SSB</span> <span class="op">-</span> <span class="va">self_test_cond_perfect</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span><span class="op">)</span> <span class="op">/</span> <span class="va">self_test_cond_perfect</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span>, <span class="fl">3</span>, <span class="va">median</span><span class="op">)</span>,</span>
@@ -1303,7 +1363,7 @@ turn to a joint simulation approach using the same function
 <code>simulation_self_test</code>. However, this approach further
 requires a user to provide a joint precision matrix, from which the
 function can sample new parameter vectors from.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">both</span><span class="op">$</span><span class="va">sd_rep</span> <span class="op">&lt;-</span> <span class="fu">sdreport</span><span class="op">(</span><span class="va">both</span>, getJointPrecision <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="co"># get joint precision matrix</span></span>
 <span><span class="va">self_test_joint</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulation_self_test.html">simulation_self_test</a></span><span class="op">(</span></span>
 <span>  <span class="va">both</span><span class="op">$</span><span class="va">data</span>,</span>
@@ -1321,7 +1381,7 @@ function can sample new parameter vectors from.</p>
 <span>  do_par <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sim_type <span class="op">=</span> <span class="st">'joint'</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>,<span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5.5</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, mgp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.2</span>, <span class="fl">0.9</span>, <span class="fl">0</span><span class="op">)</span>,</span>
 <span>    cex.lab <span class="op">=</span> <span class="fl">1.5</span>, cex.axis <span class="op">=</span> <span class="fl">1.25</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="op">(</span><span class="va">self_test_joint</span><span class="op">$</span><span class="va">SSB</span> <span class="op">-</span> <span class="va">self_test_joint</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span><span class="op">)</span> <span class="op">/</span> <span class="va">self_test_joint</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">SSB</span>, <span class="fl">3</span>, <span class="va">median</span><span class="op">)</span>,</span>
@@ -1373,7 +1433,7 @@ vignette. In particular, we now demonstrate a dsem linked process for
 catchability in the code below. We first setup code that is generally
 familiar to users that understand how to setup a simulation in
 <code>SPoRC</code>.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># dimensions</span></span>
 <span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Dim.html">Setup_Sim_Dim</a></span><span class="op">(</span></span>
 <span>  n_sims        <span class="op">=</span> <span class="fl">30</span>,  <span class="co"># number of simulations</span></span>
@@ -1449,7 +1509,7 @@ and recruitment in turn drives survey catchability. Here, the survey
 index then moves for two reasons at once, and an estimation model that
 gets the causal map wrong has to put that misspecification
 somewhere.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Sim_Survey.html">Setup_Sim_Survey</a></span><span class="op">(</span></span>
 <span>  sim_list <span class="op">=</span> <span class="va">sim_list</span>,</span>
 <span>  <span class="co"># Logistic selectivity</span></span>
@@ -1509,7 +1569,7 @@ introduce them: the four true covariates, the recruitment deviation and
 the catchability deviation. Note also that observed covariates, with
 their measurement error, are in <code>sim_obj$dsem_cov_obs_sim</code>,
 and those are the only versions any estimating model gets to see.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.5</span>, <span class="fl">4.5</span>, <span class="fl">1.5</span>, <span class="fl">1</span><span class="op">)</span>, cex.lab <span class="op">=</span> <span class="fl">1.2</span>, cex.axis <span class="op">=</span> <span class="fl">1.1</span><span class="op">)</span></span>
 <span><span class="va">panels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PDO"</span>, <span class="st">"1"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Temperature"</span>, <span class="st">"2"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Prey"</span>, <span class="st">"3"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Availability"</span>, <span class="st">"5"</span><span class="op">)</span>,</span>
 <span>               <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Rec dev"</span>, <span class="st">"4"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Q dev"</span>, <span class="st">"6"</span><span class="op">)</span><span class="op">)</span></span>
@@ -1545,7 +1605,7 @@ supplied, which is what we do below using a von Bertalanffy K example,
 letting a slowly varying environment move the growth rate. Movement
 therefore follows the same idea: specify the movement parameters, then
 apply dsem linked deviations to those parameters.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># specify dsem model</span></span>
 <span><span class="va">arrows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"env -&gt; env, 1, rho_env"</span>,</span>
 <span>            <span class="st">"env &lt;-&gt; env, 0, sd_env"</span>,</span>
@@ -1581,7 +1641,7 @@ zero by default (<code>dsem_mu_spec = "zero"</code>), so covariates
 should be centered first, or given <code>dsem_mu_spec = "fix"</code>
 (which fixes the mean at its observed value). By contrast, note that
 <code>dsem_mu_spec = "est"</code> estimates the means.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">setup_em</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim_obj</span>, <span class="va">sim</span>, <span class="va">spec</span><span class="op">)</span> <span class="op">{</span></span>
 <span></span>
 <span>  <span class="co"># Extract simulation data for current year and replicate</span></span>
@@ -1766,7 +1826,7 @@ observed covariates. In <code>dsem_q</code>, catchability is
 additionally given to the arrows, so that its deviations are explained
 by availability and by recruitment, whereas in <code>const_q</code>
 catchability is constant over time.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># dsem map</span></span>
 <span><span class="va">shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pdo -&gt; pdo, 1, rho_pdo"</span>,</span>
 <span>            <span class="st">"pdo &lt;-&gt; pdo, 0, sd_pdo"</span>,</span>
@@ -1792,7 +1852,7 @@ catchability is constant over time.</p>
 <span>  <span class="co"># the same map, with catchability constant</span></span>
 <span>  const_q <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>covs <span class="op">=</span> <span class="va">cov_names</span>, rec <span class="op">=</span> <span class="cn">TRUE</span>, q <span class="op">=</span> <span class="st">"none"</span>, arrows <span class="op">=</span> <span class="va">shared</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_fit</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
 <span><span class="va">n_yrs_em</span> <span class="op">&lt;-</span> <span class="va">sim_obj</span><span class="op">$</span><span class="va">n_years</span></span>
 <span></span>
@@ -1835,7 +1895,7 @@ catchability is constant over time.</p>
 <p>As shown below, mis-specifying the catchability process (i.e.,
 constant q) leads to large biases, while correctly specifying the causal
 map results in negligible bias across model replicates.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.5</span>, <span class="fl">4.8</span>, <span class="fl">1.5</span>, <span class="fl">1</span><span class="op">)</span>, cex.lab <span class="op">=</span> <span class="fl">1.3</span>, cex.axis <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span></span>
 <span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>dsem_q <span class="op">=</span> <span class="st">"#000000"</span>, const_q <span class="op">=</span> <span class="st">"#CC79A7"</span><span class="op">)</span></span>
 <span><span class="va">yrs</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="va">n_yrs_em</span></span>
@@ -1915,7 +1975,7 @@ and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ε</mi><mi>t</mi><mrow><mi>r</mi><mi>e</mi><mi>c</mi></mrow></msubsup><annotation encoding="application/x-tex">\varepsilon^{rec}_t</annotation></semantics></math>
 are the innovations of the two series, whose standard deviations are
 named on their own <code>&lt;-&gt;</code> lines.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_arrows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"env -&gt; rec, 0, b_env"</span>,       <span class="co"># the coefficient is the b_env series, year by year</span></span>
 <span>                <span class="st">"b_env -&gt; b_env, 1, rho_b"</span>,   <span class="co"># the effect follows itself from last year (rho has an ar1 series)</span></span>
 <span>                <span class="st">"b_env &lt;-&gt; b_env, 0, sd_b"</span>,   <span class="co"># and moves this far each year</span></span>
@@ -1929,7 +1989,7 @@ named on their own <code>&lt;-&gt;</code> lines.</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>−</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">I - B</annotation></semantics></math>
 for a three year grid, with the effect taking values of 0.2, 0.45 and
 0.35.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mod_cells</span> <span class="op">&lt;-</span> <span class="fu">SPoRC</span><span class="fu">:::</span><span class="fu"><a href="../reference/get_dsem_cells.html">get_dsem_cells</a></span><span class="op">(</span><span class="va">mod_m</span>, n_grid_yrs <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">mod_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.27</span>, <span class="op">-</span><span class="fl">0.63</span>, <span class="fl">0.87</span><span class="op">)</span>, b_env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.20</span>, <span class="fl">0.45</span>, <span class="fl">0.35</span><span class="op">)</span>, rec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.02</span>, <span class="fl">0.22</span>, <span class="op">-</span><span class="fl">0.79</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mod_parts</span> <span class="op">&lt;-</span> <span class="fu">SPoRC</span><span class="fu">:::</span><span class="fu"><a href="../reference/get_dsem_matrices.html">get_dsem_matrices</a></span><span class="op">(</span>dsem_beta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rho_b <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span>,</span>
@@ -1962,7 +2022,7 @@ the effect on itself.</p>
 packaged Dusky Rockfish deviations, which tracks recruitment before 2000
 and is pure noise thereafter, and which begins in 1990 as a survey based
 index might.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">years</span> <span class="op">&lt;-</span> <span class="va">base</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">years</span></span>
 <span><span class="va">n_yrs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">years</span><span class="op">)</span></span>
 <span><span class="va">eps_std</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">dusky_rtmb_model</span><span class="op">$</span><span class="va">rep</span><span class="op">$</span><span class="va">ln_RecDevs</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="co"># the packaged deviations, standardized</span></span>
@@ -1980,7 +2040,7 @@ innovation sd of the effect are kept fixed at 0.9 and 0.15 by writing
 <code>NA</code> in the name field and the value in the fourth, for
 reasons we return to below (identifiability), and the effect’s mean is
 estimated through <code>dsem_mu_spec</code>.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dsem_pars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">input_list</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fixed_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">sd_rep</span><span class="op">$</span><span class="va">par.fixed</span><span class="op">)</span></span>
 <span>  <span class="va">est</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">sd_rep</span><span class="op">$</span><span class="va">par.fixed</span><span class="op">[</span><span class="va">fixed_names</span> <span class="op">==</span> <span class="st">"dsem_beta"</span><span class="op">]</span></span>
@@ -2043,7 +2103,7 @@ of the series. The moderated parameterization therefore recovers some of
 the structure the covariate was built with, while the stationary form
 reports the average of a positive effect and no effect and finds
 nothing.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5.5</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, mgp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.2</span>, <span class="fl">0.9</span>, <span class="fl">0</span><span class="op">)</span>, cex.lab <span class="op">=</span> <span class="fl">1.4</span>, cex.axis <span class="op">=</span> <span class="fl">1.2</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">years</span>, <span class="va">env_fade</span>, type <span class="op">=</span> <span class="st">'l'</span>, xlab <span class="op">=</span> <span class="st">'Year'</span>, ylab <span class="op">=</span> <span class="st">'Environmental covariate'</span><span class="op">)</span></span>
@@ -2153,7 +2213,7 @@ depends on the values of the series and not only on the parameters.
 Given that the four derived cells have no innovation, they get no row in
 the precision, and are instead solved from the rest, which is shown in
 the code below.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env_two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="op">-</span><span class="fl">1.5</span><span class="op">)</span></span>
 <span><span class="va">m_two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">env_two</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="co"># 1.25</span></span>
 <span><span class="va">two_arrows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"one &lt;-&gt; one, 0, NA, 1"</span>,</span>
@@ -2220,7 +2280,7 @@ the code below.</p>
 <p>The dusky fit below uses the same map over every year of the model,
 where the two derived series are <code>NA</code> in every year of
 <code>dsem_data</code>.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">31</span><span class="op">)</span></span>
 <span><span class="va">dome_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fl">0</span>, <span class="op">(</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">eps_std</span>, <span class="fl">0.95</span><span class="op">)</span> <span class="op">-</span> <span class="va">eps_std</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="va">n_yrs</span>, <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">env_dome</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">dome_raw</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_yrs</span>, <span class="fl">0</span>, <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="co"># recruitment is highest at intermediate values</span></span>
@@ -2277,7 +2337,7 @@ where the two derived series are <code>NA</code> in every year of
 <p>The linear coefficient is 0.301 (SE = 0.188) and the quadratic
 coefficient is -1.899 (SE = 0.302), so the response is dome shaped, with
 the highest recruitment at a covariate value of 0.08.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">5.5</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, mgp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.2</span>, <span class="fl">0.9</span>, <span class="fl">0</span><span class="op">)</span>, cex.lab <span class="op">=</span> <span class="fl">1.4</span>, cex.axis <span class="op">=</span> <span class="fl">1.2</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">env_seq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">env_dome</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">env_dome</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
@@ -2308,10 +2368,12 @@ depending on which years were missing.</p>
 Shotwell, S. K., Rogers, L., and Punt, A. E. 2026. Causal models as a
 scientific framework for next-generation ecosystem and climate-linked
 stock assessments. Fish and Fisheries, 27: 942-959.</p>
+<p>Thorson, J. T. dsem: Dynamic structural equation models. R package
+version 3.0.0. <a href="https://github.com/James-Thorson-NOAA/dsem" class="external-link uri">https://github.com/James-Thorson-NOAA/dsem</a></p>
 <p>Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I.
 2024. Dynamic structural equation models synthesize ecosystem dynamics
 constrained by ecological mechanisms. Methods in Ecology and Evolution,
-15: 744-755.</p>
+15: 744-755. <a href="https://doi.org/10.1111/2041-210X.14289" class="external-link uri">https://doi.org/10.1111/2041-210X.14289</a></p>
 <p>Thorson, J.T., Kristensen, K., 2026. Ecological examples of
 nonstationarity, nonlinearity and statistical interactions in dynamic
 structural equation models. Methods in Ecology and Evolution 17,

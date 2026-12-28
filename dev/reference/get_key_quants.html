@@ -99,14 +99,15 @@ directly.</p>
 <dd><p>Named list of arguments passed to
 <code><a href="Get_Reference_Points.html">Get_Reference_Points</a></code> (required). Must include <code>SPR_x</code> (which can be
 <code>NULL</code> for MSY reference points), <code>sex_ratio_f</code>, <code>calc_rec_st_yr</code>,
-<code>rec_age</code>, <code>type</code> and <code>what</code>, and can include <code>calc_rec_yrs</code> and
-<code>t_spawn</code>. Mean recruitment in the projection uses the same recruitment years.</p></dd>
+<code>rec_age</code>, <code>type</code> and <code>what</code>, and can include <code>calc_rec_yrs</code>,
+<code>t_spawn</code> and <code>is_discard_fleet</code>. Mean recruitment in the projection uses the
+same recruitment years.</p></dd>
 
 
 <dt id="arg-proj-model-opt">proj_model_opt<a class="anchor" aria-label="anchor" href="#arg-proj-model-opt"></a></dt>
 <dd><p>Named list of projection settings (required). Must include:</p><ul><li><p><code>n_proj_yrs</code>: Number of projection years</p></li>
 <li><p><code>n_avg_yrs</code>: Number of terminal years that demographic inputs are averaged
-    over, which are then kept constant in the projection</p></li>
+    over, for the reference points and for the projection (which keeps them constant)</p></li>
 <li><p><code>HCR_function</code>: Harvest control rule, a function with arguments <code>x</code>,
     <code>frp</code> and <code>brp</code> (see <code><a href="Do_Population_Projection.html">Do_Population_Projection</a></code>)</p></li>
 <li><p><code>recruitment_opt</code>: <code>"mean_rec"</code>, <code>"bh_rec"</code>,
@@ -117,9 +118,10 @@ directly.</p>
     points) or <code>"Input"</code> (F reference point in every year, without the control
     rule)</p></li>
 </ul><p>It can also include the options of <code><a href="Setup_Mod_Projection.html">Setup_Mod_Projection</a></code>, so that these
-quantities match a projection inside the model:</p><ul><li><p><code>rec_opt</code>: Recruitment deviations in the projection (default =
-    <code>"mean"</code>, none). <code>"propagate"</code> uses the projected deviations of the fit,
-    and <code>"terminal"</code> repeats the terminal year deviation. Both require <code>pars</code></p></li>
+quantities match a projection inside the model:</p><ul><li><p><code>rec_opt</code>: Recruitment in the projection (default = <code>"mean"</code>, no
+    deviations). <code>"propagate"</code> uses the projected deviations of the fit, and
+    <code>"terminal"</code> repeats the terminal year's recruitment (or its deviation from the
+    curve under <code>"bh_rec"</code> and <code>"ricker_rec"</code>). Both require <code>pars</code></p></li>
 <li><p><code>sel_opt</code>: Fishery and retention selectivity (default = <code>"average"</code>,
     the mean of the last <code>n_avg_yrs</code> years). <code>"propagate"</code> uses the projected
     selectivity of the fit (<code>n_proj_yrs_devs</code> in <code><a href="Setup_Mod_Dim.html">Setup_Mod_Dim</a></code>)</p></li>
@@ -127,7 +129,7 @@ quantities match a projection inside the model:</p><ul><li><p><code>rec_opt</cod
     the projected movement of the fit</p></li>
 <li><p><code>growth_opt</code>: Weight-at-age (default = <code>"average"</code>).
     <code>"propagate"</code> uses the projected growth of the fit, and requires weight-at-age
-    from a growth model</p></li>
+    from a growth model (and <code>pars</code> under <code>growth_tv_type = "cohort"</code>)</p></li>
 <li><p><code>naa_opt</code>: Numbers at age under a state-space model (default =
     <code>"terminal"</code>, no process error in the projection). <code>"propagate"</code> uses the
     projected process errors of the fit, and requires <code>pars</code></p></li>
@@ -144,7 +146,8 @@ quantities match a projection inside the model:</p><ul><li><p><code>rec_opt</cod
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
 <dd><p>List of length <code>n_models</code> of fitted parameter lists
 (<code>obj$env$parList()</code>) (default = <code>NULL</code>). Required when <code>rec_opt</code> is
-<code>"propagate"</code> or <code>"terminal"</code>, or <code>naa_opt = "propagate"</code>.</p></dd>
+<code>"propagate"</code> or <code>"terminal"</code>, <code>naa_opt = "propagate"</code>, or
+<code>growth_opt = "propagate"</code> under <code>growth_tv_type = "cohort"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -37,8 +37,9 @@ get_key_quants(
   [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
   (required). Must include `SPR_x` (which can be `NULL` for MSY
   reference points), `sex_ratio_f`, `calc_rec_st_yr`, `rec_age`, `type`
-  and `what`, and can include `calc_rec_yrs` and `t_spawn`. Mean
-  recruitment in the projection uses the same recruitment years.
+  and `what`, and can include `calc_rec_yrs`, `t_spawn` and
+  `is_discard_fleet`. Mean recruitment in the projection uses the same
+  recruitment years.
 
 - proj_model_opt:
 
@@ -47,7 +48,8 @@ get_key_quants(
   - `n_proj_yrs`: Number of projection years
 
   - `n_avg_yrs`: Number of terminal years that demographic inputs are
-    averaged over, which are then kept constant in the projection
+    averaged over, for the reference points and for the projection
+    (which keeps them constant)
 
   - `HCR_function`: Harvest control rule, a function with arguments `x`,
     `frp` and `brp` (see
@@ -66,9 +68,10 @@ get_key_quants(
   [`Setup_Mod_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md),
   so that these quantities match a projection inside the model:
 
-  - `rec_opt`: Recruitment deviations in the projection (default =
-    `"mean"`, none). `"propagate"` uses the projected deviations of the
-    fit, and `"terminal"` repeats the terminal year deviation. Both
+  - `rec_opt`: Recruitment in the projection (default = `"mean"`, no
+    deviations). `"propagate"` uses the projected deviations of the fit,
+    and `"terminal"` repeats the terminal year's recruitment (or its
+    deviation from the curve under `"bh_rec"` and `"ricker_rec"`). Both
     require `pars`
 
   - `sel_opt`: Fishery and retention selectivity (default = `"average"`,
@@ -81,7 +84,7 @@ get_key_quants(
 
   - `growth_opt`: Weight-at-age (default = `"average"`). `"propagate"`
     uses the projected growth of the fit, and requires weight-at-age
-    from a growth model
+    from a growth model (and `pars` under `growth_tv_type = "cohort"`)
 
   - `naa_opt`: Numbers at age under a state-space model (default =
     `"terminal"`, no process error in the projection). `"propagate"`
@@ -101,7 +104,8 @@ get_key_quants(
 
   List of length `n_models` of fitted parameter lists
   (`obj$env$parList()`) (default = `NULL`). Required when `rec_opt` is
-  `"propagate"` or `"terminal"`, or `naa_opt = "propagate"`.
+  `"propagate"` or `"terminal"`, `naa_opt = "propagate"`, or
+  `growth_opt = "propagate"` under `growth_tv_type = "cohort"`.
 
 ## Value
 

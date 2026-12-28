@@ -270,7 +270,10 @@ mid season.</p></dd>
 weight of the fish it catches at each age,
 \(\sum_l P(l \mid a) s(l) w(l) / \sum_l P(l \mid a) s(l)\), rather than the
 population mean weight, for each fleet (default = <code>0</code> for every fleet). Requires
-weight at age from a growth model and length-based fishery selectivity.</p></dd>
+weight at age from a growth model and length-based fishery selectivity. With length-based
+retention, \(s(l)\) is multiplied by the share retained at each length for the landed
+fish, and by the share thrown back for the discarded fish. Under <code>0</code>, landed and
+discarded fish of an age weigh the same.</p></dd>
 
 
 <dt id="arg-usefishidx">UseFishIdx<a class="anchor" aria-label="anchor" href="#arg-usefishidx"></a></dt>

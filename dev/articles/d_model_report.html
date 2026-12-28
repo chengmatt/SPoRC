@@ -160,27 +160,52 @@ population</td>
 </tr>
 <tr class="odd">
 <td><code>rec_seas_prop</code></td>
-<td>Recruitment seasonal apportionment proportions</td>
-<td><code>n_pop × n_seas</code></td>
+<td>Recruitment seasonal apportionment proportions. Has a year dimension
+when they are given by year or have yearly deviations</td>
+<td>
+<code>n_pop × n_seas</code>, or
+<code>n_pop × n_years × n_seas</code>
+</td>
 </tr>
 <tr class="even">
+<td><code>base_rec_seas_prop</code></td>
+<td>Recruitment seasonal apportionment proportions before any yearly
+deviations</td>
+<td><code>n_pop × n_seas</code></td>
+</tr>
+<tr class="odd">
+<td><code>rec_pop_prop</code></td>
+<td>Proportion of the recruits in each population when several are on
+one stock-recruitment curve, and ones otherwise. Has a year dimension
+when they have yearly deviations</td>
+<td>
+<code>n_pop</code>, or <code>n_pop × n_years</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>base_rec_pop_prop</code></td>
+<td>Proportion of the recruits in each population before any yearly
+deviations</td>
+<td><code>n_pop</code></td>
+</tr>
+<tr class="odd">
 <td><code>stray_rate</code></td>
 <td>Proportion of each population’s spawning biomass contributing to
 non-natal regions (only relevant when <code>n_pop &gt; 1</code>)</td>
 <td><code>n_pop × n_years</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sexratio</code></td>
 <td>Recruitment sex ratio (female proportion)</td>
 <td><code>n_pop × n_regions × n_years × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>h_trans</code></td>
 <td>Steepness parameter by population and region; ignored if mean
 recruitment is specified, unless <code>sr_penalty</code> is used</td>
 <td><code>n_pop × n_regions</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>SR_pred</code></td>
 <td>Predicted recruitment from the stock recruitment curve under
 <code>rec_model = "mean_rec"</code> with <code>sr_penalty</code> (not
@@ -188,7 +213,7 @@ used in the population dynamics); ones when <code>sr_penalty</code> is
 not used</td>
 <td><code>n_pop × n_regions × n_years</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sr_R0</code></td>
 <td>Unfished recruitment of the stock recruitment curve under
 <code>sr_penalty</code>, which is <code>R0</code> under
@@ -198,23 +223,23 @@ not used</td>
 </td>
 <td><code>n_pop</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA</code></td>
 <td>Numbers-at-age (fished)</td>
 <td><code>n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA0</code></td>
 <td>Numbers-at-age (unfished)</td>
 <td><code>n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA_bef</code></td>
 <td>Numbers-at-age at the start of the season, before movement is
 applied</td>
 <td><code>n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA_aft</code></td>
 <td>Numbers-at-age after movement is applied (before mortality under
 <code>move_timing = 0</code>, and at the end of the season, after both
@@ -222,7 +247,7 @@ movement and mortality, under <code>move_timing = 1</code> or
 <code>2</code>)</td>
 <td><code>n_pop × n_regions × (n_years + 1) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA_pred</code></td>
 <td>Predicted numbers-at-age at the start of a season from mortality and
 ageing, before the state-space process error is applied (zero unless
@@ -231,50 +256,50 @@ ageing, before the state-space process error is applied (zero unless
 <code>ln_NAA - log(NAA_pred)</code> in the active cells</td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA_scalar</code></td>
 <td>Multiplicative factor applied by the state-space process error to
 <code>NAA_pred</code> (one where it is not applied), which is also
 applied to tag cohorts and unfished numbers</td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA_state_nLL</code></td>
 <td>Negative log-likelihood (penalty) for the state-space numbers-at-age
 deviations; zero when <code>NAA_re = "none"</code>
 </td>
 <td>scalar</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ZAA</code></td>
 <td>Total instantaneous mortality</td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>natmort</code></td>
 <td>Instantaneous natural mortality (annual rate) in each season;
 multiply by <code>seasdur</code> for natural mortality within a
 season</td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>bias_ramp</code></td>
 <td>Vector of bias ramp correction values applied to recruitment
 deviations</td>
 <td><code>n_est_rec_devs</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>Movement</code></td>
 <td>Movement (transition) matrix</td>
 <td><code>n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>Mrate</code></td>
 <td>Instantaneous movement rate matrix (CTMC movement only;
 <code>NULL</code> otherwise)</td>
 <td><code>n_pop × n_regions × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sgl_seas_spawning_movement</code></td>
 <td>Spawning movement matrix applied during the spawning event when
 <code>n_pop &gt; 1</code> and <code>use_spawning_movement</code> is on
@@ -386,10 +411,18 @@ populations for aggregated likelihood)</td>
 </tr>
 <tr class="odd">
 <td><code>ret_sel</code></td>
-<td>Retention selectivity (age-based)</td>
+<td>Retention selectivity (age-based), the proportion of the fish
+selected at each age that is retained</td>
 <td><code>n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets</code></td>
 </tr>
 <tr class="even">
+<td><code>WAA_disc</code></td>
+<td>Weight-at-age of the discarded fish, when selectivity and retention
+are by length and <code>fish_waa_selected = 1</code>
+</td>
+<td><code>n_pop × n_regions × (n_years + n_proj_yrs_devs) × n_seas × n_ages × n_sexes × n_fish_fleets</code></td>
+</tr>
+<tr class="odd">
 <td><code>fish_q</code></td>
 <td>Fishery catchability</td>
 <td><code>n_regions × n_years × n_fish_fleets</code></td>

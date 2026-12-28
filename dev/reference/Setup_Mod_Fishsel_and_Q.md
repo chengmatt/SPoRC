@@ -34,6 +34,7 @@ Setup_Mod_Fishsel_and_Q(
   fish_sel_norm_bins = NULL,
   fish_sel_bin_dev_bins = NULL,
   fish_sel_zero_bins = NULL,
+  fish_sel_zero_ages = NULL,
   fishsel_pe_wt = rep(1, input_list$data$n_fish_fleets),
   fishsel_rw_init_sigma = rep(5, input_list$data$n_fish_fleets),
   fishsel_dont_est_dev_first = rep(0, input_list$data$n_fish_fleets),
@@ -290,11 +291,23 @@ Setup_Mod_Fishsel_and_Q(
   zero, or `NULL` for none (default = `NULL`). For example,
   `list(1:2, NULL)`. Ignored for fleets with fixed selectivity.
 
+- fish_sel_zero_ages:
+
+  List with one element per fleet of the ages (as indices) with
+  selectivity set to zero under `fish_selex_type = "length"`, or `NULL`
+  for none (default = `NULL`). For example, `list(1, NULL)` for a first
+  fleet that takes no fish of the first age, whatever their length.
+  These fish are not caught, so they are left out of the catch,
+  discards, index and compositions. The curve at length and any other
+  age are not changed. Also applies to fleets with fixed selectivity.
+  Under `fish_selex_type = "age"`, use `fish_sel_zero_bins`.
+
 - fishsel_pe_wt:
 
   Weight on the selectivity process error likelihood for each fleet
   (default = `1`). `0` turns off that fleet's process error, while the
-  deviations are still estimated.
+  deviations are still estimated in the fitted years (projected years
+  are fixed at zero).
 
 - fishsel_rw_init_sigma:
 
@@ -406,9 +419,9 @@ Setup_Mod_Fishsel_and_Q(
     deviations or for `"nonpar"`, and makes no difference for
     `"nonparlog"` and `"nonparfree"`
 
-  - `"all_years"` (`1`): Divided by the mean over all years and bins.
-    This links every year, so `"none"` is faster when the deviations are
-    random effects
+  - `"all_years"` (`1`): Divided by the mean over all fitted years and
+    bins. This links every year, so `"none"` is faster when the
+    deviations are random effects
 
 - cont_tv_ret_sel:
 
@@ -481,7 +494,12 @@ Setup_Mod_Fishsel_and_Q(
 - ret_selex_type:
 
   Whether retention is age or length based (default = `"age"`). Options:
-  `"age"` (`0`) or `"length"` (`1`).
+  `"age"` (`0`) or `"length"` (`1`). When selectivity is also length
+  based, retention at age is averaged over the fish the fleet selects
+  rather than over every fish of the age. Discards in weight then need
+  `fish_waa_selected = 1` in
+  [`Setup_Mod_FishIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  for the fish thrown back to weigh less than the fish landed.
 
 - use_fixed_ret_sel:
 
@@ -508,8 +526,8 @@ Setup_Mod_Fishsel_and_Q(
 - ret_sel_mean_std:
 
   Whether semi-parametric retention is divided by its mean over all
-  years and bins for each fleet, as in `fish_sel_mean_std` (default =
-  `"all_years"`).
+  fitted years and bins for each fleet, as in `fish_sel_mean_std`
+  (default = `"all_years"`).
 
 - ...:
 

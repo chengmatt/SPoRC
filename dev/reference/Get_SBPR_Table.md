@@ -40,7 +40,8 @@ Get_SBPR_Table(
   move_timing = 0,
   expm_nsub = 0,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  rec_settle_frac = NULL
 )
 ```
 
@@ -173,6 +174,12 @@ Get_SBPR_Table(
   (`len`) and rates (`Mrate`, laid out as `Mrate` with the steps in
   place of the seasons) (default = `NULL`, each season one step at
   `Mrate`).
+
+- rec_settle_frac:
+
+  Fraction of each season elapsed when its recruits settle
+  `[n_pop x n_seas]` (default = `NULL`, the start of the season). See
+  [`get_settle_scale`](https://chengmatt.github.io/SPoRC/dev/reference/get_settle_scale.md).
 
 ## Value
 

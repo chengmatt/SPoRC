@@ -164,7 +164,7 @@ Other dimension controls (EM only)
 
 | Argument | Description |
 |----|----|
-| `n_proj_yrs_devs` | Number of projection years to allocate for deviation parameters (recruitment, movement, selectivity, and the numbers at age state). Default `0` |
+| `n_proj_yrs_devs` | Number of projection years to allocate for deviation parameters (recruitment, movement, selectivity, catchability, growth, and the numbers at age state). Default `0` |
 | `store_config` | If `TRUE`, archives all `Setup_Mod_*` arguments inside `input_list$config` for reproducibility |
 
 Additional simulation dimensions (OM only)
@@ -323,8 +323,35 @@ reference points, steps at the block boundary.
 
 | String | When to use |
 |----|----|
-| `"local"` | SSB and $`S_0`$ computed per population and/or per region. Required when `n_pop > 1` with BH recruitment |
-| `"global"` | SSB summed across all regions before entering the SRR. Single-population only |
+| `"local"` | SSB and $`S_0`$ computed per population and/or per region. With `n_pop > 1`, each population has its own curve |
+| `"global"` | SSB summed across all regions before entering the SRR. With `n_pop > 1`, every population is on one curve, so SSB is summed across populations as well, and `rec_pop_prop` splits the recruits among them |
+
+Putting several populations on one curve is useful when the populations
+are groups of the same stock (e.g., recruits that settle in different
+months and grow from then on). `ln_global_R0` is then the total over
+populations, steepness is shared, and there is no straying.
+`rec_pop_prop` gives each population’s proportion, which is fixed or
+estimated (`rec_pop_prop_spec = "est"`), with an optional Dirichlet
+prior (`use_rec_pop_prop_prior` and `rec_pop_prop_prior`).
+
+These proportions can also change by year, with deviations that have
+their own penalty (`rec_pop_prop_model`). There are two ways to do this:
+
+| Setting | What is penalized |
+|----|----|
+| `RecDevs_spec = "est_shared_r"` | The recruitment deviations of each population. The split between populations follows from them, and nothing holds it steady |
+| `RecDevs_spec = "est_shared_pop_r"` and `rec_pop_prop_model = "iid"`, `"rw"` or `"ar1"` | One recruitment deviation for the total, and deviations on the split |
+
+The two cannot be used together, since both change the split. The first
+population has no deviation, because the others are relative to it. Use
+`rec_pop_prop_dev_pops` and `rec_pop_prop_dev_yrs` to choose the
+populations and years with deviations, and `sigma_rec_pop_prop_spec` and
+`rec_pop_prop_rho_spec` for their standard deviation and correlation.
+The standard deviation is hard to estimate unless the data separate the
+populations (e.g., a survey of recruits in each season), and can be
+fixed otherwise. The curve, unfished spawning biomass and the initial
+age structure use `rec_pop_prop`, whereas projections and MSY reference
+points split recruits by the mean of the recent years.
 
 #### Spawning timing
 
@@ -340,6 +367,9 @@ reference points, steps at the block boundary.
 |----|----|
 | `rec_region_prop_spec` | How regional recruitment proportions are estimated/fixed |
 | `rec_seas_prop_spec` | How seasonal recruitment proportions are estimated. Default `"fix"` (all recruitment enters in season 1) |
+| `fixed_rec_seas_prop` | Fixed seasonal proportions, `[n_pop × n_seas]`, or `[n_pop × n_years × n_seas]` to give them by year |
+| `rec_seas_prop_model` | Yearly deviations on the seasonal proportions: `"none"` (default), `"iid"`, `"rw"` or `"ar1"`. Their sharing, years, standard deviation and correlation are set with `rec_seas_prop_devs_spec`, `rec_seas_prop_dev_yrs`, `sigma_rec_seas_prop_spec` and `rec_seas_prop_rho_spec` |
+| `rec_settle_frac` | Fraction of each season elapsed when its recruits settle, `[n_pop × n_seas]`. Default `NULL` (the start of every season) |
 | `sexratio_spec` | Sex ratio at recruitment estimation. Default `"fix"` (equal or user-supplied) |
 | `sexratio_blocks` | Time blocks for sex-ratio parameters, specified as `"none_Pop_<p>_Region_<r>"` or `"Block_<b>_Year_<s>-<e>_Pop_<p>_Region_<r>"` |
 
@@ -365,7 +395,7 @@ reference points, steps at the block boundary.
 | `init_age_devs_shared` | Older form of shared ages in `InitDevs_ages`. Required when `equil_init_age_strc = 3` |
 | `use_rinit` | 0 = population initialized using `ln_global_R0` (default); 1 = separate `ln_rinit` used for initialization, with `ln_global_R0` governing only the recruitment relationship |
 | `R0_blocks` | Time blocks for R0, one entry per population: `"none_Pop_<p>"` (default) or `"Block_<b>_Year_<a>-<e>_Pop_<p>"`. A productivity regime under `"mean_rec"`, a time-varying curve scale otherwise |
-| `R0_ref_block` | Block that supplies R0 where a single value is needed (initial age structure, regional apportionment, R0 prior, `ln_rinit` penalty). Default 1 |
+| `R0_ref_block` | Block that supplies R0 where a single value is needed (initial age structure, regional apportionment, R0 prior, `ln_rinit` penalty, and the curve of MSY reference points and projections). Default 1 |
 | `Use_rinit_pen`, `rinit_pen_sd` | 0/1 and a standard deviation. `1` places a normal penalty on $`\log(\text{rinit}/R_0)`$, reported as `rinit_nLL`. A reasonable choice is $`\sigma_R/(1/M - 0.5)`$ |
 
 R0 and the recruitment deviations are partly confounded under mean
@@ -511,7 +541,7 @@ penalized](#which-deviations-are-penalized)).
 | `addtocomp` | Small constant guarding $`\log(0)`$ in composition likelihoods (default `1e-3`). `0` gives the multinomial itself |
 | `comp_const_obs` | 0/1. `1` (default) also adds `addtocomp` to the observed proportions; `0` adds it only inside the logarithms, as several assessments do. Use `0` with the Dirichlet-multinomial on compositions with many empty bins (e.g. conditional age-at-length) |
 | `addtofishidx`, `addtosrvidx` | Small constants guarding $`\log(0)`$ in the fishery/survey index likelihoods (default `1e-4` each) |
-| `addtotag` | Small constant guarding zero tag releases/recoveries (default `1e-10`) |
+| `addtotag` | Small constant guarding zero tag releases/recoveries (default `1e-10`, can be `0`) |
 
 #### Steepness priors
 
@@ -719,10 +749,10 @@ enter multiplicatively, $`\theta_y = \theta\exp(\epsilon_y)`$ (default),
 or additively, $`\theta_y = \theta + \epsilon_y`$, per fleet or per
 parameter (e.g. `list(c("additive", "multiplicative"))`).
 
-Semi-parametric selectivity is divided by its mean over all years and
-bins by default. This makes selectivity easier to interpret, but it also
-links every year, which is slow when the deviations are random effects
-(see
+Semi-parametric selectivity is divided by its mean over all fitted years
+and bins by default (projected years are divided by the same mean). This
+makes selectivity easier to interpret, but it also links every year,
+which is slow when the deviations are random effects (see
 [`vignette("an_random_effects_sparsity")`](https://chengmatt.github.io/SPoRC/dev/articles/an_random_effects_sparsity.md)).
 Setting `fish_sel_mean_std` / `ret_sel_mean_std` / `srv_sel_mean_std` to
 `"none"` (or `0`) for a fleet turns this off, where the default is
@@ -738,7 +768,7 @@ Three further controls tune the process-error penalty itself:
 
 | Argument | Description |
 |----|----|
-| `fishsel_pe_wt` / `retsel_pe_wt` / `srvsel_pe_wt` | Per-fleet multiplier on the selectivity process-error likelihood (default 1). `0` removes the penalty while the deviations stay estimated |
+| `fishsel_pe_wt` / `retsel_pe_wt` / `srvsel_pe_wt` | Per-fleet multiplier on the selectivity process-error likelihood (default 1). `0` removes the penalty while the deviations stay estimated in the fitted years |
 | `fishsel_rw_init_sigma` / `retsel_rw_init_sigma` / `srvsel_rw_init_sigma` | Standard deviation on the first year of an `"rw"` series. Default 5 (first year effectively free); `NA` starts the walk at zero |
 | `*_sel_bin_dev_bins`, `cont_tv_*sel_bin_devs` | Bin-override deviations; see below |
 
@@ -757,7 +787,13 @@ can do the same for an operating model built by hand.
 Bins a gear does not select at all can be named in `fish_sel_zero_bins`
 / `srv_sel_zero_bins` (a list with one element per fleet, `NULL` for
 none), which sets their selectivity to zero in every year after the
-functional form is applied. Bins named in `fish_sel_bin_dev_bins` /
+functional form is applied. When selectivity is by length those bins are
+length bins, so ages are named in `fish_sel_zero_ages` /
+`srv_sel_zero_ages` instead, given the same way. For example,
+`srv_sel_zero_ages = list(1)` is a survey that does not see the first
+age, whatever its length. These fish are then left out of the catch,
+index, and compositions, while `fish_idx_ages` / `srv_idx_ages` only
+leave ages out of an index. Bins named in `fish_sel_bin_dev_bins` /
 `ret_sel_bin_dev_bins` / `srv_sel_bin_dev_bins` instead take a freely
 estimated annual value $`\exp(\epsilon_{y,b})`$ in place of the
 functional form, applied after standardization, while the rest of the
@@ -1140,7 +1176,14 @@ naa_devs[,, 1 + seq_len(n_proj_devs),,,] <- exp(ln_NAA[,, n_yrs + seq_len(n_proj
 
 Year one of a projection replays the terminal year, so its values are
 never read. The state is not extended when `NAA_re_years` stops before
-the terminal year, or under `NAA_re = "dsem"`.
+the terminal year. Under `NAA_re = "dsem"`, the projected innovations
+are in `dsem_x` rather than `ln_NAA`.
+[`Setup_Mod_Projection()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Projection.md)
+and
+[`get_key_quants()`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md)
+use either one through `naa_opt = "propagate"`, which also adds back
+half the variance under `bias_correct_pe = "all"` (this has to be done
+by hand above), such that numbers are projected at their mean.
 
 #### Correlation across populations, regions, seasons and sexes
 
@@ -1378,6 +1421,7 @@ F_{p,r,\tau,a,s} = \sum_f F_{r,\tau,f} \left[\underbrace{\text{sel}_{a,f} \cdot 
 | `ret_sel_model` | Retention selectivity functional form (same options as `fish_sel_model`) |
 | `ret_sel_blocks` | Retention selectivity time blocks |
 | `cont_tv_ret_sel` | Continuous time-varying retention selectivity |
+| `ret_selex_type` | `"age"` (default) or `"length"`. When selectivity is also by length, $`\text{ret}_{a,f}`$ is averaged over the fish the fleet selects at each age, not over every fish of that age. Use `fish_waa_selected = 1` as well when discards are in biomass, so that discarded fish weigh less than landed ones |
 | `dmr_mean_spec` | Estimation structure for dead discard mortality rate means |
 | `dmr_dev_spec` | Estimation structure for DMR deviations: `"fix"` (default) or `"est_all"` |
 | `Use_dmr_pen` | 0/1 toggle for the DMR deviation penalty (`dmr_nLL`); must be `1` when `dmr_dev_spec = "est_all"` |
@@ -1447,7 +1491,9 @@ Supplied via
 | `do_caal` | 0/1 | Reports the joint arrays at length and age (`Fish_caal`, `Fish_caal_discard`, `Srv_caal`). Requires `fit_lengths = 1`, and is turned on when conditional age-at-length data are supplied. These arrays are large, so leave off unless needed |
 | `growth_model` | `"none"` / `"vb_schnute"` / `"richards"` | `"vb_schnute"` builds each fleet’s size-age key from von Bertalanffy parameters in Schnute’s form (`L1` at `growth_A1`, `L2` at `growth_A2`, `K`, `CV1`, `CV2`). `"richards"` adds a sixth parameter `rho`. Requires `fit_lengths = 1` |
 | `ln_growth_pars` (via `...`) | `[p × r × s × n]` | Starting values for `L1, L2, K, CV1, CV2` (then `rho`), log scale. The defaults are placeholders, so supply your own |
-| `growth_spec` | `"est_all"` / `"est_shared_r"` / `"est_shared_s"` / `"est_shared_r_s"` / `"fix"` | How the growth parameters are shared across regions and sexes. `growth_fix` fixes individual parameters |
+| `growth_spec` | `"est_all"` / `"est_shared_r"` / `"est_shared_s"` / `"est_shared_r_s"` / `"fix"`, or with `pop` (e.g., `"est_shared_pop_r"`) | How the growth parameters are shared across populations, regions and sexes. `growth_fix` fixes individual parameters |
+| `growth_pop_group` | `[p]` | Groups of populations, for a `growth_spec` or `growth_tv_spec` that shares across populations (`"est_shared_pop"` and its combinations). Default is one group |
+| `growth_settle_time` | `[p]` | Years from the start of the year to when each population starts growing, so a population that settles in July starts its curve then. Default is 0 for all |
 | `growth_A1`, `growth_A2` | scalars | Reference ages for `L1` and `L2`; `growth_A2 = "Linf"` makes `L2` the asymptote |
 | `growth_len_lower` | `[l]` | Lower edges of the length bins (`lens` are midpoints) |
 | `growth_cv_type`, `growth_sd_type`, `growth_dist` | `"len"` / `"age"`; `"cv"` / `"sd"`; `"normal"` / `"lognormal"` | Whether the CV is interpolated on length or age; whether `CV1`, `CV2` are CVs or standard deviations; the distribution of length at age |
@@ -1461,7 +1507,7 @@ Supplied via
 | `growth_tv_type` | `"curve"` / `"cohort"` | `"curve"` (default) reads each year’s sizes off that year’s curve. `"cohort"` grows each cohort from the size it has already reached, by the increment the current year’s parameters give |
 | `growth_semipar` | `"none"` / `"iid"` / `"rw"` / `"2dar1"` / `"3dmarg"` / `"3dcond"` / `"dsem"` | Semi-parametric growth: a year-by-age surface of deviations on the parametric mean length at age, using the same process errors as the semi-parametric selectivity forms |
 | `growth_semipar_spec` | `"fix"` / `"est"` | Whether the surface’s process error parameters are estimated (starting values in `growth_pe_pars`) |
-| `growth_semipar_ages`, `growth_semipar_years` | `NULL` or vectors | Ages and calendar years the surface covers; deviations are zero elsewhere |
+| `growth_semipar_ages`, `growth_semipar_years` | `NULL` or vectors | Ages and calendar years the surface covers; deviations are zero elsewhere. Projected years (`n_proj_yrs_devs`) are always covered |
 | `LenBinMap` | `NULL` or `[l × l_\text{obs}]` | Maps model length bins onto the bins the compositions are recorded on (rows sum to one), applied inside the likelihood and in the operating model |
 | `CAAL_LenBinMap` | `NULL` or 0/1 `[l × l_\text{caal}]` | Which model length bins each row of the conditional age-at-length data covers. Rows need not sum to one |
 | `AgeingError` | `NULL`, `[a × a_\text{obs}]` or `[y × a × a_\text{obs}]` | Maps model ages onto observed ages, for misclassification, coarser observed bins, or both. Rows sum to one (or zero to drop a model age) |
@@ -1776,7 +1822,7 @@ difference.
 | Argument | Description |
 |----|----|
 | `FishLenComps_sel` / `SrvLenComps_sel` | `"age"` (default) or `"length"`, per fleet. `"age"` selects at age and spreads over lengths afterwards. `"length"` spreads each age over the fleet’s key first and selects by length, $`C_{l} = s(l)\sum_{a}P(l \mid a)\,N_{a}\!\left( 1 - e^{-Z_{a}} \right)F/Z_{a}`$. Use `"length"` when selectivity is length based and informed by the length compositions |
-| `fish_waa_selected` / `srv_waa_selected` | 0/1 per fleet. `1` uses the mean weight of the fish the fleet takes at each age, $`\sum_{l}P(l \mid a)s(l)w(l)/\sum_{l}P(l \mid a)s(l)`$, instead of the population mean weight at age. The change in catch biomass is generally small |
+| `fish_waa_selected` / `srv_waa_selected` | 0/1 per fleet. `1` uses the mean weight of the fish the fleet takes at each age, $`\sum_{l}P(l \mid a)s(l)w(l)/\sum_{l}P(l \mid a)s(l)`$, instead of the population mean weight at age. The change in catch biomass is generally small. When retention is also by length, landed and discarded fish are weighed separately, and the change in discard biomass can be large |
 
 #### Composition bin restriction (`*_bins`)
 
@@ -2133,7 +2179,7 @@ compute SBPR and YPR.
 | `rec_age` | Recruitment lag used to exclude most-recent years from the mean |
 | `calc_rec_yrs` | Model years to average recruitment over (e.g., `1:n_years`), overriding `calc_rec_st_yr` and `rec_age`. Returned as `mean_rec` |
 | `is_discard_fleet` | Integer vector (per fleet) flagging discard-only fleets to exclude from landed yield in MSY calculations |
-| `local_bh_msy_newton_steps` | Newton iterations for the local $`F_\text{MSY}`$ solve (default 6) |
+| `local_bh_msy_newton_steps` | Newton steps for equilibrium recruitment under `"local_MSY"`, and under the other MSY methods with several populations (default 6) |
 
 ------------------------------------------------------------------------
 
@@ -2252,6 +2298,8 @@ per estimated parameter, as read from the map.
 | [`run_francis()`](https://chengmatt.github.io/SPoRC/dev/reference/run_francis.md) | Iterative Francis reweighting loop (re-fits after each adjustment) |
 | [`get_osa()`](https://chengmatt.github.io/SPoRC/dev/reference/get_osa.md) | One-step-ahead residuals for compositions, conventional tagging, catch, discard and index data, and dsem covariates observed with error. See [`vignette("u_osa_residuals")`](https://chengmatt.github.io/SPoRC/dev/articles/u_osa_residuals.md) |
 | [`do_runs_test()`](https://chengmatt.github.io/SPoRC/dev/reference/do_runs_test.md) | Runs test for serial correlation in residuals |
+| [`dsem_estimates()`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_estimates.md) | Estimate, standard error and p value of each dsem arrow, for one fit or stacked over several, such as retrospective peels |
+| [`dsem_total_effect()`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_total_effect.md) | Total effect of each dsem series on the others by lag, for a one year (`"pulse"`) or lasting (`"press"`) change, after [`dsem::total_effect()`](https://james-thorson-NOAA.github.io/dsem/reference/total_effect.html) (Thorson et al. 2024). See [`vignette("ag_dsem")`](https://chengmatt.github.io/SPoRC/dev/articles/ag_dsem.md) |
 | [`get_model_rep_from_mcmc()`](https://chengmatt.github.io/SPoRC/dev/reference/get_model_rep_from_mcmc.md) | Extracts model report quantities across MCMC posterior draws (compatible with `adnuts` / `tmbstan`) |
 | [`marg_AIC()`](https://chengmatt.github.io/SPoRC/dev/reference/marg_AIC.md) | Marginal AIC for models with random effects |
 

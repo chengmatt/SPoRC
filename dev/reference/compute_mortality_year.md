@@ -47,7 +47,8 @@ compute_mortality_year(
   catch_seas_agg = NULL,
   catch_pop_seas_agg = NULL,
   catch_aa_seas_agg = NULL,
-  catch_aa_pop_seas_agg = NULL
+  catch_aa_pop_seas_agg = NULL,
+  fish_sel_zero_ages = NULL
 )
 ```
 
@@ -148,6 +149,18 @@ compute_mortality_year(
   The same, for catch at age and population-specific catch at age
   (default = `NULL`, all by season).
 
+- fish_sel_zero_ages:
+
+  Ages each fleet does not select (`1`) under selectivity by length
+  `[n_ages x n_fish_fleets]` (default = `NULL`, none).
+
 ## Value
 
 `state` with year `y` updated.
+
+## Details
+
+When selectivity and retention are both by length, retention at age is
+the share retained of the fish the fleet selects
+([`get_ret_at_age`](https://chengmatt.github.io/SPoRC/dev/reference/get_ret_at_age.md)),
+and `WAA_fish` is the weight of the fish landed.

@@ -106,7 +106,8 @@ so a caller that keeps these fixed across years (see <code>det_rec_args</code> i
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  use_spawning_movement <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_settle_frac <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -238,6 +239,12 @@ when <code><a href="spawn_move_on.html">spawn_move_on</a></code> is true.</p></d
 <dd><p>The steps, with each one's season (<code>seas</code>), share of its season (<code>len</code>) and rates
 (<code>Mrate</code>, laid out as <code>Mrate</code> with the steps in place of the seasons) (default = <code>NULL</code>, each
 season one step at <code>Mrate</code>).</p></dd>
+
+
+<dt id="arg-rec-settle-frac">rec_settle_frac<a class="anchor" aria-label="anchor" href="#arg-rec-settle-frac"></a></dt>
+<dd><p>Fraction of each season elapsed when its recruits settle
+<code>[n_pop x n_seas]</code> (default = <code>NULL</code>, the start of the season). See
+<code><a href="get_settle_scale.html">get_settle_scale</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

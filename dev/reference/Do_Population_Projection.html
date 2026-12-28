@@ -125,7 +125,11 @@ control rule, an input F, or a catch target.</p>
 <span>  rec_devs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  naa_devs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  F_constraint <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  F_split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  cohort_growth <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_dd <span class="op">=</span> <span class="va">srr_opt</span><span class="op">$</span><span class="va">rec_dd</span>,</span>
+<span>  rec_settle_frac <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -187,7 +191,7 @@ as <code>terminal_NAA</code>.</p></dd>
 <dt id="arg-terminal-f">terminal_F<a class="anchor" aria-label="anchor" href="#arg-terminal-f"></a></dt>
 <dd><p>Fishing mortality in the terminal assessment year
 <code>[n_regions x n_seas x n_fish_fleets]</code>. Sets F in projection year 1, and the split of
-F across seasons and fleets in later years.</p></dd>
+F across seasons and fleets in later years unless <code>F_split</code> is given.</p></dd>
 
 
 <dt id="arg-dmr">dmr<a class="anchor" aria-label="anchor" href="#arg-dmr"></a></dt>
@@ -305,8 +309,8 @@ Options:</p><ul><li><p><code>"inv_gauss"</code>: Simulates recruitment from <cod
     <code>proj_Catch</code>), unlike <code>f_ref_pt</code></p></li>
 <li><p>Targets are totals over populations and fleets (and seasons, for annual
     targets). F is split across fleets (and seasons, for annual targets) as in
-    <code>terminal_F</code>, so fleet-specific targets are not supported, and a seasonal
-    target in a season with no F in <code>terminal_F</code> is an error</p></li>
+    <code>terminal_F</code> (or <code>F_split</code>), so fleet-specific targets are not supported,
+    and a target in a region (or season, for seasonal targets) with no F there is an error</p></li>
 <li><p>A year set to <code>NA</code> uses <code>catch_fallback_opt</code>, while a target of
     <code>0</code> sets F to 0. A year must be all targets or all <code>NA</code> across regions
     and seasons</p></li>
@@ -352,6 +356,8 @@ this bound, with a warning naming the regions.</p></dd>
 <dd><p>Named list of inputs for stock-recruitment under
 <code>recruitment_opt = "bh_rec"</code> or <code>"ricker_rec"</code> (default = <code>NULL</code>), passed
 to <code><a href="Get_Det_Recruitment.html">Get_Det_Recruitment</a></code>. It should hold:</p><ul><li><p><code>rec_dd</code>: Recruitment density dependence (<code>0</code> local, <code>1</code> global)</p></li>
+<li><p><code>rec_seas_prop</code>: Seasonal proportions behind unfished spawning biomass
+    <code>[n_pop x n_seas]</code> (optional, the projection's own when not given)</p></li>
 <li><p><code>rec_lag</code>: <code>1</code> uses the prior year's spawning biomass, while <code>0</code>
     uses the same year's once <code>spawn_seas</code> is reached (so <code>rec_seas_prop</code>
     must be zero before <code>spawn_seas</code>)</p></li>
@@ -369,6 +375,8 @@ to <code><a href="Get_Det_Recruitment.html">Get_Det_Recruitment</a></code>. It s
 <li><p><code>move_steps</code>, when seasons are split into steps (see <code>move_steps</code>
     below)</p></li>
 <li><p><code>stray_rate</code> <code>[n_pop]</code> and <code>sex_ratio_f</code> <code>[n_pop x n_regions]</code></p></li>
+<li><p><code>stray_rate_yrs</code> <code>[n_pop x n_yrs]</code>: Stray rate in the assessment's years,
+    for recruits spawned before the projection (the first projection year's if left out)</p></li>
 <li><p><code>init_F</code> and <code>dmr</code> <code>[n_regions x n_seas x n_fish_fleets]</code></p></li>
 <li><p><code>fish_sel</code> and <code>ret_sel</code> <code>[n_pop x n_regions x n_seas x n_ages x
     n_fish_fleets]</code></p></li>
@@ -398,7 +406,8 @@ a warning and it is used as <code>srr_opt</code>, while supplying both is an err
 <dt id="arg-rec-seas-prop">rec_seas_prop<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop"></a></dt>
 <dd><p>Proportion of annual recruitment entering in each season
 <code>[n_pop x n_seas]</code>, summing to 1 for each population (default = equal across
-seasons).</p></dd>
+seasons). Under a stock-recruitment curve, unfished spawning biomass uses
+<code>srr_opt$rec_seas_prop</code> instead when that is given.</p></dd>
 
 
 <dt id="arg-mrate">Mrate<a class="anchor" aria-label="anchor" href="#arg-mrate"></a></dt>
@@ -434,7 +443,9 @@ used.</p></dd>
 <code>[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]</code>
 (default = <code>NULL</code>, none), applied where a state-space model applies its process
 error (and to unfished numbers as well). Year 1 values are not used. For a fit with
-<code>n_proj_yrs_devs</code>, <code>exp(ln_NAA[,, n_yrs + k,,,])</code> fills year <code>k + 1</code>.</p></dd>
+<code>n_proj_yrs_devs</code>, <code>exp(ln_NAA[,, n_yrs + k,,,])</code> fills year <code>k + 1</code>,
+without the lognormal correction that <code><a href="Setup_Mod_Projection.html">Setup_Mod_Projection</a></code> and
+<code><a href="get_key_quants.html">get_key_quants</a></code> add under <code>bias_correct_pe = "all"</code>.</p></dd>
 
 
 <dt id="arg-f-constraint">F_constraint<a class="anchor" aria-label="anchor" href="#arg-f-constraint"></a></dt>
@@ -462,6 +473,32 @@ A user-written constraint should make its comparisons through <code><a href="ad_
 its rates (<code>Mrate</code>, as in a fit's <code>rep$Mrate_step</code> over the projection years, laid
 out like <code>Mrate</code> with the steps in place of the seasons). Each season then moves
 through its steps in order, as in the fit; <code>Mrate</code> is still needed.</p></dd>
+
+
+<dt id="arg-f-split">F_split<a class="anchor" aria-label="anchor" href="#arg-f-split"></a></dt>
+<dd><p>Share of each region's F by season and fleet
+<code>[n_regions x n_seas x n_fish_fleets]</code>, summing to 1 in each region
+(default = <code>NULL</code>, the split in <code>terminal_F</code>). Needed to fish a region that was
+not fished in the terminal year.</p></dd>
+
+
+<dt id="arg-cohort-growth">cohort_growth<a class="anchor" aria-label="anchor" href="#arg-cohort-growth"></a></dt>
+<dd><p>Growth followed by cohort (default = <code>NULL</code>, none), which
+replaces <code>WAA</code> and <code>WAA_fish</code> (and selectivity by length) year by year, since
+the plus group's length depends on the projected numbers at age. Filled in by
+<code><a href="Setup_Mod_Projection.html">Setup_Mod_Projection</a></code> and <code><a href="get_key_quants.html">get_key_quants</a></code>.</p></dd>
+
+
+<dt id="arg-rec-dd">rec_dd<a class="anchor" aria-label="anchor" href="#arg-rec-dd"></a></dt>
+<dd><p>Recruitment density dependence, as stored by <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>
+(default = <code>srr_opt$rec_dd</code>). With <code>n_pop &gt; 1</code>, <code>1</code> puts every
+population on one stock-recruitment curve, so effective spawning biomass is their total.</p></dd>
+
+
+<dt id="arg-rec-settle-frac">rec_settle_frac<a class="anchor" aria-label="anchor" href="#arg-rec-settle-frac"></a></dt>
+<dd><p>Fraction of each season elapsed when its recruits settle
+<code>[n_pop x n_seas]</code> (default = <code>NULL</code>, the start of the season), as in
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

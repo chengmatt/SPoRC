@@ -100,10 +100,12 @@ Get_Reference_Points(
     movement
 
   - `"global_MSY"`: One \\F\_{MSY}\\ shared across regions, with
-    movement (single population models only)
+    movement and density dependence over all regions (single population
+    models only)
 
   - `"local_MSY"`: Region-specific \\F\_{MSY}\\ values that jointly
-    maximize total yield, with movement
+    maximize total yield, with movement and density dependence within
+    each region
 
   The names `"BH_MSY"`, `"independent_BH_MSY"`, `"global_BH_MSY"` and
   `"local_BH_MSY"` are deprecated, but are accepted with a warning.
@@ -117,8 +119,9 @@ Get_Reference_Points(
 - local_bh_msy_newton_steps:
 
   Number of Newton steps used to solve equilibrium recruitment by origin
-  region under `what = "local_MSY"` (default = `6`). Increase this if a
-  convergence warning is given.
+  region under `what = "local_MSY"`, and by population under `"MSY"` and
+  `"independent_MSY"` (default = `6`). Increase this if a convergence
+  warning is given.
 
 - is_discard_fleet:
 
@@ -157,6 +160,11 @@ A list containing:
 
   Mean recruitment over the averaged years `[n_pop x n_regions]`.
 
+- `F_split`:
+
+  Share of each region's F by season and fleet in the last year the
+  region was fished `[n_regions x n_seas x n_fish_fleets]`.
+
 - `obj`:
 
   Optimized reference point model (see
@@ -165,8 +173,33 @@ A list containing:
 
 Under the SPR methods, the biomass reference points are spawning biomass
 per recruit multiplied by `mean_rec`, while under the MSY methods they
-are multiplied by equilibrium recruitment (or `R0` for the unfished
-values).
+are multiplied by equilibrium recruitment on the fitted curve, fished or
+unfished.
+
+## Details
+
+The curve keeps the unfished spawning biomass per recruit that steepness
+and `R0` were estimated with, which is that of `SR_ref_yr` in
+[`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md).
+Weight, maturity, natural mortality and movement of the last `n_avg_yrs`
+years only move the stock along the curve, fished or not (Miller and
+Brooks 2021).
+
+MSY is the landed catch of every sex, weighed with each fishery fleet's
+weight-at-age (`WAA_fish`, or `WAA` where `data` has none). Spawning
+biomass is that of females at spawning weights.
+
+F is split among seasons and fleets as in the terminal year, or in the
+last year a region was fished (as is discard mortality). A region that
+was never fished is left unfished by `"global_SPR"` and `"global_MSY"`,
+with an F reference point of zero, and stops the other methods. Where
+yield still rises with F at `100`, or the SPR target is not reached by
+then, F is set to `100` with a warning.
+
+## References
+
+Miller TJ, Brooks EN (2021). Steepness is a slippery slope. Fish and
+Fisheries 22, 634-645.
 
 ## See also
 

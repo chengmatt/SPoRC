@@ -134,7 +134,10 @@ Called from <code><a href="SPoRC_rtmb.html">SPoRC_rtmb</a></code>.</p>
 <span>  ln_NAA <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  naa_re_ages <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  naa_re_yrs <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  naa_re_seas <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  naa_re_seas <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  naa_re_where <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_settle_frac <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_pop_scale <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -318,6 +321,22 @@ seasons are states on the survival within the year.</p></dd>
 <dt id="arg-naa-re-ages-naa-re-yrs-naa-re-seas">naa_re_ages, naa_re_yrs, naa_re_seas<a class="anchor" aria-label="anchor" href="#arg-naa-re-ages-naa-re-yrs-naa-re-seas"></a></dt>
 <dd><p>Ages, years and seasons where the state is
 turned on (default = <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-naa-re-where">naa_re_where<a class="anchor" aria-label="anchor" href="#arg-naa-re-where"></a></dt>
+<dd><p>Whether the state is turned on in each population and region
+(<code>0</code> or <code>1</code>) <code>[n_pop x n_regions]</code> (default = <code>NULL</code>, everywhere).</p></dd>
+
+
+<dt id="arg-rec-settle-frac">rec_settle_frac<a class="anchor" aria-label="anchor" href="#arg-rec-settle-frac"></a></dt>
+<dd><p>Fraction of each season elapsed when its recruits settle
+<code>[n_pop x n_seas]</code> (default = <code>NULL</code>, the start of the season). See
+<code><a href="get_settle_scale.html">get_settle_scale</a></code>.</p></dd>
+
+
+<dt id="arg-rec-pop-scale">rec_pop_scale<a class="anchor" aria-label="anchor" href="#arg-rec-pop-scale"></a></dt>
+<dd><p>Each population's proportion of the recruits by year, relative to that
+without deviations <code>[n_pop x n_yrs]</code> (default = <code>NULL</code>, the same in every year).</p></dd>
 
 </dl></div>
     <div class="section level2">

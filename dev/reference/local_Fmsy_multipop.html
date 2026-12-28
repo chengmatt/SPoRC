@@ -93,11 +93,12 @@ region on the log scale <code>[n_regions]</code>.</p></dd>
 <code><a href="global_SPR.html">global_SPR</a></code> (except <code>SPR_x</code>), plus:</p><ul><li><p><code>h</code>: Steepness <code>[n_pop x n_regions]</code>, where the value at each
     population's natal region is used</p></li>
 <li><p><code>R0</code>: Unfished recruitment <code>[n_pop]</code></p></li>
+<li><p><code>curve_SB0</code>: Unfished spawning biomass of the fitted curve</p></li>
 <li><p><code>rec_model</code>: Stock-recruitment curve, <code>1</code> Beverton-Holt or <code>2</code>
     Ricker</p></li>
 <li><p><code>newton_steps</code>: Number of Newton steps for equilibrium recruitment</p></li>
-<li><p><code>is_discard_fleet</code>: Indicator for fleets left out of the yield
-    <code>[n_fish_fleets]</code></p></li>
+<li><p><code>landings_inputs</code>: What the yield is made of, for
+    <code>get_equilibrium_landings</code></p></li>
 </ul></dd>
 
 </dl></div>

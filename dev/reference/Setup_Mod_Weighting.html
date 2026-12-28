@@ -168,7 +168,11 @@ fleet, since the constant biases theta upward when most age bins are empty.</p><
 
 
 <dt id="arg-addtotag">addtotag<a class="anchor" aria-label="anchor" href="#arg-addtotag"></a></dt>
-<dd><p>Constant added to the tag recovery observations (default = <code>1e-10</code>).</p></dd>
+<dd><p>Constant added to the tag recovery observations (default = <code>1e-10</code>).
+It is added to the predicted recaptures, and to the observed recaptures where there is
+one, such that a count of zero stays zero. Can be <code>0</code>, in which case a recapture
+where the model predicts exactly zero stops with an error (see
+<code><a href="get_conv_tag_likelihoods.html">get_conv_tag_likelihoods</a></code>).</p></dd>
 
 
 <dt id="arg-wt-catch">Wt_Catch<a class="anchor" aria-label="anchor" href="#arg-wt-catch"></a></dt>

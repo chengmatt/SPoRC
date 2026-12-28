@@ -24,7 +24,11 @@ get_recruitment_proportion_priors(
   prior_jacobian = 0,
   rec_region_jacobian_props = NULL,
   rec_seas_jacobian_props = NULL,
-  stray_jacobian_rows = NULL
+  stray_jacobian_rows = NULL,
+  use_rec_pop_prop_prior = 0,
+  rec_pop_prop_prior = NULL,
+  rec_pop_prop = NULL,
+  rec_pop_jacobian_props = NULL
 )
 ```
 
@@ -104,6 +108,21 @@ get_recruitment_proportion_priors(
   Whether each stray rate row adds the Jacobian (`0` or `1`), so it is
   added once per estimated parameter (default = `NULL`, every row).
 
+- use_rec_pop_prop_prior, rec_pop_prop_prior:
+
+  Whether the proportions of the recruits by population have a Dirichlet
+  prior (`0` or `1`), and its concentration by population `[n_pop]`
+  (default = `0` and `NULL`).
+
+- rec_pop_prop:
+
+  Proportion of the recruits in each population `[n_pop]`.
+
+- rec_pop_jacobian_props:
+
+  Which of those proportions have an estimated logit, for the Jacobian
+  (default = `NULL`, all but the first).
+
 ## Value
 
-Negative log likelihood, summed over the three priors.
+Negative log likelihood, summed over the four priors.

@@ -30,7 +30,8 @@ biom_at_spawn(
   move_timing = 0,
   do_recruits_move = 1,
   expm_nsub = 0,
-  len_s = 1
+  len_s = 1,
+  pool_pops = FALSE
 )
 ```
 
@@ -121,6 +122,12 @@ biom_at_spawn(
 
   Each of the season's steps' share of it (default = `1`, the season is
   one step).
+
+- pool_pops:
+
+  Whether every population is on one stock-recruitment curve, so that
+  `eff_SSB_y` is the spawning biomass of all of them (default =
+  `FALSE`).
 
 ## Value
 

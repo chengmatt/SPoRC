@@ -207,7 +207,10 @@ sex</td>
 </tr>
 <tr class="even">
 <td><code>rec_seas_prop</code></td>
-<td><code>n_pop × n_seas × n_sims</code></td>
+<td>
+<code>n_pop × n_seas × n_sims</code>, or
+<code>n_pop × n_years × n_seas × n_sims</code> when they vary by
+year</td>
 <td>Seasonal recruitment apportionment proportions by population</td>
 </tr>
 <tr class="odd">
@@ -295,37 +298,43 @@ F)</td>
 <td>Fishery weight-at-age</td>
 </tr>
 <tr class="even">
+<td><code>WAA_disc</code></td>
+<td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets × n_sims</code></td>
+<td>Weight-at-age of discarded fish, <code>NULL</code> where they weigh
+the same as landed fish</td>
+</tr>
+<tr class="odd">
 <td><code>WAA_srv</code></td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_srv_fleets × n_sims</code></td>
 <td>Survey weight-at-age</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>MatAA</code></td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims</code></td>
 <td>Proportion mature-at-age</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>SizeAgeTrans</code></td>
 <td><code>n_pop × n_regions × n_years × n_seas × n_lens × n_ages × n_sexes × n_sims</code></td>
 <td>Size-age transition array</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>AgeingError</code></td>
 <td><code>n_years × n_model_ages × n_obs_ages × n_sims</code></td>
 <td>Ageing error transition matrix</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>Movement</code></td>
 <td><code>n_pop × n_regions × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims</code></td>
 <td>Movement (transition) matrix</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sgl_seas_spawning_movement</code></td>
 <td><code>n_pop × n_regions × n_regions × n_years × n_ages × n_sexes × n_sims</code></td>
 <td>Spawning movement applied when <code>n_pop &gt; 1</code> and
 <code>use_spawning_movement</code> is on</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>use_spawning_movement</code></td>
 <td>scalar</td>
 <td>

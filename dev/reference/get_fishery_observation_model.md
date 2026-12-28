@@ -64,7 +64,9 @@ get_fishery_observation_model(
   fish_sel_l = NULL,
   ret_sel_l = NULL,
   Fmort = NULL,
-  expm_nsub = 0
+  expm_nsub = 0,
+  WAA_disc = NULL,
+  fish_sel_zero_ages = NULL
 )
 ```
 
@@ -275,6 +277,19 @@ get_fishery_observation_model(
   How the matrix exponential is computed under `move_timing = 2`
   (default = `0`). See
   [`mat_exp`](https://chengmatt.github.io/SPoRC/dev/reference/mat_exp.md).
+
+- WAA_disc:
+
+  Weight at age of the discarded fish, with the same dimensions as
+  `WAA_fish` (default = `NULL`, discarded fish weigh the same as landed
+  fish).
+
+- fish_sel_zero_ages:
+
+  Ages each fleet does not select (`1`) under selectivity by length
+  `[n_ages x n_fish_fleets]` (default = `NULL`, none). `fish_sel`
+  already has these zeros, so it is only read under
+  `fish_len_comp_sel = 1`.
 
 ## Value
 

@@ -7,6 +7,8 @@ covariates become the columns of one year by series grid, and a linked
 series takes its penalty from the dsem density instead of its own. Fit
 with `random = c(<linked arrays>, "dsem_x")` in
 [`fit_model`](https://chengmatt.github.io/SPoRC/dev/reference/fit_model.md).
+The model and its notation were developed by Thorson et al. (2024) in
+the `dsem` package, which should be cited when this function is used.
 
 ## Usage
 
@@ -208,3 +210,26 @@ mean drops by half its variance under the arrows
 ([`get_dsem_margvar`](https://chengmatt.github.io/SPoRC/dev/reference/get_dsem_margvar.md)).
 A bias ramp of zero means no correction, and a nonzero ramp on a linked
 year is refused.
+
+## References
+
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+Dynamic structural equation models synthesize ecosystem dynamics
+constrained by ecological mechanisms. Methods in Ecology and Evolution,
+15: 744-755.
+[doi:10.1111/2041-210X.14289](https://doi.org/10.1111/2041-210X.14289)
+
+Thorson, J. T., and Kristensen, K. 2026. Ecological examples of
+nonstationarity, nonlinearity and statistical interactions in dynamic
+structural equation models. Methods in Ecology and Evolution, 17:
+2510-2523.
+[doi:10.1111/2041-210x.70334](https://doi.org/10.1111/2041-210x.70334)
+
+Thorson, J. T. dsem: Dynamic structural equation models. R package.
+<https://james-thorson-noaa.github.io/dsem/>
+
+## See also
+
+[`dsem_estimates`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_estimates.md),
+[`dsem_total_effect`](https://chengmatt.github.io/SPoRC/dev/reference/dsem_total_effect.md),
+[`plot_dsem_dag`](https://chengmatt.github.io/SPoRC/dev/reference/plot_dsem_dag.md)

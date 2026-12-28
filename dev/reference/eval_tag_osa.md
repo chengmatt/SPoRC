@@ -67,8 +67,8 @@ eval_tag_osa(
 
 - obs_recap:
 
-  Observed recaptures, used for the recapture total under
-  `like_type = 5`.
+  Observed recaptures, used for which cells are packed and for the
+  recapture total under `like_type = 5`.
 
 - tagged_fish:
 
@@ -136,7 +136,9 @@ eval_tag_osa(
 
 - addtotag:
 
-  Small constant added so that zeros can be fit.
+  Small constant that raises the floor under the predicted recaptures.
+  Can be `0`, since a floor of `1e-10` is always kept under the cells
+  that are packed.
 
 - ln_theta:
 
@@ -150,3 +152,10 @@ eval_tag_osa(
 ## Value
 
 Updated `nLL_arr`.
+
+## Details
+
+A cell with no recaptures where the predicted recaptures are exactly
+zero is not evaluated, since
+[`pack_tag_osa`](https://chengmatt.github.io/SPoRC/dev/reference/pack_tag_osa.md)
+does not pack it.

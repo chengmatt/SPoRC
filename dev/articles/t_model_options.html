@@ -460,8 +460,8 @@ season).</p>
 <tr class="odd">
 <td><code>n_proj_yrs_devs</code></td>
 <td>Number of projection years to allocate for deviation parameters
-(recruitment, movement, selectivity, and the numbers at age state).
-Default <code>0</code>
+(recruitment, movement, selectivity, catchability, growth, and the
+numbers at age state). Default <code>0</code>
 </td>
 </tr>
 <tr class="even">
@@ -859,16 +859,67 @@ and any reference points, steps at the block boundary.</p>
 <td><code>"local"</code></td>
 <td>SSB and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mn>0</mn></msub><annotation encoding="application/x-tex">S_0</annotation></semantics></math>
-computed per population and/or per region. Required when
-<code>n_pop &gt; 1</code> with BH recruitment</td>
+computed per population and/or per region. With
+<code>n_pop &gt; 1</code>, each population has its own curve</td>
 </tr>
 <tr class="even">
 <td><code>"global"</code></td>
-<td>SSB summed across all regions before entering the SRR.
-Single-population only</td>
+<td>SSB summed across all regions before entering the SRR. With
+<code>n_pop &gt; 1</code>, every population is on one curve, so SSB is
+summed across populations as well, and <code>rec_pop_prop</code> splits
+the recruits among them</td>
 </tr>
 </tbody>
 </table>
+<p>Putting several populations on one curve is useful when the
+populations are groups of the same stock (e.g., recruits that settle in
+different months and grow from then on). <code>ln_global_R0</code> is
+then the total over populations, steepness is shared, and there is no
+straying. <code>rec_pop_prop</code> gives each population’s proportion,
+which is fixed or estimated (<code>rec_pop_prop_spec = "est"</code>),
+with an optional Dirichlet prior (<code>use_rec_pop_prop_prior</code>
+and <code>rec_pop_prop_prior</code>).</p>
+<p>These proportions can also change by year, with deviations that have
+their own penalty (<code>rec_pop_prop_model</code>). There are two ways
+to do this:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Setting</th>
+<th>What is penalized</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>RecDevs_spec = "est_shared_r"</code></td>
+<td>The recruitment deviations of each population. The split between
+populations follows from them, and nothing holds it steady</td>
+</tr>
+<tr class="even">
+<td>
+<code>RecDevs_spec = "est_shared_pop_r"</code> and
+<code>rec_pop_prop_model = "iid"</code>, <code>"rw"</code> or
+<code>"ar1"</code>
+</td>
+<td>One recruitment deviation for the total, and deviations on the
+split</td>
+</tr>
+</tbody>
+</table>
+<p>The two cannot be used together, since both change the split. The
+first population has no deviation, because the others are relative to
+it. Use <code>rec_pop_prop_dev_pops</code> and
+<code>rec_pop_prop_dev_yrs</code> to choose the populations and years
+with deviations, and <code>sigma_rec_pop_prop_spec</code> and
+<code>rec_pop_prop_rho_spec</code> for their standard deviation and
+correlation. The standard deviation is hard to estimate unless the data
+separate the populations (e.g., a survey of recruits in each season),
+and can be fixed otherwise. The curve, unfished spawning biomass and the
+initial age structure use <code>rec_pop_prop</code>, whereas projections
+and MSY reference points split recruits by the mean of the recent
+years.</p>
 </div>
 <div class="section level4">
 <h4 id="spawning-timing">Spawning timing<a class="anchor" aria-label="anchor" href="#spawning-timing"></a>
@@ -926,11 +977,33 @@ recruit age must be immature</td>
 <code>"fix"</code> (all recruitment enters in season 1)</td>
 </tr>
 <tr class="odd">
+<td><code>fixed_rec_seas_prop</code></td>
+<td>Fixed seasonal proportions, <code>[n_pop × n_seas]</code>, or
+<code>[n_pop × n_years × n_seas]</code> to give them by year</td>
+</tr>
+<tr class="even">
+<td><code>rec_seas_prop_model</code></td>
+<td>Yearly deviations on the seasonal proportions: <code>"none"</code>
+(default), <code>"iid"</code>, <code>"rw"</code> or <code>"ar1"</code>.
+Their sharing, years, standard deviation and correlation are set with
+<code>rec_seas_prop_devs_spec</code>,
+<code>rec_seas_prop_dev_yrs</code>,
+<code>sigma_rec_seas_prop_spec</code> and
+<code>rec_seas_prop_rho_spec</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>rec_settle_frac</code></td>
+<td>Fraction of each season elapsed when its recruits settle,
+<code>[n_pop × n_seas]</code>. Default <code>NULL</code> (the start of
+every season)</td>
+</tr>
+<tr class="even">
 <td><code>sexratio_spec</code></td>
 <td>Sex ratio at recruitment estimation. Default <code>"fix"</code>
 (equal or user-supplied)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sexratio_blocks</code></td>
 <td>Time blocks for sex-ratio parameters, specified as
 <code>"none_Pop_&lt;p&gt;_Region_&lt;r&gt;"</code> or
@@ -1071,7 +1144,8 @@ scale otherwise</td>
 <td><code>R0_ref_block</code></td>
 <td>Block that supplies R0 where a single value is needed (initial age
 structure, regional apportionment, R0 prior, <code>ln_rinit</code>
-penalty). Default 1</td>
+penalty, and the curve of MSY reference points and projections). Default
+1</td>
 </tr>
 <tr class="even">
 <td>
@@ -1453,7 +1527,7 @@ each)</td>
 <tr class="even">
 <td><code>addtotag</code></td>
 <td>Small constant guarding zero tag releases/recoveries (default
-<code>1e-10</code>)</td>
+<code>1e-10</code>, can be <code>0</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -1920,10 +1994,11 @@ set whether those deviations enter multiplicatively,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>y</mi></msub><mo>=</mo><mi>θ</mi><mo>+</mo><msub><mi>ϵ</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\theta_y = \theta + \epsilon_y</annotation></semantics></math>,
 per fleet or per parameter
 (e.g. <code>list(c("additive", "multiplicative"))</code>).</p>
-<p>Semi-parametric selectivity is divided by its mean over all years and
-bins by default. This makes selectivity easier to interpret, but it also
-links every year, which is slow when the deviations are random effects
-(see <code><a href="../articles/an_random_effects_sparsity.html">vignette("an_random_effects_sparsity")</a></code>). Setting
+<p>Semi-parametric selectivity is divided by its mean over all fitted
+years and bins by default (projected years are divided by the same
+mean). This makes selectivity easier to interpret, but it also links
+every year, which is slow when the deviations are random effects (see
+<code><a href="../articles/an_random_effects_sparsity.html">vignette("an_random_effects_sparsity")</a></code>). Setting
 <code>fish_sel_mean_std</code> / <code>ret_sel_mean_std</code> /
 <code>srv_sel_mean_std</code> to <code>"none"</code> (or <code>0</code>)
 for a fleet turns this off, where the default is
@@ -1953,7 +2028,7 @@ and estimates will differ slightly. It is not available for
 </td>
 <td>Per-fleet multiplier on the selectivity process-error likelihood
 (default 1). <code>0</code> removes the penalty while the deviations
-stay estimated</td>
+stay estimated in the fitted years</td>
 </tr>
 <tr class="even">
 <td>
@@ -1990,9 +2065,16 @@ an operating model built by hand.</p>
 <code>fish_sel_zero_bins</code> / <code>srv_sel_zero_bins</code> (a list
 with one element per fleet, <code>NULL</code> for none), which sets
 their selectivity to zero in every year after the functional form is
-applied. Bins named in <code>fish_sel_bin_dev_bins</code> /
-<code>ret_sel_bin_dev_bins</code> / <code>srv_sel_bin_dev_bins</code>
-instead take a freely estimated annual value
+applied. When selectivity is by length those bins are length bins, so
+ages are named in <code>fish_sel_zero_ages</code> /
+<code>srv_sel_zero_ages</code> instead, given the same way. For example,
+<code>srv_sel_zero_ages = list(1)</code> is a survey that does not see
+the first age, whatever its length. These fish are then left out of the
+catch, index, and compositions, while <code>fish_idx_ages</code> /
+<code>srv_idx_ages</code> only leave ages out of an index. Bins named in
+<code>fish_sel_bin_dev_bins</code> / <code>ret_sel_bin_dev_bins</code> /
+<code>srv_sel_bin_dev_bins</code> instead take a freely estimated annual
+value
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>ϵ</mi><mrow><mi>y</mi><mo>,</mo><mi>b</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp(\epsilon_{y,b})</annotation></semantics></math>
 in place of the functional form, applied after standardization, while
 the rest of the curve keeps its parametric shape.</p>
@@ -2811,8 +2893,13 @@ innovation. These can be passed to
 <span><span class="va">naa_devs</span><span class="op">[</span>,, <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_proj_devs</span><span class="op">)</span>,,,<span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">ln_NAA</span><span class="op">[</span>,, <span class="va">n_yrs</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_proj_devs</span><span class="op">)</span>,,,, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <p>Year one of a projection replays the terminal year, so its values are
 never read. The state is not extended when <code>NAA_re_years</code>
-stops before the terminal year, or under
-<code>NAA_re = "dsem"</code>.</p>
+stops before the terminal year. Under <code>NAA_re = "dsem"</code>, the
+projected innovations are in <code>dsem_x</code> rather than
+<code>ln_NAA</code>. <code><a href="../reference/Setup_Mod_Projection.html">Setup_Mod_Projection()</a></code> and
+<code><a href="../reference/get_key_quants.html">get_key_quants()</a></code> use either one through
+<code>naa_opt = "propagate"</code>, which also adds back half the
+variance under <code>bias_correct_pe = "all"</code> (this has to be done
+by hand above), such that numbers are projected at their mean.</p>
 </div>
 <div class="section level4">
 <h4 id="correlation-across-populations-regions-seasons-and-sexes">Correlation across populations, regions, seasons and sexes<a class="anchor" aria-label="anchor" href="#correlation-across-populations-regions-seasons-and-sexes"></a>
@@ -3454,33 +3541,44 @@ dead-discard components:</p>
 <td>Continuous time-varying retention selectivity</td>
 </tr>
 <tr class="even">
+<td><code>ret_selex_type</code></td>
+<td>
+<code>"age"</code> (default) or <code>"length"</code>. When
+selectivity is also by length,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">ret</mtext><mrow><mi>a</mi><mo>,</mo><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">\text{ret}_{a,f}</annotation></semantics></math>
+is averaged over the fish the fleet selects at each age, not over every
+fish of that age. Use <code>fish_waa_selected = 1</code> as well when
+discards are in biomass, so that discarded fish weigh less than landed
+ones</td>
+</tr>
+<tr class="odd">
 <td><code>dmr_mean_spec</code></td>
 <td>Estimation structure for dead discard mortality rate means</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>dmr_dev_spec</code></td>
 <td>Estimation structure for DMR deviations: <code>"fix"</code>
 (default) or <code>"est_all"</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>Use_dmr_pen</code></td>
 <td>0/1 toggle for the DMR deviation penalty (<code>dmr_nLL</code>);
 must be <code>1</code> when <code>dmr_dev_spec = "est_all"</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>discard_units</code></td>
 <td>Per-fleet: 0 = abundance, 1 = biomass, 2 = abundance fraction, 3 =
 biomass fraction</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>ObsDiscard</code> / <code>ObsDiscard_pop</code>
 </td>
 <td>Observed aggregate and population-specific discards</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>sigmaD_spec</code> / <code>sigmaD_pop_spec</code>
 </td>
@@ -3641,10 +3739,25 @@ your own</td>
 <td>
 <code>"est_all"</code> / <code>"est_shared_r"</code> /
 <code>"est_shared_s"</code> / <code>"est_shared_r_s"</code> /
-<code>"fix"</code>
-</td>
-<td>How the growth parameters are shared across regions and sexes.
-<code>growth_fix</code> fixes individual parameters</td>
+<code>"fix"</code>, or with <code>pop</code> (e.g.,
+<code>"est_shared_pop_r"</code>)</td>
+<td>How the growth parameters are shared across populations, regions and
+sexes. <code>growth_fix</code> fixes individual parameters</td>
+</tr>
+<tr class="even">
+<td><code>growth_pop_group</code></td>
+<td><code>[p]</code></td>
+<td>Groups of populations, for a <code>growth_spec</code> or
+<code>growth_tv_spec</code> that shares across populations
+(<code>"est_shared_pop"</code> and its combinations). Default is one
+group</td>
+</tr>
+<tr class="odd">
+<td><code>growth_settle_time</code></td>
+<td><code>[p]</code></td>
+<td>Years from the start of the year to when each population starts
+growing, so a population that settles in July starts its curve then.
+Default is 0 for all</td>
 </tr>
 <tr class="even">
 <td>
@@ -3772,7 +3885,8 @@ semi-parametric selectivity forms</td>
 <td>
 <code>NULL</code> or vectors</td>
 <td>Ages and calendar years the surface covers; deviations are zero
-elsewhere</td>
+elsewhere. Projected years (<code>n_proj_yrs_devs</code>) are always
+covered</td>
 </tr>
 <tr class="even">
 <td><code>LenBinMap</code></td>
@@ -4505,7 +4619,9 @@ by the length compositions</td>
 fleet takes at each age,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>l</mi></msub><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mo>∣</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mo stretchy="false" form="postfix">)</mo><mi>w</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mo>∑</mo><mi>l</mi></msub><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mo>∣</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo><mi>s</mi><mo stretchy="false" form="prefix">(</mo><mi>l</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sum_{l}P(l \mid a)s(l)w(l)/\sum_{l}P(l \mid a)s(l)</annotation></semantics></math>,
 instead of the population mean weight at age. The change in catch
-biomass is generally small</td>
+biomass is generally small. When retention is also by length, landed and
+discarded fish are weighed separately, and the change in discard biomass
+can be large</td>
 </tr>
 </tbody>
 </table>
@@ -5448,9 +5564,9 @@ from landed yield in MSY calculations</td>
 </tr>
 <tr class="odd">
 <td><code>local_bh_msy_newton_steps</code></td>
-<td>Newton iterations for the local
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mtext mathvariant="normal">MSY</mtext></msub><annotation encoding="application/x-tex">F_\text{MSY}</annotation></semantics></math>
-solve (default 6)</td>
+<td>Newton steps for equilibrium recruitment under
+<code>"local_MSY"</code>, and under the other MSY methods with several
+populations (default 6)</td>
 </tr>
 </tbody>
 </table>
@@ -5808,6 +5924,19 @@ See <code><a href="../articles/u_osa_residuals.html">vignette("u_osa_residuals")
 <tr class="odd">
 <td><code><a href="../reference/do_runs_test.html">do_runs_test()</a></code></td>
 <td>Runs test for serial correlation in residuals</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/dsem_estimates.html">dsem_estimates()</a></code></td>
+<td>Estimate, standard error and p value of each dsem arrow, for one fit
+or stacked over several, such as retrospective peels</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/dsem_total_effect.html">dsem_total_effect()</a></code></td>
+<td>Total effect of each dsem series on the others by lag, for a one
+year (<code>"pulse"</code>) or lasting (<code>"press"</code>) change,
+after <code><a href="https://james-thorson-NOAA.github.io/dsem/reference/total_effect.html" class="external-link">dsem::total_effect()</a></code> (Thorson et al. 2024). See
+<code><a href="../articles/ag_dsem.html">vignette("ag_dsem")</a></code>
+</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/get_model_rep_from_mcmc.html">get_model_rep_from_mcmc()</a></code></td>

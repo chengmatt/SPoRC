@@ -17,7 +17,8 @@ growth_start_state(
   growth_cv_type,
   growth_sd_type,
   growth_plus_group,
-  growth_L2_asymptote = 0
+  growth_L2_asymptote = 0,
+  settle_time = 0
 )
 ```
 
@@ -43,6 +44,12 @@ growth_start_state(
 
   Whether `L2` is the asymptote (default = `0`), see
   [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
+- settle_time:
+
+  Years from the start of the year to when these fish start growing
+  (default = `0`). Lengths are read from the curve this much earlier,
+  and fish that have not started growing are at age zero on it.
 
 ## Value
 

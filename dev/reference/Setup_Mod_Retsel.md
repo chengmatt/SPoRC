@@ -143,7 +143,7 @@ Setup_Mod_Retsel(
 - ret_sel_mean_std:
 
   Whether semi-parametric retention is divided by its mean over all
-  years and bins for each fleet (default = `"all_years"`), as
+  fitted years and bins for each fleet (default = `"all_years"`), as
   `fish_sel_mean_std` in
   [`Setup_Mod_Fishsel_and_Q`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Fishsel_and_Q.md).
 

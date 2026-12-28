@@ -131,7 +131,9 @@ from <code><a href="SPoRC_rtmb.html">SPoRC_rtmb</a></code>.</p>
 <span>  fish_sel_l <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ret_sel_l <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  Fmort <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span></span>
+<span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  WAA_disc <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fish_sel_zero_ages <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -342,6 +344,17 @@ age (<code>0</code>) or length (<code>1</code>) (default = <code>0</code>).</p><
 <dt id="arg-expm-nsub">expm_nsub<a class="anchor" aria-label="anchor" href="#arg-expm-nsub"></a></dt>
 <dd><p>How the matrix exponential is computed under <code>move_timing = 2</code>
 (default = <code>0</code>). See <code><a href="mat_exp.html">mat_exp</a></code>.</p></dd>
+
+
+<dt id="arg-waa-disc">WAA_disc<a class="anchor" aria-label="anchor" href="#arg-waa-disc"></a></dt>
+<dd><p>Weight at age of the discarded fish, with the same dimensions as
+<code>WAA_fish</code> (default = <code>NULL</code>, discarded fish weigh the same as landed fish).</p></dd>
+
+
+<dt id="arg-fish-sel-zero-ages">fish_sel_zero_ages<a class="anchor" aria-label="anchor" href="#arg-fish-sel-zero-ages"></a></dt>
+<dd><p>Ages each fleet does not select (<code>1</code>) under selectivity by
+length <code>[n_ages x n_fish_fleets]</code> (default = <code>NULL</code>, none). <code>fish_sel</code>
+already has these zeros, so it is only read under <code>fish_len_comp_sel = 1</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

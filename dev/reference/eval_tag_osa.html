@@ -131,8 +131,8 @@ recapture-conditioned forms (<code>3</code> and <code>5</code>). Both totals com
 
 
 <dt id="arg-obs-recap">obs_recap<a class="anchor" aria-label="anchor" href="#arg-obs-recap"></a></dt>
-<dd><p>Observed recaptures, used for the recapture total under
-<code>like_type = 5</code>.</p></dd>
+<dd><p>Observed recaptures, used for which cells are packed and for the
+recapture total under <code>like_type = 5</code>.</p></dd>
 
 
 <dt id="arg-tagged-fish">tagged_fish<a class="anchor" aria-label="anchor" href="#arg-tagged-fish"></a></dt>
@@ -200,7 +200,9 @@ recapture-conditioned forms (<code>3</code> and <code>5</code>). Both totals com
 
 
 <dt id="arg-addtotag">addtotag<a class="anchor" aria-label="anchor" href="#arg-addtotag"></a></dt>
-<dd><p>Small constant added so that zeros can be fit.</p></dd>
+<dd><p>Small constant that raises the floor under the predicted recaptures.
+Can be <code>0</code>, since a floor of <code>1e-10</code> is always kept under the cells that are
+packed.</p></dd>
 
 
 <dt id="arg-ln-theta">ln_theta<a class="anchor" aria-label="anchor" href="#arg-ln-theta"></a></dt>
@@ -215,6 +217,11 @@ recapture-conditioned forms (<code>3</code> and <code>5</code>). Both totals com
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Updated <code>nLL_arr</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A cell with no recaptures where the predicted recaptures are exactly zero is not
+evaluated, since <code><a href="pack_tag_osa.html">pack_tag_osa</a></code> does not pack it.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

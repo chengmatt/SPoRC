@@ -108,7 +108,16 @@ timing and the initial age structure for simulation. Call after
 <span>  InitDevs_sex_spec <span class="op">=</span> <span class="st">"est_shared_s"</span>,</span>
 <span>  RecDevs_model <span class="op">=</span> <span class="st">"iid"</span>,</span>
 <span>  RecDevs_rho <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sim_list</span><span class="op">$</span><span class="va">n_pop</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_regions</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  sigmaR_switch <span class="op">=</span> <span class="fl">1</span></span>
+<span>  sigmaR_switch <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  rec_seas_prop_model <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  sigma_rec_seas_prop <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rec_seas_prop_rho <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rec_seas_prop_devs_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_pop_prop_model <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>  sigma_rec_pop_prop <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rec_pop_prop_rho <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rec_pop_prop_devs_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_settle_frac <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -179,8 +188,9 @@ DSEM.</p></dd>
 
 <dt id="arg-rec-seas-prop-input">rec_seas_prop_input<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop-input"></a></dt>
 <dd><p>Proportion of annual recruitment entering in each season
-<code>[n_pop x n_seas x n_sims]</code>, summing to one over seasons (default = all in season
-1). Must be zero before <code>spawn_seas</code> when <code>rec_lag = 0</code>.</p></dd>
+<code>[n_pop x n_seas x n_sims]</code>, or by year <code>[n_pop x n_yrs x n_seas x n_sims]</code>,
+summing to one over seasons (default = all in season 1). Must be zero before
+<code>spawn_seas</code> when <code>rec_lag = 0</code>.</p></dd>
 
 
 <dt id="arg-recruitment-opt">recruitment_opt<a class="anchor" aria-label="anchor" href="#arg-recruitment-opt"></a></dt>
@@ -195,9 +205,12 @@ DSEM.</p></dd>
 
 
 <dt id="arg-rec-dd">rec_dd<a class="anchor" aria-label="anchor" href="#arg-rec-dd"></a></dt>
-<dd><p>Recruitment density dependence (default = <code>"global"</code>). Options:</p><ul><li><p><code>"local"</code> (<code>0</code>): Region-specific</p></li>
-<li><p><code>"global"</code> (<code>1</code>): Shared across regions</p></li>
-</ul><p>Must be <code>"local"</code> when <code>n_pop &gt; 1</code> under <code>"bh_rec"</code>.</p></dd>
+<dd><p>Recruitment density dependence (default = <code>"global"</code>). Options:</p><ul><li><p><code>"local"</code> (<code>0</code>): Region-specific, or by population when
+    <code>n_pop &gt; 1</code></p></li>
+<li><p><code>"global"</code> (<code>1</code>): Shared across regions, and across populations when
+    <code>n_pop &gt; 1</code>. Each population's proportion of the recruits is its proportion of
+    <code>R0_input</code></p></li>
+</ul><p>Must be given when <code>n_pop &gt; 1</code> and there is a curve.</p></dd>
 
 
 <dt id="arg-init-dd">init_dd<a class="anchor" aria-label="anchor" href="#arg-init-dd"></a></dt>
@@ -308,6 +321,59 @@ as given in the years they cover, with later years drawn as usual. Years covered
 <dt id="arg-sigmar-switch">sigmaR_switch<a class="anchor" aria-label="anchor" href="#arg-sigmar-switch"></a></dt>
 <dd><p>Year index where the recruitment deviations switch from the early to
 the late value of <code>ln_sigmaR</code> (default = <code>1</code>, the late value in every year).</p></dd>
+
+
+<dt id="arg-rec-seas-prop-model">rec_seas_prop_model<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop-model"></a></dt>
+<dd><p>Yearly deviations drawn on the seasonal proportions, with the
+options of <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need
+<code>rec_seas_prop_input</code> without years.</p></dd>
+
+
+<dt id="arg-sigma-rec-seas-prop">sigma_rec_seas_prop<a class="anchor" aria-label="anchor" href="#arg-sigma-rec-seas-prop"></a></dt>
+<dd><p>Standard deviation of those deviations
+<code>[n_pop x (n_seas - 1)]</code>, or with <code>n_sims</code> as a last dimension, or one value for
+all (default = <code>0</code>).</p></dd>
+
+
+<dt id="arg-rec-seas-prop-rho">rec_seas_prop_rho<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop-rho"></a></dt>
+<dd><p>AR1 correlation of those deviations, natural scale, dimensioned as
+<code>sigma_rec_seas_prop</code> (default = <code>0</code>).</p></dd>
+
+
+<dt id="arg-rec-seas-prop-devs-input">rec_seas_prop_devs_input<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop-devs-input"></a></dt>
+<dd><p>Deviations
+<code>[n_pop x n_yrs x (n_seas - 1) x n_sims]</code> (default = <code>NULL</code>, zero). Used as they are
+in the conditioning years, and replaced by the drawn deviations after them.</p></dd>
+
+
+<dt id="arg-rec-pop-prop-model">rec_pop_prop_model<a class="anchor" aria-label="anchor" href="#arg-rec-pop-prop-model"></a></dt>
+<dd><p>Yearly deviations drawn on the population proportions, with the
+options of <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need several
+populations under <code>rec_dd = "global"</code>, and the proportions they change are those of
+<code>R0_input</code>.</p></dd>
+
+
+<dt id="arg-sigma-rec-pop-prop">sigma_rec_pop_prop<a class="anchor" aria-label="anchor" href="#arg-sigma-rec-pop-prop"></a></dt>
+<dd><p>Standard deviation of those deviations <code>[n_pop - 1]</code>, or with
+<code>n_sims</code> as a last dimension, or one value for all (default = <code>0</code>).</p></dd>
+
+
+<dt id="arg-rec-pop-prop-rho">rec_pop_prop_rho<a class="anchor" aria-label="anchor" href="#arg-rec-pop-prop-rho"></a></dt>
+<dd><p>AR1 correlation of those deviations, natural scale, dimensioned as
+<code>sigma_rec_pop_prop</code> (default = <code>0</code>).</p></dd>
+
+
+<dt id="arg-rec-pop-prop-devs-input">rec_pop_prop_devs_input<a class="anchor" aria-label="anchor" href="#arg-rec-pop-prop-devs-input"></a></dt>
+<dd><p>Deviations <code>[(n_pop - 1) x n_yrs x n_sims]</code>
+(default = <code>NULL</code>, zero). Used as they are in the conditioning years, and replaced by
+the drawn deviations after them. Used in every year under
+<code>rec_pop_prop_model = "none"</code>.</p></dd>
+
+
+<dt id="arg-rec-settle-frac">rec_settle_frac<a class="anchor" aria-label="anchor" href="#arg-rec-settle-frac"></a></dt>
+<dd><p>Fraction of each season elapsed when its recruits settle
+<code>[n_pop x n_seas]</code> (default = <code>NULL</code>, the start of every season). See
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

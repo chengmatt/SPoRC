@@ -76,7 +76,7 @@ models).</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_sr_penalty</span><span class="op">(</span><span class="va">Rec</span>, <span class="va">SR_pred</span>, <span class="va">sigma</span>, yrs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_sr_penalty</span><span class="op">(</span><span class="va">Rec</span>, <span class="va">SR_pred</span>, <span class="va">sigma</span>, yrs <span class="op">=</span> <span class="cn">NULL</span>, rec_dev_id <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -98,6 +98,12 @@ models).</p>
 
 <dt id="arg-yrs">yrs<a class="anchor" aria-label="anchor" href="#arg-yrs"></a></dt>
 <dd><p>Years penalized (default = <code>NULL</code>, all years).</p></dd>
+
+
+<dt id="arg-rec-dev-id">rec_dev_id<a class="anchor" aria-label="anchor" href="#arg-rec-dev-id"></a></dt>
+<dd><p>Which recruitment deviation each population, region and year has (see
+<code>rec_dev_year_weights</code>), so a shared deviation is penalized once
+(default = <code>NULL</code>, none are shared).</p></dd>
 
 </dl></div>
     <div class="section level2">

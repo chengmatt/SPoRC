@@ -26,7 +26,8 @@ growth_laa_at(
   cv_ref,
   a_prop,
   len_devs = NULL,
-  growth_L2_asymptote = 0
+  growth_L2_asymptote = 0,
+  settle_time = 0
 )
 ```
 
@@ -82,6 +83,12 @@ growth_laa_at(
 
   Whether `L2` is the asymptote (default = `0`), see
   [`get_laa_curve`](https://chengmatt.github.io/SPoRC/dev/reference/get_laa_curve.md).
+
+- settle_time:
+
+  As in
+  [`growth_start_state`](https://chengmatt.github.io/SPoRC/dev/reference/growth_start_state.md)
+  (default = `0`).
 
 ## Value
 

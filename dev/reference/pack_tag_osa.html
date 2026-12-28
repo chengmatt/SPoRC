@@ -133,8 +133,8 @@ residuals:</p><ul><li><p><code>"count"</code>: Each event gives one count per fl
 
 
 <dt id="arg-obs-recap-pred-recap">obs_recap, pred_recap<a class="anchor" aria-label="anchor" href="#arg-obs-recap-pred-recap"></a></dt>
-<dd><p>Observed and predicted recaptures (the predicted are used
-for scaling).</p></dd>
+<dd><p>Observed and predicted recaptures (together they say which
+cells are packed).</p></dd>
 
 
 <dt id="arg-tagged-fish">tagged_fish<a class="anchor" aria-label="anchor" href="#arg-tagged-fish"></a></dt>
@@ -171,7 +171,8 @@ pool.</p></dd>
 
 
 <dt id="arg-addtotag">addtotag<a class="anchor" aria-label="anchor" href="#arg-addtotag"></a></dt>
-<dd><p>Small constant added so that zeros can be fit.</p></dd>
+<dd><p>Small constant added to the recaptures and to the tags released before
+the counts are rounded. Can be <code>0</code>.</p></dd>
 
 
 <dt id="arg-return-labels">return_labels<a class="anchor" aria-label="anchor" href="#arg-return-labels"></a></dt>
@@ -187,6 +188,15 @@ residuals afterwards (see <code><a href="get_osa.html">get_osa</a></code>) (defa
   events), <code>grp_end</code> (the last index of each composition, empty for
   <code>"count"</code>), <code>lengths</code> (the length of each group) and <code>labels</code>
   (<code>NULL</code> unless <code>return_labels = TRUE</code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A cell with no recaptures where the predicted recaptures are exactly zero is not packed
+(e.g., an age a tag cohort cannot be yet, or a fleet that does not fish in a region). Its
+count is zero for certain, so it has no residual. A recapture where the predicted
+recaptures are exactly zero is packed, and stops with an error when <code>addtotag</code> is
+<code>0</code>, as in <code><a href="get_conv_tag_likelihoods.html">get_conv_tag_likelihoods</a></code>. Note that which cells are
+predicted as zero is read at the values the model was built at.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

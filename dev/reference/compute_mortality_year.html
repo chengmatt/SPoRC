@@ -110,7 +110,8 @@ the loop). The year's values are passed in and returned through <code>state</cod
 <span>  catch_seas_agg <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  catch_pop_seas_agg <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  catch_aa_seas_agg <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  catch_aa_pop_seas_agg <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  catch_aa_pop_seas_agg <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  fish_sel_zero_ages <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -213,10 +214,21 @@ total is fished in every season of a year with an observation.</p></dd>
 <dd><p>The same, for catch at age and
 population-specific catch at age (default = <code>NULL</code>, all by season).</p></dd>
 
+
+<dt id="arg-fish-sel-zero-ages">fish_sel_zero_ages<a class="anchor" aria-label="anchor" href="#arg-fish-sel-zero-ages"></a></dt>
+<dd><p>Ages each fleet does not select (<code>1</code>) under selectivity by
+length <code>[n_ages x n_fish_fleets]</code> (default = <code>NULL</code>, none).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>state</code> with year <code>y</code> updated.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>When selectivity and retention are both by length, retention at age is the share retained of
+the fish the fleet selects (<code><a href="get_ret_at_age.html">get_ret_at_age</a></code>), and <code>WAA_fish</code> is the weight
+of the fish landed.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

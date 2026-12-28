@@ -372,7 +372,8 @@ file.</p>
 </td>
 <td>
 <code>setup_dsem.R</code>, <code>setup_fishery_selectivity.R</code>,
-<code>setup_mapping.R</code>, <code>setup_survey_selectivity.R</code>,
+<code>setup_mapping.R</code>, <code>setup_recruitment.R</code>,
+<code>setup_survey_selectivity.R</code>,
 <code>sim_catchability.R</code>, <code>sim_dsem.R</code>
 </td>
 </tr>
@@ -414,9 +415,9 @@ file.</p>
 <code>dsem_rec_margvar_on</code>, <code>dsem_series</code>,
 <code>get_dsem_cells</code>, <code>get_dsem_link</code>,
 <code>get_dsem_link_sd_arrow</code>, <code>get_dsem_link_settles</code>,
-<code>peel_dsem_years</code>, <code>peel_series_order</code>,
-<code>read_dsem_arrows</code>, <code>set_dsem_logdet_atomic</code>,
-<code>Setup_Mod_DSEM</code>
+<code>has_dsem_walk</code>, <code>peel_dsem_years</code>,
+<code>peel_series_order</code>, <code>read_dsem_arrows</code>,
+<code>set_dsem_logdet_atomic</code>, <code>Setup_Mod_DSEM</code>
 </td>
 <td>
 <code>model_precision.R</code>, <code>setup_catchability.R</code>,
@@ -425,8 +426,8 @@ file.</p>
 </td>
 <td>
 <code>diag_retrospective.R</code>, <code>model_objective.R</code>,
-<code>setup_mapping.R</code>, <code>sim_dsem.R</code>,
-<code>sim_setup.R</code>
+<code>model_projection.R</code>, <code>setup_mapping.R</code>,
+<code>sim_dsem.R</code>, <code>sim_setup.R</code>
 </td>
 </tr>
 <tr class="odd">
@@ -538,11 +539,14 @@ file.</p>
 <code>do_stray_rate_mapping</code>, <code>get_rec_bias_ramp</code>,
 <code>read_init_devs_options</code>,
 <code>read_sim_init_devs_options</code>, <code>Setup_Mod_Rec</code>,
-<code>Setup_Sim_Rec</code>
+<code>setup_rec_pop_prop_devs</code>,
+<code>setup_rec_seas_prop_devs</code>, <code>Setup_Sim_Rec</code>,
+<code>setup_sim_rec_pop_prop_devs</code>,
+<code>setup_sim_rec_seas_prop_devs</code>
 </td>
 <td>
-<code>setup_checks.R</code>, <code>setup_mapping.R</code>,
-<code>utils_setup.R</code>
+<code>setup_catchability.R</code>, <code>setup_checks.R</code>,
+<code>setup_mapping.R</code>, <code>utils_setup.R</code>
 </td>
 <td>
 <code>model_objective.R</code>, <code>setup_dsem.R</code>,
@@ -705,14 +709,16 @@ file.</p>
 <td>
 <code>model_objective.R</code>,
 <code>model_population_dynamics.R</code>,
-<code>sim_biologicals.R</code>
+<code>model_projection.R</code>, <code>sim_biologicals.R</code>,
+<code>sim_fleet_devs.R</code>
 </td>
 </tr>
 <tr class="odd">
 <td><code>model_init_naa.R</code></td>
 <td><code>Get_Init_NAA</code></td>
 <td>
-<code>model_transition.R</code>, <code>utils_setup.R</code>
+<code>model_recruitment.R</code>, <code>model_transition.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td>
 <code>model_objective.R</code>, <code>sim_population.R</code>
@@ -770,11 +776,12 @@ file.</p>
 <td><code>model_lik_tags.R</code></td>
 <td>
 <code>eval_tag_osa</code>, <code>get_conv_tag_likelihoods</code>,
-<code>pack_tag_osa</code>, <code>tag_fam_of</code>,
-<code>tag_grid</code>
+<code>pack_tag_osa</code>, <code>pool_conv_tag_recap</code>,
+<code>tag_fam_of</code>, <code>tag_grid</code>
 </td>
 <td>
-<code>model_distributions.R</code>, <code>model_osa.R</code>
+<code>model_distributions.R</code>, <code>model_osa.R</code>,
+<code>projection_constraints.R</code>
 </td>
 <td>
 <code>diag_osa_residuals.R</code>,
@@ -804,9 +811,9 @@ file.</p>
 <code>model_obs_tagging.R</code>, <code>model_osa.R</code>,
 <code>model_population_dynamics.R</code>,
 <code>model_precision.R</code>, <code>model_priors_penalties.R</code>,
-<code>model_projection.R</code>, <code>model_selectivity.R</code>,
-<code>setup_dsem.R</code>, <code>setup_recruitment.R</code>,
-<code>utils_setup.R</code>
+<code>model_projection.R</code>, <code>model_recruitment.R</code>,
+<code>model_selectivity.R</code>, <code>setup_dsem.R</code>,
+<code>setup_recruitment.R</code>, <code>utils_setup.R</code>
 </td>
 <td></td>
 </tr>
@@ -830,7 +837,7 @@ file.</p>
 <code>get_tag_cohorts_at_liberty</code>, <code>get_tag_mort</code>,
 <code>get_tag_shed_group</code>,
 <code>get_tagging_observation_model</code>,
-<code>move_tag_cohorts</code>, <code>move_tag_vectors</code>,
+<code>move_tag_cohorts</code>, <code>move_tag_stack</code>,
 <code>release_conv_tag_attr</code>,
 <code>start_tag_cohort_season</code>
 </td>
@@ -866,6 +873,7 @@ file.</p>
 </td>
 <td>
 <code>model_biomass.R</code>, <code>model_growth.R</code>,
+<code>model_recruitment.R</code>, <code>model_selectivity.R</code>,
 <code>model_transition.R</code>
 </td>
 <td><code>model_objective.R</code></td>
@@ -882,8 +890,9 @@ file.</p>
 </td>
 <td>nothing</td>
 <td>
-<code>diag_osa_residuals.R</code>, <code>model_objective.R</code>,
-<code>model_priors_penalties.R</code>, <code>plot_dsem.R</code>,
+<code>diag_dsem.R</code>, <code>diag_osa_residuals.R</code>,
+<code>model_objective.R</code>, <code>model_priors_penalties.R</code>,
+<code>model_projection.R</code>, <code>plot_dsem.R</code>,
 <code>setup_dsem.R</code>, <code>sim_biologicals.R</code>,
 <code>sim_dsem.R</code>, <code>sim_naa_state.R</code>
 </td>
@@ -892,64 +901,93 @@ file.</p>
 <td><code>model_priors_penalties.R</code></td>
 <td>
 <code>ctmc_year_fractions</code>, <code>dev_own_mean</code>,
-<code>dev_share_weights</code>, <code>get_dev_pe_nLL</code>,
-<code>get_dmr_penalty</code>, <code>Get_Fdev_PE_loglik</code>,
-<code>get_init_devs_penalty</code>, <code>Get_move_PE_loglik</code>,
+<code>dev_share_weights</code>, <code>Get_annual_dev_PE_nLL</code>,
+<code>get_dev_pe_nLL</code>, <code>get_dmr_penalty</code>,
+<code>Get_Fdev_PE_loglik</code>, <code>get_init_devs_penalty</code>,
+<code>Get_move_PE_loglik</code>,
 <code>get_movement_dirichlet_prior</code>,
 <code>Get_NAA_state_penalty</code>, <code>get_natmort_prior</code>,
-<code>Get_PE_loglik</code>, <code>Get_q_dev_penalty</code>,
-<code>get_q_prior</code>, <code>get_r0_prior</code>,
-<code>get_rec_devs_penalty</code>, <code>get_rec_level_penalty</code>,
+<code>Get_PE_loglik</code>, <code>get_q_prior</code>,
+<code>get_r0_prior</code>, <code>get_rec_devs_penalty</code>,
+<code>get_rec_level_penalty</code>,
 <code>get_recruitment_penalty</code>,
 <code>get_recruitment_proportion_priors</code>,
 <code>get_selex_fixed_penalty</code>, <code>get_selex_prior</code>,
 <code>Get_Selex_Smoothness_Penalty</code>, <code>get_sr_penalty</code>,
 <code>get_steepness_prior</code>, <code>get_tagrep_prior</code>,
-<code>penalize_naa_age_year</code>, <code>sel_devs_by_unit</code>
+<code>penalize_naa_age_year</code>, <code>rec_dev_year_weights</code>,
+<code>sel_devs_by_unit</code>
 </td>
 <td>
 <code>model_distributions.R</code>, <code>model_precision.R</code>,
-<code>utils_math.R</code>
+<code>projection_constraints.R</code>, <code>utils_math.R</code>
 </td>
 <td>
-<code>model_objective.R</code>, <code>sim_population.R</code>,
-<code>sim_self_test.R</code>
+<code>model_objective.R</code>, <code>model_projection.R</code>,
+<code>sim_population.R</code>, <code>sim_self_test.R</code>
 </td>
 </tr>
 <tr class="even">
 <td><code>model_projection.R</code></td>
 <td>
-<code>avg_over_years</code>, <code>extended_proj_years</code>,
-<code>get_internal_projection</code>, <code>get_refpts_tape</code>,
+<code>average_proj_years</code>, <code>avg_over_years</code>,
+<code>extended_proj_years</code>, <code>get_internal_projection</code>,
+<code>get_proj_cohort_growth</code>,
+<code>get_proj_cohort_growth_year</code>,
+<code>get_proj_naa_devs</code>, <code>get_proj_rec_dev_center</code>,
+<code>get_proj_rec_devs</code>, <code>get_proj_sel_and_waa</code>,
+<code>get_proj_sel_at_age</code>, <code>get_refpts_tape</code>,
 <code>hcr_threshold</code>, <code>refine_refpt_log_F</code>,
-<code>repeat_proj_years</code>, <code>solve_refpt_tape</code>
+<code>solve_refpt_tape</code>
 </td>
 <td>
-<code>projection_constraints.R</code>,
-<code>projection.R</code>
+<code>model_growth.R</code>, <code>model_precision.R</code>,
+<code>model_priors_penalties.R</code>, <code>model_recruitment.R</code>,
+<code>model_selectivity.R</code>, <code>projection_constraints.R</code>,
+<code>projection.R</code>, <code>refpts_main.R</code>,
+<code>refpts_msy.R</code>, <code>setup_dsem.R</code>,
+<code>utils_math.R</code>
 </td>
-<td><code>model_objective.R</code></td>
+<td>
+<code>model_objective.R</code>, <code>model_recruitment.R</code>,
+<code>plot_figures_tables.R</code>, <code>projection.R</code>,
+<code>refpts_yield.R</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>model_recruitment.R</code></td>
 <td>
-<code>Get_Det_Recruitment</code>, <code>Get_SBPR_Table</code>
+<code>add_rec_prop_devs</code>, <code>avg_rec_seas_prop</code>,
+<code>Get_Det_Recruitment</code>, <code>Get_SBPR_Table</code>,
+<code>get_settle_scale</code>
 </td>
 <td>
-<code>model_biomass.R</code>, <code>model_transition.R</code>
+<code>model_biomass.R</code>, <code>model_projection.R</code>,
+<code>model_transition.R</code>
 </td>
 <td>
-<code>projection.R</code>, <code>sim_population.R</code>
+<code>model_init_naa.R</code>, <code>model_objective.R</code>,
+<code>model_population_dynamics.R</code>,
+<code>model_projection.R</code>, <code>plot_figures_tables.R</code>,
+<code>projection.R</code>, <code>refpts_main.R</code>,
+<code>refpts_msy.R</code>, <code>refpts_spr.R</code>,
+<code>refpts_yield.R</code>, <code>sim_closed_loop.R</code>,
+<code>sim_population.R</code>, <code>sim_setup.R</code>
 </td>
 </tr>
 <tr class="even">
 <td><code>model_selectivity.R</code></td>
 <td>
-<code>Get_Selex</code>, <code>Get_Selex_Array</code>,
-<code>sel_par_dev</code>
+<code>get_ret_at_age</code>, <code>Get_Selex</code>,
+<code>Get_Selex_Array</code>, <code>sel_par_dev</code>
 </td>
 <td>nothing</td>
-<td><code>model_objective.R</code></td>
+<td>
+<code>model_objective.R</code>,
+<code>model_population_dynamics.R</code>,
+<code>model_projection.R</code>, <code>sim_biologicals.R</code>,
+<code>sim_fleet_devs.R</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>model_transition.R</code></td>
@@ -967,8 +1005,9 @@ file.</p>
 <code>model_population_dynamics.R</code>,
 <code>model_recruitment.R</code>, <code>projection.R</code>,
 <code>refpts_main.R</code>, <code>refpts_msy.R</code>,
-<code>refpts_spr.R</code>, <code>sim_closed_loop.R</code>,
-<code>sim_observations.R</code>, <code>sim_population.R</code>
+<code>refpts_spr.R</code>, <code>refpts_yield.R</code>,
+<code>sim_closed_loop.R</code>, <code>sim_observations.R</code>,
+<code>sim_population.R</code>
 </td>
 </tr>
 </tbody>
@@ -1000,8 +1039,10 @@ file.</p>
 </td>
 <td><code>projection.R</code></td>
 <td>
-<code>model_obs_tagging.R</code>, <code>model_projection.R</code>,
-<code>projection.R</code>
+<code>model_lik_tags.R</code>, <code>model_obs_tagging.R</code>,
+<code>model_priors_penalties.R</code>, <code>model_projection.R</code>,
+<code>projection.R</code>, <code>refpts_main.R</code>,
+<code>refpts_msy.R</code>, <code>refpts_yield.R</code>
 </td>
 </tr>
 <tr class="even">
@@ -1011,11 +1052,13 @@ file.</p>
 <code>Do_Population_Projection</code>, <code>proj_catch_at_F</code>,
 <code>proj_target_catch</code>, <code>refine_proj_F_catch</code>,
 <code>run_proj_year</code>, <code>solve_log_catch_newton</code>,
-<code>solve_proj_F_catch</code>, <code>solve_proj_year_F</code>
+<code>solve_proj_F_catch</code>, <code>solve_proj_year_F</code>,
+<code>split_seas_fleet_F</code>
 </td>
 <td>
-<code>model_biomass.R</code>, <code>model_recruitment.R</code>,
-<code>model_transition.R</code>, <code>projection_constraints.R</code>,
+<code>model_biomass.R</code>, <code>model_projection.R</code>,
+<code>model_recruitment.R</code>, <code>model_transition.R</code>,
+<code>projection_constraints.R</code>, <code>refpts_main.R</code>,
 <code>sim_random_variates.R</code>, <code>utils_setup.R</code>
 </td>
 <td>
@@ -1028,15 +1071,18 @@ file.</p>
 <td><code>refpts_main.R</code></td>
 <td>
 <code>build_plus_group_T</code>, <code>check_msy_rec_model</code>,
-<code>Get_Reference_Points</code>, <code>optim_ref_pts</code>,
+<code>get_F_split</code>, <code>Get_Reference_Points</code>,
+<code>optim_ref_pts</code>, <code>search_log_F</code>,
 <code>solve_plus_group</code>
 </td>
 <td>
-<code>model_fit.R</code>, <code>model_transition.R</code>,
-<code>utils_setup.R</code>
+<code>model_fit.R</code>, <code>model_recruitment.R</code>,
+<code>model_transition.R</code>, <code>projection_constraints.R</code>,
+<code>refpts_msy.R</code>, <code>utils_setup.R</code>
 </td>
 <td>
-<code>plot_figures_tables.R</code>, <code>refpts_msy.R</code>,
+<code>model_projection.R</code>, <code>plot_figures_tables.R</code>,
+<code>projection.R</code>, <code>refpts_msy.R</code>,
 <code>refpts_spr.R</code>, <code>setup_projection.R</code>,
 <code>sim_closed_loop.R</code>
 </td>
@@ -1045,19 +1091,25 @@ file.</p>
 <td><code>refpts_msy.R</code></td>
 <td>
 <code>equil_rec_phi</code>, <code>equil_rec_ssb</code>,
-<code>equil_rec_ssb_deriv</code>, <code>global_Fmsy</code>,
-<code>global_Fmsy_quantities</code>, <code>local_Fmsy_multipop</code>,
+<code>equil_rec_ssb_deriv</code>, <code>get_curve_SB0</code>,
+<code>global_Fmsy</code>, <code>global_Fmsy_quantities</code>,
+<code>local_Fmsy_multipop</code>,
 <code>local_Fmsy_multipop_quantities</code>,
 <code>local_Fmsy_sglpop</code>,
 <code>local_Fmsy_sglpop_quantities</code>,
 <code>single_region_Fmsy</code>,
-<code>single_region_Fmsy_quantities</code>
+<code>single_region_Fmsy_quantities</code>,
+<code>solve_equil_rec</code>
 </td>
 <td>
-<code>model_biomass.R</code>, <code>model_transition.R</code>,
-<code>refpts_main.R</code>, <code>utils_setup.R</code>
+<code>model_biomass.R</code>, <code>model_recruitment.R</code>,
+<code>model_transition.R</code>, <code>projection_constraints.R</code>,
+<code>refpts_main.R</code>, <code>refpts_yield.R</code>,
+<code>utils_setup.R</code>
 </td>
-<td></td>
+<td>
+<code>model_projection.R</code>, <code>refpts_main.R</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>refpts_spr.R</code></td>
@@ -1067,8 +1119,9 @@ file.</p>
 <code>single_region_SPR_quantities</code>
 </td>
 <td>
-<code>model_biomass.R</code>, <code>model_transition.R</code>,
-<code>refpts_main.R</code>, <code>utils_setup.R</code>
+<code>model_biomass.R</code>, <code>model_recruitment.R</code>,
+<code>model_transition.R</code>, <code>refpts_main.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td></td>
 </tr>
@@ -1081,6 +1134,16 @@ file.</p>
 </td>
 <td>nothing</td>
 <td></td>
+</tr>
+<tr class="odd">
+<td><code>refpts_yield.R</code></td>
+<td><code>get_equilibrium_landings</code></td>
+<td>
+<code>model_projection.R</code>, <code>model_recruitment.R</code>,
+<code>model_transition.R</code>,
+<code>projection_constraints.R</code>
+</td>
+<td><code>refpts_msy.R</code></td>
 </tr>
 </tbody>
 </table>
@@ -1116,13 +1179,14 @@ file.</p>
 </td>
 <td>
 <code>model_growth.R</code>, <code>model_precision.R</code>,
-<code>sim_naa_state.R</code>, <code>utils_math.R</code>,
-<code>utils_setup.R</code>
+<code>model_selectivity.R</code>, <code>sim_naa_state.R</code>,
+<code>utils_math.R</code>, <code>utils_setup.R</code>
 </td>
 <td>
-<code>sim_closed_loop.R</code>, <code>sim_dsem.R</code>,
-<code>sim_fleet_devs.R</code>, <code>sim_population.R</code>,
-<code>sim_self_test.R</code>, <code>sim_setup.R</code>
+<code>plot_figures_tables.R</code>, <code>sim_closed_loop.R</code>,
+<code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
+<code>sim_population.R</code>, <code>sim_self_test.R</code>,
+<code>sim_setup.R</code>
 </td>
 </tr>
 <tr class="even">
@@ -1147,14 +1211,15 @@ file.</p>
 <code>om_season_catch</code>, <code>solve_om_season_F</code>
 </td>
 <td>
-<code>model_transition.R</code>, <code>projection.R</code>,
-<code>refpts_main.R</code>, <code>setup_biologicals.R</code>,
-<code>setup_dimensions.R</code>, <code>setup_recruitment.R</code>,
-<code>setup_sim_containers.R</code>, <code>setup_sim_fleets.R</code>,
-<code>setup_tagging.R</code>, <code>sim_biologicals.R</code>,
-<code>sim_catchability.R</code>, <code>sim_dsem.R</code>,
-<code>sim_fleet_devs.R</code>, <code>sim_naa_state.R</code>,
-<code>sim_population.R</code>, <code>sim_self_test.R</code>,
+<code>model_recruitment.R</code>, <code>model_transition.R</code>,
+<code>projection.R</code>, <code>refpts_main.R</code>,
+<code>setup_biologicals.R</code>, <code>setup_dimensions.R</code>,
+<code>setup_recruitment.R</code>, <code>setup_sim_containers.R</code>,
+<code>setup_sim_fleets.R</code>, <code>setup_tagging.R</code>,
+<code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
+<code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
+<code>sim_naa_state.R</code>, <code>sim_population.R</code>,
+<code>sim_self_test.R</code>, <code>sim_setup.R</code>,
 <code>utils_math.R</code>, <code>utils_postfit.R</code>,
 <code>utils_setup.R</code>
 </td>
@@ -1188,6 +1253,7 @@ file.</p>
 <code>sim_selex_args</code>
 </td>
 <td>
+<code>model_growth.R</code>, <code>model_selectivity.R</code>,
 <code>sim_biologicals.R</code>, <code>utils_math.R</code>
 </td>
 <td>
@@ -1226,8 +1292,8 @@ file.</p>
 <code>predict_sim_fish_iss_fmort</code>,
 <code>redraw_year_total_comps</code>, <code>release_conv_tags</code>,
 <code>resolve_idx_factor</code>, <code>seas_agg_season</code>,
-<code>sim_at_age_cell</code>, <code>simulate_caal</code>,
-<code>simulate_comps</code>,
+<code>sim_at_age_cell</code>, <code>sim_discard_waa</code>,
+<code>simulate_caal</code>, <code>simulate_comps</code>,
 <code>simulate_conv_tag_fish_recaptures</code>,
 <code>store_at_age_cell</code>, <code>year_discard_total</code>
 </td>
@@ -1248,9 +1314,10 @@ file.</p>
 <code>apply_pop_dy</code>, <code>compute_biom_y_sim</code>,
 <code>draw_sim_rec_devs</code>,
 <code>generate_initial_age_structure</code>,
-<code>generate_recruitment</code>, <code>init_devs_past_fit</code>,
-<code>rec_devs_past_fit</code>, <code>run_annual_cycle</code>,
-<code>sim_det_recruitment</code>, <code>Simulate_Pop_Static</code>
+<code>generate_recruitment</code>, <code>get_fit_rec_devs_draws</code>,
+<code>init_devs_past_fit</code>, <code>rec_devs_past_fit</code>,
+<code>run_annual_cycle</code>, <code>sim_det_recruitment</code>,
+<code>Simulate_Pop_Static</code>
 </td>
 <td>
 <code>model_biomass.R</code>, <code>model_init_naa.R</code>,
@@ -1295,22 +1362,31 @@ file.</p>
 <code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
 <code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
 <code>sim_naa_state.R</code>, <code>sim_population.R</code>,
-<code>utils_math.R</code>, <code>utils_postfit.R</code>,
-<code>utils_setup.R</code>
+<code>sim_setup.R</code>, <code>utils_math.R</code>,
+<code>utils_postfit.R</code>, <code>utils_setup.R</code>
 </td>
 <td><code>sim_closed_loop.R</code></td>
 </tr>
 <tr class="odd">
 <td><code>sim_setup.R</code></td>
 <td>
-<code>draw_sim_normals</code>, <code>Setup_sim_env</code>
+<code>draw_sim_normals</code>,
+<code>draw_sim_rec_pop_prop_devs</code>,
+<code>draw_sim_rec_seas_prop_devs</code>,
+<code>get_rec_prop_model_name</code>, <code>get_sim_rec_pop_prop</code>,
+<code>get_sim_rec_pop_scale</code>, <code>get_sim_rec_seas_prop</code>,
+<code>Setup_sim_env</code>
 </td>
 <td>
-<code>setup_dsem.R</code>, <code>sim_biologicals.R</code>,
-<code>sim_catchability.R</code>, <code>sim_dsem.R</code>,
-<code>sim_fleet_devs.R</code>, <code>sim_observations.R</code>
+<code>model_recruitment.R</code>, <code>setup_dsem.R</code>,
+<code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
+<code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
+<code>sim_observations.R</code>, <code>utils_setup.R</code>
 </td>
-<td><code>sim_population.R</code></td>
+<td>
+<code>sim_closed_loop.R</code>, <code>sim_population.R</code>,
+<code>sim_self_test.R</code>
+</td>
 </tr>
 </tbody>
 </table>
@@ -1333,6 +1409,15 @@ file.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td><code>diag_dsem.R</code></td>
+<td>
+<code>dsem_estimates</code>, <code>dsem_total_effect</code>,
+<code>get_dsem_total_effect</code>
+</td>
+<td><code>model_precision.R</code></td>
+<td></td>
+</tr>
+<tr class="even">
 <td><code>diag_fits.R</code></td>
 <td>
 <code>get_caal_fits</code>, <code>get_caal_prop</code>,
@@ -1344,7 +1429,7 @@ file.</p>
 <code>diag_francis.R</code>, <code>plot_figures_tables.R</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>diag_francis.R</code></td>
 <td>
 <code>do_francis_reweighting</code>,
@@ -1356,7 +1441,7 @@ file.</p>
 </td>
 <td><code>diag_retrospective.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>diag_jitter.R</code></td>
 <td>
 <code>do_jitter</code>, <code>jitter_start_values</code>
@@ -1366,7 +1451,7 @@ file.</p>
 </td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>diag_likelihood_profile.R</code></td>
 <td>
 <code>build_profile_map</code>, <code>check_analytic_q</code>,
@@ -1379,7 +1464,7 @@ file.</p>
 </td>
 <td></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>diag_osa_residuals.R</code></td>
 <td>
 <code>comp_osa_field_map</code>, <code>get_osa</code>,
@@ -1398,7 +1483,7 @@ file.</p>
 </td>
 <td><code>utils_s3_methods.R</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>diag_retrospective.R</code></td>
 <td>
 <code>do_retrospective</code>,
@@ -1412,7 +1497,7 @@ file.</p>
 </td>
 <td><code>plot_figures_tables.R</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>diag_runs_test.R</code></td>
 <td><code>do_runs_test</code></td>
 <td>nothing</td>
@@ -1456,8 +1541,10 @@ file.</p>
 </td>
 <td>
 <code>diag_fits.R</code>, <code>diag_retrospective.R</code>,
-<code>model_lik_at_age.R</code>, <code>projection.R</code>,
-<code>refpts_main.R</code>, <code>utils_setup.R</code>
+<code>model_lik_at_age.R</code>, <code>model_projection.R</code>,
+<code>model_recruitment.R</code>, <code>projection.R</code>,
+<code>refpts_main.R</code>, <code>sim_biologicals.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td><code>utils_s3_methods.R</code></td>
 </tr>
@@ -1500,7 +1587,8 @@ file.</p>
 <td>
 <code>model_distributions.R</code>, <code>model_lik_at_age.R</code>,
 <code>model_lik_comps.R</code>, <code>model_movement.R</code>,
-<code>model_priors_penalties.R</code>, <code>model_transition.R</code>,
+<code>model_priors_penalties.R</code>, <code>model_projection.R</code>,
+<code>model_transition.R</code>,
 <code>setup_fishery_selectivity.R</code>,
 <code>setup_survey_selectivity.R</code>, <code>sim_biologicals.R</code>,
 <code>sim_closed_loop.R</code>, <code>sim_fleet_devs.R</code>,
@@ -1559,7 +1647,8 @@ file.</p>
 <code>expand_fleet_ageing_error</code>,
 <code>expand_natmort_seasons</code>, <code>extend_years</code>,
 <code>fill_optional_modules</code>, <code>fleet_ageing_error</code>,
-<code>fleet_bins_or_null</code>, <code>len_bin_labels</code>,
+<code>fleet_bins_or_null</code>, <code>keep_tag_cohorts</code>,
+<code>keep_tag_cohorts_peel</code>, <code>len_bin_labels</code>,
 <code>maintain_backwards_compatibility</code>,
 <code>obs_bin_count</code>, <code>obs_len_bins</code>,
 <code>parse_bin_subset</code>, <code>parse_comp_bins</code>,
@@ -1569,11 +1658,11 @@ file.</p>
 <code>setup_dbnrml_raw</code>, <code>setup_dbnrml_startbin</code>,
 <code>setup_sel_bin_devs</code>, <code>setup_sel_devs_form</code>,
 <code>setup_sel_mean_std</code>, <code>setup_sel_norm_bins</code>,
-<code>setup_sel_sex_offset</code>, <code>setup_sel_zero_bins</code>,
-<code>sim_at_age_corr_setup</code>, <code>store_idx_sigma</code>,
-<code>store_seas_agg_slot</code>, <code>truncate_years</code>,
-<code>unused_at_age_on_obs_ages</code>, <code>use_starting_value</code>,
-<code>validate_selex_penalty</code>,
+<code>setup_sel_sex_offset</code>, <code>setup_sel_zero_ages</code>,
+<code>setup_sel_zero_bins</code>, <code>sim_at_age_corr_setup</code>,
+<code>store_idx_sigma</code>, <code>store_seas_agg_slot</code>,
+<code>truncate_years</code>, <code>unused_at_age_on_obs_ages</code>,
+<code>use_starting_value</code>, <code>validate_selex_penalty</code>,
 <code>validate_selex_prior_types</code>
 </td>
 <td>
@@ -1599,7 +1688,7 @@ file.</p>
 <code>setup_weighting.R</code>, <code>sim_biologicals.R</code>,
 <code>sim_closed_loop.R</code>, <code>sim_dsem.R</code>,
 <code>sim_naa_state.R</code>, <code>sim_observations.R</code>,
-<code>sim_self_test.R</code>
+<code>sim_self_test.R</code>, <code>sim_setup.R</code>
 </td>
 </tr>
 <tr class="odd">
@@ -1683,7 +1772,8 @@ SPoRC_rtmb()                                                [model_objective.R]
             regardless rather than special-casing age-based gears out
   -&gt; (both) growth_selected_waa_year()                        [model_growth.R]
        called from the objective's mortality_year step, once per year, only for
-       fleets flagged fish_waa_selected / srv_waa_selected
+       fleets flagged fish_waa_selected / srv_waa_selected, and once more for the
+       weight of the discarded fish when a fleet also retains at length
   -&gt; ### Growth (Process Error): Get_PE_loglik()          [model_priors_penalties.R]
        penalizes ln_growth_devs and ln_growth_semipar_devs under the process
        they are supposed to follow, the same function selectivity uses</code></pre>
@@ -1965,7 +2055,7 @@ changes.</p>
 <tbody>
 <tr class="odd">
 <td>Bridges and refits</td>
-<td>22</td>
+<td>23</td>
 <td>Bridges that evaluate a case study at the original assessment’s
 estimate, and refits compared with an earlier fit</td>
 </tr>
@@ -1983,23 +2073,23 @@ estimation model</td>
 </tr>
 <tr class="even">
 <td>Closed loop</td>
-<td>9</td>
+<td>10</td>
 <td>Conditioning closed loop simulations on a fitted model and running
 them</td>
 </tr>
 <tr class="odd">
 <td>Reference points</td>
-<td>25</td>
+<td>28</td>
 <td>SPR and MSY solvers, one file per spatial structure</td>
 </tr>
 <tr class="even">
 <td>Projections</td>
-<td>17</td>
+<td>21</td>
 <td>Forward projection off a fitted model</td>
 </tr>
 <tr class="odd">
 <td>Diagnostics</td>
-<td>26</td>
+<td>27</td>
 <td>Post fit diagnostics: retrospectives, OSA residuals, profiles,
 jitter and runs tests</td>
 </tr>
@@ -2013,7 +2103,7 @@ jitter and runs tests</td>
 </tr>
 <tr class="odd">
 <td>dsem</td>
-<td>25</td>
+<td>27</td>
 <td>Dynamic structural equation models for the process deviations</td>
 </tr>
 <tr class="even">
@@ -2035,14 +2125,14 @@ replaced dependencies stay in step with the code</td>
 </tr>
 <tr class="odd">
 <td>Model components and whole-model checks</td>
-<td>114</td>
+<td>125</td>
 <td>One objective function module each (selectivity, movement,
 transition, observation models, likelihoods, distributions), and checks
 across the whole objective</td>
 </tr>
 </tbody>
 </table>
-<p>That is 360 test files in total.</p>
+<p>That is 383 test files in total.</p>
 <p>Two groups of tests should be noted. The
 <code>test-regression_*</code> files compare whole models with known
 answers (the bridges with the original assessment at its own estimates,

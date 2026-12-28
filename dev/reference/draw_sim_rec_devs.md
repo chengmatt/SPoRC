@@ -37,8 +37,9 @@ draw_sim_rec_devs(y, sim, sim_env)
 
 ## Details
 
-- Deviations are shared as in
-  [`generate_initial_age_structure`](https://chengmatt.github.io/SPoRC/dev/reference/generate_initial_age_structure.md),
+- Every region of every population draws its own deviation, unless a fit
+  shares them (see
+  [`get_fit_rec_devs_draws`](https://chengmatt.github.io/SPoRC/dev/reference/get_fit_rec_devs_draws.md)),
   and populations with `R0 = 0` get zero deviations
 
 - `RecDevs_model` sets the mean of the draw: zero for iid, the previous

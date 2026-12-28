@@ -117,7 +117,7 @@ get_conv_tag_likelihoods(
 
 - addtotag:
 
-  Small constant added so that zeros can be fit.
+  Small constant added so that zeros can be fit. Can be `0`.
 
 - ln_conv_fish_tag_theta:
 
@@ -135,3 +135,21 @@ get_conv_tag_likelihoods(
 ## Value
 
 Updated `conv_fish_tag_nLL`.
+
+## Details
+
+A small constant (`addtotag`) is added to the predicted recaptures, and
+to the observed recaptures and the tags released where there are any, so
+a count of zero stays zero. A count of zero adds its predicted
+recaptures under the Poisson (`0`) and `theta * log(1 + mu / theta)`
+under the negative binomial (`1`). Under the multinomial and
+Dirichlet-multinomial (`2` to `5`), a count of zero is fit through the
+predicted proportions, which are taken over every cell, and its own term
+is zero. A cohort with no tags released adds nothing under `2` and `4`,
+and an event with no recaptures adds nothing under `3` and `5`.
+
+A cell with no recaptures where the model predicts exactly zero gets no
+constant and adds nothing (e.g., an age a tag cohort cannot be yet). A
+recapture where the model predicts none is fit through the constant.
+With `addtotag = 0` it has a likelihood of zero, so the function stops
+and names the tag cohort.

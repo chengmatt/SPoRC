@@ -10,7 +10,7 @@ recruitment series rather than dictating it (as in several AFSC models).
 ## Usage
 
 ``` r
-get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL)
+get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL, rec_dev_id = NULL)
 ```
 
 ## Arguments
@@ -31,6 +31,12 @@ get_sr_penalty(Rec, SR_pred, sigma, yrs = NULL)
 - yrs:
 
   Years penalized (default = `NULL`, all years).
+
+- rec_dev_id:
+
+  Which recruitment deviation each population, region and year has (see
+  `rec_dev_year_weights`), so a shared deviation is penalized once
+  (default = `NULL`, none are shared).
 
 ## Value
 

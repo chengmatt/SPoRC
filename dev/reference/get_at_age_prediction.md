@@ -23,10 +23,12 @@ get_at_age_prediction(source, arrays, p_idx, r_idx, s_idx, y, seas, a, f)
 - arrays:
 
   Named list of the model arrays used: `CAA`, `DAA`, `SrvIAA`,
-  `WAA_fish`, `dmr`, `catch_units` and `discard_units`. The index arrays
-  already include the fleet's selectivity, timing and movement. A fleet
-  fit age by age uses the `"nonparfree"` selectivity form, so its
-  selectivity gives both the shape and height of catchability at age.
+  `WAA_fish`, `WAA_disc` (weight at age of the discarded fish,
+  `WAA_fish` when it is not given), `dmr`, `catch_units` and
+  `discard_units`. The index arrays already include the fleet's
+  selectivity, timing and movement. A fleet fit age by age uses the
+  `"nonparfree"` selectivity form, so its selectivity gives both the
+  shape and height of catchability at age.
 
 - p_idx, r_idx, s_idx:
 

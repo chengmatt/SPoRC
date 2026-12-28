@@ -42,7 +42,8 @@ Get_Growth(
   growth_cohort_styr = 1,
   years_eval = NULL,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 )
 ```
 
@@ -136,7 +137,8 @@ Get_Growth(
 
   Time-varying deviations
   `[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]` (default =
-  `NULL`, none).
+  `NULL`, none). Years past `n_yrs` are not used, e.g., the projected
+  years under cohort growth.
 
 - growth_tv_model:
 
@@ -180,6 +182,11 @@ Get_Growth(
   Process error structure of those deviations (default = `0`, none).
   Only whether it is nonzero is used here, since the penalty is in the
   objective.
+
+- growth_settle_time:
+
+  Years from the start of the year to when each population starts
+  growing `[n_pop]` (default = `NULL`, all zero).
 
 ## Value
 

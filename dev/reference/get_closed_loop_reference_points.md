@@ -134,6 +134,13 @@ A list with:
   Unfished population-level biological reference points
   `[n_pop x n_regions x n_proj_yrs]`.
 
+- `F_split`:
+
+  Share of each region's F by season and fleet, for the `F_split` of
+  [`Do_Population_Projection`](https://chengmatt.github.io/SPoRC/dev/reference/Do_Population_Projection.md),
+  which needs it after a year in which a region was closed
+  `[n_regions x n_seas x n_fish_fleets]`.
+
 ## See also
 
 Other Closed Loop Simulations:

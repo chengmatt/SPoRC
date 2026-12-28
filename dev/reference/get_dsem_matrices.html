@@ -3,11 +3,15 @@
 innovation covariance \(V = \Gamma^{T}\Gamma\), where sd lines fill the diagonal of
 \(\Gamma\) and covariance lines fill the off-diagonal. The cells are found once in
 get_dsem_cells, so this function only writes the values. A moderated arrow
-takes its coefficient in each year from the moderating series in x_grid."><meta property="og:description" content="Fills \(I - B\), where each path arrow puts its coefficient in \(B\), and the
+takes its coefficient in each year from the moderating series in x_grid. The
+matrices are those of Thorson et al. (2024), as built by make_matrices in the
+dsem package."><meta property="og:description" content="Fills \(I - B\), where each path arrow puts its coefficient in \(B\), and the
 innovation covariance \(V = \Gamma^{T}\Gamma\), where sd lines fill the diagonal of
 \(\Gamma\) and covariance lines fill the off-diagonal. The cells are found once in
 get_dsem_cells, so this function only writes the values. A moderated arrow
-takes its coefficient in each year from the moderating series in x_grid."><meta name="robots" content="noindex"></head><body>
+takes its coefficient in each year from the moderating series in x_grid. The
+matrices are those of Thorson et al. (2024), as built by make_matrices in the
+dsem package."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -68,7 +72,9 @@ takes its coefficient in each year from the moderating series in x_grid."><meta 
 innovation covariance \(V = \Gamma^{T}\Gamma\), where sd lines fill the diagonal of
 \(\Gamma\) and covariance lines fill the off-diagonal. The cells are found once in
 <code><a href="get_dsem_cells.html">get_dsem_cells</a></code>, so this function only writes the values. A moderated arrow
-takes its coefficient in each year from the moderating series in <code>x_grid</code>.</p>
+takes its coefficient in each year from the moderating series in <code>x_grid</code>. The
+matrices are those of Thorson et al. (2024), as built by <code>make_matrices</code> in the
+<code>dsem</code> package.</p>
     </div>
 
     <div class="section level2">
@@ -124,6 +130,15 @@ takes its coefficient in each year from the moderating series in <code>x_grid</c
   \(V^{-1}\), or <code>NULL</code> when not asked for), <code>V</code> (sparse, only when asked for
   and a covariance line is present) and <code>sd_cell</code> (the innovation sd of each cell, or
   <code>NULL</code> when a covariance line is present).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+  Dynamic structural equation models synthesize ecosystem dynamics constrained by
+  ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+  <a href="https://doi.org/10.1111/2041-210X.14289" class="external-link">doi:10.1111/2041-210X.14289</a></p>
+<p>Thorson, J. T. dsem: Dynamic structural equation models. R package.
+  <a href="https://james-thorson-noaa.github.io/dsem/" class="external-link">https://james-thorson-noaa.github.io/dsem/</a></p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

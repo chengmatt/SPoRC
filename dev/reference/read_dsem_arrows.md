@@ -1,7 +1,8 @@
 # Read dsem arrow and lag notation
 
 Reads arrow lines into the paths, sds and covariances of a dynamic
-structural equation model (dsem), one arrow per line.
+structural equation model (dsem), one arrow per line. The notation is
+that of the `dsem` package (Thorson et al. 2024).
 
 ## Usage
 
@@ -112,3 +113,14 @@ is one shared parameter, and a name that is a series makes the arrow
 moderated by that series. A series with no sd line is given an estimated
 one. Note that a negative lag reads `from` in a later year, so it is
 meant for axes that are not time, such as ages or length bins.
+
+## References
+
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+Dynamic structural equation models synthesize ecosystem dynamics
+constrained by ecological mechanisms. Methods in Ecology and Evolution,
+15: 744-755.
+[doi:10.1111/2041-210X.14289](https://doi.org/10.1111/2041-210X.14289)
+
+Thorson, J. T. dsem: Dynamic structural equation models. R package.
+<https://james-thorson-noaa.github.io/dsem/>

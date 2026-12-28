@@ -997,17 +997,23 @@ Setup_Sim_Fishing(
 
   Fishery selectivity at length
   `[n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims]`
-  (default = `NULL`). Required when any `FishLenComps_sel = "length"`.
+  (default = `NULL`). Required when any `FishLenComps_sel = "length"`,
+  and when
+  [`Setup_Sim_Fleet_Devs`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fleet_Devs.md)
+  redraws the selectivity or retention of a fishery that selects and
+  retains at length.
 
 - ret_sel_l_input:
 
   Retention at length, dimensioned as `fish_sel_l_input` (default =
-  `NULL`, retention stays at age). Only read under
-  `FishLenComps_sel = "length"`.
+  `NULL`, retention stays at age). Read under
+  `FishLenComps_sel = "length"` and when either curve is redrawn, as
+  above.
 
 - ret_sel_input:
 
-  Retention at age
+  Retention at age, the share retained of the fish the fleet selects at
+  each age
   `[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x n_sims]`
   (default = `1`).
 

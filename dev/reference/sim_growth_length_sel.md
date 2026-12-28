@@ -27,4 +27,5 @@ sim_growth_length_sel(data, rep, n_sim_yrs)
 ## Value
 
 List with the three selectivity type indicators, the selected weight
-indicators and the fishery, retention and survey selectivity at length.
+indicators, the ages the fishery and survey do not select (`NULL` for
+none) and the fishery, retention and survey selectivity at length.

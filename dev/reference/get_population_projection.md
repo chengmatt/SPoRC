@@ -69,7 +69,10 @@ get_population_projection(
   ln_NAA = NULL,
   naa_re_ages = NULL,
   naa_re_yrs = NULL,
-  naa_re_seas = NULL
+  naa_re_seas = NULL,
+  naa_re_where = NULL,
+  rec_settle_frac = NULL,
+  rec_pop_scale = NULL
 )
 ```
 
@@ -256,6 +259,23 @@ get_population_projection(
 
   Ages, years and seasons where the state is turned on (default =
   `NULL`).
+
+- naa_re_where:
+
+  Whether the state is turned on in each population and region (`0` or
+  `1`) `[n_pop x n_regions]` (default = `NULL`, everywhere).
+
+- rec_settle_frac:
+
+  Fraction of each season elapsed when its recruits settle
+  `[n_pop x n_seas]` (default = `NULL`, the start of the season). See
+  [`get_settle_scale`](https://chengmatt.github.io/SPoRC/dev/reference/get_settle_scale.md).
+
+- rec_pop_scale:
+
+  Each population's proportion of the recruits by year, relative to that
+  without deviations `[n_pop x n_yrs]` (default = `NULL`, the same in
+  every year).
 
 ## Value
 

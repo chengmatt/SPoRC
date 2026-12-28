@@ -81,7 +81,11 @@ and the beta prior on stray rates, which all go into <code>rec_prop_nLL</code>.<
 <span>  prior_jacobian <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  rec_region_jacobian_props <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  rec_seas_jacobian_props <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  stray_jacobian_rows <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  stray_jacobian_rows <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  use_rec_pop_prop_prior <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  rec_pop_prop_prior <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_pop_prop <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  rec_pop_jacobian_props <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -163,10 +167,25 @@ seasons in the prior (default = <code>NULL</code>).</p></dd>
 <code>1</code>), so it is added once per estimated parameter (default = <code>NULL</code>, every
 row).</p></dd>
 
+
+<dt id="arg-use-rec-pop-prop-prior-rec-pop-prop-prior">use_rec_pop_prop_prior, rec_pop_prop_prior<a class="anchor" aria-label="anchor" href="#arg-use-rec-pop-prop-prior-rec-pop-prop-prior"></a></dt>
+<dd><p>Whether the proportions of the recruits by
+population have a Dirichlet prior (<code>0</code> or <code>1</code>), and its concentration by
+population <code>[n_pop]</code> (default = <code>0</code> and <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-rec-pop-prop">rec_pop_prop<a class="anchor" aria-label="anchor" href="#arg-rec-pop-prop"></a></dt>
+<dd><p>Proportion of the recruits in each population <code>[n_pop]</code>.</p></dd>
+
+
+<dt id="arg-rec-pop-jacobian-props">rec_pop_jacobian_props<a class="anchor" aria-label="anchor" href="#arg-rec-pop-jacobian-props"></a></dt>
+<dd><p>Which of those proportions have an estimated logit, for the
+Jacobian (default = <code>NULL</code>, all but the first).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Negative log likelihood, summed over the three priors.</p>
+    <p>Negative log likelihood, summed over the four priors.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

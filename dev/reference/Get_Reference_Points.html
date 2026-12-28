@@ -154,9 +154,9 @@ supplied, e.g., to include the terminal year or skip years.</p></dd>
     movement</p></li>
 <li><p><code>"global_SPR"</code>: One \(F_{SPR_x}\) shared across regions, with movement</p></li>
 <li><p><code>"global_MSY"</code>: One \(F_{MSY}\) shared across regions, with movement
-    (single population models only)</p></li>
+    and density dependence over all regions (single population models only)</p></li>
 <li><p><code>"local_MSY"</code>: Region-specific \(F_{MSY}\) values that jointly maximize
-    total yield, with movement</p></li>
+    total yield, with movement and density dependence within each region</p></li>
 </ul><p>The names <code>"BH_MSY"</code>, <code>"independent_BH_MSY"</code>, <code>"global_BH_MSY"</code> and
 <code>"local_BH_MSY"</code> are deprecated, but are accepted with a warning.</p></dd>
 
@@ -169,8 +169,9 @@ weight-at-age, maturity, stray rates and movement are averaged over
 
 <dt id="arg-local-bh-msy-newton-steps">local_bh_msy_newton_steps<a class="anchor" aria-label="anchor" href="#arg-local-bh-msy-newton-steps"></a></dt>
 <dd><p>Number of Newton steps used to solve equilibrium
-recruitment by origin region under <code>what = "local_MSY"</code> (default = <code>6</code>).
-Increase this if a convergence warning is given.</p></dd>
+recruitment by origin region under <code>what = "local_MSY"</code>, and by population under
+<code>"MSY"</code> and <code>"independent_MSY"</code> (default = <code>6</code>). Increase this if a
+convergence warning is given.</p></dd>
 
 
 <dt id="arg-is-discard-fleet">is_discard_fleet<a class="anchor" aria-label="anchor" href="#arg-is-discard-fleet"></a></dt>
@@ -205,6 +206,10 @@ one fleet must be <code>0</code>.</p></dd>
 <dd><p>Mean recruitment over the averaged years
       <code>[n_pop x n_regions]</code>.</p></dd>
 
+    <dt><code>F_split</code></dt>
+<dd><p>Share of each region's F by season and fleet in the last year the
+      region was fished <code>[n_regions x n_seas x n_fish_fleets]</code>.</p></dd>
+
     <dt><code>obj</code></dt>
 <dd><p>Optimized reference point model (see <code><a href="optim_ref_pts.html">optim_ref_pts</a></code>),
       or a list of these by region under the independent methods.</p></dd>
@@ -212,7 +217,27 @@ one fleet must be <code>0</code>.</p></dd>
 
 </dl><p>Under the SPR methods, the biomass reference points are spawning biomass per recruit
   multiplied by <code>mean_rec</code>, while under the MSY methods they are multiplied by
-  equilibrium recruitment (or <code>R0</code> for the unfished values).</p>
+  equilibrium recruitment on the fitted curve, fished or unfished.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The curve keeps the unfished spawning biomass per recruit that steepness and <code>R0</code>
+were estimated with, which is that of <code>SR_ref_yr</code> in <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>.
+Weight, maturity, natural mortality and movement of the last <code>n_avg_yrs</code> years only
+move the stock along the curve, fished or not (Miller and Brooks 2021).</p>
+<p>MSY is the landed catch of every sex, weighed with each fishery fleet's weight-at-age
+(<code>WAA_fish</code>, or <code>WAA</code> where <code>data</code> has none). Spawning biomass is that of
+females at spawning weights.</p>
+<p>F is split among seasons and fleets as in the terminal year, or in the last year a region
+was fished (as is discard mortality). A region that was never fished is left unfished by
+<code>"global_SPR"</code> and <code>"global_MSY"</code>, with an F reference point of zero, and stops
+the other methods. Where yield still rises with F at <code>100</code>, or the SPR target is not
+reached by then, F is set to <code>100</code> with a warning.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Miller TJ, Brooks EN (2021). Steepness is a slippery slope. Fish and
+  Fisheries 22, 634-645.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

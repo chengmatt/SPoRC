@@ -350,9 +350,9 @@ years)</td>
 <td>Value specifying the recruitment density dependence (only used when
 there is a stock-recruitment relationship). 0 == local density
 dependence (region-specific SSB drives regional recruitment), 1 ==
-global density dependence (summed SSB across regions drives
-recruitment), 999 == no density-dependent stock-recruitment form is
-used</td>
+global density dependence (summed SSB across regions drives recruitment,
+and across populations when n_pop &gt; 1), 999 == no density-dependent
+stock-recruitment form is used</td>
 </tr>
 <tr class="odd">
 <td>rec_region_prop_spec</td>
@@ -420,29 +420,69 @@ proportions are fixed (1) or estimated (0)</td>
 </tr>
 <tr class="odd">
 <td>fixed_rec_seas_prop</td>
-<td>Array dimensioned by n_pop, n_seas specifying fixed seasonal
-recruitment proportions when use_fixed_rec_seas_prop = 1. Ignored
-otherwise</td>
+<td>Array dimensioned by n_pop, n_seas (or n_pop, n_years, n_seas when
+given by year) specifying fixed seasonal recruitment proportions when
+use_fixed_rec_seas_prop = 1. Ignored otherwise</td>
 </tr>
 <tr class="even">
+<td>rec_seas_prop_model</td>
+<td>Integer specifying the process for yearly deviations of the seasonal
+recruitment proportions. 1: None (default), 2: iid, 3: Random walk, 4:
+AR1</td>
+</tr>
+<tr class="odd">
+<td>map_rec_seas_prop_devs</td>
+<td>Array dimensioned by n_pop, n_years, n_seas - 1 with the map of
+rec_seas_prop_devs, which its penalty reads. Only present when
+rec_seas_prop_model &gt; 1</td>
+</tr>
+<tr class="even">
+<td>rec_settle_frac</td>
+<td>Array dimensioned by n_pop, n_seas specifying the fraction of each
+season elapsed when its recruits settle. NULL when they settle at the
+start of every season (default)</td>
+</tr>
+<tr class="odd">
+<td>use_rec_pop_prop_prior</td>
+<td>Value specifying whether a Dirichlet prior is placed on each
+population’s proportion of the recruits when several populations are on
+one stock-recruitment curve. 0: Don’t use prior, 1: Use prior</td>
+</tr>
+<tr class="even">
+<td>rec_pop_prop_prior</td>
+<td>Vector of length n_pop with the concentration parameters of that
+prior. NULL when it is not used</td>
+</tr>
+<tr class="odd">
+<td>rec_pop_prop_model</td>
+<td>Integer specifying the process for yearly deviations of those
+proportions. 1: None (default), 2: iid, 3: Random walk, 4: AR1</td>
+</tr>
+<tr class="even">
+<td>map_rec_pop_prop_devs</td>
+<td>Array dimensioned by n_pop - 1, n_years with the map of
+rec_pop_prop_devs, which its penalty reads. Only present when
+rec_pop_prop_model &gt; 1</td>
+</tr>
+<tr class="odd">
 <td>use_rec_seas_prop_prior</td>
 <td>Value specifying whether a Dirichlet prior is placed on estimated
 seasonal recruitment apportionment proportions. 0: Don’t use prior, 1:
 Use prior. Only relevant when use_fixed_rec_seas_prop = 0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>rec_seas_prop_prior</td>
 <td>Data frame specifying Dirichlet prior parameters for seasonal
 recruitment apportionment. Must include columns: pop (population index)
 and alpha (list column containing Dirichlet concentration parameter
 vectors of length n_seas)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>sexratio_blocks</td>
 <td>Array specifying sex-ratio blocks dimensioned by n_pop, n_regions,
 n_years</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>use_rinit</td>
 <td>Integer specifying whether a separate initial recruitment scalar is
 used to initialize the population independently of ln_global_R0. 0:
@@ -451,7 +491,7 @@ Population initialized using <code>ln_rinit</code>, with
 <code>ln_global_R0</code> governing only the recruitment
 relationship</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>init_age_devs_shared</td>
 <td>Integer vector of length n_ages - 1 specifying how ages share
 initial age deviations (ln_InitDevs). Ages with the same value share a
@@ -460,24 +500,31 @@ shares the last 9 ages with age 42, resulting in 42 estimated
 parameters). Required when equil_init_age_strc = 3, and NULL otherwise
 (default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>use_r0_prior</td>
 <td>Integer specifying whether a lognormal prior is placed on R0. 0:
 Don’t use prior (default), 1: Use prior</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>r0_prior</td>
 <td>Data frame specifying lognormal prior parameters for R0. Must
 include columns: pop (population index), mu (prior mean on the natural
 scale), and sd (prior standard deviation on the log scale)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>map_ln_RecDevs</td>
 <td>Array dimensioned by n_pop, n_regions, n_years copying the mapping
 of ln_RecDevs, with an index where a deviation is estimated and NA where
 it is fixed (mapped off). Created in Setup_Mod_Rec and updated in
 fit_model from the mapping passed to RTMB::MakeADFun. The recruitment
 deviation penalty is only evaluated for deviations that are not NA</td>
+</tr>
+<tr class="odd">
+<td>rec_dev_id</td>
+<td>Array dimensioned by n_pop, n_regions, n_years with the same index
+for deviations that are shared, which the stock-recruitment penalty
+(<code>sr_penalty</code>) reads to penalize each of them once. Kept for
+years left out of the recruitment deviation penalty as well</td>
 </tr>
 </tbody>
 </table>
@@ -1962,44 +2009,50 @@ the functional form. 0: Functional form (default), 1: Bin-override
 deviation</td>
 </tr>
 <tr class="even">
+<td>fish_sel_zero_ages</td>
+<td>Array dimensioned by n_ages, n_fish_fleets specifying the ages each
+fleet does not select when fishery selectivity is by length. 0:
+Selected, 1: Not selected. NULL when no ages are named</td>
+</tr>
+<tr class="odd">
 <td>cont_tv_fishsel_bin_devs</td>
 <td>Vector dimensioned by n_fish_fleets specifying the process error
 structure for the bin-override deviations. 0: None, 1: iid, 2: Random
 walk</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>fishsel_sex_par_offset</td>
 <td>Vector dimensioned by n_fish_fleets specifying whether selectivity
 parameters for each sex after the first are estimated as additive
 offsets from the transformed parameters of the first sex. 0: No offset,
 1: Offset (fish_sel_sex_offset = “par” or “par_scale”)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>fishsel_sex_scale_offset</td>
 <td>Vector dimensioned by n_fish_fleets specifying whether the
 selectivity curve for each sex after the first is multiplied by
 exp(ln_fishsel_sex_scale). 0: No scaling, 1: Scaling
 (fish_sel_sex_offset = “scale” or “par_scale”)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>fishsel_bin_devs_rw_init_sigma</td>
 <td>Vector dimensioned by n_fish_fleets specifying the standard
 deviation for the first year of random walk bin-override deviations
 (same options as fishsel_rw_init_sigma)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>map_ln_fishsel_bin_devs</td>
 <td>Array copying the mapping of ln_fishsel_bin_devs, with an index
 where a deviation is estimated and NA where it is fixed. Deviations are
 only estimated for bins specified in fish_sel_bin_dev_bins</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Use_fish_selex_penalty</td>
 <td>Value specifying whether a centering penalty is applied to sets of
 fishery selectivity parameters specified in fish_selex_penalty. 0: Don’t
 use penalty, 1: Use penalty</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>fish_selex_penalty</td>
 <td>Data frame specifying the selectivity centering penalty. Must
 include columns: region, fleet, block, sex, par (a single parameter
@@ -2231,11 +2284,17 @@ srvsel_bin_devs_rw_init_sigma, map_ln_srvsel_bin_devs</td>
 for survey selectivity</td>
 </tr>
 <tr class="even">
+<td>srv_sel_zero_ages</td>
+<td>Array dimensioned by n_ages, n_srv_fleets specifying the ages each
+survey does not select when survey selectivity is by length. 0:
+Selected, 1: Not selected. NULL when no ages are named</td>
+</tr>
+<tr class="odd">
 <td>srvsel_sex_par_offset, srvsel_sex_scale_offset</td>
 <td>Sex offset settings, same as the fishsel counterparts, for survey
 selectivity (srv_sel_sex_offset)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Use_srv_selex_penalty, srv_selex_penalty</td>
 <td>Centering penalty settings, same as the fishery counterparts, for
 survey selectivity</td>

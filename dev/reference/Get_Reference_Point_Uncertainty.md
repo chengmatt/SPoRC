@@ -86,7 +86,9 @@ Get_Reference_Point_Uncertainty(
 
 - local_bh_msy_newton_steps:
 
-  Number of Newton steps under `what = "local_MSY"` (default = `6`).
+  Number of Newton steps used to solve equilibrium recruitment, as in
+  [`Get_Reference_Points`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
+  (default = `6`).
 
 - is_discard_fleet:
 

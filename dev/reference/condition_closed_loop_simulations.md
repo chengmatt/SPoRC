@@ -201,7 +201,8 @@ replicated across `n_sims`.
 ## Details
 
 By default, the biological inputs, selectivity and catchability are
-extended at the final estimated year's values, fishing mortality is zero
+extended at the final estimated year's values, and discard mortality at
+each fleet's rate in the last year it fished. Fishing mortality is zero
 in the projection years (and can be filled in during the closed loop),
 and recruitment is simulated forward unless `Rec_input` is supplied.
 Population-specific data sources are given uninformative defaults when

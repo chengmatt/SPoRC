@@ -149,7 +149,10 @@ seasons).</p></dd>
 <dt id="arg-n-proj-yrs-devs">n_proj_yrs_devs<a class="anchor" aria-label="anchor" href="#arg-n-proj-yrs-devs"></a></dt>
 <dd><p>Number of projection years for which deviations (e.g.,
 <code>ln_RecDevs</code>, <code>move_devs</code>, <code>ln_fishsel_devs</code>, <code>ln_srvsel_devs</code>) are
-estimated (default = <code>0</code>).</p></dd>
+estimated (default = <code>0</code>). They do not change the fitted years, unless the standard
+deviation of a penalized deviation is also estimated, which they would pull down (treat
+the deviations as random effects in that case), or <code>dont_est_recdev_last</code> is above
+<code>0</code> in <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code>, which is then set to <code>0</code> with a warning.</p></dd>
 
 
 <dt id="arg-do-internal-comp-osa">do_internal_comp_osa<a class="anchor" aria-label="anchor" href="#arg-do-internal-comp-osa"></a></dt>

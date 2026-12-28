@@ -16,6 +16,14 @@ dsem model and the mathematical underpinnings of it, fit a dsem within
 the context of a stock assessment model, conduct a self test and cross
 test, and illustrate how non-stationary dynamics can be specified.
 
+The model, the arrow and lag notation, and the covariate families used
+here were developed by James Thorson in the
+[`dsem`](https://github.com/James-Thorson-NOAA/dsem) package (Thorson et
+al. 2024; Thorson and Kristensen 2026). `SPoRC` writes the same density
+in `RTMB` so that it can be fit jointly with the population model, and
+its values are tested against those from `dsem`. Please cite Thorson et
+al. (2024) and the `dsem` package when using a dsem in `SPoRC`.
+
 ``` r
 
 library(SPoRC)
@@ -882,6 +890,66 @@ against a standard error of 0.408, while `y` takes 0.718. The path from
 for the two covariates alone. Holding both paths in one fit is what
 separates those effects, and regressing one covariate at a time cannot,
 demonstrating the utility of a dsem approach.
+
+The same estimates can be listed with one row per arrow using
+`dsem_estimates(both)`. It also accepts a list of fits, such as the
+peels returned by
+[`do_retrospective()`](https://chengmatt.github.io/SPoRC/dev/reference/do_retrospective.md)
+with `return_models = TRUE`, which shows how stable a path is as years
+are removed.
+
+### Total effects of a change in a covariate
+
+Each path coefficient only describes one arrow. To understand how
+recruitment responds to `x` through every path, we can work out its
+total effect, which adds the direct path to the indirect path through
+`y`. `dsem_total_effect` does this for every pair of series, and is the
+same calculation as `total_effect` in the `dsem` package (Thorson et
+al. 2024), with standard errors added. Champagnat et al. (2026)
+demonstrate its use for Gulf of Alaska pollock.
+
+``` r
+
+pulse <- dsem_total_effect(both, n_lags = 1, type = "pulse")
+pulse[pulse$to == "rec" & pulse$from != "rec", ]
+#>   lag  to from total_effect direct_effect total_effect_se
+#> 3   0 rec    x        0.630       -0.0301           0.162
+#> 6   0 rec    y        0.718        0.7181           0.391
+```
+
+Although the direct effect of `x` is close to zero and poorly estimated,
+its total effect is clearly positive, and is similar to the coefficient
+from the fit with `x` on its own. The two fits therefore agree on how
+much recruitment changes with `x`, and differ in whether that change is
+attributed to `x` itself or to `y`.
+
+Two types of changes can be specified. A `"pulse"` adds one unit to a
+series in a single year, while a `"press"` adds one unit in that year
+and every year after. All arrows in this example are within the same
+year, so nothing happens after the first year. With lagged or
+autoregressive paths, a larger `n_lags` shows when the response arrives
+and how long it lasts, which matters for a short-term forecast because a
+strong path may only affect recruitment several years later. In the
+following, `x` affects recruitment a year later and recruitment is
+autocorrelated, so the response to a pulse starts at a lag of one and
+then declines:
+
+``` r
+
+lagged <- fit_dsem_cov("
+  x <-> x, 0, sd_x, 1
+  y <-> y, 0, sd_y, 1
+  x -> rec, 1, b_x_rec, 0.3
+  rec -> rec, 1, rho_rec, 0.3
+  rec <-> rec, 0, sd_rec, 0.8986536
+")
+
+dsem_total_effect(lagged, n_lags = 6, type = "pulse") # one year change in x
+dsem_total_effect(lagged, n_lags = 50, type = "press") # lasting change in x, read at the last lag
+```
+
+Note that these describe what the fitted arrows imply, and do not show
+whether a covariate improves a forecast.
 
 ## Self-testing
 
@@ -2055,10 +2123,13 @@ Shotwell, S. K., Rogers, L., and Punt, A. E. 2026. Causal models as a
 scientific framework for next-generation ecosystem and climate-linked
 stock assessments. Fish and Fisheries, 27: 942-959.
 
+Thorson, J. T. dsem: Dynamic structural equation models. R package
+version 3.0.0. <https://github.com/James-Thorson-NOAA/dsem>
+
 Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
 Dynamic structural equation models synthesize ecosystem dynamics
 constrained by ecological mechanisms. Methods in Ecology and Evolution,
-15: 744-755.
+15: 744-755. <https://doi.org/10.1111/2041-210X.14289>
 
 Thorson, J.T., Kristensen, K., 2026. Ecological examples of
 nonstationarity, nonlinearity and statistical interactions in dynamic

@@ -90,6 +90,8 @@ natural mortality, and the state-space numbers at age. Call after
 <span>  do_caal <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  growth_model <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  growth_spec <span class="op">=</span> <span class="st">"est_all"</span>,</span>
+<span>  growth_pop_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  growth_settle_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_fix <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_tv_model <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_tv_years <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -287,8 +289,28 @@ Options:</p><ul><li><p><code>"est_all"</code>: By population, region and sex</p>
 <li><p><code>"est_shared_r"</code>: Shared across regions</p></li>
 <li><p><code>"est_shared_s"</code>: Shared across sexes</p></li>
 <li><p><code>"est_shared_r_s"</code>: Shared across regions and sexes</p></li>
+<li><p><code>"est_shared_pop"</code>: Shared across the populations in each
+    <code>growth_pop_group</code></p></li>
+<li><p><code>"est_shared_pop_r"</code>, <code>"est_shared_pop_s"</code>,
+    <code>"est_shared_pop_r_s"</code>: Shared across those populations, and across regions,
+    sexes or both</p></li>
 <li><p><code>"fix"</code>: All fixed</p></li>
 </ul></dd>
+
+
+<dt id="arg-growth-pop-group">growth_pop_group<a class="anchor" aria-label="anchor" href="#arg-growth-pop-group"></a></dt>
+<dd><p>Group of each population <code>[n_pop]</code>, for a
+<code>growth_spec</code> or <code>growth_tv_spec</code> shared across populations (default =
+<code>NULL</code>, all in one group). Populations with the same number share their growth
+parameters, such as the winter and summer recruits of one stock.</p></dd>
+
+
+<dt id="arg-growth-settle-time">growth_settle_time<a class="anchor" aria-label="anchor" href="#arg-growth-settle-time"></a></dt>
+<dd><p>Years from the start of the year to when each population starts
+growing <code>[n_pop]</code> (default = <code>NULL</code>, all zero), at least zero and below one.
+A population whose recruits enter in July of a year starting in January has
+<code>0.5</code>, so its fish are half a year behind on the growth curve. <code>growth_A1</code>
+and <code>growth_A2</code> are then ages since growth started.</p></dd>
 
 
 <dt id="arg-growth-fix">growth_fix<a class="anchor" aria-label="anchor" href="#arg-growth-fix"></a></dt>
@@ -309,7 +331,7 @@ none). A vector with one entry per growth parameter, or named by parameter. Opti
 <dt id="arg-growth-tv-years">growth_tv_years<a class="anchor" aria-label="anchor" href="#arg-growth-tv-years"></a></dt>
 <dd><p>Calendar years where the growth deviations are estimated
 (default = <code>NULL</code>, all years). A vector for all time-varying parameters or a list
-named by parameter.</p></dd>
+named by parameter. Projected years (<code>n_proj_yrs_devs</code>) are always estimated.</p></dd>
 
 
 <dt id="arg-growth-tv-link">growth_tv_link<a class="anchor" aria-label="anchor" href="#arg-growth-tv-link"></a></dt>
@@ -331,15 +353,16 @@ estimated (default = <code>"fix"</code>). Options: <code>"fix"</code> or <code>"
 
 <dt id="arg-growth-tv-spec">growth_tv_spec<a class="anchor" aria-label="anchor" href="#arg-growth-tv-spec"></a></dt>
 <dd><p>How the growth deviations are shared (default = <code>"est_all"</code>).
-Options: <code>"est_all"</code>, <code>"est_shared_r"</code>, <code>"est_shared_s"</code> or
-<code>"est_shared_r_s"</code>.</p></dd>
+Options: <code>"est_all"</code>, <code>"est_shared_r"</code>, <code>"est_shared_s"</code>,
+<code>"est_shared_r_s"</code>, or any of these with <code>pop</code>, as in <code>growth_spec</code>.</p></dd>
 
 
 <dt id="arg-growth-tv-type">growth_tv_type<a class="anchor" aria-label="anchor" href="#arg-growth-tv-type"></a></dt>
 <dd><p>How time-varying growth is applied (default = <code>"curve"</code>).
 Options:</p><ul><li><p><code>"curve"</code> (<code>0</code>): Size at age is read off each year's growth curve</p></li>
 <li><p><code>"cohort"</code> (<code>1</code>): Size at age follows each cohort, which grows by the
-    increment implied by the current year's parameters</p></li>
+    increment implied by the current year's parameters. Selectivity at age reported past
+    the last fitted year uses that year's size at age, while a projection uses its own</p></li>
 </ul></dd>
 
 
@@ -376,7 +399,8 @@ estimated (default = <code>"fix"</code>). Options: <code>"fix"</code> or <code>"
 
 <dt id="arg-growth-semipar-years">growth_semipar_years<a class="anchor" aria-label="anchor" href="#arg-growth-semipar-years"></a></dt>
 <dd><p>Calendar years where the semi-parametric deviations are
-estimated (default = <code>NULL</code>, all years).</p></dd>
+estimated (default = <code>NULL</code>, all years). Projected years (<code>n_proj_yrs_devs</code>)
+are always estimated.</p></dd>
 
 
 <dt id="arg-lenbinmap">LenBinMap<a class="anchor" aria-label="anchor" href="#arg-lenbinmap"></a></dt>

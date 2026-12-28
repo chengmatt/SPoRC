@@ -27,9 +27,18 @@
 #'   gradients down (default = \code{3}). A step that would raise the largest absolute
 #'   gradient is not taken and the steps stop there. If a step fails, or the Hessian is
 #'   not finite (generally in a model that has not converged), the steps also stop without
-#'   a message, and the solution before that step is kept. The Hessian is exact
-#'   (\code{obj$he}) for a fixed effects model, and is from
-#'   \code{\link[stats]{optimHess}} on the gradient when \code{random} is set.
+#'   a message, and the solution before that step is kept.
+#' @param newton_hessian How the Hessian for each Newton step is computed
+#'   (default = \code{"exact"}):
+#'   \itemize{
+#'     \item \code{"exact"}: From the model's tape (\code{obj$he})
+#'     \item \code{"diff"}: From \code{\link[stats]{optimHess}}, which differences the
+#'       exact gradient twice for each parameter. Slower for most models, but needs little
+#'       more memory than the fit, so it is for models whose exact Hessian does not fit in
+#'       memory
+#'   }
+#'   With \code{random} set there is no exact Hessian, and \code{optimHess} is used for
+#'   either.
 #' @param silent Whether RTMB and optimizer output is suppressed (default = \code{FALSE}).
 #' @param do_optim Whether the model is optimized (default = \code{TRUE}). If
 #'   \code{FALSE}, the model is built and returned at the starting values without
@@ -145,6 +154,7 @@ fit_model <- function(
   mapping,
   random = NULL,
   newton_loops = 3,
+  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e5, eval.max = 1e5, rel.tol = 1e-12),
@@ -157,6 +167,9 @@ fit_model <- function(
   tmb_config = NULL,
   ...
 ) {
+
+  # check the hessian option before fitting
+  if(!is.character(newton_hessian) || length(newton_hessian) != 1 || !newton_hessian %in% c("exact", "diff")) stop("newton_hessian must be 'exact' or 'diff'.")
 
   # check par n map len
   check_par_map_lengths(parameters, mapping)
@@ -240,8 +253,10 @@ fit_model <- function(
                  grad = as.numeric(obj$gr(optim$par))
 
                  # the tape gives the Hessian exactly in one call while optimHess differences the gradient once per parameter
-                 if(is.null(random)) {
+                 if(is.null(random) && newton_hessian == "exact") {
                    hess = as.matrix(obj$he(optim$par)) # analytical hessian from obj
+                 } else if(is.null(random)) {
+                   hess = stats::optimHess(optim$par, fn = obj$fn, gr = obj$gr, control = list(ndeps = rep(1e-5, length(grad)))) # difference the exact gradient, small steps so weakly informed parameters keep their curvature
                  } else {
                    hess = stats::optimHess(optim$par, fn = obj$fn, gr = obj$gr) # do finite difference if re present
                  } # end if else for hessian source

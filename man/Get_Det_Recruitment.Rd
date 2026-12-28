@@ -40,7 +40,9 @@ Get_Det_Recruitment(
   expm_nsub = 0,
   sbpr_table = NULL,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  stray_rate_yrs = NULL,
+  rec_settle_frac = NULL
 )
 }
 \arguments{
@@ -140,6 +142,13 @@ can build the table once and pass it here.}
 \item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
 (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
 season one step at \code{Mrate}).}
+
+\item{stray_rate_yrs}{Stray rate of each year's spawners \code{[n_pop x n_years]}, with the
+years of \code{SSB_vals} (default = \code{NULL}, \code{stray_rate} in every year).}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+\code{\link{get_settle_scale}}.}
 }
 \value{
 Recruitment \code{[n_pop x n_regions]}.

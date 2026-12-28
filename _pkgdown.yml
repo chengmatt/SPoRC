@@ -134,6 +134,8 @@ reference:
       - Setup_Mod_Projection
       - read_dsem_arrows
       - dsem_series
+      - dsem_estimates
+      - dsem_total_effect
 
   - title: "Reference Points and Projections"
     desc: "Functions for deriving reference points and catch projections"

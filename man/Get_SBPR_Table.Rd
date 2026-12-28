@@ -31,7 +31,8 @@ Get_SBPR_Table(
   move_timing = 0,
   expm_nsub = 0,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  rec_settle_frac = NULL
 )
 }
 \arguments{
@@ -106,6 +107,10 @@ when \code{\link{spawn_move_on}} is true.}
 \item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
 (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
 season one step at \code{Mrate}).}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+\code{\link{get_settle_scale}}.}
 }
 \value{
 List of \code{phi0} and \code{phiF}, the unfished and fished spawning biomass

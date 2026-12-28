@@ -189,6 +189,11 @@ get_blocked_analytic_q = function(q_type, obs_vec, pred_vec, yr_obs, blk_yr, n_b
 #'   (default = \code{NULL}). Used under \code{fish_len_comp_sel = 1}.
 #' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
 #'   (default = \code{0}). See \code{\link{mat_exp}}.
+#' @param WAA_disc Weight at age of the discarded fish, with the same dimensions as
+#'   \code{WAA_fish} (default = \code{NULL}, discarded fish weigh the same as landed fish).
+#' @param fish_sel_zero_ages Ages each fleet does not select (\code{1}) under selectivity by
+#'   length \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, none). \code{fish_sel}
+#'   already has these zeros, so it is only read under \code{fish_len_comp_sel = 1}.
 #'
 #' @return List of \code{fish_q}, \code{CAA}, \code{DAA}, \code{CAL}, \code{DAL},
 #'   \code{Fish_caal}, \code{Fish_caal_discard}, \code{PredCatch}, \code{PredDiscard} and
@@ -248,7 +253,9 @@ get_fishery_observation_model <- function(
   fish_sel_l = NULL,
   ret_sel_l = NULL,
   Fmort = NULL,
-  expm_nsub = 0
+  expm_nsub = 0,
+  WAA_disc = NULL,
+  fish_sel_zero_ages = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -258,6 +265,7 @@ get_fishery_observation_model <- function(
   if(is.null(fish_q_type)) fish_q_type <- rep(0, n_fish_fleets)
   if(is.null(fish_len_comp_sel)) fish_len_comp_sel <- rep(0, n_fish_fleets)
   if(is.null(FishIdx_seas_Type)) FishIdx_seas_Type <- rep(0, n_fish_fleets)
+  if(is.null(WAA_disc)) WAA_disc <- WAA_fish # discarded fish weigh the same as landed fish
 
   n_lens <- dim(CAL)[5] # length bins, read off a container that is always allocated
 
@@ -333,6 +341,7 @@ get_fishery_observation_model <- function(
 
                   # selectivity applied at length. the fish available over the season at each age are spread over length by the composition key, then taken length by length
                   avail <- Avail[p,r,y,seas,,s] * Fmort[r,y,seas,f]
+                  if(!is.null(fish_sel_zero_ages)) avail <- avail * (1 - fish_sel_zero_ages[,f]) # ages the fleet does not select
                   if(ret_selex_type == 1) { # if length based selex
                     ret_l <- ret_sel_l[r,y,,s,f]
                     ret_a <- rep(1, length(avail))
@@ -367,14 +376,15 @@ get_fishery_observation_model <- function(
 
             # Get discards
             if(discard_units[f] == 0) PredDiscard[p,r,y,seas,f] <- sum(DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f])  # total discard abundance
-            if(discard_units[f] == 1) PredDiscard[p,r,y,seas,f] <- sum(DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f] * WAA_fish[p,r,y,seas,,,f])  # total discard biomass
+            if(discard_units[f] == 1) PredDiscard[p,r,y,seas,f] <- sum(DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f] * WAA_disc[p,r,y,seas,,,f])  # total discard biomass
             if(discard_units[f] == 2) {
               total_catch <- CAA[p,r,y,seas,,,f] + DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f]
               PredDiscard[p,r,y,seas,f] <- 1 - sum(CAA[p,r,y,seas,,,f]) / sum(total_catch)
             } # abundance fraction
             if(discard_units[f] == 3) {
-              total_catch <- CAA[p,r,y,seas,,,f] + DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f]
-              PredDiscard[p,r,y,seas,f] <- 1 - sum(CAA[p,r,y,seas,,,f] * WAA_fish[p,r,y,seas,,,f]) / sum(total_catch * WAA_fish[p,r,y,seas,,,f])
+              landed_biomass <- CAA[p,r,y,seas,,,f] * WAA_fish[p,r,y,seas,,,f]
+              discard_biomass <- DAA[p,r,y,seas,,,f] / dmr[r,y,seas,f] * WAA_disc[p,r,y,seas,,,f]
+              PredDiscard[p,r,y,seas,f] <- 1 - sum(landed_biomass) / sum(landed_biomass + discard_biomass)
             } # biomass fraction
 
             # get fishery index from the mean numbers available over the season, the ones the catch is taken from
@@ -504,6 +514,8 @@ get_fishery_observation_model <- function(
 #' @param srv_idx_ages Ages summed in each fleet's index, as 0 or 1 weights
 #'   \code{[n_ages x n_srv_fleets]} (default = \code{NULL}, all ages). A single age gives
 #'   an index of that age alone, while the compositions still use every age.
+#' @param srv_sel_zero_ages Ages each fleet does not select (\code{1}) under selectivity by
+#'   length \code{[n_ages x n_srv_fleets]} (default = \code{NULL}, none).
 #' @param srv_q_type How catchability is obtained by fleet \code{[n_srv_fleets]}
 #'   (default = \code{NULL}, all estimated): \code{0} = estimated as \code{exp(ln_srv_q)},
 #'   \code{1} = solved analytically as the ratio of mean observed to mean predicted,
@@ -528,6 +540,9 @@ get_fishery_observation_model <- function(
 #'   age spread over lengths, \code{1} = the numbers spread over lengths and then selected
 #'   at length, \eqn{I_l = s(l) \sum_a P(l \mid a)\, N_a e^{-t Z_a}}. \code{1} requires
 #'   \code{srv_selex_type = 1}.
+#' @param srv_same_yr First year with the same selectivity and size at age
+#'   \code{[n_regions x n_yrs x n_srv_fleets]}, from \code{\link{get_age_sel_same_yr}}
+#'   (default = \code{NULL}, every year is computed).
 #' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
 #'   (default = \code{0}). See \code{\link{mat_exp}}.
 #'
@@ -573,7 +588,9 @@ get_survey_observation_model <- function(
   Srv_caal = NULL,
   SizeAgeTrans_srv = NULL,
   srv_len_comp_sel = NULL,
-  expm_nsub = 0
+  expm_nsub = 0,
+  srv_same_yr = NULL,
+  srv_sel_zero_ages = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -633,9 +650,15 @@ get_survey_observation_model <- function(
             # the survey's own key when the growth module built one, the shared data key otherwise
             key_sf <- function(s) if(is.null(SizeAgeTrans_srv)) SizeAgeTrans[p,r,y,seas,,,s] else SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
             if(srv_selex_type == 1) {
-              for(s in 1:n_sexes) {
-                srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
-              } # end s loop
+              same_yr <- if(is.null(srv_same_yr)) y else srv_same_yr[r,y,sf] # first year with the same selectivity and size at age
+              if(same_yr < y) {
+                srv_sel[p,r,y,seas,,,sf] <- srv_sel[p,r,same_yr,seas,,,sf]
+              } else {
+                for(s in 1:n_sexes) {
+                  srv_sel[p,r,y,seas,,s,sf] <- srv_sel_l[r,y,,s,sf] %*% key_sf(s)
+                  if(!is.null(srv_sel_zero_ages)) srv_sel[p,r,y,seas,which(srv_sel_zero_ages[,sf] == 1),s,sf] <- 0 # ages the survey does not select
+                } # end s loop
+              }
             }
 
             if(move_timing == 2) {
@@ -660,6 +683,7 @@ get_survey_observation_model <- function(
                   } else {
                     present <- NAA[p,r,y,seas,,s] * exp(-t_srv[r,seas,sf] * ZAA[p,r,y,seas,,s])
                   }
+                  if(!is.null(srv_sel_zero_ages)) present <- present * (1 - srv_sel_zero_ages[,sf]) # ages the survey does not select
                   joint <- (key_sf(s) * rep(present, each = n_lens)) * srv_sel_l[r,y,,s,sf] # [len, age]
                   SrvIAL[p,r,y,seas,,s,sf] <- rowSums(joint)
                   if(do_caal == 1) Srv_caal[p,r,y,seas,,,s,sf] <- joint

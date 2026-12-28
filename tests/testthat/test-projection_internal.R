@@ -75,6 +75,10 @@ test_that("Setup_Mod_Projection refuses what the fit cannot supply and stores it
   expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr"), "f_ref_pt")
   expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "hcr", f_ref_pt = 0.1, b_ref_pt = 100, hcr_function = function(x) x), "x, frp and brp")
   expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, F_constraint = "cap"), "function")
+  expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = 5), "not one of its options")
+  expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, hcr_function = hcr_threshold), "hcr_function is not read under f_opt = 'terminal'")
+  expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, n_avg_yrs = 1.5), "whole number")
+  expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "refpt", SPR_x = 0.4, sex_ratio_f = 50), "between 0 and 1")
   expect_error(Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, calc_rec_yrs = 2000:2010), "model years")
 
   # the optional fields are stored even when empty, since the objective reads them by name
@@ -119,6 +123,16 @@ test_that("terminal F and input F reproduce the post hoc projection, and the lik
   ext <- post_hoc_projection(fit_input, fmort_opt = "Input", f = 0.05)
   expect_equal(as.numeric(fit_input$rep$proj_SSB[1,1,]), as.numeric(ext$proj_SSB[1,1,]), tolerance = 1e-6)
   expect_equal(as.numeric(fit_input$rep$proj_F[1,2:n_proj_yrs]), rep(0.05, n_proj_yrs - 1))
+
+  # an F for each year is fished in that year, other than year 1, which replays the terminal year. the stand-alone
+  # projection's f_ref_pt is a year ahead of it
+  f_by_year <- seq(from = 0.02, by = 0.02, length.out = n_proj_yrs)
+  in_by_year <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, f_opt = "input", f_input = array(f_by_year, dim = c(1, n_proj_yrs)))
+  fit_by_year <- fit_model(in_by_year$data, fit_input$env$parList(par = fit_input$env$last.par.best), in_by_year$map, do_optim = FALSE, silent = TRUE)
+  expect_equal(as.numeric(fit_by_year$rep$proj_F[1,1:n_proj_yrs]), c(terminal_f, f_by_year[-1]), tolerance = 1e-6)
+  ext <- post_hoc_projection(fit_by_year, fmort_opt = "Input", f = c(f_by_year[-1], 0))
+  expect_equal(as.numeric(fit_by_year$rep$proj_SSB[1,1,]), as.numeric(ext$proj_SSB[1,1,]), tolerance = 1e-6)
+  expect_equal(annual_catch(fit_by_year$rep), annual_catch(ext), tolerance = 1e-6)
 })
 
 test_that("the threshold rule on given reference points with a cap reproduces the post hoc projection and its uncertainty", {
@@ -181,9 +195,9 @@ test_that("the threshold rule on F40 and B40 solved on the tape reproduces the p
   expect_lt(se_of(sdr, "log_proj_status")[1], se_of(sdr, "log_proj_SSB")[1]) # status and biomass move together, so their ratio is tighter
 })
 
-test_that("recruitment runs at the mean or the terminal deviation when asked, and propagating needs the fit's deviations", {
+test_that("recruitment runs at the mean or the terminal recruitment when asked, and propagating needs the fit's deviations", {
 
-  # a fit without projected deviations can only project at the mean or the terminal deviation
+  # a fit without projected deviations can only project at the mean or the terminal recruitment
   input_plain <- build_goa_dusky_input(sgl_rg_dusky_data)
   expect_error(Setup_Mod_Projection(input_plain, n_proj_yrs = n_proj_yrs), "rec_opt")
   expect_error(Setup_Mod_Projection(input_plain, n_proj_yrs = n_proj_yrs, rec_opt = "mean", sel_opt = "propagate"), "sel_opt")
@@ -193,13 +207,13 @@ test_that("recruitment runs at the mean or the terminal deviation when asked, an
   ext_mean <- post_hoc_projection(fit_mean, fmort_opt = "Input", f = sum(fit_mean$rep$Fmort[1,n_yrs,,]), rec_devs = array(1, dim = c(1, 1, n_proj_yrs)))
   expect_equal(as.numeric(fit_mean$rep$proj_SSB[1,1,]), as.numeric(ext_mean$proj_SSB[1,1,]), tolerance = 1e-6)
 
-  # the terminal deviation kept in every projected year
+  # the terminal year's recruitment kept in every projected year
   in_term <- Setup_Mod_Projection(input_base, n_proj_yrs = n_proj_yrs, rec_opt = "terminal")
   fit_term <- fit_model(in_term$data, in_term$par, in_term$map, newton_loops = 2, silent = TRUE)
-  dev_term <- exp(fit_term$env$parList()$ln_RecDevs[1,1,n_yrs])
   rp <- fit_term$rep
+  rel_term <- rp$Rec[1,1,n_yrs] / mean(rp$Rec[1,1,rec_yrs])
   d <- fit_term$data
-  ext_term <- post_hoc_projection(fit_term, fmort_opt = "Input", f = sum(rp$Fmort[1,n_yrs,,]), rec_devs = array(dev_term, dim = c(1, 1, n_proj_yrs)))
+  ext_term <- post_hoc_projection(fit_term, fmort_opt = "Input", f = sum(rp$Fmort[1,n_yrs,,]), rec_devs = array(rel_term, dim = c(1, 1, n_proj_yrs)))
   expect_equal(as.numeric(fit_term$rep$proj_SSB[1,1,]), as.numeric(ext_term$proj_SSB[1,1,]), tolerance = 1e-6)
-  expect_equal(as.numeric(fit_term$rep$proj_NAA[1,1,3,1,1,1]), dev_term * mean(rp$Rec[1,1,rec_yrs]) * d$sexratio[1,1,n_yrs], tolerance = 1e-6) # year three's recruits
+  expect_equal(as.numeric(fit_term$rep$proj_NAA[1,1,3,1,1,1]), rp$Rec[1,1,n_yrs] * d$sexratio[1,1,n_yrs], tolerance = 1e-6) # year three's recruits
 })

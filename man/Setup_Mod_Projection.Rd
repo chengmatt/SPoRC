@@ -28,6 +28,7 @@ Setup_Mod_Projection(
   move_opt = "average",
   growth_opt = "average",
   rec_opt = "propagate",
+  recruitment_opt = NULL,
   naa_opt = "propagate",
   calc_rec_st_yr = 1,
   rec_age = 1,
@@ -52,7 +53,8 @@ again as projection year 1 (default = \code{0}, no projection).}
     uncertainty is included in the projection's standard errors
 }
 Under \code{"hcr"} and \code{"refpt"}, every year is fished at the F reference point
-unless \code{hcr_function} is given.}
+unless \code{hcr_function} is given. F is split among seasons and fleets as in the
+terminal year, or in the last year a region was fished.}
 
 \item{f_input}{F in each region and projection year \code{[n_regions x n_proj_yrs]}, used
 under \code{f_opt = "input"} (default = \code{NULL}). The first column is not used.}
@@ -65,8 +67,10 @@ region, or left \code{NA} in every region to be fished under \code{f_opt} (and
 \code{F_constraint} only applies in those years). The first column is not used.}
 
 \item{f_ref_pt}{F reference point under \code{f_opt = "hcr"}, one value per region or
-\code{[n_regions x n_proj_yrs]} (default = \code{NULL}). Treated as a known value, so
-its uncertainty is not included (use \code{f_opt = "refpt"} to include it).}
+\code{[n_regions x n_proj_yrs]} (default = \code{NULL}). When given by year, column
+\code{y} sets F in year \code{y + 1}, as in \code{\link{Do_Population_Projection}}.
+Treated as a known value, so its uncertainty is not included (use
+\code{f_opt = "refpt"} to include it).}
 
 \item{b_ref_pt}{Biomass reference point under \code{f_opt = "hcr"}, used by
 \code{hcr_function} and for stock status, one value per population and region or
@@ -114,12 +118,13 @@ exceeded.}
   \item \code{"independent_SPR"} (\code{3}): \eqn{F_{SPR_x}} for each region on its own
   \item \code{"independent_MSY"} (\code{4}): \eqn{F_{MSY}} for each region on its own
   \item \code{"global_SPR"} (\code{5}): One \eqn{F_{SPR_x}} shared across regions
-  \item \code{"global_MSY"} (\code{6}): One \eqn{F_{MSY}} shared across regions
-    (single population models only)
+  \item \code{"global_MSY"} (\code{6}): One \eqn{F_{MSY}} shared across regions, with
+    density dependence over all regions (single population models only)
   \item \code{"local_MSY"} (\code{7}): Region-specific \eqn{F_{MSY}} values that
-    jointly maximize total yield
+    jointly maximize total yield, with density dependence within each region
 }
-The MSY options need a model fit with a stock-recruitment relationship.}
+The MSY options need a model fit with a stock-recruitment relationship. The independent
+options assume no movement, so fish that do move settle away from those reference points.}
 
 \item{SPR_x}{Target spawning potential ratio for the SPR reference points, for example
 \code{0.4} for F40 and B40 (default = \code{NULL}). Required for the SPR options of
@@ -135,7 +140,8 @@ rather than landed, length \code{n_fish_fleets} (default = \code{NULL}, all \cod
 Discard fleets are not counted as yield by the MSY options.}
 
 \item{local_bh_msy_newton_steps}{Number of Newton steps used to solve equilibrium
-recruitment at each trial F under \code{refpt_what = "local_MSY"} (default = \code{6}).}
+recruitment at each trial F under \code{refpt_what = "local_MSY"}, and under the other
+MSY options with several populations (default = \code{6}).}
 
 \item{refpt_newton_steps}{Number of Newton steps used to refine the reference points
 inside the model, which gives them their standard errors (default = \code{2}). \code{0}
@@ -146,14 +152,18 @@ the log scale (default = \code{log(0.1)}).}
 
 \item{n_avg_yrs}{Number of terminal years that weight at age, maturity, natural
 mortality, sex ratio and stray rates are averaged over, for both the projection and
-the reference points (default = \code{1}).}
+the reference points (default = \code{1}). The first projection year is the terminal
+year, so it always uses that year's own values.}
 
 \item{sel_opt}{Selectivity in the projection years (default = \code{"average"}). Options:
 \itemize{
   \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
   \item \code{"propagate"} (\code{2}): Projected by the model, which requires
     \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}} and time-varying selectivity
-}}
+}
+Selectivity by length becomes selectivity at age through the size-age transition matrix
+the model has for the projected year, or the last fitted year's when the matrix is
+supplied.}
 
 \item{move_opt}{Movement in the projection years, with the same options as
 \code{sel_opt} (default = \code{"average"}).}
@@ -164,22 +174,44 @@ Options:
   \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
   \item \code{"propagate"} (\code{2}): Projected by the model, which requires weight at
     age from a growth model (\code{waa_model = "wt_len"} in
-    \code{\link{Setup_Mod_Biologicals}}), time-varying growth with
-    \code{growth_tv_type = "curve"}, and \code{n_proj_yrs_devs} in
-    \code{\link{Setup_Mod_Dim}}
+    \code{\link{Setup_Mod_Biologicals}}), time-varying growth, and
+    \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. With
+    \code{growth_tv_type = "cohort"}, each projected year's lengths follow from the
+    year before
 }}
 
-\item{rec_opt}{Recruitment deviations in the projection years, applied to mean
-recruitment over \code{calc_rec_yrs} (default = \code{"propagate"}). Options:
+\item{rec_opt}{Recruitment in the projection years, relative to mean recruitment over
+\code{calc_rec_yrs} (default = \code{"propagate"}). Options:
 \itemize{
-  \item \code{"propagate"} (\code{1}): Deviations estimated for the projection years,
-    which requires \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. These sit at
-    zero, but include the recruitment process error in the standard errors
-  \item \code{"mean"} (\code{2}): No deviations, so recruitment is the mean and its
-    uncertainty is only that of the mean
-  \item \code{"terminal"} (\code{3}): The terminal year deviation in every projection
-    year
-}}
+  \item \code{"propagate"} (\code{1}): Mean recruitment multiplied by the deviations
+    estimated for the projection years, which requires \code{n_proj_yrs_devs} in
+    \code{\link{Setup_Mod_Dim}}. Independent deviations project mean recruitment, an
+    AR(1) goes from the terminal year's recruitment back to the mean, and a random walk
+    stays at the terminal year's recruitment. The standard errors include the
+    recruitment process error
+  \item \code{"mean"} (\code{2}): Mean recruitment, whose uncertainty is only that of
+    the mean
+  \item \code{"terminal"} (\code{3}): The terminal year's recruitment in every
+    projection year
+}
+Note that under \code{"propagate"}, projected recruitment averaged over posterior draws
+is above mean recruitment, since each draw also varies around it on the log scale.
+When \code{recruitment_opt} is a stock-recruitment curve, these are relative to the curve
+instead of mean recruitment (\code{"terminal"} then keeps the terminal year's deviation).}
+
+\item{recruitment_opt}{Recruitment that \code{rec_opt} is relative to, named as in
+\code{\link{Do_Population_Projection}} (default = \code{NULL}, the model's
+stock-recruitment curve with the MSY reference points and mean recruitment otherwise,
+which is what each reference point assumes). Options:
+\itemize{
+  \item \code{"mean_rec"} (\code{0}): Mean recruitment over \code{calc_rec_yrs}
+  \item \code{"bh_rec"} (\code{1}): The model's Beverton-Holt curve at the projected
+    spawning biomass
+  \item \code{"ricker_rec"} (\code{2}): The model's Ricker curve at the projected
+    spawning biomass
+}
+A curve can only be used if the model was fit with it (\code{rec_model} in
+\code{\link{Setup_Mod_Rec}}).}
 
 \item{naa_opt}{Numbers at age state in the projection years, for a state-space model
 (default = \code{"propagate"}). Options:

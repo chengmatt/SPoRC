@@ -131,11 +131,12 @@ length \code{n_fleets} (default = \code{NULL}, the first bin). See
 estimated.}
 
 \item{sel_mean_std}{Whether each fleet's semi-parametric selectivity is divided by its
-mean over all years and bins, \code{0} or \code{1} by fleet (default = \code{NULL},
-\code{1} for every fleet).}
+mean over all fitted years and bins, \code{0} or \code{1} by fleet (default =
+\code{NULL}, \code{1} for every fleet).}
 }
 \value{
-List with \code{sel}, selectivity at age
+List with \code{same_yr}, the output of \code{\link{get_sel_same_yr}},
+  \code{sel}, selectivity at age
   \code{[n_pop x n_regions x n_yrs_total x n_seas x n_ages x n_sexes x n_fleets]}, and
   \code{sel_l}, selectivity at length
   \code{[n_regions x n_yrs_total x n_lens x n_sexes x n_fleets]}. Only the array

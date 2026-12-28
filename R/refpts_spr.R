@@ -78,7 +78,7 @@ single_region_SPR_quantities <- function(log_F_x, data) {
 
   # Set up the initial recruits
   for(p in 1:n_pop) {
-    Nspr[, p, 1] <- sex_ratio_f[p] * rec_seas_prop[p, 1]
+    Nspr[, p, 1] <- sex_ratio_f[p] * rec_seas_prop[p, 1] * get_settle_scale(natmort[p,1,1], seasdur[1], data$rec_settle_frac[p,1])
   } # end p loop
 
   # annual total, read by the plus group series which steps a whole year
@@ -101,7 +101,7 @@ single_region_SPR_quantities <- function(log_F_x, data) {
 
         # add in seasonal recruits
         if(seas > 1 && j - 1 == 1) {
-          add_rec = rec_seas_prop[p,seas] * sex_ratio_f[p]
+          add_rec = rec_seas_prop[p,seas] * sex_ratio_f[p] * get_settle_scale(natmort[p,seas,1], seasdur[seas], data$rec_settle_frac[p,seas])
           tmp_unfished = tmp_unfished + add_rec
           tmp_fished = tmp_fished   + add_rec
         }
@@ -219,6 +219,7 @@ single_region_SPR_quantities <- function(log_F_x, data) {
 
   # Get spawning biomass per recruit to get spawning potential ratio
   SPR = sum(effective_SB) / sum(effective_SB0)
+  if(!is.null(data$pop_rec_prop)) SPR = sum(data$pop_rec_prop * SB) / sum(data$pop_rec_prop * SB0) # one stock, each population weighted by its recruits
   sprpen =  (SPR - SPR_x)^2
 
   return(list(obj_fun = sprpen,
@@ -340,7 +341,8 @@ global_SPR_quantities <- function(log_F_x,
 
   # Set up the initial recruits
   for(p in 1:n_pop) {
-    Nspr[2,p,,1] = Nspr[1,p,,1] = rec_region_prop[p,] * sex_ratio_f[p,] * rec_seas_prop[p,1]
+    Nspr[2,p,,1] = Nspr[1,p,,1] = rec_region_prop[p,] * sex_ratio_f[p,] * rec_seas_prop[p,1] *
+      get_settle_scale(natmort[p,,1,1], seasdur[1], data$rec_settle_frac[p,1])
   } # end p loop
 
   ## Loop through ages
@@ -361,7 +363,8 @@ global_SPR_quantities <- function(log_F_x,
 
         # add in seasonal recruits
         if(seas > 1 && j - 1 == 1) {
-          add = rec_seas_prop[p, seas] * sex_ratio_f[p, ] * rec_region_prop[p, ]
+          add = rec_seas_prop[p, seas] * sex_ratio_f[p, ] * rec_region_prop[p, ] *
+            get_settle_scale(natmort[p,,seas,1], seasdur[seas], data$rec_settle_frac[p,seas])
           tmp_unfished = tmp_unfished + add
           tmp_fished = tmp_fished + add
         }
@@ -553,6 +556,7 @@ global_SPR_quantities <- function(log_F_x,
 
   # Get spawning biomass per recruit to get spawning potential ratio
   SPR = if(n_pop == 1) sum(SB) / sum(SB0) else sum(effective_SB) / sum(effective_SB0)
+  if(!is.null(data$pop_rec_prop)) SPR = sum(data$pop_rec_prop * SB) / sum(data$pop_rec_prop * SB0) # one stock, each population weighted by its recruits
   sprpen = (SPR - SPR_x)^2
   return(list(obj_fun = sprpen,
               SPR = SPR,

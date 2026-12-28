@@ -40,7 +40,7 @@ The following tables describe key elements generated from simulations conducted 
 | `sexratio`                   | `n_pop × n_regions × n_years × n_sexes × n_sims`                                    | Sex ratio (female proportion) by population, region, year, and sex                 |
 | `R0`                         | `n_pop × n_regions × n_years × n_sims`                                              | Regional unfished or mean recruitment by population                                |
 | `Rec`                        | `n_pop × n_regions × n_years × n_sims`                                              | Realized recruitment by population and region                                      |
-| `rec_seas_prop`              | `n_pop × n_seas × n_sims`                                                           | Seasonal recruitment apportionment proportions by population                       |
+| `rec_seas_prop`              | `n_pop × n_seas × n_sims`, or `n_pop × n_years × n_seas × n_sims` when they vary by year | Seasonal recruitment apportionment proportions by population |
 | `stray_rate`                 | `n_pop × n_years × n_sims`                                                          | Proportion of each population's spawning biomass contributing to non-natal regions |
 | `NAA`                        | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`                 | Numbers-at-age (fished)                                                            |
 | `NAA0`                       | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`                 | Numbers-at-age (unfished)                                                          |
@@ -56,6 +56,7 @@ The following tables describe key elements generated from simulations conducted 
 | `ZAA`                        | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`                 | Total instantaneous mortality (natural + retained F + dead discard F)              |
 | `WAA`                        | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`                 | Mean weight-at-age                                                                 |
 | `WAA_fish`                   | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets × n_sims` | Fishery weight-at-age                                                              |
+| `WAA_disc`                   | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_fish_fleets × n_sims` | Weight-at-age of discarded fish, `NULL` where they weigh the same as landed fish   |
 | `WAA_srv`                    | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_srv_fleets × n_sims`  | Survey weight-at-age                                                               |
 | `MatAA`                      | `n_pop × n_regions × n_years × n_seas × n_ages × n_sexes × n_sims`                 | Proportion mature-at-age                                                           |
 | `SizeAgeTrans`               | `n_pop × n_regions × n_years × n_seas × n_lens × n_ages × n_sexes × n_sims`        | Size-age transition array                                                          |

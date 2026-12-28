@@ -12,11 +12,11 @@
 #'
 #' @details
 #' By default, the biological inputs, selectivity and catchability are extended at the
-#' final estimated year's values, fishing mortality is zero in the projection years (and
-#' can be filled in during the closed loop), and recruitment is simulated forward unless
-#' \code{Rec_input} is supplied. Population-specific data sources are given uninformative
-#' defaults when their \code{Use*_pop} indicators are all zero. Feedback begins in the
-#' first projection year.
+#' final estimated year's values, and discard mortality at each fleet's rate in the last
+#' year it fished. Fishing mortality is zero in the projection years (and can be filled in
+#' during the closed loop), and recruitment is simulated forward unless \code{Rec_input} is
+#' supplied. Population-specific data sources are given uninformative defaults when their
+#' \code{Use*_pop} indicators are all zero. Feedback begins in the first projection year.
 #'
 #' @param closed_loop_yrs Number of projection years beyond the fitted years (required).
 #' @param n_sims Number of simulation replicates (required).
@@ -302,10 +302,19 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   Fmort_input <- supplied_or("Fmort_input",
                              extend_years(replicate(n = sim_list$n_sims, rep$Fmort[,fit_yrs,,,drop = FALSE]),
                                           n_years = closed_loop_yrs, 2, fill = 'zeros'))
-  # Discard mortality
-  dmr_input <- supplied_or("dmr_input",
-                           extend_years(replicate(n = sim_list$n_sims, rep$dmr[,fit_yrs,,,drop = FALSE]),
-                                        n_years = closed_loop_yrs, 2, fill = 'zeros'))
+  # Discard mortality, the fit's over the conditioning years. the fit has none where a fleet did not fish, so the
+  # years after keep the rate of the last year each fleet fished
+  dmr_by_yr <- array(0, dim = c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_seas, sim_list$n_fish_fleets))
+  dmr_by_yr[,fit_yrs,,] <- rep$dmr[,fit_yrs,,]
+  for(r in 1:sim_list$n_regions) {
+    for(seas in 1:sim_list$n_seas) {
+      for(f in 1:sim_list$n_fish_fleets) {
+        fished_yrs <- which(rep$Fmort[r,fit_yrs,seas,f] > 0)
+        if(length(fished_yrs) > 0) dmr_by_yr[r,-fit_yrs,seas,f] <- rep$dmr[r,max(fished_yrs),seas,f]
+      } # end f loop
+    } # end seas loop
+  } # end r loop
+  dmr_input <- supplied_or("dmr_input", replicate(n = sim_list$n_sims, dmr_by_yr))
 
   # Fishery selectivity
   fish_sel_input <- supplied_or("fish_sel_input",
@@ -453,6 +462,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   catch_aa_pop_used <- any(data$UseCatchAA_pop == 1) # population-specific catch at age
   discard_aa_pop_used <- any(data$UseDiscardAA_pop == 1) # population-specific discards at age
   srv_idx_aa_pop_used <- any(data$UseSrvIdxAA_pop == 1) # population-specific survey index at age
+  both_at_length <- isTRUE(data$fish_selex_type == 1) && isTRUE(data$ret_selex_type == 1) # the fishery selects and retains at length
 
   # setup fishery simulation processes
   sim_list <- Setup_Sim_Fishing(
@@ -532,12 +542,13 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     dmr_input = dmr_input,
     fish_sel_input = fish_sel_input,
     ret_sel_input = ret_sel_input,
-    # length comps selected at length read the fit's selectivity at length, kept at its last year after the data
+    # length comps selected at length read the fit's selectivity at length, kept at its last year after the data. a fishery
+    # that selects and retains at length needs both curves too, since redrawing either one changes the share retained
     FishLenComps_sel = if(is.null(data$fish_len_comp_sel)) rep("age", data$n_fish_fleets) else ifelse(data$fish_len_comp_sel == 1, "length", "age"),
-    fish_sel_l_input = if(any(data$fish_len_comp_sel == 1)) {
+    fish_sel_l_input = if(any(data$fish_len_comp_sel == 1) || both_at_length) {
       extend_years(replicate(n = sim_list$n_sims, rep$fish_sel_l[,fit_yrs,,,,drop = FALSE]), closed_loop_yrs, 2, 'last')
     } else NULL,
-    ret_sel_l_input = if(any(data$fish_len_comp_sel == 1) && isTRUE(data$ret_selex_type == 1)) {
+    ret_sel_l_input = if(both_at_length) {
       extend_years(replicate(n = sim_list$n_sims, rep$ret_sel_l[,fit_yrs,,,,drop = FALSE]), closed_loop_yrs, 2, 'last')
     } else NULL,
     fish_q_input = fish_q_input,
@@ -866,6 +877,11 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
                                                                                       closed_loop_yrs, 3, 'last')
   )
 
+  # weight of the discarded fish, where the fit tells them from the landed ones by length
+  if(!is.null(rep$WAA_disc) && !("WAA_fish_input" %in% names(args))) {
+    sim_list$WAA_disc <- extend_years(replicate(n = sim_list$n_sims, rep$WAA_disc[,,fit_yrs,,,,,drop = FALSE]), closed_loop_yrs, 3, 'last')
+  }
+
   # growth deviations stuff; conditional during conditioning years, new draws after
   sim_list <- Setup_Sim_Growth_RE(sim_list, data, optim_parameters_list, rep = rep)
 
@@ -911,7 +927,7 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
                                              closed_loop_yrs, 3, 'last'))
   ln_sigmaR <- supplied_or("ln_sigmaR", optim_parameters_list$ln_sigmaR)
   stray_rate_input <- supplied_or("stray_rate_input",
-                                  extend_years(replicate(n = sim_list$n_sims, expr = data$stray_rate[,fit_yrs,drop = FALSE]),
+                                  extend_years(replicate(n = sim_list$n_sims, expr = rep$stray_rate[,fit_yrs,drop = FALSE]),
                                                closed_loop_yrs, 2, 'last'))
   Rec_input <- supplied_or("Rec_input",
                            replicate(n = sim_list$n_sims, expr = rep$Rec[,,fit_yrs,drop = FALSE]))
@@ -931,8 +947,42 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
       rho_trans(array(optim_parameters_list$RecDevs_rho, dim = c(sim_list$n_pop, sim_list$n_regions)))
     }
   } else args$RecDevs_rho
+
+  # seasonal proportions. ones given by year go on at their mean, and yearly deviations are drawn on
+  if(get_rec_prop_model_name(data$rec_seas_prop_model) != "none") {
+    fit_rec_seas_prop <- remove_rec_seas_prop_devs(rep$rec_seas_prop, optim_parameters_list$rec_seas_prop_devs)
+  } else {
+    fit_rec_seas_prop <- avg_rec_seas_prop(rep$rec_seas_prop, seq_along(data$years))
+  }
   rec_seas_prop_input <- supplied_or("rec_seas_prop_input",
-                                     array(replicate(sim_list$n_sims, rep$rec_seas_prop), dim = c(dim(rep$rec_seas_prop), sim_list$n_sims)))
+                                     array(replicate(sim_list$n_sims, fit_rec_seas_prop), dim = c(dim(fit_rec_seas_prop), sim_list$n_sims)))
+  rec_seas_prop_model <- supplied_or("rec_seas_prop_model", get_rec_prop_model_name(data$rec_seas_prop_model))
+  if("rec_seas_prop_input" %in% names(args) && !"rec_seas_prop_model" %in% names(args)) rec_seas_prop_model <- "none" # a supplied proportion is taken as it stands
+  if(!"rec_seas_prop_input" %in% names(args) && data$use_fixed_rec_seas_prop == 1 && length(dim(data$fixed_rec_seas_prop)) == 3) {
+    fixed_by_yr <- replicate(sim_list$n_sims, data$fixed_rec_seas_prop)
+    rec_seas_prop_input <- extend_years(fixed_by_yr, closed_loop_yrs, 2)
+    for(y in length(data$years) + seq_len(closed_loop_yrs)) {
+      rec_seas_prop_input[,y,,] <- fit_rec_seas_prop
+    } # end y loop
+  }
+  sigma_rec_seas_prop <- rec_seas_prop_rho <- 0
+  rec_seas_prop_devs_input <- NULL
+  if(get_rec_prop_model_name(data$rec_seas_prop_model) != "none") {
+    sigma_rec_seas_prop <- exp(optim_parameters_list$ln_sigma_rec_seas_prop)
+    rec_seas_prop_rho <- if(get_rec_prop_model_name(data$rec_seas_prop_model) == "ar1") rho_trans(optim_parameters_list$rec_seas_prop_rho) else 0
+    rec_seas_prop_devs_input <- extend_years(replicate(sim_list$n_sims, optim_parameters_list$rec_seas_prop_devs), closed_loop_yrs, 2)
+  }
+
+  # population proportions, whose yearly deviations are drawn on for populations that have them
+  rec_pop_prop_model <- supplied_or("rec_pop_prop_model", get_rec_prop_model_name(data$rec_pop_prop_model))
+  sigma_rec_pop_prop <- rec_pop_prop_rho <- 0
+  rec_pop_prop_devs_input <- NULL
+  if(get_rec_prop_model_name(data$rec_pop_prop_model) != "none") {
+    has_devs <- rowSums(!is.na(data$map_rec_pop_prop_devs)) > 0
+    sigma_rec_pop_prop <- exp(as.vector(optim_parameters_list$ln_sigma_rec_pop_prop)) * has_devs
+    rec_pop_prop_rho <- if(get_rec_prop_model_name(data$rec_pop_prop_model) == "ar1") rho_trans(as.vector(optim_parameters_list$rec_pop_prop_rho)) else 0
+    rec_pop_prop_devs_input <- extend_years(replicate(sim_list$n_sims, optim_parameters_list$rec_pop_prop_devs), closed_loop_yrs, 2)
+  }
 
   # setup recruitment simulation
   sim_list <- Setup_Sim_Rec(
@@ -958,8 +1008,22 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     RecDevs_model = RecDevs_model, # recruitment process error the projection draws under
     RecDevs_rho = RecDevs_rho, # ar1 correlation, natural scale
     stray_rate_input = stray_rate_input,
-    rec_seas_prop_input = rec_seas_prop_input
+    rec_seas_prop_input = rec_seas_prop_input,
+    rec_seas_prop_model = rec_seas_prop_model,
+    sigma_rec_seas_prop = supplied_or("sigma_rec_seas_prop", sigma_rec_seas_prop),
+    rec_seas_prop_rho = supplied_or("rec_seas_prop_rho", rec_seas_prop_rho),
+    rec_seas_prop_devs_input = supplied_or("rec_seas_prop_devs_input", rec_seas_prop_devs_input),
+    rec_pop_prop_model = rec_pop_prop_model,
+    sigma_rec_pop_prop = supplied_or("sigma_rec_pop_prop", sigma_rec_pop_prop),
+    rec_pop_prop_rho = supplied_or("rec_pop_prop_rho", rec_pop_prop_rho),
+    rec_pop_prop_devs_input = supplied_or("rec_pop_prop_devs_input", rec_pop_prop_devs_input),
+    rec_settle_frac = supplied_or("rec_settle_frac", data$rec_settle_frac)
   )
+
+  # deviations past the fit are shared and centered as in its penalty
+  fit_rec_devs <- get_fit_rec_devs_draws(data = data, pars = optim_parameters_list, rep = rep)
+  sim_list$rec_devs_cell <- fit_rec_devs$cell
+  sim_list$rec_devs_center <- fit_rec_devs$center
 
   # Setup Tagging -----------------------------------------------------------
   n_tags_rel_input <- supplied_or("n_tags_rel_input",
@@ -1055,6 +1119,9 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
   sim_list$naa_re_yrs <- supplied_or("naa_re_yrs",
                                      if(!state_on || is.null(data$naa_re_yrs) || !length(data$naa_re_yrs)) integer(0)
                                      else seq(min(data$naa_re_yrs), sim_list$n_yrs))
+
+  # the populations and regions the fit has a state in
+  sim_list$naa_re_where <- naa_process$naa_re_where
 
   # the active seasons are reused unchanged; season one alone is the annual state
   sim_list$naa_re_seas <- supplied_or("naa_re_seas", if(!state_on) 1 else if(is.null(data$naa_re_seas)) 1 else data$naa_re_seas)
@@ -1153,6 +1220,9 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
 #'       \code{[n_pop x n_regions x n_proj_yrs]}.}
 #'     \item{\code{virgin_pop_b_ref_pt}}{Unfished population-level biological reference
 #'       points \code{[n_pop x n_regions x n_proj_yrs]}.}
+#'     \item{\code{F_split}}{Share of each region's F by season and fleet, for the
+#'       \code{F_split} of \code{\link{Do_Population_Projection}}, which needs it after a
+#'       year in which a region was closed \code{[n_regions x n_seas x n_fish_fleets]}.}
 #'   }
 #'
 #' @export get_closed_loop_reference_points
@@ -1189,14 +1259,20 @@ get_closed_loop_reference_points <- function(use_true_values,
       spawn_seas = sim_env$spawn_seas,
       n_fish_fleets = sim_env$n_fish_fleets,
       n_regions = sim_env$n_regions,
+      rec_model = if(isTRUE(sim_env$recruitment_opt == 2)) 2 else 1, # Ricker if the operating model's curve is
+      rec_dd = sim_env$rec_dd,
+      SR_ref_yr = if(is.null(sim_env$SR_ref_yr)) 1 else min(y, sim_env$SR_ref_yr), # year the curve takes its unfished spawning biomass from
       WAA = array(sim_env$WAA[,,1:y, ,, , sim],
                   dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
+      WAA_fish = array(sim_env$WAA_fish[,,1:y,,,,,sim],
+                       dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes, sim_env$n_fish_fleets)),
       MatAA = array(sim_env$MatAA[,, 1:y,, , , sim],
                     dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
       do_recruits_move = sim_env$do_recruits_move,
       move_timing = if(is.null(sim_env$move_timing)) 0 else sim_env$move_timing,
       move_expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub,
       use_spawning_movement = sim_env$use_spawning_movement,
+      rec_settle_frac = sim_env$rec_settle_frac, # when in the season recruits settle
       move_step_dat = if(is.null(sim_env$move_steps)) NULL else data.frame(seas = sim_env$move_steps$seas, len = sim_env$move_steps$len) # the steps, if seasons are split
     )
 
@@ -1212,8 +1288,14 @@ get_closed_loop_reference_points <- function(use_true_values,
                       dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_seas, sim_env$n_ages, sim_env$n_sexes)),
       h_trans = array(sim_env$h[,, y, sim], dim = c(sim_env$n_pop, sim_env$n_regions)),
       R0 = apply(sim_env$R0[,, y, sim, drop = FALSE], 1, sum),
+      rec_pop_prop = get_sim_rec_pop_prop(sim_env, 1:y, sim), # by year when the split over populations changes
       stray_rate = array(sim_env$stray_rate[,1:y,sim], dim = c(sim_env$n_pop, length(1:y))),
-      rec_seas_prop = array(sim_env$rec_seas_prop[,,sim], dim = c(sim_env$n_pop, sim_env$n_seas)),
+      rec_seas_prop = if(length(dim(sim_env$rec_seas_prop)) == 3) {
+        array(sim_env$rec_seas_prop[,,sim], dim = c(sim_env$n_pop, sim_env$n_seas)) # the same in every year
+      } else {
+        array(sim_env$rec_seas_prop[,1:y,,sim], dim = c(sim_env$n_pop, y, sim_env$n_seas))
+      },
+      sexratio = array(sim_env$sexratio[,,1:y,,sim], dim = c(sim_env$n_pop, sim_env$n_regions, length(1:y), sim_env$n_sexes)),
       # Get_Reference_Points averages the generator on the rate scale under continuous
       # movement (mean(expm(Q)) != expm(mean(Q))), so Mrate must reach rep as well
       Mrate = if(is.null(sim_env$Mrate)) NULL else
@@ -1239,7 +1321,7 @@ get_closed_loop_reference_points <- function(use_true_values,
     if(sim_env$n_sexes == 1) {
       tmp_sex_ratio_f <- array(0.5, dim = c(sim_env$n_pop, sim_env$n_regions))
     } else {
-      tmp_sex_ratio_f <- sim_env$sexratio[,,y,1,sim]
+      tmp_sex_ratio_f <- array(sim_env$sexratio[,,y,1,sim], dim = c(sim_env$n_pop, sim_env$n_regions))
     }
 
   } else {
@@ -1248,7 +1330,7 @@ get_closed_loop_reference_points <- function(use_true_values,
     if(data_obj$n_sexes == 1) {
       tmp_sex_ratio_f <- array(0.5, dim = c(sim_env$n_pop, sim_env$n_regions))
     } else {
-      tmp_sex_ratio_f <- rep_obj$sexratio[,,y,1]
+      tmp_sex_ratio_f <- array(rep_obj$sexratio[,,y,1], dim = c(data_obj$n_pop, data_obj$n_regions))
     }
   }
 
@@ -1292,7 +1374,8 @@ get_closed_loop_reference_points <- function(use_true_values,
     b_ref_pt = b_ref_pt,
     virgin_b_ref_pt = virgin_b_ref_pt,
     pop_b_ref_pt = pop_b_ref_pt,
-    virgin_pop_b_ref_pt = virgin_pop_b_ref_pt
+    virgin_pop_b_ref_pt = virgin_pop_b_ref_pt,
+    F_split = reference_points$F_split
   ))
 
 } # end function
@@ -1398,7 +1481,8 @@ om_season_catch <- function(N, F_seas, y, seas, sim, sim_env, target_units, spaw
     for(p in 1:n_pop) {
       for(r in 1:n_regions) {
         for(s in 1:n_sexes) {
-          N[p,r,1,s] <- Rec_y[p,r] * sim_env$rec_seas_prop[p,seas,sim] * sim_env$sexratio[p,r,y,s,sim]
+          N[p,r,1,s] <- Rec_y[p,r] * get_sim_rec_seas_prop(sim_env, y, sim)[p,seas] * sim_env$sexratio[p,r,y,s,sim] *
+            get_settle_scale(sim_env$natmort[p,r,y,seas,1,s,sim], sim_env$seasdur[seas], sim_env$rec_settle_frac[p,seas])
           N_fished[p,r,1,s] <- N[p,r,1,s]
         } # end s loop
       } # end r loop
@@ -1626,7 +1710,8 @@ catch_to_F_om <- function(target,
       for(p in 1:n_pop) {
         for(r in 1:n_regions) {
           for(s in 1:n_sexes) {
-            N[p,r,1,s] <- N[p,r,1,s] + Rec_y[p,r] * sim_env$rec_seas_prop[p,seas,sim] * sim_env$sexratio[p,r,y,s,sim]
+            N[p,r,1,s] <- N[p,r,1,s] + Rec_y[p,r] * get_sim_rec_seas_prop(sim_env, y, sim)[p,seas] * sim_env$sexratio[p,r,y,s,sim] *
+              get_settle_scale(sim_env$natmort[p,r,y,seas,1,s,sim], sim_env$seasdur[seas], sim_env$rec_settle_frac[p,seas])
           } # end s loop
         } # end r loop
       } # end p loop

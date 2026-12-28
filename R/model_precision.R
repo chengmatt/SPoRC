@@ -139,7 +139,9 @@ get_dsem_arrow_values = function(dsem_beta,
 #' innovation covariance \eqn{V = \Gamma^{T}\Gamma}, where sd lines fill the diagonal of
 #' \eqn{\Gamma} and covariance lines fill the off-diagonal. The cells are found once in
 #' \code{\link{get_dsem_cells}}, so this function only writes the values. A moderated arrow
-#' takes its coefficient in each year from the moderating series in \code{x_grid}.
+#' takes its coefficient in each year from the moderating series in \code{x_grid}. The
+#' matrices are those of Thorson et al. (2024), as built by \code{make_matrices} in the
+#' \code{dsem} package.
 #'
 #' @param dsem_beta Estimated path and covariance coefficients, one per line.
 #' @param ln_dsem_sd Estimated sds, one per sd line, log scale.
@@ -155,6 +157,14 @@ get_dsem_arrow_values = function(dsem_beta,
 #'   \eqn{V^{-1}}, or \code{NULL} when not asked for), \code{V} (sparse, only when asked for
 #'   and a covariance line is present) and \code{sd_cell} (the innovation sd of each cell, or
 #'   \code{NULL} when a covariance line is present).
+#'
+#' @references Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+#'   Dynamic structural equation models synthesize ecosystem dynamics constrained by
+#'   ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+#'   \doi{10.1111/2041-210X.14289}
+#'
+#'   Thorson, J. T. dsem: Dynamic structural equation models. R package.
+#'   \url{https://james-thorson-noaa.github.io/dsem/}
 #'
 #' @keywords internal
 get_dsem_matrices <- function(dsem_beta,

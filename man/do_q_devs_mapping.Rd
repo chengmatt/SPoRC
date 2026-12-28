@@ -36,7 +36,7 @@ do_q_devs_mapping(
 \item{q_re_years}{List with one element per fleet, giving the year indices where that
 fleet's deviations are estimated, or \code{NULL} for all years (default = \code{NULL}).
 Projection years are always estimated. Deviations in years left out are fixed at their
-starting values (zero by default), see \code{\link{Get_q_dev_penalty}}.}
+starting values (zero by default), see \code{\link{Get_annual_dev_PE_nLL}}.}
 }
 \value{
 Updated \code{input_list} with the deviation, sigma and rho mapping.

@@ -36,9 +36,9 @@ test_that("the iid penalty is the normal density of the deviations", {
   set.seed(5)
   il$par$ln_srv_q_devs[] <- stats::rnorm(length(il$par$ln_srv_q_devs), 0, 0.2)
 
-  pen <- Get_q_dev_penalty(ln_q_devs = il$par$ln_srv_q_devs, ln_sigma_q = il$par$ln_sigma_srv_q,
-                           q_rho = il$par$srv_q_rho, q_model = il$data$srv_q_model,
-                           map_ln_q_devs = il$data$map_ln_srv_q_devs, q_rw_init_sigma = NA)
+  pen <- Get_annual_dev_PE_nLL(devs = il$par$ln_srv_q_devs, ln_sigma = il$par$ln_sigma_srv_q,
+                               dev_rho = il$par$srv_q_rho, dev_model = il$data$srv_q_model,
+                               map_devs = il$data$map_ln_srv_q_devs, rw_init_sigma = NA)
 
   expect_equal(pen, -sum(stats::dnorm(as.numeric(il$par$ln_srv_q_devs), 0, 0.2, TRUE)), tolerance = 1e-10)
 })
@@ -51,16 +51,16 @@ test_that("a random walk penalizes each step and an ar1 at zero correlation matc
   il$par$ln_srv_q_devs[1,,1] <- devs
   map_all <- array(seq_along(devs), dim = dim(il$par$ln_srv_q_devs))
 
-  rw <- Get_q_dev_penalty(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
-                          q_model = 3, map_ln_q_devs = map_all, q_rw_init_sigma = NA)
+  rw <- Get_annual_dev_PE_nLL(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
+                              dev_model = 3, map_devs = map_all, rw_init_sigma = NA)
   by_hand <- -stats::dnorm(devs[1], 0, 0.2, TRUE) - sum(stats::dnorm(devs[-1], devs[-length(devs)], 0.2, TRUE))
   expect_equal(rw, by_hand, tolerance = 1e-10)
 
   # an ar1 with no correlation is independent deviations, with year one at the stationary spread
-  ar1 <- Get_q_dev_penalty(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
-                           q_model = 4, map_ln_q_devs = map_all, q_rw_init_sigma = NA)
-  iid <- Get_q_dev_penalty(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
-                           q_model = 2, map_ln_q_devs = map_all, q_rw_init_sigma = NA)
+  ar1 <- Get_annual_dev_PE_nLL(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
+                               dev_model = 4, map_devs = map_all, rw_init_sigma = NA)
+  iid <- Get_annual_dev_PE_nLL(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
+                               dev_model = 2, map_devs = map_all, rw_init_sigma = NA)
   expect_equal(ar1, iid, tolerance = 1e-10)
 })
 
@@ -73,15 +73,15 @@ test_that("a fleet's first estimated year gets the diffuse walk start or the ar1
   il$par$ln_srv_q_devs[1,,1] <- devs
   map_gap <- array(c(NA, NA, 1, 2, 3), dim = dim(il$par$ln_srv_q_devs))
 
-  rw <- Get_q_dev_penalty(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
-                          q_model = 3, map_ln_q_devs = map_gap, q_rw_init_sigma = 7)
+  rw <- Get_annual_dev_PE_nLL(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
+                              dev_model = 3, map_devs = map_gap, rw_init_sigma = 7)
   by_hand_rw <- -sum(stats::dnorm(c(devs[3], devs[4], devs[5]), c(0, devs[3], devs[4]), c(7, 0.2, 0.2), log = TRUE))
   expect_equal(rw, by_hand_rw, tolerance = 1e-10)
 
   rho <- 0.4
   il$par$srv_q_rho[] <- atanh(rho) # the penalty's own rho_trans is tanh, so this recovers rho exactly
-  ar1 <- Get_q_dev_penalty(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
-                           q_model = 4, map_ln_q_devs = map_gap, q_rw_init_sigma = NA)
+  ar1 <- Get_annual_dev_PE_nLL(il$par$ln_srv_q_devs, il$par$ln_sigma_srv_q, il$par$srv_q_rho,
+                               dev_model = 4, map_devs = map_gap, rw_init_sigma = NA)
   marginal_sd <- 0.2 / sqrt(1 - rho^2)
   by_hand_ar1 <- -sum(stats::dnorm(c(devs[3], devs[4], devs[5]), c(0, rho * devs[3], rho * devs[4]),
                                    c(marginal_sd, 0.2, 0.2), log = TRUE))
@@ -371,7 +371,7 @@ test_that("a region with no index data reads no catchability sigma or correlatio
   devs <- array(stats::rnorm(n_r * n_y, 0, 0.2), dim = c(n_r, n_y, 1))
   sig <- array(log(0.25), dim = c(n_r, 1))
   rho <- array(0.3, dim = c(n_r, 1))
-  pen <- function(s, p) Get_q_dev_penalty(devs, s, p, q_model = 4, map_ln_q_devs = out$data$map_ln_srv_q_devs)
+  pen <- function(s, p) Get_annual_dev_PE_nLL(devs, s, p, dev_model = 4, map_devs = out$data$map_ln_srv_q_devs)
   sig_r2 <- sig; sig_r2[2,1] <- log(9)
   rho_r2 <- rho; rho_r2[2,1] <- 0.95
   expect_equal(pen(sig_r2, rho), pen(sig, rho))

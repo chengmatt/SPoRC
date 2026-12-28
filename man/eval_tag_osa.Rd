@@ -44,8 +44,8 @@ eval_tag_osa(
 
 \item{pred_recap}{Predicted recaptures.}
 
-\item{obs_recap}{Observed recaptures, used for the recapture total under
-\code{like_type = 5}.}
+\item{obs_recap}{Observed recaptures, used for which cells are packed and for the
+recapture total under \code{like_type = 5}.}
 
 \item{tagged_fish}{Numbers of tagged fish released.}
 
@@ -79,7 +79,9 @@ eval_tag_osa(
 
 \item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 
-\item{addtotag}{Small constant added so that zeros can be fit.}
+\item{addtotag}{Small constant that raises the floor under the predicted recaptures.
+Can be \code{0}, since a floor of \code{1e-10} is always kept under the cells that are
+packed.}
 
 \item{ln_theta}{Log overdispersion for the negative binomial and Dirichlet-multinomial
 (default = \code{0}).}
@@ -96,5 +98,9 @@ likelihood, the Dirichlet-multinomial total is the number of tags released for t
 release-conditioned forms (\code{2} and \code{4}) and the number recaptured for the
 recapture-conditioned forms (\code{3} and \code{5}). Both totals come from the data
 (\code{tagged_fish} and \code{obs_recap}) rather than the observation vector.
+}
+\details{
+A cell with no recaptures where the predicted recaptures are exactly zero is not
+evaluated, since \code{\link{pack_tag_osa}} does not pack it.
 }
 \keyword{internal}

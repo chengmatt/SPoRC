@@ -75,6 +75,9 @@ A list with:
       \code{[n_pop x n_regions x n_proj_yrs]}.}
     \item{\code{virgin_pop_b_ref_pt}}{Unfished population-level biological reference
       points \code{[n_pop x n_regions x n_proj_yrs]}.}
+    \item{\code{F_split}}{Share of each region's F by season and fleet, for the
+      \code{F_split} of \code{\link{Do_Population_Projection}}, which needs it after a
+      year in which a region was closed \code{[n_regions x n_seas x n_fish_fleets]}.}
   }
 }
 \description{

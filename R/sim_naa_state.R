@@ -185,7 +185,8 @@ Setup_Sim_NAA_state <- function(sim_list,
 #' @return List with \code{sigmaNAA} \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
 #'   n_sexes]} over the fitted years, \code{naa_rho}, \code{NAA_re_pop},
 #'   \code{NAA_re_region}, \code{NAA_re_sex}, \code{NAA_re_season}, \code{naa_pop_corr},
-#'   \code{naa_region_corr}, \code{naa_sex_corr} and \code{naa_season_corr}.
+#'   \code{naa_region_corr}, \code{naa_sex_corr}, \code{naa_season_corr} and
+#'   \code{naa_re_where}.
 #'
 #' @keywords internal
 naa_process_from_fit <- function(data, pars) {
@@ -220,7 +221,8 @@ naa_process_from_fit <- function(data, pars) {
               naa_pop_corr = if(margin_on("NAA_re_pop") == 1) corr_from(pars$NAA_pop_corr_pars, data$n_pop) else 0,
               naa_region_corr = if(margin_on("NAA_re_region") == 1) corr_from(pars$NAA_region_corr_pars, data$n_regions) else 0,
               naa_sex_corr = if(margin_on("NAA_re_sex") == 1) corr_from(pars$NAA_sex_corr_pars, data$n_sexes) else 0,
-              naa_season_corr = if(margin_on("NAA_re_season") == 1) corr_from(pars$NAA_season_corr_pars, n_seas_re) else 0))
+              naa_season_corr = if(margin_on("NAA_re_season") == 1) corr_from(pars$NAA_season_corr_pars, n_seas_re) else 0,
+              naa_re_where = data$naa_re_where))
 
 } # end naa_process_from_fit
 
@@ -235,7 +237,7 @@ naa_process_from_fit <- function(data, pars) {
 #' @param NAA_pred Reported prediction of the numbers at age, dimensioned as
 #'   \code{ln_NAA}.
 #' @param data Data list from the fitted model, read for \code{naa_re_yrs},
-#'   \code{naa_re_seas} and \code{naa_re_ages}.
+#'   \code{naa_re_seas}, \code{naa_re_ages} and \code{naa_re_where}.
 #' @param n_yrs Number of leading years to read.
 #'
 #' @return Array of innovations \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
@@ -251,6 +253,7 @@ naa_eta_from_fit <- function(ln_NAA, NAA_pred, data, n_yrs) {
   # the cells the fit applies the state to
   in_state <- array(FALSE, dim = dim(state))
   in_state[,,data$naa_re_yrs[data$naa_re_yrs <= n_yrs],data$naa_re_seas,data$naa_re_ages,] <- TRUE
+  if(!is.null(data$naa_re_where)) in_state <- in_state & as.vector(data$naa_re_where) == 1 # population and region vary first
   read <- in_state & pred > 0
 
   # innovation, zero everywhere else
@@ -378,6 +381,7 @@ draw_naa_innovations <- function(sim_env, sim = NULL) {
   state_eta <- array(0, dim = dim(eta))
   state_eta[,,sim_env$naa_re_yrs, sim_env$naa_re_seas, sim_env$naa_re_ages,] <-
     eta[,,sim_env$naa_re_yrs, sim_env$naa_re_seas, sim_env$naa_re_ages,]
+  if(!is.null(sim_env$naa_re_where)) state_eta <- state_eta * as.vector(sim_env$naa_re_where) # population and region vary first
   return(state_eta)
 
 } # end function

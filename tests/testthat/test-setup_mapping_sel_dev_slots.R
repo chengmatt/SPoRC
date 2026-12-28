@@ -127,3 +127,23 @@ test_that("deviation slots beyond a fleet's selectivity form stay unmapped", {
   })
 
 })
+
+test_that("a spline with deviations stops with what to use instead", {
+
+  for(form in c("iid", "3dmarg")) {
+    expect_error(
+      suppressWarnings(suppressMessages(sweep_input(
+        dims = list(n_fish_fleets = 1),
+        fishsel = list(
+          fish_sel_model = "bicubic_Bin_3_Yr_1_Fleet_1",
+          cont_tv_fish_sel = paste0(form, "_Fleet_1"),
+          fishsel_pe_pars_spec = "fix",
+          fish_sel_devs_spec = "est_all"
+        )
+      ))),
+      "Use 'none_Fleet_1' in cont_tv_fish_sel",
+      info = form
+    )
+  } # end form loop
+
+})

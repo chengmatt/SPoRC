@@ -29,7 +29,8 @@ compute_biom_y(
   do_recruits_move = 1,
   expm_nsub = 0,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  pool_pops = FALSE
 )
 }
 \arguments{
@@ -69,6 +70,9 @@ and how the matrix exponential is computed, as in \code{\link{biom_at_spawn}}.}
 \item{move_steps}{The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
 (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
 season one step at \code{Mrate}).}
+
+\item{pool_pops}{Whether every population is on one stock-recruitment curve, so that
+\code{eff_SSB_y} is the spawning biomass of all of them (default = \code{FALSE}).}
 }
 \value{
 List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and

@@ -27,6 +27,8 @@ Setup_Mod_Biologicals(
   do_caal = 0,
   growth_model = "none",
   growth_spec = "est_all",
+  growth_pop_group = NULL,
+  growth_settle_time = NULL,
   growth_fix = NULL,
   growth_tv_model = NULL,
   growth_tv_years = NULL,
@@ -182,8 +184,24 @@ Options:
   \item \code{"est_shared_r"}: Shared across regions
   \item \code{"est_shared_s"}: Shared across sexes
   \item \code{"est_shared_r_s"}: Shared across regions and sexes
+  \item \code{"est_shared_pop"}: Shared across the populations in each
+    \code{growth_pop_group}
+  \item \code{"est_shared_pop_r"}, \code{"est_shared_pop_s"},
+    \code{"est_shared_pop_r_s"}: Shared across those populations, and across regions,
+    sexes or both
   \item \code{"fix"}: All fixed
 }}
+
+\item{growth_pop_group}{Group of each population \code{[n_pop]}, for a
+\code{growth_spec} or \code{growth_tv_spec} shared across populations (default =
+\code{NULL}, all in one group). Populations with the same number share their growth
+parameters, such as the winter and summer recruits of one stock.}
+
+\item{growth_settle_time}{Years from the start of the year to when each population starts
+growing \code{[n_pop]} (default = \code{NULL}, all zero), at least zero and below one.
+A population whose recruits enter in July of a year starting in January has
+\code{0.5}, so its fish are half a year behind on the growth curve. \code{growth_A1}
+and \code{growth_A2} are then ages since growth started.}
 
 \item{growth_fix}{Logical vector with one entry per growth parameter (\code{L1},
 \code{L2}, \code{K}, \code{CV1}, \code{CV2}, \code{rho}), \code{TRUE} for parameters
@@ -200,7 +218,7 @@ none). A vector with one entry per growth parameter, or named by parameter. Opti
 
 \item{growth_tv_years}{Calendar years where the growth deviations are estimated
 (default = \code{NULL}, all years). A vector for all time-varying parameters or a list
-named by parameter.}
+named by parameter. Projected years (\code{n_proj_yrs_devs}) are always estimated.}
 
 \item{growth_tv_link}{Scale of the growth deviations (default = \code{"log"}). Options:
 \itemize{
@@ -216,15 +234,16 @@ scale \code{[n_growth_pars x 2]} (default = \code{NULL}). Required under
 estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est"}.}
 
 \item{growth_tv_spec}{How the growth deviations are shared (default = \code{"est_all"}).
-Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"} or
-\code{"est_shared_r_s"}.}
+Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+\code{"est_shared_r_s"}, or any of these with \code{pop}, as in \code{growth_spec}.}
 
 \item{growth_tv_type}{How time-varying growth is applied (default = \code{"curve"}).
 Options:
 \itemize{
   \item \code{"curve"} (\code{0}): Size at age is read off each year's growth curve
   \item \code{"cohort"} (\code{1}): Size at age follows each cohort, which grows by the
-    increment implied by the current year's parameters
+    increment implied by the current year's parameters. Selectivity at age reported past
+    the last fitted year uses that year's size at age, while a projection uses its own
 }}
 
 \item{growth_rw_init_sigma}{Standard deviation for the first year of a random walk on a
@@ -253,7 +272,8 @@ estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est"}. Must 
 (default = \code{NULL}, all ages).}
 
 \item{growth_semipar_years}{Calendar years where the semi-parametric deviations are
-estimated (default = \code{NULL}, all years).}
+estimated (default = \code{NULL}, all years). Projected years (\code{n_proj_yrs_devs})
+are always estimated.}
 
 \item{LenBinMap}{Mapping of modeled length bins to observed length bins
 \code{[n_lens x n_obs_lens]} (default = \code{NULL}, the bins are the same). Each row

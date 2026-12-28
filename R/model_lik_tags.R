@@ -9,6 +9,20 @@
 #' cohorts, recapture years, seasons, fleets and the population, region, age and sex
 #' pools.
 #'
+#' A small constant (\code{addtotag}) is added to the predicted recaptures, and to the
+#' observed recaptures and the tags released where there are any, so a count of zero stays
+#' zero. A count of zero adds its predicted recaptures under the Poisson (\code{0}) and
+#' \code{theta * log(1 + mu / theta)} under the negative binomial (\code{1}). Under the
+#' multinomial and Dirichlet-multinomial (\code{2} to \code{5}), a count of zero is fit
+#' through the predicted proportions, which are taken over every cell, and its own term is
+#' zero. A cohort with no tags released adds nothing under \code{2} and \code{4}, and an
+#' event with no recaptures adds nothing under \code{3} and \code{5}.
+#'
+#' A cell with no recaptures where the model predicts exactly zero gets no constant and adds
+#' nothing (e.g., an age a tag cohort cannot be yet). A recapture where the model predicts
+#' none is fit through the constant. With \code{addtotag = 0} it has a likelihood of zero,
+#' so the function stops and names the tag cohort.
+#'
 #' @param n_conv_tag_cohorts Number of conventional tag cohorts.
 #' @param conv_tag_release_indicator Release region, year and season of each cohort.
 #' @param conv_tag_max_liberty Maximum years at liberty evaluated.
@@ -32,7 +46,7 @@
 #' @param conv_fish_tag_nLL Negative log-likelihood array, filled here.
 #' @param obs_conv_tag_fish_recap Observed recaptures.
 #' @param pred_conv_tag_fish_recap Predicted recaptures.
-#' @param addtotag Small constant added so that zeros can be fit.
+#' @param addtotag Small constant added so that zeros can be fit. Can be \code{0}.
 #' @param ln_conv_fish_tag_theta Log overdispersion for the negative binomial and
 #'   Dirichlet-multinomial.
 #' @param conv_tagged_fish Numbers of tagged fish released.
@@ -76,13 +90,48 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
   }
   dim(conv_fish_tag_nLL) = nLL_dim
 
-  # recapture arrays are [liberty, season, cohort, pop, region, age, sex, fleet],
-  # so a single recovery event is the trailing five dimensions
-  d_recap = dim(pred_conv_tag_fish_recap)[4:8]
+  # recaptures pooled into the cells that are fit, [liberty, season, cohort, region, sex pool, age pool, pop pool, fleet]
+  obs_pooled = pool_conv_tag_recap(recap = obs_conv_tag_fish_recap,
+                                   pop_pool = conv_tag_pop_pool,
+                                   age_pool = conv_tag_age_pool,
+                                   sex_pool = conv_tag_sex_pool,
+                                   n_pop_pool = n_conv_tag_pop_pool,
+                                   n_age_pool = n_conv_tag_age_pool,
+                                   n_sex_pool = n_conv_tag_sex_pool)
+  pred_pooled = pool_conv_tag_recap(recap = pred_conv_tag_fish_recap,
+                                    pop_pool = conv_tag_pop_pool,
+                                    age_pool = conv_tag_age_pool,
+                                    sex_pool = conv_tag_sex_pool,
+                                    n_pop_pool = n_conv_tag_pop_pool,
+                                    n_age_pool = n_conv_tag_age_pool,
+                                    n_sex_pool = n_conv_tag_sex_pool)
+  tag_fleets = which(use_conv_fish_tagging[1:n_fish_fleets] == 1) # fleets with tagging data
 
-  # number of pooled cells one event contributes, in (f, p, a, s, r) order to dimension vectors so they aren't 'growing'
-  n_active_f = sum(use_conv_fish_tagging[1:n_fish_fleets] == 1)
-  n_cells = n_active_f * n_conv_tag_pop_pool * n_conv_tag_age_pool * n_conv_tag_sex_pool * n_regions
+  # small constant added to the predicted recaptures, and to the observed recaptures where there is one, so a count of
+  # zero stays zero. a cell with no recaptures that is predicted as exactly zero gets none, so it adds nothing
+  cell_has_recap = obs_conv_tag_fish_recap > 0
+  cell_gets_constant = cell_has_recap | ad_value(pred_conv_tag_fish_recap) != 0
+
+  # the constant is added after pooling, once for each cell pooled that takes it
+  n_has_recap = pool_conv_tag_recap(recap = cell_has_recap * 1,
+                                    pop_pool = conv_tag_pop_pool,
+                                    age_pool = conv_tag_age_pool,
+                                    sex_pool = conv_tag_sex_pool,
+                                    n_pop_pool = n_conv_tag_pop_pool,
+                                    n_age_pool = n_conv_tag_age_pool,
+                                    n_sex_pool = n_conv_tag_sex_pool)
+  n_gets_constant = pool_conv_tag_recap(recap = cell_gets_constant * 1,
+                                        pop_pool = conv_tag_pop_pool,
+                                        age_pool = conv_tag_age_pool,
+                                        sex_pool = conv_tag_sex_pool,
+                                        n_pop_pool = n_conv_tag_pop_pool,
+                                        n_age_pool = n_conv_tag_age_pool,
+                                        n_sex_pool = n_conv_tag_sex_pool)
+  obs_pooled = obs_pooled + n_has_recap * addtotag
+  pred_pooled = pred_pooled + n_gets_constant * addtotag
+
+  # cells with a recapture where the model predicts none, which has a likelihood of zero. only when no constant is added
+  recap_not_predicted = obs_pooled > 0 & ad_value(pred_pooled) == 0
 
   for(tc in 1:n_conv_tag_cohorts) {
 
@@ -101,176 +150,125 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
         # Skip if within mixing period (in seasonal units)
         if(total_seas_at_liberty < conv_tag_mixing_period) next
 
-        # this event's recaptures. every option below pools these same [pop, region, age, sex,
-        # fleet] numbers, so pull them out of the cohort-spanning arrays once here
-        pred_ev = array(pred_conv_tag_fish_recap[ry,rseas,tc,,,,,], dim = d_recap)
-        obs_ev  = array(obs_conv_tag_fish_recap[ry,rseas,tc,,,,,], dim = d_recap)
+        # the fit could not start from a recapture the model does not allow, so say where it is
+        if(any(recap_not_predicted[ry,rseas,tc,1:n_regions,,,,tag_fleets], na.rm = TRUE)) {
+          stop("Tag cohort ", tc, " has a recapture in year at liberty ", ry, ", season ", rseas,
+               ", where the predicted recaptures are zero.")
+        }
 
         # Poisson or Negative Binomial, one term per pooled cell
         if(conv_fish_tag_like %in% c(0, 1)) {
-          for(f in 1:n_fish_fleets) {
-            if(use_conv_fish_tagging[f] == 1) {
-              for(r in 1:n_regions) {
+          for(f in tag_fleets) {
+            for(r in 1:n_regions) {
 
-                # every pool contributes a term to this region and fleet
-                tmp_nLL = conv_fish_tag_nLL[ry,rseas,tc,r,f]
+              # this region and fleet's pooled cells, in population, age and sex pool order
+              obs_cells = as.vector(obs_pooled[ry,rseas,tc,r,,,,f])
+              pred_cells = as.vector(pred_pooled[ry,rseas,tc,r,,,,f])
+              has_recap = obs_cells > 0 # cells with a recapture
 
-                for(p in 1:n_conv_tag_pop_pool) {
-                  for(a in 1:n_conv_tag_age_pool) {
-                    for(s in 1:n_conv_tag_sex_pool) {
+              # Poisson likelihood. a count of zero adds its predicted recaptures
+              if(conv_fish_tag_like == 0) {
+                cell_nLL = c(pred_cells[!has_recap],
+                             -dpois_noint(obs_cells[has_recap], pred_cells[has_recap], give_log = TRUE))
+              } # end if poisson likelihood
 
-                      pop_pool_idx = conv_tag_pop_pool[[p]] # extract movement pop pool indices
-                      age_pool_idx = conv_tag_age_pool[[a]] # extract movement age pool indices
-                      sex_pool_idx = conv_tag_sex_pool[[s]] # extract movement sex pool indices
+              # Negative binomial likelihood. a count of zero adds theta * log(1 + mu / theta)
+              if(conv_fish_tag_like == 1) {
+                theta = exp(ln_conv_fish_tag_theta) # size
+                log_mu = log(pred_cells[has_recap]) # log mu
+                log_var_minus_mu = 2 * log_mu - ln_conv_fish_tag_theta # log var minus mu
+                cell_nLL = c(theta * log(1 + pred_cells[!has_recap] / theta),
+                             -dnbinom_robust_noint(
+                               x = obs_cells[has_recap],
+                               log_mu = log_mu,
+                               log_var_minus_mu = log_var_minus_mu,
+                               give_log = TRUE
+                             ))
+              } # end if for negative binomial likelihood
 
-                      # the constant goes on once per pooled cell, added after the predicted sum
-                      n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
+              # every pool contributes a term to this region and fleet, added in turn
+              conv_fish_tag_nLL[ry,rseas,tc,r,f] = sum(c(conv_fish_tag_nLL[ry,rseas,tc,r,f], cell_nLL))
 
-                      # Poisson likelihood
-                      if(conv_fish_tag_like == 0) {
-                        tmp_nLL = tmp_nLL +
-                          -dpois_noint(sum(obs_ev[pop_pool_idx,r,age_pool_idx,sex_pool_idx,f] + addtotag),
-                                       sum(pred_ev[pop_pool_idx,r,age_pool_idx,sex_pool_idx,f]) + n_pool_cells * addtotag,
-                                       give_log = TRUE)
-                      } # end if poisson likelihood
-
-                      # Negative binomial likelihood
-                      if(conv_fish_tag_like == 1) {
-                        log_mu = log(sum(pred_ev[pop_pool_idx,r,age_pool_idx,sex_pool_idx,f]) + n_pool_cells * addtotag) # log mu
-                        log_var_minus_mu = 2 * log_mu - ln_conv_fish_tag_theta # log var minus mu
-                        tmp_nLL = tmp_nLL +
-                          -dnbinom_robust_noint(
-                            x = sum(obs_ev[pop_pool_idx,r,age_pool_idx,sex_pool_idx,f] + addtotag),
-                            log_mu = log_mu,
-                            log_var_minus_mu = log_var_minus_mu,
-                            give_log = TRUE
-                          )
-                      } # end if for negative binomial likelihood
-
-                    } # end s loop
-                  } # end a loop
-                } # end p loop
-
-                conv_fish_tag_nLL[ry,rseas,tc,r,f] = tmp_nLL
-
-              } # end r loop
-            } # end if
+            } # end r loop
           } # end f loop
         } # end if count likelihood
 
         # # Release Conditioned for Multinomial or Dirichlet-Multinomial
         if(conv_fish_tag_like %in% c(2, 4)) {
 
-          # recaptured individuals, one cell per fleet, pool and region. predicted cells are
-          # gathered in a list and joined in one go rather than written one at a time
-          tmp_pred_cells = vector("list", n_cells)
-          tmp_obs_c_all = numeric(n_cells)
-          cell_count = 0 # counter
+          # number of tags released for a given tag cohort, with the constant where fish were tagged
+          tmp_n_tags_released = sum(conv_tagged_fish[tc,,,] + (conv_tagged_fish[tc,,,] > 0) * addtotag)
+          conv_fish_tag_nLL[ry,rseas,tc,1,1] = 0 # a cohort with no tags released adds nothing
 
-          # number of tags released for a given tag cohort
-          tmp_n_tags_released = sum(conv_tagged_fish[tc,,,] + addtotag)
+          if(tmp_n_tags_released > 0) {
 
-          # Loop through age and sex pooling and combine vectors into the correct format
-          for(f in 1:n_fish_fleets) {
-            if(use_conv_fish_tagging[f] == 1) {
-              for(p in 1:n_conv_tag_pop_pool) {
-                for(a in 1:n_conv_tag_age_pool) {
-                  for(s in 1:n_conv_tag_sex_pool) {
+            # recaptured individuals, one cell per fleet, pool and region
+            tmp_pred_c_all = as.vector(pred_pooled[ry,rseas,tc,1:n_regions,,,,tag_fleets]) / tmp_n_tags_released
+            tmp_obs_c_all = as.vector(obs_pooled[ry,rseas,tc,1:n_regions,,,,tag_fleets]) / tmp_n_tags_released
 
-                    pop_pool_idx = conv_tag_pop_pool[[p]] # extract movement pop pool indices
-                    age_pool_idx = conv_tag_age_pool[[a]] # extract movement age pool indices
-                    sex_pool_idx = conv_tag_sex_pool[[s]] # extract movement sex pool indices
+            tmp_pred = c(tmp_pred_c_all, 1 - sum(tmp_pred_c_all))
+            tmp_obs = c(tmp_obs_c_all, 1 - sum(tmp_obs_c_all))
 
-                    # Pool observed and expected if any pooling. the constant goes on once per pooled cell, after the sum
-                    n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
-                    for(r in 1:n_regions) {
-                      cell_count = cell_count + 1
-                      tmp_pred_cells[[cell_count]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag
-                      tmp_obs_c_all[cell_count]    = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
-                    } # end r loop
+            # a count of zero has a term of exactly zero, so the sums take the cells with a recapture and the last cell
+            # (tags not recaptured). proportions are still over every cell
+            cells_fit = c(which(tmp_obs_c_all > 0), length(tmp_obs))
 
-                  } # end s loop
-                } # end a loop
-              } # end p loop
+            if(conv_fish_tag_like == 2) {
+              conv_fish_tag_nLL[ry,rseas,tc,1,1] = -tmp_n_tags_released * sum(tmp_obs[cells_fit] * log(tmp_pred[cells_fit]))
             }
-          } # end f loop
 
-          tmp_pred_c_all = do.call(c, tmp_pred_cells) / tmp_n_tags_released
-          tmp_obs_c_all = tmp_obs_c_all / tmp_n_tags_released
+            if(conv_fish_tag_like == 4) {
+              conv_fish_tag_nLL[ry,rseas,tc,1,1] =
+              -1 * ddirmult(
+                obs = tmp_obs[cells_fit],
+                pred = tmp_pred[cells_fit],
+                Ntotal = tmp_n_tags_released,
+                ln_theta = ln_conv_fish_tag_theta,
+                TRUE
+              )
+            }
 
-          tmp_pred = c(tmp_pred_c_all, 1 - sum(tmp_pred_c_all))
-          tmp_obs = c(tmp_obs_c_all, 1 - sum(tmp_obs_c_all))
-
-          if(conv_fish_tag_like == 2) {
-            conv_fish_tag_nLL[ry,rseas,tc,1,1] = -tmp_n_tags_released * sum((tmp_obs) * log(tmp_pred))
-          }
-
-          if(conv_fish_tag_like == 4) {
-            conv_fish_tag_nLL[ry,rseas,tc,1,1] =
-            -1 * ddirmult(
-              obs = tmp_obs,
-              pred = tmp_pred,
-              Ntotal = tmp_n_tags_released,
-              ln_theta = ln_conv_fish_tag_theta,
-              TRUE
-            )
-          }
+          } # end if tags were released
 
         } # end release conditioned
 
         # Recapture Conditioned (Multinomial or Dirichlet-Multinomial)
         if(conv_fish_tag_like %in% c(3,5)) {
 
-          # setup containers
-          tmp_pred_cells = vector("list", n_cells)
-          tmp_obs_all = numeric(n_cells)
-          cell_count = 0 # counter
-
-
-          for(f in 1:n_fish_fleets) {
-            if(use_conv_fish_tagging[f] == 1) {
-              for(p in 1:n_conv_tag_pop_pool) {
-                for(a in 1:n_conv_tag_age_pool) {
-                  for(s in 1:n_conv_tag_sex_pool) {
-
-                    pop_pool_idx = conv_tag_pop_pool[[p]]
-                    age_pool_idx = conv_tag_age_pool[[a]]
-                    sex_pool_idx = conv_tag_sex_pool[[s]]
-                    n_pool_cells = length(pop_pool_idx) * length(age_pool_idx) * length(sex_pool_idx) # cells pooled into one
-
-                    for(r in 1:n_regions) {
-                      cell_count = cell_count + 1
-                      tmp_pred_cells[[cell_count]] = sum(pred_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f]) + n_pool_cells * addtotag # constant once per pooled cell
-                      tmp_obs_all[cell_count]      = sum(obs_ev[pop_pool_idx, r, age_pool_idx, sex_pool_idx, f] + addtotag)
-                    } # end r loop
-
-                  } # end s loop
-                } # end a loop
-              } # end p loop
-            }
-          } # end f loop
+          # recaptured individuals, one cell per fleet, pool and region
+          tmp_pred_all = as.vector(pred_pooled[ry,rseas,tc,1:n_regions,,,,tag_fleets])
+          tmp_obs_all = as.vector(obs_pooled[ry,rseas,tc,1:n_regions,,,,tag_fleets])
 
           # the total is the recaptures in the cells fit, so a fleet that reports no tags adds none to it
           tmp_n_tags_recap = sum(tmp_obs_all)
-          tmp_pred_all = do.call(c, tmp_pred_cells)
-          tmp_pred_all = tmp_pred_all / sum(tmp_pred_all)
-          tmp_obs_all = tmp_obs_all / tmp_n_tags_recap
+          conv_fish_tag_nLL[ry,rseas,tc,1,1] = 0 # an event with no recaptures adds nothing
 
-          if(conv_fish_tag_like == 3) {
-            conv_fish_tag_nLL[ry,rseas,tc,1,1] =
-            -1 * tmp_n_tags_recap * sum(tmp_obs_all * log(tmp_pred_all))
-          }
+          if(tmp_n_tags_recap > 0) {
 
-          if(conv_fish_tag_like == 5) {
-            conv_fish_tag_nLL[ry,rseas,tc,1,1] =
-            -1 * ddirmult(
-              obs = tmp_obs_all,
-              pred = tmp_pred_all,
-              Ntotal = tmp_n_tags_recap,
-              ln_theta = ln_conv_fish_tag_theta,
-              TRUE
-            )
-          }
+            tmp_pred_all = tmp_pred_all / sum(tmp_pred_all)
+            tmp_obs_all = tmp_obs_all / tmp_n_tags_recap
+
+            # a count of zero has a term of exactly zero, so the sums take the cells with a recapture. proportions are
+            # still over every cell
+            cells_fit = which(tmp_obs_all > 0)
+
+            if(conv_fish_tag_like == 3) {
+              conv_fish_tag_nLL[ry,rseas,tc,1,1] =
+              -1 * tmp_n_tags_recap * sum(tmp_obs_all[cells_fit] * log(tmp_pred_all[cells_fit]))
+            }
+
+            if(conv_fish_tag_like == 5) {
+              conv_fish_tag_nLL[ry,rseas,tc,1,1] =
+              -1 * ddirmult(
+                obs = tmp_obs_all[cells_fit],
+                pred = tmp_pred_all[cells_fit],
+                Ntotal = tmp_n_tags_recap,
+                ln_theta = ln_conv_fish_tag_theta,
+                TRUE
+              )
+            }
+
+          } # end if there were recaptures
 
         } # end recapture conditioned
 
@@ -285,6 +283,71 @@ get_conv_tag_likelihoods <- function(n_conv_tag_cohorts,
 
 
 # Tag Likelihood Helpers ----------------------------------------------------
+
+#' Pool tag recaptures over the population, age and sex pools
+#'
+#' Sums recaptures over the members of each population, age and sex pool, for every cohort,
+#' year at liberty, season, region and fleet at once.
+#'
+#' @param recap Recaptures \code{[liberty x n_seas x n_cohorts x n_pop x n_regions x n_ages x
+#'   n_sexes x n_fish_fleets]}.
+#' @param pop_pool,age_pool,sex_pool Lists of the populations, ages and sexes in each pool.
+#' @param n_pop_pool,n_age_pool,n_sex_pool Number of population, age and sex pools to take
+#'   from the lists (default = all of them).
+#'
+#' @return Pooled recaptures \code{[liberty x n_seas x n_cohorts x n_regions x sex pool x age
+#'   pool x pop pool x n_fish_fleets]}.
+#' @keywords internal
+pool_conv_tag_recap = function(recap,
+                               pop_pool,
+                               age_pool,
+                               sex_pool,
+                               n_pop_pool = length(pop_pool),
+                               n_age_pool = length(age_pool),
+                               n_sex_pool = length(sex_pool)) {
+
+  "c" <- RTMB::ADoverload("c")
+
+  recap_dim = dim(recap) # liberty, season, cohort, pop, region, age, sex, fleet
+  n_fish_fleets = recap_dim[8]
+  event_dim = c(recap_dim[1:3], recap_dim[5]) # liberty, season, cohort, region
+
+  # one pooled cell at a time, over every cohort, year at liberty, season and region at once
+  pooled_cells = vector("list", n_sex_pool * n_age_pool * n_pop_pool * n_fish_fleets)
+  cell_count = 0 # counter
+  for(f in 1:n_fish_fleets) {
+    for(p in 1:n_pop_pool) {
+      for(a in 1:n_age_pool) {
+        for(s in 1:n_sex_pool) {
+
+          # the pool's members as positions, read as R reads an index, so a pool written as all but some members
+          # (negative values) or as TRUE and FALSE pools the same members as one written out
+          pop_members = seq_len(recap_dim[4])[pop_pool[[p]]]
+          age_members = seq_len(recap_dim[6])[age_pool[[a]]]
+          sex_members = seq_len(recap_dim[7])[sex_pool[[s]]]
+          if(anyNA(pop_members) || anyNA(age_members) || anyNA(sex_members)) stop("A conventional tag pool has a population, age or sex that is not in the recaptures.")
+
+          # add the pool's members in the order they are stored (population, then age, then sex)
+          pool_sum = array(0, dim = event_dim)
+          for(sex_idx in sex_members) {
+            for(age_idx in age_members) {
+              for(pop_idx in pop_members) {
+                pool_sum = pool_sum + array(recap[,,,pop_idx,,age_idx,sex_idx,f], dim = event_dim)
+              } # end pop_idx loop
+            } # end age_idx loop
+          } # end sex_idx loop
+
+          cell_count = cell_count + 1
+          pooled_cells[[cell_count]] = pool_sum
+
+        } # end s loop
+      } # end a loop
+    } # end p loop
+  } # end f loop
+
+  return(array(do.call(c, pooled_cells), dim = c(event_dim, n_sex_pool, n_age_pool, n_pop_pool, n_fish_fleets)))
+
+} # end function
 
 #' Classify the conventional tag likelihood family
 #'
@@ -374,11 +437,18 @@ tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
 #' }
 #' Events are in \code{\link{tag_grid}} order.
 #'
+#' A cell with no recaptures where the predicted recaptures are exactly zero is not packed
+#' (e.g., an age a tag cohort cannot be yet, or a fleet that does not fish in a region). Its
+#' count is zero for certain, so it has no residual. A recapture where the predicted
+#' recaptures are exactly zero is packed, and stops with an error when \code{addtotag} is
+#' \code{0}, as in \code{\link{get_conv_tag_likelihoods}}. Note that which cells are
+#' predicted as zero is read at the values the model was built at.
+#'
 #' @param family Likelihood family, \code{"count"} or \code{"comp"}.
 #' @param like_type Tag likelihood code (\code{0} to \code{5}, see
 #'   \code{\link{get_conv_tag_likelihoods}}).
-#' @param obs_recap,pred_recap Observed and predicted recaptures (the predicted are used
-#'   for scaling).
+#' @param obs_recap,pred_recap Observed and predicted recaptures (together they say which
+#'   cells are packed).
 #' @param tagged_fish Numbers of tagged fish released.
 #' @param conv_tag_release_indicator Release region, year and season of each cohort.
 #' @param conv_tag_max_liberty Maximum years at liberty evaluated.
@@ -388,7 +458,8 @@ tag_grid = function(n_conv_tag_cohorts, conv_tag_release_indicator,
 #'   pool.
 #' @param use_fish_tagging Whether each fleet has tagging data (\code{0} or \code{1}).
 #' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
-#' @param addtotag Small constant added so that zeros can be fit.
+#' @param addtotag Small constant added to the recaptures and to the tags released before
+#'   the counts are rounded. Can be \code{0}.
 #' @param return_labels Whether a data frame labeling each element (family, likelihood,
 #'   release and recovery time, fleet, region, pools, \code{is_tail} and
 #'   \code{last_in_group}) is also returned, for labeling \code{TMB::oneStepPredict()}
@@ -414,6 +485,27 @@ pack_tag_osa = function(family, like_type,
   grid = tag_grid(n_conv_tag_cohorts, conv_tag_release_indicator,
                   conv_tag_max_liberty, n_yrs, n_seas, conv_tag_mixing_period)
   if(is.null(grid) || nrow(grid) == 0) return(list(vec = NULL, grp_end = integer(0), lengths = integer(0), labels = NULL))
+
+  # observed and predicted recaptures pooled into cells, [liberty, season, cohort, region, sex pool, age pool, pop pool, fleet].
+  # a cell with no recaptures that is predicted as exactly zero has a count of zero for certain, so it is not packed
+  obs_pooled = pool_conv_tag_recap(recap = obs_recap,
+                                   pop_pool = pop_pool,
+                                   age_pool = age_pool,
+                                   sex_pool = sex_pool,
+                                   n_pop_pool = n_pop_pool,
+                                   n_age_pool = n_age_pool,
+                                   n_sex_pool = n_sex_pool)
+  pred_pooled = pool_conv_tag_recap(recap = ad_value(pred_recap),
+                                    pop_pool = pop_pool,
+                                    age_pool = age_pool,
+                                    sex_pool = sex_pool,
+                                    n_pop_pool = n_pop_pool,
+                                    n_age_pool = n_age_pool,
+                                    n_sex_pool = n_sex_pool)
+  pred_is_zero = !is.na(pred_pooled) & pred_pooled == 0 # a prediction that is not a number is still packed
+  cell_packed = obs_pooled > 0 | !pred_is_zero # a cell with a recapture is packed whatever is predicted
+  recap_not_predicted = obs_pooled > 0 & pred_is_zero
+  tag_fleets = which(use_fish_tagging[1:n_fish_fleets] == 1) # fleets with tagging data
 
   clean = list()
   grp_end = integer(0)
@@ -451,6 +543,12 @@ pack_tag_osa = function(family, like_type,
     ty = grid$ty[grid_row]
     tseas = grid$tseas[grid_row]
 
+    # with no constant, the model does not allow a recapture where it predicts none, so say where it is
+    if(addtotag == 0 && any(recap_not_predicted[ry,rseas,tc,1:n_regions,,,,tag_fleets])) {
+      stop("Tag cohort ", tc, " has a recapture in year at liberty ", ry, ", season ", rseas,
+           ", where the predicted recaptures are zero.")
+    }
+
     if(family == "count") {
       # one cell per [f,p,r,a,s], mirroring get_conv_tag_likelihoods(). summing pools first would
       # be a different likelihood and would lose population identity before the residual
@@ -460,6 +558,7 @@ pack_tag_osa = function(family, like_type,
           for(r in 1:n_regions) {
             for(a in 1:n_age_pool) {
               for(s in 1:n_sex_pool) {
+                if(!cell_packed[ry, rseas, tc, r, s, a, p, f]) next # no recaptures and predicted as zero, so not packed
                 tmp_recap = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
                 clean[[length(clean) + 1]] = round(tmp_recap)   # integer count for cdf
                 pos = pos + 1
@@ -502,6 +601,7 @@ pack_tag_osa = function(family, like_type,
           for(a in 1:n_age_pool) {
             for(s in 1:n_sex_pool) {
               for(r in 1:n_regions) {
+                if(!cell_packed[ry, rseas, tc, r, s, a, p, f]) next # no recaptures and predicted as zero, so not packed
                 cell_count = cell_count + 1
                 obs_cells[cell_count] = sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
                 if(return_labels) {
@@ -527,15 +627,23 @@ pack_tag_osa = function(family, like_type,
         } # end p loop
       } # end f loop
 
+      # an event with no cell predicted above zero has nothing to pack
+      if(cell_count == 0) next
+      obs_cells = obs_cells[seq_len(cell_count)] # the cells packed
+      if(return_labels) cell_labels = cell_labels[seq_len(cell_count)]
+
       if(like_type %in% c(2,4)) {
         # release-conditioned, normalize by tags released, append non-recap
         n_rel = sum(tagged_fish[tc,,,] + addtotag)
-        prop  = obs_cells / n_rel
-        tail  = 1 - sum(prop)
-        if(tail < 0) tail = 0                     # guard to avoid rounding that pushes tail <0
-        prop  = c(prop, tail)                     # non-recap tail (determined)
-        prop  = prop / sum(prop)                  # renormalize after guard
-        g_counts = round(prop * n_rel)
+        g_counts = rep(0, cell_count + 1)         # a cohort with no tags released has no recaptures
+        if(n_rel > 0) {
+          prop  = obs_cells / n_rel
+          tail  = 1 - sum(prop)
+          if(tail < 0) tail = 0                     # guard to avoid rounding that pushes tail <0
+          prop  = c(prop, tail)                     # non-recap tail (determined)
+          prop  = prop / sum(prop)                  # renormalize after guard
+          g_counts = round(prop * n_rel)
+        } # end if tags were released
         if(return_labels) {
           cell_labels[[length(cell_labels) + 1]] = tag_label_row(
             fleet = NA,
@@ -556,9 +664,12 @@ pack_tag_osa = function(family, like_type,
       } else {
         # recapture-conditioned, normalize by total recaptures, no tail
         n_recap = sum(obs_recap[ry, rseas, tc, , , , , ] + addtotag)
-        prop = obs_cells / n_recap
-        g_counts = round(prop * n_recap)          # last cell determined
-        if(return_labels) cell_labels[[n_cells]]$last_in_group = TRUE
+        g_counts = rep(0, cell_count)             # an event with no recaptures
+        if(n_recap > 0) {
+          prop = obs_cells / n_recap
+          g_counts = round(prop * n_recap)          # last cell determined
+        } # end if there were recaptures
+        if(return_labels) cell_labels[[cell_count]]$last_in_group = TRUE
       }
 
       n_cats = length(g_counts)
@@ -585,14 +696,17 @@ pack_tag_osa = function(family, like_type,
 #' recapture-conditioned forms (\code{3} and \code{5}). Both totals come from the data
 #' (\code{tagged_fish} and \code{obs_recap}) rather than the observation vector.
 #'
+#' A cell with no recaptures where the predicted recaptures are exactly zero is not
+#' evaluated, since \code{\link{pack_tag_osa}} does not pack it.
+#'
 #' @param nLL_arr Negative log-likelihood array, filled here.
 #' @param tracked Observation vector from \code{\link{pack_tag_osa}}.
 #' @param family Likelihood family, \code{"count"} or \code{"comp"}.
 #' @param like_type Tag likelihood code (\code{0} to \code{5}, see
 #'   \code{\link{get_conv_tag_likelihoods}}).
 #' @param pred_recap Predicted recaptures.
-#' @param obs_recap Observed recaptures, used for the recapture total under
-#'   \code{like_type = 5}.
+#' @param obs_recap Observed recaptures, used for which cells are packed and for the
+#'   recapture total under \code{like_type = 5}.
 #' @param tagged_fish Numbers of tagged fish released.
 #' @param conv_tag_release_indicator Release region, year and season of each cohort.
 #' @param conv_tag_max_liberty Maximum years at liberty evaluated.
@@ -609,7 +723,9 @@ pack_tag_osa = function(family, like_type,
 #' @param sex_pool List of the sexes in each pool.
 #' @param use_fish_tagging Whether each fleet has tagging data (\code{0} or \code{1}).
 #' @param conv_tag_mixing_period Number of seasons at liberty before tags are fit.
-#' @param addtotag Small constant added so that zeros can be fit.
+#' @param addtotag Small constant that raises the floor under the predicted recaptures.
+#'   Can be \code{0}, since a floor of \code{1e-10} is always kept under the cells that are
+#'   packed.
 #' @param ln_theta Log overdispersion for the negative binomial and Dirichlet-multinomial
 #'   (default = \code{0}).
 #' @param zero_init Whether \code{nLL_arr} is set to zero first (default = \code{TRUE}).
@@ -640,6 +756,43 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
   # so a single recovery event is the trailing five dimensions
   d_recap = dim(pred_recap)[4:8]
 
+  # observed and predicted recaptures pooled into cells, [liberty, season, cohort, region, sex pool, age pool, pop pool, fleet].
+  # a cell with no recaptures that is predicted as exactly zero was not packed, so it is not evaluated
+  obs_pooled = pool_conv_tag_recap(recap = obs_recap,
+                                   pop_pool = pop_pool,
+                                   age_pool = age_pool,
+                                   sex_pool = sex_pool,
+                                   n_pop_pool = n_pop_pool,
+                                   n_age_pool = n_age_pool,
+                                   n_sex_pool = n_sex_pool)
+  pred_pooled = pool_conv_tag_recap(recap = ad_value(pred_recap),
+                                    pop_pool = pop_pool,
+                                    age_pool = age_pool,
+                                    sex_pool = sex_pool,
+                                    n_pop_pool = n_pop_pool,
+                                    n_age_pool = n_age_pool,
+                                    n_sex_pool = n_sex_pool)
+  pred_is_zero = !is.na(pred_pooled) & pred_pooled == 0 # a prediction that is not a number is still packed
+  cell_packed = obs_pooled > 0 | !pred_is_zero # a cell with a recapture is packed whatever is predicted
+  tag_fleets = which(use_fish_tagging[1:n_fish_fleets] == 1) # fleets with tagging data
+
+  # the cells evaluated are the cells packed, unless the cells predicted as zero differ from when the model was built
+  n_evaluated = 0
+  for(grid_row in seq_len(nrow(grid))) {
+    n_event = sum(cell_packed[grid$ry[grid_row], grid$rseas[grid_row], grid$tc[grid_row], 1:n_regions, , , , tag_fleets])
+    if(like_type %in% c(2,4) && n_event > 0) n_event = n_event + 1 # the not recaptured cell
+    n_evaluated = n_evaluated + n_event
+  } # end grid_row loop
+  n_packed = length(osa_extract_values(tracked))
+  if(n_evaluated != n_packed) {
+    stop("The tag recaptures were packed for ", n_packed, " cells and ", n_evaluated, " cells are evaluated. The cells ",
+         "predicted as zero differ from when the model was built, so fit the model again starting from these values.")
+  }
+
+  # a small floor under the predicted recaptures of the cells packed. a residual divides by the probability left
+  # after the earlier cells, which rounds to zero when the last cells of an event are predicted as next to nothing
+  pred_floor = max(addtotag, 1e-10)
+
   k = 1
   for(grid_row in seq_len(nrow(grid))) {
     tc = grid$tc[grid_row]
@@ -658,7 +811,8 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
           for(r in 1:n_regions) {
             for(a in 1:n_age_pool) {
               for(s in 1:n_sex_pool) {
-                mu = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
+                if(!cell_packed[ry, rseas, tc, r, s, a, p, f]) next # no recaptures and predicted as zero, so not packed
+                mu = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + pred_floor)
                 if(like_type == 0) {          # Poisson
                   term = -RTMB::dpois(tracked[k], mu, log = TRUE)
                 } else {                      # NB (robust), var = mu + mu^2/theta -> size = exp(ln_theta)
@@ -684,32 +838,44 @@ eval_tag_osa = function(nLL_arr, tracked, family, like_type,
       n_cells = n_active_f * n_pop_pool * n_age_pool * n_sex_pool * n_regions
       cells = vector("list", n_cells)
       cell_count = 0
+      obs_total = 0 # observed recaptures in the cells that are fit
       for(f in 1:n_fish_fleets) {
         if(use_fish_tagging[f] != 1) next
         for(p in 1:n_pop_pool) {
           for(a in 1:n_age_pool) {
             for(s in 1:n_sex_pool) {
               for(r in 1:n_regions) {
+                if(!cell_packed[ry, rseas, tc, r, s, a, p, f]) next # no recaptures and predicted as zero, so not packed
                 cell_count = cell_count + 1
-                cells[[cell_count]] = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
+                cells[[cell_count]] = sum(pred_ev[pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + pred_floor)
+                obs_total = obs_total + sum(obs_recap[ry, rseas, tc, pop_pool[[p]], r, age_pool[[a]], sex_pool[[s]], f] + addtotag)
               } # end r loop
             } # end s loop
           } # end a loop
         } # end p loop
       } # end f loop
-      pred_cells = do.call(c, cells)
+
+      # an event with no cell predicted above zero was not packed
+      if(cell_count == 0) next
+      pred_cells = do.call(c, cells[seq_len(cell_count)])
 
       # DM total N matches fitting, released (2,4) vs total recaptures (3,5).
       # Both taken from RAW data, never sum(tracked[idx]) (S4 not summable).
       if(like_type %in% c(2,4)) {
         Ntot_dm = sum(tagged_fish[tc, , , ] + addtotag)          # tags released
-        pprop   = pred_cells / Ntot_dm
-        pprop   = c(pprop, 1 - sum(pprop))                        # non-recap tail (determined)
+        pprop   = c(pred_cells, 1)                                # with no tags released, none are recaptured
+        if(sum(tagged_fish[tc, , , ]) > 0) {
+          pprop   = pred_cells / Ntot_dm
+          pprop   = c(pprop, 1 - sum(pprop))                        # non-recap tail (determined)
+        } # end if tags were released
       } else {
-        Ntot_dm = sum(obs_recap[ry, rseas, tc, , , , , ] + addtotag)  # total recaptures
+        Ntot_dm = obs_total                                       # recaptures in the cells fit, as in the fitted likelihood
         pprop   = pred_cells / sum(pred_cells)
       }
       pprop = pprop / sum(pprop)                                  # ensure sums to 1
+
+      # an event with no fish has a count of zero in every cell and adds nothing, whatever its concentration
+      if(Ntot_dm == 0) Ntot_dm = 1
 
       n_cats = length(pprop)
       idx = k:(k + n_cats - 1)

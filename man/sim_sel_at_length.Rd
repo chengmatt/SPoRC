@@ -7,7 +7,8 @@
 sim_sel_at_length(sim_env, type, sel_l, yrs, sim)
 }
 \arguments{
-\item{sim_env}{Simulation environment.}
+\item{sim_env}{Simulation environment. With selectivity and retention both at length it
+needs \code{fish_sel_l} and \code{ret_sel_l}, set in \code{\link{Setup_Sim_Fishing}}.}
 
 \item{type}{\code{"fish"}, \code{"ret"} or \code{"srv"}.}
 
@@ -25,6 +26,10 @@ n_fleets]}.}
 Writes the curve into the length compositions selected at length and, when growth is
 rebuilt, into what \code{\link{take_sim_growth_years}} reads through each replicate's own
 size-age transition matrix. Without a growth rebuild, selectivity at age is formed here
-from the operating model's size-age transition matrix, as in the estimation model.
+from the operating model's size-age transition matrix, as in the estimation model. So is
+the weight at age of a fleet that weighs the fish it selects (\code{fish_waa_selected} or
+\code{srv_waa_selected}). When selectivity and retention are both at length, redrawing either
+one also changes the share of the catch retained (\code{\link{get_ret_at_age}}) and the
+weights of the landed and discarded fish.
 }
 \keyword{internal}

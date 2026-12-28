@@ -122,19 +122,30 @@ test_that("numbers at age drawn fresh are drawn at the fitted sd, and each repli
 
 test_that("recruitment drawn from the penalty is what the estimation model computes from those deviations", {
 
-  # each penalty form, the bias ramp, the own-mean center, a walk with an unpenalized first year, and region sharing
+  # each penalty form, the bias ramp, the own-mean center, a walk with an unpenalized first year, region sharing, and
+  # two populations on a curve whose stray rates change by year
   rec_forms <- list(
     ramp = list(sigmaR_spec = "est_all", do_rec_bias_ramp = 1, bias_year = c(2, 5, 9, 12)),
     own_mean = list(sigmaR_spec = "est_all", RecDevs_pen_center = "own_mean"),
     walk_unpenalized_first = list(RecDevs_model = "rw", sigmaR_spec = "est_all", dont_pen_recdev_first = 1, ln_global_R0_spec = "fix"),
     ar1 = list(RecDevs_model = "ar1", sigmaR_spec = "est_all", RecDevs_rho_spec = "est_all"),
-    shared_regions = list(sigmaR_spec = "est_all", RecDevs_spec = "est_shared_r")
+    shared_regions = list(sigmaR_spec = "est_all", RecDevs_spec = "est_shared_r"),
+    straying = list(
+      rec_model = "bh_rec",
+      rec_dd = "local",
+      h_spec = "fix",
+      use_spawning_movement = 0, # fish spawn where they are, so some are away from home
+      fixed_stray_rate = outer(c(0.03, 0.06), 1:sweep_dims$n_yrs)
+    )
   )
 
   set.seed(1)
   for(name in names(rec_forms)) {
 
-    il <- quiet(sweep_input(rec = rec_forms[[name]]))
+    dims <- if(name == "straying") list(n_regions = 2, n_pop = 2, natal_region = c(1, 2)) else list()
+    move <- if(name == "straying") list(use_fixed_movement = 0, Fixed_Movement = NA) else list()
+    il <- quiet(sweep_input(dims = dims, rec = rec_forms[[name]], move = move))
+    if(name == "straying") il$par$steepness_h[] <- stats::qlogis(0.6) # a steepness of 0.68
     il$par$ln_sigmaR[] <- log(0.6)
     if(!is.null(il$par$RecDevs_rho)) il$par$RecDevs_rho[] <- 0.5
     il$par$ln_RecDevs[] <- stats::rnorm(length(il$par$ln_RecDevs), 0, 0.3) # a fitted series to draw on from

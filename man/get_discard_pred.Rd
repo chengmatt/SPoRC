@@ -15,7 +15,8 @@ get_discard_pred(
   r,
   y,
   seasons,
-  f
+  f,
+  WAA_disc = WAA_fish
 )
 }
 \arguments{
@@ -52,6 +53,10 @@ population-specific observation.}
 total.}
 
 \item{f}{Fleet index of the observation.}
+
+\item{WAA_disc}{Weight at age of the discarded fish, the same dimensions as \code{CAA}
+(default = \code{WAA_fish}, discarded fish weigh the same as landed fish). Only used for
+a fraction of weight.}
 }
 \value{
 Predicted value (scalar).

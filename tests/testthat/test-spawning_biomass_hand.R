@@ -1,6 +1,6 @@
 # Spawning biomass at spawning time with three populations that home and stray, against a hand calculation from the
 # documented equations (1e-10), and the numbers at the spawning point under each movement timing. Two regions,
-# two sexes, and inputs that differ by population, region, age and sex.
+# two sexes, and inputs that differ by population, region, age and sex. Recruits then follow from it (1e-8).
 
 library(SPoRC)
 library(testthat)
@@ -161,6 +161,38 @@ test_that("effective spawning biomass adds the other populations' strays, shared
 
   # strays add to every population here, so a model that left them out would differ
   for(p in 1:spawn_hand$n_pop) expect_gt(hand$eff_SSB[p], 1.01 * hand$SSB[p,spawn_hand$natal_region[p]])
+
+})
+
+test_that("recruits follow from the strays of the year they were spawned in", {
+
+  # two populations on a curve that mix and spawn where they are, whose stray rates rise every year
+  input_list <- suppressMessages(sweep_input(
+    dims = list(n_regions = 2, n_pop = 2, natal_region = c(1, 2)),
+    rec = list(
+      rec_model = "bh_rec",
+      rec_dd = "local",
+      h_spec = "fix",
+      use_spawning_movement = 0,
+      fixed_stray_rate = outer(c(0.03, 0.06), 1:sweep_dims$n_yrs)
+    ),
+    move = list(use_fixed_movement = 0, Fixed_Movement = NA)
+  ))
+  steepness <- 0.7
+  input_list$par$steepness_h[] <- stats::qlogis((steepness - 0.2) / 0.8)
+  input_list$par$ln_RecDevs[] <- 0
+  input_list$data$bias_correct_pe <- 0
+  rep <- suppressWarnings(suppressMessages(evaluate_input(input_list)))$rep
+
+  # the curve solved for unfished spawning biomass, which is one number for all years
+  yrs <- 2:sweep_dims$n_yrs
+  for(p in 1:2) {
+    spawners <- rep$eff_SSB[p,yrs - 1]
+    expect_gt(min(spawners / rep$SSB[p,p,yrs - 1]), 1.01, label = "strays add to every year's spawners")
+    recruits <- colSums(rep$Rec[p,,yrs])
+    unfished <- spawners * (4 * steepness * rep$R0[p] / recruits - (5 * steepness - 1)) / (1 - steepness)
+    expect_equal(unfished, rep(unfished[1], length(yrs)), tolerance = 1e-8, info = paste("population", p))
+  } # end p loop
 
 })
 

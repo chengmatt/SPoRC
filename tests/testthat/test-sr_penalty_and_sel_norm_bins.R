@@ -25,6 +25,23 @@ test_that("get_sr_penalty is a normal density on the log residual over the named
 
 })
 
+test_that("a region a population never recruits to adds nothing to the recruitment penalties", {
+
+  set.seed(1)
+  Rec <- array(exp(rnorm(24)), dim = c(2, 2, 6))
+  SR_pred <- array(exp(rnorm(24)), dim = c(2, 2, 6))
+  Rec[1,2,] <- SR_pred[1,2,] <- 0
+
+  penalties <- list(level = function(Rec, SR_pred) get_rec_level_penalty(Rec, sigma = 0.4), curve = function(Rec, SR_pred) get_sr_penalty(Rec, SR_pred, sigma = 0.4))
+  for(name in names(penalties)) {
+    all_cells <- penalties[[name]](Rec, SR_pred)
+    expect_equal(all_cells[1,2,], rep(0, 6), info = name)
+    expect_equal(all_cells[1,1,], penalties[[name]](Rec[1,1,,drop = FALSE], SR_pred[1,1,,drop = FALSE])[1,1,], info = name)
+    expect_equal(all_cells[2,,], penalties[[name]](Rec[2,,,drop = FALSE], SR_pred[2,,,drop = FALSE])[1,,], info = name)
+  } # end name loop
+
+})
+
 test_that("Setup_Mod_Rec encodes sr_R0_spec and maps ln_sr_R0 to match", {
 
   base <- Setup_Mod_Dim(
@@ -170,6 +187,16 @@ test_that("sel_norm_bins sets which bins the nonparlog standardization averages 
   expect_equal(mean(s[win]), 1)
   expect_false(isTRUE(all.equal(mean(s), 1)))
   expect_equal(s / as.vector(sel(NULL)), rep(s[1] / as.vector(sel(NULL))[1], length(bins)))
+
+})
+
+test_that("a non-parametric fleet reads one parameter per bin when another fleet has more", {
+
+  pars <- c(-1.2, -0.4, 0.1, 0.5, 0.7)
+  for(form in c(5, 9, 10)) {
+    sel <- function(pars) Get_Selex(Selex_Model = form, TimeVary_Model = 0, pars = pars, ln_seldevs = NULL, Region = 1, Year = 1, Bin = 1:5, Sex = 1)
+    expect_equal(sel(c(pars, 0, 0)), sel(pars), info = paste("form", form))
+  } # end form loop
 
 })
 

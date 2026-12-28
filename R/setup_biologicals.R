@@ -330,14 +330,15 @@ do_natmort_mapping <- function(input_list,
 #' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}, with the
 #'   growth parameters already set up.
 #' @param growth_spec How the growth parameters are estimated. Options: \code{"est_all"},
-#'   \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"} or \code{"fix"}.
+#'   \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}, any of these
+#'   with \code{pop} (e.g., \code{"est_shared_pop_r"}), or \code{"fix"}.
 #' @param growth_fix Logical vector with one entry per growth parameter, \code{TRUE} for
 #'   parameters that are fixed.
 #' @param tv_vals Time variation of each growth parameter: \code{0} (none), \code{1} (iid or
 #'   DSEM) or \code{2} (random walk).
 #' @param tv_active Years where each parameter's deviations are estimated
 #'   \code{[n_years x n_growth_pars]}.
-#' @param growth_tv_spec How the deviations are shared across regions and sexes.
+#' @param growth_tv_spec How the deviations are shared across populations, regions and sexes.
 #' @param growth_tv_sigma_spec Whether the process error of the deviations is estimated.
 #'   Options: \code{"fix"} or \code{"est"}.
 #' @param semipar_val Semi-parametric form: \code{0} (none), \code{1} (iid), \code{2}
@@ -347,6 +348,8 @@ do_natmort_mapping <- function(input_list,
 #'   estimated.
 #' @param semipar_age_idx Age indices of the semi-parametric deviations.
 #' @param semipar_yr_idx Year indices of the semi-parametric deviations.
+#' @param growth_pop_group Group of each population \code{[n_pop]}. Populations in the same
+#'   group share their growth when a specification shares over populations.
 #'
 #' @return Updated \code{input_list} with the growth maps, and copies of the deviation maps
 #'   in \code{$data}.
@@ -362,19 +365,30 @@ do_growth_mapping <- function(input_list,
                               semipar_val,
                               growth_semipar_spec,
                               semipar_age_idx,
-                              semipar_yr_idx) {
+                              semipar_yr_idx,
+                              growth_pop_group = rep(1, input_list$data$n_pop)) {
 
   n_pop <- input_list$data$n_pop
   n_regions <- input_list$data$n_regions
   n_sexes <- input_list$data$n_sexes
   n_growth_pars <- dim(input_list$par$ln_growth_pars)[4]
 
-  # growth_spec and growth_tv_spec both share over region, sex or both; translate either into build_pe_map's share_over argument
+  # growth_spec and growth_tv_spec both share over population, region or sex; translate either into build_pe_map's share_over argument
   shared_dims <- function(spec) {
     dims <- character(0)
-    if(spec %in% c("est_shared_r", "est_shared_r_s")) dims <- c(dims, "region")
-    if(spec %in% c("est_shared_s", "est_shared_r_s")) dims <- c(dims, "sex")
+    if(spec %in% c("est_shared_r", "est_shared_r_s", "est_shared_pop_r", "est_shared_pop_r_s")) dims <- c(dims, "region")
+    if(spec %in% c("est_shared_s", "est_shared_r_s", "est_shared_pop_s", "est_shared_pop_r_s")) dims <- c(dims, "sex")
     return(dims)
+  }
+
+  # populations in the same group take the indices of the first population in it. map_arr has populations first
+  share_pops <- function(map_arr, spec) {
+    if(!grepl("_pop", spec)) return(map_arr)
+    map_mat <- matrix(map_arr, nrow = n_pop) # population by everything else
+    for(p in 1:n_pop) {
+      map_mat[p,] <- map_mat[which(growth_pop_group == growth_pop_group[p])[1],]
+    } # end p loop
+    return(array(map_mat, dim = dim(map_arr)))
   }
 
   # Growth parameters ---------------------------------------------------------
@@ -389,7 +403,7 @@ do_growth_mapping <- function(input_list,
 
   if(growth_spec != "fix" && length(active_k) > 0) {
     dims_growth <- c(pop = n_pop, region = n_regions, sex = n_sexes, growth_par = length(active_k))
-    map_growth[, , , active_k] <- build_pe_map(dims_growth, share_over = shared_dims(growth_spec))
+    map_growth[, , , active_k] <- share_pops(build_pe_map(dims_growth, share_over = shared_dims(growth_spec)), growth_spec)
   }
 
   input_list$map$ln_growth_pars <- factor(map_growth)
@@ -405,7 +419,7 @@ do_growth_mapping <- function(input_list,
   if(length(tv_k) > 0) {
 
     dims_devs <- c(pop = n_pop, region = n_regions, year = dim(map_devs)[3], growth_par = length(tv_k), sex = n_sexes)
-    map_tv <- build_pe_map(dims_devs, share_over = shared_dims(growth_tv_spec))
+    map_tv <- share_pops(build_pe_map(dims_devs, share_over = shared_dims(growth_tv_spec)), growth_tv_spec)
     for(i in seq_along(tv_k)) {
       map_tv[, , tv_active[, tv_k[i]] == 0, i, ] <- NA # inactive years
     } # end i loop
@@ -414,7 +428,7 @@ do_growth_mapping <- function(input_list,
     if(growth_tv_sigma_spec == "est") {
 
       dims_pe <- c(pop = n_pop, region = n_regions, growth_par = length(tv_k), sex = n_sexes)
-      map_tv_pe <- build_pe_map(dims_pe, share_over = shared_dims(growth_tv_spec))
+      map_tv_pe <- share_pops(build_pe_map(dims_pe, share_over = shared_dims(growth_tv_spec)), growth_tv_spec)
       held_by_dsem <- rep(FALSE, length(tv_k))
       for(i in seq_along(tv_k)) {
         held_by_dsem[i] <- isTRUE(input_list$data$growth_tv_dsem[tv_k[i]] == 1)
@@ -566,8 +580,22 @@ do_growth_mapping <- function(input_list,
 #'     \item \code{"est_shared_r"}: Shared across regions
 #'     \item \code{"est_shared_s"}: Shared across sexes
 #'     \item \code{"est_shared_r_s"}: Shared across regions and sexes
+#'     \item \code{"est_shared_pop"}: Shared across the populations in each
+#'       \code{growth_pop_group}
+#'     \item \code{"est_shared_pop_r"}, \code{"est_shared_pop_s"},
+#'       \code{"est_shared_pop_r_s"}: Shared across those populations, and across regions,
+#'       sexes or both
 #'     \item \code{"fix"}: All fixed
 #'   }
+#' @param growth_pop_group Group of each population \code{[n_pop]}, for a
+#'   \code{growth_spec} or \code{growth_tv_spec} shared across populations (default =
+#'   \code{NULL}, all in one group). Populations with the same number share their growth
+#'   parameters, such as the winter and summer recruits of one stock.
+#' @param growth_settle_time Years from the start of the year to when each population starts
+#'   growing \code{[n_pop]} (default = \code{NULL}, all zero), at least zero and below one.
+#'   A population whose recruits enter in July of a year starting in January has
+#'   \code{0.5}, so its fish are half a year behind on the growth curve. \code{growth_A1}
+#'   and \code{growth_A2} are then ages since growth started.
 #' @param growth_fix Logical vector with one entry per growth parameter (\code{L1},
 #'   \code{L2}, \code{K}, \code{CV1}, \code{CV2}, \code{rho}), \code{TRUE} for parameters
 #'   that are fixed (default = \code{NULL}).
@@ -581,7 +609,7 @@ do_growth_mapping <- function(input_list,
 #'   }
 #' @param growth_tv_years Calendar years where the growth deviations are estimated
 #'   (default = \code{NULL}, all years). A vector for all time-varying parameters or a list
-#'   named by parameter.
+#'   named by parameter. Projected years (\code{n_proj_yrs_devs}) are always estimated.
 #' @param growth_tv_link Scale of the growth deviations (default = \code{"log"}). Options:
 #'   \itemize{
 #'     \item \code{"log"} (\code{0}): Multiplicative on the parameter
@@ -593,14 +621,15 @@ do_growth_mapping <- function(input_list,
 #' @param growth_tv_sigma_spec Whether the process error of the growth deviations is
 #'   estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est"}.
 #' @param growth_tv_spec How the growth deviations are shared (default = \code{"est_all"}).
-#'   Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"} or
-#'   \code{"est_shared_r_s"}.
+#'   Options: \code{"est_all"}, \code{"est_shared_r"}, \code{"est_shared_s"},
+#'   \code{"est_shared_r_s"}, or any of these with \code{pop}, as in \code{growth_spec}.
 #' @param growth_tv_type How time-varying growth is applied (default = \code{"curve"}).
 #'   Options:
 #'   \itemize{
 #'     \item \code{"curve"} (\code{0}): Size at age is read off each year's growth curve
 #'     \item \code{"cohort"} (\code{1}): Size at age follows each cohort, which grows by the
-#'       increment implied by the current year's parameters
+#'       increment implied by the current year's parameters. Selectivity at age reported past
+#'       the last fitted year uses that year's size at age, while a projection uses its own
 #'   }
 #' @param growth_rw_init_sigma Standard deviation for the first year of a random walk on a
 #'   growth parameter (default = \code{5}).
@@ -624,7 +653,8 @@ do_growth_mapping <- function(input_list,
 #' @param growth_semipar_ages Ages where the semi-parametric deviations are estimated
 #'   (default = \code{NULL}, all ages).
 #' @param growth_semipar_years Calendar years where the semi-parametric deviations are
-#'   estimated (default = \code{NULL}, all years).
+#'   estimated (default = \code{NULL}, all years). Projected years (\code{n_proj_yrs_devs})
+#'   are always estimated.
 #' @param LenBinMap Mapping of modeled length bins to observed length bins
 #'   \code{[n_lens x n_obs_lens]} (default = \code{NULL}, the bins are the same). Each row
 #'   is the proportion of a modeled bin in each observed bin, and sums to one (or zero to
@@ -789,6 +819,8 @@ Setup_Mod_Biologicals <- function(input_list,
                                   do_caal = 0,
                                   growth_model = "none",
                                   growth_spec = "est_all",
+                                  growth_pop_group = NULL,
+                                  growth_settle_time = NULL,
                                   growth_fix = NULL,
                                   growth_tv_model = NULL,
                                   growth_tv_years = NULL,
@@ -912,8 +944,24 @@ Setup_Mod_Biologicals <- function(input_list,
     if(!growth_sd_type %in% c("cv", "sd")) stop("growth_sd_type must be cv or sd")
     if(!growth_dist %in% c("normal", "lognormal")) stop("growth_dist must be normal or lognormal")
     if(!growth_plus_group %in% c("mixture", "curve")) stop("growth_plus_group must be mixture or curve")
-    if(!growth_spec %in% c("est_all", "est_shared_r", "est_shared_s", "est_shared_r_s", "fix")) {
-      stop("growth_spec must be one of: est_all, est_shared_r, est_shared_s, est_shared_r_s, fix")
+    growth_share_options <- c("est_all", "est_shared_r", "est_shared_s", "est_shared_r_s",
+                              "est_shared_pop", "est_shared_pop_r", "est_shared_pop_s", "est_shared_pop_r_s")
+    if(!growth_spec %in% c(growth_share_options, "fix")) {
+      stop("growth_spec must be one of: ", paste(c(growth_share_options, "fix"), collapse = ", "))
+    }
+
+    # which populations share growth, and when in the year each starts growing
+    if(is.null(growth_pop_group)) growth_pop_group <- rep(1, n_pop)
+    if(length(growth_pop_group) != n_pop || any(is.na(growth_pop_group))) {
+      stop("growth_pop_group must have one group number per population (", n_pop, ")")
+    }
+    if(is.null(growth_settle_time)) growth_settle_time <- rep(0, n_pop)
+    if(!is.numeric(growth_settle_time) || length(growth_settle_time) != n_pop || any(is.na(growth_settle_time)) ||
+       any(growth_settle_time < 0) || any(growth_settle_time >= 1)) {
+      stop("growth_settle_time must have one value per population (", n_pop, "), in years, at least 0 and below 1")
+    }
+    if(any(growth_settle_time > 0)) {
+      collect_message("Growth starts ", paste(growth_settle_time, collapse = ", "), " years into the year for populations ", paste(1:n_pop, collapse = ", "))
     }
     if(is.null(growth_fix)) growth_fix <- rep(FALSE, n_growth_pars)
     if(length(growth_fix) != n_growth_pars) {
@@ -987,8 +1035,8 @@ Setup_Mod_Biologicals <- function(input_list,
     }
     if(!growth_tv_type %in% c("curve", "cohort")) stop("growth_tv_type must be curve or cohort")
     growth_tv_type_val <- growth_tv_type_codes[[growth_tv_type]]
-    if(!growth_tv_spec %in% c("est_all", "est_shared_r", "est_shared_s", "est_shared_r_s")) {
-      stop("growth_tv_spec must be one of: est_all, est_shared_r, est_shared_s, est_shared_r_s")
+    if(!growth_tv_spec %in% growth_share_options) {
+      stop("growth_tv_spec must be one of: ", paste(growth_share_options, collapse = ", "))
     }
 
     # a parameter whose deviations go to the dsem, so its own process error sd is never used
@@ -1078,7 +1126,7 @@ Setup_Mod_Biologicals <- function(input_list,
       if(!all(ages_use %in% input_list$data$ages)) stop("growth_semipar_ages has ages outside the model ages")
       if(!all(yrs_use %in% input_list$data$years)) stop("growth_semipar_years has years outside the model years")
       semipar_age_idx <- match(ages_use, input_list$data$ages)
-      semipar_yr_idx <- match(yrs_use, input_list$data$years)
+      semipar_yr_idx <- c(match(yrs_use, input_list$data$years), n_yrs + seq_len(n_proj_yrs_devs)) # projected years are always estimated
       collect_message("Semi-parametric growth: ", growth_semipar, " deviations on mean length at age over ",
                       length(yrs_use), " years and ", length(ages_use), " ages, process error ", growth_semipar_spec)
     }
@@ -1395,6 +1443,7 @@ Setup_Mod_Biologicals <- function(input_list,
     input_list$data$growth_A2 <- growth_A2
     input_list$data$growth_L2_asymptote <- growth_L2_asymptote
     input_list$data$growth_L0 <- growth_L0
+    input_list$data$growth_settle_time <- as.numeric(growth_settle_time)
     input_list$data$growth_len_lower <- growth_len_lower
     input_list$data$growth_cv_type <- growth_cv_type_codes[[growth_cv_type]]
     input_list$data$growth_sd_type <- growth_sd_type_codes[[growth_sd_type]]
@@ -1584,7 +1633,7 @@ Setup_Mod_Biologicals <- function(input_list,
   )
   if(growth_model_val != 0) input_list <- do_growth_mapping(input_list, growth_spec, growth_fix, tv_vals, tv_active, growth_tv_spec,
                                                             growth_tv_sigma_spec, semipar_val, growth_semipar_spec,
-                                                            semipar_age_idx, semipar_yr_idx) # growth mapping
+                                                            semipar_age_idx, semipar_yr_idx, growth_pop_group) # growth mapping
 
   # Print Messages ----------------------------------------------------------
   if(input_list$verbose) {

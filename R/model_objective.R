@@ -285,6 +285,11 @@ SPoRC_rtmb = function(pars, data) {
   ## Growth ------------------------------------------------------------------
   use_cohort_growth = growth_model != 0 && growth_tv_type == 1 # whether using growth cohort mode or not
   precomputed_mortality_yrs = if(use_cohort_growth) seq_len(max(1, growth_cohort_styr - 1)) else 1:n_yrs
+  # cohort growth gives a year's weights as that year comes, so the curve can only read a year before it starts, or the first
+  if(use_cohort_growth && derive_waa == 1 && (rec_model != 0 || sr_penalty > 0) && SR_ref_yr > max(precomputed_mortality_yrs)) {
+    stop("SR_ref_yr is year ", SR_ref_yr, ", but growth followed by cohort starts in year ", growth_cohort_styr, ", and the stock-recruitment curve needs weight at age ",
+         "from before then. Use an SR_ref_yr of ", max(precomputed_mortality_yrs), " or earlier in Setup_Mod_Rec, or growth_tv_type = 'curve'.")
+  }
 
   if(growth_model != 0) {
 
@@ -317,7 +322,8 @@ SPoRC_rtmb = function(pars, data) {
       growth_tv_link = growth_tv_link,
       growth_par_bounds = growth_par_bounds,
       ln_growth_semipar_devs = ln_growth_semipar_devs,
-      growth_semipar = growth_semipar
+      growth_semipar = growth_semipar,
+      growth_settle_time = growth_settle_time
     )
 
     # get growth function
@@ -491,6 +497,27 @@ SPoRC_rtmb = function(pars, data) {
   srv_sel = tmp_srv_sel$sel
   srv_sel_l = tmp_srv_sel$sel_l
 
+  ### Repeated Years ---------------------------------------------------------
+  # first year with the same selectivity and size at age, so length-based selectivity and weight at age
+  # are computed once and copied to the years that repeat them
+  fish_same_yr = srv_same_yr = NULL
+  if(fish_selex_type == 1 || ret_selex_type == 1 || srv_selex_type == 1) {
+
+    # the same rule Get_Growth uses for years that share one curve
+    growth_constant = growth_model != 0 && !use_cohort_growth && !any(growth_tv_model > 0) &&
+      !(growth_semipar > 0 && !is.null(ln_growth_semipar_devs))
+
+    fish_same_yr = get_age_sel_same_yr(
+      key_same_yr = get_key_same_yr(growth_model, growth_constant, SizeAgeTrans, SizeAgeTrans_fish, n_yrs + n_proj_yrs_devs),
+      sel_same_yr = tmp_fish_sel$same_yr,
+      ret_same_yr = if(ret_selex_type == 1) tmp_ret_sel$same_yr else NULL
+    )
+    srv_same_yr = get_age_sel_same_yr(
+      key_same_yr = get_key_same_yr(growth_model, growth_constant, SizeAgeTrans, SizeAgeTrans_srv, n_yrs + n_proj_yrs_devs),
+      sel_same_yr = tmp_srv_sel$same_yr
+    )
+  } # end if any selectivity is by length
+
   ## Recruitment Transformations and Bias Ramp (Methot and Taylor) -----------
   ### Recruitment Parameters -------------------------------------------------
   # Mean or virgin recruitment area proportions
@@ -512,14 +539,15 @@ SPoRC_rtmb = function(pars, data) {
   } else rec_region_prop[] = 1 # non-spatial model
 
   # Mean or virgin recrutment seasonal proportions
+  seas_prop_by_yr = use_fixed_rec_seas_prop == 1 && length(dim(fixed_rec_seas_prop)) == 3 # fixed proportions given by year
   if(use_fixed_rec_seas_prop == 1) { # use input fixed proportions
-    rec_seas_prop[] = fixed_rec_seas_prop
+    rec_seas_prop[] = if(seas_prop_by_yr) avg_rec_seas_prop(fixed_rec_seas_prop, seq_len(n_yrs)) else fixed_rec_seas_prop
   } else if(n_seas > 1) {
     for(p in 1:n_pop) {
       if(rec_lag == 0 && spawn_seas > 1) {
         # Age-0 (rec_lag = 0) recruitment seasonal proportion
         n_allowed = n_seas - spawn_seas + 1
-        tmp_rec_seas_prop_pars = c(0, rec_seas_prop_pars[p, 1:(n_allowed - 1)])
+        tmp_rec_seas_prop_pars = c(0, rec_seas_prop_pars[p, seq_len(n_allowed - 1)])
         allowed_prop = exp(tmp_rec_seas_prop_pars) / sum(exp(tmp_rec_seas_prop_pars))
         rec_seas_prop[p,] = 0
         rec_seas_prop[p, spawn_seas:n_seas] = allowed_prop
@@ -529,6 +557,11 @@ SPoRC_rtmb = function(pars, data) {
       }
     } # end p loop
   } else rec_seas_prop[] = 1 # non-seasonal model
+
+  # Seasonal proportions in every year, given by year or from the deviations on the ones above
+  base_rec_seas_prop = rec_seas_prop # before any deviations, which its prior reads
+  if(seas_prop_by_yr) rec_seas_prop = fixed_rec_seas_prop
+  if(rec_seas_prop_model > 1) rec_seas_prop = get_rec_seas_prop(rec_seas_prop = rec_seas_prop, n_yrs = n_yrs, rec_seas_prop_devs = rec_seas_prop_devs)
 
   # Global recruitment
   R0_r = array(0, dim = c(n_pop, n_regions)) # container
@@ -540,7 +573,23 @@ SPoRC_rtmb = function(pars, data) {
     ln_R0_mat = ln_global_R0 # already population by block
   }
 
-  R0 = exp(ln_R0_mat[, R0_ref_block]) # reference block R0, read by the initial age structure, apportionment, priors and the stock-recruit scale
+  # each population's proportion of the recruits, when they are all on one stock-recruit curve
+  pool_pops = n_pop > 1 && isTRUE(rec_dd == 1)
+  rec_pop_prop = rep(1, n_pop) # otherwise each population has its own R0
+  if(pool_pops) {
+    tmp_rec_pop_prop = c(0, rec_pop_prop_pars) # set up vector for transformation
+    rec_pop_prop = exp(tmp_rec_pop_prop) / sum(exp(tmp_rec_pop_prop)) # do multinomial logit to get the proportions
+  }
+
+  # Proportions in every year, from the deviations on the ones above
+  base_rec_pop_prop = rec_pop_prop # before any deviations, which R0, the stock-recruit curve and its prior read
+  rec_pop_scale = NULL # each year's proportion relative to that
+  if(rec_pop_prop_model > 1) {
+    rec_pop_prop = get_rec_pop_prop(rec_pop_prop = base_rec_pop_prop, rec_pop_prop_devs = rec_pop_prop_devs)
+    rec_pop_scale = rec_pop_prop / as.vector(base_rec_pop_prop)
+  }
+
+  R0 = exp(ln_R0_mat[, R0_ref_block]) * base_rec_pop_prop # reference block R0, read by the initial age structure, apportionment, priors and the stock-recruit scale
 
   # R0 in each year, taken from that year's block (only annual recruitment is blocked)
   R0_yr = matrix(0, n_pop, n_yrs) # container
@@ -548,7 +597,7 @@ SPoRC_rtmb = function(pars, data) {
     for(y in 1:n_yrs) {
       R0_blk_idx = 1 # single block when no blocking is set up
       if(!is.null(R0_blocks)) R0_blk_idx = R0_blocks[1, y, p] # otherwise this year's block
-      R0_yr[p,y] = exp(ln_R0_mat[p, R0_blk_idx]) # virgin recruitment in this year
+      R0_yr[p,y] = exp(ln_R0_mat[p, R0_blk_idx]) * base_rec_pop_prop[p] # virgin recruitment in this year
     } # end y loop
   } # end p loop
 
@@ -558,7 +607,7 @@ SPoRC_rtmb = function(pars, data) {
 
   # Global rinit
   rinit_r = array(0, dim = c(n_pop, n_regions)) # container
-  rinit = exp(ln_rinit) # exponentiate
+  rinit = exp(ln_rinit) * base_rec_pop_prop # exponentiate
   for(p in 1:n_pop) {
     rinit_r[p,] = rinit[p] * rec_region_prop[p,]
   } # end p loop
@@ -656,6 +705,9 @@ SPoRC_rtmb = function(pars, data) {
     catch_pop_seas_agg = Catch_pop_seas_Type,
     catch_aa_seas_agg = CatchAA_seas_Type,
     catch_aa_pop_seas_agg = CatchAA_pop_seas_Type,
+    fish_same_yr = fish_same_yr,
+    srv_same_yr = srv_same_yr,
+    fish_sel_zero_ages = fish_sel_zero_ages,
     ln_F_mean = ln_F_mean,
     ln_F_devs = ln_F_devs,
     logit_dmr_mean = logit_dmr_mean,
@@ -795,7 +847,8 @@ SPoRC_rtmb = function(pars, data) {
     n_seas = n_seas, # seasons
     n_fish_fleets = n_fish_fleets, # fleets
     seasdur = seasdur, # seasonal duration
-    rec_seas_prop = rec_seas_prop,
+    rec_seas_prop = avg_rec_seas_prop(rec_seas_prop, 1), # proportions in first year
+    rec_settle_frac = rec_settle_frac, # when in the season recruits settle
     natmort = array(natmort[,,1,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes)), # natural mortality in first year
     init_F = init_F, # initial F applied
     fish_sel = array(fish_sel[,,1,,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # total fishery selectivity in first year
@@ -824,7 +877,8 @@ SPoRC_rtmb = function(pars, data) {
     n_fish_fleets = n_fish_fleets, # fleets
     n_seas = n_seas, # seasons
     seasdur = seasdur, # seasonal duration
-    rec_seas_prop = rec_seas_prop,
+    rec_seas_prop = avg_rec_seas_prop(rec_seas_prop, 1), # proportions in first year
+    rec_settle_frac = rec_settle_frac, # when in the season recruits settle
     natmort = array(natmort[,,1,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes)), # natural mortality in first year
     init_F = array(0, dim = c(n_regions, n_seas, n_fish_fleets)), # initial F applied (0 for unfished)
     fish_sel = array(fish_sel[,,1,,,,], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # total fishery selectivity in first year
@@ -871,7 +925,7 @@ SPoRC_rtmb = function(pars, data) {
 
   # scale the stock-recruit curve is built at (based on R0, a separate R0 just for the SR curve, or rinit)
   if(sr_R0_spec == 0) sr_R0 = R0 # shared, virgin recruitment from the reference block
-  if(sr_R0_spec == 1) sr_R0 = exp(ln_sr_R0) # est, a scale estimated for the curve alone
+  if(sr_R0_spec == 1) sr_R0 = exp(ln_sr_R0) * base_rec_pop_prop # est, a scale estimated for the curve alone
   if(sr_R0_spec == 2) sr_R0 = rinit # rinit, the initial equilibrium recruitment
 
   tmp_pop_proj = get_population_projection(
@@ -893,9 +947,11 @@ SPoRC_rtmb = function(pars, data) {
     R0 = R0, # reference block virgin recruitment
     R0_yr = R0_yr, # virgin recruitment in each year
     rec_region_prop = rec_region_prop, # recruitment proportions by region
-    rec_seas_prop = rec_seas_prop, # recruitment proportions by season
+    rec_seas_prop = rec_seas_prop, # recruitment proportions by season, or by year and season
+    rec_settle_frac = rec_settle_frac, # fraction of the season elapsed when recruits settle
     h_trans = h_trans, # steepness, bounded 0.2 to 1
     ln_RecDevs = ln_RecDevs, # recruitment deviations, log scale
+    rec_pop_scale = rec_pop_scale, # yearly change in each population's proportion of the recruits
     sexratio = sexratio, # recruitment sex ratio
     natal_region = natal_region, # natal region of each population
     SR_ref_yr = SR_ref_yr, # year the stock-recruit curve takes its biology from
@@ -950,7 +1006,8 @@ SPoRC_rtmb = function(pars, data) {
     ln_NAA = ln_NAA, # the state itself, log scale
     naa_re_ages = naa_re_ages, # ages the state runs over
     naa_re_yrs = naa_re_yrs, # years the state runs over
-    naa_re_seas = naa_re_seas # seasons the state runs over
+    naa_re_seas = naa_re_seas, # seasons the state runs over
+    naa_re_where = naa_re_where # population by region cells the state runs over
   )
 
   ### Cohort Growth and Mortality Outputs ------------------------------------
@@ -1075,9 +1132,11 @@ SPoRC_rtmb = function(pars, data) {
     for(s in seq_along(dsem_link_par)) {
       # put estimated deviations (the state, for NAA) into the x grid
       dsem_x_grid[dsem_link_row[[s]], dsem_link_col[s]] = pars[[dsem_link_par[s]]][dsem_link_cell[[s]]]
-      # if NAA, the mean is the prediction
+      # if NAA, the mean is the prediction (zero in a projected year, whose cell is the innovation itself)
       if(dsem_link_par[s] == "ln_NAA") {
-        dsem_mu_grid[dsem_link_row[[s]],dsem_link_col[s]] = log(NAA_pred[dsem_link_cell[[s]]])
+        naa_idx = dsem_link_idx[[s]] # population, region, year, season, age and sex
+        fit_rows = dsem_link_row[[s]][dsem_link_row[[s]] <= n_yrs]
+        dsem_mu_grid[fit_rows,dsem_link_col[s]] = log(NAA_pred[naa_idx[1],naa_idx[2],fit_rows,naa_idx[4],naa_idx[5],naa_idx[6]])
       }
     } # end s loop
 
@@ -1112,8 +1171,9 @@ SPoRC_rtmb = function(pars, data) {
         if(!is.null(dsem_link_settles) && dsem_link_settles[s] == 0) next # no settled variance, so ln_sigmaR stands
         p_rec = dsem_link_idx[[s]][1] # get idnexing
         r_rec = dsem_link_idx[[s]][2] # get idnexing
-        # the last year the link covers, which is as close to the series' settled variance as this grid gets
-        init_sigmaR_dsem[p_rec,r_rec] = sqrt(init_margvar_grid[max(dsem_link_row[[s]]),dsem_link_col[s]])
+        # the last fitted year the link covers, which is as close to the series' settled variance as the fit gets
+        last_fit_row = max(dsem_link_row[[s]][dsem_link_row[[s]] <= n_yrs])
+        init_sigmaR_dsem[p_rec,r_rec] = sqrt(init_margvar_grid[last_fit_row,dsem_link_col[s]])
         init_sigmaR_dsem_use[p_rec,r_rec] = 1 # whether or not to use dsem's init sigmaR
       } # end s loop
 
@@ -1227,6 +1287,18 @@ SPoRC_rtmb = function(pars, data) {
     RTMB::REPORT(FishIdx_seas_wt)
   }
 
+  # weight at age of the discarded fish, the smaller fish taken at each age when a fleet also retains by length
+  WAA_disc = WAA_fish
+  if(growth_model != 0 && derive_waa == 1 && fish_selex_type == 1 && ret_selex_type == 1 && any(fish_waa_selected == 1)) {
+    for(y in seq_len(dim(WAA_disc)[3])) { # the projected years as well, where growth is built past the fit
+      WAA_disc = growth_selected_waa_year(WAA_disc, SizeAgeTrans_fish, fish_sel_l, wt_len_pars,
+                                          growth_len_mid_vals, fish_waa_selected, y,
+                                          n_pop, n_regions, n_seas, n_sexes,
+                                          ret_sel_l = ret_sel_l, discarded = TRUE, same_yr = fish_same_yr)
+    } # end y loop
+    RTMB::REPORT(WAA_disc)
+  }
+
   tmp_fish_obs = get_fishery_observation_model(
     n_pop = n_pop,
     n_regions = n_regions,
@@ -1256,10 +1328,12 @@ SPoRC_rtmb = function(pars, data) {
     ret_selex_type = ret_selex_type,
     fish_sel_l = fish_sel_l,
     ret_sel_l = ret_sel_l,
+    fish_sel_zero_ages = fish_sel_zero_ages,
     Fmort = Fmort,
     catch_units = catch_units,
     discard_units = discard_units,
     WAA_fish = WAA_fish,
+    WAA_disc = WAA_disc,
     dmr = dmr,
     fish_idx_type = fish_idx_type,
     fish_sel = fish_sel,
@@ -1311,6 +1385,7 @@ SPoRC_rtmb = function(pars, data) {
     SizeAgeTrans = SizeAgeTrans,
     SizeAgeTrans_srv = SizeAgeTrans_srv,
     srv_len_comp_sel = srv_len_comp_sel,
+    srv_same_yr = srv_same_yr,
     NAA = NAA,
     ZAA = ZAA,
     t_srv = t_srv,
@@ -1326,6 +1401,7 @@ SPoRC_rtmb = function(pars, data) {
     expm_nsub = move_expm_nsub,
     seasdur = seasdur,
     srv_idx_ages = srv_idx_ages,
+    srv_sel_zero_ages = srv_sel_zero_ages,
     srv_q_type = srv_q_type,
     ObsSrvIdx = ObsSrvIdx,
     UseSrvIdx = UseSrvIdx,
@@ -1409,6 +1485,7 @@ SPoRC_rtmb = function(pars, data) {
                        DAA = DAA, # discards at age
                        SrvIAA = SrvIAA, # survey available numbers at age
                        WAA_fish = WAA_fish, # weight at age at the fishery
+                       WAA_disc = WAA_disc, # weight at age of the discarded fish
                        dmr = dmr, # discard mortality rate
                        catch_units = catch_units, # numbers or biomass
                        discard_units = discard_units) # numbers or biomass
@@ -1534,7 +1611,7 @@ SPoRC_rtmb = function(pars, data) {
 
       Discard_nLL[r,y,seas,f] = -1 * RTMB::dnorm(ObsDiscard[i],
                                                  log(get_discard_pred(PredDiscard, CAA, DAA, dmr, WAA_fish, discard_units[f], seq_len(n_pop), r, y,
-                                                                      if(Discard_seas_Type[f] == 1) seq_len(n_seas) else seas, f)) - oe_disc[r,y,seas,f],
+                                                                      if(Discard_seas_Type[f] == 1) seq_len(n_seas) else seas, f, WAA_disc = WAA_disc)) - oe_disc[r,y,seas,f],
                                                  exp(ln_sigmaD[r,y,seas,f]), TRUE)
     } # end i loop
   }
@@ -1587,7 +1664,7 @@ SPoRC_rtmb = function(pars, data) {
 
       Discard_pop_nLL[p,r,y,seas,f] = -1 * RTMB::dnorm(ObsDiscard_pop[i],
                                                        log(get_discard_pred(PredDiscard, CAA, DAA, dmr, WAA_fish, discard_units[f], p, r, y,
-                                                                            if(Discard_pop_seas_Type[f] == 1) seq_len(n_seas) else seas, f)) - oe_disc_pop[p,r,y,seas,f],
+                                                                            if(Discard_pop_seas_Type[f] == 1) seq_len(n_seas) else seas, f, WAA_disc = WAA_disc)) - oe_disc_pop[p,r,y,seas,f],
                                                        exp(ln_sigmaD_pop[p,r,y,seas,f]), TRUE)
     } # end i loop
   }
@@ -3177,8 +3254,9 @@ SPoRC_rtmb = function(pars, data) {
   }
 
   ### Growth (Process Error) -------------------------------------------------
-  # Growth deviations either on parameters or semi-parametric
+  # Growth deviations either on parameters or semi-parametric, over the fitted and the projected years
   if(growth_model != 0) {
+    n_growth_dev_yrs = dim(ln_growth_devs)[3]
     for(p in 1:n_pop) {
       for(r in 1:n_regions) {
 
@@ -3188,23 +3266,25 @@ SPoRC_rtmb = function(pars, data) {
             growth_tv_nLL = growth_tv_nLL - Get_PE_loglik(
               PE_model = growth_tv_model[k],
               PE_pars = array(growth_pe_pars[p,r,k,,1], dim = c(1, 1, n_sexes, 1)),
-              ln_devs = array(ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes, 1)),
-              map_sel_devs = array(map_ln_growth_devs[p,r,,k,], dim = c(1, n_yrs, 1, n_sexes)),
-              map_sel_devs_full = array(map_ln_growth_devs[,,,k,], dim = c(n_pop * n_regions, n_yrs, 1, n_sexes)),
+              ln_devs = array(ln_growth_devs[p,r,,k,], dim = c(1, n_growth_dev_yrs, 1, n_sexes, 1)),
+              map_sel_devs = array(map_ln_growth_devs[p,r,,k,], dim = c(1, n_growth_dev_yrs, 1, n_sexes)),
+              map_sel_devs_full = array(map_ln_growth_devs[,,,k,], dim = c(n_pop * n_regions, n_growth_dev_yrs, 1, n_sexes)),
               min_sel_devs_shared_bins = 1,
               rw_init_sigma = growth_rw_init_sigma
             )
           } # end k loop
         }
 
-        # growth deviations on parametric form
+        # growth deviations on parametric form, without the projected years when an older list leaves them all at zero
         if(growth_semipar > 0) {
+          semipar_yrs = 1:n_growth_dev_yrs
+          if(all(is.na(map_ln_growth_semipar_devs[,,semipar_yrs > n_yrs,,]))) semipar_yrs = 1:n_yrs
           growth_semipar_nLL = growth_semipar_nLL - Get_PE_loglik(
             PE_model = growth_semipar,
             PE_pars = array(growth_pe_pars[p,r,,,2], dim = c(1, dim(growth_pe_pars)[3], n_sexes, 1)),
-            ln_devs = array(ln_growth_semipar_devs[p,r,,,], dim = c(1, n_yrs, n_ages, n_sexes, 1)),
-            map_sel_devs = array(map_ln_growth_semipar_devs[p,r,,,], dim = c(1, n_yrs, n_ages, n_sexes)),
-            map_sel_devs_full = array(map_ln_growth_semipar_devs, dim = c(n_pop * n_regions, n_yrs, n_ages, n_sexes)),
+            ln_devs = array(ln_growth_semipar_devs[p,r,semipar_yrs,,], dim = c(1, length(semipar_yrs), n_ages, n_sexes, 1)),
+            map_sel_devs = array(map_ln_growth_semipar_devs[p,r,semipar_yrs,,], dim = c(1, length(semipar_yrs), n_ages, n_sexes)),
+            map_sel_devs_full = array(map_ln_growth_semipar_devs[,,semipar_yrs,,], dim = c(n_pop * n_regions, length(semipar_yrs), n_ages, n_sexes)),
             min_sel_devs_shared_bins = if(is.null(growth_semipar_bins)) 1:n_ages else growth_semipar_bins,
             rw_init_sigma = growth_rw_init_sigma
           )
@@ -3217,7 +3297,7 @@ SPoRC_rtmb = function(pars, data) {
   ### Initial Recruitment Offset (Penalty) -----------------------------------
   # The initial equilibrium recruitment against the recruitment level
   if(Use_rinit_pen == 1 && use_rinit == 1) {
-    for(p in 1:n_pop) {
+    for(p in 1:(if(pool_pops) 1 else n_pop)) { # one offset when every population is on one curve
       rinit_nLL = rinit_nLL - RTMB::dnorm(ln_rinit[p] - ln_R0_mat[p, R0_ref_block], 0, rinit_pen_sd, TRUE)
     } # end p loop
   }
@@ -3231,13 +3311,13 @@ SPoRC_rtmb = function(pars, data) {
 
   ### Catchability Deviations (Process Error) --------------------------------
   if(!is.null(ln_fish_q_devs)) {
-    fish_q_nLL = fish_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_fish_q_devs, ln_sigma_q = ln_sigma_fish_q, q_rho = fish_q_rho,
-                                                q_model = fish_q_model, map_ln_q_devs = map_ln_fish_q_devs, q_rw_init_sigma = fish_q_rw_init_sigma)
+    fish_q_nLL = fish_q_nLL + Get_annual_dev_PE_nLL(devs = ln_fish_q_devs, ln_sigma = ln_sigma_fish_q, dev_rho = fish_q_rho,
+                                                    dev_model = fish_q_model, map_devs = map_ln_fish_q_devs, rw_init_sigma = fish_q_rw_init_sigma)
   }
 
   if(!is.null(ln_srv_q_devs)) {
-    srv_q_nLL = srv_q_nLL + Get_q_dev_penalty(ln_q_devs = ln_srv_q_devs, ln_sigma_q = ln_sigma_srv_q, q_rho = srv_q_rho,
-                                              q_model = srv_q_model, map_ln_q_devs = map_ln_srv_q_devs, q_rw_init_sigma = srv_q_rw_init_sigma)
+    srv_q_nLL = srv_q_nLL + Get_annual_dev_PE_nLL(devs = ln_srv_q_devs, ln_sigma = ln_sigma_srv_q, dev_rho = srv_q_rho,
+                                                  dev_model = srv_q_model, map_devs = map_ln_srv_q_devs, rw_init_sigma = srv_q_rw_init_sigma)
   }
 
   ### Natural Mortality (Prior) ----------------------------------------------
@@ -3289,7 +3369,7 @@ SPoRC_rtmb = function(pars, data) {
     use_rec_seas_prop_prior = use_rec_seas_prop_prior,
     use_fixed_rec_seas_prop = use_fixed_rec_seas_prop,
     rec_seas_prop_prior = rec_seas_prop_prior,
-    rec_seas_prop = rec_seas_prop,
+    rec_seas_prop = base_rec_seas_prop,
     rec_lag = rec_lag,
     spawn_seas = spawn_seas,
     n_seas = n_seas,
@@ -3299,8 +3379,26 @@ SPoRC_rtmb = function(pars, data) {
     prior_jacobian = prior_jacobian,
     rec_region_jacobian_props = prior_jacobian_rows$rec_region_prop,
     rec_seas_jacobian_props = prior_jacobian_rows$rec_seas_prop,
-    stray_jacobian_rows = prior_jacobian_rows$stray_rate
+    stray_jacobian_rows = prior_jacobian_rows$stray_rate,
+    use_rec_pop_prop_prior = use_rec_pop_prop_prior,
+    rec_pop_prop_prior = rec_pop_prop_prior,
+    rec_pop_prop = base_rec_pop_prop,
+    rec_pop_jacobian_props = prior_jacobian_rows$rec_pop_prop
   )
+
+  # Deviations of the seasonal proportions, with populations as the regions of the penalty and seasons as its fleets
+  if(rec_seas_prop_model > 1) {
+    rec_prop_nLL = rec_prop_nLL + Get_annual_dev_PE_nLL(devs = rec_seas_prop_devs, ln_sigma = ln_sigma_rec_seas_prop, dev_rho = rec_seas_prop_rho,
+                                                        dev_model = rep(rec_seas_prop_model, n_seas - 1), map_devs = map_rec_seas_prop_devs)
+  }
+
+  # Deviations of the population proportions, with populations as the regions of the penalty and one fleet
+  if(rec_pop_prop_model > 1) {
+    dev_dim = c(n_pop - 1, n_yrs, 1)
+    rec_prop_nLL = rec_prop_nLL + Get_annual_dev_PE_nLL(devs = array(rec_pop_prop_devs, dim = dev_dim), ln_sigma = array(ln_sigma_rec_pop_prop, dim = dev_dim[-2]),
+                                                        dev_rho = array(rec_pop_prop_rho, dim = dev_dim[-2]), dev_model = rec_pop_prop_model,
+                                                        map_devs = array(map_rec_pop_prop_devs, dim = dev_dim))
+  }
 
   if(use_r0_prior == 1) R0_nLL = get_r0_prior(r0_prior, ln_R0_mat[, R0_ref_block]) # recruitment R0 (global scalar prior, unweighted by Wt_Rec)
 
@@ -3371,7 +3469,91 @@ SPoRC_rtmb = function(pars, data) {
   jnLL = jnLL + extra_nLL
 
   # Internal Projection -----------------------------------------------------
+  if(n_proj_yrs_devs > 0) {
+
+    proj_sel_waa = get_proj_sel_and_waa(
+      n_yrs = n_yrs,
+      n_proj_yrs_devs = n_proj_yrs_devs,
+      n_pop = n_pop,
+      n_regions = n_regions,
+      n_seas = n_seas,
+      n_sexes = n_sexes,
+      fish_sel = fish_sel, # selectivity at age
+      ret_sel = ret_sel,
+      srv_sel = srv_sel,
+      fish_sel_l = fish_sel_l, # selectivity at length
+      ret_sel_l = ret_sel_l,
+      srv_sel_l = srv_sel_l,
+      fish_selex_type = fish_selex_type, # 0 by age, 1 by length
+      ret_selex_type = ret_selex_type,
+      srv_selex_type = srv_selex_type,
+      fish_sel_zero_ages = fish_sel_zero_ages, # ages not selected under selectivity by length
+      srv_sel_zero_ages = srv_sel_zero_ages,
+      SizeAgeTrans = SizeAgeTrans, # size-age transition matrix of the population, then of each fleet
+      SizeAgeTrans_fish = SizeAgeTrans_fish,
+      SizeAgeTrans_srv = SizeAgeTrans_srv,
+      WAA_fish = WAA_fish,
+      WAA_srv = WAA_srv,
+      fish_waa_selected = fish_waa_selected, # whether a fleet's weights are those of the fish it selects
+      srv_waa_selected = srv_waa_selected,
+      has_growth_waa = growth_model != 0 && derive_waa == 1 && !use_cohort_growth, # growth by cohort stops at the last fitted year
+      wt_len_pars = wt_len_pars,
+      growth_len_mid_vals = growth_len_mid_vals
+    )
+    fish_sel = proj_sel_waa$fish_sel
+    ret_sel = proj_sel_waa$ret_sel
+    srv_sel = proj_sel_waa$srv_sel
+    WAA_fish = proj_sel_waa$WAA_fish
+    WAA_srv = proj_sel_waa$WAA_srv
+
+  } # end if projected years
+
   if(proj_n_yrs > 0) {
+
+    # recruitment relative to its mean, and the state's innovations
+    proj_rec_devs = get_proj_rec_devs(
+      rec_opt = proj_rec_opt, # 1 the fit's projected deviations, 2 mean recruitment, 3 the terminal year's
+      n_proj_yrs = proj_n_yrs,
+      rec_yrs = proj_calc_rec_yrs, # model years mean recruitment is taken over
+      Rec = Rec,
+      bias_ramp = bias_ramp,
+      dsem_margvar_grid = if(is.null(dsem_model)) NULL else dsem_margvar_grid,
+      data = data,
+      pars = pars,
+      on_curve = proj_recruitment_opt > 0, # relative to the stock-recruitment curve
+      rec_pop_scale = rec_pop_scale, # yearly change in each population's proportion of the recruits
+      avg_yrs = (n_yrs - proj_n_avg_yrs + 1):n_yrs # years that is averaged over
+    )
+    proj_naa_devs = get_proj_naa_devs(
+      naa_opt = proj_naa_opt, # 1 the fit's projected innovations, 2 the terminal state with none
+      n_proj_yrs = proj_n_yrs,
+      data = data,
+      pars = pars
+    )
+
+    # growth followed by cohort, which the projection builds year by year from its own numbers at age
+    proj_cohort_growth = NULL
+    if(use_cohort_growth) {
+      proj_cohort_growth = get_proj_cohort_growth(
+        n_yrs = n_yrs,
+        n_proj_yrs = proj_n_yrs,
+        n_fish_fleets = n_fish_fleets,
+        n_srv_fleets = n_srv_fleets,
+        propagate_waa = proj_growth_opt == 2,
+        propagate_sel = proj_sel_opt == 2 && (fish_selex_type == 1 || ret_selex_type == 1), # only selectivity by length reads it
+        growth_args = growth_args,
+        L_beg = L_beg, # length at the start of each fitted year
+        NAA_bef = NAA_bef,
+        fish_sel = fish_sel,
+        ret_sel = ret_sel,
+        fish_sel_l = fish_sel_l,
+        ret_sel_l = ret_sel_l,
+        fish_selex_type = fish_selex_type,
+        ret_selex_type = ret_selex_type,
+        fish_waa_selected = fish_waa_selected,
+        fish_sel_zero_ages = fish_sel_zero_ages
+      )
+    }
 
     proj = get_internal_projection(
       proj_n_yrs = proj_n_yrs, # projection years, the first replays the terminal year
@@ -3396,8 +3578,6 @@ SPoRC_rtmb = function(pars, data) {
       proj_move_opt = proj_move_opt,
       proj_growth_opt = proj_growth_opt, # 1 weight at age averaged, 2 the years the fit projected growth
       proj_calc_rec_yrs = proj_calc_rec_yrs, # model years mean recruitment is taken over
-      proj_rec_opt = proj_rec_opt, # 1 the fit's projected deviations, 2 the mean alone, 3 the terminal deviation kept
-      proj_naa_opt = proj_naa_opt, # 1 the fit's projected state innovations, 2 the terminal state with none
 
       # additional inputs
       n_yrs = n_yrs, n_pop = n_pop, n_regions = n_regions, n_ages = n_ages, n_sexes = n_sexes, n_seas = n_seas, n_fish_fleets = n_fish_fleets,
@@ -3407,9 +3587,14 @@ SPoRC_rtmb = function(pars, data) {
       fish_sel = fish_sel, ret_sel = ret_sel, dmr = dmr, Movement = Movement, Mrate = Mrate, sgl_seas_spawning_movement = sgl_seas_spawning_movement,
       use_spawning_movement = use_spawning_movement,
       sexratio = sexratio, stray_rate = stray_rate, rec_seas_prop = rec_seas_prop, rec_region_prop = rec_region_prop,
-      R0 = R0, h_trans = h_trans, ln_RecDevs = ln_RecDevs,
-      ln_NAA = ln_NAA, n_est_naa_re = n_est_naa_re, naa_re_ages = naa_re_ages, naa_re_seas = naa_re_seas, naa_re_where = naa_re_where,
-      move_steps = move_steps # seasons split into steps, if any
+      rec_settle_frac = rec_settle_frac,
+      R0 = R0, h_trans = h_trans, rec_pop_prop = rec_pop_prop,
+      rec_devs = proj_rec_devs, # recruitment relative to its mean, or to the curve
+      naa_devs = proj_naa_devs, # state innovations, NULL for none
+      move_steps = move_steps, # seasons split into steps, if any
+      proj_recruitment_opt = proj_recruitment_opt, # 0 mean recruitment, 1 Beverton-Holt, 2 Ricker
+      SSB = SSB, rec_dd = rec_dd, rec_lag = rec_lag, SR_ref_yr = SR_ref_yr, # what the curve reads
+      cohort_growth = proj_cohort_growth # NULL unless growth is followed by cohort
     )
 
     # Reporting Stuff Out
@@ -3475,6 +3660,7 @@ SPoRC_rtmb = function(pars, data) {
   RTMB::REPORT(sexratio)
   RTMB::REPORT(rec_region_prop)
   RTMB::REPORT(rec_seas_prop)
+  RTMB::REPORT(rec_pop_prop)
   RTMB::REPORT(stray_rate)
   RTMB::REPORT(h_trans)
   RTMB::REPORT(NAA)

@@ -148,6 +148,15 @@ From scratch, only recruitment, numbers at age and catchability can be linked. A
 at age series needs \code{\link{Setup_Sim_NAA_state}} called first, and a catchability
 series needs its fleet set to \code{"dsem"} in \code{\link{Setup_Sim_q_devs}}.
 }
+\references{
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+  Dynamic structural equation models synthesize ecosystem dynamics constrained by
+  ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+  \doi{10.1111/2041-210X.14289}
+
+  Thorson, J. T. dsem: Dynamic structural equation models. R package.
+  \url{https://james-thorson-noaa.github.io/dsem/}
+}
 \seealso{
 \code{\link{Setup_Mod_DSEM}}
 }

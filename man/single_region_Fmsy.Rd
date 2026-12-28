@@ -15,10 +15,11 @@ scale.}
 \itemize{
   \item \code{h}: Steepness \code{[n_pop]}
   \item \code{R0}: Unfished recruitment \code{[n_pop]}
+  \item \code{curve_SB0}: Unfished spawning biomass of the fitted curve
   \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
     Ricker
-  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
-    \code{[n_fish_fleets]}
+  \item \code{landings_inputs}: What the yield is made of, for
+    \code{get_equilibrium_landings}
 }}
 }
 \value{
@@ -29,7 +30,7 @@ Computes equilibrium yield at a trial fishing mortality, from spawning biomass p
 recruit and equilibrium recruitment under the fitted stock-recruitment curve
 (Beverton-Holt or Ricker), and returns the negative yield, which is minimized to find
 \eqn{F_{MSY}}. Multiple populations are linked through stray rates, but there is no
-movement. Yield only includes landings from fleets with \code{is_discard_fleet = 0},
-while discard fleets still add to total mortality.
+movement. Yield is the landed catch of every sex at fishery weights, from fleets with
+\code{is_discard_fleet = 0}, while discard fleets still add to total mortality.
 }
 \keyword{internal}

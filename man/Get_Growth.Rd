@@ -37,7 +37,8 @@ Get_Growth(
   growth_cohort_styr = 1,
   years_eval = NULL,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 )
 }
 \arguments{
@@ -86,7 +87,8 @@ the season elapsed when each survey is taken.}
 
 \item{ln_growth_devs}{Time-varying deviations
 \code{[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]} (default = \code{NULL},
-none).}
+none). Years past \code{n_yrs} are not used, e.g., the projected years under cohort
+growth.}
 
 \item{growth_tv_model}{Time variation of each parameter, see
 \code{\link{get_growth_pars_year}} (default = \code{NULL}, all constant).}
@@ -113,6 +115,9 @@ unchanged.}
 
 \item{growth_semipar}{Process error structure of those deviations (default = \code{0},
 none). Only whether it is nonzero is used here, since the penalty is in the objective.}
+
+\item{growth_settle_time}{Years from the start of the year to when each population starts
+growing \code{[n_pop]} (default = \code{NULL}, all zero).}
 }
 \value{
 A list with:

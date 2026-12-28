@@ -303,10 +303,8 @@ mat_exp <- function(A, expm_nsub = 0) {
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
-  if(expm_nsub == 0) {
-    if(is.matrix(A) && is.numeric(A)) A <- methods::as(A, "sparseMatrix")
-    return(as.matrix(Matrix::expm(A)))
-  }
+  # matrix exp
+  if(expm_nsub == 0) return(as.matrix(Matrix::expm(A)))
 
   # backwards euler
   A <- as.matrix(A)

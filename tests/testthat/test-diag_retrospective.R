@@ -485,6 +485,27 @@ test_that("truncate_yr() truncates conventional tagging cohorts by release year 
   expect_equal(nrow(out_j1$retro_data$conv_tag_release_platform), 2)
 })
 
+test_that("truncate_yr() keeps the right tag cohorts when releases are not in year order", {
+  d_on <- make_retro_data(n_yrs = 6, use_conv_fish_tagging = 1)
+  data <- d_on$data
+  ord <- c(3, 1, 2) # the year 6 release first
+  data$conv_tag_release_indicator <- data$conv_tag_release_indicator[ord,]
+  data$conv_tag_release_platform <- matrix(ord, nrow = 3, ncol = 2)
+  data$conv_tagged_fish[] <- 100 * ord
+  for(tc in 1:3) data$obs_conv_tag_fish_recap[,,tc,,,,,] <- ord[tc]
+
+  out <- truncate_yr(j = 1, data = data, parameters = d_on$parameters, mapping = d_on$mapping)$retro_data
+  expect_equal(as.vector(out$conv_tag_release_indicator[,2]), c(1, 3))
+  expect_equal(as.vector(out$conv_tagged_fish), c(100, 200))
+  expect_equal(as.vector(out$conv_tag_release_platform[,1]), c(1, 2))
+  expect_equal(as.vector(out$obs_conv_tag_fish_recap[1,1,,1,1,1,1,1]), c(1, 2))
+
+  # the same for years marked as unused
+  unused <- set_data_indicator_unused(data, unused_years = 6, what = "conv_tagging")
+  expect_equal(as.vector(unused$conv_tagged_fish), c(100, 200))
+  expect_equal(as.vector(unused$conv_tag_release_platform[,1]), c(1, 2))
+})
+
 test_that("truncate_yr() correctly sizes conv_tag_release_indicator when exactly one cohort survives a peel", {
 
   d_on <- make_retro_data(n_yrs = 6, use_conv_fish_tagging = 1)

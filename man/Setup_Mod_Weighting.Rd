@@ -93,7 +93,11 @@ fleet, since the constant biases theta upward when most age bins are empty.}
 
 \item{addtosrvidx}{Constant added to the survey indices (default = \code{1e-4}).}
 
-\item{addtotag}{Constant added to the tag recovery observations (default = \code{1e-10}).}
+\item{addtotag}{Constant added to the tag recovery observations (default = \code{1e-10}).
+It is added to the predicted recaptures, and to the observed recaptures where there is
+one, such that a count of zero stays zero. Can be \code{0}, in which case a recapture
+where the model predicts exactly zero stops with an error (see
+\code{\link{get_conv_tag_likelihoods}}).}
 
 \item{Wt_Catch}{Weight on the catch likelihood, a scalar or an array
 \code{[n_regions x n_years x n_seas x n_fish_fleets]} (default = \code{1}).}

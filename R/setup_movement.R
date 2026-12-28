@@ -914,12 +914,12 @@ Setup_Mod_Movement <- function(input_list,
   if(move_type == 1) {
 
     # Make sure blocks are not specified
-    if((Movement_popblk_spec != "constant") ||
-       (Movement_ageblk_spec != "constant") ||
-       (Movement_yearblk_spec != "constant") ||
-       (Movement_sexblk_spec != "constant") ||
-       (Movement_seasblk_spec != "constant")) {
-      stop("Movement blocks (pop, age, year, seas, or sex) must be NULL or 'constant' when CTMC movement is used.")
+    if(!identical(Movement_popblk_spec, "constant") ||
+       !identical(Movement_ageblk_spec, "constant") ||
+       !identical(Movement_yearblk_spec, "constant") ||
+       !identical(Movement_sexblk_spec, "constant") ||
+       !identical(Movement_seasblk_spec, "constant")) {
+      stop("Movement blocks (pop, age, year, seas, or sex) must be 'constant' when CTMC movement is used.")
     }
 
     # check adjacency matrix
@@ -1000,7 +1000,10 @@ Setup_Mod_Movement <- function(input_list,
     # while allowing for covariate projections
     proj_year_idx <- which(ctmc_move_dat$years > length(input_list$data$years))
     if(length(proj_year_idx) > 0) {
+      ctmc_move_dat$model_year <- ctmc_move_dat$years # each row's own year, which its covariates are used in
       ctmc_move_dat$years[proj_year_idx] <- length(input_list$data$years)
+      skipped <- setdiff(seq(length(input_list$data$years) + 1, max(ctmc_move_dat$model_year)), ctmc_move_dat$model_year)
+      if(length(skipped) > 0) stop("ctmc_move_dat has no rows for year(s) ", paste(skipped, collapse = ", "), " but has later ones. Give covariates for every projected year up to the last one.")
       collect_message("ctmc_move_dat has years > n_yrs for projections. These years are capped at n_yrs to prevent spline extrapolation, while allowing for covariate projections.")
     }
   }

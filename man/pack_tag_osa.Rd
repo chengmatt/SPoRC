@@ -35,8 +35,8 @@ pack_tag_osa(
 \item{like_type}{Tag likelihood code (\code{0} to \code{5}, see
 \code{\link{get_conv_tag_likelihoods}}).}
 
-\item{obs_recap, pred_recap}{Observed and predicted recaptures (the predicted are used
-for scaling).}
+\item{obs_recap, pred_recap}{Observed and predicted recaptures (together they say which
+cells are packed).}
 
 \item{tagged_fish}{Numbers of tagged fish released.}
 
@@ -55,7 +55,8 @@ pool.}
 
 \item{conv_tag_mixing_period}{Number of seasons at liberty before tags are fit.}
 
-\item{addtotag}{Small constant added so that zeros can be fit.}
+\item{addtotag}{Small constant added to the recaptures and to the tags released before
+the counts are rounded. Can be \code{0}.}
 
 \item{return_labels}{Whether a data frame labeling each element (family, likelihood,
 release and recovery time, fleet, region, pools, \code{is_tail} and
@@ -83,5 +84,13 @@ residuals:
     alone, with counts \code{round(prop * n_tags_recap)}
 }
 Events are in \code{\link{tag_grid}} order.
+}
+\details{
+A cell with no recaptures where the predicted recaptures are exactly zero is not packed
+(e.g., an age a tag cohort cannot be yet, or a fleet that does not fish in a region). Its
+count is zero for certain, so it has no residual. A recapture where the predicted
+recaptures are exactly zero is packed, and stops with an error when \code{addtotag} is
+\code{0}, as in \code{\link{get_conv_tag_likelihoods}}. Note that which cells are
+predicted as zero is read at the values the model was built at.
 }
 \keyword{internal}

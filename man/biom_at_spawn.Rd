@@ -26,7 +26,8 @@ biom_at_spawn(
   move_timing = 0,
   do_recruits_move = 1,
   expm_nsub = 0,
-  len_s = 1
+  len_s = 1,
+  pool_pops = FALSE
 )
 }
 \arguments{
@@ -77,6 +78,9 @@ not split into steps is one step.}
 \code{\link{mat_exp}}.}
 
 \item{len_s}{Each of the season's steps' share of it (default = \code{1}, the season is one step).}
+
+\item{pool_pops}{Whether every population is on one stock-recruitment curve, so that
+\code{eff_SSB_y} is the spawning biomass of all of them (default = \code{FALSE}).}
 }
 \value{
 List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and

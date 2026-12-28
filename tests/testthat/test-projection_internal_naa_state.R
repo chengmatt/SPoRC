@@ -90,9 +90,10 @@ test_that("the projected innovations have the process sd, and the projection tak
   invisible(fit_fixed$fn(fit$env$last.par.best[fit$env$lfixed()]))
   expect_equal(as.numeric(fit$rep$proj_SSB[1,1,]), as.numeric(fit_fixed$report(fit_fixed$env$last.par)$proj_SSB[1,1,]), tolerance = 1e-8)
 
-  # the post hoc projection with the fit's innovations passed as naa_devs
+  # the post hoc projection with the fit's innovations passed as naa_devs, and its recruitment deviations measured
+  # from their center, minus half their variance under the default correction
   rec_devs <- array(1, dim = c(1, 1, n_proj_yrs))
-  rec_devs[1,1,2:n_proj_yrs] <- exp(pars$ln_RecDevs[1,1,n_yrs + 1:(n_proj_yrs - 1)])
+  rec_devs[1,1,2:n_proj_yrs] <- exp(pars$ln_RecDevs[1,1,n_yrs + 1:(n_proj_yrs - 1)] + exp(pars$ln_sigmaR[2,1,1])^2 / 2)
   naa_devs <- array(1, dim = c(1, 1, n_proj_yrs, 1, naa_dims$n_ages, 1))
   for(k in 1:(n_proj_yrs - 1)) naa_devs[1,1,k + 1,1,state_ages,1] <- exp(pars$ln_NAA[1,1,n_yrs + k,1,state_ages,1])
   ext <- do.call(Do_Population_Projection, c(post_hoc_inputs(fit), list(fmort_opt = "Input", rec_devs = rec_devs, naa_devs = naa_devs)))
@@ -124,5 +125,60 @@ test_that("naa_devs move the post hoc projection where the state applies and now
   expect_gt(bumped$proj_SSB[1,1,2], plain$proj_SSB[1,1,2])
 
   expect_error(do.call(Do_Population_Projection, c(inputs, list(fmort_opt = "Input", naa_devs = naa_devs[,,1:2,,,,drop = FALSE]))), "naa_devs should be dimensioned")
+
+})
+
+test_that("a state is projected at its mean whatever its correlation", {
+
+  # variance of each projected innovation once the fitted years are known, relative to its long-term variance, from the
+  # recursion that defines the 3d form (younger age, year before, and both, on cells ordered by age within year)
+  n_ages <- 5 # ages with a state
+  n_state_yrs <- 10
+  n_ahead <- 5
+  rho <- c(0.3, 0.3, 0.3)
+  before <- matrix(0, nrow = n_ages * n_state_yrs, ncol = n_ages * n_state_yrs)
+  cell <- function(a, y) (y - 1) * n_ages + a
+  for(y in 1:n_state_yrs) {
+    for(a in 1:n_ages) {
+      if(a > 1) before[cell(a, y),cell(a - 1, y)] <- rho[1]
+      if(y > 1) before[cell(a, y),cell(a, y - 1)] <- rho[2]
+      if(a > 1 && y > 1) before[cell(a, y),cell(a - 1, y - 1)] <- rho[3]
+    } # end a loop
+  } # end y loop
+  effect <- solve(diag(nrow(before)) - before) # of each cell's own noise on every cell
+  noise <- rep(0, nrow(before))
+  for(n in seq_along(noise)) noise[n] <- 1 - sum(effect[n,seq_len(n - 1)]^2 * noise[seq_len(n - 1)]) # every cell has a variance of one
+  projected <- cell(1, n_state_yrs - n_ahead + 1):cell(n_ages, n_state_yrs)
+  left_3d <- matrix(as.vector(effect[projected,projected]^2 %*% noise[projected]), nrow = n_ages)
+  left_ar1 <- matrix(1 - 0.6^(2 * 1:n_ahead), nrow = n_ages, ncol = n_ahead, byrow = TRUE)
+
+  forms <- list("2dar1" = list(pe_pars = atanh(c(0.3, 0.6, 0)), variance = 1 / ((1 - 0.3^2) * (1 - 0.6^2)), left = left_ar1),
+                "3dmarg" = list(pe_pars = atanh(rho), variance = 1, left = left_3d))
+  for(NAA_re in names(forms)) {
+    form <- forms[[NAA_re]]
+    input_list <- suppressWarnings(suppressMessages(build(
+      dims = replace(replace(naa_dims, "n_yrs", n_state_yrs + 1 - n_ahead), "n_ages", n_ages + 1), # no state at the first age or in the first year
+      biol = list(NAA_re = NAA_re, NAA_sigma_spec = "fix")
+    )))
+    input_list$data$bias_correct_pe <- 2 # "all"
+    for(k in 1:3) input_list$par$NAA_pe_pars[,,k,] <- form$pe_pars[k]
+    naa_devs <- get_proj_naa_devs(naa_opt = 1, n_proj_yrs = n_ahead + 1, data = input_list$data, pars = input_list$par)
+    long_term <- exp(2 * input_list$par$ln_sigmaNAA[1]) * form$variance
+    expect_equal(t(naa_devs[1,1,1 + 1:n_ahead,1,input_list$data$naa_re_ages,1]), exp(0.5 * long_term * form$left), tolerance = 1e-10, info = NAA_re)
+  } # end NAA_re loop
+
+})
+
+test_that("a state with only some of its ages linked to a dsem is projected at every age", {
+
+  state_ages <- 3:5
+  input_list <- build(dims = naa_dims, biol = list(NAA_re = "iid", NAA_sigma_spec = "fix", M_spec = "fix", NAA_re_ages = state_ages, ln_NAA = seed))
+  series <- dsem_series(input_list, "NAA")[1] # age 3
+  linked <- suppressWarnings(suppressMessages(Setup_Mod_DSEM(input_list, c(paste0(series, " -> ", series, ", 1, NA, 0.6"), paste0(series, " <-> ", series, ", 0, NA, 0.2")), NULL, dsem_processes = "NAA")))
+  linked$par$ln_NAA[1,1,n_yrs + 1:5,1,state_ages,1] <- 0.5
+  project <- function(naa_opt) suppressMessages(evaluate_input(Setup_Mod_Projection(linked, n_proj_yrs = n_proj_yrs, f_opt = "terminal", rec_opt = "mean", naa_opt = naa_opt)))$rep
+  with_state <- project("propagate")
+  expect_true(is.finite(with_state$jnLL))
+  expect_equal(with_state$proj_NAA[1,1,2,1,,1] / project("terminal")$proj_NAA[1,1,2,1,,1], ifelse(1:naa_dims$n_ages %in% state_ages, exp(0.5), 1), tolerance = 1e-10)
 
 })

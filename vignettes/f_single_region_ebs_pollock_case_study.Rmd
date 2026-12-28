@@ -325,7 +325,7 @@ input_list$data$map_ln_srvsel_devs <- map_srvdev
 # fishery deviations every year from 1965, ages 12 - 15 move together
 map_fishdev <- array(NA, dim = dim(input_list$par$ln_fishsel_devs)) # region, year, bin, sex, fleet
 k <- 1
-for(y in 2:n_yrs) {
+for(y in 2:dim(map_fishdev)[2]) {
   for(g in list(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12:15)) {
     map_fishdev[1,y,g,1,1] <- k
     k <- k + 1

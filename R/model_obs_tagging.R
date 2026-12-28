@@ -221,21 +221,34 @@ start_tag_cohort_season <- function(avail_tc,
 
 } # end function
 
-#' Move a set of tag vectors with one movement matrix
+#' Move stacked tag cohorts, each age and sex with its own movement matrix
 #'
-#' Each vector is one cohort's tags by region, moved as \code{t(tag_vec) \%*\% move_mat}.
+#' Every cohort in the stack is moved at once. The result is the same as
+#' \code{t(tag_vec) \%*\% move_mat} taken one cohort, age and sex at a time.
 #'
-#' @param tag_vecs List of tag vectors, each of length \code{n_regions}.
-#' @param move_mat Movement matrix \code{[region from x region to]}.
+#' @param tag_stack Tags \code{[n_regions x n_ages x n_sexes x n_cohorts]}.
+#' @param move_mat Movement matrices \code{[region from x region to x n_ages x n_sexes]}.
 #'
-#' @return List of the moved vectors, in the same order.
+#' @return The moved tags, with the same dimensions as \code{tag_stack}.
 #' @keywords internal
-move_tag_vectors <- function(tag_vecs, move_mat) {
-  moved_vecs <- vector("list", length(tag_vecs))
-  for(k in seq_along(tag_vecs)) {
-    moved_vecs[[k]] <- as.vector(t(tag_vecs[[k]]) %*% move_mat) # one product each
-  } # end k loop
-  return(moved_vecs)
+move_tag_stack <- function(tag_stack, move_mat) {
+
+  "c" <- RTMB::ADoverload("c")
+  "[<-" <- RTMB::ADoverload("[<-")
+
+  n_regions <- dim(tag_stack)[1]
+  moved_stack <- array(0, dim = dim(tag_stack))
+  for(r_to in 1:n_regions) {
+    arriving <- 0 # tags arriving in this region, summed over the regions they left
+    for(r_from in 1:n_regions) {
+      # an age and sex's fraction is recycled over the cohorts, which are the last dimension
+      arriving <- arriving + tag_stack[r_from, , , ] * as.vector(move_mat[r_from, r_to, , ])
+    } # end r_from loop
+    moved_stack[r_to, , , ] <- arriving
+  } # end r_to loop
+
+  return(moved_stack)
+
 } # end function
 
 #' Movement of every tag cohort at liberty in a season
@@ -290,12 +303,13 @@ move_tag_cohorts <- function(tag_avail_cohort,
   n_cohorts <- length(tag_avail_cohort)
   tag_step_cohort <- vector("list", n_cohorts) # tags at the end of the season, by cohort (move_timing 1 and 2)
   tag_int_cohort <- vector("list", n_cohorts) # tags integrated over the season, by cohort (move_timing 2)
+  tag_move_ages <- if(do_recruits_move == 0) 2:n_ages else 1:n_ages # ages that move
+  n_move_ages <- length(tag_move_ages)
 
   # move tagged fish around. under move_timing == 0 movement is applied here and mortality follows
   if(move_timing == 0) {
 
     # setup dimensions to figure out how many cohorts to move
-    tag_move_ages <- if(do_recruits_move == 0) 2:n_ages else 1:n_ages # ages that move
     moving_cohorts <- integer(0)
     for(tc in cohorts_at_liberty) {
       if(cohort_seas_vals[[tc]]$tag_moves) moving_cohorts <- c(moving_cohorts, tc)
@@ -307,32 +321,23 @@ move_tag_cohorts <- function(tag_avail_cohort,
       # skip if no cohorts to move
       if(n_moving_cohorts == 0) next
 
-      # input each moving cohort's tags this season, regions by ages by sexes
+      # each moving cohort's tags this season at the ages that move, stacked as regions by ages by sexes by cohorts
       moving_tags <- vector("list", n_moving_cohorts)
       for(k in 1:n_moving_cohorts) {
         tc <- moving_cohorts[k]
-        moving_tags[[k]] <- array(tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , , ], dim = c(n_regions, n_ages, n_sexes))
+        moving_tags[[k]] <- tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , tag_move_ages, ]
       } # end k loop
+      tag_stack <- array(do.call(c, moving_tags), dim = c(n_regions, n_move_ages, n_sexes, n_moving_cohorts))
 
-      # every moving cohort at an age and sex through the same matrix
-      for(a in tag_move_ages) {
-        for(s in 1:n_sexes) {
-          tag_vecs <- vector("list", n_moving_cohorts)
-          for(k in 1:n_moving_cohorts) {
-            tag_vecs[[k]] <- moving_tags[[k]][, a, s]
-          } # end k loop
-          moved_vecs <- move_tag_vectors(tag_vecs = tag_vecs, move_mat = move_seas[p, , , a, s])
-          for(k in 1:n_moving_cohorts) {
-            moving_tags[[k]][, a, s] <- moved_vecs[[k]]
-          } # end k loop
-        } # end s loop
-      } # end a loop
+      # every moving cohort through the season's movement at once
+      moved_stack <- move_tag_stack(tag_stack = tag_stack,
+                                    move_mat = array(move_seas[p, , , tag_move_ages, ], dim = c(n_regions, n_regions, n_move_ages, n_sexes)))
 
       # input the moved tags back into each cohort's array
       for(k in 1:n_moving_cohorts) {
         tc <- moving_cohorts[k]
         tmp_avail_tc <- tag_avail_cohort[[tc]]
-        tmp_avail_tc[cohort_seas_vals[[tc]]$ry, rseas, p, , , ] <- moving_tags[[k]]
+        tmp_avail_tc[cohort_seas_vals[[tc]]$ry, rseas, p, , tag_move_ages, ] <- moved_stack[, , , k]
         tag_avail_cohort[[tc]] <- tmp_avail_tc
 
       } # end k loop
@@ -364,72 +369,86 @@ move_tag_cohorts <- function(tag_avail_cohort,
     } # end if move_timing == 2
 
     for(p in 1:n_pop) {
-      for(a in 1:n_ages) {
-        for(s in 1:n_sexes) {
 
-          # move_timing == 1, each cohort survived, then the ones that move this season moved
-          if(move_timing == 1) {
-            moving_cohorts <- integer(0)
-            survived_vecs <- list()
-            for(tc in cohorts_at_liberty) {
-              tag_vec <- tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , a, s] # tags at the start of the season
-              survived_vec <- tag_vec * exp(-cohort_seas_vals[[tc]]$tmp_ZAA[p,,1,a,s]) # survival over the season, with shedding
-              tag_step_cohort[[tc]][p,,a,s] <- survived_vec # a cohort that does not move is only survived
-              if(cohort_seas_vals[[tc]]$tag_moves_seas && (do_recruits_move == 1 || a > 1)) {
-                moving_cohorts <- c(moving_cohorts, tc)
-                survived_vecs[[length(moving_cohorts)]] <- survived_vec
-              }
-            } # end tc loop
-            if(length(moving_cohorts) > 0) {
-              moved_vecs <- move_tag_vectors(tag_vecs = survived_vecs, move_mat = move_seas[p, , , a, s])
-              for(k in seq_along(moving_cohorts)) {
-                tag_step_cohort[[moving_cohorts[k]]][p,,a,s] <- moved_vecs[[k]]
-              } # end k loop
-            }
-          } # end if move_timing == 1
+      # move_timing == 1, each cohort survived, then the ones that move this season moved
+      if(move_timing == 1) {
+        moving_cohorts <- integer(0)
+        for(tc in cohorts_at_liberty) {
+          tags_start <- array(tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , , ], dim = c(n_regions, n_ages, n_sexes)) # tags at the start of the season
+          tag_Z <- array(cohort_seas_vals[[tc]]$tmp_ZAA[p, , 1, , ], dim = c(n_regions, n_ages, n_sexes)) # total mortality, with shedding
+          tag_step_cohort[[tc]][p, , , ] <- tags_start * exp(-tag_Z) # a cohort that does not move is only survived
+          if(cohort_seas_vals[[tc]]$tag_moves_seas) moving_cohorts <- c(moving_cohorts, tc)
+        } # end tc loop
+        n_moving_cohorts <- length(moving_cohorts)
 
-          # move_timing == 2, continuous movement, the generator scaled by tag_dur, so a mid-season release diffuses
-          # for the same fraction of the season its mortality is scaled by
-          if(move_timing == 2) {
-            moves <- do_recruits_move == 1 || a > 1
-            tmp_rate <- array(if(moves) rate_seas[p, , , , a, s] else 0, c(n_regions, n_regions, length(len_seas))) # [from, to, step]
-            edge <- c(0, cumsum(len_seas)) # each step's start and end, as fractions of the season
-            for(group_cohorts in operator_groups) {
+        if(n_moving_cohorts > 0) {
 
-              # the group's seasonal operator, from the first cohort's total mortality and time at liberty, for the steps after
-              # release, each for its share of the time at liberty
-              group_first_tc <- group_cohorts[1]
-              from <- 1 - cohort_seas_vals[[group_first_tc]]$tag_frac # share of the season before release
-              after <- which(edge[-1] > from + 1e-9)
-              len_after <- (edge[after + 1] - pmax(edge[after], from)) / (1 - from)
+          # each moving cohort's survived tags at the ages that move, stacked as regions by ages by sexes by cohorts
+          survived_tags <- vector("list", n_moving_cohorts)
+          for(k in 1:n_moving_cohorts) {
+            survived_tags[[k]] <- tag_step_cohort[[moving_cohorts[k]]][p, , tag_move_ages, ]
+          } # end k loop
+          tag_stack <- array(do.call(c, survived_tags), dim = c(n_regions, n_move_ages, n_sexes, n_moving_cohorts))
+
+          # every moving cohort through the season's movement at once
+          moved_stack <- move_tag_stack(tag_stack = tag_stack,
+                                        move_mat = array(move_seas[p, , , tag_move_ages, ], dim = c(n_regions, n_regions, n_move_ages, n_sexes)))
+          for(k in 1:n_moving_cohorts) {
+            tag_step_cohort[[moving_cohorts[k]]][p, , tag_move_ages, ] <- moved_stack[, , , k]
+          } # end k loop
+        }
+      } # end if move_timing == 1
+
+      # move_timing == 2, continuous movement, the generator scaled by tag_dur, so a mid-season release diffuses
+      # for the same fraction of the season its mortality is scaled by
+      if(move_timing == 2) {
+        edge <- c(0, cumsum(len_seas)) # each step's start and end, as fractions of the season
+        for(group_cohorts in operator_groups) {
+
+          # the group's seasonal operator at each age and sex, from the first cohort's total mortality and time at liberty,
+          # for the steps after release, each for its share of the time at liberty
+          group_first_tc <- group_cohorts[1]
+          n_group_cohorts <- length(group_cohorts)
+          from <- 1 - cohort_seas_vals[[group_first_tc]]$tag_frac # share of the season before release
+          after <- which(edge[-1] > from + 1e-9)
+          len_after <- (edge[after + 1] - pmax(edge[after], from)) / (1 - from)
+          step_mat <- array(0, dim = c(n_regions, n_regions, n_ages, n_sexes)) # to the end of the season, [region from, region to]
+          int_mat <- array(0, dim = c(n_regions, n_regions, n_ages, n_sexes)) # integrated over the season, [region from, region to]
+          for(a in 1:n_ages) {
+            for(s in 1:n_sexes) {
+              moves <- do_recruits_move == 1 || a > 1
+              tmp_rate <- array(if(moves) rate_seas[p, , , , a, s] else 0, c(n_regions, n_regions, length(len_seas))) # [from, to, step]
               tag_seas_operator <- seas_operator_and_integral(Z = cohort_seas_vals[[group_first_tc]]$tmp_ZAA[p,,1,a,s], # total mortality, with shedding
                                                               Q = tmp_rate[, , after], # movement rates of the steps after release
                                                               dur = cohort_seas_vals[[group_first_tc]]$tag_dur, # time at liberty
                                                               expm_nsub = expm_nsub, # matrix exponential substeps
                                                               len = len_after)
+              step_mat[, , a, s] <- tag_seas_operator$T
+              int_mat[, , a, s] <- t(tag_seas_operator$Integral)
+            } # end s loop
+          } # end a loop
 
-              # every cohort in the group through it, giving tags at the end of the season, and integrated over it
-              tag_vecs <- vector("list", length(group_cohorts))
-              for(k in seq_along(group_cohorts)) {
-                tc <- group_cohorts[k]
-                tag_vecs[[k]] <- tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , a, s]
-              } # end k loop
+          # each cohort's tags at the start of the season, stacked as regions by ages by sexes by cohorts
+          group_tags <- vector("list", n_group_cohorts)
+          for(k in 1:n_group_cohorts) {
+            tc <- group_cohorts[k]
+            group_tags[[k]] <- tag_avail_cohort[[tc]][cohort_seas_vals[[tc]]$ry, rseas, p, , , ]
+          } # end k loop
+          tag_stack <- array(do.call(c, group_tags), dim = c(n_regions, n_ages, n_sexes, n_group_cohorts))
 
-              # get fish that moved and died
-              stepped_vecs <- move_tag_vectors(tag_vecs = tag_vecs, move_mat = tag_seas_operator$T)
-              integrated_vecs <- move_tag_vectors(tag_vecs = tag_vecs, move_mat = t(tag_seas_operator$Integral))
+          # every cohort in the group through the operator at once, giving tags at the end of the season, and integrated over it
+          stepped_stack <- move_tag_stack(tag_stack = tag_stack, move_mat = step_mat)
+          integrated_stack <- move_tag_stack(tag_stack = tag_stack, move_mat = int_mat)
 
-              # input back into array
-              for(k in seq_along(group_cohorts)) {
-                tag_step_cohort[[group_cohorts[k]]][p,,a,s] <- stepped_vecs[[k]]
-                tag_int_cohort[[group_cohorts[k]]][p,,a,s] <- integrated_vecs[[k]]
-              } # end k loop
+          # input back into array
+          for(k in 1:n_group_cohorts) {
+            tag_step_cohort[[group_cohorts[k]]][p, , , ] <- stepped_stack[, , , k]
+            tag_int_cohort[[group_cohorts[k]]][p, , , ] <- integrated_stack[, , , k]
+          } # end k loop
 
-            } # end group_cohorts loop
-          } # end if move_timing == 2
+        } # end group_cohorts loop
+      } # end if move_timing == 2
 
-        } # end s loop
-      } # end a loop
     } # end p loop
   } # end if move_timing 1 or 2
 

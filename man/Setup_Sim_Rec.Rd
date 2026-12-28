@@ -42,7 +42,16 @@ Setup_Sim_Rec(
   InitDevs_sex_spec = "est_shared_s",
   RecDevs_model = "iid",
   RecDevs_rho = array(0, dim = c(sim_list$n_pop, sim_list$n_regions)),
-  sigmaR_switch = 1
+  sigmaR_switch = 1,
+  rec_seas_prop_model = "none",
+  sigma_rec_seas_prop = 0,
+  rec_seas_prop_rho = 0,
+  rec_seas_prop_devs_input = NULL,
+  rec_pop_prop_model = "none",
+  sigma_rec_pop_prop = 0,
+  rec_pop_prop_rho = 0,
+  rec_pop_prop_devs_input = NULL,
+  rec_settle_frac = NULL
 )
 }
 \arguments{
@@ -90,8 +99,9 @@ it in \code{spawn_seas}, \code{0} or \code{FALSE} turns it off. Same options as 
 DSEM.}
 
 \item{rec_seas_prop_input}{Proportion of annual recruitment entering in each season
-\code{[n_pop x n_seas x n_sims]}, summing to one over seasons (default = all in season
-1). Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.}
+\code{[n_pop x n_seas x n_sims]}, or by year \code{[n_pop x n_yrs x n_seas x n_sims]},
+summing to one over seasons (default = all in season 1). Must be zero before
+\code{spawn_seas} when \code{rec_lag = 0}.}
 
 \item{recruitment_opt}{Recruitment model (default = \code{"bh_rec"}). Options:
 \itemize{
@@ -106,10 +116,13 @@ DSEM.}
 
 \item{rec_dd}{Recruitment density dependence (default = \code{"global"}). Options:
 \itemize{
-  \item \code{"local"} (\code{0}): Region-specific
-  \item \code{"global"} (\code{1}): Shared across regions
+  \item \code{"local"} (\code{0}): Region-specific, or by population when
+    \code{n_pop > 1}
+  \item \code{"global"} (\code{1}): Shared across regions, and across populations when
+    \code{n_pop > 1}. Each population's proportion of the recruits is its proportion of
+    \code{R0_input}
 }
-Must be \code{"local"} when \code{n_pop > 1} under \code{"bh_rec"}.}
+Must be given when \code{n_pop > 1} and there is a curve.}
 
 \item{init_dd}{Density dependence for the initial age structure, same options as
 \code{rec_dd} (default = \code{"global"}).}
@@ -201,6 +214,41 @@ Should match \code{RecDevs_model} in \code{\link{Setup_Mod_Rec}}.}
 
 \item{sigmaR_switch}{Year index where the recruitment deviations switch from the early to
 the late value of \code{ln_sigmaR} (default = \code{1}, the late value in every year).}
+
+\item{rec_seas_prop_model}{Yearly deviations drawn on the seasonal proportions, with the
+options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
+\code{rec_seas_prop_input} without years.}
+
+\item{sigma_rec_seas_prop}{Standard deviation of those deviations
+\code{[n_pop x (n_seas - 1)]}, or with \code{n_sims} as a last dimension, or one value for
+all (default = \code{0}).}
+
+\item{rec_seas_prop_rho}{AR1 correlation of those deviations, natural scale, dimensioned as
+\code{sigma_rec_seas_prop} (default = \code{0}).}
+
+\item{rec_seas_prop_devs_input}{Deviations
+\code{[n_pop x n_yrs x (n_seas - 1) x n_sims]} (default = \code{NULL}, zero). Used as they are
+in the conditioning years, and replaced by the drawn deviations after them.}
+
+\item{rec_pop_prop_model}{Yearly deviations drawn on the population proportions, with the
+options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several
+populations under \code{rec_dd = "global"}, and the proportions they change are those of
+\code{R0_input}.}
+
+\item{sigma_rec_pop_prop}{Standard deviation of those deviations \code{[n_pop - 1]}, or with
+\code{n_sims} as a last dimension, or one value for all (default = \code{0}).}
+
+\item{rec_pop_prop_rho}{AR1 correlation of those deviations, natural scale, dimensioned as
+\code{sigma_rec_pop_prop} (default = \code{0}).}
+
+\item{rec_pop_prop_devs_input}{Deviations \code{[(n_pop - 1) x n_yrs x n_sims]}
+(default = \code{NULL}, zero). Used as they are in the conditioning years, and replaced by
+the drawn deviations after them. Used in every year under
+\code{rec_pop_prop_model = "none"}.}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of every season). See
+\code{\link{Setup_Mod_Rec}}.}
 }
 \value{
 Updated \code{sim_list} with recruitment inputs. Character options are stored as

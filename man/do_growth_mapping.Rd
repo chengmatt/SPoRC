@@ -15,7 +15,8 @@ do_growth_mapping(
   semipar_val,
   growth_semipar_spec,
   semipar_age_idx,
-  semipar_yr_idx
+  semipar_yr_idx,
+  growth_pop_group = rep(1, input_list$data$n_pop)
 )
 }
 \arguments{
@@ -23,7 +24,8 @@ do_growth_mapping(
 growth parameters already set up.}
 
 \item{growth_spec}{How the growth parameters are estimated. Options: \code{"est_all"},
-\code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"} or \code{"fix"}.}
+\code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}, any of these
+with \code{pop} (e.g., \code{"est_shared_pop_r"}), or \code{"fix"}.}
 
 \item{growth_fix}{Logical vector with one entry per growth parameter, \code{TRUE} for
 parameters that are fixed.}
@@ -34,7 +36,7 @@ DSEM) or \code{2} (random walk).}
 \item{tv_active}{Years where each parameter's deviations are estimated
 \code{[n_years x n_growth_pars]}.}
 
-\item{growth_tv_spec}{How the deviations are shared across regions and sexes.}
+\item{growth_tv_spec}{How the deviations are shared across populations, regions and sexes.}
 
 \item{growth_tv_sigma_spec}{Whether the process error of the deviations is estimated.
 Options: \code{"fix"} or \code{"est"}.}
@@ -49,6 +51,9 @@ estimated.}
 \item{semipar_age_idx}{Age indices of the semi-parametric deviations.}
 
 \item{semipar_yr_idx}{Year indices of the semi-parametric deviations.}
+
+\item{growth_pop_group}{Group of each population \code{[n_pop]}. Populations in the same
+group share their growth when a specification shares over populations.}
 }
 \value{
 Updated \code{input_list} with the growth maps, and copies of the deviation maps

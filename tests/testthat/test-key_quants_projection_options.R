@@ -54,7 +54,7 @@ test_that("a catch cap gives the in-model catch advice on dusky", {
 test_that("propagated growth and selectivity give the in-model catch advice on the Pacific cod bridge", {
 
   il <- suppressWarnings(seed_ebs_pcod_mle(suppressMessages(with_devs(build_ebs_pcod_input)(sgl_rg_ebs_pcod_data)), sgl_rg_ebs_pcod_data))
-  il$data$growth_tv_type <- 0 # curve mode builds every year up front, which is what projected years need
+  il$data$growth_tv_type <- 0 # by curve (test-key_quants_growth.R has growth by cohort)
   obj0 <- fit_model(il$data, il$par, il$map, do_optim = FALSE, silent = TRUE)
   n_pop <- il$data$n_pop
   n_regions <- il$data$n_regions

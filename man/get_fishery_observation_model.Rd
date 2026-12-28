@@ -56,7 +56,9 @@ get_fishery_observation_model(
   fish_sel_l = NULL,
   ret_sel_l = NULL,
   Fmort = NULL,
-  expm_nsub = 0
+  expm_nsub = 0,
+  WAA_disc = NULL,
+  fish_sel_zero_ages = NULL
 )
 }
 \arguments{
@@ -190,6 +192,13 @@ age (\code{0}) or length (\code{1}) (default = \code{0}).}
 
 \item{expm_nsub}{How the matrix exponential is computed under \code{move_timing = 2}
 (default = \code{0}). See \code{\link{mat_exp}}.}
+
+\item{WAA_disc}{Weight at age of the discarded fish, with the same dimensions as
+\code{WAA_fish} (default = \code{NULL}, discarded fish weigh the same as landed fish).}
+
+\item{fish_sel_zero_ages}{Ages each fleet does not select (\code{1}) under selectivity by
+length \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, none). \code{fish_sel}
+already has these zeros, so it is only read under \code{fish_len_comp_sel = 1}.}
 }
 \value{
 List of \code{fish_q}, \code{CAA}, \code{DAA}, \code{CAL}, \code{DAL},

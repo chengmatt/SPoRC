@@ -1411,6 +1411,7 @@ get_rec_level_penalty <- function(Rec, sigma, center = 1, yrs = NULL) {
 
   for(p in seq_len(dim(Rec)[1])) {
     for(r in seq_len(dim(Rec)[2])) {
+      if(all(ad_value(Rec[p,r,pen_yrs]) == 0)) next # a population that never recruits here
       ln_rec <- log(Rec[p,r,pen_yrs])
       mu <- if(center == 1) sum(ln_rec) / length(ln_rec) else 0 # the series' own mean, or zero
       nLL[p,r,pen_yrs] <- -RTMB::dnorm(ln_rec, mu, sigma, TRUE)
@@ -1451,6 +1452,7 @@ get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL) {
 
   for(p in seq_len(dim(Rec)[1])) {
     for(r in seq_len(dim(Rec)[2])) {
+      if(all(ad_value(Rec[p,r,pen_yrs]) == 0)) next # a population that never recruits here
       resid <- log(Rec[p,r,pen_yrs]) - log(SR_pred[p,r,pen_yrs]) # log residual about the curve
       nLL[p,r,pen_yrs] <- -RTMB::dnorm(resid, 0, sigma, TRUE)
     } # end r loop
@@ -1770,8 +1772,14 @@ get_r0_prior <- function(r0_prior, ln_global_R0) {
 #' @param stray_jacobian_rows Whether each stray rate row adds the Jacobian (\code{0} or
 #'   \code{1}), so it is added once per estimated parameter (default = \code{NULL}, every
 #'   row).
+#' @param use_rec_pop_prop_prior,rec_pop_prop_prior Whether the proportions of the recruits by
+#'   population have a Dirichlet prior (\code{0} or \code{1}), and its concentration by
+#'   population \code{[n_pop]} (default = \code{0} and \code{NULL}).
+#' @param rec_pop_prop Proportion of the recruits in each population \code{[n_pop]}.
+#' @param rec_pop_jacobian_props Which of those proportions have an estimated logit, for the
+#'   Jacobian (default = \code{NULL}, all but the first).
 #'
-#' @return Negative log likelihood, summed over the three priors.
+#' @return Negative log likelihood, summed over the four priors.
 #'
 #' @keywords internal
 #' @import RTMB
@@ -1782,7 +1790,11 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
                                                prior_jacobian = 0,
                                                rec_region_jacobian_props = NULL,
                                                rec_seas_jacobian_props = NULL,
-                                               stray_jacobian_rows = NULL) {
+                                               stray_jacobian_rows = NULL,
+                                               use_rec_pop_prop_prior = 0,
+                                               rec_pop_prop_prior = NULL,
+                                               rec_pop_prop = NULL,
+                                               rec_pop_jacobian_props = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1830,6 +1842,18 @@ get_recruitment_proportion_priors <- function(use_rec_region_prop_prior, rec_reg
 
     } # end i loop
   } # end recruitment seasonal apportionment
+
+  # proportions of the recruits by population, on one stock-recruit curve
+  if(use_rec_pop_prop_prior == 1) {
+    nLL <- nLL - ddirichlet(x = rec_pop_prop, alpha = rec_pop_prop_prior, log = TRUE) # dirichlet prior
+
+    # log jacobian of the multinomial logit
+    if(prior_jacobian == 1) {
+      free_prop <- c(0, rep(1, length(rec_pop_prop) - 1)) # every logit but the first population's estimated
+      if(!is.null(rec_pop_jacobian_props)) free_prop <- rec_pop_jacobian_props # the logits the map leaves estimated
+      if(sum(free_prop) > 0) nLL <- nLL - (sum(log(rec_pop_prop[free_prop == 1])) + log(sum(rec_pop_prop[free_prop == 0])))
+    }
+  } # end proportions by population
 
   # stray rates
   if(use_stray_rate_prior == 1) {
@@ -2047,7 +2071,7 @@ Get_NAA_state_penalty <- function(
   if(!is.null(map_ln_NAA)) {
     penalized <- !is.na(map_ln_NAA[,,naa_re_yrs,naa_re_seas,naa_re_ages,,drop = FALSE])
     if(!any(penalized)) return(0) # every cell taken over, so the whole penalty goes, whatever the form
-    if(!all(penalized)) {
+    if(!all(penalized | keep == 0)) { # a region a population never occupies is left out whole below
       if(NAA_re != 1 || NAA_re_region > 0 || NAA_re_pop > 0 || NAA_re_sex > 0 || NAA_re_season > 0) {
         stop("map_ln_NAA leaves some numbers at age cells out of the penalty while the state is ",
              "correlated over ages, years or another dim. A cell left out sits inside that joint ",
@@ -2119,7 +2143,7 @@ Get_NAA_state_penalty <- function(
     chol_sex <- build_us_chol(NAA_sex_corr_pars, n_sexes)
     tmp_flat <- array(eta, dim = c(n_pop * n_regions * n_re_yrs * n_re_seas * n_re_ages, n_sexes))
     eta <- array(t(solve(chol_sex, t(tmp_flat))), dim = re_dim) # decorrelate
-    nLL <- nLL + n_pop * n_regions * n_re_yrs * n_re_seas * n_re_ages * sum(log(diag(chol_sex))) # log determinant
+    nLL <- nLL + sum(naa_re_where) * n_re_yrs * n_re_seas * n_re_ages * sum(log(diag(chol_sex))) # log determinant
   }
 
   for(p in 1:n_pop) {
@@ -2152,7 +2176,7 @@ Get_NAA_state_penalty <- function(
         for(k in 1:n_re_seas) {
           eps[,,k,] <- array(tmp_flat[k,], dim = c(n_regions, n_re_yrs, n_re_ages))
         } # end k loop
-        nLL <- nLL + n_regions * n_re_yrs * n_re_ages * sum(log(diag(chol_seas))) # log determinant
+        nLL <- nLL + sum(naa_re_where[p,]) * n_re_yrs * n_re_ages * sum(log(diag(chol_seas))) # log determinant
       }
 
       for(r in 1:n_regions) {
@@ -2238,21 +2262,23 @@ penalize_naa_age_year <- function(eps_ya, sigma, NAA_re, pe_pars, n_yrs, n_ages)
 
 } # end function
 
-#' Penalty on catchability deviations
+#' Penalty on annual deviations
 #'
-#' Penalty on the annual deviations from each fleet's block catchability, as iid, a random
-#' walk or an AR(1) (see \code{\link{get_dev_pe_nLL}}). Fleets whose deviations are taken
-#' over by a dsem are not penalized here. The first estimated year of each region and fleet
-#' (set by \code{map_ln_q_devs}, e.g., under \code{q_re_years}) uses \code{q_rw_init_sigma}
-#' for a random walk or the stationary sd for an AR(1), while a later fixed year is passed
-#' through at its fixed value.
+#' Penalty on annual deviations as iid, a random walk or an AR(1) (see
+#' \code{\link{get_dev_pe_nLL}}). Used for the deviations from each fleet's block
+#' catchability, and for those of the seasonal and population recruitment proportions.
+#' Deviations taken over by a dsem are not penalized here. The first estimated year of each
+#' region and fleet (set by \code{map_devs}, e.g., under \code{q_re_years}) uses
+#' \code{rw_init_sigma} for a random walk or the stationary sd for an AR(1), while a later
+#' fixed year is passed through at its fixed value.
 #'
-#' @param ln_q_devs Catchability deviations \code{[n_regions x n_yrs_total x n_fleets]}, log
-#'   scale (required).
-#' @param ln_sigma_q Deviation sd \code{[n_regions x n_fleets]}, log scale (required).
-#' @param q_rho AR(1) correlation \code{[n_regions x n_fleets]}, unconstrained (required).
+#' @param devs Deviations \code{[n_regions x n_yrs x n_fleets]} (required). Processes without
+#'   regions or fleets use those dimensions for their own (e.g., populations and seasons for
+#'   the seasonal recruitment proportions).
+#' @param ln_sigma Deviation sd \code{[n_regions x n_fleets]}, log scale (required).
+#' @param dev_rho AR(1) correlation \code{[n_regions x n_fleets]}, unconstrained (required).
 #'   Only used for AR(1) fleets.
-#' @param q_model Deviation structure of each fleet, of length \code{n_fleets} (required).
+#' @param dev_model Deviation structure of each fleet, of length \code{n_fleets} (required).
 #'   Options:
 #'   \itemize{
 #'     \item \code{1}: None
@@ -2261,61 +2287,61 @@ penalize_naa_age_year <- function(eps_ya, sigma, NAA_re, pe_pars, n_yrs, n_ages)
 #'     \item \code{4}: AR(1)
 #'     \item \code{5}: dsem (penalized by the dsem, not here)
 #'   }
-#' @param map_ln_q_devs Map of \code{ln_q_devs}, \code{NA} where a cell is not penalized
+#' @param map_devs Map of \code{devs}, \code{NA} where a cell is not penalized
 #'   (default = \code{NULL}).
-#' @param q_rw_init_sigma Standard deviation of the first estimated year of a random walk
+#' @param rw_init_sigma Standard deviation of the first estimated year of a random walk
 #'   (default = \code{NULL}, which starts the walk at zero with its own sigma).
 #'
 #' @return Negative log likelihood, summed over regions, years and fleets.
 #'
 #' @keywords internal
 #' @export
-Get_q_dev_penalty <- function(ln_q_devs,
-                              ln_sigma_q,
-                              q_rho,
-                              q_model,
-                              map_ln_q_devs = NULL,
-                              q_rw_init_sigma = NULL) {
+Get_annual_dev_PE_nLL <- function(devs,
+                                  ln_sigma,
+                                  dev_rho,
+                                  dev_model,
+                                  map_devs = NULL,
+                                  rw_init_sigma = NULL) {
 
-  if(is.null(q_rw_init_sigma)) q_rw_init_sigma = NA # starts the walk at zero with its own sigma
+  if(is.null(rw_init_sigma)) rw_init_sigma = NA # starts the walk at zero with its own sigma
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
 
   # dimensions
-  dev_dim <- dim(ln_q_devs)
+  dev_dim <- dim(devs)
   n_regions <- dev_dim[1]
   n_yrs <- dev_dim[2]
   n_fleets <- dev_dim[3]
 
   nLL <- 0
-  if(all(q_model %in% c(1, 5))) return(nLL) # none or dsem, so no per-fleet deviation penalty here
+  if(all(dev_model %in% c(1, 5))) return(nLL) # none or dsem, so no per-fleet deviation penalty here
 
-  share_wt <- dev_share_weights(map_ln_q_devs, dev_dim) # a deviation shared across pars splits the penalty evenly between (to avoid dbl counting)
+  share_wt <- dev_share_weights(map_devs, dev_dim) # a deviation shared across pars splits the penalty evenly between (to avoid dbl counting)
   is_est <- array(as.numeric(share_wt > 0), dim = dev_dim)
 
   for(f in 1:n_fleets) {
 
-    if(q_model[f] %in% c(1, 5)) next # none or dsem
-    pe_model <- q_model[f] - 1 # q_model's 2/3/4 (iid/random walk/ar1) shifted to get_dev_pe_nLL's own 1/2/3
+    if(dev_model[f] %in% c(1, 5)) next # none or dsem
+    pe_model <- dev_model[f] - 1 # dev_model's 2/3/4 (iid/random walk/ar1) shifted to get_dev_pe_nLL's own 1/2/3
 
     for(r in 1:n_regions) {
 
       if(sum(is_est[r,,f]) == 0) next
-      rho <- if(q_model[f] == 4) rho_trans(q_rho[r,f]) else 0 # constrain to (-1, 1)
+      rho <- if(dev_model[f] == 4) rho_trans(dev_rho[r,f]) else 0 # constrain to (-1, 1)
 
       # figure out which years are penalized or not
       yrs_read <- which(is_est[r,,f] == 1)[1]:n_yrs
       n_yrs_read <- length(yrs_read)
 
       yr_nLL <- get_dev_pe_nLL(
-        devs = ln_q_devs[r,yrs_read,f],
+        devs = devs[r,yrs_read,f],
         is_est = is_est[r,yrs_read,f],
-        sigma = rep(exp(ln_sigma_q[r,f]), n_yrs_read),
-        dev_mu = rep(0, n_yrs_read), # fixed at 0 since mean = estimated q
+        sigma = rep(exp(ln_sigma[r,f]), n_yrs_read),
+        dev_mu = rep(0, n_yrs_read), # fixed at 0 since the mean is estimated elsewhere
         PE_model = pe_model,
         rho = rho,
-        init_sd = q_rw_init_sigma
+        init_sd = rw_init_sigma
       )
 
       nLL <- nLL + sum(yr_nLL * share_wt[r,yrs_read,f])

@@ -69,9 +69,9 @@ supplied, e.g., to include the terminal year or skip years.}
     movement
   \item \code{"global_SPR"}: One \eqn{F_{SPR_x}} shared across regions, with movement
   \item \code{"global_MSY"}: One \eqn{F_{MSY}} shared across regions, with movement
-    (single population models only)
+    and density dependence over all regions (single population models only)
   \item \code{"local_MSY"}: Region-specific \eqn{F_{MSY}} values that jointly maximize
-    total yield, with movement
+    total yield, with movement and density dependence within each region
 }
 The names \code{"BH_MSY"}, \code{"independent_BH_MSY"}, \code{"global_BH_MSY"} and
 \code{"local_BH_MSY"} are deprecated, but are accepted with a warning.}
@@ -81,8 +81,9 @@ weight-at-age, maturity, stray rates and movement are averaged over
 (default = \code{1}).}
 
 \item{local_bh_msy_newton_steps}{Number of Newton steps used to solve equilibrium
-recruitment by origin region under \code{what = "local_MSY"} (default = \code{6}).
-Increase this if a convergence warning is given.}
+recruitment by origin region under \code{what = "local_MSY"}, and by population under
+\code{"MSY"} and \code{"independent_MSY"} (default = \code{6}). Increase this if a
+convergence warning is given.}
 
 \item{is_discard_fleet}{Indicator for fleets whose catch is left out of the yield
 \code{[n_fish_fleets]} (default = \code{0} for all fleets). A discard fleet
@@ -103,18 +104,40 @@ A list containing:
     \item{\code{virgin_pop_b_ref_pt}}{Unfished counterpart of \code{pop_b_ref_pt}.}
     \item{\code{mean_rec}}{Mean recruitment over the averaged years
       \code{[n_pop x n_regions]}.}
+    \item{\code{F_split}}{Share of each region's F by season and fleet in the last year the
+      region was fished \code{[n_regions x n_seas x n_fish_fleets]}.}
     \item{\code{obj}}{Optimized reference point model (see \code{\link{optim_ref_pts}}),
       or a list of these by region under the independent methods.}
   }
   Under the SPR methods, the biomass reference points are spawning biomass per recruit
   multiplied by \code{mean_rec}, while under the MSY methods they are multiplied by
-  equilibrium recruitment (or \code{R0} for the unfished values).
+  equilibrium recruitment on the fitted curve, fished or unfished.
 }
 \description{
 Computes fishing and biological reference points from a fitted model or a simulation,
 for single-region and spatial models, using either SPR or MSY. MSY reference points
 follow the stock-recruitment curve the model was fitted with (Beverton-Holt or Ricker),
 and are not available for a model fitted with mean recruitment.
+}
+\details{
+The curve keeps the unfished spawning biomass per recruit that steepness and \code{R0}
+were estimated with, which is that of \code{SR_ref_yr} in \code{\link{Setup_Mod_Rec}}.
+Weight, maturity, natural mortality and movement of the last \code{n_avg_yrs} years only
+move the stock along the curve, fished or not (Miller and Brooks 2021).
+
+MSY is the landed catch of every sex, weighed with each fishery fleet's weight-at-age
+(\code{WAA_fish}, or \code{WAA} where \code{data} has none). Spawning biomass is that of
+females at spawning weights.
+
+F is split among seasons and fleets as in the terminal year, or in the last year a region
+was fished (as is discard mortality). A region that was never fished is left unfished by
+\code{"global_SPR"} and \code{"global_MSY"}, with an F reference point of zero, and stops
+the other methods. Where yield still rises with F at \code{100}, or the SPR target is not
+reached by then, F is set to \code{100} with a warning.
+}
+\references{
+Miller TJ, Brooks EN (2021). Steepness is a slippery slope. Fish and
+  Fisheries 22, 634-645.
 }
 \seealso{
 Other Reference Points and Projections:

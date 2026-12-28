@@ -109,6 +109,8 @@ label_dims <- function(x,
     x_dim <- x[[x_name]]
     roles <- dim_roles[[x_name]]
     extents <- if(is.null(dim(x_dim))) length(x_dim) else dim(x_dim)
+    if(x_name %in% c("rec_seas_prop", "fixed_rec_seas_prop") && length(extents) == 3) roles <- c("Pop", "Year", "Seas") # proportions by year
+    if(x_name == "rec_pop_prop" && length(extents) == 2) roles <- c("Pop", "Year")
     if(is.null(x_dim) || !is.atomic(x_dim) || length(extents) != length(roles)) next # a shape the table does not describe is left as it is
     old_labels <- if(is.null(dim(x_dim))) list(names(x_dim)) else dimnames(x_dim)
 
@@ -166,6 +168,7 @@ dim_roles <- list(
   sexratio = c("Pop", "Region", "Year", "Sex"),
   rec_region_prop = c("Pop", "Region"),
   rec_seas_prop = c("Pop", "Seas"),
+  rec_pop_prop = "Pop",
   stray_rate = c("Pop", "Year"),
   h_trans = c("Pop", "Region"),
   SR_pred = c("Pop", "Region", "Year"),
@@ -207,6 +210,7 @@ dim_roles <- list(
   growth_pars_y = c("Pop", "Region", "Year", "Growth_Par", "Sex"),
   WAA = c("Pop", "Region", "Year", "Seas", "Age", "Sex"),
   WAA_fish = c("Pop", "Region", "Year", "Seas", "Age", "Sex", "Fish_Fleet"),
+  WAA_disc = c("Pop", "Region", "Year", "Seas", "Age", "Sex", "Fish_Fleet"), # only when a fleet retains by length
   WAA_srv = c("Pop", "Region", "Year", "Seas", "Age", "Sex", "Srv_Fleet"),
 
   # fishery
@@ -345,6 +349,13 @@ dim_roles <- list(
   ln_rinit = "Pop",
   rec_region_prop_pars = c("Pop", "Region_Par"),
   rec_seas_prop_pars = c("Pop", "Seas_Par"),
+  rec_seas_prop_devs = c("Pop", "Year", "Seas_Par"),
+  ln_sigma_rec_seas_prop = c("Pop", "Seas_Par"),
+  rec_seas_prop_rho = c("Pop", "Seas_Par"),
+  rec_pop_prop_pars = "Pop_Par",
+  rec_pop_prop_devs = c("Pop_Par", "Year"),
+  ln_sigma_rec_pop_prop = "Pop_Par",
+  rec_pop_prop_rho = "Pop_Par",
   steepness_h = c("Pop", "Region"),
   ln_InitDevs = c("Pop", "Region", "Init_Age", "Sex"),
   ln_sigmaR = c("Period", "Pop", "Region"),
@@ -529,6 +540,7 @@ dim_roles <- list(
 
   # recruitment
   natal_region = "Pop",
+  growth_settle_time = "Pop",
   seasdur = "Seas",
   rec_level_pen_yrs = "Year",
   sr_pen_yrs = "Year",
@@ -537,6 +549,9 @@ dim_roles <- list(
   stray_rate_blocks = c("Pop", "Year"),
   sexratio_blocks = c("Pop", "Region", "Year"),
   fixed_rec_seas_prop = c("Pop", "Seas"),
+  rec_settle_frac = c("Pop", "Seas"),
+  map_rec_seas_prop_devs = c("Pop", "Year", "Seas_Par"),
+  map_rec_pop_prop_devs = c("Pop_Par", "Year"),
   R0_blocks = c("Set", "Year", "Pop"),
   init_devs_pen_use = c("Pop", "Region", "Init_Age", "Sex"),
   map_ln_RecDevs = c("Pop", "Region", "Rec_Year"),
@@ -606,6 +621,7 @@ dim_roles <- list(
   map_ln_fishsel_bin_devs = c("Region", "Year", "Bin", "Sex", "Fish_Fleet"),
   fish_sel_norm_bins = c("Bin", "Fish_Fleet"),
   fish_sel_zero_bins = c("Bin", "Fish_Fleet"),
+  fish_sel_zero_ages = c("Age", "Fish_Fleet"),
   fish_sel_mean_std = "Fish_Fleet",
   ret_sel_mean_std = "Fish_Fleet",
   fish_sel_devs_additive = c("Bin", "Fish_Fleet"), # rows are the curve's parameters, as in ln_fishsel_devs
@@ -657,6 +673,7 @@ dim_roles <- list(
   map_ln_srvsel_bin_devs = c("Region", "Year", "Bin", "Sex", "Srv_Fleet"),
   srv_sel_norm_bins = c("Bin", "Srv_Fleet"),
   srv_sel_zero_bins = c("Bin", "Srv_Fleet"),
+  srv_sel_zero_ages = c("Age", "Srv_Fleet"),
   srv_sel_mean_std = "Srv_Fleet",
   srv_sel_devs_additive = c("Bin", "Srv_Fleet"), # rows are the curve's parameters, as in ln_srvsel_devs
   use_fixed_srv_sel = "Srv_Fleet",

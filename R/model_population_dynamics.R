@@ -11,6 +11,10 @@
 #' the population loop reaches that year (other growth models run it for every year before
 #' the loop). The year's values are passed in and returned through \code{state}.
 #'
+#' When selectivity and retention are both by length, retention at age is the share retained of
+#' the fish the fleet selects (\code{\link{get_ret_at_age}}), and \code{WAA_fish} is the weight
+#' of the fish landed.
+#'
 #' @param y Year index.
 #' @param state Named list with \code{Fmort}, \code{dmr}, \code{fish_sel}, \code{ret_sel},
 #'   \code{ret_FAA}, \code{disc_FAA}, \code{tot_FAA}, \code{ZAA}, \code{WAA_fish},
@@ -50,6 +54,12 @@
 #'   total is fished in every season of a year with an observation.
 #' @param catch_aa_seas_agg,catch_aa_pop_seas_agg The same, for catch at age and
 #'   population-specific catch at age (default = \code{NULL}, all by season).
+#' @param fish_same_yr,srv_same_yr First year with the same selectivity and size at age for
+#'   each fishery and survey fleet \code{[n_regions x n_yrs x n_fleets]}, from
+#'   \code{\link{get_age_sel_same_yr}} (default = \code{NULL}, every year is computed). A
+#'   year with an earlier match copies it.
+#' @param fish_sel_zero_ages Ages each fleet does not select (\code{1}) under selectivity by
+#'   length \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, none).
 #'
 #' @return \code{state} with year \code{y} updated.
 #'
@@ -63,7 +73,8 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
                           SizeAgeTrans, natmort, seasdur,
                           n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets,
                           catch_seas_agg = NULL, catch_pop_seas_agg = NULL,
-                          catch_aa_seas_agg = NULL, catch_aa_pop_seas_agg = NULL) {
+                          catch_aa_seas_agg = NULL, catch_aa_pop_seas_agg = NULL,
+                          fish_same_yr = NULL, srv_same_yr = NULL, fish_sel_zero_ages = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -90,18 +101,21 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
   WAA_srv = state$WAA_srv
   SizeAgeTrans_srv = state$SizeAgeTrans_srv
 
-  # read in from state list
+  # weight at age of the fish landed, the ones kept when the fleet also retains by length
   if(growth_model != 0 && derive_waa == 1 && fish_selex_type == 1 && any(fish_waa_selected == 1)) {
     WAA_fish = growth_selected_waa_year(WAA_fish, SizeAgeTrans_fish, fish_sel_l, wt_len_pars,
                                         growth_len_mid_vals, fish_waa_selected, y,
-                                        n_pop, n_regions, n_seas, n_sexes)
+                                        n_pop, n_regions, n_seas, n_sexes,
+                                        ret_sel_l = if(ret_selex_type == 1) ret_sel_l else NULL,
+                                        same_yr = fish_same_yr)
   }
 
   # read in from state list
   if(growth_model != 0 && derive_waa == 1 && srv_selex_type == 1 && any(srv_waa_selected == 1)) {
     WAA_srv = growth_selected_waa_year(WAA_srv, SizeAgeTrans_srv, srv_sel_l, wt_len_pars,
                                        growth_len_mid_vals, srv_waa_selected, y,
-                                       n_pop, n_regions, n_seas, n_sexes)
+                                       n_pop, n_regions, n_seas, n_sexes,
+                                       same_yr = srv_same_yr)
   }
 
   for(r in 1:n_regions) {
@@ -143,15 +157,25 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
         # get fishing mortality at age
         for(p in 1:n_pop) {
           # the key is the fleet's own when the growth module built it, the shared data key otherwise
-          if(fish_selex_type == 1 || ret_selex_type == 1) {
+          same_yr = if(is.null(fish_same_yr)) y else fish_same_yr[r,y,f] # first year with the same selectivity and size at age
+          if(same_yr < y) {
+            if(fish_selex_type == 1) fish_sel[p,r,y,seas,,,f] = fish_sel[p,r,same_yr,seas,,,f]
+            if(ret_selex_type == 1) ret_sel[p,r,y,seas,,,f] = ret_sel[p,r,same_yr,seas,,,f]
+          } else if(fish_selex_type == 1 || ret_selex_type == 1) {
             for(s in 1:n_sexes) {
               if(is.null(SizeAgeTrans_fish)) {
                 key_f = SizeAgeTrans[p,r,y,seas,,,s]
               } else {
                 key_f = SizeAgeTrans_fish[p,r,y,seas,,,s,f]
               }
-              if(fish_selex_type == 1) fish_sel[p,r,y,seas,,s,f] = fish_sel_l[r,y,,s,f] %*% key_f
-              if(ret_selex_type == 1) ret_sel[p,r,y,seas,,s,f] = ret_sel_l[r,y,,s,f] %*% key_f
+              if(fish_selex_type == 1) {
+                fish_sel[p,r,y,seas,,s,f] = fish_sel_l[r,y,,s,f] %*% key_f
+                if(!is.null(fish_sel_zero_ages)) fish_sel[p,r,y,seas,which(fish_sel_zero_ages[,f] == 1),s,f] = 0 # ages the fleet does not select
+              }
+              if(ret_selex_type == 1) {
+                taken_l = if(fish_selex_type == 1) fish_sel_l[r,y,,s,f] else NULL # retention averages over the lengths taken
+                ret_sel[p,r,y,seas,,s,f] = get_ret_at_age(key_f, ret_sel_l[r,y,,s,f], sel_l = taken_l)
+              }
             } # end s loop
 
           } # length based selectivity
@@ -277,6 +301,13 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
 #'   seasons are states on the survival within the year.
 #' @param naa_re_ages,naa_re_yrs,naa_re_seas Ages, years and seasons where the state is
 #'   turned on (default = \code{NULL}).
+#' @param naa_re_where Whether the state is turned on in each population and region
+#'   (\code{0} or \code{1}) \code{[n_pop x n_regions]} (default = \code{NULL}, everywhere).
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+#'   \code{\link{get_settle_scale}}.
+#' @param rec_pop_scale Each population's proportion of the recruits by year, relative to that
+#'   without deviations \code{[n_pop x n_yrs]} (default = \code{NULL}, the same in every year).
 #'
 #' @return List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft}, \code{Rec},
 #'   \code{SSB}, \code{Total_Biom}, \code{Dynamic_SSB0}, \code{eff_SSB},
@@ -350,7 +381,10 @@ get_population_projection <- function(
   ln_NAA = NULL,
   naa_re_ages = NULL,
   naa_re_yrs = NULL,
-  naa_re_seas = NULL
+  naa_re_seas = NULL,
+  naa_re_where = NULL,
+  rec_settle_frac = NULL,
+  rec_pop_scale = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -367,15 +401,26 @@ get_population_projection <- function(
   # Array for multiplicative factor the state applies to the deterministic prediction
   NAA_scalar <- array(1, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes))
 
+  # population and region of each cell with a state
+  if(is.null(naa_re_where)) naa_re_where <- array(1, dim = c(n_pop, n_regions))
+  state_cells <- which(naa_re_where == 1, arr.ind = TRUE)
+
+  # recruitment proportions by season in every year
+  rec_seas_prop <- get_rec_seas_prop(rec_seas_prop, n_yrs)
+
   # Stock recruitment prediction - only used when mean recruitment, but penalize the mean recruits to an SR curve
   SR_pred <- array(1, dim = c(n_pop, n_regions, n_yrs))
+
+  # whether every population is on one stock-recruit curve, which reads the spawning biomass of them all
+  pool_pops <- n_pop > 1 && isTRUE(rec_dd == 1)
 
   # arguments for deterministic recruitment. every input to unfished spawning biomass per recruit
   # is taken at SR_ref_yr; R0 is the year's own value, since it scales phi0 into S0
   det_rec_args <- list(
     rec_dd = rec_dd,
     rec_region_prop = rec_region_prop,
-    rec_seas_prop = rec_seas_prop,
+    rec_seas_prop = array(rec_seas_prop[,SR_ref_yr,], dim = c(n_pop, n_seas)),
+    rec_settle_frac = rec_settle_frac,
     h = h_trans,
     n_pop = n_pop,
     n_ages = n_ages,
@@ -386,6 +431,7 @@ get_population_projection <- function(
     natmort = array(natmort[,,SR_ref_yr,,,1], dim = c(n_pop, n_regions, n_seas, n_ages)),
     Movement = array(Movement[,,,SR_ref_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
     stray_rate = array(stray_rate[,SR_ref_yr], dim = c(n_pop)),
+    stray_rate_yrs = stray_rate, # strays of each year's spawners
     sgl_seas_spawning_movement = array(sgl_seas_spawning_movement[,,,SR_ref_yr,,1], dim = c(n_pop, n_regions, n_regions, n_ages)),
     use_spawning_movement = use_spawning_movement,
     do_recruits_move = do_recruits_move,
@@ -407,9 +453,9 @@ get_population_projection <- function(
   )
 
   # only call if doing bh or rick rec
-  if(rec_model %in% c(1, 2) || sr_penalty %in% c(1, 2)) {
-    det_rec_args$sbpr_table <- do.call(Get_SBPR_Table, det_rec_args[intersect(names(det_rec_args), names(formals(Get_SBPR_Table)))])
-  }
+  uses_curve <- rec_model %in% c(1, 2) || sr_penalty %in% c(1, 2)
+  sbpr_args <- intersect(names(det_rec_args), names(formals(Get_SBPR_Table)))
+  if(uses_curve) det_rec_args$sbpr_table <- do.call(Get_SBPR_Table, det_rec_args[sbpr_args])
 
   for(y in 1:n_yrs) {
 
@@ -421,7 +467,23 @@ get_population_projection <- function(
       ZAA[,,y,,,] <- growth_mort$ZAA_y
       WAA[,,y,,,] <- growth_mort$WAA_y
       MatAA[,,y,,,] <- growth_mort$MatAA_y
+
+      # the curve reads its reference year's weights, which this year's numbers have just changed
+      if(uses_curve && y == SR_ref_yr) {
+        det_rec_args$WAA <- array(WAA[,,y,,,1], dim = c(n_pop, n_regions, n_seas, n_ages))
+        det_rec_args$sbpr_table <- do.call(Get_SBPR_Table, det_rec_args[sbpr_args])
+      }
     }
+
+    # proportion of recruits entering in each season, scaled up to its start when they settle later in it
+    rec_entry <- array(0, dim = c(n_pop, n_regions, n_seas, n_sexes))
+    for(p in 1:n_pop) {
+      for(seas in 1:n_seas) {
+        for(s in 1:n_sexes) {
+          rec_entry[p,,seas,s] <- rec_seas_prop[p,y,seas] * get_settle_scale(natmort[p,,y,seas,1,s], seasdur[seas], rec_settle_frac[p,seas])
+        } # end s loop
+      } # end seas loop
+    } # end p loop
 
     ### Annual Recruitment (rec_lag != 0 only) -----------------------------------
     if(rec_lag != 0) {
@@ -439,13 +501,19 @@ get_population_projection <- function(
         SR_pred[,, y] <- do.call(Get_Det_Recruitment, c(det_rec_args, list(recruitment_model = sr_penalty, R0 = sr_R0, SSB_vals = SSB, y = y)))
       }
 
+      # this year's split over populations, where the curve has the one without deviations
+      if(!is.null(rec_pop_scale)) {
+        tmp_Det_Rec <- tmp_Det_Rec * rec_pop_scale[,y]
+        if(sr_penalty > 0) SR_pred[,,y] <- SR_pred[,,y] * rec_pop_scale[,y]
+      }
+
       for(p in 1:n_pop) {
         for(r in 1:n_regions) {
           for(s in 1:n_sexes) {
             if(y <= n_est_rec_devs) tmp_total_rec <- tmp_Det_Rec[p,r] * exp(ln_RecDevs[p,r,y])
             if(y > n_est_rec_devs) tmp_total_rec <- tmp_Det_Rec[p,r]
             # season 1 fraction
-            NAA[p,r,y,1,1,s] <- tmp_total_rec * rec_seas_prop[p,1] * sexratio[p,r,y,s]
+            NAA[p,r,y,1,1,s] <- tmp_total_rec * rec_entry[p,r,1,s] * sexratio[p,r,y,s]
           } # end s loop
           Rec[p,r,y] <- tmp_total_rec  # store total before seasonal split
           NAA0[p,r,y,1,1,] <- NAA[p,r,y,1,1,]
@@ -462,8 +530,8 @@ get_population_projection <- function(
         for(p in 1:n_pop) {
           for(r in 1:n_regions) {
             for(s in 1:n_sexes) {
-              NAA[p,r,y,seas,1,s]  <- NAA[p,r,y,seas,1,s]  + Rec[p,r,y] * rec_seas_prop[p,seas] * sexratio[p,r,y,s]
-              NAA0[p,r,y,seas,1,s] <- NAA0[p,r,y,seas,1,s] + Rec[p,r,y] * rec_seas_prop[p,seas] * sexratio[p,r,y,s]
+              NAA[p,r,y,seas,1,s]  <- NAA[p,r,y,seas,1,s]  + Rec[p,r,y] * rec_entry[p,r,seas,s] * sexratio[p,r,y,s]
+              NAA0[p,r,y,seas,1,s] <- NAA0[p,r,y,seas,1,s] + Rec[p,r,y] * rec_entry[p,r,seas,s] * sexratio[p,r,y,s]
             } # end s loop
           } # end r loop
         } # end p loop
@@ -511,7 +579,7 @@ get_population_projection <- function(
                               n_seas, n_pop, n_regions, n_ages, n_sexes,
                               sgl_seas_spawning_movement, natal_region, stray_rate,
                               Movement, Mrate, move_timing, do_recruits_move, expm_nsub = expm_nsub,
-                              use_spawning_movement = use_spawning_movement, move_steps = move_steps)
+                              use_spawning_movement = use_spawning_movement, move_steps = move_steps, pool_pops = pool_pops)
         SSB[,, y] <- biom$SSB_y
 
         # Deterministic recruitment
@@ -527,13 +595,19 @@ get_population_projection <- function(
           SR_pred[,, y] <- do.call(Get_Det_Recruitment, c(det_rec_args, list(recruitment_model = sr_penalty, R0 = sr_R0, SSB_vals = SSB, y = y)))
         }
 
+        # this year's split over populations, where the curve has the one without deviations
+        if(!is.null(rec_pop_scale)) {
+          tmp_Det_Rec <- tmp_Det_Rec * rec_pop_scale[,y]
+          if(sr_penalty > 0) SR_pred[,,y] <- SR_pred[,,y] * rec_pop_scale[,y]
+        }
+
         for(p in 1:n_pop) {
           for(r in 1:n_regions) {
             for(s in 1:n_sexes) {
               if(y <= n_est_rec_devs) tmp_total_rec <- tmp_Det_Rec[p,r] * exp(ln_RecDevs[p,r,y])
               if(y > n_est_rec_devs) tmp_total_rec <- tmp_Det_Rec[p,r]
-              NAA[p,r,y,spawn_seas,1,s]  <- tmp_total_rec * rec_seas_prop[p,spawn_seas] * sexratio[p,r,y,s]
-              NAA0[p,r,y,spawn_seas,1,s] <- tmp_total_rec * rec_seas_prop[p,spawn_seas] * sexratio[p,r,y,s]
+              NAA[p,r,y,spawn_seas,1,s]  <- tmp_total_rec * rec_entry[p,r,spawn_seas,s] * sexratio[p,r,y,s]
+              NAA0[p,r,y,spawn_seas,1,s] <- tmp_total_rec * rec_entry[p,r,spawn_seas,s] * sexratio[p,r,y,s]
             } # end s loop
             Rec[p,r,y] <- tmp_total_rec # store total before seasonal split
           } # end r loop
@@ -556,7 +630,7 @@ get_population_projection <- function(
                               n_seas, n_pop, n_regions, n_ages, n_sexes,
                               sgl_seas_spawning_movement, natal_region, stray_rate,
                               Movement, Mrate, move_timing, do_recruits_move, expm_nsub = expm_nsub,
-                              use_spawning_movement = use_spawning_movement, move_steps = move_steps)
+                              use_spawning_movement = use_spawning_movement, move_steps = move_steps, pool_pops = pool_pops)
         Total_Biom[,, y] <- biom$Total_Biom_y
         SSB[,, y] <- biom$SSB_y
         Dynamic_SSB0[,,y] <- biom$Dynamic_SSB0_y
@@ -644,10 +718,11 @@ get_population_projection <- function(
           NAA_pred[,,y,seas + 1,,] <- NAA[,,y,seas + 1,,]
           for(a in naa_re_ages) {
             for(s in 1:n_sexes) {
-              delta <- ln_NAA[,,y,seas + 1,a,s] - log(NAA_pred[,,y,seas + 1,a,s]) # realized deviation
-              NAA[,,y,seas + 1,a,s] <- exp(ln_NAA[,,y,seas + 1,a,s]) # input predicted state-space numbers at age
-              NAA0[,,y,seas + 1,a,s] <- NAA0[,,y,seas + 1,a,s] * exp(delta) # update with scalar
-              NAA_scalar[,,y,seas + 1,a,s] <- exp(delta) # record devs / multiplicative factor for state space mode
+              cells <- cbind(state_cells, y, seas + 1, a, s)
+              delta <- ln_NAA[cells] - log(NAA_pred[cells]) # realized deviation
+              NAA[cells] <- exp(ln_NAA[cells]) # input predicted state-space numbers at age
+              NAA0[cells] <- NAA0[cells] * exp(delta) # update with scalar
+              NAA_scalar[cells] <- exp(delta) # record devs / multiplicative factor for state space mode
             } # end s loop
           } # end a loop
         }
@@ -665,10 +740,11 @@ get_population_projection <- function(
           NAA_pred[,,y + 1,1,,] <- NAA[,,y + 1,1,,]
           for(a in naa_re_ages) {
             for(s in 1:n_sexes) {
-              delta <- ln_NAA[,,y + 1,1,a,s] - log(NAA_pred[,,y + 1,1,a,s]) # realized deviation
-              NAA[,,y + 1,1,a,s] <- exp(ln_NAA[,,y + 1,1,a,s]) # input predicted state-space numbers at age
-              NAA0[,,y + 1,1,a,s] <- NAA0[,,y + 1,1,a,s] * exp(delta) # update with scalar
-              NAA_scalar[,,y + 1,1,a,s] <- exp(delta) # record devs / multiplicative factor for state space mode
+              cells <- cbind(state_cells, y + 1, 1, a, s)
+              delta <- ln_NAA[cells] - log(NAA_pred[cells]) # realized deviation
+              NAA[cells] <- exp(ln_NAA[cells]) # input predicted state-space numbers at age
+              NAA0[cells] <- NAA0[cells] * exp(delta) # update with scalar
+              NAA_scalar[cells] <- exp(delta) # record devs / multiplicative factor for state space mode
             } # end s loop
           } # end a loop
         }
@@ -678,7 +754,7 @@ get_population_projection <- function(
       if(rec_lag != 0 && seas == spawn_seas) {
         spawn_biom <- compute_biom_y(y, seas, NAA, NAA0, WAA, MatAA, ZAA, natmort, t_spawn, seasdur, n_seas, n_pop, n_regions, n_ages, n_sexes,
                                     sgl_seas_spawning_movement, natal_region, stray_rate, Movement, Mrate, move_timing, do_recruits_move, expm_nsub = expm_nsub,
-                                    use_spawning_movement = use_spawning_movement, move_steps = move_steps)
+                                    use_spawning_movement = use_spawning_movement, move_steps = move_steps, pool_pops = pool_pops)
 
         # extract out quantities
         Total_Biom[,, y] <- spawn_biom$Total_Biom_y

@@ -38,6 +38,7 @@ Setup_Mod_Srvsel_and_Q(
   srv_sel_devs_pars = NULL,
   srv_sel_devs_form = rep("multiplicative", input_list$data$n_srv_fleets),
   srv_sel_zero_bins = NULL,
+  srv_sel_zero_ages = NULL,
   srv_selex_type = "age",
   use_fixed_srv_sel = rep(0, input_list$data$n_srv_fleets),
   srv_sel_input = NULL,
@@ -245,7 +246,8 @@ the curve keeps its functional form.}
 
 \item{srvsel_pe_wt}{Weight on the selectivity process error likelihood for each fleet
 (default = \code{1} for every fleet). With \code{0}, the deviations are still estimated
-but are only informed by the data and any penalties, and values other than \code{0} or
+but are only informed by the data and any penalties (projected years, which have neither,
+are fixed at zero), and values other than \code{0} or
 \code{1} change the meaning of an estimated process error sigma. Only applies to
 \code{ln_srvsel_devs}.}
 
@@ -293,6 +295,13 @@ A list element with one value per parameter mixes the two within a fleet, as in
 \item{srv_sel_zero_bins}{List with one element per fleet giving the bins with zero
 selectivity in every year, or \code{NULL} for none (default = \code{NULL}). The rest of
 the curve keeps its shape. Ignored for a fleet with fixed selectivity.}
+
+\item{srv_sel_zero_ages}{List with one element per fleet of the ages (as indices) with
+selectivity set to zero under \code{srv_selex_type = "length"}, or \code{NULL} for
+none (default = \code{NULL}), as \code{fish_sel_zero_ages} in
+\code{\link{Setup_Mod_Fishsel_and_Q}}. These fish are left out of the index and the
+compositions. To leave ages out of the index alone, use \code{srv_idx_ages} in
+\code{\link{Setup_Mod_SrvIdx_and_Comps}}.}
 
 \item{srv_selex_type}{Whether survey selectivity is age or length based
 (default = \code{"age"}). Options:
@@ -345,10 +354,10 @@ ascending limb, length \code{n_srv_fleets} (default = \code{NULL}, the first bin
 \code{fish_sel_dbnrml_startbin} in \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
 \item{srv_sel_mean_std}{Whether semi-parametric selectivity (\code{"3dmarg"},
-\code{"3dcond"} or \code{"2dar1"}) is divided by its mean over all years and bins for
-each fleet (default = \code{"all_years"}). Options: \code{"none"} (\code{0}) or
-\code{"all_years"} (\code{1}). \code{"none"} is faster when the deviations are random
-effects, and catchability changes to match. See
+\code{"3dcond"} or \code{"2dar1"}) is divided by its mean over all fitted years and
+bins for each fleet (default = \code{"all_years"}). Options: \code{"none"} (\code{0})
+or \code{"all_years"} (\code{1}). \code{"none"} is faster when the deviations are
+random effects, and catchability changes to match. See
 \code{fish_sel_mean_std} in \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
 \item{...}{Starting values for the selectivity and catchability parameters.}

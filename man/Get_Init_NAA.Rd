@@ -29,7 +29,8 @@ Get_Init_NAA(
   Mrate = NULL,
   move_timing = 0,
   expm_nsub = 0,
-  move_steps = NULL
+  move_steps = NULL,
+  rec_settle_frac = NULL
 )
 }
 \arguments{
@@ -101,6 +102,10 @@ implicit backward Euler form. See \code{\link{mat_exp}}.}
 \item{move_steps}{The steps in the first year, with each one's season (\code{seas}), share of its season (\code{len})
 and rates (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default =
 \code{NULL}, each season one step at \code{Mrate}).}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+\code{\link{get_settle_scale}}.}
 }
 \value{
 Initial numbers at age \code{[n_pop x n_regions x n_ages x n_sexes]}.

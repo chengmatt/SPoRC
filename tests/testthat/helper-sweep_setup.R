@@ -64,7 +64,7 @@ sweep_input <- function(
     n_pop = n_pop,
     years = seq_len(n_yrs),
     ages = seq_len(n_ages),
-    lens = NA,
+    lens = if(is.null(d$lens)) NA else d$lens, # no length bins unless given
     n_regions = n_regions,
     n_sexes = n_sexes,
     n_seas = n_seas,
@@ -515,6 +515,14 @@ sweep_live_config <- function(arg, dims = list()) {
     # an ar1 reads a correlation
     sigma_fish_q_spec = list(fish_q_model = rep("iid", n_f)),
     sigma_srv_q_spec  = list(srv_q_model  = rep("iid", n_s)),
+    rec_pop_prop_spec        = list(rec_dd = "global", rec_pop_prop = c(0.4, 0.6)),
+    # so do the proportions of the populations, on one shared recruitment deviation
+    sigma_rec_pop_prop_spec  = list(rec_dd = "global", rec_pop_prop = c(0.4, 0.6), RecDevs_spec = "est_shared_pop_r", rec_pop_prop_model = "iid"),
+    rec_pop_prop_rho_spec    = list(rec_dd = "global", rec_pop_prop = c(0.4, 0.6), RecDevs_spec = "est_shared_pop_r", rec_pop_prop_model = "ar1"),
+    # the seasonal proportions have deviations only under a process, and only an ar1 has a correlation
+    rec_seas_prop_devs_spec  = list(rec_seas_prop_model = "iid"),
+    sigma_rec_seas_prop_spec = list(rec_seas_prop_model = "iid"),
+    rec_seas_prop_rho_spec   = list(rec_seas_prop_model = "ar1"),
     fish_q_rho_spec   = list(fish_q_model = rep("ar1", n_f)),
     srv_q_rho_spec    = list(srv_q_model  = rep("ar1", n_s)),
     NULL)
@@ -528,7 +536,10 @@ sweep_live_config <- function(arg, dims = list()) {
 #'
 #' @keywords internal
 sweep_live_dims <- function(arg) {
-  if(grepl("_pop_spec$", arg)) list(n_pop = 2, n_regions = 2, natal_region = c(1, 2)) else list()
+  if(grepl("_pop_spec$", arg)) return(list(n_pop = 2, n_regions = 2, natal_region = c(1, 2)))
+  if(grepl("rec_pop_prop", arg)) return(list(n_pop = 2, n_regions = 1, natal_region = c(1, 1))) # populations on one curve
+  if(grepl("rec_seas_prop_.*_spec$|rec_seas_prop_spec$", arg)) return(list(n_seas = 3, seasdur = rep(1 / 3, 3))) # proportions by season
+  list()
 }
 
 

@@ -28,7 +28,8 @@
 #'       uncertainty is included in the projection's standard errors
 #'   }
 #'   Under \code{"hcr"} and \code{"refpt"}, every year is fished at the F reference point
-#'   unless \code{hcr_function} is given.
+#'   unless \code{hcr_function} is given. F is split among seasons and fleets as in the
+#'   terminal year, or in the last year a region was fished.
 #' @param f_input F in each region and projection year \code{[n_regions x n_proj_yrs]}, used
 #'   under \code{f_opt = "input"} (default = \code{NULL}). The first column is not used.
 #' @param catch_input Retained catch in each region and projection year
@@ -38,8 +39,10 @@
 #'   region, or left \code{NA} in every region to be fished under \code{f_opt} (and
 #'   \code{F_constraint} only applies in those years). The first column is not used.
 #' @param f_ref_pt F reference point under \code{f_opt = "hcr"}, one value per region or
-#'   \code{[n_regions x n_proj_yrs]} (default = \code{NULL}). Treated as a known value, so
-#'   its uncertainty is not included (use \code{f_opt = "refpt"} to include it).
+#'   \code{[n_regions x n_proj_yrs]} (default = \code{NULL}). When given by year, column
+#'   \code{y} sets F in year \code{y + 1}, as in \code{\link{Do_Population_Projection}}.
+#'   Treated as a known value, so its uncertainty is not included (use
+#'   \code{f_opt = "refpt"} to include it).
 #' @param b_ref_pt Biomass reference point under \code{f_opt = "hcr"}, used by
 #'   \code{hcr_function} and for stock status, one value per population and region or
 #'   \code{[n_pop x n_regions x n_proj_yrs]} (default = \code{NULL}). Treated as a known
@@ -81,12 +84,13 @@
 #'     \item \code{"independent_SPR"} (\code{3}): \eqn{F_{SPR_x}} for each region on its own
 #'     \item \code{"independent_MSY"} (\code{4}): \eqn{F_{MSY}} for each region on its own
 #'     \item \code{"global_SPR"} (\code{5}): One \eqn{F_{SPR_x}} shared across regions
-#'     \item \code{"global_MSY"} (\code{6}): One \eqn{F_{MSY}} shared across regions
-#'       (single population models only)
+#'     \item \code{"global_MSY"} (\code{6}): One \eqn{F_{MSY}} shared across regions, with
+#'       density dependence over all regions (single population models only)
 #'     \item \code{"local_MSY"} (\code{7}): Region-specific \eqn{F_{MSY}} values that
-#'       jointly maximize total yield
+#'       jointly maximize total yield, with density dependence within each region
 #'   }
-#'   The MSY options need a model fit with a stock-recruitment relationship.
+#'   The MSY options need a model fit with a stock-recruitment relationship. The independent
+#'   options assume no movement, so fish that do move settle away from those reference points.
 #' @param SPR_x Target spawning potential ratio for the SPR reference points, for example
 #'   \code{0.4} for F40 and B40 (default = \code{NULL}). Required for the SPR options of
 #'   \code{refpt_what}.
@@ -98,7 +102,8 @@
 #'   rather than landed, length \code{n_fish_fleets} (default = \code{NULL}, all \code{0}).
 #'   Discard fleets are not counted as yield by the MSY options.
 #' @param local_bh_msy_newton_steps Number of Newton steps used to solve equilibrium
-#'   recruitment at each trial F under \code{refpt_what = "local_MSY"} (default = \code{6}).
+#'   recruitment at each trial F under \code{refpt_what = "local_MSY"}, and under the other
+#'   MSY options with several populations (default = \code{6}).
 #' @param refpt_newton_steps Number of Newton steps used to refine the reference points
 #'   inside the model, which gives them their standard errors (default = \code{2}). \code{0}
 #'   leaves the reference points as fixed values with no standard error.
@@ -106,13 +111,17 @@
 #'   the log scale (default = \code{log(0.1)}).
 #' @param n_avg_yrs Number of terminal years that weight at age, maturity, natural
 #'   mortality, sex ratio and stray rates are averaged over, for both the projection and
-#'   the reference points (default = \code{1}).
+#'   the reference points (default = \code{1}). The first projection year is the terminal
+#'   year, so it always uses that year's own values.
 #' @param sel_opt Selectivity in the projection years (default = \code{"average"}). Options:
 #'   \itemize{
 #'     \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
 #'     \item \code{"propagate"} (\code{2}): Projected by the model, which requires
 #'       \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}} and time-varying selectivity
 #'   }
+#'   Selectivity by length becomes selectivity at age through the size-age transition matrix
+#'   the model has for the projected year, or the last fitted year's when the matrix is
+#'   supplied.
 #' @param move_opt Movement in the projection years, with the same options as
 #'   \code{sel_opt} (default = \code{"average"}).
 #' @param growth_opt Weight at age in the projection years (default = \code{"average"}).
@@ -121,21 +130,42 @@
 #'     \item \code{"average"} (\code{1}): Average over the last \code{n_avg_yrs} years
 #'     \item \code{"propagate"} (\code{2}): Projected by the model, which requires weight at
 #'       age from a growth model (\code{waa_model = "wt_len"} in
-#'       \code{\link{Setup_Mod_Biologicals}}), time-varying growth with
-#'       \code{growth_tv_type = "curve"}, and \code{n_proj_yrs_devs} in
-#'       \code{\link{Setup_Mod_Dim}}
+#'       \code{\link{Setup_Mod_Biologicals}}), time-varying growth, and
+#'       \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. With
+#'       \code{growth_tv_type = "cohort"}, each projected year's lengths follow from the
+#'       year before
 #'   }
-#' @param rec_opt Recruitment deviations in the projection years, applied to mean
-#'   recruitment over \code{calc_rec_yrs} (default = \code{"propagate"}). Options:
+#' @param rec_opt Recruitment in the projection years, relative to mean recruitment over
+#'   \code{calc_rec_yrs} (default = \code{"propagate"}). Options:
 #'   \itemize{
-#'     \item \code{"propagate"} (\code{1}): Deviations estimated for the projection years,
-#'       which requires \code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}}. These sit at
-#'       zero, but include the recruitment process error in the standard errors
-#'     \item \code{"mean"} (\code{2}): No deviations, so recruitment is the mean and its
-#'       uncertainty is only that of the mean
-#'     \item \code{"terminal"} (\code{3}): The terminal year deviation in every projection
-#'       year
+#'     \item \code{"propagate"} (\code{1}): Mean recruitment multiplied by the deviations
+#'       estimated for the projection years, which requires \code{n_proj_yrs_devs} in
+#'       \code{\link{Setup_Mod_Dim}}. Independent deviations project mean recruitment, an
+#'       AR(1) goes from the terminal year's recruitment back to the mean, and a random walk
+#'       stays at the terminal year's recruitment. The standard errors include the
+#'       recruitment process error
+#'     \item \code{"mean"} (\code{2}): Mean recruitment, whose uncertainty is only that of
+#'       the mean
+#'     \item \code{"terminal"} (\code{3}): The terminal year's recruitment in every
+#'       projection year
 #'   }
+#'   Note that under \code{"propagate"}, projected recruitment averaged over posterior draws
+#'   is above mean recruitment, since each draw also varies around it on the log scale.
+#'   When \code{recruitment_opt} is a stock-recruitment curve, these are relative to the curve
+#'   instead of mean recruitment (\code{"terminal"} then keeps the terminal year's deviation).
+#' @param recruitment_opt Recruitment that \code{rec_opt} is relative to, named as in
+#'   \code{\link{Do_Population_Projection}} (default = \code{NULL}, the model's
+#'   stock-recruitment curve with the MSY reference points and mean recruitment otherwise,
+#'   which is what each reference point assumes). Options:
+#'   \itemize{
+#'     \item \code{"mean_rec"} (\code{0}): Mean recruitment over \code{calc_rec_yrs}
+#'     \item \code{"bh_rec"} (\code{1}): The model's Beverton-Holt curve at the projected
+#'       spawning biomass
+#'     \item \code{"ricker_rec"} (\code{2}): The model's Ricker curve at the projected
+#'       spawning biomass
+#'   }
+#'   A curve can only be used if the model was fit with it (\code{rec_model} in
+#'   \code{\link{Setup_Mod_Rec}}).
 #' @param naa_opt Numbers at age state in the projection years, for a state-space model
 #'   (default = \code{"propagate"}). Options:
 #'   \itemize{
@@ -196,6 +226,7 @@ Setup_Mod_Projection <- function(input_list,
                                  move_opt = "average",
                                  growth_opt = "average",
                                  rec_opt = "propagate",
+                                 recruitment_opt = NULL,
                                  naa_opt = "propagate",
                                  calc_rec_st_yr = 1,
                                  rec_age = 1,
@@ -219,6 +250,19 @@ Setup_Mod_Projection <- function(input_list,
   rec_code <- convert_to_numeric(rec_opt, list(propagate = 1, mean = 2, terminal = 3))
   naa_code <- convert_to_numeric(naa_opt, list(propagate = 1, terminal = 2))
 
+  # an option given as a number has to be one of its codes
+  codes <- c(f_opt = f_code, hcr_scope = scope_code, refpt_type = refpt_type_code, refpt_what = refpt_what_code, sel_opt = sel_code,
+             move_opt = move_code, growth_opt = growth_code, rec_opt = rec_code, naa_opt = naa_code)
+  n_codes <- c(4, 2, 2, 7, 2, 2, 2, 3, 2)
+  bad <- which(!codes %in% 1:7 | codes > n_codes)
+  if(length(bad) > 0) stop(names(codes)[bad[1]], " = ", codes[bad[1]], " is not one of its options, which are 1 to ", n_codes[bad[1]], " in the order of the help page")
+
+  # recruitment as the reference points assume it, the curve under MSY and mean recruitment otherwise
+  rec_model <- if(is.null(data$rec_model)) 0 else data$rec_model
+  is_msy <- f_code == 4 && refpt_what_code %in% c(2, 4, 6, 7)
+  if(is.null(recruitment_opt)) recruitment_opt <- if(is_msy) rec_model else 0
+  recruitment_code <- convert_to_numeric(recruitment_opt, list(mean_rec = 0, bh_rec = 1, ricker_rec = 2))
+
   # Input Validation --------------------------------------------------------
 
   if(!is.numeric(n_proj_yrs) || length(n_proj_yrs) != 1 || n_proj_yrs < 0 || n_proj_yrs != round(n_proj_yrs)) stop("n_proj_yrs must be a single non-negative integer")
@@ -228,7 +272,6 @@ Setup_Mod_Projection <- function(input_list,
     # growth can only be propagated where a growth model builds it over the projection years
     if(growth_code == 2) {
       if(is.null(data$derive_waa) || data$derive_waa != 1) stop("growth_opt = 'propagate' needs weight at age derived by a growth model (waa_model = 'wt_len' in Setup_Mod_Biologicals); weight at age read from data has nothing to propagate.")
-      if(!is.null(data$growth_tv_type) && data$growth_tv_type == 1) stop("growth_opt = 'propagate' needs growth_tv_type = 'curve' in Setup_Mod_Biologicals, since cohort growth is not built over the projection years.")
     }
 
     # a process propagated from the fit needs its projected deviations in the fit
@@ -236,8 +279,21 @@ Setup_Mod_Projection <- function(input_list,
     propagated <- c(if(rec_code == 1) "rec_opt", if(sel_code == 2) "sel_opt", if(move_code == 2) "move_opt", if(growth_code == 2) "growth_opt")
     if(length(propagated) > 0 && n_proj_devs < n_proj_yrs - 1) stop("A projection of ", n_proj_yrs, " years propagates ", paste(propagated, collapse = ", "), " from the fit, which needs deviations for ", n_proj_yrs - 1, " years past the fit, but Setup_Mod_Dim was given n_proj_yrs_devs = ", n_proj_devs, ". Set n_proj_yrs_devs to at least ", n_proj_yrs - 1, ", or project those at the mean, the terminal year or an average instead.")
     has_state <- !is.null(input_list$par$ln_NAA) && !is.null(data$n_est_naa_re) && data$n_est_naa_re > 0
-    if(naa_code == 1 && has_state && dim(input_list$par$ln_NAA)[3] < n_yrs + n_proj_yrs - 1) stop("naa_opt = 'propagate' needs the numbers at age state over ", n_proj_yrs - 1, " years past the fit, but it has ", dim(input_list$par$ln_NAA)[3] - n_yrs, ". Set n_proj_yrs_devs in Setup_Mod_Dim to at least ", n_proj_yrs - 1, ", or naa_opt = 'terminal'.")
-    if(n_avg_yrs < 1 || n_avg_yrs > n_yrs) stop("n_avg_yrs must be between 1 and the number of model years")
+    if(naa_code == 1 && has_state && max(data$naa_re_yrs) >= n_yrs && n_proj_devs < n_proj_yrs - 1) stop("naa_opt = 'propagate' needs the numbers at age state over ", n_proj_yrs - 1, " years past the fit, but it has ", n_proj_devs, ". Set n_proj_yrs_devs in Setup_Mod_Dim to at least ", n_proj_yrs - 1, ", or naa_opt = 'terminal'.")
+    if(n_avg_yrs < 1 || n_avg_yrs > n_yrs || n_avg_yrs != round(n_avg_yrs)) stop("n_avg_yrs must be a whole number between 1 and the number of model years")
+
+    # weights and maturity given as data, where biomass reads them
+    at_age <- list(WAA = data$WAA[,,,data$spawn_seas,,,drop = FALSE], MatAA = data$MatAA[,,,data$spawn_seas,,1,drop = FALSE])
+    for(i in seq_along(at_age)) {
+      name <- names(at_age)[i]
+      missing_yrs <- intersect((n_yrs - n_avg_yrs + 1):n_yrs, slice.index(at_age[[i]], 3)[is.na(at_age[[i]])])
+      if(length(missing_yrs) > 0 && !isTRUE(data$derive_waa == 1)) stop(name, " has missing values in ", paste(data$years[missing_yrs], collapse = ", "), ", which the projection reads. Fill them in, for example with the last year that has values.")
+    } # end i loop
+
+    # an input the option does not read
+    not_read <- c(f_input = !is.null(f_input) && f_code != 2, f_ref_pt = !is.null(f_ref_pt) && f_code %in% 1:2,
+                  b_ref_pt = !is.null(b_ref_pt) && f_code %in% 1:2, hcr_function = !is.null(hcr_function) && f_code %in% 1:2)
+    if(any(not_read)) stop(names(not_read)[not_read][1], " is not read under f_opt = '", c("terminal", "input", "hcr", "refpt")[f_code], "'. Leave it NULL, or use the f_opt that reads it.")
 
     # F by year
     if(f_code == 2) {
@@ -279,8 +335,9 @@ Setup_Mod_Projection <- function(input_list,
       if(refpt_type_code == 2 && !refpt_what_code %in% 3:7) stop("refpt_type = 'multi_region' takes refpt_what 'independent_SPR', 'independent_MSY', 'global_SPR', 'global_MSY' or 'local_MSY'")
       if(refpt_what_code %in% c(1, 3, 5) && (is.null(SPR_x) || SPR_x <= 0 || SPR_x >= 1)) stop("The SPR reference points need SPR_x in (0, 1)")
       check_msy_rec_model(refpt_what, if(is.null(data$rec_model)) 1 else data$rec_model, if(is.null(data$sr_penalty)) 0 else data$sr_penalty)
-      if(refpt_what_code == 6 && n_pop > 1) stop("global_MSY needs one population. Use independent_SPR, independent_MSY, global_SPR or local_MSY.")
+      if(refpt_what_code == 6 && n_pop > 1 && !isTRUE(data$rec_dd == 1)) stop("global_MSY needs one population, or several on one curve (rec_dd = 'global'). Use independent_SPR, independent_MSY, global_SPR or local_MSY.")
       if(!is.null(sex_ratio_f) && length(sex_ratio_f) != n_pop * n_regions) stop("sex_ratio_f should be [n_pop, n_regions]")
+      if(!is.null(sex_ratio_f) && !all(sex_ratio_f >= 0 & sex_ratio_f <= 1)) stop("sex_ratio_f is the female share of recruits, between 0 and 1")
       if(!is.null(is_discard_fleet) && length(is_discard_fleet) != data$n_fish_fleets) stop("is_discard_fleet should have one value per fishery fleet")
       if(refpt_newton_steps < 0 || local_bh_msy_newton_steps < 1) stop("refpt_newton_steps must be 0 or more and local_bh_msy_newton_steps 1 or more")
       if(!is.null(hcr_function)) {
@@ -296,6 +353,12 @@ Setup_Mod_Projection <- function(input_list,
       for(i in seq_along(F_constraint)) {
         if(!is.function(F_constraint[[i]])) stop("F_constraint[[", i, "]] is not a function. Each constraint is a function (F, state); see catch_cap() and catch_stability().")
       } # end i loop
+    }
+
+    # a projection along a curve needs the model to have been fit with it
+    if(recruitment_code != 0 && recruitment_code != rec_model) {
+      rec_name <- c("mean_rec", "bh_rec", "ricker_rec")
+      stop("recruitment_opt = '", rec_name[recruitment_code + 1], "' needs a model fit with that curve, but it was fit with rec_model = '", rec_name[rec_model + 1], "'")
     }
 
     # mean recruitment years, as Get_Reference_Points reads them
@@ -348,6 +411,7 @@ Setup_Mod_Projection <- function(input_list,
   input_list$data$proj_move_opt <- move_code
   input_list$data$proj_growth_opt <- growth_code
   input_list$data$proj_rec_opt <- rec_code
+  input_list$data$proj_recruitment_opt <- recruitment_code
   input_list$data$proj_naa_opt <- naa_code
   input_list$data$proj_calc_rec_yrs <- calc_rec_yrs
 
@@ -373,8 +437,13 @@ Setup_Mod_Projection <- function(input_list,
     }
     if(!is.null(F_constraint)) collect_message("Constraints on F: ", length(F_constraint), " applied in order")
     collect_message("Demographics averaged over the last ", n_avg_yrs, " year(s); selectivity ", sel_opt, ", movement ", move_opt, ", growth ", growth_opt)
-    collect_message("Projected recruitment: mean over model years ", min(calc_rec_yrs), " to ", max(calc_rec_yrs),
-                    c(" times the fit's projected deviations", " alone", " times the terminal year's deviation")[rec_code])
+    if(recruitment_code == 0 && rec_code == 3) {
+      collect_message("Projected recruitment: the terminal year's")
+    } else {
+      collect_message("Projected recruitment: ",
+                      if(recruitment_code == 0) paste("mean over model years", min(calc_rec_yrs), "to", max(calc_rec_yrs)) else "the model's stock-recruitment curve",
+                      c(" times the fit's projected deviations", " alone", " times the terminal year's deviation")[rec_code])
+    }
     if(has_state) collect_message("Numbers at age state: ", c("the fit's projected innovations", "the terminal state advanced with none")[naa_code])
   }
 

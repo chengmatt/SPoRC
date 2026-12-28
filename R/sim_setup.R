@@ -14,7 +14,10 @@
 #'   \code{move_steps} in \code{\link{Setup_Mod_Movement}}), a list with each step's season and
 #'   share of it (\code{seas}, \code{len}, as in a fit's \code{data$move_step_dat}) and its rates
 #'   (\code{Mrate} \code{[n_pop x region from x region to x n_yrs x n_steps x n_ages x n_sexes x
-#'   n_sims]}); the self test and closed loop take them from the fit.
+#'   n_sims]}); the self test and closed loop take them from the fit. It can also hold
+#'   \code{WAA_disc}, the weight at age of the fish each fleet discards, dimensioned as
+#'   \code{WAA_fish}, for a fleet that selects and retains at length; the self test and closed
+#'   loop take it from the fit, and without it discards weigh the same as landings.
 #'
 #' @return A new environment with every element of \code{sim_list} and the simulation
 #'   functions. It also holds the standard normals each replicate's process error is scaled
@@ -69,6 +72,7 @@ Setup_sim_env <- function(sim_list) {
   sim_env$color_naa_dim <- color_naa_dim
   sim_env$Get_3d_precision <- Get_3d_precision
   sim_env$draw_at_age_sources <- draw_at_age_sources
+  sim_env$sim_discard_waa <- sim_discard_waa
   sim_env$collapse_seas_discards <- collapse_seas_discards
   sim_env$redraw_year_total_comps <- redraw_year_total_comps
   sim_env$seas_agg_season <- seas_agg_season
@@ -231,11 +235,232 @@ Setup_sim_env <- function(sim_list) {
     if(q_drawn && !is.null(q_array)) draw_sim_normals(sim_env, paste0(prefix, "_q_z"), dim(q_array)) # [region, year, fleet, sim]
   } # end prefix loop
 
+  # deviations of the seasonal recruitment proportions, and the proportions they give in every year
+  if(get_rec_prop_model_name(sim_env$rec_seas_prop_model) != "none") draw_sim_rec_seas_prop_devs(sim_env)
+
+  # deviations of the population recruitment proportions
+  if(get_rec_prop_model_name(sim_env$rec_pop_prop_model) != "none") draw_sim_rec_pop_prop_devs(sim_env)
+
   # movement stuff
   if(is.null(sim_env$Mrate)) sim_env$Mrate <- NULL
   if(sim_env$move_timing == 2 && is.null(sim_env$Mrate)) stop("move_timing == 2 (continuous movement) requires Mrate, the instantaneous rate matrix, in the simulation list.")
 
   return(sim_env)
+
+} # end function
+
+#' Seasonal recruitment proportions of one year and replicate
+#'
+#' @param sim_env Simulation environment.
+#' @param y Year index.
+#' @param sim Replicate index.
+#'
+#' @return Seasonal proportions \code{[n_pop x n_seas]}.
+#'
+#' @keywords internal
+get_sim_rec_seas_prop <- function(sim_env, y, sim) {
+  if(length(dim(sim_env$rec_seas_prop)) == 3) return(array(sim_env$rec_seas_prop[,,sim], dim = c(sim_env$n_pop, sim_env$n_seas))) # the same in every year
+  return(array(sim_env$rec_seas_prop[,y,,sim], dim = c(sim_env$n_pop, sim_env$n_seas)))
+} # end function
+
+#' Name of the process for yearly deviations of the recruitment proportions
+#'
+#' @param model \code{rec_seas_prop_model} or \code{rec_pop_prop_model}, as a name or its code
+#'   (1 = none, 2 = iid, 3 = rw, 4 = ar1). \code{NULL} is read as none.
+#'
+#' @return \code{"none"}, \code{"iid"}, \code{"rw"} or \code{"ar1"}.
+#'
+#' @keywords internal
+get_rec_prop_model_name <- function(model) {
+  if(is.null(model)) return("none")
+  model <- convert_to_name(model, list(none = 1, iid = 2, rw = 3, ar1 = 4), "The model for the recruitment proportions")
+  if(!model %in% c("none", "iid", "rw", "ar1")) stop("The model for the recruitment proportions must be 'none', 'iid', 'rw' or 'ar1'.")
+  return(model)
+} # end function
+
+#' Draw the deviations of the seasonal recruitment proportions
+#'
+#' Draws every year after the conditioning years for all replicates, and puts them on the
+#' seasonal proportions, which then have a year dimension. In a self-test, cells the fit keeps fixed
+#' (\code{rec_seas_prop_devs_est}) keep the fit's value, and a random walk or AR1 starts at the
+#' first estimated year.
+#'
+#' @param sim_env Simulation environment, modified in place.
+#'
+#' @return \code{invisible(NULL)}. Sets \code{rec_seas_prop_devs} and
+#'   \code{rec_seas_prop} \code{[n_pop x n_yrs x n_seas x n_sims]}.
+#'
+#' @keywords internal
+draw_sim_rec_seas_prop_devs <- function(sim_env) {
+
+  dims <- dim(sim_env$rec_seas_prop_devs) # population, year, season less the first, replicate
+  n_yrs <- dims[2]
+  n_cond <- as.integer(if(is.null(sim_env$n_cond_yrs)) 0 else min(sim_env$n_cond_yrs, n_yrs))
+  model <- get_rec_prop_model_name(sim_env$rec_seas_prop_model) # "iid", "rw" or "ar1"
+  draw_sim_normals(sim_env, "rec_seas_prop_z", dims) # standard normals, scaled below
+  prop_by_yr <- array(0, dim = c(sim_env$n_pop, n_yrs, sim_env$n_seas, sim_env$n_sims))
+
+  for(sim in 1:dims[4]) {
+    for(p in 1:dims[1]) {
+
+      # seasons this population recruits in. the first has no deviation, since the others are relative to it
+      rec_seas <- which(sim_env$rec_seas_prop[p,,sim] > 0)
+      seas_with_devs <- rec_seas[-1]
+
+      for(k in 1:dims[3]) {
+
+        seas <- k + 1 # deviations are stored from season two on
+
+        # no recruits in this season, or the first season with them, so no deviation
+        if(!seas %in% seas_with_devs) {
+          sim_env$rec_seas_prop_devs[p,,k,sim] <- 0
+          next
+        }
+
+        # sd, correlation and the deviations so far, for this population and season
+        sigma <- sim_env$sigma_rec_seas_prop[p,k,sim]
+        rho <- sim_env$rec_seas_prop_rho[p,k,sim] # only read by an ar1
+        devs <- sim_env$rec_seas_prop_devs[p,,k,sim]
+
+        # years with an estimated deviation, all of them unless a self test says otherwise
+        is_est <- rep(TRUE, n_yrs)
+        if(!is.null(sim_env$rec_seas_prop_devs_est)) is_est <- sim_env$rec_seas_prop_devs_est[p,,k]
+        first_est <- which(is_est)[1] # first year of the series
+
+        for(y in seq_len(n_yrs)) {
+          if(y <= n_cond) next # years in the fit keep the fit's deviation
+          if(!is_est[y]) next # years the fit does not estimate keep their value
+
+          # mean and sd of this year's deviation
+          if(model == "iid") { # around zero in every year
+            dev_mu <- 0
+            dev_sd <- sigma
+          }
+          if(model == "rw") { # around last year's deviation, and around zero in the first year
+            dev_mu <- if(y == first_est) 0 else devs[y - 1]
+            dev_sd <- sigma
+          }
+          if(model == "ar1") { # around rho times last year's deviation. the first year has the sd of the whole series
+            dev_mu <- if(y == first_est) 0 else rho * devs[y - 1]
+            dev_sd <- if(y == first_est) sigma / sqrt(1 - rho^2) else sigma
+          }
+
+          devs[y] <- dev_mu + dev_sd * sim_env$rec_seas_prop_z[p,y,k,sim] # scale the standard normal drawn earlier
+        } # end y loop
+        sim_env$rec_seas_prop_devs[p,,k,sim] <- devs
+
+      } # end k loop
+    } # end p loop
+
+    # put this replicate's deviations on its proportions, which then differ by year
+    prop_by_yr[,,,sim] <- get_rec_seas_prop(
+      rec_seas_prop = array(sim_env$rec_seas_prop[,,sim], dim = c(sim_env$n_pop, sim_env$n_seas)),
+      n_yrs = n_yrs,
+      rec_seas_prop_devs = array(sim_env$rec_seas_prop_devs[,,,sim], dim = dims[1:3])
+    )
+  } # end sim loop
+  sim_env$rec_seas_prop <- prop_by_yr
+
+  return(invisible(NULL))
+
+} # end function
+
+#' Each population's proportion of the recruits relative to that without deviations
+#'
+#' @param sim_env Simulation environment.
+#' @param y Year index.
+#' @param sim Replicate index.
+#'
+#' @return Multiplier for the recruits of each population \code{[n_pop]}, ones when the
+#'   proportions are the same in every year.
+#'
+#' @keywords internal
+get_sim_rec_pop_scale <- function(sim_env, y, sim) {
+  if(is.null(sim_env$rec_pop_prop_devs)) return(rep(1, sim_env$n_pop))
+  base_prop <- apply(sim_env$R0[,,y,sim,drop = FALSE], 1, sum) / sum(sim_env$R0[,,y,sim])
+  devs <- array(sim_env$rec_pop_prop_devs[,y,sim], dim = c(sim_env$n_pop - 1, 1))
+  return(as.vector(get_rec_pop_prop(rec_pop_prop = base_prop, rec_pop_prop_devs = devs)) / base_prop)
+} # end function
+
+#' Proportions of the recruits by population over some years of one replicate
+#'
+#' @param sim_env Simulation environment.
+#' @param yrs Year indices.
+#' @param sim Replicate index.
+#'
+#' @return Population proportions \code{[n_pop x length(yrs)]}, or \code{NULL} when they are
+#'   the same in every year.
+#'
+#' @keywords internal
+get_sim_rec_pop_prop <- function(sim_env, yrs, sim) {
+  if(is.null(sim_env$rec_pop_prop_devs)) return(NULL)
+  prop_by_yr <- array(0, dim = c(sim_env$n_pop, length(yrs)))
+  for(i in seq_along(yrs)) {
+    R0_y <- apply(sim_env$R0[,,yrs[i],sim,drop = FALSE], 1, sum)
+    prop_by_yr[,i] <- R0_y / sum(R0_y) * get_sim_rec_pop_scale(sim_env, yrs[i], sim)
+  } # end i loop
+  return(prop_by_yr)
+} # end function
+
+#' Draw the deviations of the population recruitment proportions
+#'
+#' Draws every year after the conditioning years for all replicates. In a self-test, cells the
+#' fit keeps fixed (\code{rec_pop_prop_devs_est}) keep the fit's value, and a random walk or
+#' AR1 starts at the first estimated year.
+#'
+#' @param sim_env Simulation environment, modified in place.
+#'
+#' @return \code{invisible(NULL)}. Sets \code{rec_pop_prop_devs}
+#'   \code{[(n_pop - 1) x n_yrs x n_sims]}.
+#'
+#' @keywords internal
+draw_sim_rec_pop_prop_devs <- function(sim_env) {
+
+  dims <- dim(sim_env$rec_pop_prop_devs) # population less the first, year, replicate
+  n_yrs <- dims[2]
+  n_cond <- as.integer(if(is.null(sim_env$n_cond_yrs)) 0 else min(sim_env$n_cond_yrs, n_yrs))
+  model <- get_rec_prop_model_name(sim_env$rec_pop_prop_model) # "iid", "rw" or "ar1"
+  draw_sim_normals(sim_env, "rec_pop_prop_z", dims) # standard normals, scaled below
+
+  for(sim in 1:dims[3]) {
+    for(k in 1:dims[1]) { # population k + 1, since the first has no deviation
+
+      # sd, correlation and the deviations so far, for this population
+      sigma <- sim_env$sigma_rec_pop_prop[k,sim]
+      rho <- sim_env$rec_pop_prop_rho[k,sim] # only read by an ar1
+      devs <- sim_env$rec_pop_prop_devs[k,,sim]
+
+      # years with an estimated deviation, all of them unless a self test says otherwise
+      is_est <- rep(TRUE, n_yrs)
+      if(!is.null(sim_env$rec_pop_prop_devs_est)) is_est <- sim_env$rec_pop_prop_devs_est[k,]
+      first_est <- which(is_est)[1] # first year of the series
+
+      for(y in seq_len(n_yrs)) {
+        if(y <= n_cond) next # years in the fit keep the fit's deviation
+        if(!is_est[y]) next # years the fit does not estimate keep their value
+
+        # mean and sd of this year's deviation
+        if(model == "iid") { # around zero in every year
+          dev_mu <- 0
+          dev_sd <- sigma
+        }
+        if(model == "rw") { # around last year's deviation, and around zero in the first year
+          dev_mu <- if(y == first_est) 0 else devs[y - 1]
+          dev_sd <- sigma
+        }
+        if(model == "ar1") { # around rho times last year's deviation. the first year has the sd of the whole series
+          dev_mu <- if(y == first_est) 0 else rho * devs[y - 1]
+          dev_sd <- if(y == first_est) sigma / sqrt(1 - rho^2) else sigma
+        }
+
+        devs[y] <- dev_mu + dev_sd * sim_env$rec_pop_prop_z[k,y,sim] # scale the standard normal drawn earlier
+      } # end y loop
+      sim_env$rec_pop_prop_devs[k,,sim] <- devs
+
+    } # end k loop
+  } # end sim loop
+
+  return(invisible(NULL))
 
 } # end function
 

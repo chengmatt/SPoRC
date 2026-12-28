@@ -2,9 +2,9 @@
 # point tests read spawning biomass, which never touches catch at age, and the catch side can fail
 # in two ways:
 #
-#   Seasons. The penultimate age and the plus group take their catch in a loop over seasons, so
-#   abundance has to be advanced through that loop or every season after the first is charged
-#   against fish already dead. This cannot be seen at one season, which is what the rest runs at.
+#   Seasons. Catch is taken in a loop over seasons, so abundance has to be advanced through that
+#   loop or every season after the first is charged against fish already dead. This cannot be
+#   seen at one season, which is what the rest runs at.
 #
 #   Continuous movement. Fish redistribute among regions while they are being caught, so the
 #   region-by-region Baranov form is wrong and the season-integrated abundance is needed instead.
@@ -71,13 +71,13 @@ msy_vs_projection <- function(n_seas, move_timing) {
     is_discard_fleet = array(0, dim = n_fish_fleets),
     do_recruits_move = 1,
     rec_region_prop = rec_region_prop,
-    sex_ratio_f = 1, # matches sexratio = 1 below, so per-recruit yield is directly comparable
+    sex_ratio_f = 1, # matches sexratio = 1 below
     rec_seas_prop = rep(1 / n_seas, n_seas),
     h = 0.7,
     R0 = 20
   )
 
-  fit <- SPoRC:::optim_ref_pts(SPoRC:::global_Fmsy, data_list, list(log_Fmsy = log(0.1)))
+  fit <- SPoRC:::optim_ref_pts(SPoRC:::global_Fmsy, with_landings_inputs(data_list), list(log_Fmsy = log(0.1)))
   Fmsy <- fit$rep$Fmsy
   Req <- fit$rep$Req
 

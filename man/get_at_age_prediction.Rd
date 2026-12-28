@@ -10,7 +10,8 @@ get_at_age_prediction(source, arrays, p_idx, r_idx, s_idx, y, seas, a, f)
 \item{source}{Data source: \code{"catch"}, \code{"discard"} or \code{"srv_index"}.}
 
 \item{arrays}{Named list of the model arrays used: \code{CAA}, \code{DAA},
-\code{SrvIAA}, \code{WAA_fish}, \code{dmr}, \code{catch_units} and
+\code{SrvIAA}, \code{WAA_fish}, \code{WAA_disc} (weight at age of the discarded fish,
+\code{WAA_fish} when it is not given), \code{dmr}, \code{catch_units} and
 \code{discard_units}. The index arrays already include the fleet's selectivity,
 timing and movement. A fleet fit age by age uses the \code{"nonparfree"} selectivity
 form, so its selectivity gives both the shape and height of catchability at age.}

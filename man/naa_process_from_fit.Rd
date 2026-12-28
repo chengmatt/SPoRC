@@ -15,7 +15,8 @@ naa_process_from_fit(data, pars)
 List with \code{sigmaNAA} \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x
   n_sexes]} over the fitted years, \code{naa_rho}, \code{NAA_re_pop},
   \code{NAA_re_region}, \code{NAA_re_sex}, \code{NAA_re_season}, \code{naa_pop_corr},
-  \code{naa_region_corr}, \code{naa_sex_corr} and \code{naa_season_corr}.
+  \code{naa_region_corr}, \code{naa_sex_corr}, \code{naa_season_corr} and
+  \code{naa_re_where}.
 }
 \description{
 Gets the sd of each cell from the fit's sigma blocks, one correlation per dimension of

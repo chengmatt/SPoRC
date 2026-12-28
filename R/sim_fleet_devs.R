@@ -292,9 +292,14 @@ draw_sel_dev_surface <- function(PE_codes, map, pe_pars, fit_devs, bins, n_cond,
 #' Writes the curve into the length compositions selected at length and, when growth is
 #' rebuilt, into what \code{\link{take_sim_growth_years}} reads through each replicate's own
 #' size-age transition matrix. Without a growth rebuild, selectivity at age is formed here
-#' from the operating model's size-age transition matrix, as in the estimation model.
+#' from the operating model's size-age transition matrix, as in the estimation model. So is
+#' the weight at age of a fleet that weighs the fish it selects (\code{fish_waa_selected} or
+#' \code{srv_waa_selected}). When selectivity and retention are both at length, redrawing either
+#' one also changes the share of the catch retained (\code{\link{get_ret_at_age}}) and the
+#' weights of the landed and discarded fish.
 #'
-#' @param sim_env Simulation environment.
+#' @param sim_env Simulation environment. With selectivity and retention both at length it
+#'   needs \code{fish_sel_l} and \code{ret_sel_l}, set in \code{\link{Setup_Sim_Fishing}}.
 #' @param type \code{"fish"}, \code{"ret"} or \code{"srv"}.
 #' @param sel_l Selectivity at length \code{[n_regions x n_yrs x n_lens x n_sexes x
 #'   n_fleets]}.
@@ -316,28 +321,83 @@ sim_sel_at_length <- function(sim_env, type, sel_l, yrs, sim) {
     return(invisible(NULL))
   }
 
+  # a fishery that selects and retains at length needs both curves, whichever one was redrawn
+  data <- sim_env$fleet_dev_data
+  both_at_length <- type != "srv" && isTRUE(data$fish_selex_type == 1) && isTRUE(data$ret_selex_type == 1)
+  if(both_at_length && (is.null(sim_env$fish_sel_l) || is.null(sim_env$ret_sel_l))) {
+    stop("Selectivity and retention are both at length, so redrawing either one needs both curves. ",
+         "Supply fish_sel_l_input and ret_sel_l_input to Setup_Sim_Fishing.")
+  }
+
+  zero_ages <- data[[paste0(type, "_sel_zero_ages")]] # ages each fleet does not select, NULL for none
+
+  # fleets whose weight at age is that of the fish they select
+  waa_name <- if(type == "srv") "WAA_srv" else "WAA_fish"
+  waa_selected <- if(type == "srv") data$srv_waa_selected else data$fish_waa_selected
+  weigh_selected <- any(waa_selected == 1)
+
+  # this replicate's arrays [pop, region, year, season, age, sex, fleet], written back once after the loops
+  sel_name <- paste0(type, "_sel")
+  one_sim_dim <- dim(sim_env[[sel_name]])[-8]
+  sel_at_age <- array(sim_env[[sel_name]][,,,,,,,sim], dim = one_sim_dim)
+  if(both_at_length) ret_at_age <- array(sim_env$ret_sel[,,,,,,,sim], dim = one_sim_dim)
+  if(weigh_selected) {
+    len_mid <- growth_len_mid(data$growth_len_lower)
+    waa <- array(sim_env[[waa_name]][,,,,,,,sim], dim = one_sim_dim)
+    if(both_at_length) {
+      if(is.null(sim_env$WAA_disc)) sim_env$WAA_disc <- sim_env$WAA_fish
+      waa_disc <- array(sim_env$WAA_disc[,,,,,,,sim], dim = one_sim_dim)
+    }
+  }
+
   # otherwise through the keys the operating model was given, the fleet's own or the shared one
   key_name <- if(type == "srv") "SizeAgeTrans_srv" else "SizeAgeTrans_fish"
-  sel_name <- paste0(type, "_sel")
   for(p in seq_len(sim_env$n_pop)) {
     for(r in seq_len(sim_env$n_regions)) {
       for(y in yrs) {
         for(seas in seq_len(sim_env$n_seas)) {
           for(s in seq_len(sim_env$n_sexes)) {
             for(f in seq_len(dim(sel_l)[5])) {
+
               # [len, age]
               if(!is.null(sim_env[[key_name]])) {
                 key <- sim_env[[key_name]][p,r,y,seas,,,s,f,sim]
               } else {
                 key <- sim_env$SizeAgeTrans[p,r,y,seas,,,s,sim]
               }
-              sim_env[[sel_name]][p,r,y,seas,,s,f,sim] <- sel_l[r,y,,s,f] %*% key
+
+              # selectivity at age. retention averages over the lengths the fleet takes
+              sel_at_age[p,r,y,seas,,s,f] <- sel_l[r,y,,s,f] %*% key
+              if(!is.null(zero_ages)) sel_at_age[p,r,y,seas,which(zero_ages[,f] == 1),s,f] <- 0
+              if(both_at_length) {
+                taken_l <- sim_env$fish_sel_l[r,y,,s,f,sim]
+                kept_l <- sim_env$ret_sel_l[r,y,,s,f,sim]
+                ret_at_age[p,r,y,seas,,s,f] <- get_ret_at_age(key, kept_l, sel_l = taken_l)
+              }
+
+              # weight of the fish selected, with the landed and discarded ones apart under retention at length
+              if(weigh_selected && waa_selected[f] == 1) {
+                w_mid <- data$wt_len_pars[p,r,s,1] * len_mid^data$wt_len_pars[p,r,s,2]
+                if(both_at_length) {
+                  waa[p,r,y,seas,,s,f] <- get_selected_waa(key, taken_l * kept_l, w_mid)
+                  waa_disc[p,r,y,seas,,s,f] <- get_selected_waa(key, taken_l * (1 - kept_l), w_mid)
+                } else {
+                  waa[p,r,y,seas,,s,f] <- get_selected_waa(key, sel_l[r,y,,s,f], w_mid)
+                }
+              }
+
             } # end f loop
           } # end s loop
         } # end seas loop
       } # end y loop
     } # end r loop
   } # end p loop
+
+  # write this replicate back
+  sim_env[[sel_name]][,,,,,,,sim] <- sel_at_age
+  if(both_at_length) sim_env$ret_sel[,,,,,,,sim] <- ret_at_age
+  if(weigh_selected) sim_env[[waa_name]][,,,,,,,sim] <- waa
+  if(weigh_selected && both_at_length) sim_env$WAA_disc[,,,,,,,sim] <- waa_disc
 
   return(invisible(NULL))
 
@@ -425,12 +485,14 @@ draw_sim_fleet_devs <- function(sim_env) {
         sim_env[[bin_name]] <- array(0, dim = c(dim(pars[[bin_name]]), n_sims))
       }
       args <- sim_selex_args(type, data, pars)
+      # the fit's projected years are kept when every fitted year is, so a closed loop has the same draws with and without them
+      n_cond_sel <- if(n_cond == n_yrs) dim(pars[[dev_name]])[2] else n_cond
       args$ln_seldevs <- draw_sel_dev_surface(PE_codes = data[[paste0("cont_tv_", type, "_sel")]],
                                               map = data[[paste0("map_", dev_name)]],
                                               pe_pars = pars[[paste0(stem, "_pe_pars")]],
                                               fit_devs = pars[[dev_name]],
                                               bins = data[[paste0(stem, "_devs_min_shared_bins")]],
-                                              n_cond = n_cond,
+                                              n_cond = n_cond_sel,
                                               pe_wt = data[[paste0(stem, "_pe_wt")]],
                                               rw_init_sigma = data[[paste0(stem, "_rw_init_sigma")]])
       args$bin_devs <- draw_sel_dev_surface(PE_codes = data[[paste0("cont_tv_", stem, "_bin_devs")]],
@@ -438,7 +500,7 @@ draw_sim_fleet_devs <- function(sim_env) {
                                             pe_pars = pars[[paste0(stem, "_bin_devs_pe_pars")]],
                                             fit_devs = pars[[bin_name]],
                                             bins = seq_len(dim(pars[[bin_name]])[3]),
-                                            n_cond = n_cond,
+                                            n_cond = n_cond_sel,
                                             rw_init_sigma = data[[paste0(stem, "_bin_devs_rw_init_sigma")]])
       selex <- do.call(Get_Selex_Array, args)
       if(isTRUE(data[[paste0(type, "_selex_type")]] == 1)) {

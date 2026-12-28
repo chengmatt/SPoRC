@@ -42,6 +42,17 @@ Fills \eqn{I - B}, where each path arrow puts its coefficient in \eqn{B}, and th
 innovation covariance \eqn{V = \Gamma^{T}\Gamma}, where sd lines fill the diagonal of
 \eqn{\Gamma} and covariance lines fill the off-diagonal. The cells are found once in
 \code{\link{get_dsem_cells}}, so this function only writes the values. A moderated arrow
-takes its coefficient in each year from the moderating series in \code{x_grid}.
+takes its coefficient in each year from the moderating series in \code{x_grid}. The
+matrices are those of Thorson et al. (2024), as built by \code{make_matrices} in the
+\code{dsem} package.
+}
+\references{
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+  Dynamic structural equation models synthesize ecosystem dynamics constrained by
+  ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+  \doi{10.1111/2041-210X.14289}
+
+  Thorson, J. T. dsem: Dynamic structural equation models. R package.
+  \url{https://james-thorson-noaa.github.io/dsem/}
 }
 \keyword{internal}

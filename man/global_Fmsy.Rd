@@ -16,10 +16,11 @@ inputs), plus:
 \itemize{
   \item \code{h}: Steepness, averaged across regions
   \item \code{R0}: Unfished recruitment
+  \item \code{curve_SB0}: Unfished spawning biomass of the fitted curve
   \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
     Ricker
-  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
-    \code{[n_fish_fleets]}
+  \item \code{landings_inputs}: What the yield is made of, for
+    \code{get_equilibrium_landings}
 }}
 }
 \value{
@@ -29,8 +30,8 @@ Negative total equilibrium yield.
 Computes equilibrium yield across regions and seasons with movement, using one trial
 fishing mortality shared across regions (scaled by each region's fleet F fractions and
 selectivity) and equilibrium recruitment under the fitted stock-recruitment curve, and
-returns the negative yield. Used for single population models only. Yield only includes
-landings from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to
-total mortality.
+returns the negative yield. Used for single population models only. Yield is the landed
+catch of every sex at fishery weights, from fleets with \code{is_discard_fleet = 0}, while
+discard fleets still add to total mortality.
 }
 \keyword{internal}

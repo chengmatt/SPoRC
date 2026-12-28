@@ -119,8 +119,10 @@ advance_sim_growth_year <- function(y, sim, sim_env) {
 #'
 #' Writes weight at age, the size-age transition matrix, and what the estimation model
 #' forms from them in \code{\link{compute_mortality_year}}, which are the weight of what each fleet
-#' selects, and under selectivity at length, each fleet's selectivity at age. Weight at age
-#' is left as is when it is supplied as data (\code{derive_waa = 0}).
+#' selects, and under selectivity at length, each fleet's selectivity at age. A fleet that also
+#' retains at length keeps the share \code{\link{get_ret_at_age}} gives, and its discarded fish
+#' have their own weight at age, \code{WAA_disc}. Weight at age is left as is when it is
+#' supplied as data (\code{derive_waa = 0}).
 #'
 #' @param sim_env Simulation environment with \code{growth_length_sel} from
 #'   \code{\link{Setup_Sim_Growth_RE}} or \code{\link{Setup_Sim_DSEM}}.
@@ -157,7 +159,14 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
     if(!is.null(growth$WAA)) {
       WAA_fish <- growth$WAA_fish
       WAA_srv <- growth$WAA_srv
-      if(length_sel$fish_selex_type == 1 && any(length_sel$fish_waa_selected == 1)) WAA_fish <- growth_selected_waa_year(WAA_fish, growth$SizeAgeTrans_fish, length_sel$fish_sel_l, growth_args$wt_len_pars, len_mid, length_sel$fish_waa_selected, y, n_pop, n_regions, n_seas, n_sexes)
+      if(length_sel$fish_selex_type == 1 && any(length_sel$fish_waa_selected == 1)) {
+        WAA_fish <- growth_selected_waa_year(WAA_fish, growth$SizeAgeTrans_fish, length_sel$fish_sel_l, growth_args$wt_len_pars, len_mid, length_sel$fish_waa_selected, y, n_pop, n_regions, n_seas, n_sexes, ret_sel_l = length_sel$ret_sel_l)
+        if(length_sel$ret_selex_type == 1) { # retention at length too, so the fish discarded weigh less than the fish landed
+          WAA_disc <- growth_selected_waa_year(growth$WAA_fish, growth$SizeAgeTrans_fish, length_sel$fish_sel_l, growth_args$wt_len_pars, len_mid, length_sel$fish_waa_selected, y, n_pop, n_regions, n_seas, n_sexes, ret_sel_l = length_sel$ret_sel_l, discarded = TRUE)
+          if(is.null(sim_env$WAA_disc)) sim_env$WAA_disc <- sim_env$WAA_fish
+          sim_env$WAA_disc[,,y,,,,,sim] <- WAA_disc[,,y,,,,]
+        }
+      }
       if(length_sel$srv_selex_type == 1 && any(length_sel$srv_waa_selected == 1)) WAA_srv <- growth_selected_waa_year(WAA_srv, growth$SizeAgeTrans_srv, length_sel$srv_sel_l, growth_args$wt_len_pars, len_mid, length_sel$srv_waa_selected, y, n_pop, n_regions, n_seas, n_sexes)
       sim_env$WAA[,,y,,,,sim] <- growth$WAA[,,y,,,]
       sim_env$WAA_fish[,,y,,,,,sim] <- WAA_fish[,,y,,,,]
@@ -172,13 +181,20 @@ take_sim_growth_years <- function(sim_env, sim, growth, yrs) {
             if(length_sel$fish_selex_type == 1 || length_sel$ret_selex_type == 1) {
               for(f in seq_len(dim(growth$SizeAgeTrans_fish)[8])) {
                 key <- growth$SizeAgeTrans_fish[p,r,y,seas,,,s,f]
-                if(length_sel$fish_selex_type == 1) sim_env$fish_sel[p,r,y,seas,,s,f,sim] <- length_sel$fish_sel_l[r,y,,s,f] %*% key
-                if(length_sel$ret_selex_type == 1) sim_env$ret_sel[p,r,y,seas,,s,f,sim] <- length_sel$ret_sel_l[r,y,,s,f] %*% key
+                if(length_sel$fish_selex_type == 1) {
+                  sim_env$fish_sel[p,r,y,seas,,s,f,sim] <- length_sel$fish_sel_l[r,y,,s,f] %*% key
+                  if(!is.null(length_sel$fish_sel_zero_ages)) sim_env$fish_sel[p,r,y,seas,which(length_sel$fish_sel_zero_ages[,f] == 1),s,f,sim] <- 0 # ages the fleet does not select
+                }
+                if(length_sel$ret_selex_type == 1) {
+                  taken_l <- if(length_sel$fish_selex_type == 1) length_sel$fish_sel_l[r,y,,s,f] else NULL # retention averages over the lengths taken
+                  sim_env$ret_sel[p,r,y,seas,,s,f,sim] <- get_ret_at_age(key, length_sel$ret_sel_l[r,y,,s,f], sel_l = taken_l)
+                }
               } # end f loop
             }
             if(length_sel$srv_selex_type == 1) {
               for(sf in seq_len(dim(growth$SizeAgeTrans_srv)[8])) {
                 sim_env$srv_sel[p,r,y,seas,,s,sf,sim] <- length_sel$srv_sel_l[r,y,,s,sf] %*% growth$SizeAgeTrans_srv[p,r,y,seas,,,s,sf]
+                if(!is.null(length_sel$srv_sel_zero_ages)) sim_env$srv_sel[p,r,y,seas,which(length_sel$srv_sel_zero_ages[,sf] == 1),s,sf,sim] <- 0 # ages the survey does not select
               } # end sf loop
             }
           } # end s loop
@@ -219,8 +235,9 @@ sim_growth_args <- function(sim_env, sim = NULL) {
 #' @param rep Report list from the fitted model, only needed under selectivity at length.
 #' @param n_sim_yrs Number of years in the operating model.
 #'
-#' @return List with the three selectivity type indicators, the selected weight indicators
-#'   and the fishery, retention and survey selectivity at length.
+#' @return List with the three selectivity type indicators, the selected weight indicators,
+#'   the ages the fishery and survey do not select (\code{NULL} for none) and the fishery,
+#'   retention and survey selectivity at length.
 #'
 #' @keywords internal
 sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
@@ -250,6 +267,8 @@ sim_growth_length_sel <- function(data, rep, n_sim_yrs) {
               srv_selex_type = as.integer(sel_at_length[["srv"]]),
               fish_waa_selected = if(is.null(data$fish_waa_selected)) 0 else data$fish_waa_selected,
               srv_waa_selected = if(is.null(data$srv_waa_selected)) 0 else data$srv_waa_selected,
+              fish_sel_zero_ages = data$fish_sel_zero_ages,
+              srv_sel_zero_ages = data$srv_sel_zero_ages,
               fish_sel_l = sel_length_arrays$fish,
               ret_sel_l = sel_length_arrays$ret,
               srv_sel_l = sel_length_arrays$srv))
@@ -393,6 +412,7 @@ draw_growth_pe_surface <- function(PE_model, map, pe_pars, bins, fit_devs = NULL
   if(length(levels) == 0) return(devs)
 
   if(PE_model %in% c(1, 2)) {
+    levels <- levels[order(arrayInd(match(levels, map), map_dim)[,3])] # by year, whichever way the fit numbered them
     for(level in levels) {
       level_cells <- which(map == level)
       first_cell <- arrayInd(level_cells[1], map_dim) # the slot the penalty reads this level at
@@ -776,8 +796,8 @@ draw_sim_move_devs <- function(sim_env) {
       if(continues) {
         previous <- last_fit
         for(y in 1:n_drawn_years) {
-          draw[,,y,,,] <- rho_year * previous + sqrt(1 - rho_year^2) * draw[,,y,,,]
-          previous <- array(draw[,,y,,,], dim = n_drawn[-3])
+          previous <- rho_year * previous + sqrt(1 - rho_year^2) * array(draw[,,y,,,], dim = n_drawn[-3])
+          draw[,,y,,,] <- previous
         } # end y loop
       }
       if(year_shared && last_cond_year > 0) {

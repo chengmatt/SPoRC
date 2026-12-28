@@ -181,7 +181,10 @@ mid season.}
 weight of the fish it catches at each age,
 \eqn{\sum_l P(l \mid a) s(l) w(l) / \sum_l P(l \mid a) s(l)}, rather than the
 population mean weight, for each fleet (default = \code{0} for every fleet). Requires
-weight at age from a growth model and length-based fishery selectivity.}
+weight at age from a growth model and length-based fishery selectivity. With length-based
+retention, \eqn{s(l)} is multiplied by the share retained at each length for the landed
+fish, and by the share thrown back for the discarded fish. Under \code{0}, landed and
+discarded fish of an age weigh the same.}
 
 \item{UseFishIdx}{Indicator for whether to fit each index observation
 \code{[n_regions x n_years x n_seas x n_fish_fleets]} (required).}

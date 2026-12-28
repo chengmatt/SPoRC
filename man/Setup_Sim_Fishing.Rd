@@ -717,14 +717,16 @@ length, as in \code{\link{Setup_Mod_FishIdx_and_Comps}} \code{[n_fish_fleets]}
 
 \item{fish_sel_l_input}{Fishery selectivity at length \code{[n_regions x n_yrs x n_lens
 x n_sexes x n_fish_fleets x n_sims]} (default = \code{NULL}). Required when any
-\code{FishLenComps_sel = "length"}.}
+\code{FishLenComps_sel = "length"}, and when \code{\link{Setup_Sim_Fleet_Devs}} redraws the
+selectivity or retention of a fishery that selects and retains at length.}
 
 \item{ret_sel_l_input}{Retention at length, dimensioned as \code{fish_sel_l_input}
-(default = \code{NULL}, retention stays at age). Only read under
-\code{FishLenComps_sel = "length"}.}
+(default = \code{NULL}, retention stays at age). Read under
+\code{FishLenComps_sel = "length"} and when either curve is redrawn, as above.}
 
-\item{ret_sel_input}{Retention at age \code{[n_pop x n_regions x n_yrs x n_seas x n_ages
-x n_sexes x n_fish_fleets x n_sims]} (default = \code{1}).}
+\item{ret_sel_input}{Retention at age, the share retained of the fish the fleet selects at
+each age \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x
+n_sims]} (default = \code{1}).}
 
 \item{dmr_input}{Discard mortality rate \code{[n_regions x n_yrs x n_seas x
 n_fish_fleets x n_sims]} (default = \code{0}).}

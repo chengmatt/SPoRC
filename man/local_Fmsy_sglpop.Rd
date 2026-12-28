@@ -17,11 +17,12 @@ inputs), plus:
 \itemize{
   \item \code{h}: Steepness \code{[n_regions]}
   \item \code{R0}: Unfished recruitment
+  \item \code{curve_SB0}: Unfished spawning biomass of the fitted curve
   \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
     Ricker
   \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
-  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
-    \code{[n_fish_fleets]}
+  \item \code{landings_inputs}: What the yield is made of, for
+    \code{get_equilibrium_landings}
 }}
 }
 \value{
@@ -32,8 +33,8 @@ Computes total equilibrium yield across regions at trial region-specific fishing
 mortality rates, and returns the negative yield, which is minimized to find the
 \eqn{F_{MSY}} values that jointly maximize total yield. Cohorts from each origin region
 are followed through movement, and equilibrium recruitment by origin region is solved
-with Newton steps under the fitted stock-recruitment curve. Yield only includes landings
-from fleets with \code{is_discard_fleet = 0}, while discard fleets still add to total
-mortality.
+with Newton steps under the fitted stock-recruitment curve. Yield is the landed catch of
+every sex at fishery weights, from fleets with \code{is_discard_fleet = 0}, while discard
+fleets still add to total mortality.
 }
 \keyword{internal}

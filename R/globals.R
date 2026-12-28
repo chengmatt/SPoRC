@@ -30,6 +30,7 @@ utils::globalVariables(c(
   "srv_dbnrml_raw", "srv_dbnrml_startbin", "fish_len_comp_sel", "srv_len_comp_sel",
   "fish_sel_devs_additive", "ret_sel_devs_additive", "srv_sel_devs_additive",
   "fish_sel_zero_bins", "ret_sel_zero_bins", "srv_sel_zero_bins",
+  "fish_sel_zero_ages", "srv_sel_zero_ages",
   "fish_sel_mean_std", "ret_sel_mean_std", "srv_sel_mean_std",
   "fish_waa_selected", "srv_waa_selected",
   "sr_R0",
@@ -132,7 +133,9 @@ utils::globalVariables(c(
   "peel", "pop", "Pop", "pop_pool", "preference_formula", "prior_jacobian", "prior_jacobian_rows", "prof_val", "q_block", "R0", "r0_prior",
   "rd", "rec_dd", "rec_lag", "sr_penalty", "sr_R0_spec", "sr_pen_yrs", "ln_sigma_sr_pen", "ln_sr_R0", "SR_pred", "rec_level_pen_center", "rec_level_pen_yrs", "rec_model",
   "rec_region_prop", "rec_region_prop_pars", "rec_region_prop_prior", "rec_region_prop_spec",
-  "rec_seas_prop", "rec_seas_prop_pars", "rec_seas_prop_prior", "RecDevs_pen_center", "RecDevs_model", "RecDevs_rho", "RecDevs_rw_init_sigma", "region",
+  "rec_pop_prop_model", "rec_pop_prop_devs", "ln_sigma_rec_pop_prop", "rec_pop_prop_rho", "map_rec_pop_prop_devs",
+  "rec_pop_prop", "rec_pop_prop_pars", "rec_pop_prop_prior", "use_rec_pop_prop_prior", "rec_seas_prop", "rec_seas_prop_model", "rec_seas_prop_devs", "ln_sigma_rec_seas_prop",
+  "rec_seas_prop_rho", "map_rec_seas_prop_devs", "rec_settle_frac", "rec_seas_prop_pars", "rec_seas_prop_prior", "RecDevs_pen_center", "RecDevs_model", "RecDevs_rho", "RecDevs_rw_init_sigma", "region",
   "Region", "Region_From", "Region_To", "resid", "ret_fixed_sel_pars", "ret_sel",
   "ret_sel_bicubic_binnodes", "ret_sel_bicubic_nselbins", "ret_sel_bicubic_selstyr",
   "ret_sel_bicubic_Wbin", "ret_sel_bicubic_Wyr", "ret_sel_bicubic_yrnodes", "ret_sel_bin_dev_bins",
@@ -145,7 +148,7 @@ utils::globalVariables(c(
   "use_spawning_movement",
   "sigmaR_switch", "SizeAgeTrans", "spawn_seas", "split_index", "SPR_x", "SR_ref_yr",
   "growth_model", "growth_tv_type", "growth_tv_model", "growth_tv_link", "growth_cohort_styr",
-  "growth_A1", "growth_A2", "growth_L0", "growth_L2_asymptote", "growth_len_lower",
+  "growth_A1", "growth_settle_time", "growth_A2", "growth_L0", "growth_L2_asymptote", "growth_len_lower",
   "growth_cv_type", "growth_sd_type", "growth_dist", "growth_plus_group", "growth_par_bounds",
   "growth_pe_pars", "growth_rw_init_sigma", "growth_semipar", "growth_semipar_bins",
   "ln_growth_pars", "ln_growth_devs", "ln_growth_semipar_devs", "map_ln_growth_devs",
@@ -187,5 +190,5 @@ utils::globalVariables(c(
   "proj_n_yrs", "proj_f_opt", "proj_f_input", "proj_f_ref_pt", "proj_b_ref_pt", "proj_hcr_function",
   "proj_hcr_scope", "proj_F_constraint", "proj_catch_input", "proj_n_avg_yrs", "proj_sel_opt", "proj_move_opt",
   "proj_calc_rec_yrs", "proj_refpt_type", "proj_refpt_what", "proj_spr_x", "proj_sex_ratio_f", "proj_is_discard_fleet",
-  "proj_local_bh_msy_newton_steps", "proj_refpt_newton_steps", "proj_refpt_log_f_start", "proj_rec_opt", "proj_naa_opt", "proj_growth_opt"
+  "proj_local_bh_msy_newton_steps", "proj_refpt_newton_steps", "proj_refpt_log_f_start", "proj_rec_opt", "proj_recruitment_opt", "proj_naa_opt", "proj_growth_opt"
 ))

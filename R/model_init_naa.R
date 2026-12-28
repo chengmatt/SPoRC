@@ -60,6 +60,9 @@
 #' @param expm_nsub How the matrix exponential is computed under \code{move_timing = 2}
 #'   (default = \code{0}): \code{0} uses \code{Matrix::expm}, and \eqn{n \ge 1} uses the
 #'   implicit backward Euler form. See \code{\link{mat_exp}}.
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+#'   \code{\link{get_settle_scale}}.
 #'
 #' @return Initial numbers at age \code{[n_pop x n_regions x n_ages x n_sexes]}.
 #'
@@ -89,7 +92,8 @@ Get_Init_NAA <- function(
   Mrate = NULL,
   move_timing = 0,
   expm_nsub = 0,
-  move_steps = NULL
+  move_steps = NULL,
+  rec_settle_frac = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -103,6 +107,16 @@ Get_Init_NAA <- function(
   Init_NAA_next_year = array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
   NAA = array(0, dim = c(n_pop, n_regions, n_ages, n_sexes))
   if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
+
+  # proportion of recruits entering in each season, scaled up to its start when they settle later in it
+  rec_entry = array(0, dim = c(n_pop, n_regions, n_seas, n_sexes))
+  for(p in 1:n_pop) {
+    for(seas in 1:n_seas) {
+      for(s in 1:n_sexes) {
+        rec_entry[p,,seas,s] = rec_seas_prop[p,seas] * get_settle_scale(natmort[p,,seas,1,s], seasdur[seas], rec_settle_frac[p,seas])
+      } # end s loop
+    } # end seas loop
+  } # end p loop
 
   # Iterative Solution
   if(init_age_strc == 0) {
@@ -125,7 +139,7 @@ Get_Init_NAA <- function(
           ))
           tmp_F = tmp_ret_F + tmp_disc_F # total F
           tmp_cumsum_Z = cumsum(natmort_annual[p,r,1:(n_ages - 1),s] + tmp_F)
-          Init_NAA[p,r,,s] = c(R0_r[p,r] * sexratio[p,r,s] * rec_seas_prop[p,1], R0_r[p,r] * sexratio[p,r,s] * rec_seas_prop[p,1] * exp(-tmp_cumsum_Z))
+          Init_NAA[p,r,,s] = c(R0_r[p,r] * sexratio[p,r,s] * rec_entry[p,r,1,s], R0_r[p,r] * sexratio[p,r,s] * rec_entry[p,r,1,s] * exp(-tmp_cumsum_Z))
         } # end s loop
       } # end r loop
     } # end p loop
@@ -182,9 +196,9 @@ Get_Init_NAA <- function(
 
             # recruitment in the first season
             if(seas == 1) {
-              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,1]
+              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_entry[p,,1,s]
             } else {
-              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,seas]) # recruitment not in the first season
+              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_entry[p,,seas,s]) # recruitment not in the first season
             }
 
             # movement stuff
@@ -253,9 +267,9 @@ Get_Init_NAA <- function(
           for(seas in 1:n_seas) {
             # recruitment in the first season
             if(seas == 1) {
-              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,1]
+              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_entry[p,,1,s]
             } else {
-              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,seas]) # recruitment not in the first season
+              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_entry[p,,seas,s]) # recruitment not in the first season
             }
             for(r in 1:n_regions) {
               tmp_ret_F = rowSums(sweep(array(fish_sel[p,r,seas,1:n_ages,s,] * ret_sel[p,r,seas,1:n_ages,s,], dim = c(n_ages, n_fish_fleets)),
@@ -346,9 +360,9 @@ Get_Init_NAA <- function(
 
             # recruitment in the first season
             if(seas == 1) {
-              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,1]
+              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_entry[p,,1,s]
             } else {
-              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,seas]) # recruitment not in the first season
+              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_entry[p,,seas,s]) # recruitment not in the first season
             }
 
             # some movement stuff
@@ -479,9 +493,9 @@ Get_Init_NAA <- function(
           for(seas in 1:n_seas) {
             # recruitment in the first season
             if(seas == 1) {
-              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,1]
+              Init_NAA[p,,1,s] = R0_r[p,] * sexratio[p,,s] * rec_entry[p,,1,s]
             } else {
-              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,seas]) # recruitment not in the first season
+              Init_NAA[p,,1,s] = Init_NAA[p,,1,s] + (R0_r[p,] * sexratio[p,,s] * rec_entry[p,,seas,s]) # recruitment not in the first season
             }
 
             # movement stuff
@@ -569,7 +583,7 @@ Get_Init_NAA <- function(
   for(p in 1:n_pop) {
     # Overwrite first age
     for(s in 1:n_sexes) {
-      NAA[p,,1,s] <- R0_r[p,] * sexratio[p,,s] * rec_seas_prop[p,1]
+      NAA[p,,1,s] <- R0_r[p,] * sexratio[p,,s] * rec_entry[p,,1,s]
     } # end s loop
     # Apply age deviations; sexes mapped to one shared parameter have identical values here
     for(r in 1:n_regions) {

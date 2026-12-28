@@ -94,8 +94,8 @@ by fleet and block.}
 \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
 \item{ret_sel_mean_std}{Whether semi-parametric retention is divided by its mean over all
-years and bins for each fleet (default = \code{"all_years"}), as \code{fish_sel_mean_std} in
-\code{\link{Setup_Mod_Fishsel_and_Q}}.}
+fitted years and bins for each fleet (default = \code{"all_years"}), as
+\code{fish_sel_mean_std} in \code{\link{Setup_Mod_Fishsel_and_Q}}.}
 
 \item{...}{Optional starting values for the retention parameters and deviations.}
 }

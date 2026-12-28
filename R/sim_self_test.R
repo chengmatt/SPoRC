@@ -177,7 +177,7 @@ self_test_priors <- function(data, prior_means, pars, rep) {
   if(prior_means == "off") {
     prior_flags <- c("Use_fish_q_prior", "Use_srv_q_prior", "Use_M_prior", "Use_h_prior", "use_r0_prior",
                      "Use_fish_selex_prior", "Use_srv_selex_prior", "Use_ret_selex_prior", "Use_Movement_Prior",
-                     "use_conv_tag_fishrep_prior", "use_rec_region_prop_prior", "use_rec_seas_prop_prior", "use_stray_rate_prior")
+                     "use_conv_tag_fishrep_prior", "use_rec_region_prop_prior", "use_rec_seas_prop_prior", "use_rec_pop_prop_prior", "use_stray_rate_prior")
     for(flag in intersect(prior_flags, names(data))) {
       data[[flag]][] <- 0
     } # end flag loop
@@ -292,11 +292,18 @@ self_test_priors <- function(data, prior_means, pars, rep) {
     } else {
       seas_read <- seq_len(data$n_seas)
     }
+    base_rec_seas_prop <- remove_rec_seas_prop_devs(rep$rec_seas_prop, pars$rec_seas_prop_devs) # the prior is on the proportions before any deviations
     for(i in seq_len(nrow(data$rec_seas_prop_prior))) {
       p <- data$rec_seas_prop_prior$pop[i]
       alpha <- data$rec_seas_prop_prior$alpha[[i]]
-      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(alpha, rep$rec_seas_prop[p,seas_read], prior_jacobian = prior_jacobian)
+      data$rec_seas_prop_prior$alpha[[i]] <- dirichlet_mode_at(alpha, base_rec_seas_prop[p,seas_read], prior_jacobian = prior_jacobian)
     } # end i loop
+  }
+
+  # recruitment apportionment over populations
+  if(isTRUE(data$use_rec_pop_prop_prior == 1)) {
+    base_rec_pop_prop <- remove_rec_pop_prop_devs(rep$rec_pop_prop, pars$rec_pop_prop_devs) # before any deviations
+    data$rec_pop_prop_prior <- dirichlet_mode_at(data$rec_pop_prop_prior, base_rec_pop_prop, prior_jacobian = prior_jacobian)
   }
 
   # the stray rate and the tag reporting rate, each a mean and sd beta on the rate the penalty reads
@@ -1022,9 +1029,10 @@ simulation_self_test <- function(
   fish_sel_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
   ret_sel_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
 
-  # and its selectivity at length, which length comps selected at length read
-  use_fish_sel_l <- any(data$fish_len_comp_sel == 1)
-  use_ret_sel_l <- use_fish_sel_l && isTRUE(data$ret_selex_type == 1)
+  # and its selectivity at length, which length comps selected at length read. a fishery that selects and retains at
+  # length needs both curves too, since redrawing either one changes the share retained
+  use_ret_sel_l <- isTRUE(data$fish_selex_type == 1) && isTRUE(data$ret_selex_type == 1)
+  use_fish_sel_l <- any(data$fish_len_comp_sel == 1) || use_ret_sel_l
   fish_sel_l_input <- NULL
   ret_sel_l_input <- NULL
   if(use_fish_sel_l) fish_sel_l_input <- array(0, dim = c(n_regions, n_yrs, n_lens, n_sexes, n_fish_fleets, n_sims))
@@ -1372,6 +1380,10 @@ simulation_self_test <- function(
   WAA_fish_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
   WAA_srv_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_srv_fleets, n_sims))
 
+  # weight at age of the discarded fish, where the fit tells them from the landed ones by length
+  use_WAA_disc <- !is.null(rep$WAA_disc)
+  if(use_WAA_disc) sim_list$WAA_disc <- array(0, dim = c(n_pop, n_regions, n_yrs, n_seas, n_ages, n_sexes, n_fish_fleets, n_sims))
+
   # size-age keys per fleet from the growth module, each at its fleet's own timing
   use_SizeAgeTrans_fish <- !is.null(rep$SizeAgeTrans_fish)
   use_SizeAgeTrans_srv <- !is.null(rep$SizeAgeTrans_srv)
@@ -1395,6 +1407,7 @@ simulation_self_test <- function(
     WAA_input[,,,,,,i] <- tmp_WAA[,,fit_yrs,,,]
     WAA_fish_input[,,,,,,,i] <- tmp_WAA_fish[,,fit_yrs,,,,]
     WAA_srv_input[,,,,,,,i] <- tmp_WAA_srv[,,fit_yrs,,,,]
+    if(use_WAA_disc) sim_list$WAA_disc[,,,,,,,i] <- tmp_rep$WAA_disc[,,fit_yrs,,,,]
 
     # size-age keys
     if(use_SizeAgeTrans_fish) SizeAgeTrans_fish_input[,,,,,,,,i] <- tmp_rep$SizeAgeTrans_fish[,,fit_yrs,,,,,]
@@ -1481,18 +1494,81 @@ simulation_self_test <- function(
   # under joint recruitment and the initial ages are drawn fresh from each replicate's penalty, unless a dsem links them
   draw_rec <- sim_type == "joint" && !("rec" %in% data$dsem_declared)
 
-  # each replicate's steepness, sex ratio, recruitment and seasonal recruitment apportionment
+  # each replicate's steepness, sex ratio, stray rate, recruitment and seasonal recruitment apportionment
   h_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
   sexratio_input <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sexes, n_sims))
+  stray_rate_input <- array(0, dim = c(n_pop, n_yrs, n_sims))
   fit_Rec <- array(0, dim = c(n_pop, n_regions, n_yrs, n_sims))
-  rec_seas_prop_input <- array(0, dim = c(n_pop, n_seas, n_sims))
   for(i in 1:n_sims) {
     tmp_rep <- views$reps[[i]] # report for this replicate
     h_input[,,,i] <- tmp_rep$h_trans # same steepness in every year
     sexratio_input[,,,,i] <- tmp_rep$sexratio[,,fit_yrs,]
+    stray_rate_input[,,i] <- tmp_rep$stray_rate[,fit_yrs]
     fit_Rec[,,,i] <- tmp_rep$Rec[,,fit_yrs]
-    rec_seas_prop_input[,,i] <- tmp_rep$rec_seas_prop
   } # end i loop
+
+  # Seasonal proportions of recruitment. A joint self test draws new yearly deviations, so the operating
+  # model gets the proportions without deviations, plus the sd and correlation to draw them with.
+  # Otherwise it gets the fit's proportions as they are, and draws nothing.
+  rec_seas_prop_model <- get_rec_prop_model_name(data$rec_seas_prop_model) # "none", "iid", "rw" or "ar1"
+  draw_rec_seas_prop <- sim_type == "joint" && rec_seas_prop_model != "none"
+  sigma_rec_seas_prop <- rec_seas_prop_rho <- 0
+  rec_seas_prop_devs_input <- NULL
+
+  if(draw_rec_seas_prop) {
+
+    rec_seas_prop_input <- array(0, dim = c(n_pop, n_seas, n_sims))
+    sigma_rec_seas_prop <- array(0, dim = c(n_pop, n_seas - 1, n_sims))
+    rec_seas_prop_rho <- array(0, dim = c(n_pop, n_seas - 1, n_sims))
+    rec_seas_prop_devs_input <- array(0, dim = c(n_pop, n_yrs, n_seas - 1, n_sims))
+
+    for(i in 1:n_sims) {
+      tmp_pars <- views$pars[[i]] # parameters of this replicate
+      sigma_rec_seas_prop[,,i] <- exp(tmp_pars$ln_sigma_rec_seas_prop)
+      if(rec_seas_prop_model == "ar1") rec_seas_prop_rho[,,i] <- rho_trans(tmp_pars$rec_seas_prop_rho)
+      rec_seas_prop_devs_input[,,,i] <- tmp_pars$rec_seas_prop_devs # drawn over, except where fixed
+      rec_seas_prop_input[,,i] <- remove_rec_seas_prop_devs(views$reps[[i]]$rec_seas_prop, tmp_pars$rec_seas_prop_devs) # proportions without the deviations
+    } # end i loop
+
+    sim_list$rec_seas_prop_devs_est <- !is.na(data$map_rec_seas_prop_devs) # only estimated deviations are drawn
+
+  } else {
+
+    prop_dim <- dim(views$reps[[1]]$rec_seas_prop) # [pop, season], or [pop, year, season] when they differ by year
+    rec_seas_prop_input <- array(0, dim = c(prop_dim, n_sims))
+    for(i in 1:n_sims) {
+      if(length(prop_dim) == 3) {
+        rec_seas_prop_input[,,,i] <- views$reps[[i]]$rec_seas_prop
+      } else {
+        rec_seas_prop_input[,,i] <- views$reps[[i]]$rec_seas_prop
+      }
+    } # end i loop
+
+  }
+
+  # Population proportions of recruitment. Their base proportions are already in R0, so only the deviations
+  # are passed. A joint self test draws over them, and any other keeps the fit's.
+  rec_pop_prop_model <- get_rec_prop_model_name(data$rec_pop_prop_model) # "none", "iid", "rw" or "ar1"
+  draw_rec_pop_prop <- sim_type == "joint" && rec_pop_prop_model != "none"
+  sigma_rec_pop_prop <- rec_pop_prop_rho <- 0
+  rec_pop_prop_devs_input <- NULL
+
+  if(rec_pop_prop_model != "none") {
+
+    sigma_rec_pop_prop <- array(0, dim = c(n_pop - 1, n_sims))
+    rec_pop_prop_rho <- array(0, dim = c(n_pop - 1, n_sims))
+    rec_pop_prop_devs_input <- array(0, dim = c(n_pop - 1, n_yrs, n_sims))
+
+    for(i in 1:n_sims) {
+      tmp_pars <- views$pars[[i]] # parameters of this replicate
+      sigma_rec_pop_prop[,i] <- exp(tmp_pars$ln_sigma_rec_pop_prop)
+      if(rec_pop_prop_model == "ar1") rec_pop_prop_rho[,i] <- rho_trans(tmp_pars$rec_pop_prop_rho)
+      rec_pop_prop_devs_input[,,i] <- tmp_pars$rec_pop_prop_devs
+    } # end i loop
+
+    sim_list$rec_pop_prop_devs_est <- !is.na(data$map_rec_pop_prop_devs) # only estimated deviations are drawn
+
+  }
 
   # under conditional recruitment goes in year by year as the fit has it; under joint drawn deviations go on the stock-recruit curve
   Rec_input <- NULL
@@ -1567,9 +1643,18 @@ simulation_self_test <- function(
     Rec_input = Rec_input, # recruitment
     ln_RecDevs_input = ln_RecDevs_input, # recruitment deviations
     ln_InitDevs_input = ln_InitDevs_input, # initial age deviations
-    stray_rate_input = replicate(n_sims, data$stray_rate[,fit_yrs, drop = FALSE]),
+    stray_rate_input = stray_rate_input, # stray rates
     use_spawning_movement = data$use_spawning_movement, # whether the spawning movement applies, as in the fit
     rec_seas_prop_input = rec_seas_prop_input, # seasonal recruitment apportionment
+    rec_seas_prop_model = if(draw_rec_seas_prop) rec_seas_prop_model else "none", # its yearly deviations, when drawn
+    sigma_rec_seas_prop = sigma_rec_seas_prop,
+    rec_seas_prop_rho = rec_seas_prop_rho,
+    rec_seas_prop_devs_input = rec_seas_prop_devs_input,
+    rec_pop_prop_model = if(draw_rec_pop_prop) rec_pop_prop_model else "none", # yearly deviations of the population proportions, when drawn
+    sigma_rec_pop_prop = sigma_rec_pop_prop,
+    rec_pop_prop_rho = rec_pop_prop_rho,
+    rec_pop_prop_devs_input = rec_pop_prop_devs_input,
+    rec_settle_frac = data$rec_settle_frac, # when in the season recruits settle
 
     # Not needed; already specified in Rec_input and ln_InitDevs_input
     recruitment_opt = data$rec_model,

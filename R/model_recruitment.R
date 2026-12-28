@@ -3,6 +3,177 @@
 # Deterministic recruitment, mean or Beverton Holt, apportioned across regions and seasons. Beverton
 # Holt solves unfished spawning biomass per recruit here, stepping through model_transition.R.
 
+#' Scale recruits up to the start of the season they settle in
+#'
+#' Recruits that settle partway through a season enter the numbers at age at its start.
+#' They are scaled up by the natural mortality between the start of the season and
+#' settlement, so natural mortality alone brings them back to the number that settle.
+#'
+#' @param natmort_rec Natural mortality of the first age in the season, rate per year.
+#' @param seasdur Duration of the season, fraction of a year.
+#' @param rec_settle_frac Fraction of the season elapsed at settlement. \code{NULL} is the
+#'   start of the season.
+#'
+#' @return The scalar on the recruits, with the length of \code{natmort_rec}, or \code{1}
+#'   when \code{rec_settle_frac} is \code{NULL}.
+#'
+#' @keywords internal
+get_settle_scale <- function(natmort_rec, seasdur, rec_settle_frac) {
+  if(is.null(rec_settle_frac)) return(1)
+  return(exp(natmort_rec * seasdur * rec_settle_frac))
+} # end function
+
+#' Seasonal proportions of recruitment in every year
+#'
+#' Seasonal proportions in each year, from the proportions by season and their deviations.
+#' Each proportion is multiplied by \eqn{\exp(\epsilon)}, with no deviation for the first
+#' season, and the products are divided by their sum. A season with no recruits stays at zero.
+#'
+#' @param rec_seas_prop Seasonal proportions \code{[n_pop x n_seas]}, or already by year
+#'   \code{[n_pop x n_yrs x n_seas]}.
+#' @param n_yrs Number of years.
+#' @param rec_seas_prop_devs Deviations \code{[n_pop x n_yrs x (n_seas - 1)]}, for seasons
+#'   after the first (default = \code{NULL}, the same proportions in every year).
+#'
+#' @return Seasonal proportions \code{[n_pop x n_yrs x n_seas]}.
+#'
+#' @keywords internal
+get_rec_seas_prop <- function(rec_seas_prop, n_yrs, rec_seas_prop_devs = NULL) {
+
+  "c" <- RTMB::ADoverload("c")
+  "[<-" <- RTMB::ADoverload("[<-")
+
+  if(length(dim(rec_seas_prop)) == 3) return(rec_seas_prop) # already by year
+
+  n_pop <- dim(rec_seas_prop)[1]
+  n_seas <- dim(rec_seas_prop)[2]
+  prop_by_yr <- array(0, dim = c(n_pop, n_yrs, n_seas))
+
+  for(p in 1:n_pop) {
+    for(y in 1:n_yrs) {
+      if(is.null(rec_seas_prop_devs)) {
+        prop_by_yr[p,y,] <- rec_seas_prop[p,]
+      } else {
+        tmp_prop <- rec_seas_prop[p,] * exp(c(0, rec_seas_prop_devs[p,y,]))
+        prop_by_yr[p,y,] <- tmp_prop / sum(tmp_prop)
+      }
+    } # end y loop
+  } # end p loop
+
+  return(prop_by_yr)
+
+} # end function
+
+#' Seasonal proportions of recruitment before their yearly deviations
+#'
+#' Takes the deviations of the first year back out of that year's proportions, which gives
+#' the proportions every year deviates from.
+#'
+#' @param rec_seas_prop Seasonal proportions \code{[n_pop x n_yrs x n_seas]}, or
+#'   \code{[n_pop x n_seas]} when they are the same in every year.
+#' @param rec_seas_prop_devs Deviations \code{[n_pop x n_yrs x (n_seas - 1)]}, or
+#'   \code{NULL} when there are none.
+#'
+#' @return Seasonal proportions \code{[n_pop x n_seas]}.
+#'
+#' @keywords internal
+remove_rec_seas_prop_devs <- function(rec_seas_prop, rec_seas_prop_devs) {
+  if(length(dim(rec_seas_prop)) == 2) return(rec_seas_prop) # the same in every year
+  n_pop <- dim(rec_seas_prop)[1]
+  base_prop <- array(0, dim = c(n_pop, dim(rec_seas_prop)[3]))
+  for(p in 1:n_pop) {
+    tmp_prop <- rec_seas_prop[p,1,] * exp(-c(0, rec_seas_prop_devs[p,1,]))
+    base_prop[p,] <- tmp_prop / sum(tmp_prop)
+  } # end p loop
+  return(base_prop)
+} # end function
+
+#' Seasonal proportions of recruitment averaged over some years
+#'
+#' @param rec_seas_prop Seasonal proportions \code{[n_pop x n_yrs x n_seas]}, or
+#'   \code{[n_pop x n_seas]} when they are the same in every year.
+#' @param yrs Years to average over.
+#'
+#' @return Seasonal proportions \code{[n_pop x n_seas]}.
+#'
+#' @keywords internal
+avg_rec_seas_prop <- function(rec_seas_prop, yrs) {
+  if(length(dim(rec_seas_prop)) == 2) return(rec_seas_prop) # the same in every year
+  prop_dim <- dim(rec_seas_prop)
+  avg_prop <- avg_over_years(rec_seas_prop, 2, yrs)
+  dim(avg_prop) <- prop_dim[c(1, 3)]
+  return(avg_prop)
+} # end function
+
+#' Proportions of the recruits by population in every year
+#'
+#' Population proportions in each year, from the proportions and their deviations. Each
+#' proportion is multiplied by \eqn{\exp(\epsilon)}, with no deviation for the first
+#' population, and the products are divided by their sum.
+#'
+#' @param rec_pop_prop Proportion of the recruits in each population \code{[n_pop]}.
+#' @param rec_pop_prop_devs Deviations \code{[(n_pop - 1) x n_yrs]}, for populations after
+#'   the first.
+#'
+#' @return Population proportions \code{[n_pop x n_yrs]}.
+#'
+#' @keywords internal
+get_rec_pop_prop <- function(rec_pop_prop, rec_pop_prop_devs) {
+
+  "c" <- RTMB::ADoverload("c")
+  "[<-" <- RTMB::ADoverload("[<-")
+
+  n_pop <- length(rec_pop_prop)
+  n_yrs <- dim(rec_pop_prop_devs)[2]
+  prop_by_yr <- array(0, dim = c(n_pop, n_yrs))
+
+  for(y in 1:n_yrs) {
+    tmp_prop <- rec_pop_prop * exp(c(0, rec_pop_prop_devs[,y]))
+    prop_by_yr[,y] <- tmp_prop / sum(tmp_prop)
+  } # end y loop
+
+  return(prop_by_yr)
+
+} # end function
+
+#' Proportions of the recruits by population before their yearly deviations
+#'
+#' Takes the deviations of the first year back out of that year's proportions, which gives
+#' the proportions every year deviates from.
+#'
+#' @param rec_pop_prop Population proportions \code{[n_pop x n_yrs]}, or \code{[n_pop]}
+#'   when they are the same in every year.
+#' @param rec_pop_prop_devs Deviations \code{[(n_pop - 1) x n_yrs]}, or \code{NULL} when
+#'   there are none.
+#'
+#' @return Population proportions \code{[n_pop]}.
+#'
+#' @keywords internal
+remove_rec_pop_prop_devs <- function(rec_pop_prop, rec_pop_prop_devs) {
+  if(length(dim(rec_pop_prop)) != 2) return(rec_pop_prop) # the same in every year
+  tmp_prop <- rec_pop_prop[,1] * exp(-c(0, rec_pop_prop_devs[,1]))
+  return(tmp_prop / sum(tmp_prop))
+} # end function
+
+#' Virgin recruitment split over populations by their mean proportions in some years
+#'
+#' The stock-recruitment curve keeps the proportions without deviations, and this is what
+#' splits its recruits over populations at equilibrium.
+#'
+#' @param R0 Virgin recruitment \code{[n_pop]}.
+#' @param rec_pop_prop Population proportions \code{[n_pop x n_yrs]}, or \code{[n_pop]}
+#'   when they are the same in every year, which returns \code{R0}.
+#' @param yrs Years to average over.
+#'
+#' @return Virgin recruitment \code{[n_pop]}, with the same total.
+#'
+#' @keywords internal
+split_R0_by_pop <- function(R0, rec_pop_prop, yrs) {
+  if(length(dim(rec_pop_prop)) != 2) return(R0) # the same in every year
+  avg_prop <- as.vector(avg_over_years(rec_pop_prop, 2, yrs))
+  return(sum(R0) * avg_prop)
+} # end function
+
 #' Spawning biomass per recruit, by origin and destination region
 #'
 #' Computes the unfished and fished spawning biomass per recruit behind the Beverton-Holt
@@ -48,7 +219,8 @@ Get_SBPR_Table <- function(rec_dd,
                           move_timing = 0,
                           expm_nsub = 0,
                           use_spawning_movement = NULL,
-                          move_steps = NULL) {
+                          move_steps = NULL,
+                          rec_settle_frac = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -59,8 +231,8 @@ Get_SBPR_Table <- function(rec_dd,
   if(is.null(move_steps)) move_steps = list(seas = seq_len(n_seas), len = rep(1, n_seas), Mrate = Mrate) # each season one step
   ks_spawn = which(move_steps$seas == spawn_seas) # the spawning season's steps
 
-  # local density dependence
-  if(rec_dd == 0) {
+  # local density dependence, or several populations on one curve, which are added up in Get_Det_Recruitment
+  if(rec_dd == 0 || n_pop > 1) {
 
     # Calculate unexploited naa per recruit by origin area and destination area
     SB_fished_age = Nspr_fished = SB_age = Nspr = array(0, dim = c(n_pop, n_regions, n_regions, n_ages))
@@ -72,7 +244,8 @@ Get_SBPR_Table <- function(rec_dd,
         for(d in 1:n_regions) {
 
           if(o == d) {
-            Nspr_fished[p,o,d,1] = Nspr[p,o,d,1] = sexratio_f[p,o] * rec_region_prop[p,o] * rec_seas_prop[p,1] # apportion recruits in the first season
+            Nspr_fished[p,o,d,1] = Nspr[p,o,d,1] = sexratio_f[p,o] * rec_region_prop[p,o] * rec_seas_prop[p,1] *
+              get_settle_scale(natmort[p,o,1,1], seasdur[1], rec_settle_frac[p,1]) # apportion recruits in the first season
           } else {
             Nspr_fished[p,o,d,1] = Nspr[p,o,d,1] = 0
           }
@@ -97,8 +270,10 @@ Get_SBPR_Table <- function(rec_dd,
 
             # add in seasonal recruits
             if(seas > 1 && j - 1 == 1) {
-              tmp_unfished[o] = tmp_unfished[o] + rec_seas_prop[p,seas] * sexratio_f[p,o] * rec_region_prop[p,o]
-              tmp_fished[o]   = tmp_fished[o]   + rec_seas_prop[p,seas] * sexratio_f[p,o] * rec_region_prop[p,o]
+              add_rec = rec_seas_prop[p,seas] * sexratio_f[p,o] * rec_region_prop[p,o] *
+                get_settle_scale(natmort[p,o,seas,1], seasdur[seas], rec_settle_frac[p,seas])
+              tmp_unfished[o] = tmp_unfished[o] + add_rec
+              tmp_fished[o]   = tmp_fished[o]   + add_rec
             }
 
             # Movement operators for this age; non-moving ages get an identity transition and a zero generator
@@ -308,15 +483,12 @@ Get_SBPR_Table <- function(rec_dd,
 
   } else { # rec_dd == 1, global density dependence
 
-    # Error out if invalid recruitment density dependent option
-    if(n_pop > 1) stop("Invalid recruitment density-dependence option! When n_pop > 1 rec_dd must be local (0).")
-
     # Setup containers
     SB_fished_age = SB_age = Nspr_fished = Nspr = array(0, dim = c(n_regions, n_ages))
 
     # Initial recruits, 1 recruit globally, split by rec_region_prop and seasonal recruitment
-    Nspr[,1] = rec_region_prop[1,] * sexratio_f[1,] * rec_seas_prop[1,1]
-    Nspr_fished[,1] = rec_region_prop[1,] * sexratio_f[1,] * rec_seas_prop[1,1]
+    Nspr[,1] = rec_region_prop[1,] * sexratio_f[1,] * rec_seas_prop[1,1] * get_settle_scale(natmort[1,,1,1], seasdur[1], rec_settle_frac[1,1])
+    Nspr_fished[,1] = Nspr[,1]
 
     ## Loop through ages
     for(j in 2:(n_ages - 1)) {
@@ -328,8 +500,10 @@ Get_SBPR_Table <- function(rec_dd,
 
         # apportion seasonal recruits
         if(seas > 1 && j - 1 == 1) {
-          tmp_unfished = tmp_unfished + rec_seas_prop[1,seas] * sexratio_f[1,] * rec_region_prop[1,]
-          tmp_fished = tmp_fished + rec_seas_prop[1,seas] * sexratio_f[1,] * rec_region_prop[1,]
+          add_rec = rec_seas_prop[1,seas] * sexratio_f[1,] * rec_region_prop[1,] *
+            get_settle_scale(natmort[1,,seas,1], seasdur[seas], rec_settle_frac[1,seas])
+          tmp_unfished = tmp_unfished + add_rec
+          tmp_fished = tmp_fished + add_rec
         }
 
         ## Movement operators for this age; non-moving ages get an identity transition and a zero generator
@@ -545,6 +719,11 @@ Get_SBPR_Table <- function(rec_dd,
 #'   can build the table once and pass it here.
 #' @param use_spawning_movement Whether \code{sgl_seas_spawning_movement} applies, as in
 #'   \code{\link{spawn_move_on}} (default = \code{NULL}).
+#' @param stray_rate_yrs Stray rate of each year's spawners \code{[n_pop x n_years]}, with the
+#'   years of \code{SSB_vals} (default = \code{NULL}, \code{stray_rate} in every year).
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+#'   \code{\link{get_settle_scale}}.
 #'
 #' @return Recruitment \code{[n_pop x n_regions]}.
 #'
@@ -584,7 +763,9 @@ Get_Det_Recruitment <- function(recruitment_model,
                                 expm_nsub = 0,
                                 sbpr_table = NULL,
                                 use_spawning_movement = NULL,
-                                move_steps = NULL) {
+                                move_steps = NULL,
+                                stray_rate_yrs = NULL,
+                                rec_settle_frac = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -614,11 +795,11 @@ Get_Det_Recruitment <- function(recruitment_model,
       t_spawn = t_spawn, init_F = init_F, dmr = dmr, fish_sel = fish_sel, ret_sel = ret_sel,
       n_seas = n_seas, spawn_seas = spawn_seas, seasdur = seasdur, sexratio_f = sexratio_f,
       Mrate = Mrate, move_timing = move_timing, expm_nsub = expm_nsub, use_spawning_movement = use_spawning_movement,
-      move_steps = move_steps
+      move_steps = move_steps, rec_settle_frac = rec_settle_frac
     )
 
     # Recover S0/SF (equilibrium spawning biomass per recruit) by scaling the table by R0
-    if(rec_dd == 0) {
+    if(rec_dd == 0 || n_pop > 1) {
       for(p in 1:n_pop) {
         S0[p,] = sbpr_table$phi0[p,] * R0[p] # unfished
         SF[p,] = sbpr_table$phiF[p,] * R0[p] # fished
@@ -658,8 +839,8 @@ Get_Det_Recruitment <- function(recruitment_model,
       } # end r loop
     }
 
-    # Local Density Dependence w/ more than 1 population (using h[p,p] since a given population has the same steepness)
-    if(rec_dd == 0 && n_pop > 1) {
+    # More than 1 population, each on its own curve or all on one (using h[p,p] since a given population has the same steepness)
+    if(n_pop > 1) {
 
       # count number of populations in a given region
       n_pop_in_region = array(0, dim = n_regions)
@@ -670,6 +851,9 @@ Get_Det_Recruitment <- function(recruitment_model,
       effective_SSB = array(0, dim = n_pop)
       effective_S0  = array(0, dim = n_pop)
 
+      # stray rate of the year these fish spawned
+      stray_rate_y = if(y <= rec_lag || is.null(stray_rate_yrs)) stray_rate else stray_rate_yrs[,y - rec_lag]
+
       for(p2 in 1:n_pop) {
         for(p in 1:n_pop) {
           if(p == p2) {
@@ -679,11 +863,17 @@ Get_Det_Recruitment <- function(recruitment_model,
           } else {
             n_receivers = n_pop_in_region[natal_region[p2]] # get number of populations in a givenr egion
             # cross-population contribution scaled by stray_rate. SSB[p, natal_region[p2]] already reflects skip spawning, and stray_rate[p] sets what fraction contributes here
-            effective_SSB[p2] = effective_SSB[p2] + (stray_rate[p] / n_receivers) * SSB[p, natal_region[p2]]
+            effective_SSB[p2] = effective_SSB[p2] + (stray_rate_y[p] / n_receivers) * SSB[p, natal_region[p2]]
             effective_S0[p2]  = effective_S0[p2]  + (stray_rate[p] / n_receivers) * S0[p, natal_region[p2]]
           }
         } # end p loop
       } # end p2 loop
+
+      # one curve reads the spawning biomass of every population and region, and R0 has each population's proportion of it
+      if(rec_dd == 1) {
+        effective_SSB[] = sum(SSB)
+        effective_S0[] = sum(S0)
+      }
 
       for(p in 1:n_pop) {
         if(recruitment_model == 1) rec[p,] = (4 * h[p, natal_region[p]] * R0[p] * effective_SSB[p]) /

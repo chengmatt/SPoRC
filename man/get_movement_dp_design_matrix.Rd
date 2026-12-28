@@ -8,7 +8,9 @@ get_movement_dp_design_matrix(data, preference_formula, diffusion_formula)
 }
 \arguments{
 \item{data}{A \code{data.frame} of the CTMC covariates, including every variable in
-\code{diffusion_formula} and \code{preference_formula}.}
+\code{diffusion_formula} and \code{preference_formula}. When it has rows for projected
+years, \code{model_year} is each row's own year and \code{years} is at most the last
+fitted year.}
 
 \item{preference_formula}{Formula for the linear predictor of movement preference
 (taxis).}

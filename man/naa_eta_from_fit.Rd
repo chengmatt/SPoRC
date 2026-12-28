@@ -14,7 +14,7 @@ n_sexes]}.}
 \code{ln_NAA}.}
 
 \item{data}{Data list from the fitted model, read for \code{naa_re_yrs},
-\code{naa_re_seas} and \code{naa_re_ages}.}
+\code{naa_re_seas}, \code{naa_re_ages} and \code{naa_re_where}.}
 
 \item{n_yrs}{Number of leading years to read.}
 }

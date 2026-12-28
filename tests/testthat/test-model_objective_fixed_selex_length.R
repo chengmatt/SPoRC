@@ -102,8 +102,12 @@ test_that("fixed length based selectivity maps onto ages through the size-age tr
     expect_equal(as.vector(model$rep$fish_sel[1, 1, y, 1, , 1, 1]),
                  as.vector(model$rep$fish_sel_l[1, y, , 1, 1] %*% size_age[1, 1, y, 1, , , 1]),
                  tolerance = 1e-10, info = paste("fishery, year", y))
+    # retention is averaged over the lengths the fishery takes, the share retained of the fish selected at each age
+    taken_l <- as.vector(model$rep$fish_sel_l[1, y, , 1, 1])
+    kept_l <- as.vector(model$rep$ret_sel_l[1, y, , 1, 1])
+    size_age_y <- size_age[1, 1, y, 1, , , 1]
     expect_equal(as.vector(model$rep$ret_sel[1, 1, y, 1, , 1, 1]),
-                 as.vector(model$rep$ret_sel_l[1, y, , 1, 1] %*% size_age[1, 1, y, 1, , , 1]),
+                 as.vector((taken_l * kept_l) %*% size_age_y) / as.vector(taken_l %*% size_age_y),
                  tolerance = 1e-10, info = paste("retention, year", y))
     expect_equal(as.vector(model$rep$srv_sel[1, 1, y, 1, , 1, 1]),
                  as.vector(model$rep$srv_sel_l[1, y, , 1, 1] %*% size_age[1, 1, y, 1, , , 1]),

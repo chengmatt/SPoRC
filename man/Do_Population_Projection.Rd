@@ -59,7 +59,11 @@ Do_Population_Projection(
   rec_devs = NULL,
   naa_devs = NULL,
   F_constraint = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  F_split = NULL,
+  cohort_growth = NULL,
+  rec_dd = srr_opt$rec_dd,
+  rec_settle_frac = NULL
 )
 }
 \arguments{
@@ -96,7 +100,7 @@ as \code{terminal_NAA}.}
 
 \item{terminal_F}{Fishing mortality in the terminal assessment year
 \code{[n_regions x n_seas x n_fish_fleets]}. Sets F in projection year 1, and the split of
-F across seasons and fleets in later years.}
+F across seasons and fleets in later years unless \code{F_split} is given.}
 
 \item{dmr}{Discard mortality rate \code{[n_regions x n_seas x n_fish_fleets]}
 (default = \code{0}, which with \code{ret_sel = 1} means no discarding).}
@@ -184,8 +188,8 @@ Options:
     \code{proj_Catch}), unlike \code{f_ref_pt}
   \item Targets are totals over populations and fleets (and seasons, for annual
     targets). F is split across fleets (and seasons, for annual targets) as in
-    \code{terminal_F}, so fleet-specific targets are not supported, and a seasonal
-    target in a season with no F in \code{terminal_F} is an error
+    \code{terminal_F} (or \code{F_split}), so fleet-specific targets are not supported,
+    and a target in a region (or season, for seasonal targets) with no F there is an error
   \item A year set to \code{NA} uses \code{catch_fallback_opt}, while a target of
     \code{0} sets F to 0. A year must be all targets or all \code{NA} across regions
     and seasons
@@ -219,6 +223,8 @@ this bound, with a warning naming the regions.}
 to \code{\link{Get_Det_Recruitment}}. It should hold:
 \itemize{
   \item \code{rec_dd}: Recruitment density dependence (\code{0} local, \code{1} global)
+  \item \code{rec_seas_prop}: Seasonal proportions behind unfished spawning biomass
+    \code{[n_pop x n_seas]} (optional, the projection's own when not given)
   \item \code{rec_lag}: \code{1} uses the prior year's spawning biomass, while \code{0}
     uses the same year's once \code{spawn_seas} is reached (so \code{rec_seas_prop}
     must be zero before \code{spawn_seas})
@@ -236,6 +242,8 @@ to \code{\link{Get_Det_Recruitment}}. It should hold:
   \item \code{move_steps}, when seasons are split into steps (see \code{move_steps}
     below)
   \item \code{stray_rate} \code{[n_pop]} and \code{sex_ratio_f} \code{[n_pop x n_regions]}
+  \item \code{stray_rate_yrs} \code{[n_pop x n_yrs]}: Stray rate in the assessment's years,
+    for recruits spawned before the projection (the first projection year's if left out)
   \item \code{init_F} and \code{dmr} \code{[n_regions x n_seas x n_fish_fleets]}
   \item \code{fish_sel} and \code{ret_sel} \code{[n_pop x n_regions x n_seas x n_ages x
     n_fish_fleets]}
@@ -255,7 +263,8 @@ a warning and it is used as \code{srr_opt}, while supplying both is an error.}
 
 \item{rec_seas_prop}{Proportion of annual recruitment entering in each season
 \code{[n_pop x n_seas]}, summing to 1 for each population (default = equal across
-seasons).}
+seasons). Under a stock-recruitment curve, unfished spawning biomass uses
+\code{srr_opt$rec_seas_prop} instead when that is given.}
 
 \item{Mrate}{Instantaneous movement rates, dimensioned as \code{Movement}
 (default = \code{NULL}). Only used when \code{move_timing} is \code{1} or \code{2}.}
@@ -284,7 +293,9 @@ used.}
 \code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}
 (default = \code{NULL}, none), applied where a state-space model applies its process
 error (and to unfished numbers as well). Year 1 values are not used. For a fit with
-\code{n_proj_yrs_devs}, \code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1}.}
+\code{n_proj_yrs_devs}, \code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1},
+without the lognormal correction that \code{\link{Setup_Mod_Projection}} and
+\code{\link{get_key_quants}} add under \code{bias_correct_pe = "all"}.}
 
 \item{F_constraint}{Constraint on the F from the rule or input (default = \code{NULL}),
 given as a function \code{(F, state)} that returns the annual F by region, or a list of
@@ -311,6 +322,24 @@ A user-written constraint should make its comparisons through \code{\link{ad_val
 its rates (\code{Mrate}, as in a fit's \code{rep$Mrate_step} over the projection years, laid
 out like \code{Mrate} with the steps in place of the seasons). Each season then moves
 through its steps in order, as in the fit; \code{Mrate} is still needed.}
+
+\item{F_split}{Share of each region's F by season and fleet
+\code{[n_regions x n_seas x n_fish_fleets]}, summing to 1 in each region
+(default = \code{NULL}, the split in \code{terminal_F}). Needed to fish a region that was
+not fished in the terminal year.}
+
+\item{cohort_growth}{Growth followed by cohort (default = \code{NULL}, none), which
+replaces \code{WAA} and \code{WAA_fish} (and selectivity by length) year by year, since
+the plus group's length depends on the projected numbers at age. Filled in by
+\code{\link{Setup_Mod_Projection}} and \code{\link{get_key_quants}}.}
+
+\item{rec_dd}{Recruitment density dependence, as stored by \code{\link{Setup_Mod_Rec}}
+(default = \code{srr_opt$rec_dd}). With \code{n_pop > 1}, \code{1} puts every
+population on one stock-recruitment curve, so effective spawning biomass is their total.}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season), as in
+\code{\link{Setup_Mod_Rec}}.}
 }
 \value{
 A named list of projected quantities, where year 1 is the terminal assessment year

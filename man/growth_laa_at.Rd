@@ -19,7 +19,8 @@ growth_laa_at(
   cv_ref,
   a_prop,
   len_devs = NULL,
-  growth_L2_asymptote = 0
+  growth_L2_asymptote = 0,
+  settle_time = 0
 )
 }
 \arguments{
@@ -51,6 +52,8 @@ cohort growth.}
 
 \item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
 \code{\link{get_laa_curve}}.}
+
+\item{settle_time}{As in \code{\link{growth_start_state}} (default = \code{0}).}
 }
 \value{
 A list with \code{L}, \code{sd}, \code{cv} and \code{Linf}.

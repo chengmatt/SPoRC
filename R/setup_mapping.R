@@ -1588,6 +1588,9 @@ do_sel_pe_pars_mapping <- function(input_list, pe_pars_spec, corr_opt_semipar, b
         if(unique(input_list$data[[sel_model_field]][r,,f]) == 4) max_sel_pars <- 6 # double normal
         if(unique(input_list$data[[sel_model_field]][r,,f]) %in% c(5,9,10)) max_sel_pars <- bins # non-parametric selectivity
         if(unique(input_list$data[[sel_model_field]][r,,f]) %in% c(6,7)) max_sel_pars <- 3 # logistic selectivity w/ asmyptote
+        if(any(input_list$data[[sel_model_field]][r,,f] == 8)) {
+          stop("Selectivity for ", fleet_label, " ", f, " is a spline, which does not take deviations. Use 'none_Fleet_", f, "' in ", cont_tv_field, ", and more year nodes if its selectivity should change over years.")
+        }
 
         # for a non-parametric fleet the sigmas sit on bins, so sharing bins leaves one deviation series
         # and one sigma per group, and the rest are never used
@@ -1937,6 +1940,9 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
             for(sel_form in unique(input_list$data[[sel_model_field]][r,,f])) {
               max_sel_pars <- max(max_sel_pars, sel_dev_slot_count(sel_form))
             } # end sel_form loop
+            if(input_list$data[[cont_tv_field]][r,f] %in% c(1,2) && max_sel_pars > bins) {
+              stop("Deviations on ", max_sel_pars, " selectivity parameters need at least that many bins, but there are ", bins, ".")
+            }
 
             # If iid or random walk time-variation for this fleet
             if(input_list$data[[cont_tv_field]][r,f] %in% c(1,2)) {
@@ -2103,6 +2109,12 @@ do_sel_devs_mapping <- function(input_list, sel_devs_spec, sel_devs_shared_bins,
       collect_message(prefix, "sel deviations for ", fleet_label, " ", f, " start in year two, so the fixed selectivity parameters hold year one")
     } # end f loop
   }
+
+  # nothing informs a projected deviation that no fleet's penalty reaches, so it stays at zero
+  proj_yrs <- length(input_list$data$years) + seq_len(input_list$data$n_proj_yrs_devs)
+  is_penalized <- input_list$data[[paste0(prefix, "sel_pe_wt")]] != 0
+  no_information <- slice.index(map_sel_devs, 2) %in% proj_yrs & !map_sel_devs %in% map_sel_devs[,,,,is_penalized]
+  map_sel_devs[no_information] <- NA
 
   # input into mapping list
   input_list$map[[par_name]] <- factor(map_sel_devs)
@@ -2289,6 +2301,12 @@ get_prior_jacobian_rows <- function(data, parameters, mapping) {
       jacobian_rows$rec_seas_prop[[i]] <- first_row[i] * as.numeric(!is.na(prop_par_num[[i]]))
     } # end i loop
 
+  }
+
+  # recruitment apportionment over populations, the first population's logit at zero
+  if(isTRUE(data$use_rec_pop_prop_prior == 1)) {
+    rec_pop_par_num <- get_par_map_numbers(parameters$rec_pop_prop_pars, mapping$rec_pop_prop_pars) # population (less the first)
+    jacobian_rows$rec_pop_prop <- c(0, as.numeric(!is.na(rec_pop_par_num)))
   }
 
   return(jacobian_rows)

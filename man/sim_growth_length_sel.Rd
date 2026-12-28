@@ -14,8 +14,9 @@ sim_growth_length_sel(data, rep, n_sim_yrs)
 \item{n_sim_yrs}{Number of years in the operating model.}
 }
 \value{
-List with the three selectivity type indicators, the selected weight indicators
-  and the fishery, retention and survey selectivity at length.
+List with the three selectivity type indicators, the selected weight indicators,
+  the ages the fishery and survey do not select (\code{NULL} for none) and the fishery,
+  retention and survey selectivity at length.
 }
 \description{
 Gets the reported selectivity at length, extended to the operating model's years, and

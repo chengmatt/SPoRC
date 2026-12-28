@@ -97,6 +97,24 @@ test_that("a two-region toy with movement deviations peels and fits with the pro
 
 })
 
+test_that("a peel with autocorrelated movement deviations keeps the movement of its years", {
+
+  dims2 <- list(n_regions = 2, n_sexes = 1, n_fish_fleets = 1, n_seas = 1, n_yrs = 10, n_ages = 5)
+  il <- suppressWarnings(suppressMessages(with_devs(sweep_input)(dims = dims2, move = list(use_fixed_movement = 0, Fixed_Movement = NA, move_year_re = "ar1"))))
+  set.seed(1)
+  il$par$move_devs[] <- ifelse(is.na(il$map$move_devs), 0, stats::rnorm(length(il$par$move_devs), mean = 0, sd = 0.3))
+  whole <- suppressWarnings(evaluate_input(il))$rep
+
+  for(j in 1:2) {
+    out <- truncate_yr(j = j, data = il$data, parameters = il$par, mapping = il$map)
+    peeled <- suppressWarnings(fit_model(out$retro_data, out$retro_parameters, out$retro_mapping, do_optim = FALSE, silent = TRUE))$rep
+    kept_yrs <- 1:(dims2$n_yrs - j)
+    expect_true(is.finite(peeled$jnLL))
+    expect_equal(as.vector(peeled$Movement[,,,kept_yrs,,,]), as.vector(whole$Movement[,,,kept_yrs,,,]), tolerance = 1e-12, info = paste("peel", j))
+  } # end j loop
+
+})
+
 test_that("the Pacific cod bridge with growth deviations peels and its objective evaluates with the projection on", {
 
   il <- suppressWarnings(seed_ebs_pcod_mle(suppressMessages(with_devs(build_ebs_pcod_input)(sgl_rg_ebs_pcod_data)), sgl_rg_ebs_pcod_data))

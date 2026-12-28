@@ -583,7 +583,8 @@ run_internal_caal_osa <- function(model, data, comp_source, bins, bin_label,
 #'
 #' Helper function used within \code{\link{get_osa}} when \code{tag = TRUE} and a fitted
 #' \code{model} is supplied. Requires \code{do_internal_conv_tag_osa = TRUE} in
-#' \code{\link{Setup_Mod_Dim}}.
+#' \code{\link{Setup_Mod_Dim}}. A cell with no recaptures where the predicted recaptures are
+#' exactly zero has no residual (see \code{\link{pack_tag_osa}}).
 #'
 #' @param model Fitted model from \code{\link{fit_model}}.
 #' @param data Data list used to build \code{model}.
@@ -606,12 +607,15 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
 
   family <- tag_fam_of(data$conv_fish_tag_like)
 
+  # predicted recaptures at the estimates, which say which cells are packed
+  pred_recap <- model$report(model$env$last.par.best)$pred_conv_tag_fish_recap
+
   # pack the recaptures as the objective does, for the labels of each one
   packed <- pack_tag_osa(
     family = family,
     like_type = data$conv_fish_tag_like,
     obs_recap = data$obs_conv_tag_fish_recap,
-    pred_recap = data$obs_conv_tag_fish_recap,
+    pred_recap = pred_recap,
     tagged_fish = data$conv_tagged_fish,
     conv_tag_release_indicator = data$conv_tag_release_indicator,
     conv_tag_max_liberty = data$conv_tag_max_liberty,
@@ -649,6 +653,11 @@ run_internal_tag_osa <- function(model, data, osa_method = NULL, parallel = FALS
   # a recovery composition per release cohort, recovery year and recovery season. counts have no total, so
   # their range stays at the largest count
   tracked_obs <- model$env$obs[[tracked_name]]
+  if(length(tracked_obs) != length(packed$vec)) {
+    stop("The model was built with ", length(tracked_obs), " tag recapture cells and ", length(packed$vec), " are packed from `data` at the ",
+         "estimates. Either `data` is not the data the model was built with, or the cells predicted as zero differ from when the ",
+         "model was built, in which case fit the model again starting from the estimates.")
+  }
   tag_group <- paste(packed$labels$tc, packed$labels$ry, packed$labels$rseas)
   tag_support <- if(family == "comp") osa_count_support(tracked_obs, tag_group) else 0:max(tracked_obs)
   if(method == "cdf") tag_support <- NULL

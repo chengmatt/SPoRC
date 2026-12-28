@@ -89,6 +89,7 @@ lockstep_diffs <- function(run) {
   # population state and the numbers behind every composition
   out["NAA"] <- lockstep_rel(om$NAA[,,yrs,,,,1], rep$NAA[,,yrs,,,])
   out["SSB"] <- lockstep_rel(om$SSB[,,yrs,1], rep$SSB[,,yrs])
+  out["eff_SSB"] <- lockstep_rel(om$eff_SSB[,yrs,1], rep$eff_SSB[,yrs])
   out["Rec"] <- lockstep_rel(om$Rec[,,yrs,1], rep$Rec[,,yrs])
   out["Fmort"] <- lockstep_rel(om$Fmort[,yrs,,,1], rep$Fmort[,yrs,,])
   out["tot_FAA"] <- lockstep_rel(om$tot_FAA[,,yrs,,,,,1], rep$tot_FAA[,,yrs,,,,])
@@ -130,7 +131,9 @@ lockstep_diffs <- function(run) {
     } # end pop_source loop
   } # end data_name loop
 
-  # discards, through the estimation model's fraction when the units are one
+  # discards, through the estimation model's fraction when the units are one, at the weights it reports or was given
+  waa_fish <- if(is.null(rep$WAA_fish)) data$WAA_fish else rep$WAA_fish
+  waa_disc <- if(is.null(rep$WAA_disc)) waa_fish else rep$WAA_disc
   for(pop_source in c(FALSE, TRUE)) {
     name <- if(pop_source) "Discard_pop" else "Discard"
     use <- data[[paste0("Use", name)]]
@@ -145,10 +148,10 @@ lockstep_diffs <- function(run) {
       seasons <- if(seas_agg[f] == 1) seq_len(n_seas) else cell[length(cell) - 1]
       if(pop_source) {
         truth[i] <- om$TrueDiscard_pop[cell[1], cell[2], cell[3], cell[4], f, 1]
-        pred[i] <- get_discard_pred(rep$PredDiscard, rep$CAA, rep$DAA, rep$dmr, data$WAA_fish, data$discard_units[f], cell[1], cell[2], cell[3], seasons, f)
+        pred[i] <- get_discard_pred(rep$PredDiscard, rep$CAA, rep$DAA, rep$dmr, waa_fish, data$discard_units[f], cell[1], cell[2], cell[3], seasons, f, WAA_disc = waa_disc)
       } else {
         truth[i] <- om$TrueDiscard[cell[1], cell[2], cell[3], f, 1]
-        pred[i] <- get_discard_pred(rep$PredDiscard, rep$CAA, rep$DAA, rep$dmr, data$WAA_fish, data$discard_units[f], pop_seq, cell[1], cell[2], seasons, f)
+        pred[i] <- get_discard_pred(rep$PredDiscard, rep$CAA, rep$DAA, rep$dmr, waa_fish, data$discard_units[f], pop_seq, cell[1], cell[2], seasons, f, WAA_disc = waa_disc)
       }
     } # end i loop
     out[name] <- lockstep_rel(truth, pred)

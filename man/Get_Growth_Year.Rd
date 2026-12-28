@@ -34,7 +34,8 @@ Get_Growth_Year(
   n_sexes,
   t_srv,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 )
 }
 \arguments{
@@ -62,6 +63,9 @@ starts filled.}
 
 \item{growth_semipar}{Process error structure of those deviations, as in
 \code{\link{Get_Growth}} (default = \code{0}, none).}
+
+\item{growth_settle_time}{As in \code{\link{Get_Growth}} (default = \code{NULL}, all
+zero).}
 }
 \value{
 The \code{growth} list with year \code{y} filled and, when a year follows,

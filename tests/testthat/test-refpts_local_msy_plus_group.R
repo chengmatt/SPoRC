@@ -47,7 +47,7 @@ plus_group_data <- function(n_ages, move_timing, spawn_seas) {
   rec_seas_prop <- matrix(0, nrow = n_pop, ncol = n_seas)
   rec_seas_prop[,spawn_seas] <- 1
 
-  list(rec_model = 1, t_spawn = 0.3, n_seas = n_seas, seasdur = seasdur, spawn_seas = spawn_seas,
+  data_list <- list(rec_model = 1, t_spawn = 0.3, n_seas = n_seas, seasdur = seasdur, spawn_seas = spawn_seas,
        n_pop = n_pop, n_ages = n_ages, n_regions = n_regions,
        F_fract_flt = array(c(0.6, 0.5, 0.4, 0.5), dim = c(n_regions, n_seas, 1)), # share of the annual F by season
        dmr = array(0, dim = c(n_regions, n_seas, 1)), fish_sel = fish_sel, ret_sel = array(1, dim = dim(fish_sel)),
@@ -57,6 +57,7 @@ plus_group_data <- function(n_ages, move_timing, spawn_seas) {
        h = matrix(c(0.7, 0.8), nrow = 2, ncol = 2), R0 = c(1e6, 6e5), stray_rate = c(0.1, 0.2), newton_steps = 6,
        natal_region = c(1, 2), n_pop_in_region = c(1, 1),
        sgl_seas_spawning_movement = array(rep(diag(2), each = n_pop), dim = c(n_pop, n_regions, n_regions, n_ages)))
+  with_landings_inputs(data_list)
 }
 
 # Tests ----------------------------------------------------------------------

@@ -442,3 +442,182 @@ test_that("a fit without the state conditions to an operating model without it",
   run_annual_cycle(y = 1, sim = 1, sim_env = sim_env)
   expect_equal(max(abs(sim_env$naa_eta_all)), 0)
 })
+
+# Against the fit --------------------------------------------------------------
+
+# a closed loop run over the fitted years and two more, from a model that mixes two regions
+loop_from_input <- function(input_list) {
+  fit <- suppressWarnings(suppressMessages(evaluate_input(input_list)))
+  sim_list <- suppressWarnings(suppressMessages(condition_closed_loop_simulations(
+    closed_loop_yrs = 2,
+    n_sims = 1,
+    data = fit$data,
+    parameters = fit$parameters,
+    mapping = fit$mapping,
+    sd_rep = list(par.fixed = fit$par, par.random = NULL),
+    rep = fit$rep,
+    random = NULL
+  )))
+  sim_env <- suppressMessages(Setup_sim_env(sim_list))
+  for(y in 1:sim_list$n_yrs) run_annual_cycle(y, 1, sim_env)
+  list(fit = fit, sim_env = sim_env)
+}
+
+test_that("a closed loop of two populations strays at the fitted rates", {
+
+  # rates that change by year, for fish that spawn where they are
+  n_yrs <- 6
+  input_list <- suppressMessages(sweep_input(
+    dims = list(n_regions = 2, n_pop = 2, natal_region = c(1, 2), n_yrs = n_yrs, n_fish_fleets = 1, n_sexes = 1),
+    rec = list(rec_model = "bh_rec", rec_dd = "local", h_spec = "fix", use_spawning_movement = 0, fixed_stray_rate = outer(c(0.05, 0.1), 1:n_yrs)),
+    move = list(use_fixed_movement = 0, Fixed_Movement = NA)
+  ))
+  input_list$par$steepness_h[] <- stats::qlogis(0.6)
+  loop <- loop_from_input(input_list)
+
+  # the last fitted year's rate stays past the fit
+  expect_equal(loop$sim_env$stray_rate[,1:n_yrs,1], loop$fit$rep$stray_rate)
+  expect_equal(loop$sim_env$stray_rate[,n_yrs + 1:2,1], loop$fit$rep$stray_rate[,c(n_yrs, n_yrs)])
+  for(quantity in c("SSB", "Rec")) expect_equal(loop$sim_env[[quantity]][,,1:n_yrs,1], loop$fit$rep[[quantity]], tolerance = 1e-10, info = quantity)
+  expect_equal(loop$sim_env$eff_SSB[,1:n_yrs,1], loop$fit$rep$eff_SSB, tolerance = 1e-10)
+
+})
+
+test_that("a closed loop's reference points at the last fitted year are the fit's", {
+
+  # the operating model is the fit there, so its true values and the fit give the same reference points
+  n_yrs <- 6
+  cases <- list(c("mean_rec", "local"), c("bh_rec", "local"), c("ricker_rec", "local"), c("bh_rec", "global"))
+  for(case in cases) {
+    rec_model <- case[1]
+    rec_dd <- case[2]
+    has_curve <- rec_model != "mean_rec"
+    input_list <- suppressMessages(sweep_input(
+      dims = list(n_regions = 2, n_yrs = n_yrs, n_fish_fleets = 1),
+      rec = list(rec_model = rec_model, rec_dd = rec_dd, h_spec = if(has_curve) "fix" else NULL, RecDevs_spec = if(rec_dd == "global") "est_shared_r" else NULL, SR_ref_yr = 3),
+      move = list(use_fixed_movement = 0, Fixed_Movement = NA)
+    ))
+    if(has_curve) input_list$par$steepness_h[] <- stats::qlogis(c(0.6, 0.4)) # by region
+    for(y in 1:n_yrs) input_list$data$WAA[,,y,,,] <- input_list$data$WAA[,,y,,,] * (1 + y / n_yrs) # fish get heavier, and the curve is year 3's
+    loop <- loop_from_input(input_list)
+
+    for(what in c("independent_SPR", "global_SPR", if(has_curve) c("independent_MSY", "global_MSY", "local_MSY"))) {
+      from_fit <- suppressWarnings(Get_Reference_Points(
+        data = loop$fit$data,
+        rep = loop$fit$rep,
+        SPR_x = 0.4,
+        sex_ratio_f = array(loop$fit$rep$sexratio[,,n_yrs,1], dim = c(1, 2)),
+        type = "multi_region",
+        what = what
+      ))
+      for(use_true_values in c(TRUE, FALSE)) {
+        in_loop <- suppressWarnings(get_closed_loop_reference_points(
+          use_true_values = use_true_values,
+          sim_env = loop$sim_env,
+          asmt_data = loop$fit$data,
+          asmt_rep = loop$fit$rep,
+          y = n_yrs,
+          sim = 1,
+          reference_points_opt = list(n_avg_yrs = 1, SPR_x = 0.4, type = "multi_region", what = what),
+          n_proj_yrs = 1
+        ))
+        info <- paste(rec_model, rec_dd, what, "from true values:", use_true_values)
+        expect_equal(as.vector(in_loop$f_ref_pt[,1]), as.vector(from_fit$f_ref_pt), tolerance = 1e-6, info = info)
+        expect_equal(as.vector(in_loop$b_ref_pt[,,1]), as.vector(from_fit$b_ref_pt), tolerance = 1e-6, info = info)
+      } # end use_true_values loop
+    } # end what loop
+  } # end case loop
+
+})
+
+test_that("recruitment past the fit is shared and centered as in the fit", {
+
+  # one level per year over the regions, one level per region and year, and a penalty on the deviations' own mean
+  sigma <- 0.5
+  forms <- list(
+    shared = list(RecDevs_spec = "est_shared_r"),
+    by_region = list(),
+    own_mean = list(RecDevs_pen_center = "own_mean")
+  )
+  for(name in names(forms)) {
+    input_list <- suppressMessages(sweep_input(dims = list(n_regions = 3, n_yrs = 6, n_sexes = 1), rec = forms[[name]]))
+    input_list$par$ln_sigmaR[] <- log(sigma)
+    set.seed(2)
+    by_year <- stats::rnorm(n = 6, mean = 0.4, sd = sigma)
+    for(r in 1:3) input_list$par$ln_RecDevs[1,r,1:6] <- by_year + if(name == "shared") 0 else 0.3 * r
+    sim_env <- loop_from_input(input_list)$sim_env
+    devs <- sim_env$ln_RecDevs[1,,7:8,1]
+    draws <- sim_env$rec_devs_z[1,,7:8,1]
+    if(name == "shared") for(r in 1:3) draws[r,] <- sim_env$rec_devs_z[1,1,7:8,1]
+    center <- if(name == "own_mean") mean(by_year) + 0.3 * 1:3 else rep(-sigma^2 / 2, 3)
+    expect_equal(devs, center + sigma * draws, tolerance = 1e-10, info = name)
+  } # end name loop
+
+})
+
+test_that("a closed region leaves the samples of the other regions alone", {
+
+  # one region is closed past the fit, and sample sizes there follow fishing mortality
+  input_list <- suppressMessages(sweep_input(dims = list(n_regions = 2, n_yrs = 6, n_sexes = 1, n_fish_fleets = 2)))
+  fit <- suppressWarnings(suppressMessages(evaluate_input(input_list)))
+  sim_list <- suppressWarnings(suppressMessages(condition_closed_loop_simulations(
+    closed_loop_yrs = 2,
+    n_sims = 1,
+    data = fit$data,
+    parameters = fit$parameters,
+    mapping = fit$mapping,
+    sd_rep = list(par.fixed = fit$par, par.random = NULL),
+    rep = fit$rep,
+    random = NULL,
+    ISS_FishAgeComps_fill = "F_pattern"
+  )))
+  run_closed <- function(closed) {
+    sim_env <- suppressMessages(Setup_sim_env(sim_list))
+    sim_env$Fmort[,7:8,,,] <- 0.1
+    sim_env$Fmort[closed,7:8,,,] <- 0
+    for(y in 1:8) run_annual_cycle(y, 1, sim_env)
+    return(sim_env)
+  }
+  by_year <- run_closed(1)$ISS_FishAgeComps[2,,1,1,,1] # the same in every fitted year, for both fleets
+  expect_true(all(by_year[1:6,] > 0))
+  expect_equal(by_year[7:8,], by_year[1:2,])
+
+  # compositions summed over regions are drawn while either region is fished
+  sim_env <- run_closed(2)
+  drawn <- apply(sim_env$ObsFishAgeComps[1,,1,,1,,1], c(1, 3), sum) # fish aged by year and fleet
+  expect_equal(drawn, floor(sim_env$ISS_FishAgeComps[1,,1,1,,1]))
+
+})
+
+test_that("a population that lives only in a closed region has no compositions drawn", {
+
+  # each population stays in its own region, and the second region is closed past the fit
+  input_list <- suppressMessages(sweep_input(
+    dims = list(n_regions = 2, n_pop = 2, natal_region = c(1, 2), n_yrs = 6, n_fish_fleets = 1, n_sexes = 1),
+    rec = list(rec_dd = "local", rec_region_prop_spec = "no_dispersal", InitDevs_spec = "est_shared_r", RecDevs_spec = "est_shared_r"),
+    move = list(use_fixed_movement = 1, Fixed_Movement = NA)
+  ))
+  fit <- suppressWarnings(suppressMessages(evaluate_input(input_list)))
+  sim_list <- suppressWarnings(suppressMessages(condition_closed_loop_simulations(
+    closed_loop_yrs = 2,
+    n_sims = 1,
+    data = fit$data,
+    parameters = fit$parameters,
+    mapping = fit$mapping,
+    sd_rep = list(par.fixed = fit$par, par.random = NULL),
+    rep = fit$rep,
+    random = NULL
+  )))
+  for(type in 0:1) { # summed over regions, and by region
+    sim_env <- suppressMessages(Setup_sim_env(sim_list))
+    sim_env$Fmort[1,7:8,,,] <- 0.1
+    sim_env$Fmort[2,7:8,,,] <- 0
+    sim_env$FishAgeComps_pop_Type[] <- type
+    sim_env$comp_fishage_pop_like[] <- 0
+    sim_env$ISS_FishAgeComps_pop[] <- 40
+    for(y in 1:8) run_annual_cycle(y, 1, sim_env)
+    aged <- apply(sim_env$ObsFishAgeComps_pop[,,7:8,1,,1,1,1], c(1, 3), sum) # fish aged by population and year
+    expect_equal(aged, cbind(c(40, 0), c(40, 0)), info = paste("type", type))
+  } # end type loop
+
+})

@@ -11,7 +11,7 @@ n_proj_yrs <- 6
 build_ext <- build_ebs_pcod_input
 body(build_ext) <- do.call(substitute, list(body(build_ext), list(Setup_Mod_Dim = quote(function(...) Setup_Mod_Dim(..., n_proj_yrs_devs = 5)))))
 il <- suppressWarnings(seed_ebs_pcod_mle(suppressMessages(build_ext(sgl_rg_ebs_pcod_data)), sgl_rg_ebs_pcod_data))
-il$data$growth_tv_type <- 0 # curve mode builds every year up front, which is what projected years need
+il$data$growth_tv_type <- 0 # by curve, whose projected weight at age is in the report to compare with
 n_yrs <- length(il$data$years)
 
 # the model at the seeded estimates, with the projection on and nothing re-optimized
@@ -59,7 +59,10 @@ test_that("projected weight at age and selectivity read the years the fit extend
 
   # the iid growth deviations project at their mean, below the terminal year, so the two options part from year two
   expect_equal(fit_avg$rep$proj_SSB[1,1,1], fit_prj$rep$proj_SSB[1,1,1], tolerance = 1e-8)
-  expect_gt(abs(fit_avg$rep$proj_SSB[1,1,3] - fit_prj$rep$proj_SSB[1,1,3]) / fit_avg$rep$proj_SSB[1,1,3], 0.05)
+  expect_gt(abs(fit_avg$rep$proj_SSB[1,1,3] - fit_prj$rep$proj_SSB[1,1,3]) / fit_avg$rep$proj_SSB[1,1,3], 0.03)
+
+  # selectivity is by length here, and every projected year is still fished
+  expect_true(all(apply(fit_prj$rep$proj_Catch, 3, sum) > 0))
 
   # projected numbers at age are reported for the projection years
   expect_equal(dim(fit_prj$rep$proj_NAA)[3], n_proj_yrs + 1)

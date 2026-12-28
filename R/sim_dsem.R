@@ -108,6 +108,14 @@
 #' @return Updated \code{sim_list} with the dsem arrows, values and observation pattern,
 #'   and the deviation arrays and growth or movement arguments the operating model needs.
 #'
+#' @references Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+#'   Dynamic structural equation models synthesize ecosystem dynamics constrained by
+#'   ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+#'   \doi{10.1111/2041-210X.14289}
+#'
+#'   Thorson, J. T. dsem: Dynamic structural equation models. R package.
+#'   \url{https://james-thorson-noaa.github.io/dsem/}
+#'
 #' @seealso \code{\link{Setup_Mod_DSEM}}
 #'
 #' @export
@@ -325,7 +333,8 @@ Setup_Sim_DSEM <- function(sim_list,
       if(!is.null(data$dsem_link_settles) && data$dsem_link_settles[s] == 0) next # no settled variance, so ln_sigmaR stands
       pop <- data$dsem_link_idx[[s]][1]
       region <- data$dsem_link_idx[[s]][2]
-      sim_list$ln_sigmaR[,pop,region] <- log(sqrt(as.numeric(init_margvar[max(data$dsem_link_row[[s]]),data$dsem_link_col[s]])))
+      last_fit_row <- max(data$dsem_link_row[[s]][data$dsem_link_row[[s]] <= n_fit_yrs])
+      sim_list$ln_sigmaR[,pop,region] <- log(sqrt(as.numeric(init_margvar[last_fit_row,data$dsem_link_col[s]])))
     } # end s loop
 
   } # end if recruitment is linked

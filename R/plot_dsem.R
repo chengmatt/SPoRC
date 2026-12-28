@@ -31,7 +31,12 @@
 #' @return The \code{igraph} object, invisibly. Its edge attributes hold each arrow's lag,
 #'   estimate, standard error and p value.
 #'
-#' @seealso \code{\link{Setup_Mod_DSEM}}
+#' @references Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+#'   Dynamic structural equation models synthesize ecosystem dynamics constrained by
+#'   ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+#'   \doi{10.1111/2041-210X.14289}
+#'
+#' @seealso \code{\link{Setup_Mod_DSEM}}, \code{\link{dsem_total_effect}}
 #'
 #' @export plot_dsem_dag
 plot_dsem_dag <- function(x,

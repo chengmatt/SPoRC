@@ -22,7 +22,7 @@ Array \code{[n_bins x n_fleets]} of 0/1 weights.
 \description{
 Helper function that turns a per-fleet selection of bins into the
 \code{[n_bins x n_fleets]} array of 0/1 weights read by the objective. It is used for the
-ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}) and for the bins a
+ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}), and for the bins a
 composition is fit over (the \code{*_bins} arguments).
 }
 \keyword{internal}

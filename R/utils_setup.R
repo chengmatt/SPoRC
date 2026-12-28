@@ -390,10 +390,7 @@ set_data_indicator_unused <- function(data,
   if(any(data$use_conv_fish_tagging == 1) && "conv_tagging" %in% what) {
     tags_to_remove <- which(data$conv_tag_release_indicator[,2] %in% unused_years)
     if(length(tags_to_remove) > 0) {
-      data$conv_tagged_fish <- data$conv_tagged_fish[-tags_to_remove,,,,drop = FALSE]
-      data$obs_conv_tag_fish_recap <- data$obs_conv_tag_fish_recap[,,-tags_to_remove,,,,,,drop = FALSE]
-      data$conv_tag_release_indicator <- data$conv_tag_release_indicator[-tags_to_remove,,drop = FALSE]
-      data$n_conv_tag_cohorts <- nrow(data$conv_tag_release_indicator)
+      data <- keep_tag_cohorts(data, seq_len(nrow(data$conv_tag_release_indicator))[-tags_to_remove])
     }
   }
 
@@ -482,7 +479,7 @@ convert_to_name <- function(x, lookup, option_name) {
 #'
 #' Helper function that turns a per-fleet selection of bins into the
 #' \code{[n_bins x n_fleets]} array of 0/1 weights read by the objective. It is used for the
-#' ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}) and for the bins a
+#' ages in an index (\code{fish_idx_ages}, \code{srv_idx_ages}), and for the bins a
 #' composition is fit over (the \code{*_bins} arguments).
 #'
 #' @param idx_bins List with one element per fleet (bin indices, or \code{NULL} for all
@@ -1657,6 +1654,67 @@ parse_comp_bins <- function(bins, n_bins, n_fleets, what) {
   return(out)
 } # end function
 
+#' Keep a set of tag cohorts in the data
+#'
+#' Helper function that cuts everything in the data with a value for each release cohort to
+#' the same cohorts, in whatever order the cohorts are given.
+#'
+#' @param data Data list.
+#' @param keep Cohorts to keep.
+#'
+#' @return Updated \code{data}.
+#'
+#' @keywords internal
+keep_tag_cohorts <- function(data, keep) {
+
+  release_indicator <- as.matrix(data$conv_tag_release_indicator)
+  n_cohorts <- nrow(release_indicator)
+
+  # releases and recaptures
+  data$conv_tagged_fish <- data$conv_tagged_fish[keep,,,,drop = FALSE]
+  data$obs_conv_tag_fish_recap <- data$obs_conv_tag_fish_recap[,,keep,,,,,,drop = FALSE]
+
+  # release table and platforms
+  data$conv_tag_release_indicator <- release_indicator[keep,,drop = FALSE]
+  if(!is.null(data$conv_tag_release_platform)) data$conv_tag_release_platform <- data$conv_tag_release_platform[keep,,drop = FALSE]
+  data$n_conv_tag_cohorts <- length(keep)
+
+  # what is known about the fish, and tagging time
+  for(i in c("conv_fish_tag_attr", "conv_tag_t_tagging")) {
+    if(length(data[[i]]) == n_cohorts) data[[i]] <- data[[i]][keep]
+  } # end i loop
+
+  return(data)
+} # end function
+
+#' Keep a set of tag cohorts in a retrospective peel
+#'
+#' Helper function that cuts the data (\code{\link{keep_tag_cohorts}}), and the tag loss
+#' parameters and their maps, to the same release cohorts.
+#'
+#' @param peel List with \code{retro_data}, \code{retro_parameters} and \code{retro_mapping}.
+#' @param keep Cohorts to keep.
+#'
+#' @return Updated \code{peel}.
+#'
+#' @keywords internal
+keep_tag_cohorts_peel <- function(peel, keep) {
+
+  n_cohorts <- nrow(as.matrix(peel$retro_data$conv_tag_release_indicator)) # before the cut
+  peel$retro_data <- keep_tag_cohorts(peel$retro_data, keep)
+
+  # tag loss
+  if(length(peel$retro_data$map_ln_conv_tag_shed) == n_cohorts) {
+    peel$retro_data$map_ln_conv_tag_shed <- peel$retro_data$map_ln_conv_tag_shed[keep]
+  }
+  for(i in c("ln_init_conv_tag_mort", "ln_conv_tag_shed")) {
+    if(length(peel$retro_parameters[[i]]) == n_cohorts) peel$retro_parameters[[i]] <- peel$retro_parameters[[i]][keep]
+    if(length(peel$retro_mapping[[i]]) == n_cohorts) peel$retro_mapping[[i]] <- factor(peel$retro_mapping[[i]][keep])
+  } # end i loop
+
+  return(peel)
+} # end function
+
 #' Get the number of observed length bins
 #'
 #' Helper function that returns the number of model length bins, or the number of columns of
@@ -1724,6 +1782,33 @@ setup_sel_zero_bins <- function(x, n_fleets, n_bins, what) {
   } # end f loop
 
   return(zero)
+
+} # end function
+
+#' Flag the ages a length-selective fleet does not select
+#'
+#' Helper function that turns the ages each fleet does not select into a 0/1 matrix. Under
+#' selectivity by age the bins are ages already, so \code{*_sel_zero_bins} is used there.
+#'
+#' @param x List with one element per fleet (age indices with zero selectivity, or
+#'   \code{NULL} for none), or \code{NULL}.
+#' @param selex_type Whether selectivity is by age (\code{0}) or length (\code{1}).
+#' @param n_fleets Number of fleets.
+#' @param n_ages Number of model ages.
+#' @param what Argument name used in messages.
+#'
+#' @return Matrix \code{[n_ages x n_fleets]} of 0/1 flags, or \code{NULL} when \code{x} is
+#'   \code{NULL}.
+#'
+#' @keywords internal
+setup_sel_zero_ages <- function(x, selex_type, n_fleets, n_ages, what) {
+
+  if(is.null(x)) return(NULL)
+  if(selex_type != 1) {
+    stop(what, " is for selectivity by length. Selectivity here is by age, so name the ages in ", sub("zero_ages", "zero_bins", what), " instead.")
+  }
+
+  return(setup_sel_zero_bins(x = x, n_fleets = n_fleets, n_bins = n_ages, what = what))
 
 } # end function
 
@@ -1920,6 +2005,21 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
     if(!has(seas_name)) set(seas_name, rep(0, get("n_srv_fleets", envir = env)))
   } # end seas_name loop
 
+  # Proportions of the recruits by population on one stock-recruit curve, which needed one population before
+  if(!has("use_rec_pop_prop_prior")) set("use_rec_pop_prop_prior", 0)
+  if(!has("rec_pop_prop_prior")) set("rec_pop_prop_prior", NULL)
+  if(!has("rec_pop_prop_model")) set("rec_pop_prop_model", 1) # the same population proportions in every year
+  if(!has("rec_pop_prop_devs")) set("rec_pop_prop_devs", NULL)
+  if(!has("ln_sigma_rec_pop_prop")) set("ln_sigma_rec_pop_prop", NULL)
+  if(!has("rec_pop_prop_rho")) set("rec_pop_prop_rho", NULL)
+  if(!has("map_rec_pop_prop_devs")) set("map_rec_pop_prop_devs", NULL)
+  if(!has("rec_seas_prop_model")) set("rec_seas_prop_model", 1) # the same seasonal proportions in every year
+  if(!has("rec_seas_prop_devs")) set("rec_seas_prop_devs", NULL)
+  if(!has("ln_sigma_rec_seas_prop")) set("ln_sigma_rec_seas_prop", NULL)
+  if(!has("rec_seas_prop_rho")) set("rec_seas_prop_rho", NULL)
+  if(!has("map_rec_seas_prop_devs")) set("map_rec_seas_prop_devs", NULL)
+  if(!has("rec_settle_frac")) set("rec_settle_frac", NULL) # recruits settle at the start of every season
+
   # Lognormal bias corrections. Zero for both is what every model did before the switches existed
   if(!has("bias_correct_pe")) set("bias_correct_pe", 1) # 'rec', which is what every model did before this existed
   if(!has("bias_correct_oe")) set("bias_correct_oe", 0)
@@ -1946,6 +2046,7 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   # projection inside the objective, off for input lists that predate it
   if(!has("proj_n_yrs")) set("proj_n_yrs", 0)
   if(!has("proj_catch_input")) set("proj_catch_input", NULL)
+  if(!has("proj_recruitment_opt")) set("proj_recruitment_opt", 0)
 
   # dynamic structural equation model. NULL means no dsem
   if(!has("dsem_model")) set("dsem_model", NULL)
@@ -1976,6 +2077,7 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   if(!has("growth_rw_init_sigma")) set("growth_rw_init_sigma", 5)
   if(!has("growth_semipar")) set("growth_semipar", 0)
   if(!has("growth_L2_asymptote")) set("growth_L2_asymptote", 0)
+  if(!has("growth_settle_time")) set("growth_settle_time", rep(0, get("n_pop", envir = env))) # growing from the start of the year
   if(!has("ln_growth_semipar_devs")) set("ln_growth_semipar_devs", NULL)
   if(!has("growth_pe_pars")) set("growth_pe_pars", NULL)
   if(!has("map_ln_growth_semipar_devs")) set("map_ln_growth_semipar_devs", NULL)
@@ -2328,6 +2430,8 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   if(!has("fish_sel_zero_bins")) set("fish_sel_zero_bins", NULL) # older input lists zero no bins
   if(!has("ret_sel_zero_bins")) set("ret_sel_zero_bins", NULL)
   if(!has("srv_sel_zero_bins")) set("srv_sel_zero_bins", NULL)
+  if(!has("fish_sel_zero_ages")) set("fish_sel_zero_ages", NULL) # nor any ages under selectivity by length
+  if(!has("srv_sel_zero_ages")) set("srv_sel_zero_ages", NULL)
   if(!has("fish_sel_mean_std")) set("fish_sel_mean_std", rep(1, n_fish_bc)) # older input lists are always standardized
   if(!has("ret_sel_mean_std")) set("ret_sel_mean_std", rep(1, n_fish_bc))
   if(!has("srv_sel_mean_std")) set("srv_sel_mean_std", rep(1, n_srv_bc))

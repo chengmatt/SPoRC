@@ -87,7 +87,8 @@ prep_at_age_obs = function(obs, use, like_type, const = 0) {
 #'
 #' @param source Data source: \code{"catch"}, \code{"discard"} or \code{"srv_index"}.
 #' @param arrays Named list of the model arrays used: \code{CAA}, \code{DAA},
-#'   \code{SrvIAA}, \code{WAA_fish}, \code{dmr}, \code{catch_units} and
+#'   \code{SrvIAA}, \code{WAA_fish}, \code{WAA_disc} (weight at age of the discarded fish,
+#'   \code{WAA_fish} when it is not given), \code{dmr}, \code{catch_units} and
 #'   \code{discard_units}. The index arrays already include the fleet's selectivity,
 #'   timing and movement. A fleet fit age by age uses the \code{"nonparfree"} selectivity
 #'   form, so its selectivity gives both the shape and height of catchability at age.
@@ -108,13 +109,14 @@ get_at_age_prediction = function(source, arrays, p_idx, r_idx, s_idx, y, seas, a
   }
 
   if(source == "discard") { # dead discards raised to the total discarded
+    WAA_disc = if(is.null(arrays$WAA_disc)) arrays$WAA_fish else arrays$WAA_disc # weight of the discarded fish
     total = 0
     for(rr in r_idx) { # the mortality rate is region specific, so raise region by region
       numbers = arrays$DAA[p_idx,rr,y,seas,a,s_idx,f] / arrays$dmr[rr,y,seas,f]
       if(arrays$discard_units[f] == 0) {
         total = total + sum(numbers) # abundance
       } else {
-        total = total + sum(numbers * arrays$WAA_fish[p_idx,rr,y,seas,a,s_idx,f]) # biomass
+        total = total + sum(numbers * WAA_disc[p_idx,rr,y,seas,a,s_idx,f]) # biomass
       }
     } # end rr loop
     return(total)

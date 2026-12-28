@@ -1,6 +1,7 @@
 # The projection inside the model with projected recruitment deviations and state innovations set to known, nonzero
 # values that differ by year, where each recruitment and state option reproduces Do_Population_Projection given the same
-# deviations (1e-10), and projected recruits are mean recruitment times the deviation each option names.
+# deviations (1e-10), and projected recruits are the recruitment each option names, i.e. mean recruitment times the
+# deviation measured from its center, the terminal year's recruitment, or mean recruitment.
 
 library(SPoRC)
 library(testthat)
@@ -59,19 +60,22 @@ proj_devs_stand_alone <- function(fit, rec_devs, naa_devs = NULL) {
   do.call(Do_Population_Projection, c(inputs, list(fmort_opt = "Input", rec_devs = rec_devs, naa_devs = naa_devs)))
 }
 
-# the multipliers each option should apply, built from the parameters by hand
+# the multipliers each option should apply, built by hand from the parameters and the fitted recruitment
 proj_devs_multipliers <- function() {
 
   il <- proj_devs_input()
+  fit <- proj_devs_internal()
   n_yrs <- proj_devs_dims$n_yrs
+  mean_rec <- mean(fit$rep$Rec[1,1,fit$data$proj_calc_rec_yrs])
+  rec_center <- -exp(il$par$ln_sigmaR[2,1,1])^2 / 2 # the default correction centers independent deviations here
   n_proj_yrs <- proj_devs_n_proj_yrs
   state_ages <- il$data$naa_re_ages
 
   rec_mean <- rec_propagate <- rec_terminal <- array(1, dim = c(1, 1, n_proj_yrs)) # year 1 gets no new recruits
   naa_propagate <- array(1, dim = c(1, 1, n_proj_yrs, 1, proj_devs_dims$n_ages, 1))
   for(y in 2:n_proj_yrs) {
-    rec_propagate[1,1,y] <- exp(il$par$ln_RecDevs[1,1,n_yrs + y - 1]) # that year's own projected deviation
-    rec_terminal[1,1,y] <- exp(il$par$ln_RecDevs[1,1,n_yrs]) # the terminal year's deviation kept
+    rec_propagate[1,1,y] <- exp(il$par$ln_RecDevs[1,1,n_yrs + y - 1] - rec_center) # that year's own projected deviation
+    rec_terminal[1,1,y] <- fit$rep$Rec[1,1,n_yrs] / mean_rec # the terminal year's recruitment kept
     naa_propagate[1,1,y,1,state_ages,1] <- exp(il$par$ln_NAA[1,1,n_yrs + y - 1,1,state_ages,1]) # that year's innovations
   } # end y loop
 
@@ -88,7 +92,7 @@ test_that("each recruitment and state option reproduces the stand-alone projecti
   fit <- proj_devs_internal()
   expect_equal(fit$rep$proj_NAA, proj_devs_stand_alone(fit, mult$rec_propagate, mult$naa_propagate)$proj_NAA, tolerance = 1e-10)
 
-  # the terminal recruitment deviation kept, with state innovations
+  # the terminal year's recruitment kept, with state innovations
   fit <- proj_devs_internal(rec_opt = "terminal")
   expect_equal(fit$rep$proj_NAA, proj_devs_stand_alone(fit, mult$rec_terminal, mult$naa_propagate)$proj_NAA, tolerance = 1e-10)
 
@@ -102,7 +106,7 @@ test_that("each recruitment and state option reproduces the stand-alone projecti
 
 })
 
-test_that("projected recruits are mean recruitment times the deviation each option names, in every year", {
+test_that("projected recruits are the recruitment each option names, in every year", {
 
   mult <- proj_devs_multipliers()
   n_proj_yrs <- proj_devs_n_proj_yrs

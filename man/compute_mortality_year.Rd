@@ -41,7 +41,10 @@ compute_mortality_year(
   catch_seas_agg = NULL,
   catch_pop_seas_agg = NULL,
   catch_aa_seas_agg = NULL,
-  catch_aa_pop_seas_agg = NULL
+  catch_aa_pop_seas_agg = NULL,
+  fish_same_yr = NULL,
+  srv_same_yr = NULL,
+  fish_sel_zero_ages = NULL
 )
 }
 \arguments{
@@ -102,6 +105,14 @@ total is fished in every season of a year with an observation.}
 
 \item{catch_aa_seas_agg, catch_aa_pop_seas_agg}{The same, for catch at age and
 population-specific catch at age (default = \code{NULL}, all by season).}
+
+\item{fish_same_yr, srv_same_yr}{First year with the same selectivity and size at age for
+each fishery and survey fleet \code{[n_regions x n_yrs x n_fleets]}, from
+\code{\link{get_age_sel_same_yr}} (default = \code{NULL}, every year is computed). A
+year with an earlier match copies it.}
+
+\item{fish_sel_zero_ages}{Ages each fleet does not select (\code{1}) under selectivity by
+length \code{[n_ages x n_fish_fleets]} (default = \code{NULL}, none).}
 }
 \value{
 \code{state} with year \code{y} updated.
@@ -112,5 +123,10 @@ at age for the fleets that use it. This is done a year at a time because under c
 growth, the size-age key that length-based selectivity acts through is only known once
 the population loop reaches that year (other growth models run it for every year before
 the loop). The year's values are passed in and returned through \code{state}.
+}
+\details{
+When selectivity and retention are both by length, retention at age is the share retained of
+the fish the fleet selects (\code{\link{get_ret_at_age}}), and \code{WAA_fish} is the weight
+of the fish landed.
 }
 \keyword{internal}

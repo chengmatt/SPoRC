@@ -95,6 +95,67 @@ test_that("a correlated form skips the dropped cell too", {
   } # end form loop
 })
 
+test_that("a correlated state is the sum over the regions each population occupies", {
+
+  occupancy <- matrix(c(1, 0, 1, 1), nrow = 2, ncol = 2)
+  d <- c(2, 2, 4, 2, 3, 2) # two seasons and sexes, so their correlations can be used
+  set.seed(3)
+  NAA_pred <- array(stats::runif(prod(d), 50, 200), dim = d)
+  ln_NAA <- log(NAA_pred) + array(stats::rnorm(prod(d), 0, 0.2), dim = d)
+  NAA_pred[2,1,,,,] <- 0
+  map_ln_NAA <- array(seq_len(prod(d)), dim = d)
+  map_ln_NAA[2,1,,,,] <- NA # as the setup maps it
+
+  penalty <- function(p, r, form, ...) {
+    Get_NAA_state_penalty(ln_NAA = ln_NAA[p,r,,,,,drop = FALSE], NAA_pred = NAA_pred[p,r,,,,,drop = FALSE], sigmaNAA = array(0.3, dim = c(length(p), length(r), d[3:6])),
+                          naa_re_ages = 2:3, naa_re_yrs = 2:4, naa_re_seas = 1:2, NAA_re = form, NAA_pe_pars = array(0.4, dim = c(length(p), length(r), 3, 2)),
+                          NAA_season_corr_pars = array(0.5, dim = c(length(p), 1, 2)), NAA_sex_corr_pars = 0.7, ...)
+  }
+
+  for(form in 1:4) {
+    for(correlated in c("none", "season", "sex")) {
+      if(form == 1 && correlated == "none") next # independent deviations, as above
+      args <- list(NAA_re_season = as.numeric(correlated == "season"), NAA_re_sex = as.numeric(correlated == "sex"))
+      whole <- do.call(penalty, c(list(p = 1:2, r = 1:2, form = form, naa_re_where = occupancy, map_ln_NAA = map_ln_NAA), args))
+      apart <- 0
+      for(p in 1:2) for(r in 1:2) if(occupancy[p,r] == 1) apart <- apart + do.call(penalty, c(list(p = p, r = r, form = form), args))
+      expect_equal(whole, apart, tolerance = 1e-10, info = paste("form", form, correlated))
+    } # end correlated loop
+  } # end form loop
+
+})
+
+test_that("a region left out keeps the numbers predicted there", {
+
+  # two populations that stay in their own region, so each has no fish in the other's
+  two_pops <- function(biol = list()) {
+    suppressWarnings(suppressMessages(sweep_input(
+      dims = list(n_pop = 2, n_regions = 2, n_fish_fleets = 1, natal_region = 1:2),
+      rec = list(rec_dd = "local", rec_region_prop_spec = "no_dispersal", InitDevs_spec = "est_shared_r", RecDevs_spec = "est_shared_r"),
+      move = list(use_fixed_movement = 1, Fixed_Movement = NA),
+      biol = biol
+    )))
+  }
+  no_state <- evaluate_input(two_pops())
+  expect_equal(max(no_state$rep$NAA[1,2,,,,], no_state$rep$NAA[2,1,,,,]), 0)
+
+  # the state at the predicted numbers where it is estimated, so nothing changes
+  input_list <- two_pops(biol = list(NAA_re = "iid", NAA_re_where = diag(2), NAA_sigma_spec = "fix"))
+  n_yrs <- length(input_list$data$years)
+  for(p in 1:2) input_list$par$ln_NAA[p,p,,,,] <- log(no_state$rep$NAA[p,p,seq_len(n_yrs),,,])
+  state <- evaluate_input(input_list)
+  for(quantity in c("NAA", "NAA0", "SSB", "Total_Biom", "Dynamic_SSB0", "PredCatch", "PredSrvIdx")) {
+    expect_equal(state$rep[[quantity]], no_state$rep[[quantity]], tolerance = 1e-10, info = quantity)
+  } # end quantity loop
+  expect_true(all(is.finite(state$gr(state$par))))
+
+  # the simulator reads and draws the same cells
+  innovation <- naa_eta_from_fit(input_list$par$ln_NAA + 0.3, state$rep$NAA_pred + 1, input_list$data, n_yrs)
+  expect_equal(range(innovation[1,2,,,,], innovation[2,1,,,,]), c(0, 0))
+  expect_true(any(innovation[1,1,,,,] != 0))
+
+})
+
 test_that("a dropped cell is refused inside a correlation that spans it", {
 
   occupancy <- matrix(c(1, 0, 1, 1), nrow = 2, ncol = 2)

@@ -25,7 +25,9 @@ get_ctmc_bound_form <- function(x) {
 #' Markov chain (CTMC) movement model from their formulas.
 #'
 #' @param data A \code{data.frame} of the CTMC covariates, including every variable in
-#'   \code{diffusion_formula} and \code{preference_formula}.
+#'   \code{diffusion_formula} and \code{preference_formula}. When it has rows for projected
+#'   years, \code{model_year} is each row's own year and \code{years} is at most the last
+#'   fitted year.
 #' @param preference_formula Formula for the linear predictor of movement preference
 #'   (taxis).
 #' @param diffusion_formula Formula for the linear predictor of diffusion rates.
@@ -44,8 +46,10 @@ get_movement_dp_design_matrix <- function(data,
                                           diffusion_formula
 ) {
 
-  X_zk = stats::model.matrix(diffusion_formula, data) # diffusion design matrix
-  W_zk = stats::model.matrix(preference_formula, data) # preference design matrix
+  # spline knots and the like come from the fitted years, so covariates for projected years do not change the fit
+  fitted = if(is.null(data$model_year)) data else data[data$model_year == data$years,]
+  X_zk = stats::model.matrix(stats::terms(stats::model.frame(diffusion_formula, fitted)), data) # diffusion design matrix
+  W_zk = stats::model.matrix(stats::terms(stats::model.frame(preference_formula, fitted)), data) # preference design matrix
   return(list(
     n_theta = ncol(X_zk),
     n_gamma = ncol(W_zk),
@@ -205,9 +209,11 @@ Get_Movement <- function(move_type,
               ages = 1:n_ages,
               sexes = 1:n_sexes)
 
-  # use fixed movement matrix
+  # use fixed movement matrix, where projected years keep the last year's movement
   if(use_fixed_movement == 1) {
-    Movement = array(Fixed_Movement, dim = sapply(dims, length), dimnames = dims)
+    fixed_dims = replace(sapply(dims, length), 4, n_yrs)
+    Movement = array(Fixed_Movement, dim = fixed_dims)[,,,pmin(dims$years, n_yrs),,,,drop = FALSE]
+    dimnames(Movement) = dims
   } else if(move_type == 0) { # Unstructured markov movement
 
     Movement = array(0, dim = sapply(dims, length), dimnames = dims)
@@ -259,10 +265,11 @@ Get_Movement <- function(move_type,
     time_col = if(has_steps) 'step' else 'seas'
 
     # convert ctmc dataframe to matrix. bound together rather than filled in, since filling in makes it an AD object
+    year_col = if('model_year' %in% names(ctmc_move_dat)) 'model_year' else 'years' # each row's own year, when some are projected
     ctmc_key = cbind(
       as.integer(ctmc_move_dat[,'pop']),
       as.integer(ctmc_move_dat[,'regions']),
-      as.integer(ctmc_move_dat[,'years']),
+      as.integer(ctmc_move_dat[,year_col]),
       as.integer(ctmc_move_dat[,time_col]), # season, or step if seasons are split
       as.integer(ctmc_move_dat[,'ages']),
       as.integer(ctmc_move_dat[,'sexes'])
@@ -338,7 +345,7 @@ Get_Movement <- function(move_type,
       Q_ss = adjacency_mat * 0
       Q_ss[edge_lin] = q_e
       diag(Q_ss) = -1 * Matrix::colSums(Q_ss) # diag to enforce sum to 0
-      return(as(Q_ss, "sparseMatrix")) # force sparse
+      return(Q_ss) # dense, since making it sparse takes longer than the exponential
     }
 
     # Make instantaneous diffusion rate matrix
@@ -351,8 +358,8 @@ Get_Movement <- function(move_type,
       a_idx = loop$ages[index]
       s_idx = loop$sexes[index]
 
-      # Cap year spline look up parameters at n_yrs
-      y_lookup = min(y_idx, n_yrs)
+      # a year past the covariates takes the last year given
+      y_lookup = min(y_idx, dim(ctmc_row)[3])
       pref_dev = move_devs[pop_idx,,1,y_idx,seas_idx,a_idx,s_idx] # each region's deviation this season
 
       # Time units for turning the generator into fractions.

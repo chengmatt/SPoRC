@@ -270,12 +270,15 @@ get_selected_waa = function(key, sel_l, w_len) {
 #'   As in \code{\link{Get_Growth}}.
 #' @param growth_L2_asymptote Whether \code{L2} is the asymptote (default = \code{0}), see
 #'   \code{\link{get_laa_curve}}.
+#' @param settle_time Years from the start of the year to when these fish start growing
+#'   (default = \code{0}). Lengths are read from the curve this much earlier, and fish that
+#'   have not started growing are at age zero on it.
 #'
 #' @return A list with \code{L_beg} (mean length at the start of each age) and \code{Linf}.
 #'
 #' @keywords internal
 growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type,
-                              growth_plus_group, growth_L2_asymptote = 0) {
+                              growth_plus_group, growth_L2_asymptote = 0, settle_time = 0) {
 
   # growth parameters
   n_ages = length(ages)
@@ -289,7 +292,7 @@ growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0
 
   # length at age from the curve
   curve = get_laa_curve(
-    x = ages,
+    x = pmax(ages - settle_time, 0), # time since these fish started growing
     L0 = growth_L0,
     L1 = L1,
     L2 = L2,
@@ -338,12 +341,14 @@ growth_start_state = function(growth_pars, ages, growth_A1, growth_A2, growth_L0
 #'   (default = \code{NULL}, parametric curve only).
 #' @param growth_L2_asymptote Whether \code{L2} is the asymptote (default = \code{0}), see
 #'   \code{\link{get_laa_curve}}.
+#' @param settle_time As in \code{\link{growth_start_state}} (default = \code{0}).
 #'
 #' @return A list with \code{L}, \code{sd}, \code{cv} and \code{Linf}.
 #'
 #' @keywords internal
 growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type,
-                         cohort, L_beg, L1_birth, cv_ref, a_prop, len_devs = NULL, growth_L2_asymptote = 0) {
+                         cohort, L_beg, L1_birth, cv_ref, a_prop, len_devs = NULL, growth_L2_asymptote = 0,
+                         settle_time = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -357,8 +362,8 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
   CV2 = growth_pars[5]
   rho = growth_pars[6]
 
-  # age at this point in the year
-  x = ages + e
+  # time since these fish started growing, at this point in the year
+  x = pmax(ages + e - settle_time, 0)
 
   curve = get_laa_curve(
     x = x,
@@ -471,7 +476,8 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
 #'   the season elapsed when each survey is taken.
 #' @param ln_growth_devs Time-varying deviations
 #'   \code{[n_pop x n_regions x n_yrs x n_growth_pars x n_sexes]} (default = \code{NULL},
-#'   none).
+#'   none). Years past \code{n_yrs} are not used, e.g., the projected years under cohort
+#'   growth.
 #' @param growth_tv_model Time variation of each parameter, see
 #'   \code{\link{get_growth_pars_year}} (default = \code{NULL}, all constant).
 #' @param growth_tv_link Link for the deviations (default = \code{0}). \code{0} is the log
@@ -490,6 +496,8 @@ growth_laa_at = function(e, growth_pars, ages, growth_A1, growth_A2, growth_L0, 
 #'   unchanged.
 #' @param growth_semipar Process error structure of those deviations (default = \code{0},
 #'   none). Only whether it is nonzero is used here, since the penalty is in the objective.
+#' @param growth_settle_time Years from the start of the year to when each population starts
+#'   growing \code{[n_pop]} (default = \code{NULL}, all zero).
 #'
 #' @return A list with:
 #'   \describe{
@@ -548,7 +556,8 @@ Get_Growth = function(
   growth_cohort_styr = 1,
   years_eval = NULL,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -559,6 +568,7 @@ Get_Growth = function(
   n_lens = length(growth_len_lower)
   n_growth_pars = dim(ln_growth_pars)[4]
   if(is.null(growth_tv_model)) growth_tv_model = rep(0, n_growth_pars)
+  if(is.null(growth_settle_time)) growth_settle_time = rep(0, n_pop) # every population grows from the start of the year
   tv_any = any(growth_tv_model > 0)
   semipar = growth_semipar > 0 && !is.null(ln_growth_semipar_devs)
   # under cohort growth this function only builds the years before the propagation starts
@@ -576,12 +586,13 @@ Get_Growth = function(
         if(is.null(ln_growth_devs)) {
           devs_prs = matrix(0, n_yrs, n_growth_pars)
         } else {
-          devs_prs = matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+          # cohort growth stops at the last fitted year, while the deviations also cover the projected years
+          devs_prs = matrix(ln_growth_devs[p,r,1:n_yrs,,s], n_yrs, n_growth_pars)
         }
         # parameters of the first year set the state every year starts from under
         # constant or curve growth, and the first year's CV under cohort growth
         growth_pars_1 = get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, 1)
-        start = growth_start_state(growth_pars_1, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote)
+        start = growth_start_state(growth_pars_1, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote, settle_time = growth_settle_time[p])
         w_mid = wt_len_pars[p,r,s,1] * growth_len_mid(growth_len_lower)^wt_len_pars[p,r,s,2] # weight at the bin midpoints
 
         # years that share one curve are evaluated once and propagated out; a
@@ -597,7 +608,7 @@ Get_Growth = function(
           if(constant) {
             start_yr = start
           } else {
-            start_yr = growth_start_state(growth_pars_yr, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote)
+            start_yr = growth_start_state(growth_pars_yr, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote, settle_time = growth_settle_time[p])
           }
           fill_yrs = if(constant) years_eval else y
 
@@ -629,7 +640,8 @@ Get_Growth = function(
             n_seas,
             t_srv,
             len_devs = if(semipar) ln_growth_semipar_devs[p,r,y,,s] else NULL,
-            growth_L2_asymptote = growth_L2_asymptote
+            growth_L2_asymptote = growth_L2_asymptote,
+            settle_time = growth_settle_time[p]
           )
           if(constant) break
         } # end y loop
@@ -729,7 +741,7 @@ growth_containers = function(n_pop, n_regions, n_yrs, n_seas, n_lens, n_ages, n_
 growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth, cv_ref_fn, a_prop, cohort,
                             ages, growth_A1, growth_A2, growth_L0, growth_len_lower, growth_cv_type, growth_sd_type, growth_dist,
                             derive_waa, w_mid, seasdur, spawn_seas, t_spawn, n_seas, t_srv, len_devs = NULL,
-                            growth_L2_asymptote = 0) {
+                            growth_L2_asymptote = 0, settle_time = 0) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -771,7 +783,8 @@ growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth
         cv_ref = cv_ref,
         a_prop = a_prop,
         len_devs = len_devs,
-        growth_L2_asymptote = growth_L2_asymptote
+        growth_L2_asymptote = growth_L2_asymptote,
+        settle_time = settle_time
       )
       L = laa_at$L
       sd = laa_at$sd
@@ -840,6 +853,8 @@ growth_fill_year = function(out, p, r, s, fill_yrs, growth_pars, L_beg, L1_birth
 #'   \code{\link{Get_Growth}} (default = \code{NULL}, none).
 #' @param growth_semipar Process error structure of those deviations, as in
 #'   \code{\link{Get_Growth}} (default = \code{0}, none).
+#' @param growth_settle_time As in \code{\link{Get_Growth}} (default = \code{NULL}, all
+#'   zero).
 #'
 #' @return The \code{growth} list with year \code{y} filled and, when a year follows,
 #'   \code{L_beg[,, y + 1,,]} set to the start-of-year lengths of the next year.
@@ -876,7 +891,8 @@ Get_Growth_Year = function(
   n_sexes,
   t_srv,
   ln_growth_semipar_devs = NULL,
-  growth_semipar = 0
+  growth_semipar = 0,
+  growth_settle_time = NULL
 ) {
 
   "[<-" <- RTMB::ADoverload("[<-")
@@ -885,18 +901,23 @@ Get_Growth_Year = function(
   n_acc = max(ages)
   n_yrs = dim(growth$L_beg)[3]
   n_growth_pars = dim(ln_growth_pars)[4]
-  # the first integer age whose start-of-year size is advanced; the age
-  # before it sits on the current year's curve
-  a_prop = ceiling(growth_A1) + 1
+  if(is.null(growth_settle_time)) growth_settle_time = rep(0, n_pop) # every population grows from the start of the year
 
   for(p in 1:n_pop) {
+
+    # the first integer age whose start-of-year size is advanced; the age
+    # before it sits on the current year's curve
+    settle_time = growth_settle_time[p]
+    a_prop = ceiling(growth_A1 + settle_time) + 1
+
     for(r in 1:n_regions) {
       for(s in 1:n_sexes) {
 
         if(is.null(ln_growth_devs)) {
           devs_prs = matrix(0, n_yrs, n_growth_pars)
         } else {
-          devs_prs = matrix(ln_growth_devs[p,r,,,s], n_yrs, n_growth_pars)
+          # cohort growth stops at the last fitted year, while the deviations also cover the projected years
+          devs_prs = matrix(ln_growth_devs[p,r,1:n_yrs,,s], n_yrs, n_growth_pars)
         }
         pars_at = function(yy) get_growth_pars_year(ln_growth_pars[p,r,s,], devs_prs, growth_tv_model, growth_tv_link, growth_par_bounds, yy)
         growth_pars_1 = pars_at(1)
@@ -912,7 +933,7 @@ Get_Growth_Year = function(
 
         # the spread at age comes from the first year's own curve at each timing and stays there
         # while the mean moves
-        start = growth_start_state(growth_pars_1, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote)
+        start = growth_start_state(growth_pars_1, ages, growth_A1, growth_A2, growth_L0, growth_cv_type, growth_sd_type, growth_plus_group, growth_L2_asymptote, settle_time = settle_time)
         cv_ref_fn = function(elapsed) growth_laa_at(
           e = elapsed,
           growth_pars = growth_pars_1,
@@ -927,7 +948,8 @@ Get_Growth_Year = function(
           L1_birth = NULL,
           cv_ref = NULL,
           a_prop = a_prop,
-          growth_L2_asymptote = growth_L2_asymptote
+          growth_L2_asymptote = growth_L2_asymptote,
+          settle_time = settle_time
         )$cv
 
         L_beg = growth$L_beg[p,r,y,,s]
@@ -959,7 +981,8 @@ Get_Growth_Year = function(
           n_seas,
           t_srv,
           len_devs = if(growth_semipar > 0 && !is.null(ln_growth_semipar_devs)) ln_growth_semipar_devs[p,r,y,,s] else NULL,
-          growth_L2_asymptote = growth_L2_asymptote
+          growth_L2_asymptote = growth_L2_asymptote,
+          settle_time = settle_time
         )
 
         # hold the state to next year with this year's increment
@@ -981,7 +1004,8 @@ Get_Growth_Year = function(
             L1_birth = NULL,
             cv_ref = NULL,
             a_prop = a_prop,
-            growth_L2_asymptote = growth_L2_asymptote
+            growth_L2_asymptote = growth_L2_asymptote,
+            settle_time = settle_time
           )$L # the year's curve at integer ages
           grown = grow_increment(L_beg, 1, K, Linf, rho) # every age one year later
           for(i in 1:n_ages) {
@@ -1058,7 +1082,9 @@ growth_take_year = function(dest, growth, y, derive_waa) {
 #' A length-selective gear does not catch fish evenly within an age, so the mean weight of
 #' its catch is the weight averaged over the fleet's key weighted by selectivity, rather than
 #' the population mean weight. Applied to fishery and survey fleets with
-#' \code{waa_selected = 1}.
+#' \code{waa_selected = 1}. A fishery fleet that also retains by length keeps the larger fish
+#' it takes, so its landings are weighted by selectivity times retention, and its discards by
+#' selectivity times one minus retention.
 #'
 #' @param WAA_fleet Weight at age of the fleet type
 #'   \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fleets]}.
@@ -1071,6 +1097,15 @@ growth_take_year = function(dest, growth, y, derive_waa) {
 #'   or \code{1}), of length \code{n_fleets}.
 #' @param y Year index.
 #' @param n_pop,n_regions,n_seas,n_sexes Model dimensions.
+#' @param ret_sel_l Retention at length, with the same dimensions as \code{sel_l}
+#'   (default = \code{NULL}, retention does not depend on length, so landed and discarded
+#'   fish of an age weigh the same).
+#' @param discarded Whether to return the weight of the discarded fish (\code{TRUE}) or the
+#'   landed fish (\code{FALSE}, default). Only used when \code{ret_sel_l} is given.
+#' @param same_yr First year with the same selectivity and size at age
+#'   \code{[n_regions x n_yrs x n_fleets]}, from \code{\link{get_age_sel_same_yr}}
+#'   (default = \code{NULL}, every year is computed). A year with an earlier match copies it,
+#'   so the years need to be filled in order.
 #'
 #' @return \code{WAA_fleet} with year \code{y} updated for fleets with
 #'   \code{waa_selected = 1}.
@@ -1078,7 +1113,8 @@ growth_take_year = function(dest, growth, y, derive_waa) {
 #' @keywords internal
 #' @import RTMB
 growth_selected_waa_year = function(WAA_fleet, SizeAgeTrans_fleet, sel_l, wt_len_pars, len_mid,
-                                    waa_selected, y, n_pop, n_regions, n_seas, n_sexes) {
+                                    waa_selected, y, n_pop, n_regions, n_seas, n_sexes,
+                                    ret_sel_l = NULL, discarded = FALSE, same_yr = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -1086,11 +1122,25 @@ growth_selected_waa_year = function(WAA_fleet, SizeAgeTrans_fleet, sel_l, wt_len
   for(f in which(waa_selected == 1)) {
     for(p in 1:n_pop) {
       for(r in 1:n_regions) {
+
+        # copy the first year with the same selectivity and size at age
+        if(!is.null(same_yr) && same_yr[r,y,f] < y) {
+          WAA_fleet[p,r,y,,,,f] = WAA_fleet[p,r,same_yr[r,y,f],,,,f]
+          next
+        }
+
         for(seas in 1:n_seas) {
           for(s in 1:n_sexes) {
 
+            # proportion of the fish at each length that are weighed
+            weighed_l = sel_l[r,y,,s,f] # every fish taken
+            if(!is.null(ret_sel_l)) {
+              if(discarded) weighed_l = weighed_l * (1 - ret_sel_l[r,y,,s,f]) # the ones thrown back
+              else weighed_l = weighed_l * ret_sel_l[r,y,,s,f] # the ones kept
+            }
+
             w_mid = wt_len_pars[p,r,s,1] * len_mid^wt_len_pars[p,r,s,2]
-            WAA_fleet[p,r,y,seas,,s,f] = get_selected_waa(SizeAgeTrans_fleet[p,r,y,seas,,,s,f], sel_l[r,y,,s,f], w_mid)
+            WAA_fleet[p,r,y,seas,,s,f] = get_selected_waa(SizeAgeTrans_fleet[p,r,y,seas,,,s,f], weighed_l, w_mid)
 
           } # end s loop
         } # end seas loop

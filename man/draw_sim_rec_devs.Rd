@@ -27,8 +27,9 @@ knowing its recruits.
 }
 \details{
 \itemize{
-  \item Deviations are shared as in \code{\link{generate_initial_age_structure}}, and
-    populations with \code{R0 = 0} get zero deviations
+  \item Every region of every population draws its own deviation, unless a fit shares them
+    (see \code{\link{get_fit_rec_devs_draws}}), and populations with \code{R0 = 0} get
+    zero deviations
   \item \code{RecDevs_model} sets the mean of the draw: zero for iid, the previous year's
     deviation for a random walk, and \code{RecDevs_rho} times it for an AR1
   \item Only iid and AR1 deviations are bias corrected, since a random walk has no

@@ -2,7 +2,8 @@
 % Please edit documentation in R/setup_recruitment.R
 \name{Setup_Mod_Rec}
 \alias{Setup_Mod_Rec}
-\title{Set up recruitment dynamics for the estimation model}
+\title{Set up recruitment dynamics for the estimation model
+Set up recruitment dynamics for the estimation model}
 \usage{
 Setup_Mod_Rec(
   input_list,
@@ -25,6 +26,21 @@ Setup_Mod_Rec(
      rec_seas_prop[, 1] <- 1
      rec_seas_prop
  },
+  rec_seas_prop_model = "none",
+  rec_seas_prop_devs_spec = "est_all",
+  rec_seas_prop_dev_yrs = NULL,
+  sigma_rec_seas_prop_spec = "est_shared_pop_seas",
+  rec_seas_prop_rho_spec = "est_shared_pop_seas",
+  rec_settle_frac = NULL,
+  rec_pop_prop = NULL,
+  rec_pop_prop_spec = "fix",
+  use_rec_pop_prop_prior = 0,
+  rec_pop_prop_prior = NULL,
+  rec_pop_prop_model = "none",
+  rec_pop_prop_dev_pops = NULL,
+  rec_pop_prop_dev_yrs = NULL,
+  sigma_rec_pop_prop_spec = "est_shared_pop",
+  rec_pop_prop_rho_spec = "est_shared_pop",
   do_rec_bias_ramp = 0,
   bias_year = NULL,
   max_bias_ramp_fct = 1,
@@ -107,11 +123,12 @@ Steepness is not interchangeable between Beverton-Holt and Ricker, see
 
 \item{rec_dd}{Recruitment density dependence (default = \code{"global"}). Options:
 \itemize{
-  \item \code{"local"} (\code{0}): One stock-recruitment relationship per population.
-    Required when \code{n_pop > 1}
+  \item \code{"local"} (\code{0}): One stock-recruitment relationship per population
   \item \code{"global"} (\code{1}): One stock-recruitment relationship pooled across
-    regions. \code{h_spec} must then be shared or fixed, and when \code{n_regions > 1},
-    \code{RecDevs_spec} and \code{InitDevs_spec} must be \code{NULL} or shared
+    regions, and across populations when \code{n_pop > 1}, which needs
+    \code{rec_pop_prop}, one steepness and no straying. \code{h_spec} must then be
+    shared or fixed, and when \code{n_regions > 1}, \code{RecDevs_spec} and
+    \code{InitDevs_spec} must be \code{NULL} or shared
 }}
 
 \item{rec_lag}{Lag in years between spawning and recruitment (default = \code{1}).
@@ -120,8 +137,8 @@ only enter in \code{spawn_seas} or later.}
 
 \item{SR_ref_yr}{Year index whose weight, maturity, natural mortality, movement, stray
 rate, sex ratio and initial F are used for unfished spawning biomass per recruit and
-\code{S0} (default = \code{1}). \code{R0} always uses its own year. Ignored under
-\code{rec_model = "mean_rec"}.}
+\code{S0} (default = \code{1}). \code{R0} always uses its own year. Projections and MSY
+reference points follow the same curve. Ignored under \code{rec_model = "mean_rec"}.}
 
 \item{Use_h_prior}{Whether priors are used on steepness (default = \code{0}). Options:
 \code{0} (no) or \code{1} (yes).}
@@ -164,8 +181,98 @@ proportions of recruitment (default = \code{0}). Not valid when \code{n_seas = 1
 estimates the proportions.}
 
 \item{fixed_rec_seas_prop}{Fixed proportion of annual recruitment in each season
-\code{[n_pop x n_seas]} (default = all in season 1). Must be zero before
-\code{spawn_seas} when \code{rec_lag = 0}.}
+\code{[n_pop x n_seas]}, or in each year and season \code{[n_pop x n_years x n_seas]}
+(default = all in season 1). Must be zero before \code{spawn_seas} when
+\code{rec_lag = 0}.}
+
+\item{rec_seas_prop_model}{Yearly deviations on the seasonal proportions
+(default = \code{"none"}). A season's proportion is multiplied by
+\eqn{\exp(\epsilon)}, then the proportions are divided by their sum, with no deviation
+for the first season with recruits. The initial age structure uses the first year, unfished
+spawning biomass uses \code{SR_ref_yr}, and projections and reference points average
+the years they average the biologicals over. Options:
+\itemize{
+  \item \code{"none"} (\code{1}): No deviations
+  \item \code{"iid"} (\code{2}): Independent across years
+  \item \code{"rw"} (\code{3}): Random walk, starting from zero
+  \item \code{"ar1"} (\code{4}): First-order autoregressive
+}
+The deviations are \code{rec_seas_prop_devs} \code{[n_pop x n_years x (n_seas - 1)]},
+which can be integrated out as random effects.}
+
+\item{rec_seas_prop_devs_spec}{How those deviations are shared
+(default = \code{"est_all"}). Options: \code{"est_all"} (by population and season) or
+\code{"est_shared_pop"} (by season, shared across populations).}
+
+\item{rec_seas_prop_dev_yrs}{Year indices with a deviation (default = \code{NULL}, every
+year). Other years are fixed at zero.}
+
+\item{sigma_rec_seas_prop_spec}{How the standard deviation of those deviations
+(\code{ln_sigma_rec_seas_prop}, \code{[n_pop x (n_seas - 1)]}) is estimated
+(default = \code{"est_shared_pop_seas"}). Options: \code{"est_all"},
+\code{"est_shared_pop"}, \code{"est_shared_seas"}, \code{"est_shared_pop_seas"} or
+\code{"fix"} (at its starting value, \code{log(0.1)} by default).}
+
+\item{rec_seas_prop_rho_spec}{How the AR1 correlation of those deviations
+(\code{rec_seas_prop_rho}) is estimated, with the options of
+\code{sigma_rec_seas_prop_spec} (default = \code{"est_shared_pop_seas"}).}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]}, at least 0 and below 1 (default = \code{NULL}, the start of
+every season). Recruits still enter at the start of the season, scaled up by the natural
+mortality before they settle, so they can be caught, and counted by a survey, before then.
+Growth from settlement is set by \code{growth_settle_time} in
+\code{\link{Setup_Mod_Biologicals}}.}
+
+\item{rec_pop_prop}{Proportion of the recruits in each population \code{[n_pop]}, above 0 and
+summing to 1 (default = \code{NULL}). Required with several populations under
+\code{rec_dd = "global"}, where they are one stock with one stock-recruitment curve
+(e.g., fish that settle at different times of year and grow from then on).
+\code{ln_global_R0} is then the total over populations.}
+
+\item{rec_pop_prop_spec}{Whether those proportions are estimated (default = \code{"fix"}).
+Options: \code{"fix"} or \code{"est"}, which starts them at \code{rec_pop_prop}.
+Estimated on the multinomial logit scale as \code{rec_pop_prop_pars}
+\code{[n_pop - 1]}, relative to the first population.}
+
+\item{use_rec_pop_prop_prior}{Whether a Dirichlet prior is used on the proportions
+(default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
+
+\item{rec_pop_prop_prior}{Concentration of that prior for each population \code{[n_pop]}
+(default = \code{NULL}).}
+
+\item{rec_pop_prop_model}{Yearly deviations on the population proportions
+(default = \code{"none"}). A population's proportion is multiplied by
+\eqn{\exp(\epsilon)}, then the proportions are divided by their sum, with no deviation
+for the first population. They change which population the recruits go to and not the
+total, so \code{RecDevs_spec} must be \code{"est_shared_pop_r"} (one total deviation) or
+\code{"fix"}. The initial age structure, unfished spawning biomass and the
+stock-recruitment curve use \code{rec_pop_prop}. Projections and MSY reference points
+split recruits by the mean over the years they average the biologicals over. Options:
+\itemize{
+  \item \code{"none"} (\code{1}): No deviations
+  \item \code{"iid"} (\code{2}): Independent across years
+  \item \code{"rw"} (\code{3}): Random walk, starting from zero
+  \item \code{"ar1"} (\code{4}): First-order autoregressive
+}
+The deviations are \code{rec_pop_prop_devs} \code{[(n_pop - 1) x n_years]}, which can be
+integrated out as random effects.}
+
+\item{rec_pop_prop_dev_pops}{Populations with those deviations, which cannot include the
+first (default = \code{NULL}, every one after it).}
+
+\item{rec_pop_prop_dev_yrs}{Year indices with a deviation (default = \code{NULL}, every
+year). Other years are fixed at zero.}
+
+\item{sigma_rec_pop_prop_spec}{How the standard deviation of those deviations
+(\code{ln_sigma_rec_pop_prop}, \code{[n_pop - 1]}) is estimated
+(default = \code{"est_shared_pop"}). Options: \code{"est_all"} (by population),
+\code{"est_shared_pop"} or \code{"fix"} (at its starting value, \code{log(0.1)} by
+default).}
+
+\item{rec_pop_prop_rho_spec}{How the AR1 correlation of those deviations
+(\code{rec_pop_prop_rho}) is estimated, with the options of
+\code{sigma_rec_pop_prop_spec} (default = \code{"est_shared_pop"}).}
 
 \item{do_rec_bias_ramp}{Whether a bias ramp is used for the recruitment deviations
 (default = \code{0}). Options:
@@ -191,8 +298,9 @@ Note that these are indices of the recruitment deviations, not calendar years.}
 (default = \code{1}, one value for all years).}
 
 \item{dont_est_recdev_last}{Number of terminal years where recruitment deviations are not
-estimated (default = \code{0}). Set to \code{0} when \code{n_proj_yrs_devs > 0}, and
-not allowed under \code{RecDevs_model = "dsem"}.}
+estimated (default = \code{0}). Set to \code{0} with a warning when
+\code{n_proj_yrs_devs > 0}, which changes the fit, and not allowed under
+\code{RecDevs_model = "dsem"}.}
 
 \item{dont_pen_recdev_first}{Number of leading years where recruitment deviations are
 estimated but not penalized (default = \code{0}).}
@@ -438,10 +546,11 @@ integer vector of length \code{n_ages - 1} (default = \code{NULL}). Required und
 \item{R0_blocks}{Time blocks for \code{R0}, one per population (default = \code{NULL},
 one block). Specified as \code{"none_Pop_p"} or \code{"Block_b_Year_a-e_Pop_p"} with
 year indices, where \code{"terminal"} can be used as the end year. Under a
-stock-recruitment relationship, \code{S0} and reference points change at each block.}
+stock-recruitment relationship, \code{S0} changes at each block.}
 
 \item{R0_ref_block}{Block whose \code{R0} is used where a single value is needed, such as
-the initial age structure, the \code{R0} prior and the \code{ln_rinit} penalty
+the initial age structure, the \code{R0} prior, the \code{ln_rinit} penalty, and the
+stock-recruitment curve of the MSY reference points and projections
 (default = \code{1}).}
 
 \item{use_r0_prior}{Whether a lognormal prior is used on \code{R0} (default = \code{0}).}

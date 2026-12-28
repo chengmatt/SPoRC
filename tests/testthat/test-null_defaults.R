@@ -79,10 +79,10 @@ test_that("the bias ramp is refused without all four breakpoints", {
 test_that("the catchability penalty reads NULL as a walk that starts at zero", {
 
   ln_q_devs <- array(c(0.2, 0.1, -0.3, 0.4), dim = c(1, 4, 1))
-  penalty <- function(...) Get_q_dev_penalty(ln_q_devs, ln_sigma_q = matrix(log(0.3)), q_rho = matrix(0), q_model = 3,
-                                             map_ln_q_devs = array(1:4, dim = c(1, 4, 1)), ...)
+  penalty <- function(...) Get_annual_dev_PE_nLL(ln_q_devs, ln_sigma = matrix(log(0.3)), dev_rho = matrix(0), dev_model = 3,
+                                                 map_devs = array(1:4, dim = c(1, 4, 1)), ...)
   by_hand <- -sum(dnorm(c(0.2, diff(ln_q_devs[1,,1])), 0, 0.3, log = TRUE))
   expect_equal(penalty(), by_hand)
-  expect_identical(penalty(q_rw_init_sigma = NULL), penalty(q_rw_init_sigma = NA))
+  expect_identical(penalty(rw_init_sigma = NULL), penalty(rw_init_sigma = NA))
 
 })

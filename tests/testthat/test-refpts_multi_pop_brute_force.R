@@ -326,17 +326,20 @@ test_that("independent MSY maximizes each closed region's equilibrium yield over
     R0_region <- as.numeric(rep$R0) * rep$rec_region_prop[,r] # each population's unfished recruitment in this region
     h <- rep$h_trans[,r] # steepness
     unfished <- refpt_pop_closed_region(0, r, data, rep)
-    unfished_effective <- refpt_pop_with_strays(unfished$sbpr, data, stray_rate)
+    unfished_effective <- refpt_pop_with_strays(unfished$sbpr * R0_region, data, stray_rate)
 
-    # equilibrium recruitment by population under Beverton-Holt, and the yield it gives
+    # recruitment of both populations under Beverton-Holt, a generation at a time until it settles, and the yield it gives
     equilibrium <- function(Fmort) {
       fished <- refpt_pop_closed_region(Fmort, r, data, rep)
-      fished_effective <- refpt_pop_with_strays(fished$sbpr, data, stray_rate)
-      rec <- R0_region * (4 * h * fished_effective - (1 - h) * unfished_effective) / ((5 * h - 1) * fished_effective)
+      rec <- R0_region
+      for(generation in 1:1000) {
+        effective <- refpt_pop_with_strays(fished$sbpr * rec, data, stray_rate)
+        rec <- 4 * h * R0_region * effective / ((1 - h) * unfished_effective + (5 * h - 1) * effective)
+      } # end generation loop
       list(rec = rec, sbpr = fished$sbpr, yield = sum(rec * fished$ypr))
     }
 
-    peak <- stats::optimize(function(Fmort) equilibrium(Fmort)$yield, interval = c(0.001, 2), maximum = TRUE, tol = 1e-10)
+    peak <- stats::optimize(function(Fmort) equilibrium(Fmort)$yield, interval = c(0.01, 0.4), maximum = TRUE, tol = 1e-10) # no fish are left at a much higher F
     at_peak <- equilibrium(peak$maximum)
     label <- sprintf("region %d", r)
 
@@ -376,7 +379,7 @@ test_that("the reference points solved inside the model are Get_Reference_Points
       n_yrs = n_yrs, n_pop = data$n_pop, n_regions = data$n_regions, n_ages = length(data$ages), n_seas = data$n_seas, n_fish_fleets = data$n_fish_fleets,
       seasdur = data$seasdur, spawn_seas = data$spawn_seas, t_spawn = data$t_spawn, natal_region = data$natal_region,
       do_recruits_move = data$do_recruits_move, move_timing = data$move_timing, expm_nsub = 0, rec_model = data$rec_model,
-      Fmort = rep$Fmort, dmr = rep$dmr, fish_sel = rep$fish_sel, ret_sel = rep$ret_sel, natmort = rep$natmort, WAA = data$WAA, MatAA = data$MatAA,
+      Fmort = rep$Fmort, dmr = rep$dmr, fish_sel = rep$fish_sel, ret_sel = rep$ret_sel, natmort = rep$natmort, WAA = data$WAA, WAA_fish = data$WAA_fish, MatAA = data$MatAA,
       Movement = rep$Movement, Mrate = NULL, sgl_seas_spawning_movement = rep$sgl_seas_spawning_movement, stray_rate = rep$stray_rate,
       rec_seas_prop = rep$rec_seas_prop, rec_region_prop = rep$rec_region_prop, Rec = rep$Rec, R0 = rep$R0, h_trans = rep$h_trans
     )

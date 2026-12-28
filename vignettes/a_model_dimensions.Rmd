@@ -64,7 +64,7 @@ Note that `label_dims(input_list$data)` can be used to return a copy of `input_l
 | ln_sigma_rec_level | Log-scale standard deviation of the recruitment level penalty. A sum of squares penalty with weight w corresponds to sigma = 1/sqrt(2w) |
 | rec_level_pen_center | Value specifying where the recruitment level penalty is centered. 0 (`"fixed"`): centered on zero, 1 (`"own_mean"`, default): centered on the mean of the log recruitment series, which only penalizes its variability |
 | rec_level_pen_yrs | Vector of length n_years specifying which years the recruitment level penalty is applied to. 0: Not applied, 1: Applied (default for all years) |
-| rec_dd | Value specifying the recruitment density dependence (only used when there is a stock-recruitment relationship). 0 == local density dependence (region-specific SSB drives regional recruitment), 1 == global density dependence (summed SSB across regions drives recruitment), 999 == no density-dependent stock-recruitment form is used |
+| rec_dd | Value specifying the recruitment density dependence (only used when there is a stock-recruitment relationship). 0 == local density dependence (region-specific SSB drives regional recruitment), 1 == global density dependence (summed SSB across regions drives recruitment, and across populations when n_pop > 1), 999 == no density-dependent stock-recruitment form is used |
 | rec_region_prop_spec | Integer specifying how recruitment regional apportionment is handled when n_pop > 1. 0 == recruitment dispersal (recruits can be distributed across regions via estimated proportions), 1 == strict natal homing (recruits are assigned entirely to each population's natal region) |
 | t_spawn | Fraction of year in which spawning occurs |
 | use_fixed_stray_rate | Integer specifying whether stray rates are supplied as a fixed external array (1) or estimated as model parameters via stray_rate_pars (0). Default 1. Only relevant when n_pop > 1 |
@@ -75,7 +75,14 @@ Note that `label_dims(input_list$data)` can be used to return a copy of `input_l
 | use_rec_region_prop_prior | Value specifying whether a Dirichlet prior is placed on recruitment regional apportionment proportions. 0: Don't use prior, 1: Use prior |
 | rec_region_prop_prior | Data frame specifying Dirichlet prior parameters for recruitment regional apportionment. Must include columns: pop (population index) and alpha (list column containing Dirichlet concentration parameter vectors of length n_regions) |
 | use_fixed_rec_seas_prop | Integer specifying whether seasonal recruitment apportionment proportions are fixed (1) or estimated (0) |
-| fixed_rec_seas_prop | Array dimensioned by n_pop, n_seas specifying fixed seasonal recruitment proportions when use_fixed_rec_seas_prop = 1. Ignored otherwise |
+| fixed_rec_seas_prop | Array dimensioned by n_pop, n_seas (or n_pop, n_years, n_seas when given by year) specifying fixed seasonal recruitment proportions when use_fixed_rec_seas_prop = 1. Ignored otherwise |
+| rec_seas_prop_model | Integer specifying the process for yearly deviations of the seasonal recruitment proportions. 1: None (default), 2: iid, 3: Random walk, 4: AR1 |
+| map_rec_seas_prop_devs | Array dimensioned by n_pop, n_years, n_seas - 1 with the map of rec_seas_prop_devs, which its penalty reads. Only present when rec_seas_prop_model > 1 |
+| rec_settle_frac | Array dimensioned by n_pop, n_seas specifying the fraction of each season elapsed when its recruits settle. NULL when they settle at the start of every season (default) |
+| use_rec_pop_prop_prior | Value specifying whether a Dirichlet prior is placed on each population's proportion of the recruits when several populations are on one stock-recruitment curve. 0: Don't use prior, 1: Use prior |
+| rec_pop_prop_prior | Vector of length n_pop with the concentration parameters of that prior. NULL when it is not used |
+| rec_pop_prop_model | Integer specifying the process for yearly deviations of those proportions. 1: None (default), 2: iid, 3: Random walk, 4: AR1 |
+| map_rec_pop_prop_devs | Array dimensioned by n_pop - 1, n_years with the map of rec_pop_prop_devs, which its penalty reads. Only present when rec_pop_prop_model > 1 |
 | use_rec_seas_prop_prior | Value specifying whether a Dirichlet prior is placed on estimated seasonal recruitment apportionment proportions. 0: Don't use prior, 1: Use prior. Only relevant when use_fixed_rec_seas_prop = 0 |
 | rec_seas_prop_prior | Data frame specifying Dirichlet prior parameters for seasonal recruitment apportionment. Must include columns: pop (population index) and alpha (list column containing Dirichlet concentration parameter vectors of length n_seas) |
 | sexratio_blocks | Array specifying sex-ratio blocks dimensioned by n_pop, n_regions, n_years |
@@ -343,6 +350,7 @@ Region-aggregated observations (summed across populations) and population-specif
 | fishsel_pe_wt | Vector dimensioned by n_fish_fleets specifying a weight applied to the selectivity process error likelihood of each fleet (default 1). A weight of 0 removes the penalty, while deviations are still estimated |
 | fishsel_rw_init_sigma | Vector dimensioned by n_fish_fleets specifying the standard deviation for the first year of a random walk deviation series (default 5, such that the first year is effectively unpenalized). If NA, the first year is penalized toward zero using the estimated random walk standard deviation |
 | fish_sel_bin_dev_bins | Array dimensioned by n_ages (or n_lens), n_fish_fleets specifying which bins have selectivity set by exp(ln_fishsel_bin_devs) rather than the functional form. 0: Functional form (default), 1: Bin-override deviation |
+| fish_sel_zero_ages | Array dimensioned by n_ages, n_fish_fleets specifying the ages each fleet does not select when fishery selectivity is by length. 0: Selected, 1: Not selected. NULL when no ages are named |
 | cont_tv_fishsel_bin_devs | Vector dimensioned by n_fish_fleets specifying the process error structure for the bin-override deviations. 0: None, 1: iid, 2: Random walk |
 | fishsel_sex_par_offset | Vector dimensioned by n_fish_fleets specifying whether selectivity parameters for each sex after the first are estimated as additive offsets from the transformed parameters of the first sex. 0: No offset, 1: Offset (fish_sel_sex_offset = "par" or "par_scale") |
 | fishsel_sex_scale_offset | Vector dimensioned by n_fish_fleets specifying whether the selectivity curve for each sex after the first is multiplied by exp(ln_fishsel_sex_scale). 0: No scaling, 1: Scaling (fish_sel_sex_offset = "scale" or "par_scale") |
@@ -392,6 +400,7 @@ Region-aggregated observations (summed across populations) and population-specif
 | srv_q_type | Vector dimensioned by n_srv_fleets specifying how survey catchability is obtained. 0: Estimated as exp(ln_srv_q) (default), 1: Solved analytically as the ratio of mean observed to mean predicted index, 2: Solved analytically on the log scale as `exp(mean(log(obs) - log(pred)))`. For analytic fleets, ln_srv_q is fixed automatically, catchability is solved within each catchability time block, and catchability deviations or priors cannot be used |
 | srvsel_pe_wt, srvsel_rw_init_sigma | Same as the fishsel counterparts, for survey selectivity |
 | srv_sel_bin_dev_bins, cont_tv_srvsel_bin_devs, srvsel_bin_devs_rw_init_sigma, map_ln_srvsel_bin_devs | Bin-override deviation settings, same as the fishsel counterparts, for survey selectivity |
+| srv_sel_zero_ages | Array dimensioned by n_ages, n_srv_fleets specifying the ages each survey does not select when survey selectivity is by length. 0: Selected, 1: Not selected. NULL when no ages are named |
 | srvsel_sex_par_offset, srvsel_sex_scale_offset | Sex offset settings, same as the fishsel counterparts, for survey selectivity (srv_sel_sex_offset) |
 | Use_srv_selex_penalty, srv_selex_penalty | Centering penalty settings, same as the fishery counterparts, for survey selectivity |
 

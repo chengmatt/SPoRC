@@ -375,7 +375,8 @@ SPoRC_rtmb()                                                [model_objective.R]
             regardless rather than special-casing age-based gears out
   -> (both) growth_selected_waa_year()                        [model_growth.R]
        called from the objective's mortality_year step, once per year, only for
-       fleets flagged fish_waa_selected / srv_waa_selected
+       fleets flagged fish_waa_selected / srv_waa_selected, and once more for the
+       weight of the discarded fish when a fleet also retains at length
   -> ### Growth (Process Error): Get_PE_loglik()          [model_priors_penalties.R]
        penalizes ln_growth_devs and ln_growth_semipar_devs under the process
        they are supposed to follow, the same function selectivity uses

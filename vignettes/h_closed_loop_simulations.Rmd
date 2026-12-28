@@ -27,6 +27,7 @@ Let us first load in the `SPoRC` package.
 ```{r setup, eval = FALSE}
 library(SPoRC)
 library(ggplot2)
+library(dplyr)
 ```
 
 # Define Operating Model
@@ -364,7 +365,7 @@ for (sim in 1:sim_env$n_sims) {
 
        tmp_WAA <- array(rep(asmt_data$WAA[,,y,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_seas, length(asmt_data$ages), asmt_data$n_sexes)) # weight at age
        tmp_WAA_fish <- array(rep(asmt_data$WAA_fish[,,y,,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_seas, length(asmt_data$ages), asmt_data$n_sexes, asmt_data$n_fish_fleets)) # weight at age fishery
-       tmp_MatAA <- array(rep(asmt_data$MatAA[,,y,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_pop, length(asmt_data$ages), asmt_data$n_sexes)) # maturity at age
+       tmp_MatAA <- array(rep(asmt_data$MatAA[,,y,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_seas, length(asmt_data$ages), asmt_data$n_sexes)) # maturity at age
        tmp_fish_sel <- array(rep(obj$rep$fish_sel[,,y,,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_seas, length(asmt_data$ages), asmt_data$n_sexes, asmt_data$n_fish_fleets)) # selectivity
        tmp_terminal_F <- array(obj$rep$Fmort[,y,,], dim = c(asmt_data$n_regions, asmt_data$n_seas, asmt_data$n_fish_fleets)) # terminal fishing mortality
        tmp_natmort <- array(rep(obj$rep$natmort[,,y,,,], each = proj_opt$n_proj_yrs), dim = c(asmt_data$n_pop, asmt_data$n_regions, proj_opt$n_proj_yrs, asmt_data$n_seas, length(asmt_data$ages), asmt_data$n_sexes)) # natural mortality, a rate per year in each season
@@ -395,6 +396,7 @@ for (sim in 1:sim_env$n_sims) {
          Movement = tmp_Movement,
          f_ref_pt = reference_points$f_ref_pt,
          b_ref_pt = reference_points$b_ref_pt,
+         F_split = reference_points$F_split, # fleet and season shares of F
          HCR_function = proj_opt$HCR_function,
          recruitment_opt = proj_opt$recruitment_opt,
          fmort_opt = proj_opt$fmort_opt,

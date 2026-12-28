@@ -109,9 +109,10 @@ which one is wrong.
   model's prediction.
 - Projections and reference points: the `test-projection_internal*.R` files (the projection
   inside the model against `Do_Population_Projection()`),
-  `test-projection_reproduces_next_model_year.R`, `test-refpts_invariants.R`, and the
-  `test-refpts_mlt_rg_*.R` files, where a long projection under the harvest control rule must
-  reach the reference points.
+  `test-projection_reproduces_next_model_year.R`, `test-projection_same_as_longer_model.R` (a
+  projection against the same model run for more years), `test-refpts_invariants.R`,
+  `test-projection_equilibrium.R`, and the `test-refpts_mlt_rg_*.R` files, where a long
+  projection must reach the reference points.
 - One-step-ahead residuals: `test-diag_osa_internal_consistency.R` checks that the
   one-step-ahead path evaluates the ordinary composition likelihood up to a constant.
 

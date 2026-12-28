@@ -91,12 +91,32 @@ truncate_yr <- function(j,
   retro_data$map_ln_RecDevs <- peel_year_dim(data$map_ln_RecDevs, 3, n_fitted_rec, n_keep_rec) # the penalty's map mirror
   if(length(data$Wt_Rec) > 1) retro_data$Wt_Rec <- peel_year_dim(data$Wt_Rec, 3, n_fitted_rec, n_keep_rec) # per-deviation weights
 
+  # seasonal proportions given by year, and the deviations on them
+  if(length(dim(data$fixed_rec_seas_prop)) == 3) retro_data$fixed_rec_seas_prop <- data$fixed_rec_seas_prop[,1:n_keep,,drop = FALSE]
+  if(!is.null(parameters$rec_seas_prop_devs)) {
+    retro_parameters$rec_seas_prop_devs <- peel_year_dim(parameters$rec_seas_prop_devs, 2, n_fitted, n_keep)
+    retro_mapping$rec_seas_prop_devs <- peel_map(mapping$rec_seas_prop_devs, parameters$rec_seas_prop_devs, 2, n_fitted, n_keep)
+    retro_data$map_rec_seas_prop_devs <- peel_year_dim(data$map_rec_seas_prop_devs, 2, n_fitted, n_keep)
+  }
+
+  # deviations on the population proportions
+  if(!is.null(parameters$rec_pop_prop_devs)) {
+    retro_parameters$rec_pop_prop_devs <- peel_year_dim(parameters$rec_pop_prop_devs, 2, n_fitted, n_keep)
+    retro_mapping$rec_pop_prop_devs <- peel_map(mapping$rec_pop_prop_devs, parameters$rec_pop_prop_devs, 2, n_fitted, n_keep)
+    retro_data$map_rec_pop_prop_devs <- peel_year_dim(data$map_rec_pop_prop_devs, 2, n_fitted, n_keep)
+  }
+
   # the projection's mean recruitment window ends the same number of years before the new terminal year
   if(!is.null(data$proj_calc_rec_yrs)) {
     rec_age_implied <- n_fitted - max(data$proj_calc_rec_yrs)
     retro_data$proj_calc_rec_yrs <- data$proj_calc_rec_yrs[data$proj_calc_rec_yrs <= n_keep - rec_age_implied]
   }
-  retro_data$move_year_block <- peel_year_dim(data$move_year_block, 1, n_fitted, n_keep) # movement's year blocks run over the projected years too
+
+  # movement's year blocks, over the kept fitted years and the projected ones.
+  if(!is.null(data$move_year_block)) {
+    kept_block <- peel_year_dim(data$move_year_block, 1, n_fitted, n_keep)
+    retro_data$move_year_block <- if(all(is.na(kept_block))) kept_block else match(kept_block, sort(unique(kept_block)))
+  }
 
   # R0 time blocks. a peel deep enough to remove every year of the terminal block would leave that
   # column with no data and a zero row in the Hessian, so drop it the same way ln_fish_q is
@@ -411,11 +431,11 @@ if(any(data$UseSrvIdx_pop == 1) || any(data$UseSrvAgeComps_pop == 1) || any(data
 
     # Tag cohort stuff
     Tag_Release_Ind <- as.matrix(data$conv_tag_release_indicator)
-    retro_data$conv_tag_release_indicator <- as.matrix(Tag_Release_Ind[which(Tag_Release_Ind[,2] %in% 1:(length(data$years) - j)),,drop = FALSE])
-    retro_data$conv_tag_release_platform <- data$conv_tag_release_platform[seq_len(nrow(retro_data$conv_tag_release_indicator)),,drop = FALSE]
-    retro_data$n_conv_tag_cohorts <- nrow(retro_data$conv_tag_release_indicator)
-    retro_data$conv_tagged_fish <- data$conv_tagged_fish[seq_len(nrow(retro_data$conv_tag_release_indicator)),,,,drop = FALSE] # remove data (not necessary, but helps with computational cost if using tagging)
-    retro_data$obs_conv_tag_fish_recap <- data$obs_conv_tag_fish_recap[,,seq_len(nrow(retro_data$conv_tag_release_indicator)),,,,,,drop = FALSE] # remove data (not necessary, but helps with computational cost)
+    peel <- keep_tag_cohorts_peel(peel = list(retro_data = retro_data, retro_parameters = retro_parameters, retro_mapping = retro_mapping),
+                                  keep = which(Tag_Release_Ind[,2] %in% 1:(length(data$years) - j)))
+    retro_data <- peel$retro_data
+    retro_parameters <- peel$retro_parameters
+    retro_mapping <- peel$retro_mapping
   }
 
 
@@ -841,11 +861,7 @@ do_retrospective <- function(
       if(conv_tag_datalag > 0) {
         Tag_Release_Ind <- as.matrix(init$retro_data$conv_tag_release_indicator) # get tag release indicator
         tag_end_col <- max(start_col - conv_tag_datalag + 1, 1) # get end index
-        init$retro_data$conv_tag_release_indicator <- as.matrix(Tag_Release_Ind[-which(Tag_Release_Ind[,2] %in% start_col:tag_end_col), ]) # remove tag data when lagged
-        init$retro_data$n_conv_tag_cohorts <- nrow(init$retro_data$conv_tag_release_indicator)
-        init$retro_data$conv_tag_release_platform <- init$retro_data$conv_tag_release_platform[seq_len(nrow(init$retro_data$conv_tag_release_indicator)),]
-        init$retro_data$conv_tagged_fish <- init$retro_data$conv_tagged_fish[seq_len(nrow(init$retro_data$conv_tag_release_indicator)),,,,drop = FALSE] # remove data (not necessary, but helps with computational cost if using tagging)
-        init$retro_data$obs_conv_tag_fish_recap <- init$retro_data$obs_conv_tag_fish_recap[,,seq_len(nrow(init$retro_data$conv_tag_release_indicator)),,,,,,drop = FALSE] # remove data (not necessary, but helps with computational cost)
+        init <- keep_tag_cohorts_peel(peel = init, keep = which(!Tag_Release_Ind[,2] %in% start_col:tag_end_col)) # remove tag data when lagged
       }
 
       # the covariance and the index weights are cut last, once the lags have settled the use flags
@@ -1034,11 +1050,7 @@ do_retrospective <- function(
         if(conv_tag_datalag > 0) {
           Tag_Release_Ind <- as.matrix(init$retro_data$conv_tag_release_indicator) # get tag release indicator
           tag_end_col <- max(start_col - conv_tag_datalag + 1, 1) # get end index
-          init$retro_data$conv_tag_release_indicator <- as.matrix(Tag_Release_Ind[-which(Tag_Release_Ind[,2] %in% start_col:tag_end_col), ]) # remove tag data when lagged
-          init$retro_data$n_conv_tag_cohorts <- nrow(init$retro_data$conv_tag_release_indicator)
-          init$retro_data$conv_tag_release_platform <- init$retro_data$conv_tag_release_platform[seq_len(nrow(init$retro_data$conv_tag_release_indicator)),]
-          init$retro_data$conv_tagged_fish <- init$retro_data$conv_tagged_fish[seq_len(nrow(init$retro_data$conv_tag_release_indicator)),,,,drop = FALSE] # remove data (not necessary, but helps with computational cost if using tagging)
-          init$retro_data$obs_conv_tag_fish_recap <- init$retro_data$obs_conv_tag_fish_recap[,,seq_len(nrow(init$retro_data$conv_tag_release_indicator)),,,,,,drop = FALSE] # remove data (not necessary, but helps with computational cost)
+          init <- keep_tag_cohorts_peel(peel = init, keep = which(!Tag_Release_Ind[,2] %in% start_col:tag_end_col)) # remove tag data when lagged
         }
 
         # the covariance and the index weights are cut last, once the lags have settled the use flags

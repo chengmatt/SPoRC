@@ -33,6 +33,7 @@ tape_args <- function(d, r, code, natmort = NULL) {
        natal_region = if(is.null(d$natal_region)) 1 else d$natal_region, do_recruits_move = if(is.null(d$do_recruits_move)) 0 else d$do_recruits_move,
        move_timing = 0, expm_nsub = 0, rec_model = 1,
        Fmort = r$Fmort, dmr = r$dmr, fish_sel = r$fish_sel, ret_sel = r$ret_sel, natmort = natmort, WAA = d$WAA, MatAA = d$MatAA,
+       WAA_fish = array(d$WAA, dim = c(dim(d$WAA), n_fish_fleets)), # the packaged data have one weight for every fleet
        Movement = Movement, Mrate = NULL, sgl_seas_spawning_movement = sgl_move, stray_rate = stray_rate,
        rec_seas_prop = r$rec_seas_prop, rec_region_prop = r$rec_region_prop, Rec = r$Rec, R0 = r$R0, h_trans = r$h_trans)
 }
@@ -123,7 +124,6 @@ test_that("the internal projection on five regions matches the post hoc one unde
   WAA_fish <- array(0, dim = c(dim(d$WAA), n_fish_fleets))
   for(f in 1:n_fish_fleets) WAA_fish[,,,,,,f] <- d$WAA
   sexratio <- if(is.null(r$sexratio)) array(0.5, dim = c(n_pop, n_regions, n_yrs, n_sexes)) else r$sexratio
-  ln_RecDevs <- array(0, dim = c(n_pop, n_regions, n_yrs + n_proj_yrs - 1)) # only the projected years are read, and the packaged report has none, so they are zero
 
   internal <- SPoRC:::get_internal_projection(
     proj_n_yrs = n_proj_yrs, proj_f_opt = 4, proj_f_input = array(0, dim = c(n_regions, n_proj_yrs)),
@@ -132,7 +132,7 @@ test_that("the internal projection on five regions matches the post hoc one unde
     proj_refpt_type = 2, proj_refpt_what = 3, proj_spr_x = 0.4, proj_sex_ratio_f = array(0.5, dim = c(n_pop, n_regions)),
     proj_is_discard_fleet = array(0, dim = n_fish_fleets), proj_local_bh_msy_newton_steps = 6, proj_refpt_newton_steps = 2,
     proj_refpt_log_f_start = log(0.1), proj_n_avg_yrs = 1, proj_sel_opt = 1, proj_move_opt = 1, proj_calc_rec_yrs = 1:(n_yrs - 1),
-    proj_rec_opt = 1, proj_naa_opt = 1, proj_growth_opt = 1,
+    proj_growth_opt = 1,
     n_yrs = n_yrs, n_pop = n_pop, n_regions = n_regions, n_ages = n_ages, n_sexes = n_sexes, n_seas = n_seas, n_fish_fleets = n_fish_fleets,
     seasdur = if(is.null(d$seasdur)) 1 else d$seasdur, spawn_seas = if(is.null(d$spawn_seas)) 1 else d$spawn_seas,
     natal_region = d$natal_region, do_recruits_move = if(is.null(d$do_recruits_move)) 0 else d$do_recruits_move,
@@ -140,8 +140,8 @@ test_that("the internal projection on five regions matches the post hoc one unde
     NAA = r$NAA, NAA0 = r$NAA0, Fmort = r$Fmort, Rec = r$Rec, natmort = natmort6, WAA = d$WAA, WAA_fish = WAA_fish, MatAA = d$MatAA,
     fish_sel = r$fish_sel, ret_sel = r$ret_sel, dmr = r$dmr, Movement = r$Movement, Mrate = NULL,
     sgl_seas_spawning_movement = r$sgl_seas_spawning_movement, sexratio = sexratio, stray_rate = r$stray_rate,
-    rec_seas_prop = r$rec_seas_prop, rec_region_prop = r$rec_region_prop, R0 = r$R0, h_trans = r$h_trans, ln_RecDevs = ln_RecDevs,
-    ln_NAA = NULL, n_est_naa_re = 0, naa_re_ages = NULL, naa_re_seas = NULL, naa_re_where = NULL) # no state in the packaged report
+    rec_seas_prop = r$rec_seas_prop, rec_region_prop = r$rec_region_prop, R0 = r$R0, h_trans = r$h_trans,
+    rec_devs = array(1, dim = c(n_pop, n_regions, n_proj_yrs))) # mean recruitment, and no state in the packaged report
 
   post <- post_hoc(d, r, "independent_SPR")
   r6 <- r

@@ -38,6 +38,7 @@ A list (class \code{"sporc_osa"}) with \code{res}, a data frame with columns
 \description{
 Helper function used within \code{\link{get_osa}} when \code{tag = TRUE} and a fitted
 \code{model} is supplied. Requires \code{do_internal_conv_tag_osa = TRUE} in
-\code{\link{Setup_Mod_Dim}}.
+\code{\link{Setup_Mod_Dim}}. A cell with no recaptures where the predicted recaptures are
+exactly zero has no residual (see \code{\link{pack_tag_osa}}).
 }
 \keyword{internal}

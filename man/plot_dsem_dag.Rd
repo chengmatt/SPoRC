@@ -45,6 +45,12 @@ Draws one node per series and one edge per arrow, with a further node
 (blue when the estimate is positive and red when negative), sd lines are gray loops, and
 covariances are gray dashed lines with no head. Requires the \code{igraph} package.
 }
+\references{
+Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+  Dynamic structural equation models synthesize ecosystem dynamics constrained by
+  ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+  \doi{10.1111/2041-210X.14289}
+}
 \seealso{
-\code{\link{Setup_Mod_DSEM}}
+\code{\link{Setup_Mod_DSEM}}, \code{\link{dsem_total_effect}}
 }

@@ -15,7 +15,10 @@ growth_selected_waa_year(
   n_pop,
   n_regions,
   n_seas,
-  n_sexes
+  n_sexes,
+  ret_sel_l = NULL,
+  discarded = FALSE,
+  same_yr = NULL
 )
 }
 \arguments{
@@ -37,6 +40,18 @@ or \code{1}), of length \code{n_fleets}.}
 \item{y}{Year index.}
 
 \item{n_pop, n_regions, n_seas, n_sexes}{Model dimensions.}
+
+\item{ret_sel_l}{Retention at length, with the same dimensions as \code{sel_l}
+(default = \code{NULL}, retention does not depend on length, so landed and discarded
+fish of an age weigh the same).}
+
+\item{discarded}{Whether to return the weight of the discarded fish (\code{TRUE}) or the
+landed fish (\code{FALSE}, default). Only used when \code{ret_sel_l} is given.}
+
+\item{same_yr}{First year with the same selectivity and size at age
+\code{[n_regions x n_yrs x n_fleets]}, from \code{\link{get_age_sel_same_yr}}
+(default = \code{NULL}, every year is computed). A year with an earlier match copies it,
+so the years need to be filled in order.}
 }
 \value{
 \code{WAA_fleet} with year \code{y} updated for fleets with
@@ -46,6 +61,8 @@ or \code{1}), of length \code{n_fleets}.}
 A length-selective gear does not catch fish evenly within an age, so the mean weight of
 its catch is the weight averaged over the fleet's key weighted by selectivity, rather than
 the population mean weight. Applied to fishery and survey fleets with
-\code{waa_selected = 1}.
+\code{waa_selected = 1}. A fishery fleet that also retains by length keeps the larger fish
+it takes, so its landings are weighted by selectivity times retention, and its discards by
+selectivity times one minus retention.
 }
 \keyword{internal}

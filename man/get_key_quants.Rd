@@ -21,14 +21,15 @@ get_key_quants(
 \item{reference_points_opt}{Named list of arguments passed to
 \code{\link{Get_Reference_Points}} (required). Must include \code{SPR_x} (which can be
 \code{NULL} for MSY reference points), \code{sex_ratio_f}, \code{calc_rec_st_yr},
-\code{rec_age}, \code{type} and \code{what}, and can include \code{calc_rec_yrs} and
-\code{t_spawn}. Mean recruitment in the projection uses the same recruitment years.}
+\code{rec_age}, \code{type} and \code{what}, and can include \code{calc_rec_yrs},
+\code{t_spawn} and \code{is_discard_fleet}. Mean recruitment in the projection uses the
+same recruitment years.}
 
 \item{proj_model_opt}{Named list of projection settings (required). Must include:
 \itemize{
   \item \code{n_proj_yrs}: Number of projection years
   \item \code{n_avg_yrs}: Number of terminal years that demographic inputs are averaged
-    over, which are then kept constant in the projection
+    over, for the reference points and for the projection (which keeps them constant)
   \item \code{HCR_function}: Harvest control rule, a function with arguments \code{x},
     \code{frp} and \code{brp} (see \code{\link{Do_Population_Projection}})
   \item \code{recruitment_opt}: \code{"mean_rec"}, \code{"bh_rec"},
@@ -42,9 +43,10 @@ get_key_quants(
 It can also include the options of \code{\link{Setup_Mod_Projection}}, so that these
 quantities match a projection inside the model:
 \itemize{
-  \item \code{rec_opt}: Recruitment deviations in the projection (default =
-    \code{"mean"}, none). \code{"propagate"} uses the projected deviations of the fit,
-    and \code{"terminal"} repeats the terminal year deviation. Both require \code{pars}
+  \item \code{rec_opt}: Recruitment in the projection (default = \code{"mean"}, no
+    deviations). \code{"propagate"} uses the projected deviations of the fit, and
+    \code{"terminal"} repeats the terminal year's recruitment (or its deviation from the
+    curve under \code{"bh_rec"} and \code{"ricker_rec"}). Both require \code{pars}
   \item \code{sel_opt}: Fishery and retention selectivity (default = \code{"average"},
     the mean of the last \code{n_avg_yrs} years). \code{"propagate"} uses the projected
     selectivity of the fit (\code{n_proj_yrs_devs} in \code{\link{Setup_Mod_Dim}})
@@ -52,7 +54,7 @@ quantities match a projection inside the model:
     the projected movement of the fit
   \item \code{growth_opt}: Weight-at-age (default = \code{"average"}).
     \code{"propagate"} uses the projected growth of the fit, and requires weight-at-age
-    from a growth model
+    from a growth model (and \code{pars} under \code{growth_tv_type = "cohort"})
   \item \code{naa_opt}: Numbers at age under a state-space model (default =
     \code{"terminal"}, no process error in the projection). \code{"propagate"} uses the
     projected process errors of the fit, and requires \code{pars}
@@ -65,7 +67,8 @@ quantities match a projection inside the model:
 
 \item{pars}{List of length \code{n_models} of fitted parameter lists
 (\code{obj$env$parList()}) (default = \code{NULL}). Required when \code{rec_opt} is
-\code{"propagate"} or \code{"terminal"}, or \code{naa_opt = "propagate"}.}
+\code{"propagate"} or \code{"terminal"}, \code{naa_opt = "propagate"}, or
+\code{growth_opt = "propagate"} under \code{growth_tv_type = "cohort"}.}
 }
 \value{
 An unnamed list of two elements:

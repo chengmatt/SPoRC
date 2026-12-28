@@ -17,11 +17,12 @@ region on the log scale \code{[n_regions]}.}
   \item \code{h}: Steepness \code{[n_pop x n_regions]}, where the value at each
     population's natal region is used
   \item \code{R0}: Unfished recruitment \code{[n_pop]}
+  \item \code{curve_SB0}: Unfished spawning biomass of the fitted curve
   \item \code{rec_model}: Stock-recruitment curve, \code{1} Beverton-Holt or \code{2}
     Ricker
   \item \code{newton_steps}: Number of Newton steps for equilibrium recruitment
-  \item \code{is_discard_fleet}: Indicator for fleets left out of the yield
-    \code{[n_fish_fleets]}
+  \item \code{landings_inputs}: What the yield is made of, for
+    \code{get_equilibrium_landings}
 }}
 }
 \value{

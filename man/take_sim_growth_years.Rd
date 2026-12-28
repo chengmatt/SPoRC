@@ -23,7 +23,9 @@ take_sim_growth_years(sim_env, sim, growth, yrs)
 \description{
 Writes weight at age, the size-age transition matrix, and what the estimation model
 forms from them in \code{\link{compute_mortality_year}}, which are the weight of what each fleet
-selects, and under selectivity at length, each fleet's selectivity at age. Weight at age
-is left as is when it is supplied as data (\code{derive_waa = 0}).
+selects, and under selectivity at length, each fleet's selectivity at age. A fleet that also
+retains at length keeps the share \code{\link{get_ret_at_age}} gives, and its discarded fish
+have their own weight at age, \code{WAA_disc}. Weight at age is left as is when it is
+supplied as data (\code{derive_waa = 0}).
 }
 \keyword{internal}

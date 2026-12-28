@@ -13,7 +13,8 @@ growth_start_state(
   growth_cv_type,
   growth_sd_type,
   growth_plus_group,
-  growth_L2_asymptote = 0
+  growth_L2_asymptote = 0,
+  settle_time = 0
 )
 }
 \arguments{
@@ -27,6 +28,10 @@ growth_start_state(
 
 \item{growth_L2_asymptote}{Whether \code{L2} is the asymptote (default = \code{0}), see
 \code{\link{get_laa_curve}}.}
+
+\item{settle_time}{Years from the start of the year to when these fish start growing
+(default = \code{0}). Lengths are read from the curve this much earlier, and fish that
+have not started growing are at age zero on it.}
 }
 \value{
 A list with \code{L_beg} (mean length at the start of each age) and \code{Linf}.

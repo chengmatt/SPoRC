@@ -51,8 +51,8 @@
 #'   (default = \code{"none"}), as \code{fish_sel_sex_offset} in
 #'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
 #' @param ret_sel_mean_std Whether semi-parametric retention is divided by its mean over all
-#'   years and bins for each fleet (default = \code{"all_years"}), as \code{fish_sel_mean_std} in
-#'   \code{\link{Setup_Mod_Fishsel_and_Q}}.
+#'   fitted years and bins for each fleet (default = \code{"all_years"}), as
+#'   \code{fish_sel_mean_std} in \code{\link{Setup_Mod_Fishsel_and_Q}}.
 #' @param ... Optional starting values for the retention parameters and deviations.
 #'
 #' @return Updated \code{input_list} with retention data, parameters and mapping.
@@ -716,9 +716,16 @@ Setup_Mod_Retsel <- function(
 #' @param fish_sel_zero_bins List with one element per fleet of the bins with selectivity
 #'   set to zero, or \code{NULL} for none (default = \code{NULL}). For example,
 #'   \code{list(1:2, NULL)}. Ignored for fleets with fixed selectivity.
+#' @param fish_sel_zero_ages List with one element per fleet of the ages (as indices) with
+#'   selectivity set to zero under \code{fish_selex_type = "length"}, or \code{NULL} for
+#'   none (default = \code{NULL}). For example, \code{list(1, NULL)} for a first fleet that
+#'   takes no fish of the first age, whatever their length. These fish are not caught, so
+#'   they are left out of the catch, discards, index and compositions. The curve at length
+#'   and any other age are not changed. Also applies to fleets with fixed selectivity. Under
+#'   \code{fish_selex_type = "age"}, use \code{fish_sel_zero_bins}.
 #' @param fishsel_pe_wt Weight on the selectivity process error likelihood for each fleet
 #'   (default = \code{1}). \code{0} turns off that fleet's process error, while the
-#'   deviations are still estimated.
+#'   deviations are still estimated in the fitted years (projected years are fixed at zero).
 #' @param fishsel_rw_init_sigma Standard deviation for the first year of a random walk on
 #'   selectivity for each fleet (default = \code{5}). \code{NA} starts the walk at zero.
 #' @param fishsel_dont_est_dev_first Whether the selectivity deviations start in year 2 for
@@ -782,9 +789,9 @@ Setup_Mod_Retsel <- function(
 #'       catchability change to match. Not allowed for other deviations or for
 #'       \code{"nonpar"}, and makes no difference for \code{"nonparlog"} and
 #'       \code{"nonparfree"}
-#'     \item \code{"all_years"} (\code{1}): Divided by the mean over all years and bins.
-#'       This links every year, so \code{"none"} is faster when the deviations are random
-#'       effects
+#'     \item \code{"all_years"} (\code{1}): Divided by the mean over all fitted years and
+#'       bins. This links every year, so \code{"none"} is faster when the deviations are
+#'       random effects
 #'   }
 #' @param cont_tv_ret_sel Continuous time variation in retention for each fleet, same
 #'   options as \code{cont_tv_fish_sel} (default = \code{"none"} for every fleet). Anything
@@ -815,7 +822,11 @@ Setup_Mod_Retsel <- function(
 #' @param retsel_dont_est_dev_first Whether the retention deviations start in year 2 for
 #'   each fleet, as in \code{fishsel_dont_est_dev_first} (default = \code{0}).
 #' @param ret_selex_type Whether retention is age or length based (default = \code{"age"}).
-#'   Options: \code{"age"} (\code{0}) or \code{"length"} (\code{1}).
+#'   Options: \code{"age"} (\code{0}) or \code{"length"} (\code{1}). When selectivity is also
+#'   length based, retention at age is averaged over the fish the fleet selects rather than
+#'   over every fish of the age. Discards in weight then need \code{fish_waa_selected = 1} in
+#'   \code{\link{Setup_Mod_FishIdx_and_Comps}} for the fish thrown back to weigh less than the
+#'   fish landed.
 #' @param use_fixed_ret_sel Whether retention is fixed at \code{ret_sel_input} for each
 #'   fleet (default = \code{1}). Options: \code{0} (no) or \code{1} (yes).
 #' @param ret_sel_input Fixed retention
@@ -827,7 +838,7 @@ Setup_Mod_Retsel <- function(
 #'   \code{fish_sel_sex_offset} (default = \code{"none"}). Note that nothing keeps a scaled
 #'   retention curve at or below one.
 #' @param ret_sel_mean_std Whether semi-parametric retention is divided by its mean over all
-#'   years and bins for each fleet, as in \code{fish_sel_mean_std}
+#'   fitted years and bins for each fleet, as in \code{fish_sel_mean_std}
 #'   (default = \code{"all_years"}).
 #' @param ... Optional starting values for the selectivity, retention and catchability
 #'   parameters.
@@ -864,6 +875,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
                                     fish_sel_norm_bins = NULL,
                                     fish_sel_bin_dev_bins = NULL,
                                     fish_sel_zero_bins = NULL,
+                                    fish_sel_zero_ages = NULL,
                                     fishsel_pe_wt = rep(1, input_list$data$n_fish_fleets),
                                     fishsel_rw_init_sigma = rep(5, input_list$data$n_fish_fleets),
                                     fishsel_dont_est_dev_first = rep(0, input_list$data$n_fish_fleets),
@@ -1479,6 +1491,7 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
 
   # bins the fleet does not select at all
   input_list$data$fish_sel_zero_bins <- setup_sel_zero_bins(fish_sel_zero_bins, n_fish_fleets, bins, "fish_sel_zero_bins")
+  input_list$data$fish_sel_zero_ages <- setup_sel_zero_ages(fish_sel_zero_ages, fish_selex_type, n_fish_fleets, length(input_list$data$ages), "fish_sel_zero_ages")
 
   # parameters whose deviations are added on the natural scale
   input_list$data$fish_sel_devs_additive <- setup_sel_devs_form(fish_sel_devs_form, input_list$data$cont_tv_fish_sel, input_list$data$fish_sel_model,

@@ -44,8 +44,9 @@
 #'   \code{\link{Setup_Sim_DSEM}} replaces these values when recruitment is linked in the
 #'   DSEM.
 #' @param rec_seas_prop_input Proportion of annual recruitment entering in each season
-#'   \code{[n_pop x n_seas x n_sims]}, summing to one over seasons (default = all in season
-#'   1). Must be zero before \code{spawn_seas} when \code{rec_lag = 0}.
+#'   \code{[n_pop x n_seas x n_sims]}, or by year \code{[n_pop x n_yrs x n_seas x n_sims]},
+#'   summing to one over seasons (default = all in season 1). Must be zero before
+#'   \code{spawn_seas} when \code{rec_lag = 0}.
 #' @param recruitment_opt Recruitment model (default = \code{"bh_rec"}). Options:
 #'   \itemize{
 #'     \item \code{"mean_rec"} (\code{0}): Mean recruitment, no stock-recruitment
@@ -58,10 +59,13 @@
 #'   }
 #' @param rec_dd Recruitment density dependence (default = \code{"global"}). Options:
 #'   \itemize{
-#'     \item \code{"local"} (\code{0}): Region-specific
-#'     \item \code{"global"} (\code{1}): Shared across regions
+#'     \item \code{"local"} (\code{0}): Region-specific, or by population when
+#'       \code{n_pop > 1}
+#'     \item \code{"global"} (\code{1}): Shared across regions, and across populations when
+#'       \code{n_pop > 1}. Each population's proportion of the recruits is its proportion of
+#'       \code{R0_input}
 #'   }
-#'   Must be \code{"local"} when \code{n_pop > 1} under \code{"bh_rec"}.
+#'   Must be given when \code{n_pop > 1} and there is a curve.
 #' @param init_dd Density dependence for the initial age structure, same options as
 #'   \code{rec_dd} (default = \code{"global"}).
 #' @param use_rinit Whether \code{rinit_input} is used for the initial age structure instead
@@ -137,6 +141,32 @@
 #'   \code{RecDevs_model = "ar1"}.
 #' @param sigmaR_switch Year index where the recruitment deviations switch from the early to
 #'   the late value of \code{ln_sigmaR} (default = \code{1}, the late value in every year).
+#' @param rec_seas_prop_model Yearly deviations drawn on the seasonal proportions, with the
+#'   options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
+#'   \code{rec_seas_prop_input} without years.
+#' @param sigma_rec_seas_prop Standard deviation of those deviations
+#'   \code{[n_pop x (n_seas - 1)]}, or with \code{n_sims} as a last dimension, or one value for
+#'   all (default = \code{0}).
+#' @param rec_seas_prop_rho AR1 correlation of those deviations, natural scale, dimensioned as
+#'   \code{sigma_rec_seas_prop} (default = \code{0}).
+#' @param rec_seas_prop_devs_input Deviations
+#'   \code{[n_pop x n_yrs x (n_seas - 1) x n_sims]} (default = \code{NULL}, zero). Used as they are
+#'   in the conditioning years, and replaced by the drawn deviations after them.
+#' @param rec_pop_prop_model Yearly deviations drawn on the population proportions, with the
+#'   options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several
+#'   populations under \code{rec_dd = "global"}, and the proportions they change are those of
+#'   \code{R0_input}.
+#' @param sigma_rec_pop_prop Standard deviation of those deviations \code{[n_pop - 1]}, or with
+#'   \code{n_sims} as a last dimension, or one value for all (default = \code{0}).
+#' @param rec_pop_prop_rho AR1 correlation of those deviations, natural scale, dimensioned as
+#'   \code{sigma_rec_pop_prop} (default = \code{0}).
+#' @param rec_pop_prop_devs_input Deviations \code{[(n_pop - 1) x n_yrs x n_sims]}
+#'   (default = \code{NULL}, zero). Used as they are in the conditioning years, and replaced by
+#'   the drawn deviations after them. Used in every year under
+#'   \code{rec_pop_prop_model = "none"}.
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]} (default = \code{NULL}, the start of every season). See
+#'   \code{\link{Setup_Mod_Rec}}.
 #'
 #' @return Updated \code{sim_list} with recruitment inputs. Character options are stored as
 #'   integer codes.
@@ -176,13 +206,31 @@ Setup_Sim_Rec <- function(
   InitDevs_sex_spec = "est_shared_s",
   RecDevs_model = "iid",
   RecDevs_rho = array(0, dim = c(sim_list$n_pop, sim_list$n_regions)),
-  sigmaR_switch = 1
+  sigmaR_switch = 1,
+  rec_seas_prop_model = "none",
+  sigma_rec_seas_prop = 0,
+  rec_seas_prop_rho = 0,
+  rec_seas_prop_devs_input = NULL,
+  rec_pop_prop_model = "none",
+  sigma_rec_pop_prop = 0,
+  rec_pop_prop_rho = 0,
+  rec_pop_prop_devs_input = NULL,
+  rec_settle_frac = NULL
 ) {
 
-  if(rec_dd == 'global' && sim_list$n_pop > 1 && recruitment_opt == 'bh_rec') {
-    stop("Invalid recruitment density-dependence option! When n_pop > 1 and recruitment_opt == 'bh_rec', rec_dd must be local (0).")
+  # one curve over several populations has to be asked for, since most models have a curve for each
+  if(sim_list$n_pop > 1) {
+    has_curve <- recruitment_opt %in% c("bh_rec", "ricker_rec", 1, 2)
+    if(missing(rec_dd) && has_curve) stop("With n_pop > 1, set rec_dd to 'local' (a curve for each population) or 'global' (one curve over all of them).")
+    if(missing(rec_dd)) rec_dd <- "local"
   }
   if(rec_lag < 0) stop("rec_lag cannot be negative!")
+
+  # one curve has one steepness, and strays between its populations change nothing
+  if(sim_list$n_pop > 1 && rec_dd %in% c("global", 1) && recruitment_opt %in% c("bh_rec", "ricker_rec", 1, 2)) {
+    if(any(sweep(h_input, 3:4, h_input[1,1,,]) != 0)) stop("rec_dd = 'global' has one stock-recruitment curve, so h_input must be the same for every population and region.")
+    if(any(stray_rate_input != 0)) stop("rec_dd = 'global' already adds up the spawning biomass of every population, so stray_rate_input must be 0.")
+  }
 
   # Convert character inputs to numeric codes
   recruitment_opt <- convert_to_numeric(recruitment_opt, list(mean_rec = 0, bh_rec = 1, ricker_rec = 2, resample_from_input = 999))
@@ -229,13 +277,20 @@ Setup_Sim_Rec <- function(
     n_pop = sim_list$n_pop,
     what = "stray_rate_input"
   )
-  check_sim_dimensions(
-    rec_seas_prop_input,
-    n_seas = sim_list$n_seas,
-    n_sims  = sim_list$n_sims,
-    n_pop = sim_list$n_pop,
-    what = "rec_seas_prop_input"
-  )
+  # seasonal proportions, the same in every year or given by year
+  if(length(dim(rec_seas_prop_input)) == 4) {
+    if(any(dim(rec_seas_prop_input) != c(sim_list$n_pop, sim_list$n_yrs, sim_list$n_seas, sim_list$n_sims))) {
+      stop("Dimensions of rec_seas_prop_input by year are not correct. Should be n_pop, n_yrs, n_seas, n_sims")
+    }
+  } else {
+    check_sim_dimensions(
+      rec_seas_prop_input,
+      n_seas = sim_list$n_seas,
+      n_sims  = sim_list$n_sims,
+      n_pop = sim_list$n_pop,
+      what = "rec_seas_prop_input"
+    )
+  }
   if(!is.null(ln_InitDevs_input)) {
     check_sim_dimensions(
       ln_InitDevs_input,
@@ -321,6 +376,29 @@ Setup_Sim_Rec <- function(
   sim_list$RecDevs_rho <- array(RecDevs_rho, dim = c(sim_list$n_pop, sim_list$n_regions))
   sim_list$t_spawn <- t_spawn
   sim_list$rec_seas_prop <- rec_seas_prop_input
+  sim_list <- setup_sim_rec_seas_prop_devs(
+    sim_list = sim_list,
+    rec_seas_prop_model = rec_seas_prop_model,
+    sigma_rec_seas_prop = sigma_rec_seas_prop,
+    rec_seas_prop_rho = rec_seas_prop_rho,
+    rec_seas_prop_devs_input = rec_seas_prop_devs_input
+  )
+  sim_list <- setup_sim_rec_pop_prop_devs(
+    sim_list = sim_list,
+    rec_pop_prop_model = rec_pop_prop_model,
+    sigma_rec_pop_prop = sigma_rec_pop_prop,
+    rec_pop_prop_rho = rec_pop_prop_rho,
+    rec_pop_prop_devs_input = rec_pop_prop_devs_input
+  )
+
+  # when in the season recruits settle
+  if(!is.null(rec_settle_frac)) {
+    if(length(rec_settle_frac) != sim_list$n_pop * sim_list$n_seas || any(rec_settle_frac < 0) || any(rec_settle_frac >= 1)) {
+      stop("rec_settle_frac must be [n_pop, n_seas], the fraction of each season elapsed when its recruits settle, at least 0 and below 1.")
+    }
+    rec_settle_frac <- array(rec_settle_frac, dim = c(sim_list$n_pop, sim_list$n_seas))
+  }
+  sim_list$rec_settle_frac <- rec_settle_frac
   sim_list$init_age_strc <- init_age_strc
   sim_list$init_devs_age_idx <- init_devs_options$age_idx # NULL draws every age
   if(!InitDevs_sex_spec %in% c("est_shared_s", "est_all")) stop("InitDevs_sex_spec must be est_shared_s or est_all")
@@ -1167,6 +1245,10 @@ do_h_mapping <- function(input_list, h_spec, rec_dd) {
       stop("When rec_dd == `global` (global density dependence), h_spec must be ",
            "'est_shared_pop_r', 'est_shared_r', or 'fix'.")
     }
+    if(n_pop > 1) { # one curve over populations
+      if(h_spec == "est_shared_r") stop("rec_dd = 'global' with n_pop > 1 has one stock-recruitment curve, so h_spec must be 'est_shared_pop_r' or 'fix'.")
+      if(any(input_list$par$steepness_h != input_list$par$steepness_h[1])) stop("rec_dd = 'global' with n_pop > 1 has one stock-recruitment curve, so steepness_h must be the same for every population and region.")
+    }
   }
 
   # mean recruitment with no stock-recruit penalty has no curve, so steepness stays off. with a
@@ -1456,6 +1538,91 @@ do_stray_rate_mapping <- function(input_list, stray_rate_spec) {
 
 } # end function
 
+#' Set up deviations of the seasonal recruitment proportions in the operating model
+#'
+#' @param sim_list Simulation list, with \code{rec_seas_prop} already set.
+#' @param rec_seas_prop_model,sigma_rec_seas_prop,rec_seas_prop_rho,rec_seas_prop_devs_input
+#'   As in \code{\link{Setup_Sim_Rec}}.
+#'
+#' @return Updated \code{sim_list}.
+#'
+#' @keywords internal
+setup_sim_rec_seas_prop_devs <- function(sim_list,
+                                         rec_seas_prop_model,
+                                         sigma_rec_seas_prop,
+                                         rec_seas_prop_rho,
+                                         rec_seas_prop_devs_input) {
+
+  rec_seas_prop_model <- convert_to_name(rec_seas_prop_model, list(none = 1, iid = 2, rw = 3, ar1 = 4), "rec_seas_prop_model") # name or code
+  if(!rec_seas_prop_model %in% c("none", "iid", "rw", "ar1")) stop("rec_seas_prop_model must be 'none', 'iid', 'rw' or 'ar1'.")
+  sim_list$rec_seas_prop_model <- match(rec_seas_prop_model, c("none", "iid", "rw", "ar1")) # 1 = none, 2 = iid, 3 = rw, 4 = ar1
+  if(rec_seas_prop_model == "none") return(sim_list)
+
+  if(sim_list$n_seas == 1) stop("rec_seas_prop_model needs more than one season.")
+  if(length(dim(sim_list$rec_seas_prop)) == 4) stop("rec_seas_prop_input is already given by year, so rec_seas_prop_model must be 'none'.")
+  if(any(abs(rec_seas_prop_rho) >= 1)) stop("rec_seas_prop_rho must be inside (-1, 1).")
+
+  # one value for all, by population and season, or by replicate as well
+  dims <- c(sim_list$n_pop, sim_list$n_seas - 1, sim_list$n_sims)
+  for(x in list(sigma_rec_seas_prop, rec_seas_prop_rho)) {
+    if(!length(x) %in% c(1, prod(dims[1:2]), prod(dims))) stop("sigma_rec_seas_prop and rec_seas_prop_rho must be one value, [n_pop, n_seas - 1] or [n_pop, n_seas - 1, n_sims].")
+  } # end x loop
+  sim_list$sigma_rec_seas_prop <- array(sigma_rec_seas_prop, dim = dims)
+  sim_list$rec_seas_prop_rho <- array(rec_seas_prop_rho, dim = dims)
+
+  devs_dim <- c(sim_list$n_pop, sim_list$n_yrs, sim_list$n_seas - 1, sim_list$n_sims)
+  if(is.null(rec_seas_prop_devs_input)) rec_seas_prop_devs_input <- array(0, dim = devs_dim)
+  if(length(dim(rec_seas_prop_devs_input)) != 4 || any(dim(rec_seas_prop_devs_input) != devs_dim)) {
+    stop("rec_seas_prop_devs_input must be [n_pop, n_yrs, n_seas - 1, n_sims] = [", paste(devs_dim, collapse = ", "), "].")
+  }
+  sim_list$rec_seas_prop_devs <- rec_seas_prop_devs_input
+
+  return(sim_list)
+
+} # end function
+
+#' Set up deviations of the population recruitment proportions in the operating model
+#'
+#' @param sim_list Simulation list, with \code{rec_dd} already set.
+#' @param rec_pop_prop_model,sigma_rec_pop_prop,rec_pop_prop_rho,rec_pop_prop_devs_input
+#'   As in \code{\link{Setup_Sim_Rec}}.
+#'
+#' @return Updated \code{sim_list}.
+#'
+#' @keywords internal
+setup_sim_rec_pop_prop_devs <- function(sim_list,
+                                        rec_pop_prop_model,
+                                        sigma_rec_pop_prop,
+                                        rec_pop_prop_rho,
+                                        rec_pop_prop_devs_input) {
+
+  rec_pop_prop_model <- convert_to_name(rec_pop_prop_model, list(none = 1, iid = 2, rw = 3, ar1 = 4), "rec_pop_prop_model") # name or code
+  if(!rec_pop_prop_model %in% c("none", "iid", "rw", "ar1")) stop("rec_pop_prop_model must be 'none', 'iid', 'rw' or 'ar1'.")
+  sim_list$rec_pop_prop_model <- match(rec_pop_prop_model, c("none", "iid", "rw", "ar1")) # 1 = none, 2 = iid, 3 = rw, 4 = ar1
+  if(rec_pop_prop_model == "none" && is.null(rec_pop_prop_devs_input)) return(sim_list)
+
+  if(sim_list$n_pop == 1 || sim_list$rec_dd != 1) stop("rec_pop_prop_model needs several populations on one stock-recruitment curve (n_pop > 1 and rec_dd = 'global').")
+  if(any(abs(rec_pop_prop_rho) >= 1)) stop("rec_pop_prop_rho must be inside (-1, 1).")
+
+  # one value for all, by population, or by replicate as well
+  dims <- c(sim_list$n_pop - 1, sim_list$n_sims)
+  for(x in list(sigma_rec_pop_prop, rec_pop_prop_rho)) {
+    if(!length(x) %in% c(1, dims[1], prod(dims))) stop("sigma_rec_pop_prop and rec_pop_prop_rho must be one value, [n_pop - 1] or [n_pop - 1, n_sims].")
+  } # end x loop
+  sim_list$sigma_rec_pop_prop <- array(sigma_rec_pop_prop, dim = dims)
+  sim_list$rec_pop_prop_rho <- array(rec_pop_prop_rho, dim = dims)
+
+  devs_dim <- c(sim_list$n_pop - 1, sim_list$n_yrs, sim_list$n_sims)
+  if(is.null(rec_pop_prop_devs_input)) rec_pop_prop_devs_input <- array(0, dim = devs_dim)
+  if(length(dim(rec_pop_prop_devs_input)) != 3 || any(dim(rec_pop_prop_devs_input) != devs_dim)) {
+    stop("rec_pop_prop_devs_input must be [n_pop - 1, n_yrs, n_sims] = [", paste(devs_dim, collapse = ", "), "].")
+  }
+  sim_list$rec_pop_prop_devs <- rec_pop_prop_devs_input
+
+  return(sim_list)
+
+} # end function
+
 #' Map seasonal apportionment of recruitment
 #'
 #' Builds the map for \code{rec_seas_prop_pars} \code{[n_pop x (n_seas - 1)]}, the
@@ -1535,6 +1702,163 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 
 } # end function
 
+#' Set up deviations of the seasonal recruitment proportions
+#'
+#' Sets up the yearly deviations on the seasonal proportions of recruitment, their sigma and
+#' their correlation, for seasons after the first with recruits. Seasons without recruits
+#' have no deviations.
+#'
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param rec_seas_prop_model,rec_seas_prop_devs_spec,rec_seas_prop_dev_yrs,sigma_rec_seas_prop_spec,rec_seas_prop_rho_spec
+#'   As in \code{\link{Setup_Mod_Rec}}.
+#' @param starting_values Named list of starting values.
+#'
+#' @return Updated \code{input_list}.
+#'
+#' @keywords internal
+setup_rec_seas_prop_devs <- function(input_list,
+                                     rec_seas_prop_model,
+                                     rec_seas_prop_devs_spec,
+                                     rec_seas_prop_dev_yrs,
+                                     sigma_rec_seas_prop_spec,
+                                     rec_seas_prop_rho_spec,
+                                     starting_values) {
+
+  # get dimensions
+  n_pop <- input_list$data$n_pop
+  n_seas <- input_list$data$n_seas
+  n_yrs <- length(input_list$data$years)
+
+  input_list$data$rec_seas_prop_model <- match(rec_seas_prop_model, c("none", "iid", "rw", "ar1")) # 1 = none, 2 = iid, 3 = rw, 4 = ar1
+  collect_message("Deviations of the recruitment seasonal proportions are: ", rec_seas_prop_model)
+  if(rec_seas_prop_model == "none") return(input_list)
+
+  # Validate options
+  if(n_seas == 1) stop("rec_seas_prop_model needs more than one season.")
+  if(!rec_seas_prop_devs_spec %in% c("est_all", "est_shared_pop")) stop("rec_seas_prop_devs_spec must be 'est_all' or 'est_shared_pop'.")
+  if(is.null(rec_seas_prop_dev_yrs)) rec_seas_prop_dev_yrs <- seq_len(n_yrs)
+  if(length(rec_seas_prop_dev_yrs) == 0 || !all(rec_seas_prop_dev_yrs %in% seq_len(n_yrs))) stop("rec_seas_prop_dev_yrs must index the model years (1 to ", n_yrs, ").")
+
+  # Parameters
+  input_list$par$rec_seas_prop_devs <- array(0, dim = c(n_pop, n_yrs, n_seas - 1))
+  input_list$par$rec_seas_prop_devs <- use_starting_value(input_list$par$rec_seas_prop_devs, starting_values, "rec_seas_prop_devs")
+  input_list$par$ln_sigma_rec_seas_prop <- array(log(0.1), dim = c(n_pop, n_seas - 1))
+  input_list$par$ln_sigma_rec_seas_prop <- use_starting_value(input_list$par$ln_sigma_rec_seas_prop, starting_values, "ln_sigma_rec_seas_prop")
+  input_list$par$rec_seas_prop_rho <- array(0, dim = c(n_pop, n_seas - 1))
+  input_list$par$rec_seas_prop_rho <- use_starting_value(input_list$par$rec_seas_prop_rho, starting_values, "rec_seas_prop_rho")
+
+  # seasons with recruits, where every one after the first has deviations
+  has_devs <- array(FALSE, dim = c(n_pop, n_seas - 1))
+  for(p in 1:n_pop) {
+    if(input_list$data$use_fixed_rec_seas_prop == 1) {
+      rec_seas <- which(input_list$data$fixed_rec_seas_prop[p,] > 0)
+    } else {
+      rec_seas <- (if(input_list$data$rec_lag == 0) input_list$data$spawn_seas else 1):n_seas
+    }
+    if(length(rec_seas) > 1) has_devs[p, rec_seas[-1] - 1] <- TRUE
+  } # end p loop
+  if(!any(has_devs)) stop("rec_seas_prop_model needs recruits in more than one season.")
+  if(rec_seas_prop_devs_spec == "est_shared_pop" && any(sweep(has_devs, 2, has_devs[1,]) != 0)) {
+    stop("rec_seas_prop_devs_spec = 'est_shared_pop' needs every population to recruit in the same seasons.")
+  }
+
+  # Mapping
+  dims <- c(pop = n_pop, year = n_yrs, season = n_seas - 1)
+  map_devs <- array(as.numeric(build_pe_map(dims, share_over = if(rec_seas_prop_devs_spec == "est_shared_pop") "pop" else character(0))), dim = dims)
+  map_devs[,!seq_len(n_yrs) %in% rec_seas_prop_dev_yrs,] <- NA
+  for(p in 1:n_pop) {
+    map_devs[p,,!has_devs[p,]] <- NA
+  } # end p loop
+  input_list$map$rec_seas_prop_devs <- factor(map_devs)
+  input_list$data$map_rec_seas_prop_devs <- array(as.numeric(input_list$map$rec_seas_prop_devs), dim = dim(map_devs)) # the copy the penalty reads
+
+  abbrev <- c(pop = "pop", seas = "season")
+  sigma_map <- array(as.integer(build_shared_spec_map(dims = dims[c("pop", "season")], spec = sigma_rec_seas_prop_spec, dim_abbrev = abbrev)), dim = dims[c("pop", "season")])
+  rho_map <- array(as.integer(build_shared_spec_map(dims = dims[c("pop", "season")], spec = rec_seas_prop_rho_spec, dim_abbrev = abbrev)), dim = dims[c("pop", "season")])
+  sigma_map[!has_devs] <- NA
+  rho_map[!has_devs] <- NA
+  if(rec_seas_prop_model != "ar1") rho_map[] <- NA # only an ar1 reads a correlation
+  input_list$map$ln_sigma_rec_seas_prop <- factor(renumber_map_levels(sigma_map))
+  input_list$map$rec_seas_prop_rho <- factor(renumber_map_levels(rho_map))
+
+  return(input_list)
+
+} # end function
+
+#' Set up deviations of the population recruitment proportions
+#'
+#' Sets up the yearly deviations on the proportions of the recruits in each population, their
+#' sigma and their correlation, for populations after the first.
+#'
+#' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
+#' @param pool_pops Whether every population is on one stock-recruitment curve.
+#' @param RecDevs_spec,rec_pop_prop_model,rec_pop_prop_dev_pops,rec_pop_prop_dev_yrs,sigma_rec_pop_prop_spec,rec_pop_prop_rho_spec
+#'   As in \code{\link{Setup_Mod_Rec}}.
+#' @param starting_values Named list of starting values.
+#'
+#' @return Updated \code{input_list}.
+#'
+#' @keywords internal
+setup_rec_pop_prop_devs <- function(input_list,
+                                    pool_pops,
+                                    RecDevs_spec,
+                                    rec_pop_prop_model,
+                                    rec_pop_prop_dev_pops,
+                                    rec_pop_prop_dev_yrs,
+                                    sigma_rec_pop_prop_spec,
+                                    rec_pop_prop_rho_spec,
+                                    starting_values) {
+
+  # get dimensions
+  n_pop <- input_list$data$n_pop
+  n_yrs <- length(input_list$data$years)
+
+  rec_pop_prop_model <- convert_to_name(rec_pop_prop_model, list(none = 1, iid = 2, rw = 3, ar1 = 4), "rec_pop_prop_model") # name or code
+  if(!rec_pop_prop_model %in% c("none", "iid", "rw", "ar1")) stop("rec_pop_prop_model must be 'none', 'iid', 'rw' or 'ar1'.")
+  input_list$data$rec_pop_prop_model <- match(rec_pop_prop_model, c("none", "iid", "rw", "ar1")) # 1 = none, 2 = iid, 3 = rw, 4 = ar1
+  if(rec_pop_prop_model == "none") return(input_list)
+  collect_message("Deviations of the recruitment population proportions are: ", rec_pop_prop_model)
+
+  # Validate options
+  if(!pool_pops) stop("rec_pop_prop_model is for several populations on one stock-recruitment curve, which needs n_pop > 1 and rec_dd = 'global'.")
+  if(is.null(RecDevs_spec) || !RecDevs_spec %in% c("est_shared_pop_r", "fix")) {
+    stop("rec_pop_prop_model needs RecDevs_spec = 'est_shared_pop_r' or 'fix'. Recruitment deviations by population already change the split between them, so both could not be told apart.")
+  }
+  if(is.null(rec_pop_prop_dev_pops)) rec_pop_prop_dev_pops <- 2:n_pop
+  if(length(rec_pop_prop_dev_pops) == 0 || !all(rec_pop_prop_dev_pops %in% 2:n_pop)) stop("rec_pop_prop_dev_pops must be populations after the first (2 to ", n_pop, "), which the others are relative to.")
+  if(is.null(rec_pop_prop_dev_yrs)) rec_pop_prop_dev_yrs <- seq_len(n_yrs)
+  if(length(rec_pop_prop_dev_yrs) == 0 || !all(rec_pop_prop_dev_yrs %in% seq_len(n_yrs))) stop("rec_pop_prop_dev_yrs must index the model years (1 to ", n_yrs, ").")
+
+  # Parameters
+  input_list$par$rec_pop_prop_devs <- array(0, dim = c(n_pop - 1, n_yrs))
+  input_list$par$rec_pop_prop_devs <- use_starting_value(input_list$par$rec_pop_prop_devs, starting_values, "rec_pop_prop_devs")
+  input_list$par$ln_sigma_rec_pop_prop <- array(log(0.1), dim = n_pop - 1)
+  input_list$par$ln_sigma_rec_pop_prop <- use_starting_value(input_list$par$ln_sigma_rec_pop_prop, starting_values, "ln_sigma_rec_pop_prop")
+  input_list$par$rec_pop_prop_rho <- array(0, dim = n_pop - 1)
+  input_list$par$rec_pop_prop_rho <- use_starting_value(input_list$par$rec_pop_prop_rho, starting_values, "rec_pop_prop_rho")
+
+  # Mapping
+  has_devs <- 2:n_pop %in% rec_pop_prop_dev_pops
+  map_devs <- array(NA, dim = c(n_pop - 1, n_yrs))
+  map_devs[has_devs,rec_pop_prop_dev_yrs] <- 1:(sum(has_devs) * length(unique(rec_pop_prop_dev_yrs)))
+  input_list$map$rec_pop_prop_devs <- factor(map_devs)
+  input_list$data$map_rec_pop_prop_devs <- array(as.numeric(input_list$map$rec_pop_prop_devs), dim = dim(map_devs)) # the copy the penalty reads
+
+  dims <- c(pop = n_pop - 1)
+  abbrev <- c(pop = "pop")
+  sigma_map <- as.integer(build_shared_spec_map(dims = dims, spec = sigma_rec_pop_prop_spec, dim_abbrev = abbrev))
+  rho_map <- as.integer(build_shared_spec_map(dims = dims, spec = rec_pop_prop_rho_spec, dim_abbrev = abbrev))
+  sigma_map[!has_devs] <- NA
+  rho_map[!has_devs] <- NA
+  if(rec_pop_prop_model != "ar1") rho_map[] <- NA # only an ar1 reads a correlation
+  input_list$map$ln_sigma_rec_pop_prop <- factor(renumber_map_levels(sigma_map))
+  input_list$map$rec_pop_prop_rho <- factor(renumber_map_levels(rho_map))
+
+  return(input_list)
+
+} # end function
+
+#' Set up recruitment dynamics for the estimation model
 #' Set up recruitment dynamics for the estimation model
 #'
 #' Sets up the stock-recruitment relationship, recruitment deviations, sigmaR, the initial
@@ -1554,19 +1878,20 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   \code{\link{Get_Det_Recruitment}}.
 #' @param rec_dd Recruitment density dependence (default = \code{"global"}). Options:
 #'   \itemize{
-#'     \item \code{"local"} (\code{0}): One stock-recruitment relationship per population.
-#'       Required when \code{n_pop > 1}
+#'     \item \code{"local"} (\code{0}): One stock-recruitment relationship per population
 #'     \item \code{"global"} (\code{1}): One stock-recruitment relationship pooled across
-#'       regions. \code{h_spec} must then be shared or fixed, and when \code{n_regions > 1},
-#'       \code{RecDevs_spec} and \code{InitDevs_spec} must be \code{NULL} or shared
+#'       regions, and across populations when \code{n_pop > 1}, which needs
+#'       \code{rec_pop_prop}, one steepness and no straying. \code{h_spec} must then be
+#'       shared or fixed, and when \code{n_regions > 1}, \code{RecDevs_spec} and
+#'       \code{InitDevs_spec} must be \code{NULL} or shared
 #'   }
 #' @param rec_lag Lag in years between spawning and recruitment (default = \code{1}).
 #'   \code{0} gives age-0 recruitment from the same year's spawning biomass, so recruits can
 #'   only enter in \code{spawn_seas} or later.
 #' @param SR_ref_yr Year index whose weight, maturity, natural mortality, movement, stray
 #'   rate, sex ratio and initial F are used for unfished spawning biomass per recruit and
-#'   \code{S0} (default = \code{1}). \code{R0} always uses its own year. Ignored under
-#'   \code{rec_model = "mean_rec"}.
+#'   \code{S0} (default = \code{1}). \code{R0} always uses its own year. Projections and MSY
+#'   reference points follow the same curve. Ignored under \code{rec_model = "mean_rec"}.
 #' @param Use_h_prior Whether priors are used on steepness (default = \code{0}). Options:
 #'   \code{0} (no) or \code{1} (yes).
 #' @param h_prior Data frame of steepness priors with columns \code{pop}, \code{region},
@@ -1599,8 +1924,42 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   (default = \code{1}). Set to \code{0} with a warning when \code{rec_seas_prop_spec}
 #'   estimates the proportions.
 #' @param fixed_rec_seas_prop Fixed proportion of annual recruitment in each season
-#'   \code{[n_pop x n_seas]} (default = all in season 1). Must be zero before
-#'   \code{spawn_seas} when \code{rec_lag = 0}.
+#'   \code{[n_pop x n_seas]}, or in each year and season \code{[n_pop x n_years x n_seas]}
+#'   (default = all in season 1). Must be zero before \code{spawn_seas} when
+#'   \code{rec_lag = 0}.
+#' @param rec_seas_prop_model Yearly deviations on the seasonal proportions
+#'   (default = \code{"none"}). A season's proportion is multiplied by
+#'   \eqn{\exp(\epsilon)}, then the proportions are divided by their sum, with no deviation
+#'   for the first season with recruits. The initial age structure uses the first year, unfished
+#'   spawning biomass uses \code{SR_ref_yr}, and projections and reference points average
+#'   the years they average the biologicals over. Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{1}): No deviations
+#'     \item \code{"iid"} (\code{2}): Independent across years
+#'     \item \code{"rw"} (\code{3}): Random walk, starting from zero
+#'     \item \code{"ar1"} (\code{4}): First-order autoregressive
+#'   }
+#'   The deviations are \code{rec_seas_prop_devs} \code{[n_pop x n_years x (n_seas - 1)]},
+#'   which can be integrated out as random effects.
+#' @param rec_seas_prop_devs_spec How those deviations are shared
+#'   (default = \code{"est_all"}). Options: \code{"est_all"} (by population and season) or
+#'   \code{"est_shared_pop"} (by season, shared across populations).
+#' @param rec_seas_prop_dev_yrs Year indices with a deviation (default = \code{NULL}, every
+#'   year). Other years are fixed at zero.
+#' @param sigma_rec_seas_prop_spec How the standard deviation of those deviations
+#'   (\code{ln_sigma_rec_seas_prop}, \code{[n_pop x (n_seas - 1)]}) is estimated
+#'   (default = \code{"est_shared_pop_seas"}). Options: \code{"est_all"},
+#'   \code{"est_shared_pop"}, \code{"est_shared_seas"}, \code{"est_shared_pop_seas"} or
+#'   \code{"fix"} (at its starting value, \code{log(0.1)} by default).
+#' @param rec_seas_prop_rho_spec How the AR1 correlation of those deviations
+#'   (\code{rec_seas_prop_rho}) is estimated, with the options of
+#'   \code{sigma_rec_seas_prop_spec} (default = \code{"est_shared_pop_seas"}).
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]}, at least 0 and below 1 (default = \code{NULL}, the start of
+#'   every season). Recruits still enter at the start of the season, scaled up by the natural
+#'   mortality before they settle, so they can be caught, and counted by a survey, before then.
+#'   Growth from settlement is set by \code{growth_settle_time} in
+#'   \code{\link{Setup_Mod_Biologicals}}.
 #' @param do_rec_bias_ramp Whether a bias ramp is used for the recruitment deviations
 #'   (default = \code{0}). Options:
 #'   \itemize{
@@ -1621,8 +1980,9 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #' @param sigmaR_switch Year index where sigmaR switches from the early to the late value
 #'   (default = \code{1}, one value for all years).
 #' @param dont_est_recdev_last Number of terminal years where recruitment deviations are not
-#'   estimated (default = \code{0}). Set to \code{0} when \code{n_proj_yrs_devs > 0}, and
-#'   not allowed under \code{RecDevs_model = "dsem"}.
+#'   estimated (default = \code{0}). Set to \code{0} with a warning when
+#'   \code{n_proj_yrs_devs > 0}, which changes the fit, and not allowed under
+#'   \code{RecDevs_model = "dsem"}.
 #' @param dont_pen_recdev_first Number of leading years where recruitment deviations are
 #'   estimated but not penalized (default = \code{0}).
 #' @param init_age_strc How the equilibrium initial age structure is solved
@@ -1824,9 +2184,10 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #' @param R0_blocks Time blocks for \code{R0}, one per population (default = \code{NULL},
 #'   one block). Specified as \code{"none_Pop_p"} or \code{"Block_b_Year_a-e_Pop_p"} with
 #'   year indices, where \code{"terminal"} can be used as the end year. Under a
-#'   stock-recruitment relationship, \code{S0} and reference points change at each block.
+#'   stock-recruitment relationship, \code{S0} changes at each block.
 #' @param R0_ref_block Block whose \code{R0} is used where a single value is needed, such as
-#'   the initial age structure, the \code{R0} prior and the \code{ln_rinit} penalty
+#'   the initial age structure, the \code{R0} prior, the \code{ln_rinit} penalty, and the
+#'   stock-recruitment curve of the MSY reference points and projections
 #'   (default = \code{1}).
 #' @param use_r0_prior Whether a lognormal prior is used on \code{R0} (default = \code{0}).
 #' @param r0_prior Data frame of \code{R0} priors with columns \code{pop}, \code{mu}
@@ -1846,6 +2207,47 @@ do_rec_seas_prop_mapping <- function(input_list, rec_seas_prop_spec) {
 #'   \code{[n_pop x n_regions x n_blocks]}, \code{RecDevs_rho} \code{[n_pop x n_regions]},
 #'   \code{stray_rate_pars} \code{[n_pop x max_stray_blocks]} and \code{init_F_par}
 #'   \code{[n_regions x n_seas x n_fish_fleets]}.
+#' @param rec_pop_prop Proportion of the recruits in each population \code{[n_pop]}, above 0 and
+#'   summing to 1 (default = \code{NULL}). Required with several populations under
+#'   \code{rec_dd = "global"}, where they are one stock with one stock-recruitment curve
+#'   (e.g., fish that settle at different times of year and grow from then on).
+#'   \code{ln_global_R0} is then the total over populations.
+#' @param rec_pop_prop_spec Whether those proportions are estimated (default = \code{"fix"}).
+#'   Options: \code{"fix"} or \code{"est"}, which starts them at \code{rec_pop_prop}.
+#'   Estimated on the multinomial logit scale as \code{rec_pop_prop_pars}
+#'   \code{[n_pop - 1]}, relative to the first population.
+#' @param rec_pop_prop_model Yearly deviations on the population proportions
+#'   (default = \code{"none"}). A population's proportion is multiplied by
+#'   \eqn{\exp(\epsilon)}, then the proportions are divided by their sum, with no deviation
+#'   for the first population. They change which population the recruits go to and not the
+#'   total, so \code{RecDevs_spec} must be \code{"est_shared_pop_r"} (one total deviation) or
+#'   \code{"fix"}. The initial age structure, unfished spawning biomass and the
+#'   stock-recruitment curve use \code{rec_pop_prop}. Projections and MSY reference points
+#'   split recruits by the mean over the years they average the biologicals over. Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{1}): No deviations
+#'     \item \code{"iid"} (\code{2}): Independent across years
+#'     \item \code{"rw"} (\code{3}): Random walk, starting from zero
+#'     \item \code{"ar1"} (\code{4}): First-order autoregressive
+#'   }
+#'   The deviations are \code{rec_pop_prop_devs} \code{[(n_pop - 1) x n_years]}, which can be
+#'   integrated out as random effects.
+#' @param rec_pop_prop_dev_pops Populations with those deviations, which cannot include the
+#'   first (default = \code{NULL}, every one after it).
+#' @param rec_pop_prop_dev_yrs Year indices with a deviation (default = \code{NULL}, every
+#'   year). Other years are fixed at zero.
+#' @param sigma_rec_pop_prop_spec How the standard deviation of those deviations
+#'   (\code{ln_sigma_rec_pop_prop}, \code{[n_pop - 1]}) is estimated
+#'   (default = \code{"est_shared_pop"}). Options: \code{"est_all"} (by population),
+#'   \code{"est_shared_pop"} or \code{"fix"} (at its starting value, \code{log(0.1)} by
+#'   default).
+#' @param rec_pop_prop_rho_spec How the AR1 correlation of those deviations
+#'   (\code{rec_pop_prop_rho}) is estimated, with the options of
+#'   \code{sigma_rec_pop_prop_spec} (default = \code{"est_shared_pop"}).
+#' @param use_rec_pop_prop_prior Whether a Dirichlet prior is used on the proportions
+#'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
+#' @param rec_pop_prop_prior Concentration of that prior for each population \code{[n_pop]}
+#'   (default = \code{NULL}).
 #' @param ln_global_R0_spec Whether \code{ln_global_R0} is estimated
 #'   (default = \code{"est"}). Options: \code{"est"} or \code{"fix"}. Under
 #'   \code{rec_model = "mean_rec"}, a random walk with \code{dont_pen_recdev_first >= 1} is
@@ -1874,6 +2276,21 @@ Setup_Mod_Rec <- function(input_list,
                             rec_seas_prop[, 1] <- 1
                             rec_seas_prop
                           },
+                          rec_seas_prop_model = "none",
+                          rec_seas_prop_devs_spec = "est_all",
+                          rec_seas_prop_dev_yrs = NULL,
+                          sigma_rec_seas_prop_spec = "est_shared_pop_seas",
+                          rec_seas_prop_rho_spec = "est_shared_pop_seas",
+                          rec_settle_frac = NULL,
+                          rec_pop_prop = NULL,
+                          rec_pop_prop_spec = "fix",
+                          use_rec_pop_prop_prior = 0,
+                          rec_pop_prop_prior = NULL,
+                          rec_pop_prop_model = "none",
+                          rec_pop_prop_dev_pops = NULL,
+                          rec_pop_prop_dev_yrs = NULL,
+                          sigma_rec_pop_prop_spec = "est_shared_pop",
+                          rec_pop_prop_rho_spec = "est_shared_pop",
                           do_rec_bias_ramp = 0,
                           bias_year = NULL,
                           max_bias_ramp_fct = 1,
@@ -2064,10 +2481,28 @@ Setup_Mod_Rec <- function(input_list,
                     input_list$data$years[SR_ref_yr], ".")
   }
 
+  # Seasonal proportions by year, and when in the season recruits settle
+  rec_seas_prop_model <- convert_to_name(rec_seas_prop_model, list(none = 1, iid = 2, rw = 3, ar1 = 4), "rec_seas_prop_model") # name or code
+  if(!rec_seas_prop_model %in% c("none", "iid", "rw", "ar1")) stop("rec_seas_prop_model must be 'none', 'iid', 'rw' or 'ar1'.")
+  if(length(dim(fixed_rec_seas_prop)) == 3) {
+    if(any(dim(fixed_rec_seas_prop) != c(n_pop, n_yrs, n_seas))) stop("fixed_rec_seas_prop by year must be [n_pop, n_years, n_seas] = [", n_pop, ", ", n_yrs, ", ", n_seas, "].")
+    if(any(abs(apply(fixed_rec_seas_prop, 1:2, sum) - 1) > 1e-6)) stop("fixed_rec_seas_prop must sum to 1 over seasons in every year.")
+    if(use_fixed_rec_seas_prop == 1 && rec_seas_prop_model != "none") stop("fixed_rec_seas_prop is already given by year, so rec_seas_prop_model must be 'none'.")
+    if(n_seas == 1) fixed_rec_seas_prop <- array(1, dim = c(n_pop, 1)) # one season has nothing to vary
+  }
+  if(!is.null(rec_settle_frac)) {
+    if(length(rec_settle_frac) != n_pop * n_seas || any(rec_settle_frac < 0) || any(rec_settle_frac >= 1)) {
+      stop("rec_settle_frac must be [n_pop, n_seas] = [", n_pop, ", ", n_seas, "], the fraction of each season elapsed when its recruits settle, at least 0 and below 1.")
+    }
+    rec_settle_frac <- array(rec_settle_frac, dim = c(n_pop, n_seas))
+    if(all(rec_settle_frac == 0)) rec_settle_frac <- NULL # the start of every season
+  }
+  if(!is.null(rec_settle_frac)) collect_message("Recruits settle partway through a season, and enter at its start scaled up by natural mortality.")
+
   # age-0 recruits cannot appear before spawn_seas in the same year. fixed seasonal proportions
   # enforce that here; estimated ones get it from the restricted softmax instead
   if(rec_lag == 0 && spawn_seas > 1 && use_fixed_rec_seas_prop == 1 &&
-     any(fixed_rec_seas_prop[, seq_len(spawn_seas - 1), drop = FALSE] != 0)) {
+     any(apply(fixed_rec_seas_prop, c(1, length(dim(fixed_rec_seas_prop))), sum)[, seq_len(spawn_seas - 1)] != 0)) {
     stop("rec_lag = 0 requires fixed_rec_seas_prop to be zero in every season before spawn_seas (age-0 recruits can't predate the spawning event that produced them).")
   }
 
@@ -2092,8 +2527,25 @@ Setup_Mod_Rec <- function(input_list,
   collect_message("Recruitment seasonal proportion priors are: ", ifelse(use_rec_seas_prop_prior == 1, "Used", "Not Used"))
   collect_message("Recruitment seasonal proportions is: ", ifelse(is.null(rec_seas_prop_spec), "estimated for all dimensions", rec_seas_prop_spec))
 
-  # Checking that rec_dd is local when n_pop > 1
-  if(n_pop > 1 && rec_dd != 'local') stop("When n_pop > 1, rec_dd must be local!")
+  # One curve over several populations
+  if(n_pop > 1 && is.null(rec_dd)) stop("When n_pop > 1, rec_dd must be 'local' (a curve for each population) or 'global' (one curve over all of them).")
+  pool_pops <- n_pop > 1 && rec_dd == "global"
+  if(!use_rec_pop_prop_prior %in% c(0,1)) stop("use_rec_pop_prop_prior must be 0 or 1")
+  if(!rec_pop_prop_spec %in% c("fix", "est")) stop("rec_pop_prop_spec must be 'fix' or 'est'")
+  if(pool_pops) {
+    if(length(rec_pop_prop) != n_pop || any(rec_pop_prop <= 0) || abs(sum(rec_pop_prop) - 1) > 1e-8) {
+      stop("When n_pop > 1, rec_dd = 'global' puts every population on one stock-recruitment curve and needs rec_pop_prop, each population's proportion of the recruits (", n_pop, " values above 0 that sum to 1). Use rec_dd = 'local' for a curve by population.")
+    }
+    if(use_fixed_stray_rate == 0 || any(fixed_stray_rate != 0)) {
+      stop("rec_dd = 'global' already adds up the spawning biomass of every population, so stray rates must be fixed at 0.")
+    }
+    if(use_rec_pop_prop_prior == 1 && (rec_pop_prop_spec == "fix" || length(rec_pop_prop_prior) != n_pop || any(rec_pop_prop_prior <= 0))) {
+      stop("use_rec_pop_prop_prior = 1 needs rec_pop_prop_spec = 'est' and rec_pop_prop_prior, a concentration above 0 for each of the ", n_pop, " populations.")
+    }
+    collect_message("Every population is on one stock-recruitment curve. Their proportions of the recruits are: ", ifelse(rec_pop_prop_spec == "est", "estimated", "fixed"))
+  } else if(!is.null(rec_pop_prop) || rec_pop_prop_spec == "est" || use_rec_pop_prop_prior == 1) {
+    stop("rec_pop_prop, rec_pop_prop_spec and rec_pop_prop_prior are for several populations on one stock-recruitment curve, which needs n_pop > 1 and rec_dd = 'global'.")
+  }
 
 
   # Spawning Movement -------------------------------------------------------
@@ -2278,10 +2730,10 @@ Setup_Mod_Rec <- function(input_list,
   if(sigmaR_switch > 1) collect_message("Sigma R switches from an early period value to a late period value at year: ", sigmaR_switch)
   collect_message("Recruitment deviations for ", ifelse(dont_est_recdev_last == 0, "every year are estimated", paste("terminal year not estimated -", dont_est_recdev_last)))
   if(dont_est_recdev_last != 0 && input_list$data$n_proj_yrs_devs != 0) {
-    collect_message(
+    warning(
       "Recruitment deviations were specified to not be estimated for the last ",
       dont_est_recdev_last,
-      " years, but n_proj_yrs_devs != 0. Because projected deviations are still computed (penalized toward the mean), those `unestimated` years are stil effectively estimated. Setting dont_est_recdev_last to 0."
+      " years, but n_proj_yrs_devs != 0. Because projected deviations are still computed (penalized toward the mean), those `unestimated` years are still effectively estimated. Setting dont_est_recdev_last to 0, which changes the fit."
     )
     dont_est_recdev_last <- 0 # overwrite at 0
   }
@@ -2460,8 +2912,11 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$sexratio_blocks <- sexratio_blocks_mat
   input_list$data$use_fixed_rec_seas_prop <- use_fixed_rec_seas_prop
   input_list$data$fixed_rec_seas_prop <- fixed_rec_seas_prop
+  input_list$data$rec_settle_frac <- rec_settle_frac
   input_list$data$use_rec_seas_prop_prior <- use_rec_seas_prop_prior
   input_list$data$rec_seas_prop_prior <- rec_seas_prop_prior
+  input_list$data$use_rec_pop_prop_prior <- use_rec_pop_prop_prior
+  input_list$data$rec_pop_prop_prior <- rec_pop_prop_prior
   input_list$data$use_stray_rate_prior <- use_stray_rate_prior
   input_list$data$stray_rate_prior     <- stray_rate_prior
   input_list$data$use_rinit <- use_rinit
@@ -2519,18 +2974,27 @@ Setup_Mod_Rec <- function(input_list,
   # downstream reader indexes ln_global_R0[pop, block]
   input_list$par$ln_global_R0 <- array(as.vector(input_list$par$ln_global_R0), dim = c(n_pop_r0, n_R0_blks))
 
+  # every population on one curve reads one R0, so the blocks and starting values must agree
+  if(pool_pops) {
+    if(any(R0_blocks_arr != R0_blocks_arr[,,rep(1, n_pop), drop = FALSE])) stop("rec_dd = 'global' has one R0 over populations, so R0_blocks must be the same for each.")
+    if(any(input_list$par$ln_global_R0 != input_list$par$ln_global_R0[rep(1, n_pop),, drop = FALSE])) {
+      stop("rec_dd = 'global' has one R0 over populations, so ln_global_R0 must start at the same value for each. It is the total, which rec_pop_prop splits.")
+    }
+  }
+
   # The stock-recruit curve's own scale, used only when sr_R0_spec = "est".
   # Mapped off otherwise so it never enters the parameter vector by accident.
   input_list$par$ln_sr_R0 <- array(input_list$par$ln_global_R0[, R0_ref_block], dim = c(n_pop))
   input_list$par$ln_sr_R0 <- use_starting_value(input_list$par$ln_sr_R0, starting_values, "ln_sr_R0")
   input_list$map$ln_sr_R0 <- if(input_list$data$sr_R0_spec == 1 && input_list$data$sr_penalty > 0) {
-    factor(seq_along(input_list$par$ln_sr_R0))
+    factor(if(pool_pops) rep(1, n_pop) else seq_along(input_list$par$ln_sr_R0))
   } else factor(rep(NA, length(input_list$par$ln_sr_R0)))
 
   # Global Initial R0
   input_list$par$ln_rinit <- array(log(15), dim = c(n_pop))
   input_list$par$ln_rinit <- use_starting_value(input_list$par$ln_rinit, starting_values, "ln_rinit")
   if(use_rinit == 0) input_list$map$ln_rinit <- factor(rep(NA, n_pop))
+  if(use_rinit == 1 && pool_pops) input_list$map$ln_rinit <- factor(rep(1, n_pop)) # one total over populations
 
   # R0 regional proportion (not availiable when n_regions == 1; altered in do_rec_region_prop_mapping)
   input_list$par$rec_region_prop_pars <- array(0, dim = c(n_pop, n_regions - 1))
@@ -2539,6 +3003,13 @@ Setup_Mod_Rec <- function(input_list,
   # R0 seasonal proportion (not availiable when n_seas == 1; altered in do_rec_seas_prop_mapping)
   input_list$par$rec_seas_prop_pars <- array(0, dim = c(n_pop, n_seas - 1))
   input_list$par$rec_seas_prop_pars <- use_starting_value(input_list$par$rec_seas_prop_pars, starting_values, "rec_seas_prop_pars")
+
+  # each population's proportion of the recruits, only with several of them on one curve
+  if(pool_pops) {
+    input_list$par$rec_pop_prop_pars <- array(log(rec_pop_prop[-1] / rec_pop_prop[1]), dim = n_pop - 1)
+    input_list$par$rec_pop_prop_pars <- use_starting_value(input_list$par$rec_pop_prop_pars, starting_values, "rec_pop_prop_pars")
+    input_list$map$rec_pop_prop_pars <- factor(if(rec_pop_prop_spec == "est") seq_len(n_pop - 1) else rep(NA, n_pop - 1))
+  }
 
   # Steepness in bounded logit space (0.2 and 1)
   input_list$par$steepness_h <- array(0, dim = c(n_pop, n_regions))
@@ -2588,6 +3059,26 @@ Setup_Mod_Rec <- function(input_list,
 
   input_list <- do_rec_region_prop_mapping(input_list, rec_region_prop_spec) # Recruitment regional proportion mapping
   input_list <- do_rec_seas_prop_mapping(input_list, rec_seas_prop_spec) # Recruitment seasonal proportion mapping
+  input_list <- setup_rec_seas_prop_devs( # and their yearly deviations
+    input_list = input_list,
+    rec_seas_prop_model = rec_seas_prop_model,
+    rec_seas_prop_devs_spec = rec_seas_prop_devs_spec,
+    rec_seas_prop_dev_yrs = rec_seas_prop_dev_yrs,
+    sigma_rec_seas_prop_spec = sigma_rec_seas_prop_spec,
+    rec_seas_prop_rho_spec = rec_seas_prop_rho_spec,
+    starting_values = starting_values
+  )
+  input_list <- setup_rec_pop_prop_devs( # yearly deviations of the population proportions
+    input_list = input_list,
+    pool_pops = pool_pops,
+    RecDevs_spec = RecDevs_spec,
+    rec_pop_prop_model = rec_pop_prop_model,
+    rec_pop_prop_dev_pops = rec_pop_prop_dev_pops,
+    rec_pop_prop_dev_yrs = rec_pop_prop_dev_yrs,
+    sigma_rec_pop_prop_spec = sigma_rec_pop_prop_spec,
+    rec_pop_prop_rho_spec = rec_pop_prop_rho_spec,
+    starting_values = starting_values
+  )
   input_list <- do_sigmaR_mapping(input_list, sigmaR_spec) # sigmaR mapping
   input_list <- do_InitDevs_mapping(input_list, InitDevs_spec, rec_dd, init_age_devs_shared, InitDevs_sex_spec) # InitDevs mapping
   # the shared-subset penalty (equil_init_age_strc == 3) reads this in the model,
@@ -2599,6 +3090,7 @@ Setup_Mod_Rec <- function(input_list,
   # unfished recruitment, estimated per population and R0 block or fixed at its starting value
   n_R0_par <- length(input_list$par$ln_global_R0)
   input_list$map$ln_global_R0 <- factor(if(ln_global_R0_spec == "est") seq_len(n_R0_par) else rep(NA, n_R0_par))
+  if(pool_pops && ln_global_R0_spec == "est") input_list$map$ln_global_R0 <- factor(rep(1:n_R0_blks, each = n_pop)) # one per block over populations
   input_list <- do_h_mapping(input_list, h_spec, rec_dd) # steepness mapping
   input_list <- do_sexratio_pars_mapping(input_list, sexratio_spec) # sex ratio parameters
   input_list <- do_stray_rate_mapping(input_list, stray_rate_spec) # stray rates

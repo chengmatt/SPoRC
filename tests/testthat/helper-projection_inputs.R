@@ -90,6 +90,7 @@ build_projection_inputs <- function(data,
   Movement_avg <- apply(rep$Movement[,,,avg_yrs,,,,drop = FALSE], c(1,2,3,5,6,7), mean) # movement fractions
   sexratio_avg <- apply(rep$sexratio[,,avg_yrs,,drop = FALSE], c(1,2,4), mean) # recruitment sex ratio
   stray_rate_avg <- apply(rep$stray_rate[,avg_yrs,drop = FALSE], 1, mean) # stray rate by population
+  spawn_move_avg <- apply(rep$sgl_seas_spawning_movement[,,,avg_yrs,,,drop = FALSE], c(1,2,3,5,6), mean) # spawning movement
 
   # the generator is averaged on the rate scale under continuous movement, since mean(expm(Q)) != expm(mean(Q))
   move_timing <- if(is.null(data$move_timing)) 0 else data$move_timing
@@ -113,7 +114,7 @@ build_projection_inputs <- function(data,
     fish_sel[,,y,,,,] <- fish_sel_avg
     Movement[,,,y,,,] <- Movement_avg
     if(move_timing == 2) Mrate[,,,y,,,] <- Mrate_avg
-    sgl_seas_spawning_movement[,,,y,,] <- rep$sgl_seas_spawning_movement[,,,n_yrs,,] # terminal year, as the fit used it
+    sgl_seas_spawning_movement[,,,y,,] <- spawn_move_avg
     sexratio[,,y,] <- sexratio_avg
     stray_rate[,y] <- stray_rate_avg
   } # end y loop
@@ -132,6 +133,7 @@ build_projection_inputs <- function(data,
       rec_lag = data$rec_lag,
       R0 = rep$R0,
       rec_region_prop = rep$rec_region_prop,
+      rec_seas_prop = if(length(dim(rep$rec_seas_prop)) == 2) NULL else array(rep$rec_seas_prop[,sr_yr,], dim = c(n_pop, n_seas)), # proportions in the curve's year
       h = rep$h_trans,
       SSB = rep$SSB,
       WAA = array(WAA_fit[,,sr_yr,,,1], dim = c(n_pop, n_regions, n_seas, n_ages)), # female spawning weight
@@ -140,8 +142,8 @@ build_projection_inputs <- function(data,
       sgl_seas_spawning_movement = array(rep$sgl_seas_spawning_movement[,,,sr_yr,,1], dim = c(n_pop, n_regions, n_regions, n_ages)),
       Movement = array(rep$Movement[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
       Mrate = if(move_timing == 2) array(rep$Mrate[,,,sr_yr,,,1], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)) else NULL,
-      stray_rate = array(rep$stray_rate[,1], dim = n_pop),
-      sex_ratio_f = array(if(n_sexes == 1) 0.5 else rep$sexratio[,,1,1], dim = c(n_pop, n_regions)),
+      stray_rate = array(rep$stray_rate[,sr_yr], dim = n_pop),
+      sex_ratio_f = array(if(n_sexes == 1) 0.5 else rep$sexratio[,,sr_yr,1], dim = c(n_pop, n_regions)),
       # unfished spawning biomass per recruit is taken at zero f, so the fleet arrays only need the right shape
       fish_sel = array(rep$fish_sel[,,sr_yr,,,1,], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)),
       ret_sel = array(rep$ret_sel[,,sr_yr,,,1,], dim = c(n_pop, n_regions, n_seas, n_ages, n_fish_fleets)),
@@ -161,7 +163,8 @@ build_projection_inputs <- function(data,
        spawn_seas = data$spawn_seas,
        natal_region = data$natal_region,
        do_recruits_move = data$do_recruits_move,
-       rec_seas_prop = rep$rec_seas_prop,
+       rec_seas_prop = if(length(dim(rep$rec_seas_prop)) == 2) rep$rec_seas_prop else apply(rep$rec_seas_prop[,avg_yrs,,drop = FALSE], c(1,3), mean),
+       rec_settle_frac = data$rec_settle_frac,
        t_spawn = t_spawn,
        sexratio = sexratio,
        stray_rate = stray_rate,

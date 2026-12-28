@@ -62,7 +62,10 @@ seasons).}
 
 \item{n_proj_yrs_devs}{Number of projection years for which deviations (e.g.,
 \code{ln_RecDevs}, \code{move_devs}, \code{ln_fishsel_devs}, \code{ln_srvsel_devs}) are
-estimated (default = \code{0}).}
+estimated (default = \code{0}). They do not change the fitted years, unless the standard
+deviation of a penalized deviation is also estimated, which they would pull down (treat
+the deviations as random effects in that case), or \code{dont_est_recdev_last} is above
+\code{0} in \code{\link{Setup_Mod_Rec}}, which is then set to \code{0} with a warning.}
 
 \item{do_internal_comp_osa}{Whether OSA residuals can be computed for composition data
 (default = \code{FALSE}).}

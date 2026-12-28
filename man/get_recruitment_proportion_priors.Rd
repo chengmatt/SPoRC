@@ -21,7 +21,11 @@ get_recruitment_proportion_priors(
   prior_jacobian = 0,
   rec_region_jacobian_props = NULL,
   rec_seas_jacobian_props = NULL,
-  stray_jacobian_rows = NULL
+  stray_jacobian_rows = NULL,
+  use_rec_pop_prop_prior = 0,
+  rec_pop_prop_prior = NULL,
+  rec_pop_prop = NULL,
+  rec_pop_jacobian_props = NULL
 )
 }
 \arguments{
@@ -69,9 +73,18 @@ seasons in the prior (default = \code{NULL}).}
 \item{stray_jacobian_rows}{Whether each stray rate row adds the Jacobian (\code{0} or
 \code{1}), so it is added once per estimated parameter (default = \code{NULL}, every
 row).}
+
+\item{use_rec_pop_prop_prior, rec_pop_prop_prior}{Whether the proportions of the recruits by
+population have a Dirichlet prior (\code{0} or \code{1}), and its concentration by
+population \code{[n_pop]} (default = \code{0} and \code{NULL}).}
+
+\item{rec_pop_prop}{Proportion of the recruits in each population \code{[n_pop]}.}
+
+\item{rec_pop_jacobian_props}{Which of those proportions have an estimated logit, for the
+Jacobian (default = \code{NULL}, all but the first).}
 }
 \value{
-Negative log likelihood, summed over the three priors.
+Negative log likelihood, summed over the four priors.
 }
 \description{
 Combines the Dirichlet priors on the regional and seasonal apportionment of recruitment

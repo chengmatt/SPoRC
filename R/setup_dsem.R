@@ -2,6 +2,9 @@
 #
 # Links any SPoRC deviation process to covariate time series using dsem arrow lag notation. Holds the
 # arrow reader, the table of processes that can be linked, and the setup function itself.
+#
+# The arrow notation, covariate families and density follow the dsem package by James Thorson
+# (Thorson et al. 2024), https://github.com/James-Thorson-NOAA/dsem.
 
 #' Turn TMB's atomic sparse log determinant on or off
 #'
@@ -92,7 +95,8 @@ peel_series_order <- function(n_series,
 #' Read dsem arrow and lag notation
 #'
 #' Reads arrow lines into the paths, sds and covariances of a dynamic structural equation
-#' model (dsem), one arrow per line.
+#' model (dsem), one arrow per line. The notation is that of the \code{dsem} package
+#' (Thorson et al. 2024).
 #'
 #' @details Each line takes one of three forms:
 #' \itemize{
@@ -143,6 +147,14 @@ peel_series_order <- function(n_series,
 #'     \item{\code{project_k}}{Whether each series has its sd fixed at zero}
 #'     \item{\code{variance}}{As given}
 #'   }
+#'
+#' @references Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+#'   Dynamic structural equation models synthesize ecosystem dynamics constrained by
+#'   ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+#'   \doi{10.1111/2041-210X.14289}
+#'
+#'   Thorson, J. T. dsem: Dynamic structural equation models. R package.
+#'   \url{https://james-thorson-noaa.github.io/dsem/}
 #'
 #' @export
 read_dsem_arrows <- function(dsem_arrows,
@@ -854,6 +866,32 @@ get_dsem_link_settles <- function(dsem_model,
 
 } # end function
 
+#' Find whether a dsem series, or one that it depends on, is a random walk
+#'
+#' A random walk is a self path with a lag of one that is fixed at one.
+#'
+#' @param dsem_model Output of \code{\link{read_dsem_arrows}}.
+#' @param series Grid column of the series.
+#'
+#' @return \code{TRUE} or \code{FALSE}.
+#'
+#' @keywords internal
+has_dsem_walk <- function(dsem_model,
+                          series) {
+
+  arrows <- dsem_model$arrows
+  is_path <- arrows$type == "path"
+
+  # the series with a path into this one, directly or through another
+  for(i in seq_len(max(arrows$to_idx))) {
+    series <- union(series, arrows$from_idx[is_path & arrows$to_idx %in% series])
+  } # end i loop
+
+  walks <- is_path & arrows$lag == 1 & arrows$from_idx == arrows$to_idx & is.na(arrows$name) & arrows$start >= 1
+  return(any(walks & arrows$to_idx %in% series, na.rm = TRUE))
+
+} # end function
+
 #' Find the sd line of each linked series
 #'
 #' Helper function that finds the sd line of each linked series (the two-headed arrow from
@@ -1039,7 +1077,8 @@ dsem_cov_sd_start <- function(y,
 #' (dsem) written as arrow and lag lines. The deviations and covariates become the columns
 #' of one year by series grid, and a linked series takes its penalty from the dsem density
 #' instead of its own. Fit with \code{random = c(<linked arrays>, "dsem_x")} in
-#' \code{\link{fit_model}}.
+#' \code{\link{fit_model}}. The model and its notation were developed by Thorson et al.
+#' (2024) in the \code{dsem} package, which should be cited when this function is used.
 #'
 #' Note that a linked recruitment deviation is a random effect, and takes the full lognormal
 #' correction whenever its own penalty would, where its mean drops by half its variance
@@ -1145,6 +1184,21 @@ dsem_cov_sd_start <- function(y,
 #' @return Updated \code{input_list} with dsem data, parameters (\code{dsem_beta},
 #'   \code{ln_dsem_sd}, \code{dsem_mu}, \code{dsem_x}, \code{ln_dsem_obs_sd},
 #'   \code{logit_dsem_tweedie_p} and \code{dsem_delta0}) and mapping.
+#'
+#' @references Thorson, J. T., Andrews, A. G., Essington, T. E., and Large, S. I. 2024.
+#'   Dynamic structural equation models synthesize ecosystem dynamics constrained by
+#'   ecological mechanisms. Methods in Ecology and Evolution, 15: 744-755.
+#'   \doi{10.1111/2041-210X.14289}
+#'
+#'   Thorson, J. T., and Kristensen, K. 2026. Ecological examples of nonstationarity,
+#'   nonlinearity and statistical interactions in dynamic structural equation models.
+#'   Methods in Ecology and Evolution, 17: 2510-2523. \doi{10.1111/2041-210x.70334}
+#'
+#'   Thorson, J. T. dsem: Dynamic structural equation models. R package.
+#'   \url{https://james-thorson-noaa.github.io/dsem/}
+#'
+#' @seealso \code{\link{dsem_estimates}}, \code{\link{dsem_total_effect}},
+#'   \code{\link{plot_dsem_dag}}
 #'
 #' @export
 Setup_Mod_DSEM <- function(input_list,

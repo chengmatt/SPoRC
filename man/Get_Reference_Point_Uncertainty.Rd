@@ -56,8 +56,8 @@ Overrides \code{calc_rec_st_yr} and \code{rec_age} when supplied.}
 \item{n_avg_yrs}{Number of terminal years that the demographic rates are averaged over
 (default = \code{1}).}
 
-\item{local_bh_msy_newton_steps}{Number of Newton steps under \code{what = "local_MSY"}
-(default = \code{6}).}
+\item{local_bh_msy_newton_steps}{Number of Newton steps used to solve equilibrium
+recruitment, as in \code{\link{Get_Reference_Points}} (default = \code{6}).}
 
 \item{is_discard_fleet}{Indicator for fleets left out of the yield \code{[n_fish_fleets]}
 (default = \code{NULL}, which uses \code{0} for all fleets).}

@@ -39,6 +39,8 @@
 #' @param expm_nsub How the matrix exponential is computed (default = \code{0}). See
 #'   \code{\link{mat_exp}}.
 #' @param len_s Each of the season's steps' share of it (default = \code{1}, the season is one step).
+#' @param pool_pops Whether every population is on one stock-recruitment curve, so that
+#'   \code{eff_SSB_y} is the spawning biomass of all of them (default = \code{FALSE}).
 #'
 #' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
 #'   \code{eff_SSB_y}.
@@ -67,7 +69,8 @@ biom_at_spawn = function(
   move_timing = 0,
   do_recruits_move = 1,
   expm_nsub = 0,
-  len_s = 1
+  len_s = 1,
+  pool_pops = FALSE
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -159,6 +162,7 @@ biom_at_spawn = function(
         }
       } # end p loop
     } # end p2 loop
+    if(pool_pops) eff_SSB_y[] = sum(SSB_y) # one curve reads every population and region
   } else {
     eff_SSB_y[1] = sum(SSB_y[1,])
   }
@@ -200,6 +204,8 @@ biom_at_spawn = function(
 #' @param move_steps The steps, with each one's season (\code{seas}), share of its season (\code{len}) and rates
 #'   (\code{Mrate}, laid out as \code{Mrate} with the steps in place of the seasons) (default = \code{NULL}, each
 #'   season one step at \code{Mrate}).
+#' @param pool_pops Whether every population is on one stock-recruitment curve, so that
+#'   \code{eff_SSB_y} is the spawning biomass of all of them (default = \code{FALSE}).
 #'
 #' @return List of \code{Total_Biom_y}, \code{SSB_y}, \code{Dynamic_SSB0_y} and
 #'   \code{eff_SSB_y}.
@@ -229,7 +235,8 @@ compute_biom_y = function(
   do_recruits_move = 1,
   expm_nsub = 0,
   use_spawning_movement = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  pool_pops = FALSE
 ) {
 
   # which kinds of movement happen before spawning
@@ -260,7 +267,8 @@ compute_biom_y = function(
     move_timing = move_timing,
     do_recruits_move = do_recruits_move,
     expm_nsub = expm_nsub,
-    len_s = move_steps$len[step_idx]
+    len_s = move_steps$len[step_idx],
+    pool_pops = pool_pops
   ))
 
 } # end function

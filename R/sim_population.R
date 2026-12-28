@@ -116,7 +116,8 @@ generate_initial_age_structure <- function(y,
       fish_sel = array(fish_sel[,,1,,,,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # total fishery selectivity in first year
       ret_sel = array(ret_sel[,,1,,,,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # retained selectivity in first year
       R0_r = if(use_rinit == 0) array(R0[,,1,sim], dim = c(n_pop, n_regions)) else array(rinit[,,sim], dim = c(n_pop, n_regions)), # regional mean or virgin recruitment
-      rec_seas_prop = array(rec_seas_prop[,,sim], dim = c(n_pop, n_seas)), # recruitment seasonal apportionment
+      rec_seas_prop = get_sim_rec_seas_prop(sim_env, 1, sim), # recruitment seasonal apportionment in first year
+      rec_settle_frac = sim_env$rec_settle_frac, # when in the season recruits settle
       sexratio = array(sexratio[,,1,,sim], dim = c(n_pop, n_regions, n_sexes)), # sex ratio in first year
       Movement = array(Movement[,,,1,,,,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages, n_sexes)), # movement in first year
       do_recruits_move = do_recruits_move, # whether recruits move
@@ -144,7 +145,8 @@ generate_initial_age_structure <- function(y,
       n_seas = n_seas, # seasons
       n_fish_fleets = n_fish_fleets, # number of fishery fleets
       seasdur = seasdur,  # fracion of time in season
-      rec_seas_prop = array(rec_seas_prop[,,sim], dim = c(n_pop, n_seas)), # recruitment seasonal apportionment
+      rec_seas_prop = get_sim_rec_seas_prop(sim_env, 1, sim), # recruitment seasonal apportionment in first year
+      rec_settle_frac = sim_env$rec_settle_frac, # when in the season recruits settle
       fish_sel = array(fish_sel[,,1,,,,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # total fishery selectivity in first year
       ret_sel = array(ret_sel[,,1,,,,,sim], dim = c(n_pop, n_regions, n_seas, n_ages, n_sexes, n_fish_fleets)), # retained selectivity in first year
       R0_r = if(use_rinit == 0) array(R0[,,1,sim], dim = c(n_pop, n_regions)) else array(rinit[,,sim], dim = c(n_pop, n_regions)), # regional mean or virgin recruitment
@@ -178,8 +180,9 @@ generate_initial_age_structure <- function(y,
 #'
 #' @details
 #' \itemize{
-#'   \item Deviations are shared as in \code{\link{generate_initial_age_structure}}, and
-#'     populations with \code{R0 = 0} get zero deviations
+#'   \item Every region of every population draws its own deviation, unless a fit shares them
+#'     (see \code{\link{get_fit_rec_devs_draws}}), and populations with \code{R0 = 0} get
+#'     zero deviations
 #'   \item \code{RecDevs_model} sets the mean of the draw: zero for iid, the previous year's
 #'     deviation for a random walk, and \code{RecDevs_rho} times it for an AR1
 #'   \item Only iid and AR1 deviations are bias corrected, since a random walk has no
@@ -246,7 +249,7 @@ draw_sim_rec_devs <- function(y,
           } else {
             rec_corr <- 0
           }
-          dev_mu <- -rec_corr
+          dev_mu <- if(is.null(sim_env$rec_devs_center)) -rec_corr else sim_env$rec_devs_center[p,r] # the fit's own mean, when its penalty is about that
           dev_sd <- sigmaR_yr
 
           if(RecDevs_model != 1 && y > 1) {
@@ -276,10 +279,88 @@ draw_sim_rec_devs <- function(y,
 
         } # end r loop
       } # end p loop
+
+      # regions or populations that share a deviation in the fit take one draw
+      if(!is.null(sim_env$rec_devs_cell)) sim_env$ln_RecDevs[,,y,sim] <- as.vector(sim_env$ln_RecDevs[,,y,sim])[rec_devs_cell] * as.vector(R0[,,y,sim] != 0)
     } # end if not Rec_input
   })
 
   return(invisible(NULL))
+
+} # end function
+
+
+#' How a fit shares and centers its recruitment deviations
+#'
+#' A closed loop draws recruitment deviations past the fit with
+#' \code{\link{draw_sim_rec_devs}}. These are the regions and populations that take the same
+#' deviation in the fit, and the mean its penalty is centered on under
+#' \code{RecDevs_pen_center = "own_mean"}.
+#'
+#' @param data,pars,rep Data, parameter and report lists from the fit.
+#'
+#' @return A list with \code{cell} \code{[n_pop x n_regions]}, which is the same number for
+#'   populations and regions that share a deviation, and \code{center}
+#'   \code{[n_pop x n_regions]}, the mean of the deviations, or \code{NULL} when the penalty is
+#'   centered on the bias-corrected mean.
+#'
+#' @keywords internal
+get_fit_rec_devs_draws <- function(data, pars, rep) {
+
+  ln_RecDevs <- pars$ln_RecDevs
+  n_pop <- dim(ln_RecDevs)[1]
+  n_regions <- dim(ln_RecDevs)[2]
+  n_dev_yrs <- dim(ln_RecDevs)[3]
+
+  # map of the deviations. the same number is the same parameter, and NA is a fixed deviation
+  if(is.null(data$map_ln_RecDevs)) {
+    map <- array(seq_along(ln_RecDevs), dim = dim(ln_RecDevs)) # no map, so none are shared
+  } else {
+    map <- array(data$map_ln_RecDevs, dim = dim(ln_RecDevs))
+  }
+
+  # Which populations and regions share a deviation --------------------------
+  # cell numbers the populations and regions, and each one starts with its own number, i.e. its own draw.
+  # those that share a deviation all take the number of the first of them, so they get the same draw
+  cell <- array(seq_len(n_pop * n_regions), dim = c(n_pop, n_regions))
+  est_yrs <- which(apply(!is.na(map), 3, any)) # years with an estimated deviation
+
+  if(length(est_yrs) > 0) {
+
+    # sharing is read from the last estimated year, since the draws carry on from there
+    map_last_yr <- array(map[,,max(est_yrs)], dim = c(n_pop, n_regions))
+    map_last_yr[rep$rec_region_prop == 0] <- NA # no recruits here, so nothing to share
+
+    for(p in 1:n_pop) {
+      for(r in 1:n_regions) {
+        if(is.na(map_last_yr[p,r])) next # fixed or without recruits, so it keeps its own number
+        sharing <- which(map_last_yr == map_last_yr[p,r]) # everyone with this deviation, itself included
+        cell[p,r] <- sharing[1]
+      } # end r loop
+    } # end p loop
+
+  } # end if any deviations are estimated
+
+  # Mean the draws are centered on -------------------------------------------
+  # only when the penalty is centered on the deviations' own mean. it is the mean of the estimated
+  # deviations in the years under the late sigmaR, which is the sigmaR the draws use
+  center <- NULL
+  if(isTRUE(data$RecDevs_pen_center == 1)) {
+
+    first_late_yr <- if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch
+    late_yrs <- first_late_yr:n_dev_yrs
+    center <- array(0, dim = c(n_pop, n_regions))
+
+    for(p in 1:n_pop) {
+      for(r in 1:n_regions) {
+        is_est <- as.numeric(!is.na(map[p,r,late_yrs])) # one if estimated, zero if fixed
+        center[p,r] <- dev_own_mean(ln_RecDevs[p,r,late_yrs], is_est)
+      } # end r loop
+    } # end p loop
+
+  } # end if centered on their own mean
+
+  return(list(cell = cell, center = center))
 
 } # end function
 
@@ -560,7 +641,8 @@ sim_det_recruitment <- function(y,
         table = Get_SBPR_Table(
           rec_dd = rec_dd,
           rec_region_prop = rec_region_prop_y,
-          rec_seas_prop = array(rec_seas_prop[,,sim], dim = c(n_pop, n_seas)),
+          rec_seas_prop = get_sim_rec_seas_prop(sim_env, SR_ref_yr, sim),
+          rec_settle_frac = sim_env$rec_settle_frac,
           n_pop = n_pop,
           n_regions = n_regions,
           n_ages = n_ages,
@@ -599,7 +681,8 @@ sim_det_recruitment <- function(y,
                                        rec_lag = rec_lag,
                                        R0 = apply(R0[,,y,sim, drop = FALSE], 1, sum), # sum to get global R0
                                        rec_region_prop = rec_region_prop_y,
-                                       rec_seas_prop = array(rec_seas_prop[,,sim], dim = c(n_pop, n_seas)),
+                                       rec_seas_prop = get_sim_rec_seas_prop(sim_env, SR_ref_yr, sim),
+                                       rec_settle_frac = sim_env$rec_settle_frac,
                                        h = array(h[,,y,sim], dim = c(n_pop, n_regions)),
                                        n_pop = n_pop,
                                        n_regions = n_regions,
@@ -612,6 +695,7 @@ sim_det_recruitment <- function(y,
                                        MatAA = array(MatAA[,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_seas, n_ages)),
                                        natmort = array(natmort[,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_seas, n_ages)),
                                        stray_rate = array(stray_rate[,SR_ref_yr,sim], dim = c(n_pop)),
+                                       stray_rate_yrs = array(stray_rate[,,sim], dim = dim(stray_rate)[1:2]), # strays of each year's spawners
                                        Movement = array(Movement[,,,SR_ref_yr,,,1,sim], dim = c(n_pop, n_regions, n_regions, n_seas, n_ages)),
                                        sgl_seas_spawning_movement = array(sgl_seas_spawning_movement[,,,SR_ref_yr,,1,sim], dim = c(n_pop, n_regions, n_regions, n_ages)),
                                        use_spawning_movement = sim_env$use_spawning_movement,
@@ -633,7 +717,7 @@ sim_det_recruitment <- function(y,
                                        sbpr_table = sbpr_table_use
                                        )
 
-    tmp_det_rec
+    tmp_det_rec * get_sim_rec_pop_scale(sim_env, y, sim) # this year's split over populations
   })
 
 } # end function
@@ -699,7 +783,8 @@ generate_recruitment <- function(y,
 
         # input recruitment into the season it first enters the population
         for(s in 1:n_sexes) {
-          sim_env$NAA[p,r,y,seas,1,s,sim] <- tmp_total_rec * rec_seas_prop[p,seas,sim] * sexratio[p,r,y,s,sim]
+          sim_env$NAA[p,r,y,seas,1,s,sim] <- tmp_total_rec * get_sim_rec_seas_prop(sim_env, y, sim)[p,seas] * sexratio[p,r,y,s,sim] *
+            get_settle_scale(natmort[p,r,y,seas,1,s,sim], seasdur[seas], sim_env$rec_settle_frac[p,seas])
         } # end s loop
 
         sim_env$Rec[p,r,y,sim] <- tmp_total_rec # Save annual recruitment estimates
@@ -778,7 +863,8 @@ compute_biom_y_sim <- function(y, seas, sim, sim_env, NAA_s = NULL, ZAA_s = NULL
     len_s = seas_steps$len[step_idx],
     move_timing = move_timing,
     do_recruits_move = sim_env$do_recruits_move,
-    expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub
+    expm_nsub = if(is.null(sim_env$expm_nsub)) 0 else sim_env$expm_nsub,
+    pool_pops = n_pop > 1 && isTRUE(sim_env$rec_dd == 1) # every population on one stock-recruit curve
   ))
 
 } # end function
@@ -826,11 +912,13 @@ apply_pop_dy <- function(y, sim, sim_env) {
 
               # accumulate recruits - fished
               sim_env$NAA[p,r,y,seas,1,s,sim] <- NAA[p,r,y,seas,1,s,sim] +
-                Rec[p,r,y,sim] * rec_seas_prop[p,seas,sim] * sexratio[p,r,y,s,sim]
+                Rec[p,r,y,sim] * get_sim_rec_seas_prop(sim_env, y, sim)[p,seas] * sexratio[p,r,y,s,sim] *
+                get_settle_scale(natmort[p,r,y,seas,1,s,sim], seasdur[seas], sim_env$rec_settle_frac[p,seas])
 
               # accumulate recruits - unfished
               sim_env$NAA0[p,r,y,seas,1,s,sim] <- NAA0[p,r,y,seas,1,s,sim] +
-                Rec[p,r,y,sim] * rec_seas_prop[p,seas,sim] * sexratio[p,r,y,s,sim]
+                Rec[p,r,y,sim] * get_sim_rec_seas_prop(sim_env, y, sim)[p,seas] * sexratio[p,r,y,s,sim] *
+                get_settle_scale(natmort[p,r,y,seas,1,s,sim], seasdur[seas], sim_env$rec_settle_frac[p,seas])
 
             } # end s loop
           } # end r loop
@@ -1055,11 +1143,11 @@ run_annual_cycle <- function(y,
 
     draw_sim_q_devs(sim, sim_env)  # get catchability deviations
     generate_initial_age_structure(y = 1, sim, sim_env) # Initialize age structure
-    if(sim_env$rec_lag != 0) generate_recruitment(y = 1, sim, sim_env) # Get recruitment in the first year
   }
 
   # growth kept cohort by cohort takes this year's start of year numbers, as the fit's population loop does
   if(!is.null(sim_env$growth_state) && y >= sim_growth_args(sim_env)$growth_cohort_styr) advance_sim_growth_year(y, sim, sim_env)
+  if(y == 1 && sim_env$rec_lag != 0) generate_recruitment(y = 1, sim, sim_env) # Get recruitment in the first year
 
   apply_pop_dy(y, sim, sim_env) # Apply population dynamics (movement, mortality, and biomass calculations)
   generate_fishery_catch_comp_idx(y, sim, sim_env) # Get Fishery Catches, Compositions, and Indices
@@ -1186,7 +1274,11 @@ Simulate_Pop_Static <- function(sim_list,
                   natal_region = sim_env$natal_region,
                   WAA = sim_env$WAA,
                   rec_seas_prop = sim_env$rec_seas_prop,
+                  rec_seas_prop_devs = sim_env$rec_seas_prop_devs,
+                  rec_pop_prop_devs = sim_env$rec_pop_prop_devs, # NULL where the population proportions are the same in every year
+                  rec_settle_frac = sim_env$rec_settle_frac, # NULL where recruits settle at the start of every season
                   WAA_fish = sim_env$WAA_fish,
+                  WAA_disc = sim_env$WAA_disc, # weight of the discarded fish, NULL where they weigh the same as the landed ones
                   WAA_srv = sim_env$WAA_srv,
                   MatAA = sim_env$MatAA,
                   h = sim_env$h,

@@ -605,20 +605,24 @@ get_seas_pred_pop = function(pred, p, r, y, seas, f, seas_agg, wt = NULL) {
 #' @param seasons Seasons summed, either the observation's season, or every season for a yearly
 #'   total.
 #' @param f Fleet index of the observation.
+#' @param WAA_disc Weight at age of the discarded fish, the same dimensions as \code{CAA}
+#'   (default = \code{WAA_fish}, discarded fish weigh the same as landed fish). Only used for
+#'   a fraction of weight.
 #'
 #' @return Predicted value (scalar).
 #'
 #' @keywords internal
-get_discard_pred = function(PredDiscard, CAA, DAA, dmr, WAA_fish, units, pops, r, y, seasons, f) {
+get_discard_pred = function(PredDiscard, CAA, DAA, dmr, WAA_fish, units, pops, r, y, seasons, f, WAA_disc = WAA_fish) {
 
   if(units %in% c(0, 1)) return(sum(PredDiscard[pops,r,y,seasons,f]))
 
   retained = 0
   discarded = 0
   for(seas in seasons) {
-    wt = if(units == 3) WAA_fish[pops,r,y,seas,,,f] else 1 # a fraction of weight weighs each fish
-    retained = retained + sum(CAA[pops,r,y,seas,,,f] * wt) # landed
-    discarded = discarded + sum(DAA[pops,r,y,seas,,,f] / dmr[r,y,seas,f] * wt) # dead discards raised to all discards
+    landed_wt = if(units == 3) WAA_fish[pops,r,y,seas,,,f] else 1 # a fraction of weight weighs each fish
+    discard_wt = if(units == 3) WAA_disc[pops,r,y,seas,,,f] else 1 # and the discarded fish can be lighter
+    retained = retained + sum(CAA[pops,r,y,seas,,,f] * landed_wt) # landed
+    discarded = discarded + sum(DAA[pops,r,y,seas,,,f] / dmr[r,y,seas,f] * discard_wt) # dead discards raised to all discards
   } # end seas loop
 
   return(discarded / (retained + discarded))

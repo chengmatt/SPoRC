@@ -435,7 +435,7 @@ test_that("MSY and SPR reference points agree on per-recruit biology at every ti
   spr_sb0 <- numeric(3)
   for (tm in 0:2) {
     r_spr <- ev(SPoRC:::global_SPR,     spr_data(tm), "log_F_x",  Fv)
-    r_msy <- ev(SPoRC:::global_Fmsy, msy_data(tm), "log_Fmsy", Fv)
+    r_msy <- ev(SPoRC:::global_Fmsy, with_landings_inputs(msy_data(tm)), "log_Fmsy", Fv)
     spr_sb0[tm + 1] <- sum(r_spr$SB0)
 
     expect_equal(r_msy$SBPR_0, sum(r_spr$SB0), tolerance = 1e-10,
@@ -630,7 +630,7 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
 
   Bmsy_all <- numeric(3)
   for (tm in 0:2) {
-    rp <- SPoRC:::optim_ref_pts(SPoRC:::global_Fmsy, msy_data(tm), list(log_Fmsy = log(0.1)))
+    rp <- SPoRC:::optim_ref_pts(SPoRC:::global_Fmsy, with_landings_inputs(msy_data(tm)), list(log_Fmsy = log(0.1)))
     Fmsy <- rp$rep$Fmsy
     Req <- rp$rep$Req
     Bmsy <- sum(apply(rp$rep$SB_age[2, , , drop = FALSE], 2, sum)) * Req
@@ -647,10 +647,9 @@ test_that("projecting at Fmsy under Beverton-Holt feedback equilibrates at Bmsy 
                  label = sprintf("Beverton-Holt SSB == Bmsy, move_timing = %d", tm))
     expect_equal(sum(pjB$proj_NAA[, , NY, 1, 1, ]), Req, tolerance = 1e-10,
                  label = sprintf("Beverton-Holt recruitment == Req, move_timing = %d", tm))
-    # (c) projected yield equals MSY per female recruit, since global_Fmsy starts its cohort at
-    #     half a recruit per region, while the projection puts the whole Req in
-    expect_equal(sum(pjA$proj_Catch[, , NY, , ]), 2 * rp$rep$Yield, tolerance = 1e-10,
-                 label = sprintf("projected yield == 2 x MSY, move_timing = %d", tm))
+    # (c) projected yield equals MSY, which counts every recruit
+    expect_equal(sum(pjA$proj_Catch[, , NY, , ]), rp$rep$Yield, tolerance = 1e-10,
+                 label = sprintf("projected yield == MSY, move_timing = %d", tm))
     # at equilibrium rather than still settling
     expect_equal(sum(pjB$proj_SSB[, , NY]), sum(pjB$proj_SSB[, , NY - 1]), tolerance = 1e-8)
   }
@@ -844,7 +843,7 @@ test_that("local_BH_MSY is a fixed point of a two-season projection under every 
 
   Btot <- numeric(3)
   for (tm in 0:2) {
-    rp <- SPoRC:::optim_ref_pts(SPoRC:::local_Fmsy_sglpop, msy_l(tm),
+    rp <- SPoRC:::optim_ref_pts(SPoRC:::local_Fmsy_sglpop, with_landings_inputs(msy_l(tm)),
                                 list(log_Fmsy = rep(log(0.1), n_regions)))
     Btgt <- sapply(seq_len(n_regions), function(r) sum(rp$rep$SB_fished_mat[, r] * rp$rep$Req_o))
     Btot[tm + 1] <- sum(Btgt)
@@ -991,7 +990,7 @@ test_that("seasonal recruitment is apportioned across regions consistently in MS
 
   for (tm in 0:2) {
     r_spr <- ev(SPoRC:::global_SPR,     spr_data(tm), "log_F_x",  Fv)
-    r_msy <- ev(SPoRC:::global_Fmsy, msy_data(tm), "log_Fmsy", Fv)
+    r_msy <- ev(SPoRC:::global_Fmsy, with_landings_inputs(msy_data(tm)), "log_Fmsy", Fv)
     expect_equal(r_msy$SBPR_0, sum(r_spr$SB0), tolerance = 1e-10,
                  label = sprintf("two-season unfished SBPR, MSY vs SPR, move_timing = %d", tm))
     expect_equal(r_msy$SBPR_F, sum(r_spr$SB), tolerance = 1e-10,

@@ -62,7 +62,10 @@ get_population_projection(
   ln_NAA = NULL,
   naa_re_ages = NULL,
   naa_re_yrs = NULL,
-  naa_re_seas = NULL
+  naa_re_seas = NULL,
+  naa_re_where = NULL,
+  rec_settle_frac = NULL,
+  rec_pop_scale = NULL
 )
 }
 \arguments{
@@ -177,6 +180,16 @@ seasons are states on the survival within the year.}
 
 \item{naa_re_ages, naa_re_yrs, naa_re_seas}{Ages, years and seasons where the state is
 turned on (default = \code{NULL}).}
+
+\item{naa_re_where}{Whether the state is turned on in each population and region
+(\code{0} or \code{1}) \code{[n_pop x n_regions]} (default = \code{NULL}, everywhere).}
+
+\item{rec_settle_frac}{Fraction of each season elapsed when its recruits settle
+\code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season). See
+\code{\link{get_settle_scale}}.}
+
+\item{rec_pop_scale}{Each population's proportion of the recruits by year, relative to that
+without deviations \code{[n_pop x n_yrs]} (default = \code{NULL}, the same in every year).}
 }
 \value{
 List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft}, \code{Rec},

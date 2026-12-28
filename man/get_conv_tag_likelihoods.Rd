@@ -73,7 +73,7 @@ conditioned), \code{5} = Dirichlet-multinomial (recapture conditioned).}
 
 \item{pred_conv_tag_fish_recap}{Predicted recaptures.}
 
-\item{addtotag}{Small constant added so that zeros can be fit.}
+\item{addtotag}{Small constant added so that zeros can be fit. Can be \code{0}.}
 
 \item{ln_conv_fish_tag_theta}{Log overdispersion for the negative binomial and
 Dirichlet-multinomial.}
@@ -90,5 +90,20 @@ Updated \code{conv_fish_tag_nLL}.
 Computes the negative log-likelihood of conventional tagging data, looping over tag
 cohorts, recapture years, seasons, fleets and the population, region, age and sex
 pools.
+}
+\details{
+A small constant (\code{addtotag}) is added to the predicted recaptures, and to the
+observed recaptures and the tags released where there are any, so a count of zero stays
+zero. A count of zero adds its predicted recaptures under the Poisson (\code{0}) and
+\code{theta * log(1 + mu / theta)} under the negative binomial (\code{1}). Under the
+multinomial and Dirichlet-multinomial (\code{2} to \code{5}), a count of zero is fit
+through the predicted proportions, which are taken over every cell, and its own term is
+zero. A cohort with no tags released adds nothing under \code{2} and \code{4}, and an
+event with no recaptures adds nothing under \code{3} and \code{5}.
+
+A cell with no recaptures where the model predicts exactly zero gets no constant and adds
+nothing (e.g., an age a tag cohort cannot be yet). A recapture where the model predicts
+none is fit through the constant. With \code{addtotag = 0} it has a likelihood of zero,
+so the function stops and names the tag cohort.
 }
 \keyword{internal}

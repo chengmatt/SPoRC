@@ -403,12 +403,14 @@
 #'   }
 #' @param fish_sel_l_input Fishery selectivity at length \code{[n_regions x n_yrs x n_lens
 #'   x n_sexes x n_fish_fleets x n_sims]} (default = \code{NULL}). Required when any
-#'   \code{FishLenComps_sel = "length"}.
+#'   \code{FishLenComps_sel = "length"}, and when \code{\link{Setup_Sim_Fleet_Devs}} redraws the
+#'   selectivity or retention of a fishery that selects and retains at length.
 #' @param ret_sel_l_input Retention at length, dimensioned as \code{fish_sel_l_input}
-#'   (default = \code{NULL}, retention stays at age). Only read under
-#'   \code{FishLenComps_sel = "length"}.
-#' @param ret_sel_input Retention at age \code{[n_pop x n_regions x n_yrs x n_seas x n_ages
-#'   x n_sexes x n_fish_fleets x n_sims]} (default = \code{1}).
+#'   (default = \code{NULL}, retention stays at age). Read under
+#'   \code{FishLenComps_sel = "length"} and when either curve is redrawn, as above.
+#' @param ret_sel_input Retention at age, the share retained of the fish the fleet selects at
+#'   each age \code{[n_pop x n_regions x n_yrs x n_seas x n_ages x n_sexes x n_fish_fleets x
+#'   n_sims]} (default = \code{1}).
 #' @param dmr_input Discard mortality rate \code{[n_regions x n_yrs x n_seas x
 #'   n_fish_fleets x n_sims]} (default = \code{0}).
 #' @param discard_units Discard units for each fleet \code{[n_fish_fleets]}
@@ -977,10 +979,9 @@ Setup_Sim_Fishing <- function(sim_list,
   # selectivity at length checks
   if(length(FishLenComps_sel) != sim_list$n_fish_fleets || !all(FishLenComps_sel %in% c("age", "length"))) stop("FishLenComps_sel must be one of age or length for each fishery fleet")
   fish_sel_l_dim <- c(sim_list$n_regions, sim_list$n_yrs, sim_list$n_lens, sim_list$n_sexes, sim_list$n_fish_fleets, sim_list$n_sims)
-  if(any(FishLenComps_sel == "length")) {
-    if(is.null(fish_sel_l_input) || !identical(as.numeric(dim(fish_sel_l_input)), as.numeric(fish_sel_l_dim))) stop("FishLenComps_sel = 'length' selects the length compositions at length, so fish_sel_l_input must be n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims")
-    if(!is.null(ret_sel_l_input) && !identical(as.numeric(dim(ret_sel_l_input)), as.numeric(fish_sel_l_dim))) stop("ret_sel_l_input must be n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims")
-  }
+  if(any(FishLenComps_sel == "length") && is.null(fish_sel_l_input)) stop("FishLenComps_sel = 'length' selects the length compositions at length, so fish_sel_l_input must be supplied")
+  if(!is.null(fish_sel_l_input) && !identical(as.numeric(dim(fish_sel_l_input)), as.numeric(fish_sel_l_dim))) stop("fish_sel_l_input must be n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims")
+  if(!is.null(ret_sel_l_input) && !identical(as.numeric(dim(ret_sel_l_input)), as.numeric(fish_sel_l_dim))) stop("ret_sel_l_input must be n_regions x n_yrs x n_lens x n_sexes x n_fish_fleets x n_sims")
 
   # index age checks
   if(!is.null(fish_idx_ages) && (!identical(as.numeric(dim(fish_idx_ages)), as.numeric(c(sim_list$n_ages, sim_list$n_fish_fleets))) || !all(fish_idx_ages %in% c(0, 1)))) {

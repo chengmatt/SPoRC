@@ -32,7 +32,7 @@
 #'   as \code{terminal_NAA}.
 #' @param terminal_F Fishing mortality in the terminal assessment year
 #'   \code{[n_regions x n_seas x n_fish_fleets]}. Sets F in projection year 1, and the split of
-#'   F across seasons and fleets in later years.
+#'   F across seasons and fleets in later years unless \code{F_split} is given.
 #' @param dmr Discard mortality rate \code{[n_regions x n_seas x n_fish_fleets]}
 #'   (default = \code{0}, which with \code{ret_sel = 1} means no discarding).
 #' @param natmort Natural mortality as an annual rate
@@ -102,8 +102,8 @@
 #'       \code{proj_Catch}), unlike \code{f_ref_pt}
 #'     \item Targets are totals over populations and fleets (and seasons, for annual
 #'       targets). F is split across fleets (and seasons, for annual targets) as in
-#'       \code{terminal_F}, so fleet-specific targets are not supported, and a seasonal
-#'       target in a season with no F in \code{terminal_F} is an error
+#'       \code{terminal_F} (or \code{F_split}), so fleet-specific targets are not supported,
+#'       and a target in a region (or season, for seasonal targets) with no F there is an error
 #'     \item A year set to \code{NA} uses \code{catch_fallback_opt}, while a target of
 #'       \code{0} sets F to 0. A year must be all targets or all \code{NA} across regions
 #'       and seasons
@@ -130,6 +130,8 @@
 #'   to \code{\link{Get_Det_Recruitment}}. It should hold:
 #'   \itemize{
 #'     \item \code{rec_dd}: Recruitment density dependence (\code{0} local, \code{1} global)
+#'     \item \code{rec_seas_prop}: Seasonal proportions behind unfished spawning biomass
+#'       \code{[n_pop x n_seas]} (optional, the projection's own when not given)
 #'     \item \code{rec_lag}: \code{1} uses the prior year's spawning biomass, while \code{0}
 #'       uses the same year's once \code{spawn_seas} is reached (so \code{rec_seas_prop}
 #'       must be zero before \code{spawn_seas})
@@ -147,6 +149,8 @@
 #'     \item \code{move_steps}, when seasons are split into steps (see \code{move_steps}
 #'       below)
 #'     \item \code{stray_rate} \code{[n_pop]} and \code{sex_ratio_f} \code{[n_pop x n_regions]}
+#'     \item \code{stray_rate_yrs} \code{[n_pop x n_yrs]}: Stray rate in the assessment's years,
+#'       for recruits spawned before the projection (the first projection year's if left out)
 #'     \item \code{init_F} and \code{dmr} \code{[n_regions x n_seas x n_fish_fleets]}
 #'     \item \code{fish_sel} and \code{ret_sel} \code{[n_pop x n_regions x n_seas x n_ages x
 #'       n_fish_fleets]}
@@ -161,7 +165,8 @@
 #' @param spawn_seas Spawning season (default = \code{1}).
 #' @param rec_seas_prop Proportion of annual recruitment entering in each season
 #'   \code{[n_pop x n_seas]}, summing to 1 for each population (default = equal across
-#'   seasons).
+#'   seasons). Under a stock-recruitment curve, unfished spawning biomass uses
+#'   \code{srr_opt$rec_seas_prop} instead when that is given.
 #' @param Mrate Instantaneous movement rates, dimensioned as \code{Movement}
 #'   (default = \code{NULL}). Only used when \code{move_timing} is \code{1} or \code{2}.
 #' @param move_timing When movement happens relative to mortality within a season
@@ -191,7 +196,9 @@
 #'   \code{[n_pop x n_regions x n_proj_yrs x n_seas x n_ages x n_sexes]}
 #'   (default = \code{NULL}, none), applied where a state-space model applies its process
 #'   error (and to unfished numbers as well). Year 1 values are not used. For a fit with
-#'   \code{n_proj_yrs_devs}, \code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1}.
+#'   \code{n_proj_yrs_devs}, \code{exp(ln_NAA[,, n_yrs + k,,,])} fills year \code{k + 1},
+#'   without the lognormal correction that \code{\link{Setup_Mod_Projection}} and
+#'   \code{\link{get_key_quants}} add under \code{bias_correct_pe = "all"}.
 #' @param F_constraint Constraint on the F from the rule or input (default = \code{NULL}),
 #'   given as a function \code{(F, state)} that returns the annual F by region, or a list of
 #'   them applied in order. \code{\link{catch_cap}} and \code{\link{catch_stability}} build
@@ -210,6 +217,20 @@
 #'   }
 #'   Catch is in the units of \code{proj_Catch}, summed over populations, seasons and fleets.
 #'   A user-written constraint should make its comparisons through \code{\link{ad_value}}.
+#' @param F_split Share of each region's F by season and fleet
+#'   \code{[n_regions x n_seas x n_fish_fleets]}, summing to 1 in each region
+#'   (default = \code{NULL}, the split in \code{terminal_F}). Needed to fish a region that was
+#'   not fished in the terminal year.
+#' @param cohort_growth Growth followed by cohort (default = \code{NULL}, none), which
+#'   replaces \code{WAA} and \code{WAA_fish} (and selectivity by length) year by year, since
+#'   the plus group's length depends on the projected numbers at age. Filled in by
+#'   \code{\link{Setup_Mod_Projection}} and \code{\link{get_key_quants}}.
+#' @param rec_dd Recruitment density dependence, as stored by \code{\link{Setup_Mod_Rec}}
+#'   (default = \code{srr_opt$rec_dd}). With \code{n_pop > 1}, \code{1} puts every
+#'   population on one stock-recruitment curve, so effective spawning biomass is their total.
+#' @param rec_settle_frac Fraction of each season elapsed when its recruits settle
+#'   \code{[n_pop x n_seas]} (default = \code{NULL}, the start of the season), as in
+#'   \code{\link{Setup_Mod_Rec}}.
 #'
 #' @return A named list of projected quantities, where year 1 is the terminal assessment year
 #'   replayed, so catch advice for the year after the terminal year is read from year 2.
@@ -337,7 +358,11 @@ Do_Population_Projection <- function(
   rec_devs = NULL,
   naa_devs = NULL,
   F_constraint = NULL,
-  move_steps = NULL
+  move_steps = NULL,
+  F_split = NULL,
+  cohort_growth = NULL,
+  rec_dd = srr_opt$rec_dd,
+  rec_settle_frac = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -385,16 +410,18 @@ Do_Population_Projection <- function(
     } # end i loop
   }
 
+  # whether the projection runs inside the model
+  inside_model <- inherits(f_ref_pt, "advector") ||
+    inherits(catch_input, "advector") ||
+    inherits(terminal_NAA, "advector") ||
+    inherits(terminal_F, "advector") ||
+    inherits(fish_sel, "advector") ||
+    inherits(natmort, "advector") ||
+    inherits(WAA, "advector")
+
   # inverse gauss recruitment draws at random, so it cannot be differentiated through and would give a wrong gradient
   # rather than an error; refuse it when the projection runs inside the model
   if(recruitment_opt == "inv_gauss") {
-    inside_model <- inherits(f_ref_pt, "advector") ||
-      inherits(catch_input, "advector") ||
-      inherits(terminal_NAA, "advector") ||
-      inherits(terminal_F, "advector") ||
-      inherits(fish_sel, "advector") ||
-      inherits(natmort, "advector") ||
-      inherits(WAA, "advector")
     if(inside_model) stop("recruitment_opt = 'inv_gauss' draws recruitment at random, which has no derivative. If doing projections inside the model, use 'mean_rec', 'bh_rec' or 'ricker_rec'.")
   } # end if inverse gaussian recruitment
 
@@ -404,6 +431,33 @@ Do_Population_Projection <- function(
     srr_opt$natmort <- expand_natmort_seasons(srr_opt$natmort, n_seas, seas_dim = 3, n_dim = 4)
   }
 
+
+  # split of F among seasons and fleets, the terminal year's unless given
+  split_name <- if(is.null(F_split)) "terminal_F" else "F_split" # for the errors below
+  split_help <- "so there is no season and fleet split to apportion F with. A projection outside the model takes one in F_split"
+  terminal_split <- get_F_split(array(terminal_F, dim = c(n_regions, 1, n_seas, n_fish_fleets)))$F_split
+  if(is.null(F_split)) F_split <- terminal_split
+  has_split <- apply(ad_value(F_split), 1, sum) > 0
+
+  # a fleet's weights are only read where it fishes
+  no_F <- ad_value(terminal_split) + ad_value(F_split) == 0 # by region, season and fleet
+  for(r in 1:n_regions) {
+    for(seas in 1:n_seas) {
+      for(f in 1:n_fish_fleets) {
+        if(no_F[r,seas,f]) WAA_fish[,r,,seas,,,f] <- 0
+      } # end f loop
+    } # end seas loop
+  } # end r loop
+
+  # a missing weight or maturity makes everything that reads it missing
+  at_age <- list(WAA = WAA[,,,spawn_seas,,,drop = FALSE], WAA_fish = WAA_fish, MatAA = MatAA[,,,spawn_seas,,1,drop = FALSE])
+  for(name in names(at_age)) {
+    n_missing <- length(unique(slice.index(at_age[[name]], 3)[is.na(ad_value(at_age[[name]]))]))
+    if(n_missing == 0) next
+    missing_text <- paste0(name, " has missing values in ", n_missing, " of ", n_proj_yrs, " projection years, so the catch or biomass that reads it would be missing too. ",
+                           "Fill in the years it comes from, for example with the last year that has values.")
+    if(inside_model) stop(missing_text) else warning(missing_text)
+  } # end name loop
 
   # Set up for catch stuff
   # which years in the projection are driven by a catch target
@@ -448,11 +502,15 @@ Do_Population_Projection <- function(
       if(catch_fallback_opt %in% c("HCR", "HCR_global") && (is.null(HCR_function) || is.null(b_ref_pt))) stop(paste0("catch_fallback_opt = '", catch_fallback_opt, "' needs HCR_function and b_ref_pt for the projection years catch_input leaves NA."))
     }
 
-    # a season the terminal year did not fish has no fleet split to use, so no catch can be taken there
+    # a region or season with no split of F to use cannot have catch taken in it
     if(catch_seasonal) {
       asked <- apply(array(catch_values[,catch_yr_targeted,, drop = FALSE], dim = c(n_regions, sum(catch_yr_targeted), n_seas)), c(1,3), max)
-      dead <- which(apply(ad_value(terminal_F), c(1,2), sum) == 0 & asked > 0, arr.ind = TRUE)
-      if(nrow(dead) > 0) stop(paste0("catch_input asks for catch in region ", dead[1,1], ", season ", dead[1,2], ", but terminal_F is 0 there, so there is no fleet split to apportion F with."))
+      dead <- which(apply(ad_value(F_split), c(1,2), sum) == 0 & asked > 0, arr.ind = TRUE)
+      if(nrow(dead) > 0) stop(paste0("catch_input asks for catch in region ", dead[1,1], ", season ", dead[1,2], ", but ", split_name, " is 0 there, so there is no fleet split to apportion F with."))
+    } else {
+      asked <- apply(catch_values[,catch_yr_targeted,drop = FALSE], 1, max)
+      dead <- which(!has_split & asked > 0)
+      if(length(dead) > 0) stop(paste0("catch_input asks for catch in region ", dead[1], ", but ", split_name, " is 0 there, ", split_help, "."))
     }
   }
 
@@ -467,22 +525,9 @@ Do_Population_Projection <- function(
 
   # Define Containers -------------------------------------------------------
 
-  # Get splits by season and region and split up terminal F
-  seas_share <- array(0, dim = c(n_regions, n_seas))
-  fratio_fleet <- array(0, dim = c(n_regions, n_seas, n_fish_fleets))
-  for(r in 1:n_regions) {
-    for(seas in 1:n_seas) {
-      seas_tot <- sum(terminal_F[r,seas,])
-      seas_share[r,seas] <- seas_tot / sum(terminal_F[r,,])
-      # a season the terminal year did not fish gets a zero share, so leave the split at zero rather
-      # than dividing by zero
-      if(ad_value(seas_tot) > 0) {
-        for(f in 1:n_fish_fleets) {
-          fratio_fleet[r,seas,f] <- terminal_F[r,seas,f] / seas_tot
-        } # end f loop
-      }
-    } # end seas loop
-  } # end r loop
+  # Get splits by season and region, then by fleet within a season
+  terminal_split <- split_seas_fleet_F(terminal_split)
+  later_split <- split_seas_fleet_F(F_split)
 
   proj_NAA <- array(0, dim = c(n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages, n_sexes))
   proj_NAA0 <- array(0, dim = c(n_pop, n_regions, n_proj_yrs + 1, n_seas, n_ages, n_sexes))
@@ -513,6 +558,14 @@ Do_Population_Projection <- function(
   # and differ only in the curve Get_Det_Recruitment evaluates. absent srr_opt means Beverton-Holt
   if(!is.null(srr_opt)) srr_opt$rec_model <- if(recruitment_opt == "ricker_rec") 2 else 1
 
+  # each spawning year's stray rate, with its years joined as spawning biomass is
+  if(n_pop > 1 && recruitment_opt %in% c("bh_rec", "ricker_rec") && !is.null(srr_opt) && !is.null(stray_rate)) {
+    n_hist_yrs <- dim(srr_opt$SSB)[3]
+    hist_stray <- if(is.null(srr_opt$stray_rate_yrs)) stray_rate[,rep(1, n_hist_yrs)] else srr_opt$stray_rate_yrs[,1:n_hist_yrs]
+    all_stray <- bind_proj_SSB(array(hist_stray, dim = c(n_pop, 1, n_hist_yrs)), array(stray_rate, dim = c(n_pop, 1, n_proj_yrs)))
+    srr_opt$stray_rate_yrs <- array(all_stray, dim = c(n_pop, n_hist_yrs + n_proj_yrs))
+  }
+
   # Flag for age-0 stock-recruit recruitment
   age0_rec <- recruitment_opt %in% c("bh_rec", "ricker_rec") && !is.null(srr_opt) && srr_opt$rec_lag == 0
 
@@ -524,7 +577,7 @@ Do_Population_Projection <- function(
     n_sexes = n_sexes,
     n_seas = n_seas,
     n_fish_fleets = n_fish_fleets,
-    fratio_fleet = fratio_fleet,
+    fratio_fleet = later_split$fratio_fleet,
     fish_sel = fish_sel,
     ret_sel = ret_sel,
     dmr = dmr,
@@ -550,13 +603,34 @@ Do_Population_Projection <- function(
     srr_opt = srr_opt,
     rec_devs = rec_devs,
     naa_devs = naa_devs,
-    move_steps = move_steps
+    move_steps = move_steps,
+    pool_pops = n_pop > 1 && isTRUE(rec_dd == 1), # every population on one stock-recruit curve
+    rec_settle_frac = rec_settle_frac
   )
 
   for(y in 1:n_proj_yrs) {
 
     # use terminal F in the first year (subsequent years use F derived from reference points and HCR)
     if(y == 1) proj_F[,y] <- rowSums(terminal_F)
+
+    # the first year keeps the split in terminal_F, unless its F is solved from a catch
+    F_split_y <- if(y == 1 && !(fmort_opt == 'Catch' && catch_yr_targeted[1])) terminal_split else later_split
+    seas_share <- F_split_y$seas_share
+    proj_args$fratio_fleet <- F_split_y$fratio_fleet
+
+    # growth followed by cohort depends on this year's numbers at age, so its weight and selectivity at age are built here
+    if(!is.null(cohort_growth)) {
+      NAA_y <- array(proj_NAA[,,y,1,,], dim = c(n_pop, n_regions, n_ages, n_sexes))
+      cohort_growth <- get_proj_cohort_growth_year(y = y, NAA_y = NAA_y, cohort_growth = cohort_growth)
+      if(cohort_growth$propagate_waa) {
+        proj_args$WAA[,,y,,,] <- cohort_growth$WAA_y
+        proj_args$WAA_fish[,,y,,,,] <- cohort_growth$WAA_fish_y
+      }
+      if(cohort_growth$propagate_sel) {
+        proj_args$fish_sel[,,y,,,,] <- cohort_growth$fish_sel_y
+        proj_args$ret_sel[,,y,,,,] <- cohort_growth$ret_sel_y
+      }
+    } # end if growth is followed by cohort
 
     # Recruitment Processes (rec_lag != 0, or non-BH recruitment) -------------
 
@@ -603,7 +677,8 @@ Do_Population_Projection <- function(
                                               rec_lag = srr_opt$rec_lag,
                                               R0 = srr_opt$R0,
                                               rec_region_prop = srr_opt$rec_region_prop,
-                                              rec_seas_prop = rec_seas_prop,
+                                              rec_seas_prop = if(is.null(srr_opt$rec_seas_prop)) rec_seas_prop else srr_opt$rec_seas_prop, # proportions behind the curve
+                                              rec_settle_frac = rec_settle_frac,
                                               h = srr_opt$h,
                                               n_regions = n_regions,
                                               n_ages = n_ages,
@@ -619,6 +694,7 @@ Do_Population_Projection <- function(
                                               Mrate = srr_opt$Mrate,
                                        move_steps = srr_opt$move_steps, # each step's rates and the steps, if seasons are split
                                               stray_rate = srr_opt$stray_rate,
+                                              stray_rate_yrs = srr_opt$stray_rate_yrs,
                                               do_recruits_move = do_recruits_move,
                                               t_spawn = t_spawn,
                                               sexratio_f = srr_opt$sex_ratio_f,
@@ -639,7 +715,8 @@ Do_Population_Projection <- function(
       # Apply recruitment to projected proj_NAA
       for(p in 1:n_pop) {
         for(r in 1:n_regions) {
-          tmp <- tmp_rec[p,r] * sexratio[p,r,y,] * rec_seas_prop[p,1]
+          tmp <- tmp_rec[p,r] * sexratio[p,r,y,] * rec_seas_prop[p,1] *
+            get_settle_scale(natmort[p,r,y,1,1,], seasdur[1], rec_settle_frac[p,1])
           proj_NAA[p,r,y,1,1,] <- proj_NAA0[p,r,y,1,1,]  <- tmp
         } # end r loop
       } # end p loop
@@ -744,34 +821,21 @@ Do_Population_Projection <- function(
       for(r in 1:n_regions) {
 
         # Project F using HCR and reference points -----------------------------------------------------
-        if(fmort_rule == 'HCR') {
-          if(is.null(hcr_state)) {
-            proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,r,y]),
-                                          frp = f_ref_pt[r,y],
-                                          brp = sum(b_ref_pt[,r,y]))
+        if(fmort_rule %in% c("HCR", "HCR_global")) {
+          r_read <- if(fmort_rule == "HCR") r else 1:n_regions # the region's own biomass, or the whole stock's
+          rule_F <- if(is.null(hcr_state)) {
+            HCR_function(x = sum(proj_SSB[,r_read,y]), frp = f_ref_pt[r,y], brp = sum(b_ref_pt[,r_read,y]))
           } else {
-            proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,r,y]),
-                                          frp = f_ref_pt[r,y],
-                                          brp = sum(b_ref_pt[,r,y]),
-                                          state = c(hcr_state, list(r = r)))
+            HCR_function(x = sum(proj_SSB[,r_read,y]), frp = f_ref_pt[r,y], brp = sum(b_ref_pt[,r_read,y]), state = c(hcr_state, list(r = r)))
           }
-        }
-
-        if(fmort_rule == 'HCR_global') {
-          if(is.null(hcr_state)) {
-            proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,,y]),
-                                          frp = f_ref_pt[r,y],
-                                          brp = sum(b_ref_pt[,,y]))
-          } else {
-            proj_F[r,y + 1] <- HCR_function(x = sum(proj_SSB[,,y]),
-                                          frp = f_ref_pt[r,y],
-                                          brp = sum(b_ref_pt[,,y]),
-                                          state = c(hcr_state, list(r = r)))
-          }
+          if(length(rule_F) != 1 || !isTRUE(ad_value(rule_F) >= 0 && is.finite(ad_value(rule_F)))) stop("The harvest control rule should return one F, but returned ", paste(ad_value(rule_F), collapse = ", "), " for region ", r, " in projection year ", y, ".")
+          proj_F[r,y + 1] <- rule_F
         }
 
         # Project F using User Inputs ---------------------------------------------
         if(fmort_rule == 'Input') proj_F[r,y + 1] <- f_ref_pt[r,y]
+
+        if(!has_split[r] && ad_value(proj_F[r,y + 1]) > 0) stop("F is above 0 in region ", r, " in projection year ", y + 1, ", but ", split_name, " is 0 there, ", split_help, ". Otherwise give an F of 0.")
 
       } # end r loop
     } # end if the year needs an F rule
@@ -780,7 +844,7 @@ Do_Population_Projection <- function(
 
   # the year loop stops before the last year, but the HCR and Input rules leave an F there, so give
   # it the same seasonal split as the rest
-  proj_F_seas[,n_proj_yrs + 1,] <- array(proj_F[,n_proj_yrs + 1] * seas_share, dim = c(n_regions, n_seas))
+  proj_F_seas[,n_proj_yrs + 1,] <- array(proj_F[,n_proj_yrs + 1] * later_split$seas_share, dim = c(n_regions, n_seas))
   proj_F_rule[,n_proj_yrs + 1] <- proj_F[,n_proj_yrs + 1] # no year follows to constrain it in
 
   return(list(proj_F = proj_F,
@@ -836,7 +900,11 @@ Do_Population_Projection <- function(
 
 #' Join assessment and projected spawning biomass
 #'
-#' Copies both into one array for the stock-recruitment curve. \code{abind()} is not used,
+#' Copies both into one array for the stock-recruitment curve, with projection year
+#' \code{y} at \code{n_hist_yrs + y}. Projection year 1 is the terminal year again, so the
+#' assessment is moved a year along (its terminal year then comes from the projection, and
+#' its first year is left at both of the first two years). Recruits \code{rec_lag} years
+#' after spawning therefore read the right year at any lag. \code{abind()} is not used,
 #' since it drops the RTMB class without an error.
 #'
 #' @param hist Spawning biomass from the assessment \code{[n_pop x n_regions x n_hist_yrs]}.
@@ -851,10 +919,47 @@ bind_proj_SSB <- function(hist, proj) {
   n_hist <- dim(hist)[3]
   n_proj <- dim(proj)[3]
   out <- array(0, dim = c(dim(hist)[1], dim(hist)[2], n_hist + n_proj))
-  out[,,1:n_hist] <- hist
+  out[,,1:n_hist] <- hist[,,pmax(1:n_hist - 1, 1)] # a year along, since projection year 1 is the terminal year
   out[,,(n_hist + 1):(n_hist + n_proj)] <- proj
 
   return(out)
+
+} # end function
+
+
+#' Split a region's F by season, and by fleet within a season
+#'
+#' @param F_split Share of each region's F by season and fleet
+#'   \code{[n_regions x n_seas x n_fish_fleets]}.
+#'
+#' @return A list with \code{seas_share} \code{[n_regions x n_seas]} and \code{fratio_fleet}
+#'   \code{[n_regions x n_seas x n_fish_fleets]}, both zero in a season that is not fished.
+#' @keywords internal
+#' @noRd
+split_seas_fleet_F <- function(F_split) {
+
+  "c" <- RTMB::ADoverload("c")
+  "[<-" <- RTMB::ADoverload("[<-")
+
+  n_regions <- dim(F_split)[1]
+  n_seas <- dim(F_split)[2]
+  n_fish_fleets <- dim(F_split)[3]
+  seas_share <- array(0, dim = c(n_regions, n_seas))
+  fratio_fleet <- array(0, dim = c(n_regions, n_seas, n_fish_fleets))
+
+  for(r in 1:n_regions) {
+    for(seas in 1:n_seas) {
+      seas_share[r,seas] <- sum(F_split[r,seas,])
+      # leave the split at zero rather than dividing by zero
+      if(ad_value(seas_share[r,seas]) > 0) {
+        for(f in 1:n_fish_fleets) {
+          fratio_fleet[r,seas,f] <- F_split[r,seas,f] / seas_share[r,seas]
+        } # end f loop
+      }
+    } # end seas loop
+  } # end r loop
+
+  return(list(seas_share = seas_share, fratio_fleet = fratio_fleet))
 
 } # end function
 
@@ -877,8 +982,10 @@ bind_proj_SSB <- function(hist, proj) {
 #'   loop from this year's spawning biomass.
 #' @param proj_NAA,proj_NAA0,proj_ZAA,proj_ret_FAA,proj_disc_FAA,proj_tot_FAA,proj_CAA,proj_DAA,proj_Catch,proj_SSB,proj_Dynamic_SSB0,proj_eff_SSB,proj_Total_Biom
 #'   Projection arrays, as built in \code{Do_Population_Projection}.
-#' @param n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets,fish_sel,ret_sel,dmr,natmort,seasdur,Movement,Mrate,move_timing,expm_nsub,do_recruits_move,WAA,MatAA,WAA_fish,t_spawn,spawn_seas,sgl_seas_spawning_movement,natal_region,stray_rate,sexratio,rec_seas_prop,srr_opt,rec_devs,naa_devs,use_spawning_movement
+#' @param n_pop,n_regions,n_ages,n_sexes,n_seas,n_fish_fleets,fish_sel,ret_sel,dmr,natmort,seasdur,Movement,Mrate,move_timing,expm_nsub,do_recruits_move,WAA,MatAA,WAA_fish,t_spawn,spawn_seas,sgl_seas_spawning_movement,natal_region,stray_rate,sexratio,rec_seas_prop,srr_opt,rec_devs,naa_devs,use_spawning_movement,move_steps,rec_settle_frac
 #'   Projection inputs, as in \code{\link{Do_Population_Projection}}.
+#' @param pool_pops Whether every population is on one stock-recruitment curve
+#'   (default = \code{FALSE}).
 #'
 #' @return A named list of the projection arrays, updated through year \code{y}.
 #'
@@ -897,7 +1004,8 @@ run_proj_year <- function(y,
                           WAA, MatAA, WAA_fish, t_spawn, spawn_seas,
                           sgl_seas_spawning_movement, natal_region, stray_rate,
                           sexratio, rec_seas_prop, age0_rec, srr_opt,
-                          expm_nsub = 0, rec_devs = NULL, naa_devs = NULL, use_spawning_movement = NULL, move_steps = NULL) {
+                          expm_nsub = 0, rec_devs = NULL, naa_devs = NULL, use_spawning_movement = NULL, move_steps = NULL,
+                          pool_pops = FALSE, rec_settle_frac = NULL) {
 
   "c" <- RTMB::ADoverload("c")
   "[<-" <- RTMB::ADoverload("[<-")
@@ -913,8 +1021,10 @@ run_proj_year <- function(y,
       for(p in 1:n_pop) {
         for(r in 1:n_regions) {
           for(s in 1:n_sexes) {
-            proj_NAA[p,r,y,seas,1,s]  = proj_NAA[p,r,y,seas,1,s]  + tmp_rec[p,r] * rec_seas_prop[p,seas] * sexratio[p,r,y,s]
-            proj_NAA0[p,r,y,seas,1,s] = proj_NAA0[p,r,y,seas,1,s] + tmp_rec[p,r] * rec_seas_prop[p,seas] * sexratio[p,r,y,s]
+            add_rec = tmp_rec[p,r] * rec_seas_prop[p,seas] * sexratio[p,r,y,s] *
+              get_settle_scale(natmort[p,r,y,seas,1,s], seasdur[seas], rec_settle_frac[p,seas])
+            proj_NAA[p,r,y,seas,1,s]  = proj_NAA[p,r,y,seas,1,s]  + add_rec
+            proj_NAA0[p,r,y,seas,1,s] = proj_NAA0[p,r,y,seas,1,s] + add_rec
           } # end s loop
         } # end r loop
       } # end p loop
@@ -1007,12 +1117,10 @@ run_proj_year <- function(y,
         do_recruits_move = do_recruits_move,
         expm_nsub = expm_nsub,
         use_spawning_movement = use_spawning_movement,
-        move_steps = move_steps
+        move_steps = move_steps,
+        pool_pops = pool_pops
       )
-      proj_SSB[,, y] <- biom$SSB_y
-      proj_Dynamic_SSB0[,,y] <- biom$Dynamic_SSB0_y
-      proj_eff_SSB[,y] <- biom$eff_SSB_y
-      proj_Total_Biom[,,y] <- biom$Total_Biom_y
+      proj_SSB[,, y] <- biom$SSB_y # biomass is calculated again below, once the recruits are in
 
       if(y > 1) {
 
@@ -1026,7 +1134,8 @@ run_proj_year <- function(y,
                                        rec_lag = srr_opt$rec_lag,
                                        R0 = srr_opt$R0,
                                        rec_region_prop = srr_opt$rec_region_prop,
-                                       rec_seas_prop = rec_seas_prop,
+                                       rec_seas_prop = if(is.null(srr_opt$rec_seas_prop)) rec_seas_prop else srr_opt$rec_seas_prop, # proportions behind the curve
+                                       rec_settle_frac = rec_settle_frac,
                                        h = srr_opt$h,
                                        n_regions = n_regions,
                                        n_ages = n_ages,
@@ -1042,6 +1151,7 @@ run_proj_year <- function(y,
                                        Mrate = srr_opt$Mrate,
                                        move_steps = srr_opt$move_steps, # each step's rates and the steps, if seasons are split
                                        stray_rate = srr_opt$stray_rate,
+                                       stray_rate_yrs = srr_opt$stray_rate_yrs,
                                        do_recruits_move = do_recruits_move,
                                        t_spawn = t_spawn,
                                        sexratio_f = srr_opt$sex_ratio_f,
@@ -1058,8 +1168,10 @@ run_proj_year <- function(y,
 
         for(p in 1:n_pop) {
           for(r in 1:n_regions) {
-            proj_NAA[p,r,y,spawn_seas,1,]  <- proj_NAA[p,r,y,spawn_seas,1,]  + tmp_rec[p,r] * rec_seas_prop[p,spawn_seas] * sexratio[p,r,y,]
-            proj_NAA0[p,r,y,spawn_seas,1,] <- proj_NAA0[p,r,y,spawn_seas,1,] + tmp_rec[p,r] * rec_seas_prop[p,spawn_seas] * sexratio[p,r,y,]
+            add_rec <- tmp_rec[p,r] * rec_seas_prop[p,spawn_seas] * sexratio[p,r,y,] *
+              get_settle_scale(natmort[p,r,y,spawn_seas,1,], seasdur[spawn_seas], rec_settle_frac[p,spawn_seas])
+            proj_NAA[p,r,y,spawn_seas,1,]  <- proj_NAA[p,r,y,spawn_seas,1,]  + add_rec
+            proj_NAA0[p,r,y,spawn_seas,1,] <- proj_NAA0[p,r,y,spawn_seas,1,] + add_rec
           } # end r loop
         } # end p loop
 
@@ -1137,8 +1249,8 @@ run_proj_year <- function(y,
       }
     }
 
-    # Derive Biomass (age0_rec was already computed above, before mortality/ageing),
-    if(seas == spawn_seas && !age0_rec) {
+    # Derive Biomass, with this year's recruits in it
+    if(seas == spawn_seas) {
       biom <- compute_biom_y(
         y = y, # projection year
         seas = seas, # spawning season
@@ -1164,7 +1276,8 @@ run_proj_year <- function(y,
         do_recruits_move = do_recruits_move,
         expm_nsub = expm_nsub,
         use_spawning_movement = use_spawning_movement,
-        move_steps = move_steps
+        move_steps = move_steps,
+        pool_pops = pool_pops
       )
       proj_SSB[,, y] <- biom$SSB_y
       proj_Dynamic_SSB0[,,y] <- biom$Dynamic_SSB0_y

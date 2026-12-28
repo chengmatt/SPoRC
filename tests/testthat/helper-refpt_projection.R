@@ -149,6 +149,45 @@ project_with_HCR <- function(rule, f = 0.06, n_proj_yrs = 8, F_constraint = NULL
                fmort_opt = "HCR", HCR_function = rule, F_constraint = F_constraint)
 }
 
+#' Add what the yield is made of to a data list written by hand for an MSY solver
+#'
+#' @param data_list What the solver reads, with one sex.
+#' @param WAA_fish Fishery weight at age, the spawning weights unless given.
+#' @keywords internal
+with_landings_inputs <- function(data_list, WAA_fish = data_list$WAA) {
+
+  n_pop <- if(is.null(data_list$n_pop)) 1 else data_list$n_pop
+  n_regions <- data_list$n_regions
+  n_seas <- data_list$n_seas
+  n_ages <- data_list$n_ages
+  n_fish_fleets <- length(data_list$is_discard_fleet)
+  at_age <- c(n_pop, n_regions, 1, n_seas, n_ages, 1) # one year and one sex
+
+  data_list$landings_inputs <- list(
+    regions = 1:n_regions,
+    avg_yrs = 1,
+    F_split = data_list$F_fract_flt,
+    dmr = data_list$dmr,
+    sex_ratio_f = data_list$sex_ratio_f,
+    rec_seas_prop = array(data_list$rec_seas_prop, dim = c(n_pop, n_seas)),
+    rec_settle_frac = NULL, # recruits settle at the start of every season
+    is_discard_fleet = data_list$is_discard_fleet,
+    fish_sel = array(data_list$fish_sel, dim = c(at_age, n_fish_fleets)),
+    ret_sel = array(data_list$ret_sel, dim = c(at_age, n_fish_fleets)),
+    natmort = array(data_list$natmort, dim = at_age),
+    WAA_fish = array(WAA_fish, dim = c(at_age, n_fish_fleets)),
+    Movement = array(data_list$Movement, dim = c(n_pop, n_regions, n_regions, 1, n_seas, n_ages, 1)),
+    Mrate = array(data_list$Mrate, dim = c(n_pop, n_regions, n_regions, 1, n_seas, n_ages, 1)),
+    do_recruits_move = data_list$do_recruits_move,
+    move_timing = data_list$move_timing,
+    expm_nsub = 0,
+    seasdur = data_list$seasdur,
+    move_steps = NULL # seasons are not split
+  )
+  return(data_list)
+
+}
+
 # projected quantities run with year third. the last projection year is read one short
 # of the end, since a control rule sets next year's F and the last slot is never fished
 proj_year_total <- function(arr, offset = 1) {

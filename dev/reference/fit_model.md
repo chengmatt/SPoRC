@@ -15,6 +15,7 @@ fit_model(
   mapping,
   random = NULL,
   newton_loops = 3,
+  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e+05, eval.max = 1e+05, rel.tol = 1e-12),
@@ -57,10 +58,22 @@ fit_model(
   gradient is not taken and the steps stop there. If a step fails, or
   the Hessian is not finite (generally in a model that has not
   converged), the steps also stop without a message, and the solution
-  before that step is kept. The Hessian is exact (`obj$he`) for a fixed
-  effects model, and is from
-  [`optimHess`](https://rdrr.io/r/stats/optim.html) on the gradient when
-  `random` is set.
+  before that step is kept.
+
+- newton_hessian:
+
+  How the Hessian for each Newton step is computed (default =
+  `"exact"`):
+
+  - `"exact"`: From the model's tape (`obj$he`)
+
+  - `"diff"`: From [`optimHess`](https://rdrr.io/r/stats/optim.html),
+    which differences the exact gradient twice for each parameter.
+    Slower for most models, but needs little more memory than the fit,
+    so it is for models whose exact Hessian does not fit in memory
+
+  With `random` set there is no exact Hessian, and `optimHess` is used
+  for either.
 
 - silent:
 

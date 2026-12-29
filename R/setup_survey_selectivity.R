@@ -68,8 +68,7 @@
 #'     \item \code{"fix"}, \code{"none"}: Fixed
 #'   }
 #'   Required with continuous time variation. Deviations shared across regions or fleets in
-#'   \code{srv_sel_devs_spec} share these in the same way. See
-#'   \code{\link{do_sel_pe_pars_mapping}}.
+#'   \code{srv_sel_devs_spec} share these in the same way.
 #' @param srv_fixed_sel_pars_spec How the fixed-effect selectivity parameters are
 #'   estimated, one value per fleet (required). Options:
 #'   \itemize{
@@ -81,7 +80,6 @@
 #'     \item \code{"fix_srv_sel_input"}: Fixed at \code{srv_sel_input}, used with
 #'       \code{use_fixed_srv_sel = 1}
 #'   }
-#'   See \code{\link{do_fixed_sel_pars_mapping}}.
 #' @param srv_q_spec How catchability is estimated, one value per fleet
 #'   (default = \code{NULL}). Options:
 #'   \itemize{
@@ -90,7 +88,7 @@
 #'     \item \code{"fix"}: Fixed at the starting value
 #'   }
 #'   Required when a survey index is fit. Fleets with an analytical \code{srv_q_type} are
-#'   set to \code{"fix"}. See \code{\link{do_q_mapping}}.
+#'   set to \code{"fix"}.
 #' @param srv_q_type How catchability is obtained for each fleet
 #'   (default = \code{"est"} for every fleet). Options:
 #'   \itemize{
@@ -114,7 +112,7 @@
 #'     \item \code{"est_shared_f_x"}: Shared with fleet \code{x}
 #'     \item \code{"fix"}, \code{"none"}: Not estimated
 #'   }
-#'   Required with continuous time variation. See \code{\link{do_sel_devs_mapping}}.
+#'   Required with continuous time variation.
 #' @param corr_opt_semipar Which correlations are set to zero under the 3D GMRF and 2D AR1
 #'   forms, one value per fleet (default = \code{NULL}). Options are \code{NA} (none),
 #'   \code{"corr_zero_y"}, \code{"corr_zero_b"}, \code{"corr_zero_y_b"},

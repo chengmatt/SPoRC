@@ -188,13 +188,21 @@ See \code{\link{Setup_Mod_Catch_and_F}}.}
 \item{AgeObsCorr_srv_idx_pop}{Correlation across ages for the population-specific index
 at age, with the same options as \code{AgeObsCorr_srv_idx} (default = \code{"iid"}).}
 
-\item{rho_srv_idx_spec}{How the index-at-age correlation parameters are shared across
-regions, sexes and fleets (default = \code{NULL}, one per fleet). See
-\code{\link{Setup_Mod_Catch_and_F}}.}
+\item{rho_srv_idx_spec}{How the index-at-age correlation parameters
+\code{[n_regions x n_sexes x n_srv_fleets]} are estimated (default = \code{NULL},
+which is \code{"est_shared_r_s"}, one per fleet). Options:
+\itemize{
+  \item \code{"est_all"}: One for each region, sex and fleet
+  \item \code{"est_shared_<dims>"}: Shared across the dimensions named, from \code{r}
+    (region), \code{s} (sex) and \code{f} (fleet), in that order and joined by
+    underscores (e.g., \code{"est_shared_r_f"})
+  \item \code{"fix"}: Fixed at the starting values
+}}
 
 \item{rho_srv_idx_pop_spec}{How the population-specific index-at-age correlation
-parameters are shared, as in \code{rho_srv_idx_spec} (default = \code{NULL}, one per
-fleet).}
+parameters are estimated (default = \code{NULL}, which is \code{"est_shared_p_r_s"},
+one per fleet). Same options as \code{rho_srv_idx_spec}, and can also be shared
+across \code{p} (population), which comes first.}
 
 \item{sigmaSrvIdx_spec}{How the survey index observation error is estimated, one value
 per fleet (default = \code{"fix"}). Options:

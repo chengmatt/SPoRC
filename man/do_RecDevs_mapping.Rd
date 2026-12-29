@@ -15,7 +15,7 @@ do_RecDevs_mapping(input_list, RecDevs_spec, rec_dd, dont_pen_recdev_first = 0)
     \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
   \item \code{"est_shared_r"}: One series per population, shared across its regions
   \item \code{"est_shared_pop_r"}: One series shared across populations and regions
-  \item \code{"fix"}: All deviations fixed at zero
+  \item \code{"fix"}: All deviations fixed at their starting values
 }
 When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
 must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.}
@@ -26,8 +26,8 @@ must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.}
 estimated but not penalized (default = \code{0}).}
 }
 \value{
-Updated \code{input_list} with \code{$map$ln_RecDevs}. Fixed deviations have
-  their starting values set to zero.
+Updated \code{input_list} with \code{$map$ln_RecDevs}. Starting values are set to
+  zero for non-natal regions under \code{"no_dispersal"}.
 }
 \description{
 Builds the map for \code{ln_RecDevs} \code{[n_pop x n_regions x n_years]}, the log-scale

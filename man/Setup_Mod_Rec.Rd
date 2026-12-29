@@ -384,12 +384,31 @@ Options: \code{"fix"} or \code{"est"}. \code{"est"} requires a starting value fo
 
 \item{sigmaR_spec}{How \code{ln_sigmaR} \code{[2 x n_pop x n_regions]} is estimated
 (default = \code{"est_all"}). Index 1 is the initial period and index 2 the annual
-period. See \code{\link{do_sigmaR_mapping}}.}
+period. Options:
+\itemize{
+  \item \code{"est_all"}: Estimated by period, population and region
+  \item \code{"est_shared_r"}: Estimated by period and population, shared across
+    regions
+  \item \code{"est_shared_all"}: One value shared across periods, populations and
+    regions
+  \item \code{"fix_early_est_late"}: Initial period fixed at its starting value,
+    annual period estimated by population and region
+  \item \code{"fix"}: Fixed at the starting values
+}}
 
 \item{InitDevs_spec}{How \code{ln_InitDevs}
 \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is shared across populations and
-regions (default = \code{NULL}, estimated for each). See
-\code{\link{do_InitDevs_mapping}}.}
+regions (default = \code{NULL}). Options:
+\itemize{
+  \item \code{NULL}: Estimated by population and region. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: One set per population, shared across its regions
+  \item \code{"est_shared_pop_r"}: One set shared across populations and regions
+  \item \code{"fix"}: Fixed at the starting values (zero unless \code{ln_InitDevs} is
+    supplied through \code{...}). Not allowed when \code{rec_dd = "global"} and
+    \code{n_regions > 1}
+}
+Not used under \code{InitDevs_type = "equil"}.}
 
 \item{InitDevs_sex_spec}{How initial age deviations are shared across sexes
 (default = \code{"est_shared_s"}). Options:
@@ -399,7 +418,16 @@ regions (default = \code{NULL}, estimated for each). See
 }}
 
 \item{RecDevs_spec}{How \code{ln_RecDevs} \code{[n_pop x n_regions x n_years]} is
-estimated (default = \code{NULL}, all estimated). See \code{\link{do_RecDevs_mapping}}.}
+estimated (default = \code{NULL}). Options:
+\itemize{
+  \item \code{NULL}: Estimated by population, region and year. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: One series per population, shared across its regions
+  \item \code{"est_shared_pop_r"}: One series shared across populations and regions
+  \item \code{"fix"}: Fixed at the starting values (zero unless \code{ln_RecDevs} is
+    supplied through \code{...}). Not allowed when \code{rec_dd = "global"} and
+    \code{n_regions > 1}
+}}
 
 \item{RecDevs_model}{Process error model for the recruitment deviations
 (default = \code{"iid"}). Options:
@@ -415,8 +443,13 @@ estimated (default = \code{NULL}, all estimated). See \code{\link{do_RecDevs_map
 \code{RecDevs_pen_center = "own_mean"}.}
 
 \item{RecDevs_rho_spec}{How \code{RecDevs_rho} \code{[n_pop x n_regions]} is estimated
-(default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. See
-\code{\link{do_RecDevs_rho_mapping}}.}
+(default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. Options:
+\itemize{
+  \item \code{"est_all"}: Estimated by population and region
+  \item \code{"est_shared_pop"}, \code{"est_shared_r"}, \code{"est_shared_pop_r"}:
+    Shared across populations, regions, or both
+  \item \code{"fix"}: Fixed at the starting values
+}}
 
 \item{RecDevs_rw_init_sigma}{Standard deviation for the first year of a random walk
 (default = \code{5}). \code{NA} starts the walk at zero. Only used under
@@ -474,7 +507,16 @@ or \code{"ricker"}. Only valid under \code{rec_model = "mean_rec"}.}
 
 \item{h_spec}{How \code{steepness_h} \code{[n_pop x n_regions]} is estimated
 (default = \code{NULL}). Steepness is on the logit scale, bounded between 0.2 and 1.
-Ignored under \code{rec_model = "mean_rec"}. See \code{\link{do_h_mapping}}.}
+Ignored under \code{rec_model = "mean_rec"}, unless \code{sr_penalty} is used.
+Options:
+\itemize{
+  \item \code{NULL}: Estimated by population when \code{n_pop > 1}, or by region when
+    \code{n_pop = 1}. Not allowed under \code{rec_dd = "global"}
+  \item \code{"est_shared_r"}: One value per population, shared across regions. Not
+    allowed when \code{rec_dd = "global"} and \code{n_pop > 1}
+  \item \code{"est_shared_pop_r"}: One value shared across populations and regions
+  \item \code{"fix"}: Fixed at the starting values
+}}
 
 \item{sgl_seas_spawning_movement}{Spawning movement
 \code{[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]}, where the
@@ -504,8 +546,13 @@ it.}
 
 \item{stray_rate_spec}{How \code{stray_rate_pars} \code{[n_pop x max_stray_blocks]} is
 estimated, on the logit scale (default = \code{"fix"}). Ignored when
-\code{use_fixed_stray_rate = 1} or \code{n_pop = 1}. See
-\code{\link{do_stray_rate_mapping}}.}
+\code{use_fixed_stray_rate = 1} or \code{n_pop = 1}. Options:
+\itemize{
+  \item \code{"est_all"}: Estimated by population and block
+  \item \code{"est_shared_pop"}: Estimated by block, shared across populations
+    (requires the same blocks for every population)
+  \item \code{"fix"}: Fixed at the starting values
+}}
 
 \item{stray_rate_blocks}{Time blocks for stray rates, one per population (default = one
 block each). Specified as \code{"none_Pop_x"} or \code{"Block_k_Year_a-b_Pop_x"}, where
@@ -528,8 +575,17 @@ prior should be used when they are estimated.}
 \item{spawn_seas}{Season in which spawning occurs (default = \code{1}).}
 
 \item{sexratio_spec}{How \code{sexratio_pars} \code{[n_pop x n_regions x n_blocks]} is
-estimated (default = \code{"fix"}). Must be \code{"fix"} when \code{n_sexes = 1}. See
-\code{\link{do_sexratio_pars_mapping}}.}
+estimated, on the logit scale (default = \code{"fix"}). Must be \code{"fix"} when
+\code{n_sexes = 1}. Options:
+\itemize{
+  \item \code{"est_all"}: Estimated by population, region and block. Not allowed when
+    \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+  \item \code{"est_shared_r"}: Estimated by population and block, shared across
+    regions
+  \item \code{"est_shared_pop_r"}: Estimated by block, shared across populations and
+    regions (requires the same blocks for every population and region)
+  \item \code{"fix"}: Fixed at the starting values (a sex ratio of 0.5 by default)
+}}
 
 \item{sexratio_blocks}{Time blocks for the sex ratio, one per population and region
 (default = one block each). Specified as \code{"none_Pop_x_Region_x"} or

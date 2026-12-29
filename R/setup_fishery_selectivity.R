@@ -675,23 +675,65 @@ Setup_Mod_Retsel <- function(
 #' @param fish_q_re_years List with one element per fleet of the year indices (not calendar
 #'   years) where catchability deviations are estimated, or \code{NULL} for all years
 #'   (default = \code{NULL}). Deviations in other years are fixed at zero.
-#' @param fishsel_pe_pars_spec How the selectivity process error parameters are estimated
-#'   for each fleet (default = \code{NULL}). Required with continuous time variation. See
-#'   \code{\link{do_sel_pe_pars_mapping}}.
-#' @param fish_fixed_sel_pars_spec How the selectivity parameters are estimated for each
-#'   fleet (default = \code{NULL}). Options: \code{"est_all"}, \code{"est_shared_r"},
-#'   \code{"est_shared_s"}, \code{"est_shared_r_s"}, \code{"est_shared_f_<x>"} (shared with
-#'   fleet \code{x}), \code{"fix"} or \code{"fix_fish_sel_input"} (required when
-#'   \code{use_fixed_fish_sel = 1}). See \code{\link{do_fixed_sel_pars_mapping}}.
-#' @param fish_q_spec How catchability is estimated for each fleet (default = \code{NULL}).
-#'   Options: \code{"est_all"}, \code{"est_shared_r"} or \code{"fix"}. See
-#'   \code{\link{do_q_mapping}}.
-#' @param fish_sel_devs_spec How the selectivity deviations are estimated for each fleet
-#'   (default = \code{NULL}). Required with continuous time variation. See
-#'   \code{\link{do_sel_devs_mapping}}.
-#' @param corr_opt_semipar Which correlations are turned off under \code{"3dmarg"},
-#'   \code{"3dcond"} or \code{"2dar1"}, one per fleet (default = \code{NULL}, none). See
-#'   \code{\link{do_sel_pe_pars_mapping}}.
+#' @param fishsel_pe_pars_spec How the selectivity process error parameters are estimated,
+#'   one value per fleet (default = \code{NULL}). Required with continuous time variation.
+#'   Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_b"}, \code{"est_shared_r_b"}, \code{"est_shared_b_s"},
+#'       \code{"est_shared_r_b_s"}: As above, with one standard deviation across bins
+#'       (only for non-parametric forms under \code{"iid"} or \code{"rw"})
+#'     \item \code{"est_shared_f_<x>"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}, \code{"none"}: Fixed at the starting values
+#'   }
+#'   Deviations shared across regions or fleets in \code{fish_sel_devs_spec} share these
+#'   in the same way.
+#' @param fish_fixed_sel_pars_spec How the selectivity parameters are estimated, one value
+#'   per fleet (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region, block and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_f_<x>"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}: Fixed at the starting values
+#'     \item \code{"fix_fish_sel_input"}: Fixed at \code{fish_sel_input}, used with
+#'       \code{use_fixed_fish_sel = 1}
+#'   }
+#' @param fish_q_spec How catchability is estimated, one value per fleet
+#'   (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region and block
+#'     \item \code{"est_shared_r"}: Estimated for every block, shared across regions
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
+#'   Required when a fishery index is fit. Fleets with an analytical \code{fish_q_type} are
+#'   set to \code{"fix"}.
+#' @param fish_sel_devs_spec How the selectivity deviations are estimated, one value per
+#'   fleet (default = \code{NULL}). Required with continuous time variation. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated for every region, bin (or parameter) and sex
+#'     \item \code{"est_shared_r"}, \code{"est_shared_s"}, \code{"est_shared_r_s"}: Shared
+#'       across regions, sexes, or both
+#'     \item \code{"est_shared_b"}, \code{"est_shared_r_b"}, \code{"est_shared_b_s"},
+#'       \code{"est_shared_r_b_s"}: As above, and shared within the bin groups in
+#'       \code{fishsel_devs_shared_bins} (not for parametric forms under \code{"iid"} or
+#'       \code{"rw"})
+#'     \item \code{"est_shared_f_<x>"}: Shared with fleet \code{x}
+#'     \item \code{"fix"}, \code{"none"}: Not estimated
+#'   }
+#' @param corr_opt_semipar Which correlations are set to zero under \code{"3dmarg"},
+#'   \code{"3dcond"} or \code{"2dar1"}, one value per fleet (default = \code{NULL}, none).
+#'   Options:
+#'   \itemize{
+#'     \item \code{NA}: None
+#'     \item \code{"corr_zero_y"}, \code{"corr_zero_b"}, \code{"corr_zero_y_b"}: Year,
+#'       bin, or both
+#'     \item \code{"corr_zero_c"}, \code{"corr_zero_y_c"}, \code{"corr_zero_b_c"},
+#'       \code{"corr_zero_y_b_c"}: Cohort, alone or with year, bin, or both (only for
+#'       \code{"3dmarg"} and \code{"3dcond"})
+#'   }
 #' @param Use_fish_selex_prior Whether priors are used on the selectivity parameters
 #'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
 #' @param fish_selex_prior Data frame of selectivity priors with columns \code{region},
@@ -978,6 +1020,11 @@ Setup_Mod_Fishsel_and_Q <- function(input_list,
   for(f in 1:n_fish_fleets) {
     collect_message(paste0("Fishery Catchability for fishery ", f, " is: ", fish_q_type[f]))
   } # end f loop
+
+  if(any(fish_q_type_val != 0)) {
+    if(is.null(fish_q_spec)) fish_q_spec <- rep("est_all", n_fish_fleets)
+    fish_q_spec[fish_q_type_val != 0] <- "fix"
+  }
 
   # Selectivity Priors
   if(!Use_fish_selex_prior %in% c(0,1)) stop("Values for Use_fish_selex_prior are not valid. They are == 0 (don't use prior), or == 1 (use prior)")

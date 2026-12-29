@@ -21,7 +21,7 @@ do_InitDevs_mapping(
     \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
   \item \code{"est_shared_r"}: One set per population, shared across its regions
   \item \code{"est_shared_pop_r"}: One set shared across populations and regions
-  \item \code{"fix"}: All deviations fixed at zero
+  \item \code{"fix"}: All deviations fixed at their starting values
 }
 When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
 must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}. Under
@@ -38,8 +38,9 @@ same value share one parameter, and \code{NA} fixes an age. Read under
 sexes) or \code{"est_all"} (one curve per sex).}
 }
 \value{
-Updated \code{input_list} with \code{$map$ln_InitDevs}. Fixed deviations have
-  their starting values set to zero.
+Updated \code{input_list} with \code{$map$ln_InitDevs}. Starting values are set to
+  zero for a plus group at equilibrium, for non-natal regions under \code{"no_dispersal"},
+  and for every age under \code{equil_init_age_strc = 0}.
 }
 \description{
 Builds the map for \code{ln_InitDevs}

@@ -402,15 +402,37 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
 #'   (default = \code{NULL}).
 #' @param Use_F_pen Whether the penalty on the fishing mortality deviations is used
 #'   (default = \code{1}). Options: \code{0} (no) or \code{1} (yes).
-#' @param sigmaC_spec How \code{ln_sigmaC}, the aggregated catch observation error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
-#'   the value is \code{log(0.01)} unless supplied through \code{...}.
+#' @param sigmaC_spec How \code{ln_sigmaC}, the aggregated catch observation error
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, is estimated
+#'   (default = \code{"fix"}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: One value for each region, year, season and fleet
+#'     \item \code{"est_shared_<dims>"}: Shared across the dimensions named, from \code{r}
+#'       (region), \code{y} (year), \code{seas} (season) and \code{f} (fleet), in that
+#'       order and joined by underscores. For example, \code{"est_shared_y"} is one value
+#'       for each region, season and fleet, and \code{"est_shared_r_y_seas_f"} is one
+#'       value for everything
+#'     \item \code{"fix"}: Fixed at the starting values, \code{log(0.01)} unless supplied
+#'       through \code{...}
+#'   }
+#'   Each estimated value must be informed by at least two observations, so it generally
+#'   needs to be shared across years.
 #' @param sigmaC_pop_spec How \code{ln_sigmaC_pop}, the population-specific catch
-#'   observation error, is estimated (default = \code{"fix"}). See
-#'   \code{\link{do_catch_par_mapping}}.
-#' @param sigmaF_spec How \code{ln_sigmaF}, the fishing mortality process error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
-#'   the value is \code{log(1)} unless supplied through \code{...}.
+#'   observation error \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, is
+#'   estimated (default = \code{"fix"}). Same options as \code{sigmaC_spec}, and can also
+#'   be shared across \code{pop} (population), which comes first (e.g.,
+#'   \code{"est_shared_pop_r_y"}).
+#' @param sigmaF_spec How \code{ln_sigmaF}, the fishing mortality process error
+#'   \code{[n_regions x n_seas x n_fish_fleets]}, is estimated (default = \code{"fix"}).
+#'   Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: One value for each region, season and fleet
+#'     \item \code{"est_shared_<dims>"}: Shared across the dimensions named, from \code{r}
+#'       (region), \code{seas} (season) and \code{f} (fleet), in that order and joined by
+#'       underscores (e.g., \code{"est_shared_r_f"})
+#'     \item \code{"fix"}: Fixed at the starting values, \code{log(1)} unless supplied
+#'       through \code{...}
+#'   }
 #' @param Fdev_model Process error model for the fishing mortality deviations
 #'   (default = \code{"iid"}). Options:
 #'   \itemize{
@@ -424,8 +446,9 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
 #'   (default = \code{"fixed"}). Options: \code{"fixed"} (zero) or \code{"own_mean"} (the
 #'   mean of the deviations). With \code{"own_mean"}, \code{ln_F_mean} should generally be
 #'   fixed (\code{ln_F_mean_spec = "fix"}).
-#' @param Fdev_rho_spec How \code{Fdev_rho} is estimated (default = \code{"fix"}). Only used
-#'   under \code{Fdev_model = "ar1"}. See \code{\link{do_Fdev_rho_mapping}}.
+#' @param Fdev_rho_spec How \code{Fdev_rho} \code{[n_regions x n_seas x n_fish_fleets]} is
+#'   estimated, same options as \code{sigmaF_spec} (default = \code{"fix"}). Only used
+#'   under \code{Fdev_model = "ar1"}.
 #' @param ObsDiscard Observed aggregated discards
 #'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, in \code{discard_units}
 #'   (default = \code{NULL}).
@@ -448,21 +471,29 @@ do_dmr_dev_mapping <- function(input_list, dmr_dev_spec) {
 #'   (default = \code{0}). Options: \code{0} (no) or \code{1} (yes). Should be \code{1}
 #'   under \code{dmr_dev_spec = "est_all"} (a warning is given otherwise), and must be
 #'   \code{0} under \code{dmr_dev_spec = "fix"}.
-#' @param sigmaD_spec How \code{ln_sigmaD}, the aggregated discard observation error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
-#'   the value is \code{log(0.01)} unless supplied through \code{...}.
+#' @param sigmaD_spec How \code{ln_sigmaD}, the aggregated discard observation error
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, is estimated, same options as
+#'   \code{sigmaC_spec} (default = \code{"fix"}). When fixed, the value is
+#'   \code{log(0.01)} unless supplied through \code{...}.
 #' @param sigmaD_pop_spec How \code{ln_sigmaD_pop}, the population-specific discard
-#'   observation error, is estimated (default = \code{"fix"}). See
-#'   \code{\link{do_catch_par_mapping}}.
-#' @param sigma_dmr_spec How \code{ln_sigma_dmr}, the discard mortality process error, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
-#'   the value is \code{log(1)} unless supplied through \code{...}.
-#' @param dmr_mean_spec How \code{logit_dmr_mean}, the mean discard mortality rate, is
-#'   estimated (default = \code{"fix"}). See \code{\link{do_catch_par_mapping}}. When fixed,
-#'   the value is \code{0} (a rate of 0.5) unless supplied through \code{...}.
-#' @param dmr_dev_spec Whether \code{logit_dmr_devs}, the discard mortality deviations, are
-#'   estimated (default = \code{"fix"}). Options: \code{"fix"} or \code{"est_all"}. See
-#'   \code{\link{do_dmr_dev_mapping}}.
+#'   observation error \code{[n_pop x n_regions x n_years x n_seas x n_fish_fleets]}, is
+#'   estimated, same options as \code{sigmaC_pop_spec} (default = \code{"fix"}).
+#' @param sigma_dmr_spec How \code{ln_sigma_dmr}, the discard mortality process error
+#'   \code{[n_regions x n_seas x n_fish_fleets]}, is estimated, same options as
+#'   \code{sigmaF_spec} (default = \code{"fix"}). When fixed, the value is \code{log(1)}
+#'   unless supplied through \code{...}.
+#' @param dmr_mean_spec How \code{logit_dmr_mean}, the mean discard mortality rate
+#'   \code{[n_regions x n_seas x n_fish_fleets]}, is estimated, same options as
+#'   \code{sigmaF_spec} (default = \code{"fix"}). When fixed, the value is \code{0} (a
+#'   rate of 0.5) unless supplied through \code{...}.
+#' @param dmr_dev_spec Whether \code{logit_dmr_devs}, the discard mortality deviations
+#'   \code{[n_regions x n_years x n_seas x n_fish_fleets]}, are estimated
+#'   (default = \code{"fix"}). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated where a fleet is fished (catch is used, or
+#'       \code{ObsCatch} is \code{NA}), with or without discard observations
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
 #' @param ... Optional starting values: \code{ln_sigmaC}, \code{ln_sigmaC_pop},
 #'   \code{ln_sigmaF}, \code{Fdev_rho}, \code{ln_F_mean}, \code{ln_F_devs},
 #'   \code{ln_sigmaD}, \code{ln_sigmaD_pop}, \code{ln_sigma_dmr}, \code{logit_dmr_mean},

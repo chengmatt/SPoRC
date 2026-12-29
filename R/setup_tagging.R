@@ -521,16 +521,31 @@ do_conv_tag_fish_reporting_pars_mapping <- function(input_list, conv_tagrep_spec
 #' @param conv_tag_sex_pool Sex groups whose recaptures are fit as one count
 #'   (default = one group per sex). Use \code{list(1:n_sexes)} when sex is not known at
 #'   release.
-#' @param init_conv_tag_mort_spec How the initial tag-induced mortality is estimated, one of
-#'   \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-#'   \code{\link{do_conv_tag_event_mapping}}.
-#' @param conv_tag_shed_spec How the chronic tag shedding rate is estimated, one of
-#'   \code{"fix"}, \code{"est_shared"} or \code{"est_all"} (default = \code{NULL}). See
-#'   \code{\link{do_conv_tag_event_mapping}}.
-#' @param conv_tagrep_spec How the reporting rates are shared, one of \code{"est_all"},
-#'   \code{"est_shared_r"}, \code{"est_shared_f"}, \code{"est_shared_r_f"} or \code{"fix"}
-#'   (default = \code{"fix"}, which warns). See
-#'   \code{\link{do_conv_tag_fish_reporting_pars_mapping}}.
+#' @param init_conv_tag_mort_spec How the initial tag-induced mortality
+#'   \code{ln_init_conv_tag_mort} is estimated (default = \code{NULL}). Required when any
+#'   fleet uses conventional tagging. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: One value per release event, which warns since it is often
+#'       not identifiable
+#'     \item \code{"est_shared"}: One value shared across release events
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
+#' @param conv_tag_shed_spec How the chronic tag shedding rate \code{ln_conv_tag_shed} is
+#'   estimated, same options as \code{init_conv_tag_mort_spec} (default = \code{NULL}).
+#'   Required when any fleet uses conventional tagging.
+#' @param conv_tagrep_spec How the reporting rates are estimated (default = \code{"fix"},
+#'   which warns). Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: One per region, fleet and block
+#'     \item \code{"est_shared_r"}: Shared across regions within each fleet and block
+#'     \item \code{"est_shared_f"}: Shared across tagging fleets within each region and
+#'       block
+#'     \item \code{"est_shared_r_f"}: Shared across regions and tagging fleets within each
+#'       block
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
+#'   The shared options need the same blocks in every region or fleet that is shared. Not
+#'   estimated under the likelihoods conditioned on recaptures.
 #' @param conv_tag_fish_reporting_blocks Time blocks for the fishery reporting rates, as
 #'   \code{"none_Region_r_Fleet_f"} or \code{"Block_b_Year_y1-y2_Region_r_Fleet_f"}, where
 #'   \code{y2} may be \code{"terminal"} (default = \code{NULL}, one block per region and

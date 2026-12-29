@@ -215,9 +215,15 @@ Should match \code{RecDevs_model} in \code{\link{Setup_Mod_Rec}}.}
 \item{sigmaR_switch}{Year index where the recruitment deviations switch from the early to
 the late value of \code{ln_sigmaR} (default = \code{1}, the late value in every year).}
 
-\item{rec_seas_prop_model}{Yearly deviations drawn on the seasonal proportions, with the
-options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
-\code{rec_seas_prop_input} without years.}
+\item{rec_seas_prop_model}{Yearly deviations drawn on the seasonal proportions, as in
+\code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
+\code{rec_seas_prop_input} without years. Options:
+\itemize{
+  \item \code{"none"} (\code{1}): No deviations
+  \item \code{"iid"} (\code{2}): Independent across years
+  \item \code{"rw"} (\code{3}): Random walk, starting from zero
+  \item \code{"ar1"} (\code{4}): First-order autoregressive
+}}
 
 \item{sigma_rec_seas_prop}{Standard deviation of those deviations
 \code{[n_pop x (n_seas - 1)]}, or with \code{n_sims} as a last dimension, or one value for
@@ -230,10 +236,16 @@ all (default = \code{0}).}
 \code{[n_pop x n_yrs x (n_seas - 1) x n_sims]} (default = \code{NULL}, zero). Used as they are
 in the conditioning years, and replaced by the drawn deviations after them.}
 
-\item{rec_pop_prop_model}{Yearly deviations drawn on the population proportions, with the
-options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several
-populations under \code{rec_dd = "global"}, and the proportions they change are those of
-\code{R0_input}.}
+\item{rec_pop_prop_model}{Yearly deviations drawn on the population proportions, as in
+\code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several populations
+under \code{rec_dd = "global"}, and the proportions they change are those of
+\code{R0_input}. Options:
+\itemize{
+  \item \code{"none"} (\code{1}): No deviations
+  \item \code{"iid"} (\code{2}): Independent across years
+  \item \code{"rw"} (\code{3}): Random walk, starting from zero
+  \item \code{"ar1"} (\code{4}): First-order autoregressive
+}}
 
 \item{sigma_rec_pop_prop}{Standard deviation of those deviations \code{[n_pop - 1]}, or with
 \code{n_sims} as a last dimension, or one value for all (default = \code{0}).}

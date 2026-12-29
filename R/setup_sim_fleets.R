@@ -1420,20 +1420,38 @@ Setup_Sim_Fishing <- function(sim_list,
 #' @param ObsSrvIdxAA_SE Reported standard errors for the survey index at age, dimensioned
 #'   as \code{UseSrvIdxAA} (default = \code{NULL}, zeros). Only read when
 #'   \code{SrvIdxAA_sigma_form} uses the data.
-#' @param SrvIdxAA_Type Which dimensions the survey index at age is reported by, with the
-#'   options of \code{CatchAA_Type} in \code{\link{Setup_Sim_Fishing}}
-#'   (default = \code{"spltRaggS"}).
+#' @param SrvIdxAA_Type Which dimensions the survey index at age is reported by
+#'   (default = \code{"spltRaggS"}). One value for all fleets, one per fleet, or year and
+#'   fleet specifications such as \code{"spltRaggS_Year_1-20_Fleet_1"}. Options:
+#'   \itemize{
+#'     \item \code{"agg"} (\code{0}): Summed over regions and sexes
+#'     \item \code{"spltRaggS"} (\code{1}): Split by region, summed over sexes
+#'     \item \code{"aggRspltS"} (\code{2}): Summed over regions, split by sex
+#'     \item \code{"spltRspltS"} (\code{3}): Split by region and sex
+#'   }
+#'   A summed dimension is stored in its first region or sex.
 #' @param SrvIdxAA_LikeType Error distribution for the survey index at age,
 #'   \code{"lognormal"} (\code{0}) or \code{"normal"} (\code{1}), one value for all fleets
 #'   or one per fleet (default = \code{"lognormal"}).
 #' @param SrvIdxAA_sigma_form Where the observation error for the survey index at age
-#'   comes from, with the options of \code{CatchAA_sigma_form} in
-#'   \code{\link{Setup_Sim_Fishing}} (default = \code{"none"}).
+#'   comes from (default = \code{"none"}). Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{0}): \code{ln_sigmaSrvIdxAA} alone
+#'     \item \code{"data"} (\code{1}): \code{ObsSrvIdxAA_SE} alone
+#'     \item \code{"est_additive"} (\code{2}): The sum of both
+#'     \item \code{"est_quadrature"} (\code{3}): Both, added in quadrature
+#'   }
 #' @param use_srv_idx_aa Indicator for whether each fleet's index at age is simulated
 #'   \code{[n_srv_fleets]} (default = \code{0}).
-#' @param AgeObsCorr_srv_idx Correlation of the index at age residuals, as in
-#'   \code{\link{Setup_Mod_SrvIdx_and_Comps}}, with the options of
-#'   \code{AgeObsCorr_catch} in \code{\link{Setup_Sim_Fishing}} (default = \code{"iid"}).
+#' @param AgeObsCorr_srv_idx Correlation of the index at age residuals, one value for all
+#'   fleets or one per fleet, as in \code{\link{Setup_Mod_SrvIdx_and_Comps}}
+#'   (default = \code{"iid"}). Options:
+#'   \itemize{
+#'     \item \code{"iid"} (\code{0}): Independent across ages
+#'     \item \code{"1dar1"} (\code{1}): AR1 across ages
+#'     \item \code{"us"} (\code{2}): Unstructured across ages
+#'     \item \code{"2dar1"} (\code{3}): AR1 across ages and observed years
+#'   }
 #' @param trans_rho_srv_idx Correlation across ages for the index at age, unconstrained
 #'   \code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{NULL}, zero).
 #' @param trans_rho_srv_idx_year Correlation across years for the index at age,
@@ -1442,9 +1460,13 @@ Setup_Sim_Fishing <- function(sim_list,
 #' @param trans_rho_srv_idx_us Unstructured correlation parameters for the index at age,
 #'   one per pair of observed ages, unconstrained \code{[n_pairs x n_regions x n_sexes x
 #'   n_srv_fleets]} (default = \code{NULL}, zero).
-#' @param SrvIdxAA_seas_Type Whether the index at age is drawn each season (\code{0}) or
-#'   once a year from all seasons summed (\code{1}), as \code{CatchAA_seas_Type} in
-#'   \code{\link{Setup_Sim_Fishing}} (default = \code{0}).
+#' @param SrvIdxAA_seas_Type Whether the index at age is drawn each season or once a year,
+#'   one value for all fleets or one per fleet (default = \code{0}). Options:
+#'   \itemize{
+#'     \item \code{"spltSeas"} (\code{0}): Drawn each season
+#'     \item \code{"aggSeas"} (\code{1}): Drawn once a year from all seasons summed, into
+#'       the season its \code{UseSrvIdxAA} flags name
+#'   }
 #' @param UseSrvIdxAA_pop Indicator for whether the population-specific index at age is
 #'   simulated \code{[n_pop x n_regions x n_yrs x n_seas x n_obs_ages x n_sexes x
 #'   n_srv_fleets]} (default = \code{NULL}, none).
@@ -1567,9 +1589,16 @@ Setup_Sim_Fishing <- function(sim_list,
 #'   \code{[n_regions x n_sexes x n_srv_fleets]} (default = \code{NULL}, \code{log(1)}).
 #' @param ln_Srv_caal_theta_agg Overdispersion for aggregated conditional age-at-length, log
 #'   scale \code{[n_srv_fleets]} (default = \code{NULL}, \code{log(1)}).
-#' @param Srv_caal_Type Conditional age-at-length structure \code{[n_yrs x n_srv_fleets]},
-#'   with the options of \code{Fish_caal_Type} in \code{\link{Setup_Sim_Fishing}}
-#'   (default = \code{999}).
+#' @param Srv_caal_Type Conditional age-at-length structure \code{[n_yrs x n_srv_fleets]}
+#'   (default = \code{999}). Options:
+#'   \itemize{
+#'     \item \code{"agg"} (\code{0}): Pooled across regions and sexes
+#'     \item \code{"spltRspltS"} (\code{1}): Split by region and sex, each sex in a length
+#'       bin drawn as its own sample
+#'     \item \code{"spltRjntS"} (\code{2}): Split by region, one sample across ages and
+#'       sexes
+#'     \item \code{"none"} (\code{999}): Not simulated
+#'   }
 #' @param comp_srvage_like Survey age composition likelihood for each fleet
 #'   \code{[n_srv_fleets]} (default = \code{0}). Options:
 #'   \itemize{

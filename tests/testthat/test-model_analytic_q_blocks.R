@@ -71,3 +71,34 @@ test_that("relabelling the regimes leaves an analytic q untouched and an estimat
   # label that part is with
   expect_equal(q_a, q_b, tolerance = 1e-14)
 })
+
+test_that("a solved catchability is not estimated, for the fishery as for the survey", {
+
+  # fleet 1 is solved and the rest are estimated, even though every fleet asks for "est_all"
+  n_fish <- sweep_dims$n_fish_fleets
+  for(q_type in c("arith", "geo")) {
+
+    input_list <- suppressWarnings(sweep_input(
+      fishsel = list(fish_q_type = c(q_type, rep("est", n_fish - 1)), fish_q_spec = rep("est_all", n_fish))
+    ))
+    map_q <- array(as.integer(input_list$map$ln_fish_q), dim = dim(input_list$par$ln_fish_q))
+    expect_true(all(is.na(map_q[,,1])))
+    expect_false(anyNA(map_q[,,-1]))
+  } # end q_type loop
+
+  # left NULL, the solved fleet is fixed and the rest are estimated
+  input_list <- suppressWarnings(sweep_input(
+    fishsel = list(fish_q_type = c("geo", rep("est", n_fish - 1)), fish_q_spec = NULL)
+  ))
+  map_q <- array(as.integer(input_list$map$ln_fish_q), dim = dim(input_list$par$ln_fish_q))
+  expect_true(all(is.na(map_q[,,1])))
+  expect_false(anyNA(map_q[,,-1]))
+
+  # the survey setup, which already did this
+  n_srv <- sweep_dims$n_srv_fleets
+  input_list <- suppressWarnings(sweep_input(
+    srvsel = list(srv_q_type = c("geo", rep("est", n_srv - 1)), srv_q_spec = rep("est_all", n_srv))
+  ))
+  map_q <- array(as.integer(input_list$map$ln_srv_q), dim = dim(input_list$par$ln_srv_q))
+  expect_true(all(is.na(map_q[,,1])))
+})

@@ -141,9 +141,15 @@
 #'   \code{RecDevs_model = "ar1"}.
 #' @param sigmaR_switch Year index where the recruitment deviations switch from the early to
 #'   the late value of \code{ln_sigmaR} (default = \code{1}, the late value in every year).
-#' @param rec_seas_prop_model Yearly deviations drawn on the seasonal proportions, with the
-#'   options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
-#'   \code{rec_seas_prop_input} without years.
+#' @param rec_seas_prop_model Yearly deviations drawn on the seasonal proportions, as in
+#'   \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need
+#'   \code{rec_seas_prop_input} without years. Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{1}): No deviations
+#'     \item \code{"iid"} (\code{2}): Independent across years
+#'     \item \code{"rw"} (\code{3}): Random walk, starting from zero
+#'     \item \code{"ar1"} (\code{4}): First-order autoregressive
+#'   }
 #' @param sigma_rec_seas_prop Standard deviation of those deviations
 #'   \code{[n_pop x (n_seas - 1)]}, or with \code{n_sims} as a last dimension, or one value for
 #'   all (default = \code{0}).
@@ -152,10 +158,16 @@
 #' @param rec_seas_prop_devs_input Deviations
 #'   \code{[n_pop x n_yrs x (n_seas - 1) x n_sims]} (default = \code{NULL}, zero). Used as they are
 #'   in the conditioning years, and replaced by the drawn deviations after them.
-#' @param rec_pop_prop_model Yearly deviations drawn on the population proportions, with the
-#'   options of \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several
-#'   populations under \code{rec_dd = "global"}, and the proportions they change are those of
-#'   \code{R0_input}.
+#' @param rec_pop_prop_model Yearly deviations drawn on the population proportions, as in
+#'   \code{\link{Setup_Mod_Rec}} (default = \code{"none"}). They need several populations
+#'   under \code{rec_dd = "global"}, and the proportions they change are those of
+#'   \code{R0_input}. Options:
+#'   \itemize{
+#'     \item \code{"none"} (\code{1}): No deviations
+#'     \item \code{"iid"} (\code{2}): Independent across years
+#'     \item \code{"rw"} (\code{3}): Random walk, starting from zero
+#'     \item \code{"ar1"} (\code{4}): First-order autoregressive
+#'   }
 #' @param sigma_rec_pop_prop Standard deviation of those deviations \code{[n_pop - 1]}, or with
 #'   \code{n_sims} as a last dimension, or one value for all (default = \code{0}).
 #' @param rec_pop_prop_rho AR1 correlation of those deviations, natural scale, dimensioned as
@@ -759,7 +771,7 @@ read_sim_init_devs_options <- function(
 #'       \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
 #'     \item \code{"est_shared_r"}: One set per population, shared across its regions
 #'     \item \code{"est_shared_pop_r"}: One set shared across populations and regions
-#'     \item \code{"fix"}: All deviations fixed at zero
+#'     \item \code{"fix"}: All deviations fixed at their starting values
 #'   }
 #'   When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
 #'   must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}. Under
@@ -772,8 +784,9 @@ read_sim_init_devs_options <- function(
 #'   (default = \code{"est_shared_s"}). Options: \code{"est_shared_s"} (one curve for all
 #'   sexes) or \code{"est_all"} (one curve per sex).
 #'
-#' @return Updated \code{input_list} with \code{$map$ln_InitDevs}. Fixed deviations have
-#'   their starting values set to zero.
+#' @return Updated \code{input_list} with \code{$map$ln_InitDevs}. Starting values are set to
+#'   zero for a plus group at equilibrium, for non-natal regions under \code{"no_dispersal"},
+#'   and for every age under \code{equil_init_age_strc = 0}.
 #'
 #' @keywords internal
 do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs_shared, InitDevs_sex_spec = "est_shared_s") {
@@ -1040,7 +1053,7 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 #'       \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
 #'     \item \code{"est_shared_r"}: One series per population, shared across its regions
 #'     \item \code{"est_shared_pop_r"}: One series shared across populations and regions
-#'     \item \code{"fix"}: All deviations fixed at zero
+#'     \item \code{"fix"}: All deviations fixed at their starting values
 #'   }
 #'   When \code{rec_dd = "global"} and \code{n_regions > 1}, a value other than \code{NULL}
 #'   must be \code{"est_shared_r"} or \code{"est_shared_pop_r"}.
@@ -1048,8 +1061,8 @@ do_InitDevs_mapping <- function(input_list, InitDevs_spec, rec_dd, init_age_devs
 #' @param dont_pen_recdev_first Number of leading years where recruitment deviations are
 #'   estimated but not penalized (default = \code{0}).
 #'
-#' @return Updated \code{input_list} with \code{$map$ln_RecDevs}. Fixed deviations have
-#'   their starting values set to zero.
+#' @return Updated \code{input_list} with \code{$map$ln_RecDevs}. Starting values are set to
+#'   zero for non-natal regions under \code{"no_dispersal"}.
 #'
 #' @seealso \code{\link{do_InitDevs_mapping}}, which uses the same options.
 #'
@@ -2057,11 +2070,30 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'   \code{...}, and is not allowed under \code{InitDevs_type = "free"}.
 #' @param sigmaR_spec How \code{ln_sigmaR} \code{[2 x n_pop x n_regions]} is estimated
 #'   (default = \code{"est_all"}). Index 1 is the initial period and index 2 the annual
-#'   period. See \code{\link{do_sigmaR_mapping}}.
+#'   period. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated by period, population and region
+#'     \item \code{"est_shared_r"}: Estimated by period and population, shared across
+#'       regions
+#'     \item \code{"est_shared_all"}: One value shared across periods, populations and
+#'       regions
+#'     \item \code{"fix_early_est_late"}: Initial period fixed at its starting value,
+#'       annual period estimated by population and region
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
 #' @param InitDevs_spec How \code{ln_InitDevs}
 #'   \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]} is shared across populations and
-#'   regions (default = \code{NULL}, estimated for each). See
-#'   \code{\link{do_InitDevs_mapping}}.
+#'   regions (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{NULL}: Estimated by population and region. Not allowed when
+#'       \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+#'     \item \code{"est_shared_r"}: One set per population, shared across its regions
+#'     \item \code{"est_shared_pop_r"}: One set shared across populations and regions
+#'     \item \code{"fix"}: Fixed at the starting values (zero unless \code{ln_InitDevs} is
+#'       supplied through \code{...}). Not allowed when \code{rec_dd = "global"} and
+#'       \code{n_regions > 1}
+#'   }
+#'   Not used under \code{InitDevs_type = "equil"}.
 #' @param InitDevs_sex_spec How initial age deviations are shared across sexes
 #'   (default = \code{"est_shared_s"}). Options:
 #'   \itemize{
@@ -2069,7 +2101,16 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'     \item \code{"est_all"}: One curve per sex (requires \code{n_sexes > 1})
 #'   }
 #' @param RecDevs_spec How \code{ln_RecDevs} \code{[n_pop x n_regions x n_years]} is
-#'   estimated (default = \code{NULL}, all estimated). See \code{\link{do_RecDevs_mapping}}.
+#'   estimated (default = \code{NULL}). Options:
+#'   \itemize{
+#'     \item \code{NULL}: Estimated by population, region and year. Not allowed when
+#'       \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+#'     \item \code{"est_shared_r"}: One series per population, shared across its regions
+#'     \item \code{"est_shared_pop_r"}: One series shared across populations and regions
+#'     \item \code{"fix"}: Fixed at the starting values (zero unless \code{ln_RecDevs} is
+#'       supplied through \code{...}). Not allowed when \code{rec_dd = "global"} and
+#'       \code{n_regions > 1}
+#'   }
 #' @param RecDevs_model Process error model for the recruitment deviations
 #'   (default = \code{"iid"}). Options:
 #'   \itemize{
@@ -2083,8 +2124,13 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'   \code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1} or
 #'   \code{RecDevs_pen_center = "own_mean"}.
 #' @param RecDevs_rho_spec How \code{RecDevs_rho} \code{[n_pop x n_regions]} is estimated
-#'   (default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. See
-#'   \code{\link{do_RecDevs_rho_mapping}}.
+#'   (default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated by population and region
+#'     \item \code{"est_shared_pop"}, \code{"est_shared_r"}, \code{"est_shared_pop_r"}:
+#'       Shared across populations, regions, or both
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
 #' @param RecDevs_rw_init_sigma Standard deviation for the first year of a random walk
 #'   (default = \code{5}). \code{NA} starts the walk at zero. Only used under
 #'   \code{RecDevs_model = "rw"}.
@@ -2128,7 +2174,16 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'   \code{"own_mean"} (the mean of the estimated deviations).
 #' @param h_spec How \code{steepness_h} \code{[n_pop x n_regions]} is estimated
 #'   (default = \code{NULL}). Steepness is on the logit scale, bounded between 0.2 and 1.
-#'   Ignored under \code{rec_model = "mean_rec"}. See \code{\link{do_h_mapping}}.
+#'   Ignored under \code{rec_model = "mean_rec"}, unless \code{sr_penalty} is used.
+#'   Options:
+#'   \itemize{
+#'     \item \code{NULL}: Estimated by population when \code{n_pop > 1}, or by region when
+#'       \code{n_pop = 1}. Not allowed under \code{rec_dd = "global"}
+#'     \item \code{"est_shared_r"}: One value per population, shared across regions. Not
+#'       allowed when \code{rec_dd = "global"} and \code{n_pop > 1}
+#'     \item \code{"est_shared_pop_r"}: One value shared across populations and regions
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
 #' @param sgl_seas_spawning_movement Spawning movement
 #'   \code{[n_pop x n_regions x n_regions x n_years x n_ages x n_sexes]}, where the
 #'   proportions leaving a region sum to one over the regions they arrive in
@@ -2154,8 +2209,13 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'   it.
 #' @param stray_rate_spec How \code{stray_rate_pars} \code{[n_pop x max_stray_blocks]} is
 #'   estimated, on the logit scale (default = \code{"fix"}). Ignored when
-#'   \code{use_fixed_stray_rate = 1} or \code{n_pop = 1}. See
-#'   \code{\link{do_stray_rate_mapping}}.
+#'   \code{use_fixed_stray_rate = 1} or \code{n_pop = 1}. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated by population and block
+#'     \item \code{"est_shared_pop"}: Estimated by block, shared across populations
+#'       (requires the same blocks for every population)
+#'     \item \code{"fix"}: Fixed at the starting values
+#'   }
 #' @param stray_rate_blocks Time blocks for stray rates, one per population (default = one
 #'   block each). Specified as \code{"none_Pop_x"} or \code{"Block_k_Year_a-b_Pop_x"}, where
 #'   \code{"terminal"} can be used as the end year.
@@ -2171,8 +2231,17 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'   \code{block}, \code{mu} (between 0 and 1) and \code{sd} (default = \code{NULL}).
 #' @param spawn_seas Season in which spawning occurs (default = \code{1}).
 #' @param sexratio_spec How \code{sexratio_pars} \code{[n_pop x n_regions x n_blocks]} is
-#'   estimated (default = \code{"fix"}). Must be \code{"fix"} when \code{n_sexes = 1}. See
-#'   \code{\link{do_sexratio_pars_mapping}}.
+#'   estimated, on the logit scale (default = \code{"fix"}). Must be \code{"fix"} when
+#'   \code{n_sexes = 1}. Options:
+#'   \itemize{
+#'     \item \code{"est_all"}: Estimated by population, region and block. Not allowed when
+#'       \code{rec_region_prop_spec = "no_dispersal"} and \code{n_pop > 1}
+#'     \item \code{"est_shared_r"}: Estimated by population and block, shared across
+#'       regions
+#'     \item \code{"est_shared_pop_r"}: Estimated by block, shared across populations and
+#'       regions (requires the same blocks for every population and region)
+#'     \item \code{"fix"}: Fixed at the starting values (a sex ratio of 0.5 by default)
+#'   }
 #' @param sexratio_blocks Time blocks for the sex ratio, one per population and region
 #'   (default = one block each). Specified as \code{"none_Pop_x_Region_x"} or
 #'   \code{"Block_k_Year_a-b_Pop_x_Region_x"}, where \code{"terminal"} can be used as the

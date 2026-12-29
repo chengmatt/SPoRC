@@ -58,6 +58,7 @@ Suggests:
     testthat (>= 3.0.0)
 VignetteBuilder:
     knitr
+Config/build/copy-method: link
 Config/roxygen2/version: 8.1.0
 Config/testthat/edition: 3
 Encoding: UTF-8

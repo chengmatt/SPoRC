@@ -437,23 +437,46 @@ Setup_Mod_Catch_and_F(
 
 - sigmaC_spec:
 
-  How `ln_sigmaC`, the aggregated catch observation error, is estimated
-  (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
-  When fixed, the value is `log(0.01)` unless supplied through `...`.
+  How `ln_sigmaC`, the aggregated catch observation error
+  `[n_regions x n_years x n_seas x n_fish_fleets]`, is estimated
+  (default = `"fix"`). Options:
+
+  - `"est_all"`: One value for each region, year, season and fleet
+
+  - `"est_shared_<dims>"`: Shared across the dimensions named, from `r`
+    (region), `y` (year), `seas` (season) and `f` (fleet), in that order
+    and joined by underscores. For example, `"est_shared_y"` is one
+    value for each region, season and fleet, and
+    `"est_shared_r_y_seas_f"` is one value for everything
+
+  - `"fix"`: Fixed at the starting values, `log(0.01)` unless supplied
+    through `...`
+
+  Each estimated value must be informed by at least two observations, so
+  it generally needs to be shared across years.
 
 - sigmaC_pop_spec:
 
-  How `ln_sigmaC_pop`, the population-specific catch observation error,
-  is estimated (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
+  How `ln_sigmaC_pop`, the population-specific catch observation error
+  `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`, is estimated
+  (default = `"fix"`). Same options as `sigmaC_spec`, and can also be
+  shared across `pop` (population), which comes first (e.g.,
+  `"est_shared_pop_r_y"`).
 
 - sigmaF_spec:
 
-  How `ln_sigmaF`, the fishing mortality process error, is estimated
-  (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
-  When fixed, the value is `log(1)` unless supplied through `...`.
+  How `ln_sigmaF`, the fishing mortality process error
+  `[n_regions x n_seas x n_fish_fleets]`, is estimated (default =
+  `"fix"`). Options:
+
+  - `"est_all"`: One value for each region, season and fleet
+
+  - `"est_shared_<dims>"`: Shared across the dimensions named, from `r`
+    (region), `seas` (season) and `f` (fleet), in that order and joined
+    by underscores (e.g., `"est_shared_r_f"`)
+
+  - `"fix"`: Fixed at the starting values, `log(1)` unless supplied
+    through `...`
 
 - Fdev_model:
 
@@ -478,9 +501,9 @@ Setup_Mod_Catch_and_F(
 
 - Fdev_rho_spec:
 
-  How `Fdev_rho` is estimated (default = `"fix"`). Only used under
-  `Fdev_model = "ar1"`. See
-  [`do_Fdev_rho_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_Fdev_rho_mapping.md).
+  How `Fdev_rho` `[n_regions x n_seas x n_fish_fleets]` is estimated,
+  same options as `sigmaF_spec` (default = `"fix"`). Only used under
+  `Fdev_model = "ar1"`.
 
 - ObsDiscard:
 
@@ -528,37 +551,41 @@ Setup_Mod_Catch_and_F(
 
 - sigmaD_spec:
 
-  How `ln_sigmaD`, the aggregated discard observation error, is
-  estimated (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
-  When fixed, the value is `log(0.01)` unless supplied through `...`.
+  How `ln_sigmaD`, the aggregated discard observation error
+  `[n_regions x n_years x n_seas x n_fish_fleets]`, is estimated, same
+  options as `sigmaC_spec` (default = `"fix"`). When fixed, the value is
+  `log(0.01)` unless supplied through `...`.
 
 - sigmaD_pop_spec:
 
-  How `ln_sigmaD_pop`, the population-specific discard observation
-  error, is estimated (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
+  How `ln_sigmaD_pop`, the population-specific discard observation error
+  `[n_pop x n_regions x n_years x n_seas x n_fish_fleets]`, is
+  estimated, same options as `sigmaC_pop_spec` (default = `"fix"`).
 
 - sigma_dmr_spec:
 
-  How `ln_sigma_dmr`, the discard mortality process error, is estimated
-  (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
-  When fixed, the value is `log(1)` unless supplied through `...`.
+  How `ln_sigma_dmr`, the discard mortality process error
+  `[n_regions x n_seas x n_fish_fleets]`, is estimated, same options as
+  `sigmaF_spec` (default = `"fix"`). When fixed, the value is `log(1)`
+  unless supplied through `...`.
 
 - dmr_mean_spec:
 
-  How `logit_dmr_mean`, the mean discard mortality rate, is estimated
-  (default = `"fix"`). See
-  [`do_catch_par_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_catch_par_mapping.md).
-  When fixed, the value is `0` (a rate of 0.5) unless supplied through
-  `...`.
+  How `logit_dmr_mean`, the mean discard mortality rate
+  `[n_regions x n_seas x n_fish_fleets]`, is estimated, same options as
+  `sigmaF_spec` (default = `"fix"`). When fixed, the value is `0` (a
+  rate of 0.5) unless supplied through `...`.
 
 - dmr_dev_spec:
 
-  Whether `logit_dmr_devs`, the discard mortality deviations, are
-  estimated (default = `"fix"`). Options: `"fix"` or `"est_all"`. See
-  [`do_dmr_dev_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_dmr_dev_mapping.md).
+  Whether `logit_dmr_devs`, the discard mortality deviations
+  `[n_regions x n_years x n_seas x n_fish_fleets]`, are estimated
+  (default = `"fix"`). Options:
+
+  - `"est_all"`: Estimated where a fleet is fished (catch is used, or
+    `ObsCatch` is `NA`), with or without discard observations
+
+  - `"fix"`: Fixed at the starting values
 
 - ...:
 

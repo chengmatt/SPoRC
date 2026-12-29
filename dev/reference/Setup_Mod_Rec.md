@@ -509,15 +509,38 @@ rec_seas_prop[, 1] <- 1
 
   How `ln_sigmaR` `[2 x n_pop x n_regions]` is estimated (default =
   `"est_all"`). Index 1 is the initial period and index 2 the annual
-  period. See
-  [`do_sigmaR_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sigmaR_mapping.md).
+  period. Options:
+
+  - `"est_all"`: Estimated by period, population and region
+
+  - `"est_shared_r"`: Estimated by period and population, shared across
+    regions
+
+  - `"est_shared_all"`: One value shared across periods, populations and
+    regions
+
+  - `"fix_early_est_late"`: Initial period fixed at its starting value,
+    annual period estimated by population and region
+
+  - `"fix"`: Fixed at the starting values
 
 - InitDevs_spec:
 
   How `ln_InitDevs` `[n_pop x n_regions x (n_ages - 1) x n_sexes]` is
-  shared across populations and regions (default = `NULL`, estimated for
-  each). See
-  [`do_InitDevs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_InitDevs_mapping.md).
+  shared across populations and regions (default = `NULL`). Options:
+
+  - `NULL`: Estimated by population and region. Not allowed when
+    `rec_region_prop_spec = "no_dispersal"` and `n_pop > 1`
+
+  - `"est_shared_r"`: One set per population, shared across its regions
+
+  - `"est_shared_pop_r"`: One set shared across populations and regions
+
+  - `"fix"`: Fixed at the starting values (zero unless `ln_InitDevs` is
+    supplied through `...`). Not allowed when `rec_dd = "global"` and
+    `n_regions > 1`
+
+  Not used under `InitDevs_type = "equil"`.
 
 - InitDevs_sex_spec:
 
@@ -531,8 +554,20 @@ rec_seas_prop[, 1] <- 1
 - RecDevs_spec:
 
   How `ln_RecDevs` `[n_pop x n_regions x n_years]` is estimated (default
-  = `NULL`, all estimated). See
-  [`do_RecDevs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_RecDevs_mapping.md).
+  = `NULL`). Options:
+
+  - `NULL`: Estimated by population, region and year. Not allowed when
+    `rec_region_prop_spec = "no_dispersal"` and `n_pop > 1`
+
+  - `"est_shared_r"`: One series per population, shared across its
+    regions
+
+  - `"est_shared_pop_r"`: One series shared across populations and
+    regions
+
+  - `"fix"`: Fixed at the starting values (zero unless `ln_RecDevs` is
+    supplied through `...`). Not allowed when `rec_dd = "global"` and
+    `n_regions > 1`
 
 - RecDevs_model:
 
@@ -556,8 +591,14 @@ rec_seas_prop[, 1] <- 1
 - RecDevs_rho_spec:
 
   How `RecDevs_rho` `[n_pop x n_regions]` is estimated (default =
-  `"fix"`). Only used under `RecDevs_model = "ar1"`. See
-  [`do_RecDevs_rho_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_RecDevs_rho_mapping.md).
+  `"fix"`). Only used under `RecDevs_model = "ar1"`. Options:
+
+  - `"est_all"`: Estimated by population and region
+
+  - `"est_shared_pop"`, `"est_shared_r"`, `"est_shared_pop_r"`: Shared
+    across populations, regions, or both
+
+  - `"fix"`: Fixed at the starting values
 
 - RecDevs_rw_init_sigma:
 
@@ -641,8 +682,19 @@ rec_seas_prop[, 1] <- 1
 
   How `steepness_h` `[n_pop x n_regions]` is estimated (default =
   `NULL`). Steepness is on the logit scale, bounded between 0.2 and 1.
-  Ignored under `rec_model = "mean_rec"`. See
-  [`do_h_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_h_mapping.md).
+  Ignored under `rec_model = "mean_rec"`, unless `sr_penalty` is used.
+  Options:
+
+  - `NULL`: Estimated by population when `n_pop > 1`, or by region when
+    `n_pop = 1`. Not allowed under `rec_dd = "global"`
+
+  - `"est_shared_r"`: One value per population, shared across regions.
+    Not allowed when `rec_dd = "global"` and `n_pop > 1`
+
+  - `"est_shared_pop_r"`: One value shared across populations and
+    regions
+
+  - `"fix"`: Fixed at the starting values
 
 - sgl_seas_spawning_movement:
 
@@ -687,8 +739,14 @@ rec_seas_prop[, 1] <- 1
 
   How `stray_rate_pars` `[n_pop x max_stray_blocks]` is estimated, on
   the logit scale (default = `"fix"`). Ignored when
-  `use_fixed_stray_rate = 1` or `n_pop = 1`. See
-  [`do_stray_rate_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_stray_rate_mapping.md).
+  `use_fixed_stray_rate = 1` or `n_pop = 1`. Options:
+
+  - `"est_all"`: Estimated by population and block
+
+  - `"est_shared_pop"`: Estimated by block, shared across populations
+    (requires the same blocks for every population)
+
+  - `"fix"`: Fixed at the starting values
 
 - stray_rate_blocks:
 
@@ -724,9 +782,22 @@ rec_seas_prop[, 1] <- 1
 
 - sexratio_spec:
 
-  How `sexratio_pars` `[n_pop x n_regions x n_blocks]` is estimated
-  (default = `"fix"`). Must be `"fix"` when `n_sexes = 1`. See
-  [`do_sexratio_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sexratio_pars_mapping.md).
+  How `sexratio_pars` `[n_pop x n_regions x n_blocks]` is estimated, on
+  the logit scale (default = `"fix"`). Must be `"fix"` when
+  `n_sexes = 1`. Options:
+
+  - `"est_all"`: Estimated by population, region and block. Not allowed
+    when `rec_region_prop_spec = "no_dispersal"` and `n_pop > 1`
+
+  - `"est_shared_r"`: Estimated by population and block, shared across
+    regions
+
+  - `"est_shared_pop_r"`: Estimated by block, shared across populations
+    and regions (requires the same blocks for every population and
+    region)
+
+  - `"fix"`: Fixed at the starting values (a sex ratio of 0.5 by
+    default)
 
 - sexratio_blocks:
 

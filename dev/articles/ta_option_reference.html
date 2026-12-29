@@ -778,20 +778,41 @@ n_fish_fleets], passed through ..., and is not allowed under
 InitDevs_type = "free".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmar_spec "est_all" how ln_sigmar [2 x n_pop x
 n_regions] is estimated (default = "est_all"). index 1 is the initial
-period and index 2 the annual period. see
-do_sigmar_mapping."&gt;&lt;td&gt;&lt;code
+period and index 2 the annual period. options: "est_all": estimated by
+period, population and region "est_shared_r": estimated by period and
+population, shared across regions "est_shared_all": one value shared
+across periods, populations and regions "fix_early_est_late": initial
+period fixed at its starting value, annual period estimated by
+population and region "fix": fixed at the starting
+values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaR_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"est_all"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_sigmaR [2 x n_pop x n_regions] is estimated (default = "est_all").
-Index 1 is the initial period and index 2 the annual period. See
-do_sigmaR_mapping.&lt;/td&gt;&lt;/tr&gt;
+Index 1 is the initial period and index 2 the annual period. Options:
+"est_all": Estimated by period, population and region "est_shared_r":
+Estimated by period and population, shared across regions
+"est_shared_all": One value shared across periods, populations and
+regions "fix_early_est_late": Initial period fixed at its starting
+value, annual period estimated by population and region "fix": Fixed at
+the starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_spec null how ln_initdevs [n_pop x n_regions x
 (n_ages - 1) x n_sexes] is shared across populations and regions
-(default = null, estimated for each). see
-do_initdevs_mapping."&gt;&lt;td&gt;&lt;code
+(default = null). options: null: estimated by population and region. not
+allowed when rec_region_prop_spec = "no_dispersal" and n_pop &amp;gt; 1
+"est_shared_r": one set per population, shared across its regions
+"est_shared_pop_r": one set shared across populations and regions "fix":
+fixed at the starting values (zero unless ln_initdevs is supplied
+through ...). not allowed when rec_dd = "global" and n_regions &amp;gt;
+1 not used under initdevs_type = "equil"."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;InitDevs_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 ln_InitDevs [n_pop x n_regions x (n_ages - 1) x n_sexes] is shared
-across populations and regions (default = NULL, estimated for each). See
-do_InitDevs_mapping.&lt;/td&gt;&lt;/tr&gt;
+across populations and regions (default = NULL). Options: NULL:
+Estimated by population and region. Not allowed when
+rec_region_prop_spec = "no_dispersal" and n_pop &amp;gt; 1
+"est_shared_r": One set per population, shared across its regions
+"est_shared_pop_r": One set shared across populations and regions "fix":
+Fixed at the starting values (zero unless ln_InitDevs is supplied
+through ...). Not allowed when rec_dd = "global" and n_regions &amp;gt;
+1 Not used under InitDevs_type = "equil".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_sex_spec "est_shared_s" how initial age
 deviations are shared across sexes (default = "est_shared_s"). options:
 "est_shared_s": one curve shared by all sexes "est_all": one curve per
@@ -802,11 +823,22 @@ initial age deviations are shared across sexes (default =
 "est_all": One curve per sex (requires n_sexes &amp;gt;
 1)&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="recdevs_spec null how ln_recdevs [n_pop x n_regions x
-n_years] is estimated (default = null, all estimated). see
-do_recdevs_mapping."&gt;&lt;td&gt;&lt;code
+n_years] is estimated (default = null). options: null: estimated by
+population, region and year. not allowed when rec_region_prop_spec =
+"no_dispersal" and n_pop &amp;gt; 1 "est_shared_r": one series per
+population, shared across its regions "est_shared_pop_r": one series
+shared across populations and regions "fix": fixed at the starting
+values (zero unless ln_recdevs is supplied through ...). not allowed
+when rec_dd = "global" and n_regions &amp;gt; 1"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;RecDevs_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_RecDevs [n_pop x n_regions x n_years] is estimated (default = NULL,
-all estimated). See do_RecDevs_mapping.&lt;/td&gt;&lt;/tr&gt;
+ln_RecDevs [n_pop x n_regions x n_years] is estimated (default = NULL).
+Options: NULL: Estimated by population, region and year. Not allowed
+when rec_region_prop_spec = "no_dispersal" and n_pop &amp;gt; 1
+"est_shared_r": One series per population, shared across its regions
+"est_shared_pop_r": One series shared across populations and regions
+"fix": Fixed at the starting values (zero unless ln_RecDevs is supplied
+through ...). Not allowed when rec_dd = "global" and n_regions &amp;gt;
+1&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="recdevs_model "iid" process error model for the
 recruitment deviations (default = "iid"). options: "iid" (1):
 independent "rw" (2): random walk, with the first year set by
@@ -823,11 +855,16 @@ and no bias ramp "rw" and "ar1" cannot be used with do_rec_bias_ramp = 1
 or RecDevs_pen_center = "own_mean".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="recdevs_rho_spec "fix" how recdevs_rho [n_pop x
 n_regions] is estimated (default = "fix"). only used under recdevs_model
-= "ar1". see do_recdevs_rho_mapping."&gt;&lt;td&gt;&lt;code
+= "ar1". options: "est_all": estimated by population and region
+"est_shared_pop", "est_shared_r", "est_shared_pop_r": shared across
+populations, regions, or both "fix": fixed at the starting
+values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;RecDevs_rho_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 RecDevs_rho [n_pop x n_regions] is estimated (default = "fix"). Only
-used under RecDevs_model = "ar1". See
-do_RecDevs_rho_mapping.&lt;/td&gt;&lt;/tr&gt;
+used under RecDevs_model = "ar1". Options: "est_all": Estimated by
+population and region "est_shared_pop", "est_shared_r",
+"est_shared_pop_r": Shared across populations, regions, or both "fix":
+Fixed at the starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="recdevs_rw_init_sigma 5 standard deviation for the first
 year of a random walk (default = 5). na starts the walk at zero. only
 used under recdevs_model = "rw"."&gt;&lt;td&gt;&lt;code
@@ -920,12 +957,23 @@ of the initial age deviation penalty (default = "fixed"). Options:
 estimated deviations).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="h_spec null how steepness_h [n_pop x n_regions] is
 estimated (default = null). steepness is on the logit scale, bounded
-between 0.2 and 1. ignored under rec_model = "mean_rec". see
-do_h_mapping."&gt;&lt;td&gt;&lt;code
+between 0.2 and 1. ignored under rec_model = "mean_rec", unless
+sr_penalty is used. options: null: estimated by population when n_pop
+&amp;gt; 1, or by region when n_pop = 1. not allowed under rec_dd =
+"global" "est_shared_r": one value per population, shared across
+regions. not allowed when rec_dd = "global" and n_pop &amp;gt; 1
+"est_shared_pop_r": one value shared across populations and regions
+"fix": fixed at the starting values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;h_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 steepness_h [n_pop x n_regions] is estimated (default = NULL). Steepness
 is on the logit scale, bounded between 0.2 and 1. Ignored under
-rec_model = "mean_rec". See do_h_mapping.&lt;/td&gt;&lt;/tr&gt;
+rec_model = "mean_rec", unless sr_penalty is used. Options: NULL:
+Estimated by population when n_pop &amp;gt; 1, or by region when n_pop =
+1. Not allowed under rec_dd = "global" "est_shared_r": One value per
+population, shared across regions. Not allowed when rec_dd = "global"
+and n_pop &amp;gt; 1 "est_shared_pop_r": One value shared across
+populations and regions "fix": Fixed at the starting
+values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sgl_seas_spawning_movement null spawning movement [n_pop
 x n_regions x n_regions x n_years x n_ages x n_sexes], where the
 proportions leaving a region sum to one over the regions they arrive in
@@ -970,12 +1018,17 @@ of spawn_seas elapsed before spawning (default = 0). 0 spawns before any
 mortality and 1 after all of it.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="stray_rate_spec "fix" how stray_rate_pars [n_pop x
 max_stray_blocks] is estimated, on the logit scale (default = "fix").
-ignored when use_fixed_stray_rate = 1 or n_pop = 1. see
-do_stray_rate_mapping."&gt;&lt;td&gt;&lt;code
+ignored when use_fixed_stray_rate = 1 or n_pop = 1. options: "est_all":
+estimated by population and block "est_shared_pop": estimated by block,
+shared across populations (requires the same blocks for every
+population) "fix": fixed at the starting values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;stray_rate_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 stray_rate_pars [n_pop x max_stray_blocks] is estimated, on the logit
 scale (default = "fix"). Ignored when use_fixed_stray_rate = 1 or n_pop
-= 1. See do_stray_rate_mapping.&lt;/td&gt;&lt;/tr&gt;
+= 1. Options: "est_all": Estimated by population and block
+"est_shared_pop": Estimated by block, shared across populations
+(requires the same blocks for every population) "fix": Fixed at the
+starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="stray_rate_blocks paste0("none_pop_",
 seq_len(input_list$</span>data<span class="math inline">$n_pop)) time
 blocks for stray rates, one per population (default = one block each).
@@ -1023,12 +1076,24 @@ and sd (default = NULL).&lt;/td&gt;&lt;/tr&gt;
 class="optref-arg"&gt;spawn_seas&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Season
 in which spawning occurs (default = 1).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sexratio_spec "fix" how sexratio_pars [n_pop x n_regions
-x n_blocks] is estimated (default = "fix"). must be "fix" when n_sexes =
-1. see do_sexratio_pars_mapping."&gt;&lt;td&gt;&lt;code
+x n_blocks] is estimated, on the logit scale (default = "fix"). must be
+"fix" when n_sexes = 1. options: "est_all": estimated by population,
+region and block. not allowed when rec_region_prop_spec = "no_dispersal"
+and n_pop &amp;gt; 1 "est_shared_r": estimated by population and block,
+shared across regions "est_shared_pop_r": estimated by block, shared
+across populations and regions (requires the same blocks for every
+population and region) "fix": fixed at the starting values (a sex ratio
+of 0.5 by default)"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sexratio_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-sexratio_pars [n_pop x n_regions x n_blocks] is estimated (default =
-"fix"). Must be "fix" when n_sexes = 1. See
-do_sexratio_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+sexratio_pars [n_pop x n_regions x n_blocks] is estimated, on the logit
+scale (default = "fix"). Must be "fix" when n_sexes = 1. Options:
+"est_all": Estimated by population, region and block. Not allowed when
+rec_region_prop_spec = "no_dispersal" and n_pop &amp;gt; 1
+"est_shared_r": Estimated by population and block, shared across regions
+"est_shared_pop_r": Estimated by block, shared across populations and
+regions (requires the same blocks for every population and region)
+"fix": Fixed at the starting values (a sex ratio of 0.5 by
+default)&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sexratio_blocks {     grid &amp;lt;- expand.grid(region =
 1:input_list$</span>data<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>r</mi></msub><mi>e</mi><mi>g</mi><mi>i</mi><mi>o</mi><mi>n</mi><mi>s</mi><mo>,</mo><mi>p</mi><mi>o</mi><mi>p</mi><mo>=</mo><mn>1</mn><mo>:</mo><mi>i</mi><mi>n</mi><mi>p</mi><mi>u</mi><msub><mi>t</mi><mi>l</mi></msub><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n_regions,          pop = 1:input_list</annotation></semantics></math>data<span class="math inline">$n_pop)     blks &amp;lt;- paste0("none_pop_",
 grid$</span>pop, “<em>region</em>”, grid<span class="math inline">$region)     blks } time blocks for the sex ratio,
@@ -2200,28 +2265,43 @@ groups whose recaptures are fit as one count (default = one group per
 sex). Use list(1:n_sexes) when sex is not known at
 release.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="init_conv_tag_mort_spec null how the initial tag-induced
-mortality is estimated, one of "fix", "est_shared" or "est_all" (default
-= null). see do_conv_tag_event_mapping."&gt;&lt;td&gt;&lt;code
+mortality ln_init_conv_tag_mort is estimated (default = null). required
+when any fleet uses conventional tagging. options: "est_all": one value
+per release event, which warns since it is often not identifiable
+"est_shared": one value shared across release events "fix": fixed at the
+starting values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;init_conv_tag_mort_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the initial tag-induced mortality is estimated, one of "fix",
-"est_shared" or "est_all" (default = NULL). See
-do_conv_tag_event_mapping.&lt;/td&gt;&lt;/tr&gt;
+the initial tag-induced mortality ln_init_conv_tag_mort is estimated
+(default = NULL). Required when any fleet uses conventional tagging.
+Options: "est_all": One value per release event, which warns since it is
+often not identifiable "est_shared": One value shared across release
+events "fix": Fixed at the starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="conv_tag_shed_spec null how the chronic tag shedding rate
-is estimated, one of "fix", "est_shared" or "est_all" (default = null).
-see do_conv_tag_event_mapping."&gt;&lt;td&gt;&lt;code
+ln_conv_tag_shed is estimated, same options as init_conv_tag_mort_spec
+(default = null). required when any fleet uses conventional
+tagging."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;conv_tag_shed_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the chronic tag shedding rate is estimated, one of "fix", "est_shared"
-or "est_all" (default = NULL). See
-do_conv_tag_event_mapping.&lt;/td&gt;&lt;/tr&gt;
+the chronic tag shedding rate ln_conv_tag_shed is estimated, same
+options as init_conv_tag_mort_spec (default = NULL). Required when any
+fleet uses conventional tagging.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="conv_tagrep_spec "fix" how the reporting rates are
-shared, one of "est_all", "est_shared_r", "est_shared_f",
-"est_shared_r_f" or "fix" (default = "fix", which warns). see
-do_conv_tag_fish_reporting_pars_mapping."&gt;&lt;td&gt;&lt;code
+estimated (default = "fix", which warns). options: "est_all": one per
+region, fleet and block "est_shared_r": shared across regions within
+each fleet and block "est_shared_f": shared across tagging fleets within
+each region and block "est_shared_r_f": shared across regions and
+tagging fleets within each block "fix": fixed at the starting values the
+shared options need the same blocks in every region or fleet that is
+shared. not estimated under the likelihoods conditioned on
+recaptures."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;conv_tagrep_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the reporting rates are shared, one of "est_all", "est_shared_r",
-"est_shared_f", "est_shared_r_f" or "fix" (default = "fix", which
-warns). See
-do_conv_tag_fish_reporting_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+the reporting rates are estimated (default = "fix", which warns).
+Options: "est_all": One per region, fleet and block "est_shared_r":
+Shared across regions within each fleet and block "est_shared_f": Shared
+across tagging fleets within each region and block "est_shared_r_f":
+Shared across regions and tagging fleets within each block "fix": Fixed
+at the starting values The shared options need the same blocks in every
+region or fleet that is shared. Not estimated under the likelihoods
+conditioned on recaptures.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="conv_tag_fish_reporting_blocks null time blocks for the
 fishery reporting rates, as "none_region_r_fleet_f" or
 "block_b_year_y1-y2_region_r_fleet_f", where y2 may be "terminal"
@@ -2670,28 +2750,55 @@ class="optref-arg"&gt;Use_F_pen&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&l
 the penalty on the fishing mortality deviations is used (default = 1).
 Options: 0 (no) or 1 (yes).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmac_spec "fix" how ln_sigmac, the aggregated catch
-observation error, is estimated (default = "fix"). see
-do_catch_par_mapping. when fixed, the value is log(0.01) unless supplied
-through ...."&gt;&lt;td&gt;&lt;code
+observation error [n_regions x n_years x n_seas x n_fish_fleets], is
+estimated (default = "fix"). options: "est_all": one value for each
+region, year, season and fleet "est_shared_&amp;lt;dims&amp;gt;": shared
+across the dimensions named, from r (region), y (year), seas (season)
+and f (fleet), in that order and joined by underscores. for example,
+"est_shared_y" is one value for each region, season and fleet, and
+"est_shared_r_y_seas_f" is one value for everything "fix": fixed at the
+starting values, log(0.01) unless supplied through ... each estimated
+value must be informed by at least two observations, so it generally
+needs to be shared across years."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaC_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigmaC, the aggregated catch observation error, is estimated (default
-= "fix"). See do_catch_par_mapping. When fixed, the value is log(0.01)
-unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
+ln_sigmaC, the aggregated catch observation error [n_regions x n_years x
+n_seas x n_fish_fleets], is estimated (default = "fix"). Options:
+"est_all": One value for each region, year, season and fleet
+"est_shared_&amp;lt;dims&amp;gt;": Shared across the dimensions named,
+from r (region), y (year), seas (season) and f (fleet), in that order
+and joined by underscores. For example, "est_shared_y" is one value for
+each region, season and fleet, and "est_shared_r_y_seas_f" is one value
+for everything "fix": Fixed at the starting values, log(0.01) unless
+supplied through ... Each estimated value must be informed by at least
+two observations, so it generally needs to be shared across
+years.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmac_pop_spec "fix" how ln_sigmac_pop, the
-population-specific catch observation error, is estimated (default =
-"fix"). see do_catch_par_mapping."&gt;&lt;td&gt;&lt;code
+population-specific catch observation error [n_pop x n_regions x n_years
+x n_seas x n_fish_fleets], is estimated (default = "fix"). same options
+as sigmac_spec, and can also be shared across pop (population), which
+comes first (e.g., "est_shared_pop_r_y")."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaC_pop_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigmaC_pop, the population-specific catch observation error, is
-estimated (default = "fix"). See
-do_catch_par_mapping.&lt;/td&gt;&lt;/tr&gt;
+ln_sigmaC_pop, the population-specific catch observation error [n_pop x
+n_regions x n_years x n_seas x n_fish_fleets], is estimated (default =
+"fix"). Same options as sigmaC_spec, and can also be shared across pop
+(population), which comes first (e.g.,
+"est_shared_pop_r_y").&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmaf_spec "fix" how ln_sigmaf, the fishing mortality
-process error, is estimated (default = "fix"). see do_catch_par_mapping.
-when fixed, the value is log(1) unless supplied through
-...."&gt;&lt;td&gt;&lt;code
+process error [n_regions x n_seas x n_fish_fleets], is estimated
+(default = "fix"). options: "est_all": one value for each region, season
+and fleet "est_shared_&amp;lt;dims&amp;gt;": shared across the
+dimensions named, from r (region), seas (season) and f (fleet), in that
+order and joined by underscores (e.g., "est_shared_r_f") "fix": fixed at
+the starting values, log(1) unless supplied through
+..."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaF_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigmaF, the fishing mortality process error, is estimated (default =
-"fix"). See do_catch_par_mapping. When fixed, the value is log(1) unless
-supplied through ....&lt;/td&gt;&lt;/tr&gt;
+ln_sigmaF, the fishing mortality process error [n_regions x n_seas x
+n_fish_fleets], is estimated (default = "fix"). Options: "est_all": One
+value for each region, season and fleet
+"est_shared_&amp;lt;dims&amp;gt;": Shared across the dimensions named,
+from r (region), seas (season) and f (fleet), in that order and joined
+by underscores (e.g., "est_shared_r_f") "fix": Fixed at the starting
+values, log(1) unless supplied through ...&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fdev_model "iid" process error model for the fishing
 mortality deviations (default = "iid"). options: "iid" (1): independent
 "rw" (2): random walk, with a diffuse first year "ar1" (3): ar1 with
@@ -2713,12 +2820,13 @@ of the fishing mortality deviation penalty (default = "fixed"). Options:
 "fixed" (zero) or "own_mean" (the mean of the deviations). With
 "own_mean", ln_F_mean should generally be fixed (ln_F_mean_spec =
 "fix").&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="fdev_rho_spec "fix" how fdev_rho is estimated (default =
-"fix"). only used under fdev_model = "ar1". see
-do_fdev_rho_mapping."&gt;&lt;td&gt;&lt;code
+&lt;tr data-k="fdev_rho_spec "fix" how fdev_rho [n_regions x n_seas x
+n_fish_fleets] is estimated, same options as sigmaf_spec (default =
+"fix"). only used under fdev_model = "ar1"."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;Fdev_rho_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-Fdev_rho is estimated (default = "fix"). Only used under Fdev_model =
-"ar1". See do_Fdev_rho_mapping.&lt;/td&gt;&lt;/tr&gt;
+Fdev_rho [n_regions x n_seas x n_fish_fleets] is estimated, same options
+as sigmaF_spec (default = "fix"). Only used under Fdev_model =
+"ar1".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="obsdiscard null observed aggregated discards [n_regions x
 n_years x n_seas x n_fish_fleets], in discard_units (default =
 null)."&gt;&lt;td&gt;&lt;code
@@ -2772,43 +2880,52 @@ Options: 0 (no) or 1 (yes). Should be 1 under dmr_dev_spec = "est_all"
 (a warning is given otherwise), and must be 0 under dmr_dev_spec =
 "fix".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmad_spec "fix" how ln_sigmad, the aggregated discard
-observation error, is estimated (default = "fix"). see
-do_catch_par_mapping. when fixed, the value is log(0.01) unless supplied
-through ...."&gt;&lt;td&gt;&lt;code
+observation error [n_regions x n_years x n_seas x n_fish_fleets], is
+estimated, same options as sigmac_spec (default = "fix"). when fixed,
+the value is log(0.01) unless supplied through
+...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaD_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigmaD, the aggregated discard observation error, is estimated
-(default = "fix"). See do_catch_par_mapping. When fixed, the value is
-log(0.01) unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
+ln_sigmaD, the aggregated discard observation error [n_regions x n_years
+x n_seas x n_fish_fleets], is estimated, same options as sigmaC_spec
+(default = "fix"). When fixed, the value is log(0.01) unless supplied
+through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmad_pop_spec "fix" how ln_sigmad_pop, the
-population-specific discard observation error, is estimated (default =
-"fix"). see do_catch_par_mapping."&gt;&lt;td&gt;&lt;code
+population-specific discard observation error [n_pop x n_regions x
+n_years x n_seas x n_fish_fleets], is estimated, same options as
+sigmac_pop_spec (default = "fix")."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigmaD_pop_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigmaD_pop, the population-specific discard observation error, is
-estimated (default = "fix"). See
-do_catch_par_mapping.&lt;/td&gt;&lt;/tr&gt;
+ln_sigmaD_pop, the population-specific discard observation error [n_pop
+x n_regions x n_years x n_seas x n_fish_fleets], is estimated, same
+options as sigmaC_pop_spec (default = "fix").&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigma_dmr_spec "fix" how ln_sigma_dmr, the discard
-mortality process error, is estimated (default = "fix"). see
-do_catch_par_mapping. when fixed, the value is log(1) unless supplied
-through ...."&gt;&lt;td&gt;&lt;code
+mortality process error [n_regions x n_seas x n_fish_fleets], is
+estimated, same options as sigmaf_spec (default = "fix"). when fixed,
+the value is log(1) unless supplied through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;sigma_dmr_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-ln_sigma_dmr, the discard mortality process error, is estimated (default
-= "fix"). See do_catch_par_mapping. When fixed, the value is log(1)
-unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
+ln_sigma_dmr, the discard mortality process error [n_regions x n_seas x
+n_fish_fleets], is estimated, same options as sigmaF_spec (default =
+"fix"). When fixed, the value is log(1) unless supplied through
+....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="dmr_mean_spec "fix" how logit_dmr_mean, the mean discard
-mortality rate, is estimated (default = "fix"). see
-do_catch_par_mapping. when fixed, the value is 0 (a rate of 0.5) unless
-supplied through ...."&gt;&lt;td&gt;&lt;code
+mortality rate [n_regions x n_seas x n_fish_fleets], is estimated, same
+options as sigmaf_spec (default = "fix"). when fixed, the value is 0 (a
+rate of 0.5) unless supplied through ...."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;dmr_mean_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-logit_dmr_mean, the mean discard mortality rate, is estimated (default =
-"fix"). See do_catch_par_mapping. When fixed, the value is 0 (a rate of
-0.5) unless supplied through ....&lt;/td&gt;&lt;/tr&gt;
+logit_dmr_mean, the mean discard mortality rate [n_regions x n_seas x
+n_fish_fleets], is estimated, same options as sigmaF_spec (default =
+"fix"). When fixed, the value is 0 (a rate of 0.5) unless supplied
+through ....&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="dmr_dev_spec "fix" whether logit_dmr_devs, the discard
-mortality deviations, are estimated (default = "fix"). options: "fix" or
-"est_all". see do_dmr_dev_mapping."&gt;&lt;td&gt;&lt;code
+mortality deviations [n_regions x n_years x n_seas x n_fish_fleets], are
+estimated (default = "fix"). options: "est_all": estimated where a fleet
+is fished (catch is used, or obscatch is na), with or without discard
+observations "fix": fixed at the starting values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;dmr_dev_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fix"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
-logit_dmr_devs, the discard mortality deviations, are estimated (default
-= "fix"). Options: "fix" or "est_all". See
-do_dmr_dev_mapping.&lt;/td&gt;&lt;/tr&gt;
+logit_dmr_devs, the discard mortality deviations [n_regions x n_years x
+n_seas x n_fish_fleets], are estimated (default = "fix"). Options:
+"est_all": Estimated where a fleet is fished (catch is used, or ObsCatch
+is NA), with or without discard observations "fix": Fixed at the
+starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="ln_f_mean_spec "est" whether ln_f_mean is estimated
 (default = "est"). options: "est" or "fix". must be named in full, since
 it comes after .... when fixed, ln_f_mean is 0 unless supplied, so f =
@@ -3745,19 +3862,30 @@ class="optref-arg"&gt;AgeObsCorr_srv_idx_pop&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&l
 across ages for the population-specific index at age, with the same
 options as AgeObsCorr_srv_idx (default = "iid").&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="rho_srv_idx_spec null how the index-at-age correlation
-parameters are shared across regions, sexes and fleets (default = null,
-one per fleet). see setup_mod_catch_and_f."&gt;&lt;td&gt;&lt;code
+parameters [n_regions x n_sexes x n_srv_fleets] are estimated (default =
+null, which is "est_shared_r_s", one per fleet). options: "est_all": one
+for each region, sex and fleet "est_shared_&amp;lt;dims&amp;gt;": shared
+across the dimensions named, from r (region), s (sex) and f (fleet), in
+that order and joined by underscores (e.g., "est_shared_r_f") "fix":
+fixed at the starting values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;rho_srv_idx_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the index-at-age correlation parameters are shared across regions, sexes
-and fleets (default = NULL, one per fleet). See
-Setup_Mod_Catch_and_F.&lt;/td&gt;&lt;/tr&gt;
+the index-at-age correlation parameters [n_regions x n_sexes x
+n_srv_fleets] are estimated (default = NULL, which is "est_shared_r_s",
+one per fleet). Options: "est_all": One for each region, sex and fleet
+"est_shared_&amp;lt;dims&amp;gt;": Shared across the dimensions named,
+from r (region), s (sex) and f (fleet), in that order and joined by
+underscores (e.g., "est_shared_r_f") "fix": Fixed at the starting
+values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="rho_srv_idx_pop_spec null how the population-specific
-index-at-age correlation parameters are shared, as in rho_srv_idx_spec
-(default = null, one per fleet)."&gt;&lt;td&gt;&lt;code
+index-at-age correlation parameters are estimated (default = null, which
+is "est_shared_p_r_s", one per fleet). same options as rho_srv_idx_spec,
+and can also be shared across p (population), which comes
+first."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;rho_srv_idx_pop_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the population-specific index-at-age correlation parameters are shared,
-as in rho_srv_idx_spec (default = NULL, one per
-fleet).&lt;/td&gt;&lt;/tr&gt;
+the population-specific index-at-age correlation parameters are
+estimated (default = NULL, which is "est_shared_p_r_s", one per fleet).
+Same options as rho_srv_idx_spec, and can also be shared across p
+(population), which comes first.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sigmasrvidx_spec "fix" how the survey index observation
 error is estimated, one value per fleet (default = "fix"). options:
 "fix" (0): reported standard errors used as given "est_additive" (1): an
@@ -4435,46 +4563,85 @@ where catchability deviations are estimated, or NULL for all years
 (default = NULL). Deviations in other years are fixed at
 zero.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fishsel_pe_pars_spec null how the selectivity process
-error parameters are estimated for each fleet (default = null). required
-with continuous time variation. see
-do_sel_pe_pars_mapping."&gt;&lt;td&gt;&lt;code
+error parameters are estimated, one value per fleet (default = null).
+required with continuous time variation. options: "est_all": estimated
+for every region and sex "est_shared_r", "est_shared_s",
+"est_shared_r_s": shared across regions, sexes, or both "est_shared_b",
+"est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s": as above, with
+one standard deviation across bins (only for non-parametric forms under
+"iid" or "rw") "est_shared_f_&amp;lt;x&amp;gt;": shared with fleet x
+"fix", "none": fixed at the starting values deviations shared across
+regions or fleets in fish_sel_devs_spec share these in the same
+way."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;fishsel_pe_pars_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the selectivity process error parameters are estimated for each fleet
-(default = NULL). Required with continuous time variation. See
-do_sel_pe_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+the selectivity process error parameters are estimated, one value per
+fleet (default = NULL). Required with continuous time variation.
+Options: "est_all": Estimated for every region and sex "est_shared_r",
+"est_shared_s", "est_shared_r_s": Shared across regions, sexes, or both
+"est_shared_b", "est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s":
+As above, with one standard deviation across bins (only for
+non-parametric forms under "iid" or "rw")
+"est_shared_f_&amp;lt;x&amp;gt;": Shared with fleet x "fix", "none":
+Fixed at the starting values Deviations shared across regions or fleets
+in fish_sel_devs_spec share these in the same way.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fish_fixed_sel_pars_spec null how the selectivity
-parameters are estimated for each fleet (default = null). options:
-"est_all", "est_shared_r", "est_shared_s", "est_shared_r_s",
-"est_shared_f_&amp;lt;x&amp;gt;" (shared with fleet x), "fix" or
-"fix_fish_sel_input" (required when use_fixed_fish_sel = 1). see
-do_fixed_sel_pars_mapping."&gt;&lt;td&gt;&lt;code
+parameters are estimated, one value per fleet (default = null). options:
+"est_all": estimated for every region, block and sex "est_shared_r",
+"est_shared_s", "est_shared_r_s": shared across regions, sexes, or both
+"est_shared_f_&amp;lt;x&amp;gt;": shared with fleet x "fix": fixed at
+the starting values "fix_fish_sel_input": fixed at fish_sel_input, used
+with use_fixed_fish_sel = 1"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;fish_fixed_sel_pars_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the selectivity parameters are estimated for each fleet (default =
-NULL). Options: "est_all", "est_shared_r", "est_shared_s",
-"est_shared_r_s", "est_shared_f_&amp;lt;x&amp;gt;" (shared with fleet
-x), "fix" or "fix_fish_sel_input" (required when use_fixed_fish_sel =
-1). See do_fixed_sel_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="fish_q_spec null how catchability is estimated for each
-fleet (default = null). options: "est_all", "est_shared_r" or "fix". see
-do_q_mapping."&gt;&lt;td&gt;&lt;code
+the selectivity parameters are estimated, one value per fleet (default =
+NULL). Options: "est_all": Estimated for every region, block and sex
+"est_shared_r", "est_shared_s", "est_shared_r_s": Shared across regions,
+sexes, or both "est_shared_f_&amp;lt;x&amp;gt;": Shared with fleet x
+"fix": Fixed at the starting values "fix_fish_sel_input": Fixed at
+fish_sel_input, used with use_fixed_fish_sel = 1&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="fish_q_spec null how catchability is estimated, one value
+per fleet (default = null). options: "est_all": estimated for every
+region and block "est_shared_r": estimated for every block, shared
+across regions "fix": fixed at the starting values required when a
+fishery index is fit. fleets with an analytical fish_q_type are set to
+"fix"."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;fish_q_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-catchability is estimated for each fleet (default = NULL). Options:
-"est_all", "est_shared_r" or "fix". See
-do_q_mapping.&lt;/td&gt;&lt;/tr&gt;
+catchability is estimated, one value per fleet (default = NULL).
+Options: "est_all": Estimated for every region and block "est_shared_r":
+Estimated for every block, shared across regions "fix": Fixed at the
+starting values Required when a fishery index is fit. Fleets with an
+analytical fish_q_type are set to "fix".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="fish_sel_devs_spec null how the selectivity deviations
-are estimated for each fleet (default = null). required with continuous
-time variation. see do_sel_devs_mapping."&gt;&lt;td&gt;&lt;code
+are estimated, one value per fleet (default = null). required with
+continuous time variation. options: "est_all": estimated for every
+region, bin (or parameter) and sex "est_shared_r", "est_shared_s",
+"est_shared_r_s": shared across regions, sexes, or both "est_shared_b",
+"est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s": as above, and
+shared within the bin groups in fishsel_devs_shared_bins (not for
+parametric forms under "iid" or "rw") "est_shared_f_&amp;lt;x&amp;gt;":
+shared with fleet x "fix", "none": not estimated"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;fish_sel_devs_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
-the selectivity deviations are estimated for each fleet (default =
-NULL). Required with continuous time variation. See
-do_sel_devs_mapping.&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="corr_opt_semipar null which correlations are turned off
-under "3dmarg", "3dcond" or "2dar1", one per fleet (default = null,
-none). see do_sel_pe_pars_mapping."&gt;&lt;td&gt;&lt;code
+the selectivity deviations are estimated, one value per fleet (default =
+NULL). Required with continuous time variation. Options: "est_all":
+Estimated for every region, bin (or parameter) and sex "est_shared_r",
+"est_shared_s", "est_shared_r_s": Shared across regions, sexes, or both
+"est_shared_b", "est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s":
+As above, and shared within the bin groups in fishsel_devs_shared_bins
+(not for parametric forms under "iid" or "rw")
+"est_shared_f_&amp;lt;x&amp;gt;": Shared with fleet x "fix", "none": Not
+estimated&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="corr_opt_semipar null which correlations are set to zero
+under "3dmarg", "3dcond" or "2dar1", one value per fleet (default =
+null, none). options: na: none "corr_zero_y", "corr_zero_b",
+"corr_zero_y_b": year, bin, or both "corr_zero_c", "corr_zero_y_c",
+"corr_zero_b_c", "corr_zero_y_b_c": cohort, alone or with year, bin, or
+both (only for "3dmarg" and "3dcond")"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;corr_opt_semipar&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Which
-correlations are turned off under "3dmarg", "3dcond" or "2dar1", one per
-fleet (default = NULL, none). See
-do_sel_pe_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+correlations are set to zero under "3dmarg", "3dcond" or "2dar1", one
+value per fleet (default = NULL, none). Options: NA: None "corr_zero_y",
+"corr_zero_b", "corr_zero_y_b": Year, bin, or both "corr_zero_c",
+"corr_zero_y_c", "corr_zero_b_c", "corr_zero_y_b_c": Cohort, alone or
+with year, bin, or both (only for "3dmarg" and
+"3dcond")&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="use_fish_selex_prior 0 whether priors are used on the
 selectivity parameters (default = 0). options: 0 (no) or 1
 (yes)."&gt;&lt;td&gt;&lt;code
@@ -4974,7 +5141,7 @@ options: "est_all": estimated for every region and sex "est_shared_r",
 as above, with one sd across bins "est_shared_f_x": shared with fleet x
 "fix", "none": fixed required with continuous time variation. deviations
 shared across regions or fleets in srv_sel_devs_spec share these in the
-same way. see do_sel_pe_pars_mapping."&gt;&lt;td&gt;&lt;code
+same way."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;srvsel_pe_pars_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 the selectivity process error parameters are estimated, one value per
 fleet (default = NULL). Options: "est_all": Estimated for every region
@@ -4983,16 +5150,14 @@ regions, sexes, or both "est_shared_b", "est_shared_r_b",
 "est_shared_b_s", "est_shared_r_b_s": As above, with one sd across bins
 "est_shared_f_x": Shared with fleet x "fix", "none": Fixed Required with
 continuous time variation. Deviations shared across regions or fleets in
-srv_sel_devs_spec share these in the same way. See
-do_sel_pe_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+srv_sel_devs_spec share these in the same way.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="srv_fixed_sel_pars_spec required how the fixed-effect
 selectivity parameters are estimated, one value per fleet (required).
 options: "est_all": estimated for every region and sex "est_shared_r",
 "est_shared_s", "est_shared_r_s": shared across regions, sexes, or both
 "est_shared_f_x": shared with fleet x "fix": fixed at the starting
 values "fix_srv_sel_input": fixed at srv_sel_input, used with
-use_fixed_srv_sel = 1 see
-do_fixed_sel_pars_mapping."&gt;&lt;td&gt;&lt;code
+use_fixed_srv_sel = 1"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;srv_fixed_sel_pars_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;em
 class="optref-req"&gt;required&lt;/em&gt;&lt;/td&gt;&lt;td&gt;How the
 fixed-effect selectivity parameters are estimated, one value per fleet
@@ -5000,20 +5165,18 @@ fixed-effect selectivity parameters are estimated, one value per fleet
 "est_shared_r", "est_shared_s", "est_shared_r_s": Shared across regions,
 sexes, or both "est_shared_f_x": Shared with fleet x "fix": Fixed at the
 starting values "fix_srv_sel_input": Fixed at srv_sel_input, used with
-use_fixed_srv_sel = 1 See
-do_fixed_sel_pars_mapping.&lt;/td&gt;&lt;/tr&gt;
+use_fixed_srv_sel = 1&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="srv_q_spec null how catchability is estimated, one value
 per fleet (default = null). options: "est_all": estimated for every
 region "est_shared_r": shared across regions "fix": fixed at the
 starting value required when a survey index is fit. fleets with an
-analytical srv_q_type are set to "fix". see
-do_q_mapping."&gt;&lt;td&gt;&lt;code
+analytical srv_q_type are set to "fix"."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;srv_q_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 catchability is estimated, one value per fleet (default = NULL).
 Options: "est_all": Estimated for every region "est_shared_r": Shared
 across regions "fix": Fixed at the starting value Required when a survey
-index is fit. Fleets with an analytical srv_q_type are set to "fix". See
-do_q_mapping.&lt;/td&gt;&lt;/tr&gt;
+index is fit. Fleets with an analytical srv_q_type are set to
+"fix".&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="srv_q_type rep("est", input_list$</span>data<span class="math inline">$n_srv_fleets) how catchability is obtained for each
 fleet (default = "est" for every fleet). options: "est": estimated as
 ln_srv_q "arith": solved analytically as the ratio of the mean observed
@@ -5037,8 +5200,7 @@ estimated for every region, bin and sex "est_shared_r", "est_shared_s",
 "est_shared_r_b", "est_shared_b_s", "est_shared_r_b_s": as above, and
 shared within the bin groups in srvsel_devs_shared_bins
 "est_shared_f_x": shared with fleet x "fix", "none": not estimated
-required with continuous time variation. see
-do_sel_devs_mapping."&gt;&lt;td&gt;&lt;code
+required with continuous time variation."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;srv_sel_devs_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 the selectivity deviations are estimated, one value per fleet (default =
 NULL). Options: "est_all": Estimated for every region, bin and sex
@@ -5046,8 +5208,8 @@ NULL). Options: "est_all": Estimated for every region, bin and sex
 sexes, or both "est_shared_b", "est_shared_r_b", "est_shared_b_s",
 "est_shared_r_b_s": As above, and shared within the bin groups in
 srvsel_devs_shared_bins "est_shared_f_x": Shared with fleet x "fix",
-"none": Not estimated Required with continuous time variation. See
-do_sel_devs_mapping.&lt;/td&gt;&lt;/tr&gt;
+"none": Not estimated Required with continuous time
+variation.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="corr_opt_semipar null which correlations are set to zero
 under the 3d gmrf and 2d ar1 forms, one value per fleet (default =
 null). options are na (none), "corr_zero_y", "corr_zero_b",

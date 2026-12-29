@@ -254,14 +254,24 @@ Setup_Mod_SrvIdx_and_Comps(
 
 - rho_srv_idx_spec:
 
-  How the index-at-age correlation parameters are shared across regions,
-  sexes and fleets (default = `NULL`, one per fleet). See
-  [`Setup_Mod_Catch_and_F`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Catch_and_F.md).
+  How the index-at-age correlation parameters
+  `[n_regions x n_sexes x n_srv_fleets]` are estimated (default =
+  `NULL`, which is `"est_shared_r_s"`, one per fleet). Options:
+
+  - `"est_all"`: One for each region, sex and fleet
+
+  - `"est_shared_<dims>"`: Shared across the dimensions named, from `r`
+    (region), `s` (sex) and `f` (fleet), in that order and joined by
+    underscores (e.g., `"est_shared_r_f"`)
+
+  - `"fix"`: Fixed at the starting values
 
 - rho_srv_idx_pop_spec:
 
   How the population-specific index-at-age correlation parameters are
-  shared, as in `rho_srv_idx_spec` (default = `NULL`, one per fleet).
+  estimated (default = `NULL`, which is `"est_shared_p_r_s"`, one per
+  fleet). Same options as `rho_srv_idx_spec`, and can also be shared
+  across `p` (population), which comes first.
 
 - sigmaSrvIdx_spec:
 

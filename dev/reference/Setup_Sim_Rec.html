@@ -324,9 +324,13 @@ the late value of <code>ln_sigmaR</code> (default = <code>1</code>, the late val
 
 
 <dt id="arg-rec-seas-prop-model">rec_seas_prop_model<a class="anchor" aria-label="anchor" href="#arg-rec-seas-prop-model"></a></dt>
-<dd><p>Yearly deviations drawn on the seasonal proportions, with the
-options of <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need
-<code>rec_seas_prop_input</code> without years.</p></dd>
+<dd><p>Yearly deviations drawn on the seasonal proportions, as in
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need
+<code>rec_seas_prop_input</code> without years. Options:</p><ul><li><p><code>"none"</code> (<code>1</code>): No deviations</p></li>
+<li><p><code>"iid"</code> (<code>2</code>): Independent across years</p></li>
+<li><p><code>"rw"</code> (<code>3</code>): Random walk, starting from zero</p></li>
+<li><p><code>"ar1"</code> (<code>4</code>): First-order autoregressive</p></li>
+</ul></dd>
 
 
 <dt id="arg-sigma-rec-seas-prop">sigma_rec_seas_prop<a class="anchor" aria-label="anchor" href="#arg-sigma-rec-seas-prop"></a></dt>
@@ -347,10 +351,14 @@ in the conditioning years, and replaced by the drawn deviations after them.</p><
 
 
 <dt id="arg-rec-pop-prop-model">rec_pop_prop_model<a class="anchor" aria-label="anchor" href="#arg-rec-pop-prop-model"></a></dt>
-<dd><p>Yearly deviations drawn on the population proportions, with the
-options of <code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need several
-populations under <code>rec_dd = "global"</code>, and the proportions they change are those of
-<code>R0_input</code>.</p></dd>
+<dd><p>Yearly deviations drawn on the population proportions, as in
+<code><a href="Setup_Mod_Rec.html">Setup_Mod_Rec</a></code> (default = <code>"none"</code>). They need several populations
+under <code>rec_dd = "global"</code>, and the proportions they change are those of
+<code>R0_input</code>. Options:</p><ul><li><p><code>"none"</code> (<code>1</code>): No deviations</p></li>
+<li><p><code>"iid"</code> (<code>2</code>): Independent across years</p></li>
+<li><p><code>"rw"</code> (<code>3</code>): Random walk, starting from zero</p></li>
+<li><p><code>"ar1"</code> (<code>4</code>): First-order autoregressive</p></li>
+</ul></dd>
 
 
 <dt id="arg-sigma-rec-pop-prop">sigma_rec_pop_prop<a class="anchor" aria-label="anchor" href="#arg-sigma-rec-pop-prop"></a></dt>

@@ -212,9 +212,13 @@ as <code>UseSrvIdxAA</code> (default = <code>NULL</code>, zeros). Only read when
 
 
 <dt id="arg-srvidxaa-type">SrvIdxAA_Type<a class="anchor" aria-label="anchor" href="#arg-srvidxaa-type"></a></dt>
-<dd><p>Which dimensions the survey index at age is reported by, with the
-options of <code>CatchAA_Type</code> in <code><a href="Setup_Sim_Fishing.html">Setup_Sim_Fishing</a></code>
-(default = <code>"spltRaggS"</code>).</p></dd>
+<dd><p>Which dimensions the survey index at age is reported by
+(default = <code>"spltRaggS"</code>). One value for all fleets, one per fleet, or year and
+fleet specifications such as <code>"spltRaggS_Year_1-20_Fleet_1"</code>. Options:</p><ul><li><p><code>"agg"</code> (<code>0</code>): Summed over regions and sexes</p></li>
+<li><p><code>"spltRaggS"</code> (<code>1</code>): Split by region, summed over sexes</p></li>
+<li><p><code>"aggRspltS"</code> (<code>2</code>): Summed over regions, split by sex</p></li>
+<li><p><code>"spltRspltS"</code> (<code>3</code>): Split by region and sex</p></li>
+</ul><p>A summed dimension is stored in its first region or sex.</p></dd>
 
 
 <dt id="arg-srvidxaa-liketype">SrvIdxAA_LikeType<a class="anchor" aria-label="anchor" href="#arg-srvidxaa-liketype"></a></dt>
@@ -225,8 +229,11 @@ or one per fleet (default = <code>"lognormal"</code>).</p></dd>
 
 <dt id="arg-srvidxaa-sigma-form">SrvIdxAA_sigma_form<a class="anchor" aria-label="anchor" href="#arg-srvidxaa-sigma-form"></a></dt>
 <dd><p>Where the observation error for the survey index at age
-comes from, with the options of <code>CatchAA_sigma_form</code> in
-<code><a href="Setup_Sim_Fishing.html">Setup_Sim_Fishing</a></code> (default = <code>"none"</code>).</p></dd>
+comes from (default = <code>"none"</code>). Options:</p><ul><li><p><code>"none"</code> (<code>0</code>): <code>ln_sigmaSrvIdxAA</code> alone</p></li>
+<li><p><code>"data"</code> (<code>1</code>): <code>ObsSrvIdxAA_SE</code> alone</p></li>
+<li><p><code>"est_additive"</code> (<code>2</code>): The sum of both</p></li>
+<li><p><code>"est_quadrature"</code> (<code>3</code>): Both, added in quadrature</p></li>
+</ul></dd>
 
 
 <dt id="arg-use-srv-idx-aa">use_srv_idx_aa<a class="anchor" aria-label="anchor" href="#arg-use-srv-idx-aa"></a></dt>
@@ -235,9 +242,13 @@ comes from, with the options of <code>CatchAA_sigma_form</code> in
 
 
 <dt id="arg-ageobscorr-srv-idx">AgeObsCorr_srv_idx<a class="anchor" aria-label="anchor" href="#arg-ageobscorr-srv-idx"></a></dt>
-<dd><p>Correlation of the index at age residuals, as in
-<code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></code>, with the options of
-<code>AgeObsCorr_catch</code> in <code><a href="Setup_Sim_Fishing.html">Setup_Sim_Fishing</a></code> (default = <code>"iid"</code>).</p></dd>
+<dd><p>Correlation of the index at age residuals, one value for all
+fleets or one per fleet, as in <code><a href="Setup_Mod_SrvIdx_and_Comps.html">Setup_Mod_SrvIdx_and_Comps</a></code>
+(default = <code>"iid"</code>). Options:</p><ul><li><p><code>"iid"</code> (<code>0</code>): Independent across ages</p></li>
+<li><p><code>"1dar1"</code> (<code>1</code>): AR1 across ages</p></li>
+<li><p><code>"us"</code> (<code>2</code>): Unstructured across ages</p></li>
+<li><p><code>"2dar1"</code> (<code>3</code>): AR1 across ages and observed years</p></li>
+</ul></dd>
 
 
 <dt id="arg-trans-rho-srv-idx">trans_rho_srv_idx<a class="anchor" aria-label="anchor" href="#arg-trans-rho-srv-idx"></a></dt>
@@ -258,9 +269,11 @@ n_srv_fleets]</code> (default = <code>NULL</code>, zero).</p></dd>
 
 
 <dt id="arg-srvidxaa-seas-type">SrvIdxAA_seas_Type<a class="anchor" aria-label="anchor" href="#arg-srvidxaa-seas-type"></a></dt>
-<dd><p>Whether the index at age is drawn each season (<code>0</code>) or
-once a year from all seasons summed (<code>1</code>), as <code>CatchAA_seas_Type</code> in
-<code><a href="Setup_Sim_Fishing.html">Setup_Sim_Fishing</a></code> (default = <code>0</code>).</p></dd>
+<dd><p>Whether the index at age is drawn each season or once a year,
+one value for all fleets or one per fleet (default = <code>0</code>). Options:</p><ul><li><p><code>"spltSeas"</code> (<code>0</code>): Drawn each season</p></li>
+<li><p><code>"aggSeas"</code> (<code>1</code>): Drawn once a year from all seasons summed, into
+    the season its <code>UseSrvIdxAA</code> flags name</p></li>
+</ul></dd>
 
 
 <dt id="arg-usesrvidxaa-pop">UseSrvIdxAA_pop<a class="anchor" aria-label="anchor" href="#arg-usesrvidxaa-pop"></a></dt>
@@ -476,9 +489,14 @@ scale <code>[n_srv_fleets]</code> (default = <code>NULL</code>, <code>log(1)</co
 
 
 <dt id="arg-srv-caal-type">Srv_caal_Type<a class="anchor" aria-label="anchor" href="#arg-srv-caal-type"></a></dt>
-<dd><p>Conditional age-at-length structure <code>[n_yrs x n_srv_fleets]</code>,
-with the options of <code>Fish_caal_Type</code> in <code><a href="Setup_Sim_Fishing.html">Setup_Sim_Fishing</a></code>
-(default = <code>999</code>).</p></dd>
+<dd><p>Conditional age-at-length structure <code>[n_yrs x n_srv_fleets]</code>
+(default = <code>999</code>). Options:</p><ul><li><p><code>"agg"</code> (<code>0</code>): Pooled across regions and sexes</p></li>
+<li><p><code>"spltRspltS"</code> (<code>1</code>): Split by region and sex, each sex in a length
+    bin drawn as its own sample</p></li>
+<li><p><code>"spltRjntS"</code> (<code>2</code>): Split by region, one sample across ages and
+    sexes</p></li>
+<li><p><code>"none"</code> (<code>999</code>): Not simulated</p></li>
+</ul></dd>
 
 
 <dt id="arg-comp-srvage-like">comp_srvage_like<a class="anchor" aria-label="anchor" href="#arg-comp-srvage-like"></a></dt>

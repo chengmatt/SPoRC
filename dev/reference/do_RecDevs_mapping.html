@@ -83,7 +83,7 @@ annual recruitment deviations. Non-natal regions are turned off when
     <code>rec_region_prop_spec = "no_dispersal"</code> and <code>n_pop &gt; 1</code></p></li>
 <li><p><code>"est_shared_r"</code>: One series per population, shared across its regions</p></li>
 <li><p><code>"est_shared_pop_r"</code>: One series shared across populations and regions</p></li>
-<li><p><code>"fix"</code>: All deviations fixed at zero</p></li>
+<li><p><code>"fix"</code>: All deviations fixed at their starting values</p></li>
 </ul><p>When <code>rec_dd = "global"</code> and <code>n_regions &gt; 1</code>, a value other than <code>NULL</code>
 must be <code>"est_shared_r"</code> or <code>"est_shared_pop_r"</code>.</p></dd>
 
@@ -99,8 +99,8 @@ estimated but not penalized (default = <code>0</code>).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Updated <code>input_list</code> with <code>$map$ln_RecDevs</code>. Fixed deviations have
-  their starting values set to zero.</p>
+    <p>Updated <code>input_list</code> with <code>$map$ln_RecDevs</code>. Starting values are set to
+  zero for non-natal regions under <code>"no_dispersal"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

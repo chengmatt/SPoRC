@@ -189,22 +189,32 @@ release.</p></dd>
 
 
 <dt id="arg-init-conv-tag-mort-spec">init_conv_tag_mort_spec<a class="anchor" aria-label="anchor" href="#arg-init-conv-tag-mort-spec"></a></dt>
-<dd><p>How the initial tag-induced mortality is estimated, one of
-<code>"fix"</code>, <code>"est_shared"</code> or <code>"est_all"</code> (default = <code>NULL</code>). See
-<code><a href="do_conv_tag_event_mapping.html">do_conv_tag_event_mapping</a></code>.</p></dd>
+<dd><p>How the initial tag-induced mortality
+<code>ln_init_conv_tag_mort</code> is estimated (default = <code>NULL</code>). Required when any
+fleet uses conventional tagging. Options:</p><ul><li><p><code>"est_all"</code>: One value per release event, which warns since it is often
+    not identifiable</p></li>
+<li><p><code>"est_shared"</code>: One value shared across release events</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-conv-tag-shed-spec">conv_tag_shed_spec<a class="anchor" aria-label="anchor" href="#arg-conv-tag-shed-spec"></a></dt>
-<dd><p>How the chronic tag shedding rate is estimated, one of
-<code>"fix"</code>, <code>"est_shared"</code> or <code>"est_all"</code> (default = <code>NULL</code>). See
-<code><a href="do_conv_tag_event_mapping.html">do_conv_tag_event_mapping</a></code>.</p></dd>
+<dd><p>How the chronic tag shedding rate <code>ln_conv_tag_shed</code> is
+estimated, same options as <code>init_conv_tag_mort_spec</code> (default = <code>NULL</code>).
+Required when any fleet uses conventional tagging.</p></dd>
 
 
 <dt id="arg-conv-tagrep-spec">conv_tagrep_spec<a class="anchor" aria-label="anchor" href="#arg-conv-tagrep-spec"></a></dt>
-<dd><p>How the reporting rates are shared, one of <code>"est_all"</code>,
-<code>"est_shared_r"</code>, <code>"est_shared_f"</code>, <code>"est_shared_r_f"</code> or <code>"fix"</code>
-(default = <code>"fix"</code>, which warns). See
-<code><a href="do_conv_tag_fish_reporting_pars_mapping.html">do_conv_tag_fish_reporting_pars_mapping</a></code>.</p></dd>
+<dd><p>How the reporting rates are estimated (default = <code>"fix"</code>,
+which warns). Options:</p><ul><li><p><code>"est_all"</code>: One per region, fleet and block</p></li>
+<li><p><code>"est_shared_r"</code>: Shared across regions within each fleet and block</p></li>
+<li><p><code>"est_shared_f"</code>: Shared across tagging fleets within each region and
+    block</p></li>
+<li><p><code>"est_shared_r_f"</code>: Shared across regions and tagging fleets within each
+    block</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul><p>The shared options need the same blocks in every region or fleet that is shared. Not
+estimated under the likelihoods conditioned on recaptures.</p></dd>
 
 
 <dt id="arg-conv-tag-fish-reporting-blocks">conv_tag_fish_reporting_blocks<a class="anchor" aria-label="anchor" href="#arg-conv-tag-fish-reporting-blocks"></a></dt>

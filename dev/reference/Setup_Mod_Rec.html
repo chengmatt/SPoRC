@@ -506,14 +506,28 @@ Options: <code>"fix"</code> or <code>"est"</code>. <code>"est"</code> requires a
 <dt id="arg-sigmar-spec">sigmaR_spec<a class="anchor" aria-label="anchor" href="#arg-sigmar-spec"></a></dt>
 <dd><p>How <code>ln_sigmaR</code> <code>[2 x n_pop x n_regions]</code> is estimated
 (default = <code>"est_all"</code>). Index 1 is the initial period and index 2 the annual
-period. See <code><a href="do_sigmaR_mapping.html">do_sigmaR_mapping</a></code>.</p></dd>
+period. Options:</p><ul><li><p><code>"est_all"</code>: Estimated by period, population and region</p></li>
+<li><p><code>"est_shared_r"</code>: Estimated by period and population, shared across
+    regions</p></li>
+<li><p><code>"est_shared_all"</code>: One value shared across periods, populations and
+    regions</p></li>
+<li><p><code>"fix_early_est_late"</code>: Initial period fixed at its starting value,
+    annual period estimated by population and region</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-initdevs-spec">InitDevs_spec<a class="anchor" aria-label="anchor" href="#arg-initdevs-spec"></a></dt>
 <dd><p>How <code>ln_InitDevs</code>
 <code>[n_pop x n_regions x (n_ages - 1) x n_sexes]</code> is shared across populations and
-regions (default = <code>NULL</code>, estimated for each). See
-<code><a href="do_InitDevs_mapping.html">do_InitDevs_mapping</a></code>.</p></dd>
+regions (default = <code>NULL</code>). Options:</p><ul><li><p><code>NULL</code>: Estimated by population and region. Not allowed when
+    <code>rec_region_prop_spec = "no_dispersal"</code> and <code>n_pop &gt; 1</code></p></li>
+<li><p><code>"est_shared_r"</code>: One set per population, shared across its regions</p></li>
+<li><p><code>"est_shared_pop_r"</code>: One set shared across populations and regions</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values (zero unless <code>ln_InitDevs</code> is
+    supplied through <code>...</code>). Not allowed when <code>rec_dd = "global"</code> and
+    <code>n_regions &gt; 1</code></p></li>
+</ul><p>Not used under <code>InitDevs_type = "equil"</code>.</p></dd>
 
 
 <dt id="arg-initdevs-sex-spec">InitDevs_sex_spec<a class="anchor" aria-label="anchor" href="#arg-initdevs-sex-spec"></a></dt>
@@ -525,7 +539,14 @@ regions (default = <code>NULL</code>, estimated for each). See
 
 <dt id="arg-recdevs-spec">RecDevs_spec<a class="anchor" aria-label="anchor" href="#arg-recdevs-spec"></a></dt>
 <dd><p>How <code>ln_RecDevs</code> <code>[n_pop x n_regions x n_years]</code> is
-estimated (default = <code>NULL</code>, all estimated). See <code><a href="do_RecDevs_mapping.html">do_RecDevs_mapping</a></code>.</p></dd>
+estimated (default = <code>NULL</code>). Options:</p><ul><li><p><code>NULL</code>: Estimated by population, region and year. Not allowed when
+    <code>rec_region_prop_spec = "no_dispersal"</code> and <code>n_pop &gt; 1</code></p></li>
+<li><p><code>"est_shared_r"</code>: One series per population, shared across its regions</p></li>
+<li><p><code>"est_shared_pop_r"</code>: One series shared across populations and regions</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values (zero unless <code>ln_RecDevs</code> is
+    supplied through <code>...</code>). Not allowed when <code>rec_dd = "global"</code> and
+    <code>n_regions &gt; 1</code></p></li>
+</ul></dd>
 
 
 <dt id="arg-recdevs-model">RecDevs_model<a class="anchor" aria-label="anchor" href="#arg-recdevs-model"></a></dt>
@@ -542,8 +563,11 @@ estimated (default = <code>NULL</code>, all estimated). See <code><a href="do_Re
 
 <dt id="arg-recdevs-rho-spec">RecDevs_rho_spec<a class="anchor" aria-label="anchor" href="#arg-recdevs-rho-spec"></a></dt>
 <dd><p>How <code>RecDevs_rho</code> <code>[n_pop x n_regions]</code> is estimated
-(default = <code>"fix"</code>). Only used under <code>RecDevs_model = "ar1"</code>. See
-<code><a href="do_RecDevs_rho_mapping.html">do_RecDevs_rho_mapping</a></code>.</p></dd>
+(default = <code>"fix"</code>). Only used under <code>RecDevs_model = "ar1"</code>. Options:</p><ul><li><p><code>"est_all"</code>: Estimated by population and region</p></li>
+<li><p><code>"est_shared_pop"</code>, <code>"est_shared_r"</code>, <code>"est_shared_pop_r"</code>:
+    Shared across populations, regions, or both</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-recdevs-rw-init-sigma">RecDevs_rw_init_sigma<a class="anchor" aria-label="anchor" href="#arg-recdevs-rw-init-sigma"></a></dt>
@@ -625,7 +649,14 @@ or <code>"ricker"</code>. Only valid under <code>rec_model = "mean_rec"</code>.<
 <dt id="arg-h-spec">h_spec<a class="anchor" aria-label="anchor" href="#arg-h-spec"></a></dt>
 <dd><p>How <code>steepness_h</code> <code>[n_pop x n_regions]</code> is estimated
 (default = <code>NULL</code>). Steepness is on the logit scale, bounded between 0.2 and 1.
-Ignored under <code>rec_model = "mean_rec"</code>. See <code><a href="do_h_mapping.html">do_h_mapping</a></code>.</p></dd>
+Ignored under <code>rec_model = "mean_rec"</code>, unless <code>sr_penalty</code> is used.
+Options:</p><ul><li><p><code>NULL</code>: Estimated by population when <code>n_pop &gt; 1</code>, or by region when
+    <code>n_pop = 1</code>. Not allowed under <code>rec_dd = "global"</code></p></li>
+<li><p><code>"est_shared_r"</code>: One value per population, shared across regions. Not
+    allowed when <code>rec_dd = "global"</code> and <code>n_pop &gt; 1</code></p></li>
+<li><p><code>"est_shared_pop_r"</code>: One value shared across populations and regions</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-sgl-seas-spawning-movement">sgl_seas_spawning_movement<a class="anchor" aria-label="anchor" href="#arg-sgl-seas-spawning-movement"></a></dt>
@@ -667,8 +698,11 @@ it.</p></dd>
 <dt id="arg-stray-rate-spec">stray_rate_spec<a class="anchor" aria-label="anchor" href="#arg-stray-rate-spec"></a></dt>
 <dd><p>How <code>stray_rate_pars</code> <code>[n_pop x max_stray_blocks]</code> is
 estimated, on the logit scale (default = <code>"fix"</code>). Ignored when
-<code>use_fixed_stray_rate = 1</code> or <code>n_pop = 1</code>. See
-<code><a href="do_stray_rate_mapping.html">do_stray_rate_mapping</a></code>.</p></dd>
+<code>use_fixed_stray_rate = 1</code> or <code>n_pop = 1</code>. Options:</p><ul><li><p><code>"est_all"</code>: Estimated by population and block</p></li>
+<li><p><code>"est_shared_pop"</code>: Estimated by block, shared across populations
+    (requires the same blocks for every population)</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-stray-rate-blocks">stray_rate_blocks<a class="anchor" aria-label="anchor" href="#arg-stray-rate-blocks"></a></dt>
@@ -705,8 +739,15 @@ prior should be used when they are estimated.</p></dd>
 
 <dt id="arg-sexratio-spec">sexratio_spec<a class="anchor" aria-label="anchor" href="#arg-sexratio-spec"></a></dt>
 <dd><p>How <code>sexratio_pars</code> <code>[n_pop x n_regions x n_blocks]</code> is
-estimated (default = <code>"fix"</code>). Must be <code>"fix"</code> when <code>n_sexes = 1</code>. See
-<code><a href="do_sexratio_pars_mapping.html">do_sexratio_pars_mapping</a></code>.</p></dd>
+estimated, on the logit scale (default = <code>"fix"</code>). Must be <code>"fix"</code> when
+<code>n_sexes = 1</code>. Options:</p><ul><li><p><code>"est_all"</code>: Estimated by population, region and block. Not allowed when
+    <code>rec_region_prop_spec = "no_dispersal"</code> and <code>n_pop &gt; 1</code></p></li>
+<li><p><code>"est_shared_r"</code>: Estimated by population and block, shared across
+    regions</p></li>
+<li><p><code>"est_shared_pop_r"</code>: Estimated by block, shared across populations and
+    regions (requires the same blocks for every population and region)</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values (a sex ratio of 0.5 by default)</p></li>
+</ul></dd>
 
 
 <dt id="arg-sexratio-blocks">sexratio_blocks<a class="anchor" aria-label="anchor" href="#arg-sexratio-blocks"></a></dt>

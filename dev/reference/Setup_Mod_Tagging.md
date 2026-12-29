@@ -136,22 +136,43 @@ Setup_Mod_Tagging(
 
 - init_conv_tag_mort_spec:
 
-  How the initial tag-induced mortality is estimated, one of `"fix"`,
-  `"est_shared"` or `"est_all"` (default = `NULL`). See
-  [`do_conv_tag_event_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_event_mapping.md).
+  How the initial tag-induced mortality `ln_init_conv_tag_mort` is
+  estimated (default = `NULL`). Required when any fleet uses
+  conventional tagging. Options:
+
+  - `"est_all"`: One value per release event, which warns since it is
+    often not identifiable
+
+  - `"est_shared"`: One value shared across release events
+
+  - `"fix"`: Fixed at the starting values
 
 - conv_tag_shed_spec:
 
-  How the chronic tag shedding rate is estimated, one of `"fix"`,
-  `"est_shared"` or `"est_all"` (default = `NULL`). See
-  [`do_conv_tag_event_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_event_mapping.md).
+  How the chronic tag shedding rate `ln_conv_tag_shed` is estimated,
+  same options as `init_conv_tag_mort_spec` (default = `NULL`). Required
+  when any fleet uses conventional tagging.
 
 - conv_tagrep_spec:
 
-  How the reporting rates are shared, one of `"est_all"`,
-  `"est_shared_r"`, `"est_shared_f"`, `"est_shared_r_f"` or `"fix"`
-  (default = `"fix"`, which warns). See
-  [`do_conv_tag_fish_reporting_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_conv_tag_fish_reporting_pars_mapping.md).
+  How the reporting rates are estimated (default = `"fix"`, which
+  warns). Options:
+
+  - `"est_all"`: One per region, fleet and block
+
+  - `"est_shared_r"`: Shared across regions within each fleet and block
+
+  - `"est_shared_f"`: Shared across tagging fleets within each region
+    and block
+
+  - `"est_shared_r_f"`: Shared across regions and tagging fleets within
+    each block
+
+  - `"fix"`: Fixed at the starting values
+
+  The shared options need the same blocks in every region or fleet that
+  is shared. Not estimated under the likelihoods conditioned on
+  recaptures.
 
 - conv_tag_fish_reporting_blocks:
 

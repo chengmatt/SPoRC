@@ -298,15 +298,21 @@ at age, with the same options as <code>AgeObsCorr_srv_idx</code> (default = <cod
 
 
 <dt id="arg-rho-srv-idx-spec">rho_srv_idx_spec<a class="anchor" aria-label="anchor" href="#arg-rho-srv-idx-spec"></a></dt>
-<dd><p>How the index-at-age correlation parameters are shared across
-regions, sexes and fleets (default = <code>NULL</code>, one per fleet). See
-<code><a href="Setup_Mod_Catch_and_F.html">Setup_Mod_Catch_and_F</a></code>.</p></dd>
+<dd><p>How the index-at-age correlation parameters
+<code>[n_regions x n_sexes x n_srv_fleets]</code> are estimated (default = <code>NULL</code>,
+which is <code>"est_shared_r_s"</code>, one per fleet). Options:</p><ul><li><p><code>"est_all"</code>: One for each region, sex and fleet</p></li>
+<li><p><code>"est_shared_&lt;dims&gt;"</code>: Shared across the dimensions named, from <code>r</code>
+    (region), <code>s</code> (sex) and <code>f</code> (fleet), in that order and joined by
+    underscores (e.g., <code>"est_shared_r_f"</code>)</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg-rho-srv-idx-pop-spec">rho_srv_idx_pop_spec<a class="anchor" aria-label="anchor" href="#arg-rho-srv-idx-pop-spec"></a></dt>
 <dd><p>How the population-specific index-at-age correlation
-parameters are shared, as in <code>rho_srv_idx_spec</code> (default = <code>NULL</code>, one per
-fleet).</p></dd>
+parameters are estimated (default = <code>NULL</code>, which is <code>"est_shared_p_r_s"</code>,
+one per fleet). Same options as <code>rho_srv_idx_spec</code>, and can also be shared
+across <code>p</code> (population), which comes first.</p></dd>
 
 
 <dt id="arg-sigmasrvidx-spec">sigmaSrvIdx_spec<a class="anchor" aria-label="anchor" href="#arg-sigmasrvidx-spec"></a></dt>

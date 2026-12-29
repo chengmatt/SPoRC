@@ -251,35 +251,65 @@ years) where catchability deviations are estimated, or <code>NULL</code> for all
 
 
 <dt id="arg-fishsel-pe-pars-spec">fishsel_pe_pars_spec<a class="anchor" aria-label="anchor" href="#arg-fishsel-pe-pars-spec"></a></dt>
-<dd><p>How the selectivity process error parameters are estimated
-for each fleet (default = <code>NULL</code>). Required with continuous time variation. See
-<code><a href="do_sel_pe_pars_mapping.html">do_sel_pe_pars_mapping</a></code>.</p></dd>
+<dd><p>How the selectivity process error parameters are estimated,
+one value per fleet (default = <code>NULL</code>). Required with continuous time variation.
+Options:</p><ul><li><p><code>"est_all"</code>: Estimated for every region and sex</p></li>
+<li><p><code>"est_shared_r"</code>, <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>: Shared
+    across regions, sexes, or both</p></li>
+<li><p><code>"est_shared_b"</code>, <code>"est_shared_r_b"</code>, <code>"est_shared_b_s"</code>,
+    <code>"est_shared_r_b_s"</code>: As above, with one standard deviation across bins
+    (only for non-parametric forms under <code>"iid"</code> or <code>"rw"</code>)</p></li>
+<li><p><code>"est_shared_f_&lt;x&gt;"</code>: Shared with fleet <code>x</code></p></li>
+<li><p><code>"fix"</code>, <code>"none"</code>: Fixed at the starting values</p></li>
+</ul><p>Deviations shared across regions or fleets in <code>fish_sel_devs_spec</code> share these
+in the same way.</p></dd>
 
 
 <dt id="arg-fish-fixed-sel-pars-spec">fish_fixed_sel_pars_spec<a class="anchor" aria-label="anchor" href="#arg-fish-fixed-sel-pars-spec"></a></dt>
-<dd><p>How the selectivity parameters are estimated for each
-fleet (default = <code>NULL</code>). Options: <code>"est_all"</code>, <code>"est_shared_r"</code>,
-<code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>, <code>"est_shared_f_&lt;x&gt;"</code> (shared with
-fleet <code>x</code>), <code>"fix"</code> or <code>"fix_fish_sel_input"</code> (required when
-<code>use_fixed_fish_sel = 1</code>). See <code><a href="do_fixed_sel_pars_mapping.html">do_fixed_sel_pars_mapping</a></code>.</p></dd>
+<dd><p>How the selectivity parameters are estimated, one value
+per fleet (default = <code>NULL</code>). Options:</p><ul><li><p><code>"est_all"</code>: Estimated for every region, block and sex</p></li>
+<li><p><code>"est_shared_r"</code>, <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>: Shared
+    across regions, sexes, or both</p></li>
+<li><p><code>"est_shared_f_&lt;x&gt;"</code>: Shared with fleet <code>x</code></p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+<li><p><code>"fix_fish_sel_input"</code>: Fixed at <code>fish_sel_input</code>, used with
+    <code>use_fixed_fish_sel = 1</code></p></li>
+</ul></dd>
 
 
 <dt id="arg-fish-q-spec">fish_q_spec<a class="anchor" aria-label="anchor" href="#arg-fish-q-spec"></a></dt>
-<dd><p>How catchability is estimated for each fleet (default = <code>NULL</code>).
-Options: <code>"est_all"</code>, <code>"est_shared_r"</code> or <code>"fix"</code>. See
-<code><a href="do_q_mapping.html">do_q_mapping</a></code>.</p></dd>
+<dd><p>How catchability is estimated, one value per fleet
+(default = <code>NULL</code>). Options:</p><ul><li><p><code>"est_all"</code>: Estimated for every region and block</p></li>
+<li><p><code>"est_shared_r"</code>: Estimated for every block, shared across regions</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul><p>Required when a fishery index is fit. Fleets with an analytical <code>fish_q_type</code> are
+set to <code>"fix"</code>.</p></dd>
 
 
 <dt id="arg-fish-sel-devs-spec">fish_sel_devs_spec<a class="anchor" aria-label="anchor" href="#arg-fish-sel-devs-spec"></a></dt>
-<dd><p>How the selectivity deviations are estimated for each fleet
-(default = <code>NULL</code>). Required with continuous time variation. See
-<code><a href="do_sel_devs_mapping.html">do_sel_devs_mapping</a></code>.</p></dd>
+<dd><p>How the selectivity deviations are estimated, one value per
+fleet (default = <code>NULL</code>). Required with continuous time variation. Options:</p><ul><li><p><code>"est_all"</code>: Estimated for every region, bin (or parameter) and sex</p></li>
+<li><p><code>"est_shared_r"</code>, <code>"est_shared_s"</code>, <code>"est_shared_r_s"</code>: Shared
+    across regions, sexes, or both</p></li>
+<li><p><code>"est_shared_b"</code>, <code>"est_shared_r_b"</code>, <code>"est_shared_b_s"</code>,
+    <code>"est_shared_r_b_s"</code>: As above, and shared within the bin groups in
+    <code>fishsel_devs_shared_bins</code> (not for parametric forms under <code>"iid"</code> or
+    <code>"rw"</code>)</p></li>
+<li><p><code>"est_shared_f_&lt;x&gt;"</code>: Shared with fleet <code>x</code></p></li>
+<li><p><code>"fix"</code>, <code>"none"</code>: Not estimated</p></li>
+</ul></dd>
 
 
 <dt id="arg-corr-opt-semipar">corr_opt_semipar<a class="anchor" aria-label="anchor" href="#arg-corr-opt-semipar"></a></dt>
-<dd><p>Which correlations are turned off under <code>"3dmarg"</code>,
-<code>"3dcond"</code> or <code>"2dar1"</code>, one per fleet (default = <code>NULL</code>, none). See
-<code><a href="do_sel_pe_pars_mapping.html">do_sel_pe_pars_mapping</a></code>.</p></dd>
+<dd><p>Which correlations are set to zero under <code>"3dmarg"</code>,
+<code>"3dcond"</code> or <code>"2dar1"</code>, one value per fleet (default = <code>NULL</code>, none).
+Options:</p><ul><li><p><code>NA</code>: None</p></li>
+<li><p><code>"corr_zero_y"</code>, <code>"corr_zero_b"</code>, <code>"corr_zero_y_b"</code>: Year,
+    bin, or both</p></li>
+<li><p><code>"corr_zero_c"</code>, <code>"corr_zero_y_c"</code>, <code>"corr_zero_b_c"</code>,
+    <code>"corr_zero_y_b_c"</code>: Cohort, alone or with year, bin, or both (only for
+    <code>"3dmarg"</code> and <code>"3dcond"</code>)</p></li>
+</ul></dd>
 
 
 <dt id="arg-use-fish-selex-prior">Use_fish_selex_prior<a class="anchor" aria-label="anchor" href="#arg-use-fish-selex-prior"></a></dt>

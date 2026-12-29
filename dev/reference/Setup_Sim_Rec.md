@@ -304,10 +304,18 @@ rec_seas_prop[, 1, ] <- 1
 
 - rec_seas_prop_model:
 
-  Yearly deviations drawn on the seasonal proportions, with the options
-  of
+  Yearly deviations drawn on the seasonal proportions, as in
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
   (default = `"none"`). They need `rec_seas_prop_input` without years.
+  Options:
+
+  - `"none"` (`1`): No deviations
+
+  - `"iid"` (`2`): Independent across years
+
+  - `"rw"` (`3`): Random walk, starting from zero
+
+  - `"ar1"` (`4`): First-order autoregressive
 
 - sigma_rec_seas_prop:
 
@@ -328,12 +336,19 @@ rec_seas_prop[, 1, ] <- 1
 
 - rec_pop_prop_model:
 
-  Yearly deviations drawn on the population proportions, with the
-  options of
+  Yearly deviations drawn on the population proportions, as in
   [`Setup_Mod_Rec`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
   (default = `"none"`). They need several populations under
   `rec_dd = "global"`, and the proportions they change are those of
-  `R0_input`.
+  `R0_input`. Options:
+
+  - `"none"` (`1`): No deviations
+
+  - `"iid"` (`2`): Independent across years
+
+  - `"rw"` (`3`): Random walk, starting from zero
+
+  - `"ar1"` (`4`): First-order autoregressive
 
 - sigma_rec_pop_prop:
 

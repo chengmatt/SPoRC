@@ -481,21 +481,38 @@ dimensions as <code>ObsCatch_pop</code> (default = <code>0</code>).</p></dd>
 
 
 <dt id="arg-sigmac-spec">sigmaC_spec<a class="anchor" aria-label="anchor" href="#arg-sigmac-spec"></a></dt>
-<dd><p>How <code>ln_sigmaC</code>, the aggregated catch observation error, is
-estimated (default = <code>"fix"</code>). See <code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>. When fixed,
-the value is <code>log(0.01)</code> unless supplied through <code>...</code>.</p></dd>
+<dd><p>How <code>ln_sigmaC</code>, the aggregated catch observation error
+<code>[n_regions x n_years x n_seas x n_fish_fleets]</code>, is estimated
+(default = <code>"fix"</code>). Options:</p><ul><li><p><code>"est_all"</code>: One value for each region, year, season and fleet</p></li>
+<li><p><code>"est_shared_&lt;dims&gt;"</code>: Shared across the dimensions named, from <code>r</code>
+    (region), <code>y</code> (year), <code>seas</code> (season) and <code>f</code> (fleet), in that
+    order and joined by underscores. For example, <code>"est_shared_y"</code> is one value
+    for each region, season and fleet, and <code>"est_shared_r_y_seas_f"</code> is one
+    value for everything</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values, <code>log(0.01)</code> unless supplied
+    through <code>...</code></p></li>
+</ul><p>Each estimated value must be informed by at least two observations, so it generally
+needs to be shared across years.</p></dd>
 
 
 <dt id="arg-sigmac-pop-spec">sigmaC_pop_spec<a class="anchor" aria-label="anchor" href="#arg-sigmac-pop-spec"></a></dt>
 <dd><p>How <code>ln_sigmaC_pop</code>, the population-specific catch
-observation error, is estimated (default = <code>"fix"</code>). See
-<code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>.</p></dd>
+observation error <code>[n_pop x n_regions x n_years x n_seas x n_fish_fleets]</code>, is
+estimated (default = <code>"fix"</code>). Same options as <code>sigmaC_spec</code>, and can also
+be shared across <code>pop</code> (population), which comes first (e.g.,
+<code>"est_shared_pop_r_y"</code>).</p></dd>
 
 
 <dt id="arg-sigmaf-spec">sigmaF_spec<a class="anchor" aria-label="anchor" href="#arg-sigmaf-spec"></a></dt>
-<dd><p>How <code>ln_sigmaF</code>, the fishing mortality process error, is
-estimated (default = <code>"fix"</code>). See <code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>. When fixed,
-the value is <code>log(1)</code> unless supplied through <code>...</code>.</p></dd>
+<dd><p>How <code>ln_sigmaF</code>, the fishing mortality process error
+<code>[n_regions x n_seas x n_fish_fleets]</code>, is estimated (default = <code>"fix"</code>).
+Options:</p><ul><li><p><code>"est_all"</code>: One value for each region, season and fleet</p></li>
+<li><p><code>"est_shared_&lt;dims&gt;"</code>: Shared across the dimensions named, from <code>r</code>
+    (region), <code>seas</code> (season) and <code>f</code> (fleet), in that order and joined by
+    underscores (e.g., <code>"est_shared_r_f"</code>)</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values, <code>log(1)</code> unless supplied
+    through <code>...</code></p></li>
+</ul></dd>
 
 
 <dt id="arg-fdev-model">Fdev_model<a class="anchor" aria-label="anchor" href="#arg-fdev-model"></a></dt>
@@ -515,8 +532,9 @@ fixed (<code>ln_F_mean_spec = "fix"</code>).</p></dd>
 
 
 <dt id="arg-fdev-rho-spec">Fdev_rho_spec<a class="anchor" aria-label="anchor" href="#arg-fdev-rho-spec"></a></dt>
-<dd><p>How <code>Fdev_rho</code> is estimated (default = <code>"fix"</code>). Only used
-under <code>Fdev_model = "ar1"</code>. See <code><a href="do_Fdev_rho_mapping.html">do_Fdev_rho_mapping</a></code>.</p></dd>
+<dd><p>How <code>Fdev_rho</code> <code>[n_regions x n_seas x n_fish_fleets]</code> is
+estimated, same options as <code>sigmaF_spec</code> (default = <code>"fix"</code>). Only used
+under <code>Fdev_model = "ar1"</code>.</p></dd>
 
 
 <dt id="arg-obsdiscard">ObsDiscard<a class="anchor" aria-label="anchor" href="#arg-obsdiscard"></a></dt>
@@ -557,33 +575,39 @@ under <code>dmr_dev_spec = "est_all"</code> (a warning is given otherwise), and 
 
 
 <dt id="arg-sigmad-spec">sigmaD_spec<a class="anchor" aria-label="anchor" href="#arg-sigmad-spec"></a></dt>
-<dd><p>How <code>ln_sigmaD</code>, the aggregated discard observation error, is
-estimated (default = <code>"fix"</code>). See <code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>. When fixed,
-the value is <code>log(0.01)</code> unless supplied through <code>...</code>.</p></dd>
+<dd><p>How <code>ln_sigmaD</code>, the aggregated discard observation error
+<code>[n_regions x n_years x n_seas x n_fish_fleets]</code>, is estimated, same options as
+<code>sigmaC_spec</code> (default = <code>"fix"</code>). When fixed, the value is
+<code>log(0.01)</code> unless supplied through <code>...</code>.</p></dd>
 
 
 <dt id="arg-sigmad-pop-spec">sigmaD_pop_spec<a class="anchor" aria-label="anchor" href="#arg-sigmad-pop-spec"></a></dt>
 <dd><p>How <code>ln_sigmaD_pop</code>, the population-specific discard
-observation error, is estimated (default = <code>"fix"</code>). See
-<code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>.</p></dd>
+observation error <code>[n_pop x n_regions x n_years x n_seas x n_fish_fleets]</code>, is
+estimated, same options as <code>sigmaC_pop_spec</code> (default = <code>"fix"</code>).</p></dd>
 
 
 <dt id="arg-sigma-dmr-spec">sigma_dmr_spec<a class="anchor" aria-label="anchor" href="#arg-sigma-dmr-spec"></a></dt>
-<dd><p>How <code>ln_sigma_dmr</code>, the discard mortality process error, is
-estimated (default = <code>"fix"</code>). See <code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>. When fixed,
-the value is <code>log(1)</code> unless supplied through <code>...</code>.</p></dd>
+<dd><p>How <code>ln_sigma_dmr</code>, the discard mortality process error
+<code>[n_regions x n_seas x n_fish_fleets]</code>, is estimated, same options as
+<code>sigmaF_spec</code> (default = <code>"fix"</code>). When fixed, the value is <code>log(1)</code>
+unless supplied through <code>...</code>.</p></dd>
 
 
 <dt id="arg-dmr-mean-spec">dmr_mean_spec<a class="anchor" aria-label="anchor" href="#arg-dmr-mean-spec"></a></dt>
-<dd><p>How <code>logit_dmr_mean</code>, the mean discard mortality rate, is
-estimated (default = <code>"fix"</code>). See <code><a href="do_catch_par_mapping.html">do_catch_par_mapping</a></code>. When fixed,
-the value is <code>0</code> (a rate of 0.5) unless supplied through <code>...</code>.</p></dd>
+<dd><p>How <code>logit_dmr_mean</code>, the mean discard mortality rate
+<code>[n_regions x n_seas x n_fish_fleets]</code>, is estimated, same options as
+<code>sigmaF_spec</code> (default = <code>"fix"</code>). When fixed, the value is <code>0</code> (a
+rate of 0.5) unless supplied through <code>...</code>.</p></dd>
 
 
 <dt id="arg-dmr-dev-spec">dmr_dev_spec<a class="anchor" aria-label="anchor" href="#arg-dmr-dev-spec"></a></dt>
-<dd><p>Whether <code>logit_dmr_devs</code>, the discard mortality deviations, are
-estimated (default = <code>"fix"</code>). Options: <code>"fix"</code> or <code>"est_all"</code>. See
-<code><a href="do_dmr_dev_mapping.html">do_dmr_dev_mapping</a></code>.</p></dd>
+<dd><p>Whether <code>logit_dmr_devs</code>, the discard mortality deviations
+<code>[n_regions x n_years x n_seas x n_fish_fleets]</code>, are estimated
+(default = <code>"fix"</code>). Options:</p><ul><li><p><code>"est_all"</code>: Estimated where a fleet is fished (catch is used, or
+    <code>ObsCatch</code> is <code>NA</code>), with or without discard observations</p></li>
+<li><p><code>"fix"</code>: Fixed at the starting values</p></li>
+</ul></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

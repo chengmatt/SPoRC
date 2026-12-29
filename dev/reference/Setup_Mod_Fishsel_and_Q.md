@@ -218,36 +218,89 @@ Setup_Mod_Fishsel_and_Q(
 
 - fishsel_pe_pars_spec:
 
-  How the selectivity process error parameters are estimated for each
-  fleet (default = `NULL`). Required with continuous time variation. See
-  [`do_sel_pe_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.md).
+  How the selectivity process error parameters are estimated, one value
+  per fleet (default = `NULL`). Required with continuous time variation.
+  Options:
+
+  - `"est_all"`: Estimated for every region and sex
+
+  - `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`: Shared
+    across regions, sexes, or both
+
+  - `"est_shared_b"`, `"est_shared_r_b"`, `"est_shared_b_s"`,
+    `"est_shared_r_b_s"`: As above, with one standard deviation across
+    bins (only for non-parametric forms under `"iid"` or `"rw"`)
+
+  - `"est_shared_f_<x>"`: Shared with fleet `x`
+
+  - `"fix"`, `"none"`: Fixed at the starting values
+
+  Deviations shared across regions or fleets in `fish_sel_devs_spec`
+  share these in the same way.
 
 - fish_fixed_sel_pars_spec:
 
-  How the selectivity parameters are estimated for each fleet (default =
-  `NULL`). Options: `"est_all"`, `"est_shared_r"`, `"est_shared_s"`,
-  `"est_shared_r_s"`, `"est_shared_f_<x>"` (shared with fleet `x`),
-  `"fix"` or `"fix_fish_sel_input"` (required when
-  `use_fixed_fish_sel = 1`). See
-  [`do_fixed_sel_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_fixed_sel_pars_mapping.md).
+  How the selectivity parameters are estimated, one value per fleet
+  (default = `NULL`). Options:
+
+  - `"est_all"`: Estimated for every region, block and sex
+
+  - `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`: Shared
+    across regions, sexes, or both
+
+  - `"est_shared_f_<x>"`: Shared with fleet `x`
+
+  - `"fix"`: Fixed at the starting values
+
+  - `"fix_fish_sel_input"`: Fixed at `fish_sel_input`, used with
+    `use_fixed_fish_sel = 1`
 
 - fish_q_spec:
 
-  How catchability is estimated for each fleet (default = `NULL`).
-  Options: `"est_all"`, `"est_shared_r"` or `"fix"`. See
-  [`do_q_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_q_mapping.md).
+  How catchability is estimated, one value per fleet (default = `NULL`).
+  Options:
+
+  - `"est_all"`: Estimated for every region and block
+
+  - `"est_shared_r"`: Estimated for every block, shared across regions
+
+  - `"fix"`: Fixed at the starting values
+
+  Required when a fishery index is fit. Fleets with an analytical
+  `fish_q_type` are set to `"fix"`.
 
 - fish_sel_devs_spec:
 
-  How the selectivity deviations are estimated for each fleet (default =
-  `NULL`). Required with continuous time variation. See
-  [`do_sel_devs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_devs_mapping.md).
+  How the selectivity deviations are estimated, one value per fleet
+  (default = `NULL`). Required with continuous time variation. Options:
+
+  - `"est_all"`: Estimated for every region, bin (or parameter) and sex
+
+  - `"est_shared_r"`, `"est_shared_s"`, `"est_shared_r_s"`: Shared
+    across regions, sexes, or both
+
+  - `"est_shared_b"`, `"est_shared_r_b"`, `"est_shared_b_s"`,
+    `"est_shared_r_b_s"`: As above, and shared within the bin groups in
+    `fishsel_devs_shared_bins` (not for parametric forms under `"iid"`
+    or `"rw"`)
+
+  - `"est_shared_f_<x>"`: Shared with fleet `x`
+
+  - `"fix"`, `"none"`: Not estimated
 
 - corr_opt_semipar:
 
-  Which correlations are turned off under `"3dmarg"`, `"3dcond"` or
-  `"2dar1"`, one per fleet (default = `NULL`, none). See
-  [`do_sel_pe_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.md).
+  Which correlations are set to zero under `"3dmarg"`, `"3dcond"` or
+  `"2dar1"`, one value per fleet (default = `NULL`, none). Options:
+
+  - `NA`: None
+
+  - `"corr_zero_y"`, `"corr_zero_b"`, `"corr_zero_y_b"`: Year, bin, or
+    both
+
+  - `"corr_zero_c"`, `"corr_zero_y_c"`, `"corr_zero_b_c"`,
+    `"corr_zero_y_b_c"`: Cohort, alone or with year, bin, or both (only
+    for `"3dmarg"` and `"3dcond"`)
 
 - Use_fish_selex_prior:
 

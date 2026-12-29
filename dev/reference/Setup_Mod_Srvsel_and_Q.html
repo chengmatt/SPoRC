@@ -191,8 +191,7 @@ one value per fleet (default = <code>NULL</code>). Options:</p><ul><li><p><code>
 <li><p><code>"est_shared_f_x"</code>: Shared with fleet <code>x</code></p></li>
 <li><p><code>"fix"</code>, <code>"none"</code>: Fixed</p></li>
 </ul><p>Required with continuous time variation. Deviations shared across regions or fleets in
-<code>srv_sel_devs_spec</code> share these in the same way. See
-<code><a href="do_sel_pe_pars_mapping.html">do_sel_pe_pars_mapping</a></code>.</p></dd>
+<code>srv_sel_devs_spec</code> share these in the same way.</p></dd>
 
 
 <dt id="arg-srv-fixed-sel-pars-spec">srv_fixed_sel_pars_spec<a class="anchor" aria-label="anchor" href="#arg-srv-fixed-sel-pars-spec"></a></dt>
@@ -204,7 +203,7 @@ estimated, one value per fleet (required). Options:</p><ul><li><p><code>"est_all
 <li><p><code>"fix"</code>: Fixed at the starting values</p></li>
 <li><p><code>"fix_srv_sel_input"</code>: Fixed at <code>srv_sel_input</code>, used with
     <code>use_fixed_srv_sel = 1</code></p></li>
-</ul><p>See <code><a href="do_fixed_sel_pars_mapping.html">do_fixed_sel_pars_mapping</a></code>.</p></dd>
+</ul></dd>
 
 
 <dt id="arg-srv-q-spec">srv_q_spec<a class="anchor" aria-label="anchor" href="#arg-srv-q-spec"></a></dt>
@@ -213,7 +212,7 @@ estimated, one value per fleet (required). Options:</p><ul><li><p><code>"est_all
 <li><p><code>"est_shared_r"</code>: Shared across regions</p></li>
 <li><p><code>"fix"</code>: Fixed at the starting value</p></li>
 </ul><p>Required when a survey index is fit. Fleets with an analytical <code>srv_q_type</code> are
-set to <code>"fix"</code>. See <code><a href="do_q_mapping.html">do_q_mapping</a></code>.</p></dd>
+set to <code>"fix"</code>.</p></dd>
 
 
 <dt id="arg-srv-q-type">srv_q_type<a class="anchor" aria-label="anchor" href="#arg-srv-q-type"></a></dt>
@@ -237,7 +236,7 @@ fleet (default = <code>NULL</code>). Options:</p><ul><li><p><code>"est_all"</cod
     <code>srvsel_devs_shared_bins</code></p></li>
 <li><p><code>"est_shared_f_x"</code>: Shared with fleet <code>x</code></p></li>
 <li><p><code>"fix"</code>, <code>"none"</code>: Not estimated</p></li>
-</ul><p>Required with continuous time variation. See <code><a href="do_sel_devs_mapping.html">do_sel_devs_mapping</a></code>.</p></dd>
+</ul><p>Required with continuous time variation.</p></dd>
 
 
 <dt id="arg-corr-opt-semipar">corr_opt_semipar<a class="anchor" aria-label="anchor" href="#arg-corr-opt-semipar"></a></dt>

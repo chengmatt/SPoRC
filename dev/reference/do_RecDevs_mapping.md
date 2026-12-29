@@ -29,7 +29,7 @@ do_RecDevs_mapping(input_list, RecDevs_spec, rec_dd, dont_pen_recdev_first = 0)
   - `"est_shared_pop_r"`: One series shared across populations and
     regions
 
-  - `"fix"`: All deviations fixed at zero
+  - `"fix"`: All deviations fixed at their starting values
 
   When `rec_dd = "global"` and `n_regions > 1`, a value other than
   `NULL` must be `"est_shared_r"` or `"est_shared_pop_r"`.
@@ -46,8 +46,8 @@ do_RecDevs_mapping(input_list, RecDevs_spec, rec_dd, dont_pen_recdev_first = 0)
 
 ## Value
 
-Updated `input_list` with `$map$ln_RecDevs`. Fixed deviations have their
-starting values set to zero.
+Updated `input_list` with `$map$ln_RecDevs`. Starting values are set to
+zero for non-natal regions under `"no_dispersal"`.
 
 ## See also
 

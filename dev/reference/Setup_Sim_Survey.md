@@ -152,10 +152,19 @@ Setup_Sim_Survey(
 
 - SrvIdxAA_Type:
 
-  Which dimensions the survey index at age is reported by, with the
-  options of `CatchAA_Type` in
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
-  (default = `"spltRaggS"`).
+  Which dimensions the survey index at age is reported by (default =
+  `"spltRaggS"`). One value for all fleets, one per fleet, or year and
+  fleet specifications such as `"spltRaggS_Year_1-20_Fleet_1"`. Options:
+
+  - `"agg"` (`0`): Summed over regions and sexes
+
+  - `"spltRaggS"` (`1`): Split by region, summed over sexes
+
+  - `"aggRspltS"` (`2`): Summed over regions, split by sex
+
+  - `"spltRspltS"` (`3`): Split by region and sex
+
+  A summed dimension is stored in its first region or sex.
 
 - SrvIdxAA_LikeType:
 
@@ -165,10 +174,16 @@ Setup_Sim_Survey(
 
 - SrvIdxAA_sigma_form:
 
-  Where the observation error for the survey index at age comes from,
-  with the options of `CatchAA_sigma_form` in
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
-  (default = `"none"`).
+  Where the observation error for the survey index at age comes from
+  (default = `"none"`). Options:
+
+  - `"none"` (`0`): `ln_sigmaSrvIdxAA` alone
+
+  - `"data"` (`1`): `ObsSrvIdxAA_SE` alone
+
+  - `"est_additive"` (`2`): The sum of both
+
+  - `"est_quadrature"` (`3`): Both, added in quadrature
 
 - use_srv_idx_aa:
 
@@ -177,11 +192,18 @@ Setup_Sim_Survey(
 
 - AgeObsCorr_srv_idx:
 
-  Correlation of the index at age residuals, as in
-  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md),
-  with the options of `AgeObsCorr_catch` in
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
-  (default = `"iid"`).
+  Correlation of the index at age residuals, one value for all fleets or
+  one per fleet, as in
+  [`Setup_Mod_SrvIdx_and_Comps`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
+  (default = `"iid"`). Options:
+
+  - `"iid"` (`0`): Independent across ages
+
+  - `"1dar1"` (`1`): AR1 across ages
+
+  - `"us"` (`2`): Unstructured across ages
+
+  - `"2dar1"` (`3`): AR1 across ages and observed years
 
 - trans_rho_srv_idx:
 
@@ -202,10 +224,13 @@ Setup_Sim_Survey(
 
 - SrvIdxAA_seas_Type:
 
-  Whether the index at age is drawn each season (`0`) or once a year
-  from all seasons summed (`1`), as `CatchAA_seas_Type` in
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
-  (default = `0`).
+  Whether the index at age is drawn each season or once a year, one
+  value for all fleets or one per fleet (default = `0`). Options:
+
+  - `"spltSeas"` (`0`): Drawn each season
+
+  - `"aggSeas"` (`1`): Drawn once a year from all seasons summed, into
+    the season its `UseSrvIdxAA` flags name
 
 - UseSrvIdxAA_pop:
 
@@ -446,10 +471,18 @@ Setup_Sim_Survey(
 
 - Srv_caal_Type:
 
-  Conditional age-at-length structure `[n_yrs x n_srv_fleets]`, with the
-  options of `Fish_caal_Type` in
-  [`Setup_Sim_Fishing`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md)
-  (default = `999`).
+  Conditional age-at-length structure `[n_yrs x n_srv_fleets]` (default
+  = `999`). Options:
+
+  - `"agg"` (`0`): Pooled across regions and sexes
+
+  - `"spltRspltS"` (`1`): Split by region and sex, each sex in a length
+    bin drawn as its own sample
+
+  - `"spltRjntS"` (`2`): Split by region, one sample across ages and
+    sexes
+
+  - `"none"` (`999`): Not simulated
 
 - comp_srvage_like:
 

@@ -33,7 +33,7 @@ do_InitDevs_mapping(
 
   - `"est_shared_pop_r"`: One set shared across populations and regions
 
-  - `"fix"`: All deviations fixed at zero
+  - `"fix"`: All deviations fixed at their starting values
 
   When `rec_dd = "global"` and `n_regions > 1`, a value other than
   `NULL` must be `"est_shared_r"` or `"est_shared_pop_r"`. Under
@@ -59,5 +59,6 @@ do_InitDevs_mapping(
 
 ## Value
 
-Updated `input_list` with `$map$ln_InitDevs`. Fixed deviations have
-their starting values set to zero.
+Updated `input_list` with `$map$ln_InitDevs`. Starting values are set to
+zero for a plus group at equilibrium, for non-natal regions under
+`"no_dispersal"`, and for every age under `equil_init_age_strc = 0`.

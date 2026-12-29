@@ -89,7 +89,7 @@ equilibrium initial age structure.</p>
     <code>rec_region_prop_spec = "no_dispersal"</code> and <code>n_pop &gt; 1</code></p></li>
 <li><p><code>"est_shared_r"</code>: One set per population, shared across its regions</p></li>
 <li><p><code>"est_shared_pop_r"</code>: One set shared across populations and regions</p></li>
-<li><p><code>"fix"</code>: All deviations fixed at zero</p></li>
+<li><p><code>"fix"</code>: All deviations fixed at their starting values</p></li>
 </ul><p>When <code>rec_dd = "global"</code> and <code>n_regions &gt; 1</code>, a value other than <code>NULL</code>
 must be <code>"est_shared_r"</code> or <code>"est_shared_pop_r"</code>. Under
 <code>equil_init_age_strc = 0</code> every deviation is fixed at zero, whatever the option.</p></dd>
@@ -113,8 +113,9 @@ sexes) or <code>"est_all"</code> (one curve per sex).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Updated <code>input_list</code> with <code>$map$ln_InitDevs</code>. Fixed deviations have
-  their starting values set to zero.</p>
+    <p>Updated <code>input_list</code> with <code>$map$ln_InitDevs</code>. Starting values are set to
+  zero for a plus group at equilibrium, for non-natal regions under <code>"no_dispersal"</code>,
+  and for every age under <code>equil_init_age_strc = 0</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

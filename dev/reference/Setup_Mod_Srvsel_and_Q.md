@@ -167,8 +167,6 @@ Setup_Mod_Srvsel_and_Q(
 
   Required with continuous time variation. Deviations shared across
   regions or fleets in `srv_sel_devs_spec` share these in the same way.
-  See
-  [`do_sel_pe_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_pe_pars_mapping.md).
 
 - srv_fixed_sel_pars_spec:
 
@@ -187,9 +185,6 @@ Setup_Mod_Srvsel_and_Q(
   - `"fix_srv_sel_input"`: Fixed at `srv_sel_input`, used with
     `use_fixed_srv_sel = 1`
 
-  See
-  [`do_fixed_sel_pars_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_fixed_sel_pars_mapping.md).
-
 - srv_q_spec:
 
   How catchability is estimated, one value per fleet (default = `NULL`).
@@ -202,8 +197,7 @@ Setup_Mod_Srvsel_and_Q(
   - `"fix"`: Fixed at the starting value
 
   Required when a survey index is fit. Fleets with an analytical
-  `srv_q_type` are set to `"fix"`. See
-  [`do_q_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_q_mapping.md).
+  `srv_q_type` are set to `"fix"`.
 
 - srv_q_type:
 
@@ -239,8 +233,7 @@ Setup_Mod_Srvsel_and_Q(
 
   - `"fix"`, `"none"`: Not estimated
 
-  Required with continuous time variation. See
-  [`do_sel_devs_mapping`](https://chengmatt.github.io/SPoRC/dev/reference/do_sel_devs_mapping.md).
+  Required with continuous time variation.
 
 - corr_opt_semipar:
 

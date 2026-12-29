@@ -10,6 +10,7 @@ fit_model(
   mapping,
   random = NULL,
   newton_loops = 3,
+  newton_hessian = "exact",
   silent = FALSE,
   do_optim = TRUE,
   nlminb_control = list(iter.max = 1e+05, eval.max = 1e+05, rel.tol = 1e-12),
@@ -39,9 +40,19 @@ fit_model(
 gradients down (default = \code{3}). A step that would raise the largest absolute
 gradient is not taken and the steps stop there. If a step fails, or the Hessian is
 not finite (generally in a model that has not converged), the steps also stop without
-a message, and the solution before that step is kept. The Hessian is exact
-(\code{obj$he}) for a fixed effects model, and is from
-\code{\link[stats]{optimHess}} on the gradient when \code{random} is set.}
+a message, and the solution before that step is kept.}
+
+\item{newton_hessian}{How the Hessian for each Newton step is computed
+(default = \code{"exact"}):
+\itemize{
+  \item \code{"exact"}: From the model's tape (\code{obj$he})
+  \item \code{"diff"}: From \code{\link[stats]{optimHess}}, which differences the
+    exact gradient twice for each parameter. Slower for most models, but needs little
+    more memory than the fit, so it is for models whose exact Hessian does not fit in
+    memory
+}
+With \code{random} set there is no exact Hessian, and \code{optimHess} is used for
+either.}
 
 \item{silent}{Whether RTMB and optimizer output is suppressed (default = \code{FALSE}).}
 

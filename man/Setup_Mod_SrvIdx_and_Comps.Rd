@@ -80,6 +80,7 @@ Setup_Mod_SrvIdx_and_Comps(
   SrvLenComps_sel = rep("age", input_list$data$n_srv_fleets),
   srv_waa_selected = rep(0, input_list$data$n_srv_fleets),
   SrvIdx_Cov = NULL,
+  SrvIdx_Corr = NULL,
   ObsSrv_caal = NULL,
   UseSrv_caal = NULL,
   ISS_Srv_caal = NULL,
@@ -449,6 +450,11 @@ weight at age from a growth model and length-based survey selectivity.}
 element per fleet (\code{NULL} for other fleets) (default = \code{NULL}). Each matrix
 is square, with one row per fitted observation, ordered as they appear in that fleet's
 \code{UseSrvIdx} (region varying fastest, then year, then season).}
+
+\item{SrvIdx_Corr}{Correlation between any two index observations of each \code{"mvn"}
+fleet \code{[n_srv_fleets]}, from 0 to less than 1, and \code{NA} for fleets that use
+\code{SrvIdx_Cov} (default = \code{NULL}). The covariance is built from this and
+\code{ObsSrvIdx_SE}, on the arithmetic scale.}
 
 \item{ObsSrv_caal}{Observed conditional age-at-length \code{[n_regions x n_years x n_seas
 x n_caal_lens x n_obs_ages x n_sexes x n_srv_fleets]} (default = \code{NULL}, no CAAL

@@ -25,7 +25,12 @@ selftest_cfg <- list(
 selftest_make_om <- function(
   SrvIdx_LikeType = NULL,
   SrvIdx_Cov = NULL,
+  SrvIdx_CV = NULL,
+  SrvIdx_Corr = NULL,
   UseSrvIdx = NULL,
+  FishIdx_LikeType = NULL,
+  FishIdx_CV = NULL,
+  FishIdx_Corr = NULL,
   recruitment_opt = "mean_rec",
   sigmaR = 0.3,
   idx_se_om = selftest_cfg$idx_se,
@@ -54,7 +59,7 @@ selftest_make_om <- function(
           dim = c(1, 1, n_yrs, 1, n_ages, 1, 1))
   }
 
-  sim_list <- Setup_Sim_Fishing(
+  fish_args <- list(
     sim_list = sim_list,
     fish_sel_input = replicate(1, curve7(3, 2)),
     ret_sel_input = replicate(1, curve7(3, 2)),
@@ -62,6 +67,10 @@ selftest_make_om <- function(
     Fmort_input = array(rep(selftest_cfg$f_ramp, each = 1), dim = c(1, n_yrs, 1, 1, 1)),
     ISS_FishAgeComps = array(iss_om, dim = c(1, n_yrs, 1, 1, 1, 1))
   )
+  if(!is.null(FishIdx_LikeType)) fish_args$FishIdx_LikeType <- FishIdx_LikeType
+  if(!is.null(FishIdx_CV)) fish_args$FishIdx_CV <- FishIdx_CV
+  if(!is.null(FishIdx_Corr)) fish_args$FishIdx_Corr <- FishIdx_Corr
+  sim_list <- do.call(Setup_Sim_Fishing, fish_args)
 
   srv_args <- list(
     sim_list = sim_list,
@@ -71,6 +80,8 @@ selftest_make_om <- function(
   )
   if(!is.null(SrvIdx_LikeType)) srv_args$SrvIdx_LikeType <- SrvIdx_LikeType
   if(!is.null(SrvIdx_Cov)) srv_args$SrvIdx_Cov <- SrvIdx_Cov
+  if(!is.null(SrvIdx_CV)) srv_args$SrvIdx_CV <- SrvIdx_CV
+  if(!is.null(SrvIdx_Corr)) srv_args$SrvIdx_Corr <- SrvIdx_Corr
   if(!is.null(UseSrvIdx)) srv_args$UseSrvIdx <- UseSrvIdx
   sim_list <- do.call(Setup_Sim_Survey, srv_args)
 
@@ -108,6 +119,10 @@ selftest_build_input <- function(
   sim_data,
   SrvIdx_LikeType = "lognormal",
   SrvIdx_Cov = NULL,
+  SrvIdx_Corr = NULL,
+  FishIdx_LikeType = NULL, # the fishery index is only fit when this is given
+  FishIdx_Cov = NULL,
+  FishIdx_Corr = NULL,
   srv_q_type = "est",
   rec_model = "mean_rec",
   sigmaR = 0.3
@@ -177,7 +192,10 @@ selftest_build_input <- function(
     input_list = input_list,
     ObsFishIdx = sim_data$ObsFishIdx,
     ObsFishIdx_SE = sim_data$ObsFishIdx_SE,
-    UseFishIdx = array(0, dim = dim(sim_data$UseFishIdx)),
+    UseFishIdx = if(is.null(FishIdx_LikeType)) array(0, dim = dim(sim_data$UseFishIdx)) else sim_data$UseFishIdx,
+    FishIdx_LikeType = if(is.null(FishIdx_LikeType)) "lognormal" else FishIdx_LikeType,
+    FishIdx_Cov = FishIdx_Cov,
+    FishIdx_Corr = FishIdx_Corr,
     ObsFishAgeComps = sim_data$ObsFishAgeComps,
     ObsFishLenComps = NULL,
     UseFishAgeComps = sim_data$UseFishAgeComps,
@@ -197,6 +215,7 @@ selftest_build_input <- function(
     UseSrvIdx = sim_data$UseSrvIdx,
     SrvIdx_LikeType = SrvIdx_LikeType,
     SrvIdx_Cov = SrvIdx_Cov,
+    SrvIdx_Corr = SrvIdx_Corr,
     ObsSrvAgeComps = sim_data$ObsSrvAgeComps,
     ObsSrvLenComps = NULL,
     UseSrvAgeComps = sim_data$UseSrvAgeComps,

@@ -836,6 +836,10 @@ Setup_Mod_Discard_Comps     <- function(input_list,
 #'   element per fleet (\code{NULL} for other fleets) (default = \code{NULL}). Each matrix
 #'   is square, with one row per fitted observation, ordered as they appear in that fleet's
 #'   \code{UseFishIdx} (region varying fastest, then year, then season).
+#' @param FishIdx_Corr Correlation between any two index observations of each \code{"mvn"}
+#'   fleet \code{[n_fish_fleets]}, from 0 to less than 1, and \code{NA} for fleets that use
+#'   \code{FishIdx_Cov} (default = \code{NULL}). The covariance is built from this and
+#'   \code{ObsFishIdx_SE}, on the arithmetic scale.
 #' @param ObsFish_caal Observed conditional age-at-length \code{[n_regions x n_years x
 #'   n_seas x n_caal_lens x n_obs_ages x n_sexes x n_fish_fleets]} (default = \code{NULL},
 #'   no CAAL data). Each length row is the age composition of the fish aged from that length
@@ -976,6 +980,7 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
                                         FishLenComps_discard_seas_Type = NULL,
                                         FishLenComps_discard_pop_seas_Type = NULL,
                                         FishIdx_Cov = NULL,
+                                        FishIdx_Corr = NULL,
 
                                         # Conditional Age-at-Length
                                         ObsFish_caal = NULL,
@@ -1479,6 +1484,20 @@ Setup_Mod_FishIdx_and_Comps <- function(input_list,
 
   fish_idx_like_vals <- convert_to_numeric(FishIdx_LikeType, list(lognormal = 0, normal = 1, mvn = 2))
   fish_idx_ages_arr <- parse_bin_subset(fish_idx_ages, length(input_list$data$ages), n_fish_fleets, "fish_idx_ages")
+
+  # build the covariance from the standard errors and correlation
+  if(!is.null(FishIdx_Corr)) {
+    if(length(FishIdx_Corr) != n_fish_fleets) stop("FishIdx_Corr must have one value per fishery fleet (NA for fleets without one).")
+    if(is.null(FishIdx_Cov)) FishIdx_Cov <- vector("list", n_fish_fleets)
+    for(f in 1:n_fish_fleets) {
+      if(is.na(FishIdx_Corr[f])) next
+      if(fish_idx_like_vals[f] != 2) stop("FishIdx_Corr is supplied for fishery fleet ", f, ", whose FishIdx_LikeType is not mvn.")
+      if(length(FishIdx_Cov) >= f && !is.null(FishIdx_Cov[[f]])) stop("Supply either FishIdx_Cov or FishIdx_Corr for fishery fleet ", f, ", not both.")
+      idx_dim <- dim(UseFishIdx)[1:3] # region, year, season
+      FishIdx_Cov[[f]] <- build_corr_cov(array(ObsFishIdx_SE[,,,f], dim = idx_dim), array(UseFishIdx[,,,f], dim = idx_dim), FishIdx_Corr[f], f, "FishIdx")
+    } # end f loop
+  }
+
   fish_idx_cov_parsed <- parse_idx_cov(FishIdx_Cov, fish_idx_like_vals, UseFishIdx, n_fish_fleets, "FishIdx_Cov")
 
   for(f in 1:n_fish_fleets) {

@@ -68,6 +68,10 @@ Setup_sim_env <- function(sim_list) {
   # functions on their own
   sim_env$draw_index_obs <- draw_index_obs
   sim_env$resolve_idx_factor <- resolve_idx_factor
+  sim_env$get_idx_cv_sd <- get_idx_cv_sd
+  sim_env$get_sim_rec_seas_prop <- get_sim_rec_seas_prop
+  sim_env$get_sim_rec_pop_scale <- get_sim_rec_pop_scale
+  sim_env$get_settle_scale <- get_settle_scale
   sim_env$draw_naa_innovations <- draw_naa_innovations
   sim_env$color_naa_dim <- color_naa_dim
   sim_env$Get_3d_precision <- Get_3d_precision

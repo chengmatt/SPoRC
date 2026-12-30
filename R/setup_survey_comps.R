@@ -301,6 +301,10 @@
 #'   element per fleet (\code{NULL} for other fleets) (default = \code{NULL}). Each matrix
 #'   is square, with one row per fitted observation, ordered as they appear in that fleet's
 #'   \code{UseSrvIdx} (region varying fastest, then year, then season).
+#' @param SrvIdx_Corr Correlation between any two index observations of each \code{"mvn"}
+#'   fleet \code{[n_srv_fleets]}, from 0 to less than 1, and \code{NA} for fleets that use
+#'   \code{SrvIdx_Cov} (default = \code{NULL}). The covariance is built from this and
+#'   \code{ObsSrvIdx_SE}, on the arithmetic scale.
 #' @param ObsSrv_caal Observed conditional age-at-length \code{[n_regions x n_years x n_seas
 #'   x n_caal_lens x n_obs_ages x n_sexes x n_srv_fleets]} (default = \code{NULL}, no CAAL
 #'   data). Each length row is the age composition of the fish aged from that length bin.
@@ -399,6 +403,7 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
                                        SrvLenComps_sel = rep("age", input_list$data$n_srv_fleets),
                                        srv_waa_selected = rep(0, input_list$data$n_srv_fleets),
                                        SrvIdx_Cov = NULL,
+                                       SrvIdx_Corr = NULL,
 
                                        # Conditional Age-at-Length
                                        ObsSrv_caal = NULL,
@@ -956,6 +961,20 @@ Setup_Mod_SrvIdx_and_Comps <- function(input_list,
 
   srv_idx_like_vals <- convert_to_numeric(SrvIdx_LikeType, list(lognormal = 0, normal = 1, mvn = 2))
   srv_idx_ages_arr <- parse_bin_subset(srv_idx_ages, length(input_list$data$ages), input_list$data$n_srv_fleets, "srv_idx_ages")
+
+  # build the covariance from the standard errors and correlation
+  if(!is.null(SrvIdx_Corr)) {
+    if(length(SrvIdx_Corr) != input_list$data$n_srv_fleets) stop("SrvIdx_Corr must have one value per survey fleet (NA for fleets without one).")
+    if(is.null(SrvIdx_Cov)) SrvIdx_Cov <- vector("list", input_list$data$n_srv_fleets)
+    for(f in 1:input_list$data$n_srv_fleets) {
+      if(is.na(SrvIdx_Corr[f])) next
+      if(srv_idx_like_vals[f] != 2) stop("SrvIdx_Corr is supplied for survey fleet ", f, ", whose SrvIdx_LikeType is not mvn.")
+      if(length(SrvIdx_Cov) >= f && !is.null(SrvIdx_Cov[[f]])) stop("Supply either SrvIdx_Cov or SrvIdx_Corr for survey fleet ", f, ", not both.")
+      idx_dim <- dim(UseSrvIdx)[1:3] # region, year, season
+      SrvIdx_Cov[[f]] <- build_corr_cov(array(ObsSrvIdx_SE[,,,f], dim = idx_dim), array(UseSrvIdx[,,,f], dim = idx_dim), SrvIdx_Corr[f], f, "SrvIdx")
+    } # end f loop
+  }
+
   srv_idx_cov_parsed <- parse_idx_cov(SrvIdx_Cov, srv_idx_like_vals, UseSrvIdx, input_list$data$n_srv_fleets, "SrvIdx_Cov")
 
   for(f in 1:input_list$data$n_srv_fleets) {

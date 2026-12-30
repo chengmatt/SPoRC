@@ -523,6 +523,66 @@ parse_bin_subset <- function(idx_bins, n_bins, n_fleets, what) {
 
 } # end function
 
+#' Check the coefficient of variation and correlation of a multivariate normal index
+#'
+#' @param idx_cv Coefficient of variation \code{[n_fleets]}, \code{NA} for fleets without one,
+#'   or \code{NULL}.
+#' @param idx_corr Correlation between observations \code{[n_fleets]}, or \code{NULL}.
+#' @param like_type_vals Index likelihood codes \code{[n_fleets]}.
+#' @param n_fleets Number of fleets.
+#' @param what Index name for error messages, \code{"FishIdx"} or \code{"SrvIdx"}.
+#'
+#' @return List with \code{cv} and \code{corr}, each \code{[n_fleets]} and \code{NA} for
+#'   fleets without them.
+#'
+#' @keywords internal
+parse_idx_cv_corr <- function(idx_cv, idx_corr, like_type_vals, n_fleets, what) {
+
+  # not used
+  if(is.null(idx_cv) && is.null(idx_corr)) return(list(cv = rep(NA, n_fleets), corr = rep(NA, n_fleets)))
+
+  if(length(idx_cv) != n_fleets || length(idx_corr) != n_fleets) stop(what, "_CV and ", what, "_Corr must both be supplied, with one value per fleet (NA for fleets without one).")
+  if(any(is.na(idx_cv) != is.na(idx_corr))) stop(what, "_CV and ", what, "_Corr must be supplied for the same fleets.")
+
+  for(f in seq_len(n_fleets)) {
+    if(is.na(idx_cv[f])) next
+    if(like_type_vals[f] != 2) stop(what, "_CV is supplied for fleet ", f, ", whose index likelihood is not mvn.")
+    if(idx_cv[f] <= 0) stop(what, "_CV for fleet ", f, " must be greater than 0.")
+    if(idx_corr[f] < 0 || idx_corr[f] >= 1) stop(what, "_Corr for fleet ", f, " must be from 0 to less than 1.")
+  } # end f loop
+
+  return(list(cv = idx_cv, corr = idx_corr))
+
+} # end function
+
+#' Build an index covariance from standard errors and one correlation
+#'
+#' @param idx_se Index standard errors, arithmetic scale \code{[n_regions x n_years x n_seas]}.
+#' @param use_idx Use indicators, the same dimensions.
+#' @param idx_corr Correlation between any two observations.
+#' @param f Fleet number, for error messages.
+#' @param what Index name for error messages, \code{"FishIdx"} or \code{"SrvIdx"}.
+#'
+#' @return Covariance matrix with one row per fitted observation, in the order of
+#'   \code{use_idx}.
+#'
+#' @keywords internal
+build_corr_cov <- function(idx_se, use_idx, idx_corr, f, what) {
+
+  if(idx_corr < 0 || idx_corr >= 1) stop(what, "_Corr for fleet ", f, " must be from 0 to less than 1.")
+
+  # sd of each fitted observation
+  obs_sd <- idx_se[which(use_idx == 1)]
+  if(any(is.na(obs_sd)) || any(obs_sd <= 0)) stop("Obs", what, "_SE for fleet ", f, " must be greater than 0 for every fitted observation when ", what, "_Corr is supplied.")
+
+  # same correlation for every pair of observations
+  corr_mat <- array(idx_corr, dim = c(length(obs_sd), length(obs_sd)))
+  diag(corr_mat) <- 1
+
+  return(corr_mat * outer(obs_sd, obs_sd))
+
+} # end function
+
 #' Check the fixed covariance matrices of a multivariate normal index
 #'
 #' Helper function that checks each fleet's covariance matrix once at setup. Each matrix

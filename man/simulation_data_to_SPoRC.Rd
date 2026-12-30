@@ -28,7 +28,9 @@ A named list, with \code{y} years in every year dimension:
       \code{1:y} (\code{NULL} under \code{use_conv_fish_tagging = 0}).}
     \item{Catch, discards and indices}{\code{ObsCatch}, \code{ObsDiscard},
       \code{ObsFishIdx} and \code{ObsSrvIdx}, with their observation error
-      (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays.}
+      (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays. An index
+      with a coefficient of variation (\code{FishIdx_CV} or \code{SrvIdx_CV}) has a
+      \code{_SE} of that times the observed index, for years outside of its covariance.}
     \item{Compositions}{Fishery and survey age and length compositions
       (\code{ObsFishAgeComps}, \code{ObsSrvLenComps}, and so on), with their
       \code{ISS_*} and \code{Use*} arrays. Fishery compositions also have

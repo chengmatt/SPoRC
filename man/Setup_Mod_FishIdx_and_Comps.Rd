@@ -65,6 +65,7 @@ Setup_Mod_FishIdx_and_Comps(
   FishLenComps_discard_seas_Type = NULL,
   FishLenComps_discard_pop_seas_Type = NULL,
   FishIdx_Cov = NULL,
+  FishIdx_Corr = NULL,
   ObsFish_caal = NULL,
   UseFish_caal = NULL,
   ISS_Fish_caal = NULL,
@@ -381,6 +382,11 @@ compositions are fit by season or once a year, with the same options as
 element per fleet (\code{NULL} for other fleets) (default = \code{NULL}). Each matrix
 is square, with one row per fitted observation, ordered as they appear in that fleet's
 \code{UseFishIdx} (region varying fastest, then year, then season).}
+
+\item{FishIdx_Corr}{Correlation between any two index observations of each \code{"mvn"}
+fleet \code{[n_fish_fleets]}, from 0 to less than 1, and \code{NA} for fleets that use
+\code{FishIdx_Cov} (default = \code{NULL}). The covariance is built from this and
+\code{ObsFishIdx_SE}, on the arithmetic scale.}
 
 \item{ObsFish_caal}{Observed conditional age-at-length \code{[n_regions x n_years x
 n_seas x n_caal_lens x n_obs_ages x n_sexes x n_fish_fleets]} (default = \code{NULL},

@@ -273,6 +273,15 @@
 #'   \code{FishIdx_Cov} (default = \code{NULL}). Required for \code{"mvn"} fleets. The year
 #'   dimension may be shorter than \code{n_yrs}, in which case later years use the mean
 #'   scale and loading from \code{\link{cov_to_factor}}.
+#' @param FishIdx_CV Coefficient of variation of each \code{"mvn"} fleet's index
+#'   \code{[n_fish_fleets]}, \code{NA} for other fleets (default = \code{NULL}). If supplied,
+#'   the index sd is \code{FishIdx_CV} times the true index, so it follows the population.
+#'   Years in \code{FishIdx_Cov} keep their own sd, and \code{FishIdx_Cov} can be left out to
+#'   use the coefficient of variation in every year.
+#' @param FishIdx_Corr Correlation between any two index observations of each \code{"mvn"}
+#'   fleet \code{[n_fish_fleets]}, from 0 to less than 1 (default = \code{NULL}). Required
+#'   with \code{FishIdx_CV}, and used in every year in place of the correlations in
+#'   \code{FishIdx_Cov}.
 #' @param comp_fish_caal_like Conditional age-at-length likelihood for each fleet
 #'   \code{[n_fish_fleets]} (default = \code{999}). Options:
 #'   \itemize{
@@ -584,6 +593,8 @@ Setup_Sim_Fishing <- function(sim_list,
                               seas_agg_slot = NULL,
                               FishIdx_Cov = NULL,
                               UseFishIdx = NULL,
+                              FishIdx_CV = NULL,
+                              FishIdx_Corr = NULL,
 
                               # Conditional age-at-length. Off unless an ISS array is supplied; the
                               # thetas default to log(1) and are only read by the Dirichlet-multinomial
@@ -789,13 +800,23 @@ Setup_Sim_Fishing <- function(sim_list,
 
   # Multivariate normal index fleets draw from the supplied covariance rather than
   # the SE array, so the covariance is validated and factor-decomposed once here.
+  fish_idx_cv <- parse_idx_cv_corr(FishIdx_CV, FishIdx_Corr, FishIdx_LikeType, sim_list$n_fish_fleets, "FishIdx")
   fish_idx_mvn <- NULL
-  if(any(FishIdx_LikeType == 2)) {
+  if(any(FishIdx_LikeType == 2)) fish_idx_mvn <- vector("list", sim_list$n_fish_fleets)
+
+  # a fleet with a cv does not need a covariance
+  cov_like <- FishIdx_LikeType
+  for(f in seq_len(sim_list$n_fish_fleets)) {
+    has_cov <- length(FishIdx_Cov) >= f && !is.null(FishIdx_Cov[[f]])
+    if(!is.na(fish_idx_cv$cv[f]) && !has_cov) cov_like[f] <- 0
+  } # end f loop
+
+  if(any(cov_like == 2)) {
     if(is.null(UseFishIdx)) stop("UseFishIdx must be supplied when any FishIdx_LikeType is mvn, to position each observation in the covariance.")
     if(length(dim(UseFishIdx)) != 4 || any(dim(UseFishIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_fish_fleets)) || dim(UseFishIdx)[2] > sim_list$n_yrs) {
       stop("UseFishIdx must be an n_regions x (at most n_yrs) x n_seas x n_fish_fleets array.")
     }
-    fish_idx_mvn <- build_idx_factor(FishIdx_Cov, FishIdx_LikeType, UseFishIdx, sim_list$n_fish_fleets, "FishIdx_Cov")
+    fish_idx_mvn <- build_idx_factor(FishIdx_Cov, cov_like, UseFishIdx, sim_list$n_fish_fleets, "FishIdx_Cov")
   }
 
   # Validate fishery age composition parameters
@@ -1263,6 +1284,8 @@ Setup_Sim_Fishing <- function(sim_list,
   sim_list <- store_idx_sigma(sim_list, "FishIdx_pop", sigmaFishIdx_pop_form, ln_sigmaFishIdx_pop, sim_list$n_fish_fleets)
   if(!is.null(fish_idx_mvn)) {
     sim_list$fish_idx_mvn <- fish_idx_mvn # factor parameters for mvn index fleets
+    sim_list$FishIdx_CV <- fish_idx_cv$cv # sd relative to the true index, NA for fleets that use their covariance alone
+    sim_list$FishIdx_Corr <- fish_idx_cv$corr
     sim_list$fish_idx_u <- matrix(NA, sim_list$n_fish_fleets, sim_list$n_sims) # shared factor draw, filled per fleet and replicate
   }
 
@@ -1573,6 +1596,15 @@ Setup_Sim_Fishing <- function(sim_list,
 #'   \code{SrvIdx_Cov} (default = \code{NULL}). Required for \code{"mvn"} fleets. The year
 #'   dimension may be shorter than \code{n_yrs}, in which case later years use the mean
 #'   scale and loading.
+#' @param SrvIdx_CV Coefficient of variation of each \code{"mvn"} fleet's index
+#'   \code{[n_srv_fleets]}, \code{NA} for other fleets (default = \code{NULL}). If supplied,
+#'   the index sd is \code{SrvIdx_CV} times the true index, so it follows the population. Years
+#'   in \code{SrvIdx_Cov} keep their own sd, and \code{SrvIdx_Cov} can be left out to use the
+#'   coefficient of variation in every year.
+#' @param SrvIdx_Corr Correlation between any two index observations of each \code{"mvn"}
+#'   fleet \code{[n_srv_fleets]}, from 0 to less than 1 (default = \code{NULL}). Required with
+#'   \code{SrvIdx_CV}, and used in every year in place of the correlations in
+#'   \code{SrvIdx_Cov}.
 #' @param comp_srv_caal_like Conditional age-at-length likelihood for each fleet
 #'   \code{[n_srv_fleets]} (default = \code{999}). Options:
 #'   \itemize{
@@ -1753,6 +1785,8 @@ Setup_Sim_Survey <- function(sim_list,
                              seas_agg_slot = NULL,
                              SrvIdx_Cov = NULL,
                              UseSrvIdx = NULL,
+                             SrvIdx_CV = NULL,
+                             SrvIdx_Corr = NULL,
                              comp_srv_caal_like = rep(999, sim_list$n_srv_fleets),
                              ISS_Srv_caal = NULL,
                              ln_Srv_caal_theta = NULL,
@@ -1882,13 +1916,23 @@ Setup_Sim_Survey <- function(sim_list,
 
   # Multivariate normal index fleets draw from the supplied covariance rather than
   # the SE array, so the covariance is validated and factor-decomposed once here.
+  srv_idx_cv <- parse_idx_cv_corr(SrvIdx_CV, SrvIdx_Corr, SrvIdx_LikeType, sim_list$n_srv_fleets, "SrvIdx")
   srv_idx_mvn <- NULL
-  if(any(SrvIdx_LikeType == 2)) {
+  if(any(SrvIdx_LikeType == 2)) srv_idx_mvn <- vector("list", sim_list$n_srv_fleets)
+
+  # a fleet with a cv does not need a covariance
+  cov_like <- SrvIdx_LikeType
+  for(sf in seq_len(sim_list$n_srv_fleets)) {
+    has_cov <- length(SrvIdx_Cov) >= sf && !is.null(SrvIdx_Cov[[sf]])
+    if(!is.na(srv_idx_cv$cv[sf]) && !has_cov) cov_like[sf] <- 0
+  } # end sf loop
+
+  if(any(cov_like == 2)) {
     if(is.null(UseSrvIdx)) stop("UseSrvIdx must be supplied when any SrvIdx_LikeType is mvn, to position each observation in the covariance.")
     if(length(dim(UseSrvIdx)) != 4 || any(dim(UseSrvIdx)[c(1,3,4)] != c(sim_list$n_regions, sim_list$n_seas, sim_list$n_srv_fleets)) || dim(UseSrvIdx)[2] > sim_list$n_yrs) {
       stop("UseSrvIdx must be an n_regions x (at most n_yrs) x n_seas x n_srv_fleets array.")
     }
-    srv_idx_mvn <- build_idx_factor(SrvIdx_Cov, SrvIdx_LikeType, UseSrvIdx, sim_list$n_srv_fleets, "SrvIdx_Cov")
+    srv_idx_mvn <- build_idx_factor(SrvIdx_Cov, cov_like, UseSrvIdx, sim_list$n_srv_fleets, "SrvIdx_Cov")
   }
 
   # Validate survey age composition parameters
@@ -2124,6 +2168,8 @@ Setup_Sim_Survey <- function(sim_list,
   sim_list <- store_idx_sigma(sim_list, "SrvIdx_pop", sigmaSrvIdx_pop_form, ln_sigmaSrvIdx_pop, sim_list$n_srv_fleets)
   if(!is.null(srv_idx_mvn)) {
     sim_list$srv_idx_mvn <- srv_idx_mvn # factor parameters for mvn index fleets
+    sim_list$SrvIdx_CV <- srv_idx_cv$cv # sd relative to the true index, NA for fleets that use their covariance alone
+    sim_list$SrvIdx_Corr <- srv_idx_cv$corr
     sim_list$srv_idx_u <- matrix(NA, sim_list$n_srv_fleets, sim_list$n_sims) # shared factor draw, filled per fleet and replicate
   }
 

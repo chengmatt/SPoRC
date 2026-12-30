@@ -98,6 +98,10 @@ make_data_perfect <- function(sim_list, obs_sd = 1e-3, iss = 1e6) {
     } # end f loop
   } # end mvn_name loop
 
+  # an index with a cv is drawn from it instead
+  if(!is.null(sim_list$FishIdx_CV)) sim_list$FishIdx_CV[!is.na(sim_list$FishIdx_CV)] <- obs_sd
+  if(!is.null(sim_list$SrvIdx_CV)) sim_list$SrvIdx_CV[!is.na(sim_list$SrvIdx_CV)] <- obs_sd
+
   # a composition with no fish aged stays at zero, so only the ones with a sample change
   for(iss_name in iss_names) {
     if(is.null(sim_list[[iss_name]])) next
@@ -2068,7 +2072,9 @@ simulation_self_test <- function(
 #'       \code{1:y} (\code{NULL} under \code{use_conv_fish_tagging = 0}).}
 #'     \item{Catch, discards and indices}{\code{ObsCatch}, \code{ObsDiscard},
 #'       \code{ObsFishIdx} and \code{ObsSrvIdx}, with their observation error
-#'       (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays.}
+#'       (\code{ln_sigmaC}, \code{ln_sigmaD} or \code{_SE}) and \code{Use} arrays. An index
+#'       with a coefficient of variation (\code{FishIdx_CV} or \code{SrvIdx_CV}) has a
+#'       \code{_SE} of that times the observed index, for years outside of its covariance.}
 #'     \item{Compositions}{Fishery and survey age and length compositions
 #'       (\code{ObsFishAgeComps}, \code{ObsSrvLenComps}, and so on), with their
 #'       \code{ISS_*} and \code{Use*} arrays. Fishery compositions also have
@@ -2190,6 +2196,18 @@ simulation_data_to_SPoRC <- function(sim_env,
   UseFishIdx <- array(0, dim = dim(ObsFishIdx))
   UseFishIdx[!is.na(ObsFishIdx) & ObsFishIdx > 0] <- 1
 
+  # fleets with a cv, where the sd is the cv times the observed index outside of the covariance
+  for(f in seq_len(n_fish_fleets)) {
+    if(is.null(sim_env$FishIdx_CV) || is.na(sim_env$FishIdx_CV[f])) next
+    for(r in seq_len(n_regions)) {
+      for(yr in yrs) {
+        for(seas in seq_len(n_seas)) {
+          ObsFishIdx_SE[r,yr,seas,f] <- get_idx_cv_sd(sim_env$fish_idx_mvn[[f]], r, yr, seas, sim_env$FishIdx_CV[f], ObsFishIdx[r,yr,seas,f])
+        } # end seas loop
+      } # end yr loop
+    } # end r loop
+  } # end f loop
+
   # Population-specific fishery indices
   ObsFishIdx_pop <- array(sim_env$ObsFishIdx_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, fish_dim))
   UseFishIdx_pop <- array(0, dim = dim(ObsFishIdx_pop))
@@ -2261,6 +2279,18 @@ simulation_data_to_SPoRC <- function(sim_env,
   ObsSrvIdx_SE <- array(sim_env$ObsSrvIdx_SE[,yrs,,, drop = FALSE], dim = srv_dim)
   UseSrvIdx <- array(0, dim = dim(ObsSrvIdx))
   UseSrvIdx[!is.na(ObsSrvIdx) & ObsSrvIdx > 0] <- 1
+
+  # fleets with a cv, where the sd is the cv times the observed index outside of the covariance
+  for(sf in seq_len(n_srv_fleets)) {
+    if(is.null(sim_env$SrvIdx_CV) || is.na(sim_env$SrvIdx_CV[sf])) next
+    for(r in seq_len(n_regions)) {
+      for(yr in yrs) {
+        for(seas in seq_len(n_seas)) {
+          ObsSrvIdx_SE[r,yr,seas,sf] <- get_idx_cv_sd(sim_env$srv_idx_mvn[[sf]], r, yr, seas, sim_env$SrvIdx_CV[sf], ObsSrvIdx[r,yr,seas,sf])
+        } # end seas loop
+      } # end yr loop
+    } # end r loop
+  } # end sf loop
 
   # Population-specific survey indices
   ObsSrvIdx_pop <- array(sim_env$ObsSrvIdx_pop[,,yrs,,,sim, drop = FALSE], dim = c(n_pop, srv_dim))

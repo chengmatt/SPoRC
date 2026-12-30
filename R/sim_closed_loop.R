@@ -22,6 +22,9 @@
 #' covariance in the years it covers, and its mean standard deviation and correlation after
 #' that. To draw the projection years from the covariance as well, supply \code{SrvIdx_Cov}
 #' and \code{UseSrvIdx} (or \code{FishIdx_Cov} and \code{UseFishIdx}) extended over them.
+#' \code{SrvIdx_CV} and \code{SrvIdx_Corr} (or \code{FishIdx_CV} and \code{FishIdx_Corr}) can
+#' be supplied instead, where the projection years have a constant coefficient of variation,
+#' and all years the same correlation.
 #'
 #' @param closed_loop_yrs Number of projection years beyond the fitted years (required).
 #' @param n_sims Number of simulation replicates (required).
@@ -570,6 +573,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     FishIdx_LikeType = supplied_or("FishIdx_LikeType", if(is.null(data$FishIdx_LikeType)) rep(0, data$n_fish_fleets) else data$FishIdx_LikeType),
     FishIdx_Cov = supplied_or("FishIdx_Cov", data$FishIdx_Cov),
     UseFishIdx = supplied_or("UseFishIdx", data$UseFishIdx),
+    FishIdx_CV = supplied_or("FishIdx_CV", NULL),
+    FishIdx_Corr = supplied_or("FishIdx_Corr", NULL),
     init_F_val = rep$init_F,
     catch_units = data$catch_units,
     discard_units = data$discard_units,
@@ -789,6 +794,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     SrvIdx_LikeType = supplied_or("SrvIdx_LikeType", if(is.null(data$SrvIdx_LikeType)) rep(0, data$n_srv_fleets) else data$SrvIdx_LikeType),
     SrvIdx_Cov = supplied_or("SrvIdx_Cov", data$SrvIdx_Cov),
     UseSrvIdx = supplied_or("UseSrvIdx", data$UseSrvIdx),
+    SrvIdx_CV = supplied_or("SrvIdx_CV", NULL),
+    SrvIdx_Corr = supplied_or("SrvIdx_Corr", NULL),
     t_srv = data$t_srv,
 
     # Survey age composition specifications

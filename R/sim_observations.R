@@ -664,6 +664,28 @@ resolve_idx_factor <- function(mvn, r, y, seas) {
 
 } # end function
 
+#' Index sd for a multivariate normal fleet with a coefficient of variation
+#'
+#' @param mvn One fleet's element from \code{\link{build_idx_factor}}, or \code{NULL} for a
+#'   fleet without a covariance.
+#' @param r,y,seas Region, year and season indices.
+#' @param idx_cv Coefficient of variation.
+#' @param idx Index value the coefficient of variation is multiplied by.
+#'
+#' @return The covariance's sd for a cell it covers, and \code{idx_cv * idx} otherwise.
+#'
+#' @keywords internal
+get_idx_cv_sd <- function(mvn, r, y, seas, idx_cv, idx) {
+
+  if(!is.null(mvn)) {
+    idx_factor <- resolve_idx_factor(mvn, r, y, seas)
+    if(!is.na(idx_factor$row)) return(idx_factor$d)
+  }
+
+  return(idx_cv * idx)
+
+} # end function
+
 #' Draw each multivariate normal index fleet's errors over its covariance
 #'
 #' The cells a fleet's covariance covers are drawn together for each replicate, as
@@ -1559,8 +1581,16 @@ generate_fishery_catch_comp_idx <- function(y, sim, sim_env) {
           fish_idx_like <- if(exists("FishIdx_LikeType")) FishIdx_LikeType[f] else 0
           if(fish_idx_like == 2) {
             if(is.na(fish_idx_u[f,sim])) sim_env$fish_idx_u[f,sim] <- stats::rnorm(1) # the replicate's factor draw
-            fish_idx_factor <- resolve_idx_factor(fish_idx_mvn[[f]], r, y, seas)
-            if(!is.na(fish_idx_factor$row) && !is.null(fish_idx_mvn_eps[[f]])) {
+            fish_idx_cv <- if(exists("FishIdx_CV")) FishIdx_CV[f] else NA
+            fish_idx_factor <- if(is.na(fish_idx_cv)) resolve_idx_factor(fish_idx_mvn[[f]], r, y, seas)
+            if(!is.na(fish_idx_cv)) { # sd from the cv, and the same correlation among all years
+              sim_env$ObsFishIdx[r,y,seas,f,sim] <- draw_index_obs(true = TrueFishIdx[r,y,seas,f,sim],
+                                                                   se = NA,
+                                                                   like_type = 2,
+                                                                   d = get_idx_cv_sd(fish_idx_mvn[[f]], r, y, seas, fish_idx_cv, TrueFishIdx[r,y,seas,f,sim]),
+                                                                   lambda = sqrt(FishIdx_Corr[f]),
+                                                                   u = fish_idx_u[f,sim]) # shared among years
+            } else if(!is.na(fish_idx_factor$row) && !is.null(fish_idx_mvn_eps[[f]])) {
               sim_env$ObsFishIdx[r,y,seas,f,sim] <- TrueFishIdx[r,y,seas,f,sim] + fish_idx_mvn_eps[[f]][fish_idx_factor$row,sim] # inside the covariance
             } else {
               sim_env$ObsFishIdx[r,y,seas,f,sim] <- draw_index_obs(true = TrueFishIdx[r,y,seas,f,sim],
@@ -2478,8 +2508,16 @@ generate_survey_comp_idx <- function(y, sim, sim_env) {
           srv_idx_like <- if(exists("SrvIdx_LikeType")) SrvIdx_LikeType[sf] else 0
           if(srv_idx_like == 2) {
             if(is.na(srv_idx_u[sf,sim])) sim_env$srv_idx_u[sf,sim] <- stats::rnorm(1) # the replicate's factor draw
-            srv_idx_factor <- resolve_idx_factor(srv_idx_mvn[[sf]], r, y, seas)
-            if(!is.na(srv_idx_factor$row) && !is.null(srv_idx_mvn_eps[[sf]])) {
+            srv_idx_cv <- if(exists("SrvIdx_CV")) SrvIdx_CV[sf] else NA
+            srv_idx_factor <- if(is.na(srv_idx_cv)) resolve_idx_factor(srv_idx_mvn[[sf]], r, y, seas)
+            if(!is.na(srv_idx_cv)) { # sd from the cv, and the same correlation among all years
+              sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- draw_index_obs(true = TrueSrvIdx[r,y,seas,sf,sim],
+                                                                   se = NA,
+                                                                   like_type = 2,
+                                                                   d = get_idx_cv_sd(srv_idx_mvn[[sf]], r, y, seas, srv_idx_cv, TrueSrvIdx[r,y,seas,sf,sim]),
+                                                                   lambda = sqrt(SrvIdx_Corr[sf]),
+                                                                   u = srv_idx_u[sf,sim]) # shared among years
+            } else if(!is.na(srv_idx_factor$row) && !is.null(srv_idx_mvn_eps[[sf]])) {
               sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- TrueSrvIdx[r,y,seas,sf,sim] + srv_idx_mvn_eps[[sf]][srv_idx_factor$row,sim] # inside the covariance
             } else {
               sim_env$ObsSrvIdx[r,y,seas,sf,sim] <- draw_index_obs(true = TrueSrvIdx[r,y,seas,sf,sim],

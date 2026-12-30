@@ -55,6 +55,8 @@ Setup_Sim_Survey(
   seas_agg_slot = NULL,
   SrvIdx_Cov = NULL,
   UseSrvIdx = NULL,
+  SrvIdx_CV = NULL,
+  SrvIdx_Corr = NULL,
   comp_srv_caal_like = rep(999, sim_list$n_srv_fleets),
   ISS_Srv_caal = NULL,
   ln_Srv_caal_theta = NULL,
@@ -320,6 +322,17 @@ n_seas x n_srv_fleets]}, used to place each simulated observation in
 \code{SrvIdx_Cov} (default = \code{NULL}). Required for \code{"mvn"} fleets. The year
 dimension may be shorter than \code{n_yrs}, in which case later years use the mean
 scale and loading.}
+
+\item{SrvIdx_CV}{Coefficient of variation of each \code{"mvn"} fleet's index
+\code{[n_srv_fleets]}, \code{NA} for other fleets (default = \code{NULL}). If supplied,
+the index sd is \code{SrvIdx_CV} times the true index, so it follows the population. Years
+in \code{SrvIdx_Cov} keep their own sd, and \code{SrvIdx_Cov} can be left out to use the
+coefficient of variation in every year.}
+
+\item{SrvIdx_Corr}{Correlation between any two index observations of each \code{"mvn"}
+fleet \code{[n_srv_fleets]}, from 0 to less than 1 (default = \code{NULL}). Required with
+\code{SrvIdx_CV}, and used in every year in place of the correlations in
+\code{SrvIdx_Cov}.}
 
 \item{comp_srv_caal_like}{Conditional age-at-length likelihood for each fleet
 \code{[n_srv_fleets]} (default = \code{999}). Options:

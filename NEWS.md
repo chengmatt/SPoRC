@@ -24,6 +24,7 @@
 * Recoded tagging to allow fleet-specific reporting rates and missing attributes in tagged fish. `conv_tag_t_tagging`, `ln_init_conv_tag_mort`, and `ln_conv_tag_shed` are now per-release-event vectors rather than global scalars; scalars remain supported and are recycled. `init_conv_tag_mort_spec`/`conv_tag_shed_spec` accept `"fix"`, `"est_shared"`, or `"est_all"`.
 * Added internal OSA residuals for catch, indices, compositions, and tagging data. Catch, discards and indices use `"oneStepGaussianOffMode"` by default. 
 * Added support for at-age data sources (e.g., ICES-style stock assessments).
+* Added `SrvIdx_CV` and `SrvIdx_Corr` to `Setup_Sim_Survey()`, and `FishIdx_CV` and `FishIdx_Corr` to `Setup_Sim_Fishing()`, so a multivariate normal index can be simulated with an sd that scales with the true index and one correlation among years. `condition_closed_loop_simulations()` takes all four. `Setup_Mod_SrvIdx_and_Comps()` also takes `SrvIdx_Corr`, and `Setup_Mod_FishIdx_and_Comps()` takes `FishIdx_Corr`, which build the covariance from the index standard errors.
 * A fishery index is formed from the mean numbers available over the season, the numbers the catch is taken from, and `t_fish` is removed; fishery size-age keys and weights are read at mid season. A fishery index reported once a year (`"aggSeas"`) weighs the seasons by their fishing mortality, and a solved catchability uses the same year total as the likelihood.
 
 ### Recruitment and fishing mortality
@@ -133,6 +134,7 @@
 - Fixed `rec_region_prop_spec = "no_dispersal"` with one population stopping with "Comparison is generally unsafe for AD types" in the recruitment penalties.
 - Fixed `get_closed_loop_reference_points(use_true_values = TRUE)` stopping on an operating model built without a fit. `Setup_sim_env()` now defaults `sgl_seas_spawning_movement` to complete natal homing, as `Setup_Mod_Rec()` does.
 - Fixed `condition_closed_loop_simulations()` drawing every index as lognormal whatever the fit's likelihood, which read the standard errors of normal and multivariate normal indices as log scale. It now uses the fit's `SrvIdx_LikeType`, `SrvIdx_Cov` and `UseSrvIdx` (and the fishery versions), which can also be supplied extended over the projection years.
+- Fixed `run_annual_cycle()` stopping with `could not find function "get_sim_rec_seas_prop"` when the closed loop is run from a script. `Setup_sim_env()` now adds the missing recruitment functions to the simulation environment.
 - `get_key_quants()` no longer requires `t_spawn` in `reference_points_opt`. Left out, it reads `data$t_spawn`, as `Get_Reference_Points()` and the projection do.
 - Fixed `get_logistN_Sigma()` with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.
 - Fixed `rec_seas_prop_spec = "est_shared_pop"` sharing one parameter across every season, rather than one per season shared across populations.

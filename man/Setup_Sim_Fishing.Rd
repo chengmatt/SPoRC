@@ -96,6 +96,8 @@ Setup_Sim_Fishing(
   seas_agg_slot = NULL,
   FishIdx_Cov = NULL,
   UseFishIdx = NULL,
+  FishIdx_CV = NULL,
+  FishIdx_Corr = NULL,
   comp_fish_caal_like = rep(999, sim_list$n_fish_fleets),
   ISS_Fish_caal = NULL,
   ln_Fish_caal_theta = NULL,
@@ -552,6 +554,17 @@ n_seas x n_fish_fleets]}, used to place each simulated observation in
 \code{FishIdx_Cov} (default = \code{NULL}). Required for \code{"mvn"} fleets. The year
 dimension may be shorter than \code{n_yrs}, in which case later years use the mean
 scale and loading from \code{\link{cov_to_factor}}.}
+
+\item{FishIdx_CV}{Coefficient of variation of each \code{"mvn"} fleet's index
+\code{[n_fish_fleets]}, \code{NA} for other fleets (default = \code{NULL}). If supplied,
+the index sd is \code{FishIdx_CV} times the true index, so it follows the population.
+Years in \code{FishIdx_Cov} keep their own sd, and \code{FishIdx_Cov} can be left out to
+use the coefficient of variation in every year.}
+
+\item{FishIdx_Corr}{Correlation between any two index observations of each \code{"mvn"}
+fleet \code{[n_fish_fleets]}, from 0 to less than 1 (default = \code{NULL}). Required
+with \code{FishIdx_CV}, and used in every year in place of the correlations in
+\code{FishIdx_Cov}.}
 
 \item{comp_fish_caal_like}{Conditional age-at-length likelihood for each fleet
 \code{[n_fish_fleets]} (default = \code{999}). Options:

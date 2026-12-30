@@ -189,7 +189,7 @@ Penalties for fishery, retention, and survey selectivity are specified with `fis
 | `smooth_dome` | Decreases across bins only (a flat or increasing curve is not penalized) |
 | `smooth_mean_center` | Mean of log selectivity in each year, toward zero |
 
-Each weight can either be a scalar applied to all years, or a vector with one value per model year, which allows a penalty to only be applied in years where selectivity is allowed to change (years with a weight of zero are skipped). Three other settings can also be specified alongside these terms. Here, `bin_range` is a vector of length two giving the first and last bin the penalties are applied over (all bins by default), while `yr_diff_ref` is a reference value that the first penalized year of `smooth_yr_diff` is penalized against, which anchors an otherwise free series before the data begin. Lastly, `normalize` (`TRUE` by default) divides a penalty by the number of terms in its sum, such that it becomes a mean squared difference rather than a total, where the two bin-wise terms are divided by the number of bins in `bin_range` and the two year-wise terms are divided by the number of model years.
+Each weight can either be a scalar applied to all years, or a vector with one value per model year, which allows a penalty to only be applied in years where selectivity is allowed to change (years with a weight of zero are skipped). Two other settings can also be specified alongside these terms. Here, `bin_range` is a vector of length two giving the first and last bin the penalties are applied over (all bins by default), while `normalize` (`TRUE` by default) divides a penalty by the number of terms in its sum, such that it becomes a mean squared difference rather than a total, where the two bin-wise terms are divided by the number of bins in `bin_range` and the two year-wise terms are divided by the number of model years.
 
 Thus, when `normalize = TRUE`, a weight has the same meaning regardless of the number of bins or years, whereas with `normalize = FALSE`, a longer series is penalized proportionally more for the same weight. `normalize` can be specified as a single value for all terms, or as a list naming terms individually. Note that `smooth_dome` and `smooth_mean_center` are never normalized, since the first only sums across bins that decrease and the second is already a mean.
 
@@ -349,36 +349,6 @@ input_list <- Setup_Mod_Rec(
   )
 )
 ```
-
-## Stock-Recruit Residual
-
-When `rec_model = "mean_rec"`, a stock-recruitment curve can also be fitted as a penalty, rather than used to generate recruitment. This penalty is a normal density placed on the log residual $\log R_y - \log \hat{R}_y$ (a prior in the same sense as those above), and is specified as such:
-
-1) `sr_penalty` defines the stock-recruitment curve,
-2) `sr_pen_sigma` defines the standard deviation of the log residual,
-3) `sr_pen_yrs` defines the years the penalty is summed over, and
-4) `sr_R0_spec` defines where the scale of the curve comes from.
-
-Note that steepness of the curve is still a regular parameter, such that `Use_h_prior` and `h_prior` (described above) can be applied in the same way as for a curve that generates recruitment.
-
-```{r}
-input_list <- Setup_Mod_Rec(
-  input_list   = input_list,
-  rec_model    = "mean_rec",       # the curve is fitted, not used to generate recruitment
-  sr_penalty   = "bh",             # "none" (default), "bh", or "ricker"
-  sr_pen_sigma = 0.5,              # standard deviation of the log residual
-  sr_pen_yrs   = 1980:2015,        # years summed over; defaults to all with a lagged SSB
-  sr_R0_spec   = "shared"          # "shared", "est", or "rinit"
-)
-```
-
-Here, `sr_R0_spec` can be specified as:
-
-1) `"shared"`, which uses `ln_global_R0` (the mean recruitment level under `rec_model = "mean_rec"`),
-2) `"est"`, which estimates a separate `ln_sr_R0` for the curve, and
-3) `"rinit"`, which uses `ln_rinit`, such that one parameter sets both the unfished age structure and the curve (requires `use_rinit = 1`).
-
-The estimated scale of the curve is reported as `sr_R0`, and the predicted recruitment from the curve as `SR_pred`.
 
 ## Stray Rates
 

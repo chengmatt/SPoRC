@@ -300,7 +300,6 @@ test_that("Setup_Mod_Rec validates RecDevs_model and its combinations", {
 
   expect_error(mk(RecDevs_model = "randomwalk"), "RecDevs_model incorrectly specified")
   expect_error(mk(RecDevs_model = "rw", do_rec_bias_ramp = 1, bias_year = c(2, 4, 6, 8)), "bias ramp")
-  expect_error(mk(RecDevs_model = "rw", RecDevs_pen_center = "own_mean"), "own_mean")
 
   expect_warning(
     suppressMessages(sweep_input(

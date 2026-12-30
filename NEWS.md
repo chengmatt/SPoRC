@@ -29,7 +29,6 @@
 ### Recruitment and fishing mortality
 
 * Added age-0 (`rec_lag = 0`) Beverton-Holt recruitment, driven by the same year's SSB.
-* Added `sr_penalty` (`"none"`, `"bh"`, `"ricker"`) to fit a stock-recruit relationship as a penalty rather than as the recruitment process itself. `sr_R0_spec` controls the scale of the stock-recruit curve. MSY reference points remain unavailable under mean recruitment.
 * Added `Fdev_model` (`"iid"`, `"rw"`, `"ar1"`) to `Setup_Mod_Catch_and_F`, with `Fdev_rho`/`Fdev_rho_spec` for the AR1 case.
 * Fishing mortality deviations now distinguish missing catch observations from true recorded zeros: `NA` in `ObsCatch` with `UseCatch == 0` estimates F as an active year, whereas an observed zero forces `Fmort` to zero.
 * Added the ability to parameterize fishing mortality as free annual log-F via `ln_F_mean_spec = "fix"`.
@@ -133,6 +132,7 @@
 - Fixed `fit_model(model = )` stopping on a model that is not SPoRC's, where there is a data list w/o `n_regions`. 
 - Fixed `rec_region_prop_spec = "no_dispersal"` with one population stopping with "Comparison is generally unsafe for AD types" in the recruitment penalties.
 - Fixed `get_closed_loop_reference_points(use_true_values = TRUE)` stopping on an operating model built without a fit. `Setup_sim_env()` now defaults `sgl_seas_spawning_movement` to complete natal homing, as `Setup_Mod_Rec()` does.
+- Fixed `condition_closed_loop_simulations()` drawing every index as lognormal whatever the fit's likelihood, which read the standard errors of normal and multivariate normal indices as log scale. It now uses the fit's `SrvIdx_LikeType`, `SrvIdx_Cov` and `UseSrvIdx` (and the fishery versions), which can also be supplied extended over the projection years.
 - `get_key_quants()` no longer requires `t_spawn` in `reference_points_opt`. Left out, it reads `data$t_spawn`, as `Get_Reference_Points()` and the projection do.
 - Fixed `get_logistN_Sigma()` with one bin returning an empty matrix, or an identity sized by the variance, instead of the variance.
 - Fixed `rec_seas_prop_spec = "est_shared_pop"` sharing one parameter across every season, rather than one per season shared across populations.

@@ -49,20 +49,17 @@ sr_R0 <- a_sr / (exp(mle$R_logbeta) * phi0)
 
 input_list <- Setup_Mod_Rec(
   input_list = input_list,
-  rec_model = "mean_rec", rec_lag = 1, SR_ref_yr = n_yrs,
-  sr_penalty = "ricker", sr_pen_sigma = dat$sr_pen_sigma,
-  sr_pen_yrs = dat$sr_pen_yrs, sr_R0_spec = "est",
-  steepness_h = array(inv_steepness(h_sr), dim = c(1, 1)), h_spec = "est_shared_pop_r",
-  ln_sr_R0 = array(log(sr_R0), dim = 1),
+  rec_model = "ricker_rec", rec_lag = 1, SR_ref_yr = n_yrs,
+  steepness_h = array(inv_steepness(h_sr), dim = c(1, 1)), h_spec = "fix",
   # the ramp is turned on with every break past the last year, which centers the
   # penalty on zero; do_rec_bias_ramp = 0 would center it on -sigma^2/2
   sigmaR_switch = 1, sigmaR_spec = "fix",
-  ln_sigmaR = array(log(dat$sigmaR), dim = c(2, 1, 1)),
-  RecDevs_pen_center = "fixed", dont_est_recdev_last = 0,
+  ln_sigmaR = array(log(c(dat$sigmaR, dat$sr_pen_sigma)), dim = c(2, 1, 1)), # initial ages, recruitment about the curve
+  dont_est_recdev_last = 0,
   init_age_strc = 4, equil_init_age_strc = 2,
   InitDevs_spec = NULL, InitDevs_sex_spec = "est_all", InitDevs_pen_center = "own_mean",
   Use_init_sex_pen = 1, init_sex_pen_sigma = dat$sigmaR,
-  ln_global_R0 = mle$mean_log_rec, t_spawn = dat$t_spawn, use_rinit = 0
+  ln_global_R0 = log(sr_R0), t_spawn = dat$t_spawn, use_rinit = 0
 )
 
 input_list <- Setup_Mod_Biologicals(
@@ -202,7 +199,6 @@ mapping <- input_list$map
 # Stage 1: start at the assessment's estimate --------------------------------
 parameters$ln_F_mean[1,1,1] <- mle$log_avg_fmort
 parameters$ln_F_devs[1,,1,1] <- mle$fmort_dev
-parameters$ln_RecDevs[1,1,] <- mle$rec_dev
 # free numbers at age absorb the assessment's shared mean_log_init
 parameters$ln_InitDevs[1,1,,1] <- mle$mean_log_init + mle$init_dev_f
 parameters$ln_InitDevs[1,1,,2] <- mle$mean_log_init + mle$init_dev_m
@@ -231,6 +227,15 @@ for(sf in 1:n_srv) {
   parameters$srv_fixed_sel_pars[1,2,1,2,sf] <- mle$sel_slope_srv_m
 } # end sf loop
 
+# the deviations are residuals about the curve, and each year's curve reads the previous year's
+# spawning biomass, so they are solved forward until recruitment is the assessment's
+ln_rec <- mle$mean_log_rec + mle$rec_dev
+pass1 <- fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE)
+par <- pass1$par
+i_rec <- which(names(par) == "ln_RecDevs")
+for(it in 1:n_yrs) par[i_rec] <- par[i_rec] + ln_rec - log(as.vector(pass1$report(par)$Rec[1,1,1:n_yrs]))
+parameters$ln_RecDevs[1,1,] <- par[i_rec]
+
 seed <- fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE)
 rep1 <- seed$rep
 
@@ -250,22 +255,21 @@ cat(sprintf("%-24s max %.3g %%\n", "predicted catch", max(abs(pd(as.vector(rep1$
 # normalizing constants, so each Gaussian block is compared net of exactly those constants
 lc <- function(sigma, n) n * (log(sigma) + 0.5 * log(2 * pi))
 lik <- data.frame(
-  component = c("survey index", "catch", "fishery ages", "survey ages", "rec devs",
-                "init devs", "init sex tie", "SR (Ricker) penalty", "selex devs", "q prior", "M prior"),
+  component = c("survey index", "catch", "fishery ages", "survey ages",
+                "init devs", "init sex tie", "Ricker residuals, 1978 to 2018", "selex devs", "q prior", "M prior"),
   SPoRC_net = c(
     sum(rep1$SrvIdx_nLL) - sum(lc(dat$ObsSrvIdx_SE[1, i_srv, 1, 1], 1)),
     sum(rep1$Catch_nLL) - lc(dat$sigmaC, n_yrs),
     sum(rep1$FishAgeComps_nLL),
     sum(rep1$SrvAgeComps_nLL),
-    sum(rep1$Rec_nLL) - lc(dat$sigmaR, n_yrs),
     sum(rep1$Init_Rec_nLL) - lc(dat$sigmaR, n_sexes * (n_ages - 1)),
     sum(rep1$Init_Sex_nLL) - lc(dat$sigmaR, n_ages - 1),
-    sum(rep1$SR_pen_nLL) - lc(dat$sr_pen_sigma, sum(data$sr_pen_yrs)),
+    sum(rep1$Rec_nLL[1,1,yrs %in% dat$sr_pen_yrs]) - lc(dat$sr_pen_sigma, length(dat$sr_pen_yrs)),
     rep1$sel_nLL - lc(dat$a50_sigma, n_sexes * n_yrs) - lc(dat$slp_sigma, n_sexes * n_yrs),
     rep1$srv_q_nLL - lc(dat$q_prior$sd, 1),
     rep1$M_nLL - lc(dat$m_prior$sd, 1)),
   assessment = with(dat$fm$Like_Comp,
-                    c(srv, catch * 300, fsh_age, srv_age, rec, init, init_like, sr,
+                    c(srv, catch * 300, fsh_age, srv_age, init, init_like, sr,
                       sel_a50 + sel_slope, q_prior, m_prior))
 )
 lik$difference <- lik$SPoRC_net - lik$assessment

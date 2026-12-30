@@ -84,7 +84,6 @@ build_wc_sablefish_input <- function(dat) {
     do_rec_bias_ramp = 1,
     bias_year = dat$bias_year,
     max_bias_ramp_fct = dat$max_bias_adj,
-    RecDevs_pen_center = "fixed",
     dont_est_recdev_last = 0,
     init_age_strc = 2,
     equil_init_age_strc = 0,

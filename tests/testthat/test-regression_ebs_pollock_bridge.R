@@ -34,8 +34,9 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
 
   inv_steepness <- function(s) qlogis((s - 0.2) / 0.8)
 
-  # Recruitment is Ricker with a one year lag, steepness estimated under a beta
-  # prior, free initial numbers at age, and three separate penalty variances.
+  # Recruitment is Ricker with a one year lag, steepness fixed at the assessment's
+  # estimate, free initial numbers at age, and separate variances for the
+  # initial ages and the recruitment deviations.
   input_list <- Setup_Mod_Rec(
     input_list = input_list,
     rec_model = "ricker_rec",
@@ -47,19 +48,13 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     ln_sigmaR = array(c(log(1 / sqrt(0.2)), log(1)), dim = c(2, 1, 1)),
     init_age_strc = 4,
     equil_init_age_strc = 2,
-    RecDevs_pen_center = "fixed",
     InitDevs_pen_center = "own_mean",
     ln_global_R0 = dat$mle$ln_global_R0,
     t_spawn = (4 - 1) / 12,
     use_rinit = 0,
     dont_est_recdev_last = 0,
     steepness_h = array(inv_steepness(dat$mle$steepness), dim = c(1, 1)),
-    h_spec = "est_shared_pop_r",
-    Use_h_prior = 1,
-    h_prior = data.frame(pop = 1, region = 1, mu = 0.5, sd = 0.09, lb = 0, ub = 1),
-    Use_rec_level_pen = 1,
-    rec_level_pen_sigma = 1 / sqrt(2),
-    rec_level_pen_center = "own_mean"
+    h_spec = "fix"
   )
 
   # Biologicals, with age specific fixed M, separate weight at age for spawning
@@ -225,8 +220,9 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     bin_range = list(smooth_bin_diff = c(6, 12))
   )
 
+  # the bottom trawl walk starts in 1983, the first year with a previous estimated year
   bts_rw <- rep(0, n_yrs)
-  bts_rw[match(1982:2024, yrs)] <- 2
+  bts_rw[match(1983:2024, yrs)] <- 2
   yrs_ch_a <- dat$yrs_sel_ch_ats
   ats_curve <- rep(0, n_yrs)
   ats_curve[match(yrs_ch_a, yrs)] <- 1
@@ -239,7 +235,6 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
     list(
       smooth_yr_diff = bts_rw,
       normalize = FALSE,
-      yr_diff_ref = 0,
       bin_range = list(smooth_yr_diff = c(3, 14))
     ),
     list(
@@ -397,14 +392,13 @@ test_that("EBS pollock reproduces the 2024 ADMB assessment's population at its o
   expect_equal(as.vector(rep1$SSB[1, 1, 1:n_yrs]), as.vector(dat$admb$SSB),
                tolerance = 1e-9, ignore_attr = TRUE)
 
-  # The gradient does not vanish at the assessment's optimum, because the assessment forms its
-  # fishery CPUE from start-of-year numbers and SPoRC from the year's mean numbers. Stored, so any
-  # other specification difference still shows up here before it shows up in SSB.
-  expect_equal(max(abs(obj$gr(free))), 4.704515, tolerance = 1e-5)
+  # The gradient does not vanish at the assessment's optimum. The assessment also penalizes the
+  # level of recruitment and the 1982 trawl selectivity, and forms its CPUE from start of year numbers.
+  expect_equal(max(abs(obj$gr(free))), 29.30323, tolerance = 1e-5)
 
-  # Stored because the assessment and SPoRC drop different normalizing constants and form the
-  # CPUE differently, so the totals do not match outright.
-  expect_equal(obj$fn(free), 1547.673, tolerance = 1e-5)
+  # Stored because the penalties, the normalizing constants and the CPUE are not the same as in the
+  # assessment, so the totals do not match outright.
+  expect_equal(obj$fn(free), 1482.742, tolerance = 1e-5)
 
   expect_jnLL_decomposes(obj)
 })

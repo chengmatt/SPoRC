@@ -2000,8 +2000,6 @@ dsem_series <- function(input_list,
 #' @param rec_linked Whether any series is linked to \code{ln_RecDevs}.
 #' @param RecDevs_model Form of the recruitment deviations, \code{1} for iid (a declared
 #'   dsem stores \code{1}).
-#' @param RecDevs_pen_center \code{1} when the penalty is centered on the deviations' own
-#'   mean, which leaves nothing to correct.
 #' @param bias_correct_pe \code{0} for no correction.
 #'
 #' @return \code{TRUE} when the gate is open.
@@ -2023,11 +2021,9 @@ dsem_rec_margvar_on <- function(rec_linked,
 #' @keywords internal
 dsem_rec_correction_on <- function(rec_linked,
                                    RecDevs_model,
-                                   RecDevs_pen_center,
                                    bias_correct_pe) {
 
   return(dsem_rec_margvar_on(rec_linked, RecDevs_model) &&
-           !isTRUE(RecDevs_pen_center == 1) &&
            !isTRUE(bias_correct_pe == 0))
 
 } # end function

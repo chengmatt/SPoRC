@@ -107,7 +107,7 @@ test_that("West Coast sablefish bridges to the 2025 Stock Synthesis assessment a
 
   # terms the assessment does not have should not be contributing
   for(quant_name in c("Fmort_nLL", "sel_nLL", "srv_q_nLL", "fish_q_nLL", "h_nLL", "R0_nLL",
-              "SR_pen_nLL", "Init_Rec_nLL", "FishIdx_nLL")) {
+              "Init_Rec_nLL", "FishIdx_nLL")) {
     expect_equal(sum(r[[quant_name]]), 0, tolerance = 1e-10)
   } # end quant_name loop
 })

@@ -37,9 +37,6 @@
 #'   \code{normalize}, plus \code{"smooth_dome"} and \code{"smooth_mean_center"}). For
 #'   example, a shape penalty can be kept to the older ages without constraining the
 #'   ascending limb.
-#' @param yr_diff_ref Reference log selectivity for each bin (recycled to \code{n_bins})
-#'   that the first year penalized by \code{wt_yr_diff} is pulled toward
-#'   (default = \code{NULL}, where the first year is not penalized).
 #'
 #' @return Log likelihood of the penalty terms (positive scale, negated by the caller).
 #'
@@ -54,8 +51,7 @@ Get_Selex_Smoothness_Penalty <- function(
   wt_dome = 0,
   wt_mean_center = 0,
   normalize = TRUE,
-  bin_range = NULL,
-  yr_diff_ref = NULL
+  bin_range = NULL
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -133,18 +129,12 @@ Get_Selex_Smoothness_Penalty <- function(
   last_bin = bins[2]
   yr_norm = if(get_norm("smooth_yr_diff")) n_yrs else 1
 
-  # a walk has no previous value in its first year, so that year is usually unpenalized. a reference
-  # value instead pulls the first penalized year toward it on the log scale
-  yr_ref_first = if(is.null(yr_diff_ref)) 0 else which(wt_yr_diff != 0)[1]
-  yr_ref = if(is.null(yr_diff_ref)) NULL else rep(yr_diff_ref, length.out = n_bins)
   if(any(wt_yr_diff != 0) && n_yrs >= 2) {
     for(s in 1:n_sexes) {
       for(b in first_bin:last_bin) {
-        for(y in 1:n_yrs) {
+        for(y in 2:n_yrs) {
           if(wt_yr_diff[y] == 0) next
-          if(y == 1 && y != yr_ref_first) next
-          prev_sel = if(y == yr_ref_first) yr_ref[b] else log(sel_vals[1,y - 1,b,s,1])
-          yr_diff_penalty = log(sel_vals[1,y,b,s,1]) - prev_sel
+          yr_diff_penalty = log(sel_vals[1,y,b,s,1]) - log(sel_vals[1,y - 1,b,s,1])
           loglik = loglik - wt_yr_diff[y] / yr_norm * yr_diff_penalty^2
         } # end y loop
       } # end b loop
@@ -936,37 +926,6 @@ dev_share_weights <- function(map, dims) {
 
 } # end function
 
-#' Penalty weights for recruitment that shares a deviation within a year
-#'
-#' Populations and regions with the same recruitment deviation in a year have one residual
-#' between them, so each takes one over the number that share it. Those without an estimated
-#' deviation take one.
-#'
-#' @param rec_dev_id Map levels of the recruitment deviations
-#'   \code{[n_pop x n_regions x n_dev_years]}, \code{NA} where a deviation is fixed, or
-#'   \code{NULL} when none are shared.
-#' @param recruits Whether each population recruits to each region \code{[n_pop x n_regions]}.
-#' @param n_yrs Number of years. Years after the last deviation share as the last one does.
-#'
-#' @return Weights \code{[n_pop x n_regions x n_yrs]}.
-#' @keywords internal
-rec_dev_year_weights <- function(rec_dev_id, recruits, n_yrs) {
-
-  wt <- array(1, dim = c(dim(recruits), n_yrs))
-  if(is.null(rec_dev_id)) return(wt)
-
-  for(y in seq_len(n_yrs)) {
-    id_yr <- array(rec_dev_id[,,min(y, dim(rec_dev_id)[3])], dim = dim(recruits))
-    for(id in unique(id_yr[recruits & !is.na(id_yr)])) {
-      sharing <- recruits & id_yr %in% id # populations and regions with this deviation
-      wt[,,y][sharing] <- 1 / sum(sharing)
-    } # end id loop
-  } # end y loop
-
-  return(wt)
-
-} # end function
-
 #' Weighted mean of a deviation series
 #'
 #' Used as the center of a penalty when the level of the series is left to the rest of the
@@ -1172,7 +1131,7 @@ get_init_devs_penalty <- function(
 #' deviations are iid with an early and a late sigma (before and after
 #' \code{sigmaR_switch}), with an added log sigma term when the bias ramp is used, which
 #' makes sigma estimable. Under \code{RecDevs_model} of \code{2} or \code{3}, each year is
-#' centered on the previous year, so the bias ramp and own-mean centering are not used.
+#' centered on the previous year, so the bias ramp is not used.
 #' Called from \code{\link{get_recruitment_penalty}}.
 #'
 #' @param n_pop,n_regions Model dimensions.
@@ -1202,8 +1161,6 @@ get_init_devs_penalty <- function(
 #' @param RecDevs_rw_init_sigma Standard deviation of the first year of a random walk
 #'   (default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
 #'   its own sigma. Only used when \code{RecDevs_model = 2}.
-#' @param RecDevs_pen_center Center of the iid penalty (default = \code{0}). \code{0}
-#'   centers on the bias-corrected mean and \code{1} on the deviations' own weighted mean.
 #'
 #' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero where nothing
 #'   is penalized.
@@ -1226,8 +1183,7 @@ get_rec_devs_penalty <- function(
   map_ln_RecDevs = NULL,
   RecDevs_model = 1,
   RecDevs_rho = NULL,
-  RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = 0
+  RecDevs_rw_init_sigma = 5
 ) {
 
   "c" <- RTMB::ADoverload("c")
@@ -1267,12 +1223,7 @@ get_rec_devs_penalty <- function(
           ln_sigma <- ln_sigmaR[regime,p,r] # this regime's log sigma
           sigmaR2 <- if(regime == 1) sigmaR2_early[p,r] else sigmaR2_late[p,r] # and its squared sigma
 
-          # the center is the deviations' own mean over these years, or the bias-corrected mean
-          if(RecDevs_pen_center == 1) {
-            dev_mu <- dev_own_mean(ln_RecDevs[p,r,yr_idx], is_est[p,r,yr_idx])
-          } else {
-            dev_mu <- -sigmaR2 / 2 * bias_ramp[yr_idx]
-          }
+          dev_mu <- -sigmaR2 / 2 * bias_ramp[yr_idx] # the bias-corrected mean
 
           Rec_nLL[p,r,yr_idx] <- -RTMB::dnorm(ln_RecDevs[p,r,yr_idx], dev_mu, exp(ln_sigma), TRUE)
 
@@ -1352,7 +1303,6 @@ get_recruitment_penalty <- function(
   RecDevs_model = 1,
   RecDevs_rho = NULL,
   RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = 0,
   InitDevs_pen_center = 0,
   init_devs_pen_use = NULL,
   Use_init_sex_pen = 0,
@@ -1406,102 +1356,10 @@ get_recruitment_penalty <- function(
     map_ln_RecDevs = map_ln_RecDevs, # map levels, for fixed cells and the shared split
     RecDevs_model = RecDevs_model, # 1 independent, 2 random walk, 3 ar1
     RecDevs_rho = RecDevs_rho, # ar1 correlation, unconstrained scale
-    RecDevs_rw_init_sigma = RecDevs_rw_init_sigma, # sd on year one of a walk
-    RecDevs_pen_center = RecDevs_pen_center # own mean or bias-corrected mean
+    RecDevs_rw_init_sigma = RecDevs_rw_init_sigma # sd on year one of a walk
   )
 
   return(list(Init_Rec_nLL = init_pen$Init_Rec_nLL, Init_Sex_nLL = init_pen$Init_Sex_nLL, Rec_nLL = Rec_nLL))
-
-} # end function
-
-#' Penalty on the recruitment series
-#'
-#' Normal penalty on log recruitment, separate from any stock-recruitment penalty. Under a
-#' stock-recruitment relationship, the deviations are residuals about the curve, so this
-#' penalizes the recruitment series itself. Centering on the series' own mean penalizes only
-#' its variability and leaves its level to the rest of the model.
-#'
-#' @param Rec Recruitment \code{[n_pop x n_regions x n_years]}.
-#' @param sigma Standard deviation of the penalty.
-#' @param center Center of the penalty (default = \code{1}). \code{1} centers on the mean of
-#'   log recruitment and \code{0} on zero.
-#' @param yrs Years penalized (default = \code{NULL}, all years).
-#'
-#' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
-#'   \code{yrs}.
-#'
-#' @keywords internal
-#' @import RTMB
-get_rec_level_penalty <- function(Rec, sigma, center = 1, yrs = NULL) {
-
-  "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  nLL <- array(0, dim = dim(Rec))
-  pen_yrs <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
-
-  for(p in seq_len(dim(Rec)[1])) {
-    for(r in seq_len(dim(Rec)[2])) {
-      if(all(ad_value(Rec[p,r,pen_yrs]) == 0)) next # a population that never recruits here
-      ln_rec <- log(Rec[p,r,pen_yrs])
-      mu <- if(center == 1) sum(ln_rec) / length(ln_rec) else 0 # the series' own mean, or zero
-      nLL[p,r,pen_yrs] <- -RTMB::dnorm(ln_rec, mu, sigma, TRUE)
-    } # end r loop
-  } # end p loop
-
-  return(nLL)
-
-} # end function
-
-#' Stock-recruitment penalty under mean recruitment
-#'
-#' Under \code{rec_model = "mean_rec"}, recruitment is \eqn{R_y = \exp(\mu + \varepsilon_y)},
-#' and a stock-recruitment curve enters only as a normal penalty on the log residual
-#' \eqn{\log R_y - \log \widehat{R}_y}. The residual is a derived quantity and the
-#' recruitment deviations remain free, so a weakly determined stock-recruitment
-#' relationship informs the recruitment series rather than dictating it (as in several AFSC
-#' models).
-#'
-#' @param Rec Recruitment \code{[n_pop x n_regions x n_years]}.
-#' @param SR_pred Recruitment predicted by the stock-recruitment curve
-#'   \code{[n_pop x n_regions x n_years]}.
-#' @param sigma Standard deviation of the residual.
-#' @param yrs Years penalized (default = \code{NULL}, all years).
-#' @param rec_dev_id Which recruitment deviation each population, region and year has (see
-#'   \code{rec_dev_year_weights}), so a shared deviation is penalized once
-#'   (default = \code{NULL}, none are shared).
-#'
-#' @return Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero outside
-#'   \code{yrs}.
-#'
-#' @keywords internal
-#' @import RTMB
-get_sr_penalty <- function(Rec, SR_pred, sigma, yrs = NULL, rec_dev_id = NULL) {
-
-  "c" <- RTMB::ADoverload("c")
-  "[<-" <- RTMB::ADoverload("[<-")
-
-  nLL <- array(0, dim = dim(Rec))
-  pen_yrs <- if(is.null(yrs)) seq_len(dim(Rec)[3]) else yrs
-
-  # which populations recruit to which regions, and how the penalty is split over a shared deviation
-  recruits <- array(FALSE, dim = dim(Rec)[1:2])
-  for(p in seq_len(dim(Rec)[1])) {
-    for(r in seq_len(dim(Rec)[2])) {
-      recruits[p,r] <- any(ad_value(Rec[p,r,pen_yrs]) != 0)
-    } # end r loop
-  } # end p loop
-  share_wt <- rec_dev_year_weights(rec_dev_id = rec_dev_id, recruits = recruits, n_yrs = dim(Rec)[3])
-
-  for(p in seq_len(dim(Rec)[1])) {
-    for(r in seq_len(dim(Rec)[2])) {
-      if(!recruits[p,r]) next # a population that never recruits here
-      resid <- log(Rec[p,r,pen_yrs]) - log(SR_pred[p,r,pen_yrs]) # log residual about the curve
-      nLL[p,r,pen_yrs] <- -RTMB::dnorm(resid, 0, sigma, TRUE) * share_wt[p,r,pen_yrs]
-    } # end r loop
-  } # end p loop
-
-  return(nLL)
 
 } # end function
 

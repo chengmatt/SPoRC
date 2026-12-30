@@ -486,7 +486,6 @@ get_proj_rec_dev_center <- function(bias_ramp, dsem_margvar_grid, rec_yrs, data,
       # independent
       if(data$RecDevs_model == 1) {
         center[p,r,] <- -0.5 * sigma^2 * ramp
-        if(data$RecDevs_pen_center == 1) center[p,r,] <- dev_own_mean(ln_RecDevs[p,r,late_yrs], is_est[p,r,late_yrs])
       }
 
       # random walk, which has no mean to return to
@@ -510,7 +509,7 @@ get_proj_rec_dev_center <- function(bias_ramp, dsem_margvar_grid, rec_yrs, data,
   rec_links <- if(is.null(dsem_margvar_grid)) integer(0) else which(data$dsem_link_par == "ln_RecDevs")
   if(length(rec_links) > 0) {
 
-    is_corrected <- dsem_rec_correction_on(TRUE, data$RecDevs_model, data$RecDevs_pen_center, data$bias_correct_pe)
+    is_corrected <- dsem_rec_correction_on(TRUE, data$RecDevs_model, data$bias_correct_pe)
     n_grid_yrs <- nrow(dsem_margvar_grid)
     n_series <- ncol(dsem_margvar_grid)
 
@@ -625,7 +624,6 @@ get_proj_rec_devs <- function(rec_opt, n_proj_yrs, rec_yrs, Rec, bias_ramp, dsem
 
   # an older input list has independent deviations that are all estimated
   if(is.null(data$RecDevs_model)) data$RecDevs_model <- 1
-  if(is.null(data$RecDevs_pen_center)) data$RecDevs_pen_center <- 0
   if(is.null(data$map_ln_RecDevs)) data$map_ln_RecDevs <- array(1, dim = dim(ln_RecDevs))
   if(is.null(bias_ramp)) bias_ramp <- rep(1, dim(ln_RecDevs)[3])
   if(rec_opt == 1) dev_center <- get_proj_rec_dev_center(bias_ramp, dsem_margvar_grid, rec_yrs, data, pars, on_curve)

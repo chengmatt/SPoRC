@@ -103,8 +103,7 @@ fish_sel_pen_wts <- list(list(
   smooth_dome = zero_but(blk_yr_fsh, 0.5 / ctl$seldec_pen_fsh),
   smooth_mean_center = 0,
   normalize = FALSE,
-  bin_range = list(smooth_dome = c(ctl$seldecage - 1, ctl$nselages_fsh)),
-  yr_diff_ref = NULL
+  bin_range = list(smooth_dome = c(ctl$seldecage - 1, ctl$nselages_fsh))
 ))
 srv_sel_pen_wts <- list(list(
   smooth_bin_curve = zero_but(blk_yr_srv, ctl$curv_pen_ind),
@@ -114,8 +113,7 @@ srv_sel_pen_wts <- list(list(
   smooth_dome = zero_but(blk_yr_srv, 0.5 / ctl$seldec_pen_ind),
   smooth_mean_center = 0,
   normalize = FALSE,
-  bin_range = list(smooth_dome = c(ctl$seldecage - 1, ctl$nselages_ind)),
-  yr_diff_ref = NULL
+  bin_range = list(smooth_dome = c(ctl$seldecage - 1, ctl$nselages_ind))
 ))
 
 # obj_fun += 20 * log(mean(exp(coefficients)))^2 for every block, which AMAK folds straight into

@@ -67,7 +67,6 @@ build_ebs_pcod_input <- function(dat) {
     bias_year = dat$rec$bias_years - yrs[1] + 1,
     max_bias_ramp_fct = dat$rec$max_bias_adj,
     RecDevs_spec = "est_shared_pop_r",
-    RecDevs_pen_center = "fixed",
     dont_est_recdev_last = 0,
     # twenty early deviations set the start year's ages 1-20, with the plus group's
     # deviation estimated and penalized alongside them

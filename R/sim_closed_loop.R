@@ -18,6 +18,11 @@
 #' supplied. Population-specific data sources are given uninformative defaults when their
 #' \code{Use*_pop} indicators are all zero. Feedback begins in the first projection year.
 #'
+#' Indices are drawn under the fit's likelihood. A multivariate normal index uses its
+#' covariance in the years it covers, and its mean standard deviation and correlation after
+#' that. To draw the projection years from the covariance as well, supply \code{SrvIdx_Cov}
+#' and \code{UseSrvIdx} (or \code{FishIdx_Cov} and \code{UseFishIdx}) extended over them.
+#'
 #' @param closed_loop_yrs Number of projection years beyond the fitted years (required).
 #' @param n_sims Number of simulation replicates (required).
 #' @param data Data list from the fitted model.
@@ -561,6 +566,10 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     ObsFishIdx_pop_SE = ObsFishIdx_pop_SE,
     fish_idx_type = data$fish_idx_type,
     fish_idx_ages = data$fish_idx_ages, # ages in each index total
+    # index error as in the fit, where a multivariate normal fleet draws from its covariance in the years it covers
+    FishIdx_LikeType = supplied_or("FishIdx_LikeType", if(is.null(data$FishIdx_LikeType)) rep(0, data$n_fish_fleets) else data$FishIdx_LikeType),
+    FishIdx_Cov = supplied_or("FishIdx_Cov", data$FishIdx_Cov),
+    UseFishIdx = supplied_or("UseFishIdx", data$UseFishIdx),
     init_F_val = rep$init_F,
     catch_units = data$catch_units,
     discard_units = data$discard_units,
@@ -776,6 +785,10 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     ObsSrvIdx_pop_SE = ObsSrvIdx_pop_SE,
     srv_idx_type = data$srv_idx_type,
     srv_idx_ages = data$srv_idx_ages, # ages in each index total
+    # index error as in the fit, where a multivariate normal fleet draws from its covariance in the years it covers
+    SrvIdx_LikeType = supplied_or("SrvIdx_LikeType", if(is.null(data$SrvIdx_LikeType)) rep(0, data$n_srv_fleets) else data$SrvIdx_LikeType),
+    SrvIdx_Cov = supplied_or("SrvIdx_Cov", data$SrvIdx_Cov),
+    UseSrvIdx = supplied_or("UseSrvIdx", data$UseSrvIdx),
     t_srv = data$t_srv,
 
     # Survey age composition specifications
@@ -1020,10 +1033,8 @@ condition_closed_loop_simulations <- function(closed_loop_yrs,
     rec_settle_frac = supplied_or("rec_settle_frac", data$rec_settle_frac)
   )
 
-  # deviations past the fit are shared and centered as in its penalty
-  fit_rec_devs <- get_fit_rec_devs_draws(data = data, pars = optim_parameters_list, rep = rep)
-  sim_list$rec_devs_cell <- fit_rec_devs$cell
-  sim_list$rec_devs_center <- fit_rec_devs$center
+  # deviations past the fit are shared as in its penalty
+  sim_list$rec_devs_cell <- get_fit_rec_devs_draws(data = data, pars = optim_parameters_list, rep = rep)
 
   # Setup Tagging -----------------------------------------------------------
   n_tags_rel_input <- supplied_or("n_tags_rel_input",

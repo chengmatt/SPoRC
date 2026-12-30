@@ -207,8 +207,8 @@ weight_over_ages <- function(component, weight) {
 #'       effects).}
 #'     \item{\code{agg_nLL}}{Every component summed across its dimensions. Includes
 #'       \code{laplace_nLL_df} only when \code{random} is set.}
-#'     \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age, initial sex
-#'       ratio, recruitment level and stock-recruitment penalties together),
+#'     \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age and initial
+#'       sex ratio penalties together),
 #'       \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df},
 #'       \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df},
 #'       \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df}, \code{Movement_nLL_df},
@@ -361,7 +361,7 @@ do_likelihood_profile <- function(data,
         # with random effects the fit minimizes the marginal, which is jnLL at the random effect mode plus the laplace term
         jnLL[j,1] <- if(is.null(random)) report$jnLL else as.numeric(SPoRC_rtmb_model$env$value.best)
         laplace_nLL[j,1] <- jnLL[j,1] - report$jnLL
-        rec_nLL[j,1] <- sum(safe_extract(data, "Wt_Init_Rec") * report$Init_Rec_nLL, data$Wt_Rec * report$Rec_nLL, safe_extract(report, "Init_Sex_nLL"), safe_extract(report, "Rec_level_nLL"), safe_extract(report, "SR_pen_nLL"))
+        rec_nLL[j,1] <- sum(safe_extract(data, "Wt_Init_Rec") * report$Init_Rec_nLL, data$Wt_Rec * report$Rec_nLL, safe_extract(report, "Init_Sex_nLL"))
         M_nLL[j,1] <- report$M_nLL
         sel_nLL[j,1] <- report$sel_nLL
         srv_sel_block_nLL[j,1] <- if(is.null(report$srv_sel_block_nLL)) NA else report$srv_sel_block_nLL
@@ -516,7 +516,7 @@ do_likelihood_profile <- function(data,
           result$jnLL <- if(is.null(local_random)) report$jnLL else as.numeric(SPoRC_rtmb_model$env$value.best)
           result$laplace_nLL <- result$jnLL - report$jnLL
           result$rec_nLL <- sum(safe_extract(data, "Wt_Init_Rec") * report$Init_Rec_nLL, data$Wt_Rec * report$Rec_nLL,
-                                safe_extract(report, "Init_Sex_nLL"), safe_extract(report, "Rec_level_nLL"), safe_extract(report, "SR_pen_nLL"))
+                                safe_extract(report, "Init_Sex_nLL"))
           result$M_nLL <- report$M_nLL
           result$sel_nLL <- report$sel_nLL
           result$srv_sel_block_nLL <- if(is.null(report$srv_sel_block_nLL)) NA else report$srv_sel_block_nLL

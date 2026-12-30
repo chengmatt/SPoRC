@@ -46,12 +46,11 @@ input_list <- Setup_Mod_Rec(
   do_rec_bias_ramp = 0,
   sigmaR_switch = 1,
   sigmaR_spec = "fix",
-  # three separate sigmas in pm.tpl, one per penalty: sigr fixed at 1 for the stock-recruit
-  # residuals, weights 0.1 and 1 for the initial ages and recruitment level, as sigma = 1/sqrt(2w)
+  # sigr fixed at 1 for the stock-recruit residuals, and a weight of 0.1 for the initial ages, as
+  # sigma = 1/sqrt(2w)
   ln_sigmaR = array(c(log(1 / sqrt(0.2)), log(1)), dim = c(2, 1, 1)),
   init_age_strc = 4,
   equil_init_age_strc = 2,
-  RecDevs_pen_center = "fixed",
   InitDevs_pen_center = "own_mean",
   ln_global_R0 = dat$mle$ln_global_R0,
   t_spawn = (4 - 1) / 12,
@@ -62,12 +61,9 @@ input_list <- Setup_Mod_Rec(
   # pm.tpl's beta sits on the unrescaled (0,1) support and is symmetric, so its
   # center is 0.5 rather than the 0.6 its steepnessprior constant declares.
   Use_h_prior = 1,
-  h_prior = data.frame(pop = 1, region = 1, mu = 0.5, sd = 0.09, lb = 0, ub = 1),
-  # pm.tpl has a second recruitment statement alongside the stock-recruit residuals: a sum of
-  # squares on all log recruitments about their own mean, weight 1, which is sigma = 1/sqrt(2)
-  Use_rec_level_pen = 1,
-  rec_level_pen_sigma = 1 / sqrt(2),
-  rec_level_pen_center = "own_mean"
+  h_prior = data.frame(pop = 1, region = 1, mu = 0.5, sd = 0.09, lb = 0, ub = 1)
+  # pm.tpl also penalizes all log recruitments about their own mean with a weight of 1, which is
+  # not fit here
 )
 
 fix_natmort <- array(0, dim = c(1, 1, n_yrs, n_ages, 1))
@@ -235,9 +231,10 @@ fish_pen_wts <- list(
   bin_range = list(smooth_bin_diff = c(6, 12))
 )
 
-# The trawl difference runs from 1982, whose predecessor pm.tpl fixes at one.
+# The trawl difference runs from 1983, the first year with a previous estimated year. pm.tpl also
+# penalizes 1982 toward one.
 bts_rw <- rep(0, n_yrs)
-bts_rw[match(1982:2024, yrs)] <- 2
+bts_rw[match(1983:2024, yrs)] <- 2
 yrs_ch_a <- dat$yrs_sel_ch_ats
 ats_curve <- rep(0, n_yrs)
 ats_curve[match(yrs_ch_a, yrs)] <- 1
@@ -259,7 +256,6 @@ srv_pen_wts <- list(
   list(
     smooth_yr_diff = bts_rw,
     normalize = FALSE,
-    yr_diff_ref = 0,
     bin_range = list(smooth_yr_diff = c(3, 14))
   ),
   ats_spec,

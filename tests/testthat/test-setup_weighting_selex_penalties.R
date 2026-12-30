@@ -12,11 +12,6 @@ test_that("resolve_sel_pen_wts works", {
   # six terms plus bin_range and normalize.
   term_names <- c("smooth_bin_curve", "smooth_bin_diff", "smooth_yr_diff", "smooth_yr_curve", "smooth_dome", "smooth_mean_center")
 
-  test_that("yr_diff_ref defaults to NULL and is passed through when given", {
-    expect_null(resolve_sel_pen_wts(list(smooth_yr_diff = 1), n_fleets = 1)[[1]]$yr_diff_ref)
-    expect_equal(resolve_sel_pen_wts(list(smooth_yr_diff = 1, yr_diff_ref = 0), n_fleets = 1)[[1]]$yr_diff_ref, 0)
-  })
-
   test_that("NULL pen_wts defaults every term to 0, once per fleet", {
     out <- resolve_sel_pen_wts(NULL, n_fleets = 2)
     expect_length(out, 2)
@@ -137,20 +132,6 @@ test_that("Get_Selex_Smoothness_Penalty honors per-year weights and bin ranges",
   test_that("an absent bin_range reproduces the all-bins default", {
     expect_equal(Get_Selex_Smoothness_Penalty(sel_vals, wt_bin_curve = 1),
                  Get_Selex_Smoothness_Penalty(sel_vals, wt_bin_curve = 1, bin_range = c(1, n_bins)), tolerance = 1e-12)
-  })
-
-  test_that("yr_diff_ref adds the first penalized year's difference from the reference", {
-    pen <- Get_Selex_Smoothness_Penalty(sel_vals, wt_yr_diff = 1, normalize = FALSE, yr_diff_ref = 0)
-    base <- Get_Selex_Smoothness_Penalty(sel_vals, wt_yr_diff = 1, normalize = FALSE)
-    expect_equal(pen - base, -sum(log(sel_vals[1,1,,1,1])^2), tolerance = 1e-12)
-  })
-
-  test_that("yr_diff_ref attaches to the first year the weight is non-zero, not year one", {
-    wt <- c(0, 0, 1, 1)
-    pen <- Get_Selex_Smoothness_Penalty(sel_vals, wt_yr_diff = wt, normalize = FALSE, yr_diff_ref = 0)
-    base <- Get_Selex_Smoothness_Penalty(sel_vals, wt_yr_diff = wt, normalize = FALSE)
-    expect_equal(pen - base, -sum(log(sel_vals[1,3,,1,1])^2) + sum((log(sel_vals[1,3,,1,1]) - log(sel_vals[1,2,,1,1]))^2),
-                 tolerance = 1e-12)
   })
 
 })

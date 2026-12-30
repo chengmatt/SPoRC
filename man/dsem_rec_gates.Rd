@@ -8,21 +8,13 @@
 \usage{
 dsem_rec_margvar_on(rec_linked, RecDevs_model)
 
-dsem_rec_correction_on(
-  rec_linked,
-  RecDevs_model,
-  RecDevs_pen_center,
-  bias_correct_pe
-)
+dsem_rec_correction_on(rec_linked, RecDevs_model, bias_correct_pe)
 }
 \arguments{
 \item{rec_linked}{Whether any series is linked to \code{ln_RecDevs}.}
 
 \item{RecDevs_model}{Form of the recruitment deviations, \code{1} for iid (a declared
 dsem stores \code{1}).}
-
-\item{RecDevs_pen_center}{\code{1} when the penalty is centered on the deviations' own
-mean, which leaves nothing to correct.}
 
 \item{bias_correct_pe}{\code{0} for no correction.}
 }

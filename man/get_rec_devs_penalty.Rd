@@ -20,8 +20,7 @@ get_rec_devs_penalty(
   map_ln_RecDevs = NULL,
   RecDevs_model = 1,
   RecDevs_rho = NULL,
-  RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = 0
+  RecDevs_rw_init_sigma = 5
 )
 }
 \arguments{
@@ -66,9 +65,6 @@ iid, \code{2} random walk, \code{3} AR(1).}
 \item{RecDevs_rw_init_sigma}{Standard deviation of the first year of a random walk
 (default = \code{5}, effectively unconstrained). \code{NA} starts the walk at zero with
 its own sigma. Only used when \code{RecDevs_model = 2}.}
-
-\item{RecDevs_pen_center}{Center of the iid penalty (default = \code{0}). \code{0}
-centers on the bias-corrected mean and \code{1} on the deviations' own weighted mean.}
 }
 \value{
 Negative log likelihood \code{[n_pop x n_regions x n_years]}, zero where nothing
@@ -79,7 +75,7 @@ Penalties on \code{ln_RecDevs} by population and region. Under \code{RecDevs_mod
 deviations are iid with an early and a late sigma (before and after
 \code{sigmaR_switch}), with an added log sigma term when the bias ramp is used, which
 makes sigma estimable. Under \code{RecDevs_model} of \code{2} or \code{3}, each year is
-centered on the previous year, so the bias ramp and own-mean centering are not used.
+centered on the previous year, so the bias ramp is not used.
 Called from \code{\link{get_recruitment_penalty}}.
 }
 \keyword{internal}

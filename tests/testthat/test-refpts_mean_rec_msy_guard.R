@@ -76,25 +76,6 @@ test_that("every multi-region MSY form is refused too", {
 
 })
 
-test_that("a stock-recruit penalty under mean recruitment is refused, with its own note", {
-
-  # sr_penalty fits a curve, but only as a penalty against the recruitment
-  # deviations, and its scale sr_R0 is not reported, so the solvers cannot use it.
-  mean_rec_data <- sgl_rg_sable_data
-  mean_rec_data$rec_model <- 0 # mean_rec
-  mean_rec_data$sr_penalty <- 1 # beverton-holt penalty on the residual
-
-  expect_error(
-    Get_Reference_Points(data = mean_rec_data,
-                         rep = sgl_rg_sable_rep,
-                         SPR_x = 0.4,
-                         type = 'single_region',
-                         what = 'MSY'),
-    "sr_penalty = 1"
-  )
-
-})
-
 test_that("SPR reference points do not read rec_model, since they never touch the curve", {
 
   # SPR scales spawning biomass per recruit by mean recruitment from rep$Rec, so

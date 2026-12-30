@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_population.R
 \name{get_fit_rec_devs_draws}
 \alias{get_fit_rec_devs_draws}
-\title{How a fit shares and centers its recruitment deviations}
+\title{How a fit shares its recruitment deviations}
 \usage{
 get_fit_rec_devs_draws(data, pars, rep)
 }
@@ -10,15 +10,12 @@ get_fit_rec_devs_draws(data, pars, rep)
 \item{data, pars, rep}{Data, parameter and report lists from the fit.}
 }
 \value{
-A list with \code{cell} \code{[n_pop x n_regions]}, which is the same number for
-  populations and regions that share a deviation, and \code{center}
-  \code{[n_pop x n_regions]}, the mean of the deviations, or \code{NULL} when the penalty is
-  centered on the bias-corrected mean.
+Array \code{[n_pop x n_regions]}, with the same number for populations and regions
+  that share a deviation.
 }
 \description{
 A closed loop draws recruitment deviations past the fit with
 \code{\link{draw_sim_rec_devs}}. These are the regions and populations that take the same
-deviation in the fit, and the mean its penalty is centered on under
-\code{RecDevs_pen_center = "own_mean"}.
+deviation in the fit.
 }
 \keyword{internal}

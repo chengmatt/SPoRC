@@ -44,25 +44,12 @@ input_list <- Setup_Mod_Dim(
   verbose = FALSE
 )
 
-# AMAK's precision on each recruitment deviation is 1 everywhere plus 0.5/sigmaR^2 on the tails,
-# so at AMAK's sigmaR the SPoRC weights are 2*sigmaR^2 and 2*sigmaR^2 + 1
-tail_yrs <- c(dat$styr_rec:dat$styr_rec_est, dat$endyr_rec_est:max(yrs))
-
 input_list <- Setup_Mod_Rec(
   input_list = input_list,
-  # recruitment is a mean with deviations, so the curve is penalized rather than used
-  rec_model = "mean_rec",
+  # AMAK fits this curve as a penalty about mean recruitment, here it generates recruitment
+  rec_model = "bh_rec",
   rec_lag = 1,
   SR_ref_yr = 1,
-  sr_penalty = "bh",
-  # rec_like(1), with AMAK's m_sigmar^2/2 inflation folded into the sigma
-  sr_pen_sigma = dat$sigmaR / sqrt(1 + 1 / (2 * dat$nrecs_est)),
-  # AMAK's window in full. The pre-model years supply 1977's lagged spawning
-  # biomass, which is what a 1977 start could not do.
-  sr_pen_yrs = dat$styr_rec_est:dat$endyr_rec_est,
-  # One parameter plays AMAK's log_Rzero in both roles, the 1967 equilibrium
-  # and the curve's scale.
-  sr_R0_spec = "rinit",
   # steepness is fixed at 0.8 on a logit bounded to (0.2, 1), so the fixed value goes in
   # transformed; passing 0.8 directly is swallowed and leaves the default h = 0.6
   steepness_h = array(inv_steepness(dat$steepness), dim = c(1, 1)),
@@ -71,20 +58,19 @@ input_list <- Setup_Mod_Rec(
   # which centers on -sigmaR^2/2. breaks past the last year are what leave the offset out
   sigmaR_switch = 1,
   sigmaR_spec = "fix",
-  ln_sigmaR = array(rep(log(dat$sigmaR), 2), dim = c(2, 1, 1)),
+  # recruitment has the sigma of rec_like(1), with AMAK's m_sigmar^2/2 inflation folded in
+  ln_sigmaR = array(log(c(dat$sigmaR, dat$sigmaR / sqrt(1 + 1 / (2 * dat$nrecs_est)))), dim = c(2, 1, 1)),
   # AMAK's 1967 age structure is the Rzero equilibrium with nothing on it.
   InitDevs_spec = "fix",
   init_age_strc = 1,
   equil_init_age_strc = 2,
-  ln_global_R0 = dat$mle$mean_log_rec,   # under mean_rec this IS mean recruitment
-  ln_rinit = dat$mle$log_Rzero,
-  use_rinit = 1,
+  # one parameter for both the 1967 equilibrium and the scale of the curve, as log_Rzero is in AMAK
+  ln_global_R0 = dat$mle$log_Rzero,
+  use_rinit = 0,
   t_spawn = dat$t_spawn,
   # AMAK estimates every deviation from 1967 to 2024 and restricts only its
   # stock recruit LIKELIHOOD; dont_est_recdev_last would delete them instead.
-  dont_est_recdev_last = 0,
-  # rec_like(2) is set by Rec_nLL directly.
-  Use_rec_level_pen = 0
+  dont_est_recdev_last = 0
 )
 
 input_list <- Setup_Mod_Biologicals(
@@ -226,15 +212,12 @@ for(nm in c("smooth_bin_curve", "smooth_yr_diff", "smooth_dome")) {
   if(length(sw[[1]][[nm]]) == n_obs) sw[[1]][[nm]] <- c(rep(0, n_pre), dat$srv_sel_pen_wts[[1]][[nm]])
 } # end nm loop
 
-Wt_Rec <- array(2 * dat$sigmaR^2, dim = c(1, 1, n_yrs))
-Wt_Rec[1, 1, which(yrs %in% tail_yrs)] <- 2 * dat$sigmaR^2 + 1
-
 input_list <- Setup_Mod_Weighting(
   input_list = input_list,
   Wt_Catch = 1,
   Wt_FishIdx = 1,
   Wt_SrvIdx = 1,
-  Wt_Rec = Wt_Rec,
+  Wt_Rec = 1,
   Wt_Init_Rec = 1,
   Wt_F = 1,
   Wt_Tagging = 0,
@@ -258,8 +241,14 @@ for(b in seq_len(dat$n_blk_fsh)) {
 } # end b loop
 parameters$srv_fixed_sel_pars[1, , 1, 1, 1] <-
   c(dat$mle$log_selcoffs_ind, dat$mle$log_selcoffs_ind[dat$nselages_srv])
-# The deviations are AMAK's rec_dev outright, over AMAK's own year range.
-parameters$ln_RecDevs[1, 1, ] <- dat$amak$rec_dev[as.character(yrs)]
+# the deviations are residuals about the curve, and each year's curve reads the previous year's
+# spawning biomass, so they are solved forward until recruitment is the assessment's
+ln_rec <- dat$mle$mean_log_rec + dat$amak$rec_dev[as.character(yrs)]
+pass1 <- fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE)
+par <- pass1$par
+i_rec <- which(names(par) == "ln_RecDevs")
+for(it in 1:n_yrs) par[i_rec] <- par[i_rec] + ln_rec - log(as.vector(pass1$report(par)$Rec[1,1,1:n_yrs]))
+parameters$ln_RecDevs[1,1,] <- par[i_rec]
 
 # Catchability is whatever puts the predicted index on AMAK's, so it is added to
 # the CURRENT value rather than set to AMAK's.
@@ -287,14 +276,11 @@ cat("survey selectivity        max pct diff:",
 # comparable now that the curve's scale is the same parameter.
 cat("unfished spawning biomass:", format(r0$SSB[1, 1, 1], digits = 10),
     "vs AMAK", format(dat$amak$Bzero, digits = 10), "\n")
-# Under mean_rec the deviations are AMAK's rec_dev, not its stock recruit
-# residual, so that is what to check.
-cat("recruitment deviations against AMAK's rec_dev, max abs:",
-    max(abs(r0$ln_RecDevs[1, 1, ] - dat$amak$rec_dev[as.character(yrs)])), "\n")
 sig_sr <- dat$sigmaR / sqrt(1 + 1 / (2 * dat$nrecs_est))
-n_pen <- sum(data$sr_pen_yrs)
-cat("stock recruit penalty, quadratic part:",
-    format(sum(r0$SR_pen_nLL) - n_pen * (0.5 * log(2 * pi) + log(sig_sr)), digits = 10),
+i_pen <- which(yrs %in% dat$styr_rec_est:dat$endyr_rec_est) # the years AMAK penalizes about its curve
+n_pen <- length(i_pen)
+cat("residuals about the curve, quadratic part:",
+    format(sum(r0$Rec_nLL[1, 1, i_pen]) - n_pen * (0.5 * log(2 * pi) + log(sig_sr)), digits = 10),
     "vs AMAK", format(dat$amak$rec_parts[2] - dat$nrecs_est * log(dat$sigmaR), digits = 10), "\n")
 
 # likelihood crosswalk. SPoRC writes each component as a proper density while AMAK drops

@@ -249,7 +249,7 @@ draw_sim_rec_devs <- function(y,
           } else {
             rec_corr <- 0
           }
-          dev_mu <- if(is.null(sim_env$rec_devs_center)) -rec_corr else sim_env$rec_devs_center[p,r] # the fit's own mean, when its penalty is about that
+          dev_mu <- -rec_corr
           dev_sd <- sigmaR_yr
 
           if(RecDevs_model != 1 && y > 1) {
@@ -290,19 +290,16 @@ draw_sim_rec_devs <- function(y,
 } # end function
 
 
-#' How a fit shares and centers its recruitment deviations
+#' How a fit shares its recruitment deviations
 #'
 #' A closed loop draws recruitment deviations past the fit with
 #' \code{\link{draw_sim_rec_devs}}. These are the regions and populations that take the same
-#' deviation in the fit, and the mean its penalty is centered on under
-#' \code{RecDevs_pen_center = "own_mean"}.
+#' deviation in the fit.
 #'
 #' @param data,pars,rep Data, parameter and report lists from the fit.
 #'
-#' @return A list with \code{cell} \code{[n_pop x n_regions]}, which is the same number for
-#'   populations and regions that share a deviation, and \code{center}
-#'   \code{[n_pop x n_regions]}, the mean of the deviations, or \code{NULL} when the penalty is
-#'   centered on the bias-corrected mean.
+#' @return Array \code{[n_pop x n_regions]}, with the same number for populations and regions
+#'   that share a deviation.
 #'
 #' @keywords internal
 get_fit_rec_devs_draws <- function(data, pars, rep) {
@@ -310,7 +307,6 @@ get_fit_rec_devs_draws <- function(data, pars, rep) {
   ln_RecDevs <- pars$ln_RecDevs
   n_pop <- dim(ln_RecDevs)[1]
   n_regions <- dim(ln_RecDevs)[2]
-  n_dev_yrs <- dim(ln_RecDevs)[3]
 
   # map of the deviations. the same number is the same parameter, and NA is a fixed deviation
   if(is.null(data$map_ln_RecDevs)) {
@@ -341,26 +337,7 @@ get_fit_rec_devs_draws <- function(data, pars, rep) {
 
   } # end if any deviations are estimated
 
-  # Mean the draws are centered on -------------------------------------------
-  # only when the penalty is centered on the deviations' own mean. it is the mean of the estimated
-  # deviations in the years under the late sigmaR, which is the sigmaR the draws use
-  center <- NULL
-  if(isTRUE(data$RecDevs_pen_center == 1)) {
-
-    first_late_yr <- if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch
-    late_yrs <- first_late_yr:n_dev_yrs
-    center <- array(0, dim = c(n_pop, n_regions))
-
-    for(p in 1:n_pop) {
-      for(r in 1:n_regions) {
-        is_est <- as.numeric(!is.na(map[p,r,late_yrs])) # one if estimated, zero if fixed
-        center[p,r] <- dev_own_mean(ln_RecDevs[p,r,late_yrs], is_est)
-      } # end r loop
-    } # end p loop
-
-  } # end if centered on their own mean
-
-  return(list(cell = cell, center = center))
+  return(cell)
 
 } # end function
 
@@ -369,9 +346,8 @@ get_fit_rec_devs_draws <- function(data, pars, rep) {
 #'
 #' Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
 #' deviation the fit penalizes is drawn from the penalty in
-#' \code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean (or the
-#' fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
-#' year, or an AR1 about its bias-corrected mean. Each sd is divided by
+#' \code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean, a
+#' random walk from the previous year, or an AR1 about its bias-corrected mean. Each sd is divided by
 #' \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 #'
 #' Deviations the fit does not penalize keep the fit's value, including those mapped off, the first
@@ -409,7 +385,6 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
   if(!is.null(map_RecDevs)) pen_map[is.na(array(map_RecDevs, dim = dim(fit_devs)))] <- NA # a data list not yet synced to the map still penalizes them
   pen_wt <- array(if(is.null(data$Wt_Rec)) 1 else data$Wt_Rec, dim = dim(fit_devs))
   PE_model <- if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model
-  own_mean <- isTRUE(data$RecDevs_pen_center == 1)
   init_sd <- if(is.null(data$RecDevs_rw_init_sigma)) 5 else data$RecDevs_rw_init_sigma
   sigmaR_switch <- if(is.null(data$sigmaR_switch)) 1 else data$sigmaR_switch
   if(is.null(pars$RecDevs_rho)) {
@@ -440,16 +415,8 @@ rec_devs_past_fit <- function(data, pars, rep, n_cond_yrs, n_yrs, map_RecDevs = 
         sigma <- exp(pars$ln_sigmaR[regime,p,r])
         draw_sd <- sigma / sqrt(pen_wt[p,r,y])
 
-        # independent, about the bias-corrected mean or the fit's own mean over the regime's years
-        if(PE_model == 1) {
-          regime_yrs <- if(regime == 1) seq_len(sigmaR_switch - 1) else sigmaR_switch:n_fit_dev_yrs
-          if(own_mean) {
-            center <- dev_own_mean(fit_devs[p,r,regime_yrs], as.numeric(!is.na(pen_map[p,r,regime_yrs])))
-          } else {
-            center <- -sigma^2 / 2 * ramp[y]
-          }
-          devs[p,r,y] <- stats::rnorm(1, center, draw_sd)
-        }
+        # independent, about the bias-corrected mean
+        if(PE_model == 1) devs[p,r,y] <- stats::rnorm(1, -sigma^2 / 2 * ramp[y], draw_sd)
 
         # a walk steps from the previous calendar year, and a diffuse first year leaves the level to the fit
         if(PE_model == 2) {

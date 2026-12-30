@@ -27,6 +27,6 @@ Updated \code{input_list} with \code{$map$steepness_h}.
 \description{
 Builds the map for \code{steepness_h} \code{[n_pop x n_regions]} under a Beverton-Holt or
 Ricker stock-recruitment relationship. All values are turned off under
-\code{rec_model = "mean_rec"} unless \code{sr_penalty} is used.
+\code{rec_model = "mean_rec"}.
 }
 \keyword{internal}

@@ -216,10 +216,9 @@ a weight of \code{0}. Options:
   \item \code{"smooth_mean_center"}: Mean of each year
 }
 Each weight is a scalar or a vector with one value per model year, and the list may
-also hold \code{"bin_range"} (the first and last bin the penalties act over),
-\code{"normalize"} (whether the difference terms are divided by the number of bins or
-years, default \code{TRUE}) and \code{"yr_diff_ref"} (a reference log selectivity the
-first penalized year is pulled toward). An unnamed list of these, one per fleet, gives
+also hold \code{"bin_range"} (the first and last bin the penalties act over)
+and \code{"normalize"} (whether the difference terms are divided by the number of bins or
+years, default \code{TRUE}). An unnamed list of these, one per fleet, gives
 each fleet its own. The penalties act on the realized log selectivity, so they apply to
 any selectivity form. See
 \code{\link{resolve_sel_pen_wts}} and \code{\link{Get_Selex_Smoothness_Penalty}}.}

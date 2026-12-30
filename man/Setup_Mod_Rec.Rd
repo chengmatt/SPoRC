@@ -63,17 +63,8 @@ Setup_Mod_Rec(
   RecDevs_model = "iid",
   RecDevs_rho_spec = "fix",
   RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = "fixed",
-  Use_rec_level_pen = 0,
-  rec_level_pen_sigma = 1,
-  rec_level_pen_center = "own_mean",
-  rec_level_pen_yrs = NULL,
   Use_init_sex_pen = 0,
   init_sex_pen_sigma = 1,
-  sr_penalty = "none",
-  sr_pen_sigma = 1,
-  sr_pen_yrs = NULL,
-  sr_R0_spec = "shared",
   InitDevs_pen_center = "fixed",
   h_spec = NULL,
   sgl_seas_spawning_movement = NULL,
@@ -439,8 +430,7 @@ estimated (default = \code{NULL}). Options:
   \item \code{"dsem"}: From the DSEM in \code{\link{Setup_Mod_DSEM}}. Requires
     \code{sigmaR_spec = "fix"} and no bias ramp
 }
-\code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1} or
-\code{RecDevs_pen_center = "own_mean"}.}
+\code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1}.}
 
 \item{RecDevs_rho_spec}{How \code{RecDevs_rho} \code{[n_pop x n_regions]} is estimated
 (default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. Options:
@@ -455,27 +445,6 @@ estimated (default = \code{NULL}). Options:
 (default = \code{5}). \code{NA} starts the walk at zero. Only used under
 \code{RecDevs_model = "rw"}.}
 
-\item{RecDevs_pen_center}{Center of the recruitment deviation penalty
-(default = \code{"fixed"}). Options:
-\itemize{
-  \item \code{"fixed"}: Zero, or the bias correction \eqn{-\sigma_R^2/2}
-  \item \code{"own_mean"}: The mean of the estimated deviations. Cannot be used with
-    \code{do_rec_bias_ramp = 1}
-}}
-
-\item{Use_rec_level_pen}{Whether the log recruitment series is penalized, on top of the
-deviation penalty (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).}
-
-\item{rec_level_pen_sigma}{Standard deviation of the recruitment level penalty
-(default = \code{1}).}
-
-\item{rec_level_pen_center}{Center of the recruitment level penalty
-(default = \code{"own_mean"}). Options: \code{"own_mean"} (the mean of the log
-recruitment series) or \code{"fixed"} (zero).}
-
-\item{rec_level_pen_yrs}{Calendar years the recruitment level penalty applies to
-(default = \code{NULL}, all years).}
-
 \item{Use_init_sex_pen}{Whether the initial age deviations of each later sex are
 penalized toward those of the first sex (default = \code{0}). Requires
 \code{n_sexes > 1} and \code{InitDevs_sex_spec = "est_all"}.}
@@ -483,31 +452,13 @@ penalized toward those of the first sex (default = \code{0}). Requires
 \item{init_sex_pen_sigma}{Standard deviation of the initial sex penalty
 (default = \code{1}).}
 
-\item{sr_penalty}{Stock-recruitment curve fit as a penalty on recruitment, without
-generating recruitment (default = \code{"none"}). Options: \code{"none"}, \code{"bh"}
-or \code{"ricker"}. Only valid under \code{rec_model = "mean_rec"}.}
-
-\item{sr_pen_sigma}{Standard deviation of the stock-recruitment penalty
-(default = \code{1}).}
-
-\item{sr_pen_yrs}{Calendar years the stock-recruitment penalty applies to
-(default = \code{NULL}, all years after the first \code{rec_lag} years).}
-
-\item{sr_R0_spec}{Where the scale of the stock-recruitment penalty curve comes from
-(default = \code{"shared"}). Options:
-\itemize{
-  \item \code{"shared"}: \code{ln_global_R0}
-  \item \code{"est"}: Its own parameter, \code{ln_sr_R0}
-  \item \code{"rinit"}: \code{ln_rinit} (requires \code{use_rinit = 1})
-}}
-
 \item{InitDevs_pen_center}{Center of the initial age deviation penalty
 (default = \code{"fixed"}). Options: \code{"fixed"} (zero, or the bias correction) or
 \code{"own_mean"} (the mean of the estimated deviations).}
 
 \item{h_spec}{How \code{steepness_h} \code{[n_pop x n_regions]} is estimated
 (default = \code{NULL}). Steepness is on the logit scale, bounded between 0.2 and 1.
-Ignored under \code{rec_model = "mean_rec"}, unless \code{sr_penalty} is used.
+Ignored under \code{rec_model = "mean_rec"}.
 Options:
 \itemize{
   \item \code{NULL}: Estimated by population when \code{n_pop > 1}, or by region when
@@ -622,7 +573,7 @@ stock-recruitment curve of the MSY reference points and projections
 (default = \code{1}).}
 
 \item{...}{Optional starting values: \code{ln_global_R0} \code{[n_pop x n_R0_blocks]},
-\code{ln_sr_R0} \code{[n_pop]}, \code{ln_rinit} \code{[n_pop]},
+\code{ln_rinit} \code{[n_pop]},
 \code{rec_region_prop_pars} \code{[n_pop x (n_regions - 1)]}, \code{rec_seas_prop_pars}
 \code{[n_pop x (n_seas - 1)]}, \code{steepness_h} \code{[n_pop x n_regions]},
 \code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]},

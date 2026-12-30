@@ -61,8 +61,8 @@ A named list of data frames, each with a \code{prof_val} column giving the
       effects).}
     \item{\code{agg_nLL}}{Every component summed across its dimensions. Includes
       \code{laplace_nLL_df} only when \code{random} is set.}
-    \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age, initial sex
-      ratio, recruitment level and stock-recruitment penalties together),
+    \item{Penalties and priors}{\code{rec_nLL_df} (recruitment, initial age and initial
+      sex ratio penalties together),
       \code{M_nLL_df}, \code{sel_nLL_df}, \code{srv_sel_block_nLL_df},
       \code{srv_q_block_nLL_df}, \code{fish_sel_block_nLL_df},
       \code{fish_q_block_nLL_df}, \code{rec_prop_nLL_df}, \code{Movement_nLL_df},

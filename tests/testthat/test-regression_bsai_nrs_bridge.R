@@ -44,20 +44,14 @@ test_that("BSAI northern rock sole bridges to the 2024 ADMB assessment at its ow
 
   input_list <- Setup_Mod_Rec(
     input_list = input_list,
-    rec_model = "mean_rec",
+    rec_model = "ricker_rec",
     rec_lag = 1,
     SR_ref_yr = n_yrs,
-    sr_penalty = "ricker",
-    sr_pen_sigma = dat$sr_pen_sigma,
-    sr_pen_yrs = dat$sr_pen_yrs,
-    sr_R0_spec = "est",
     steepness_h = array(inv_steepness(h_sr), dim = c(1, 1)),
-    h_spec = "est_shared_pop_r",
-    ln_sr_R0 = array(log(a_sr / (exp(mle$R_logbeta) * phi0)), dim = 1),
+    h_spec = "fix",
     sigmaR_switch = 1,
     sigmaR_spec = "fix",
-    ln_sigmaR = array(log(dat$sigmaR), dim = c(2, 1, 1)),
-    RecDevs_pen_center = "fixed",
+    ln_sigmaR = array(log(c(dat$sigmaR, dat$sr_pen_sigma)), dim = c(2, 1, 1)), # initial ages, then recruitment
     dont_est_recdev_last = 0,
     init_age_strc = 4,
     equil_init_age_strc = 2,
@@ -66,7 +60,7 @@ test_that("BSAI northern rock sole bridges to the 2024 ADMB assessment at its ow
     InitDevs_pen_center = "own_mean",
     Use_init_sex_pen = 1,
     init_sex_pen_sigma = dat$sigmaR,
-    ln_global_R0 = mle$mean_log_rec,
+    ln_global_R0 = log(a_sr / (exp(mle$R_logbeta) * phi0)),
     t_spawn = dat$t_spawn,
     use_rinit = 0
   )
@@ -207,7 +201,6 @@ test_that("BSAI northern rock sole bridges to the 2024 ADMB assessment at its ow
   # Set every parameter to the assessment's MLE ----
   parameters$ln_F_mean[1,1,1] <- mle$log_avg_fmort
   parameters$ln_F_devs[1,,1,1] <- mle$fmort_dev
-  parameters$ln_RecDevs[1,1,] <- mle$rec_dev
   parameters$ln_InitDevs[1,1,,1] <- mle$mean_log_init + mle$init_dev_f
   parameters$ln_InitDevs[1,1,,2] <- mle$mean_log_init + mle$init_dev_m
   parameters$ln_M[1] <- log(mle$M_f)
@@ -232,7 +225,18 @@ test_that("BSAI northern rock sole bridges to the 2024 ADMB assessment at its ow
   } # end sf loop
 
   obj <- fit_model(data, parameters, mapping, do_optim = FALSE, silent = TRUE)
-  rep <- obj$rep
+
+  # recruitment deviations are residuals about the curve and each year's depends on the previous
+  # year's spawning biomass, so they are solved forward rather than assigned
+  free <- obj$par
+  idx_rec <- which(names(free) == "ln_RecDevs")
+  for(it in 1:(n_yrs + 1)) {
+    gap <- mle$mean_log_rec + mle$rec_dev - log(as.vector(obj$report(free)$Rec[1,1,1:n_yrs]))
+    if(max(abs(gap)) < 1e-12) break
+    free[idx_rec] <- free[idx_rec] + gap
+  } # end it loop
+  expect_lt(max(abs(gap)), 1e-12)
+  rep <- obj$report(free)
 
   # Population, against the assessment's reported series ----
   pd <- function(a, b) max(abs(100 * (a - b) / b))
@@ -270,10 +274,10 @@ test_that("BSAI northern rock sole bridges to the 2024 ADMB assessment at its ow
   near_admb(sum(rep$Catch_nLL) - lc(dat$sigmaC, n_yrs), cmp$catch * 300)
   near_admb(sum(rep$FishAgeComps_nLL), cmp$fsh_age)
   near_admb(sum(rep$SrvAgeComps_nLL), cmp$srv_age)
-  near_admb(sum(rep$Rec_nLL) - lc(dat$sigmaR, n_yrs), cmp$rec)
   near_admb(sum(rep$Init_Rec_nLL) - lc(dat$sigmaR, n_sexes * (n_ages - 1)), cmp$init)
   near_admb(sum(rep$Init_Sex_nLL) - lc(dat$sigmaR, n_ages - 1), cmp$init_like)
-  near_admb(sum(rep$SR_pen_nLL) - lc(dat$sr_pen_sigma, sum(data$sr_pen_yrs)), cmp$sr)
+  # the assessment penalizes the residuals about its curve in these years only
+  near_admb(sum(rep$Rec_nLL[1,1,yrs %in% dat$sr_pen_yrs]) - lc(dat$sr_pen_sigma, length(dat$sr_pen_yrs)), cmp$sr)
   near_admb(rep$sel_nLL - lc(dat$a50_sigma, n_sexes * n_yrs) - lc(dat$slp_sigma, n_sexes * n_yrs),
             cmp$sel_a50 + cmp$sel_slope)
   near_admb(rep$srv_q_nLL - lc(dat$q_prior$sd, 1), cmp$q_prior)

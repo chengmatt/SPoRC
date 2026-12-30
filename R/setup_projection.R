@@ -334,7 +334,7 @@ Setup_Mod_Projection <- function(input_list,
       if(refpt_type_code == 1 && !refpt_what_code %in% c(1, 2)) stop("refpt_type = 'single_region' takes refpt_what 'SPR' or 'MSY'")
       if(refpt_type_code == 2 && !refpt_what_code %in% 3:7) stop("refpt_type = 'multi_region' takes refpt_what 'independent_SPR', 'independent_MSY', 'global_SPR', 'global_MSY' or 'local_MSY'")
       if(refpt_what_code %in% c(1, 3, 5) && (is.null(SPR_x) || SPR_x <= 0 || SPR_x >= 1)) stop("The SPR reference points need SPR_x in (0, 1)")
-      check_msy_rec_model(refpt_what, if(is.null(data$rec_model)) 1 else data$rec_model, if(is.null(data$sr_penalty)) 0 else data$sr_penalty)
+      check_msy_rec_model(refpt_what, if(is.null(data$rec_model)) 1 else data$rec_model)
       if(refpt_what_code == 6 && n_pop > 1 && !isTRUE(data$rec_dd == 1)) stop("global_MSY needs one population, or several on one curve (rec_dd = 'global'). Use independent_SPR, independent_MSY, global_SPR or local_MSY.")
       if(!is.null(sex_ratio_f) && length(sex_ratio_f) != n_pop * n_regions) stop("sex_ratio_f should be [n_pop, n_regions]")
       if(!is.null(sex_ratio_f) && !all(sex_ratio_f >= 0 & sex_ratio_f <= 1)) stop("sex_ratio_f is the female share of recruits, between 0 and 1")

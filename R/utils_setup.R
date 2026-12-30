@@ -14,20 +14,20 @@
 #'   Names can be \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
 #'   \code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"} and
 #'   \code{"smooth_mean_center"}, each a scalar or one value per model year (default
-#'   \code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over),
-#'   \code{"normalize"} (default \code{TRUE}) and \code{"yr_diff_ref"}. An unnamed list with
+#'   \code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over) and
+#'   \code{"normalize"} (default \code{TRUE}). An unnamed list with
 #'   one specification per fleet gives each fleet its own.
 #' @param n_fleets Number of fleets (default = \code{1}).
 #'
 #' @return List of length \code{n_fleets}, each a named list with the six penalty weights,
-#'   \code{normalize}, plus \code{bin_range} and \code{yr_diff_ref} when given.
+#'   \code{normalize}, plus \code{bin_range} when given.
 #'
 #' @keywords internal
 resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
 
   # penalty terms and options
   term_names <- c("smooth_bin_curve", "smooth_bin_diff", "smooth_yr_diff", "smooth_yr_curve", "smooth_dome", "smooth_mean_center")
-  allowed <- c(term_names, "bin_range", "normalize", "yr_diff_ref")
+  allowed <- c(term_names, "bin_range", "normalize")
 
   # fill in one fleet's penalties, zero where not given
   resolve_one <- function(spec) {
@@ -38,7 +38,6 @@ resolve_sel_pen_wts <- function(pen_wts, n_fleets = 1) {
     } # end term_name loop
     out$bin_range <- NULL
     out$normalize <- TRUE
-    out$yr_diff_ref <- NULL
 
     # NULL or an empty list both mean this fleet has no penalties
     if(is.null(spec) || length(spec) == 0) return(out)
@@ -2146,9 +2145,6 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
     if(!has("map_logit_dmr_devs")) set("map_logit_dmr_devs", legacy_map)
   }
 
-  # which recruitment deviations are shared, none in lists without a map
-  if(!has("rec_dev_id")) set("rec_dev_id", if(has("map_ln_RecDevs")) get("map_ln_RecDevs", envir = env) else NULL)
-
   # Data lists built before the recruitment map mirror existed penalize every
   # deviation, so default to that rather than silently changing their objective
   if(!has("map_ln_RecDevs")) {
@@ -2285,7 +2281,6 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
 
   # Deviation penalties centered on a fixed prior mean unless asked otherwise.
   if(!has("Fdev_pen_center")) set("Fdev_pen_center", 0)
-  if(!has("RecDevs_pen_center")) set("RecDevs_pen_center", 0)
   if(!has("InitDevs_pen_center")) set("InitDevs_pen_center", 0)
 
   # only the initial age penalty's shared-subset case uses this, and setup always stores it, so an
@@ -2302,21 +2297,9 @@ maintain_backwards_compatibility <- function(env = parent.frame()) {
   wt_init_bc <- get("Wt_Init_Rec", envir = env)
   if(length(wt_init_bc) > 1 && length(dim(wt_init_bc)) == 3) set("Wt_Init_Rec", array(rep(wt_init_bc, get("n_sexes", envir = env)), dim = c(dim(wt_init_bc), get("n_sexes", envir = env))))
 
-  # The recruitment level penalty is off unless asked for.
-  if(!has("Use_rec_level_pen")) set("Use_rec_level_pen", 0)
-  if(!has("ln_sigma_rec_level")) set("ln_sigma_rec_level", 0)
-
   # The between-sex likelihood on initial age deviations is off unless specified
   if(!has("Use_init_sex_pen")) set("Use_init_sex_pen", 0)
   if(!has("ln_sigma_init_sex")) set("ln_sigma_init_sex", 0)
-  if(!has("rec_level_pen_center")) set("rec_level_pen_center", 1)
-  if(!has("rec_level_pen_yrs")) set("rec_level_pen_yrs", rep(1, length(get("years", envir = env))))
-
-  # The stock-recruit penalty under mean recruitment is off unless asked for.
-  if(!has("sr_penalty")) set("sr_penalty", 0)
-  if(!has("sr_R0_spec")) set("sr_R0_spec", 0)
-  if(!has("ln_sigma_sr_pen")) set("ln_sigma_sr_pen", 0)
-  if(!has("sr_pen_yrs")) set("sr_pen_yrs", rep(1, length(get("years", envir = env))))
 
   # Selectivity process error weights. Older input lists always applied it.
   if(!has("fishsel_pe_wt")) set("fishsel_pe_wt", rep(1, n_fish_bc))

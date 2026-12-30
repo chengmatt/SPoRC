@@ -122,11 +122,10 @@ test_that("numbers at age drawn fresh are drawn at the fitted sd, and each repli
 
 test_that("recruitment drawn from the penalty is what the estimation model computes from those deviations", {
 
-  # each penalty form, the bias ramp, the own-mean center, a walk with an unpenalized first year, region sharing, and
+  # each penalty form, the bias ramp, a walk with an unpenalized first year, region sharing, and
   # two populations on a curve whose stray rates change by year
   rec_forms <- list(
     ramp = list(sigmaR_spec = "est_all", do_rec_bias_ramp = 1, bias_year = c(2, 5, 9, 12)),
-    own_mean = list(sigmaR_spec = "est_all", RecDevs_pen_center = "own_mean"),
     walk_unpenalized_first = list(RecDevs_model = "rw", sigmaR_spec = "est_all", dont_pen_recdev_first = 1, ln_global_R0_spec = "fix"),
     ar1 = list(RecDevs_model = "ar1", sigmaR_spec = "est_all", RecDevs_rho_spec = "est_all"),
     shared_regions = list(sigmaR_spec = "est_all", RecDevs_spec = "est_shared_r"),

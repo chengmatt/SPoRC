@@ -530,14 +530,13 @@ test_that("a closed loop's reference points at the last fitted year are the fit'
 
 })
 
-test_that("recruitment past the fit is shared and centered as in the fit", {
+test_that("recruitment past the fit is shared as in the fit", {
 
-  # one level per year over the regions, one level per region and year, and a penalty on the deviations' own mean
+  # one level per year over the regions, then one level per region and year
   sigma <- 0.5
   forms <- list(
     shared = list(RecDevs_spec = "est_shared_r"),
-    by_region = list(),
-    own_mean = list(RecDevs_pen_center = "own_mean")
+    by_region = list()
   )
   for(name in names(forms)) {
     input_list <- suppressMessages(sweep_input(dims = list(n_regions = 3, n_yrs = 6, n_sexes = 1), rec = forms[[name]]))
@@ -549,8 +548,7 @@ test_that("recruitment past the fit is shared and centered as in the fit", {
     devs <- sim_env$ln_RecDevs[1,,7:8,1]
     draws <- sim_env$rec_devs_z[1,,7:8,1]
     if(name == "shared") for(r in 1:3) draws[r,] <- sim_env$rec_devs_z[1,1,7:8,1]
-    center <- if(name == "own_mean") mean(by_year) + 0.3 * 1:3 else rep(-sigma^2 / 2, 3)
-    expect_equal(devs, center + sigma * draws, tolerance = 1e-10, info = name)
+    expect_equal(devs, -sigma^2 / 2 + sigma * draws, tolerance = 1e-10, info = name)
   } # end name loop
 
 })

@@ -243,14 +243,11 @@ solve_plus_group <- function(Ts, N_penult_u, N_penult_f, n_regions) {
 #'   to their current names.
 #' @param rec_model Recruitment model: \code{0} mean recruitment, \code{1} Beverton-Holt,
 #'   \code{2} Ricker.
-#' @param sr_penalty Stock-recruitment penalty under \code{rec_model = 0} (default =
-#'   \code{0}): \code{0} none, \code{1} Beverton-Holt, \code{2} Ricker. Only changes the
-#'   error message.
 #'
 #' @return \code{invisible(NULL)} when the request is valid, otherwise an error.
 #'
 #' @keywords internal
-check_msy_rec_model <- function(what, rec_model, sr_penalty = 0) {
+check_msy_rec_model <- function(what, rec_model) {
 
   if(!what %in% c("MSY", "independent_MSY", "global_MSY", "local_MSY")) return(invisible(NULL))
   if(rec_model != 0) return(invisible(NULL))
@@ -269,17 +266,6 @@ check_msy_rec_model <- function(what, rec_model, sr_penalty = 0) {
                 "recruitment, so these reference points would silently be Beverton-Holt values at the ",
                 "default steepness of 0.6. Request SPR reference points instead, with what = ", spr_alt,
                 ": they scale spawning biomass per recruit by mean recruitment and are well defined here.")
-
-  # a stock-recruit penalty fits a curve, but it only penalizes the recruitment deviations and does
-  # not drive the stock, so yield cannot be maximized over it
-  if(sr_penalty > 0) {
-    msg <- paste0(msg, " This fit does have a stock-recruit penalty (sr_penalty = ", sr_penalty,
-                  "), but that curve is penalized against the recruitment deviations rather than driving ",
-                  "the dynamics, so maximizing equilibrium yield over it would assert a stock-recruit ",
-                  "relationship this fit did not assume. Its scale and steepness are reported as sr_R0 ",
-                  "and h_trans, so a projection over that curve can be requested deliberately by ",
-                  "passing them through srr_opt.")
-  }
 
   stop(msg, call. = FALSE)
 
@@ -668,7 +654,7 @@ Get_Reference_Points <- function(
     data_list$n_ages <- n_ages
 
     if(!what %in% c("SPR", "MSY")) stop("what is not correctly specified! Should be SPR, MSY for type = single_region")
-    check_msy_rec_model(what, data_list$rec_model, if(is.null(data$sr_penalty)) 0 else data$sr_penalty)
+    check_msy_rec_model(what, data_list$rec_model)
 
     # setup shared data lists
     # fishing mortality fraction
@@ -758,7 +744,7 @@ Get_Reference_Points <- function(
     # reference points are only correct under the curve the model was fitted with; the two agree at
     # (S0, R0) and nowhere else. absent on older data lists, so default to Beverton-Holt
     data_list$rec_model <- if(is.null(data$rec_model)) 1 else data$rec_model
-    check_msy_rec_model(what, data_list$rec_model, if(is.null(data$sr_penalty)) 0 else data$sr_penalty)
+    check_msy_rec_model(what, data_list$rec_model)
 
     # Seasonal stuff
     data_list$t_spawn <- t_spawn # specified mortality time up until spawning

@@ -26,9 +26,8 @@ Log recruitment deviations \code{[n_pop x n_regions x n_yrs]}.
 \description{
 Deviations over the first \code{n_cond_yrs} years are the fit's. After them, every
 deviation the fit penalizes is drawn from the penalty in
-\code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean (or the
-fit's own mean under \code{RecDevs_pen_center = 1}), a random walk from the previous
-year, or an AR1 about its bias-corrected mean. Each sd is divided by
+\code{\link{get_rec_devs_penalty}}, which are iid deviations about the bias-corrected mean, a
+random walk from the previous year, or an AR1 about its bias-corrected mean. Each sd is divided by
 \eqn{\sqrt{w}}, where \eqn{w} is the cell's \code{Wt_Rec}.
 }
 \details{

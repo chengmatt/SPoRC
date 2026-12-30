@@ -53,8 +53,6 @@ get_population_projection(
   move_steps = NULL,
   move_timing = 0,
   SR_ref_yr = 1,
-  sr_penalty = 0,
-  sr_R0 = NULL,
   growth_mortality_year_fn = NULL,
   growth_mortality_state = NULL,
   expm_nsub = 0,
@@ -146,13 +144,6 @@ used in unfished spawning biomass per recruit, and so in \code{S0}
 (default = \code{1}). \code{n_yrs} uses the terminal year's weight at age. A caller
 that truncates the years must keep it within range.}
 
-\item{sr_penalty}{Stock-recruitment curve fit as a penalty under mean recruitment
-(default = \code{0}): \code{0} = none, \code{1} = Beverton-Holt, \code{2} = Ricker.
-The curve's predicted recruitment is returned as \code{SR_pred}.}
-
-\item{sr_R0}{Unfished recruitment the penalty curve is built at \code{[n_pop]}
-(default = \code{NULL}). Used when \code{sr_penalty > 0}.}
-
 \item{growth_mortality_year_fn}{Function of \code{(y, NAA_y, growth_mortality_state)}
 called at the start of every year with that year's numbers at age
 \code{[n_pop x n_regions x n_ages x n_sexes]} and the state from the previous year
@@ -200,8 +191,7 @@ List with \code{NAA}, \code{NAA0}, \code{NAA_bef}, \code{NAA_aft}, \code{Rec},
   abundance for the spatial Baranov equation (filled only under \code{move_timing = 2},
   zero otherwise). Also returned are \code{NAA_pred} (the deterministic numbers at age
   before the state replaces them), \code{NAA_scalar} (the ratio of the state to that
-  prediction, one where the state is turned off), \code{SR_pred} (recruitment predicted
-  by the \code{sr_penalty} curve, one when it is not used) and
+  prediction, one where the state is turned off) and
   \code{growth_mortality_state} (the last state from \code{growth_mortality_year_fn}).
 }
 \description{

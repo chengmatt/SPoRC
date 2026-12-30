@@ -44,17 +44,17 @@ heavier_by_year <- function(input_list) {
   return(input_list)
 }
 
-# a model with one recruitment history, whichever way its deviations are centered, and the projected deviations at
+# a model with one recruitment history, with or without the bias correction, and the projected deviations at
 # their most likely values
-rec_input <- function(RecDevs_model, bias_correct_pe = "rec", RecDevs_pen_center = "fixed") {
+rec_input <- function(RecDevs_model, bias_correct_pe = "rec") {
 
-  input_list <- equil_input(bias_correct_pe, rec = list(RecDevs_model = RecDevs_model, RecDevs_pen_center = RecDevs_pen_center))
+  input_list <- equil_input(bias_correct_pe, rec = list(RecDevs_model = RecDevs_model))
   input_list$par$ln_sigmaR[] <- log(sigma)
   if(RecDevs_model == "ar1") input_list$par$RecDevs_rho[] <- atanh(rho)
 
   # what the deviations are centered on
   variance <- if(RecDevs_model == "ar1") sigma^2 / (1 - rho^2) else sigma^2
-  is_centered <- bias_correct_pe == "rec" && RecDevs_model != "rw" && RecDevs_pen_center == "fixed"
+  is_centered <- bias_correct_pe == "rec" && RecDevs_model != "rw"
   center <- if(is_centered) -variance / 2 else 0
 
   # the fitted years, with R0 and the initial ages offsetting the center
@@ -67,7 +67,6 @@ rec_input <- function(RecDevs_model, bias_correct_pe = "rec", RecDevs_pen_center
   # the projected years
   ahead <- 1:n_ahead
   projected <- rep(center, n_ahead)
-  if(RecDevs_pen_center == "own_mean") projected <- rep(mean(devs), n_ahead)
   if(RecDevs_model == "ar1") projected <- center + rho^ahead * devs[n_yrs]
   if(RecDevs_model == "rw") projected <- rep(devs[n_yrs], n_ahead)
   input_list$par$ln_RecDevs[1,1,n_yrs + ahead] <- projected
@@ -79,12 +78,11 @@ rec_input <- function(RecDevs_model, bias_correct_pe = "rec", RecDevs_pen_center
 test_that("a long projection settles at B40, B0 and mean recruitment under every recruitment process", {
 
   cases <- list(
-    c("iid", "none", "fixed"),
-    c("iid", "rec", "fixed"),
-    c("iid", "rec", "own_mean"),
-    c("ar1", "none", "fixed"),
-    c("ar1", "rec", "fixed"),
-    c("rw", "rec", "fixed")
+    c("iid", "none"),
+    c("iid", "rec"),
+    c("ar1", "none"),
+    c("ar1", "rec"),
+    c("rw", "rec")
   )
   survival <- exp(-natmort * 0:7)
   survival[8] <- survival[8] / (1 - exp(-natmort)) # plus group
@@ -93,7 +91,7 @@ test_that("a long projection settles at B40, B0 and mean recruitment under every
   for(case in cases) {
 
     name <- paste(case, collapse = " ")
-    input_list <- rec_input(RecDevs_model = case[1], bias_correct_pe = case[2], RecDevs_pen_center = case[3])
+    input_list <- rec_input(RecDevs_model = case[1], bias_correct_pe = case[2])
     fished <- project_far(input_list, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4)
     unfished <- project_far(input_list, f_opt = "input", f_input = array(0, dim = c(1, n_proj_yrs)))
 
@@ -118,10 +116,9 @@ test_that("a long projection settles at B40, B0 and mean recruitment under every
 
   } # end case loop
 
-  # one recruitment history has one projection, however its deviations are centered
-  expect_equal(projected[["iid rec fixed"]], projected[["iid none fixed"]], tolerance = 1e-8)
-  expect_equal(projected[["iid rec own_mean"]], projected[["iid none fixed"]], tolerance = 1e-8)
-  expect_equal(projected[["ar1 rec fixed"]], projected[["ar1 none fixed"]], tolerance = 1e-8)
+  # one recruitment history has one projection, with or without the bias correction
+  expect_equal(projected[["iid rec"]], projected[["iid none"]], tolerance = 1e-8)
+  expect_equal(projected[["ar1 rec"]], projected[["ar1 none"]], tolerance = 1e-8)
 
 })
 
@@ -158,7 +155,7 @@ test_that("a list from before the recruitment options existed projects as indepe
 
   input_list <- rec_input(RecDevs_model = "iid")
   older <- input_list
-  older$data[c("RecDevs_model", "RecDevs_pen_center", "map_ln_RecDevs")] <- NULL
+  older$data[c("RecDevs_model", "map_ln_RecDevs")] <- NULL
   expect_equal(
     project_far(older, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4)$proj_NAA,
     project_far(input_list, f_opt = "refpt", refpt_what = "SPR", SPR_x = 0.4)$proj_NAA,

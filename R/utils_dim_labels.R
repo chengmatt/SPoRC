@@ -163,7 +163,6 @@ dim_roles <- list(
   # recruitment
   R0 = "Pop",
   rinit = "Pop",
-  sr_R0 = "Pop",
   R0_yr = c("Pop", "Year"),
   sexratio = c("Pop", "Region", "Year", "Sex"),
   rec_region_prop = c("Pop", "Region"),
@@ -173,7 +172,6 @@ dim_roles <- list(
   base_rec_pop_prop = "Pop",
   stray_rate = c("Pop", "Year"),
   h_trans = c("Pop", "Region"),
-  SR_pred = c("Pop", "Region", "Year"),
   Rec = c("Pop", "Region", "Year"),
   ln_RecDevs = c("Pop", "Region", "Rec_Year"), # the first deviation is the first model year
   bias_ramp = "Rec_Year",
@@ -314,8 +312,6 @@ dim_roles <- list(
   Fmort_nLL = c("Region", "Year", "Seas", "Fish_Fleet"),
   dmr_nLL = c("Region", "Year", "Seas", "Fish_Fleet"),
   Rec_nLL = c("Pop", "Region", "Rec_Year"),
-  Rec_level_nLL = c("Pop", "Region", "Year"),
-  SR_pen_nLL = c("Pop", "Region", "Year"),
   Init_Rec_nLL = c("Pop", "Region", "Init_Age", "Sex"),
   Init_Sex_nLL = c("Pop", "Region", "Init_Age", "Sex"),
 
@@ -347,7 +343,6 @@ dim_roles <- list(
 
   # recruitment
   ln_global_R0 = c("Pop", "Block"),
-  ln_sr_R0 = "Pop",
   ln_rinit = "Pop",
   rec_region_prop_pars = c("Pop", "Region_Par"),
   rec_seas_prop_pars = c("Pop", "Seas_Par"),
@@ -544,8 +539,6 @@ dim_roles <- list(
   natal_region = "Pop",
   growth_settle_time = "Pop",
   seasdur = "Seas",
-  rec_level_pen_yrs = "Year",
-  sr_pen_yrs = "Year",
   init_F_prop = c("Region", "Seas", "Fish_Fleet"),
   fixed_stray_rate = c("Pop", "Year"),
   stray_rate_blocks = c("Pop", "Year"),
@@ -557,7 +550,6 @@ dim_roles <- list(
   R0_blocks = c("Set", "Year", "Pop"),
   init_devs_pen_use = c("Pop", "Region", "Init_Age", "Sex"),
   map_ln_RecDevs = c("Pop", "Region", "Rec_Year"),
-  rec_dev_id = c("Pop", "Region", "Rec_Year"),
   map_ln_InitDevs = c("Pop", "Region", "Init_Age", "Sex"),
 
   # biology and growth

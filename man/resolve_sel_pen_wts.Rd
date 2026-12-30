@@ -11,15 +11,15 @@ resolve_sel_pen_wts(pen_wts, n_fleets = 1)
 Names can be \code{"smooth_bin_curve"}, \code{"smooth_bin_diff"},
 \code{"smooth_yr_diff"}, \code{"smooth_yr_curve"}, \code{"smooth_dome"} and
 \code{"smooth_mean_center"}, each a scalar or one value per model year (default
-\code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over),
-\code{"normalize"} (default \code{TRUE}) and \code{"yr_diff_ref"}. An unnamed list with
+\code{0}), plus \code{"bin_range"} (the first and last bin the penalties act over) and
+\code{"normalize"} (default \code{TRUE}). An unnamed list with
 one specification per fleet gives each fleet its own.}
 
 \item{n_fleets}{Number of fleets (default = \code{1}).}
 }
 \value{
 List of length \code{n_fleets}, each a named list with the six penalty weights,
-  \code{normalize}, plus \code{bin_range} and \code{yr_diff_ref} when given.
+  \code{normalize}, plus \code{bin_range} when given.
 }
 \description{
 Helper function that turns a user's selectivity penalty weights into the full named list

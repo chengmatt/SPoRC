@@ -264,11 +264,6 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
 #'   used in unfished spawning biomass per recruit, and so in \code{S0}
 #'   (default = \code{1}). \code{n_yrs} uses the terminal year's weight at age. A caller
 #'   that truncates the years must keep it within range.
-#' @param sr_penalty Stock-recruitment curve fit as a penalty under mean recruitment
-#'   (default = \code{0}): \code{0} = none, \code{1} = Beverton-Holt, \code{2} = Ricker.
-#'   The curve's predicted recruitment is returned as \code{SR_pred}.
-#' @param sr_R0 Unfished recruitment the penalty curve is built at \code{[n_pop]}
-#'   (default = \code{NULL}). Used when \code{sr_penalty > 0}.
 #' @param growth_mortality_year_fn Function of \code{(y, NAA_y, growth_mortality_state)}
 #'   called at the start of every year with that year's numbers at age
 #'   \code{[n_pop x n_regions x n_ages x n_sexes]} and the state from the previous year
@@ -307,8 +302,7 @@ compute_mortality_year = function(y, state, growth_model, derive_waa, fish_selex
 #'   abundance for the spatial Baranov equation (filled only under \code{move_timing = 2},
 #'   zero otherwise). Also returned are \code{NAA_pred} (the deterministic numbers at age
 #'   before the state replaces them), \code{NAA_scalar} (the ratio of the state to that
-#'   prediction, one where the state is turned off), \code{SR_pred} (recruitment predicted
-#'   by the \code{sr_penalty} curve, one when it is not used) and
+#'   prediction, one where the state is turned off) and
 #'   \code{growth_mortality_state} (the last state from \code{growth_mortality_year_fn}).
 #'
 #' @keywords internal
@@ -362,8 +356,6 @@ get_population_projection <- function(
   move_steps = NULL,
   move_timing = 0,
   SR_ref_yr = 1,
-  sr_penalty = 0,
-  sr_R0 = NULL,
   growth_mortality_year_fn = NULL,
   growth_mortality_state = NULL,
   expm_nsub = 0,
@@ -401,9 +393,6 @@ get_population_projection <- function(
     rec_seas_prop <- array(0, dim = c(n_pop, n_yrs, n_seas))
     for(y in 1:n_yrs) rec_seas_prop[,y,] <- one_year
   }
-
-  # Stock recruitment prediction - only used when mean recruitment, but penalize the mean recruits to an SR curve
-  SR_pred <- array(1, dim = c(n_pop, n_regions, n_yrs))
 
   # whether every population is on one stock-recruit curve, which reads the spawning biomass of them all
   pool_pops <- n_pop > 1 && isTRUE(rec_dd == 1)
@@ -447,7 +436,7 @@ get_population_projection <- function(
   )
 
   # only call if doing bh or rick rec
-  uses_curve <- rec_model %in% c(1, 2) || sr_penalty %in% c(1, 2)
+  uses_curve <- rec_model %in% c(1, 2)
   sbpr_args <- intersect(names(det_rec_args), names(formals(Get_SBPR_Table)))
   if(uses_curve) det_rec_args$sbpr_table <- do.call(Get_SBPR_Table, det_rec_args[sbpr_args])
 
@@ -490,15 +479,9 @@ get_population_projection <- function(
         y = y
       )))
 
-      # Predicts the SR curve for use as a penalty
-      if(sr_penalty > 0) {
-        SR_pred[,, y] <- do.call(Get_Det_Recruitment, c(det_rec_args, list(recruitment_model = sr_penalty, R0 = sr_R0, SSB_vals = SSB, y = y)))
-      }
-
       # this year's split over populations, where the curve has the one without deviations
       if(!is.null(rec_pop_scale)) {
         tmp_Det_Rec <- tmp_Det_Rec * rec_pop_scale[,y]
-        if(sr_penalty > 0) SR_pred[,,y] <- SR_pred[,,y] * rec_pop_scale[,y]
       }
 
       for(p in 1:n_pop) {
@@ -584,15 +567,9 @@ get_population_projection <- function(
           y = y
         )))
 
-        # stock recruitment penalty against a curve
-        if(sr_penalty > 0) {
-          SR_pred[,, y] <- do.call(Get_Det_Recruitment, c(det_rec_args, list(recruitment_model = sr_penalty, R0 = sr_R0, SSB_vals = SSB, y = y)))
-        }
-
         # this year's split over populations, where the curve has the one without deviations
         if(!is.null(rec_pop_scale)) {
           tmp_Det_Rec <- tmp_Det_Rec * rec_pop_scale[,y]
-          if(sr_penalty > 0) SR_pred[,,y] <- SR_pred[,,y] * rec_pop_scale[,y]
         }
 
         for(p in 1:n_pop) {
@@ -779,7 +756,6 @@ get_population_projection <- function(
     NAA_int = NAA_int,
     NAA_pred = NAA_pred,
     NAA_scalar = NAA_scalar,
-    SR_pred = SR_pred,
     growth_mortality_state = growth_mortality_state
   ))
 

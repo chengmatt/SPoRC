@@ -52,9 +52,7 @@ jnLL_terms <- list(
   dmr_nLL                      = list(weight = "Wt_D",       mode = "scalar"),
   Rec_nLL                      = list(weight = "Wt_Rec",     mode = "elementwise"),
   Init_Rec_nLL                 = list(weight = "Wt_Init_Rec", fallback = "Wt_Rec", mode = "elementwise"),
-  Rec_level_nLL                = list(weight = NA,          mode = "scalar"),
   Init_Sex_nLL                 = list(weight = NA,          mode = "scalar"),
-  SR_pen_nLL                   = list(weight = NA,          mode = "scalar"),
 
   NAA_state_nLL                = list(weight = NA, mode = "scalar"),
   sel_nLL                      = list(weight = NA, mode = "scalar"),

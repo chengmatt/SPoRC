@@ -1,6 +1,6 @@
 # Each term of the selectivity smoothness penalty against the sum written out by hand (1e-10), i.e. curvature and first
-# differences across bins and across years, the dome penalty, mean centering, a bin range, a reference for the first
-# year, weights by year, and the smallest number of bins or years each term can be taken over.
+# differences across bins and across years, the dome penalty, mean centering, a bin range,
+# weights by year, and the smallest number of bins or years each term can be taken over.
 
 library(SPoRC)
 library(testthat)
@@ -53,11 +53,6 @@ test_that("the year difference and year curvature terms match the hand sums", {
   by_hand <- 0
   for(s in 1:2) for(b in 1:4) for(y in 2:3) by_hand <- by_hand - 5 / 3 * (smooth_hand_log[y,b,s] - smooth_hand_log[y - 1,b,s])^2
   expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_yr_diff = 5), by_hand, tolerance = 1e-10)
-
-  # with a reference the first year is pulled toward it on the log scale, and the later years step as before
-  reference <- log(c(0.2, 0.5, 0.9, 0.8))
-  for(s in 1:2) for(b in 1:4) by_hand <- by_hand - 5 / 3 * (smooth_hand_log[1,b,s] - reference[b])^2
-  expect_equal(SPoRC:::Get_Selex_Smoothness_Penalty(smooth_hand_sel, wt_yr_diff = 5, yr_diff_ref = reference), by_hand, tolerance = 1e-10)
 
   # a weight by year, with year 2 off, so only the step into year 3 counts
   by_hand <- 0

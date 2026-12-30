@@ -1154,7 +1154,6 @@ do_RecDevs_mapping <- function(input_list, RecDevs_spec, rec_dd, dont_pen_recdev
   # are estimated. a deviation mapped off by hand after setup is neither estimated nor penalized
   input_list$data$map_ln_RecDevs <- array(as.numeric(input_list$map$ln_RecDevs),
                                           dim = dim(input_list$par$ln_RecDevs))
-  input_list$data$rec_dev_id <- input_list$data$map_ln_RecDevs # which deviations are shared, for the stock-recruitment penalty
 
   # the first years can belong to the initial condition rather than to the recruitment process.
   # dropping them from the mirror alone leaves them estimated but takes their penalty away
@@ -1226,7 +1225,7 @@ do_RecDevs_rho_mapping <- function(input_list, RecDevs_rho_spec) {
 #'
 #' Builds the map for \code{steepness_h} \code{[n_pop x n_regions]} under a Beverton-Holt or
 #' Ricker stock-recruitment relationship. All values are turned off under
-#' \code{rec_model = "mean_rec"} unless \code{sr_penalty} is used.
+#' \code{rec_model = "mean_rec"}.
 #'
 #' @param input_list Input list with \code{$data}, \code{$par} and \code{$map}.
 #' @param h_spec How \code{steepness_h} is estimated. Options:
@@ -1265,9 +1264,8 @@ do_h_mapping <- function(input_list, h_spec, rec_dd) {
     }
   }
 
-  # mean recruitment with no stock-recruit penalty has no curve, so steepness stays off. with a
-  # penalty there is a curve, so steepness has to be estimable
-  if(input_list$data$rec_model == 0 && input_list$data$sr_penalty == 0) {
+  # mean recruitment has no curve, so steepness stays off
+  if(input_list$data$rec_model == 0) {
     input_list$map$steepness_h <- factor(rep(NA, length(input_list$par$steepness_h)))
   } else if(!is.null(h_spec)) {
 
@@ -2121,8 +2119,7 @@ setup_rec_pop_prop_devs <- function(input_list,
 #'     \item \code{"dsem"}: From the DSEM in \code{\link{Setup_Mod_DSEM}}. Requires
 #'       \code{sigmaR_spec = "fix"} and no bias ramp
 #'   }
-#'   \code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1} or
-#'   \code{RecDevs_pen_center = "own_mean"}.
+#'   \code{"rw"} and \code{"ar1"} cannot be used with \code{do_rec_bias_ramp = 1}.
 #' @param RecDevs_rho_spec How \code{RecDevs_rho} \code{[n_pop x n_regions]} is estimated
 #'   (default = \code{"fix"}). Only used under \code{RecDevs_model = "ar1"}. Options:
 #'   \itemize{
@@ -2134,47 +2131,17 @@ setup_rec_pop_prop_devs <- function(input_list,
 #' @param RecDevs_rw_init_sigma Standard deviation for the first year of a random walk
 #'   (default = \code{5}). \code{NA} starts the walk at zero. Only used under
 #'   \code{RecDevs_model = "rw"}.
-#' @param RecDevs_pen_center Center of the recruitment deviation penalty
-#'   (default = \code{"fixed"}). Options:
-#'   \itemize{
-#'     \item \code{"fixed"}: Zero, or the bias correction \eqn{-\sigma_R^2/2}
-#'     \item \code{"own_mean"}: The mean of the estimated deviations. Cannot be used with
-#'       \code{do_rec_bias_ramp = 1}
-#'   }
-#' @param Use_rec_level_pen Whether the log recruitment series is penalized, on top of the
-#'   deviation penalty (default = \code{0}). Options: \code{0} (no) or \code{1} (yes).
-#' @param rec_level_pen_sigma Standard deviation of the recruitment level penalty
-#'   (default = \code{1}).
-#' @param rec_level_pen_center Center of the recruitment level penalty
-#'   (default = \code{"own_mean"}). Options: \code{"own_mean"} (the mean of the log
-#'   recruitment series) or \code{"fixed"} (zero).
-#' @param rec_level_pen_yrs Calendar years the recruitment level penalty applies to
-#'   (default = \code{NULL}, all years).
 #' @param Use_init_sex_pen Whether the initial age deviations of each later sex are
 #'   penalized toward those of the first sex (default = \code{0}). Requires
 #'   \code{n_sexes > 1} and \code{InitDevs_sex_spec = "est_all"}.
 #' @param init_sex_pen_sigma Standard deviation of the initial sex penalty
 #'   (default = \code{1}).
-#' @param sr_penalty Stock-recruitment curve fit as a penalty on recruitment, without
-#'   generating recruitment (default = \code{"none"}). Options: \code{"none"}, \code{"bh"}
-#'   or \code{"ricker"}. Only valid under \code{rec_model = "mean_rec"}.
-#' @param sr_pen_sigma Standard deviation of the stock-recruitment penalty
-#'   (default = \code{1}).
-#' @param sr_pen_yrs Calendar years the stock-recruitment penalty applies to
-#'   (default = \code{NULL}, all years after the first \code{rec_lag} years).
-#' @param sr_R0_spec Where the scale of the stock-recruitment penalty curve comes from
-#'   (default = \code{"shared"}). Options:
-#'   \itemize{
-#'     \item \code{"shared"}: \code{ln_global_R0}
-#'     \item \code{"est"}: Its own parameter, \code{ln_sr_R0}
-#'     \item \code{"rinit"}: \code{ln_rinit} (requires \code{use_rinit = 1})
-#'   }
 #' @param InitDevs_pen_center Center of the initial age deviation penalty
 #'   (default = \code{"fixed"}). Options: \code{"fixed"} (zero, or the bias correction) or
 #'   \code{"own_mean"} (the mean of the estimated deviations).
 #' @param h_spec How \code{steepness_h} \code{[n_pop x n_regions]} is estimated
 #'   (default = \code{NULL}). Steepness is on the logit scale, bounded between 0.2 and 1.
-#'   Ignored under \code{rec_model = "mean_rec"}, unless \code{sr_penalty} is used.
+#'   Ignored under \code{rec_model = "mean_rec"}.
 #'   Options:
 #'   \itemize{
 #'     \item \code{NULL}: Estimated by population when \code{n_pop > 1}, or by region when
@@ -2268,7 +2235,7 @@ setup_rec_pop_prop_devs <- function(input_list,
 #' @param rinit_pen_sd Standard deviation of the \code{ln_rinit} penalty on the log scale
 #'   (default = \code{1}).
 #' @param ... Optional starting values: \code{ln_global_R0} \code{[n_pop x n_R0_blocks]},
-#'   \code{ln_sr_R0} \code{[n_pop]}, \code{ln_rinit} \code{[n_pop]},
+#'   \code{ln_rinit} \code{[n_pop]},
 #'   \code{rec_region_prop_pars} \code{[n_pop x (n_regions - 1)]}, \code{rec_seas_prop_pars}
 #'   \code{[n_pop x (n_seas - 1)]}, \code{steepness_h} \code{[n_pop x n_regions]},
 #'   \code{ln_InitDevs} \code{[n_pop x n_regions x (n_ages - 1) x n_sexes]},
@@ -2382,17 +2349,8 @@ Setup_Mod_Rec <- function(input_list,
                           RecDevs_model = "iid",
                           RecDevs_rho_spec = "fix",
                           RecDevs_rw_init_sigma = 5,
-                          RecDevs_pen_center = "fixed",
-                          Use_rec_level_pen = 0,
-                          rec_level_pen_sigma = 1,
-                          rec_level_pen_center = "own_mean",
-                          rec_level_pen_yrs = NULL,
                           Use_init_sex_pen = 0,
                           init_sex_pen_sigma = 1,
-                          sr_penalty = "none",
-                          sr_pen_sigma = 1,
-                          sr_pen_yrs = NULL,
-                          sr_R0_spec = "shared",
                           InitDevs_pen_center = "fixed",
                           h_spec = NULL,
                           sgl_seas_spawning_movement = NULL,
@@ -2825,12 +2783,7 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$bias_year <- bias_year
   input_list$data$sigmaR_switch <- sigmaR_switch
   input_list$data$init_age_strc <- init_age_strc
-  if(!RecDevs_pen_center %in% c("fixed", "own_mean")) stop("RecDevs_pen_center must be fixed or own_mean")
   if(!InitDevs_pen_center %in% c("fixed", "own_mean")) stop("InitDevs_pen_center must be fixed or own_mean")
-  if(RecDevs_pen_center == "own_mean" && do_rec_bias_ramp == 1) {
-    stop("RecDevs_pen_center = own_mean estimates the deviations' mean from the deviations themselves, which leaves the bias ramp's -sigma^2/2 offset meaningless. Use one or the other.")
-  }
-  input_list$data$RecDevs_pen_center <- convert_to_numeric(RecDevs_pen_center, list(fixed = 0, own_mean = 1))
 
   # RecDevs_model checking
   if(!RecDevs_model %in% c("iid", "rw", "ar1", "dsem")) {
@@ -2876,11 +2829,6 @@ Setup_Mod_Rec <- function(input_list,
          "start of the descending ramp, end of the descending ramp). Give all four, or set do_rec_bias_ramp = 0 for full correction in every year.")
   }
 
-  if(RecDevs_model %in% c("rw", "ar1") && RecDevs_pen_center == "own_mean") {
-    stop("RecDevs_model = '", RecDevs_model, "' centers each deviation on the previous one, so there is no single mean for RecDevs_pen_center = 'own_mean' to estimate. Use RecDevs_pen_center = 'fixed'.")
-  }
-
-
   if(RecDevs_model %in% c("rw", "ar1") && sigmaR_spec == "fix") {
     warning("RecDevs_model = '", RecDevs_model, "' but sigmaR_spec = 'fix'; the process error standard deviation (ln_sigmaR) driving the ", RecDevs_model, " process is not being estimated. This may be intentional (e.g. fixing sigma at a known value), but if not, consider estimating ln_sigmaR via sigmaR_spec.")
   }
@@ -2922,17 +2870,6 @@ Setup_Mod_Rec <- function(input_list,
   # their density in place of the penalty
   input_list$data$RecDevs_model <- match(if(RecDevs_model == "dsem") "iid" else RecDevs_model, c("iid", "rw", "ar1")) # 1 = iid, 2 = rw, 3 = ar1
   input_list$data$RecDevs_rw_init_sigma <- RecDevs_rw_init_sigma
-  if(!Use_rec_level_pen %in% c(0,1)) stop("Use_rec_level_pen must be 0 or 1")
-  if(!rec_level_pen_center %in% c("fixed", "own_mean")) stop("rec_level_pen_center must be fixed or own_mean")
-  input_list$data$Use_rec_level_pen <- Use_rec_level_pen
-  input_list$data$ln_sigma_rec_level <- log(rec_level_pen_sigma)
-  input_list$data$rec_level_pen_center <- convert_to_numeric(rec_level_pen_center, list(fixed = 0, own_mean = 1))
-  if(is.null(rec_level_pen_yrs)) {
-    input_list$data$rec_level_pen_yrs <- rep(1, n_yrs)
-  } else {
-    input_list$data$rec_level_pen_yrs <- as.numeric(input_list$data$years %in% rec_level_pen_yrs)
-  }
-  if(Use_rec_level_pen == 1) collect_message("A recruitment level penalty is applied, centered on: ", rec_level_pen_center)
   if(!Use_init_sex_pen %in% c(0,1)) stop("Use_init_sex_pen must be 0 or 1")
   if(Use_init_sex_pen == 1 && (n_sexes == 1 || InitDevs_sex_spec != "est_all")) {
     stop("Use_init_sex_pen ties each sex's initial age deviations to the first sex's, so it needs n_sexes > 1 and InitDevs_sex_spec = 'est_all'. Under est_shared_s the sexes already read one curve and the tie is identically zero.")
@@ -2940,33 +2877,7 @@ Setup_Mod_Rec <- function(input_list,
   input_list$data$Use_init_sex_pen <- Use_init_sex_pen
   input_list$data$ln_sigma_init_sex <- log(init_sex_pen_sigma)
   if(Use_init_sex_pen == 1) collect_message("Each sex's initial age deviations are tied to the first sex's at sigma ", init_sex_pen_sigma)
-  if(!sr_penalty %in% c("none", "bh", "ricker")) stop("sr_penalty must be none, bh, or ricker")
-  if(!sr_R0_spec %in% c("shared", "est", "rinit")) stop("sr_R0_spec must be shared, est, or rinit")
-  if(sr_R0_spec == "rinit" && use_rinit != 1) {
-    stop("sr_R0_spec = 'rinit' takes the curve's scale from ln_rinit, so it needs use_rinit = 1. With use_rinit = 0 the initial age structure is built from ln_global_R0 and 'shared' is the same thing.")
-  }
-  if(sr_penalty != "none" && input_list$data$rec_model != 0) {
-    stop("sr_penalty is only valid with rec_model = 'mean_rec'. Under bh_rec or ricker_rec the stock-recruit curve already generates recruitment, and penalizing the residual as well would penalize it twice.")
-  }
-  input_list$data$sr_penalty <- convert_to_numeric(sr_penalty, list(none = 0, bh = 1, ricker = 2))
-  input_list$data$sr_R0_spec <- convert_to_numeric(sr_R0_spec, list(shared = 0, est = 1, rinit = 2))
-  input_list$data$ln_sigma_sr_pen <- log(sr_pen_sigma)
-  # a penalty year needs a spawning biomass behind it, and the first rec_lag years have none, so
-  # they are dropped by default
-  sr_yr_ok <- seq_along(input_list$data$years) > rec_lag
-  if(is.null(sr_pen_yrs)) {
-    input_list$data$sr_pen_yrs <- as.numeric(sr_yr_ok)
-  } else {
-    input_list$data$sr_pen_yrs <- as.numeric(input_list$data$years %in% sr_pen_yrs)
-  }
-  if(sr_penalty != "none" && any(input_list$data$sr_pen_yrs == 1 & !sr_yr_ok)) {
-    stop("sr_pen_yrs includes the first ", rec_lag, " year(s) of the model, which have no lagged spawning biomass. The stock-recruit prediction there falls back to the fished equilibrium, so the residual would not be a stock-recruit residual. Drop those years.")
-  }
-  if(sr_penalty != "none") {
-    collect_message("Recruitment is a mean with deviations; a ", sr_penalty, " curve is fitted as a penalty on the residual, with its scale ", sr_R0_spec)
-  }
   input_list$data$InitDevs_pen_center <- convert_to_numeric(InitDevs_pen_center, list(fixed = 0, own_mean = 1))
-  collect_message("Recruitment deviation penalty is centered on: ", RecDevs_pen_center)
   input_list$data$init_F_prop <- init_F_prop
   input_list$data$init_F_form <- init_F_form_num
   input_list$data$t_spawn <- t_spawn
@@ -3051,14 +2962,6 @@ Setup_Mod_Rec <- function(input_list,
       stop("rec_dd = 'global' has one R0 over populations, so ln_global_R0 must start at the same value for each. It is the total, which rec_pop_prop splits.")
     }
   }
-
-  # The stock-recruit curve's own scale, used only when sr_R0_spec = "est".
-  # Mapped off otherwise so it never enters the parameter vector by accident.
-  input_list$par$ln_sr_R0 <- array(input_list$par$ln_global_R0[, R0_ref_block], dim = c(n_pop))
-  input_list$par$ln_sr_R0 <- use_starting_value(input_list$par$ln_sr_R0, starting_values, "ln_sr_R0")
-  input_list$map$ln_sr_R0 <- if(input_list$data$sr_R0_spec == 1 && input_list$data$sr_penalty > 0) {
-    factor(if(pool_pops) rep(1, n_pop) else seq_along(input_list$par$ln_sr_R0))
-  } else factor(rep(NA, length(input_list$par$ln_sr_R0)))
 
   # Global Initial R0
   input_list$par$ln_rinit <- array(log(15), dim = c(n_pop))

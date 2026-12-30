@@ -314,7 +314,7 @@ Setup_Sim_DSEM <- function(sim_list,
   rec_linked <- any(data$dsem_link_par == "ln_RecDevs")
   rec_devs_model <- if(is.null(data$RecDevs_model)) 1 else data$RecDevs_model # a scratch list has none, and the arrows stand in for iid
 
-  sim_list$rec_corr_on <- dsem_rec_correction_on(rec_linked, rec_devs_model, data$RecDevs_pen_center, bc_pe_fit)
+  sim_list$rec_corr_on <- dsem_rec_correction_on(rec_linked, rec_devs_model, bc_pe_fit)
   sim_list$rec_margvar_on <- dsem_rec_margvar_on(rec_linked, rec_devs_model) # what the initial ages read
 
   # the initial age deviations read the recruitment series' settled marginal variance, the value the

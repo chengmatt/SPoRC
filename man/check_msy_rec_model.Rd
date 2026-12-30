@@ -4,7 +4,7 @@
 \alias{check_msy_rec_model}
 \title{Stop MSY reference points for a mean recruitment model}
 \usage{
-check_msy_rec_model(what, rec_model, sr_penalty = 0)
+check_msy_rec_model(what, rec_model)
 }
 \arguments{
 \item{what}{Requested reference point, after the deprecated \code{BH_} names are mapped
@@ -12,10 +12,6 @@ to their current names.}
 
 \item{rec_model}{Recruitment model: \code{0} mean recruitment, \code{1} Beverton-Holt,
 \code{2} Ricker.}
-
-\item{sr_penalty}{Stock-recruitment penalty under \code{rec_model = 0} (default =
-\code{0}): \code{0} none, \code{1} Beverton-Holt, \code{2} Ricker. Only changes the
-error message.}
 }
 \value{
 \code{invisible(NULL)} when the request is valid, otherwise an error.

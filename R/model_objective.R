@@ -286,7 +286,7 @@ SPoRC_rtmb = function(pars, data) {
   use_cohort_growth = growth_model != 0 && growth_tv_type == 1 # whether using growth cohort mode or not
   precomputed_mortality_yrs = if(use_cohort_growth) seq_len(max(1, growth_cohort_styr - 1)) else 1:n_yrs
   # cohort growth gives a year's weights as that year comes, so the curve can only read a year before it starts, or the first
-  if(use_cohort_growth && derive_waa == 1 && (rec_model != 0 || sr_penalty > 0) && SR_ref_yr > max(precomputed_mortality_yrs)) {
+  if(use_cohort_growth && derive_waa == 1 && rec_model != 0 && SR_ref_yr > max(precomputed_mortality_yrs)) {
     stop("SR_ref_yr is year ", SR_ref_yr, ", but growth followed by cohort starts in year ", growth_cohort_styr, ", and the stock-recruitment curve needs weight at age ",
          "from before then. Use an SR_ref_yr of ", max(precomputed_mortality_yrs), " or earlier in Setup_Mod_Rec, or growth_tv_type = 'curve'.")
   }
@@ -906,11 +906,6 @@ SPoRC_rtmb = function(pars, data) {
 
   ## Population Projection ---------------------------------------------------
 
-  # scale the stock-recruit curve is built at (based on R0, a separate R0 just for the SR curve, or rinit)
-  if(sr_R0_spec == 0) sr_R0 = R0 # shared, virgin recruitment from the reference block
-  if(sr_R0_spec == 1) sr_R0 = exp(ln_sr_R0) * base_rec_pop_prop # est, a scale estimated for the curve alone
-  if(sr_R0_spec == 2) sr_R0 = rinit # rinit, the initial equilibrium recruitment
-
   tmp_pop_proj = get_population_projection(
 
     # model dimensions
@@ -938,8 +933,6 @@ SPoRC_rtmb = function(pars, data) {
     sexratio = sexratio, # recruitment sex ratio
     natal_region = natal_region, # natal region of each population
     SR_ref_yr = SR_ref_yr, # year the stock-recruit curve takes its biology from
-    sr_penalty = sr_penalty, # stock-recruit penalty under mean recruitment
-    sr_R0 = sr_R0, # scale that penalty's curve is built at
 
     # timing
     t_spawn = t_spawn, # fraction of the season elapsed at spawning
@@ -1059,7 +1052,6 @@ SPoRC_rtmb = function(pars, data) {
   eff_SSB = tmp_pop_proj$eff_SSB # effective spawning biomass the curve reads under natal homing
   Aggregated_SSB = tmp_pop_proj$Aggregated_SSB # summed across regions
   Dynamic_Aggregated_SSB0 = tmp_pop_proj$Dynamic_Aggregated_SSB0 # summed across regions
-  SR_pred = tmp_pop_proj$SR_pred # stock-recruit prediction, only used under mean recruitment
 
   ## State-Space Numbers at Age Penalty --------------------------------------
   # penalized here rather than in the dynamics, because both the prediction and the state are needed
@@ -1127,7 +1119,7 @@ SPoRC_rtmb = function(pars, data) {
     dsem_margvar_grid = matrix(0, n_dsem_yrs, ncol(dsem_x_grid))
     rec_links = which(dsem_link_par == "ln_RecDevs")
     rec_margvar_on = dsem_rec_margvar_on(length(rec_links) > 0, RecDevs_model) # one definition and one name, shared with the operating model
-    rec_corr_on = dsem_rec_correction_on(length(rec_links) > 0, RecDevs_model, RecDevs_pen_center, bias_correct_pe)
+    rec_corr_on = dsem_rec_correction_on(length(rec_links) > 0, RecDevs_model, bias_correct_pe)
     # figure out marginal varaince of series
     if(rec_margvar_on) {
       dsem_margvar_grid = get_dsem_margvar(dsem_beta, ln_dsem_sd, dsem_x_grid, dsem_model, dsem_cells, as.vector(dsem_x_known))
@@ -3049,8 +3041,7 @@ SPoRC_rtmb = function(pars, data) {
                                                          wt_dome = safe_extract(fish_sel_pen_wts[[f]], "smooth_dome"),
                                                          wt_mean_center = safe_extract(fish_sel_pen_wts[[f]], "smooth_mean_center"),
                                                          normalize = fish_sel_pen_wts[[f]]$normalize,
-                                                         bin_range = fish_sel_pen_wts[[f]]$bin_range,
-                                                         yr_diff_ref = fish_sel_pen_wts[[f]]$yr_diff_ref)
+                                                         bin_range = fish_sel_pen_wts[[f]]$bin_range)
       } # end if
     } # end f loop
 
@@ -3098,8 +3089,7 @@ SPoRC_rtmb = function(pars, data) {
                                                          wt_dome = safe_extract(ret_sel_pen_wts[[f]], "smooth_dome"),
                                                          wt_mean_center = safe_extract(ret_sel_pen_wts[[f]], "smooth_mean_center"),
                                                          normalize = ret_sel_pen_wts[[f]]$normalize,
-                                                         bin_range = ret_sel_pen_wts[[f]]$bin_range,
-                                                         yr_diff_ref = ret_sel_pen_wts[[f]]$yr_diff_ref)
+                                                         bin_range = ret_sel_pen_wts[[f]]$bin_range)
       } # end if
     } # end f loop
 
@@ -3145,8 +3135,7 @@ SPoRC_rtmb = function(pars, data) {
                                                          wt_dome = safe_extract(srv_sel_pen_wts[[sf]], "smooth_dome"),
                                                          wt_mean_center = safe_extract(srv_sel_pen_wts[[sf]], "smooth_mean_center"),
                                                          normalize = srv_sel_pen_wts[[sf]]$normalize,
-                                                         bin_range = srv_sel_pen_wts[[sf]]$bin_range,
-                                                         yr_diff_ref = srv_sel_pen_wts[[sf]]$yr_diff_ref)
+                                                         bin_range = srv_sel_pen_wts[[sf]]$bin_range)
       } # end if
     } # end sf loop
 
@@ -3202,7 +3191,6 @@ SPoRC_rtmb = function(pars, data) {
     RecDevs_model = RecDevs_model,
     RecDevs_rho = RecDevs_rho,
     RecDevs_rw_init_sigma = RecDevs_rw_init_sigma,
-    RecDevs_pen_center = RecDevs_pen_center,
     InitDevs_pen_center = InitDevs_pen_center,
     init_devs_pen_use = init_devs_pen_use,
     init_bias_ramp = init_bias_ramp,
@@ -3216,25 +3204,6 @@ SPoRC_rtmb = function(pars, data) {
   Init_Rec_nLL = tmp_rec_pen$Init_Rec_nLL
   Init_Sex_nLL = tmp_rec_pen$Init_Sex_nLL
   Rec_nLL = tmp_rec_pen$Rec_nLL
-
-  ### Recruitment Level (Penalty) --------------------------------------------
-  # A second, separate statement about recruitment. the stock-recruit penalty
-  # constrains the residuals about the curve, this one constrains the series.
-  Rec_level_nLL = array(0, dim = dim(Rec))
-  if(Use_rec_level_pen == 1) {
-    Rec_level_nLL = get_rec_level_penalty(Rec, exp(ln_sigma_rec_level), rec_level_pen_center,
-                                          if(all(rec_level_pen_yrs == 1)) NULL else which(rec_level_pen_yrs == 1))
-  }
-
-  ### Stock-Recruit Residual (Penalty) ---------------------------------------
-  # only under mean recruitment, where the curve penalizes the recruitment series without generating
-  # it, so the deviations stay free
-  SR_pen_nLL = array(0, dim = dim(Rec))
-  if(sr_penalty > 0) {
-    SR_pen_nLL = get_sr_penalty(Rec, SR_pred, exp(ln_sigma_sr_pen),
-                                if(all(sr_pen_yrs == 1)) NULL else which(sr_pen_yrs == 1),
-                                rec_dev_id = rec_dev_id)
-  }
 
   ### Growth (Process Error) -------------------------------------------------
   # Growth deviations either on parameters or semi-parametric, over the fitted and the projected years
@@ -3427,8 +3396,6 @@ SPoRC_rtmb = function(pars, data) {
     sum(Wt_Rec * Rec_nLL) +                   # Recruitment penalty
     sum(Wt_Init_Rec * Init_Rec_nLL) +         # Initial age penalty
     sum(Init_Sex_nLL) +                       # Initial age deviations, tie between sexes
-    sum(Rec_level_nLL) +                      # Recruitment level penalty
-    sum(SR_pen_nLL) +                         # Stock-recruit residual penalty (mean recruitment only)
     NAA_state_nLL +                            # State-space numbers at age penalty
     sel_nLL +                                  # Selectivity penalty
     M_nLL +                                    # Natural mortality prior
@@ -3801,10 +3768,6 @@ SPoRC_rtmb = function(pars, data) {
   RTMB::REPORT(Rec_nLL)
   RTMB::REPORT(Init_Rec_nLL)
   RTMB::REPORT(Init_Sex_nLL)
-  RTMB::REPORT(Rec_level_nLL)
-  RTMB::REPORT(SR_pen_nLL)
-  RTMB::REPORT(SR_pred)
-  RTMB::REPORT(sr_R0)
   RTMB::REPORT(conv_fish_tag_nLL)
   RTMB::REPORT(h_nLL)
   RTMB::REPORT(R0_nLL)

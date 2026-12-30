@@ -71,6 +71,7 @@ Setup_Mod_FishIdx_and_Comps(
   FishLenComps_discard_seas_Type = NULL,
   FishLenComps_discard_pop_seas_Type = NULL,
   FishIdx_Cov = NULL,
+  FishIdx_Corr = NULL,
   ObsFish_caal = NULL,
   UseFish_caal = NULL,
   ISS_Fish_caal = NULL,
@@ -517,6 +518,13 @@ Setup_Mod_FishIdx_and_Comps(
   matrix is square, with one row per fitted observation, ordered as they
   appear in that fleet's `UseFishIdx` (region varying fastest, then
   year, then season).
+
+- FishIdx_Corr:
+
+  Correlation between any two index observations of each `"mvn"` fleet
+  `[n_fish_fleets]`, from 0 to less than 1, and `NA` for fleets that use
+  `FishIdx_Cov` (default = `NULL`). The covariance is built from this
+  and `ObsFishIdx_SE`, on the arithmetic scale.
 
 - ObsFish_caal:
 

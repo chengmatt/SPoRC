@@ -94,6 +94,19 @@
   `"oneStepGaussianOffMode"` by default.
 - Added support for at-age data sources (e.g., ICES-style stock
   assessments).
+- Added `SrvIdx_CV` and `SrvIdx_Corr` to
+  [`Setup_Sim_Survey()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Survey.md),
+  and `FishIdx_CV` and `FishIdx_Corr` to
+  [`Setup_Sim_Fishing()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Sim_Fishing.md),
+  so a multivariate normal index can be simulated with an sd that scales
+  with the true index and one correlation among years.
+  [`condition_closed_loop_simulations()`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md)
+  takes all four.
+  [`Setup_Mod_SrvIdx_and_Comps()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_SrvIdx_and_Comps.md)
+  also takes `SrvIdx_Corr`, and
+  [`Setup_Mod_FishIdx_and_Comps()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_FishIdx_and_Comps.md)
+  takes `FishIdx_Corr`, which build the covariance from the index
+  standard errors.
 - A fishery index is formed from the mean numbers available over the
   season, the numbers the catch is taken from, and `t_fish` is removed;
   fishery size-age keys and weights are read at mid season. A fishery
@@ -454,6 +467,13 @@
   log scale. It now uses the fit’s `SrvIdx_LikeType`, `SrvIdx_Cov` and
   `UseSrvIdx` (and the fishery versions), which can also be supplied
   extended over the projection years.
+- Fixed
+  [`run_annual_cycle()`](https://chengmatt.github.io/SPoRC/dev/reference/run_annual_cycle.md)
+  stopping with `could not find function "get_sim_rec_seas_prop"` when
+  the closed loop is run from a script.
+  [`Setup_sim_env()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_sim_env.md)
+  now adds the missing recruitment functions to the simulation
+  environment.
 - [`get_key_quants()`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md)
   no longer requires `t_spawn` in `reference_points_opt`. Left out, it
   reads `data$t_spawn`, as

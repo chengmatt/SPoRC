@@ -86,6 +86,7 @@ Setup_Mod_SrvIdx_and_Comps(
   SrvLenComps_sel = rep("age", input_list$data$n_srv_fleets),
   srv_waa_selected = rep(0, input_list$data$n_srv_fleets),
   SrvIdx_Cov = NULL,
+  SrvIdx_Corr = NULL,
   ObsSrv_caal = NULL,
   UseSrv_caal = NULL,
   ISS_Srv_caal = NULL,
@@ -633,6 +634,13 @@ Setup_Mod_SrvIdx_and_Comps(
   matrix is square, with one row per fitted observation, ordered as they
   appear in that fleet's `UseSrvIdx` (region varying fastest, then year,
   then season).
+
+- SrvIdx_Corr:
+
+  Correlation between any two index observations of each `"mvn"` fleet
+  `[n_srv_fleets]`, from 0 to less than 1, and `NA` for fleets that use
+  `SrvIdx_Cov` (default = `NULL`). The covariance is built from this and
+  `ObsSrvIdx_SE`, on the arithmetic scale.
 
 - ObsSrv_caal:
 

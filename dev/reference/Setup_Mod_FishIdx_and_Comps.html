@@ -134,6 +134,7 @@ sizes left as <code>NULL</code> are summed from the observed compositions each y
 <span>  FishLenComps_discard_seas_Type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  FishLenComps_discard_pop_seas_Type <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  FishIdx_Cov <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  FishIdx_Corr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ObsFish_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  UseFish_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ISS_Fish_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -536,6 +537,13 @@ compositions are fit by season or once a year, with the same options as
 element per fleet (<code>NULL</code> for other fleets) (default = <code>NULL</code>). Each matrix
 is square, with one row per fitted observation, ordered as they appear in that fleet's
 <code>UseFishIdx</code> (region varying fastest, then year, then season).</p></dd>
+
+
+<dt id="arg-fishidx-corr">FishIdx_Corr<a class="anchor" aria-label="anchor" href="#arg-fishidx-corr"></a></dt>
+<dd><p>Correlation between any two index observations of each <code>"mvn"</code>
+fleet <code>[n_fish_fleets]</code>, from 0 to less than 1, and <code>NA</code> for fleets that use
+<code>FishIdx_Cov</code> (default = <code>NULL</code>). The covariance is built from this and
+<code>ObsFishIdx_SE</code>, on the arithmetic scale.</p></dd>
 
 
 <dt id="arg-obsfish-caal">ObsFish_caal<a class="anchor" aria-label="anchor" href="#arg-obsfish-caal"></a></dt>

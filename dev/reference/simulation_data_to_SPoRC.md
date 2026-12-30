@@ -56,7 +56,9 @@ A named list, with `y` years in every year dimension:
 
   `ObsCatch`, `ObsDiscard`, `ObsFishIdx` and `ObsSrvIdx`, with their
   observation error (`ln_sigmaC`, `ln_sigmaD` or `_SE`) and `Use`
-  arrays.
+  arrays. An index with a coefficient of variation (`FishIdx_CV` or
+  `SrvIdx_CV`) has a `_SE` of that times the observed index, for years
+  outside of its covariance.
 
 - Compositions:
 

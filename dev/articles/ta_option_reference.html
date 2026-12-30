@@ -90,7 +90,7 @@ Options</a> explains why each option exists and which ones to
 specify.</p>
 <div class="optref">
 <div class="optref-controls">
-<p><input type="search" id="optref-q" placeholder="Search 615 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
+<p><input type="search" id="optref-q" placeholder="Search 617 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
 <option value="Dim">Dim
 (18)</option>
 <option value="Rec">Rec (75)</option>
@@ -98,8 +98,8 @@ specify.</p>
 <option value="Movement">Movement (33)</option>
 <option value="Tagging">Tagging (19)</option>
 <option value="Catch_and_F">Catch_and_F (72)</option>
-<option value="FishIdx_and_Comps">FishIdx_and_Comps (76)</option>
-<option value="SrvIdx_and_Comps">SrvIdx_and_Comps (74)</option>
+<option value="FishIdx_and_Comps">FishIdx_and_Comps (77)</option>
+<option value="SrvIdx_and_Comps">SrvIdx_and_Comps (75)</option>
 <option value="Fishsel_and_Q">Fishsel_and_Q (59)</option>
 <option value="Srvsel_and_Q">Srvsel_and_Q (41)</option>
 <option value="DSEM">DSEM (11)</option>
@@ -2878,7 +2878,7 @@ Fdev_pen_center = "own_mean", Fdev_model = "rw" or Use_F_pen =
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="FishIdx_and_Comps"&gt;
 &lt;h3&gt;Setup_Mod_FishIdx_and_Comps&lt;/h3&gt;
-&lt;p class="optref-n"&gt;76 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;77 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -3388,6 +3388,16 @@ fleet (NULL for other fleets) (default = NULL). Each matrix is square,
 with one row per fitted observation, ordered as they appear in that
 fleet's UseFishIdx (region varying fastest, then year, then
 season).&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="fishidx_corr null correlation between any two index
+observations of each "mvn" fleet [n_fish_fleets], from 0 to less than 1,
+and na for fleets that use fishidx_cov (default = null). the covariance
+is built from this and obsfishidx_se, on the arithmetic
+scale."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;FishIdx_Corr&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Correlation
+between any two index observations of each "mvn" fleet [n_fish_fleets],
+from 0 to less than 1, and NA for fleets that use FishIdx_Cov (default =
+NULL). The covariance is built from this and ObsFishIdx_SE, on the
+arithmetic scale.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="obsfish_caal null observed conditional age-at-length
 [n_regions x n_years x n_seas x n_caal_lens x n_obs_ages x n_sexes x
 n_fish_fleets] (default = null, no caal data). each length row is the
@@ -3624,7 +3634,7 @@ composition type, in the same form as FishAgeComps_Type (default =
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="SrvIdx_and_Comps"&gt;
 &lt;h3&gt;Setup_Mod_SrvIdx_and_Comps&lt;/h3&gt;
-&lt;p class="optref-n"&gt;74 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;75 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -4280,6 +4290,16 @@ fleet (NULL for other fleets) (default = NULL). Each matrix is square,
 with one row per fitted observation, ordered as they appear in that
 fleet's UseSrvIdx (region varying fastest, then year, then
 season).&lt;/td&gt;&lt;/tr&gt;
+&lt;tr data-k="srvidx_corr null correlation between any two index
+observations of each "mvn" fleet [n_srv_fleets], from 0 to less than 1,
+and na for fleets that use srvidx_cov (default = null). the covariance
+is built from this and obssrvidx_se, on the arithmetic
+scale."&gt;&lt;td&gt;&lt;code
+class="optref-arg"&gt;SrvIdx_Corr&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Correlation
+between any two index observations of each "mvn" fleet [n_srv_fleets],
+from 0 to less than 1, and NA for fleets that use SrvIdx_Cov (default =
+NULL). The covariance is built from this and ObsSrvIdx_SE, on the
+arithmetic scale.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="obssrv_caal null observed conditional age-at-length
 [n_regions x n_years x n_seas x n_caal_lens x n_obs_ages x n_sexes x
 n_srv_fleets] (default = null, no caal data). each length row is the age

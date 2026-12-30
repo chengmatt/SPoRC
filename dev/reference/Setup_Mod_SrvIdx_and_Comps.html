@@ -149,6 +149,7 @@ sizes left as <code>NULL</code> are summed from the observed compositions each y
 <span>  SrvLenComps_sel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  srv_waa_selected <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_srv_fleets</span><span class="op">)</span>,</span>
 <span>  SrvIdx_Cov <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  SrvIdx_Corr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ObsSrv_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  UseSrv_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ISS_Srv_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -631,6 +632,13 @@ weight at age from a growth model and length-based survey selectivity.</p></dd>
 element per fleet (<code>NULL</code> for other fleets) (default = <code>NULL</code>). Each matrix
 is square, with one row per fitted observation, ordered as they appear in that fleet's
 <code>UseSrvIdx</code> (region varying fastest, then year, then season).</p></dd>
+
+
+<dt id="arg-srvidx-corr">SrvIdx_Corr<a class="anchor" aria-label="anchor" href="#arg-srvidx-corr"></a></dt>
+<dd><p>Correlation between any two index observations of each <code>"mvn"</code>
+fleet <code>[n_srv_fleets]</code>, from 0 to less than 1, and <code>NA</code> for fleets that use
+<code>SrvIdx_Cov</code> (default = <code>NULL</code>). The covariance is built from this and
+<code>ObsSrvIdx_SE</code>, on the arithmetic scale.</p></dd>
 
 
 <dt id="arg-obssrv-caal">ObsSrv_caal<a class="anchor" aria-label="anchor" href="#arg-obssrv-caal"></a></dt>

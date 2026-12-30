@@ -60,6 +60,8 @@ Setup_Sim_Survey(
   seas_agg_slot = NULL,
   SrvIdx_Cov = NULL,
   UseSrvIdx = NULL,
+  SrvIdx_CV = NULL,
+  SrvIdx_Corr = NULL,
   comp_srv_caal_like = rep(999, sim_list$n_srv_fleets),
   ISS_Srv_caal = NULL,
   ln_Srv_caal_theta = NULL,
@@ -438,6 +440,22 @@ Setup_Sim_Survey(
   simulated observation in `SrvIdx_Cov` (default = `NULL`). Required for
   `"mvn"` fleets. The year dimension may be shorter than `n_yrs`, in
   which case later years use the mean scale and loading.
+
+- SrvIdx_CV:
+
+  Coefficient of variation of each `"mvn"` fleet's index
+  `[n_srv_fleets]`, `NA` for other fleets (default = `NULL`). If
+  supplied, the index sd is `SrvIdx_CV` times the true index, so it
+  follows the population. Years in `SrvIdx_Cov` keep their own sd, and
+  `SrvIdx_Cov` can be left out to use the coefficient of variation in
+  every year.
+
+- SrvIdx_Corr:
+
+  Correlation between any two index observations of each `"mvn"` fleet
+  `[n_srv_fleets]`, from 0 to less than 1 (default = `NULL`). Required
+  with `SrvIdx_CV`, and used in every year in place of the correlations
+  in `SrvIdx_Cov`.
 
 - comp_srv_caal_like:
 

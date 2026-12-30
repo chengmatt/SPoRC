@@ -1284,7 +1284,7 @@ file.</p>
 <code>draw_sim_at_age_corr</code>, <code>draw_sim_idx_mvn</code>,
 <code>generate_fishery_catch_comp_idx</code>,
 <code>generate_fishery_conv_tags_recap</code>,
-<code>generate_survey_comp_idx</code>,
+<code>generate_survey_comp_idx</code>, <code>get_idx_cv_sd</code>,
 <code>marginalize_conv_fish_tags</code>,
 <code>predict_sim_fish_iss_fmort</code>,
 <code>redraw_year_total_comps</code>, <code>release_conv_tags</code>,
@@ -1302,7 +1302,7 @@ file.</p>
 </td>
 <td>
 <code>setup_sim_fleets.R</code>, <code>sim_population.R</code>,
-<code>sim_setup.R</code>
+<code>sim_self_test.R</code>, <code>sim_setup.R</code>
 </td>
 </tr>
 <tr class="even">
@@ -1358,9 +1358,10 @@ file.</p>
 <code>setup_sim_fleets.R</code>, <code>setup_tagging.R</code>,
 <code>sim_biologicals.R</code>, <code>sim_catchability.R</code>,
 <code>sim_dsem.R</code>, <code>sim_fleet_devs.R</code>,
-<code>sim_naa_state.R</code>, <code>sim_population.R</code>,
-<code>sim_setup.R</code>, <code>utils_math.R</code>,
-<code>utils_postfit.R</code>, <code>utils_setup.R</code>
+<code>sim_naa_state.R</code>, <code>sim_observations.R</code>,
+<code>sim_population.R</code>, <code>sim_setup.R</code>,
+<code>utils_math.R</code>, <code>utils_postfit.R</code>,
+<code>utils_setup.R</code>
 </td>
 <td><code>sim_closed_loop.R</code></td>
 </tr>
@@ -1635,12 +1636,12 @@ file.</p>
 <td><code>utils_setup.R</code></td>
 <td>
 <code>assign_sel_block</code>, <code>bins_or_null</code>,
-<code>check_bin_map</code>, <code>check_caal_len_bin_map</code>,
-<code>check_comp_bins_min</code>, <code>check_comp_like_type</code>,
-<code>check_par_map_lengths</code>, <code>check_sim_2d_comp</code>,
-<code>collapse_natmort_annual</code>, <code>collect_message</code>,
-<code>convert_to_name</code>, <code>convert_to_numeric</code>,
-<code>drop_empty_fitted_blocks</code>,
+<code>build_corr_cov</code>, <code>check_bin_map</code>,
+<code>check_caal_len_bin_map</code>, <code>check_comp_bins_min</code>,
+<code>check_comp_like_type</code>, <code>check_par_map_lengths</code>,
+<code>check_sim_2d_comp</code>, <code>collapse_natmort_annual</code>,
+<code>collect_message</code>, <code>convert_to_name</code>,
+<code>convert_to_numeric</code>, <code>drop_empty_fitted_blocks</code>,
 <code>expand_fleet_ageing_error</code>,
 <code>expand_natmort_seasons</code>, <code>extend_years</code>,
 <code>fill_optional_modules</code>, <code>fleet_ageing_error</code>,
@@ -1649,17 +1650,18 @@ file.</p>
 <code>maintain_backwards_compatibility</code>,
 <code>obs_bin_count</code>, <code>obs_len_bins</code>,
 <code>parse_bin_subset</code>, <code>parse_comp_bins</code>,
-<code>parse_idx_cov</code>, <code>resolve_sel_pen_wts</code>,
-<code>resync_fitted_blocks</code>, <code>safe_extract</code>,
-<code>seed_dbnrml_peak</code>, <code>set_data_indicator_unused</code>,
-<code>setup_dbnrml_raw</code>, <code>setup_dbnrml_startbin</code>,
-<code>setup_sel_bin_devs</code>, <code>setup_sel_devs_form</code>,
-<code>setup_sel_mean_std</code>, <code>setup_sel_norm_bins</code>,
-<code>setup_sel_sex_offset</code>, <code>setup_sel_zero_ages</code>,
-<code>setup_sel_zero_bins</code>, <code>sim_at_age_corr_setup</code>,
-<code>store_idx_sigma</code>, <code>store_seas_agg_slot</code>,
-<code>truncate_years</code>, <code>unused_at_age_on_obs_ages</code>,
-<code>use_starting_value</code>, <code>validate_selex_penalty</code>,
+<code>parse_idx_cov</code>, <code>parse_idx_cv_corr</code>,
+<code>resolve_sel_pen_wts</code>, <code>resync_fitted_blocks</code>,
+<code>safe_extract</code>, <code>seed_dbnrml_peak</code>,
+<code>set_data_indicator_unused</code>, <code>setup_dbnrml_raw</code>,
+<code>setup_dbnrml_startbin</code>, <code>setup_sel_bin_devs</code>,
+<code>setup_sel_devs_form</code>, <code>setup_sel_mean_std</code>,
+<code>setup_sel_norm_bins</code>, <code>setup_sel_sex_offset</code>,
+<code>setup_sel_zero_ages</code>, <code>setup_sel_zero_bins</code>,
+<code>sim_at_age_corr_setup</code>, <code>store_idx_sigma</code>,
+<code>store_seas_agg_slot</code>, <code>truncate_years</code>,
+<code>unused_at_age_on_obs_ages</code>, <code>use_starting_value</code>,
+<code>validate_selex_penalty</code>,
 <code>validate_selex_prior_types</code>
 </td>
 <td>
@@ -2064,7 +2066,7 @@ simulated from</td>
 </tr>
 <tr class="odd">
 <td>Operating model</td>
-<td>32</td>
+<td>33</td>
 <td>The operating model’s draws and inputs, and its agreement with the
 estimation model</td>
 </tr>
@@ -2129,7 +2131,7 @@ across the whole objective</td>
 </tr>
 </tbody>
 </table>
-<p>That is 385 test files in total.</p>
+<p>That is 386 test files in total.</p>
 <p>Two groups of tests should be noted. The
 <code>test-regression_*</code> files compare whole models with known
 answers (the bridges with the original assessment at its own estimates,

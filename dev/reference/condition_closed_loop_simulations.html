@@ -261,7 +261,10 @@ supplied. Population-specific data sources are given uninformative defaults when
 <p>Indices are drawn under the fit's likelihood. A multivariate normal index uses its
 covariance in the years it covers, and its mean standard deviation and correlation after
 that. To draw the projection years from the covariance as well, supply <code>SrvIdx_Cov</code>
-and <code>UseSrvIdx</code> (or <code>FishIdx_Cov</code> and <code>UseFishIdx</code>) extended over them.</p>
+and <code>UseSrvIdx</code> (or <code>FishIdx_Cov</code> and <code>UseFishIdx</code>) extended over them.
+<code>SrvIdx_CV</code> and <code>SrvIdx_Corr</code> (or <code>FishIdx_CV</code> and <code>FishIdx_Corr</code>) can
+be supplied instead, where the projection years have a constant coefficient of variation,
+and all years the same correlation.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -111,7 +111,9 @@ to years <code>1:y</code> and replicate <code>sim</code>, for use in
     <dt>Catch, discards and indices</dt>
 <dd><p><code>ObsCatch</code>, <code>ObsDiscard</code>,
       <code>ObsFishIdx</code> and <code>ObsSrvIdx</code>, with their observation error
-      (<code>ln_sigmaC</code>, <code>ln_sigmaD</code> or <code>_SE</code>) and <code>Use</code> arrays.</p></dd>
+      (<code>ln_sigmaC</code>, <code>ln_sigmaD</code> or <code>_SE</code>) and <code>Use</code> arrays. An index
+      with a coefficient of variation (<code>FishIdx_CV</code> or <code>SrvIdx_CV</code>) has a
+      <code>_SE</code> of that times the observed index, for years outside of its covariance.</p></dd>
 
     <dt>Compositions</dt>
 <dd><p>Fishery and survey age and length compositions

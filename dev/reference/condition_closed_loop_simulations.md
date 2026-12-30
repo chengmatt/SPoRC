@@ -213,7 +213,10 @@ Indices are drawn under the fit's likelihood. A multivariate normal
 index uses its covariance in the years it covers, and its mean standard
 deviation and correlation after that. To draw the projection years from
 the covariance as well, supply `SrvIdx_Cov` and `UseSrvIdx` (or
-`FishIdx_Cov` and `UseFishIdx`) extended over them.
+`FishIdx_Cov` and `UseFishIdx`) extended over them. `SrvIdx_CV` and
+`SrvIdx_Corr` (or `FishIdx_CV` and `FishIdx_Corr`) can be supplied
+instead, where the projection years have a constant coefficient of
+variation, and all years the same correlation.
 
 ## See also
 

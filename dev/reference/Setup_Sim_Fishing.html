@@ -165,6 +165,8 @@ populations. Call after <code><a href="Setup_Sim_Dim.html">Setup_Sim_Dim</a></co
 <span>  seas_agg_slot <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  FishIdx_Cov <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  UseFishIdx <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  FishIdx_CV <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  FishIdx_Corr <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  comp_fish_caal_like <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">999</span>, <span class="va">sim_list</span><span class="op">$</span><span class="va">n_fish_fleets</span><span class="op">)</span>,</span>
 <span>  ISS_Fish_caal <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ln_Fish_caal_theta <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -759,6 +761,21 @@ n_seas x n_fish_fleets]</code>, used to place each simulated observation in
 <code>FishIdx_Cov</code> (default = <code>NULL</code>). Required for <code>"mvn"</code> fleets. The year
 dimension may be shorter than <code>n_yrs</code>, in which case later years use the mean
 scale and loading from <code><a href="cov_to_factor.html">cov_to_factor</a></code>.</p></dd>
+
+
+<dt id="arg-fishidx-cv">FishIdx_CV<a class="anchor" aria-label="anchor" href="#arg-fishidx-cv"></a></dt>
+<dd><p>Coefficient of variation of each <code>"mvn"</code> fleet's index
+<code>[n_fish_fleets]</code>, <code>NA</code> for other fleets (default = <code>NULL</code>). If supplied,
+the index sd is <code>FishIdx_CV</code> times the true index, so it follows the population.
+Years in <code>FishIdx_Cov</code> keep their own sd, and <code>FishIdx_Cov</code> can be left out to
+use the coefficient of variation in every year.</p></dd>
+
+
+<dt id="arg-fishidx-corr">FishIdx_Corr<a class="anchor" aria-label="anchor" href="#arg-fishidx-corr"></a></dt>
+<dd><p>Correlation between any two index observations of each <code>"mvn"</code>
+fleet <code>[n_fish_fleets]</code>, from 0 to less than 1 (default = <code>NULL</code>). Required
+with <code>FishIdx_CV</code>, and used in every year in place of the correlations in
+<code>FishIdx_Cov</code>.</p></dd>
 
 
 <dt id="arg-comp-fish-caal-like">comp_fish_caal_like<a class="anchor" aria-label="anchor" href="#arg-comp-fish-caal-like"></a></dt>

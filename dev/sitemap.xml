@@ -124,6 +124,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/bind_sims.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/bins_or_null.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/biom_at_spawn.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_corr_cov.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_idx_factor.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_idx_sd.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/build_pe_map.html</loc></url>
@@ -335,6 +336,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_francis_weights.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_francis_weights_caal.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_growth_pars_year.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_idx_cv_sd.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_idx_fits_plot.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_index_nLL.html</loc></url>
@@ -454,6 +456,7 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_caal_type.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_comp_bins.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_idx_cov.html</loc></url>
+<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_idx_cv_corr.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_seas_agg_spec.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/parse_year_fleet_spec.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/pe_pars_at_weight.html</loc></url>

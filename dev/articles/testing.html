@@ -831,7 +831,8 @@ Ricker reference point check.</td>
 <code>test-selftest_joint_precision</code>,
 <code>test-selftest_joint_routing</code>,
 <code>test-selftest_q_concentrated</code>,
-<code>test-selftest_ricker_refpts_projection</code>
+<code>test-selftest_ricker_refpts_projection</code>,
+<code>test-sim_index_cv_corr</code>
 </td>
 </tr>
 <tr class="odd">
@@ -2426,6 +2427,11 @@ drawn after fitted years are centered on what the fitted years imply,
 under a random walk and both forms.</td>
 </tr>
 <tr class="odd">
+<td><code>sim_index_cv_corr</code></td>
+<td>Multivariate normal survey and fishery indices given a coefficient
+of variation and correlation.</td>
+</tr>
+<tr class="even">
 <td><code>sim_index_error_structures</code></td>
 <td>The simulator draws each index under the fleet’s own error
 structure. Three layers are checked apart, i.e. the factor decomposition
@@ -2433,20 +2439,20 @@ that turns a fixed covariance into per-cell draw parameters, the
 validation and storage in setup, and the population-specific blocks that
 read the fleet’s form.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_index_full_cov</code></td>
 <td>A multivariate normal index is drawn over its whole covariance for
 the cells it covers, so the draws have the correlation the estimation
 model’s dmvnorm reads, not the one-factor approximation of it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_init_devs_guards</code></td>
 <td>Checks the operating model says when it draws initial age
 deviations, centers them and recruitment on bias_correct_pe (the switch
 the estimation model reads too), and that the estimation setup notes
 rinit against a deviation on every initial age.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_iss_from_fmort_hand</code></td>
 <td>The input sample size the operating model gives a new year from that
 year’s fishing mortality, against the rule written out by hand (1e-12),
@@ -2454,14 +2460,14 @@ i.e. scaled between the smallest and largest past sample size by F over
 the largest past F, capped at the largest, the smallest at F of zero,
 the past mean when no past year was fished, and zero with no past.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_move_devs_shared_block</code></td>
 <td>Movement deviations in the operating model when both movement pairs
 share one process error, where each pair still takes its own draw at the
 shared sd (within 10 pct over 400 replicates), and movement is rebuilt
 from the draw of both pairs (1e-12).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_naa_state_cells_only</code></td>
 <td>The operating model given a fit’s numbers-at-age state reproduces
 the fit (1e-10) when the state covers only some ages or every season,
@@ -2469,14 +2475,14 @@ i.e. numbers at age, their prediction, spawning biomass and catch. Cells
 outside the state hold the starting value of ln_NAA, which is not their
 prediction, so reading an innovation there would show.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_om_bias_correction_switches</code></td>
 <td>The operating model takes the fit’s bias_correct_pe, bias_correct_oe
 and sigmaR_switch under both the self test and the closed loop, and
 draws discards and lognormal at-age data at their mean under
 bias_correct_oe = 1.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_om_em_lockstep</code></td>
 <td>The operating model a self test builds reproduces the estimation
 model at the fit, across option configurations and case-study models,
@@ -2485,7 +2491,7 @@ compositions are drawn from the expectation the model builds, and
 perfect data from a jittered start return a model whose design
 identifies it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_om_em_tags_lockstep</code></td>
 <td>The operating model and the estimation model follow tagged fish
 through the same season steps (get_tag_cohorts_at_liberty,
@@ -2494,14 +2500,14 @@ their predicted recaptures agree under every move timing, for releases
 part way through a season, and with state-space numbers at age, which
 tagged fish take as the rest of the population does.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_om_input_checks</code></td>
 <td>Operating model inputs checked and drawn the way the estimation
 model reads them, i.e. the population composition likelihoods are length
 checked, and an index whose sd is partly estimated is drawn at the fit’s
 sd.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_om_recruitment_from_devs</code></td>
 <td>The operating model working out recruitment itself from the
 estimation model’s deviations, where a self test hands it the fitted
@@ -2509,7 +2515,7 @@ recruitment, so recruitment, numbers at age and spawning biomass are the
 estimation model’s (1e-10), under Beverton-Holt and mean recruitment,
 with one or two regions, seasons and sexes.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_paired_rec_devs</code></td>
 <td>Recruitment, initial age, numbers at age and catchability deviations
 scale standard normals Setup_sim_env draws before the first year, so
@@ -2517,13 +2523,13 @@ operating models run at one seed share them however they are fished.
 Recruitment is checked exactly against the iid, random walk and ar1
 recursions by hand.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_random_variates</code></td>
 <td>The samplers the operating model draws with, i.e. the logistic
 normal, the Dirichlet-multinomial and the inverse Gaussian recruitment,
 each against the moments it should have.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_rec_devs_drawn_ahead</code></td>
 <td>Under rec_lag 0 the operating model draws next year’s recruitment
 deviations at the end of each year, so the drawn deviation is the one
@@ -2531,20 +2537,20 @@ used, random numbers used in between leave it alone, and spawning
 biomass from trial numbers matches the stored one. Exact equality
 throughout.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_rec_init_devs_layout</code></td>
 <td>Checks InitDevs_type and InitDevs_ages in Setup_Sim_Rec, where the
 older form builds the same operating model, “equil” is zero deviations,
 “no_plus” and shared ages change only the ages they name, and the guard
 rails stop.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_recdev_process</code></td>
 <td>Checks the recruitment deviations the operating model draws under
 each process error, against the density get_dev_pe_nLL penalizes them
 at. Year one of an ar1 is the case that differed.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sim_seas_year_totals</code></td>
 <td>Data sources reported once a year in a seasonal model. The operating
 model draws each year total from the year’s numbers into the season the
@@ -2552,7 +2558,7 @@ fit holds it in, and a discard fraction is the year’s discards over the
 year’s catch on both sides, never a sum of seasonal or population
 fractions.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>sim_tag_pools</code></td>
 <td>Tag recapture draws against the likelihood the estimation model fits
 them with, where a negative binomial over a pooled group of ages is one
@@ -4801,7 +4807,7 @@ age, sex and cell at a time.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 385 test files and 40 helpers.</p>
+<p>That is 386 test files and 40 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

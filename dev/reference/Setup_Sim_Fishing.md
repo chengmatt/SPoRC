@@ -103,6 +103,8 @@ Setup_Sim_Fishing(
   seas_agg_slot = NULL,
   FishIdx_Cov = NULL,
   UseFishIdx = NULL,
+  FishIdx_CV = NULL,
+  FishIdx_Corr = NULL,
   comp_fish_caal_like = rep(999, sim_list$n_fish_fleets),
   ISS_Fish_caal = NULL,
   ln_Fish_caal_theta = NULL,
@@ -744,6 +746,22 @@ Setup_Sim_Fishing(
   for `"mvn"` fleets. The year dimension may be shorter than `n_yrs`, in
   which case later years use the mean scale and loading from
   [`cov_to_factor`](https://chengmatt.github.io/SPoRC/dev/reference/cov_to_factor.md).
+
+- FishIdx_CV:
+
+  Coefficient of variation of each `"mvn"` fleet's index
+  `[n_fish_fleets]`, `NA` for other fleets (default = `NULL`). If
+  supplied, the index sd is `FishIdx_CV` times the true index, so it
+  follows the population. Years in `FishIdx_Cov` keep their own sd, and
+  `FishIdx_Cov` can be left out to use the coefficient of variation in
+  every year.
+
+- FishIdx_Corr:
+
+  Correlation between any two index observations of each `"mvn"` fleet
+  `[n_fish_fleets]`, from 0 to less than 1 (default = `NULL`). Required
+  with `FishIdx_CV`, and used in every year in place of the correlations
+  in `FishIdx_Cov`.
 
 - comp_fish_caal_like:
 

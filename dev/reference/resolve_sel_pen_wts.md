@@ -20,9 +20,8 @@ resolve_sel_pen_wts(pen_wts, n_fleets = 1)
   `"smooth_yr_diff"`, `"smooth_yr_curve"`, `"smooth_dome"` and
   `"smooth_mean_center"`, each a scalar or one value per model year
   (default `0`), plus `"bin_range"` (the first and last bin the
-  penalties act over), `"normalize"` (default `TRUE`) and
-  `"yr_diff_ref"`. An unnamed list with one specification per fleet
-  gives each fleet its own.
+  penalties act over) and `"normalize"` (default `TRUE`). An unnamed
+  list with one specification per fleet gives each fleet its own.
 
 - n_fleets:
 
@@ -31,4 +30,4 @@ resolve_sel_pen_wts(pen_wts, n_fleets = 1)
 ## Value
 
 List of length `n_fleets`, each a named list with the six penalty
-weights, `normalize`, plus `bin_range` and `yr_diff_ref` when given.
+weights, `normalize`, plus `bin_range` when given.

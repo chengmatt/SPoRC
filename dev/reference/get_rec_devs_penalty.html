@@ -3,12 +3,12 @@
 deviations are iid with an early and a late sigma (before and after
 sigmaR_switch), with an added log sigma term when the bias ramp is used, which
 makes sigma estimable. Under RecDevs_model of 2 or 3, each year is
-centered on the previous year, so the bias ramp and own-mean centering are not used.
+centered on the previous year, so the bias ramp is not used.
 Called from get_recruitment_penalty."><meta property="og:description" content="Penalties on ln_RecDevs by population and region. Under RecDevs_model = 1,
 deviations are iid with an early and a late sigma (before and after
 sigmaR_switch), with an added log sigma term when the bias ramp is used, which
 makes sigma estimable. Under RecDevs_model of 2 or 3, each year is
-centered on the previous year, so the bias ramp and own-mean centering are not used.
+centered on the previous year, so the bias ramp is not used.
 Called from get_recruitment_penalty."><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -70,7 +70,7 @@ Called from get_recruitment_penalty."><meta name="robots" content="noindex"></he
 deviations are iid with an early and a late sigma (before and after
 <code>sigmaR_switch</code>), with an added log sigma term when the bias ramp is used, which
 makes sigma estimable. Under <code>RecDevs_model</code> of <code>2</code> or <code>3</code>, each year is
-centered on the previous year, so the bias ramp and own-mean centering are not used.
+centered on the previous year, so the bias ramp is not used.
 Called from <code><a href="get_recruitment_penalty.html">get_recruitment_penalty</a></code>.</p>
     </div>
 
@@ -92,8 +92,7 @@ Called from <code><a href="get_recruitment_penalty.html">get_recruitment_penalty
 <span>  map_ln_RecDevs <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  RecDevs_model <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  RecDevs_rho <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  RecDevs_rw_init_sigma <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  RecDevs_pen_center <span class="op">=</span> <span class="fl">0</span></span>
+<span>  RecDevs_rw_init_sigma <span class="op">=</span> <span class="fl">5</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -171,11 +170,6 @@ iid, <code>2</code> random walk, <code>3</code> AR(1).</p></dd>
 <dd><p>Standard deviation of the first year of a random walk
 (default = <code>5</code>, effectively unconstrained). <code>NA</code> starts the walk at zero with
 its own sigma. Only used when <code>RecDevs_model = 2</code>.</p></dd>
-
-
-<dt id="arg-recdevs-pen-center">RecDevs_pen_center<a class="anchor" aria-label="anchor" href="#arg-recdevs-pen-center"></a></dt>
-<dd><p>Center of the iid penalty (default = <code>0</code>). <code>0</code>
-centers on the bias-corrected mean and <code>1</code> on the deviations' own weighted mean.</p></dd>
 
 </dl></div>
     <div class="section level2">

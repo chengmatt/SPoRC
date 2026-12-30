@@ -105,10 +105,6 @@
 
 - Added age-0 (`rec_lag = 0`) Beverton-Holt recruitment, driven by the
   same year’s SSB.
-- Added `sr_penalty` (`"none"`, `"bh"`, `"ricker"`) to fit a
-  stock-recruit relationship as a penalty rather than as the recruitment
-  process itself. `sr_R0_spec` controls the scale of the stock-recruit
-  curve. MSY reference points remain unavailable under mean recruitment.
 - Added `Fdev_model` (`"iid"`, `"rw"`, `"ar1"`) to
   `Setup_Mod_Catch_and_F`, with `Fdev_rho`/`Fdev_rho_spec` for the AR1
   case.
@@ -451,6 +447,13 @@
   now defaults `sgl_seas_spawning_movement` to complete natal homing, as
   [`Setup_Mod_Rec()`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_Rec.md)
   does.
+- Fixed
+  [`condition_closed_loop_simulations()`](https://chengmatt.github.io/SPoRC/dev/reference/condition_closed_loop_simulations.md)
+  drawing every index as lognormal whatever the fit’s likelihood, which
+  read the standard errors of normal and multivariate normal indices as
+  log scale. It now uses the fit’s `SrvIdx_LikeType`, `SrvIdx_Cov` and
+  `UseSrvIdx` (and the fishery versions), which can also be supplied
+  extended over the projection years.
 - [`get_key_quants()`](https://chengmatt.github.io/SPoRC/dev/reference/get_key_quants.md)
   no longer requires `t_spawn` in `reference_points_opt`. Left out, it
   reads `data$t_spawn`, as

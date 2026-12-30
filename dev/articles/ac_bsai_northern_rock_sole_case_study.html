@@ -201,12 +201,10 @@ it into <code>Setup_Mod_Rec</code> to parameterize recruitment dynamics.
 In the case of northern rock sole, recruitment is parameterized as
 such:</p>
 <ol style="list-style-type: decimal">
-<li>Mean recruitment with annual deviations
-(<code>rec_model = "mean_rec"</code>), with a Ricker curve that never
-generates recruitment and enters the objective function only as a
-penalty on the residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\chi_{y} = \log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>
-over 1978 to 2018 (<code>sr_penalty = "ricker"</code>),</li>
+<li>A Ricker curve that generates recruitment
+(<code>rec_model = "ricker_rec"</code>), with annual deviations about
+the curve and steepness fixed at the assessment’s estimate
+(<code>h_spec = "fix"</code>),</li>
 <li>No bias correction of recruitment or the initial ages
 (<code>bias_correct_pe = "none"</code> in <code>Setup_Mod_Dim</code>),
 so the recruitment deviation penalty is a sum of squares about zero
@@ -229,8 +227,16 @@ and
 where
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\phi_{0}</annotation></semantics></math>
 is unfished female spawning biomass per recruit at the reference year.
-Both are estimated here, so the conversion below only supplies starting
-values.</p>
+The conversion below gives the value steepness is fixed at (about 0.69),
+and the starting value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_{0}</annotation></semantics></math>.</p>
+<p>Note that recruitment is specified differently from the assessment,
+where recruitment is a mean with annual deviations and the Ricker curve
+is only a penalty on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>
+over 1978 to 2018. Here, the deviations are those residuals, and are
+penalized in every year with the standard deviation of the assessment’s
+penalty (<code>dat$sr_pen_sigma</code>, 0.6).</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv_steepness</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">/</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span></span>
@@ -247,20 +253,14 @@ values.</p>
 <span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
-<span>  rec_model <span class="op">=</span> <span class="st">"mean_rec"</span>,</span>
+<span>  rec_model <span class="op">=</span> <span class="st">"ricker_rec"</span>,</span>
 <span>  rec_lag <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  SR_ref_yr <span class="op">=</span> <span class="va">n_yrs</span>,</span>
-<span>  sr_penalty <span class="op">=</span> <span class="st">"ricker"</span>,</span>
-<span>  sr_pen_sigma <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">sr_pen_sigma</span>,</span>
-<span>  sr_pen_yrs <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">sr_pen_yrs</span>,</span>
-<span>  sr_R0_spec <span class="op">=</span> <span class="st">"est"</span>,</span>
 <span>  steepness_h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu">inv_steepness</span><span class="op">(</span><span class="va">h_sr</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  h_spec <span class="op">=</span> <span class="st">"est_shared_pop_r"</span>,</span>
-<span>  ln_sr_R0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">sr_R0</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  h_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  sigmaR_switch <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  sigmaR_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
-<span>  ln_sigmaR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  RecDevs_pen_center <span class="op">=</span> <span class="st">"fixed"</span>,</span>
+<span>  ln_sigmaR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span>, <span class="va">dat</span><span class="op">$</span><span class="va">sr_pen_sigma</span><span class="op">)</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>, <span class="co"># initial ages, then recruitment</span></span>
 <span>  dont_est_recdev_last <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  init_age_strc <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  equil_init_age_strc <span class="op">=</span> <span class="fl">2</span>,</span>
@@ -269,7 +269,7 @@ values.</p>
 <span>  InitDevs_pen_center <span class="op">=</span> <span class="st">"own_mean"</span>,</span>
 <span>  Use_init_sex_pen <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  init_sex_pen_sigma <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span>,</span>
-<span>  ln_global_R0 <span class="op">=</span> <span class="va">mle</span><span class="op">$</span><span class="va">mean_log_rec</span>,</span>
+<span>  ln_global_R0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">sr_R0</span><span class="op">)</span>,</span>
 <span>  t_spawn <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">t_spawn</span>,</span>
 <span>  use_rinit <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -552,7 +552,6 @@ optimizing.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_F_mean</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">log_avg_fmort</span></span>
 <span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_F_devs</span><span class="op">[</span><span class="fl">1</span>,,<span class="fl">1</span>,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">fmort_dev</span></span>
-<span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_RecDevs</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">rec_dev</span></span>
 <span></span>
 <span><span class="co"># free numbers at age absorb the assessment's shared mean_log_init</span></span>
 <span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_InitDevs</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,,<span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">mean_log_init</span> <span class="op">+</span> <span class="va">mle</span><span class="op">$</span><span class="va">init_dev_f</span></span>
@@ -582,6 +581,18 @@ optimizing.</p>
 <span>  <span class="va">parameters</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">2</span>,<span class="va">sf</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">sel50_srv_m</span></span>
 <span>  <span class="va">parameters</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">2</span>,<span class="fl">1</span>,<span class="fl">2</span>,<span class="va">sf</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">sel_slope_srv_m</span></span>
 <span><span class="op">}</span> <span class="co"># end sf loop</span></span>
+<span></span>
+<span><span class="co"># The deviations are residuals about the curve, and each year's curve reads the</span></span>
+<span><span class="co"># previous year's spawning biomass, so they are solved forward until recruitment</span></span>
+<span><span class="co"># is the assessment's.</span></span>
+<span><span class="va">ln_rec</span> <span class="op">&lt;-</span> <span class="va">mle</span><span class="op">$</span><span class="va">mean_log_rec</span> <span class="op">+</span> <span class="va">mle</span><span class="op">$</span><span class="va">rec_dev</span></span>
+<span><span class="va">pass1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">par</span> <span class="op">&lt;-</span> <span class="va">pass1</span><span class="op">$</span><span class="va">par</span></span>
+<span><span class="va">i_rec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">par</span><span class="op">)</span> <span class="op">==</span> <span class="st">"ln_RecDevs"</span><span class="op">)</span></span>
+<span><span class="kw">for</span><span class="op">(</span><span class="va">it</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">n_yrs</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span> <span class="op">+</span> <span class="va">ln_rec</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">pass1</span><span class="op">$</span><span class="fu">report</span><span class="op">(</span><span class="va">par</span><span class="op">)</span><span class="op">$</span><span class="va">Rec</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">1</span><span class="op">:</span><span class="va">n_yrs</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span> <span class="co"># end it loop</span></span>
+<span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_RecDevs</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="op">]</span> <span class="op">&lt;-</span> <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">seed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>The following provides a comparison of the difference prior to
@@ -637,42 +648,36 @@ exactly the constants the assessment omits:</p>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.2</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4.2\times10^{-4}</annotation></semantics></math></td>
 </tr>
 <tr class="odd">
-<td>Recruitment deviations</td>
-<td>34.9402161182</td>
-<td>34.940200</td>
-<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.6</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.6\times10^{-5}</annotation></semantics></math></td>
-</tr>
-<tr class="even">
 <td>Initial age deviations</td>
 <td>69.6462663837</td>
 <td>69.646300</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">3.4\times10^{-5}</annotation></semantics></math></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Initial age sex penalty</td>
 <td>3.8347157423</td>
 <td>3.834720</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.3</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4.3\times10^{-6}</annotation></semantics></math></td>
 </tr>
-<tr class="even">
-<td>Stock-recruit penalty</td>
+<tr class="odd">
+<td>Residuals about the Ricker curve, 1978 to 2018</td>
 <td>45.8810127892</td>
 <td>45.881000</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.3</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.3\times10^{-5}</annotation></semantics></math></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Selectivity deviations</td>
 <td>89.0529773910</td>
 <td>89.052900</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.7</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">7.7\times10^{-5}</annotation></semantics></math></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Catchability prior</td>
 <td>3.7852767335</td>
 <td>3.785280</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.3</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">3.3\times10^{-6}</annotation></semantics></math></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Natural mortality prior</td>
 <td>0.7504986404</td>
 <td>0.750499</td>
@@ -680,7 +685,9 @@ exactly the constants the assessment omits:</p>
 </tr>
 </tbody>
 </table>
-<p>Every difference is within the assessment’s own print precision.</p>
+<p>Every difference is within the assessment’s own print precision. The
+assessment also penalizes the recruitment deviations about mean
+recruitment, which has no counterpart here.</p>
 </div>
 <div class="section level2">
 <h2 id="fitting-and-comparison">Fitting and comparison<a class="anchor" aria-label="anchor" href="#fitting-and-comparison"></a>
@@ -689,11 +696,12 @@ exactly the constants the assessment omits:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">est</span><span class="op">$</span><span class="va">sdrep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">est</span>, hessian.fixed <span class="op">=</span> <span class="va">est</span><span class="op">$</span><span class="fu">he</span><span class="op">(</span><span class="va">est</span><span class="op">$</span><span class="va">optim</span><span class="op">$</span><span class="va">par</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code>SPoRC</code> estimates 353 parameters against the assessment’s
-405, the difference being the projection block the assessment estimates
-alongside the model. The objective function falls slightly from the
-assessment’s estimate (1518.549 to 1518.543), with a maximum gradient of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.7</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.7\times10^{-11}</annotation></semantics></math>.</p>
+<p><code>SPoRC</code> estimates 351 parameters against the assessment’s
+405, where most of the difference is the projection block the assessment
+estimates alongside the model. The objective function falls from
+1462.797 at the assessment’s estimate to 1461.195, with a maximum
+gradient of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.6</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup></mrow><annotation encoding="application/x-tex">5.6\times10^{-11}</annotation></semantics></math>.</p>
 <table class="table">
 <thead><tr class="header">
 <th></th>
@@ -703,13 +711,13 @@ assessment’s estimate (1518.549 to 1518.543), with a maximum gradient of
 <tbody>
 <tr class="odd">
 <td>Spawning biomass</td>
-<td>0.02 %</td>
-<td>0.13 %</td>
+<td>0.22 %</td>
+<td>2.68 % (2023)</td>
 </tr>
 <tr class="even">
 <td>Recruitment</td>
-<td>0.03 %</td>
-<td>0.05 %</td>
+<td>0.82 %</td>
+<td>45.56 % (2024)</td>
 </tr>
 </tbody>
 </table>
@@ -724,24 +732,24 @@ assessment’s estimate (1518.549 to 1518.543), with a maximum gradient of
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
 female</td>
-<td>0.19163</td>
+<td>0.19221</td>
 <td>0.19165</td>
 </tr>
 <tr class="even">
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
 male</td>
-<td>0.22569</td>
+<td>0.22641</td>
 <td>0.22571</td>
 </tr>
 <tr class="odd">
 <td>Survey catchability</td>
-<td>1.6332</td>
+<td>1.6341</td>
 <td>1.6329</td>
 </tr>
 <tr class="even">
 <td>Male fishery selectivity scale</td>
-<td>0.89532</td>
+<td>0.89795</td>
 <td>0.89542</td>
 </tr>
 </tbody>
@@ -751,7 +759,26 @@ male</td>
 <div class="section level2">
 <h2 id="why-the-two-differ">Why the two differ<a class="anchor" aria-label="anchor" href="#why-the-two-differ"></a>
 </h2>
-<p>One penalty in the assessment is left out of <code>SPoRC</code>:
+<p>The two models agree at the assessment’s estimate, so the differences
+after fitting come from how recruitment is penalized:</p>
+<ol style="list-style-type: decimal">
+<li>Recruitment deviations are penalized once, about the Ricker curve,
+whereas the assessment penalizes them about both mean recruitment and
+the curve,</li>
+<li>The curve applies in every year, whereas the assessment’s penalty
+stops in 2018, and</li>
+<li>Steepness is fixed at the assessment’s estimate rather than
+estimated.</li>
+</ol>
+<p>Recruitment only differs by much from 2021 onwards. These cohorts are
+barely observed, so the assessment estimates them close to mean
+recruitment, while <code>SPoRC</code> estimates them close to the Ricker
+curve, which is about 45 percent above the mean at recent spawning
+biomass. Spawning biomass is slightly lower in recent years because
+recruitment is penalized once rather than twice, so the weak cohorts of
+2008 to 2014 are pulled up less.</p>
+<p>One other penalty in the assessment is left out of
+<code>SPoRC</code>,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.01</mn><msub><mo>∑</mo><mi>y</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>F</mi><mi>y</mi></msub><mo>−</mo><mn>0.2</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">0.01\sum_{y}(F_{y} - 0.2)^{2}</annotation></semantics></math>,
 which pulls every year’s fishing mortality toward 0.2. Its weight of
 0.01 is
@@ -759,15 +786,8 @@ which pulls every year’s fishing mortality toward 0.2. Its weight of
 on the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
 scale, a numerical stabilizer left over from the early estimation phases
-rather than a statement about fishing mortality.</p>
-<p>Adding it back closes the rest of the gap: the assessment’s estimate
-is then stationary in <code>SPoRC</code>’s objective function to better
-than the assessment’s own convergence level, the optimizer moves the
-objective by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>11</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4\times10^{-11}</annotation></semantics></math>,
-and every quantity above matches to the digits the assessment reports.
-Without it, spawning biomass differs by the amounts in the table above,
-most in 1975.</p>
+rather than a statement about fishing mortality, and is worth about 0.1
+percent of spawning biomass.</p>
 <p>Two other constants remain, although neither matters: the assessment
 adds
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>6</mn></mrow></msup><annotation encoding="application/x-tex">10^{-6}</annotation></semantics></math>

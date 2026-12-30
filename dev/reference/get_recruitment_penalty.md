@@ -30,7 +30,6 @@ get_recruitment_penalty(
   RecDevs_model = 1,
   RecDevs_rho = NULL,
   RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = 0,
   InitDevs_pen_center = 0,
   init_devs_pen_use = NULL,
   Use_init_sex_pen = 0,
@@ -141,11 +140,6 @@ get_recruitment_penalty(
   Standard deviation of the first year of a random walk (default = `5`,
   effectively unconstrained). `NA` starts the walk at zero with its own
   sigma. Only used when `RecDevs_model = 2`.
-
-- RecDevs_pen_center:
-
-  Center of the iid penalty (default = `0`). `0` centers on the
-  bias-corrected mean and `1` on the deviations' own weighted mean.
 
 - InitDevs_pen_center:
 

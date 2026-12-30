@@ -156,11 +156,11 @@ residual is measured against. The second is
 generated from. Here,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>0</mn></msub><mo>=</mo><mn>474.0</mn></mrow><annotation encoding="application/x-tex">R_{0} = 474.0</annotation></semantics></math>
 and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>R</mi></mrow><mo accent="true">¯</mo></mover></msup><mo>=</mo><mn>447.0</mn></mrow><annotation encoding="application/x-tex">e^{\overline{\log R}} = 447.0</annotation></semantics></math>,
-and <code>sr_R0_spec</code> (below) determines which of the two the
-curve uses. Writing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mover><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>R</mi></mrow><mo accent="true">¯</mo></mover></msup><mo>=</mo><mn>447.0</mn></mrow><annotation encoding="application/x-tex">e^{\overline{\log R}} = 447.0</annotation></semantics></math>.
+Only the first is used in <code>SPoRC</code>, since the curve generates
+recruitment (see below). Writing
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>a</mi></msub><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>M</mi><mi>a</mi></msub></mrow></msup></mrow><annotation encoding="application/x-tex">S_{a} = e^{-M_{a}}</annotation></semantics></math>,
-the equilibrium is:</p>
+the equilibrium in AMAK is:</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>R</mi><mn>0</mn></msub><mo>=</mo><msup><mi>e</mi><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mn>0</mn></msub></mrow></msup><mspace width="2.0em"></mspace><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>a</mi></mrow></msub><mo>=</mo><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>a</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>S</mi><mrow><mi>a</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="2.0em"></mspace><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow></msub><mo>←</mo><mfrac><msub><mi>N</mi><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><msub><mi>a</mi><mo>+</mo></msub></mrow></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>S</mi><msub><mi>a</mi><mo>+</mo></msub></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">N_{y_{1},1} = R_{0} = e^{\log R_{0}}
 \qquad N_{y_{1},a} = N_{y_{1},a-1}S_{a-1}
 \qquad N_{y_{1},a_{+}} \leftarrow \frac{N_{y_{1},a_{+}}}{1 - S_{a_{+}}}</annotation></semantics></math></p>
@@ -265,63 +265,44 @@ throughout.</p>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="recruitment-and-the-stock-recruit-penalty">Recruitment and the stock-recruit penalty<a class="anchor" aria-label="anchor" href="#recruitment-and-the-stock-recruit-penalty"></a>
+<h2 id="recruitment">Recruitment<a class="anchor" aria-label="anchor" href="#recruitment"></a>
 </h2>
 <p>Following the initialization of <code>input_list</code>, we can pass
 the created object into <code>Setup_Mod_Rec</code> to parameterize
-recruitment dynamics. In AMAK, the stock recruitment curve never
-generates recruitment, and only enters the objective through the
-residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\chi_{y} = \log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>.
-This is specified with <code>rec_model = "mean_rec"</code> and
-<code>sr_penalty = "bh"</code>, where recruitment is a mean with annual
-deviations, and the Beverton-Holt curve is a penalty on the residual
-rather than driving the dynamics.</p>
+recruitment dynamics. Here, a Beverton-Holt curve generates recruitment
+(<code>rec_model = "bh_rec"</code>), with annual deviations about the
+curve and steepness fixed at 0.8, as in the assessment.</p>
+<p>Note that recruitment is specified differently from AMAK, where
+recruitment is a mean with annual deviations, and the curve only enters
+the objective through a penalty on the residual
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>χ</mi><mi>y</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\chi_{y} = \log R_{y} - \log \widehat{R}_{y}</annotation></semantics></math>
+over 1977 to 2021. Here, the deviations are those residuals, and are
+penalized in every year.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">inv_steepness</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="op">(</span><span class="va">s</span> <span class="op">-</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">/</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
-<span>  rec_model <span class="op">=</span> <span class="st">"mean_rec"</span>,</span>
+<span>  rec_model <span class="op">=</span> <span class="st">"bh_rec"</span>,</span>
 <span>  rec_lag <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  SR_ref_yr <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  sr_penalty <span class="op">=</span> <span class="st">"bh"</span>,</span>
-<span>  sr_pen_sigma <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">nrecs_est</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  sr_pen_yrs <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">styr_rec_est</span><span class="op">:</span><span class="va">dat</span><span class="op">$</span><span class="va">endyr_rec_est</span>,</span>
-<span>  sr_R0_spec <span class="op">=</span> <span class="st">"rinit"</span>,</span>
 <span>  steepness_h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu">inv_steepness</span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">steepness</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  h_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  sigmaR_switch <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  sigmaR_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
-<span>  ln_sigmaR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  ln_sigmaR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span>, <span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">nrecs_est</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                    dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  InitDevs_spec <span class="op">=</span> <span class="st">"fix"</span>,</span>
 <span>  init_age_strc <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  equil_init_age_strc <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  ln_global_R0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">mean_log_rec</span>,</span>
-<span>  ln_rinit <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">log_Rzero</span>,</span>
-<span>  use_rinit <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  ln_global_R0 <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">log_Rzero</span>,</span>
+<span>  use_rinit <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  t_spawn <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">t_spawn</span>,</span>
-<span>  dont_est_recdev_last <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  Use_rec_level_pen <span class="op">=</span> <span class="fl">0</span></span>
+<span>  dont_est_recdev_last <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The <code>sr_R0_spec</code> argument specifies where the scale of the
-stock recruitment curve comes from. Options include:</p>
-<ol style="list-style-type: decimal">
-<li>
-<code>"shared"</code>, which uses <code>ln_global_R0</code> (mean
-recruitment),</li>
-<li>
-<code>"est"</code>, which estimates a separate parameter for the
-curve, and</li>
-<li>
-<code>"rinit"</code>, which uses <code>ln_rinit</code> (the
-recruitment used to build the initial age structure).</li>
-</ol>
 <p>Given that <code>log_Rzero</code> in AMAK both builds the initial age
-structure and sets the scale of the curve, <code>"rinit"</code> is used
-here. The <code>"shared"</code> option would put the curve on mean
-recruitment, while <code>"est"</code> would add a parameter that the
-assessment does not have.</p>
+structure and sets the scale of the curve, <code>use_rinit = 0</code> is
+used here, where <code>ln_global_R0</code> does both.</p>
 <p>Starting the model in 1967 rather than 1977 avoids issues with the
 initial age structure. If the model started in 1977, the first year
 would need to account for ten years of deviations (where the plus group
@@ -331,18 +312,23 @@ these deviations. By starting where AMAK starts, those ten years are
 model years with recruitment deviations, so the initial age structure is
 left in equilibrium with no deviations
 (<code>InitDevs_spec = "fix"</code>). This also provides the 1976
-spawning biomass needed for the 1977 stock recruitment residual in AMAK,
-so <code>sr_pen_yrs</code> covers the full assessment window rather than
-dropping its first year.</p>
+spawning biomass needed for the 1977 stock recruitment residual in
+AMAK.</p>
 <p>Steepness is fixed at 0.8 and is kept on a logit scale bounded
 between 0.2 and 1, so the fixed value is supplied on the transformed
 scale. Note that passing <code>h = 0.8</code> is read as a starting
 value rather than as steepness, and leaves the default of 0.6.</p>
-<p><code>ln_sigmaR</code> is set to the assessment’s
+<p>The first value of <code>ln_sigmaR</code> is the assessment’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_{R}</annotation></semantics></math>
-(0.477) for both values, which is used together with <code>Wt_Rec</code>
-(set in the weighting section below) to reproduce the recruitment
-penalties in AMAK.</p>
+(0.477), and the second, which applies to recruitment, is the standard
+deviation of AMAK’s penalty about the curve. The two are nearly
+identical, since AMAK adds a term of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\sigma_{R}^{2}/2</annotation></semantics></math>
+inside its penalty, which is worth a factor of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mrow><mn>1</mn><mo>+</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{1 + 1/(2n)}</annotation></semantics></math>
+over its
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+years.</p>
 <p>The recruitment penalty is centered on zero rather than on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-\sigma_{R}^{2}/2</annotation></semantics></math>
 with <code>bias_correct_pe = "none"</code> in
@@ -568,14 +554,11 @@ with one value for each model year. Additional settings include:</p>
 <ol style="list-style-type: decimal">
 <li>
 <code>bin_range</code>, a vector of length two giving the first and
-last bin the penalties are applied over (all bins by default),</li>
+last bin the penalties are applied over (all bins by default), and</li>
 <li>
 <code>normalize</code>, which divides a penalty by the number of
 bins or years in its sum, so that the weight represents a mean rather
-than a total (<code>TRUE</code> by default), and</li>
-<li>
-<code>yr_diff_ref</code>, a reference value that the first penalized
-year of the random walk is penalized against.</li>
+than a total (<code>TRUE</code> by default).</li>
 </ol>
 <p>Here, <code>bin_range</code> is ages 4 to 10 and
 <code>normalize</code> is <code>FALSE</code>, since AMAK sums the
@@ -608,42 +591,13 @@ share the first block and so share coefficients).</p>
 <span><span class="kw">for</span><span class="op">(</span><span class="va">term_name</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smooth_bin_curve"</span>, <span class="st">"smooth_yr_diff"</span>, <span class="st">"smooth_dome"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">sw</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">term_name</span><span class="op">]</span><span class="op">]</span><span class="op">)</span> <span class="op">==</span> <span class="va">n_obs</span><span class="op">)</span> <span class="va">sw</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">term_name</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_pre</span><span class="op">)</span>, <span class="va">dat</span><span class="op">$</span><span class="va">srv_sel_pen_wts</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">term_name</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="op">}</span> <span class="co"># end term_name loop</span></span></code></pre></div>
-<p>Recruitment deviations in <code>SPoRC</code> are penalized by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>y</mi></msub><mspace width="0.167em"></mspace><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">w_{y}\,\varepsilon_{y}^{2}/(2\sigma^{2})</annotation></semantics></math>,
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>y</mi></msub><annotation encoding="application/x-tex">w_{y}</annotation></semantics></math>
-is <code>Wt_Rec</code> in that year and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
-is <code>ln_sigmaR</code> exponentiated. AMAK penalizes
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\varepsilon_{y}^{2}</annotation></semantics></math>
-in every year as a sum of squares with no
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
-and then adds
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mi>/</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">0.5/\sigma_{R}^{2}</annotation></semantics></math>
-over the first and last part of the time series. With
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msub><mi>σ</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">\sigma = \sigma_{R}</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>y</mi></msub><annotation encoding="application/x-tex">w_{y}</annotation></semantics></math>
-is set to cancel out the
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(2\sigma_{R}^{2})</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>y</mi></msub><mfrac><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><mrow><mn>2</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><msub><mi>w</mi><mi>y</mi></msub><mo>=</mo><mn>2</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mo>=</mo><mn>0.455</mn></mrow><annotation encoding="application/x-tex">w_{y}\frac{\varepsilon_{y}^{2}}{2\sigma_{R}^{2}} = \varepsilon_{y}^{2}
-\;\Longrightarrow\; w_{y} = 2\sigma_{R}^{2} = 0.455</annotation></semantics></math></p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>y</mi></msub><mfrac><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><mrow><mn>2</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mstyle displaystyle="false"><mfrac><mn>0.5</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup></mfrac></mstyle><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><msubsup><mi>ε</mi><mi>y</mi><mn>2</mn></msubsup><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><msub><mi>w</mi><mi>y</mi></msub><mo>=</mo><mn>2</mn><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mo>+</mo><mn>1</mn><mo>=</mo><mn>1.455</mn></mrow><annotation encoding="application/x-tex">w_{y}\frac{\varepsilon_{y}^{2}}{2\sigma_{R}^{2}}
- = \Big(1+\tfrac{0.5}{\sigma_{R}^{2}}\Big)\varepsilon_{y}^{2}
-\;\Longrightarrow\; w_{y} = 2\sigma_{R}^{2}+1 = 1.455</annotation></semantics></math></p>
-<p>Note that
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_{R}^{2}</annotation></semantics></math>
-cancels out in the second case, so the added weight is always 1,
-regardless of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_{R}</annotation></semantics></math>.</p>
+<p><code>Wt_Rec</code> is one, so the recruitment deviations are
+penalized with the standard deviation in <code>ln_sigmaR</code>.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">tail_yrs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">styr_rec</span><span class="op">:</span><span class="va">dat</span><span class="op">$</span><span class="va">styr_rec_est</span>, <span class="va">dat</span><span class="op">$</span><span class="va">endyr_rec_est</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">yrs</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">Wt_Rec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span><span class="op">^</span><span class="fl">2</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="va">n_yrs</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">Wt_Rec</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">yrs</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">tail_yrs</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">dat</span><span class="op">$</span><span class="va">sigmaR</span><span class="op">^</span><span class="fl">2</span> <span class="op">+</span> <span class="fl">1</span></span>
-<span></span>
-<span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Weighting.html">Setup_Mod_Weighting</a></span><span class="op">(</span></span>
 <span>  input_list <span class="op">=</span> <span class="va">input_list</span>,</span>
 <span>  Wt_Catch <span class="op">=</span> <span class="fl">1</span>, Wt_FishIdx <span class="op">=</span> <span class="fl">1</span>, Wt_SrvIdx <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  Wt_Rec <span class="op">=</span> <span class="va">Wt_Rec</span>, Wt_Init_Rec <span class="op">=</span> <span class="fl">1</span>, Wt_F <span class="op">=</span> <span class="fl">1</span>, Wt_Tagging <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  Wt_Rec <span class="op">=</span> <span class="fl">1</span>, Wt_Init_Rec <span class="op">=</span> <span class="fl">1</span>, Wt_F <span class="op">=</span> <span class="fl">1</span>, Wt_Tagging <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  Wt_FishAgeComps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  Wt_FishLenComps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  Wt_SrvAgeComps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="va">n_yrs</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -670,7 +624,18 @@ values.</p>
 <span><span class="op">}</span> <span class="co"># end b loop</span></span>
 <span><span class="va">parameters</span><span class="op">$</span><span class="va">srv_fixed_sel_pars</span><span class="op">[</span><span class="fl">1</span>, , <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">log_selcoffs_ind</span>, <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">log_selcoffs_ind</span><span class="op">[</span><span class="va">dat</span><span class="op">$</span><span class="va">nselages_srv</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_RecDevs</span><span class="op">[</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">amak</span><span class="op">$</span><span class="va">rec_dev</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">yrs</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="co"># The deviations are residuals about the curve, and each year's curve reads the</span></span>
+<span><span class="co"># previous year's spawning biomass, so they are solved forward until recruitment</span></span>
+<span><span class="co"># is the assessment's.</span></span>
+<span><span class="va">ln_rec</span> <span class="op">&lt;-</span> <span class="va">dat</span><span class="op">$</span><span class="va">mle</span><span class="op">$</span><span class="va">mean_log_rec</span> <span class="op">+</span> <span class="va">dat</span><span class="op">$</span><span class="va">amak</span><span class="op">$</span><span class="va">rec_dev</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">yrs</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">pass1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">FALSE</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">par</span> <span class="op">&lt;-</span> <span class="va">pass1</span><span class="op">$</span><span class="va">par</span></span>
+<span><span class="va">i_rec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">par</span><span class="op">)</span> <span class="op">==</span> <span class="st">"ln_RecDevs"</span><span class="op">)</span></span>
+<span><span class="kw">for</span><span class="op">(</span><span class="va">it</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">n_yrs</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span> <span class="op">+</span> <span class="va">ln_rec</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">pass1</span><span class="op">$</span><span class="fu">report</span><span class="op">(</span><span class="va">par</span><span class="op">)</span><span class="op">$</span><span class="va">Rec</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="fl">1</span><span class="op">:</span><span class="va">n_yrs</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span> <span class="co"># end it loop</span></span>
+<span><span class="va">parameters</span><span class="op">$</span><span class="va">ln_RecDevs</span><span class="op">[</span><span class="fl">1</span>,<span class="fl">1</span>,<span class="op">]</span> <span class="op">&lt;-</span> <span class="va">par</span><span class="op">[</span><span class="va">i_rec</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># Catchability absorbs the selectivity standardization, so it is added to the</span></span>
 <span><span class="co"># current value rather than set to the assessment's.</span></span>
@@ -689,8 +654,7 @@ recruitment                      5.8e-14 %
 predicted catch                  4.1e-14 %
 predicted survey index           3.8e-14 %
 fishery selectivity              4.7e-14 %
-survey selectivity               4.8e-14 %
-recruitment deviations           0</code></pre>
+survey selectivity               4.8e-14 %</code></pre>
 <p><code>SPoRC</code> computes each likelihood component as a full
 density, while AMAK drops the normalizing constants, so the constants
 that AMAK omits are subtracted from the <code>SPoRC</code> likelihoods
@@ -735,12 +699,18 @@ for the comparison:</p>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1.337</mn></mrow><annotation encoding="application/x-tex">+1.337</annotation></semantics></math></td>
 </tr>
 <tr class="odd">
+<td>Residuals about the curve, 1977 to 2021</td>
+<td>31.5831307400</td>
+<td>31.5830737200</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5.7</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">5.7\times10^{-5}</annotation></semantics></math></td>
+</tr>
+<tr class="even">
 <td>Selectivity penalties</td>
 <td>111.2203965047</td>
 <td>111.2203965047</td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.1</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>14</mn></mrow></msup></mrow><annotation encoding="application/x-tex">7.1\times10^{-14}</annotation></semantics></math></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Catchability prior</td>
 <td>3.9508772733</td>
 <td>3.9508772733</td>
@@ -757,9 +727,9 @@ Newton steps.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_model.html">fit_model</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">parameters</span>, <span class="va">mapping</span>, do_optim <span class="op">=</span> <span class="cn">TRUE</span>, newton_loops <span class="op">=</span> <span class="fl">3</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">est</span><span class="op">$</span><span class="va">sdrep</span> <span class="op">&lt;-</span> <span class="fu">RTMB</span><span class="fu">::</span><span class="fu">sdreport</span><span class="op">(</span><span class="va">est</span>, hessian.fixed <span class="op">=</span> <span class="va">est</span><span class="op">$</span><span class="fu">he</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The model has 589 parameters, which matches the number of parameters
-in AMAK. The objective decreases from 265.046 at the assessment’s
-estimates to 265.034.</p>
+<p>The model has 588 parameters, one fewer than AMAK, since there is no
+mean recruitment parameter. The objective decreases from 243.308 at the
+assessment’s estimates to 242.349.</p>
 <table class="table">
 <thead><tr class="header">
 <th></th>
@@ -769,13 +739,13 @@ estimates to 265.034.</p>
 <tbody>
 <tr class="odd">
 <td>Spawning biomass</td>
-<td>0.67 %</td>
-<td>0.84 %</td>
+<td>1.78 %</td>
+<td>8.65 % (1988)</td>
 </tr>
 <tr class="even">
 <td>Recruitment</td>
-<td>0.41 %</td>
-<td>0.61 %</td>
+<td>2.75 %</td>
+<td>14.28 % (1982)</td>
 </tr>
 </tbody>
 </table>
@@ -786,13 +756,23 @@ estimates to 265.034.</p>
 </h2>
 <p>The population dynamics and observation model agree to
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>13</mn></mrow></msup><annotation encoding="application/x-tex">10^{-13}</annotation></semantics></math>
-percent, and five of the six likelihood components agree to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><annotation encoding="application/x-tex">10^{-12}</annotation></semantics></math>.
-The remaining difference comes from how the compositions are computed in
-AMAK. AMAK renormalizes the expected fishery compositions after applying
-ageing error, but does not renormalize the expected survey compositions.
-Given that the rows of the ageing error matrix sum to between 0.972 and
-1.013, the expected survey compositions do not sum to 1. This is the
+percent at the assessment’s estimates, so most of the differences after
+fitting come from how recruitment is penalized:</p>
+<ol style="list-style-type: decimal">
+<li>Recruitment deviations are penalized once, about the Beverton-Holt
+curve, whereas AMAK penalizes them about both mean recruitment and the
+curve, and</li>
+<li>The curve applies in every year, whereas AMAK’s penalty covers 1977
+to 2021.</li>
+</ol>
+<p>Spawning biomass is lower in recent years because recruitment is
+penalized once rather than twice.</p>
+<p>The remaining difference comes from how the compositions are computed
+in AMAK. AMAK renormalizes the expected fishery compositions after
+applying ageing error, but does not renormalize the expected survey
+compositions. Given that the rows of the ageing error matrix sum to
+between 0.972 and 1.013, the expected survey compositions do not sum to
+1. This is the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>1.337</mn></mrow><annotation encoding="application/x-tex">+1.337</annotation></semantics></math>
 difference in the table above, and is an inconsistency between the two
 fleets in AMAK rather than a modeling choice, so <code>SPoRC</code> does

@@ -344,10 +344,9 @@ a weight of <code>0</code>. Options:</p><ul><li><p><code>"smooth_bin_curve"</cod
 <li><p><code>"smooth_dome"</code>: Decreases across bins (dome shape)</p></li>
 <li><p><code>"smooth_mean_center"</code>: Mean of each year</p></li>
 </ul><p>Each weight is a scalar or a vector with one value per model year, and the list may
-also hold <code>"bin_range"</code> (the first and last bin the penalties act over),
-<code>"normalize"</code> (whether the difference terms are divided by the number of bins or
-years, default <code>TRUE</code>) and <code>"yr_diff_ref"</code> (a reference log selectivity the
-first penalized year is pulled toward). An unnamed list of these, one per fleet, gives
+also hold <code>"bin_range"</code> (the first and last bin the penalties act over)
+and <code>"normalize"</code> (whether the difference terms are divided by the number of bins or
+years, default <code>TRUE</code>). An unnamed list of these, one per fleet, gives
 each fleet its own. The penalties act on the realized log selectivity, so they apply to
 any selectivity form. See
 <code><a href="resolve_sel_pen_wts.html">resolve_sel_pen_wts</a></code> and <code><a href="Get_Selex_Smoothness_Penalty.html">Get_Selex_Smoothness_Penalty</a></code>.</p></dd>

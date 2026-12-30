@@ -102,7 +102,6 @@ input_list <- Setup_Mod_Rec(
   bias_year = dat$rec$bias_years - yrs[1] + 1,
   max_bias_ramp_fct = dat$rec$max_bias_adj,
   RecDevs_spec = "est_shared_pop_r",
-  RecDevs_pen_center = "fixed",
   dont_est_recdev_last = 0,
   init_age_strc = 2,
   equil_init_age_strc = 1,

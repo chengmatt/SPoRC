@@ -125,8 +125,6 @@ Called from <code><a href="SPoRC_rtmb.html">SPoRC_rtmb</a></code>.</p>
 <span>  move_steps <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  move_timing <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  SR_ref_yr <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  sr_penalty <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  sr_R0 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_mortality_year_fn <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  growth_mortality_state <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  expm_nsub <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -272,17 +270,6 @@ used in unfished spawning biomass per recruit, and so in <code>S0</code>
 that truncates the years must keep it within range.</p></dd>
 
 
-<dt id="arg-sr-penalty">sr_penalty<a class="anchor" aria-label="anchor" href="#arg-sr-penalty"></a></dt>
-<dd><p>Stock-recruitment curve fit as a penalty under mean recruitment
-(default = <code>0</code>): <code>0</code> = none, <code>1</code> = Beverton-Holt, <code>2</code> = Ricker.
-The curve's predicted recruitment is returned as <code>SR_pred</code>.</p></dd>
-
-
-<dt id="arg-sr-r-">sr_R0<a class="anchor" aria-label="anchor" href="#arg-sr-r-"></a></dt>
-<dd><p>Unfished recruitment the penalty curve is built at <code>[n_pop]</code>
-(default = <code>NULL</code>). Used when <code>sr_penalty &gt; 0</code>.</p></dd>
-
-
 <dt id="arg-growth-mortality-year-fn">growth_mortality_year_fn<a class="anchor" aria-label="anchor" href="#arg-growth-mortality-year-fn"></a></dt>
 <dd><p>Function of <code>(y, NAA_y, growth_mortality_state)</code>
 called at the start of every year with that year's numbers at age
@@ -349,8 +336,7 @@ without deviations <code>[n_pop x n_yrs]</code> (default = <code>NULL</code>, th
   abundance for the spatial Baranov equation (filled only under <code>move_timing = 2</code>,
   zero otherwise). Also returned are <code>NAA_pred</code> (the deterministic numbers at age
   before the state replaces them), <code>NAA_scalar</code> (the ratio of the state to that
-  prediction, one where the state is turned off), <code>SR_pred</code> (recruitment predicted
-  by the <code>sr_penalty</code> curve, one when it is not used) and
+  prediction, one where the state is turned off) and
   <code>growth_mortality_state</code> (the last state from <code>growth_mortality_year_fn</code>).</p>
     </div>
 

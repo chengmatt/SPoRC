@@ -658,7 +658,7 @@ from R/, so the two agree only if both are right.</td>
 <td>Every term of the joint negative log likelihood, written out
 separately from the sum in model_objective.R, so a dropped or double
 counted term fails.</td>
-<td>36 files, including <code>test-diag_osa_index_sources</code>,
+<td>35 files, including <code>test-diag_osa_index_sources</code>,
 <code>test-diag_osa_internal_discard_comps</code>,
 <code>test-diag_osa_internal_pop_comps_tags</code>,
 <code>test-diag_osa_plot_multifleet</code>,
@@ -673,7 +673,7 @@ counted term fails.</td>
 <td>A small single-region operating model with retention and discarding,
 to switch on the priors, penalties and selectivity forms no other test
 turns on.</td>
-<td>36 files, including <code>test-closed_loop_conditioning</code>,
+<td>35 files, including <code>test-closed_loop_conditioning</code>,
 <code>test-closed_loop_discard_mortality</code>,
 <code>test-closed_loop_len_sel_devs_past_fit</code>,
 <code>test-comp_bins_setup_integration</code>,
@@ -747,8 +747,7 @@ season, and several populations on one stock-recruitment curve.</td>
 <code>test-recruitment_population_deviations</code>,
 <code>test-recruitment_seasonal_options</code>,
 <code>test-recruitment_seasonal_projection</code>,
-<code>test-recruitment_seasonal_simulation</code>,
-<code>test-sr_penalty_and_sel_norm_bins</code>
+<code>test-recruitment_seasonal_simulation</code>
 </td>
 </tr>
 <tr class="odd">
@@ -2605,20 +2604,25 @@ through … but until 2026-11-05 built them from the fit with zeros after
 it whatever was passed</td>
 </tr>
 <tr class="odd">
+<td><code>closed_loop_index_likelihood</code></td>
+<td>Closed-loop conditioning draws each index under the likelihood the
+assessment fit it with.</td>
+</tr>
+<tr class="even">
 <td><code>closed_loop_iss_f_pattern_pooled</code></td>
 <td>F_pattern input sample sizes for the fishery age and length
 compositions in a closed loop, where the conditioning years keep the
 sample sizes they were given, the last one included, and each closed
 loop year is set from its F by the rule (1e-10).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>closed_loop_iss_f_pattern</code></td>
 <td>F_pattern input sample sizes in the closed loop, where each
 projection year’s sample size is set between the smallest and largest
 earlier one by that year’s F over the largest earlier F, capped at
 one</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>closed_loop_len_sel_devs_past_fit</code></td>
 <td>Fishery selectivity at length with iid deviations, drawn in the
 years a closed loop runs past the fit, where the selectivity at age in a
@@ -2626,7 +2630,7 @@ closed loop year is the estimation model’s at that year’s drawn
 deviations (1e-12), found by placing them in the model’s first year,
 since an iid year depends on its own deviations alone.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>closed_loop_naa_state_conditioning</code></td>
 <td>Conditioning a closed loop on a fit with a state on the numbers at
 age, where, given the fit’s random effects, the operating model is
@@ -2634,14 +2638,14 @@ handed each state cell’s innovation, the fitted state over its
 prediction on the log scale (1e-12). Without them nothing is handed over
 and a warning says the conditioning years will draw their own.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>closed_loop_recruitment_by_region</code></td>
 <td>The unfished recruitment a closed loop operating model is
 conditioned on, by region, i.e. the fit’s unfished recruitment times the
 region’s share of recruits (1e-10), in every fitted and closed loop year
 and replicate.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>closed_loop_size_age_matrix</code></td>
 <td>The size-age matrix a closed loop operating model is conditioned on
 (exact), i.e. the fit’s in the fitted years and the terminal year’s in
@@ -4726,9 +4730,9 @@ against values worked out by hand.</td>
 <td><code>selex_smoothness_penalty_hand</code></td>
 <td>Each term of the selectivity smoothness penalty against the sum
 written out by hand (1e-10), i.e. curvature and first differences across
-bins and across years, the dome penalty, mean centering, a bin range, a
-reference for the first year, weights by year, and the smallest number
-of bins or years each term can be taken over.</td>
+bins and across years, the dome penalty, mean centering, a bin range,
+weights by year, and the smallest number of bins or years each term can
+be taken over.</td>
 </tr>
 <tr class="odd">
 <td><code>selex_zero_ages</code></td>
@@ -4770,12 +4774,10 @@ model counts spawners the same way (1e-8), whether the self test builds
 it or Setup_Sim_Rec does.</td>
 </tr>
 <tr class="even">
-<td><code>sr_penalty_and_sel_norm_bins</code></td>
-<td>Two settings together, a stock-recruit curve fit as a penalty on the
-recruitment residual rather than generating recruitment, and the bins
-the log-scale non-parametric selectivity averages over. Both default to
-the earlier behavior, so the defaults are checked alongside the new
-paths.</td>
+<td><code>steepness_map_and_sel_norm_bins</code></td>
+<td>Whether steepness is estimated under each recruitment model, and the
+bins the log-scale non-parametric selectivity averages over, with its
+default.</td>
 </tr>
 <tr class="odd">
 <td><code>tag_helpers_hand</code></td>
@@ -4799,7 +4801,7 @@ age, sex and cell at a time.</td>
 </tr>
 </tbody>
 </table>
-<p>That is 384 test files and 40 helpers.</p>
+<p>That is 385 test files and 40 helpers.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

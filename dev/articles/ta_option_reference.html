@@ -90,10 +90,10 @@ Options</a> explains why each option exists and which ones to
 specify.</p>
 <div class="optref">
 <div class="optref-controls">
-<p><input type="search" id="optref-q" placeholder="Search 624 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
+<p><input type="search" id="optref-q" placeholder="Search 615 arguments…" aria-label="Search arguments"><select id="optref-stage" aria-label="Filter by setup stage"><option value="">All stages</option>
 <option value="Dim">Dim
 (18)</option>
-<option value="Rec">Rec (84)</option>
+<option value="Rec">Rec (75)</option>
 <option value="Biologicals">Biologicals (75)</option>
 <option value="Movement">Movement (33)</option>
 <option value="Tagging">Tagging (19)</option>
@@ -328,7 +328,7 @@ Whether the setup options are stored in input_list<span class="math inline">$con
 &lt;/section&gt;
 &lt;section class="optref-stage" data-stage="Rec"&gt;
 &lt;h3&gt;Setup_Mod_Rec&lt;/h3&gt;
-&lt;p class="optref-n"&gt;84 arguments&lt;/p&gt;
+&lt;p class="optref-n"&gt;75 arguments&lt;/p&gt;
 &lt;table class="optref-table"&gt;
 &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Argument&lt;/th&gt;&lt;th&gt;Default&lt;/th&gt;&lt;th&gt;Description&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
 &lt;tbody&gt;
@@ -844,15 +844,15 @@ recruitment deviations (default = "iid"). options: "iid" (1):
 independent "rw" (2): random walk, with the first year set by
 recdevs_rw_init_sigma "ar1" (3): ar1 with correlation recdevs_rho
 "dsem": from the dsem in setup_mod_dsem. requires sigmar_spec = "fix"
-and no bias ramp "rw" and "ar1" cannot be used with do_rec_bias_ramp = 1
-or recdevs_pen_center = "own_mean"."&gt;&lt;td&gt;&lt;code
+and no bias ramp "rw" and "ar1" cannot be used with do_rec_bias_ramp =
+1."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;RecDevs_model&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"iid"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Process
 error model for the recruitment deviations (default = "iid"). Options:
 "iid" (1): Independent "rw" (2): Random walk, with the first year set by
 RecDevs_rw_init_sigma "ar1" (3): AR1 with correlation RecDevs_rho
 "dsem": From the DSEM in Setup_Mod_DSEM. Requires sigmaR_spec = "fix"
-and no bias ramp "rw" and "ar1" cannot be used with do_rec_bias_ramp = 1
-or RecDevs_pen_center = "own_mean".&lt;/td&gt;&lt;/tr&gt;
+and no bias ramp "rw" and "ar1" cannot be used with do_rec_bias_ramp =
+1.&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="recdevs_rho_spec "fix" how recdevs_rho [n_pop x
 n_regions] is estimated (default = "fix"). only used under recdevs_model
 = "ar1". options: "est_all": estimated by population and region
@@ -872,40 +872,6 @@ class="optref-arg"&gt;RecDevs_rw_init_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt
 deviation for the first year of a random walk (default = 5). NA starts
 the walk at zero. Only used under RecDevs_model =
 "rw".&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="recdevs_pen_center "fixed" center of the recruitment
-deviation penalty (default = "fixed"). options: "fixed": zero, or the
-bias correction -\sigma_r^2/2 "own_mean": the mean of the estimated
-deviations. cannot be used with do_rec_bias_ramp =
-1"&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;RecDevs_pen_center&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"fixed"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Center
-of the recruitment deviation penalty (default = "fixed"). Options:
-"fixed": Zero, or the bias correction -\sigma_R^2/2 "own_mean": The mean
-of the estimated deviations. Cannot be used with do_rec_bias_ramp =
-1&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="use_rec_level_pen 0 whether the log recruitment series is
-penalized, on top of the deviation penalty (default = 0). options: 0
-(no) or 1 (yes)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;Use_rec_level_pen&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Whether
-the log recruitment series is penalized, on top of the deviation penalty
-(default = 0). Options: 0 (no) or 1 (yes).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="rec_level_pen_sigma 1 standard deviation of the
-recruitment level penalty (default = 1)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;rec_level_pen_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
-deviation of the recruitment level penalty (default =
-1).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="rec_level_pen_center "own_mean" center of the recruitment
-level penalty (default = "own_mean"). options: "own_mean" (the mean of
-the log recruitment series) or "fixed" (zero)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;rec_level_pen_center&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"own_mean"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Center
-of the recruitment level penalty (default = "own_mean"). Options:
-"own_mean" (the mean of the log recruitment series) or "fixed"
-(zero).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="rec_level_pen_yrs null calendar years the recruitment
-level penalty applies to (default = null, all
-years)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;rec_level_pen_yrs&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Calendar
-years the recruitment level penalty applies to (default = NULL, all
-years).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="use_init_sex_pen 0 whether the initial age deviations of
 each later sex are penalized toward those of the first sex (default =
 0). requires n_sexes &amp;gt; 1 and initdevs_sex_spec =
@@ -919,34 +885,6 @@ sex penalty (default = 1)."&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;init_sex_pen_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
 deviation of the initial sex penalty (default =
 1).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sr_penalty "none" stock-recruitment curve fit as a
-penalty on recruitment, without generating recruitment (default =
-"none"). options: "none", "bh" or "ricker". only valid under rec_model =
-"mean_rec"."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;sr_penalty&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"none"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Stock-recruitment
-curve fit as a penalty on recruitment, without generating recruitment
-(default = "none"). Options: "none", "bh" or "ricker". Only valid under
-rec_model = "mean_rec".&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sr_pen_sigma 1 standard deviation of the
-stock-recruitment penalty (default = 1)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;sr_pen_sigma&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;1&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Standard
-deviation of the stock-recruitment penalty (default =
-1).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sr_pen_yrs null calendar years the stock-recruitment
-penalty applies to (default = null, all years after the first rec_lag
-years)."&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;sr_pen_yrs&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Calendar
-years the stock-recruitment penalty applies to (default = NULL, all
-years after the first rec_lag years).&lt;/td&gt;&lt;/tr&gt;
-&lt;tr data-k="sr_r0_spec "shared" where the scale of the
-stock-recruitment penalty curve comes from (default = "shared").
-options: "shared": ln_global_r0 "est": its own parameter, ln_sr_r0
-"rinit": ln_rinit (requires use_rinit = 1)"&gt;&lt;td&gt;&lt;code
-class="optref-arg"&gt;sr_R0_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;"shared"&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Where
-the scale of the stock-recruitment penalty curve comes from (default =
-"shared"). Options: "shared": ln_global_R0 "est": Its own parameter,
-ln_sr_R0 "rinit": ln_rinit (requires use_rinit =
-1)&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="initdevs_pen_center "fixed" center of the initial age
 deviation penalty (default = "fixed"). options: "fixed" (zero, or the
 bias correction) or "own_mean" (the mean of the estimated
@@ -957,23 +895,22 @@ of the initial age deviation penalty (default = "fixed"). Options:
 estimated deviations).&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="h_spec null how steepness_h [n_pop x n_regions] is
 estimated (default = null). steepness is on the logit scale, bounded
-between 0.2 and 1. ignored under rec_model = "mean_rec", unless
-sr_penalty is used. options: null: estimated by population when n_pop
-&amp;gt; 1, or by region when n_pop = 1. not allowed under rec_dd =
-"global" "est_shared_r": one value per population, shared across
-regions. not allowed when rec_dd = "global" and n_pop &amp;gt; 1
-"est_shared_pop_r": one value shared across populations and regions
-"fix": fixed at the starting values"&gt;&lt;td&gt;&lt;code
+between 0.2 and 1. ignored under rec_model = "mean_rec". options: null:
+estimated by population when n_pop &amp;gt; 1, or by region when n_pop =
+1. not allowed under rec_dd = "global" "est_shared_r": one value per
+population, shared across regions. not allowed when rec_dd = "global"
+and n_pop &amp;gt; 1 "est_shared_pop_r": one value shared across
+populations and regions "fix": fixed at the starting
+values"&gt;&lt;td&gt;&lt;code
 class="optref-arg"&gt;h_spec&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;NULL&lt;/code&gt;&lt;/td&gt;&lt;td&gt;How
 steepness_h [n_pop x n_regions] is estimated (default = NULL). Steepness
 is on the logit scale, bounded between 0.2 and 1. Ignored under
-rec_model = "mean_rec", unless sr_penalty is used. Options: NULL:
-Estimated by population when n_pop &amp;gt; 1, or by region when n_pop =
-1. Not allowed under rec_dd = "global" "est_shared_r": One value per
-population, shared across regions. Not allowed when rec_dd = "global"
-and n_pop &amp;gt; 1 "est_shared_pop_r": One value shared across
-populations and regions "fix": Fixed at the starting
-values&lt;/td&gt;&lt;/tr&gt;
+rec_model = "mean_rec". Options: NULL: Estimated by population when
+n_pop &amp;gt; 1, or by region when n_pop = 1. Not allowed under rec_dd
+= "global" "est_shared_r": One value per population, shared across
+regions. Not allowed when rec_dd = "global" and n_pop &amp;gt; 1
+"est_shared_pop_r": One value shared across populations and regions
+"fix": Fixed at the starting values&lt;/td&gt;&lt;/tr&gt;
 &lt;tr data-k="sgl_seas_spawning_movement null spawning movement [n_pop
 x n_regions x n_regions x n_years x n_ages x n_sexes], where the
 proportions leaving a region sum to one over the regions they arrive in
@@ -6031,10 +5968,10 @@ of ISS_Srv_caal (default = all 1).
 </code>
 </td>
 </tr>
-<tr data-k="fish_sel_pen_wts null weights on the fishery selectivity smoothness penalties, as a named numeric vector or list (default = null, no penalties). names left out get a weight of 0. options: " smooth_bin_curve": second differences across bins "smooth_bin_diff": first "smooth_yr_diff": years "smooth_yr_curve": "smooth_dome": decreases (dome shape) "smooth_mean_center": mean of each year weight is a scalar or vector with one value per model year, and the list may also hold "bin_range" (the last bin penalties act over), "normalize" (whether difference terms are divided by number years, default true) "yr_diff_ref" (a reference log selectivity penalized pulled toward). an unnamed these, fleet, gives fleet its own. on realized selectivity, so they apply to any form. see resolve_sel_pen_wts get_selex_smoothness_penalty.">
+<tr data-k="fish_sel_pen_wts null weights on the fishery selectivity smoothness penalties, as a named numeric vector or list (default = null, no penalties). names left out get a weight of 0. options: " smooth_bin_curve": second differences across bins "smooth_bin_diff": first "smooth_yr_diff": years "smooth_yr_curve": "smooth_dome": decreases (dome shape) "smooth_mean_center": mean of each year weight is a scalar or vector with one value per model year, and the list may also hold "bin_range" (the last bin penalties act over) "normalize" (whether difference terms are divided by number years, default true). an unnamed these, fleet, gives fleet its own. on realized log selectivity, so they apply to any selectivity form. see resolve_sel_pen_wts get_selex_smoothness_penalty.">
 <td><code class="optref-arg">fish_sel_pen_wts</code></td>
 <td><code>NULL</code></td>
-<td>Weights on the fishery selectivity smoothness penalties, as a named numeric vector or list (default = NULL, no penalties). Names left out get a weight of 0. Options: "smooth_bin_curve": Second differences across bins "smooth_bin_diff": First differences across bins "smooth_yr_diff": First differences across years "smooth_yr_curve": Second differences across years "smooth_dome": Decreases across bins (dome shape) "smooth_mean_center": Mean of each year Each weight is a scalar or a vector with one value per model year, and the list may also hold "bin_range" (the first and last bin the penalties act over), "normalize" (whether the difference terms are divided by the number of bins or years, default TRUE) and "yr_diff_ref" (a reference log selectivity the first penalized year is pulled toward). An unnamed list of these, one per fleet, gives each fleet its own. The penalties act on the realized log selectivity, so they apply to any selectivity form. See resolve_sel_pen_wts and Get_Selex_Smoothness_Penalty.</td>
+<td>Weights on the fishery selectivity smoothness penalties, as a named numeric vector or list (default = NULL, no penalties). Names left out get a weight of 0. Options: "smooth_bin_curve": Second differences across bins "smooth_bin_diff": First differences across bins "smooth_yr_diff": First differences across years "smooth_yr_curve": Second differences across years "smooth_dome": Decreases across bins (dome shape) "smooth_mean_center": Mean of each year Each weight is a scalar or a vector with one value per model year, and the list may also hold "bin_range" (the first and last bin the penalties act over) and "normalize" (whether the difference terms are divided by the number of bins or years, default TRUE). An unnamed list of these, one per fleet, gives each fleet its own. The penalties act on the realized log selectivity, so they apply to any selectivity form. See resolve_sel_pen_wts and Get_Selex_Smoothness_Penalty.</td>
 </tr>
 <tr data-k="ret_sel_pen_wts null weights on the retained fishery selectivity smoothness penalties, in the same form as fish_sel_pen_wts (default = null).">
 <td>

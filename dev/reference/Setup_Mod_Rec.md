@@ -68,17 +68,8 @@ rec_seas_prop[, 1] <- 1
   RecDevs_model = "iid",
   RecDevs_rho_spec = "fix",
   RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = "fixed",
-  Use_rec_level_pen = 0,
-  rec_level_pen_sigma = 1,
-  rec_level_pen_center = "own_mean",
-  rec_level_pen_yrs = NULL,
   Use_init_sex_pen = 0,
   init_sex_pen_sigma = 1,
-  sr_penalty = "none",
-  sr_pen_sigma = 1,
-  sr_pen_yrs = NULL,
-  sr_R0_spec = "shared",
   InitDevs_pen_center = "fixed",
   h_spec = NULL,
   sgl_seas_spawning_movement = NULL,
@@ -585,8 +576,7 @@ rec_seas_prop[, 1] <- 1
     [`Setup_Mod_DSEM`](https://chengmatt.github.io/SPoRC/dev/reference/Setup_Mod_DSEM.md).
     Requires `sigmaR_spec = "fix"` and no bias ramp
 
-  `"rw"` and `"ar1"` cannot be used with `do_rec_bias_ramp = 1` or
-  `RecDevs_pen_center = "own_mean"`.
+  `"rw"` and `"ar1"` cannot be used with `do_rec_bias_ramp = 1`.
 
 - RecDevs_rho_spec:
 
@@ -606,36 +596,6 @@ rec_seas_prop[, 1] <- 1
   `5`). `NA` starts the walk at zero. Only used under
   `RecDevs_model = "rw"`.
 
-- RecDevs_pen_center:
-
-  Center of the recruitment deviation penalty (default = `"fixed"`).
-  Options:
-
-  - `"fixed"`: Zero, or the bias correction \\-\sigma_R^2/2\\
-
-  - `"own_mean"`: The mean of the estimated deviations. Cannot be used
-    with `do_rec_bias_ramp = 1`
-
-- Use_rec_level_pen:
-
-  Whether the log recruitment series is penalized, on top of the
-  deviation penalty (default = `0`). Options: `0` (no) or `1` (yes).
-
-- rec_level_pen_sigma:
-
-  Standard deviation of the recruitment level penalty (default = `1`).
-
-- rec_level_pen_center:
-
-  Center of the recruitment level penalty (default = `"own_mean"`).
-  Options: `"own_mean"` (the mean of the log recruitment series) or
-  `"fixed"` (zero).
-
-- rec_level_pen_yrs:
-
-  Calendar years the recruitment level penalty applies to (default =
-  `NULL`, all years).
-
 - Use_init_sex_pen:
 
   Whether the initial age deviations of each later sex are penalized
@@ -645,32 +605,6 @@ rec_seas_prop[, 1] <- 1
 - init_sex_pen_sigma:
 
   Standard deviation of the initial sex penalty (default = `1`).
-
-- sr_penalty:
-
-  Stock-recruitment curve fit as a penalty on recruitment, without
-  generating recruitment (default = `"none"`). Options: `"none"`, `"bh"`
-  or `"ricker"`. Only valid under `rec_model = "mean_rec"`.
-
-- sr_pen_sigma:
-
-  Standard deviation of the stock-recruitment penalty (default = `1`).
-
-- sr_pen_yrs:
-
-  Calendar years the stock-recruitment penalty applies to (default =
-  `NULL`, all years after the first `rec_lag` years).
-
-- sr_R0_spec:
-
-  Where the scale of the stock-recruitment penalty curve comes from
-  (default = `"shared"`). Options:
-
-  - `"shared"`: `ln_global_R0`
-
-  - `"est"`: Its own parameter, `ln_sr_R0`
-
-  - `"rinit"`: `ln_rinit` (requires `use_rinit = 1`)
 
 - InitDevs_pen_center:
 
@@ -682,8 +616,7 @@ rec_seas_prop[, 1] <- 1
 
   How `steepness_h` `[n_pop x n_regions]` is estimated (default =
   `NULL`). Steepness is on the logit scale, bounded between 0.2 and 1.
-  Ignored under `rec_model = "mean_rec"`, unless `sr_penalty` is used.
-  Options:
+  Ignored under `rec_model = "mean_rec"`. Options:
 
   - `NULL`: Estimated by population when `n_pop > 1`, or by region when
     `n_pop = 1`. Not allowed under `rec_dd = "global"`
@@ -853,7 +786,7 @@ rec_seas_prop[, 1] <- 1
 - ...:
 
   Optional starting values: `ln_global_R0` `[n_pop x n_R0_blocks]`,
-  `ln_sr_R0` `[n_pop]`, `ln_rinit` `[n_pop]`, `rec_region_prop_pars`
+  `ln_rinit` `[n_pop]`, `rec_region_prop_pars`
   `[n_pop x (n_regions - 1)]`, `rec_seas_prop_pars`
   `[n_pop x (n_seas - 1)]`, `steepness_h` `[n_pop x n_regions]`,
   `ln_InitDevs` `[n_pop x n_regions x (n_ages - 1) x n_sexes]`,

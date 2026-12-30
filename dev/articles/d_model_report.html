@@ -202,26 +202,8 @@ non-natal regions (only relevant when <code>n_pop &gt; 1</code>)</td>
 <tr class="odd">
 <td><code>h_trans</code></td>
 <td>Steepness parameter by population and region; ignored if mean
-recruitment is specified, unless <code>sr_penalty</code> is used</td>
+recruitment is specified</td>
 <td><code>n_pop × n_regions</code></td>
-</tr>
-<tr class="even">
-<td><code>SR_pred</code></td>
-<td>Predicted recruitment from the stock recruitment curve under
-<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code> (not
-used in the population dynamics); ones when <code>sr_penalty</code> is
-not used</td>
-<td><code>n_pop × n_regions × n_years</code></td>
-</tr>
-<tr class="odd">
-<td><code>sr_R0</code></td>
-<td>Unfished recruitment of the stock recruitment curve under
-<code>sr_penalty</code>, which is <code>R0</code> under
-<code>sr_R0_spec = "shared"</code>, <code>exp(ln_sr_R0)</code> under
-<code>"est"</code>, and <code>rinit</code> under
-<code>"rinit"</code>
-</td>
-<td><code>n_pop</code></td>
 </tr>
 <tr class="even">
 <td><code>NAA</code></td>
@@ -826,22 +808,6 @@ of other sexes to those of the first sex
 (<code>Use_init_sex_pen</code>); zero for the first sex, or when the
 penalty is turned off</td>
 <td><code>n_pop × n_regions × (n_ages - 1) × n_sexes</code></td>
-</tr>
-<tr class="odd">
-<td><code>Rec_level_nLL</code></td>
-<td>Negative log-likelihood (penalty) on log recruitment
-(<code>Use_rec_level_pen</code>); zero outside
-<code>rec_level_pen_yrs</code>, or when the penalty is turned off</td>
-<td><code>n_pop × n_regions × n_years</code></td>
-</tr>
-<tr class="even">
-<td><code>SR_pen_nLL</code></td>
-<td>Negative log-likelihood (penalty) on the log difference between
-recruitment and <code>SR_pred</code> under
-<code>rec_model = "mean_rec"</code> with <code>sr_penalty</code>; zero
-outside <code>sr_pen_yrs</code>, or when <code>sr_penalty</code> is not
-used</td>
-<td><code>n_pop × n_regions × n_years</code></td>
 </tr>
 <tr class="odd">
 <td><code>conv_fish_tag_nLL</code></td>

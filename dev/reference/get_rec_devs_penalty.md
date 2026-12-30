@@ -5,7 +5,7 @@ Penalties on `ln_RecDevs` by population and region. Under
 (before and after `sigmaR_switch`), with an added log sigma term when
 the bias ramp is used, which makes sigma estimable. Under
 `RecDevs_model` of `2` or `3`, each year is centered on the previous
-year, so the bias ramp and own-mean centering are not used. Called from
+year, so the bias ramp is not used. Called from
 [`get_recruitment_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/get_recruitment_penalty.md).
 
 ## Usage
@@ -27,8 +27,7 @@ get_rec_devs_penalty(
   map_ln_RecDevs = NULL,
   RecDevs_model = 1,
   RecDevs_rho = NULL,
-  RecDevs_rw_init_sigma = 5,
-  RecDevs_pen_center = 0
+  RecDevs_rw_init_sigma = 5
 )
 ```
 
@@ -104,11 +103,6 @@ get_rec_devs_penalty(
   Standard deviation of the first year of a random walk (default = `5`,
   effectively unconstrained). `NA` starts the walk at zero with its own
   sigma. Only used when `RecDevs_model = 2`.
-
-- RecDevs_pen_center:
-
-  Center of the iid penalty (default = `0`). `0` centers on the
-  bias-corrected mean and `1` on the deviations' own weighted mean.
 
 ## Value
 

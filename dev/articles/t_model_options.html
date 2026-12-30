@@ -1209,11 +1209,11 @@ the DSEM vignette). Every recruitment series needs an arrow and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
 where the data are sparse, while a random walk or AR1 keeps it near the
 last year the data informed. Under <code>"rw"</code> and
-<code>"ar1"</code>, neither <code>do_rec_bias_ramp = 1</code> nor
-<code>RecDevs_pen_center = "own_mean"</code> is allowed. The level of a
-random walk is set by <code>RecDevs_rw_init_sigma</code> on the first
-year, or left free with <code>dont_pen_recdev_first = 1</code> (which
-under <code>"mean_rec"</code> needs
+<code>"ar1"</code>, <code>do_rec_bias_ramp = 1</code> is not allowed.
+The level of a random walk is set by <code>RecDevs_rw_init_sigma</code>
+on the first year, or left free with
+<code>dont_pen_recdev_first = 1</code> (which under
+<code>"mean_rec"</code> needs
 <code>ln_global_R0_spec = "fix"</code>).</p>
 <p>Note that <code>dont_pen_recdev_first = 1</code> keeps the first
 deviation estimated without a penalty (which is how WHAM treats
@@ -1224,11 +1224,11 @@ recruitment and initial age deviations from this same penalty; see
 <code><a href="../articles/l_simulation_testing.html">vignette("l_simulation_testing")</a></code>.</p>
 </div>
 <div class="section level4">
-<h4 id="deviation-penalty-centering-recdevs_pen_center-initdevs_pen_center-fdev_pen_center">Deviation penalty centering (<code>RecDevs_pen_center</code>,
-<code>InitDevs_pen_center</code>, <code>Fdev_pen_center</code>)<a class="anchor" aria-label="anchor" href="#deviation-penalty-centering-recdevs_pen_center-initdevs_pen_center-fdev_pen_center"></a>
+<h4 id="deviation-penalty-centering-initdevs_pen_center-fdev_pen_center">Deviation penalty centering (<code>InitDevs_pen_center</code>,
+<code>Fdev_pen_center</code>)<a class="anchor" aria-label="anchor" href="#deviation-penalty-centering-initdevs_pen_center-fdev_pen_center"></a>
 </h4>
-<p>The recruitment, initial age, and (iid) fishing mortality deviation
-penalties can each be centered in one of two ways:</p>
+<p>The initial age and (iid) fishing mortality deviation penalties can
+each be centered in one of two ways:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -1243,9 +1243,7 @@ penalties can each be centered in one of two ways:</p>
 <tbody>
 <tr class="odd">
 <td><code>"fixed"</code></td>
-<td>Zero, or
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msubsup><mi>σ</mi><mi>R</mi><mn>2</mn></msubsup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-\sigma_R^2/2</annotation></semantics></math>
-for recruitment under the bias ramp. Default</td>
+<td>Zero, or the bias correction for the initial ages. Default</td>
 <td>Both the level and the spread of the deviations</td>
 </tr>
 <tr class="even">
@@ -1256,60 +1254,12 @@ zero)</td>
 </tr>
 </tbody>
 </table>
-<p>We would use <code>"fixed"</code> when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>R</mi></msub><annotation encoding="application/x-tex">\sigma_R</annotation></semantics></math>
-is estimated or the deviations are random effects, and it is required by
-the bias ramp. <code>"own_mean"</code> is mainly for bridging
-assessments where the mean parameter (<code>ln_global_R0</code>,
+<p>We would use <code>"fixed"</code> when the standard deviation is
+estimated or the deviations are random effects. <code>"own_mean"</code>
+is mainly for bridging assessments where another parameter (e.g.,
 <code>ln_F_mean</code>) sets the level and the deviations only the
-shape, and the level then has to be set elsewhere (an
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mn>0</mn></msub><annotation encoding="application/x-tex">R_0</annotation></semantics></math>
-prior, a fixed deviation or informative data).</p>
-</div>
-<div class="section level4">
-<h4 id="recruitment-level-penalty">Recruitment level penalty<a class="anchor" aria-label="anchor" href="#recruitment-level-penalty"></a>
-</h4>
-<p>An optional penalty on the log recruitment series itself, separate
-from the deviation penalty:</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>Argument</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>Use_rec_level_pen</code></td>
-<td>0 (default) / 1 toggle</td>
-</tr>
-<tr class="even">
-<td><code>rec_level_pen_sigma</code></td>
-<td>Standard deviation of the penalty. A sum of squares with weight
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
-corresponds to
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn><mi>/</mi><msqrt><mrow><mn>2</mn><mi>w</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma = 1/\sqrt{2w}</annotation></semantics></math>.
-Default 1</td>
-</tr>
-<tr class="odd">
-<td><code>rec_level_pen_center</code></td>
-<td>
-<code>"own_mean"</code> (default; penalizes only the series’
-variability) or <code>"fixed"</code> (centers on zero)</td>
-</tr>
-<tr class="even">
-<td><code>rec_level_pen_yrs</code></td>
-<td>Calendar years the penalty applies over; <code>NULL</code> (default)
-= all years</td>
-</tr>
-</tbody>
-</table>
-<p>This reproduces the recruitment regularity penalties used in several
-assessments. We would leave it off unless recruitment in data-poor years
-is poorly behaved, since it will shrink real recruitment variability if
-over-weighted.</p>
+shape, and the level then has to be set elsewhere (a fixed deviation or
+informative data).</p>
 </div>
 <div class="section level4">
 <h4 id="initial-age-deviations-tie-between-sexes">Initial age deviations, tie between sexes<a class="anchor" aria-label="anchor" href="#initial-age-deviations-tie-between-sexes"></a>
@@ -1359,95 +1309,6 @@ Default 1</td>
 <p>It is reported as <code>Init_Sex_nLL</code>, and is mainly used to
 keep male and female initial numbers together when only the first few
 years of compositions inform them.</p>
-</div>
-<div class="section level4">
-<h4 id="stock-recruit-curve-as-a-penalty">Stock-recruit curve as a penalty<a class="anchor" aria-label="anchor" href="#stock-recruit-curve-as-a-penalty"></a>
-</h4>
-<p>Under <code>rec_model = "mean_rec"</code>, a stock-recruit curve can
-be fit as a penalty on the log residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>ξ</mi><mi>y</mi><mtext mathvariant="normal">SR</mtext></msubsup><mo>=</mo><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\xi^{\text{SR}}_y = \ln R_y - \ln \hat{R}_y</annotation></semantics></math>,
-while recruitment stays a mean with deviations,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>y</mi></msub><mo>=</mo><msubsup><mi>R</mi><mn>0</mn><mtext mathvariant="normal">mean</mtext></msubsup><mrow><mi mathvariant="normal">exp</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>ε</mi><mi>y</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">R_y = R_0^{\text{mean}}\exp(\varepsilon_y)</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><msup><mi>L</mi><mtext mathvariant="normal">SR</mtext></msup><mo>=</mo><munder><mo>∑</mo><mrow><mi>y</mi><mo>∈</mo><msub><mi>𝒴</mi><mtext mathvariant="normal">SR</mtext></msub></mrow></munder><mo>−</mo><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ξ</mi><mi>y</mi><mtext mathvariant="normal">SR</mtext></msubsup><mo>;</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>σ</mi><mtext mathvariant="normal">SR</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">-\ln L^{\text{SR}} = \sum_{y \in \mathcal{Y}_{\text{SR}}} -\ln \phi\left(\xi^{\text{SR}}_y;\ 0,\ \sigma_{\text{SR}}\right)</annotation></semantics></math></p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>Argument</th>
-<th>Description</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>sr_penalty</code></td>
-<td>
-<code>"none"</code> (default), <code>"bh"</code>, or
-<code>"ricker"</code>, the curve
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub><annotation encoding="application/x-tex">\hat{R}_y</annotation></semantics></math>
-follows. Only allowed with <code>rec_model = "mean_rec"</code>
-</td>
-</tr>
-<tr class="even">
-<td><code>sr_pen_sigma</code></td>
-<td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mtext mathvariant="normal">SR</mtext></msub><annotation encoding="application/x-tex">\sigma_{\text{SR}}</annotation></semantics></math>,
-the standard deviation of the residual (not estimated). Default 1</td>
-</tr>
-<tr class="odd">
-<td><code>sr_pen_yrs</code></td>
-<td>Calendar years
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝒴</mi><mtext mathvariant="normal">SR</mtext></msub><annotation encoding="application/x-tex">\mathcal{Y}_{\text{SR}}</annotation></semantics></math>
-the penalty covers; <code>NULL</code> (default) is every year with a
-lagged spawning biomass</td>
-</tr>
-<tr class="even">
-<td><code>sr_R0_spec</code></td>
-<td>Where the curve’s scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mn>0</mn><mtext mathvariant="normal">SR</mtext></msubsup><annotation encoding="application/x-tex">R_0^{\text{SR}}</annotation></semantics></math>
-comes from (see below)</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>String</th>
-<th>The curve’s scale
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mn>0</mn><mtext mathvariant="normal">SR</mtext></msubsup><annotation encoding="application/x-tex">R_0^{\text{SR}}</annotation></semantics></math>
-</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>"shared"</code></td>
-<td>
-<code>ln_global_R0</code>, the mean recruitment level. Default</td>
-</tr>
-<tr class="even">
-<td><code>"est"</code></td>
-<td>Its own estimated <code>ln_sr_R0</code>, not tied to mean
-recruitment</td>
-</tr>
-<tr class="odd">
-<td><code>"rinit"</code></td>
-<td>
-<code>ln_rinit</code>, so one parameter sets both the unfished age
-structure and the curve. Requires <code>use_rinit = 1</code>
-</td>
-</tr>
-</tbody>
-</table>
-<p><code>h_spec</code>, <code>Use_h_prior</code>, and
-<code>h_prior</code> act on the penalty curve as they do on a curve that
-generates recruitment. The penalty does not enter the population
-dynamics or the operating model. Its prediction is reported as
-<code>SR_pred</code> and its penalty as <code>SR_pen_nLL</code> (see
-<code><a href="../articles/d_model_report.html">vignette("d_model_report")</a></code>), and
-<code><a href="../reference/Get_Reference_Points.html">Get_Reference_Points()</a></code> only allows SPR-based reference
-points for such a fit.</p>
 </div>
 <div class="section level4">
 <h4 id="recruitment-penalty-weighting-setup_mod_weighting">Recruitment penalty weighting
@@ -1536,8 +1397,8 @@ each)</td>
 <h4 id="steepness-priors">Steepness priors<a class="anchor" aria-label="anchor" href="#steepness-priors"></a>
 </h4>
 <p>When a stock-recruit curve is present
-(<code>rec_model = "bh_rec"</code> or <code>"ricker_rec"</code>, or
-<code>sr_penalty</code>), steepness
+(<code>rec_model = "bh_rec"</code> or <code>"ricker_rec"</code>),
+steepness
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>)
 can be penalized with a Beta distribution scaled to [0.2, 1] by
 default:</p>
@@ -2403,11 +2264,6 @@ over, or a named list with a range per term</td>
 <code>TRUE</code> (default) divides bin-wise weights by the number
 of penalized bins and year-wise weights by the number of years; settable
 per term</td>
-</tr>
-<tr class="odd">
-<td><code>yr_diff_ref</code></td>
-<td>Reference log-selectivity for the first year of
-<code>smooth_yr_diff</code>, which otherwise has no previous year</td>
 </tr>
 </tbody>
 </table>

@@ -186,7 +186,6 @@ set <code>Use_h_prior = 1</code> and provide the dataframe to the
 <span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
 <span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
 <span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
 <span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
 <span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
 <span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
@@ -473,17 +472,15 @@ penalized)</td>
 <p>Each weight can either be a scalar applied to all years, or a vector
 with one value per model year, which allows a penalty to only be applied
 in years where selectivity is allowed to change (years with a weight of
-zero are skipped). Three other settings can also be specified alongside
+zero are skipped). Two other settings can also be specified alongside
 these terms. Here, <code>bin_range</code> is a vector of length two
 giving the first and last bin the penalties are applied over (all bins
-by default), while <code>yr_diff_ref</code> is a reference value that
-the first penalized year of <code>smooth_yr_diff</code> is penalized
-against, which anchors an otherwise free series before the data begin.
-Lastly, <code>normalize</code> (<code>TRUE</code> by default) divides a
-penalty by the number of terms in its sum, such that it becomes a mean
-squared difference rather than a total, where the two bin-wise terms are
-divided by the number of bins in <code>bin_range</code> and the two
-year-wise terms are divided by the number of model years.</p>
+by default), while <code>normalize</code> (<code>TRUE</code> by default)
+divides a penalty by the number of terms in its sum, such that it
+becomes a mean squared difference rather than a total, where the two
+bin-wise terms are divided by the number of bins in
+<code>bin_range</code> and the two year-wise terms are divided by the
+number of model years.</p>
 <p>Thus, when <code>normalize = TRUE</code>, a weight has the same
 meaning regardless of the number of bins or years, whereas with
 <code>normalize = FALSE</code>, a longer series is penalized
@@ -733,7 +730,6 @@ Dirichlet prior.</p>
 <span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
 <span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
 <span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
 <span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
 <span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
 <span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
@@ -798,7 +794,6 @@ the log scale.</p>
 <span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
 <span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
 <span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
 <span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
 <span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
 <span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
@@ -806,87 +801,6 @@ the log scale.</p>
 <span><span class="co">#&gt; RecDevs_rho is specified as: fix</span></span>
 <span><span class="co">#&gt; Sex ratio is specified as: fix</span></span>
 <span><span class="co">#&gt; Stray rates fixed (n_pop == 1, straying not applicable).</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="stock-recruit-residual">Stock-Recruit Residual<a class="anchor" aria-label="anchor" href="#stock-recruit-residual"></a>
-</h3>
-<p>When <code>rec_model = "mean_rec"</code>, a stock-recruitment curve
-can also be fitted as a penalty, rather than used to generate
-recruitment. This penalty is a normal density placed on the log residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mi>R</mi><mi>y</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><msub><mover><mi>R</mi><mo accent="true">̂</mo></mover><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\log R_y - \log \hat{R}_y</annotation></semantics></math>
-(a prior in the same sense as those above), and is specified as
-such:</p>
-<ol style="list-style-type: decimal">
-<li>
-<code>sr_penalty</code> defines the stock-recruitment curve,</li>
-<li>
-<code>sr_pen_sigma</code> defines the standard deviation of the log
-residual,</li>
-<li>
-<code>sr_pen_yrs</code> defines the years the penalty is summed
-over, and</li>
-<li>
-<code>sr_R0_spec</code> defines where the scale of the curve comes
-from.</li>
-</ol>
-<p>Note that steepness of the curve is still a regular parameter, such
-that <code>Use_h_prior</code> and <code>h_prior</code> (described above)
-can be applied in the same way as for a curve that generates
-recruitment.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Rec.html">Setup_Mod_Rec</a></span><span class="op">(</span></span>
-<span>  input_list   <span class="op">=</span> <span class="va">input_list</span>,</span>
-<span>  rec_model    <span class="op">=</span> <span class="st">"mean_rec"</span>,       <span class="co"># the curve is fitted, not used to generate recruitment</span></span>
-<span>  sr_penalty   <span class="op">=</span> <span class="st">"bh"</span>,             <span class="co"># "none" (default), "bh", or "ricker"</span></span>
-<span>  sr_pen_sigma <span class="op">=</span> <span class="fl">0.5</span>,              <span class="co"># standard deviation of the log residual</span></span>
-<span>  sr_pen_yrs   <span class="op">=</span> <span class="fl">1980</span><span class="op">:</span><span class="fl">2015</span>,        <span class="co"># years summed over; defaults to all with a lagged SSB</span></span>
-<span>  sr_R0_spec   <span class="op">=</span> <span class="st">"shared"</span>          <span class="co"># "shared", "est", or "rinit"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Initialization F is fixed as a proportion of the mean F (moves with ln_F_mean).</span></span>
-<span><span class="co">#&gt; Recruitment is specified as: mean_rec</span></span>
-<span><span class="co">#&gt; Recruitment Density Dependence is specified as: global</span></span>
-<span><span class="co">#&gt; Recruitment regional proportion priors are: Not Used</span></span>
-<span><span class="co">#&gt; Recruitment seasonal proportion priors are: Not Used</span></span>
-<span><span class="co">#&gt; Recruitment seasonal proportions is: fix</span></span>
-<span><span class="co">#&gt; Stray rates for population 1 specified with 1 block(s).</span></span>
-<span><span class="co">#&gt; Stray rate prior is: Not Used</span></span>
-<span><span class="co">#&gt; Sex Ratios specified with 1 block for population 1 and region 1</span></span>
-<span><span class="co">#&gt; Sex Ratios specified with 1 block for population 1 and region 2</span></span>
-<span><span class="co">#&gt; Sex Ratios specified with 1 block for population 1 and region 3</span></span>
-<span><span class="co">#&gt; Sex Ratios specified with 1 block for population 1 and region 4</span></span>
-<span><span class="co">#&gt; Sex Ratios specified with 1 block for population 1 and region 5</span></span>
-<span><span class="co">#&gt; Recruitment Bias Ramp is: Off</span></span>
-<span><span class="co">#&gt; Initial Age Structure is: Movement and Matrix Geometric Series</span></span>
-<span><span class="co">#&gt; Recruitment deviations for every year are estimated</span></span>
-<span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
-<span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
-<span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment is a mean with deviations; a bh curve is fitted as a penalty on the residual, with its scale shared</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
-<span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
-<span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
-<span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
-<span><span class="co">#&gt; Recruitment Deviations is estimated for all dimensions</span></span>
-<span><span class="co">#&gt; RecDevs_rho is specified as: fix</span></span>
-<span><span class="co">#&gt; Steepness is estimated for all relavant dimensions</span></span>
-<span><span class="co">#&gt; Sex ratio is specified as: fix</span></span>
-<span><span class="co">#&gt; Stray rates fixed (n_pop == 1, straying not applicable).</span></span></code></pre></div>
-<p>Here, <code>sr_R0_spec</code> can be specified as:</p>
-<ol style="list-style-type: decimal">
-<li>
-<code>"shared"</code>, which uses <code>ln_global_R0</code> (the
-mean recruitment level under <code>rec_model = "mean_rec"</code>),</li>
-<li>
-<code>"est"</code>, which estimates a separate <code>ln_sr_R0</code>
-for the curve, and</li>
-<li>
-<code>"rinit"</code>, which uses <code>ln_rinit</code>, such that
-one parameter sets both the unfished age structure and the curve
-(requires <code>use_rinit = 1</code>).</li>
-</ol>
-<p>The estimated scale of the curve is reported as <code>sr_R0</code>,
-and the predicted recruitment from the curve as
-<code>SR_pred</code>.</p>
 </div>
 <div class="section level3">
 <h3 id="stray-rates">Stray Rates<a class="anchor" aria-label="anchor" href="#stray-rates"></a>
@@ -905,7 +819,7 @@ to ensure a valid (unimodal) beta density.</p>
 <p>In the example below, stray rates are estimated independently per
 population using a single time block, with population 1 given a prior
 centered at 0.1 and population 2 centered at 0.5:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="va">input_list</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">n_pop</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="co"># modify to two populations for demo purposes</span></span>
 <span></span>
@@ -959,7 +873,6 @@ centered at 0.1 and population 2 centered at 0.5:</p>
 <span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
 <span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
 <span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
 <span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
 <span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
 <span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
@@ -985,7 +898,7 @@ multiple blocks. The <code>stray_rate_blocks</code> argument follows the
 same blocking syntax used elsewhere in <code>SPoRC</code>. For example,
 to allow stray rates to differ between an early and late period for each
 population:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stray_prior_tv</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  pop   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  block <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
@@ -1038,7 +951,6 @@ population:</p>
 <span><span class="co">#&gt; Spawning season occurs in season 1</span></span>
 <span><span class="co">#&gt; RecDevs_model is specified as: iid</span></span>
 <span><span class="co">#&gt; ln_global_R0 is specified as: est</span></span>
-<span><span class="co">#&gt; Recruitment deviation penalty is centered on: fixed</span></span>
 <span><span class="co">#&gt; Deviations of the recruitment seasonal proportions are: none</span></span>
 <span><span class="co">#&gt; Recruitment Variability is specified as: est_all</span></span>
 <span><span class="co">#&gt; Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.</span></span>
@@ -1064,7 +976,7 @@ posterior is sampled with MCMC, the sampler moves the log or logit
 parameter, such that these priors require the log-Jacobian of that
 transformation to be sampled as specified. The log-Jacobian is turned on
 with <code>prior_jacobian = 1</code> in <code>Setup_Mod_Dim</code>:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">input_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Setup_Mod_Dim.html">Setup_Mod_Dim</a></span><span class="op">(</span>years <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">years</span><span class="op">)</span>,</span>
 <span>                            ages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">sgl_rg_sable_data</span><span class="op">$</span><span class="va">ages</span><span class="op">)</span>,</span>
 <span>                            lens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">41</span>, <span class="fl">99</span>, <span class="fl">2</span><span class="op">)</span>,</span>

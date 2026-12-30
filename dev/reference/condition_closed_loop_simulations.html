@@ -258,6 +258,10 @@ year it fished. Fishing mortality is zero in the projection years (and can be fi
 during the closed loop), and recruitment is simulated forward unless <code>Rec_input</code> is
 supplied. Population-specific data sources are given uninformative defaults when their
 <code>Use*_pop</code> indicators are all zero. Feedback begins in the first projection year.</p>
+<p>Indices are drawn under the fit's likelihood. A multivariate normal index uses its
+covariance in the years it covers, and its mean standard deviation and correlation after
+that. To draw the projection years from the covariance as well, supply <code>SrvIdx_Cov</code>
+and <code>UseSrvIdx</code> (or <code>FishIdx_Cov</code> and <code>UseFishIdx</code>) extended over them.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -103,13 +103,12 @@ model.
 
 - Penalties and priors:
 
-  `rec_nLL_df` (recruitment, initial age, initial sex ratio, recruitment
-  level and stock-recruitment penalties together), `M_nLL_df`,
-  `sel_nLL_df`, `srv_sel_block_nLL_df`, `srv_q_block_nLL_df`,
-  `fish_sel_block_nLL_df`, `fish_q_block_nLL_df`, `rec_prop_nLL_df`,
-  `Movement_nLL_df`, `h_nLL_df`, `NAA_state_nLL_df`, `R0_nLL_df`,
-  `TagRep_nLL_df`, `Fmort_nLL_df`, `dmr_nLL_df`, `fish_q_nLL_df` and
-  `srv_q_nLL_df`, with one value per profile value.
+  `rec_nLL_df` (recruitment, initial age and initial sex ratio penalties
+  together), `M_nLL_df`, `sel_nLL_df`, `srv_sel_block_nLL_df`,
+  `srv_q_block_nLL_df`, `fish_sel_block_nLL_df`, `fish_q_block_nLL_df`,
+  `rec_prop_nLL_df`, `Movement_nLL_df`, `h_nLL_df`, `NAA_state_nLL_df`,
+  `R0_nLL_df`, `TagRep_nLL_df`, `Fmort_nLL_df`, `dmr_nLL_df`,
+  `fish_q_nLL_df` and `srv_q_nLL_df`, with one value per profile value.
 
 - Data likelihoods:
 

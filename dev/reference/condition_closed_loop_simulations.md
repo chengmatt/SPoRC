@@ -209,6 +209,12 @@ Population-specific data sources are given uninformative defaults when
 their `Use*_pop` indicators are all zero. Feedback begins in the first
 projection year.
 
+Indices are drawn under the fit's likelihood. A multivariate normal
+index uses its covariance in the years it covers, and its mean standard
+deviation and correlation after that. To draw the projection years from
+the covariance as well, supply `SrvIdx_Cov` and `UseSrvIdx` (or
+`FishIdx_Cov` and `UseFishIdx`) extended over them.
+
 ## See also
 
 Other Closed Loop Simulations:

@@ -286,22 +286,16 @@ setting this to the terminal year index uses terminal year biologicals.
 Ignored under mean recruitment</td>
 </tr>
 <tr class="odd">
-<td>RecDevs_pen_center</td>
-<td>Value specifying where the recruitment deviation penalty is
+<td>InitDevs_pen_center</td>
+<td>Value specifying where the initial age deviation penalty is
 centered. 0 (<code>"fixed"</code>): centered on the prior mean (zero or
 the bias-corrected offset), which penalizes both the level and spread of
 the deviations, 1 (<code>"own_mean"</code>): centered on the mean of the
-estimated deviations, which only penalizes their spread.
-<code>"own_mean"</code> cannot be used with do_rec_bias_ramp = 1</td>
+estimated deviations, which only penalizes their spread. Under
+<code>"own_mean"</code> with sex-specific deviations, the mean is taken
+across all penalized deviations and sexes</td>
 </tr>
 <tr class="even">
-<td>InitDevs_pen_center</td>
-<td>Value specifying where the initial age deviation penalty is centered
-(same options as RecDevs_pen_center). Under <code>"own_mean"</code> with
-sex-specific deviations, the mean is taken across all penalized
-deviations and sexes</td>
-</tr>
-<tr class="odd">
 <td>init_devs_pen_use</td>
 <td>Array dimensioned by n_pop, n_regions, n_ages - 1, n_sexes
 specifying which initial age deviations (ln_InitDevs) are penalized. 0:
@@ -309,43 +303,19 @@ Not penalized, 1: Penalized. Deviations shared across sexes
 (InitDevs_sex_spec = “est_shared_s”) are penalized once, while
 sex-specific deviations (“est_all”) are each penalized</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Use_init_sex_pen</td>
 <td>Value specifying whether initial age deviations for each sex after
 the first are penalized toward those of the first sex, using a normal
 penalty on their difference. 0: Don’t use penalty (default), 1: Use
 penalty. Requires sex-specific initial age deviations</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>ln_sigma_init_sex</td>
 <td>Log-scale standard deviation of the initial age sex penalty. A sum
 of squares penalty with weight w corresponds to sigma = 1/sqrt(2w)</td>
 </tr>
-<tr class="even">
-<td>Use_rec_level_pen</td>
-<td>Value specifying whether a penalty is applied to the log recruitment
-series (separate from the recruitment deviation penalty). 0: Don’t use
-penalty (default), 1: Use penalty</td>
-</tr>
 <tr class="odd">
-<td>ln_sigma_rec_level</td>
-<td>Log-scale standard deviation of the recruitment level penalty. A sum
-of squares penalty with weight w corresponds to sigma = 1/sqrt(2w)</td>
-</tr>
-<tr class="even">
-<td>rec_level_pen_center</td>
-<td>Value specifying where the recruitment level penalty is centered. 0
-(<code>"fixed"</code>): centered on zero, 1 (<code>"own_mean"</code>,
-default): centered on the mean of the log recruitment series, which only
-penalizes its variability</td>
-</tr>
-<tr class="odd">
-<td>rec_level_pen_yrs</td>
-<td>Vector of length n_years specifying which years the recruitment
-level penalty is applied to. 0: Not applied, 1: Applied (default for all
-years)</td>
-</tr>
-<tr class="even">
 <td>rec_dd</td>
 <td>Value specifying the recruitment density dependence (only used when
 there is a stock-recruitment relationship). 0 == local density
@@ -354,7 +324,7 @@ global density dependence (summed SSB across regions drives recruitment,
 and across populations when n_pop &gt; 1), 999 == no density-dependent
 stock-recruitment form is used</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>rec_region_prop_spec</td>
 <td>Integer specifying how recruitment regional apportionment is handled
 when n_pop &gt; 1. 0 == recruitment dispersal (recruits can be
@@ -362,36 +332,36 @@ distributed across regions via estimated proportions), 1 == strict natal
 homing (recruits are assigned entirely to each population’s natal
 region)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>t_spawn</td>
 <td>Fraction of year in which spawning occurs</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>use_fixed_stray_rate</td>
 <td>Integer specifying whether stray rates are supplied as a fixed
 external array (1) or estimated as model parameters via stray_rate_pars
 (0). Default 1. Only relevant when n_pop &gt; 1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>fixed_stray_rate</td>
 <td>Array dimensioned by n_pop, n_years specifying fixed stray rate
 values used when use_fixed_stray_rate = 1. Values should be in [0, 1].
 Ignored when use_fixed_stray_rate = 0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>stray_rate_blocks</td>
 <td>Array dimensioned by n_pop, n_years specifying the time block index
 for stray rate parameters for each population and year. Unique integer
 values denote distinct stray rate parameter blocks</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>use_stray_rate_prior</td>
 <td>Integer specifying whether a Beta prior is placed on estimated stray
 rate parameters. 0: Don’t use prior, 1: Use prior. Only relevant when
 use_fixed_stray_rate = 0 and n_pop &gt; 1. Prior contributions
 accumulate into rec_prop_nLL</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>stray_rate_prior</td>
 <td>Data frame specifying Beta prior parameters for stray rates. Must
 include columns: pop (population index), block (time block index
@@ -400,89 +370,89 @@ standard deviation). One row per population × block combination when
 stray_rate_spec = “est_all”; one row per block only when stray_rate_spec
 = “est_shared_p”</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>use_rec_region_prop_prior</td>
 <td>Value specifying whether a Dirichlet prior is placed on recruitment
 regional apportionment proportions. 0: Don’t use prior, 1: Use
 prior</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>rec_region_prop_prior</td>
 <td>Data frame specifying Dirichlet prior parameters for recruitment
 regional apportionment. Must include columns: pop (population index) and
 alpha (list column containing Dirichlet concentration parameter vectors
 of length n_regions)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>use_fixed_rec_seas_prop</td>
 <td>Integer specifying whether seasonal recruitment apportionment
 proportions are fixed (1) or estimated (0)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>fixed_rec_seas_prop</td>
 <td>Array dimensioned by n_pop, n_seas (or n_pop, n_years, n_seas when
 given by year) specifying fixed seasonal recruitment proportions when
 use_fixed_rec_seas_prop = 1. Ignored otherwise</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>rec_seas_prop_model</td>
 <td>Integer specifying the process for yearly deviations of the seasonal
 recruitment proportions. 1: None (default), 2: iid, 3: Random walk, 4:
 AR1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>map_rec_seas_prop_devs</td>
 <td>Array dimensioned by n_pop, n_years, n_seas - 1 with the map of
 rec_seas_prop_devs, which its penalty reads. Only present when
 rec_seas_prop_model &gt; 1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>rec_settle_frac</td>
 <td>Array dimensioned by n_pop, n_seas specifying the fraction of each
 season elapsed when its recruits settle. NULL when they settle at the
 start of every season (default)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>use_rec_pop_prop_prior</td>
 <td>Value specifying whether a Dirichlet prior is placed on each
 population’s proportion of the recruits when several populations are on
 one stock-recruitment curve. 0: Don’t use prior, 1: Use prior</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>rec_pop_prop_prior</td>
 <td>Vector of length n_pop with the concentration parameters of that
 prior. NULL when it is not used</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>rec_pop_prop_model</td>
 <td>Integer specifying the process for yearly deviations of those
 proportions. 1: None (default), 2: iid, 3: Random walk, 4: AR1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>map_rec_pop_prop_devs</td>
 <td>Array dimensioned by n_pop - 1, n_years with the map of
 rec_pop_prop_devs, which its penalty reads. Only present when
 rec_pop_prop_model &gt; 1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>use_rec_seas_prop_prior</td>
 <td>Value specifying whether a Dirichlet prior is placed on estimated
 seasonal recruitment apportionment proportions. 0: Don’t use prior, 1:
 Use prior. Only relevant when use_fixed_rec_seas_prop = 0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>rec_seas_prop_prior</td>
 <td>Data frame specifying Dirichlet prior parameters for seasonal
 recruitment apportionment. Must include columns: pop (population index)
 and alpha (list column containing Dirichlet concentration parameter
 vectors of length n_seas)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>sexratio_blocks</td>
 <td>Array specifying sex-ratio blocks dimensioned by n_pop, n_regions,
 n_years</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>use_rinit</td>
 <td>Integer specifying whether a separate initial recruitment scalar is
 used to initialize the population independently of ln_global_R0. 0:
@@ -491,7 +461,7 @@ Population initialized using <code>ln_rinit</code>, with
 <code>ln_global_R0</code> governing only the recruitment
 relationship</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>init_age_devs_shared</td>
 <td>Integer vector of length n_ages - 1 specifying how ages share
 initial age deviations (ln_InitDevs). Ages with the same value share a
@@ -500,31 +470,24 @@ shares the last 9 ages with age 42, resulting in 42 estimated
 parameters). Required when equil_init_age_strc = 3, and NULL otherwise
 (default)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>use_r0_prior</td>
 <td>Integer specifying whether a lognormal prior is placed on R0. 0:
 Don’t use prior (default), 1: Use prior</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>r0_prior</td>
 <td>Data frame specifying lognormal prior parameters for R0. Must
 include columns: pop (population index), mu (prior mean on the natural
 scale), and sd (prior standard deviation on the log scale)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>map_ln_RecDevs</td>
 <td>Array dimensioned by n_pop, n_regions, n_years copying the mapping
 of ln_RecDevs, with an index where a deviation is estimated and NA where
 it is fixed (mapped off). Created in Setup_Mod_Rec and updated in
 fit_model from the mapping passed to RTMB::MakeADFun. The recruitment
 deviation penalty is only evaluated for deviations that are not NA</td>
-</tr>
-<tr class="odd">
-<td>rec_dev_id</td>
-<td>Array dimensioned by n_pop, n_regions, n_years with the same index
-for deviations that are shared, which the stock-recruitment penalty
-(<code>sr_penalty</code>) reads to penalize each of them once. Kept for
-years left out of the recruitment deviation penalty as well</td>
 </tr>
 </tbody>
 </table>
@@ -1978,13 +1941,11 @@ evaluating GMRF or 2D AR(1) likelihoods (PE models 3-5). Defaults to
 smoothness penalty weights applied to the realized fishery selectivity
 (smooth_bin_curve, smooth_bin_diff, smooth_yr_diff, smooth_yr_curve,
 smooth_dome, smooth_mean_center; 0 when not specified). Optional
-elements include bin_range (bins the penalties are applied over),
+elements include bin_range (bins the penalties are applied over) and
 normalize (whether penalties are divided by the number of penalized bins
-or years), and yr_diff_ref (reference log selectivity for the first
-penalized year of smooth_yr_diff). Each weight can be a scalar or a
-vector with one value per year. Created in Setup_Mod_Weighting from
-either a single specification shared across fleets or an unnamed list
-with one element per fleet</td>
+or years). Each weight can be a scalar or a vector with one value per
+year. Created in Setup_Mod_Weighting from either a single specification
+shared across fleets or an unnamed list with one element per fleet</td>
 </tr>
 <tr class="odd">
 <td>fishsel_pe_wt</td>

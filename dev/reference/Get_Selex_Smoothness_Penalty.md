@@ -20,8 +20,7 @@ Get_Selex_Smoothness_Penalty(
   wt_dome = 0,
   wt_mean_center = 0,
   normalize = TRUE,
-  bin_range = NULL,
-  yr_diff_ref = NULL
+  bin_range = NULL
 )
 ```
 
@@ -80,12 +79,6 @@ Get_Selex_Smoothness_Penalty(
   `normalize`, plus `"smooth_dome"` and `"smooth_mean_center"`). For
   example, a shape penalty can be kept to the older ages without
   constraining the ascending limb.
-
-- yr_diff_ref:
-
-  Reference log selectivity for each bin (recycled to `n_bins`) that the
-  first year penalized by `wt_yr_diff` is pulled toward (default =
-  `NULL`, where the first year is not penalized).
 
 ## Value
 

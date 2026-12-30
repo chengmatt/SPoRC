@@ -340,13 +340,12 @@ vary over time through `R0_blocks`,
 $`R_{0,p,y} = \exp\left(\ln R_{0,p,b(y)}\right)`$, in which case
 $`\text{SSB0}`$ and depletion change at the block boundary. Where a
 single value is required (the initial age structure, regional
-apportionment, the $`R_0`$ prior, the $`\ln r_{init}`$ penalty, the
-stock-recruit penalty scale, and the curve of $`MSY`$ reference points
-and projections), `R0_ref_block` is used. Because $`\phi_0`$ comes from
-one year, there is one curve over the whole time series, and changes in
-weight, maturity, natural mortality or movement only move the stock
-along it (Miller and Brooks, 2021). Projections and $`MSY`$ reference
-points use the same curve.
+apportionment, the $`R_0`$ prior, the $`\ln r_{init}`$ penalty, and the
+curve of $`MSY`$ reference points and projections), `R0_ref_block` is
+used. Because $`\phi_0`$ comes from one year, there is one curve over
+the whole time series, and changes in weight, maturity, natural
+mortality or movement only move the stock along it (Miller and Brooks,
+2021). Projections and $`MSY`$ reference points use the same curve.
 
 The spawning stock biomass is the product of numbers-at-age, spawning
 weight-at-age, and maturity-at-age for females in the spawning season
@@ -375,31 +374,6 @@ Note that $`RecLag`$ denotes the delay (in seasons) between spawning and
 when recruits enter the population ($`RecLag \geq 1`$, or $`RecLag = 0`$
 for age-0 recruitment). When $`y \leq RecLag`$, the initial equilibrium
 spawning biomass is used instead of $`{SSB}_{p,r,y - RecLag}`$.
-
-##### Stock-Recruit Curve as a Penalty
-
-Alternatively, `rec_model = "mean_rec"` with `sr_penalty = "bh"` or
-`"ricker"` keeps recruitment arising about the mean parameter,
-
-``` math
-R_{p,r,y} = \mu_p^{\text{Rec}}\zeta_{p,r}\exp\left( \epsilon_{p,r,y}^{\text{Rec}} - \frac{\sigma_{\text{Rec}}^{2}}{2}b_{y} \right)
-```
-
-where $`R_{p,r,y} \equiv \text{TotalRec}_{p,r,y}`$ is the realized total
-annual recruitment, while a stock-recruit curve (the Beverton-Holt or
-Ricker expression above, with no recruitment deviation) gives a
-prediction $`{\widehat{R}}_{p,r,y}`$ (`SR_pred`). The curve only enters
-the model through the log residual
-
-``` math
-\xi_{p,r,y}^{\text{SR}} = \log R_{p,r,y} - \log{\widehat{R}}_{p,r,y}
-```
-
-which is penalized in the objective function (see Stock-Recruit
-Residual). The scale of the curve is set by `sr_R0_spec`, either from
-$`\mu_p^{\text{Rec}}`$ (`"shared"`, the default), its own estimated
-scale $`\mu_p^{\text{SR}}`$ (`"est"`), or $`\mu_p^{\text{RecInit}}`$
-(`"rinit"`, which requires `use_rinit = 1`).
 
 ##### Age-0 Recruitment ($`RecLag = 0`$)
 
@@ -2986,9 +2960,8 @@ multiplicative deviations are assumed:
 \ell\left( \epsilon_{p,r,y}^{\text{Rec}} \right) = \frac{1}{\sqrt{2\pi}\sigma_{\text{Rec}}^{2}\,}\exp\left( - \frac{\left( \epsilon_{p,r,y}^{\text{Rec}} - \mu^{\text{Rec}} \right)^{2}}{2\sigma_{\text{Rec}}^{2}} \right)
 ```
 
-with variance $`\sigma_{\text{Rec}}^{2}`$. As for initial age
-deviations, `RecDevs_pen_center` sets the penalty mean
-$`\mu^{\text{Rec}}`$ (`"fixed"`, the default, or `"own_mean"`).
+with variance $`\sigma_{\text{Rec}}^{2}`$, where the penalty mean
+$`\mu^{\text{Rec}}`$ is zero or the bias correction.
 
 `RecDevs_model` sets the process error the deviations follow, where the
 density above is the independent case. Under `"rw"`, the deviations
@@ -3036,17 +3009,6 @@ no bias correction. A random walk starts from zero, and an AR1 starts
 from its stationary distribution. Deviations of the population
 proportions, $`\epsilon_{p,y}^{\pi}`$, take the same forms for each
 population (`rec_pop_prop_model`).
-
-An optional penalty on the level of the recruitment series can also be
-applied (`Use_rec_level_pen`):
-
-``` math
-\ell\left( \log R_{p,r,y} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{RecLevel}}^{2}}\,}\exp\left( - \frac{\left( \log R_{p,r,y} - \mu^{\text{RecLevel}} \right)^{2}}{2\sigma_{\text{RecLevel}}^{2}} \right)
-```
-
-over a chosen set of years (`rec_level_pen_yrs`), with
-$`\mu^{\text{RecLevel}}`$ either the mean of the log series
-(`"own_mean"`) or zero (`"fixed"`).
 
 ##### State-Space Numbers at Age
 
@@ -3137,21 +3099,6 @@ L_{\text{RecInit}} = - \sum_{p = 1}^{n_{p}}\log\left\lbrack \phi\left( \log\mu_{
 Given that an equilibrium recruitment represents an average over several
 years, $`\sigma_{\text{RecInit}}`$ should generally be smaller than
 $`\sigma_{R}`$.
-
-##### Stock-Recruit Residual
-
-When a stock-recruit curve is used as a penalty (`sr_penalty`), the log
-residual enters the objective function as:
-
-``` math
-\ell\left( \xi_{p,r,y}^{\text{SR}} \right) = \frac{1}{\sqrt{2\pi\sigma_{\text{SR}}^{2}}\,}\exp\left( - \frac{\left( \xi_{p,r,y}^{\text{SR}} \right)^{2}}{2\sigma_{\text{SR}}^{2}} \right)
-```
-
-where $`\sigma_{\text{SR}}`$ (`sr_pen_sigma`) is fixed, summed over the
-years in `sr_pen_yrs` (by default, every year with a lagged spawning
-biomass). When populations or regions share a recruitment deviation
-(`RecDevs_spec`), the penalty is averaged over those that share it, so
-each deviation is penalized once.
 
 ##### Fishing Mortality Deviations
 
@@ -3390,9 +3337,7 @@ P_{SelSmoothMeanCenter} = \sum_{r = 1}^{n_{r}}{\sum_{j = 1}^{n_{j}}{\sum_{s = 1}
 Each term is scaled by its own weight (e.g., `smooth_bin_curve`,
 `smooth_yr_diff`), which can be a vector by year. These penalties can be
 specified by fleet, restricted to a range of bins (`bin_range`), and
-normalized or not (`normalize`), and the first year of the
-first-difference penalty can be penalized toward a reference curve
-(`yr_diff_ref`).
+normalized or not (`normalize`).
 
 ##### Growth Deviations
 
@@ -3563,9 +3508,7 @@ above:
 Note that some of these components may be zero (i.e., if no priors are
 used) depending on the configuration of the model. The recruitment and
 initial age deviation penalties have their own weights
-($`\lambda^{\text{Rec}}`$ and $`\lambda^{\text{InitRec}}`$), while the
-recruitment level penalty and the stock-recruit residual penalty enter
-unweighted.
+($`\lambda^{\text{Rec}}`$ and $`\lambda^{\text{InitRec}}`$).
 
 ## References
 

@@ -301,12 +301,11 @@ Setup_Mod_Weighting(
 
   Each weight is a scalar or a vector with one value per model year, and
   the list may also hold `"bin_range"` (the first and last bin the
-  penalties act over), `"normalize"` (whether the difference terms are
-  divided by the number of bins or years, default `TRUE`) and
-  `"yr_diff_ref"` (a reference log selectivity the first penalized year
-  is pulled toward). An unnamed list of these, one per fleet, gives each
-  fleet its own. The penalties act on the realized log selectivity, so
-  they apply to any selectivity form. See
+  penalties act over) and `"normalize"` (whether the difference terms
+  are divided by the number of bins or years, default `TRUE`). An
+  unnamed list of these, one per fleet, gives each fleet its own. The
+  penalties act on the realized log selectivity, so they apply to any
+  selectivity form. See
   [`resolve_sel_pen_wts`](https://chengmatt.github.io/SPoRC/dev/reference/resolve_sel_pen_wts.md)
   and
   [`Get_Selex_Smoothness_Penalty`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Selex_Smoothness_Penalty.md).

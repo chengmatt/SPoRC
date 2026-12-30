@@ -418,11 +418,10 @@ initial age deviations read the ramp at each age’s birth year, so
 
 Independent deviations pull recruitment back to $`R_0`$ where the data
 are sparse, while a random walk or AR1 keeps it near the last year the
-data informed. Under `"rw"` and `"ar1"`, neither `do_rec_bias_ramp = 1`
-nor `RecDevs_pen_center = "own_mean"` is allowed. The level of a random
-walk is set by `RecDevs_rw_init_sigma` on the first year, or left free
-with `dont_pen_recdev_first = 1` (which under `"mean_rec"` needs
-`ln_global_R0_spec = "fix"`).
+data informed. Under `"rw"` and `"ar1"`, `do_rec_bias_ramp = 1` is not
+allowed. The level of a random walk is set by `RecDevs_rw_init_sigma` on
+the first year, or left free with `dont_pen_recdev_first = 1` (which
+under `"mean_rec"` needs `ln_global_R0_spec = "fix"`).
 
 Note that `dont_pen_recdev_first = 1` keeps the first deviation
 estimated without a penalty (which is how WHAM treats first-year
@@ -431,39 +430,21 @@ joint self test (`sim_type = "joint"`), the operating model draws the
 recruitment and initial age deviations from this same penalty; see
 [`vignette("l_simulation_testing")`](https://chengmatt.github.io/SPoRC/dev/articles/l_simulation_testing.md).
 
-#### Deviation penalty centering (`RecDevs_pen_center`, `InitDevs_pen_center`, `Fdev_pen_center`)
+#### Deviation penalty centering (`InitDevs_pen_center`, `Fdev_pen_center`)
 
-The recruitment, initial age, and (iid) fishing mortality deviation
-penalties can each be centered in one of two ways:
+The initial age and (iid) fishing mortality deviation penalties can each
+be centered in one of two ways:
 
 | String | Penalty mean | What it constrains |
 |----|----|----|
-| `"fixed"` | Zero, or $`-\sigma_R^2/2`$ for recruitment under the bias ramp. Default | Both the level and the spread of the deviations |
+| `"fixed"` | Zero, or the bias correction for the initial ages. Default | Both the level and the spread of the deviations |
 | `"own_mean"` | The mean of the estimated deviations | Only their spread (as in assessments whose deviations sum to zero) |
 
-We would use `"fixed"` when $`\sigma_R`$ is estimated or the deviations
-are random effects, and it is required by the bias ramp. `"own_mean"` is
-mainly for bridging assessments where the mean parameter
-(`ln_global_R0`, `ln_F_mean`) sets the level and the deviations only the
-shape, and the level then has to be set elsewhere (an $`R_0`$ prior, a
-fixed deviation or informative data).
-
-#### Recruitment level penalty
-
-An optional penalty on the log recruitment series itself, separate from
-the deviation penalty:
-
-| Argument | Description |
-|----|----|
-| `Use_rec_level_pen` | 0 (default) / 1 toggle |
-| `rec_level_pen_sigma` | Standard deviation of the penalty. A sum of squares with weight $`w`$ corresponds to $`\sigma = 1/\sqrt{2w}`$. Default 1 |
-| `rec_level_pen_center` | `"own_mean"` (default; penalizes only the series’ variability) or `"fixed"` (centers on zero) |
-| `rec_level_pen_yrs` | Calendar years the penalty applies over; `NULL` (default) = all years |
-
-This reproduces the recruitment regularity penalties used in several
-assessments. We would leave it off unless recruitment in data-poor years
-is poorly behaved, since it will shrink real recruitment variability if
-over-weighted.
+We would use `"fixed"` when the standard deviation is estimated or the
+deviations are random effects. `"own_mean"` is mainly for bridging
+assessments where another parameter (e.g., `ln_F_mean`) sets the level
+and the deviations only the shape, and the level then has to be set
+elsewhere (a fixed deviation or informative data).
 
 #### Initial age deviations, tie between sexes
 
@@ -486,39 +467,6 @@ $`i`$ of sex $`s`$ in population $`p`$ and region $`r`$.
 It is reported as `Init_Sex_nLL`, and is mainly used to keep male and
 female initial numbers together when only the first few years of
 compositions inform them.
-
-#### Stock-recruit curve as a penalty
-
-Under `rec_model = "mean_rec"`, a stock-recruit curve can be fit as a
-penalty on the log residual
-$`\xi^{\text{SR}}_y = \ln R_y - \ln \hat{R}_y`$, while recruitment stays
-a mean with deviations, $`R_y = R_0^{\text{mean}}\exp(\varepsilon_y)`$:
-
-``` math
--\ln L^{\text{SR}} = \sum_{y \in \mathcal{Y}_{\text{SR}}} -\ln \phi\left(\xi^{\text{SR}}_y;\ 0,\ \sigma_{\text{SR}}\right)
-```
-
-| Argument | Description |
-|----|----|
-| `sr_penalty` | `"none"` (default), `"bh"`, or `"ricker"`, the curve $`\hat{R}_y`$ follows. Only allowed with `rec_model = "mean_rec"` |
-| `sr_pen_sigma` | $`\sigma_{\text{SR}}`$, the standard deviation of the residual (not estimated). Default 1 |
-| `sr_pen_yrs` | Calendar years $`\mathcal{Y}_{\text{SR}}`$ the penalty covers; `NULL` (default) is every year with a lagged spawning biomass |
-| `sr_R0_spec` | Where the curve’s scale $`R_0^{\text{SR}}`$ comes from (see below) |
-
-| String | The curve’s scale $`R_0^{\text{SR}}`$ |
-|----|----|
-| `"shared"` | `ln_global_R0`, the mean recruitment level. Default |
-| `"est"` | Its own estimated `ln_sr_R0`, not tied to mean recruitment |
-| `"rinit"` | `ln_rinit`, so one parameter sets both the unfished age structure and the curve. Requires `use_rinit = 1` |
-
-`h_spec`, `Use_h_prior`, and `h_prior` act on the penalty curve as they
-do on a curve that generates recruitment. The penalty does not enter the
-population dynamics or the operating model. Its prediction is reported
-as `SR_pred` and its penalty as `SR_pen_nLL` (see
-[`vignette("d_model_report")`](https://chengmatt.github.io/SPoRC/dev/articles/d_model_report.md)),
-and
-[`Get_Reference_Points()`](https://chengmatt.github.io/SPoRC/dev/reference/Get_Reference_Points.md)
-only allows SPR-based reference points for such a fit.
 
 #### Recruitment penalty weighting (`Setup_Mod_Weighting()`)
 
@@ -546,8 +494,8 @@ penalized](#which-deviations-are-penalized)).
 #### Steepness priors
 
 When a stock-recruit curve is present (`rec_model = "bh_rec"` or
-`"ricker_rec"`, or `sr_penalty`), steepness ($`h`$) can be penalized
-with a Beta distribution scaled to \[0.2, 1\] by default:
+`"ricker_rec"`), steepness ($`h`$) can be penalized with a Beta
+distribution scaled to \[0.2, 1\] by default:
 
 | Argument | Description |
 |----|----|
@@ -938,7 +886,6 @@ have:
 |----|----|
 | `bin_range` | `c(first, last)` restricting the bins the penalties act over, or a named list with a range per term |
 | `normalize` | `TRUE` (default) divides bin-wise weights by the number of penalized bins and year-wise weights by the number of years; settable per term |
-| `yr_diff_ref` | Reference log-selectivity for the first year of `smooth_yr_diff`, which otherwise has no previous year |
 
 With `normalize = FALSE`, a per-year `smooth_yr_diff` weight of
 $`1/(2\sigma_y^2)`$ is a random walk on log-selectivity with standard

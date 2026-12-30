@@ -3,10 +3,9 @@
 Deviations over the first `n_cond_yrs` years are the fit's. After them,
 every deviation the fit penalizes is drawn from the penalty in
 [`get_rec_devs_penalty`](https://chengmatt.github.io/SPoRC/dev/reference/get_rec_devs_penalty.md),
-which are iid deviations about the bias-corrected mean (or the fit's own
-mean under `RecDevs_pen_center = 1`), a random walk from the previous
-year, or an AR1 about its bias-corrected mean. Each sd is divided by
-\\\sqrt{w}\\, where \\w\\ is the cell's `Wt_Rec`.
+which are iid deviations about the bias-corrected mean, a random walk
+from the previous year, or an AR1 about its bias-corrected mean. Each sd
+is divided by \\\sqrt{w}\\, where \\w\\ is the cell's `Wt_Rec`.
 
 ## Usage
 

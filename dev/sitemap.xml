@@ -360,7 +360,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_r0_prior.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_rec_bias_ramp.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_rec_devs_penalty.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_rec_level_penalty.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_rec_prop_model_name.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_recruitment_penalty.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_recruitment_proportion_priors.html</loc></url>
@@ -378,7 +377,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_sim_rec_pop_prop.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_sim_rec_pop_scale.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_sim_rec_seas_prop.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_sr_penalty.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_steepness_prior.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_survey_observation_model.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/get_tag_cohorts_at_liberty.html</loc></url>
@@ -477,7 +475,6 @@
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/read_dsem_arrows.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/read_init_devs_options.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/read_sim_init_devs_options.html</loc></url>
-<url><loc>https://chengmatt.github.io/SPoRC/dev/reference/rec_dev_year_weights.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/rec_devs_past_fit.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/recycle_tag_event_par.html</loc></url>
 <url><loc>https://chengmatt.github.io/SPoRC/dev/reference/redraw_year_total_comps.html</loc></url>

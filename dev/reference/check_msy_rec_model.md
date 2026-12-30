@@ -10,7 +10,7 @@ recruitment.
 ## Usage
 
 ``` r
-check_msy_rec_model(what, rec_model, sr_penalty = 0)
+check_msy_rec_model(what, rec_model)
 ```
 
 ## Arguments
@@ -24,11 +24,6 @@ check_msy_rec_model(what, rec_model, sr_penalty = 0)
 
   Recruitment model: `0` mean recruitment, `1` Beverton-Holt, `2`
   Ricker.
-
-- sr_penalty:
-
-  Stock-recruitment penalty under `rec_model = 0` (default = `0`): `0`
-  none, `1` Beverton-Holt, `2` Ricker. Only changes the error message.
 
 ## Value
 

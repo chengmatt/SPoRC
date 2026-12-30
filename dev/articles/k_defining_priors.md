@@ -109,7 +109,6 @@ input_list <- Setup_Mod_Rec(
 #> Spawning season occurs in season 1
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
-#> Recruitment deviation penalty is centered on: fixed
 #> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
@@ -376,16 +375,14 @@ specified is set to zero:
 Each weight can either be a scalar applied to all years, or a vector
 with one value per model year, which allows a penalty to only be applied
 in years where selectivity is allowed to change (years with a weight of
-zero are skipped). Three other settings can also be specified alongside
+zero are skipped). Two other settings can also be specified alongside
 these terms. Here, `bin_range` is a vector of length two giving the
 first and last bin the penalties are applied over (all bins by default),
-while `yr_diff_ref` is a reference value that the first penalized year
-of `smooth_yr_diff` is penalized against, which anchors an otherwise
-free series before the data begin. Lastly, `normalize` (`TRUE` by
-default) divides a penalty by the number of terms in its sum, such that
-it becomes a mean squared difference rather than a total, where the two
-bin-wise terms are divided by the number of bins in `bin_range` and the
-two year-wise terms are divided by the number of model years.
+while `normalize` (`TRUE` by default) divides a penalty by the number of
+terms in its sum, such that it becomes a mean squared difference rather
+than a total, where the two bin-wise terms are divided by the number of
+bins in `bin_range` and the two year-wise terms are divided by the
+number of model years.
 
 Thus, when `normalize = TRUE`, a weight has the same meaning regardless
 of the number of bins or years, whereas with `normalize = FALSE`, a
@@ -644,7 +641,6 @@ input_list <- Setup_Mod_Rec(
 #> Spawning season occurs in season 1
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
-#> Recruitment deviation penalty is centered on: fixed
 #> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
@@ -706,7 +702,6 @@ input_list <- Setup_Mod_Rec(
 #> Spawning season occurs in season 1
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
-#> Recruitment deviation penalty is centered on: fixed
 #> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
@@ -715,75 +710,6 @@ input_list <- Setup_Mod_Rec(
 #> Sex ratio is specified as: fix
 #> Stray rates fixed (n_pop == 1, straying not applicable).
 ```
-
-### Stock-Recruit Residual
-
-When `rec_model = "mean_rec"`, a stock-recruitment curve can also be
-fitted as a penalty, rather than used to generate recruitment. This
-penalty is a normal density placed on the log residual
-$`\log R_y - \log \hat{R}_y`$ (a prior in the same sense as those
-above), and is specified as such:
-
-1.  `sr_penalty` defines the stock-recruitment curve,
-2.  `sr_pen_sigma` defines the standard deviation of the log residual,
-3.  `sr_pen_yrs` defines the years the penalty is summed over, and
-4.  `sr_R0_spec` defines where the scale of the curve comes from.
-
-Note that steepness of the curve is still a regular parameter, such that
-`Use_h_prior` and `h_prior` (described above) can be applied in the same
-way as for a curve that generates recruitment.
-
-``` r
-
-input_list <- Setup_Mod_Rec(
-  input_list   = input_list,
-  rec_model    = "mean_rec",       # the curve is fitted, not used to generate recruitment
-  sr_penalty   = "bh",             # "none" (default), "bh", or "ricker"
-  sr_pen_sigma = 0.5,              # standard deviation of the log residual
-  sr_pen_yrs   = 1980:2015,        # years summed over; defaults to all with a lagged SSB
-  sr_R0_spec   = "shared"          # "shared", "est", or "rinit"
-)
-#> Initialization F is fixed as a proportion of the mean F (moves with ln_F_mean).
-#> Recruitment is specified as: mean_rec
-#> Recruitment Density Dependence is specified as: global
-#> Recruitment regional proportion priors are: Not Used
-#> Recruitment seasonal proportion priors are: Not Used
-#> Recruitment seasonal proportions is: fix
-#> Stray rates for population 1 specified with 1 block(s).
-#> Stray rate prior is: Not Used
-#> Sex Ratios specified with 1 block for population 1 and region 1
-#> Sex Ratios specified with 1 block for population 1 and region 2
-#> Sex Ratios specified with 1 block for population 1 and region 3
-#> Sex Ratios specified with 1 block for population 1 and region 4
-#> Sex Ratios specified with 1 block for population 1 and region 5
-#> Recruitment Bias Ramp is: Off
-#> Initial Age Structure is: Movement and Matrix Geometric Series
-#> Recruitment deviations for every year are estimated
-#> Spawning season occurs in season 1
-#> RecDevs_model is specified as: iid
-#> ln_global_R0 is specified as: est
-#> Recruitment is a mean with deviations; a bh curve is fitted as a penalty on the residual, with its scale shared
-#> Recruitment deviation penalty is centered on: fixed
-#> Deviations of the recruitment seasonal proportions are: none
-#> Recruitment Variability is specified as: est_all
-#> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
-#> Recruitment Deviations is estimated for all dimensions
-#> RecDevs_rho is specified as: fix
-#> Steepness is estimated for all relavant dimensions
-#> Sex ratio is specified as: fix
-#> Stray rates fixed (n_pop == 1, straying not applicable).
-```
-
-Here, `sr_R0_spec` can be specified as:
-
-1.  `"shared"`, which uses `ln_global_R0` (the mean recruitment level
-    under `rec_model = "mean_rec"`),
-2.  `"est"`, which estimates a separate `ln_sr_R0` for the curve, and
-3.  `"rinit"`, which uses `ln_rinit`, such that one parameter sets both
-    the unfished age structure and the curve (requires `use_rinit = 1`).
-
-The estimated scale of the curve is reported as `sr_R0`, and the
-predicted recruitment from the curve as `SR_pred`.
 
 ### Stray Rates
 
@@ -856,7 +782,6 @@ input_list <- Setup_Mod_Rec(
 #> Spawning season occurs in season 1
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
-#> Recruitment deviation penalty is centered on: fixed
 #> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.
@@ -937,7 +862,6 @@ input_list <- Setup_Mod_Rec(
 #> Spawning season occurs in season 1
 #> RecDevs_model is specified as: iid
 #> ln_global_R0 is specified as: est
-#> Recruitment deviation penalty is centered on: fixed
 #> Deviations of the recruitment seasonal proportions are: none
 #> Recruitment Variability is specified as: est_all
 #> Initial Age Deviations is stochastic for all ages, but the plus group follows equilibrium calculations.

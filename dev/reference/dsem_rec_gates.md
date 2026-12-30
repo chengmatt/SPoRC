@@ -13,12 +13,7 @@ whole correction or none.
 ``` r
 dsem_rec_margvar_on(rec_linked, RecDevs_model)
 
-dsem_rec_correction_on(
-  rec_linked,
-  RecDevs_model,
-  RecDevs_pen_center,
-  bias_correct_pe
-)
+dsem_rec_correction_on(rec_linked, RecDevs_model, bias_correct_pe)
 ```
 
 ## Arguments
@@ -31,11 +26,6 @@ dsem_rec_correction_on(
 
   Form of the recruitment deviations, `1` for iid (a declared dsem
   stores `1`).
-
-- RecDevs_pen_center:
-
-  `1` when the penalty is centered on the deviations' own mean, which
-  leaves nothing to correct.
 
 - bias_correct_pe:
 

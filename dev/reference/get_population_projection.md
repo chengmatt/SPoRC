@@ -60,8 +60,6 @@ get_population_projection(
   move_steps = NULL,
   move_timing = 0,
   SR_ref_yr = 1,
-  sr_penalty = 0,
-  sr_R0 = NULL,
   growth_mortality_year_fn = NULL,
   growth_mortality_state = NULL,
   expm_nsub = 0,
@@ -207,17 +205,6 @@ get_population_projection(
   = `1`). `n_yrs` uses the terminal year's weight at age. A caller that
   truncates the years must keep it within range.
 
-- sr_penalty:
-
-  Stock-recruitment curve fit as a penalty under mean recruitment
-  (default = `0`): `0` = none, `1` = Beverton-Holt, `2` = Ricker. The
-  curve's predicted recruitment is returned as `SR_pred`.
-
-- sr_R0:
-
-  Unfished recruitment the penalty curve is built at `[n_pop]` (default
-  = `NULL`). Used when `sr_penalty > 0`.
-
 - growth_mortality_year_fn:
 
   Function of `(y, NAA_y, growth_mortality_state)` called at the start
@@ -288,7 +275,5 @@ season-integrated abundance for the spatial Baranov equation (filled
 only under `move_timing = 2`, zero otherwise). Also returned are
 `NAA_pred` (the deterministic numbers at age before the state replaces
 them), `NAA_scalar` (the ratio of the state to that prediction, one
-where the state is turned off), `SR_pred` (recruitment predicted by the
-`sr_penalty` curve, one when it is not used) and
-`growth_mortality_state` (the last state from
-`growth_mortality_year_fn`).
+where the state is turned off) and `growth_mortality_state` (the last
+state from `growth_mortality_year_fn`).

@@ -78,12 +78,7 @@ whole correction or none.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dsem_rec_margvar_on</span><span class="op">(</span><span class="va">rec_linked</span>, <span class="va">RecDevs_model</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">dsem_rec_correction_on</span><span class="op">(</span></span>
-<span>  <span class="va">rec_linked</span>,</span>
-<span>  <span class="va">RecDevs_model</span>,</span>
-<span>  <span class="va">RecDevs_pen_center</span>,</span>
-<span>  <span class="va">bias_correct_pe</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">dsem_rec_correction_on</span><span class="op">(</span><span class="va">rec_linked</span>, <span class="va">RecDevs_model</span>, <span class="va">bias_correct_pe</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -97,11 +92,6 @@ whole correction or none.</p>
 <dt id="arg-recdevs-model">RecDevs_model<a class="anchor" aria-label="anchor" href="#arg-recdevs-model"></a></dt>
 <dd><p>Form of the recruitment deviations, <code>1</code> for iid (a declared
 dsem stores <code>1</code>).</p></dd>
-
-
-<dt id="arg-recdevs-pen-center">RecDevs_pen_center<a class="anchor" aria-label="anchor" href="#arg-recdevs-pen-center"></a></dt>
-<dd><p><code>1</code> when the penalty is centered on the deviations' own
-mean, which leaves nothing to correct.</p></dd>
 
 
 <dt id="arg-bias-correct-pe">bias_correct_pe<a class="anchor" aria-label="anchor" href="#arg-bias-correct-pe"></a></dt>

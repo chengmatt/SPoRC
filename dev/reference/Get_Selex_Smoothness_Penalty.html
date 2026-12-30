@@ -85,8 +85,7 @@ year-specific standard deviation.</p>
 <span>  wt_dome <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  wt_mean_center <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  normalize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  bin_range <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  yr_diff_ref <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  bin_range <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,12 +141,6 @@ bins). Either one setting for all terms or a named list by term (as in
 <code>normalize</code>, plus <code>"smooth_dome"</code> and <code>"smooth_mean_center"</code>). For
 example, a shape penalty can be kept to the older ages without constraining the
 ascending limb.</p></dd>
-
-
-<dt id="arg-yr-diff-ref">yr_diff_ref<a class="anchor" aria-label="anchor" href="#arg-yr-diff-ref"></a></dt>
-<dd><p>Reference log selectivity for each bin (recycled to <code>n_bins</code>)
-that the first year penalized by <code>wt_yr_diff</code> is pulled toward
-(default = <code>NULL</code>, where the first year is not penalized).</p></dd>
 
 </dl></div>
     <div class="section level2">

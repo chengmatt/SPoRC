@@ -1223,9 +1223,7 @@ correlations of 0.3 where used</td>
 time block (one column unless <code>R0_blocks</code> specifies more).
 Annual recruitment uses the block for that year, while the initial age
 structure, regional apportionment, R0 prior, <code>ln_rinit</code>
-penalty, and stock-recruitment scale use <code>R0_ref_block</code>. Also
-provides the scale of the stock-recruitment penalty curve when
-<code>sr_R0_spec = "shared"</code> (default)</td>
+penalty, and stock-recruitment scale use <code>R0_ref_block</code>.</td>
 <td>15</td>
 </tr>
 <tr class="even">
@@ -1233,22 +1231,11 @@ provides the scale of the stock-recruitment penalty curve when
 <td><code>n_pop</code></td>
 <td>Log-scale initial recruitment scalar for each population. Used to
 initialize the equilibrium age structure when
-<code>use_rinit = 1</code>, and also provides the scale of the
-stock-recruitment penalty curve when <code>sr_R0_spec = "rinit"</code>.
-Ignored when <code>use_rinit = 0</code>
+<code>use_rinit = 1</code>. Ignored when <code>use_rinit = 0</code>
 </td>
 <td>15</td>
 </tr>
 <tr class="odd">
-<td><code>ln_sr_R0</code></td>
-<td><code>n_pop</code></td>
-<td>Log-scale asymptote of the stock-recruitment curve fitted as a
-penalty under <code>rec_model = "mean_rec"</code>. Only estimated when
-<code>sr_R0_spec = "est"</code> and <code>sr_penalty</code> is not
-<code>"none"</code>, and mapped off otherwise</td>
-<td><code>ln_global_R0</code></td>
-</tr>
-<tr class="even">
 <td><code>rec_region_prop_pars</code></td>
 <td><code>n_pop × (n_regions - 1)</code></td>
 <td>Logit-scale regional recruitment proportion parameters (simplex
@@ -1256,7 +1243,7 @@ parameterization; omitted when
 <code>rec_region_prop_spec == 1</code>)</td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rec_seas_prop_pars</code></td>
 <td><code>n_pop × (n_seas - 1)</code></td>
 <td>Logit-scale seasonal recruitment proportion parameters (simplex
@@ -1264,7 +1251,7 @@ parameterization; omitted when
 <code>use_fixed_rec_seas_prop == 1</code>)</td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_seas_prop_devs</code></td>
 <td><code>n_pop × n_years × (n_seas - 1)</code></td>
 <td>Yearly deviations of the seasonal recruitment proportions (can be
@@ -1274,14 +1261,14 @@ season with them have none. Only present when
 </td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>ln_sigma_rec_seas_prop</code></td>
 <td><code>n_pop × (n_seas - 1)</code></td>
 <td>Log-scale standard deviation of <code>rec_seas_prop_devs</code>
 </td>
 <td>log(0.1)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_seas_prop_rho</code></td>
 <td><code>n_pop × (n_seas - 1)</code></td>
 <td>Unconstrained AR1 correlation of <code>rec_seas_prop_devs</code>,
@@ -1289,7 +1276,7 @@ only used when <code>rec_seas_prop_model = "ar1"</code>
 </td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>rec_pop_prop_pars</code></td>
 <td><code>n_pop - 1</code></td>
 <td>Logit-scale proportion of the recruits in each population when
@@ -1300,7 +1287,7 @@ unless <code>rec_pop_prop_spec = "est"</code>
 <td>logit of <code>rec_pop_prop</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_pop_prop_devs</code></td>
 <td><code>(n_pop - 1) × n_years</code></td>
 <td>Yearly deviations of those proportions, for populations after the
@@ -1309,14 +1296,14 @@ first (can be specified as random effects). Only present when
 </td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>ln_sigma_rec_pop_prop</code></td>
 <td><code>n_pop - 1</code></td>
 <td>Log-scale standard deviation of <code>rec_pop_prop_devs</code>
 </td>
 <td>log(0.1)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>rec_pop_prop_rho</code></td>
 <td><code>n_pop - 1</code></td>
 <td>Unconstrained AR1 correlation of <code>rec_pop_prop_devs</code>,
@@ -1324,26 +1311,24 @@ only used when <code>rec_pop_prop_model = "ar1"</code>
 </td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>steepness_h</code></td>
 <td><code>n_pop × n_regions</code></td>
 <td>Steepness of the stock-recruitment relationship (logit scale,
-bounded between 0.2 and 1). Used by <code>"bh_rec"</code>,
-<code>"ricker_rec"</code>, and the curve fitted as a penalty under
-<code>rec_model = "mean_rec"</code> (<code>sr_penalty</code>), and
-mapped off under mean recruitment otherwise. Note that steepness is not
-interchangeable between Beverton-Holt and Ricker (see
-<code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>)</td>
+bounded between 0.2 and 1). Used by <code>"bh_rec"</code> and
+<code>"ricker_rec"</code>, and mapped off under mean recruitment. Note
+that steepness is not interchangeable between Beverton-Holt and Ricker
+(see <code><a href="../articles/c_model_equations.html">vignette("c_model_equations")</a></code>)</td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ln_sigmaR</code></td>
 <td><code>2 × n_pop × n_regions</code></td>
 <td>Log-scale standard deviations for early (index 1) and late (index 2)
 recruitment periods</td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>ln_InitDevs</code></td>
 <td><code>n_pop × n_regions × (n_ages - 1) × n_sexes</code></td>
 <td>Log-scale initial age structure deviations (can be specified as
@@ -1353,14 +1338,14 @@ sex-specific when <code>InitDevs_sex_spec = "est_all"</code>
 </td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ln_RecDevs</code></td>
 <td><code>n_pop × n_regions × (n_recdev_years + n_proj_yrs_devs)</code></td>
 <td>Log-scale annual recruitment deviations w/ projection years (can be
 specified as random effects)</td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>RecDevs_rho</code></td>
 <td><code>n_pop × n_regions</code></td>
 <td>Unconstrained AR1 correlation of the recruitment deviations,
@@ -1371,7 +1356,7 @@ transformed to <code>(-1, 1)</code> with
 </td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ln_NAA</code></td>
 <td>
 <code>n_pop × n_regions × n_years × n_seasons × n_ages × n_sexes</code>,
@@ -1387,7 +1372,7 @@ year, such that the default (<code>NAA_re_seasons = "annual"</code>)
 keeps numbers-at-age deterministic within a year</td>
 <td></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>ln_sigmaNAA</code></td>
 <td><code>n_pop_block × n_regions_block × n_years_block × n_seasons_block × n_ages_block × n_sexes_block</code></td>
 <td>Log-scale process error standard deviation for <code>ln_NAA</code>,
@@ -1398,7 +1383,7 @@ across years and ages, while seasons can vary freely unless
 </td>
 <td>log(0.3)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA_pe_pars</code></td>
 <td><code>n_pop × n_regions × 3 × n_sexes</code></td>
 <td>Unconstrained correlations by age, year, and cohort for
@@ -1406,7 +1391,7 @@ across years and ages, while seasons can vary freely unless
 <code>NAA_re</code> form are estimated</td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA_region_corr_pars</code></td>
 <td><code>n_pop × n_regions(n_regions - 1)/2 × n_sexes</code></td>
 <td>Unconstrained parameters for an unstructured correlation across
@@ -1414,7 +1399,7 @@ regions, shared according to <code>NAA_re_region_spec</code>
 </td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA_season_corr_pars</code></td>
 <td><code>n_pop × n_k(n_k - 1)/2 × n_sexes</code></td>
 <td>Unconstrained parameters for an unstructured correlation across the
@@ -1423,14 +1408,14 @@ active seasons, shared according to <code>NAA_re_season_spec</code>
 </td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>NAA_pop_corr_pars</code></td>
 <td><code>n_pop(n_pop - 1)/2</code></td>
 <td>Unconstrained parameters for an unstructured correlation across
 populations (one set for the whole model)</td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>NAA_sex_corr_pars</code></td>
 <td><code>n_sexes(n_sexes - 1)/2</code></td>
 <td>Unconstrained parameters for an unstructured correlation across
@@ -1439,14 +1424,14 @@ sexes, which is weakly identified unless sex-specific compositions are
 available</td>
 <td>0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>sexratio_pars</code></td>
 <td><code>n_pop × n_regions × n_blocks</code></td>
 <td>Logit-scale sex ratio parameters (defaults to 50:50 when n_sexes =
 1)</td>
 <td>0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>stray_rate_pars</code></td>
 <td><code>n_pop × n_stray_blocks</code></td>
 <td>Logit-scale stray rate parameters controlling the proportion of

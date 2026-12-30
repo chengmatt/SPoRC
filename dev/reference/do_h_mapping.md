@@ -2,7 +2,7 @@
 
 Builds the map for `steepness_h` `[n_pop x n_regions]` under a
 Beverton-Holt or Ricker stock-recruitment relationship. All values are
-turned off under `rec_model = "mean_rec"` unless `sr_penalty` is used.
+turned off under `rec_model = "mean_rec"`.
 
 ## Usage
 

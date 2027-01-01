@@ -73,7 +73,8 @@ plus an innovation. Known years are kept as they are.</p>
 <span>  <span class="va">mu_grid</span>,</span>
 <span>  <span class="va">n_sims</span>,</span>
 <span>  n_cond <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  x_known <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  x_known <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  start_row <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -104,6 +105,11 @@ plus an innovation. Known years are kept as they are.</p>
 <dt id="arg-x-known">x_known<a class="anchor" aria-label="anchor" href="#arg-x-known"></a></dt>
 <dd><p>Values for the known years <code>[n_yrs x n_series]</code>
 (default = <code>NULL</code>).</p></dd>
+
+
+<dt id="arg-start-row">start_row<a class="anchor" aria-label="anchor" href="#arg-start-row"></a></dt>
+<dd><p>First year of each series, which sits at its mean before then
+(default = <code>NULL</code>, the first year for every series).</p></dd>
 
 </dl></div>
     <div class="section level2">

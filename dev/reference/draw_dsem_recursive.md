@@ -14,7 +14,8 @@ draw_dsem_recursive(
   mu_grid,
   n_sims,
   n_cond = 0,
-  x_known = NULL
+  x_known = NULL,
+  start_row = NULL
 )
 ```
 
@@ -45,6 +46,11 @@ draw_dsem_recursive(
 - x_known:
 
   Values for the known years `[n_yrs x n_series]` (default = `NULL`).
+
+- start_row:
+
+  First year of each series, which sits at its mean before then (default
+  = `NULL`, the first year for every series).
 
 ## Value
 

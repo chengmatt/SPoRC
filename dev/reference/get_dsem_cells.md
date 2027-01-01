@@ -4,12 +4,13 @@ Helper function that places each arrow in \\I - B\\ and \\\Gamma\\.
 Cells of the year by series grid are numbered series by series, with
 years within a series, and a path from series `j` to series `k` at lag
 `L` fills row `(t, k)` and column `(t - L, j)` of \\B\\ for every year
-`t > L`.
+`t > L`. Cells before a series starts sit at their mean, with no path
+through them and no density of their own.
 
 ## Usage
 
 ``` r
-get_dsem_cells(dsem_model, n_grid_yrs)
+get_dsem_cells(dsem_model, n_grid_yrs, start_row = NULL)
 ```
 
 ## Arguments
@@ -23,6 +24,11 @@ get_dsem_cells(dsem_model, n_grid_yrs)
 
   Number of years in the grid.
 
+- start_row:
+
+  First grid row of each series (default = `NULL`, the first year for
+  every series).
+
 ## Value
 
 A list with:
@@ -30,6 +36,10 @@ A list with:
 - `n_cells`, `n_grid_yrs`:
 
   Grid size
+
+- `start_row`:
+
+  First grid row of each series
 
 - `IminusB`, `Gamma`:
 
@@ -50,7 +60,8 @@ A list with:
 - `project_k`, `obs_idx`, `unobs_idx`:
 
   Cells of the series with an sd of zero, and the split of cells into
-  those that keep their innovation and those that are solved
+  those that keep their innovation and those that are solved. Cells
+  before a series starts are in neither
 
 - `solve_uu_identity`, `solve_has_ou`:
 
